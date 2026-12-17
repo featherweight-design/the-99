@@ -4,16 +4,18 @@
  * An ITEM is what a writer queues for one event (the `push_outbox.payload`): the kind, the item's key, and the words'
  * ingredients as plain data, so the notification can be built later and apart from the feed. A MESSAGE is one
  * notification: title, body, the route a tap lands on, `tag` (the kind, so a newer one replaces an older of its kind ON THE
- * DEVICE; a spare request's own key, so two asks never replace each other),
+ * DEVICE; a spare request's or a Wizards post's own key, so two asks or two posts never replace each other),
  * the item keys it stands for, and the card image where there is one.
  *
- * Collapse: `live` sends one per (kind, batch), `release` (what waited the night) one per kind. A spare request and a trade
- * are never collapsed in either mode (a trade by its key, so two friends' offers never fold into one push).
+ * Collapse: `live` sends one per (kind, batch), `release` (what waited the night) one per kind. A spare request, a trade
+ * and a Wizards post are never collapsed in either mode (each by its key: two friends' offers never fold into one push,
+ * and a later post never replaces an earlier one on the device, #3894).
  */
 import { formatCents } from "../decks/price";
 import { pushCopy, type LogResult } from "../copy/push";
 import { NO_DEVICE, saleWords, type SaleDevice } from "./sale-words";
-import type { AnnouncementFeedKind, LOG_PUSH_KIND, SEAT_PUSH_KIND, SpareShareEvent, TradeEvent } from "../feed/kinds";
+import { isAnnouncementKind, type AnnouncementFeedKind, type LOG_PUSH_KIND, type SEAT_PUSH_KIND, type SpareShareEvent, type TradeEvent } from "../feed/kinds";
+import { isRulesTitle } from "../announcements/classify";
 import { logGameHref } from "../rule-zero/table-view";
 import { SHARE_ROW_HASH } from "../social/client-rules";
 
@@ -40,6 +42,25 @@ export type PushItem =
 /** A sale-time push, told from the announcement's own item of the same kind. */
 export const isSaleItem = (item: PushItem): item is Extract<PushItem, { sale: true }> => "sale" in item;
 
+type PostItem = Extract<PushItem, { kind: AnnouncementFeedKind; excerpt: string | null }>;
+
+/** A Wizards post's own push (not a drop's sale-time push): never collapsed, and ranked among the run's posts (`postRank`). */
+export const isPostItem = (item: PushItem): item is PostItem => isAnnouncementKind(item.kind) && !isSaleItem(item);
+
+const KIND_RANK: Record<AnnouncementFeedKind, number> = { "wizards-news": 0, "secret-lair": 1, "commander-decklists": 2 };
+/** A post that changes how Commander is played outranks every kind (`isRulesTitle`). */
+export const RULES_RANK = 3;
+
+/**
+ * Where a post's push goes in a run (handoff design_handoff_the99_wizards_post_push P3): posts are sent lowest rank first, so
+ * the highest is the newest notification and sits on top of the shade. Other news 0, Secret Lair 1, Commander decklists 2, a
+ * rules post 3. Null for anything that is not a post's own push (a sale-time push included): those keep the order the news happened.
+ */
+export function postRank(item: PushItem): number | null {
+  if (!isPostItem(item)) return null;
+  return isRulesTitle(item.title) ? RULES_RANK : KIND_RANK[item.kind];
+}
+
 export type PushMessage = {
   title: string;
   body: string;
@@ -65,7 +86,7 @@ export type CollapseMode = "live" | "release";
 export function collapse(items: readonly PushItem[], mode: CollapseMode): PushItem[][] {
   const groups = new Map<string, PushItem[]>();
   for (const item of items) {
-    const id = item.kind === "spare-request" || item.kind === "trade" || item.kind === "spare-share" || item.kind === "rule_zero_seat" || isSaleItem(item) ? `${item.kind}\u0000${item.key}` : item.kind === "rule_zero_log" ? `${item.kind}\u0000${item.batch}` : mode === "release" ? item.kind : `${item.kind}\u0000${item.batch}`;
+    const id = item.kind === "spare-request" || item.kind === "trade" || item.kind === "spare-share" || item.kind === "rule_zero_seat" || isSaleItem(item) || isPostItem(item) ? `${item.kind}\u0000${item.key}` : item.kind === "rule_zero_log" ? `${item.kind}\u0000${item.batch}` : mode === "release" ? item.kind : `${item.kind}\u0000${item.batch}`;
     const g = groups.get(id);
     if (g) g.push(item);
     else groups.set(id, [item]);
@@ -179,10 +200,10 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
         const words = saleWords(first, device);
         return home(`secret-lair:${first.key}`, keys, words.title, words.body, { route: first.href, image: httpsOnly(first.image) });
       }
-      // One post opens the post (handoff call 4) through its out route; several of a kind land on Home, where each is a row.
-      const posts = group as (typeof first)[];
-      if (n === 1) return home(first.kind, keys, c.one.post.title(first.title), c.one.post.body(first.excerpt), { route: first.href, image: httpsOnly(first.image) });
-      return home(first.kind, keys, c.many.post.title(first.kind, n), c.many.post.body(c.names(posts.map((p) => p.title))));
+      // Never collapsed (#3894): one post, one push, tagged by its key so a later post never replaces it on the device. It opens
+      // the post (handoff call 4) through its out route.
+      // Its own key only: a group handed in without `collapse` never marks another post's row as sent under these words.
+      return home(`${first.kind}:${first.key}`, [first.key], c.one.post.title(first.title), c.one.post.body(first.excerpt), { route: first.href, image: httpsOnly(first.image) });
     }
   }
 }

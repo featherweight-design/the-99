@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyAnnouncement, isCommanderDecklistTitle, isSecretLair, type AnnouncementKind } from "./classify";
+import { classifyAnnouncement, isCommanderDecklistTitle, isRulesTitle, isSecretLair, type AnnouncementKind } from "./classify";
 import { parseDecklists, type ParsedDeck } from "./decklists";
 import { parsePost } from "./post";
 import { fixture, postUrl } from "./__fixtures__/load";
@@ -72,4 +72,21 @@ describe("the title and slug tests", () => {
     ["Secretly Lairing", postUrl("secretlair-emailcapture"), false],
     ["The Lair of Secrets", postUrl("lair-of-secrets"), false],
   ])("isSecretLair(%s, %s) → %s", (t, u, v) => expect(isSecretLair(t, u)).toBe(v));
+});
+
+describe("isRulesTitle (#3894)", () => {
+  it("flags the posts that change how Commander is played", () => {
+    expect(isRulesTitle("Commander Brackets Beta Update \u2013 December 14, 2026")).toBe(true);
+    expect(isRulesTitle("Commander Banned and Restricted Announcement \u2013 December 14, 2026")).toBe(true);
+    expect(isRulesTitle("Banned & Restricted Announcement")).toBe(true);
+    expect(isRulesTitle("Commander B&R update")).toBe(true);
+    expect(isRulesTitle("Introducing the Game Changers list")).toBe(true);
+    expect(isRulesTitle("A note from the Commander Format Panel")).toBe(true);
+  });
+  it("leaves every other post alone", () => {
+    expect(isRulesTitle("The 2026 Magic: The Gathering Holiday Promo Card")).toBe(false);
+    expect(isRulesTitle("Secret Lair Announces: Doomsdrop")).toBe(false);
+    expect(isRulesTitle("Commander Decklists for Edge of Eternities")).toBe(false);
+    expect(isRulesTitle("Brand new Brawl decks")).toBe(false);
+  });
 });
