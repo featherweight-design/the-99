@@ -69,6 +69,8 @@ export const RULES_CHANGES_LOG: readonly RulesChange[] = [
         { bracket: 3, what: "Fast mana", from: "allowed", to: "none" },
         { bracket: 3, what: "Two-card combos", from: "late game only", to: "none" },
         { bracket: 1, what: "Extra-turn cards", from: "none", to: "1" },
+        { bracket: 2, what: "Extra-turn cards", from: "no chaining", to: "1" },
+        { bracket: 3, what: "Extra-turn cards", from: "no chaining", to: "1" },
       ],
       cards: [
         { list: "joined", names: ["Entomb", "Demonic Consultation", "Tainted Pact", "Displacer Kitten", "Mana Drain", "Mox Opal", "Mox Amber", "Gemstone Caverns", "Griselbrand", "Sylvan Primordial"] },
@@ -120,9 +122,9 @@ export const RULES_CHANGES_LOG: readonly RulesChange[] = [
 
 /** The scale as The 99 reads it today, the page's first picture: one column per bracket, its limits in short lines. */
 export const SCALE_NOW: readonly { bracket: 1 | 2 | 3 | 4 | 5; name: string; lines: string[] }[] = [
-  { bracket: 1, name: "Exhibition", lines: ["No Game Changers", "1 extra-turn card", "No combos"] },
-  { bracket: 2, name: "Battlecruiser", lines: ["No Game Changers", "1 extra-turn card", "No combos"] },
-  { bracket: 3, name: "Clash", lines: ["Up to 3 Game Changers", "No fast mana", "1 extra-turn card", "No combos"] },
+  { bracket: 1, name: "Exhibition", lines: ["No Game Changers", "1 extra-turn card", "No combos", "No mass land denial"] },
+  { bracket: 2, name: "Battlecruiser", lines: ["No Game Changers", "1 extra-turn card", "No combos", "No mass land denial"] },
+  { bracket: 3, name: "Clash", lines: ["Up to 3 Game Changers", "No fast mana", "1 extra-turn card", "No combos", "No mass land denial"] },
   { bracket: 4, name: "High-Power", lines: ["Up to 6 Game Changers", "Up to 3 fast mana", "No mass land denial"] },
   { bracket: 5, name: "Unlimited", lines: ["No limits", "Banned list only"] },
 ];

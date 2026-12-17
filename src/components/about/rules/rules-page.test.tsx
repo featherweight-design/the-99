@@ -18,10 +18,25 @@ describe("RulesPage", () => {
     expect(drawn).toEqual(RULES_CHANGES_LOG.map((c) => c.date));
   });
 
-  it("draws your decks' moves on the newest change, and says so when none moved", () => {
+  it("draws your decks' moves on the newest change", () => {
     render(<RulesPage moves={[{ id: "d1", name: "Yuriko Ninjas", art: null, from: [3], to: [4, 5] }]} />);
     expect(screen.getByText(rulesPageCopy.yourDecks(1))).toBeTruthy();
     expect(screen.getByText("Yuriko Ninjas")).toBeTruthy();
+  });
+
+  it("says so when none of your decks moved, and draws no box when there is no reading", () => {
+    const { unmount } = render(<RulesPage moves={[]} />);
+    expect(screen.getByText(rulesPageCopy.yourDecksNone)).toBeTruthy();
+    unmount();
+    render(<RulesPage />);
+    expect(screen.queryByText(rulesPageCopy.yourDecksNone)).toBeNull();
+  });
+
+  it("anchors two posts of one day apart", () => {
+    const { container } = render(<RulesPage />);
+    const ids = [...container.querySelectorAll("[data-rules-change]")].map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain("2026-12-14");
   });
 });
 

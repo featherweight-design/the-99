@@ -16,6 +16,9 @@ type B = 1 | 2 | 3 | 4 | 5;
 /** A deck whose reading moved under the newest brackets change: its art, name, and the range before and after. */
 export type RulesDeckMove = { id: string; name: string; art: string | null; from: B[]; to: B[] };
 
+/** A change's anchor: its date, and its kind when two posts share a day (`/about/rules#2026-12-14-banned-list`). */
+export const anchorOf = (c: RulesChange): string =>
+  c.kind === "Brackets" ? c.date : `${c.date}-${c.kind.toLowerCase().replace(/\s+/g, "-")}`;
 const day = (ymd: string) => formatDeckDate(new Date(`${ymd}T12:00:00Z`), "UTC");
 const LABEL = "m-0 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[color:var(--fg-faint)]";
 const OUT = "text-[13px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline";
@@ -146,7 +149,7 @@ function Checks({ items }: { items: readonly string[] }) {
 function Change({ c, moves }: { c: RulesChange; moves?: readonly RulesDeckMove[] }) {
   const split = c.app.length > 0 && c.wizards.length > 0;
   return (
-    <DeckBox id={c.date} data-rules-change={c.date}>
+    <DeckBox id={anchorOf(c)} data-rules-change={c.date}>
       <DeckBoxBand
         as="h3"
         title={c.kind}
