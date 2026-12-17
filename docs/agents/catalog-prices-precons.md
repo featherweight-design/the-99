@@ -75,7 +75,17 @@ Hugh, 2026-12-17 (feature-gap plan: collection value over time, price trends). `
 - **Re-runs are idempotent.** The run deletes the LIVE printings' rows for the live day, then writes, so a second run on one day replaces that day, and a price that went back to the previous day's leaves no row. A printing that sold out between two runs on one day keeps the first run's row.
 - **Never backwards.** Mana Pool's upsert has no never-backwards guard, so a stale feed can move its live day back. The history refuses a live day older than the store's newest recorded day (logged, nothing written) rather than rewrite the past from a later fetch.
 - **Before the migration.** A database without the table (staging migrates at its daily deploy) skips the history with a log line and still writes the prices (`priceHistoryTableExists`).
-- **No reader yet.** Collection value over time and price trends will read it; until one does, nothing in the app changes.
+- **Readers.** Collection value over time (below) reads it. Price trends will.
+
+## Collection value over time
+
+Hugh, 2026-12-17 (handoff `design_handoff_the99_collection_value`, Q1: save a daily total per account per store, so the line reaches back past the collection ledger's 90 days and the read is one row per day).
+
+- **Table.** `collection_value_days`, PK `(user_id, store, day)`: `value_cents`, `price_move_cents`, `priced_copies`, `copies`. Per account, so it is in `PURGE_ORDER`. No `user_data_touch` trigger: Home does not read it.
+- **One figure.** A holding is worth its copies × ITS printing's price in ITS finish on that day (the newest `price_history` row on or before it). A holding resolves to a printing as `priceFor` does: its id when the catalog knows it, else the one printing its set and number (or its set alone) name; a holding naming two printings is silent. Basic lands are out. This is NOT the Stats collection card's figure, which prices by card with the cheapest-in-stock buy rule (`collection-read.ts`); the two differ by design.
+- **Written after each price run commits** (`recordCollectionValuesLogged`, `src/lib/collection/value.ts`), from `scripts/seed-prices.ts` and `scripts/seed-store-prices.ts`, outside the catalog lock, in its own transaction under a per-store advisory lock. Only for the day the run's history wrote: nothing when the history refused an older day or the store had no live prices. Non-fatal: a failure is logged and the run's exit code stays the prices'. Re-runs replace the store's day.
+- **Price move.** `price_move_cents` = Σ copies held now × (price on the day − price on the store's previous recorded value day), a missing figure counting 0; 0 on the store's first day. Over a range, prices = the sum of the moves after its start day, and cards = the change − prices.
+- **Read** (`src/lib/collection/value-read.ts`): the recorded days, with the newest day replaced by the same figure computed live for the reader (cards added today show today); `rangeRead` per range, add/remove marks from `collection_history` in the reader's zone, movers per range. Cost of the all-accounts write is unmeasured: watch the run's log line.
 
 ## Pre-written precon Overviews
 

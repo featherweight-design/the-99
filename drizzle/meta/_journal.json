@@ -2080,6 +2080,13 @@
       "when": 1797513781502,
       "tag": "0299_price_history",
       "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1797514755454,
+      "tag": "0300_collection_value_days",
+      "breakpoints": true
     }
   ]
 }

@@ -53,7 +53,7 @@ export const PURGE_ORDER = [
   "deck_suggestion_runs", "deck_synopses", "intake_reads", "intake_read_stops", "fits_reads", "precon_upgrades", "guided_builds",
   "deck_games", "tracker_games", "deck_notes", "deck_profiles", "mana_trade_applies", "deck_tool_counts", "deck_swaps",
   "decks", "deck_folders",
-  "collection_history", "collection_items", "card_art_preferences", "commander_scores", "hidden_commanders", "csv_uploads", "user_prefs",
+  "collection_history", "collection_items", "collection_value_days", "card_art_preferences", "commander_scores", "hidden_commanders", "csv_uploads", "user_prefs",
   "owned_support_counts", "owned_support_stamps",
   "wishlist_items", "wishlist_collected", "wishlist_synced_decks", "wishlist_synced", "wishlist_sync_skips", "wishlist_sync_state",
   "spare_keep", "rate_hits",
