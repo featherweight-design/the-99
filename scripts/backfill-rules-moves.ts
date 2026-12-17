@@ -1,11 +1,11 @@
 // Re-reads every deck under the Dec 14, 2026 bracket rules (bracket-rules version 2) and records where each one landed,
 // for the rules page's "N of your decks moved" box (rules history R2, P4). Run ONCE per database, after that database's
-// migration 0301 has deployed (it snapshots the old ranges and seeds `cards.game_changer_category`, which fast mana is
+// bracket_rules_dec26 migration has deployed (it snapshots the old ranges and seeds `cards.game_changer_category`, which fast mana is
 // read from).
 //
-// THE DEPLOY WINDOW. The previous build keeps serving while 0301 runs, so a deck it analyzed for the first time then has
+// THE DEPLOY WINDOW. The previous build keeps serving while that migration runs, so a deck it analyzed for the first time then has
 // an old-rules reading and no snapshot, and may hold a lone [4] no chip can draw. The run snapshots those first and
-// rewrites their [4]s as 0301 did, then re-reads them with the rest.
+// rewrites their [4]s as the migration did, then re-reads them with the rest.
 //
 //   BACKFILL_TARGET_URL=<url> BACKFILL_TARGET_BRANCH=br-... pnpm db:backfill:rules-moves [--dry-run]
 //
@@ -50,7 +50,7 @@ async function main() {
     }
     const hasTable = (await pool.query("select to_regclass('public.bracket_rules_moves') is not null as ok")).rows[0]?.ok === true;
     if (!hasTable) {
-      console.error("refusing: bracket_rules_moves is not here yet. Run it after this database's migration 0301.");
+      console.error("refusing: bracket_rules_moves is not here yet. Run it after this database's bracket_rules_dec26 migration.");
       process.exitCode = 2;
       return;
     }
@@ -75,7 +75,7 @@ async function main() {
          on conflict (deck_id) do nothing`,
         [PROFILE_VERSION],
       );
-      // Migration 0301's rewrite, again, for what the old build wrote after it ran.
+      // The migration's rewrite, again, for what the old build wrote after it ran.
       await pool.query("update deck_profiles set permits = array[4,5] where permits = array[4]");
       await pool.query("update deck_suggestion_items set bracket_after = array[4,5] where bracket_after = array[4]");
     }

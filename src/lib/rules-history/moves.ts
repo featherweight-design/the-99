@@ -1,5 +1,5 @@
 // The rules page's "N of your decks moved" box (rules history R2, P4): the reader's decks whose bracket range moved when
-// the Dec 14, 2026 rules shipped (bracket-rules version 2), from `bracket_rules_moves`. The old range is migration 0301's
+// the Dec 14, 2026 rules shipped (bracket-rules version 2), from `bracket_rules_moves`. The old range is the bracket_rules_dec26 migration's
 // snapshot, the new one the one-time re-read's (`pnpm db:backfill:rules-moves`); a deck the re-read has not reached, or
 // could not read, has no new range and is left out rather than guessed at. Until the re-read has reached any of the
 // reader's decks there is no answer at all, and the box is left off rather than drawn as "none moved".
