@@ -8,6 +8,7 @@ import { tokenTablesExist } from "../tokens/publish";
 import { fetchCardKingdomPricelist, parseCardKingdomPricelist } from "./cardkingdom";
 import type { OtherStore, StorePriceRow } from "./rows";
 import { tcgplayerRow } from "./tcgplayer";
+import { priceHistoryTableExists, recordPriceHistory, type PriceHistoryResult } from "./price-history";
 
 const BATCH_SIZE = 500;
 const LOOKUP_CHUNK = 1000;
@@ -33,6 +34,8 @@ export type SeedStoreResult = {
   skipped: number;
   collapsed: number;
   asOf: Date;
+  /** The day's `price_history` rows, or null when the table does not exist here yet. */
+  history: PriceHistoryResult | null;
 };
 
 /**
@@ -123,6 +126,8 @@ export async function writeStoreRows(store: OtherStore, { rows, asOf, skipped, c
   // Counted from RETURNING, so a row the never-backwards guard held back is not reported as written.
   let upserted = 0;
   let tokenUpserted = 0;
+  const historyOn = await priceHistoryTableExists();
+  let history: PriceHistoryResult | null = null;
   await db.transaction(async (tx) => {
     for (let i = 0; i < cardRows.length; i += BATCH_SIZE) {
       const written = await tx.insert(printingStorePrices).values(cardRows.slice(i, i + BATCH_SIZE))
@@ -134,6 +139,9 @@ export async function writeStoreRows(store: OtherStore, { rows, asOf, skipped, c
         .onConflictDoUpdate(upsertSet(tokenStorePrices)).returning({ id: tokenStorePrices.scryfallId });
       tokenUpserted += written.length;
     }
+    // The day's price history, in the same transaction (see `seedPrices`). Read from the table, not this run's rows,
+    // so a run the never-backwards guard held back rewrites the newest day as it stands rather than an older one.
+    if (historyOn) history = await recordPriceHistory(tx, store);
   });
   // The cached list payloads (Home, /decks and its Stats, the all-decks cart) price a reader on another store from this
   // table, and the catalog generation in their key is what retires them. Stamped after the commit, as the Mana Pool run
@@ -142,5 +150,5 @@ export async function writeStoreRows(store: OtherStore, { rows, asOf, skipped, c
   // back by the never-backwards guard) changed no figure, so it retires nothing.
   if (upserted + tokenUpserted > 0) await stampCatalogRefresh();
   const heldBack = cardRows.length + tokenRows.length - upserted - tokenUpserted;
-  return { store, upserted, tokenUpserted, heldBack, skippedOrphan, skipped, collapsed, asOf };
+  return { store, upserted, tokenUpserted, heldBack, skippedOrphan, skipped, collapsed, asOf, history };
 }

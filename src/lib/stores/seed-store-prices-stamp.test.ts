@@ -6,8 +6,13 @@ vi.mock("../cache/stamp-catalog", () => ({
   stampCatalogRefresh: vi.fn(async () => { stub.order.push("stamp"); }),
 }));
 vi.mock("../tokens/publish", () => ({ tokenTablesExist: vi.fn(async () => false) }));
+vi.mock("./price-history", () => ({
+  priceHistoryTableExists: vi.fn(async () => true),
+  recordPriceHistory: vi.fn(async () => { stub.order.push("history"); return { store: "tcgplayer", day: "1970-01-01", written: 1, olderThan: null }; }),
+}));
 
 import { stampCatalogRefresh } from "../cache/stamp-catalog";
+import { priceHistoryTableExists, recordPriceHistory } from "./price-history";
 import type { StorePriceRow } from "./rows";
 import { writeStoreRows } from "./seed-store-prices";
 
@@ -40,13 +45,25 @@ describe("writeStoreRows' catalog stamp", () => {
   it("stamps once the store's rows have committed", async () => {
     transactionReturning(1);
     await writeStoreRows("tcgplayer", load);
-    expect(stub.order).toEqual(["commit", "stamp"]);
+    // The day's price history is written inside the store's transaction, before it commits.
+    expect(stub.order).toEqual(["history", "commit", "stamp"]);
   });
 
   it("does not stamp a run that wrote nothing, so no reader's cached figures are retired for it", async () => {
     transactionReturning(0);
     const r = await writeStoreRows("tcgplayer", load);
     expect(r.heldBack).toBe(1);
-    expect(stub.order).toEqual(["commit"]);
+    expect(stub.order).toEqual(["history", "commit"]);
+  });
+
+  it("skips the history on a database without its table, and still writes the store's prices", async () => {
+    vi.mocked(priceHistoryTableExists).mockResolvedValueOnce(false);
+    vi.mocked(recordPriceHistory).mockClear();
+    transactionReturning(1);
+    const r = await writeStoreRows("tcgplayer", load);
+    expect(recordPriceHistory).not.toHaveBeenCalled();
+    expect(r.history).toBeNull();
+    expect(r.upserted).toBe(1);
+    expect(stub.order).toEqual(["commit", "stamp"]);
   });
 });

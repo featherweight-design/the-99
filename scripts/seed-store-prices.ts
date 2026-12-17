@@ -4,6 +4,7 @@ import type { OtherStore } from "../src/lib/stores/rows";
 import {
   loadCardKingdomRows, loadTcgplayerRows, storeTablesExist, writeStoreRows, type StoreLoad,
 } from "../src/lib/stores/seed-store-prices";
+import { describeHistory } from "../src/lib/stores/price-history";
 
 /**
  * TCGplayer's and Card Kingdom's prices (store preference plan, 2026-11-22). `--store=tcgplayer|cardkingdom` runs one;
@@ -45,6 +46,7 @@ async function main(): Promise<number> {
         `skipped ${r.skipped} source rows with nothing usable, ${r.skippedOrphan} for printings not in our catalog; ` +
         `collapsed ${r.collapsed} duplicate SKUs.`,
       );
+      console.log(describeHistory(r.history));
     } catch (error) {
       failed++;
       console.error(`${store}: not refreshed this run (its last rows stand):`, error);

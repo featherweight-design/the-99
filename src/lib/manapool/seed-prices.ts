@@ -6,6 +6,7 @@ import { tokenPriceFloorFailure } from "../tokens/catalog";
 import { stampCatalogRefresh } from "../cache/stamp-catalog";
 import { fetchManapoolSingles } from "./client";
 import { parseManapoolPayload, type PriceRow } from "./parse";
+import { priceHistoryTableExists, recordPriceHistory, type PriceHistoryResult } from "../stores/price-history";
 
 const BATCH_SIZE = 500;
 const LOOKUP_CHUNK = 1000;
@@ -19,6 +20,8 @@ export type SeedPricesResult = {
   skippedOrphan: number;
   collapsedDuplicates: number;
   asOf: Date;
+  /** The day's `price_history` rows, or null when the table does not exist here yet. */
+  history: PriceHistoryResult | null;
 };
 
 /**
@@ -128,6 +131,9 @@ export async function seedPrices(): Promise<SeedPricesResult> {
   // size, not durability, and 100k rows in one insert is not a statement to send.
   let upserted = 0;
   let tokenUpserted = 0;
+  // Asked before the transaction: the refresh can reach a database before the history's migration does.
+  const historyOn = await priceHistoryTableExists();
+  let history: PriceHistoryResult | null = null;
   await db.transaction(async (tx) => {
     for (let i = 0; i < rows.length; i += BATCH_SIZE) {
       await tx.insert(printingPrices).values(rows.slice(i, i + BATCH_SIZE))
@@ -166,6 +172,8 @@ export async function seedPrices(): Promise<SeedPricesResult> {
         });
       tokenUpserted += Math.min(BATCH_SIZE, tokenRows.length - i);
     }
+    // The day's price history, in the same transaction, so it moves with the prices or not at all.
+    if (historyOn) history = await recordPriceHistory(tx, "manapool");
   });
   // Every cached list payload that draws a shopping cost priced it from this table, and the
   // catalog generation in their key is what retires them. After the commit, like every other
@@ -177,5 +185,6 @@ export async function seedPrices(): Promise<SeedPricesResult> {
     upserted, tokenUpserted, tokenRefusal, skippedOrphan,
     collapsedDuplicates: feed.collapsedDuplicates,
     asOf: feed.asOf,
+    history,
   };
 }

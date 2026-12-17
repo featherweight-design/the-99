@@ -1,6 +1,7 @@
 import "./lib/env.mjs";
 import { withCatalogIngestLock } from "../src/lib/catalog/ingest-lock";
 import { seedPrices } from "../src/lib/manapool/seed-prices";
+import { describeHistory } from "../src/lib/stores/price-history";
 
 /**
  * The feed's price drops (menu and Home G2), after the ingest's transaction has committed and its `catalog-ingest`
@@ -30,6 +31,7 @@ withCatalogIngestLock(process.env.DATABASE_URL!, () => seedPrices())
       `collapsed ${r.collapsedDuplicates} surplus duplicate rows, ` +
       `skipped ${r.skippedOrphan} priced for printings not in our catalog.`,
     );
+    console.log(describeHistory(r.history));
     await noticeDrops();
     // A refused token step fails the run AFTER the card prices were written: the card half is intact,
     // and somebody has to find out the token half did not move.

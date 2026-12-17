@@ -2073,6 +2073,13 @@
       "when": 1797007019889,
       "tag": "0298_token_foil",
       "breakpoints": true
+    },
+    {
+      "idx": 299,
+      "version": "7",
+      "when": 1797513781502,
+      "tag": "0299_price_history",
+      "breakpoints": true
     }
   ]
 }
