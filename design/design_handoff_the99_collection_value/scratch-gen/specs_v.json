@@ -1,0 +1,172 @@
+[
+ {
+  "id": "base-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "base",
+   "prop": false,
+   "path": "/collection/history"
+  }
+ },
+ {
+  "id": "base-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "base",
+   "prop": false,
+   "path": "/collection/history"
+  }
+ },
+ {
+  "id": "rest-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "rest",
+   "prop": true,
+   "path": "/collection/history"
+  }
+ },
+ {
+  "id": "rest-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest",
+   "prop": true,
+   "path": "/collection/history"
+  }
+ },
+ {
+  "id": "rest-360",
+  "w": 360,
+  "h": 844,
+  "fix": {
+   "state": "rest",
+   "prop": true,
+   "path": "/collection/history"
+  }
+ },
+ {
+  "id": "all-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "all",
+   "prop": true,
+   "path": "/collection/history",
+   "range": "all"
+  }
+ },
+ {
+  "id": "all-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "all",
+   "prop": true,
+   "path": "/collection/history",
+   "range": "all"
+  }
+ },
+ {
+  "id": "hover-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "hover",
+   "prop": true,
+   "path": "/collection/history",
+   "hover": 24,
+   "boxOnly": true
+  }
+ },
+ {
+  "id": "hover-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "hover",
+   "prop": true,
+   "path": "/collection/history",
+   "hover": 24,
+   "boxOnly": true
+  }
+ },
+ {
+  "id": "day1-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "day1",
+   "prop": true,
+   "path": "/collection/history"
+  }
+ },
+ {
+  "id": "day5-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "day5",
+   "prop": true,
+   "path": "/collection/history"
+  }
+ },
+ {
+  "id": "day1-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "day1",
+   "prop": true,
+   "path": "/collection/history"
+  }
+ },
+ {
+  "id": "day5-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "day5",
+   "prop": true,
+   "path": "/collection/history"
+  }
+ },
+ {
+  "id": "later-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "later",
+   "prop": true,
+   "path": "/collection/history",
+   "range": "365",
+   "boxOnly": true
+  }
+ },
+ {
+  "id": "later-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "later",
+   "prop": true,
+   "path": "/collection/history",
+   "range": "365",
+   "boxOnly": true
+  }
+ },
+ {
+  "id": "failed-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "failed",
+   "prop": true,
+   "path": "/collection/history"
+  }
+ }
+]

@@ -1,0 +1,1 @@
+[{"id": "stats-1300", "w": 1300, "h": 900, "fix": {"path": "/decks", "search": "view=stats"}, "js_": "prop-s", "sel": "[data-stats-card=collection]", "tall": true}, {"id": "stats-390", "w": 390, "h": 844, "fix": {"path": "/decks", "search": "view=stats"}, "js_": "prop-s", "sel": "[data-stats-card=collection]", "tall": true}]
