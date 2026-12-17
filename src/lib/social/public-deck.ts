@@ -8,8 +8,8 @@
  * note, Maybeboard, token or ownership, and no deck id: the page is addressed by the token alone.
  *
  * Read live on every request (Hugh Q3: the list as it stands now), never cached, so a deselect ends the page at once.
- * Nothing draws it yet. The public page that will (`/d/<token>`, the UI PR) is a public surface, and `check:public-reads`
- * keeps every public surface out of `src/lib/social/`, so that PR names this one file as the guard's exception.
+ * The public page (`/d/<token>`) draws it. That page is a public surface, and `check:public-reads` keeps every public
+ * surface out of `src/lib/social/`, so the guard names this one file as its exception (`TOKEN_GRANTED_READS`).
  */
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";

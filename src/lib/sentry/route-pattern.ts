@@ -78,6 +78,8 @@ export const ROUTE_PATTERNS: readonly string[] = [
   "/commanders/hidden",
   "/credits",
   "/decks",
+  "/d/[token]",
+  "/d/[token]/opengraph-image",
   "/decks/[id]",
   "/decks/[id]/changes",
   "/decks/[id]/import",

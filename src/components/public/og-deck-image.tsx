@@ -1,5 +1,6 @@
 import { identityGradient } from "../../lib/cards/gradients";
 import { publicDeckCopy } from "../../lib/copy/public-deck";
+import { cardsCount } from "./deck-preview";
 import { INK, Lockup, OG_SIZE } from "./og-card-image";
 
 /**
@@ -21,7 +22,7 @@ export function OgDeckImage({ deck }: { deck: { name: string; commanders: string
         <div style={{ display: "flex", fontFamily: "Mono", fontSize: 20, letterSpacing: "0.3em", textTransform: "uppercase", color: INK.accent }}>{publicDeckCopy.page.kicker}</div>
         <div style={{ display: "flex", fontFamily: "Display", fontWeight: 700, fontSize: 54, lineHeight: 1.1, color: INK.fg }}>{deck.name}</div>
         <div style={{ display: "flex", fontSize: 27, lineHeight: 1.5, color: INK["fg-body"] }}>{deck.commanders}</div>
-        <div style={{ display: "flex", fontFamily: "Mono", fontSize: 23, color: INK["fg-muted"] }}>{`${publicDeckCopy.page.cards(deck.count)} · ${deck.identity}`}</div>
+        <div style={{ display: "flex", fontFamily: "Mono", fontSize: 23, color: INK["fg-muted"] }}>{`${cardsCount(deck.count)} · ${deck.identity}`}</div>
       </div>
       <Lockup at={{ left: 72, bottom: 44 }} />
     </div>

@@ -36,6 +36,7 @@ describe("routePattern", () => {
     expect(routePattern("/decks/precons/TramplesaurusRex_FDC")).toBe("/decks/precons/[fileName]");
     expect(routePattern("/friend/SECRETTOKEN?x=1")).toBe("/friend/[token]");
     expect(routePattern("/join/abc#frag")).toBe("/join/[token]");
+    expect(routePattern("/d/Ab3_-Zz09xYq")).toBe("/d/[token]");
     expect(routePattern("/")).toBe("/");
     expect(routePattern("/decks/")).toBe("/decks");
     // A route handler is routed at its folder, as a page is.

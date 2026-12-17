@@ -10,7 +10,7 @@ import { preconsCopy } from "../../lib/copy/precons";
 import { publicDeckCopy } from "../../lib/copy/public-deck";
 import { viewToggleCopy } from "../../lib/copy/card-surfaces";
 import { hasFrontFaceCost } from "../../lib/cards/faces";
-import { groupByCardType } from "../../lib/decks/grouping";
+import { groupByCardType, type CardTypeGroup } from "../../lib/decks/grouping";
 import { isBasicType } from "../../lib/decks/basic-type";
 import type { PublicDeckCard } from "../../lib/social/public-deck";
 import { DecklistGroupHeader } from "../decks/decklist-group-header";
@@ -21,6 +21,9 @@ import { ROW_SHELL } from "../ui/row-shell";
 import { useStoredView } from "../ui/use-stored-view";
 import { ViewToggle, type ViewToggleOption } from "../ui/view-toggle";
 import { cardPagePath } from "./links";
+
+/** The type group the basics join (a group key from `groupByCardType`, drawn as its own header). */
+const LANDS: CardTypeGroup = "Lands";
 
 type View = "list" | "card";
 const VIEWS: readonly [ViewToggleOption<View>, ViewToggleOption<View>] = [
@@ -148,10 +151,10 @@ export function PublicDeckList({ commanders, cards, links }: { commanders: Publi
       <HoverPreviewProvider className="flex flex-col pt-[8px]">
         <Group label={commanders.length === 1 ? preconsCopy.group.commander : preconsCopy.group.commanders} cards={commanders} view={view} links={links} />
         {groups.map(([label, group]) => (
-          <Group key={label} label={label} cards={group} view={view} links={links} basics={label === "Lands" ? basics : []} />
+          <Group key={label} label={label} cards={group} view={view} links={links} basics={label === LANDS ? basics : []} />
         ))}
         {/* A deck whose only lands are basics still lists them under Lands. */}
-        {basics.length > 0 && !groups.some(([label]) => label === "Lands") ? <Group label="Lands" cards={[]} view={view} links={links} basics={basics} /> : null}
+        {basics.length > 0 && !groups.some(([label]) => label === LANDS) ? <Group label={LANDS} cards={[]} view={view} links={links} basics={basics} /> : null}
       </HoverPreviewProvider>
     </div>
   );

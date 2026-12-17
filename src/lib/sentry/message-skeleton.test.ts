@@ -69,6 +69,10 @@ describe("messageSkeleton", () => {
     expect(out).toMatch(/^failed /);
   });
 
+  it("scrubs a public deck link's token", () => {
+    expect(messageSkeleton("failed /d/Ab3QzXyWvUtS")).not.toMatch(/Ab3|QzX/);
+  });
+
   it("reads a multi-line message as one line, with spaces where its breaks were", () => {
     expect(messageSkeleton("failed\nto load chunk")).toBe("failed to load chunk");
   });

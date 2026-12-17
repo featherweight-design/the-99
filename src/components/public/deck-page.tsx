@@ -4,7 +4,8 @@
 // the commander-page link and the signed-out block) beside the list, and below `lg` one column with the card on a band
 // washed in its own art and the signed-out block last. The list is `PublicDeckList`: the friend deck page's read-only
 // groups, minus everything that reads a visitor. Nothing of the owner's money, plans or name is drawn (Hugh Q1), and the
-// deck's own name is kept out of analytics capture (`ph-no-capture`), as another reader's name is.
+// deck's own name is kept out of analytics capture: `ph-no-capture` on the heading, and the pageview's title (the tab
+// title carries the name) dropped by `redactCapture` (`lib/analytics/posthog.ts`).
 
 import { identityGradient } from "../../lib/cards/gradients";
 import { shortName } from "../../lib/cards/short-name";
@@ -14,6 +15,7 @@ import type { PublicDeck } from "../../lib/social/public-deck";
 import { ARROW_CLASS } from "../ui/chevron";
 import { PublicCardArt } from "./card-art";
 import { PublicDeckList } from "./deck-list";
+import { cardsCount } from "./deck-preview";
 import { commanderPagePath } from "./links";
 import { SignedOutBlock } from "./signed-out-block";
 import { PublicTopBar } from "./top-bar";
@@ -26,7 +28,7 @@ function IdentityLine({ identity, count }: { identity: string[]; count: number }
         <span key={color} aria-hidden className="inline-block h-[14px] w-[14px] flex-none rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,.4)] md:h-[16px] md:w-[16px]" style={{ background: `var(--${color.toLowerCase()})` }} />
       ))}
       <span className={`font-mono text-[12px] text-[color:var(--fg-faint)] ${identity.length > 0 ? "ml-[4px]" : ""}`}>
-        {identity.length === 0 ? c.colorless : guildLabel(identity.map((x) => x.toUpperCase()))} · {c.cards(count)}
+        {identity.length === 0 ? c.colorless : guildLabel(identity.map((x) => x.toUpperCase()))} · {cardsCount(count)}
       </span>
     </div>
   );

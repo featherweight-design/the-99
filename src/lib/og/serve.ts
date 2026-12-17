@@ -64,8 +64,8 @@ export async function servePreview({ key, revalidate, label, draw, size = OG_IMA
   }
 }
 
-/** How long a client may keep a live preview (a public deck's): short, since the link can be ended at any time. */
-const LIVE_CACHE_CONTROL = "public, max-age=300";
+/** A live preview (a public deck's) is kept by no client or shared cache: the link can be ended at any time. */
+export const LIVE_CACHE_CONTROL = "no-store";
 
 /**
  * A preview drawn per request and never stored (public deck link L5, L10): a public deck's image must stop the moment its

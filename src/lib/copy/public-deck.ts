@@ -10,7 +10,8 @@ export const publicDeckCopy = {
     /** The deck header's mark and the /decks key's word (R2): a deck with a live link. */
     mark: "Public link",
     key: "public link",
-    rowAria: (deckName: string, on: boolean) => `Share a link to ${deckName}, ${on ? "on" : "off"}`,
+    rowAriaOn: (deckName: string) => `Share a link to ${deckName}, on`,
+    rowAriaOff: (deckName: string) => `Share a link to ${deckName}, off`,
   },
   /** The step the row opens: the dropdown widens to the delete pane's width; on the phone the sheet's ‹ step. */
   step: {
@@ -33,7 +34,9 @@ export const publicDeckCopy = {
   page: {
     kicker: "Commander deck",
     colorless: "Colorless",
-    cards: (count: number) => (count === 1 ? "1 card" : `${count.toLocaleString("en-US")} cards`),
+    /** The deck's size; `cardsCount` (`components/public/deck-preview.ts`) picks the form. */
+    oneCard: "1 card",
+    cards: (countText: string) => `${countText} cards`,
     listNote: "By type, A–Z within each group · press a card for its page",
     listNotePhone: "By type, A–Z · press a card for its page",
     asCommander: (short: string) => `${short} as a commander`,
@@ -41,6 +44,6 @@ export const publicDeckCopy = {
   /** The link preview. */
   linkPreview: {
     title: (deckName: string) => `${deckName} · a Commander deck on The 99`,
-    description: (commanders: string, count: number, identity: string) => `${commanders} · ${count} cards · ${identity}`,
+    description: (commanders: string, cards: string, identity: string) => `${commanders} · ${cards} · ${identity}`,
   },
 } as const;

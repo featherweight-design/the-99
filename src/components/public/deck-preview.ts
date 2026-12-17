@@ -13,8 +13,13 @@ const identityOf = (colors: string[]) => (colors.length === 0 ? publicDeckCopy.p
 const countOf = (deck: PreviewDeck) => deck.built + deck.commanders.length;
 const commandersOf = (deck: PreviewDeck) => deck.commanders.map((x) => x.name).join(" + ");
 
+/** "1 card", or "1,204 cards". */
+export function cardsCount(count: number): string {
+  return count === 1 ? publicDeckCopy.page.oneCard : publicDeckCopy.page.cards(count.toLocaleString("en-US"));
+}
+
 export function publicDeckDescription(deck: PreviewDeck): string {
-  return cutAtWord(publicDeckCopy.linkPreview.description(commandersOf(deck), countOf(deck), identityOf(deck.colorIdentity)));
+  return cutAtWord(publicDeckCopy.linkPreview.description(commandersOf(deck), cardsCount(countOf(deck)), identityOf(deck.colorIdentity)));
 }
 
 /** What the preview image draws. */
