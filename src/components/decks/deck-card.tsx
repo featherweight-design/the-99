@@ -450,6 +450,7 @@ export function DeckCard({
               : undefined
           }
           wishlist={wishlistOn ? { kept: deck.offWishlist === true } : undefined}
+          share={{ token: (deck as { publicToken?: string | null }).publicToken ?? null }}
         />
       </DeckTileArt>
 

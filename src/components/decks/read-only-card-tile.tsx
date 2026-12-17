@@ -29,7 +29,10 @@ export function ReadOnlyCardTile({
   card,
   siblings,
   basic,
+  stranger = false,
 }: {
+  /** No ownership dot and no `not in yours`: a signed-out visitor's public deck (public deck link R1). */
+  stranger?: boolean;
   card: DeckDetailCard;
   siblings?: readonly Sibling[];
   /** A basic land, drawn as one dashed tile per name at the foot of Lands: in Lands' figure, never in
@@ -104,13 +107,13 @@ export function ReadOnlyCardTile({
               </>
             ) : (
               <>
-                <OwnershipDot
+                {stranger ? null : <OwnershipDot
                   owned={card.owned}
                   className="w-[8px] h-[8px] flex-none"
                   label={card.owned ? ownedStateCopy.owned : ownedStateCopy.notOwned}
-                />
+                />}
                 {foilFinish && <FoilGlint finish={foilFinish} precon={{ quantity: card.quantity }} />}
-                {!card.owned && (
+                {!card.owned && !stranger && (
                   <span aria-hidden className="flex-none" style={{ color: "var(--fg-faint)" }}>{copy.open.tileNotOwned}</span>
                 )}
                 {card.quantity > 1 && (

@@ -162,6 +162,8 @@ interface DecklistRowProps {
    * press and the hover preview stay.
    */
   readOnly?: boolean;
+  /** No ownership dot: a signed-out visitor's public deck (public deck link R1). */
+  stranger?: boolean;
   /**
    * A host whose rows are read but never taken out (the landing demo): no ✕, and no basic-land stepper (its − is the ✕'s
    * slot and its count writes). Unlike `readOnly`, the row keeps its buy tag, its marks and its auto tag. Default off.
@@ -180,6 +182,7 @@ export function DecklistRow({
   inShopping = false,
   newestAsOf,
   readOnly = false,
+  stranger = false,
   hideRemove = false,
 }: DecklistRowProps) {
   const { open } = useCardDetailActions();
@@ -663,10 +666,10 @@ export function DecklistRow({
         {/* Ownership dot: solid green (owned) vs dashed hollow (unowned).
             No label — unlabelled it marks itself aria-hidden, which is the
             §Errata ruling: the word is the row's, said below. */}
-        <OwnershipDot
+        {stranger ? null : <OwnershipDot
           owned={card.owned && !proxied}
           className={`w-[8px] h-[8px]${glintForDot ? " hidden" : ""}`}
-        />
+        />}
         {/* The glint takes the filled dot's place on a one-line row (L5, direction 3a): centred on the 8px slot, so the name keeps
             its x. Only where the dot would be filled; a dashed or proxied row draws none here.
             Silent: the row's description says the finish. */}

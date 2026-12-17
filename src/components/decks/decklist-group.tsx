@@ -50,6 +50,9 @@ interface DecklistGroupProps {
   /** Every row read-only (a precon's list): see `DecklistRow`'s `readOnly`. In card view, every
    *  tile is `ReadOnlyCardTile`, which calls no deck hook. */
   readOnly?: boolean;
+  /** A signed-out visitor's list (public deck link R1): read-only rows and tiles with no ownership dot, since there is no
+   *  collection to read. */
+  stranger?: boolean;
   /** Drawn under the rows, inside the group's own spacing (a precon's basic lands line). */
   footer?: ReactNode;
   /** Copies the footer lists and the count includes (that line's basics). */
@@ -71,6 +74,7 @@ export function DecklistGroup({
   noteEveryWidth = false,
   newestAsOf,
   readOnly = false,
+  stranger = false,
   footer = null,
   footerCount = 0,
   cardTail = null,
@@ -120,7 +124,7 @@ export function DecklistGroup({
            and a third column puts the card name below legibility anyway. */
         <ul className="grid grid-cols-2 gap-[12px] md:grid-cols-[repeat(auto-fill,minmax(178px,1fr))] md:gap-[20px]">
           {cards.map((card) => readOnly ? (
-            <ReadOnlyCardTile key={card.oracleId} card={card} siblings={siblings} />
+            <ReadOnlyCardTile key={card.oracleId} card={card} siblings={siblings} stranger={stranger} />
           ) : (
             <DeckCardTile
               key={card.oracleId}
@@ -149,6 +153,7 @@ export function DecklistGroup({
               siblings={siblings}
               newestAsOf={newestAsOf}
               readOnly={readOnly}
+              stranger={stranger}
             />
           ))}
         </div>

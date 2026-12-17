@@ -1,0 +1,42 @@
+// Public deck link R1 (design round 2026-12-17): the owner's Share a link step in the deck ⋯ menu, and the signed-out
+// deck page a link opens. DRAFT: copy-review. US English, no em dashes.
+
+export const publicDeckCopy = {
+  /** The ⋯ menu row (who-sees-it group, above Hidden from friends) and its state hint. */
+  menu: {
+    row: "Share a link",
+    on: "On",
+    off: "Off",
+    rowAria: (deckName: string, on: boolean) => `Share a link to ${deckName}, ${on ? "on" : "off"}`,
+  },
+  /** The step the row opens: the dropdown widens to the delete pane's width; on the phone the sheet's ‹ step. */
+  step: {
+    heading: "Share a link",
+    lead: "Anyone with the link can see this deck, signed in or not.",
+    shows: "They see its commander and cards.",
+    hides: "Never prices, what you still need to buy, notes, or what you own.",
+    toggle: "Anyone with the link",
+    toggleLine: "Off until you select it",
+    linkAria: "Link to this deck",
+    copy: "Copy",
+    copied: "Copied",
+    share: "Share",
+    open: "Open the page",
+    meta: "Works until you deselect it. Selecting it again makes a new link, so old copies stop working.",
+    failedOn: "We couldn’t make the link. Try again.",
+    failedOff: "We couldn’t turn the link off. It still works. Try again.",
+  },
+  /** The public page (`/d/[token]`). */
+  page: {
+    kicker: "Commander deck",
+    cards: (count: number) => (count === 1 ? "1 card" : `${count.toLocaleString("en-US")} cards`),
+    listNote: "By type, A–Z within each group · press a card for its page",
+    listNotePhone: "By type, A–Z · press a card for its page",
+    asCommander: (short: string) => `${short} as a commander`,
+  },
+  /** The link preview. */
+  linkPreview: {
+    title: (deckName: string) => `${deckName} · a Commander deck on The 99`,
+    description: (commanders: string, count: number, identity: string) => `${commanders} · ${count} cards · ${identity}`,
+  },
+} as const;

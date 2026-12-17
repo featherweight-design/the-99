@@ -50,6 +50,8 @@ import { SteadyLabel } from "../ui/steady-label";
     `DeckDetail` on purpose: nothing in this band knows about the decklist. */
 export interface SpineBandProps {
   deck: {
+    /** Share a link (public deck link R1): the deck's public token, null with none. */
+    publicToken?: string | null;
     id: string;
     name: string;
     /** What this deck is for, drawn second in the header; null draws no row. Optional because
@@ -730,6 +732,7 @@ export function SpineDesktop({
                 move={move}
                 friends={friendHide ? { hidden: friendHide.hidden, statusPill: status, prefs: friendHide.prefs, built, size: bodySize, canCommit: Boolean(offerFirstCommit) } : undefined}
                 wishlist={wishlistKeep}
+                share={{ token: deck.publicToken ?? null }}
               />
             </div>
           )}

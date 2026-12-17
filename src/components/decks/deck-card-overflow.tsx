@@ -10,6 +10,9 @@ import { deckImportCopy } from "../../lib/copy/deck-import";
 import { refreshCopy } from "../../lib/copy/refresh";
 import { RenameForm } from "./rename-form";
 import { MoveMode } from "./deck-move-mode";
+import { ShareMode, mintToken } from "./deck-share-mode";
+import { setDeckPublicLinkAction } from "../../app/decks/public-link-actions";
+import { publicDeckCopy } from "../../lib/copy/public-deck";
 import { DeleteMode } from "./deck-delete-mode";
 import { ANCHORED_PANEL_CLASS, useAnchoredPanel } from "../ui/anchored-panel";
 import { DELETE_CONFIRM_WIDTH } from "../ui/delete-confirm";
@@ -29,6 +32,8 @@ import { DeckMenuSheet, SHEET_ROW } from "./deck-menu-sheet";
 
 /** The menu's own width; the delete pane takes `DELETE_CONFIRM_WIDTH`. */
 const MENU_WIDTH = 186;
+/** The Share a link step: the link field and Copy need a line of their own (public deck link R1). */
+const SHARE_WIDTH = 300;
 /** The dialog's code, fetched beside the read; one named export, the shape `check:shared` follows through a dynamic import. */
 const loadExportDialog = () => import("./export-dialog").then((m) => m.ExportDialog);
 /**
@@ -73,6 +78,8 @@ interface DeckCardOverflowProps {
    * Settings › Wishlist switch is on, and the row with it. The same column as Settings' deck picker tick.
    */
   wishlist?: { kept: boolean };
+  /** Share a link (public deck link R1): the deck's public token, or null with no link. Absent, the row is too. */
+  share?: { token: string | null };
 }
 
 /** What the Hidden from friends row needs: the deck's own flag, its status and the owner's two Settings rules, and what the why-it-is-hidden block says. */
@@ -243,12 +250,31 @@ export function DeckCardOverflow({
   onAmong,
   friends,
   wishlist,
+  share,
 }: DeckCardOverflowProps) {
   const header = placement === "header";
   const closeAfterCreate = move?.closeAfterCreate ?? null;
   const keepsFocus = move?.keepsFocus ?? true;
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"menu" | "rename" | "move" | "delete">("menu");
+  const [mode, setMode] = useState<"menu" | "rename" | "move" | "delete" | "share">("menu");
+  // Share a link: Instant. The token is the optimistic value until the deck's own redraw carries it.
+  const [shareToken, setShareToken] = useState<string | null | undefined>(undefined);
+  const [shareFailed, setShareFailed] = useState<"on" | "off" | null>(null);
+  const tokenNow = shareToken === undefined ? (share?.token ?? null) : shareToken;
+  async function handleShare(on: boolean) {
+    const before = tokenNow;
+    const next = on ? mintToken() : null;
+    setShareFailed(null);
+    setShareToken(next);
+    try {
+      const r = await setDeckPublicLinkAction(deckId, next);
+      if (!r.ok) throw new Error("refused");
+    } catch {
+      // silent-catch: expected: refusal, drawn under the row (W1)
+      setShareToken(before);
+      setShareFailed(on ? "on" : "off");
+    }
+  }
   // Raised by the delete pane while its action is in flight. The pane's own
   // guards die with the pane, and the ⋯ trigger sits OUTSIDE the panel and stays
   // reachable by Shift+Tab and by pointer: without this, toggling the panel
@@ -273,7 +299,7 @@ export function DeckCardOverflow({
   const isDesktop = useIsDesktop();
   const { at, place, triggerRef: buttonRef, panelRef } = useAnchoredPanel({
     open: open && isDesktop,
-    width: mode === "delete" ? DELETE_CONFIRM_WIDTH : MENU_WIDTH,
+    width: mode === "delete" ? DELETE_CONFIRM_WIDTH : mode === "share" ? SHARE_WIDTH : MENU_WIDTH,
     remeasure: mode,
   });
   // A window resized across 768px while the menu is open would swap the sheet for a dropdown that was never
@@ -614,6 +640,25 @@ export function DeckCardOverflow({
     }
 
     const who: ReactNode[] = [];
+    if (share) {
+      who.push(
+        <button
+          key="share"
+          type="button"
+          data-share-row
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShareFailed(null); setMode("share"); }}
+          disabled={busy}
+          aria-label={publicDeckCopy.menu.rowAria(deckName, tokenNow !== null)}
+          className={`${row.replace(" transition-colors", "")} ${sheet ? "gap-[12px]" : "gap-[10px]"} text-[color:var(--fg)]`}
+          {...sheetRow}
+        >
+          <span className="min-w-0 truncate">{publicDeckCopy.menu.row}</span>
+          <span aria-hidden className={`ml-auto flex-none font-mono ${sheet ? "text-[12px]" : "text-[11px]"} ${tokenNow !== null ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-faint)]"}`}>
+            {tokenNow !== null ? publicDeckCopy.menu.on : publicDeckCopy.menu.off} ›
+          </span>
+        </button>,
+      );
+    }
     if (friends) {
       who.push(
         hideLocked ? (
@@ -764,7 +809,7 @@ export function DeckCardOverflow({
           // body is the scroll container inside the column, so a short window scrolls the rows
           // rather than hanging them past the fold or under the tab bar.
           style={{
-            width: mode === "delete" ? DELETE_CONFIRM_WIDTH : MENU_WIDTH,
+            width: mode === "delete" ? DELETE_CONFIRM_WIDTH : mode === "share" ? SHARE_WIDTH : MENU_WIDTH,
             ...(at ? { position: "fixed", top: at.top, left: at.left, marginTop: 0, maxHeight: at.maxHeight } : {}),
           }}
           className={`absolute right-0 top-full mt-[6px] sm:mt-[4px] flex flex-col ${ANCHORED_PANEL_CLASS}`}
@@ -784,6 +829,8 @@ export function DeckCardOverflow({
             <div data-menu-scroller className="min-h-0 overflow-y-auto">
               {rows(false)}
             </div>
+          ) : mode === "share" ? (
+            <ShareMode token={tokenNow} onChange={handleShare} failed={shareFailed} />
           ) : mode === "move" && move ? (
             <MoveMode deckName={deckName} folders={move.folders} currentId={move.folderId} onCreate={move.onCreateFolder} onMove={onMovePick} />
           ) : mode === "delete" ? (
@@ -808,7 +855,7 @@ export function DeckCardOverflow({
           commanderName={commanderName ?? null}
           step={
             mode === "menu" ? null
-            : { title: mode === "move" ? folderCopy.move.heading : mode === "delete" ? refreshCopy.decks.del.heading(deckName) : refreshCopy.decks.menu.rename,
+            : { title: mode === "share" ? publicDeckCopy.step.heading : mode === "move" ? folderCopy.move.heading : mode === "delete" ? refreshCopy.decks.del.heading(deckName) : refreshCopy.decks.menu.rename,
                 onBack: stepBack }
           }
           busy={busy}
@@ -821,6 +868,8 @@ export function DeckCardOverflow({
           <div onClick={(e) => e.stopPropagation()}>
             {mode === "menu" ? (
               rows(true)
+            ) : mode === "share" ? (
+              <ShareMode sheet token={tokenNow} onChange={handleShare} failed={shareFailed} />
             ) : mode === "move" && move ? (
               <MoveMode sheet deckName={deckName} folders={move.folders} currentId={move.folderId} onCreate={move.onCreateFolder} onMove={onMovePick} />
             ) : mode === "delete" ? (

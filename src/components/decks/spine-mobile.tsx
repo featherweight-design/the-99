@@ -697,6 +697,7 @@ export function SpineMobile({
             move={move}
             friends={friendHide ? { hidden: friendHide.hidden, statusPill: status, prefs: friendHide.prefs, built, size: bodySize, canCommit: Boolean(offerFirstCommit) } : undefined}
             wishlist={wishlistKeep}
+            share={{ token: (deck as { publicToken?: string | null }).publicToken ?? null }}
           />
         </div>
       )}
