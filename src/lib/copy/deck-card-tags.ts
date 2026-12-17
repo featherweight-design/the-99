@@ -22,7 +22,7 @@ export const deckCardTagsCopy = {
   newField: "New tag",
   newAdd: "Add",
   /** A tag row's spoken name. */
-  optionAria: (tag: string, on: boolean, count: number) => `${tag}, ${cards(count)}${on ? ", on" : ""}`,
+  optionAria: (tag: string, on: boolean, count: number) => (on ? `${tag}, ${cards(count)}, on` : `${tag}, ${cards(count)}`),
   /** R2: the step's second section, the reader's tags from their other decks (X1). */
   elsewhereHeading: "From your other decks",
   elsewhereCount: decks,
