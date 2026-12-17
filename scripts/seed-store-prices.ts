@@ -4,6 +4,7 @@ import type { OtherStore } from "../src/lib/stores/rows";
 import {
   loadCardKingdomRows, loadTcgplayerRows, storeTablesExist, writeStoreRows, type StoreLoad,
 } from "../src/lib/stores/seed-store-prices";
+import { recordCollectionValuesLogged } from "../src/lib/collection/value";
 import { describeHistory } from "../src/lib/stores/price-history";
 
 /**
@@ -47,6 +48,8 @@ async function main(): Promise<number> {
         `collapsed ${r.collapsed} duplicate SKUs.`,
       );
       console.log(describeHistory(r.history));
+      // Outside the lock and non-fatal (it logs its own failure): the store's prices have committed.
+      await recordCollectionValuesLogged(store, r.history);
     } catch (error) {
       failed++;
       console.error(`${store}: not refreshed this run (its last rows stand):`, error);

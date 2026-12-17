@@ -338,6 +338,36 @@ export const priceHistory = pgTable("price_history", {
   index("price_history_store_day_idx").on(t.store, t.day),
 ]);
 
+/**
+ * Each account's collection value, one row per store and day (collection value over time, design handoff
+ * `design_handoff_the99_collection_value`, Q1: Hugh 2026-12-17). Written by every price run AFTER its own transaction
+ * commits (`recordCollectionValues`, `src/lib/collection/value.ts`), for the day that run's history wrote, so the
+ * line reaches back past the ledger's 90 days.
+ *
+ * A day's figure is the copies the account held when the run wrote, each at its printing's price for its finish on
+ * that day (`price_history`'s newest row on or before it). Basic lands are left out entirely; copies with no figure
+ * (no printing resolves, or the store has none) count in `copies` but not in `value_cents` or `priced_copies`.
+ * `price_move_cents` is what the prices alone moved since the store's previous recorded day, over the copies held now
+ * (a missing figure counting 0; 0 on the store's first day), so a range's change splits into price moves and the
+ * rest, cards added or removed.
+ *
+ * Per-user: `user_id` is in `PURGE_ORDER`. Home does not read it, so it carries no `user_data_touch` trigger.
+ */
+export const collectionValueDays = pgTable("collection_value_days", {
+  userId: text("user_id").notNull(),
+  store: text("store").notNull(),
+  day: date("day", { mode: "string" }).notNull(),
+  valueCents: bigint("value_cents", { mode: "number" }).notNull(),
+  priceMoveCents: bigint("price_move_cents", { mode: "number" }).notNull(),
+  pricedCopies: integer("priced_copies").notNull(),
+  copies: integer("copies").notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.store, t.day] }),
+  check("collection_value_days_store_check", sql`${t.store} in ('manapool', 'tcgplayer', 'cardkingdom')`),
+  // The run's delete of one store's day across every account; the primary key leads with the account.
+  index("collection_value_days_store_day_idx").on(t.store, t.day),
+]);
+
 /** The same for each TOKEN printing, as `token_printing_prices` is to `printing_prices`. */
 export const tokenStorePrices = pgTable("token_store_prices", {
   scryfallId: uuid("scryfall_id").notNull(),

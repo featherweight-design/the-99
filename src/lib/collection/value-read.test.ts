@@ -1,0 +1,99 @@
+import { describe, expect, it, vi } from "vitest";
+import { PgDialect } from "drizzle-orm/pg-core";
+
+vi.mock("../../db", () => ({ db: {} }));
+
+import {
+  liveDaysQuery, markKind, marksQuery, mergeLive, moversQuery, rangeRead, safeZone, seriesWithLive, valueDaysQuery, type ValueDay,
+} from "./value-read";
+
+const dialect = new PgDialect();
+const render = (q: Parameters<PgDialect["sqlToQuery"]>[0]) => dialect.sqlToQuery(q);
+const flat = (s: string) => s.replace(/\s+/g, " ");
+
+const d = (day: string, cents: number, moveCents = 0): ValueDay => ({ day, cents, moveCents, pricedCopies: 1, copies: 1 });
+
+describe("the live figure", () => {
+  const days = [d("2026-12-17", 1000), d("2026-12-18", 1100)];
+
+  it("replaces the recorded newest day, or follows it", () => {
+    expect(mergeLive(days, d("2026-12-18", 1200)).map((p) => p.cents)).toEqual([1000, 1200]);
+    expect(mergeLive(days, d("2026-12-19", 1300)).map((p) => p.day)).toEqual(["2026-12-17", "2026-12-18", "2026-12-19"]);
+  });
+
+  it("never rewrites the past when the store's day went back", () => {
+    expect(mergeLive(days, d("2026-12-17", 5)).map((p) => p.cents)).toEqual([1000, 1100]);
+    expect(mergeLive([], null)).toEqual([]);
+  });
+
+  it("a reader with nothing recorded and nothing priced has no series, not one $0 point", () => {
+    const empty = { ...d("2026-12-18", 0), pricedCopies: 0, copies: 0 };
+    expect(seriesWithLive([], empty)).toEqual([]);
+    expect(seriesWithLive([], d("2026-12-18", 500))).toHaveLength(1);
+    // Once recorded, an emptied collection's 0 replaces its last figure.
+    expect(seriesWithLive([d("2026-12-18", 500)], empty).map((p) => p.cents)).toEqual([0]);
+  });
+});
+
+describe("a range's read", () => {
+  // 40 days: +10/day on price, and a card worth 500 added on day 35.
+  const series: ValueDay[] = Array.from({ length: 40 }, (_, i) => {
+    const day = new Date(Date.UTC(2026, 10, 10 + i)).toISOString().slice(0, 10);
+    return d(day, 10000 + i * 10 + (i >= 35 ? 500 : 0), i === 0 ? 0 : 10);
+  });
+
+  it("splits the change into price moves and cards, summing to the change", () => {
+    const r = rangeRead(series, "30")!;
+    expect(r.to).toBe(series[39].day);
+    expect(r.from).toBe(series[9].day);
+    expect(r.changeCents).toBe(800);
+    expect(r.split).toEqual({ prices: 300, cards: 500 });
+    expect(r.pct).toBeCloseTo(800 / 10090);
+  });
+
+  it("all reaches the first day; a range the series does not reach is null", () => {
+    expect(rangeRead(series, "all")!.from).toBe(series[0].day);
+    expect(rangeRead(series, "90")).toBeNull();
+    expect(rangeRead(series.slice(0, 1), "all")).toBeNull();
+  });
+
+  it("a start of 0 has no percentage", () => {
+    expect(rangeRead([d("2026-12-17", 0), d("2026-12-18", 500)], "all")!.pct).toBeNull();
+  });
+});
+
+describe("the reader's queries are their own and qualified", () => {
+  it("recorded days", () => {
+    const q = render(valueDaysQuery("u1", "manapool"));
+    expect(flat(q.sql)).toContain(`from "collection_value_days" d where d.user_id = $1 and d.store = $2 order by d.day`);
+  });
+
+  it("the live day and the value day before it", () => {
+    const q = flat(render(liveDaysQuery("tcgplayer")).sql);
+    expect(q).toContain(`(select max(d.day)::text from "collection_value_days" d where d.store = $1 and d.day < l.day) as prev_day`);
+    // The later of the history's day and the value day, so a run that moved no price still has its day replaced live.
+    expect(q).toContain(`from (select greatest( (select max(h.day) from "price_history" h where h.store = $2), (select max(vd.day) from "collection_value_days" vd where vd.store = $3) ) as day) l`);
+  });
+
+  it("marks by day in the reader's zone", () => {
+    const q = render(marksQuery("u1", "2026-11-17", "America/Cancun"));
+    expect(flat(q.sql)).toContain("(ch.created_at at time zone 'UTC' at time zone $1)::date::text as day");
+    // The cut-off is read in the same zone as the grouping, so the range's first local day keeps its marks.
+    expect(flat(q.sql)).toContain("where ch.user_id = $2 and (ch.created_at at time zone 'UTC' at time zone $3)::date >= $4::date");
+  });
+
+  it("a tie is an add, a bad zone falls back to UTC", () => {
+    expect(markKind(2, 2)).toBe("added");
+    expect(markKind(1, 3)).toBe("removed");
+    expect(safeZone("America/Cancun")).toBe("America/Cancun");
+    expect(safeZone("Not/AZone")).toBe("UTC");
+    expect(safeZone("")).toBe("UTC");
+  });
+
+  it("movers compare the same finish on both days", () => {
+    const q = flat(render(moversQuery("u1", "manapool", "2026-11-17", "2026-12-17")).sql);
+    expect(q).toContain("case g.finish when 'foil' then ah.price_cents_foil when 'etched' then ah.price_cents_etched else ah.price_cents end");
+    expect(q).toContain("where a.cents is not null and b.cents is not null and a.cents <> b.cents");
+    expect(q).toContain("order by abs(g.copies::bigint * (b.cents - a.cents)) desc, c.name");
+  });
+});
