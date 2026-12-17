@@ -90,7 +90,9 @@ async function main() {
         const written = await pool.query(
           `update bracket_rules_moves m set to_permits = p.permits
              from deck_profiles p
-            where m.deck_id = $1 and p.deck_id = m.deck_id and p.profile_version = $2 and m.to_permits is null`,
+            where m.deck_id = $1 and p.deck_id = m.deck_id and p.profile_version = $2 and m.to_permits is null
+              -- The list the old range read, still clean: a deck edited since moved by its edit, not by the rules.
+              and p.fingerprint = m.from_fingerprint and not p.dirty`,
           [row.deck_id, PROFILE_VERSION],
         );
         if (written.rowCount) reread += 1;
