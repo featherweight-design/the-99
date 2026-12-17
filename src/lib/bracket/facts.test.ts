@@ -32,7 +32,7 @@ describe("factsFor", () => {
 describe("factsFromCandidate", () => {
   it("carries the candidate's tutor reading into the same order", () => {
     expect(
-      factsFromCandidate({ gameChanger: true, massLandDenial: false, extraTurn: false, tutor: true }),
+      factsFromCandidate({ gameChanger: true, fastMana: false, massLandDenial: false, extraTurn: false, tutor: true }),
     ).toEqual(["gameChanger", "tutor"]);
   });
 });

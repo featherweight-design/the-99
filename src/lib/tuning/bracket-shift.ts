@@ -1,4 +1,5 @@
 import { slotDeck } from "../bracket/slot";
+import { isReachablePermits } from "../bracket/verdict-head";
 import type { Bracket, DeckProfile } from "../profile/types";
 
 /**
@@ -34,13 +35,14 @@ function sameBrackets(a: readonly Bracket[], b: readonly Bracket[]): boolean {
  * note 1). Both sides are permit SETS, and a swap can widen or narrow a range as well as move it,
  * so the LOWEST permitted bracket decides: higher raises, lower lowers, and an equal lowest with
  * a different set changes. Null when there is no flag, or the stored flag agrees with the reading
- * the reader sees now (the deck moved since the run, and the swap no longer shifts anything).
+ * the reader sees now (the deck moved since the run, and the swap no longer shifts anything). Null too for a stored
+ * range today's rules cannot produce (a `[4]` an older run wrote): its chip has no reading to draw.
  */
 export function bracketShift(
   now: readonly number[],
   after: readonly number[] | null,
 ): "raises" | "lowers" | "changes" | null {
-  if (after === null || after.length === 0 || now.length === 0) return null;
+  if (after === null || now.length === 0 || !isReachablePermits(after)) return null;
   if (after.length === now.length && after.every((x, i) => x === now[i])) return null;
   const was = Math.min(...now);
   const would = Math.min(...after);

@@ -131,6 +131,8 @@ export type ProfileInput = {
   mldFlags: Map<string, FlagSource[]>;
   extraTurnFlags: Map<string, FlagSource[]>;
   gameChangerIds: Set<string>;
+  /** The Game Changers Scryfall files under `fastmana` (WotC's Permanent Fast Mana). A subset of `gameChangerIds`. */
+  fastManaIds: Set<string>;
   twoCardCombos: ComboRef[];
   /** Cards the loader classified as TUTORS (`isTutorTarget`): they can find a non-land. These
    *  are what `comboReach.tutors` lists and the tutors finding counts. */
@@ -430,6 +432,7 @@ export function buildDeckProfile(input: ProfileInput): DeckProfile {
     skeleton: skeleton(input),
     brackets: {
       gameChangers: uniqueRefs(cards.filter((c) => input.gameChangerIds.has(c.oracleId))),
+      fastMana: uniqueRefs(cards.filter((c) => input.gameChangerIds.has(c.oracleId) && input.fastManaIds.has(c.oracleId))),
       massLandDenial: flagged(input.mldFlags),
       extraTurns: flagged(input.extraTurnFlags),
       twoCardCombos: input.twoCardCombos,

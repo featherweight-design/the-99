@@ -24,8 +24,9 @@ export type ChangeEntry = {
   detail: Record<string, unknown>;
 };
 
-/** The two catalog facts a card batch can move. */
-export type CardFacts = { gameChanger: boolean; commanderLegal: boolean };
+/** The catalog facts a card batch can move. `gameChangerCategory` is Wizards' category for a Game Changer; only its
+ *  `fastmana` membership is a bracket fact (Clash and High-Power count fast mana on its own, Dec 14, 2026). */
+export type CardFacts = { gameChanger: boolean; commanderLegal: boolean; gameChangerCategory?: string | null };
 
 /**
  * The entries one card batch writes.
@@ -52,6 +53,19 @@ export function diffCardBatch(
         direction: row.gameChanger ? "added" : "removed",
         oracleIds: [row.oracleId],
         detail: {},
+      });
+    }
+    // A Game Changer that stays one but enters or leaves fast mana moves every reading that holds it: `moved`, under
+    // the Game Changer group, so the stored readings over it go stale and the reader is told. An entry with no category
+    // keeps the stored one (the upsert's coalesce, `seed.ts`), so it moves nothing.
+    const fast = (c?: string | null) => c === "fastmana";
+    if (was.gameChanger && row.gameChanger && row.gameChangerCategory != null
+      && fast(was.gameChangerCategory) !== fast(row.gameChangerCategory)) {
+      entries.push({
+        kind: "gameChanger",
+        direction: "moved",
+        oracleIds: [row.oracleId],
+        detail: { fastMana: fast(row.gameChangerCategory) },
       });
     }
     if (was.commanderLegal && !row.commanderLegal) {

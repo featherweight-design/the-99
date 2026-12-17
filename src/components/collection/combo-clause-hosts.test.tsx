@@ -76,7 +76,7 @@ describe("combo awareness state 1 on /collection", () => {
     expect(cardGlyphs(container)).toHaveLength(0);
     expect(container.textContent).toContain("Creature — Merfolk Wizard");
     const row = screen.getAllByRole("button")[0];
-    expect(row.getAttribute("aria-label") ?? "").not.toContain("two-card combo");
+    expect(row.getAttribute("aria-label") ?? "").not.toMatch(/two-card combo/);
   });
 
   // THE GLYPH IS GLOSSED ON THE SURFACE IT DEBUTS ON. The handoff says the key needs no

@@ -328,7 +328,7 @@ export function driversSentence(draw: SeatDraw): Why | null {
     // One copy row per reason, each drawn in its own span (the copy editor finds one row per text node).
     return { lines: d.reasons
       .map((r) => {
-        // Core and Upgraded count combos that loop turns, Exhibition the cards: `ruleNounFor` decides.
+        // Each rule names what it counts (cards, combos): `ruleNounFor` decides.
         const noun = ruleNounFor(r.rule, d.below);
         return copy.whyLimit(r.have, noun[r.have === 1 ? 0 : 1], BRACKET_NAMES[d.below], r.limit);
       }) };

@@ -1,4 +1,5 @@
-import { GAME_CHANGER_LIMIT, MASS_LAND_DENIAL_LIMIT, EXTRA_TURN_LIMIT_BRACKET_1 } from "../bracket/rules";
+import { EXTRA_TURN_LIMIT, FAST_MANA_LIMIT, GAME_CHANGER_LIMIT, MASS_LAND_DENIAL_LIMIT } from "../bracket/rules";
+import { deckAnalysisCopy } from "../copy/deck-analysis";
 import { deckDescriptionCopy } from "../copy/deck-description";
 import type { MixRole } from "../decks/mix";
 import type { Bracket } from "../profile/types";
@@ -59,20 +60,20 @@ const median = (xs: number[]): number | null => {
 
 /** How many of a flag the declared bracket allows, from the rules' own constants. */
 export function flagAllowance(flag: BracketFlag, declared: Bracket): number {
-  if (declared === 4 || declared === 5) return Number.POSITIVE_INFINITY;
+  if (declared === 5) return Number.POSITIVE_INFINITY;
   if (flag === "gameChanger") return GAME_CHANGER_LIMIT[declared];
   if (flag === "massLandDenial") return MASS_LAND_DENIAL_LIMIT;
-  if (flag === "extraTurn") return declared === 1 ? EXTRA_TURN_LIMIT_BRACKET_1 : Number.POSITIVE_INFINITY;
+  if (flag === "extraTurn") return declared <= 3 ? EXTRA_TURN_LIMIT : Number.POSITIVE_INFINITY;
   return 0;
 }
 
 /**
- * The comparison beside a flag row. A combo is not governed by a card allowance: brackets 1 and 2
- * forbid an assembled combo and bracket 3 only a measured infinite-turn loop, while the figure
- * counts the PIECE cards. So it says what the bracket forbids, and never "allows none" of a count.
+ * The comparison beside a flag row. A combo is not governed by a card allowance: brackets 1 to 3
+ * forbid an assembled two-card combo (Dec 14, 2026), while the figure counts the PIECE cards. So it
+ * says what the bracket forbids, and never "allows none" of a count.
  */
 function allowanceNote(flag: BracketFlag, declared: Bracket, allows: number): string {
-  if (flag === "combo") return declared === 3 ? "bracket 3 allows no infinite loops" : `bracket ${declared} allows no combos`;
+  if (flag === "combo") return `bracket ${declared} allows no combos`;
   return `bracket ${declared} allows ${allows === 0 ? "none" : allows}`;
 }
 
@@ -112,11 +113,21 @@ export function cutCounts(facts: CutFacts, declared: Bracket | null, commander: 
   if (declared !== null) {
     for (const b of facts.brackets) {
       const allows = flagAllowance(b.flag, declared);
-      if (b.cards.length <= allows) continue;
-      rows.push({
-        key: `bracket:${b.flag}`, source: "bracket", label: FLAG_LABEL[b.flag], figure: b.cards.length,
-        note: allowanceNote(b.flag, declared, allows),
-      });
+      if (b.cards.length > allows) {
+        rows.push({
+          key: `bracket:${b.flag}`, source: "bracket", label: FLAG_LABEL[b.flag], figure: b.cards.length,
+          note: allowanceNote(b.flag, declared, allows),
+        });
+      }
+      // Fast mana has an allowance of its own at Clash and High-Power, inside the Game Changer count: a declared 3
+      // holding Mana Vault as its one Game Changer is over on fast mana alone, and gets its own row.
+      const fastAllows = declared === 3 || declared === 4 ? FAST_MANA_LIMIT[declared] : null;
+      if (b.flag === "gameChanger" && fastAllows !== null && (b.fastMana ?? 0) > fastAllows) {
+        rows.push({
+          key: "bracket:fastMana", source: "bracket", label: deckAnalysisCopy.climb.ruleNames.fastMana, figure: b.fastMana ?? 0,
+          note: `bracket ${declared} allows ${fastAllows === 0 ? "none" : fastAllows}`,
+        });
+      }
     }
   }
 

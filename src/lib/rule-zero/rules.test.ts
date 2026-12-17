@@ -152,11 +152,11 @@ describe("driversFor", () => {
 
   it("names the counts that passed the bracket below", () => {
     const d = driversFor({
-      permits: [4],
-      violations: [{ rule: "gameChangers", bracket: 3, have: 5, limit: 3 }, { rule: "gameChangers", bracket: 2, have: 5, limit: 0 }],
+      permits: [5],
+      violations: [{ rule: "gameChangers", bracket: 4, have: 7, limit: 6 }, { rule: "gameChangers", bracket: 3, have: 7, limit: 3 }],
       lean: null,
-    }, high, 4);
-    expect(d).toEqual({ kind: "ruledOut", below: 3, reasons: [{ rule: "gameChangers", have: 5, limit: 3 }] });
+    }, high, 5);
+    expect(d).toEqual({ kind: "ruledOut", below: 4, reasons: [{ rule: "gameChangers", have: 7, limit: 6 }] });
   });
 
   it("names the assembled combo and counts the distinct tutors that reach it", () => {
@@ -169,8 +169,9 @@ describe("driversFor", () => {
         { piece: card("Consultation"), tutors: [card("Demonic")] },
       ] }],
     };
-    expect(driversFor({ permits: [4], violations: [], lean }, high, 4))
-      .toEqual({ kind: "assembled", below: 3, combo, tutors: 2 });
+    // No reading under the Dec 14, 2026 rules arrives with no reason; a single bracket that does still names its combo.
+    expect(driversFor({ permits: [5], violations: [], lean }, high, 5))
+      .toEqual({ kind: "assembled", below: 4, combo, tutors: 2 });
   });
 
   it("takes a high [4,5] range's reasons from bracket 3, where its sub-line would only say intent", () => {

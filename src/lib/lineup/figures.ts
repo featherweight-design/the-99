@@ -108,8 +108,8 @@ export function recency(decks: readonly LineupDeck[], now: string): Recency {
 }
 
 /**
- * The bracket rows, in order: the five ranges `permitsFor` can return, `1–2 · 2 · 3 · 4 · 4–5` (decks stats R1, B1).
- * `1`, `2–3`, `3–4` and `5` are never a stored range (`isReachablePermits`), so they are not rows. The card draws a
+ * The bracket rows, in order: the five ranges `permitsFor` can return, `1–2 · 2 · 3 · 4–5 · 5` (decks stats R1, B1;
+ * Dec 14, 2026 rules, V6). `1`, `2–3`, `3–4` and `4` are never a stored range (`isReachablePermits`), so they are not rows. The card draws a
  * row only when a deck sits on it (B2).
  */
 export type BracketSlot = { brackets: [Bracket] | [Bracket, Bracket]; label: string; decks: LineupDeck[] };
@@ -118,8 +118,8 @@ const SLOTS: readonly { label: string; brackets: [Bracket] | [Bracket, Bracket] 
   { label: "1–2", brackets: [1, 2] },
   { label: "2", brackets: [2] },
   { label: "3", brackets: [3] },
-  { label: "4", brackets: [4] },
   { label: "4–5", brackets: [4, 5] },
+  { label: "5", brackets: [5] },
 ];
 export const SLOT_LABELS = SLOTS.map((s) => s.label);
 

@@ -19,23 +19,20 @@ describe("winconSets", () => {
     combo(["x", "y"], WIN, { commanderOk: false }),
   ];
 
-  it("offers winning combos first at bracket 3 and up, then finishers, a commander never a piece", () => {
-    expect(winconSets({ combos, finishers: ["craterhoof"], commanderIds: ["cmd"], bracket: 3 })).toEqual([
-      ["thoracle", "consult"], ["bond"], ["craterhoof"],
-    ]);
+  it("offers winning combos first at High-Power and up, then finishers, a commander never a piece", () => {
     expect(winconSets({ combos, finishers: ["craterhoof"], commanderIds: ["cmd"], bracket: 4 })).toEqual([
       ["thoracle", "consult"], ["bond"], ["l", "m", "n"], ["craterhoof"],
     ]);
   });
 
-  it("offers only two-card combos at bracket 3, which the gate can judge, and longer ones at 4", () => {
+  it("offers combos of any length at 4, and none at Clash, which allows no two-card combo (Dec 14, 2026)", () => {
     const three = [combo(["a", "b", "c"], WIN), combo(["d", "e"], WIN)];
-    expect(winconSets({ combos: three, finishers: [], commanderIds: [], bracket: 3 })).toEqual([["d", "e"]]);
+    expect(winconSets({ combos: three, finishers: [], commanderIds: [], bracket: 3 })).toEqual([]);
     expect(winconSets({ combos: three, finishers: [], commanderIds: [], bracket: 4 })).toEqual([["a", "b", "c"], ["d", "e"]]);
   });
 
-  it("offers finishers alone at bracket 1 and 2, and with no bracket answer", () => {
-    for (const bracket of [null, 1, 2] as const) {
+  it("offers finishers alone at brackets 1 to 3, and with no bracket answer", () => {
+    for (const bracket of [null, 1, 2, 3] as const) {
       expect(winconSets({ combos, finishers: ["craterhoof"], commanderIds: ["cmd"], bracket })).toEqual([["craterhoof"]]);
     }
   });

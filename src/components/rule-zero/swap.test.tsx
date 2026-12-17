@@ -93,7 +93,7 @@ describe("Closer to the table (S1, S6, W1)", () => {
     render(<TableLive initial={{ ...S1, offer: [{ ...first, permits: [1, 2], answered: null }, ...rest] }} now={AT} />);
     const row = within(screen.getByTestId("seat-offer")).getByRole("button", { name: `${s.swapIn}: ${first.name}` }).parentElement!;
     expect(within(row).getByTestId("offer-chip-marks").textContent).toBe("");
-    expect(within(row).getAllByText("Exhibition or Core").length).toBe(2);
+    expect(within(row).getAllByText("Exhibition or Battlecruiser").length).toBe(2);
   });
 
   it("draws nothing when no deck is nearer, and the flag stays", () => {

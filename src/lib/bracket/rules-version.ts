@@ -4,8 +4,8 @@
  * changes; logging every one of those would tell players a rule moved when none did.
  *
  * Bump it when any of these change:
- * - the limits and policies in `rules.ts` (`GAME_CHANGER_LIMIT`, `MASS_LAND_DENIAL_LIMIT`,
- *   `EXTRA_TURN_LIMIT_BRACKET_1`, `COMBO_POLICY`, `permitsFor`, `comboLandsEarly`);
+ * - the limits and policies in `rules.ts` (`GAME_CHANGER_LIMIT`, `FAST_MANA_LIMIT`,
+ *   `MASS_LAND_DENIAL_LIMIT`, `EXTRA_TURN_LIMIT`, `COMBO_POLICY`, `violationsFor`, `permitsFor`);
  * - the tutor classifier the verdict reads (`classifyTutor`, `classifySearches`);
  * - the combo rule the verdict applies (`isInfiniteOrGameEnding` and the §4.3b piece rules).
  *
@@ -16,7 +16,7 @@
  * `src/lib/notices/rules-entry.ts`). Version 1 is the rules as they stood when the log was created,
  * and writes nothing.
  */
-export const BRACKET_RULES_VERSION = 1;
+export const BRACKET_RULES_VERSION = 2;
 
 /**
  * What each version changed, in words, for the one `rules` entry its deploy writes: the rule's
@@ -24,4 +24,11 @@ export const BRACKET_RULES_VERSION = 1;
  * `rules-version.test.ts` fails without one, and a deploy that got past it writes no entry and
  * warns. Version 1 has none: it is where the log began.
  */
-export const RULES_CHANGES: Readonly<Record<number, { rule: string; reads: string }>> = {};
+export const RULES_CHANGES: Readonly<Record<number, { rule: string; reads: string }>> = {
+  // Wizards' Dec 14, 2026 brackets post (rules history; `src/lib/rules-history/entries.ts`).
+  2: {
+    rule: "Brackets, Dec 14, 2026",
+    reads:
+      "The brackets are now Exhibition, Battlecruiser, Clash, High-Power and Unlimited. High-Power allows up to 6 Game Changers, 3 fast mana cards and no mass land denial. Clash allows no fast mana and no two-card combos. Brackets 1 to 3 allow one extra-turn card.",
+  },
+};

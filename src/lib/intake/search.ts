@@ -137,7 +137,7 @@ export async function loadSearchFacts(userId: string, store: Store, asked: Answe
   const needOwnedSupport = answers.themes.length === 0 && card === null;
 
   const rows = (await db.execute(sql`
-    select cs.commander_oracle_id as id, c.name, c.color_identity, c.type_line, cs.deck_count, c.game_changer,
+    select cs.commander_oracle_id as id, c.name, c.color_identity, c.type_line, cs.deck_count, c.game_changer, c.game_changer_category,
       coalesce((select jsonb_agg(t) from jsonb_array_elements(cs.tags) t
                 where t->>'slug' = any(${sql.param(answers.themes)}::text[])), '[]'::jsonb) as tags,
       exists (select 1 from collection_items ci
@@ -164,6 +164,7 @@ export async function loadSearchFacts(userId: string, store: Store, asked: Answe
     where ${isCandidate(userId)}
   `)).rows as {
     id: string; name: string; color_identity: string[]; type_line: string | null; deck_count: number | null; game_changer: boolean;
+    game_changer_category: string | null;
     tags: EdhrecTag[]; owned: boolean; in_sets: boolean; card_inclusion: number | null; owned_support: number; support_total: number;
   }[];
 
@@ -194,6 +195,7 @@ export async function loadSearchFacts(userId: string, store: Store, asked: Answe
     ownedSupport: r.owned_support,
     supportTotal: r.support_total,
     gameChanger: r.game_changer,
+    fastMana: r.game_changer && r.game_changer_category === "fastmana",
     massLandDenial: flags.get(r.id)?.massLandDenial ?? false,
     extraTurn: flags.get(r.id)?.extraTurn ?? false,
   }));
@@ -203,6 +205,7 @@ export async function loadSearchFacts(userId: string, store: Store, asked: Answe
     free: !buysCard(cardRow),
     priceCents: prices.get(card)?.liveCents ?? null,
     gameChanger: cardRow.gameChanger,
+    fastMana: cardRow.fastMana,
     massLandDenial: flags.get(card)?.massLandDenial ?? false,
     extraTurn: flags.get(card)?.extraTurn ?? false,
   };
@@ -232,6 +235,8 @@ export type CardRow = {
    *  such a card exactly as it buys one the player does not own (`loadFillGate`, `trialFill`). */
   held: { deck: string | null } | null;
   gameChanger: boolean;
+  /** A Game Changer in Scryfall's Permanent Fast Mana category (Dec 14, 2026). */
+  fastMana: boolean;
   /** The catalog's art for the card (`cards.image_uri`), the fallback under the printing the player owns. */
   imageUri: string | null;
 };
@@ -245,16 +250,22 @@ export const loadCardRow = cache(async (
   userId: string, oracleId: string, claims = true,
 ): Promise<CardRow | null> => {
   const [row] = (await db.execute(sql`
-    select c.name, c.game_changer, c.type_line, c.image_uri,
+    select c.name, c.game_changer, c.game_changer_category, c.type_line, c.image_uri,
       exists (select 1 from collection_items ci where ci.user_id = ${userId} and ci.oracle_id = c.oracle_id) as owned
     from cards c where c.oracle_id = ${oracleId}::uuid and c.commander_legal
-  `)).rows as { name: string; game_changer: boolean; type_line: string; image_uri: string | null; owned: boolean }[];
+  `)).rows as {
+    name: string; game_changer: boolean; game_changer_category: string | null;
+    type_line: string; image_uri: string | null; owned: boolean;
+  }[];
   if (!row || isBasicLand(row.type_line)) return null;
   // The same claim read the commander's held mark and the fill's charge use, and the same rule:
   // a copy is free when the row says one is.
   const a = claims && row.owned ? (await loadAvailability(userId, { oracleIds: [oracleId] })).get(oracleId) : undefined;
   const held = row.owned && a !== undefined && buysCopy(true, a) ? { deck: hardDecks(a)[0]?.name ?? null } : null;
-  return { name: row.name, owned: row.owned, held, gameChanger: row.game_changer, imageUri: row.image_uri };
+  return {
+    name: row.name, owned: row.owned, held, gameChanger: row.game_changer,
+    fastMana: row.game_changer && row.game_changer_category === "fastmana", imageUri: row.image_uri,
+  };
 });
 
 /**

@@ -22,6 +22,21 @@ describe("diffCardBatch", () => {
     expect(diffCardBatch(before, [{ oracleId: "a", ...facts(true) }])).toEqual([]);
   });
 
+  it("logs a Game Changer entering or leaving fast mana as moved, and nothing for an entry with no category", () => {
+    const gc = (gameChangerCategory: string | null) => ({ ...facts(true), gameChangerCategory });
+    const before = new Map([["in", gc("advantage")], ["out", gc("fastmana")], ["same", gc("tutor")], ["blank", gc("fastmana")]]);
+    const after = [
+      { oracleId: "in", ...gc("fastmana") },
+      { oracleId: "out", ...gc("combo") },
+      { oracleId: "same", ...gc("disruption") },
+      { oracleId: "blank", ...gc(null) },
+    ];
+    expect(diffCardBatch(before, after)).toEqual([
+      { kind: "gameChanger", direction: "moved", oracleIds: ["in"], detail: { fastMana: true } },
+      { kind: "gameChanger", direction: "moved", oracleIds: ["out"], detail: { fastMana: false } },
+    ]);
+  });
+
   it("writes nothing for a card new to the catalog, which no deck can hold", () => {
     expect(diffCardBatch(new Map(), [{ oracleId: "new", ...facts(true, false) }])).toEqual([]);
   });

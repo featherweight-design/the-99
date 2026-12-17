@@ -64,6 +64,7 @@ export function deckProfile(over: Partial<ProfileInput> = {}) {
     mldFlags: new Map<string, FlagSource[]>(),
     extraTurnFlags: new Map<string, FlagSource[]>(),
     gameChangerIds: new Set<string>(),
+    fastManaIds: new Set<string>(),
     twoCardCombos: [],
     tutorIds: new Set<string>(),
     detection: DETECTION,

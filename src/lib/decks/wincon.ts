@@ -20,8 +20,8 @@ const COMBO_READ_LIMIT = 5000;
 
 export type WinconCombo = { variantId: string; produces: string[]; popularity: number | null; pieces: string[]; commanderOk: boolean };
 
-/** The bracket at which combos join the quota. */
-export const WINCON_COMBO_BRACKET = 3;
+/** The bracket at which combos join the quota: High-Power, the first that allows two-card combos (Dec 14, 2026). */
+export const WINCON_COMBO_BRACKET = 4;
 
 /**
  * The quota's sets from what was read: winning combos first (when the bracket allows them), then
@@ -29,9 +29,9 @@ export const WINCON_COMBO_BRACKET = 3;
  * a combo needing more than `WINCON_MAX` cards, or a piece that must be the commander and is not, is
  * never offered. Each set appears once.
  *
- * AT BRACKET 3, TWO-CARD COMBOS ONLY. The bracket gate counts two-card combos (`loadComboEdges`), so
- * only those can it judge as combos at placement; a longer one would pass it as unrelated cards. At 4
- * and 5 there is no gate, and any length up to `WINCON_MAX` is offered.
+ * From High-Power up any length up to `WINCON_MAX` is offered: combos are allowed there, so the
+ * bracket gate (which still runs at 4, for Game Changers, fast mana and mass land denial) never
+ * refuses one as a combo.
  */
 export function winconSets(args: {
   combos: readonly WinconCombo[];
@@ -51,7 +51,6 @@ export function winconSets(args: {
   if (args.bracket !== null && args.bracket >= WINCON_COMBO_BRACKET) {
     for (const c of args.combos) {
       if (!c.commanderOk || !isWinCondition(c.produces)) continue;
-      if (args.bracket === WINCON_COMBO_BRACKET && c.pieces.length !== 2) continue;
       const pieces = c.pieces.filter((id) => !commanders.has(id));
       if (pieces.length > WINCON_MAX) continue;
       push(pieces);

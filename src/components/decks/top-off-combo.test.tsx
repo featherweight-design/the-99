@@ -130,6 +130,6 @@ describe("combo awareness states 2 and 3 on the Last 31", () => {
     const { container } = list({});
     expect(container.querySelector('[data-testid="combo-clause"]')).toBeNull();
     const box = screen.getAllByRole("checkbox")[0];
-    expect(box.getAttribute("aria-label") ?? "").not.toContain("two-card combo");
+    expect(box.getAttribute("aria-label") ?? "").not.toMatch(/two-card combo/);
   });
 });

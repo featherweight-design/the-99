@@ -112,6 +112,7 @@ export async function searchCards(
       imageUri: cards.imageUri, manaCost: cards.manaCost, cmc: cards.cmc,
       flavorName: flavorHits.flavorName,
       gameChanger: cards.gameChanger,
+      gameChangerCategory: cards.gameChangerCategory,
       // Nullable through the left join: no row means neither flag applies, which is what
       // the table's absence means everywhere (`flags-read.ts`).
       massLandDenial: cardBracketFlags.massLandDenial,
@@ -152,11 +153,12 @@ export async function searchCards(
     // unowned card opens on). Fail-soft inside `chainArt`.
     storeRead.then((store) => chainArt(userId, deckId ?? null, rows.map((r) => r.oracleId), store)),
   ]);
-  return rows.map(({ oracleText, keywords, gameChanger, massLandDenial, extraTurn, ...row }) => ({
+  return rows.map(({ oracleText, keywords, gameChanger, gameChangerCategory, massLandDenial, extraTurn, ...row }) => ({
     ...row,
     imageUri: ownedArt.get(row.oracleId) ?? row.imageUri,
     facts: noteFacts({
       gameChanger: gameChanger ?? false,
+      fastMana: (gameChanger ?? false) && gameChangerCategory === "fastmana",
       massLandDenial: massLandDenial ?? false,
       extraTurn: extraTurn ?? false,
       tutor: isTutor(oracleText),

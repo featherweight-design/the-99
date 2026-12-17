@@ -69,7 +69,7 @@ describe("the hand-off's Bracket row, read", () => {
 
   it("reached: names the owned Game Changer, which opens like any card, and Create is live", async () => {
     await settle({ target: 3, permits: [3], placed: [{ ...chip("rift", "Cyclonic Rift", true), gameChanger: true }], buy: null });
-    expect(rowText("Bracket")).toBe("Bracket3 · UpgradedThe fill places Cyclonic Rift, a Game Changer you own, so the deck is bracket 3.");
+    expect(rowText("Bracket")).toBe("Bracket3 · ClashThe fill places Cyclonic Rift, a Game Changer you own, so the deck is bracket 3.");
     expect(screen.getByTestId("hand-off-reach-card").tagName).toBe("BUTTON");
     nameIt();
     expect(createButton().hasAttribute("disabled")).toBe(false);
@@ -80,7 +80,7 @@ describe("the hand-off's Bracket row, read", () => {
       { ...chip("a", "Dramatic Reversal", true), gameChanger: false },
       { ...chip("b", "Isochron Scepter", true), gameChanger: false },
     ], buy: null });
-    expect(rowText("Bracket")).toBe("Bracket3 · UpgradedThe fill places Dramatic Reversal and Isochron Scepter from your cards, so the deck is bracket 3.");
+    expect(rowText("Bracket")).toBe("Bracket3 · ClashThe fill places Dramatic Reversal and Isochron Scepter from your cards, so the deck is bracket 3.");
   });
 
   it("short: two rows, neither picked; Create waits with the line in the error slot", async () => {
@@ -89,7 +89,7 @@ describe("the hand-off's Bracket row, read", () => {
     const radios = bracketRadios();
     expect(radios.map((r) => (r as HTMLInputElement).checked)).toEqual([false, false]);
     expect(rowText("Bracket")).toBe(
-      "Bracket3 · UpgradedFrom your cards this deck is bracket 1-2. Choose how to build it:"
+      "Bracket3 · ClashFrom your cards this deck is bracket 1-2. Choose how to build it:"
       + "From my collectionBuilds from your cards: bracket 1-2."
       + "Hit bracket 3Adds Rhystic Study, about $32, to buy. It joins the deck’s Shopping list.",
     );
@@ -220,7 +220,7 @@ describe("the hand-off's Bracket row, read", () => {
   it("nothing reaches: a statement with the target's reason, and Create is live", async () => {
     await settle({ target: 3, permits: [1, 2], placed: [], buy: null });
     nameIt();
-    expect(rowText("Bracket")).toBe("Bracket3 · UpgradedNo Game Changer or two-card combo the fill can place fits this commander, so the deck is bracket 1-2.");
+    expect(rowText("Bracket")).toBe("Bracket3 · ClashNo Game Changer the fill can place fits this commander, so the deck is bracket 1-2.");
     expect(bracketRadios()).toHaveLength(0);
     expect(createButton().hasAttribute("disabled")).toBe(false);
   });
@@ -229,7 +229,7 @@ describe("the hand-off's Bracket row, read", () => {
     readReach.mockRejectedValueOnce(new Error("down"));
     await act(async () => { render(<CreatePreFilled {...base} handOff={handOff()} />); });
     nameIt();
-    expect(rowText("Bracket")).toBe("Bracket3 · UpgradedThe fill keeps every card it chooses inside bracket 3’s limits.");
+    expect(rowText("Bracket")).toBe("Bracket3 · ClashThe fill keeps every card it chooses inside bracket 3’s limits.");
     expect(createButton().hasAttribute("disabled")).toBe(false);
     await submit();
     expect(createDeck).toHaveBeenCalledWith(COMMANDER, "Sai’s Workshop", undefined, null, handOff().create, "free");
@@ -238,7 +238,7 @@ describe("the hand-off's Bracket row, read", () => {
   it("reads nothing without the flag: today's line, no call", async () => {
     render(<CreatePreFilled {...base} handOff={{ ...handOff(), readReach: false }} />);
     expect(readReach).not.toHaveBeenCalled();
-    expect(rowText("Bracket")).toBe("Bracket3 · UpgradedThe fill keeps every card it chooses inside bracket 3’s limits.");
+    expect(rowText("Bracket")).toBe("Bracket3 · ClashThe fill keeps every card it chooses inside bracket 3’s limits.");
   });
 
   it("a name-length error wins over the waiting line", async () => {

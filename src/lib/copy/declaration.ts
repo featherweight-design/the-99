@@ -46,14 +46,14 @@ export const declarationCopy = {
     /**
      * The description line once answered: the permitted range moves here rather than vanishing.
      *
-     * `[1,2]` and `[4,5]` differ in why they are two. The top pair shares every card limit; the
-     * bottom pair is split by one (extra turns), so "no card limits between them" would be false
-     * there — the R1 audit's correction.
+     * `[1,2]` and `[4,5]` differ in why they are two. The bottom pair shares every card limit
+     * (Dec 14, 2026); the top pair does not (High-Power has limits, Unlimited none), so a deck
+     * inside High-Power's limits fits both.
      */
     permitsBelow: (permits: readonly Bracket[]) => {
       const phrase = permits.map((b) => BRACKET_NAMES[b]).join(" or ");
       return permits[0] >= 4
-        ? `Your cards permit ${phrase}: the two have no card limits between them.`
+        ? `Your cards permit ${phrase}: they fit High-Power’s limits, so it comes down to how hard you play to win.`
         : `Your cards permit ${phrase}: the two differ in what you are trying to do.`;
     },
   },

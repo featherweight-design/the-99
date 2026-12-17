@@ -604,19 +604,19 @@ describe("the results", () => {
     const up = ask(3, { bracket: { choice: "up", target: 3 } });
     const lines = [...adds(5, (i) => ({ picked: i === 0, bracketAfter: i === 0 ? [3] : null })), ...cuts(5, (i) => ({ picked: i === 0 }))];
     const t = setup({ ask: up, lines });
-    expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(sc.results.aimed(3, "Upgraded"));
+    expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(sc.results.aimed(3, "Clash"));
     expect(screen.getByRole("article", { name: "Card a0" }).querySelector("[data-sc-asked-flag]")!.textContent).toBe(sc.results.flagAsked);
-    expect(bar().textContent).toContain(sc.bar.bracketReached(2, 3, "Upgraded"));
+    expect(bar().textContent).toContain(sc.bar.bracketReached(2, 3, "Clash"));
     t.rerender({ ask: up, lines: [...adds(5, (i) => ({ picked: i === 1 })), ...cuts(5, (i) => ({ picked: i === 0 }))] });
-    expect(bar().textContent).toContain(sc.bar.bracketMissed(3, "Upgraded", 2));
+    expect(bar().textContent).toContain(sc.bar.bracketMissed(3, "Clash", 2));
     expect(apply().getAttribute("aria-disabled")).toBeNull();
   });
 
   it("says a one-pair set keeps the bracket, in the bar and the confirmation", async () => {
     setup({ lines: [...adds(5, (i) => ({ picked: i === 0 })), ...cuts(5, (i) => ({ picked: i === 0 }))] });
-    expect(bar().textContent).toContain(sc.bar.bracketStays(2, "Core"));
+    expect(bar().textContent).toContain(sc.bar.bracketStays(2, "Battlecruiser"));
     await press(apply());
-    expect(screen.getByRole("dialog").textContent).toContain(sc.confirm.lead("Bracket stays 2 · Core."));
+    expect(screen.getByRole("dialog").textContent).toContain(sc.confirm.lead("Bracket stays 2 · Battlecruiser."));
   });
 
   it("holds Apply off a failed cut call even with a cut picked while the cuts were arriving", () => {
@@ -692,18 +692,18 @@ describe("the results", () => {
     const up = ask(3, { bracket: { choice: "up", target: 3 } });
     const two = (i: number) => ({ picked: i < 2 });
     const t = setup({ ask: up, lines: [...adds(5, two), ...cuts(5, two)] });
-    expect(bar().textContent).not.toContain(sc.bar.bracketReached(2, 3, "Upgraded"));
+    expect(bar().textContent).not.toContain(sc.bar.bracketReached(2, 3, "Clash"));
     await act(async () => { await vi.advanceTimersByTimeAsync(500); });
     expect(t.actions.setBracket).toHaveBeenCalledWith(RUN, ["a0", "a1"], ["c0", "c1"]);
-    expect(bar().textContent).toContain(sc.bar.bracketReached(2, 3, "Upgraded"));
+    expect(bar().textContent).toContain(sc.bar.bracketReached(2, 3, "Clash"));
     // The same picks after the deck moved (an Apply elsewhere): the old read no longer speaks for them.
     const moved = [...adds(5, two), ...cuts(5, two), v2Line("x", "add", { verdict: "accepted", applySet: SET })];
     t.rerender({ ask: up, lines: moved });
-    expect(bar().textContent).not.toContain(sc.bar.bracketReached(2, 3, "Upgraded"));
+    expect(bar().textContent).not.toContain(sc.bar.bracketReached(2, 3, "Clash"));
     t.rerender({ ask: up, lines: [...adds(5, two), ...cuts(5, two)] });
     // Other picks: the read for the old set no longer speaks for them.
     t.rerender({ ask: up, lines: [...adds(5, (i) => ({ picked: i === 2 || i === 3 })), ...cuts(5, two)] });
-    expect(bar().textContent).not.toContain(sc.bar.bracketReached(2, 3, "Upgraded"));
+    expect(bar().textContent).not.toContain(sc.bar.bracketReached(2, 3, "Clash"));
   });
 
   it("asks nothing while the run is still streaming", async () => {
@@ -724,12 +724,12 @@ describe("the results", () => {
 
   it("says Keep over a range as the intake offered it (follow-up d)", () => {
     setup({ ask: ask(3, { bracket: { choice: "keep", target: 2, low: 1 } }), permits: [1, 2] });
-    expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(sc.run.askedKeepRange(1, 2, "Exhibition or Core"));
+    expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(sc.run.askedKeepRange(1, 2, "Exhibition or Battlecruiser"));
   });
 
   it("says the Keep the run was asked, not the deck's bracket today", () => {
     setup({ permits: [3] });
-    expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(sc.run.askedKeep(2, "Core"));
+    expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(sc.run.askedKeep(2, "Battlecruiser"));
   });
 
   it("draws a run the deck moved past read-only: no Pick, no bar, open lines Not picked", () => {

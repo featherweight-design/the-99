@@ -11,8 +11,8 @@
 //
 // THREE FIXTURES, built and deleted in a `finally` (versions and cards cascade):
 //
-//   single   v1 permitted [4,5] and was declared cEDH; v2 holds one game changer, [3], and the
-//            deck still carries cEDH — a declaration the commit refused to copy. Both the row
+//   single   v1 permitted [4,5] and was declared Unlimited; v2 holds one game changer, [3], and the
+//            deck still carries Unlimited — a declaration the commit refused to copy. Both the row
 //            and the draft's drift line are TRUE, and the row must win: one sentence, no drift
 //            line, no chips.
 //   range    v1 read [3]; v2 is empty, [1,2]. The row says PERMITS, and the ask follows.
@@ -204,9 +204,9 @@ async function walk(p, { label }, decks) {
   if (await openAnalysis(p, decks.single, label)) {
     const r = await readRow(p);
     report(`${label}px · a later version states both readings`,
-      r.sentence === "This version reads as Upgraded. Version 1 read as Optimized or cEDH and was declared cEDH.",
+      r.sentence === "This version reads as Clash. Version 1 read as High-Power or Unlimited and was declared Unlimited.",
       r.sentence ?? "no row");
-    report(`${label}px · the current reading carries the weight`, r.bold === "Upgraded", `bold "${r.bold}"`);
+    report(`${label}px · the current reading carries the weight`, r.bold === "Clash", `bold "${r.bold}"`);
     report(`${label}px · version 1's declared mark, then this version's`,
       r.marks.map((m) => m.b).join(",") === "5,3" && r.marks.every((m) => m.w === 24),
       r.marks.map((m) => `${m.b}@${m.w}`).join(" "));
@@ -229,7 +229,7 @@ async function walk(p, { label }, decks) {
   if (await openAnalysis(p, decks.range, label)) {
     const r = await readRow(p);
     report(`${label}px · a range permits`,
-      r.sentence === "This version permits Exhibition or Core. Version 1 read as Upgraded.", r.sentence ?? "no row");
+      r.sentence === "This version permits Exhibition or Battlecruiser. Version 1 read as Clash.", r.sentence ?? "no row");
     report(`${label}px · this version's side draws both members`,
       r.marks.map((m) => m.b).join(",") === "3,1,2", r.marks.map((m) => m.b).join(","));
     report(`${label}px · and the ask follows`, r.chips === 2, `${r.chips} chips`);

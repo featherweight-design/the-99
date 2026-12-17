@@ -19,7 +19,7 @@ describe("ruleZeroCopy", () => {
   // Pinned literally: each was edited by the 2026-10-17 copy review (readiness gap 14 and its other findings),
   // and a regression to the handoff's draft would keep any substring test green.
   it("keeps the copy review's edits", () => {
-    expect(copy.swap.sub("Upgraded")).toBe("Your decks that read nearer Upgraded. A swap changes it for everyone at the table.");
+    expect(copy.swap.sub("Clash")).toBe("Your decks that read nearer Clash. A swap changes it for everyone at the table.");
     expect(copy.setup.leaveItSub).toBe("their seat waits until they pick");
     expect(plain(copy.setup.notFriendRow(named("Max")))).toBe("Max picks their own");
     expect(copy.setup.notFriendSub).toBe("not your friend, so their decks aren’t listed");
@@ -37,7 +37,7 @@ describe("ruleZeroCopy", () => {
       "Each bracket is read from the list. Game Changers are exact; combos, tutors, extra turns and land denial can be "
         + "missed. A flag is a reason to talk, not a ruling.",
     );
-    expect(copy.seat.whyLow("Core")).toContain("Counts can miss cards");
+    expect(copy.seat.whyLow("Battlecruiser")).toContain("Counts can miss cards");
   });
 
   // Never color alone: each flag's words are the tag.
@@ -52,8 +52,8 @@ describe("ruleZeroCopy", () => {
     expect(copy.seat.over(101)).toBe("101 cards, over 100.");
     expect(copy.seat.readingNow).toBe("Reading this deck.");
     expect(copy.seat.stale).toBe("from before its last change");
-    expect(copy.seat.undeclared("Core")).toBe("not declared · measured from Core");
-    expect(copy.seat.drifted("Exhibition", "Optimized")).toBe("declared Exhibition, outside this reading · measured from Optimized");
+    expect(copy.seat.undeclared("Battlecruiser")).toBe("not declared · measured from Battlecruiser");
+    expect(copy.seat.drifted("Exhibition", "High-Power")).toBe("declared Exhibition, outside this reading · measured from High-Power");
     expect(copy.read.leftOut(1)).toBe("One seat isn’t in the read yet.");
     expect(copy.read.leftOut(2)).toBe("2 seats aren’t in the read yet.");
   });

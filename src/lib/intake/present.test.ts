@@ -108,7 +108,7 @@ describe("answerChips", () => {
       { kind: "theme", value: "Dinosaurs" },
       { kind: "card", value: "Regisaur Alpha" },
       { kind: "budget", value: "$150" },
-      { kind: "bracket", value: "2 · Core" },
+      { kind: "bracket", value: "2 · Battlecruiser" },
     ]);
   });
 

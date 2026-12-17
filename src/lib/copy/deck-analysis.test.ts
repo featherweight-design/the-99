@@ -17,21 +17,21 @@ describe("the bracket names", () => {
     // Not ours to reword: a player carries a bracket to a pod and says it out loud.
     expect(BRACKET_NAMES).toEqual({
       1: "Exhibition",
-      2: "Core",
-      3: "Upgraded",
-      4: "Optimized",
-      5: "cEDH",
+      2: "Battlecruiser",
+      3: "Clash",
+      4: "High-Power",
+      5: "Unlimited",
     });
   });
 
   it("speaks a single bracket as one name and a range as two", () => {
-    expect(bracketPhrase([4])).toBe("Optimized");
-    expect(bracketPhrase([4, 5])).toBe("Optimized or cEDH");
-    expect(bracketPhrase([1, 2])).toBe("Exhibition or Core");
+    expect(bracketPhrase([4])).toBe("High-Power");
+    expect(bracketPhrase([4, 5])).toBe("High-Power or Unlimited");
+    expect(bracketPhrase([1, 2])).toBe("Exhibition or Battlecruiser");
   });
 
   it("draws the face as the numeral and the name together", () => {
-    expect(bracketFace(3)).toBe("3 Upgraded");
+    expect(bracketFace(3)).toBe("3 Clash");
   });
 });
 
@@ -188,10 +188,11 @@ describe("the climb's drop sentence", () => {
 });
 
 describe("ruleNounFor", () => {
-  it("counts extra turns as cards at Exhibition and as combos that loop turns above it", () => {
-    expect(ruleNounFor("extraTurns", 1)).toEqual(["extra-turn card", "extra-turn cards"]);
-    expect(ruleNounFor("extraTurns", 2)).toEqual(["combo that loops turns", "combos that loop turns"]);
-    expect(ruleNounFor("extraTurns", 3)).toEqual(["combo that loops turns", "combos that loop turns"]);
+  // Dec 14, 2026: brackets 1 to 3 each allow one extra-turn card, so they are counted as cards at all three.
+  it("counts extra turns as cards at every bracket below High-Power", () => {
+    for (const below of [1, 2, 3] as const) {
+      expect(ruleNounFor("extraTurns", below)).toEqual(["extra-turn card", "extra-turn cards"]);
+    }
   });
   it("leaves every other rule's noun as it is at every bracket", () => {
     for (const below of [1, 2, 3] as const) {

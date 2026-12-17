@@ -1,5 +1,6 @@
 import type { DeckProfile } from "../profile/types";
-import { GAME_CHANGER_LIMIT } from "./rules";
+import { EXTRA_TURN_LIMIT, FAST_MANA_LIMIT, GAME_CHANGER_LIMIT } from "./rules";
+import { fastManaOf } from "./slot";
 import type { Bracket } from "./types";
 import type { UpgradeItem, UpgradePath } from "./upgrade";
 
@@ -12,12 +13,12 @@ import type { UpgradeItem, UpgradePath } from "./upgrade";
  * cards sit in two items.
  */
 
-/** The three brackets a deck can be taken down to. Never 4 or 5: those have no card limits. */
-export type Target = 1 | 2 | 3;
+/** The four brackets a deck can be taken down to. Never 5: Unlimited has no card limits. */
+export type Target = 1 | 2 | 3 | 4;
 
 /**
  * The brackets below the deck's reading, nearest first: every bracket BELOW the bottom of the
- * reading, up to Upgraded. The sheet reads the first, the bracket directly below (3b).
+ * reading, up to High-Power. The sheet reads the first, the bracket directly below (3b).
  *
  * Below the BOTTOM, not the top. A `[1,2]` deck already sits inside Core, and the path it would
  * draw there is "nothing would have to go" — which is the declaration's question, asked by the
@@ -26,7 +27,7 @@ export type Target = 1 | 2 | 3;
  */
 export function downgradeTargets(permits: readonly Bracket[]): Target[] {
   const floor = permits[0];
-  return ([3, 2, 1] as const).filter((t) => t < floor);
+  return ([4, 3, 2, 1] as const).filter((t) => t < floor);
 }
 
 /**
@@ -68,23 +69,26 @@ export function overlapCount(path: UpgradePath): number {
 /** The count a limit sentence reports: every card holding the rule, commanders included. */
 export function heldCount(
   profile: DeckProfile,
-  rule: "gameChangers" | "massLandDenial" | "extraTurns",
+  rule: "gameChangers" | "fastMana" | "massLandDenial" | "extraTurns",
 ): number {
-  return profile.brackets[rule].length;
+  return rule === "fastMana" ? fastManaOf(profile).length : profile.brackets[rule].length;
 }
 
 
 /**
- * What a target allows of a count rule. Game changers are the only rule with room at any of the
- * three; mass land denial and extra turns cap at zero wherever `upgradePath` lists them — extra
- * turns only at Exhibition, the one bracket that counts them. The same constant `upgradePath`
- * computes `removeCount` against, so the sentence and the count cannot disagree.
+ * What a target allows of a count rule (Dec 14, 2026): its Game Changer allowance, its fast mana
+ * allowance (none below High-Power), one extra-turn card through Clash, and no mass land denial.
+ * The same constants `upgradePath` computes `removeCount` against, so the sentence and the count
+ * cannot disagree.
  */
 export function targetLimit(
   target: Target,
-  rule: "gameChangers" | "massLandDenial" | "extraTurns",
+  rule: "gameChangers" | "fastMana" | "massLandDenial" | "extraTurns",
 ): number {
-  return rule === "gameChangers" ? GAME_CHANGER_LIMIT[target] : 0;
+  if (rule === "gameChangers") return GAME_CHANGER_LIMIT[target];
+  if (rule === "fastMana") return target === 3 || target === 4 ? FAST_MANA_LIMIT[target] : 0;
+  if (rule === "extraTurns") return EXTRA_TURN_LIMIT;
+  return 0;
 }
 
 

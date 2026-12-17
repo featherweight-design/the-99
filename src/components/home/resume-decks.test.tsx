@@ -337,11 +337,11 @@ describe("a resume row with the bracket chip", () => {
     const { container } = render(<ResumeDecks decks={[ranged]} shopping={rollup()} total={1} now={NOW} />);
     const chip = container.querySelector<HTMLElement>('[data-testid="bracket-chip"]')!;
     expect(chip.getAttribute("data-bracket")).toBe("4-5");
-    expect(chip.textContent).not.toContain("Optimized");
+    expect(chip.textContent).not.toContain("High-Power");
     expect(chip.closest("[aria-hidden]")).not.toBeNull();
     expect(screen.getByText(TO_BUY_STATUS).closest("[aria-hidden]")).not.toBeNull();
     const spoken = container.querySelector(".sr-only")!;
-    expect(spoken.textContent).toBe("To buy, bracket Optimized or cEDH");
+    expect(spoken.textContent).toBe("To buy, bracket High-Power or Unlimited");
   });
 
   it("draws no chip, and leaves the pill spoken, on a deck with no analysis", () => {

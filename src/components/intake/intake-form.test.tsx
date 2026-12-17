@@ -347,7 +347,7 @@ describe("the Bracket field's heads-up (bracket reach R1b, board A)", () => {
   it("makes one read when the form opens, and reruns in the browser as the answers change", async () => {
     formReachData.mockClear();
     render(<IntakeForm themes={[]} initial={{ ...emptyParams(), bracket: 3, colors: ["u"], match: "exactly" }} />);
-    expect(await screen.findByText("3 · Upgraded. Your cards in these colors would reach it.")).toBeTruthy();
+    expect(await screen.findByText("3 · Clash. Your cards in these colors would reach it.")).toBeTruthy();
     // Bracket 4 in blue: one free Game Changer, short of four, so the commander decides the rest.
     fireEvent.click(screen.getByRole("radio", { name: "4" }));
     expect(screen.getByText(/a deck would be bracket 3\. What reaching 4 takes depends on the commander/)).toBeTruthy();
@@ -359,13 +359,13 @@ describe("the Bracket field's heads-up (bracket reach R1b, board A)", () => {
     expect(await screen.findByText(/a deck would be bracket 1-2\. What reaching 3 takes depends on the commander/)).toBeTruthy();
     const group = screen.getByRole("radiogroup", { name: filterCopy.match.legend });
     fireEvent.click(within(group).getAllByRole("radio")[0]);
-    expect(screen.getByText("3 · Upgraded. Your cards would reach it.")).toBeTruthy();
+    expect(screen.getByText("3 · Clash. Your cards would reach it.")).toBeTruthy();
   });
 
   it("keeps the plain caption when the read has nothing for it", async () => {
     formReachData.mockResolvedValueOnce(null as never);
     render(<IntakeForm themes={[]} initial={{ ...emptyParams(), bracket: 3 }} />);
     await act(async () => {});
-    expect(screen.getByText("3 · Upgraded")).toBeTruthy();
+    expect(screen.getByText("3 · Clash")).toBeTruthy();
   });
 });

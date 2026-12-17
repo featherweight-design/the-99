@@ -14,7 +14,7 @@ import { TOO_NARROW_BELOW, carriesSubtype, rawShare, themeShare, type ThemeRow }
  *  - THE BRACKET, tested on the commander and the build-around card ALONE (§6). The fill keeps
  *    every card it chooses inside the limits and can always finish with basics, so only those two
  *    can put a deck outside a bracket. They pass when the lowest bracket they permit is at or
- *    under the answer; brackets 4 and 5 state no limits, so they admit everything.
+ *    under the answer; Unlimited states no limits, so it admits everything.
  *  - THE BUDGET, tested on the commander's own price plus the build-around card's when the
  *    fill buys it: unowned, or every copy held (`CardFacts.free`). A copy free costs nothing. A price never stocked cannot be tested, so it passes, and
  *    the row says the price is unknown; a card nobody sells is not a reason to hide a commander.
@@ -77,7 +77,13 @@ export type Answers = {
   bracket: Bracket | null;
 };
 
-export type BracketFacts = { gameChanger: boolean; massLandDenial: boolean; extraTurn: boolean };
+export type BracketFacts = {
+  gameChanger: boolean;
+  /** A Game Changer whose Scryfall category is Permanent Fast Mana (Dec 14, 2026). */
+  fastMana: boolean;
+  massLandDenial: boolean;
+  extraTurn: boolean;
+};
 
 export type CardFacts = BracketFacts & {
   oracleId: string;
@@ -200,20 +206,16 @@ export function passes(
 }
 
 export function withinBracket(c: Candidate, card: CardFacts | null, bracket: Bracket): boolean {
-  if (bracket >= 4) return true;
+  if (bracket >= 5) return true;
   const count = (f: keyof BracketFacts) => (c[f] ? 1 : 0) + (card?.[f] ? 1 : 0);
-  const permits = permitsFor({
-    ...violationsFor({
-      gameChangers: count("gameChanger"),
-      massLandDenial: count("massLandDenial"),
-      extraTurns: count("extraTurn"),
-      combos: card ? c.combosWithCard.combos : 0,
-      loops: card ? c.combosWithCard.loops : 0,
-    }),
-    // Nothing is tutored in a deck of two cards: the command zone covers the commander's half,
-    // and the other half is in the library.
-    assemblesCombo: false,
-  });
+  const permits = permitsFor(violationsFor({
+    gameChangers: count("gameChanger"),
+    fastMana: count("fastMana"),
+    massLandDenial: count("massLandDenial"),
+    extraTurns: count("extraTurn"),
+    combos: card ? c.combosWithCard.combos : 0,
+    loops: card ? c.combosWithCard.loops : 0,
+  }));
   return Math.min(...permits) <= bracket;
 }
 

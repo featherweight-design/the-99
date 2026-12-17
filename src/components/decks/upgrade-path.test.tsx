@@ -89,7 +89,7 @@ describe("a count rule", () => {
   });
 
   // u3: exactly as many as must go. The cards are NAMED, and there is no "any". Two game
-  // changers read [3], and Core, the bracket directly below, allows none.
+  // changers read [3], and Battlecruiser, the bracket directly below, allows none.
   it("names the cards when the rules leave no choice", () => {
     draw(deckProfile({ cards: [COMMANDER, ...gcs(["A", "B"])], gameChangerIds: new Set(["A", "B"]) }));
     fireEvent.click(trigger());
@@ -101,9 +101,9 @@ describe("a count rule", () => {
   it("reads the bracket directly below and offers no other", () => {
     draw(deckProfile({ cards: [COMMANDER, ...gcs(["A", "B", "C", "D"])], gameChangerIds: new Set(["A", "B", "C", "D"]) }));
     fireEvent.click(trigger());
-    expect(within(sheet()).getByRole("heading").textContent).toMatch(/^Upgraded, /);
+    expect(within(sheet()).getByRole("heading").textContent).toMatch(/^Clash, /);
     expect(within(sheet()).queryByRole("group")).toBeNull();
-    expect(within(sheet()).queryByRole("button", { name: /Core|Exhibition/ })).toBeNull();
+    expect(within(sheet()).queryByRole("button", { name: /Battlecruiser|Exhibition/ })).toBeNull();
   });
 });
 
@@ -132,15 +132,17 @@ describe("a combo", () => {
       twoCardCombos: [combo("x", "y")],
     }));
     fireEvent.click(trigger());
-    expect(panel().textContent).toContain(upgradePathCopy.comboRule.forbidden(2));
+    // A two-card combo reads High-Power (Dec 14, 2026), so the nearest bracket below is Clash.
+    expect(panel().textContent).toContain(upgradePathCopy.comboRule.forbidden(3));
     expect(panel().textContent).toContain(upgradePathCopy.comboRule.either);
   });
 
   // u5: a game changer that is also half the combo is said ONCE, in the foot.
   it("says the overlap once in the foot", () => {
     draw(deckProfile({
-      cards: [COMMANDER, profileCard("x", "x"), profileCard("y", "y")],
-      gameChangerIds: new Set(["x"]),
+      // Four game changers, so Clash (allows 3) counts them too.
+      cards: [COMMANDER, profileCard("x", "x"), profileCard("y", "y"), ...gcs(["A", "B", "C"])],
+      gameChangerIds: new Set(["x", "A", "B", "C"]),
       twoCardCombos: [combo("x", "y")],
     }));
     fireEvent.click(trigger());
@@ -151,7 +153,7 @@ describe("a combo", () => {
 });
 
 describe("blocked", () => {
-  // u7: the commander is a game changer, so Core, directly below this [3] deck, cannot be
+  // u7: the commander is a game changer, so Battlecruiser, directly below this [3] deck, cannot be
   // reached by removals. Stated plainly, with the commander on a dashed edge.
   it("says what removals cannot reach", () => {
     draw(deckProfile({
@@ -163,7 +165,7 @@ describe("blocked", () => {
     expect(panel().textContent).toContain(upgradePathCopy.blocked.commanderTag);
     expect(panel().textContent).toContain(upgradePathCopy.blocked.countShortfall(2, 1, 1));
     expect(panel().textContent).not.toMatch(/impossible|sorry/i);
-    // Nothing between Core and the reading exists to be reached instead, so nothing is offered.
+    // Nothing between Battlecruiser and the reading exists to be reached instead, so nothing is offered.
     expect(within(panel()).queryByRole("button", { name: /reachable/ })).toBeNull();
   });
 
@@ -177,9 +179,9 @@ describe("blocked", () => {
         twoCardCombos: [combo(COMMANDER.oracleId, PARTNER.oracleId)],
       });
     draw(profileOf());
-    // The pair in the command zone ASSEMBLES — no tutor needed — so the deck reads [4] and the
-    // default target is Upgraded, the nearest bracket below.
-    expect(slotDeck(profileOf()).permits).toEqual([4]);
+    // A two-card combo reads High-Power or Unlimited (Dec 14, 2026), and the default target is Clash,
+    // the nearest bracket below.
+    expect(slotDeck(profileOf()).permits).toEqual([4, 5]);
     fireEvent.click(trigger());
     expect(panel().textContent).toContain(upgradePathCopy.blocked.comboShortfall(3));
   });
@@ -202,7 +204,7 @@ describe("the command zone", () => {
     expect(panel().textContent).toContain(upgradePathCopy.blocked.commanderTag);
   });
 
-  // PARTNERS BOTH GAME CHANGERS: two are left in the command zone at Core, and the sentence says
+  // PARTNERS BOTH GAME CHANGERS: two are left in the command zone at Battlecruiser, and the sentence says
   // two, and "commanders".
   it("counts what the command zone keeps rather than assuming one", () => {
     const PARTNER = profileCard("cmd2", "Tymna the Weaver");
@@ -229,15 +231,16 @@ describe("the satisfied path", () => {
       </CardDetailProvider>,
     );
     expect(screen.getByTestId("upgrade-path").textContent).toContain(
-      upgradePathCopy.satisfied(2, "Exhibition or Core"),
+      upgradePathCopy.satisfied(2, "Exhibition or Battlecruiser"),
     );
   });
 });
 
 describe("more of the rules", () => {
-  // A LOOP OF EXTRA TURNS is on Upgraded's list whether or not the tutors can find it, and it is
+  // A LOOP OF EXTRA TURNS is on Clash's list whether or not the tutors can find it, and it is
   // explained as a loop, never as an assembled combo.
-  it("explains a loop of extra turns as a loop", () => {
+  // Dec 14, 2026: Clash forbids every two-card combo, so a loop of extra turns reads as one like any other.
+  it("reads a loop of extra turns as a two-card combo Clash forbids", () => {
     const loop = { ...combo("x", "y"), produces: ["Infinite turns"] };
     draw(deckProfile({
       cards: [COMMANDER, profileCard("x", "x"), profileCard("y", "y"), ...gcs(["A", "B", "C", "D"])],
@@ -245,18 +248,8 @@ describe("more of the rules", () => {
       twoCardCombos: [loop],
     }));
     fireEvent.click(trigger());
-    expect(panel().textContent).toContain(upgradePathCopy.comboRule.loop(3));
+    expect(panel().textContent).toContain(upgradePathCopy.comboRule.forbidden(3));
     expect(panel().textContent).not.toContain(upgradePathCopy.comboRule.assembled(3));
-  });
-
-  // A [2] deck can only go to Exhibition, and the header names it.
-  it("names Exhibition as the target of a Core deck", () => {
-    draw(deckProfile({
-      cards: [COMMANDER, profileCard("time-warp", "Time Warp")],
-      extraTurnFlags: new Map([["time-warp", ["oracle_rule"] as never]]),
-    }));
-    fireEvent.click(trigger());
-    expect(within(sheet()).getByRole("heading", { name: upgradePathCopy.heading(1, 1) })).toBeTruthy();
   });
 
   // SEVERAL COMBOS, DIFFERENT CUTS: one breaks on either half, the other only on the half outside
@@ -311,7 +304,7 @@ describe("locked candidates", () => {
     cleanupSheet();
     draw(five(), new Set(["A", "B", "C", "D"]));
     fireEvent.click(trigger());
-    expect(screen.getByTestId("climb-lock-note").textContent).toBe(lockedCardsCopy.climb.unreachable(4, 5, "Upgraded"));
+    expect(screen.getByTestId("climb-lock-note").textContent).toBe(lockedCardsCopy.climb.unreachable(4, 5, "Clash"));
     expect(within(sheet()).getByRole("heading", { name: upgradePathCopy.heading(3, 2) })).toBeTruthy();
   });
 

@@ -9,10 +9,10 @@
 // the mark from `md` and the mark alone on a phone.
 //
 // Two states, one per lock set, on the upgrade-path fixture deck (five game changers, reading 4-5,
-// so Upgraded asks two of five to go):
+// so Clash asks two of five to go):
 //   - one game changer locked: listed last, marked, and `listedLast` under the rule;
 //   - four locked: `unreachable`, in listedLast's slot.
-// The combo half is not walked: this deck's combo is neither a loop nor assembled, so Upgraded
+// The combo half is not walked: this deck's combo is neither a loop nor assembled, so Clash
 // does not list it, and a lock on it would measure nothing. `upgrade-path.test.tsx` pins it.
 //
 // IT NEVER WRITES TO THE FIXTURE DECK. Each run COPIES it (the deck row, its cards and its stored
@@ -173,7 +173,7 @@ async function run() {
         name: "out of reach",
         ids: gcs.slice(1).map((g) => g.oracleId),
         check: (label, s) => {
-          report(`${label} · the count rule says Upgraded is out of reach`, s.notes.includes("4 of these are locked. Upgraded can’t be reached while they are."), JSON.stringify(s.notes));
+          report(`${label} · the count rule says Clash is out of reach`, s.notes.includes("4 of these are locked. Clash can’t be reached while they are."), JSON.stringify(s.notes));
           const gcList = s.lists.find((l) => l.length === 5);
           report(`${label} · the one unlocked candidate leads`, gcList?.[0]?.name.includes(gcs[0].name) && !gcList[0].locked && gcList.slice(1).every((c) => c.locked),
             gcList ? gcList.map((c) => `${c.name}${c.locked ? " [locked]" : ""}`).join(", ") : "no five-candidate list");

@@ -10,7 +10,7 @@
 //     chips choosing another.
 //   · ONE CANDIDATE PER LINE AT 390, never a wrapped run — a run of names wraps mid-name there.
 //     Read as distinct line tops, because the class list is the same either way.
-//   · BLOCKED IS REACHABLE AND SAID PLAINLY: a game-changer commander under Upgraded puts Core
+//   · BLOCKED IS REACHABLE AND SAID PLAINLY: a game-changer commander under Clash puts Battlecruiser
 //     out of reach of removals, the commander is drawn on a dashed edge, and no nearer target is
 //     offered, because the targets nest upward. That state needs a deck built for it; no fixture
 //     account holds one.
@@ -113,7 +113,7 @@ async function buildFixtures(userId, made) {
   }
   const specs = [
     { key: "combo", commander: plain.oracle_id, cards: [...gcs, ...pair] },
-    // One game changer, the commander: the reading is Upgraded, so the target is Core, which
+    // One game changer, the commander: the reading is Clash, so the target is Battlecruiser, which
     // allows none, and the one card carrying it cannot leave.
     { key: "blocked", commander: gcCommander.oracle_id, cards: [] },
   ];
@@ -171,7 +171,7 @@ async function walk(p, { label }, decks) {
 
       // ONE TARGET, the bracket directly below the reading: no chips choose another (§3, 3b).
       const title = await titleOf(p);
-      report(`${label}px · the target is the bracket below, named in the header`, title.startsWith("Upgraded,"), title);
+      report(`${label}px · the target is the bracket below, named in the header`, title.startsWith("Clash,"), title);
       report(`${label}px · and no chips offer another`,
         (await panel(p).locator('[role="group"] button').count()) === 0, "no target chips");
 
@@ -213,7 +213,7 @@ async function walk(p, { label }, decks) {
           danger: [...el.querySelectorAll("*")].some((n) => /--danger/.test(n.getAttribute("class") ?? "")),
         };
       });
-      report(`${label}px · Core is not reachable by removing cards`, title === "Core, not reachable by removing cards", title);
+      report(`${label}px · Battlecruiser is not reachable by removing cards`, title === "Battlecruiser, not reachable by removing cards", title);
       report(`${label}px · the commander sits on a dashed edge`, b.dashed, b.dashed ? "dashed chip" : "none");
       report(`${label}px · plainly: no danger ink`, !b.danger && !/impossible|sorry/i.test(b.text), "plain");
       // The targets nest upward, so nothing between this one and the reading is nearer.

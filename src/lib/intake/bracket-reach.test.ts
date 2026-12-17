@@ -4,7 +4,7 @@ import { bracketReach, reachOverRows, type ReachFacts } from "./bracket-reach";
 import type { ComboEdge } from "./fill-gate";
 import type { Bracket } from "./rank";
 
-type Flags = Partial<{ gameChanger: boolean; massLandDenial: boolean; extraTurn: boolean }>;
+type Flags = Partial<{ gameChanger: boolean; fastMana: boolean; massLandDenial: boolean; extraTurn: boolean }>;
 
 /** A world of cards: flags, combo edges (stored both ways, as `loadComboEdges` stores them), which
  *  are free, prices, and which searcher reaches which piece. */
@@ -23,7 +23,7 @@ function world(w: {
   }
   const free = new Set(w.free ?? []);
   return {
-    flagsOf: (id) => ({ gameChanger: false, massLandDenial: false, extraTurn: false, ...w.flags?.[id] }),
+    flagsOf: (id) => ({ gameChanger: false, fastMana: false, massLandDenial: false, extraTurn: false, ...w.flags?.[id] }),
     combosOf: (id) => edges.get(id) ?? [],
     searches: (id) => id in (w.reaches ?? {}),
     reaches: (s, p) => (w.reaches?.[s] ?? []).includes(p),
@@ -53,11 +53,18 @@ describe("bracketReach", () => {
     expect(reach(3, ["x", "tutor", "agent"], f)).toEqual({ target: 3, kind: "collection", raisers: ["tutor"] });
   });
 
-  it("reaches 3 with a free counted combo, and with a combo piece in the command zone", () => {
+  // Dec 14, 2026: Clash allows no two-card combo, so a combo overshoots it to High-Power.
+  it("never reaches 3 with a combo, free or with a piece in the command zone", () => {
     const f = world({ combos: [{ a: "drake", b: "navigator" }], free: ["drake", "navigator"] });
-    expect(reach(3, ["drake", "navigator"], f)).toEqual({ target: 3, kind: "collection", raisers: ["drake", "navigator"] });
+    expect(reach(3, ["drake", "navigator"], f)).toMatchObject({ kind: "short" });
     const withCommander = world({ combos: [{ a: "piece", b: "cmd", bMustCommand: true }], free: ["piece"] });
-    expect(reach(3, ["piece"], withCommander)).toEqual({ target: 3, kind: "collection", raisers: ["piece"] });
+    expect(reach(3, ["piece"], withCommander)).toMatchObject({ kind: "short" });
+  });
+
+  it("reaches 3 with a Game Changer that is not fast mana, and never with fast mana", () => {
+    const f = world({ flags: { crypt: { gameChanger: true, fastMana: true } }, free: ["crypt"] });
+    expect(reach(3, ["crypt"], f)).toMatchObject({ kind: "short" });
+    expect(reach(4, ["crypt"], f)).toEqual({ target: 4, kind: "collection", raisers: ["crypt"] });
   });
 
   it("prefers one Game Changer over a two-card combo", () => {
@@ -83,12 +90,12 @@ describe("bracketReach", () => {
     });
   });
 
-  it("buys the one missing piece of a combo the player half owns before a whole Game Changer costing more", () => {
+  it("buys the one missing piece of a combo the player half owns before a fast mana card costing more", () => {
     const f = world({
-      flags: { g: { gameChanger: true } }, combos: [{ a: "owned", b: "missing" }],
+      flags: { g: { gameChanger: true, fastMana: true } }, combos: [{ a: "owned", b: "missing" }],
       free: ["owned"], prices: { g: 900, missing: 400 },
     });
-    expect(reach(3, ["g", "owned", "missing"], f)).toMatchObject({ kind: "short", buy: { raisers: ["owned", "missing"], buyCents: 400 } });
+    expect(reach(4, ["g", "owned", "missing"], f)).toMatchObject({ kind: "short", buy: { raisers: ["owned", "missing"], buyCents: 400 } });
   });
 
   it("offers no buying under own-only, and none when nothing is stocked", () => {
@@ -111,17 +118,18 @@ describe("bracketReach", () => {
       .toMatchObject({ kind: "short" });
   });
 
-  it("reaches 5 with four Game Changers, and not with an assembled combo, which permits [4]", () => {
+  it("reaches 5 with four Game Changers, and with a two-card combo: each permits [4,5]", () => {
     const gc = { gameChanger: true };
     const f = world({ flags: { g1: gc, g2: gc, g3: gc, g4: gc }, free: ["g1", "g2", "g3", "g4"] });
     expect(reach(5, ["g1", "g2", "g3", "g4"], f)).toMatchObject({ kind: "collection", raisers: ["g1", "g2", "g3", "g4"] });
     const combo = world({ combos: [{ a: "a", b: "b" }], free: ["a", "b", "t"], reaches: { t: ["a", "b"] } });
-    expect(reach(5, ["a", "b", "t"], combo)).toMatchObject({ kind: "short" });
+    expect(reach(5, ["a", "b", "t"], combo)).toMatchObject({ kind: "collection", raisers: ["a", "b"] });
   });
 
-  it("reaches 4 with a combo and the tutors that find both pieces", () => {
+  // Dec 14, 2026: what tutors reach no longer moves a bracket, so the combo alone reaches 4.
+  it("reaches 4 with a combo alone, and places no tutor for it", () => {
     const f = world({ combos: [{ a: "a", b: "b" }], free: ["a", "b", "t1", "t2"], reaches: { t1: ["a"], t2: ["b"] } });
-    expect(reach(4, ["a", "b", "t1", "t2"], f)).toMatchObject({ kind: "collection", raisers: ["a", "b", "t1", "t2"] });
+    expect(reach(4, ["a", "b", "t1", "t2"], f)).toMatchObject({ kind: "collection", raisers: ["a", "b"] });
   });
 
   it("lands a target-4 collection at 3 when it holds a Game Changer and nothing more", () => {
@@ -133,9 +141,9 @@ describe("bracketReach", () => {
 
   it("never chooses a set the remaining slots cannot hold", () => {
     const f = world({ combos: [{ a: "a", b: "b" }], free: ["a", "b"] });
-    expect(bracketReach({ target: 3, commanderIds: ["cmd"], fixedIds: ["cmd"], cards: ["a", "b"], facts: f, budgetCents: null, ownedOnly: false, capacity: 1 }))
+    expect(bracketReach({ target: 4, commanderIds: ["cmd"], fixedIds: ["cmd"], cards: ["a", "b"], facts: f, budgetCents: null, ownedOnly: false, capacity: 1 }))
       .toMatchObject({ kind: "short" });
-    expect(bracketReach({ target: 3, commanderIds: ["cmd"], fixedIds: ["cmd"], cards: ["a", "b"], facts: f, budgetCents: null, ownedOnly: false, capacity: 2 }))
+    expect(bracketReach({ target: 4, commanderIds: ["cmd"], fixedIds: ["cmd"], cards: ["a", "b"], facts: f, budgetCents: null, ownedOnly: false, capacity: 2 }))
       .toMatchObject({ kind: "collection", raisers: ["a", "b"] });
   });
 
@@ -143,7 +151,7 @@ describe("bracketReach", () => {
     const loopToo = world({ combos: [{ a: "a", b: "b" }, { a: "a", b: "b", loop: true }], free: ["a", "b", "t"], reaches: { t: ["a", "b"] } });
     expect(reach(4, ["a", "b", "t"], loopToo)).toMatchObject({ kind: "short" });
     const gc = { gameChanger: true };
-    const mld = world({ flags: { g1: gc, g2: gc, g3: gc, g4: { gameChanger: true, massLandDenial: true }, g5: gc }, free: ["g1", "g2", "g3", "g4", "g5"] });
+    const mld = world({ flags: { g1: gc, g2: gc, g3: gc, g4: { gameChanger: true, fastMana: false, massLandDenial: true }, g5: gc }, free: ["g1", "g2", "g3", "g4", "g5"] });
     expect(reach(4, ["g1", "g2", "g3", "g4", "g5"], mld)).toEqual({ target: 4, kind: "collection", raisers: ["g1", "g2", "g3", "g5"] });
   });
 
@@ -152,17 +160,18 @@ describe("bracketReach", () => {
     expect(reach(3, ["g"], f, { fixedIds: ["cmd", "card"] })).toEqual({ target: 3, kind: "collection", raisers: ["g"] });
   });
 
-  it("finds the tutor for a combo the fixed cards already hold, and counts a commander that tutors", () => {
+  it("needs nothing more when the fixed cards already hold a combo, and places a commander's combo pieces", () => {
     const fixedCombo = world({ combos: [{ a: "card", b: "cmd" }], free: ["t"], reaches: { t: ["card"] } });
-    expect(reach(4, ["t"], fixedCombo, { fixedIds: ["cmd", "card"] })).toEqual({ target: 4, kind: "collection", raisers: ["t"] });
+    expect(reach(4, ["t"], fixedCombo, { fixedIds: ["cmd", "card"] })).toEqual({ target: 4, kind: "fixed" });
     const tutoringCommander = world({ combos: [{ a: "a", b: "b" }], free: ["a", "b"], reaches: { cmd: ["a", "b"] } });
     expect(reach(4, ["a", "b"], tutoringCommander)).toEqual({ target: 4, kind: "collection", raisers: ["a", "b"] });
   });
 
-  it("buys the cheapest cover, not the first one found", () => {
-    const f = world({ combos: [{ a: "a", b: "b" }], free: ["a", "b"], prices: { dear: 1000, cheap: 100 }, reaches: { dear: ["a", "b"], cheap: ["a", "b"] } });
-    expect(reach(4, ["a", "b", "dear", "cheap"], f, { budgetCents: 500 }))
-      .toMatchObject({ kind: "short", buy: { raisers: ["a", "b", "cheap"], buyCents: 100, overBudget: false } });
+  it("buys the cheapest raiser, not the first one found", () => {
+    const fast = { gameChanger: true, fastMana: true };
+    const f = world({ flags: { dear: fast, cheap: fast }, prices: { dear: 1000, cheap: 100 } });
+    expect(reach(4, ["dear", "cheap"], f, { budgetCents: 500 }))
+      .toMatchObject({ kind: "short", buy: { raisers: ["cheap"], buyCents: 100, overBudget: false } });
   });
 
   it("never places a fixed card again", () => {
@@ -183,11 +192,11 @@ describe("reachOverRows: what the finished deck lands in, and what is left to bu
     expect(over(4, ["g0", "g1", "g2", "x"], ["g0", "g1", "g2", "g3"], facts)).toEqual({ permits: [3], buyCents: 10_000 });
   });
 
-  it("takes the cheaper route the fill opened: one combo piece bought leaves the $1 other, not the $10 Game Changer", () => {
-    // Before the fill the reach prefers one card to buy (the Game Changer) over two (the combo).
-    const facts = world({ flags: { gc: { gameChanger: true } }, combos: [{ a: "p1", b: "p2" }], prices: { gc: 1_000, p1: 100, p2: 100 } });
-    expect(reach(3, ["gc", "p1", "p2"], facts)).toMatchObject({ kind: "short", buy: { raisers: ["gc"], buyCents: 1_000 } });
-    expect(over(3, ["p1", "x"], ["gc", "p1", "p2"], facts)).toEqual({ permits: [1, 2], buyCents: 100 });
+  it("takes the cheaper route the fill opened: one combo piece bought leaves the $1 other, not the $10 fast mana card", () => {
+    // Before the fill the reach prefers one card to buy (the fast mana card) over two (the combo).
+    const facts = world({ flags: { gc: { gameChanger: true, fastMana: true } }, combos: [{ a: "p1", b: "p2" }], prices: { gc: 1_000, p1: 100, p2: 100 } });
+    expect(reach(4, ["gc", "p1", "p2"], facts)).toMatchObject({ kind: "short", buy: { raisers: ["gc"], buyCents: 1_000 } });
+    expect(over(4, ["p1", "x"], ["gc", "p1", "p2"], facts)).toEqual({ permits: [1, 2], buyCents: 100 });
   });
 
   it("drops a set the fill made invalid: a tutor that finds both halves carries the combo past 3", () => {
@@ -195,7 +204,7 @@ describe("reachOverRows: what the finished deck lands in, and what is left to bu
       flags: { gc: { gameChanger: true } }, combos: [{ a: "p1", b: "p2" }],
       prices: { gc: 1_000, p1: 100, p2: 100 }, reaches: { tutor: ["p1", "p2"] },
     });
-    // With the tutor in the deck, the combo assembles (4), so only the Game Changer reaches 3.
+    // A combo is High-Power whatever the tutor finds, so only the Game Changer reaches 3.
     expect(over(3, ["tutor", "x"], ["gc", "p1", "p2"], facts)).toEqual({ permits: [1, 2], buyCents: 1_000 });
   });
 

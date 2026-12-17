@@ -71,18 +71,18 @@ describe("the ask", () => {
     const { onDeclare } = draw("4,5", null);
     expect(screen.getByText(declarationCopy.ask.lead)).toBeTruthy();
     const buttons = chips().getAllByRole("button");
-    expect(buttons.map(spoken)).toEqual(["Optimized", "cEDH"]);
+    expect(buttons.map(spoken)).toEqual(["High-Power", "Unlimited"]);
     fireEvent.click(buttons[1]);
     expect(onDeclare).toHaveBeenCalledWith(5);
     // The face still asks: the range, and the split pill.
-    expect(screen.getByText("Optimized or cEDH")).toBeTruthy();
+    expect(screen.getByText("High-Power or Unlimited")).toBeTruthy();
     // The range draws both of its marks, and no pill (the Analysis tab handoff retires it).
     expect(screen.getAllByTestId("bracket-mark").map((m) => m.dataset.bracket).slice(0, 2)).toEqual(["4", "5"]);
   });
 
   it("asks on the low range too", () => {
     draw("1,2", null);
-    expect(chips().getAllByRole("button").map(spoken)).toEqual(["Exhibition", "Core"]);
+    expect(chips().getAllByRole("button").map(spoken)).toEqual(["Exhibition", "Battlecruiser"]);
   });
 
   // THERE IS NO SKIP. No control on the surface may dismiss the question.
@@ -117,7 +117,7 @@ describe("the answer", () => {
   // into the description line.
   it("resolves the face to the declared bracket and moves the range below it", () => {
     draw("4,5", 5);
-    expect(screen.queryByText("Optimized or cEDH")).toBeNull();
+    expect(screen.queryByText("High-Power or Unlimited")).toBeNull();
     expect(screen.getAllByTestId("bracket-mark").map((m) => m.dataset.bracket)).toEqual(["5"]);
     expect(screen.getByText(declarationCopy.declared.permitsBelow([4, 5]))).toBeTruthy();
     expect(screen.queryByRole("group")).toBeNull();
@@ -133,13 +133,13 @@ describe("the answer", () => {
   // `for version n` only when there is a version to name.
   it("names the version only when the deck is one", () => {
     draw("1,2", 2);
-    expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Declared Core. change")).toBeTruthy();
+    expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Declared Battlecruiser. change")).toBeTruthy();
   });
 
   it("names the committed version it was made on", () => {
     draw("1,2", 2, { version: 3 });
     expect(
-      screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Declared Core for version 3. change"),
+      screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Declared Battlecruiser for version 3. change"),
     ).toBeTruthy();
   });
 
@@ -160,10 +160,10 @@ describe("the answer", () => {
   it("re-asks the same range when change is pressed", () => {
     const { onDeclare } = draw("4,5", 4);
     fireEvent.click(screen.getByRole("button", { name: declarationCopy.declared.change }));
-    expect(chips().getAllByRole("button").map(spoken)).toEqual(["Optimized", "cEDH"]);
+    expect(chips().getAllByRole("button").map(spoken)).toEqual(["High-Power", "Unlimited"]);
     expect(onDeclare).not.toHaveBeenCalled();
     // THE WHOLE READING RETURNS TO THE ASK: the range's face and split pill, not the answer's.
-    expect(screen.getByText("Optimized or cEDH")).toBeTruthy();
+    expect(screen.getByText("High-Power or Unlimited")).toBeTruthy();
     // The range draws both of its marks, and no pill (the Analysis tab handoff retires it).
     expect(screen.getAllByTestId("bracket-mark").map((m) => m.dataset.bracket).slice(0, 2)).toEqual(["4", "5"]);
     expect(screen.queryByText(declarationCopy.declared.permitsBelow([4, 5]))).toBeNull();
@@ -177,7 +177,7 @@ describe("the draft moved out", () => {
     expect(screen.getByText(declarationCopy.draftMovedOut.line(4))).toBeTruthy();
     expect(chips().getAllByRole("button")).toHaveLength(2);
     // The face is the range's own: a declaration outside it resolves nothing.
-    expect(screen.getByText("Exhibition or Core")).toBeTruthy();
+    expect(screen.getByText("Exhibition or Battlecruiser")).toBeTruthy();
     // The superseded mark is drawn faint beside the line.
     const marks = screen.getAllByTestId("bracket-mark").map((m) => m.dataset.bracket);
     expect(marks).toContain("4");
@@ -205,7 +205,7 @@ describe("a later version reads differently", () => {
   it("states both readings on a single bracket, and asks nothing", () => {
     draw("3", null, { version: 2, previous: { number: 1, permits: [4, 5], declared: 5 } });
     expect(sentence()).toBe(
-      "This version reads as Upgraded. Version 1 read as Optimized or cEDH and was declared cEDH.",
+      "This version reads as Clash. Version 1 read as High-Power or Unlimited and was declared Unlimited.",
     );
     expect(screen.queryByRole("group")).toBeNull();
     expect(screen.queryByRole("button", { name: /change/ })).toBeNull();
@@ -214,7 +214,7 @@ describe("a later version reads differently", () => {
   // A range PERMITS, and it is asked: this version has never answered its own question.
   it("says permits on a range, and the ask follows", () => {
     draw("4,5", null, { version: 2, previous: { number: 1, permits: [3], declared: null } });
-    expect(sentence()).toBe("This version permits Optimized or cEDH. Version 1 read as Upgraded.");
+    expect(sentence()).toBe("This version permits High-Power or Unlimited. Version 1 read as Clash.");
     expect(chips().getAllByRole("button")).toHaveLength(2);
   });
 
@@ -223,7 +223,7 @@ describe("a later version reads differently", () => {
   it("suppresses the drift line when the row is drawn", () => {
     draw("1,2", 4, { version: 2, previous: { number: 1, permits: [4, 5], declared: 4 } });
     expect(sentence()).toBe(
-      "This version permits Exhibition or Core. Version 1 read as Optimized or cEDH and was declared Optimized.",
+      "This version permits Exhibition or Battlecruiser. Version 1 read as High-Power or Unlimited and was declared High-Power.",
     );
     expect(screen.queryByText(declarationCopy.draftMovedOut.line(4))).toBeNull();
     expect(chips().getAllByRole("button")).toHaveLength(2);
@@ -232,7 +232,7 @@ describe("a later version reads differently", () => {
   // A range this version has ALREADY answered keeps its answer and `change` under the row.
   it("keeps this version's own answer under the row", () => {
     draw("4,5", 4, { version: 2, previous: { number: 1, permits: [3], declared: null } });
-    expect(sentence()).toMatch(/^This version permits Optimized or cEDH\./);
+    expect(sentence()).toMatch(/^This version permits High-Power or Unlimited\./);
     expect(screen.getByRole("button", { name: declarationCopy.declared.change })).toBeTruthy();
   });
 

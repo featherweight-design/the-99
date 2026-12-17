@@ -1056,6 +1056,7 @@ describe("combo partner (quick-add, option E / G)", () => {
 describe("QuickAddBar — the card note and its marks", () => {
   const facts = (over: Partial<NonNullable<SearchResult["facts"]>>) => ({
     gameChanger: false,
+    fastMana: false,
     massLandDenial: false,
     extraTurn: false,
     tutor: false,
@@ -1087,7 +1088,7 @@ describe("QuickAddBar — the card note and its marks", () => {
 
   it("draws the marks inline after the name, before the note that elaborates them", async () => {
     searchCards.mockResolvedValue([
-      row({ name: "Armageddon Study", facts: facts({ gameChanger: true, massLandDenial: true }) }),
+      row({ name: "Armageddon Study", facts: facts({ gameChanger: true, fastMana: false, massLandDenial: true }) }),
     ]);
     mount();
     await search();
@@ -1120,7 +1121,7 @@ describe("QuickAddBar — the card note and its marks", () => {
     await search();
 
     expect(within(option()).getByTestId("card-note")).toHaveTextContent(
-      "A game changer, and your 4th. Core allows none.",
+      "A game changer, and your 4th. Battlecruiser allows none.",
     );
   });
 

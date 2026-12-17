@@ -13,7 +13,8 @@ import type { ReactNode } from "react";
 
 import {
   COMBO_POLICY,
-  EXTRA_TURN_LIMIT_BRACKET_1,
+  EXTRA_TURN_LIMIT,
+  FAST_MANA_LIMIT,
   GAME_CHANGER_LIMIT,
   MASS_LAND_DENIAL_LIMIT,
 } from "../../lib/bracket/rules";
@@ -35,20 +36,21 @@ const climbCopy = deckAnalysisCopy.climb;
 const provenance = deckAnalysisCopy.provenance;
 
 const BRACKETS: Bracket[] = [1, 2, 3, 4, 5];
-type Rule = "gameChangers" | "massLandDenial" | "extraTurns" | "twoCardCombos";
-const RULES: Rule[] = ["gameChangers", "massLandDenial", "extraTurns", "twoCardCombos"];
+type Rule = "gameChangers" | "fastMana" | "massLandDenial" | "extraTurns" | "twoCardCombos";
+const RULES: Rule[] = ["gameChangers", "fastMana", "massLandDenial", "extraTurns", "twoCardCombos"];
 
 /** A bracket's allowance for a rule: a count, or null for no cap. Read off `rules.ts` alone. */
 export function allowance(rule: Rule, bracket: Bracket): number | null {
-  if (rule === "gameChangers") return bracket <= 3 ? GAME_CHANGER_LIMIT[bracket as 1 | 2 | 3] : null;
-  if (rule === "massLandDenial") return bracket <= 3 ? MASS_LAND_DENIAL_LIMIT : null;
-  // Counted at bracket 1 only: at 2 and 3 the rule is about chaining, which a list cannot show.
-  if (rule === "extraTurns") return bracket === 1 ? EXTRA_TURN_LIMIT_BRACKET_1 : null;
-  // Forbidden is none allowed; `earlyGameOnly` is a timing rule no list can check, so no cap.
+  if (bracket === 5) return null;
+  if (rule === "gameChangers") return GAME_CHANGER_LIMIT[bracket as 1 | 2 | 3 | 4];
+  // Below Clash no Game Changer is allowed at all, so no fast mana one either.
+  if (rule === "fastMana") return bracket <= 2 ? 0 : FAST_MANA_LIMIT[bracket as 3 | 4];
+  if (rule === "massLandDenial") return MASS_LAND_DENIAL_LIMIT;
+  if (rule === "extraTurns") return bracket <= 3 ? EXTRA_TURN_LIMIT : null;
   return bracket <= 3 && COMBO_POLICY[bracket as 1 | 2 | 3] === "forbidden" ? 0 : null;
 }
 
-/** One cell's figure. The only non-zero count, Upgraded's three game changers, reads in `--fg` / 600. */
+/** One cell's figure. Every non-zero allowance reads in `--fg` / 600. */
 function Figure({ n }: { n: number | null }) {
   if (n === null) {
     return (
@@ -88,7 +90,7 @@ function WideTable() {
       {RULES.map((rule) => (
         <div key={rule} role="row" className="grid grid-cols-[168px_repeat(5,minmax(0,1fr))] border-t border-[color:var(--border)]">
           <span role="rowheader" className="flex items-center gap-[8px] py-[11px] pl-[12px] pr-[10px]">
-            <FindingMark id={rule} />
+            <FindingMark id={rule === "fastMana" ? "gameChangers" : rule} />
             <span className="whitespace-nowrap text-[12.5px] font-semibold leading-[1.3] text-[color:var(--fg)]">{climbCopy.ruleNames[rule]}</span>
           </span>
           {BRACKETS.map((b) => (
@@ -105,19 +107,19 @@ function NarrowTable() {
   return (
     <div role="table" aria-label={deckAnalysisCopy.bracketsSheet.tableAria} data-testid="brackets-sheet-table-narrow"
       className="flex flex-none flex-col overflow-hidden rounded-[10px] border border-[color:var(--border)] md:hidden">
-      <div role="row" className="grid grid-cols-[116px_repeat(4,minmax(0,1fr))]">
+      <div role="row" className="grid grid-cols-[118px_repeat(5,minmax(0,1fr))]">
         <span role="columnheader" className="self-end py-[10px] pl-[11px] pr-[6px] font-mono text-[8.5px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)]">
           {copy.corner}
         </span>
         {RULES.map((rule) => (
           <span key={rule} role="columnheader" className="flex flex-col items-start gap-[6px] px-[4px] py-[10px]">
-            <FindingMark id={rule} />
-            <span className="font-mono text-[8.5px] uppercase leading-[1.3] tracking-[0.04em] text-[color:var(--fg-body)]">{climbCopy.ruleNames[rule]}</span>
+            <FindingMark id={rule === "fastMana" ? "gameChangers" : rule} />
+            <span className="font-mono text-[8.5px] uppercase leading-[1.3] tracking-normal text-[color:var(--fg-body)]">{climbCopy.ruleNames[rule]}</span>
           </span>
         ))}
       </div>
       {BRACKETS.map((b) => (
-        <div key={b} role="row" className="grid grid-cols-[116px_repeat(4,minmax(0,1fr))] border-t border-[color:var(--border)]">
+        <div key={b} role="row" className="grid grid-cols-[118px_repeat(5,minmax(0,1fr))] border-t border-[color:var(--border)]">
           <span role="rowheader" className="flex items-center gap-[7px] py-[9px] pl-[11px] pr-[6px]">
             <BracketMark bracket={b} px={22} />
             <span className="whitespace-nowrap text-[11.5px] font-semibold text-[color:var(--fg-body)]">{BRACKET_NAMES[b]}</span>
@@ -138,7 +140,7 @@ function Note({
   name: string;
   chip?: boolean;
   reading: string | null;
-  quote: { text: string; source: "intro" | "oct25" };
+  quote: { text: string; source: "intro" | "oct25" | "dec26" } | null;
 }) {
   return (
     <div data-testid="brackets-sheet-note" className="grid grid-cols-[40px_1fr] gap-[8px] border-t border-[color:var(--border)] py-[12px] first:border-t-0 md:grid-cols-[48px_1fr] md:gap-[10px]">
@@ -154,12 +156,12 @@ function Note({
           ) : null}
         </span>
         {reading ? <p className="m-0 text-pretty text-[12px] leading-[1.55] text-[color:var(--fg-muted)]">{reading}</p> : null}
-        <p data-testid="brackets-sheet-quote" className="m-0 text-pretty text-[11.5px] italic leading-[1.5] text-[color:var(--fg-body)] md:text-[12px]">
+        {quote ? <p data-testid="brackets-sheet-quote" className="m-0 text-pretty text-[11.5px] italic leading-[1.5] text-[color:var(--fg-body)] md:text-[12px]">
           {`“${quote.text}”`}
           <span className="ml-[8px] whitespace-nowrap font-mono text-[9px] not-italic tracking-[0.04em] text-[color:var(--fg-faint)] md:text-[9.5px]">
             {copy.quoteTag[quote.source]}
           </span>
-        </p>
+        </p> : null}
       </div>
     </div>
   );
@@ -183,11 +185,11 @@ export function AllBracketsSheet({ onClose }: { onClose: () => void }) {
         <NarrowTable />
         <div className="flex flex-none flex-col">
           {RULES.map((rule) => (
-            <Note key={rule} marks={<FindingMark id={rule} />} name={climbCopy.ruleNames[rule]}
+            <Note key={rule} marks={<FindingMark id={rule === "fastMana" ? "gameChangers" : rule} />} name={climbCopy.ruleNames[rule]}
               reading={copy.readings[rule]} quote={copy.quotes[rule]} />
           ))}
           <Note marks={<FindingMark id="tutors" />} name={copy.tutors.label} chip reading={copy.tutors.reading} quote={copy.quotes.tutors} />
-          <Note marks={<><BracketMark bracket={4} px={20} /><BracketMark bracket={5} px={20} /></>}
+          <Note marks={<BracketMark bracket={5} px={20} />}
             name={copy.high.name} reading={copy.high.reading} quote={copy.quotes.high} />
         </div>
         <div className="flex flex-none flex-col gap-[4px] border-t border-[color:var(--border)] pt-[12px]">
@@ -202,6 +204,7 @@ export function AllBracketsSheet({ onClose }: { onClose: () => void }) {
             <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.quotedFrom}</span>
             <SourceLink href={BRACKETS_INTRO_SOURCE.url}>{copy.sourceMonth.intro}</SourceLink>
             <SourceLink href={BRACKETS_OCT25_SOURCE.url}>{copy.sourceMonth.oct25}</SourceLink>
+            <SourceLink href={BRACKET_RULES_SOURCE.url}>{copy.sourceMonth.dec26}</SourceLink>
           </span>
         </div>
       </div>

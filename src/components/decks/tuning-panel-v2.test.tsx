@@ -194,7 +194,7 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     await draw(d, v2At());
     fireEvent.click(screen.getByRole("button", { name: suggestedChangesV2Copy.intake.count.more }));
     fireEvent.change(box(), { target: { value: "Cut the clunky stuff.", selectionStart: 21 } });
-    fireEvent.click(screen.getByRole("button", { name: /Up to 3 · Upgraded/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Up to 3 · Clash/ }));
     await act(async () => { fireEvent.click(send()); });
     expect(d.run).toHaveBeenCalledTimes(1);
     const [deckId, opts] = d.run.mock.calls[0];

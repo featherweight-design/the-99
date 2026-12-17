@@ -38,9 +38,17 @@ const combo = (pieces: string[]): ComboRef => ({
 
 const SHAPES = {
   "1,2": () => deckProfile(),
-  "2": () =>
+  /** Past High-Power's mass land denial limit of zero (Dec 14, 2026). */
+  "5": () =>
     deckProfile({
-      cards: [COMMANDER, profileCard("time-warp", "Time Warp")],
+      cards: [COMMANDER, profileCard("armageddon", "Armageddon")],
+      mldFlags: new Map([["armageddon", ["oracle_rule"] as FlagSource[]]]),
+    }),
+  /** High-Power or Unlimited with an extra-turn card, which High-Power reports and does not cap. */
+  "4,5-turns": () =>
+    deckProfile({
+      cards: [COMMANDER, profileCard("time-warp", "Time Warp"), ...["a", "b", "c", "d"].map((id) => profileCard(id, `GC ${id}`))],
+      gameChangerIds: new Set(["a", "b", "c", "d"]),
       extraTurnFlags: new Map([["time-warp", ["oracle_rule"] as FlagSource[]]]),
     }),
   "3": () =>
@@ -114,12 +122,13 @@ describe("the rung that holds", () => {
     expect(figures).toEqual(["Game changers23 allowed"]);
   });
 
-  // `counted: false` is why an extra-turn figure at 2 prints `no cap` rather than an allowance:
-  // that bracket REPORTS the count and attaches no verdict to it.
+  // `counted: false` is why an extra-turn figure at High-Power prints `no cap` rather than an
+  // allowance: that bracket REPORTS the count and attaches no verdict to it.
   it("prints no cap where the bracket reports a figure without capping it", () => {
-    draw("2");
+    draw("4,5-turns");
     const yours = rungs().find((r) => r.dataset.role === "yours")!;
-    expect(within(yours).getByTestId("climb-figure").textContent).toBe("Extra turns1no cap");
+    const figures = within(yours).getAllByTestId("climb-figure").map((f) => f.textContent);
+    expect(figures).toContain("Extra turns1no cap");
   });
 
   // A rung listing four zeroes says nothing; the findings block below carries every count. And
@@ -136,16 +145,16 @@ describe("the rung that holds", () => {
 
 describe("the rung below", () => {
   it("names the cards when there are one or two", () => {
-    draw("2");
+    draw("5");
     const below = rungs().find((r) => r.dataset.role === "below")!;
-    expect(below.textContent).toContain("Cut Time Warp: Exhibition allows none.");
+    expect(below.textContent).toContain("Cut Armageddon: High-Power allows none.");
   });
 
-  // The LIMIT, not the excess: a deck cutting to reach Upgraded is told what it may keep.
+  // The LIMIT, not the excess: a deck cutting to reach Clash is told what it may keep.
   it("counts them and names the allowance above one or two", () => {
     draw("4,5");
     const below = rungs().find((r) => r.dataset.role === "below")!;
-    expect(below.textContent).toContain("Cut one game changer, only three allowed at Upgraded.");
+    expect(below.textContent).toContain("Cut one game changer, only three allowed at Clash.");
   });
 
   // THE ALLOWANCE COMES FROM THE TARGET'S REPORT, not from the cuttable pool. `upgradePath`
@@ -161,7 +170,7 @@ describe("the rung below", () => {
     expect(verdict.permits).toEqual([4, 5]);
     render(<BracketClimb verdict={verdict} profile={profile} locked={new Set()} art={new Map()} />);
     const below = rungs().find((r) => r.dataset.role === "below")!;
-    expect(below.textContent).toContain("only three allowed at Upgraded");
+    expect(below.textContent).toContain("only three allowed at Clash");
   });
 
   // `upgradePath.blocked` is a real state, not an error: a combo whose only pieces are the two
@@ -282,7 +291,7 @@ describe("the yours rung's text", () => {
   it("draws in --fg, never the rank's ink", () => {
     draw("3");
     const yours = rungs().find((r) => r.dataset.role === "yours")!;
-    const name = within(yours).getByText("Upgraded");
+    const name = within(yours).getByText("Clash");
     expect(name.className).toContain("text-[color:var(--fg)]");
     expect(name.getAttribute("style")).toBeNull();
     // The role label ("where your cards are") too: its colour is set inline, so read it there.

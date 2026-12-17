@@ -1,7 +1,7 @@
 import type { DeckProfile } from "../profile/types";
 import { producesInfiniteTurns } from "../spellbook/combo-features";
-import { comboLandsEarly, GAME_CHANGER_LIMIT, permitsFor, violationsFor } from "./rules";
-import { slotDeck } from "./slot";
+import { comboLandsEarly, FAST_MANA_LIMIT, GAME_CHANGER_LIMIT, permitsFor, violationsFor } from "./rules";
+import { fastManaOf, slotDeck } from "./slot";
 import type { Bracket, CardRef, ComboRef, Violation } from "./types";
 
 /**
@@ -13,6 +13,8 @@ import type { Bracket, CardRef, ComboRef, Violation } from "./types";
 export type CandidateFacts = {
   card: CardRef;
   gameChanger: boolean;
+  /** Scryfall's `game_changer_category: "fastmana"`. Always also a Game Changer. */
+  fastMana: boolean;
   massLandDenial: boolean;
   extraTurn: boolean;
   tutor: boolean;
@@ -55,7 +57,7 @@ export type BracketDelta =
        * bracket is the lowest the deck's current reading still permits, which is the one
        * whose allowance the count is measured against.
        *
-       * Null above bracket 3: nothing there states a Game Changer allowance at all, so
+       * Null above bracket 4: nothing there states a Game Changer allowance at all, so
        * there is no figure to name and the sentence says so instead.
        */
       bindingBracket: Bracket | null;
@@ -108,21 +110,20 @@ export function bracketDelta(profile: DeckProfile, candidate: CandidateFacts): B
   const from = slotDeck(profile).permits;
 
   const gc = b.gameChangers.length + (candidate.gameChanger ? 1 : 0);
+  const fast = fastManaOf(profile).length + (candidate.fastMana ? 1 : 0);
   const mld = b.massLandDenial.length + (candidate.massLandDenial ? 1 : 0);
   const turns = b.extraTurns.length + (candidate.extraTurn ? 1 : 0);
   const combos = [...b.twoCardCombos, ...candidate.completesCombos];
   const loops = combos.filter((c) => producesInfiniteTurns(c.produces));
 
-  const to = permitsFor({
-    ...violationsFor({ gameChangers: gc, massLandDenial: mld, extraTurns: turns, combos: combos.length, loops: loops.length }),
-    // The candidate's own combo has no computed reach — nothing has asked which tutors find
-    // a card that is not in the deck yet — so coverage is read from the tutors already here.
-    // That errs toward "you would have to draw it", which is the direction this feature is
-    // required to err in: telling a player their deck is gentler than it is, is the failure
-    // §4.2 names as dangerous, and claiming an add pushed them to 4 on an uncomputed reach
-    // would be the same error pointing the other way.
-    assemblesCombo: comboLandsEarly(combos, b.comboReach.reaches, profile.commanderOracleIds),
-  });
+  const to = permitsFor(violationsFor({
+    gameChangers: gc,
+    fastMana: fast,
+    massLandDenial: mld,
+    extraTurns: turns,
+    combos: combos.length,
+    loops: loops.length,
+  }));
 
   const moved = from.join() !== to.join();
 
@@ -133,39 +134,27 @@ export function bracketDelta(profile: DeckProfile, candidate: CandidateFacts): B
   // 1 · A move the candidate caused, attributed to the rule that caused it. A Game Changer
   //     is handled at step 2 even when it moves, because the COUNT is the sentence there.
   if (moved && !candidate.gameChanger) {
-    const newLoops = candidate.completesCombos.filter((c) => producesInfiniteTurns(c.produces));
     if (candidate.massLandDenial) {
       return {
         kind: "moves", from, to,
-        rule: { rule: "massLandDenial", bracket: 3, cards: [candidate.card], have: mld, limit: 0 },
-      };
-    }
-    if (newLoops.length > 0) {
-      // The LOOP clause, not the widening: a completed infinite-turns combo violates B3
-      // outright, where a generic infinite resolves the boundary on tutor coverage instead.
-      return {
-        kind: "moves", from, to,
-        rule: {
-          rule: "extraTurns", bracket: 3, cards: [candidate.card],
-          combos: newLoops, have: loops.length, limit: 0,
-        },
+        rule: { rule: "massLandDenial", bracket: 4, cards: [candidate.card], have: mld, limit: 0 },
       };
     }
     if (candidate.completesCombos.length > 0) {
       return {
         kind: "moves", from, to,
         rule: {
-          rule: "twoCardCombos", bracket: 2, cards: [candidate.card],
+          rule: "twoCardCombos", bracket: 3, cards: [candidate.card],
           combos: candidate.completesCombos, have: combos.length, limit: 0,
         },
       };
     }
     if (candidate.extraTurn) {
-      // Reachable only from a range that still permits bracket 1, which is the one bracket
-      // that COUNTS extra turns. Above it the same card is `unquantified`.
+      // A second extra-turn card, at a range that still permits Clash or below: one is
+      // allowed through Clash. Above it the same card is `unquantified`.
       return {
         kind: "moves", from, to,
-        rule: { rule: "extraTurns", bracket: 1, cards: [candidate.card], have: turns, limit: 0 },
+        rule: { rule: "extraTurns", bracket: 3, cards: [candidate.card], have: turns, limit: 1 },
       };
     }
   }
@@ -173,6 +162,22 @@ export function bracketDelta(profile: DeckProfile, candidate: CandidateFacts): B
   // 2 · A Game Changer counts, whether or not it moved. §7.2's own second example is a
   //     fourth Game Changer, and the sentence a reader needs there is "4 of 3", not "the
   //     range widened".
+  // 1b · A fast mana card whose FAST MANA count is the limit it crossed (Clash allows none,
+  //      High-Power three) while its Game Changer count did not cross that bracket's. The
+  //      sentence a reader needs there is the fast mana figure, not "4 of 6".
+  if (moved && candidate.fastMana) {
+    const crossed = (to[0] > from[0] ? to[0] - 1 : to[0]) as Bracket;
+    if ((crossed === 3 || crossed === 4) && gc <= GAME_CHANGER_LIMIT[crossed]) {
+      return {
+        kind: "moves", from, to,
+        rule: {
+          rule: "fastMana", bracket: crossed, cards: [candidate.card],
+          have: fast, limit: FAST_MANA_LIMIT[crossed],
+        },
+      };
+    }
+  }
+
   if (candidate.gameChanger) {
     // WHICH ALLOWANCE THE COUNT IS MEASURED AGAINST.
     //
@@ -185,10 +190,10 @@ export function bracketDelta(profile: DeckProfile, candidate: CandidateFacts): B
     // If the card moved nothing, no limit was crossed, and the count is measured against the
     // bracket the deck sits in.
     //
-    // Null above 3 either way: nothing there states a Game Changer allowance at all, so
+    // Null above 4 either way: nothing there states a Game Changer allowance at all, so
     // there is no figure to name.
     const crossed = to[0] > from[0] ? to[0] - 1 : to[0];
-    const bounded = crossed === 1 || crossed === 2 || crossed === 3 ? crossed : null;
+    const bounded = crossed === 1 || crossed === 2 || crossed === 3 || crossed === 4 ? crossed : null;
     return {
       kind: "counts",
       rule: "gameChangers",
@@ -201,8 +206,10 @@ export function bracketDelta(profile: DeckProfile, candidate: CandidateFacts): B
     };
   }
 
-  // 3 · An extra turn at a bracket that does not count them. Reported, never scored.
-  if (candidate.extraTurn) {
+  // 3 · An extra turn at a bracket that does not count them (High-Power and Unlimited).
+  //     Reported, never scored. At Clash and below the first one is within the allowance and
+  //     a second moves the range, so neither lands here.
+  if (candidate.extraTurn && to[0] >= 4) {
     return { kind: "unquantified", rule: "extraTurns", now: turns, bracket: to[0] };
   }
 

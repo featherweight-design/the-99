@@ -93,16 +93,19 @@ const ghalta = () => deck("Ghalta Stompy", "Ghalta, Primal Hunger", reading([3],
 const sai = () => deck("Sai Thopters", "Sai, Master Thopterist", reading([3], { counts: counts(1, 0, 0, 0, 2) }));
 const ashling = () => deck("Ashling Elementals", "Ashling, the Limitless", reading([3], { counts: counts(1, 0, 0, 0, 2) }));
 const gisa = () => deck("Gisa Zombies", "Ghoulcaller Gisa", reading([3], { counts: counts(2, 0, 0, 0, 2) }));
-const zimone = (permits: Bracket[] = [4], declared: Bracket | null = null) =>
+const zimone = (permits: Bracket[] = [5], declared: Bracket | null = null) =>
   deck(
     "Zimone Combo",
     "Zimone, Infinite Analyst",
     reading(permits, {
       declared,
       lean: assembled(5),
-      counts: counts(3, 0, 0, 1, 5),
-      // A range's reasons are its bracket-3 violations (readiness gap 10).
-      violations: permits.length > 1 ? [{ rule: "gameChangers", bracket: 3, have: 5, limit: 3 }] : [],
+      counts: counts(7, 0, 0, 1, 5),
+      // A range's reasons are its bracket-3 violations (readiness gap 10); a lone Unlimited's, the High-Power
+      // limit it passed (bracket verdicts V3).
+      violations: permits.length > 1
+        ? [{ rule: "gameChangers", bracket: 3, have: 5, limit: 3 }]
+        : [{ rule: "gameChangers", bracket: 4, have: 7, limit: 6 }],
     }),
   );
 const giada = () => deck("Giada Angels", "Giada, Font of Hope", reading([2], { counts: counts(0, 0, 0, 0, 1) }));

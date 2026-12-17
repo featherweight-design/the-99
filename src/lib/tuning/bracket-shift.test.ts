@@ -24,7 +24,8 @@ function profile(over: Partial<ProfileInput> = {}) {
     roles: { pair: null, commander: null, identity: null, count: null },
     thinCondition: false, staples: [], commanderDeckCount: null, population: null,
     mldFlags: new Map<string, FlagSource[]>(), extraTurnFlags: new Map<string, FlagSource[]>(),
-    gameChangerIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
+    gameChangerIds: new Set<string>(),
+    fastManaIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
     detection: DETECTION,
     ...over,
   });
@@ -62,19 +63,21 @@ describe("bracketAfter", () => {
 
 describe("bracketShift", () => {
   it("raises when the lowest permitted bracket goes up", () => {
-    expect(bracketShift([3], [4])).toBe("raises");
-    expect(bracketShift([2], [4, 5])).toBe("raises");
+    expect(bracketShift([3], [4, 5])).toBe("raises");
+    expect(bracketShift([1, 2], [3])).toBe("raises");
   });
   it("lowers when the lowest goes down, a widening range included", () => {
-    expect(bracketShift([4], [3])).toBe("lowers");
+    expect(bracketShift([4, 5], [3])).toBe("lowers");
     expect(bracketShift([2], [1, 2])).toBe("lowers");
   });
-  it("changes when the lowest holds and the set does not", () => {
-    expect(bracketShift([4], [4, 5])).toBe("changes");
-    expect(bracketShift([4, 5], [4])).toBe("changes");
-  });
+  // "changes" (an equal lowest, a different set) has no reachable pair since the Dec 14, 2026 rules: every reachable
+  // range has its own lowest bracket.
   it("draws nothing without a flag, or when the flag agrees with the reading now", () => {
     expect(bracketShift([3], null)).toBeNull();
     expect(bracketShift([4, 5], [4, 5])).toBeNull();
+  });
+  it("draws nothing for a stored range today's rules cannot produce, such as an older run's [4]", () => {
+    expect(bracketShift([3], [4])).toBeNull();
+    expect(bracketShift([3], [1, 3])).toBeNull();
   });
 });

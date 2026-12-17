@@ -28,6 +28,7 @@ const NONE: NoteCounts = { gameChanger: 0, extraTurns: 0, tutor: 0 };
 const facts = (over: Partial<CandidateFacts>): CandidateFacts => ({
   card: { oracleId: "o-test", name: "Test Card" },
   gameChanger: false,
+  fastMana: false,
   massLandDenial: false,
   extraTurn: false,
   tutor: false,
@@ -265,7 +266,7 @@ describe("the fact marks on the top-off row", () => {
     );
 
   it("draws one glyph per fact", () => {
-    mount({ facts: facts({ gameChanger: true, massLandDenial: true }) });
+    mount({ facts: facts({ gameChanger: true, fastMana: false, massLandDenial: true }) });
     expect(rows().getAllByTestId("card-fact-gameChanger").length).toBeGreaterThan(0);
     expect(rows().getAllByTestId("card-fact-massLandDenial").length).toBeGreaterThan(0);
     expect(rows().queryAllByTestId("card-fact-extraTurns")).toHaveLength(0);

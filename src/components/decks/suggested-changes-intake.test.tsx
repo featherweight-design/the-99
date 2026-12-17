@@ -60,8 +60,8 @@ describe("SuggestedChangesIntake", () => {
     expect(box().value).toBe("");
     expect(box().placeholder).toBe(copy.request.placeholder);
     expect(screen.getByText("kept box")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Keep at 2 · Core/ }).getAttribute("aria-pressed")).toBe("true");
-    expect(document.querySelector("[data-sc-bracket-note]")!.textContent).toBe(copy.bracket.noteKeep(2, "Core"));
+    expect(screen.getByRole("button", { name: /Keep at 2 · Battlecruiser/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector("[data-sc-bracket-note]")!.textContent).toBe(copy.bracket.noteKeep(2, "Battlecruiser"));
     // Nothing pre-selected: every chip offers +.
     expect(chips.every((c) => chip(c.id).getAttribute("aria-pressed") === "false")).toBe(true);
   });
@@ -140,10 +140,10 @@ describe("SuggestedChangesIntake", () => {
 
   it("says what each bracket choice does as it is picked", () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole("button", { name: /Up to 3 · Upgraded/ }));
-    expect(screen.getByRole("button", { name: /Up to 3 · Upgraded/ }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: /Keep at 2 · Core/ }).getAttribute("aria-pressed")).toBe("false");
-    expect(document.querySelector("[data-sc-bracket-note]")!.textContent).toBe(copy.bracket.noteUp(3, "Upgraded"));
+    fireEvent.click(screen.getByRole("button", { name: /Up to 3 · Clash/ }));
+    expect(screen.getByRole("button", { name: /Up to 3 · Clash/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /Keep at 2 · Battlecruiser/ }).getAttribute("aria-pressed")).toBe("false");
+    expect(document.querySelector("[data-sc-bracket-note]")!.textContent).toBe(copy.bracket.noteUp(3, "Clash"));
     fireEvent.click(screen.getByRole("button", { name: /Down to 1 · Exhibition/ }));
     expect(document.querySelector("[data-sc-bracket-note]")!.textContent).toBe(copy.bracket.noteDown(1, "Exhibition"));
   });

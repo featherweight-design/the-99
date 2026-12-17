@@ -55,6 +55,7 @@ export async function loadCandidateFacts(
         oracleId: cards.oracleId,
         name: cards.name,
         gameChanger: cards.gameChanger,
+        gameChangerCategory: cards.gameChangerCategory,
         oracleText: cards.oracleText,
       })
       .from(cards)
@@ -69,6 +70,7 @@ export async function loadCandidateFacts(
     out.set(row.oracleId, {
       card: { oracleId: row.oracleId, name: row.name },
       gameChanger: row.gameChanger ?? false,
+      fastMana: (row.gameChanger ?? false) && row.gameChangerCategory === "fastmana",
       massLandDenial: flag?.massLandDenial ?? false,
       extraTurn: flag?.extraTurn ?? false,
       // `isTutor`, the predicate the profile's tutor count reads too, so a candidate's reading

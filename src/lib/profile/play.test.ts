@@ -52,7 +52,8 @@ describe("the play key on a built profile", () => {
       composition: { pair: null, commander: null, identity: null, count: null },
       roles: { pair: null, commander: null, identity: null, count: null },
       thinCondition: false, staples: [], commanderDeckCount: null, population: null,
-      mldFlags: new Map(), extraTurnFlags: new Map(), gameChangerIds: new Set(), twoCardCombos: [],
+      mldFlags: new Map(), extraTurnFlags: new Map(), gameChangerIds: new Set(),
+      fastManaIds: new Set<string>(), twoCardCombos: [],
       tutorIds: new Set(),
       detection: {
         massLandDenial: { methods: [], basis: "" }, extraTurn: { methods: [], basis: "" }, twoCardCombos: { methods: [], basis: "" },

@@ -605,23 +605,23 @@ describe("DeckCard — the bracket chip", () => {
     const status = screen.getByText(TO_BUY_STATUS);
     expect(chip.parentElement).toBe(status.parentElement);
     expect(status.nextElementSibling).toBe(chip);
-    expect(chip.textContent).toContain("Upgraded");
+    expect(chip.textContent).toContain("Clash");
   });
 
   // The footer is aria-hidden, so the link's name has to carry the chip or it is visual-only.
   it("names the bracket in the tile link's accessible name", () => {
     card({ permits: [1, 2], answered: null });
-    expect(screen.getByRole("link", { name: /To buy, bracket Exhibition or Core,/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /To buy, bracket Exhibition or Battlecruiser,/ })).toBeTruthy();
   });
 
   it("draws a range as one chip naming both brackets, and an answered range as the answer", () => {
     const { unmount } = card({ permits: [1, 2], answered: null });
-    expect(screen.getByTestId("bracket-chip").textContent).toContain("Exhibition or Core");
+    expect(screen.getByTestId("bracket-chip").textContent).toContain("Exhibition or Battlecruiser");
     expect(screen.getByTestId("bracket-chip").textContent).not.toContain("Split");
     expect(screen.getAllByTestId("bracket-mark")).toHaveLength(2);
     unmount();
     card({ permits: [1, 2], answered: 2 });
-    expect(screen.getByTestId("bracket-chip").textContent).toContain("Core");
+    expect(screen.getByTestId("bracket-chip").textContent).toContain("Battlecruiser");
     expect(screen.getAllByTestId("bracket-mark")).toHaveLength(1);
   });
 });

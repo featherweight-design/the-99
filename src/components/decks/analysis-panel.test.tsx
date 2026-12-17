@@ -133,7 +133,7 @@ describe("AnalysisPanel", () => {
     const { rerender } = draw({ kind: "loading", held: null });
     expect(announcer().textContent).toBe("");
     rerender(panel(ready()));
-    expect(announcer().textContent).toBe(copy.settled("Exhibition or Core"));
+    expect(announcer().textContent).toBe(copy.settled("Exhibition or Battlecruiser"));
   });
 
   it("does not announce a reading already there when the tab opens", () => {

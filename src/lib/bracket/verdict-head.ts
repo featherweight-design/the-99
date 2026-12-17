@@ -25,9 +25,10 @@ export type VerdictHead = {
 };
 
 /**
- * `permitsFor` returns `[1,2] | [2] | [3] | [4] | [4,5]`. Exactly two of those five are ranges,
- * and the 3-vs-4 boundary resolves rather than splitting — ruled 2026-09-20, which is why
- * `[3,4]` is unreachable and the package's row for it is marked "not drawn".
+ * `permitsFor` returns `[1,2] | [3] | [4,5] | [5]` under the Dec 14, 2026 rules. `[2]` stays in
+ * the set for a stored reading made before them: brackets 1 and 2 now share every limit, so no
+ * deck permits 2 alone. The 3-vs-4 boundary resolves rather than splitting — ruled 2026-09-20,
+ * which is why `[3,4]` is unreachable and the package's row for it is marked "not drawn".
  */
 /**
  * THE EXACT FIVE, not a length test.
@@ -39,7 +40,7 @@ export type VerdictHead = {
  * because it looks like an answer, and this function is the runtime boundary for hand-built
  * data.
  */
-const REACHABLE = new Set(["1,2", "2", "3", "4", "4,5"]);
+const REACHABLE = new Set(["1,2", "2", "3", "4,5", "5"]);
 
 /**
  * Whether a range is one `permitsFor` can return, the only shapes `verdictHead` reads.
@@ -130,10 +131,10 @@ export function populationLine(
  *
  * - `[2]` and `[3]` arrive because a LIMIT was passed at the bracket below, so `violations`
  *   holds the receipt and the sentence is built from it.
- * - `[4]` arrives with `violatesB3` FALSE and `assemblesCombo` true. Nothing at bracket 3 was
- *   violated, so `violations` holds nothing for it and a reading built from violations alone
- *   would draw an empty sentence on a real deck. What ruled 3 out is that the deck can assemble
- *   its combo rather than having to draw into it.
+ * - `[4]` arrived with `violatesB3` FALSE and the deck able to assemble its combo. Since the
+ *   Dec 14, 2026 rules `permitsFor` never returns `[4]`, `verdictHead` refuses it and migration
+ *   bracket_rules_dec26 rewrote the stored ones, so `assembled` is never reached; it stays until the clause and
+ *   its copy are retired together.
  *
  * The canvas draws `[1,2]`, `[2]`, `[3]` and `[4,5]` — three real decks — and never a `[4]`,
  * so that fourth reading is engineering's clause in Design's own slot: `singleExact` takes
@@ -171,8 +172,9 @@ export function verdictSubLine(verdict: {
     // sentence.
     .filter((v, i, all) => all.findIndex((o) => o.rule === v.rule) === i)
     .map((v) => ({ rule: v.rule, have: v.have, limit: v.limit }));
-  // NOT A FALLBACK. `[4]` is the one single bracket that violates nothing below it, and this is
-  // that reading rather than an empty-list guard standing in for it.
+  // `[4]` was the one single bracket that violated nothing below it, and is no longer a reachable
+  // shape (the head above refuses it). Kept so a single bracket with no reported reason still reads
+  // as something rather than as an empty list of rules.
   return reasons.length > 0
     ? { kind: "ruledOut", below, reasons }
     : { kind: "assembled", below };

@@ -30,7 +30,7 @@ const choice = (deckId: string, name: string, o: Partial<DeckChoice> = {}): Deck
   deckId, name, commanderName: `${name} commander`, artCropUri: null, seated: false, ready: { permits: [3], answered: null }, cards: 100, ...o,
 });
 const CHOICES = [
-  choice("z", "Zimone Combo", { seated: true, ready: { permits: [4], answered: null } }),
+  choice("z", "Zimone Combo", { seated: true, ready: { permits: [5], answered: null } }),
   choice("s", "Sai Thopters"),
   choice("t", "Temur Pile", { ready: null, cards: 94 }),
 ];
@@ -154,7 +154,7 @@ describe("the seated slot (revisions 2 + 3)", () => {
     expect(seated.textContent).toBe(s.seatedTag);
     expect(other.textContent).toBe("");
     // The slot is the chip's previous sibling, so the tag sits left of the chip and every chip ends on one edge.
-    for (const slot of [seated, other]) expect(slot.nextElementSibling?.textContent).toMatch(/Optimized|Upgraded|Core|Exhibition|cEDH|Ultra/i);
+    for (const slot of [seated, other]) expect(slot.nextElementSibling?.textContent).toMatch(/High-Power|Clash|Battlecruiser|Exhibition|Unlimited|Ultra/i);
     // The chip is the row's last child, so the tag cannot trail it.
     for (const [slot, row] of [[seated, rows[0]], [other, rows[1]]] as const) expect(slot.nextElementSibling).toBe(row.lastElementChild);
     // An unready row has no chip and no slot.

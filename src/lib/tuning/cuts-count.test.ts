@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { deckAnalysisCopy } from "../copy/deck-analysis";
 import { deckDescriptionCopy } from "../copy/deck-description";
 import type { Bracket } from "../profile/types";
 import { cutFacts, type CutSupport } from "./cuts";
@@ -45,7 +46,23 @@ describe("a combo is not a card allowance", () => {
     const f = cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: 2 });
     const withCombo = { ...f, brackets: [{ flag: "combo" as const, cards: [{ oracleId: "a", name: "a" }, { oracleId: "b", name: "b" }] }] };
     expect(cutCounts(withCombo, 2, "G").rows.find((r) => r.key === "bracket:combo")?.note).toBe("bracket 2 allows no combos");
-    expect(cutCounts(withCombo, 3, "G").rows.find((r) => r.key === "bracket:combo")?.note).toBe("bracket 3 allows no infinite loops");
+    expect(cutCounts(withCombo, 3, "G").rows.find((r) => r.key === "bracket:combo")?.note).toBe("bracket 3 allows no combos");
+  });
+});
+
+describe("fast mana has its own allowance at Clash and High-Power", () => {
+  const gc = (n: number, fast: number) => ({
+    flag: "gameChanger" as const, fastMana: fast,
+    cards: Array.from({ length: n }, (_, i) => ({ oracleId: `g${i}`, name: `g${i}` })),
+  });
+  const f = cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: 3 });
+  it("counts one fast mana card at a declared 3, though its one Game Changer is inside the allowance", () => {
+    const rows = cutCounts({ ...f, brackets: [gc(1, 1)] }, 3, "G").rows.filter((r) => r.source === "bracket");
+    expect(rows).toEqual([expect.objectContaining({ key: "bracket:fastMana", label: deckAnalysisCopy.climb.ruleNames.fastMana, figure: 1, note: "bracket 3 allows none" })]);
+  });
+  it("counts a fourth fast mana card at a declared 4, and nothing at three", () => {
+    expect(cutCounts({ ...f, brackets: [gc(5, 4)] }, 4, "G").rows.find((r) => r.key === "bracket:fastMana")).toMatchObject({ figure: 4, note: "bracket 4 allows 3" });
+    expect(cutCounts({ ...f, brackets: [gc(5, 3)] }, 4, "G").rows.some((r) => r.source === "bracket")).toBe(false);
   });
 });
 

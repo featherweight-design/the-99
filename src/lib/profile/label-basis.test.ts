@@ -50,7 +50,8 @@ function input(over: Partial<ProfileInput> = {}): ProfileInput {
     composition: { pair: null, commander: null, identity: null, count: null },
     roles: NO_ROLES, thinCondition: false, staples: [], commanderDeckCount: null, population: null,
     mldFlags: new Map<string, FlagSource[]>(), extraTurnFlags: new Map<string, FlagSource[]>(),
-    gameChangerIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
+    gameChangerIds: new Set<string>(),
+    fastManaIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
     detection: DETECTION, ...over,
   };
 }

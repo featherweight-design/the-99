@@ -61,6 +61,8 @@ export async function loadOwnedMovers(userId: string): Promise<FormCard[]> {
 }
 
 export async function loadFormReach(userId: string, env: NodeJS.ProcessEnv): Promise<FormReachData> {
-  const cards = await cachePageForUser(userId, "form-reach", [], async () => ({ value: await loadOwnedMovers(userId), store: true }), env);
+  // The key names the payload's shape: "fast-mana" since each card carries `fastMana` (Dec 14, 2026 rules), so an entry
+  // cached before it, which has none and would read every fast mana card as a plain Game Changer, is never served.
+  const cards = await cachePageForUser(userId, "form-reach", ["fast-mana"], async () => ({ value: await loadOwnedMovers(userId), store: true }), env);
   return { cards };
 }

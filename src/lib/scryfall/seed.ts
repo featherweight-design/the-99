@@ -27,6 +27,10 @@ const upsert = (exec: Pick<typeof db, "insert">, rows: CardRow[]) =>
       layout: sql`excluded.layout`,
       backImageUri: sql`excluded.back_image_uri`,
       gameChanger: sql`excluded.game_changer`,
+      // A Game Changer keeps its stored category when a bulk entry comes without one (the bracket_rules_dec26 migration seeds the 59, and
+      // a file missing the field must not wipe them, or no deck counts fast mana); a card that is no longer a Game
+      // Changer has none.
+      gameChangerCategory: sql`case when excluded.game_changer then coalesce(excluded.game_changer_category, "cards"."game_changer_category") end`,
     },
   });
 
@@ -51,10 +55,10 @@ export async function upsertCardBatch(rows: CardRow[], logging: boolean, log: Lo
     // The before-read in a SAVEPOINT, as the combo publishes take theirs: a failed read rolls back
     // to it, the batch still upserts, and this batch writes no entries. Never an empty "before",
     // which would log every card as newly flagged.
-    let before: { oracleId: string; gameChanger: boolean; commanderLegal: boolean }[] | null = null;
+    let before: { oracleId: string; gameChanger: boolean; commanderLegal: boolean; gameChangerCategory: string | null }[] | null = null;
     try {
       before = await tx.transaction((sp) => sp
-        .select({ oracleId: cards.oracleId, gameChanger: cards.gameChanger, commanderLegal: cards.commanderLegal })
+        .select({ oracleId: cards.oracleId, gameChanger: cards.gameChanger, commanderLegal: cards.commanderLegal, gameChangerCategory: cards.gameChangerCategory })
         .from(cards)
         .where(inArray(cards.oracleId, rows.map((r) => r.oracleId))));
     } catch (error) {

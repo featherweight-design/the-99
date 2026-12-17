@@ -10,6 +10,7 @@
 /** Every table with a user-id column and the columns that hold a user id (what the guard reads). */
 export const USER_KEYED: Readonly<Record<string, readonly string[]>> = {
   admin_events: ["user_id"],
+  bracket_rules_moves: ["user_id"],
   card_art_preferences: ["user_id"],
   card_assignments: ["user_id"],
   check_in_state: ["user_id"],
