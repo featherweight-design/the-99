@@ -35,12 +35,18 @@ describe("shortfall", () => {
     expect(shortfall(3, null)?.note).toContain("could not be read");
     expect(shortfall(2, read(3, ["g"]))?.note).toContain("above the bracket 2 the player chose");
   });
+  it("reads a list past High-Power's limits, which permits only 5, as over a pick of 4", () => {
+    const over: BracketRead = { ...read(playsAt([5])), permits: [5] };
+    expect(shortfall(4, over)?.note).toContain("plays at bracket 5, above the bracket 4 the player chose");
+    expect(shortfall(4, { ...read(4, ["a", "b", "c", "d"]), permits: [4, 5] })).toBeNull();
+  });
 });
 
 describe("holdOffenders", () => {
   const adds = [pair("g1", 0), pair("g2", 1), pair("g3", 2), pair("g4", 3), pair("n", 4)];
-  it("bracket 4 holds nothing", () => {
-    expect([...holdOffenders(brackets({ gc: ["g1", "g2", "g3", "g4"], mld: ["n"] }), 4, adds)]).toEqual([]);
+  // Dec 14, 2026: High-Power allows six game changers and no mass land denial.
+  it("bracket 4 keeps four game changers and drops mass land denial", () => {
+    expect([...holdOffenders(brackets({ gc: ["g1", "g2", "g3", "g4"], mld: ["n"] }), 4, adds)]).toEqual(["n"]);
   });
   it("bracket 3 allows three game changers counting the box's own, dropping the last added", () => {
     expect([...holdOffenders(brackets({ gc: ["g1", "g2", "g3", "g4", "box"] }), 3, adds)]).toEqual(["g3", "g4"]);
@@ -52,10 +58,11 @@ describe("holdOffenders", () => {
   it("mass land denial among the adds always goes", () => {
     expect([...holdOffenders(brackets({ mld: ["n"] }), 3, adds)]).toEqual(["n"]);
   });
-  it("a two-card combo goes below 3, and only an infinite-turn loop goes at 3", () => {
+  it("a two-card combo goes below 4, and stays at 4", () => {
     const combo = brackets({ combos: [{ cards: ["g1", "box"] }] });
     expect([...holdOffenders(combo, 2, adds)]).toEqual(["g1"]);
-    expect([...holdOffenders(combo, 3, adds)]).toEqual([]);
+    expect([...holdOffenders(combo, 3, adds)]).toEqual(["g1"]);
+    expect([...holdOffenders(combo, 4, adds)]).toEqual([]);
   });
   it("never blames a violation the box brought", () => {
     expect([...holdOffenders(brackets({ gc: ["box1", "box2"], combos: [{ cards: ["box1", "box2"] }] }), 2, adds)]).toEqual([]);
@@ -71,13 +78,13 @@ describe("holdBracket", () => {
     expect(out.drops).toEqual([{ position: 0, rule: "bracket", name: "g1" }, { position: 1, rule: "bracket", name: "g2" }]);
     expect(reads).toBe(2);
   });
-  it("keeps no pair when the read fails (a bracket it could not check is not promised), and reads nothing at 4", async () => {
+  it("keeps no pair when the read fails (a bracket it could not check is not promised), and reads nothing at 5", async () => {
     const pairs = [pair("g1")];
     const failed = await holdBracket(pairs, 3, async () => null);
     expect(failed.kept).toEqual([]);
     expect(failed.drops).toEqual([{ position: 0, rule: "bracket", name: "g1" }]);
     let reads = 0;
-    await holdBracket(pairs, 4, async () => { reads++; return null; });
+    await holdBracket(pairs, 5, async () => { reads++; return null; });
     expect(reads).toBe(0);
   });
 });

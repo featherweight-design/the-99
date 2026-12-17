@@ -23,11 +23,19 @@ describe("toCardRow", () => {
       artCropUri: null,
       layout: "normal", backImageUri: null,
       gameChanger: false,
+      gameChangerCategory: null,
     });
   });
 
   it("reads game_changer as a strict true", () => {
     expect(toCardRow({ ...solRing, game_changer: true })!.gameChanger).toBe(true);
+  });
+
+  // Fast mana is read from this field (Dec 14, 2026 rules); a card off the Game Changers list carries none.
+  it("keeps game_changer_category as given, and null when absent or not a string", () => {
+    expect(toCardRow({ ...solRing, game_changer: true, game_changer_category: "fastmana" })!.gameChangerCategory).toBe("fastmana");
+    expect(toCardRow(solRing)!.gameChangerCategory).toBeNull();
+    expect(toCardRow({ ...solRing, game_changer_category: 3 } as never)!.gameChangerCategory).toBeNull();
   });
 
   // Defensive parsing of an untyped bulk: anything absent or non-boolean reads false, which

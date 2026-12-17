@@ -5,21 +5,21 @@ import type { Bracket } from "./types";
 import { BRACKET_NAMES } from "../copy/deck-analysis";
 
 /** Every shape `permitsFor` can return, so no case here is hypothetical. */
-const REACHABLE: readonly Bracket[][] = [[1, 2], [2], [3], [4], [4, 5]];
+const REACHABLE: readonly Bracket[][] = [[1, 2], [2], [3], [4, 5], [5]];
 
 describe("verdictHead", () => {
   it("names both brackets on a range, and draws the split chip", () => {
     expect(verdictHead([1, 2])).toEqual({
-      face: "Exhibition or Core", split: true, chip: 1,
+      face: "Exhibition or Battlecruiser", split: true, chip: 1,
     });
     expect(verdictHead([4, 5])).toEqual({
-      face: "Optimized or cEDH", split: true, chip: 4,
+      face: "High-Power or Unlimited", split: true, chip: 4,
     });
   });
 
   it("names the one bracket on a single, with no split", () => {
-    expect(verdictHead([3])).toEqual({ face: "Upgraded", split: false, chip: 3 });
-    expect(verdictHead([2])).toEqual({ face: "Core", split: false, chip: 2 });
+    expect(verdictHead([3])).toEqual({ face: "Clash", split: false, chip: 3 });
+    expect(verdictHead([2])).toEqual({ face: "Battlecruiser", split: false, chip: 2 });
   });
 
   // ROUND 3: ANSWERING RESOLVES THE FACE. Every member of both ranges, because `[1]` and `[5]`
@@ -34,7 +34,7 @@ describe("verdictHead", () => {
         expect(head.face).toBe(BRACKET_NAMES[answered]);
       }
     }
-    expect(verdictHead([4, 5], 5).face).toBe("cEDH");
+    expect(verdictHead([4, 5], 5).face).toBe("Unlimited");
     expect(verdictHead([1, 2], 1).face).toBe("Exhibition");
   });
 
@@ -69,13 +69,13 @@ describe("verdictHead", () => {
   // and a face built from it would be the empty string beside a mark drawing nothing.
   // FAILS CLOSED ON ANY SHAPE `permitsFor` CANNOT RETURN. An empty range renders the empty
   // string beside a mark drawing nothing; a three-member one silently discards its interior and
-  // renders "Exhibition or Upgraded" — a face naming a range nobody permitted, which is worse
+  // renders "Exhibition or Clash" — a face naming a range nobody permitted, which is worse
   // because it looks like an answer.
   // EVERY SHAPE `permitsFor` CANNOT RETURN, not merely the wrong lengths. A length test accepts
   // `[1,3]`, `[2,5]` and `[5,4]`: two of them render a confident face for a range nobody
   // permitted, and the reversed pair renders its names backwards with the glyph inked from the
   // higher bracket. A fabricated answer is worse than an empty one because it looks like one.
-  it.each([[[]], [[1, 2, 3]], [[1, 2, 4, 5]], [[1, 3]], [[2, 5]], [[5, 4]], [[3, 4]], [[5]]])(
+  it.each([[[]], [[1, 2, 3]], [[1, 2, 4, 5]], [[1, 3]], [[2, 5]], [[5, 4]], [[3, 4]], [[4]]])(
     "refuses %j rather than drawing a fabricated face",
     (permits) => {
       expect(() => verdictHead(permits as Bracket[])).toThrow(/has no reading/);
@@ -86,12 +86,12 @@ describe("verdictHead", () => {
 describe("populationLine", () => {
   it("reports the count and its denominator together", () => {
     expect(populationLine({ counts: { "4": 120 }, declaredTotal: 500 }, 4)).toEqual({
-      kind: "present", declaredTotal: 500, said: 120, name: "Optimized",
+      kind: "present", declaredTotal: 500, said: 120, name: "High-Power",
     });
   });
 
   // ABSENT IS NOT ZERO, and 27 commanders are in the first case. A line reading "0 of 0 said
-  // Upgraded" claims a measurement nobody took.
+  // Clash" claims a measurement nobody took.
   it("is absent for a commander with no declarations, never a zero", () => {
     expect(populationLine(null, 3)).toEqual({ kind: "absent" });
     expect(populationLine({ counts: {}, declaredTotal: 0 }, 3)).toEqual({ kind: "absent" });
@@ -101,7 +101,7 @@ describe("populationLine", () => {
   // zeroes mean different things and only one of them is drawable.
   it("reports a real zero when the total is known and the bracket is unchosen", () => {
     expect(populationLine({ counts: { "1": 40 }, declaredTotal: 40 }, 5)).toEqual({
-      kind: "present", declaredTotal: 40, said: 0, name: "cEDH",
+      kind: "present", declaredTotal: 40, said: 0, name: "Unlimited",
     });
   });
 });
@@ -159,11 +159,20 @@ describe("the sub-line", () => {
     });
   });
 
-  // THE READING THE CANVAS NEVER DREW. `[4]` arrives with `violatesB3` false, so there is no
-  // violation at bracket 3 at all and a violations-only reading would draw an empty sentence on
-  // a real deck.
-  it("reads [4] as assembled rather than as an empty list of rules", () => {
-    expect(sub([4])).toEqual({ kind: "assembled", below: 3 });
+  // `[5]` past a High-Power limit names that limit (bracket verdicts V3).
+  it("reads [5] as the High-Power limit it passed", () => {
+    expect(sub([5], [{ rule: "fastMana", bracket: 4, have: 4, limit: 3 }])).toEqual({
+      kind: "ruledOut", below: 4, reasons: [{ rule: "fastMana", have: 4, limit: 3 }],
+    });
+  });
+
+  // A single bracket with no reason reported still reads as something, never as an empty sentence.
+  it("reads a single bracket with no reported reason as assembled", () => {
+    expect(sub([5])).toEqual({ kind: "assembled", below: 4 });
+  });
+
+  it("refuses the old [4], which the Dec 14, 2026 rules never return", () => {
+    expect(() => sub([4])).toThrow(/no reading/);
   });
 
   it("refuses a range permitsFor cannot return", () => {

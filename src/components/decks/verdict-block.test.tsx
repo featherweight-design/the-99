@@ -29,51 +29,43 @@ const combo = (pieces: string[]): ComboRef => ({
   notablePrerequisites: null,
 });
 
-/** The five shapes `permitsFor` can return, each reached the way a real deck reaches it. */
+/**
+ * The shapes `permitsFor` returns under the Dec 14, 2026 rules, each reached the way a real deck
+ * reaches it. `[2]` is in the type but no deck reaches it: Exhibition and Battlecruiser now share
+ * every limit, so a deck that passes one passes both and reads `[1,2]`.
+ */
+const SEVEN_GCS = ["a", "b", "c", "d", "e", "f", "g"];
 const SHAPES = {
   "1,2": () => deckProfile(),
-  "2": () =>
-    deckProfile({
-      cards: [COMMANDER, profileCard("time-warp", "Time Warp")],
-      extraTurnFlags: new Map([["time-warp", ["oracle_rule"] as FlagSource[]]]),
-    }),
   "3": () =>
     deckProfile({
       cards: [COMMANDER, profileCard("rhystic", "Rhystic Study"), profileCard("cyc", "Cyclonic Rift")],
       gameChangerIds: new Set(["rhystic", "cyc"]),
     }),
-  /**
-   * `[3]` reached by TWO rules at the bracket below, which is the only way two can co-occur.
-   *
-   * At bracket 1 the only rule that can fire alone is extra turns — anything else violates
-   * bracket 2 as well and the deck is no longer `[2]`. At bracket 2 mass land denial violates
-   * bracket 3 too, so what is left is game changers beside a combo: both are capped at zero
-   * there, neither moves bracket 3, and the combo's pieces are unreachable so the deck does not
-   * climb to `[4]`.
-   */
-  "3-two-rules": () =>
-    deckProfile({
-      cards: [
-        COMMANDER,
-        profileCard("rhystic", "Rhystic Study"),
-        profileCard("p1", "Thassa's Oracle"),
-        profileCard("p2", "Demonic Consultation"),
-      ],
-      gameChangerIds: new Set(["rhystic"]),
-      twoCardCombos: [combo(["p1", "p2"])],
-    }),
-  // `violatesB3` FALSE and the combo assembles: both pieces sit in the command zone, so nothing
-  // at bracket 3 was violated and what ruled it out is the assembly.
-  "4": () =>
-    deckProfile({
-      cards: [COMMANDER, PARTNER],
-      commanderOracleIds: [COMMANDER.oracleId, PARTNER.oracleId],
-      twoCardCombos: [combo([COMMANDER.oracleId, PARTNER.oracleId])],
-    }),
   "4,5": () =>
     deckProfile({
       cards: [COMMANDER, ...["a", "b", "c", "d"].map((id) => profileCard(id, `GC ${id}`))],
       gameChangerIds: new Set(["a", "b", "c", "d"]),
+    }),
+  /** Past a High-Power limit of zero: one mass land denial card. */
+  "5": () =>
+    deckProfile({
+      cards: [COMMANDER, profileCard("armageddon", "Armageddon")],
+      mldFlags: new Map([["armageddon", ["oracle_rule"] as FlagSource[]]]),
+    }),
+  /** Past two High-Power limits that differ: seven game changers, four of them fast mana. */
+  "5-two-limits": () =>
+    deckProfile({
+      cards: [COMMANDER, ...SEVEN_GCS.map((id) => profileCard(id, `GC ${id}`))],
+      gameChangerIds: new Set(SEVEN_GCS),
+      fastManaIds: new Set(SEVEN_GCS.slice(0, 4)),
+    }),
+  /** A two-card combo: High-Power or Unlimited, whatever its tutors reach. */
+  "4,5-combo": () =>
+    deckProfile({
+      cards: [COMMANDER, PARTNER],
+      commanderOracleIds: [COMMANDER.oracleId, PARTNER.oracleId],
+      twoCardCombos: [combo([COMMANDER.oracleId, PARTNER.oracleId])],
     }),
 };
 
@@ -98,7 +90,7 @@ describe("the head (Analysis tab handoff §2, row 2)", () => {
   // No label, no pill, and no `Split`: the redrawn box retires all three.
   it("names both brackets beside both marks on a range", () => {
     draw("4,5");
-    expect(screen.getByTestId("verdict-name").textContent).toBe("Optimized or cEDH");
+    expect(screen.getByTestId("verdict-name").textContent).toBe("High-Power or Unlimited");
     const marks = within(screen.getByTestId("verdict-marks")).getAllByTestId("bracket-mark");
     expect(marks.map((m) => m.dataset.bracket)).toEqual(["4", "5"]);
     expect((marks[1].parentElement as HTMLElement).style.opacity).toBe(String(DIM_OPACITY));
@@ -109,7 +101,7 @@ describe("the head (Analysis tab handoff §2, row 2)", () => {
 
   it("names one bracket once, beside one mark, on an exact reading", () => {
     draw("3");
-    expect(screen.getAllByText("Upgraded")).toHaveLength(1);
+    expect(screen.getAllByText("Clash")).toHaveLength(1);
     expect(screen.getAllByTestId("bracket-mark")).toHaveLength(1);
   });
 
@@ -153,48 +145,14 @@ describe("the sub-line", () => {
   });
 
   it("says what ruled the bracket below out, and counts it in words", () => {
-    draw("2");
+    draw("5");
     expect(
-      screen.getByText(sentence("One extra-turn card, and Exhibition allows none at all. Nothing else in the 99 reaches further.")),
+      screen.getByText(sentence("One mass land denial card, and High-Power allows none at all. Nothing else in the 99 reaches further.")),
     ).toBeTruthy();
   });
 
-  // The extra-turn rule counts COMBOS that loop turns at Core and Upgraded and cards only at Exhibition, so the
-  // noun follows the bracket the rule ruled out. These two readings are CONSTRUCTED, not slotDeck's: a loop
-  // violates B3 (`violatesB3`), so a real deck with one is `[4,5]` and reads as intent, never as ruled out at
-  // Core or Upgraded. The test pins the component's formatting so a future rule that reports there reads right.
-  it("counts extra turns as combos that loop turns at Core, and as cards at Exhibition", () => {
-    const base = drawn("2");
-    // The sub-line reads the bracket below the deck's own: permits [n + 1] and the violations reported at n.
-    const read = (below: 1 | 2 | 3, have: number) =>
-      render(
-        <VerdictBlock
-          analyzedAt={new Date().toISOString()}
-          profile={base.profile}
-          verdict={{
-            ...base.verdict,
-            permits: [(below + 1) as 2 | 3 | 4],
-            violations: [{ ...base.verdict.violations[0], rule: "extraTurns", bracket: below, have, limit: 0 }],
-          }}
-        />,
-      );
-    let view = read(2, 1);
-    expect(screen.getByText(sentence("One combo that loops turns, and Core allows none at all. Nothing else in the 99 reaches further."))).toBeTruthy();
-    view.unmount();
-    view = read(3, 2);
-    expect(screen.getByText(sentence("Two combos that loop turns, and Upgraded allows none at all. Nothing else in the 99 reaches further."))).toBeTruthy();
-    view.unmount();
-    read(1, 1);
-    expect(screen.getByText(sentence("One extra-turn card, and Exhibition allows none at all. Nothing else in the 99 reaches further."))).toBeTruthy();
-  });
-
-  // THE INVARIANT, not a figure nothing can produce. `ruledOutAllowance`'s `allows only N`
-  // reading is unreachable from this component: `below` is 1, 2 or 3; every rule caps at zero at
-  // 1 and 2, and `below === 3` needs `[4]`, which arrives with `violatesB3` false and therefore
-  // no bracket-3 violation to report. The copy function's other reading is covered directly in
-  // `deck-analysis.test.ts`.
-  it("says `none at all` on every ruled-out reading a deck can reach", () => {
-    for (const key of ["2", "3", "3-two-rules"] as const) {
+  it("says `none at all` where the bracket below allows none", () => {
+    for (const key of ["3", "5"] as const) {
       const { unmount } = render(<VerdictBlock analyzedAt={new Date().toISOString()} {...drawn(key)} />);
       expect(screen.getByText(/allows none at all/)).toBeTruthy();
       expect(screen.queryByText(/allows only/)).toBeNull();
@@ -205,27 +163,22 @@ describe("the sub-line", () => {
   it("reads a one-rule deck as its count in words", () => {
     draw("3");
     expect(
-      screen.getByText(sentence("Two game changers, and Core allows none at all. Nothing else in the 99 reaches further.")),
+      screen.getByText(sentence("Two game changers, and Battlecruiser allows none at all. Nothing else in the 99 reaches further.")),
     ).toBeTruthy();
   });
 
-  // BOTH RULES, joined. Naming one would let a reader cut those cards and find the answer
-  // unmoved — and a single-rule fixture passes with `nameList(facts)` replaced by `facts[0]`,
-  // which is what this shape exists to stop.
-  it("reads a two-rule deck as both rules, joined", () => {
-    draw("3-two-rules", "3");
+  // BOTH RULES, each with its own allowance: one shared "only three" would be wrong for the game changers.
+  it("reads a deck past two different limits as one sentence per rule", () => {
+    draw("5-two-limits", "5");
     expect(
-      screen.getByText(sentence("One game changer and one two-card infinite, and Core allows none at all. Nothing else "
-        + "in the 99 reaches further.")),
+      screen.getByText(sentence("Seven game changers, and High-Power allows only six. Four fast mana cards, and High-Power "
+        + "allows only three. Nothing else in the 99 reaches further.")),
     ).toBeTruthy();
   });
 
-  // No violation at bracket 3 at all, so a violations-only reading would draw an empty sentence.
-  it("says the combo assembled where nothing below was violated", () => {
-    draw("4");
-    expect(
-      screen.getByText(sentence(`${deckAnalysisCopy.verdict.ruledOutAssembled("Upgraded")}. ${deckAnalysisCopy.verdict.nothingFurther}`)),
-    ).toBeTruthy();
+  it("asks for intent on a two-card combo, whatever its tutors reach", () => {
+    draw("4,5-combo", "4,5");
+    expect(screen.getByText(deckAnalysisCopy.verdict.intentHigh)).toBeTruthy();
   });
 
   it("draws no ringed glyph on an exact reading", () => {
@@ -303,7 +256,7 @@ describe("the date line over a precon start's reading", () => {
     expect(analyzedLine(at, now, true, null)).toBe("analyzed Oct 27");
   });
   it("draws it in the verdict's head", () => {
-    render(<VerdictBlock analyzedAt={at.toISOString()} versionNumber={0} {...drawn("2")} />);
+    render(<VerdictBlock analyzedAt={at.toISOString()} versionNumber={0} {...drawn("3")} />);
     expect(screen.getByTestId("verdict-analyzed").textContent).toMatch(/^Analysis from the precon list · [A-Z][a-z]{2} \d{1,2}(, \d{4})?$/);
   });
 });

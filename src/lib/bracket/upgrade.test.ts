@@ -38,7 +38,8 @@ function profile(over: Partial<ProfileInput> = {}) {
     thinCondition: false,
     staples: [], commanderDeckCount: null, population: null,
     mldFlags: new Map<string, FlagSource[]>(), extraTurnFlags: new Map<string, FlagSource[]>(),
-    gameChangerIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
+    gameChangerIds: new Set<string>(),
+    fastManaIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
     detection: DETECTION,
     ...over,
   });
@@ -76,14 +77,20 @@ describe("a count rule", () => {
 
   // Bracket 1 is the only bracket where the COUNT of extra turns is an item. Above it the
   // rule is about chaining them, which no removal list can answer.
-  it("counts extra turns at target 1 and not above it", () => {
-    const p = profile({
+  // Dec 14, 2026: one extra-turn card is allowed at 1 to 3, so only a second has to go.
+  it("counts extra turns past one at targets 1 to 3", () => {
+    const one = profile({
       cards: [card("t1")],
       extraTurnFlags: new Map([["t1", ["oracle_rule"] as FlagSource[]]]),
     });
-    expect(find(upgradePath(p, 1).items, "extraTurns")).toMatchObject({ removeCount: 1 });
-    expect(find(upgradePath(p, 2).items, "extraTurns")).toBeUndefined();
-    expect(find(upgradePath(p, 3).items, "extraTurns")).toBeUndefined();
+    for (const target of [1, 2, 3] as const) expect(find(upgradePath(one, target).items, "extraTurns")).toBeUndefined();
+    const two = profile({
+      cards: [card("t1"), card("t2")],
+      extraTurnFlags: new Map([["t1", ["oracle_rule"] as FlagSource[]], ["t2", ["oracle_rule"] as FlagSource[]]]),
+    });
+    for (const target of [1, 2, 3] as const) {
+      expect(find(upgradePath(two, target).items, "extraTurns")).toMatchObject({ removeCount: 1 });
+    }
   });
 
   it("lists mass land denial at every target", () => {
@@ -115,12 +122,13 @@ describe("combos", () => {
   // At bracket 3 a generic infinite WIDENS the range rather than violating it, so listing
   // it would tell a player to cut a card for a rule the target does not state. A LOOP does
   // violate, and is listed.
-  it("at target 3 lists a loop and not a generic infinite", () => {
+  // Dec 14, 2026: Clash allows no two-card combos, loop or not.
+  it("at target 3 lists a loop and a generic infinite alike", () => {
     const generic = profile({
       cards: [card("p1"), card("p2")],
       twoCardCombos: [combo("v1", ["Infinite mana"], ["p1", "p2"])],
     });
-    expect(find(upgradePath(generic, 3).items, "twoCardCombos")).toBeUndefined();
+    expect(find(upgradePath(generic, 3).items, "twoCardCombos")).toBeDefined();
 
     const loop = profile({
       cards: [card("p1"), card("p2")],

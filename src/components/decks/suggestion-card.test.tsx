@@ -156,18 +156,18 @@ describe("SuggestionCard", () => {
   });
 
   it("flags a swap that raises the bracket, worded against the reading on screen", () => {
-    draw({ ...item, bracketAfter: [4] }, {}, [3]);
+    draw({ ...item, bracketAfter: [5] }, {}, [3]);
     const flag = screen.getByTestId("bracket-flag");
     expect(within(flag).getByText(copy.bracketRaises)).toBeInTheDocument();
   });
 
-  it("words a narrowed range with the same lowest bracket as a change", () => {
-    draw({ ...item, bracketAfter: [4] }, {}, [4, 5]);
-    expect(within(screen.getByTestId("bracket-flag")).getByText(copy.bracketChanges)).toBeInTheDocument();
+  it("words a move up from a range's floor as a raise", () => {
+    draw({ ...item, bracketAfter: [2] }, {}, [1, 2]);
+    expect(within(screen.getByTestId("bracket-flag")).getByText(copy.bracketRaises)).toBeInTheDocument();
   });
 
   it("draws no flag when the stored flag agrees with the reading now", () => {
-    draw({ ...item, bracketAfter: [4] }, {}, [4]);
+    draw({ ...item, bracketAfter: [5] }, {}, [5]);
     expect(screen.queryByTestId("bracket-flag")).not.toBeInTheDocument();
   });
 

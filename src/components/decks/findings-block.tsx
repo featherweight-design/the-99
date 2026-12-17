@@ -10,6 +10,7 @@ import { FindingMark } from "./finding-mark";
 import { ProvenanceOpener } from "./provenance-panel";
 import { ReceiptModal, type FindingArt } from "./receipt-modal";
 import { ARROW_CLASS } from "../ui/chevron";
+import { fastManaOf } from "../../lib/bracket/slot";
 
 const copy = deckAnalysisCopy.findings;
 
@@ -47,7 +48,7 @@ export function FindingsBlock({ profile, art }: { profile: DeckProfile; art: Fin
         }
       >
         {list.map((f) => (
-          <FindingItem key={f.id} finding={f} art={art} onOpen={() => setOpen(f.id)} />
+          <FindingItem key={f.id} finding={f} art={art} fast={f.id === "gameChangers" ? fastManaOf(profile).length : 0} onOpen={() => setOpen(f.id)} />
         ))}
       </ul>
       <DeckBoxFoot>
@@ -61,15 +62,20 @@ export function FindingsBlock({ profile, art }: { profile: DeckProfile; art: Fin
 function FindingItem({
   finding,
   art,
+  fast,
   onOpen,
 }: {
   finding: Finding;
   art: FindingArt;
+  /** How many of the Game Changers are Permanent Fast Mana; 0 on every other finding. */
+  fast: number;
   onOpen: () => void;
 }) {
   const empty = finding.state === "empty";
   const label = copy.labels[finding.id];
   const names = namesOf(finding, art);
+  // FAST MANA RIDES THE GAME CHANGERS TILE (Dec 2026 rules). Wizards' Permanent Fast Mana is a
+  // category inside the Game Changers list, so it is a line on this tile, never a sixth tile.
 
   return (
     <li
@@ -133,6 +139,15 @@ function FindingItem({
             <span className="md:hidden">{names.phone}</span>
             <span className="hidden md:inline">{names.desktop}</span>
           </span>
+          {fast > 0 ? (
+            <span
+              data-testid="finding-fast-mana"
+              className="mt-[2px] pl-[26px] text-[11.5px] font-medium leading-[1.5] md:mt-0 md:pl-0 md:text-[10.5px] md:leading-normal"
+              style={{ color: "var(--fg-body)" }}
+            >
+              {copy.fastOf(fast)}
+            </span>
+          ) : null}
           <span className="flex justify-end md:justify-start">
             <button
               type="button"

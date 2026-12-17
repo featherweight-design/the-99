@@ -304,6 +304,7 @@ export async function loadDeckProfileFromHead(head: ProfileHead, _env: NodeJS.Pr
           oracleText: cards.oracleText, keywords: cards.keywords, cmc: cards.cmc,
           colorIdentity: cards.colorIdentity, manaCost: cards.manaCost,
           commanderLegal: cards.commanderLegal, gameChanger: cards.gameChanger,
+          gameChangerCategory: cards.gameChangerCategory,
         })
         .from(cards)
         .where(inArray(cards.oracleId, allIds))
@@ -409,6 +410,7 @@ export async function loadDeckProfileFromHead(head: ProfileHead, _env: NodeJS.Pr
     mldFlags,
     extraTurnFlags,
     gameChangerIds: new Set(cardRows.filter((r) => r.gameChanger).map((r) => r.oracleId)),
+    fastManaIds: new Set(cardRows.filter((r) => r.gameChanger && r.gameChangerCategory === "fastmana").map((r) => r.oracleId)),
     twoCardCombos: combos,
     tutorIds,
     landSearchIds,

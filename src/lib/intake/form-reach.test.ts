@@ -21,7 +21,7 @@ describe("formReach: the form's estimate across the colors picked, from the coll
     const d = data([card("tutor", { gameChanger: true, identity: ["B"] })]);
     expect(formReach({ match: "contains", target: 3, colors: ["U"], data: d }).kind).toBe("collection");
     expect(formReach({ match: "exactly", target: 3, colors: ["U"], data: d }).kind).toBe("short");
-    expect(caption(d, { match: "contains" })?.text).toBe("3 · Upgraded. Your cards would reach it.");
+    expect(caption(d, { match: "contains" })?.text).toBe("3 · Clash. Your cards would reach it.");
   });
 
   it("leaves out a card outside the colors picked, and reads all five with none picked", () => {
@@ -30,10 +30,12 @@ describe("formReach: the form's estimate across the colors picked, from the coll
     expect(formReach({ match: "exactly", target: 3, colors: [], data: d }).kind).toBe("collection");
   });
 
-  it("reaches 3 with a combo whose both halves are owned, and not with one half outside the colors", () => {
+  // Dec 14, 2026: a two-card combo is High-Power, so it reaches 4 and never 3.
+  it("reaches 4 with a combo whose both halves are owned, and not with one half outside the colors", () => {
     const pair = [card("a", { combos: [edge("b")] }), card("b", { combos: [edge("a")], identity: ["R"] })];
-    expect(formReach({ match: "exactly", target: 3, colors: ["U", "R"], data: data(pair) }).kind).toBe("collection");
-    expect(formReach({ match: "exactly", target: 3, colors: ["U"], data: data(pair) }).kind).toBe("short");
+    expect(formReach({ match: "exactly", target: 4, colors: ["U", "R"], data: data(pair) }).kind).toBe("collection");
+    expect(formReach({ match: "exactly", target: 3, colors: ["U", "R"], data: data(pair) }).kind).toBe("short");
+    expect(formReach({ match: "exactly", target: 4, colors: ["U"], data: data(pair) }).kind).toBe("short");
   });
 
   it("never counts a claimed copy: the collection half takes free copies only", () => {
@@ -48,17 +50,17 @@ describe("formReachCaption: board A's caption, from 3 up", () => {
   });
 
   it("says the cards would reach it, as an estimate", () => {
-    expect(caption(data([card("rift", { gameChanger: true })]))).toEqual({ text: "3 · Upgraded. Your cards in these colors would reach it.", short: false });
+    expect(caption(data([card("rift", { gameChanger: true })]))).toEqual({ text: "3 · Clash. Your cards in these colors would reach it.", short: false });
   });
 
   it("short: states the reach and names no buy, since no result row could offer the same one (Hugh's ruling (a))", () => {
     expect(caption(data([]))).toEqual({
-      text: "3 · Upgraded. From your cards in these colors, a deck would be bracket 1-2. What reaching 3 takes depends on the commander: the new deck shows it once you pick one.",
+      text: "3 · Clash. From your cards in these colors, a deck would be bracket 1-2. What reaching 3 takes depends on the commander: the new deck shows it once you pick one.",
       short: true,
     });
     // At 5 over one free Game Changer: the deck would be 3, and the buy is still the commander's to say.
     expect(caption(data([card("rift", { gameChanger: true })]), { bracket: 5 })?.text)
-      .toBe("5 · cEDH. From your cards in these colors, a deck would be bracket 3. What reaching 5 takes depends on the commander: the new deck shows it once you pick one.");
+      .toBe("5 · Unlimited. From your cards in these colors, a deck would be bracket 3. What reaching 5 takes depends on the commander: the new deck shows it once you pick one.");
   });
 });
 

@@ -9,6 +9,9 @@ export type CardRow = {
   artCropUri: string | null; rarity: string;
   layout: string; backImageUri: string | null;
   gameChanger: boolean;
+  /** Scryfall's `game_changer_category` (Dec 14, 2026): "fastmana", "combo", "disruption",
+   *  "advantage" or "tutor". Null off the Game Changers list. */
+  gameChangerCategory: string | null;
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw Scryfall bulk JSON is untyped by design; toCardRow narrows it.
 export type ScryfallCard = Record<string, any>;
@@ -67,6 +70,9 @@ export function toCardRow(raw: ScryfallCard): CardRow | null {
     // non-boolean must read false. That under-claims — a Game Changer reading false loses a
     // mark, where a truthy read on some future string value would invent one.
     gameChanger: raw.game_changer === true,
+    // WotC's category within that list (`fastmana`, `combo`, ...). A string or null, never
+    // guessed: a value Scryfall adds later is stored as given and only `fastmana` is read.
+    gameChangerCategory: typeof raw.game_changer_category === "string" ? raw.game_changer_category : null,
   };
 }
 

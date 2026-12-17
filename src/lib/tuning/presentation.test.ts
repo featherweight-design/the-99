@@ -103,6 +103,9 @@ describe("presentationFailures", () => {
     expect(fails("This keeps the deck in its bracket.", [])).toContain("noBracketClaim");
     expect(fails("A fine card for Optimized tables.", [])).toContain("noBracketClaim");
     expect(fails("The core of the deck stays.", [])).toEqual([]);
+    expect(fails("A fine card for High-Power tables.", [])).toContain("noBracketClaim");
+    expect(fails("It plays well at Clash tables.", [])).toContain("noBracketClaim");
+    expect(fails("Clash of Titans steals their best creature.", [])).toEqual([]);
   });
 
   it("drops a rationale that promises a result, and keeps a record already logged", () => {

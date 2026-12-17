@@ -137,8 +137,7 @@ Cite: SCN §A; CS `cardNote`. All nine apply at row density. Per-density cap: **
 | n2 | Game Changer, undeclared | `cardNote.gameChanger.plain(n)` — no deck clause | isGameChanger; ordinal |
 | n3 | Mass land denial (oracle reading), declared | `cardNote.massLandDenial.declared(declared)`; optional `cardNote.massLandDenial.disclaimer` appended "where the row has room" — **FLAG C10** | isMassLandDenial; declared bracket |
 | n4 | Mass land denial, undeclared | `cardNote.massLandDenial.plain` (+ disclaimer per C10) | isMassLandDenial |
-| n5 | Extra turns, declared bracket with a chaining rule (2–3) | `cardNote.extraTurns.chaining(declared, n)` | isExtraTurn; ordinal; declared bracket |
-| n5b (not in SCN table) | Extra turns, declared bracket whose rule forbids them (bracket 1) | `cardNote.extraTurns.forbidden(declared, n)` — **FLAG C11**: key exists in CS, no SCN row | isExtraTurn; ordinal; declared bracket |
+| n5 | Extra turns, declared bracket 1–3, which allows one extra-turn card (Dec 14, 2026) | `cardNote.extraTurns.limited(declared, n)` | isExtraTurn; ordinal; declared bracket |
 | n6 | Extra turns, undeclared — **or declared 4 or 5** (SCN: "takes the n6 form") | `cardNote.extraTurns.plain(n)` | isExtraTurn; ordinal |
 | n7 | Tutor, declared or not | `cardNote.tutor(n)` | isTutor; ordinal |
 | n8 | Completes a two-card combo whose other half is already in the list, declared or not | **NOT DRAWN by the note.** `cardNote.completesCombo(a, b)` is transcribed and never called: combo awareness states the same fact on the same rows first (`ComboClause` / `ComboGlyph`, via `useDeckComboMap` on this host), and `CardNoteFacts` carries no `completesCombos`. See `src/lib/bracket/card-note.ts` | — |
@@ -165,5 +164,5 @@ Registers (SCN §A): n1/n2/n7/n8 flat; n3–n6 attributed ("we read this as"); r
 - **C8 — emphasis.** Canvas bolds clauses (`--fg`, 600) inside the body; CS strings carry no markup.
 - **C9 — tile cap (out of scope, noted for consistency).** SCN §A: one sentence on a tile. HO §Geometry "Note, tile": "two sentences max"; RM §3 "two short sentences now fit".
 - **C10 — MLD disclaimer.** CS: `massLandDenial.disclaimer` is "appended on the add surfaces where the row has room for it". 1b specimen includes it; 1c quick-add row (n3) omits it. No rule for "room" is given.
-- **C11 — `extraTurns.forbidden`.** Present in CS, absent from SCN §A (which has only n5 chaining and n6 plain).
+- **C11 — `extraTurns.forbidden`.** Retired with `chaining` by the Dec 14, 2026 rules: brackets 1–3 allow one extra-turn card, said by `extraTurns.limited` (n5).
 - **ER/R3 copy defects that ride with transcription:** import from `./deck-analysis` not `@/lib/copy/shared` (ER §2); `analyse` → `analyze` in the verdict keys (ER §1, not in the card-note keys used here). Canvas n3 artboard uses an em dash where CS uses a comma; CS is the copy source.

@@ -6,12 +6,12 @@ const none: Answers = { colors: [], match: "contains", themes: [], card: null, b
 const cmd = (over: Partial<Candidate> & { name: string }): Candidate => ({
   oracleId: over.name, colorIdentity: ["G"], deckCount: 1000, tags: [], typeLine: null,
   owned: false, priceCents: 100, cardInclusion: null, combosWithCard: { combos: 0, loops: 0 }, ownedSupport: 0, supportTotal: 0,
-  gameChanger: false, massLandDenial: false, extraTurn: false,
+  gameChanger: false, fastMana: false, massLandDenial: false, extraTurn: false,
   ...over,
 });
 const tag = (slug: string, count: number) => ({ slug, label: slug, count });
 const card = (over: Partial<CardFacts> = {}): CardFacts => ({
-  oracleId: "ds", free: false, priceCents: 5000, gameChanger: false, massLandDenial: false, extraTurn: false, ...over,
+  oracleId: "ds", free: false, priceCents: 5000, gameChanger: false, fastMana: false, massLandDenial: false, extraTurn: false, ...over,
 });
 const names = (r: ReturnType<typeof rankCandidates>) => r.rows.map((x) => x.candidate.name);
 
@@ -79,19 +79,21 @@ describe("withinBracket: the commander and the card alone", () => {
     expect(withinBracket(cmd({ name: "Plain" }), card(), 1)).toBe(true);
   });
 
-  it("puts a two-card combo the pair completes outside 2, and a turn loop outside 3", () => {
-    expect(withinBracket(cmd({ name: "Combo", combosWithCard: { combos: 1, loops: 0 } }), card(), 2)).toBe(false);
-    expect(withinBracket(cmd({ name: "Combo", combosWithCard: { combos: 1, loops: 0 } }), card(), 3)).toBe(true);
-    expect(withinBracket(cmd({ name: "Loop", combosWithCard: { combos: 1, loops: 1 } }), card(), 3)).toBe(false);
+  // Dec 14, 2026: no two-card combos through Clash, loop or not; High-Power allows them.
+  it("puts a two-card combo the pair completes outside 3, and inside 4", () => {
+    expect(withinBracket(cmd({ name: "Combo", combosWithCard: { combos: 1, loops: 0 } }), card(), 3)).toBe(false);
+    expect(withinBracket(cmd({ name: "Combo", combosWithCard: { combos: 1, loops: 0 } }), card(), 4)).toBe(true);
+    expect(withinBracket(cmd({ name: "Loop", combosWithCard: { combos: 1, loops: 1 } }), card(), 4)).toBe(true);
   });
 
-  it("puts a plain extra-turn commander outside 1 only", () => {
-    expect(withinBracket(cmd({ name: "T", extraTurn: true }), null, 1)).toBe(false);
-    expect(withinBracket(cmd({ name: "T", extraTurn: true }), null, 2)).toBe(true);
+  // One extra-turn card is allowed at every bracket.
+  it("admits a plain extra-turn commander at 1", () => {
+    expect(withinBracket(cmd({ name: "T", extraTurn: true }), null, 1)).toBe(true);
   });
 
-  it("admits everything at 4 and 5, which state no limits", () => {
-    expect(withinBracket(cmd({ name: "MLD", massLandDenial: true }), null, 4)).toBe(true);
+  it("puts mass land denial outside 4, and admits everything at 5, which states no limits", () => {
+    expect(withinBracket(cmd({ name: "MLD", massLandDenial: true }), null, 4)).toBe(false);
+    expect(withinBracket(cmd({ name: "MLD", massLandDenial: true }), null, 5)).toBe(true);
   });
 });
 

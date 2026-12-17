@@ -71,7 +71,7 @@ export async function loadFillGate(args: {
   capCents?: number;
 }): Promise<FillGate | undefined> {
   const { answers } = args;
-  if (answers.budgetCents === null && (answers.bracket === null || answers.bracket >= 4)) return undefined;
+  if (answers.budgetCents === null && (answers.bracket === null || answers.bracket >= 5)) return undefined;
 
   const placed = placedIdsOf(args.commanderIds, answers.cardOracleId, args.placedIds);
   const fixedIds = [...args.commanderIds, ...placed];
@@ -104,7 +104,7 @@ export async function loadFillGate(args: {
     }));
   }
 
-  if (answers.bracket !== null && answers.bracket < 4) {
+  if (answers.bracket !== null && answers.bracket < 5) {
     gates.push(bracketGate({
       bracket: answers.bracket,
       commanderIds: args.commanderIds,
@@ -176,10 +176,10 @@ export async function loadBracketGateFacts(ids: readonly string[]): Promise<Gate
   const [flags, rows, combos] = await Promise.all([
     loadBracketFlags(ids),
     db.execute(sql`
-      select c.oracle_id, c.game_changer, c.oracle_text, c.type_line, c.color_identity, c.cmc
+      select c.oracle_id, c.game_changer, c.game_changer_category, c.oracle_text, c.type_line, c.color_identity, c.cmc
       from cards c where c.oracle_id = any(${sql.param(ids)}::uuid[])
     `).then((r) => r.rows as {
-      oracle_id: string; game_changer: boolean; oracle_text: string | null;
+      oracle_id: string; game_changer: boolean; game_changer_category: string | null; oracle_text: string | null;
       type_line: string; color_identity: string[]; cmc: number;
     }[]),
     loadComboEdges(ids),
@@ -191,6 +191,7 @@ export async function loadBracketGateFacts(ids: readonly string[]): Promise<Gate
   return {
     flagsOf: (id) => ({
       gameChanger: cards.get(id)?.game_changer ?? false,
+      fastMana: (cards.get(id)?.game_changer ?? false) && cards.get(id)?.game_changer_category === "fastmana",
       massLandDenial: flags.get(id)?.massLandDenial ?? false,
       extraTurn: flags.get(id)?.extraTurn ?? false,
     }),

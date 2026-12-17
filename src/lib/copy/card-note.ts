@@ -49,6 +49,12 @@ export const cardNote = {
       limit === 0
         ? `A game changer, and your ${ordinal}. ${declaredName(declared)} allows none.`
         : `A game changer, and your ${ordinal}. ${declaredName(declared)} allows ${limit}.`,
+    /** A Permanent Fast Mana Game Changer at a declared Clash or High-Power, where fast mana
+     *  has an allowance of its own (Dec 14, 2026) that binds before the Game Changer one. */
+    fastMana: (declared: Bracket, limit: number) =>
+      limit === 0
+        ? `A game changer and fast mana. ${declaredName(declared)} allows no fast mana.`
+        : `A game changer and fast mana. ${declaredName(declared)} allows ${limit} fast mana cards.`,
   },
 
   /**
@@ -62,7 +68,7 @@ export const cardNote = {
      *
      * The drop's clause was "which no bracket with limits allows" — true, and a rules fact
      * the reader has to convert into a fact about their deck. Mass land denial is the one
-     * detection where that conversion needs NOTHING: it is forbidden outright at 1, 2 and 3,
+     * detection where that conversion needs NOTHING: it is forbidden outright at 1 to 4,
      * so there is no threshold to compute and no dependence on the rest of the list. Where the
      * card puts you is therefore as knowable as the rules clause, and it is what a player
      * deciding whether to add it actually wants.
@@ -71,15 +77,15 @@ export const cardNote = {
      * verdict per candidate and was withdrawn on 2026-09-21; this needs none, because it is a
      * property of the CARD against the RULES and is true of every deck.
      *
-     * It does not generalise to the other two, and is deliberately not applied to them. Extra
-     * turns are counted at bracket 1 alone, so the consequence rules out one bracket of five
-     * and takes more words than the current form. A game changer's consequence depends on the
+     * It does not generalise to the other two, and is deliberately not applied to them. One
+     * extra-turn card is allowed at every limited bracket, so a single card rules nothing out.
+     * A game changer's consequence depends on the
      * COUNT, which is exactly the verdict the ruling removed.
      */
-    plain: "We read this as mass land denial. Nothing below Optimized allows it.",
+    plain: "We read this as mass land denial. Only Unlimited allows it.",
     /**
      * With a declaration, their own bracket is the more useful half of that sentence, so it
-     * replaces the general rule rather than being appended to it. At a declared 4 or 5 the
+     * replaces the general rule rather than being appended to it. At a declared 5 the
      * flat form is used — there the rule is permission rather than a warning, and naming it
      * is still the honest reading.
      */
@@ -99,15 +105,13 @@ export const cardNote = {
   },
 
   /**
-   * Extra turns. Only brackets 1, 2 and 3 say anything; at a declared 4 or 5 there is no clause
-   * to quote, so `plain` is used.
+   * Extra turns. Exhibition, Battlecruiser and Clash each allow one (Dec 14, 2026); High-Power
+   * and Unlimited state no limit, so a declared 4 or 5 takes `plain`.
    */
   extraTurns: {
     plain: (ordinal: string) => `We read this as an extra-turn card, your ${ordinal}.`,
-    forbidden: (declared: Bracket, ordinal: string) =>
-      `We read this as an extra-turn card, your ${ordinal}. ${declaredName(declared)} allows none.`,
-    chaining: (declared: Bracket, ordinal: string) =>
-      `We read this as an extra-turn card, your ${ordinal}. ${declaredName(declared)}’s rule is about chaining them, which a list can’t show, so we count them and stop there.`,
+    limited: (declared: Bracket, ordinal: string) =>
+      `We read this as an extra-turn card, your ${ordinal}. ${declaredName(declared)} allows one.`,
   },
 
   /** Tutors. NO TUTOR GATE (§5, locked). A fact and never a limit. */

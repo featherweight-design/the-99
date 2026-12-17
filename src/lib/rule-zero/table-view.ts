@@ -124,7 +124,8 @@ function rangeLineOf(ask: DeclarationAsk, permits: readonly Bracket[], face: Bra
 }
 
 function drivingOf(d: Drivers): FindingId[] {
-  if (d.kind === "ruledOut") return d.reasons.map((r) => r.rule);
+  // Fast mana is drawn under the Game Changer mark: every fast mana card is one.
+  if (d.kind === "ruledOut") return [...new Set(d.reasons.map((r): FindingId => (r.rule === "fastMana" ? "gameChangers" : r.rule)))];
   if (d.kind === "assembled") return ["twoCardCombos", "tutors"];
   return [];
 }

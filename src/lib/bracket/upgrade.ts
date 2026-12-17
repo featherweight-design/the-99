@@ -1,6 +1,6 @@
 import type { DeckProfile } from "../profile/types";
-import { producesInfiniteTurns } from "../spellbook/combo-features";
-import { comboLandsEarly, COMBO_POLICY, GAME_CHANGER_LIMIT } from "./rules";
+import { COMBO_POLICY, EXTRA_TURN_LIMIT, FAST_MANA_LIMIT, GAME_CHANGER_LIMIT } from "./rules";
+import { fastManaOf } from "./slot";
 import type { CardRef, ComboRef } from "./types";
 
 /**
@@ -24,7 +24,7 @@ import type { CardRef, ComboRef } from "./types";
 
 export type UpgradeItem =
   | {
-      rule: "gameChangers" | "massLandDenial" | "extraTurns";
+      rule: "gameChangers" | "fastMana" | "massLandDenial" | "extraTurns";
       /** How many copies must leave — the excess over the target's limit. */
       removeCount: number;
       /** Every card the count could come from. No pick made. */
@@ -43,14 +43,14 @@ export type UpgradeItem =
     };
 
 export type UpgradePath = {
-  target: 1 | 2 | 3;
+  target: 1 | 2 | 3 | 4;
   /** Empty means the deck already satisfies the target. */
   items: UpgradeItem[];
   /** Some violation cannot be cleared by removals alone. */
   blocked: boolean;
 };
 
-export function upgradePath(profile: DeckProfile, target: 1 | 2 | 3): UpgradePath {
+export function upgradePath(profile: DeckProfile, target: 1 | 2 | 3 | 4): UpgradePath {
   const b = profile.brackets;
   const commanders = new Set(profile.commanderOracleIds);
   const cuttable = <T extends CardRef>(cards: readonly T[]) =>
@@ -60,7 +60,7 @@ export function upgradePath(profile: DeckProfile, target: 1 | 2 | 3): UpgradePat
   let blocked = false;
 
   const countRule = (
-    rule: "gameChangers" | "massLandDenial" | "extraTurns",
+    rule: "gameChangers" | "fastMana" | "massLandDenial" | "extraTurns",
     held: readonly CardRef[],
     limit: number,
   ) => {
@@ -74,39 +74,18 @@ export function upgradePath(profile: DeckProfile, target: 1 | 2 | 3): UpgradePat
     items.push({ rule, removeCount, candidates });
   };
 
+  const fast = fastManaOf(profile);
+  if (target >= 3) countRule("fastMana", fast, FAST_MANA_LIMIT[target as 3 | 4]);
   countRule("gameChangers", b.gameChangers, GAME_CHANGER_LIMIT[target]);
   countRule("massLandDenial", b.massLandDenial, 0);
-  // Bracket 1 is the only bracket where the COUNT of extra turns is an item. Above it the
-  // rule is about chaining them, which no removal list can answer.
-  if (target === 1) countRule("extraTurns", b.extraTurns, 0);
+  if (target <= 3) countRule("extraTurns", b.extraTurns, EXTRA_TURN_LIMIT);
 
-  // At 1 and 2 every combo has to be broken. At 3, two kinds do: a LOOP, which violates B3's
-  // extra-turn clause outright, and a combo the deck's TUTORS CAN ASSEMBLE, which is what
-  // resolves the 3-vs-4 boundary since the range was overturned (2026-09-20).
-  //
-  // Before that ruling a generic infinite merely widened the range at 3, so listing it would
-  // have told a player to cut a card for a rule the target did not state. Now it decides the
-  // bracket, and omitting it was worse than noise: a deck sitting at 4 BECAUSE its tutors
-  // assemble a combo asked for the path to 3 and was told it had nothing to cut.
-  const assembled = (c: ComboRef) =>
-    comboLandsEarly([c], b.comboReach.reaches, profile.commanderOracleIds);
-  const combosToBreak =
-    COMBO_POLICY[target] === "forbidden"
-      ? b.twoCardCombos
-      : b.twoCardCombos.filter((c) => producesInfiniteTurns(c.produces) || assembled(c));
-
+  const combosToBreak = target <= 3 && COMBO_POLICY[target as 1 | 2 | 3] === "forbidden" ? b.twoCardCombos : [];
   if (combosToBreak.length > 0) {
     const combos = combosToBreak.map((combo) => {
       const candidates = cuttable(combo.cards);
-      // Every piece in the command zone: the combo cannot be broken by removing a card.
       if (candidates.length === 0) blocked = true;
-      const reason: "forbidden" | "loop" | "assembled" =
-        COMBO_POLICY[target] === "forbidden"
-          ? "forbidden"
-          : producesInfiniteTurns(combo.produces)
-            ? "loop"
-            : "assembled";
-      return { combo, candidates, reason };
+      return { combo, candidates, reason: "forbidden" as const };
     });
     items.push({ rule: "twoCardCombos", combos });
   }

@@ -3,6 +3,7 @@
 import { CopyLines } from "../copy-lines";
 import { createContext, useContext, type ReactNode } from "react";
 
+import { fastManaOf } from "../../lib/bracket/slot";
 import { lockedLast, unreachable, upgradePath, type UpgradeItem, type UpgradePath } from "../../lib/bracket/upgrade";
 import {
   heldCount,
@@ -502,8 +503,8 @@ function Blocked({
   );
 }
 
-function heldCards(profile: DeckProfile, rule: "gameChangers" | "massLandDenial" | "extraTurns"): CardRef[] {
-  return profile.brackets[rule];
+function heldCards(profile: DeckProfile, rule: "gameChangers" | "fastMana" | "massLandDenial" | "extraTurns"): CardRef[] {
+  return rule === "fastMana" ? fastManaOf(profile) : profile.brackets[rule];
 }
 
 /** The card that cannot be cut: on a dashed edge, faint, with the tag that says why. */

@@ -97,6 +97,7 @@ export async function readPool(commanderIds: string[], deckIds: string[], noGame
   const rows = await db.select({
     oracleId: cards.oracleId, name: cards.name, manaCost: cards.manaCost, typeLine: cards.typeLine, oracleText: cards.oracleText,
     keywords: cards.keywords, inclusion: commanderSupportCards.inclusion, gameChanger: cards.gameChanger,
+    fastMana: sql<boolean>`coalesce(${cards.gameChanger}, false) and ${cards.gameChangerCategory} is not distinct from 'fastmana'`,
   }).from(commanderSupportCards).innerJoin(cards, eq(cards.oracleId, commanderSupportCards.oracleId))
     .where(and(inArray(commanderSupportCards.commanderOracleId, commanderIds), notInArray(commanderSupportCards.oracleId, deckIds), noGameChangers ? sql`${cards.gameChanger} is not true` : undefined))
     .orderBy(sql`${commanderSupportCards.inclusion} desc nulls last`, desc(cards.name))
@@ -118,6 +119,7 @@ export async function readGameChangers(commanderIds: string[], deckIds: string[]
   const rows = await db.select({
     oracleId: cards.oracleId, name: cards.name, manaCost: cards.manaCost, typeLine: cards.typeLine, oracleText: cards.oracleText,
     keywords: cards.keywords, inclusion: sql<number | null>`max(${commanderSupportCards.inclusion})`,
+    fastMana: sql<boolean>`coalesce(${cards.gameChanger}, false) and ${cards.gameChangerCategory} is not distinct from 'fastmana'`,
   }).from(cards)
     .leftJoin(commanderSupportCards, and(eq(commanderSupportCards.oracleId, cards.oracleId), inArray(commanderSupportCards.commanderOracleId, commanderIds)))
     .where(and(eq(cards.gameChanger, true), eq(cards.commanderLegal, true), identity.length > 0 ? arrayContained(cards.colorIdentity, identity) : sql`${cards.colorIdentity} = '{}'`, notInArray(cards.oracleId, deckIds)))
@@ -141,6 +143,7 @@ export async function readThemeCards(commanderIds: string[], deckIds: string[], 
   const rows = await db.select({
     oracleId: cards.oracleId, name: cards.name, manaCost: cards.manaCost, typeLine: cards.typeLine, oracleText: cards.oracleText,
     keywords: cards.keywords, gameChanger: cards.gameChanger, inclusion: sql<number | null>`max(${commanderSupportCards.inclusion})`,
+    fastMana: sql<boolean>`coalesce(${cards.gameChanger}, false) and ${cards.gameChangerCategory} is not distinct from 'fastmana'`,
   }).from(cards)
     .leftJoin(commanderSupportCards, and(eq(commanderSupportCards.oracleId, cards.oracleId), inArray(commanderSupportCards.commanderOracleId, commanderIds)))
     .where(and(

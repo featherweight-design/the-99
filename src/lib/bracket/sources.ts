@@ -3,7 +3,7 @@
  *
  * A BLOG POST, NOT A SPECIFICATION, and the distinction is the reason this is a dated constant.
  * Wizards publishes the brackets and the Game Changer list as announcements, revised in place
- * and superseded by later ones — the February 2026 update is the current text, and nothing
+ * and superseded by later ones — the December 14, 2026 update is the current text, and nothing
  * guarantees it stays that way. So the provenance panel names the post AND the date someone last
  * read it against the code: a reader arguing a figure at a table is owed the difference between
  * "the rules say" and "the rules said, when we checked".
@@ -13,16 +13,15 @@
  */
 export const BRACKET_RULES_SOURCE = {
   name: "Wizards of the Coast",
-  title: "Commander Brackets beta update, February 9, 2026",
-  url: "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-february-9-2026",
-  published: "2026-02-09",
-  lastChecked: "2026-09-22",
+  title: "Commander Brackets beta update, December 14, 2026",
+  url: "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026",
+  published: "2026-12-14",
+  lastChecked: "2026-12-17",
 } as const;
 
 /**
- * The two posts the all-brackets sheet QUOTES (addendum R2, audit finding 3). The February 2026
- * update above is the rules' current text and does not carry these lines as text; each quote on
- * the sheet names the post it came from, and they are these.
+ * The earlier posts the all-brackets sheet QUOTES (addendum R2, audit finding 3), beside the
+ * December 2026 update above. Each quote on the sheet names the post it came from.
  */
 export const BRACKETS_INTRO_SOURCE = {
   name: "Wizards of the Coast",

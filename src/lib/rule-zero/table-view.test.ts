@@ -9,20 +9,20 @@ const byName = (seats: SeatDraw[], name: string) => seats.find((s) => plain(s.se
 const flagOf = (s: SeatDraw) => (s.read?.flag ? (s.read.flag.split ? "split" : s.read.flag.dir) : null);
 
 describe("drawTable", () => {
-  it("T1: four Upgraded decks read balanced, with no flag", () => {
+  it("T1: four Clash decks read balanced, with no flag", () => {
     const d = drawTable(TABLES.T1);
     expect(d.headline).toEqual({ kind: "balanced", reads: [3] });
     expect(d.seats.map(flagOf)).toEqual([null, null, null, null]);
     expect(d.read).toMatchObject({ kind: "read", middle: 3, band: true });
   });
 
-  it("T2: one high outlier names its assembled combo and lifts the combo and tutor counts", () => {
+  it("T2: one high outlier names the High-Power limit it passed and lifts that count", () => {
     const d = drawTable(TABLES.T2);
     const colin = byName(d.seats, "Colin");
     expect(d.headline).toMatchObject({ kind: "one", dir: "high" });
     expect(flagOf(colin)).toBe("high");
-    expect(colin.drivers).toMatchObject({ kind: "assembled", below: 3, tutors: 5 });
-    expect(colin.driving).toEqual(["twoCardCombos", "tutors"]);
+    expect(colin.drivers).toEqual({ kind: "ruledOut", below: 4, reasons: [{ rule: "gameChangers", have: 7, limit: 6 }] });
+    expect(colin.driving).toEqual(["gameChangers"]);
   });
 
   it("T3: one low outlier speaks whyLow", () => {
@@ -45,7 +45,7 @@ describe("drawTable", () => {
     expect(d.read).toMatchObject({ kind: "read", band: false });
     expect(d.seats.map(flagOf)).toEqual(["split", "split"]);
     expect(d.seats[0].drivers).toEqual({ kind: "none" });
-    expect(d.seats[1].drivers.kind).toBe("assembled");
+    expect(d.seats[1].drivers.kind).toBe("ruledOut");
   });
 
   it("T6: an answered range draws the answer with the range kept; an undeclared one is measured from its nearer end", () => {

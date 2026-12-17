@@ -15,7 +15,7 @@ import type { UpgradeDrop, UpgradePair } from "./validate";
  */
 
 export type PromptCard = { name: string; manaCost: string | null; typeLine: string; roles: string; cents: number | null; oracle: string; isCommander: boolean; basic: boolean; qty: number };
-export type PoolCard = { oracleId: string; name: string; manaCost: string | null; typeLine: string; roles: string; cents: number | null; inclusion: number | null; oracle: string; /** A Game Changer: the lever that moves a deck to bracket 3 or 4. */ gameChanger?: boolean; /** A card of a theme the player's note names. */ theme?: boolean };
+export type PoolCard = { oracleId: string; name: string; manaCost: string | null; typeLine: string; roles: string; cents: number | null; inclusion: number | null; oracle: string; /** A Game Changer: the lever that moves a deck to bracket 3 or 4. */ gameChanger?: boolean; /** Permanent Fast Mana: none at bracket 3, up to three at bracket 4. */ fastMana?: boolean; /** A card of a theme the player's note names. */ theme?: boolean };
 
 export type UpgradeInput = {
   /** The catalog precon's name, never a player-chosen deck name: the only player-typed text this prompt may carry is `direction`. */
@@ -122,13 +122,13 @@ function deckBlock(deck: readonly PromptCard[]): string {
 }
 
 function poolBlock(pool: readonly PoolCard[]): string {
-  return pool.map((p) => [p.name, p.manaCost ?? "", p.typeLine, p.gameChanger ? "GAME CHANGER" : "", p.theme ? "THEME" : "", p.roles ? `roles: ${p.roles}` : "", money(p.cents), `EDHREC inclusion ${p.inclusion ?? "n/a"}%`, p.oracle].filter((s) => s !== "").join(" | ")).join("\n");
+  return pool.map((p) => [p.name, p.manaCost ?? "", p.typeLine, p.gameChanger ? "GAME CHANGER" : "", p.fastMana ? "FAST MANA" : "", p.theme ? "THEME" : "", p.roles ? `roles: ${p.roles}` : "", money(p.cents), `EDHREC inclusion ${p.inclusion ?? "n/a"}%`, p.oracle].filter((s) => s !== "").join(" | ")).join("\n");
 }
 
 const BRACKET_RULE: Record<BracketTarget, string> = {
-  2: "BRACKET 2 (Core): no game changers, no mass land denial, no two-card combos. Keep the deck friendly; swaps add consistency and the strategy, not raw power.",
-  3: "BRACKET 3 (Upgraded): the deck must REACH it. Add one to three cards marked GAME CHANGER from the pool (at most three in the whole deck, counting any already in it), no mass land denial, no infinite-turn loops. Push power up to that line.",
-  4: "BRACKET 4 (Optimized): the deck must REACH it. Add game changers from the pool so the deck holds at least four in all (count any already in it). No other restriction beyond the banned list; push power and speed as far as the strategy and the price cap allow.",
+  2: "BRACKET 2 (Battlecruiser): no game changers, no mass land denial, no two-card combos, at most one extra-turn card. Keep the deck friendly; swaps add consistency and the strategy, not raw power.",
+  3: "BRACKET 3 (Clash): the deck must REACH it. Add one to three cards marked GAME CHANGER from the pool (at most three in the whole deck, counting any already in it), and none also marked FAST MANA. No mass land denial, no two-card combos, at most one extra-turn card. Push power up to that line.",
+  4: "BRACKET 4 (High-Power): the deck must REACH it. Add game changers from the pool so the deck holds at least four in all (count any already in it), and at most six. At most three cards marked FAST MANA in the whole deck. No mass land denial. Two-card combos are allowed; push power and speed as far as the strategy and the price cap allow.",
 };
 
 function head(i: UpgradeInput): string {

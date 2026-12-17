@@ -188,7 +188,7 @@ describe("UpgradeEntry", () => {
       openStart();
       expect(screen.getByText(/Led by Rootha, with the 1 swap toward Spells\./)).toBeInTheDocument();
       expect(screen.getByText("all 100 · 1 swapped")).toBeInTheDocument();
-      expect(screen.getByText("2 → 3 · Upgraded, as chosen")).toBeInTheDocument();
+      expect(screen.getByText("2 → 3 · Clash, as chosen")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: preconsCopy.start.submit }));
       await waitFor(() => expect(create).toHaveBeenCalledWith("f", "Prismari", "r1", { adds: ["a"], cuts: ["c"] }));
     });
@@ -220,10 +220,10 @@ describe("UpgradeEntry", () => {
       expect(screen.getByText(/with the 1 swap toward Spells\./)).toBeInTheDocument();
       await waitFor(() => expect(setBracket).toHaveBeenCalledWith("f", "r1", ["a"], ["c"]));
       // Pending: the fact is off, never the whole run's 2 → 3.
-      expect(screen.queryByText("2 → 3 · Upgraded, as chosen")).toBeNull();
+      expect(screen.queryByText("2 → 3 · Clash, as chosen")).toBeNull();
       await act(async () => { land({ permits: [2], bracket: 2 }); });
-      expect(await screen.findByText("2 · Core, as chosen")).toBeInTheDocument();
-      expect(screen.queryByText("2 → 3 · Upgraded, as chosen")).toBeNull();
+      expect(await screen.findByText("2 · Battlecruiser, as chosen")).toBeInTheDocument();
+      expect(screen.queryByText("2 → 3 · Clash, as chosen")).toBeNull();
     });
 
     it("keeps a stored pick when the result is opened again in the same visit", async () => {

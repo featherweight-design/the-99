@@ -9,9 +9,14 @@
  * differently, and a reader cannot tell the two apart from the outside. `prompt-version.ts`
  * in the tuning plan is the precedent.
  */
-export const PROFILE_VERSION = 5;
+export const PROFILE_VERSION = 6;
 
 /*
+ * 6 (2026-12-17) — the brackets gained `fastMana`, the Game Changers Scryfall files under
+ *   `game_changer_category: "fastmana"` (WotC's Permanent Fast Mana), which the Dec 14, 2026
+ *   brackets cap on their own (none at Clash, three at High-Power). A cached v5 profile has no
+ *   such group and would read every deck as holding none.
+ *
  * 5 (2026-11-10) — the targets the role counts are graded against moved onto the same rule
  *   (role targets PR 1 and PR 3, #2788/#2789): the index's `label_*` count every role job of the
  *   four kinds and an unlabeled card by its single front-face role. The counts did not change; the

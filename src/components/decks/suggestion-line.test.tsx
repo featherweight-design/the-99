@@ -155,7 +155,7 @@ describe("SuggestionLine", () => {
   });
 
   it("flags a bracket move", () => {
-    draw({ ...add, bracketAfter: [4] }, {}, [3]);
+    draw({ ...add, bracketAfter: [5] }, {}, [3]);
     expect(screen.getByTestId("bracket-flag")).toBeInTheDocument();
   });
 });

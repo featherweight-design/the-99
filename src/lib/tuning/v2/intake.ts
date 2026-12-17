@@ -120,7 +120,7 @@ export function pickIndex(card: BracketCard, pick: BracketPick): number {
   return i < 0 ? 0 : i;
 }
 
-/** The highest bracket Up offers: cEDH is not a bracket the run aims a deck at (the handoff's four choices stop at 4). */
+/** The highest bracket Up offers: Unlimited is not a bracket the run aims a deck at (the handoff's four choices stop at High-Power). */
 const UP_MAX = 4;
 
 /**

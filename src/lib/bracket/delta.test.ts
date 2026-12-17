@@ -38,7 +38,8 @@ function profile(over: Partial<ProfileInput> = {}) {
     thinCondition: false,
     staples: [], commanderDeckCount: null, population: null,
     mldFlags: new Map<string, FlagSource[]>(), extraTurnFlags: new Map<string, FlagSource[]>(),
-    gameChangerIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
+    gameChangerIds: new Set<string>(),
+    fastManaIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
     detection: DETECTION,
     ...over,
   });
@@ -46,7 +47,7 @@ function profile(over: Partial<ProfileInput> = {}) {
 
 const candidate = (over: Partial<CandidateFacts> = {}): CandidateFacts => ({
   card: { oracleId: "cand", name: "Candidate" },
-  gameChanger: false, massLandDenial: false, extraTurn: false, tutor: false,
+  gameChanger: false, fastMana: false, massLandDenial: false, extraTurn: false, tutor: false,
   completesCombos: [],
   ...over,
 });
@@ -58,58 +59,53 @@ const atThree = () => {
 };
 
 describe("moves", () => {
-  it("Armageddon on a [3] deck moves it to [4,5], named as massLandDenial", () => {
+  it("Armageddon on a [3] deck moves it to [5], named as massLandDenial at High-Power", () => {
     const d = bracketDelta(atThree(), candidate({ massLandDenial: true }));
-    expect(d).toMatchObject({ kind: "moves", from: [3], to: [4, 5] });
+    expect(d).toMatchObject({ kind: "moves", from: [3], to: [5] });
     expect(d.kind === "moves" && d.rule.rule).toBe("massLandDenial");
+    expect(d.kind === "moves" && d.rule.bracket).toBe(4);
     expect(d.kind === "moves" && d.rule.cards[0].oracleId).toBe("cand");
   });
 
-  // Ruled 2026-09-20: the combo boundary RESOLVES on whether the deck's tutors can assemble
-  // the combo, so completing one in a deck that cannot search for it moves nothing — the deck
-  // was a 3 and stays a 3.
-  //
-  // KNOWN HOLE, and Round 4's to design rather than this function's to invent: the push check
-  // is then SILENT about an add that gives the reader a two-card infinite they did not have.
-  // The bracket is honestly unchanged, but "nothing happens" is not the whole truth, and the
-  // `ruleless` shape beside this one exists for exactly this class of fact. Recorded in the
-  // spec amendment rather than patched here, because the push line is a designed surface.
-  it("a card completing a combo the deck cannot tutor for is INERT, not silent", () => {
-    // The hole this shape exists to close. The range does not move, so this used to return
-    // `none` — and the reader was told nothing at the moment they put a two-card combo in
-    // their deck. A silence that follows a real event is the worst reading available.
+  // Dec 14, 2026: a two-card combo is out at Clash whether the deck can tutor for it or not,
+  // so completing one moves a [3] deck to [4,5].
+  it("a card completing a combo moves a [3] deck to [4,5], named as twoCardCombos", () => {
     const c = combo("v1", ["Infinite mana"]);
     const d = bracketDelta(atThree(), candidate({ completesCombos: [c] }));
-    expect(d).toEqual({ kind: "inert", fact: "combo", combos: [c], to: [3] });
+    expect(d).toMatchObject({ kind: "moves", from: [3], to: [4, 5] });
+    expect(d.kind === "moves" && d.rule).toMatchObject({ rule: "twoCardCombos", bracket: 3, combos: [c] });
   });
 
-  // DELIBERATELY NOT TESTED HERE: "the add makes the combo assemblable, so the push check
-  // reports [3] → [4]". That state cannot exist. `buildDeckProfile` computes reaches over the
-  // combos the deck ALREADY holds, so no reach can name a variant the deck is still one card
-  // away from — a fixture that hand-writes one asserts a transition the push check can never
-  // reach in production, which is a test measuring nothing.
-  //
-  // It is the same hole the case above names, seen from the other side, and it is Round 4's:
-  // the push check cannot currently say "this add hands you a combo your tutors can already
-  // find", because nothing has computed that reach yet.
-
-  // The loop clause, not the widening. A completed infinite-TURNS combo violates B3 outright.
-  it("a card completing an infinite-turns combo moves a [3] deck to [4,5]", () => {
+  // An infinite-turns combo is a two-card combo like any other: Clash allows one extra-turn
+  // card, so naming it under extra turns would say a limit the deck never crossed.
+  it("a card completing an infinite-turns combo moves a [3] deck to [4,5], named as twoCardCombos", () => {
     const d = bracketDelta(
       atThree(),
       candidate({ completesCombos: [combo("v1", ["Infinite turns"])] }),
     );
     expect(d).toMatchObject({ kind: "moves", to: [4, 5] });
-    expect(d.kind === "moves" && d.rule.rule).toBe("extraTurns");
+    expect(d.kind === "moves" && d.rule).toMatchObject({ rule: "twoCardCombos", bracket: 3, limit: 0 });
     expect(d.kind === "moves" && d.rule.combos?.[0].variantId).toBe("v1");
   });
 
-  // Bracket 1 is the only bracket that COUNTS extra turns, so the same card that is
-  // `unquantified` above moves the range here.
-  it("an extra-turn card on a clean deck moves [1,2] to [2]", () => {
-    const d = bracketDelta(profile(), candidate({ extraTurn: true }));
-    expect(d).toMatchObject({ kind: "moves", from: [1, 2], to: [2] });
-    expect(d.kind === "moves" && d.rule.bracket).toBe(1);
+  // One extra-turn card is allowed through Clash; the second moves the range.
+  it("a second extra-turn card on a clean deck moves [1,2] to [4,5]", () => {
+    const p = profile({ cards: [card("t1")], extraTurnFlags: new Map([["t1", ["oracle_rule"] as FlagSource[]]]) });
+    const d = bracketDelta(p, candidate({ extraTurn: true }));
+    expect(d).toMatchObject({ kind: "moves", from: [1, 2], to: [4, 5] });
+    expect(d.kind === "moves" && d.rule).toMatchObject({ rule: "extraTurns", bracket: 3, have: 2, limit: 1 });
+  });
+
+  it("a first extra-turn card on a clean deck moves nothing", () => {
+    expect(bracketDelta(profile(), candidate({ extraTurn: true }))).toEqual({ kind: "none" });
+  });
+
+  // Fast mana is a Game Changer, but at Clash its own allowance (none) is the one it crosses.
+  it("a fast mana Game Changer on a [3] deck with room moves it, named as fastMana", () => {
+    const p = profile({ cards: [card("gc1")], gameChangerIds: new Set(["gc1"]) });
+    const d = bracketDelta(p, candidate({ gameChanger: true, fastMana: true }));
+    expect(d).toMatchObject({ kind: "moves", from: [3], to: [4, 5] });
+    expect(d.kind === "moves" && d.rule).toMatchObject({ rule: "fastMana", bracket: 3, have: 1, limit: 0 });
   });
 });
 
@@ -118,7 +114,7 @@ describe("counts", () => {
   // reader needs — "4 of 3", not "the range widened".
   it("a fourth Game Changer counts, even though it also moves", () => {
     // It CROSSED bracket 3, so that is the allowance the count is measured against —
-    // "your 4th game changer, and Upgraded allows 3", which is §7.2's own example.
+    // "your 4th game changer, and Clash allows 3", which is §7.2's own example.
     expect(bracketDelta(atThree(), candidate({ gameChanger: true }))).toEqual({
       kind: "counts", rule: "gameChangers", now: 4,
       bindingBracket: 3, limit: 3,
@@ -137,22 +133,28 @@ describe("counts", () => {
 
   it("names the limit that BIT, not bracket 3's, when the first one costs Exhibition", () => {
     // The defect the field replaces: `limit` was bracket 3's always, so a deck losing
-    // Exhibition on its FIRST Game Changer read "your 1st, and Upgraded allows 3" — naming
+    // Exhibition on its FIRST Game Changer read "your 1st, and Clash allows 3" — naming
     // an allowance it was nowhere near and staying silent about the one it crossed.
     const d = bracketDelta(profile({ cards: [card("x")] }), candidate({ gameChanger: true }));
     expect(d).toMatchObject({ kind: "counts", now: 1, bindingBracket: 2, limit: 0, from: [1, 2] });
   });
 
-  it("names NO limit on a deck already past every bracket that states one", () => {
-    // The state the binding bracket can be null in, and the one with no sentence before it:
-    // a [4,5] deck adding a Game Changer crosses nothing, and nothing up there states an
-    // allowance. The count is still true; there is simply no figure to measure it against.
+  it("measures a [4,5] deck's count against High-Power's six", () => {
     const p = profile({
       cards: Array.from({ length: 4 }, (_, i) => card(`gc${i}`)),
       gameChangerIds: new Set(["gc0", "gc1", "gc2", "gc3"]),
     });
     expect(bracketDelta(p, candidate({ gameChanger: true }))).toMatchObject({
-      kind: "counts", now: 5, bindingBracket: null, limit: null, from: [4, 5], to: [4, 5],
+      kind: "counts", now: 5, bindingBracket: 4, limit: 6, from: [4, 5], to: [4, 5],
+    });
+  });
+
+  it("names NO limit on a deck already past every bracket that states one", () => {
+    // A [5] deck adding a Game Changer crosses nothing, and Unlimited states no allowance.
+    const ids = Array.from({ length: 7 }, (_, i) => `gc${i}`);
+    const p = profile({ cards: ids.map(card), gameChangerIds: new Set(ids) });
+    expect(bracketDelta(p, candidate({ gameChanger: true }))).toMatchObject({
+      kind: "counts", now: 8, bindingBracket: null, limit: null, from: [5], to: [5],
     });
   });
 
@@ -183,19 +185,16 @@ describe("counts", () => {
 });
 
 describe("unquantified", () => {
-  // Above bracket 1 the rule is about CHAINING extra turns, which a decklist cannot answer.
-  // The card is reported and refused a verdict — and it never moves the range.
-  it("a third extra-turn card on a [3] deck is unquantified, not a move", () => {
+  // High-Power and Unlimited state no extra-turn limit. The card is reported and refused a
+  // verdict, and it never moves the range.
+  it("an extra-turn card on a [4,5] deck is unquantified, not a move", () => {
     const p = profile({
-      cards: [card("gc1"), card("gc2"), card("gc3"), card("t1"), card("t2")],
-      gameChangerIds: new Set(["gc1", "gc2", "gc3"]),
-      extraTurnFlags: new Map([
-        ["t1", ["oracle_rule"] as FlagSource[]],
-        ["t2", ["oracle_rule"] as FlagSource[]],
-      ]),
+      cards: [card("p1"), card("p2"), card("t1")],
+      twoCardCombos: [combo("v1", ["Infinite mana"])],
+      extraTurnFlags: new Map([["t1", ["oracle_rule"] as FlagSource[]]]),
     });
     expect(bracketDelta(p, candidate({ extraTurn: true }))).toEqual({
-      kind: "unquantified", rule: "extraTurns", now: 3, bracket: 3,
+      kind: "unquantified", rule: "extraTurns", now: 2, bracket: 4,
     });
   });
 });

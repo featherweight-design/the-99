@@ -69,20 +69,20 @@ describe("daysAgo and podSizes", () => {
 
 describe("spread", () => {
   it("holds only the five reachable ranges, and leaves any other range out", () => {
-    expect([slotOf([1, 2]), slotOf([2]), slotOf([3]), slotOf([4]), slotOf([5, 4]), slotOf([1]), slotOf([5]), slotOf([2, 4])]).toEqual([0, 1, 2, 3, 4, null, null, null]);
+    expect([slotOf([1, 2]), slotOf([2]), slotOf([3]), slotOf([5, 4]), slotOf([5]), slotOf([1]), slotOf([4]), slotOf([2, 4])]).toEqual([0, 1, 2, 3, 4, null, null, null]);
   });
 
   it("files each deck by its own stored range, and every other deck under not analyzed", () => {
     const s = spread([
       deck("Goblins", { bracket: { permits: [4, 5], answered: 4 }, identity: ["R"] }),
-      deck("Brago", { bracket: { permits: [4], answered: null }, identity: ["W", "U"] }),
+      deck("Brago", { bracket: { permits: [5], answered: null }, identity: ["W", "U"] }),
       deck("Elves", { identity: ["G"] }),
       deck("Eldrazi", { bracket: { permits: [3], answered: null } }),
     ]);
-    expect(s.slots.map((x) => x.decks.map((d) => d.name))).toEqual([[], [], ["Eldrazi"], ["Brago"], ["Goblins"]]);
+    expect(s.slots.map((x) => x.decks.map((d) => d.name))).toEqual([[], [], ["Eldrazi"], ["Goblins"], ["Brago"]]);
     expect(s.notAnalyzed.map((d) => d.name)).toEqual(["Elves"]);
     expect(s.analyzed).toBe(3);
-    expect(s.slots[4].brackets).toEqual([4, 5]);
+    expect(s.slots[3].brackets).toEqual([4, 5]);
     expect(s.colors.map((c) => [c.color, c.decks.length])).toEqual([["W", 1], ["U", 1], ["B", 0], ["R", 1], ["G", 1], ["C", 1]]);
     expect(s.sizes).toEqual([1, 2, 1, 0, 0, 0]);
     expect(fullestSlot(s)?.label).toBe("3");

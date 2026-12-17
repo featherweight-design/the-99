@@ -223,11 +223,11 @@ async function walk(p, width, decks) {
         replies.push((await res.body().catch(() => Buffer.alloc(0))).length);
       }
     });
-    await group(p).first().getByRole("button", { name: "Core" }).click();
+    await group(p).first().getByRole("button", { name: "Battlecruiser" }).click();
     const answered = await onPage(p, 'section[aria-label="Your bracket"]').first()
-      .getByText("Declared Core.", { exact: false }).waitFor({ timeout: 5_000 }).then(() => true, () => false);
+      .getByText("Declared Battlecruiser.", { exact: false }).waitFor({ timeout: 5_000 }).then(() => true, () => false);
     report(`${label}px · the answer replaces the chips`, answered && (await group(p).count()) === 0,
-      answered ? "Declared Core." : "no answer drawn");
+      answered ? "Declared Battlecruiser." : "no answer drawn");
     // THE FACE IS THE TITLE LINE, read alone: the range it replaced moves into the description
     // below, so the block's whole text still names it.
     const face = await onPage(p, 'section[aria-label="Your bracket"]').first().evaluate((el) => ({
@@ -238,7 +238,7 @@ async function walk(p, width, decks) {
     report(`${label}px · and resolves the face to one chip`,
       // One mark, the answer's own name, and no `Split` anywhere in the box: the label is retired,
       // and this keeps a regression that brought it back from passing on the other two.
-      face.title === "Core" && face.marks === 1 && !face.split,
+      face.title === "Battlecruiser" && face.marks === 1 && !face.split,
       `title "${face.title}", ${face.marks} mark(s) in the pill${face.split ? ", Split drawn" : ""}`);
     await p.waitForTimeout(1500);
     report(`${label}px · the column holds the answer`, (await stored(decks.ask)) === 2, `declared_bracket = ${await stored(decks.ask)}`);
@@ -249,7 +249,7 @@ async function walk(p, width, decks) {
     // A RELOAD READS IT BACK: the answer is the deck's, not the visit's.
     if (await openAnalysis(p, decks.ask, label)) {
       const again = await blockText(p);
-      report(`${label}px · a fresh visit draws the stored answer`, again.includes("Declared Core."), again.slice(0, 90));
+      report(`${label}px · a fresh visit draws the stored answer`, again.includes("Declared Battlecruiser."), again.slice(0, 90));
       await onPageRole(p, "button", "change").first().click();
       report(`${label}px · change re-asks the same range`, (await group(p).count()) === 1, "chips are back");
       await group(p).first().getByRole("button", { name: "Exhibition" }).click();
@@ -262,7 +262,7 @@ async function walk(p, width, decks) {
   // ── The high range ───────────────────────────────────────────────────────────────────────
   if (await openAnalysis(p, decks.high, label)) {
     const names = await group(p).first().locator("button > span:last-child").allTextContents().catch(() => []);
-    report(`${label}px · [4,5] asks Optimized or cEDH`, names.join("/") === "Optimized/cEDH", names.join("/"));
+    report(`${label}px · [4,5] asks High-Power or Unlimited`, names.join("/") === "High-Power/Unlimited", names.join("/"));
   }
 
   // ── Drift, on a range: the line, the faint mark, then the ask ─────────────────────────────
@@ -275,7 +275,7 @@ async function walk(p, width, decks) {
         bracket: mark?.dataset.bracket, opacity: mark ? getComputedStyle(mark).opacity : null,
       } : null;
     });
-    report(`${label}px · drift states the old answer`, drift?.text === "Optimized was declared, and this deck has since moved out of it.",
+    report(`${label}px · drift states the old answer`, drift?.text === "High-Power was declared, and this deck has since moved out of it.",
       drift?.text ?? "no line");
     report(`${label}px · beside its own faint 22px mark`,
       drift?.mark === 22 && drift?.bracket === "4" && Number(drift?.opacity) < 1,

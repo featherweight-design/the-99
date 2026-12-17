@@ -31,7 +31,7 @@ const gcDeck = (ids: string[], extra: Partial<Parameters<typeof deckProfile>[0]>
 
 describe("downgradeTargets", () => {
   // BELOW THE BOTTOM of the reading, nearest first, and never 4 or 5.
-  it("offers every bracket below the reading's floor, up to Upgraded", () => {
+  it("offers every bracket below the reading's floor, up to Clash", () => {
     expect(downgradeTargets([4, 5])).toEqual([3, 2, 1]);
     expect(downgradeTargets([4])).toEqual([3, 2, 1]);
     expect(downgradeTargets([3])).toEqual([2, 1]);
@@ -45,7 +45,7 @@ describe("thingsToGo", () => {
   it("counts copies a count rule asks for, plus one per combo", () => {
     const profile = gcDeck(["a", "b", "c", "d", "e"], { twoCardCombos: [combo("x", "y")] });
     const path = upgradePath(profile, 2);
-    // Five game changers at Core (none allowed) and one forbidden combo.
+    // Five game changers at Battlecruiser (none allowed) and one forbidden combo.
     expect(thingsToGo(path)).toBe(5 + 1);
     expect(path.items).toHaveLength(2);
   });

@@ -451,7 +451,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         id: "bracket-marks",
         region: "decks/your-deck/bracket-marks",
         lead: "The marks after a name",
-        rest: " flag Game Changers (WotC’s list) plus mass land denial, extra turns and tutors, which are read from card text and can miss one. Exhibition and Core allow no Game Changers, so count them before the rule zero chat.",
+        rest: " flag Game Changers (WotC’s list) plus mass land denial, extra turns and tutors, which are read from card text and can miss one. Exhibition and Battlecruiser allow no Game Changers, so count them before the rule zero chat.",
         flag: null,
         since: 1,
         legacy: ["card-marks", "decklist-marks"],
@@ -985,7 +985,7 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
     },
   },
   intent: {
-    text: "At either end of the scale, brackets come down to intent, so your cards can fit two. A theme deck with no Game Changers, mass land denial, extra turns or two-card infinites passes at both Exhibition and Core. Only you know which, so you pick. Game Changers are Wizards’ own list.",
+    text: "At either end of the scale, brackets come down to intent, so your cards can fit two. A theme deck with no Game Changers, mass land denial or two-card combos, and at most one extra-turn card, passes at both Exhibition and Battlecruiser. Only you know which, so you pick. Game Changers are Wizards’ own list.",
     flag: "ANALYSIS_TAB_ENABLED",
     since: 16,
     legacy: ["deck-analysis"],

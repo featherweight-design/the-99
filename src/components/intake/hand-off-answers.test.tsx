@@ -27,7 +27,7 @@ describe("the answers block on the hand-off", () => {
       "ThemeDinosaurs91% of its decks are Dinosaurs.",
       expect.stringMatching(/^Built aroundRegisaur Alpha.*Placed in the deck because you asked for it\. 64% of its decks run it\.$/),
       "Budget$150Regisaur Alpha takes $1.10 of it first. The fill buys the rest in its own order while the price fits, and finishes with basics.",
-      "Bracket2 · CoreThe fill keeps every card it chooses inside bracket 2’s limits.",
+      "Bracket2 · BattlecruiserThe fill keeps every card it chooses inside bracket 2’s limits.",
     ]);
     expect(within(screen.getByTestId("hand-off-answers")).getByRole("link", { name: helpMeChooseCopy.handOff.changeAria }).getAttribute("href"))
       .toBe("/decks/new/choose?t=dinosaurs");

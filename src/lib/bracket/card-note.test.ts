@@ -9,6 +9,7 @@ import type { CandidateFacts } from "./delta";
 const bare: CandidateFacts = {
   card: { oracleId: "o-1", name: "Candidate" },
   gameChanger: false,
+  fastMana: false,
   massLandDenial: false,
   extraTurn: false,
   tutor: false,
@@ -55,7 +56,7 @@ describe("cardNoteSentences", () => {
           declared: 3,
           counts: counts({ gameChanger: 3 }),
         }),
-      ).toEqual(["A game changer, and your 4th. Upgraded allows 3."]);
+      ).toEqual(["A game changer, and your 4th. Clash allows 3."]);
     });
 
     it("a declared bracket 1 says the limit is none rather than printing a zero", () => {
@@ -64,13 +65,27 @@ describe("cardNoteSentences", () => {
       ]);
     });
 
-    // 4 and 5 have no game-changer limit at all — `GAME_CHANGER_LIMIT` is keyed on 1, 2 and 3.
-    // Quoting one there would be the right figure for a bracket that does not have it.
-    it("a declared bracket 4 quotes no limit, because there is none to quote", () => {
-      const at4 = draw({ facts: facts({ gameChanger: true }), declared: 4 });
-      expect(at4).toEqual(["A game changer, and your 1st."]);
-      expect(at4[0]).not.toContain("allows");
-      expect(draw({ facts: facts({ gameChanger: true }), declared: 5 })).toEqual(at4);
+    // High-Power allows six since Dec 14, 2026; Unlimited has no limit at all.
+    it("a declared bracket 4 quotes six, and a declared 5 quotes no limit", () => {
+      expect(draw({ facts: facts({ gameChanger: true }), declared: 4 })).toEqual([
+        "A game changer, and your 1st. High-Power allows 6.",
+      ]);
+      const at5 = draw({ facts: facts({ gameChanger: true }), declared: 5 });
+      expect(at5).toEqual(["A game changer, and your 1st."]);
+      expect(at5[0]).not.toContain("allows");
+    });
+
+    // Fast mana has its own allowance at Clash (none) and High-Power (three).
+    it("a fast mana Game Changer at a declared 3 or 4 quotes the fast mana allowance", () => {
+      expect(draw({ facts: facts({ gameChanger: true, fastMana: true }), declared: 3 })).toEqual([
+        "A game changer and fast mana. Clash allows no fast mana.",
+      ]);
+      expect(draw({ facts: facts({ gameChanger: true, fastMana: true }), declared: 4 })).toEqual([
+        "A game changer and fast mana. High-Power allows 3 fast mana cards.",
+      ]);
+      expect(draw({ facts: facts({ gameChanger: true, fastMana: true }), declared: 2 })).toEqual([
+        "A game changer, and your 1st. Battlecruiser allows none.",
+      ]);
     });
 
     // The ordinal is the position the card WOULD take, so the teens have to be reachable and
@@ -115,15 +130,15 @@ describe("cardNoteSentences", () => {
     it("n3: a declared bracket 2 names the declaration as the thing that refuses it", () => {
       const drawn = draw({ facts: facts({ massLandDenial: true }), declared: 2 });
       expect(drawn[0]).toBe(
-        "We read this as mass land denial. The Core you declared doesn’t allow it.",
+        "We read this as mass land denial. The Battlecruiser you declared doesn’t allow it.",
       );
       expect(drawn[1]).toBe(cardNote.massLandDenial.disclaimer);
     });
 
-    // At 4 and 5 their own bracket ALLOWS it, so naming it would read as a refusal that is
-    // not happening. The flat clause states where the card sits and stays true up there.
-    it("a declared bracket 4 states where the card sits rather than refusing it", () => {
-      const [sentence] = draw({ facts: facts({ massLandDenial: true }), declared: 4 });
+    // At 5 their own bracket ALLOWS it, so naming it would read as a refusal that is not
+    // happening. The flat clause states where the card sits and stays true up there.
+    it("a declared bracket 5 states where the card sits rather than refusing it", () => {
+      const [sentence] = draw({ facts: facts({ massLandDenial: true }), declared: 5 });
       expect(sentence).toBe(cardNote.massLandDenial.plain);
       expect(sentence).not.toContain("you declared");
     });
@@ -142,12 +157,12 @@ describe("cardNoteSentences", () => {
     // and 3, so where the card puts you needs no verdict and no count — which is what makes
     // this sentence available at all, and what separates it from the withdrawn push line.
     it("says where the card puts you, at every reading", () => {
-      for (const declared of [null, 4, 5] as const) {
+      for (const declared of [null, 5] as const) {
         expect(draw({ facts: facts({ massLandDenial: true }), declared })[0]).toContain(
-          "Nothing below Optimized",
+          "Only Unlimited allows it",
         );
       }
-      for (const declared of [1, 2, 3] as const) {
+      for (const declared of [1, 2, 3, 4] as const) {
         expect(draw({ facts: facts({ massLandDenial: true }), declared })[0]).toContain(
           "you declared",
         );
@@ -162,21 +177,17 @@ describe("cardNoteSentences", () => {
       ]);
     });
 
-    it("a declared bracket 1 is the one that allows none", () => {
+    // Dec 14, 2026: one extra-turn card at Exhibition, Battlecruiser and Clash alike.
+    it("n5: declared 1, 2 and 3 each allow one", () => {
       expect(draw({ facts: facts({ extraTurn: true }), declared: 1 })[0]).toBe(
-        "We read this as an extra-turn card, your 1st. Exhibition allows none.",
+        "We read this as an extra-turn card, your 1st. Exhibition allows one.",
       );
-    });
-
-    it("n5: declared 2 and 3 quote the chaining rule", () => {
       for (const declared of [2, 3] as const) {
-        expect(draw({ facts: facts({ extraTurn: true }), declared })[0]).toContain(
-          "rule is about chaining them",
-        );
+        expect(draw({ facts: facts({ extraTurn: true }), declared })[0]).toMatch(/allows one\.$/);
       }
     });
 
-    // "Neither Optimized nor cEDH has a rule about extra turns" — so there is no rule to name
+    // "Neither High-Power nor Unlimited has a rule about extra turns" — so there is no rule to name
     // and the note must not invent one.
     it("declared 4 and 5 take the n6 form, because no such rule exists up there", () => {
       for (const declared of [4, 5] as const) {
@@ -201,7 +212,7 @@ describe("cardNoteSentences", () => {
   });
 
   describe("order and the cap", () => {
-    const all = facts({ gameChanger: true, massLandDenial: true, extraTurn: true, tutor: true });
+    const all = facts({ gameChanger: true, fastMana: false, massLandDenial: true, extraTurn: true, tutor: true });
 
     it("a row draws two facts, in the table’s order", () => {
       const drawn = draw({ facts: all, density: "row" });
@@ -294,7 +305,7 @@ describe("cardNoteSentences", () => {
       for (const declared of [null, 1, 2, 3, 4, 5] as const) {
         for (const density of ["row", "tile"] as const) {
           const drawn = draw({
-            facts: facts({ gameChanger: true, massLandDenial: true, extraTurn: true, tutor: true }),
+            facts: facts({ gameChanger: true, fastMana: false, massLandDenial: true, extraTurn: true, tutor: true }),
             declared,
             density,
           });

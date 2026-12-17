@@ -263,6 +263,12 @@ export type Bracket = 1 | 2 | 3 | 4 | 5;
 
 export type ProfileBrackets = {
   gameChangers: CardRef[];
+  /**
+   * The Game Changers WotC files under Permanent Fast Mana (Scryfall's `game_changer_category`
+   * `fastmana`): a subset of `gameChangers`, capped on its own since Dec 14, 2026. Optional only
+   * for a profile cached before `PROFILE_VERSION` 6; read it through `fastManaOf`.
+   */
+  fastMana?: CardRef[];
   massLandDenial: FlaggedCardRef[];
   extraTurns: FlaggedCardRef[];
   twoCardCombos: ComboRef[];

@@ -310,11 +310,11 @@ async function run() {
   );
 
   // ---- 3 · mass land denial, and partial detection reported ---------------------------------
-  console.log(`\n== 3 · mass land denial drops to [4,5], with its provenance ==`);
+  console.log(`\n== 3 · mass land denial drops to [5], with its provenance ==`);
   const mldDeck = await makeDeck("probe mld", monoWhite.oracle_id, [mld.oracle_id]);
   const mldProfile = await profileFor(mldDeck);
   const mldVerdict = slotDeck(mldProfile);
-  check("permits [4,5]", mldVerdict.permits, [4, 5]);
+  check("permits [5]", mldVerdict.permits, [5]);
   check("the card carries its sources", mldProfile.brackets.massLandDenial[0]?.sources.length > 0, true);
   check(
     "detection is reported as partial, with a basis",
@@ -322,14 +322,14 @@ async function run() {
     true,
   );
 
-  // ---- 4 · extra turns are counted at bracket 1 and not above it -----------------------------
-  console.log(`\n== 4 · the extra-turn split ==`);
+  // ---- 4 · one extra-turn card is allowed through Clash (Dec 14, 2026) -----------------------
+  console.log(`\n== 4 · one extra-turn card ==`);
   const turnDeck = await makeDeck("probe turns", monoWhite.oracle_id, [extraTurn.oracle_id]);
   const turns = slotDeck(await profileFor(turnDeck));
-  check("permits [2]", turns.permits, [2]);
+  check("permits [1,2]", turns.permits, [1, 2]);
   check("bracket 1 counts them", turns.limits.bracket1.extraTurns.counted, true);
-  check("bracket 2 does not", turns.limits.bracket2.extraTurns.counted, false);
-  check("and reports them unquantified", turns.unquantified.extraTurns.length, 1);
+  check("bracket 3 counts them too", turns.limits.bracket3.extraTurns.counted, true);
+  check("and reports none unquantified below High-Power", turns.unquantified.extraTurns.length, 0);
 
   // ---- 5 · the combo join's three rules -----------------------------------------------------
   console.log(`\n== 5 · the combo join ==`);
@@ -358,7 +358,7 @@ async function run() {
   const gcProfile = await profileFor(ledDeck);
   const asTutor = bracketDelta(gcProfile, {
     card: { oracleId: "probe-tutor", name: "Probe Tutor" },
-    gameChanger: false, massLandDenial: false, extraTurn: false, tutor: true,
+    gameChanger: false, fastMana: false, massLandDenial: false, extraTurn: false, tutor: true,
     completesCombos: [],
   });
   // NEVER `moves`. No bracket rule counts a tutor, and `unquantified` would imply a rule we
@@ -367,7 +367,7 @@ async function run() {
 
   const asMld = bracketDelta(gcProfile, {
     card: { oracleId: mld.oracle_id, name: mld.name },
-    gameChanger: false, massLandDenial: true, extraTurn: false, tutor: false,
+    gameChanger: false, fastMana: false, massLandDenial: true, extraTurn: false, tutor: false,
     completesCombos: [],
   });
   check("mass land denial moves the slot", asMld.kind, "moves");

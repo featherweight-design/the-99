@@ -338,11 +338,11 @@ export const helpMeChooseCopy = {
       overTag: "over budget",
       /** Nothing the fill can place reaches the target: the reason is the target's own. */
       none: (bracketNumber: number, deckBracket: string) =>
+        // Dec 14, 2026: Clash is reached by a Game Changer that is not fast mana; High-Power by a fourth Game Changer, a
+        // fast mana card or a two-card combo (`bracketReach`).
         bracketNumber === 3
-          ? `No Game Changer or two-card combo the fill can place fits this commander, so the deck is bracket ${deckBracket}.`
-          : bracketNumber === 4
-            ? `The fill can’t place four Game Changers, or a combo with tutors that find both halves, for this commander, so the deck is bracket ${deckBracket}.`
-            : `The fill can’t place four Game Changers for this commander, so the deck is bracket ${deckBracket}.`,
+          ? `No Game Changer the fill can place fits this commander, so the deck is bracket ${deckBracket}.`
+          : `The fill can’t place four Game Changers, a fast mana card or a two-card combo for this commander, so the deck is bracket ${deckBracket}.`,
       /** The error slot while neither row is picked. */
       waiting: "Choose how to build it under Bracket to create the deck.",
       /** The Budget row once *Hit* is picked: the cards it pays for first (`budgetFirst`'s shape). */

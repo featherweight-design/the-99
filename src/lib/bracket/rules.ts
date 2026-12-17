@@ -10,42 +10,42 @@ import type { Bracket } from "./types";
  * PERMITTED, and the deck's own declaration is a separate field that is never corrected.
  */
 
-/** The Game Changer allowance per bracket. Brackets 4 and 5 have none. */
-export const GAME_CHANGER_LIMIT: Record<1 | 2 | 3, number> = {
+/**
+ * The Game Changer allowance per bracket (Dec 14, 2026): none at Exhibition and Battlecruiser,
+ * three at Clash, six at High-Power. Unlimited has none.
+ */
+export const GAME_CHANGER_LIMIT: Record<1 | 2 | 3 | 4, number> = {
   1: 0,
   2: 0,
   3: 3,
+  4: 6,
 };
 
 /**
- * Mass land denial is out at 1, 2 and 3 alike — there is no allowance to exceed, so the
- * limit is 0 at every bracket that has one.
+ * Permanent Fast Mana, the one Game Changer category with a limit of its own (Dec 14, 2026):
+ * none at Clash, three at High-Power. Exhibition and Battlecruiser allow no Game Changers at
+ * all, so the figure never decides them. Which cards count is Scryfall's
+ * `game_changer_category: "fastmana"` (`cards.game_changer_category`), never a list kept here.
  */
+export const FAST_MANA_LIMIT: Record<3 | 4, number> = { 3: 0, 4: 3 };
+
+/** Mass land denial is out at every bracket below Unlimited, High-Power included since Dec 14, 2026. */
 export const MASS_LAND_DENIAL_LIMIT = 0;
 
 /**
- * Extra turns are COUNTED at bracket 1 only.
- *
- * At 2 and 3 the text is about chaining them rather than holding them, and "chained" is not
- * a property of a decklist. So the count is reported with no verdict, and the only thing
- * that violates B3 is a measured LOOP — an assembled combo Spellbook records as producing
- * infinite turns.
+ * One extra-turn card at Exhibition, Battlecruiser and Clash alike (Dec 14, 2026). Counted card by
+ * card; High-Power and Unlimited have no limit. A measured LOOP (a combo Spellbook records as
+ * producing infinite turns) is a two-card combo, which is out below High-Power on its own.
  */
-export const EXTRA_TURN_LIMIT_BRACKET_1 = 0;
+export const EXTRA_TURN_LIMIT = 1;
 
 /**
- * Two-card infinite combos are forbidden at 1 and 2, and at 3 are permitted only in the
- * late game.
- *
- * LATENESS IS NOT COMPUTABLE from a decklist — nothing stored says when a combo lands — so
- * the clause never violates B3. What it does instead is RESOLVE, not widen: see
- * `comboLandsEarly`.
- *
- * An earlier draft had it violating B3 outright, which would have slotted every deck holding
- * a single infinite as a 4. A later one widened the range to [3, 4]; that shipped, and was
- * overruled 2026-09-20 — see `permitsFor`.
+ * Two-card combos (a loop, a lock or a win, as Commander Spellbook records them) are out at
+ * Exhibition, Battlecruiser and Clash, and allowed from High-Power up (Dec 14, 2026). The 3-vs-4
+ * boundary no longer asks whether the deck can ASSEMBLE the combo; the September 2026 lean that
+ * resolved it (`comboLandsEarly`) no longer decides a bracket.
  */
-export const COMBO_POLICY = { 1: "forbidden", 2: "forbidden", 3: "earlyGameOnly" } as const;
+export const COMBO_POLICY = { 1: "forbidden", 2: "forbidden", 3: "forbidden" } as const;
 
 /**
  * §6.5 provenance, re-exported so verdict consumers import one module. The definitions live
@@ -53,29 +53,6 @@ export const COMBO_POLICY = { 1: "forbidden", 2: "forbidden", 3: "earlyGameOnly"
  */
 export { COMBO_DETECTION, EXTRA_TURN_DETECTION, MLD_DETECTION, TUTOR_DETECTION };
 
-/**
- * The permitted range from the three bracket predicates.
- *
- * THE SLOT IS THE LOWEST SATISFIED BRACKET. A deck satisfies 4 and 5 trivially — they have
- * no restrictions beyond the banned list — so reading "satisfies 4" as "is a 4" would slot
- * every legal deck at the top. The range opens only as the lower brackets FALL.
- */
-/**
- * A RANGE IS ONLY EVER A QUESTION FOR THE PLAYER. Ruled 2026-09-20, overturning the
- * `[3, 4]` range this function used to return.
- *
- * `[1, 2]` and `[4, 5]` are ranges because the rules make them ones: Exhibition and cEDH are
- * statements of intent, and two decks with identical contents can sit either side. Nobody but
- * the player can answer those, so the app does not pretend to.
- *
- * The 3-vs-4 boundary is NOT that. It is a question about the deck, and answering it with a
- * range asked the reader to adjudicate something they came here to be told — "if we start
- * splitting 2/3/4 then we're asking too much of the player and the ranking starts to seem
- * indecisive." So the combo boundary RESOLVES, on whether the deck can assemble the combo
- * rather than draw into it (`comboLandsEarly`), and the receipts state which tutors decided
- * it. The player can still overrule the whole thing by declaring; that is what `declared` is
- * for, and a bracket carried to a pod was always theirs rather than ours.
- */
 /**
  * A stored `declared_bracket` column, validated into a `Bracket`.
  *
@@ -90,43 +67,53 @@ export function bracketOf(value: number | null): Bracket | null {
 
 /**
  * Which brackets' limits a deck's counts break. The ONE statement of the rules above as
- * arithmetic, which `slotDeck`, `bracketDelta` and Help me choose's filter all call; it was
- * written out twice before the third caller arrived, and a third copy is how two of them drift.
+ * arithmetic, which `slotDeck`, `bracketDelta` and Help me choose's filter all call.
  *
- * `loops` are the combos Spellbook records as producing infinite turns, the one extra-turns clause
- * that matters above bracket 1. A plain extra-turn card breaks bracket 1 only.
+ * `fastMana` counts cards that are also in `gameChangers`: a Mana Vault is one Game Changer and
+ * one fast mana card at once. `loops` is kept for callers that report it; a loop is a combo and
+ * already breaks the low brackets through `combos`.
  */
 export function violationsFor(counts: {
   gameChangers: number;
+  fastMana: number;
   massLandDenial: number;
   extraTurns: number;
   combos: number;
   loops: number;
-}): { violatesB1: boolean; violatesB2: boolean; violatesB3: boolean } {
-  const { gameChangers, massLandDenial, extraTurns, combos, loops } = counts;
+}): { violatesB1: boolean; violatesB2: boolean; violatesB3: boolean; violatesB4: boolean } {
+  const { gameChangers, fastMana, massLandDenial, extraTurns, combos } = counts;
+  const low = (b: 1 | 2 | 3) => gameChangers > GAME_CHANGER_LIMIT[b] || massLandDenial > MASS_LAND_DENIAL_LIMIT
+    || extraTurns > EXTRA_TURN_LIMIT || combos > 0;
   return {
-    violatesB1: gameChangers > GAME_CHANGER_LIMIT[1] || massLandDenial > MASS_LAND_DENIAL_LIMIT
-      || extraTurns > EXTRA_TURN_LIMIT_BRACKET_1 || combos > 0,
-    violatesB2: gameChangers > GAME_CHANGER_LIMIT[2] || massLandDenial > MASS_LAND_DENIAL_LIMIT || combos > 0,
-    violatesB3: gameChangers > GAME_CHANGER_LIMIT[3] || massLandDenial > MASS_LAND_DENIAL_LIMIT || loops > 0,
+    violatesB1: low(1),
+    violatesB2: low(2),
+    violatesB3: low(3) || fastMana > FAST_MANA_LIMIT[3],
+    violatesB4: gameChangers > GAME_CHANGER_LIMIT[4] || fastMana > FAST_MANA_LIMIT[4] || massLandDenial > MASS_LAND_DENIAL_LIMIT,
   };
 }
 
+/**
+ * The permitted range: the lowest bracket whose limits hold, widened where the rules make the
+ * answer a matter of intent. `[1, 2]` and `[4, 5]` are ranges because Exhibition and Unlimited
+ * are statements of how a deck is played, which only the player can make; two decks with
+ * identical contents can sit either side. A deck past High-Power's limits is Unlimited alone.
+ */
 export function permitsFor(input: {
   violatesB1: boolean;
   violatesB2: boolean;
   violatesB3: boolean;
-  /** `comboLandsEarly` — the deck's tutors can assemble a whole combo. */
-  assemblesCombo: boolean;
+  violatesB4: boolean;
 }): Bracket[] {
   if (!input.violatesB1) return [1, 2];
   if (!input.violatesB2) return [2];
-  if (!input.violatesB3) return input.assemblesCombo ? [4] : [3];
-  return [4, 5];
+  if (!input.violatesB3) return [3];
+  if (!input.violatesB4) return [4, 5];
+  return [5];
 }
 
 /**
- * Can this deck ASSEMBLE a combo, rather than draw into it?
+ * Can this deck ASSEMBLE a combo, rather than draw into it? No longer a bracket question
+ * (Dec 14, 2026); still what the upgrade path and Tuning read to say which cut breaks a combo.
  *
  * True when the deck's tutors cover EVERY piece of at least one assembled combo — one tutor
  * that finds both halves, or two that each find a different one. A tutor reaching one half of

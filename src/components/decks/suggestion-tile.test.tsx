@@ -259,7 +259,7 @@ describe("SuggestionTile — fact marks and the lemniscate, document order", () 
     mountTile({
       facts: {
         card: { oracleId: "o-test", name: "Test Card" },
-        gameChanger: true, massLandDenial: false, extraTurn: false, tutor: false,
+        gameChanger: true, fastMana: false, massLandDenial: false, extraTurn: false, tutor: false,
         completesCombos: [],
       },
       comboPartner: { oracleId: "o-partner", name: "Partner Card" },

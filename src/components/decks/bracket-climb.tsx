@@ -317,7 +317,7 @@ function RungBody({
     // above 4, so the rung below is 1, 2 or 3 and `upgradePath`'s target type is satisfied. The
     // check is here rather than a `as` because the day `permitsFor` gains a shape this reads as
     // a missing sentence rather than as a runtime throw inside a pure function.
-    if (bracket !== 1 && bracket !== 2 && bracket !== 3) return null;
+    if (bracket !== 1 && bracket !== 2 && bracket !== 3 && bracket !== 4) return null;
     // THE SHIPPED RULE, not a second copy of it. `upgradePath` is Tier A's and already knows
     // which combos a target forbids, which cards sit in the command zone and cannot be cut, and
     // that bracket 1 is the only target counting extra turns.
@@ -346,27 +346,27 @@ function RungBody({
  * two figures that matter off the line; the findings block below carries every count including
  * the zeroes, which is the division the whole tab is built on.
  *
- * `no cap` AT 4 AND 5, and it is a reading rather than a gap. `limits` covers brackets 1 to 3
- * because those are the only brackets with card limits — the round's own copy says so in the
- * sentence a `[4,5]` deck reads: "Four and five have no card limits between them." So a rule a
- * deck holds at 4 has no allowance to print, and `no cap` is what that is.
+ * `no cap` AT 5, and where High-Power states no limit, and it is a reading rather than a gap.
+ * `limits` covers brackets 1 to 4, the brackets with card limits (Dec 14, 2026); Unlimited has
+ * none to print, and neither has High-Power for extra turns or combos.
  */
 function Allowances({ bracket, verdict }: { bracket: Bracket; verdict: BracketVerdict }) {
   const copy = deckAnalysisCopy.climb;
-  const report = bracket <= 3 ? verdict.limits[`bracket${bracket}` as "bracket1"] : null;
+  const report = bracket <= 4 ? verdict.limits[`bracket${bracket}` as "bracket1"] : null;
   const rows: { rule: RuleId; have: number; allowance: string }[] = [];
   const push = (rule: RuleId, have: number, allowance: string) => {
     if (have > 0) rows.push({ rule, have, allowance });
   };
   if (report) {
     push("gameChangers", report.gameChangers.have, copy.allowed(report.gameChangers.limit));
+    if (report.fastMana) push("fastMana", report.fastMana.have, copy.allowed(report.fastMana.limit));
     push("massLandDenial", report.massLandDenial.have, copy.allowed(0));
     push(
       "extraTurns",
       report.extraTurns.have,
-      // `counted: false` is why an extra-turn figure at 2 or 3 prints `no cap` rather than an
-      // allowance: those brackets REPORT the count and attach no verdict to it.
-      report.extraTurns.counted ? copy.allowed(0) : copy.noCap,
+      // `counted: false` is why an extra-turn figure at High-Power prints `no cap` rather than an
+      // allowance: it REPORTS the count and attaches no verdict to it.
+      report.extraTurns.counted ? copy.allowed(1) : copy.noCap,
     );
     push(
       "twoCardCombos",
@@ -375,7 +375,8 @@ function Allowances({ bracket, verdict }: { bracket: Bracket; verdict: BracketVe
     );
   } else {
     const b = verdict;
-    push("gameChangers", b.limits.bracket3.gameChangers.have, copy.noCap);
+    push("gameChangers", b.limits.bracket4.gameChangers.have, copy.noCap);
+    push("fastMana", b.limits.bracket4.fastMana?.have ?? 0, copy.noCap);
     push("massLandDenial", b.limits.bracket3.massLandDenial.have, copy.noCap);
     push("extraTurns", b.limits.bracket3.extraTurns.have, copy.noCap);
     push("twoCardCombos", b.limits.bracket3.twoCardCombos.have, copy.noCap);
@@ -397,7 +398,7 @@ function Allowances({ bracket, verdict }: { bracket: Bracket; verdict: BracketVe
             different mark depending on which list a player was looking at. The canvas draws 12
             here; that ruling supersedes it.
           */}
-          <FindingMark id={row.rule} />
+          <FindingMark id={row.rule === "fastMana" ? "gameChangers" : row.rule} />
           <span className="font-mono text-[10.5px] text-[color:var(--fg)]">
             {copy.ruleNames[row.rule]}
           </span>
@@ -431,7 +432,7 @@ function dropSentence(
   const clauses = path.items.map((item) => {
     if (item.rule === "twoCardCombos") {
       const n = item.combos.length;
-      return copy.dropParts.count(n, n === 1 ? "two-card infinite" : "two-card infinites", name);
+      return copy.dropParts.count(n, n === 1 ? "two-card combo" : "two-card combos", name);
     }
     const noun = deckAnalysisCopy.verdict.ruleNouns[item.rule];
     const word = item.removeCount === 1 ? noun[0] : noun[1];
@@ -442,9 +443,12 @@ function dropSentence(
     // is its commander would have read "only two allowed at Upgraded" where Upgraded allows
     // three. The report is where the figure actually lives.
     //
-    // Game changers is the only rule with room at any of the three targets; mass land denial and
-    // extra turns cap at zero wherever they are counted at all, and a forbidden combo at zero.
-    const limit = item.rule === "gameChangers" ? report.gameChangers.limit : 0;
+    // Game changers and fast mana carry their own counted limits (fast mana only at Clash and
+    // High-Power); extra turns allow one through Clash; mass land denial and a two-card combo cap
+    // at zero wherever they are counted at all (Dec 14, 2026).
+    const limit = item.rule === "gameChangers" ? report.gameChangers.limit
+      : item.rule === "fastMana" ? report.fastMana?.limit ?? 0
+      : item.rule === "extraTurns" ? 1 : 0;
     if (item.candidates.length <= 2 && limit === 0) {
       return copy.dropParts.named(nameList(item.candidates.map((c) => c.name)), name);
     }

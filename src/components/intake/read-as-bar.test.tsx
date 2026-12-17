@@ -60,7 +60,7 @@ describe("the read-as answer bar", () => {
       "themeDinosaurs",
       expect.stringMatching(/^cardRegisaur Alpha/),
       "budget$150",
-      "bracket2 · Core",
+      "bracket2 · Battlecruiser",
     ]);
     // Read only (H1): the card's name is the one control among them.
     expect(within(screen.getByRole("region")).getAllByRole("button")).toHaveLength(1);

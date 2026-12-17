@@ -105,23 +105,24 @@ describe("cutFacts", () => {
       expect(flags(null)).toEqual(["gameChanger", "massLandDenial", "extraTurn", "combo"]);
     });
 
-    it("names all four for a declared 1", () => {
-      expect(flags(1)).toEqual(["gameChanger", "massLandDenial", "extraTurn", "combo"]);
+    // Dec 14, 2026: one extra-turn card is allowed at 1 to 3, so the deck's one is never flagged there.
+    it("names Game Changers, mass land denial and combos for a declared 1, and not its one extra turn", () => {
+      expect(flags(1)).toEqual(["gameChanger", "massLandDenial", "combo"]);
     });
 
-    it("drops extra turns at a declared 2, and keeps Game Changers, mass land denial and combos", () => {
+    it("names every combo at a declared 2", () => {
       expect(flags(2)).toEqual(["gameChanger", "massLandDenial", "combo"]);
       expect(cards(2, "combo")).toEqual(["bear10", "bear7", "bear8", "bear9"]);
     });
 
-    it("at a declared 3 names a combo only when it is a loop, and a Game Changer only past three", () => {
+    it("at a declared 3 names every combo, loop or not, and a Game Changer only past three", () => {
       expect(flags(3)).toEqual(["gameChanger", "massLandDenial", "combo"]);
-      expect(cards(3, "combo")).toEqual(["bear10", "bear9"]);
+      expect(cards(3, "combo")).toEqual(["bear10", "bear7", "bear8", "bear9"]);
       expect(flags(3, { gameChangerIds: new Set(["bear1", "bear2"]) })).toEqual([]);
     });
 
-    it("names no flag for a declared 4 or 5, however many the deck holds", () => {
-      expect(flags(4)).toEqual([]);
+    it("names only mass land denial for a declared 4, and nothing for a declared 5", () => {
+      expect(flags(4)).toEqual(["massLandDenial"]);
       expect(flags(5)).toEqual([]);
     });
 
@@ -139,7 +140,7 @@ describe("cutFacts", () => {
       const f = cutFacts({ profile: profile(everything), locked: new Set(), support: null, declaredBracket: 3 });
       expect(card(f, "bear1")!.flags).toEqual(["gameChanger"]);
       expect(card(f, "bear9")!.flags).toEqual(["combo"]);
-      expect(card(f, "bear7")!.flags).toEqual([]);
+      expect(card(f, "bear7")!.flags).toEqual(["combo"]);
     });
   });
 

@@ -46,15 +46,16 @@ describe("the bracket choice", () => {
 
 describe("cardFloorOf (H3's Down rule, plan PR 3)", () => {
   const facts = (flags: Partial<Record<"gameChanger" | "massLandDenial" | "extraTurn", boolean>>): GateFacts => ({
-    flagsOf: () => ({ gameChanger: false, massLandDenial: false, extraTurn: false, ...flags }),
+    flagsOf: () => ({ gameChanger: false, fastMana: false, massLandDenial: false, extraTurn: false, ...flags }),
     combosOf: () => [], searches: () => false, reaches: () => false,
   });
 
-  it("floors a plain card at 1, and a Game Changer, mass land denial or an extra turn above the low brackets", () => {
+  // Dec 14, 2026: mass land denial only at Unlimited, and one extra-turn card is allowed at every bracket.
+  it("floors a plain card at 1, a Game Changer at Clash, mass land denial at Unlimited, and one extra turn at 1", () => {
     expect(cardFloorOf("plain", facts({}))).toBe(1);
     expect(cardFloorOf("gc", facts({ gameChanger: true }))).toBe(3);
-    expect(cardFloorOf("mld", facts({ massLandDenial: true }))).toBeGreaterThan(2);
-    expect(cardFloorOf("turns", facts({ extraTurn: true }))).toBeGreaterThan(1);
+    expect(cardFloorOf("mld", facts({ massLandDenial: true }))).toBe(5);
+    expect(cardFloorOf("turns", facts({ extraTurn: true }))).toBe(1);
   });
 
   it("drops a second Game Changer on the way down, though the deck's permits do not move", () => {

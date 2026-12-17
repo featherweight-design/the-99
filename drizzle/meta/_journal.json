@@ -2101,6 +2101,13 @@
       "when": 1797525022405,
       "tag": "0302_deck_public_token",
       "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1797526112696,
+      "tag": "0303_bracket_rules_dec26",
+      "breakpoints": true
     }
   ]
 }

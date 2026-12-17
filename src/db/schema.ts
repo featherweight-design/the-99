@@ -88,6 +88,13 @@ export const cards = pgTable("cards", {
    * rather than inventing one. Same reasoning as `layout` above.
    */
   gameChanger: boolean("game_changer").notNull().default(false),
+  /**
+   * WotC's category for a Game Changer, as Scryfall republishes it (`game_changer_category`):
+   * `fastmana`, `combo`, `disruption`, `advantage` or `tutor`. Null on every other card. The
+   * Dec 14, 2026 brackets cap `fastmana` (Permanent Fast Mana) on its own, so it is read from
+   * here rather than transcribed, for the same reason as `gameChanger` above.
+   */
+  gameChangerCategory: text("game_changer_category"),
 }, (t) => [index("cards_name_idx").on(t.name)]);
 
 /**
@@ -2909,6 +2916,28 @@ export const deckProfiles = pgTable("deck_profiles", {
   index("deck_profiles_user_idx").on(t.userId),
   check("deck_profiles_permits_check",
     sql`cardinality(${t.permits}) between 1 and 2 and ${t.permits} <@ array[1,2,3,4,5]`),
+]);
+
+/**
+ * WHERE A RULES BUMP MOVED EACH DECK (rules history R2, P4: "N of your decks moved"). One row per deck that held a
+ * reading when bracket-rules version 2 shipped (Wizards' Dec 14, 2026 post): `from_permits` is the range it read under
+ * the old rules, snapshotted by the bracket_rules_dec26 migration from `deck_profiles` before any reading was rebuilt under the new ones;
+ * `to_permits` is the range the one-time re-read (`pnpm db:backfill:rules-moves`) found, null until it has run for that
+ * deck or when the deck could not be re-read (an illegal or edited list keeps its old reading). The rules page lists the
+ * rows whose two ranges differ. Written once, never by a player's press; gone with the deck.
+ */
+export const bracketRulesMoves = pgTable("bracket_rules_moves", {
+  deckId: uuid("deck_id").primaryKey().references(() => decks.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull(),
+  rulesVersion: integer("rules_version").notNull(),
+  fromPermits: integer("from_permits").array().notNull(),
+  /** The list the old range was a reading of (`deck_profiles.fingerprint` at the snapshot). The re-read records a new
+   *  range only over this same list, clean: a deck edited and re-analyzed since moved by its edit, not by the rules. */
+  fromFingerprint: text("from_fingerprint").notNull(),
+  toPermits: integer("to_permits").array(),
+  recordedAt: timestamp("recorded_at").notNull().defaultNow(),
+}, (t) => [
+  index("bracket_rules_moves_user_idx").on(t.userId),
 ]);
 
 /**

@@ -1,10 +1,10 @@
 import { isLandFace } from "../cards/facet";
 import { violationsFor } from "../bracket/rules";
+import { fastManaOf } from "../bracket/slot";
 import { isBasicLand } from "../decks/grouping";
 import { recommendedMix, ROLE_ORDER, type MixRole } from "../decks/mix";
 import { curveBucket } from "../decks/stats";
 import { fitSkeleton } from "../profile/fit";
-import { producesInfiniteTurns } from "../spellbook/combo-features";
 import type { Bracket, DeckProfile } from "../profile/types";
 
 /**
@@ -76,7 +76,9 @@ export type CutFacts = {
   /** The commander's average curve against the deck's, per mana value bucket. Null with no average. */
   curve: CurveFact[] | null;
   /** The flags that bear on the declared bracket, each with the cards carrying it. */
-  brackets: { flag: BracketFlag; cards: { oracleId: string; name: string }[] }[];
+  /** `fastMana`, on the Game Changer flag only: how many of its cards are fast mana, which Clash and High-Power
+   *  count against an allowance of their own (Dec 14, 2026). */
+  brackets: { flag: BracketFlag; cards: { oracleId: string; name: string }[]; fastMana?: number }[];
   /** Each card that could come out. Empty when `over` is 0. Sorted by name: the deck rows carry no
    *  order, so a stored order would be arbitrary, and a model must not be anchored by one. */
   cards: CardCutFacts[];
@@ -190,6 +192,7 @@ export function cutFacts(input: {
     brackets: flags.map(([flag, ids]) => ({
       flag,
       cards: profile.cards.filter((c) => ids.has(c.oracleId)).map((c) => ({ oracleId: c.oracleId, name: c.name })),
+      ...(flag === "gameChanger" ? { fastMana: fastManaOf(profile).filter((c) => ids.has(c.oracleId)).length } : {}),
     })).filter((b) => b.cards.length > 0),
     cards,
   };
@@ -199,7 +202,7 @@ export function cutFacts(input: {
  *  The sets hold EVERY flagged card, a commander included, because the declared bracket counts a
  *  commander's flag; `cutFacts` keeps a commander off the per-card `flags` (it is never a
  *  candidate) but leaves it in the deck-level `brackets`. No declaration names every flag; a
- *  declared 4 or 5 permits all of them. */
+ *  declared 5 permits all of them. */
 function bracketFlags(profile: DeckProfile, declared: Bracket | null): [BracketFlag, ReadonlySet<string>][] {
   const b = profile.brackets;
   // Every piece, a commander's included: a combo of partner commanders is still a combo the declared
@@ -213,25 +216,23 @@ function bracketFlags(profile: DeckProfile, declared: Bracket | null): [BracketF
     ["combo", combo],
   ];
   if (declared === null) return all;
-  if (declared === 4 || declared === 5) return [];
-  // 1 to 3: a flag bears on the declared bracket when that count ALONE would violate it, asked of
-  // `violationsFor` so the rules live in one place. Bracket 1 forbids every flag; 2 forbids Game
-  // Changers, mass land denial and combos; 3 allows extra turns and Game Changers up to its
-  // allowance, and a combo only when it is a loop (it produces infinite turns).
-  const loops = b.twoCardCombos.filter((c) => producesInfiniteTurns(c.produces));
+  if (declared === 5) return [];
+  // 1 to 4: a flag bears on the declared bracket when that count ALONE would violate it, asked of
+  // `violationsFor` so the rules live in one place (Dec 14, 2026). Game Changers bear past the
+  // allowance, or past the fast mana allowance at Clash and High-Power, since every fast mana card
+  // is a Game Changer; mass land denial bears through High-Power; a second extra-turn card and any
+  // two-card combo bear through Clash.
   const bears = (counts: Partial<Parameters<typeof violationsFor>[0]>): boolean => {
-    const v = violationsFor({ gameChangers: 0, massLandDenial: 0, extraTurns: 0, combos: 0, loops: 0, ...counts });
-    return declared === 1 ? v.violatesB1 : declared === 2 ? v.violatesB2 : v.violatesB3;
+    const v = violationsFor({ gameChangers: 0, fastMana: 0, massLandDenial: 0, extraTurns: 0, combos: 0, loops: 0, ...counts });
+    return declared === 1 ? v.violatesB1 : declared === 2 ? v.violatesB2 : declared === 3 ? v.violatesB3 : v.violatesB4;
   };
   const kept: Record<BracketFlag, boolean> = {
-    gameChanger: bears({ gameChangers: b.gameChangers.length }),
+    gameChanger: bears({ gameChangers: b.gameChangers.length, fastMana: fastManaOf(profile).length }),
     massLandDenial: bears({ massLandDenial: b.massLandDenial.length }),
     extraTurn: bears({ extraTurns: b.extraTurns.length }),
-    combo: declared === 3 ? bears({ loops: loops.length }) : bears({ combos: b.twoCardCombos.length }),
+    combo: bears({ combos: b.twoCardCombos.length }),
   };
-  return all
-    .filter(([flag]) => kept[flag])
-    .map(([flag, ids]): [BracketFlag, ReadonlySet<string>] => [flag, flag === "combo" && declared === 3 ? piecesOf(loops) : ids]);
+  return all.filter(([flag]) => kept[flag]);
 }
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));

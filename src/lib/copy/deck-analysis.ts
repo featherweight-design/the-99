@@ -21,7 +21,6 @@ import {
   TUTOR_DETECTION,
 } from "../bracket/rules";
 import type { Bracket } from "../bracket/types";
-import { ruleZeroCopy } from "./rule-zero";
 
 /**
  * The Commander Format Panel's own names, verbatim. Not ours to reword: a player carries a
@@ -29,29 +28,29 @@ import { ruleZeroCopy } from "./rule-zero";
  */
 export const BRACKET_NAMES: Record<Bracket, string> = {
   1: "Exhibition",
-  2: "Core",
-  3: "Upgraded",
-  4: "Optimized",
-  5: "cEDH",
+  2: "Battlecruiser",
+  3: "Clash",
+  4: "High-Power",
+  5: "Unlimited",
 } as const;
 
 /**
- * The noun a bracket reading counts a rule in, singular then plural. Extra turns are the one rule
- * that counts two things: Exhibition forbids extra-turn CARDS outright, while Core and Upgraded
- * count COMBOS that loop turns (`slotDeck`'s loop clause), so `below` decides it. One home, so the
- * verdict's sub-line and Rule 0's seat say the same thing the same way.
+ * The noun a bracket reading counts a rule in, singular then plural. Since Dec 14, 2026 every
+ * limited bracket counts extra-turn CARDS, so `below` no longer decides it; it stays in the
+ * signature so the verdict's sub-line and Rule 0's seat keep asking one home.
  */
-export function ruleNounFor(rule: keyof typeof deckAnalysisCopy.verdict.ruleNouns, below: Bracket): readonly [string, string] {
-  return rule === "extraTurns" && below > 1 ? ruleZeroCopy.seat.loopNouns : deckAnalysisCopy.verdict.ruleNouns[rule];
+export function ruleNounFor(rule: keyof typeof deckAnalysisCopy.verdict.ruleNouns, _below: Bracket): readonly [string, string] {
+  // Dec 14, 2026: extra turns are counted as cards at Exhibition, Battlecruiser and Clash alike.
+  return deckAnalysisCopy.verdict.ruleNouns[rule];
 }
 
-/** `Optimized`, or `Optimized or cEDH` — the permitted side, spoken. */
+/** `High-Power`, or `High-Power or Unlimited` — the permitted side, spoken. */
 export function bracketPhrase(permits: readonly Bracket[]): string {
   const names = permits.map((b) => BRACKET_NAMES[b]);
   return names.length === 1 ? names[0] : names.join(" or ");
 }
 
-/** `4 Optimized` — the numeral and the name, which every verdict face draws together. */
+/** `4 High-Power` — the numeral and the name, which every verdict face draws together. */
 export function bracketFace(bracket: Bracket): string {
   return `${bracket} ${BRACKET_NAMES[bracket]}`;
 }
@@ -195,15 +194,14 @@ export const deckAnalysisCopy = {
      * generalises.
      */
     intentLow:
-      "Nothing in the 99 pushes past Core. Which of the two this is, is yours to say: an "
+      "Nothing in the 99 pushes past Battlecruiser. Which of the two this is, is yours to say: an "
       + "exhibition deck is a promise about how you play it, not a fact about the cards.",
     intentHigh:
-      "Bracket 3 only permits up to three game changers. Four and five have no card limits "
-      + "between them, so which one this is, is how you play it.",
+      "This deck is inside High-Power’s limits, and Unlimited has none, so which one this is, "
+      + "is how you play it.",
     /** 390 only. The second clause survives; the middle one is what the narrow column drops. */
     intentHighShort:
-      "Bracket 3 only permits up to three game changers. Which of the two this is, is how you "
-      + "play it.",
+      "Inside High-Power’s limits. Which of the two this is, is how you play it.",
 
     /**
      * The single-bracket sub-line: what ruled the one below out, then the closing clause.
@@ -240,9 +238,10 @@ export const deckAnalysisCopy = {
      */
     ruleNouns: {
       gameChangers: ["game changer", "game changers"],
+      fastMana: ["fast mana card", "fast mana cards"],
       massLandDenial: ["mass land denial card", "mass land denial cards"],
       extraTurns: ["extra-turn card", "extra-turn cards"],
-      twoCardCombos: ["two-card infinite", "two-card infinites"],
+      twoCardCombos: ["two-card combo", "two-card combos"],
     },
   },
 
@@ -323,7 +322,7 @@ export const deckAnalysisCopy = {
      * No em dash: this repo's shipping strings carry none, and the clause joins on a colon.
      */
     declare:
-      "Nothing to change. Four and five share their card limits: the difference is how you play "
+      "Nothing to change. Unlimited has no limits past High-Power’s: the difference is how you play "
       + "it, and the answer is in the block above.",
 
     /** Beside the figure, in `--fg-faint`. Short on purpose - the rung already names the
@@ -335,9 +334,10 @@ export const deckAnalysisCopy = {
     /** The labels beside each figure on the rung that holds. */
     ruleNames: {
       gameChangers: "Game changers",
+      fastMana: "Fast mana",
       massLandDenial: "Mass land denial",
       extraTurns: "Extra turns",
-      twoCardCombos: "Two-card infinites",
+      twoCardCombos: "Two-card combos",
     },
   },
 
@@ -390,14 +390,17 @@ export const deckAnalysisCopy = {
     heading: "What is in this deck",
     labels: {
       gameChangers: "Game changers",
+      fastMana: "Fast mana",
       massLandDenial: "Mass land denial",
       extraTurns: "Extra turns",
-      twoCardCombos: "Two-card infinites",
+      twoCardCombos: "Two-card combos",
       tutors: "Tutors",
     },
     empty: "nothing in the list",
     /** Tutors only. No bracket limits them, and the chip says so where the figure is. */
     noLimit: "no limit",
+    /** Under the Game Changers names: how many of them are Wizards' Permanent Fast Mana. */
+    fastOf: (n: number) => (n === 1 ? "1 is fast mana" : `${n} are fast mana`),
     /** Never a bare `+3`: the names come first, and the tail says how many are not shown. */
     names: (shown: string[], rest: number) =>
       rest > 0 ? `${shown.join(" · ")} · +${rest}` : shown.join(" · "),
@@ -639,28 +642,32 @@ export const deckAnalysisCopy = {
     corner: "cards allowed",
     readings: {
       gameChangers: "Counted card by card against Wizards’ published Game Changer list.",
-      massLandDenial: null,
+      fastMana:
+        "The Game Changers Wizards files under Permanent Fast Mana, such as Mana Vault and Mox Diamond. They count as " +
+        "Game Changers too, and Clash allows none of them.",
+      massLandDenial: "None below Unlimited. Since Dec 2026 High-Power allows none either.",
       extraTurns:
-        "At Core and Upgraded the rule is about chaining extra turns, and a decklist cannot show that. We count " +
-        "them and give no verdict. Only a two-card combo that loops turns puts a deck past Upgraded.",
+        "Counted card by card. Up to Clash a deck may hold one, the way Wizards suggests reading “one extra turn”.",
       twoCardCombos:
-        "Upgraded allows them late in a game. A list cannot show when a combo lands, so we ask whether this deck " +
-        "can find both halves rather than draw into them. If it can, that is Optimized.",
+        "None at Clash or below, whether the deck can find both halves or has to draw them. We count the combos " +
+        "Commander Spellbook records as a loop or a win; we don’t detect locks yet.",
     },
     quotes: {
       gameChangers: { text: "Up to three cards from the Game Changers list.", source: "intro" },
-      massLandDenial: { text: "\u2026you should not expect to see these cards anywhere in Brackets 1\u20133.", source: "intro" },
-      extraTurns: {
-        text: "Extra-turn cards should only appear in low quantities and are not intended to be chained in succession or looped.",
-        source: "intro",
+      // Quoted word for word from the Dec 14, 2026 post (Hugh, 2026-12-14), re-read 2026-12-17.
+      fastMana: {
+        text: "Bracket 4 allows up to six Game Changers and up to three from the \u201cPermanent Fast Mana\u201d category.",
+        source: "dec26",
       },
-      twoCardCombos: { text: "No intentional early-game two-card infinite combos.", source: "intro" },
+      massLandDenial: { text: "No mass land denial", source: "dec26" },
+      extraTurns: { text: "Do you intend to take more than one additional turn?", source: "dec26" },
+      twoCardCombos: { text: "If you want two-card combos, you need to move up to Bracket 4.", source: "dec26" },
       tutors: { text: "\u2026remove the tutor restrictions from Commander Brackets entirely.", source: "oct25" },
-      high: { text: "There are no restrictions (other than the banned list).", source: "intro" },
+      high: { text: "At this level, there are no restrictions whatsoever.", source: "dec26" },
     },
-    quoteTag: { intro: "Wizards \u00b7 Feb 2025", oct25: "Wizards \u00b7 Oct 2025" },
+    quoteTag: { intro: "Wizards \u00b7 Feb 2025", oct25: "Wizards \u00b7 Oct 2025", dec26: "Wizards \u00b7 Dec 2026" },
     quotedFrom: "Quoted from",
-    sourceMonth: { intro: "Feb 2025", oct25: "Oct 2025" },
+    sourceMonth: { intro: "Feb 2025", oct25: "Oct 2025", dec26: "Dec 2026" },
     tutors: {
       label: "Tutors",
       reading:
@@ -669,9 +676,9 @@ export const deckAnalysisCopy = {
         "otherwise they only tell us whether a combo can be found rather than drawn.",
     },
     high: {
-      name: "Optimized and cEDH",
+      name: "Unlimited",
       reading:
-        "No card limits on any of the four. Only the banned list applies, and which of the two a deck is, is how you play it.",
+        "No card limits. Only the banned list applies. cEDH decks sit here, and so does any deck past High-Power’s limits.",
     },
   },
 } as const;

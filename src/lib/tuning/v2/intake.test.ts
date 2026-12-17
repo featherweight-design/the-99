@@ -76,22 +76,22 @@ describe("bracketCard", () => {
     expect(bracketCard([1])!.now).toBe(b.now(1, "Exhibition"));
   });
 
-  it("at 2: Keep at 2 · Core first, Down to 1, Up to 3 and 4, each with its note", () => {
+  it("at 2: Keep at 2 · Battlecruiser first, Down to 1, Up to 3 and 4, each with its note", () => {
     const card = bracketCard([2])!;
     expect(shape([2])).toEqual(["keep:2", "down:1", "up:3", "up:4"]);
-    expect(card.options.map((o) => o.label)).toEqual([b.keep(2, "Core"), b.down(1, "Exhibition"), b.up(3, "Upgraded"), b.up(4, "Optimized")]);
-    expect(card.options.map((o) => o.note)).toEqual([b.noteKeep(2, "Core"), b.noteDown(1, "Exhibition"), b.noteUp(3, "Upgraded"), b.noteUp(4, "Optimized")]);
+    expect(card.options.map((o) => o.label)).toEqual([b.keep(2, "Battlecruiser"), b.down(1, "Exhibition"), b.up(3, "Clash"), b.up(4, "High-Power")]);
+    expect(card.options.map((o) => o.note)).toEqual([b.noteKeep(2, "Battlecruiser"), b.noteDown(1, "Exhibition"), b.noteUp(3, "Clash"), b.noteUp(4, "High-Power")]);
   });
 
-  it("at 4: Keep, then Down to 3, 2 and 1, and no Up past Optimized", () => {
+  it("at 4: Keep, then Down to 3, 2 and 1, and no Up past High-Power", () => {
     expect(shape([4])).toEqual(["keep:4", "down:3", "down:2", "down:1"]);
   });
 
   it("over a range: Keep holds the range (aimed at its upper member), Down below it, Up above it", () => {
     const low = bracketCard([1, 2])!;
     expect(shape([1, 2])).toEqual(["keep:2", "up:3", "up:4"]);
-    expect(low.now).toBe(b.nowRange(1, 2, "Exhibition or Core"));
-    expect(low.options[0].label).toBe(b.keepRange(1, 2, "Exhibition or Core"));
+    expect(low.now).toBe(b.nowRange(1, 2, "Exhibition or Battlecruiser"));
+    expect(low.options[0].label).toBe(b.keepRange(1, 2, "Exhibition or Battlecruiser"));
     expect(low.options[0].mark).toBe(1);
     // Keep on a range carries its bottom; a single bracket, and every Down and Up, carry none.
     expect(low.options[0].low).toBe(1);

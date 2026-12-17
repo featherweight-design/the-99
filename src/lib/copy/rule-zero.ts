@@ -156,9 +156,9 @@ export const ruleZeroCopy = {
     split: "Split",
     whyLead: "What puts it here:",
     whyCombo: (comboCardA: string, comboCardB: string, tutors: number) =>
-      `it can find a two-card combo, ${comboCardA} + ${comboCardB}, with ${tutors === 1 ? "1 tutor" : `${tutors} tutors`} to reach it. Upgraded allows a combo only as a draw away.`,
+      `it can find a two-card combo, ${comboCardA} + ${comboCardB}, with ${tutors === 1 ? "1 tutor" : `${tutors} tutors`} to reach it. Clash allows no two-card combos.`,
     whyLimit: (have: number, label: string, below: string, limit: number) => `${have} ${label}, where ${below} allows ${limit}.`,
-    // What Core's and Upgraded's extra-turn limit counts: a two-card combo that loops turns (the brackets sheet's words).
+    // Retired Dec 14, 2026 (extra turns are counted as cards at every limited bracket); kept for stored copy keys.
     loopNouns: ["combo that loops turns", "combos that loop turns"] as const,
     whyLow: (bracket: string) => `nothing we counted passes ${bracket}’s limits, and the rest of the table reads higher. Counts can miss cards, so ask what it’s built to do.`,
     // T6: a low range nobody answered. `name` is null for the viewer's own seat.

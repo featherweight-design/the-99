@@ -35,7 +35,8 @@ function profile(over: Partial<ProfileInput> = {}) {
     thinCondition: false,
     staples: [staple("bear"), staple("cultivate")], commanderDeckCount: 1000, population: null,
     mldFlags: new Map<string, FlagSource[]>(), extraTurnFlags: new Map<string, FlagSource[]>(),
-    gameChangerIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
+    gameChangerIds: new Set<string>(),
+    fastManaIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
     detection: DETECTION,
     ...over,
   });

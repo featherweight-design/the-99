@@ -2,7 +2,8 @@
 //
 // WHY A BROWSER. Two properties are geometry: the Overview box and the bracket (verdict) box start on the SAME top
 // edge at desktop, and the reasoning's "see the combo" is a full-width row under the pieces, not a small link.
-// It finds a deck whose reading draws a lean, as probe:verdict-lean does, and FAILS when none of the first twelve does.
+// It finds a deck whose findings hold a two-card combo (the lean that once marked one retired with the Dec 14, 2026
+// rules), and FAILS when none of the first twelve does.
 //
 // IT WRITES ONE ROW: `user_prefs.about_version_seen`, and clears then restores each opened deck's stored reading.
 // Point it at `local-dev`, never production.
@@ -133,7 +134,7 @@ async function openAnalysis(page, href) {
     .then(() => true).catch(() => false);
 }
 
-const hasLean = (page) => onPage(page, '[data-testid="lean-line"]').count().then((n) => n > 0);
+const hasCombo = (page) => onPageRole(page, "button", /two-card combos? in this deck/).count().then((n) => n > 0);
 
 async function walk(page, label, width) {
   const phone = width < 768;
@@ -168,10 +169,10 @@ async function run() {
     await assertModelStandIn(BASE, ["synopsis"], { get: pageGet(scout) });
     let found = null;
     for (const candidate of (await deckHrefs(scout)).slice(0, 12)) {
-      if ((await openAnalysis(scout, candidate)) && (await hasLean(scout))) { found = candidate; break; }
+      if ((await openAnalysis(scout, candidate)) && (await hasCombo(scout))) { found = candidate; break; }
     }
     await first.close();
-    if (!report("a deck with a lean", found !== null, found ?? "none of the first 12 decks has one")) return;
+    if (!report("a deck with a two-card combo", found !== null, found ?? "none of the first 12 decks has one")) return;
     for (const { label, viewport } of WIDTHS) {
       const ctx = await browser.newContext({ viewport });
       const p = await ctx.newPage();

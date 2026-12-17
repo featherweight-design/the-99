@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 
 import {
   populationLine,
@@ -206,33 +206,36 @@ function SubLine({ reading }: { reading: ReturnType<typeof verdictSubLine> }) {
 }
 
 /**
- * `Two game changers, and Core allows none at all.`
+ * `Two game changers, and Battlecruiser allows none at all.`
  *
  * EVERY RULE THAT RULED IT OUT, not the first one. A deck can pass two limits at the bracket
- * below — `[3]` is reached with game changers AND a combo both violating at bracket 2 — and
- * naming one would let a reader cut those cards and find the answer unmoved.
+ * below, and naming one would let a reader cut those cards and find the answer unmoved.
  *
- * THE ALLOWANCE IS ALWAYS `none at all` TODAY, and the `only N` reading is unreachable from this
- * component rather than merely rare. `verdictSubLine` only ever reports the bracket BELOW the
- * deck's own, so `below` is 1, 2 or 3; every rule caps at zero at 1 and 2, and `below === 3`
- * needs `permits` to be `[4]`, which `permitsFor` returns only when `violatesB3` is FALSE — so
- * `slotDeck` recorded no bracket-3 violation at all and the reading is `assembled` rather than
- * `ruledOut`. The branch stays because `limit` is a real field on `Violation` and the day
- * `GAME_CHANGER_LIMIT` changes it becomes reachable; `deck-analysis.test.ts` covers both
- * readings of the copy directly, and the test below pins the invariant rather than a figure
- * nothing can produce.
- *
- * The LOWEST limit among the reasons is what a reader has to satisfy, which is why it is a
- * `Math.min` rather than the first reason's.
+ * Rules that share a limit are joined into one sentence (`One game changer and one fast mana
+ * card, and Clash allows none at all.`). Since the Dec 14, 2026 rules High-Power's limits differ
+ * by rule (6 game changers, 3 fast mana), so a `[5]` past both is said one sentence per rule,
+ * each with its own allowance: one shared `only three` would be wrong for the game changers.
  */
 function ruledOutClause(below: Bracket, reasons: RuledOutReason[]): ReactNode {
   const copy = deckAnalysisCopy.verdict;
-  const facts = reasons.map((r) => {
+  const factOf = (r: RuledOutReason) => {
     const [one, many] = ruleNounFor(r.rule, below);
     return copy.ruledOutFact(r.have, r.have === 1 ? one : many);
-  });
-  const limit = Math.min(...reasons.map((r) => r.limit));
-  return <><span>{sentenceCase(nameList(facts))}</span>{", "}<span>{copy.ruledOutAllowance(BRACKET_NAMES[below], limit)}</span>{"."}</>;
+  };
+  const limits = [...new Set(reasons.map((r) => r.limit))];
+  if (limits.length === 1) {
+    return <><span>{sentenceCase(nameList(reasons.map(factOf)))}</span>{", "}<span>{copy.ruledOutAllowance(BRACKET_NAMES[below], limits[0])}</span>{"."}</>;
+  }
+  return (
+    <>
+      {reasons.map((r, i) => (
+        <Fragment key={r.rule}>
+          {i > 0 ? " " : null}
+          <span>{sentenceCase(factOf(r))}</span>{", "}<span>{copy.ruledOutAllowance(BRACKET_NAMES[below], r.limit)}</span>{"."}
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 /**

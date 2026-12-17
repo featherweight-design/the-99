@@ -59,7 +59,7 @@ describe("TableBody", () => {
 
   it("T1: balanced, every seat in the read, no flag, the rail's band at the middle", () => {
     draw(TABLES.T1);
-    expect(headline()).toHaveTextContent("Balanced: every deck reads Upgraded.");
+    expect(headline()).toHaveTextContent("Balanced: every deck reads Clash.");
     expect(screen.queryAllByTestId("flag-tag")).toHaveLength(0);
     expect(screen.getAllByTestId("table-seat").map((s) => s.dataset.state)).toEqual(["fresh", "fresh", "fresh", "fresh"]);
     expect(screen.getByTestId("read-band")).toHaveTextContent("TABLE");
@@ -76,18 +76,18 @@ describe("TableBody", () => {
     const colin = seatOf("Colin");
     expect(colin.dataset.flag).toBe("high");
     expect(within(colin).getByTestId("flag-tag")).toHaveTextContent(copy.seat.above);
-    expect(within(colin).getByTestId("seat-why")).toHaveTextContent(
-      "What puts it here: it can find a two-card combo, Thassa’s Oracle + Demonic Consultation, with 5 tutors to reach it.",
-    );
+    // Past High-Power's six game changers (Dec 14, 2026), so the reason is that count.
+    expect(within(colin).getByTestId("seat-why")).toHaveTextContent("7 game changers, where High-Power allows 6.");
     // Each count names itself in text a screen reader reads, not in an aria-label on a generic span.
-    const combos = within(colin).getByText("Two-card infinites:").closest("[data-finding]") as HTMLElement;
-    expect(combos).toHaveTextContent("Two-card infinites: 1");
-    expect(combos).toHaveAttribute("data-driving");
-    expect(combos).not.toHaveAttribute("aria-label");
+    const gcs = colin.querySelector("[data-finding='gameChangers']") as HTMLElement;
+    expect(gcs).toHaveTextContent("7");
+    expect(gcs).toHaveAttribute("data-driving");
+    expect(gcs).not.toHaveAttribute("aria-label");
+    expect(colin.querySelector("[data-finding='twoCardCombos']")).not.toHaveAttribute("data-driving");
     expect(headline()).toHaveTextContent("Colin’s Zimone Combo reads above the table.");
     expect(headline().querySelector("[data-ink='high']")).toHaveTextContent("above the table");
     expect(within(screen.getByTestId("read-card")).getByText(/sits at/)).toHaveTextContent(
-      "The table sits at Upgraded; Zimone Combo reads Optimized. Worth a word before you shuffle.",
+      "The table sits at Clash; Zimone Combo reads Unlimited. Worth a word before you shuffle.",
     );
   });
 
@@ -115,9 +115,9 @@ describe("TableBody", () => {
 
   it("T6: the declared range and the undeclared one each say what they are measured from", () => {
     draw(TABLES.T6);
-    expect(within(seatOf("Colin")).getByTestId("seat-range-line")).toHaveTextContent("declared Optimized · reads Optimized or cEDH");
-    expect(within(seatOf("Peter")).getByTestId("seat-range-line")).toHaveTextContent("not declared · measured from Core");
-    expect(within(seatOf("Colin")).getByTestId("seat-why")).toHaveTextContent("5 game changers, where Upgraded allows 3.");
+    expect(within(seatOf("Colin")).getByTestId("seat-range-line")).toHaveTextContent("declared High-Power · reads High-Power or Unlimited");
+    expect(within(seatOf("Peter")).getByTestId("seat-range-line")).toHaveTextContent("not declared · measured from Battlecruiser");
+    expect(within(seatOf("Colin")).getByTestId("seat-why")).toHaveTextContent("5 game changers, where Clash allows 3.");
     expect(screen.getAllByTestId("read-span")).toHaveLength(1);
   });
 
@@ -125,7 +125,7 @@ describe("TableBody", () => {
     draw(TABLES.T7);
     const colin = seatOf("Colin");
     expect(within(colin).getByTestId("bracket-chip")).toHaveAttribute("data-bracket", "4-5");
-    expect(within(colin).getByTestId("seat-range-line")).toHaveTextContent("declared Exhibition, outside this reading · measured from Optimized");
+    expect(within(colin).getByTestId("seat-range-line")).toHaveTextContent("declared Exhibition, outside this reading · measured from High-Power");
   });
 
   it("T8: short of 100, over 100 and stale", () => {
@@ -278,12 +278,13 @@ describe("TableClosed", () => {
     expect(headline()).toHaveTextContent(copy.read.balancedMixed);
   });
 
-  it("words an extra-turn reason at Core or Upgraded as combos that loop turns, and at Exhibition as cards", () => {
+  // Dec 14, 2026: brackets 1 to 3 each allow one extra-turn card, so the reason counts cards at all three.
+  it("words an extra-turn reason as cards at every bracket below High-Power", () => {
     const seat = (below: 1 | 2 | 3, have: number) =>
-      ({ drivers: { kind: "ruledOut", below, reasons: [{ rule: "extraTurns", have, limit: 0 }] }, chip: null, rangeLine: null, seat: { you: false, displayName: named("Colin") } }) as never;
-    expect(driversSentence(seat(3, 1))).toEqual({ lines: ["1 combo that loops turns, where Upgraded allows 0."] });
-    expect(driversSentence(seat(2, 2))).toEqual({ lines: ["2 combos that loop turns, where Core allows 0."] });
-    expect(driversSentence(seat(1, 1))).toEqual({ lines: ["1 extra-turn card, where Exhibition allows 0."] });
+      ({ drivers: { kind: "ruledOut", below, reasons: [{ rule: "extraTurns", have, limit: 1 }] }, chip: null, rangeLine: null, seat: { you: false, displayName: named("Colin") } }) as never;
+    expect(driversSentence(seat(3, 2))).toEqual({ lines: ["2 extra-turn cards, where Clash allows 1."] });
+    expect(driversSentence(seat(2, 2))).toEqual({ lines: ["2 extra-turn cards, where Battlecruiser allows 1."] });
+    expect(driversSentence(seat(1, 3))).toEqual({ lines: ["3 extra-turn cards, where Exhibition allows 1."] });
   });
 
   it("truncates a long unbroken display name and keeps its tag whole beside it", () => {

@@ -42,7 +42,8 @@ function build(cards: ProfileCardRow[], by: JobRowsByCard | undefined, targets =
     roles: { pair: null, commander: null, identity: null, count: null },
     thinCondition: false, staples: [], commanderDeckCount: null, population: null,
     mldFlags: new Map<string, FlagSource[]>(), extraTurnFlags: new Map<string, FlagSource[]>(),
-    gameChangerIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
+    gameChangerIds: new Set<string>(),
+    fastManaIds: new Set<string>(), twoCardCombos: [], tutorIds: new Set<string>(),
     detection: DETECTION,
     ...(by ? { labels: { byCard: by, roleTargets: { of: "commander" as const, targets } } } : {}),
   };

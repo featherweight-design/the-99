@@ -42,15 +42,15 @@ describe("BracketChip face", () => {
     render(<BracketChip permits={[4, 5]} />);
     const chip = screen.getByTestId("bracket-chip");
     expect(chip.className).toBe(SHIPPED);
-    expect(chip.textContent).toContain("Optimized or cEDH");
+    expect(chip.textContent).toContain("High-Power or Unlimited");
   });
 
   it("face={false} keeps the plate and both marks and drops the name", () => {
     const { container } = render(<BracketChip permits={[4, 5]} face={false} />);
     const chip = screen.getByTestId("bracket-chip");
     expect(chip.className).toBe(SHIPPED.replace("pr-[8px]", "pr-[2px]"));
-    expect(chip.textContent).not.toContain("Optimized");
-    expect(chip.textContent).not.toContain("cEDH");
+    expect(chip.textContent).not.toContain("High-Power");
+    expect(chip.textContent).not.toContain("Unlimited");
     expect(chip.getAttribute("data-bracket")).toBe("4-5");
     expect(container.querySelectorAll('[data-testid="bracket-mark"]')).toHaveLength(2);
   });

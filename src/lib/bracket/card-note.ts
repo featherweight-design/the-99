@@ -24,7 +24,7 @@ import { cardNote } from "../copy/card-note";
 // `ordinal` rather than a second implementation: the teens are the case every naive
 // version gets wrong, a deck can hold eleven game changers, and two formatters drift.
 import { ordinal as ordinalOf } from "../copy/deck-analysis";
-import { GAME_CHANGER_LIMIT } from "./rules";
+import { FAST_MANA_LIMIT, GAME_CHANGER_LIMIT } from "./rules";
 import type { Bracket } from "./types";
 import type { CandidateFacts } from "./delta";
 
@@ -43,7 +43,7 @@ export type NoteCounts = {
    *
    * ONLY THIS ONE, and mass land denial is deliberately absent from this type. Every count
    * here exists to fill an ORDINAL, and the mass-land-denial sentence takes none: it reads
-   * `We read this as mass land denial. Nothing below Optimized allows it.` — a card fact and
+   * `We read this as mass land denial. Only Unlimited allows it.` — a card fact and
    * a rules fact, with nothing about how many the deck holds. Counting it bought nothing and
    * cost a real sentence, because the same guard then withheld it whenever the flags read
    * failed. Shipped that way in #854 and corrected here.
@@ -75,16 +75,16 @@ export type NoteDensity = "row" | "tile";
 const FACT_CAP: Record<NoteDensity, number> = { row: 2, tile: 1 };
 
 /**
- * The declaration, narrowed to the three brackets that HAVE limits — the domain every limits
+ * The declaration, narrowed to the four brackets that HAVE limits — the domain every limits
  * table in `rules.ts` is keyed on.
  *
- * Null covers both "unanswered" and "declared 4 or 5", which are different states of the
+ * Null covers both "unanswered" and "declared 5", which are different states of the
  * declaration and the same state of the rules: there is no allowance to quote either way, so
  * the note takes its flat form. Written once rather than at each call site, because a
  * `declared <= 3` repeated per fact is three chances to get the boundary wrong.
  */
-function limitedBracket(declared: Bracket | null): 1 | 2 | 3 | null {
-  return declared === 1 || declared === 2 || declared === 3 ? declared : null;
+function limitedBracket(declared: Bracket | null): 1 | 2 | 3 | 4 | null {
+  return declared === 1 || declared === 2 || declared === 3 || declared === 4 ? declared : null;
 }
 
 /**
@@ -99,7 +99,7 @@ function limitedBracket(declared: Bracket | null): 1 | 2 | 3 | null {
  */
 export type CardNoteFacts = Pick<
   CandidateFacts,
-  "gameChanger" | "massLandDenial" | "extraTurn" | "tutor"
+  "gameChanger" | "fastMana" | "massLandDenial" | "extraTurn" | "tutor"
 >;
 
 export type CardNoteInput = {
@@ -148,15 +148,20 @@ export function cardNoteSentences({
   };
 
   if (facts.gameChanger) {
-    // A LIMIT EXISTS ONLY AT 1, 2 AND 3. `GAME_CHANGER_LIMIT` is keyed on those three alone,
-    // and at a declared 4 or 5 there is no allowance to quote — so the note takes the flat
-    // form, exactly as extra turns do up there. Quoting a limit that does not exist is the
-    // defect audit 6 caught on the withdrawn push line, arriving from the other direction.
+    // A LIMIT EXISTS ONLY AT 1 TO 4. `GAME_CHANGER_LIMIT` is keyed on those four alone, and
+    // at a declared 5 there is no allowance to quote, so the note takes the flat form.
+    // Quoting a limit that does not exist is the defect audit 6 caught on the withdrawn push
+    // line, arriving from the other direction.
+    //
+    // FAST MANA FIRST at Clash and High-Power: its own allowance (0 and 3) binds before the
+    // Game Changer one, so it is the clause a player deciding on a Mana Vault needs.
     const limited = limitedBracket(declared);
     take(
-      limited !== null
-        ? cardNote.gameChanger.declared(nth(counts.gameChanger), limited, GAME_CHANGER_LIMIT[limited])
-        : cardNote.gameChanger.plain(nth(counts.gameChanger)),
+      facts.fastMana && (limited === 3 || limited === 4)
+        ? cardNote.gameChanger.fastMana(limited, FAST_MANA_LIMIT[limited])
+        : limited !== null
+          ? cardNote.gameChanger.declared(nth(counts.gameChanger), limited, GAME_CHANGER_LIMIT[limited])
+          : cardNote.gameChanger.plain(nth(counts.gameChanger)),
     );
   }
 
@@ -169,7 +174,7 @@ export function cardNoteSentences({
     // sentences for this reason.
     const limited = limitedBracket(declared);
     take(
-      // At 4 and 5 the deck's own bracket DOES allow it, so naming it would read as a refusal
+      // At 5 the deck's own bracket DOES allow it, so naming it would read as a refusal
       // that is not happening. The flat clause states where the card sits and stays true at
       // every bracket, so that is what those take.
       limited !== null
@@ -186,13 +191,10 @@ export function cardNoteSentences({
     const n = nth(counts.extraTurns);
     take(
       declared === null || declared >= 4
-        ? // Brackets 4 and 5 state no extra-turn rule, so there is nothing to quote. n6.
+        ? // High-Power and Unlimited state no extra-turn limit, so there is nothing to quote. n6.
           cardNote.extraTurns.plain(n)
-        : declared === 1
-          ? // Exhibition is the one bracket that counts them, and it allows none.
-            cardNote.extraTurns.forbidden(declared, n)
-          : // Core and Upgraded: the rule is about chaining, which a list cannot show.
-            cardNote.extraTurns.chaining(declared, n),
+        : // Exhibition, Battlecruiser and Clash each allow one (Dec 14, 2026).
+          cardNote.extraTurns.limited(declared, n),
     );
   }
 

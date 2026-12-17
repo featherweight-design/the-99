@@ -23,11 +23,13 @@ const COUNT_WORDS = "two|three|four|five|six|seven|eight|nine|ten";
 /**
  * A rationale may not name a bracket (`suggestionRules.noBracketClaim`): the APP flags a swap
  * that moves the bracket, through `slotDeck`, and the model is never shown a bracket figure to be
- * right about. The word itself in any case, and the four bracket names that cannot be ordinary
- * prose, capitalized as names are. `Core` is left out: "the core of the deck" is a sentence.
+ * right about. The word itself in any case, and the bracket names that cannot be ordinary prose,
+ * capitalized as names are, the Dec 14, 2026 names and the retired ones a model may still use.
+ * `Core` is left out: "the Core of the deck" is a sentence. `Clash` is a name only when "of" does
+ * not follow it: "Clash of Titans" is a card.
  */
 const BRACKET_WORD = /\bbrackets?\b/i;
-const BRACKET_NAME = /\b(?:Exhibition|Upgraded|Optimized|cEDH)\b/;
+const BRACKET_NAME = /\b(?:Exhibition|Battlecruiser|Clash(?! of\b)|High-Power|Unlimited|Upgraded|Optimized|cEDH)\b/;
 
 /**
  * Nor promise a result (`suggestionRules.noResultClaim`). The list is written down rather than

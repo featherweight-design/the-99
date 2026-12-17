@@ -14,14 +14,13 @@ import { permitsOf, type GateFacts } from "./fill-gate";
  * A RAISER is the smallest set of cards that, added to the fixed cards, reaches the target without
  * going over it. Every candidate set is checked through `permitsOf`, so the rules are never
  * restated here; this module only proposes sets, smallest first, then in the caller's order:
- *  - 3: one Game Changer, or one counted non-loop two-card combo (a piece may be the commander);
- *  - 4: the Game Changers to make four, or a combo with the searchers that find every piece
- *    (`comboLandsEarly`), which permits [4];
- *  - 5: the Game Changers to make four, the one raiser that permits [4,5].
+ *  - 3: one Game Changer that is not fast mana (Clash, Dec 14, 2026);
+ *  - 4 and 5: the Game Changers to make four, one fast mana Game Changer, or one counted non-loop
+ *    two-card combo (a piece may be the commander). Each permits [4,5].
  * Brackets 1 and 2 need nothing: no card has to be placed to stay under a limit.
  *
  * MASS LAND DENIAL AND TURN LOOPS ARE NEVER RAISERS (plan review, 2026-10-21), though either moves
- * a deck past 3: seeding Armageddon or an extra-turn loop on the player's behalf to hit a number is
+ * a deck past 3 (and mass land denial past 4): seeding Armageddon or an extra-turn loop on the player's behalf to hit a number is
  * not what asking for bracket 4 meant. The caller passes no lands either: a land goes through the
  * fill's land sweep, whose caps can drop it, so a land raiser could silently not be placed.
  *
@@ -193,29 +192,15 @@ function cheapestRaiser(
   const placeable = (ids: string[]) => ids.filter((id) => !fixedSet.has(id) && !inCommandZone.has(id));
 
   if (target === 3) {
-    for (const g of gameChangers) sets.push([g]);
-    for (const p of pairs) if (!p.loop) sets.push(placeable(p.pieces));
+    // Clash allows three Game Changers and no fast mana, and no two-card combo at all.
+    for (const g of gameChangers) if (!facts.flagsOf(g).fastMana) sets.push([g]);
   } else if (target >= 4) {
+    // High-Power: the Game Changers to make four, one fast mana card, or one two-card combo. Each
+    // permits [4,5], which reaches Unlimited too.
     const need = 4 - fixedGameChangers;
     if (need > 0 && gameChangers.length >= need) sets.push(cheapestFirst(gameChangers, facts, source).slice(0, need));
-    // A fixed searcher (a commander that tutors) covers a piece as well as a placeable one does.
-    const searchers = [...pool, ...fixed].filter((id) => facts.searches(id));
-    for (const p of target === 4 ? pairs.filter((q) => !q.loop) : []) {
-      // Every piece outside the command zone must be found by a searcher (`comboLandsEarly`).
-      const pieces = p.pieces.filter((id) => !inCommandZone.has(id));
-      const covering = (s: string) => pieces.filter((piece) => piece !== s && facts.reaches(s, piece));
-      // EVERY cover, one searcher or two, so the ranking below picks the cheapest rather than the
-      // first one found.
-      const covers = searchers.map((s) => ({ s, found: covering(s) })).filter((c) => c.found.length > 0);
-      for (const [i, a] of covers.entries()) {
-        if (a.found.length === pieces.length) { sets.push([...placeable(p.pieces), a.s]); continue; }
-        for (const b of covers.slice(i + 1)) {
-          if (pieces.every((piece) => a.found.includes(piece) || b.found.includes(piece))) {
-            sets.push([...placeable(p.pieces), a.s, b.s]);
-          }
-        }
-      }
-    }
+    for (const g of gameChangers) if (facts.flagsOf(g).fastMana) sets.push([g]);
+    for (const p of pairs) if (!p.loop) sets.push(placeable(p.pieces));
   }
 
   let best: { raisers: string[]; buyCents: number; bought: number; at: number } | null = null;

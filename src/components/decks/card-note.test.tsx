@@ -32,6 +32,7 @@ const NONE: NoteCounts = { gameChanger: 0, extraTurns: 0, tutor: 0 };
 const facts = (over: Partial<CandidateFacts>): CandidateFacts => ({
   card: { oracleId: "o-test", name: "Test Card" },
   gameChanger: false,
+  fastMana: false,
   massLandDenial: false,
   extraTurn: false,
   tutor: false,
@@ -286,7 +287,7 @@ describe("the note on the top-off row", () => {
     // SELECTS one name element inside a single row here — the list maps one `CandidateRow`
     // per candidate — so today there is exactly one.)
     expect(
-      screen.getAllByText("A game changer, and your 4th. Upgraded allows 3.").length,
+      screen.getAllByText("A game changer, and your 4th. Clash allows 3.").length,
     ).toBeGreaterThan(0);
   });
 

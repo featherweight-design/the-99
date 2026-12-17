@@ -32,8 +32,8 @@ describe("budgetGate: a running cap", () => {
   });
 });
 
-const facts = (over: Partial<GateFacts> & { flags?: Record<string, Partial<{ gameChanger: boolean; massLandDenial: boolean; extraTurn: boolean }>>; combos?: Record<string, ComboEdge[]> } = {}): GateFacts => ({
-  flagsOf: (id) => ({ gameChanger: false, massLandDenial: false, extraTurn: false, ...over.flags?.[id] }),
+const facts = (over: Partial<GateFacts> & { flags?: Record<string, Partial<{ gameChanger: boolean; fastMana: boolean; massLandDenial: boolean; extraTurn: boolean }>>; combos?: Record<string, ComboEdge[]> } = {}): GateFacts => ({
+  flagsOf: (id) => ({ gameChanger: false, fastMana: false, massLandDenial: false, extraTurn: false, ...over.flags?.[id] }),
   combosOf: (id) => over.combos?.[id] ?? [],
   searches: over.searches ?? (() => false),
   reaches: over.reaches ?? (() => false),
@@ -42,8 +42,25 @@ const edge = (variantId: string, partner: string, extra: Partial<ComboEdge> = {}
   ({ variantId, partner, loop: false, partnerMustBeCommander: false, ...extra });
 
 describe("bracketGate", () => {
-  it("is absent at 4 and 5, which state no limits", () => {
-    expect(bracketGate({ bracket: 4, commanderIds: ["cmd"], fixedIds: ["cmd"], facts: facts() })).toBeNull();
+  // Dec 14, 2026: High-Power has limits of its own (6 Game Changers, 3 fast mana, no mass land denial); only Unlimited has none.
+  it("is absent at 5, which states no limits, and present at 4", () => {
+    expect(bracketGate({ bracket: 5, commanderIds: ["cmd"], fixedIds: ["cmd"], facts: facts() })).toBeNull();
+    expect(bracketGate({ bracket: 4, commanderIds: ["cmd"], fixedIds: ["cmd"], facts: facts() })).not.toBeNull();
+  });
+
+  it("at 4 refuses a seventh Game Changer and a fourth fast mana card", () => {
+    const gcs = ["g1", "g2", "g3", "g4", "g5", "g6", "g7"];
+    const fast = ["f1", "f2", "f3", "f4"];
+    const f = facts({ flags: Object.fromEntries([
+      ...gcs.map((id) => [id, { gameChanger: true }]),
+      ...fast.map((id) => [id, { gameChanger: true, fastMana: true }]),
+    ]) });
+    const g = bracketGate({ bracket: 4, commanderIds: ["cmd"], fixedIds: ["cmd"], facts: f })!;
+    for (const id of gcs.slice(0, 6)) { expect(g.admits(card(id))).toBe(true); g.place(card(id)); }
+    expect(g.admits(card("g7"))).toBe(false);
+    const h = bracketGate({ bracket: 4, commanderIds: ["cmd"], fixedIds: ["cmd"], facts: f })!;
+    for (const id of fast.slice(0, 3)) { expect(h.admits(card(id))).toBe(true); h.place(card(id)); }
+    expect(h.admits(card("f4"))).toBe(false);
   });
 
   it("refuses any Game Changer at 2, and a fourth at 3", () => {
@@ -61,15 +78,17 @@ describe("bracketGate", () => {
     expect(g.admits(card("g3"))).toBe(false);
   });
 
-  it("judges a combo's pieces TOGETHER: each alone is admitted, the pair is not at 2", () => {
+  it("judges a combo's pieces TOGETHER: each alone is admitted, the pair is not at 2 or 3", () => {
     const f = facts({ combos: { a: [edge("v", "b")], b: [edge("v", "a")] } });
     const g = bracketGate({ bracket: 2, commanderIds: ["cmd"], fixedIds: ["cmd"], facts: f })!;
     expect(g.admits(card("a"))).toBe(true);
     expect(g.admits(card("b"))).toBe(true);
     expect(g.admitsAll!([card("a"), card("b")])).toBe(false);
-    // At 3 a single counted combo is within the limits.
+    // Dec 14, 2026: Clash allows no two-card combos either; High-Power does.
     const g3 = bracketGate({ bracket: 3, commanderIds: ["cmd"], fixedIds: ["cmd"], facts: f })!;
-    expect(g3.admitsAll!([card("a"), card("b")])).toBe(true);
+    expect(g3.admitsAll!([card("a"), card("b")])).toBe(false);
+    const g4 = bracketGate({ bracket: 4, commanderIds: ["cmd"], fixedIds: ["cmd"], facts: f })!;
+    expect(g4.admitsAll!([card("a"), card("b")])).toBe(true);
   });
 
   it("at 1 and 2 refuses the second half of a combo, never the first", () => {
@@ -88,36 +107,39 @@ describe("bracketGate", () => {
 
   it("fills around a fixed pair already above the answer, and raises it no further", () => {
     // The commander and the build-around card are a two-card combo: the fixed cards alone permit
-    // no lower than 3. Held to 2, every card would be refused and the fill would come back short.
+    // no lower than 4. Held to 2, every card would be refused and the fill would come back short.
+    const gcs = ["g1", "g2", "g3", "g4", "g5", "g6", "g7"];
     const f = facts({
       combos: { a: [edge("v", "cmd")], cmd: [edge("v", "a")] },
-      flags: { g1: { gameChanger: true }, g2: { gameChanger: true }, g3: { gameChanger: true }, g4: { gameChanger: true } },
+      flags: Object.fromEntries(gcs.map((id) => [id, { gameChanger: true }])),
     });
     const g = bracketGate({ bracket: 2, commanderIds: ["cmd"], fixedIds: ["cmd", "a"], facts: f })!;
     expect(g.admits(card("forest"))).toBe(true);
-    for (const id of ["g1", "g2", "g3"]) { expect(g.admits(card(id))).toBe(true); g.place(card(id)); }
-    // A fourth Game Changer would move the deck past 3, so it is still refused.
-    expect(g.admits(card("g4"))).toBe(false);
+    for (const id of gcs.slice(0, 6)) { expect(g.admits(card(id))).toBe(true); g.place(card(id)); }
+    // A seventh Game Changer would move the deck past High-Power, so it is still refused.
+    expect(g.admits(card("g7"))).toBe(false);
   });
 
-  it("at 3 places a combo, but refuses a turn loop", () => {
+  it("at 3 refuses a combo and a turn loop alike, and at 4 places both", () => {
     const f = facts({ combos: { b: [edge("v", "a")], d: [edge("w", "c", { loop: true })] } });
     const g = bracketGate({ bracket: 3, commanderIds: ["cmd"], fixedIds: ["cmd", "a", "c"], facts: f })!;
-    expect(g.admits(card("b"))).toBe(true);
+    expect(g.admits(card("b"))).toBe(false);
     expect(g.admits(card("d"))).toBe(false);
+    const g4 = bracketGate({ bracket: 4, commanderIds: ["cmd"], fixedIds: ["cmd", "a", "c"], facts: f })!;
+    expect(g4.admits(card("b"))).toBe(true);
+    expect(g4.admits(card("d"))).toBe(true);
   });
 
-  it("at 3 refuses the tutor that would let the deck assemble a combo, and a narrower one passes", () => {
+  // Dec 14, 2026: what a tutor reaches no longer moves a bracket (the 3-vs-4 lean retired). The piece is refused; a tutor is not.
+  it("at 3 admits a tutor whatever it reaches, and refuses the combo piece itself", () => {
     const f = facts({
       combos: { b: [edge("v", "a")] },
       searches: (id) => id.startsWith("tutor"),
-      // `tutor-any` finds both halves; `tutor-a` finds only one, which leaves the other to chance.
-      reaches: (s, p) => s === "tutor-any" || (s === "tutor-a" && p === "a"),
+      reaches: () => true,
     });
     const g = bracketGate({ bracket: 3, commanderIds: ["cmd"], fixedIds: ["cmd", "a"], facts: f })!;
-    g.place(card("b"));
-    expect(g.admits(card("tutor-any"))).toBe(false);
-    expect(g.admits(card("tutor-a"))).toBe(true);
+    expect(g.admits(card("tutor-any"))).toBe(true);
+    expect(g.admits(card("b"))).toBe(false);
   });
 
   it("at 3 refuses the piece that completes a combo the placed tutors already reach", () => {
@@ -146,9 +168,9 @@ describe("allGates", () => {
 describe("permitsOf", () => {
   it("finds a one-way edge to a commander whichever order the list is in", () => {
     // `loadComboEdges` stores no edge back to a piece that must be the commander. Both pieces sit
-    // in the command zone, so the combo assembles every game: a 4.
+    // in the command zone: a two-card combo, so High-Power or Unlimited.
     const f = facts({ combos: { a: [edge("v", "b", { partnerMustBeCommander: true })] } });
-    expect(permitsOf(["a", "b"], ["a", "b"], f)).toEqual([4]);
-    expect(permitsOf(["a", "b"], ["b", "a"], f)).toEqual([4]);
+    expect(permitsOf(["a", "b"], ["a", "b"], f)).toEqual([4, 5]);
+    expect(permitsOf(["a", "b"], ["b", "a"], f)).toEqual([4, 5]);
   });
 });

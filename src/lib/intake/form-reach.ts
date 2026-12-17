@@ -27,6 +27,8 @@ export type FormCard = {
   name: string;
   identity: string[];
   gameChanger: boolean;
+  /** A Permanent Fast Mana Game Changer. Optional: a payload cached before Dec 2026 lacks it. */
+  fastMana?: boolean;
   massLandDenial: boolean;
   extraTurn: boolean;
   /** A copy is free: not every copy is claimed by a committed deck. */
@@ -72,7 +74,12 @@ export function formReach(args: {
     facts: {
       flagsOf: (id) => {
         const c = byId.get(id);
-        return { gameChanger: c?.gameChanger ?? false, massLandDenial: c?.massLandDenial ?? false, extraTurn: c?.extraTurn ?? false };
+        return {
+          gameChanger: c?.gameChanger ?? false,
+          fastMana: c?.fastMana ?? false,
+          massLandDenial: c?.massLandDenial ?? false,
+          extraTurn: c?.extraTurn ?? false,
+        };
       },
       // Only edges between two cards both in these colors.
       combosOf: (id) => (byId.get(id)?.combos ?? []).filter((e) => ownedIds.has(e.partner)),
