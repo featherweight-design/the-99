@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Collection value over time</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1760px;min-height:3200px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Collection value over time · R2</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">What your collection is worth now and how that moved, read from the daily price history PR #3900 started. Every frame is the real History tab rendered from main 92558d45 with scratch-gen/proposal.diff. Dates are fixture days: Jan 28 2027 for the settled frames, Dec 17 and Dec 21 2026 for the early ones. Copy is DRAFT for copy-review.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:820px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Its home is the History tab.</b> The Collection head has no room for another tab or button, and History is already &#34;your collection over time&#34;. The Value box comes first in the tab, under its heading, above the day boxes. Phones reach it through the History tab they already have: the strip is unchanged.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Desktop head: the worth joins the stats line.</b> &#34;1,342 cards · 1,108 unique · <u>worth $3,533</u> · last updated today&#34;. Text in a line that is already there, no button; it links to the box (/collection/history#value). Phones have no stats line, so nothing is added there.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The box is a DeckBox</b> (Stats, History&#39;s day boxes): band &#34;Value&#34;, the reader&#39;s store on its right (&#34;Mana Pool prices&#34;). The figure in the display face, whole dollars as the Stats page writes money.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The change says what made it.</b> Mono line in --success or --danger: &#34;+$277 (+8.5%) in the last 30 days&#34;. Under it, split in two: price moves on cards you held, and cards you added or removed. So a big upload never reads as the market going up.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The line is the admin Costs trend&#39;s drawing</b>: 2.5px accent line, 12% accent wash, mono scale top and bottom, dates under. The scale is rounded around the values (not from $0), so a 3% week is visible. Dots on days History lists: green ring = cards added, red ring = cards removed; filled accent = today. A pointer or a finger on the line shows a hairline and its day and figure top right.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The range switch offers only what the history spans.</b> The compact segmented switch (Decks&#39; Tiles · Stats). No switch for the first 30 days. Then 30 days (default) · All; 90 days and 1 year join as the history passes them.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Moved most:</b> up to five cards with the biggest move across your copies over the range, either way, in History&#39;s own row look (name; set · ×N · then → now; mono delta in green or red). No art, no link in R1.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The foot</b> holds the dot key and the Stats Collection card&#39;s caption, word for word: basics not counted · N of M copies priced · store prices, updated today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V9</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Early days.</b> Tracking began Dec 17. Day 1: the figure and one line (&#34;Tracking started today. The line starts tomorrow, with the first day prices move.&#34;), no change, chart, switch or movers. Days 2 to 6: the short line over the days so far, change &#34;since Dec 17&#34;, and &#34;Tracking since Dec 17 · 5 days so far&#34; in the foot. From day 7 the foot drops that.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V10</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>When it can&#39;t show.</b> A failed read keeps the band and one line; the rest of History stands (a read, not a press, so no toast). Nothing priced (only basics, or no cards): no box and no head figure.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V12</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>R2 (your Q2): Decks › Stats links here.</b> &#34;Your collection, put to work&#34; gets a foot band with &#34;Value over time ›&#34;, drawn as Last played&#39;s &#34;See every game ›&#34; (13px medium, --accent-text, right). Only when something is priced.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V11</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>What a day&#39;s figure is.</b> The copies you held that day × that day&#39;s price in your store at each copy&#39;s finish (the newest price_history row on or before the day). Basics out. Change store and the line redraws from that store: all three stores are tracked from Dec 17.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">At a glance</h2>
+<div style="display:flex;flex-direction:column;gap:24px"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop head</p></div>
+<img src="art/cv-head.webp" alt="Desktop head" style="width:640px;height:107px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The worth in the stats line, a link to the box.</figcaption>
+</figure>
+<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:260px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">History, phone</p></div>
+<img src="art/cv-rest-390.webp" alt="History, phone" style="width:260px;height:1099px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Value box first, 30 days.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:260px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Day 1</p></div>
+<img src="art/cv-day1-390.webp" alt="Day 1" style="width:260px;height:563px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">A figure, no line yet.</figcaption>
+</figure></div></div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Questions, answered 2026-12-17</h2></div><div style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Daily totals: save one per account.</b> The price run also writes one row per account per store per day (value, priced copies, value of cards added or removed that day). The box reads those plus today&#39;s live figure, so 1 year and All reach past History&#39;s 90 days, and the price/cards split (V4) is a sum.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Decks › Stats links here: yes.</b> Drawn below as V12.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Home: wait.</b> Nothing on Home in this feature. Revisit once tracking has a month of data (mid-January).</p>
+</div></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">V12 · Decks › Stats, Your collection card</h2></div><div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:622px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop</p></div>
+<img src="art/cv-stats-1300.webp" alt="Desktop" style="width:622px;height:681px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Foot band, link at its end.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:330px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone</p></div>
+<img src="art/cv-stats-390.webp" alt="Phone" style="width:330px;height:679px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1760,"height":3200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
