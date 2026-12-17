@@ -22,7 +22,7 @@ export type DeckMaybeValue = {
   spent: ReadonlyMap<string, MaybeSpent>;
   /** A spent slot's Undo. It waits for the move's own undo token, so a press before the answer still reverses the move. */
   /** `quiet`: the caller draws a refusal itself (a deck row's slot after a ⋮ Send, under its Undo), so no toast. */
-  undo: (oracleId: string, quiet?: boolean, op?: string) => Promise<boolean>;
+  undo: (oracleId: string, quiet?: boolean, op?: string, onRefuse?: (message: string) => void) => Promise<boolean>;
   /** The second press of the search cell, card details and a Tuning line: the card leaves the box, no slot. */
   unpark: (card: { oracleId: string; name: string }) => void;
   /** A Tuning cut line's Unsend: the card goes back into the 99, no slot. */

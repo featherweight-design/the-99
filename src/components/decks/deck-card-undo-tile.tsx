@@ -18,7 +18,7 @@ import { addPanelCopy } from "../../lib/copy/decks-builder";
 import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { MutationError } from "./mutation-error";
 import { CARD_TILE_CAPTION_H, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
-import { useLandOnUndo, useSpentSlotUndo } from "./spent-slot-undo";
+import { undoSend, useLandOnUndo, useSpentSlotUndo } from "./spent-slot-undo";
 import { useUndoSpentSlot } from "./optimistic-deck";
 import { useDeckMaybe } from "./deck-maybe-handle";
 import { maybeCopy } from "../../lib/copy/maybe";
@@ -27,10 +27,10 @@ import { waiting } from "../ui/pending-mark";
 export function UndoTile({ deckId, card }: { deckId: string; card: DeckDetailCard }) {
   // Optimistic, and its refusal held by the shell: see `useSpentSlotUndo`.
   const maybe = useDeckMaybe();
-  const undoRef = useLandOnUndo();
+  const undoRef = useLandOnUndo(card.oracleId);
   // Sent by the ⋮ rather than removed (the shell records how THIS removal went): Undo takes it back off the box too.
   const sent = useUndoSpentSlot()?.sent[card.oracleId] === true && maybe !== null;
-  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card, sent && maybe ? () => maybe.undo(card.oracleId, true, "promote") : undefined);
+  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card, sent && maybe ? () => undoSend(maybe, card.oracleId) : undefined);
 
   return (
     <li className={`flex flex-col ${TILE_FIELD}`}>

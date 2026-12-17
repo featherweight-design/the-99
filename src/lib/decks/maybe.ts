@@ -145,6 +145,9 @@ export async function sendOutFor(
 ): Promise<MaybeResult> {
   await requireDeck(deckId, userId);
   return db.transaction(async (tx) => {
+    // The deck row first, as `parkFor` takes it: two sends (or a send and a park from another tab) serialize here, so
+    // the stack and the box's count below cannot go stale before the insert, and the cap holds.
+    await tx.execute(sql`select 1 from ${decks} where ${decks.id} = ${deckId} for update`);
     // A basic stacked past one copy stays in the 99 after a removal, and the box never holds a card the deck holds:
     // refuse in words rather than remove a copy and report a park that did not happen.
     const [stack] = await tx.select({ quantity: deckCards.quantity }).from(deckCards)

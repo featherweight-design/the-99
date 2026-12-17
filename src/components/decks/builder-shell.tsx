@@ -111,6 +111,7 @@ import { CardDetailProvider } from "../cards/card-detail-provider";
 import { DeckSiblingsProvider } from "./deck-siblings";
 import { comboScopeIds } from "../../lib/decks/combo-scope";
 import { AddOptimisticCardProvider, useOptimisticDeckCards } from "./optimistic-deck";
+import { expectLanding } from "./spent-slot-undo";
 import { DeckRowWiringProvider } from "./deck-row-wiring";
 import { LIVE_ROW_WIRING } from "./deck-row-wiring-live";
 import { BasicCountsProvider, createBasicCounts, type BasicCounts } from "./basic-counts";
@@ -1361,6 +1362,8 @@ export function BuilderShell({
       // A removal is announced only when it leaves an undo row behind. A stack
       // that decrements keeps its row, and its own count is the receipt.
       if (card.quantity > 1) return generation;
+      // The slot this press spends is the one whose Undo takes focus (addendum-move readiness item 6).
+      expectLanding(card.oracleId);
       setAnnouncement(
         (how === "sent" ? addPanelCopy.undo.announceSent : addPanelCopy.undo.announceRemoved)(
           // The pair of `announceUndone` below, and named the same way: the row

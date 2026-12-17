@@ -17,6 +17,7 @@ const { DeckCardTile } = await import("./deck-card-tile");
 const { CardDetailProvider } = await import("../cards/card-detail-provider");
 const { AddOptimisticCardProvider } = await import("./optimistic-deck");
 const { DeckMaybeCtx } = await import("./deck-maybe-handle");
+const { expectLanding } = await import("./spent-slot-undo");
 
 type Handle = NonNullable<import("./deck-maybe-handle").DeckMaybeValue>;
 
@@ -146,8 +147,26 @@ describe("the spent slot a send leaves", () => {
   });
 
   it("hands focus to Undo when the press that spent it left focus on the page", () => {
+    expectLanding("o-sol");
     draw(<DecklistRow deckId="d1" card={sol} newestAsOf={null} spent />, handle());
     expect(document.activeElement).toBe(screen.getByRole("button", { name: addPanelCopy.undo.actionAria("Sol Ring") }));
+  });
+
+  it("leaves focus alone when the receipt only remounts (no press spent it)", () => {
+    draw(<DecklistRow deckId="d1" card={sol} newestAsOf={null} spent />, handle());
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("a refused Undo says the server's own reason on the slot", async () => {
+    const undo = vi.fn(async (_id: string, _quiet?: boolean, _op?: string, onRefuse?: (m: string) => void) => {
+      onRefuse?.(maybeCopy.error.full);
+      return false;
+    });
+    const deck = draw(<DecklistRow deckId="d1" card={sol} newestAsOf={null} spent />, handle({ undo }), edits({ "o-sol": true }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: addPanelCopy.undo.sentActionAria("Sol Ring") }));
+    });
+    expect(deck.undo.reportFailure).toHaveBeenCalledWith("o-sol", maybeCopy.error.full, 0);
   });
 });
 

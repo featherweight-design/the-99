@@ -4,7 +4,7 @@
 // nothing.
 //
 // No Maybeboard move leaves a toast (play test 2026-12-04); each answers where it happened:
-// - the box's ✕ and Add to deck leave a spent slot in the card's place, the deck list's own in-place undo, and they are
+// - the box's ⋮ Add to deck and Remove from Maybeboard leave a spent slot in the card's place, the deck list's own in-place undo, and they are
 //   optimistic: the slot is drawn at the press, the action runs behind it, and a refusal takes the slot back and says why;
 // - a deck card's ⋮ Send leaves the deck list's own spent slot ("on the Maybeboard"), and a refusal is the line under the
 //   row that came back (`outRefusal`);
@@ -69,18 +69,21 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
 
   // One server action, with its refusal said. Null is a refusal or a lost answer; nothing moved.
   // `quiet`: the caller draws the refusal itself (a deck row's spent slot, under its Undo), so no toast.
-  const run = useCallback(async (move: () => Promise<MaybeActionResult>, where: string, quiet = false): Promise<Move | null> => {
+  // `onRefuse` hands a quiet refusal's words to the caller that draws them.
+  const run = useCallback(async (
+    move: () => Promise<MaybeActionResult>, where: string, quiet = false, onRefuse?: (message: string) => void,
+  ): Promise<Move | null> => {
+    const refuse = (message: string) => {
+      if (quiet) onRefuse?.(message);
+      else setRefusal({ key: Date.now(), message });
+      return null;
+    };
     try {
       const r = await move();
-      if (!r.ok) {
-        if (!quiet) setRefusal({ key: Date.now(), message: r.message });
-        return null;
-      }
-      return r;
+      return r.ok ? r : refuse(r.message);
     } catch (e) {
       captureClientError(where, e);
-      if (!quiet) setRefusal({ key: Date.now(), message: c.error.fallback });
-      return null;
+      return refuse(c.error.fallback);
     }
   }, []);
 
@@ -138,7 +141,7 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
     moves.current.set(card.oracleId, p);
   }, [cards, run, clearSlot, clearOutRefusal]);
 
-  const undo = useCallback(async (oracleId: string, quiet = false, op?: string) => {
+  const undo = useCallback(async (oracleId: string, quiet = false, op?: string, onRefuse?: (message: string) => void) => {
     const done = await moves.current.get(oracleId);
     // The deck slot's Undo reverses its own send only: a later box press on the card has replaced the move, and replaying
     // that one would put the card somewhere the slot never said.
@@ -152,7 +155,7 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
       return true;
     }
     const token = done.undo;
-    const r = await run(() => undoMaybeMove(deckId, token), "maybe.undo", quiet);
+    const r = await run(() => undoMaybeMove(deckId, token), "maybe.undo", quiet, onRefuse);
     if (!r) return false;
     moves.current.delete(oracleId);
     // The reversed move's anticipated state is spent too: `holds` reads the deck again.

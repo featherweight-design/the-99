@@ -50,7 +50,7 @@ import { usePendingChange } from "./pending-change";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
 import { useDeckMutation } from "./use-deck-mutation";
 import { reportMissingWiring, useDeckRowWiring, useReportMissingWiring } from "./deck-row-wiring";
-import { useLandOnUndo, useSpentSlotUndo } from "./spent-slot-undo";
+import { undoSend, useLandOnUndo, useSpentSlotUndo } from "./spent-slot-undo";
 import { useDeckMaybe } from "./deck-maybe-handle";
 import { CardMenu } from "./card-menu";
 import { cardMenuCopy, maybeCopy } from "../../lib/copy/maybe";
@@ -1049,10 +1049,10 @@ function UndoRow({
   rowShell: string;
 }) {
   const maybe = useDeckMaybe();
-  const undoRef = useLandOnUndo();
+  const undoRef = useLandOnUndo(card.oracleId);
   // Sent by the ⋮ rather than removed (the shell records how THIS removal went): Undo takes it back off the box too.
   const sent = useUndoSpentSlot()?.sent[card.oracleId] === true && maybe !== null;
-  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card, sent && maybe ? () => maybe.undo(card.oracleId, true, "promote") : undefined);
+  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card, sent && maybe ? () => undoSend(maybe, card.oracleId) : undefined);
 
   return (
     <UndoShell

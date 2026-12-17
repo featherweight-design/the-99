@@ -95,7 +95,8 @@ describe("sendOutFor", () => {
   /** A transaction whose selects answer in order: the deck row's stack, then the box's count. */
   function txAnswering(...answers: unknown[][]) {
     const insert = vi.fn(() => ({ values: () => ({ onConflictDoNothing: async () => undefined }) }));
-    const tx = { select: () => ({ from: () => ({ where: async () => answers.shift() }) }), insert };
+    const execute = vi.fn(async () => ({ rows: [] }));
+    const tx = { execute, select: () => ({ from: () => ({ where: async () => answers.shift() }) }), insert };
     transaction.mockImplementation(async (fn: (t: typeof tx) => unknown) => fn(tx));
     return tx;
   }
@@ -105,6 +106,14 @@ describe("sendOutFor", () => {
     await expect(sendOutFor("user_1", UUID, UUID, "list")).resolves.toEqual({ ok: false, message: maybeCopy.error.full });
     expect(removeOneCopyIn).not.toHaveBeenCalled();
     expect(tx.insert).not.toHaveBeenCalled();
+  });
+
+  it("takes the deck row's lock before it reads the stack or the box's count", async () => {
+    const tx = txAnswering([{ quantity: 1 }], [{ n: MAYBE_LIMIT }]);
+    await sendOutFor("user_1", UUID, UUID, "list");
+    expect(tx.execute).toHaveBeenCalledTimes(1);
+    const q = (tx.execute.mock.calls[0] as unknown[])[0] as SQL;
+    expect(new PgDialect().sqlToQuery(q).sql).toMatch(/from "decks" where "decks"\."id" = \$1 for update$/);
   });
 
   it("moves a card with room on the box, and hands back the promote that undoes it", async () => {
