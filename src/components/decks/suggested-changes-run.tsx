@@ -7,7 +7,7 @@ import { CopyLines } from "../copy-lines";
 import type { ApplySetActionResult } from "../../app/decks/tuning-v2-actions";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { BRACKET_NAMES } from "../../lib/copy/deck-analysis";
-import { DECK_GROUPING_ARIA, DECK_GROUPING_KEY, DECK_GROUPING_LABELS, isDeckGrouping } from "../../lib/copy/deck-sort";
+import { DECK_GROUPING_ARIA, DECK_GROUPING_KEY, DECK_GROUPING_LABELS, isRunGrouping } from "../../lib/copy/deck-sort";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
@@ -149,7 +149,7 @@ export function SuggestedChangesRun({
   // changes it, and a read made before then never speaks for the picks after.
   const deckStamp = `${permits.join(",")}#${readLines.map((l) => `${l.id}:${l.verdict}:${l.applySet ?? ""}`).join(",")}`;
   const [half, setHalf] = useState<"add" | "cut">("add");
-  const [stored, setGrouping] = useStoredView(DECK_GROUPING_KEY, isDeckGrouping, undefined, groupingInMemory);
+  const [stored, setGrouping] = useStoredView(DECK_GROUPING_KEY, isRunGrouping, undefined, groupingInMemory);
   const grouping: Grouping = stored ?? "type";
   const [confirming, setConfirming] = useState(false);
   // The confirmation's staged pulls, by addition id (Small items 4, item 2): which deck each held copy leaves on Apply.

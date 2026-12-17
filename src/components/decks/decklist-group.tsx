@@ -57,6 +57,10 @@ interface DecklistGroupProps {
   /** Card view only: tiles drawn at the end of the group's own grid, after its cards (a precon's
    *  basic lands, one tile per name, at the foot of Lands). */
   cardTail?: ReactNode;
+  /** A group the reader folds (By tag's `No tag`): the header's toggle; folded, the rows are not drawn. */
+  fold?: { open: boolean; onToggle: () => void; panelId: string };
+  /** A ⋮ at the head's end (a tag group: Rename tag, Delete tag). */
+  headMenu?: ReactNode;
 }
 
 export function DecklistGroup({
@@ -74,6 +78,8 @@ export function DecklistGroup({
   footer = null,
   footerCount = 0,
   cardTail = null,
+  fold,
+  headMenu,
 }: DecklistGroupProps) {
   // The count does not wait for the undo: a spent slot is a receipt, not a
   // pending state, and a group that held its figure would be lying about its
@@ -100,7 +106,11 @@ export function DecklistGroup({
         noteEveryWidth={noteEveryWidth}
         autoCount={autoCount}
         diamond
+        toggle={fold}
+        headingId={fold ? `${fold.panelId}-head` : undefined}
+        menu={headMenu}
       />
+      {fold && !fold.open ? null : (<div id={fold?.panelId}>
 
       {view === "card" ? (
         /* The SAME declaration `/collection`'s grid takes: one tile floor, and
@@ -154,6 +164,7 @@ export function DecklistGroup({
         </div>
       )}
       {footer}
+      </div>)}
     </div>
   );
 }

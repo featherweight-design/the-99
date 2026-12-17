@@ -53,6 +53,7 @@ import { reportMissingWiring, useDeckRowWiring, useReportMissingWiring } from ".
 import { undoSend, useLandOnUndo, useSpentSlotUndo } from "./spent-slot-undo";
 import { useDeckMaybe } from "./deck-maybe-handle";
 import { CardMenu } from "./card-menu";
+import { useTagRefusalLine, useTagsMenuItem } from "./deck-card-tags-step";
 import { cardMenuCopy, maybeCopy } from "../../lib/copy/maybe";
 import { ProxyTag } from "./proxy-tag";
 import { deckRowTag } from "../../lib/decks/row-tag";
@@ -526,6 +527,9 @@ export function DecklistRow({
 
   // ⋮ Send to Maybeboard (Maybeboard addendum-move N3, N8): the ✕'s own removal (spent slot, optimistic row), with the
   // box as where the card went. The slot then reads "{card} on the Maybeboard · Undo", and its Undo reverses the move.
+  // Tags, the menu's first row (per-deck card tags T1): a step, so it needs the card only.
+  const tagsItem = useTagsMenuItem(card.oracleId);
+  const tagRefused = useTagRefusalLine(card.oracleId);
   function handleSend() {
     if (maybe === null || locked || isPending) return;
     const generation = markSlotSpent(card, "sent");
@@ -669,6 +673,7 @@ export function DecklistRow({
         busy={isPending}
         className={`${withAt("remove")}${endCol}`.trim()}
         items={[
+          ...(tagsItem ? [tagsItem] : []),
           { key: "send", label: cardMenuCopy.send, onPress: handleSend },
           { key: "remove", label: cardMenuCopy.removeFromDeck, onPress: handleRemove, danger: true },
         ]}
@@ -994,6 +999,8 @@ export function DecklistRow({
       {error && !shellReportsFailure && <MutationError message={error} />}
       {/* A refused ⋮ Send: the row is back in place, the reason under it (W3). */}
       {sendRefused && <MutationError message={sendRefused} />}
+      {/* A refused tag box or Add after its step closed: the reason under the card (W3). */}
+      {tagRefused && <MutationError message={tagRefused} />}
       {/* A refused lock reverts and says why here, under its row (STATES, pending / refused). */}
       {lockError && <MutationError message={lockError} />}
       {/* I got it refused after its confirm closed: the row is back at rest, the line under it (W3, got-it pending G4). */}

@@ -58,6 +58,7 @@ import { CountStepper } from "../ui/count-stepper";
 import { isBasicLand } from "../../lib/decks/grouping";
 import { useDeckMaybe } from "./deck-maybe-handle";
 import { CardMenu } from "./card-menu";
+import { useTagRefusalLine, useTagsMenuItem } from "./deck-card-tags-step";
 import { cardMenuCopy } from "../../lib/copy/maybe";
 import { setBasicQuantity } from "../../app/decks/actions";
 import { ProxyTag } from "./proxy-tag";
@@ -246,6 +247,9 @@ export function DeckCardTile({
   }
 
   // ⋮ Send to Maybeboard, as the row's (addendum-move N3, N8): the ✕'s spent slot, with the box as where the card went.
+  // Tags, the menu's first row (per-deck card tags T1): a step, so it needs the card only.
+  const tagsItem = useTagsMenuItem(card.oracleId);
+  const tagRefused = useTagRefusalLine(card.oracleId);
   function handleSend() {
     if (maybe === null || locked || isPending) return;
     const generation = markSlotSpent(card, "sent");
@@ -639,6 +643,7 @@ export function DeckCardTile({
               place="caption"
               busy={isPending}
               items={[
+                ...(tagsItem ? [tagsItem] : []),
                 { key: "send", label: cardMenuCopy.send, onPress: handleSend },
                 { key: "remove", label: cardMenuCopy.removeFromDeck, onPress: handleRemove, danger: true },
               ]}
@@ -674,6 +679,8 @@ export function DeckCardTile({
       {error && !shellReportsFailure && <MutationError message={error} />}
       {/* A refused ⋮ Send: the tile is back in place, the reason under it (W3). */}
       {sendRefused && <MutationError message={sendRefused} />}
+      {/* A refused tag box or Add after its step closed: the reason under the card (W3). */}
+      {tagRefused && <MutationError message={tagRefused} />}
       {basic.error && <MutationError message={basic.error} />}
       {stepperOn && (
         <span className="sr-only" role="status" aria-live="polite">{settledLine}</span>
