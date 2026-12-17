@@ -257,32 +257,36 @@ export function DeckCardOverflow({
   const keepsFocus = move?.keepsFocus ?? true;
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"menu" | "rename" | "move" | "delete" | "share">("menu");
-  // Share a link: Instant (press registry, "Deck menu Share a link"). The press anticipates the token, held only while the
-  // deck still reads the token the press started from, so the redraw's own answer wins (the Hidden from friends row's
-  // pattern). The marks on the tile, the header and the /decks key follow that redraw, as Hidden from friends' mark does.
-  // Writes run one after another, so a quick select-deselect-select lands in the order pressed.
-  const [anticipatedShare, setAnticipatedShare] = useState<{ to: string | null; from: string | null } | null>(null);
+  // Share a link: Instant (press registry, "Deck menu Share a link"). The newest press's token is held until every queued
+  // write has answered AND the deck reads it, so a quick select-deselect-select never shows an earlier write's redraw in
+  // between (the Hidden from friends row's pattern, kept across a queue). The marks on the tile, the header and the /decks
+  // key follow that redraw, as Hidden from friends' mark does. Writes run one after another, in the order pressed.
+  const [anticipatedShare, setAnticipatedShare] = useState<{ to: string | null } | null>(null);
+  const [sharePending, setSharePending] = useState(0);
   const [shareFailed, setShareFailed] = useState<"on" | "off" | null>(null);
   const shareQueue = useRef<Promise<unknown>>(Promise.resolve());
   const shareFrom = share?.token ?? null;
-  if (anticipatedShare && shareFrom === anticipatedShare.to) setAnticipatedShare(null);
-  const tokenNow = anticipatedShare && anticipatedShare.from === shareFrom ? anticipatedShare.to : shareFrom;
+  if (anticipatedShare && sharePending === 0 && shareFrom === anticipatedShare.to) setAnticipatedShare(null);
+  const tokenNow = anticipatedShare ? anticipatedShare.to : shareFrom;
   function handleShare(on: boolean) {
     const to = on ? mintPublicToken() : null;
     setShareFailed(null);
-    setAnticipatedShare({ to, from: shareFrom });
-    const fail = () => {
-      // Only this press's own anticipation: a later press's stays.
-      setAnticipatedShare((a) => (a && a.to === to ? null : a));
-      setShareFailed(on ? "on" : "off");
-    };
+    setAnticipatedShare({ to });
+    setSharePending((n) => n + 1);
     shareQueue.current = shareQueue.current.then(async () => {
+      let failed = false;
       try {
         const r = await setDeckPublicLinkAction(deckId, to);
-        if (!r.ok) fail();
+        failed = !r.ok;
       } catch (e) {
         captureClientError("deck.public-link", e);
-        fail();
+        failed = true;
+      }
+      setSharePending((n) => n - 1);
+      if (failed) {
+        // Only this press's own anticipation rolls back (W1 line under the row); a later press still queued keeps its own.
+        setAnticipatedShare((a) => (a && a.to === to ? null : a));
+        setShareFailed(on ? "on" : "off");
       }
     });
   }
@@ -844,7 +848,9 @@ export function DeckCardOverflow({
               {rows(false)}
             </div>
           ) : mode === "share" ? (
-            <ShareMode token={tokenNow} onChange={handleShare} failed={shareFailed} />
+            <div className="min-h-0 overflow-y-auto">
+              <ShareMode token={tokenNow} onChange={handleShare} failed={shareFailed} />
+            </div>
           ) : mode === "move" && move ? (
             <MoveMode deckName={deckName} folders={move.folders} currentId={move.folderId} onCreate={move.onCreateFolder} onMove={onMovePick} />
           ) : mode === "delete" ? (

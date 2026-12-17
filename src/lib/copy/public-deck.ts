@@ -13,7 +13,7 @@ export const publicDeckCopy = {
     rowAriaOn: (deckName: string) => `Share a link to ${deckName}, on`,
     rowAriaOff: (deckName: string) => `Share a link to ${deckName}, off`,
   },
-  /** The step the row opens: the dropdown widens to the delete pane's width; on the phone the sheet's ‹ step. */
+  /** The step the row opens: the dropdown widens to its own 300px (`SHARE_WIDTH`); on the phone the sheet's ‹ step. */
   step: {
     heading: "Share a link",
     lead: "Anyone with the link can see this deck, signed in or not.",

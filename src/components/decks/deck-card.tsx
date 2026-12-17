@@ -301,6 +301,12 @@ const YIELD = { faced: "@min-[330px]:@max-[336px]:hidden", marks: "hidden @min-[
  * the band floor, so a range beside the glyph alone yields in the plain window too.
  */
 const YIELD_HIDDEN = { faced: "@min-[330px]:@max-[360px]:hidden", marks: "hidden @min-[330px]:@max-[360px]:contents" };
+/**
+ * The public link glyph (public deck link L12) is the same fixed 16px plus 8px gap, so the windows count glyphs: two
+ * glyphs without a notice come to 354.1 and one glyph beside a notice to 356.1, both inside `YIELD_HIDDEN`; a notice
+ * beside both glyphs comes to 380.1, closing this window at 384.
+ */
+const YIELD_TWO_GLYPHS = { faced: "@min-[330px]:@max-[384px]:hidden", marks: "hidden @min-[330px]:@max-[384px]:contents" };
 
 export function DeckCard({
   deck, shopping, now, folders, onCreateFolder, onMove, keepsFocus, closeAfterCreate, eager = false, deferArt = false, claimPrefetch, onAmong, friendPrefs = null, wishlistOn = false, publicLinks = false,
@@ -357,7 +363,9 @@ export function DeckCard({
   const spokenStatus = [withBracket, hiddenMark ? socialCopy.hideDeck.key : null, linkMark ? publicDeckCopy.menu.key : null, notice].filter(Boolean).join(", ");
   // The yield applies only to a RANGE beside a notice or the hidden glyph: a single mark's name fits beside any tag.
   const yieldsFace = Boolean(deck.bracket && (deck.notice || hiddenMark || linkMark) && verdictHead(deck.bracket.permits, deck.bracket.answered).split);
-  const yieldClasses = deck.notice && hiddenMark ? YIELD_HIDDEN : YIELD;
+  const glyphs = (hiddenMark ? 1 : 0) + (linkMark ? 1 : 0);
+  const marksWide = (deck.notice ? 1 : 0) + glyphs;
+  const yieldClasses = marksWide >= 3 ? YIELD_TWO_GLYPHS : marksWide === 2 ? YIELD_HIDDEN : YIELD;
   // A guided run's line takes the detail row (and its slot) while it lasts, as `created today` does on a New tile.
   const guided = deck.guided ?? null;
   const spokenDetail = guided ? guidedTileSpoken(guided) : detail?.text ?? null;

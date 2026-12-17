@@ -34,12 +34,16 @@ describe("ShareMode", () => {
     expect(screen.getByRole("button", { name: new RegExp(c.copied) })).toBeTruthy();
   });
 
-  it("keeps Copy and shows the field when the clipboard refuses", async () => {
+  it("keeps Copy and shows the field when the clipboard refuses (phone sheet, Share leading)", async () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
-    render(<ShareMode token={T} onChange={() => {}} />);
+    Object.defineProperty(navigator, "share", { value: vi.fn().mockResolvedValue(undefined), configurable: true });
+    const hidden = /(^|\s)hidden(\s|$)/;
+    render(<ShareMode token={T} onChange={() => {}} sheet />);
+    expect(screen.getByRole("textbox", { hidden: true }).className).toMatch(hidden);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: c.copy })); });
     expect(screen.queryByText(c.copied)).toBeNull();
-    expect(screen.getByRole("textbox").className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    expect(screen.getByRole("textbox").className).not.toMatch(hidden);
+    Reflect.deleteProperty(navigator, "share");
   });
 
   it("draws the refusal line under the row", () => {
