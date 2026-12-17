@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 
-vi.mock("../../db", () => ({ db: {} }));
+vi.mock("../../db", () => ({ db: { execute: vi.fn(), transaction: vi.fn() } }));
+
+import { db } from "../../db";
 
 import {
   describeValues, holdingsQuery, prevDayQuery, recordCollectionValues, valueLockQuery, valuesQuery, writeValuesQueries,
@@ -76,6 +78,43 @@ describe("the run's step", () => {
     expect((await recordCollectionValues("manapool", null)).skipped).toBe("no-history");
     expect((await recordCollectionValues("manapool", { ...history, day: null })).skipped).toBe("no-day");
     expect((await recordCollectionValues("manapool", { ...history, olderThan: "2026-12-19" })).skipped).toBe("older-day");
+  });
+
+  // The database-bound guards, against a fake that answers each statement in order.
+  function fakeDb(tableExists: boolean, prev: { prev_day: string | null; newest_day: string | null }) {
+    const seen: string[] = [];
+    const txExecute = vi.fn(async (q: Parameters<PgDialect["sqlToQuery"]>[0]) => {
+      const text = flat(render(q).sql);
+      seen.push(text);
+      if (text.includes("pg_advisory_xact_lock")) return { rows: [] };
+      if (text.includes("as newest_day")) return { rows: [prev] };
+      if (text.startsWith("with ins as")) return { rows: [{ written: 7 }] };
+      return { rows: [] };
+    });
+    vi.mocked(db.execute).mockResolvedValue({ rows: [{ ok: tableExists }] } as never);
+    vi.mocked(db.transaction).mockImplementation((async (cb: (tx: unknown) => unknown) => cb({ execute: txExecute })) as never);
+    return seen;
+  }
+
+  it("before the migration, writes nothing and opens no transaction", async () => {
+    fakeDb(false, { prev_day: null, newest_day: null });
+    vi.mocked(db.transaction).mockClear();
+    expect((await recordCollectionValues("manapool", history)).skipped).toBe("no-table");
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it("never writes a day older than the store's newest value day, read under the lock", async () => {
+    const seen = fakeDb(true, { prev_day: "2026-12-17", newest_day: "2026-12-19" });
+    expect(await recordCollectionValues("manapool", history)).toEqual({ store: "manapool", day: null, written: 0, skipped: "older-day" });
+    expect(seen[0]).toContain("pg_advisory_xact_lock");
+    expect(seen.some((q) => q.startsWith("delete"))).toBe(false);
+  });
+
+  it("rewrites its own day, measuring the move from the store's previous day", async () => {
+    const seen = fakeDb(true, { prev_day: "2026-12-17", newest_day: "2026-12-18" });
+    expect(await recordCollectionValues("manapool", history)).toEqual({ store: "manapool", day: "2026-12-18", written: 7, skipped: null });
+    expect(seen.some((q) => q.startsWith(`delete from "collection_value_days"`))).toBe(true);
+    expect(seen.at(-1)).toContain("prvh");
   });
 
   it("says what it wrote", () => {

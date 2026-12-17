@@ -3,7 +3,9 @@ import { PgDialect } from "drizzle-orm/pg-core";
 
 vi.mock("../../db", () => ({ db: {} }));
 
-import { liveDaysQuery, marksQuery, mergeLive, moversQuery, rangeRead, valueDaysQuery, type ValueDay } from "./value-read";
+import {
+  liveDaysQuery, markKind, marksQuery, mergeLive, moversQuery, rangeRead, safeZone, seriesWithLive, valueDaysQuery, type ValueDay,
+} from "./value-read";
 
 const dialect = new PgDialect();
 const render = (q: Parameters<PgDialect["sqlToQuery"]>[0]) => dialect.sqlToQuery(q);
@@ -22,6 +24,14 @@ describe("the live figure", () => {
   it("never rewrites the past when the store's day went back", () => {
     expect(mergeLive(days, d("2026-12-17", 5)).map((p) => p.cents)).toEqual([1000, 1100]);
     expect(mergeLive([], null)).toEqual([]);
+  });
+
+  it("a reader with nothing recorded and nothing priced has no series, not one $0 point", () => {
+    const empty = { ...d("2026-12-18", 0), pricedCopies: 0, copies: 0 };
+    expect(seriesWithLive([], empty)).toEqual([]);
+    expect(seriesWithLive([], d("2026-12-18", 500))).toHaveLength(1);
+    // Once recorded, an emptied collection's 0 replaces its last figure.
+    expect(seriesWithLive([d("2026-12-18", 500)], empty).map((p) => p.cents)).toEqual([0]);
   });
 });
 
@@ -68,7 +78,16 @@ describe("the reader's queries are their own and qualified", () => {
   it("marks by day in the reader's zone", () => {
     const q = render(marksQuery("u1", "2026-11-17", "America/Cancun"));
     expect(flat(q.sql)).toContain("(ch.created_at at time zone 'UTC' at time zone $1)::date::text as day");
-    expect(flat(q.sql)).toContain("where ch.user_id = $2 and ch.created_at >= $3::date");
+    // The cut-off is read in the same zone as the grouping, so the range's first local day keeps its marks.
+    expect(flat(q.sql)).toContain("where ch.user_id = $2 and (ch.created_at at time zone 'UTC' at time zone $3)::date >= $4::date");
+  });
+
+  it("a tie is an add, a bad zone falls back to UTC", () => {
+    expect(markKind(2, 2)).toBe("added");
+    expect(markKind(1, 3)).toBe("removed");
+    expect(safeZone("America/Cancun")).toBe("America/Cancun");
+    expect(safeZone("Not/AZone")).toBe("UTC");
+    expect(safeZone("")).toBe("UTC");
   });
 
   it("movers compare the same finish on both days", () => {

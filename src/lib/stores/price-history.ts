@@ -6,7 +6,8 @@ import type { Store } from "./rows";
 /**
  * The daily price history (`price_history`, see its note in `src/db/schema.ts`). Each price run calls
  * `recordPriceHistory` inside its own transaction, after its upserts, so the history moves with the prices or not at
- * all. Nothing reads it yet: it is written ahead of any reader because a day not written can never be fetched again.
+ * all. Written ahead of the app's readers because a day not written can never be fetched again; the collection value
+ * write (`src/lib/collection/value.ts`) reads it after each run.
  */
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

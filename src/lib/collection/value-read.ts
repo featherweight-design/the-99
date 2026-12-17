@@ -97,14 +97,14 @@ export function liveDaysQuery(store: Store): SQL {
 }
 
 /**
- * The days the reader's collection grew or shrank since `from`, in their time zone: an entry that raised more copies
- * than it lowered is an add. A day with both keeps the larger. Exported for its `.toSQL()` test.
+ * The days the reader's collection grew or shrank on or after `from`, both read in their time zone (`markKind` names
+ * each). Exported for its `.toSQL()` test.
  */
 export function marksQuery(userId: string, from: string, zone: string): SQL {
   return sql`select (ch.created_at at time zone 'UTC' at time zone ${zone})::date::text as day,
       sum(ch.raised)::int as raised, sum(ch.lowered)::int as lowered
     from ${collectionHistory} ch
-    where ch.user_id = ${userId} and ch.created_at >= ${from}::date
+    where ch.user_id = ${userId} and (ch.created_at at time zone 'UTC' at time zone ${zone})::date >= ${from}::date
     group by 1
     having sum(ch.raised) <> 0 or sum(ch.lowered) <> 0
     order by 1`;
@@ -149,7 +149,31 @@ function toDay(r: { day: string } & Omit<ValueRow, "user_id">): ValueDay {
   };
 }
 
-/** The reader's series: recorded days plus today's live figure. Empty when nothing was ever recorded or priced. */
+/**
+ * The series to draw: recorded days, then the live figure. Empty when nothing was ever recorded and nothing is priced
+ * now, so the caller's empty state is `length === 0` (the live read always answers, 0 for an empty collection).
+ */
+export function seriesWithLive(recorded: readonly ValueDay[], live: ValueDay | null): ValueDay[] {
+  if (recorded.length === 0 && live !== null && live.pricedCopies === 0) return [];
+  return mergeLive(recorded, live);
+}
+
+/** A day's mark: more copies raised than lowered is an add; a tie (an even swap) counts as an add. */
+export function markKind(raised: number, lowered: number): ValueMark["kind"] {
+  return raised >= lowered ? "added" : "removed";
+}
+
+/** A zone Postgres and Intl both know, or UTC: a bad zone loses the dots' day, never the chart. */
+export function safeZone(zone: string): string {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    return zone === "" ? "UTC" : zone;
+  } catch {
+    return "UTC";
+  }
+}
+
+/** The reader's series: recorded days plus today's live figure (see `seriesWithLive`). */
 export async function readValueSeries(userId: string, store: Store): Promise<ValueDay[]> {
   const [{ rows: recorded }, { rows: [days] }] = await Promise.all([
     db.execute<{ day: string } & Omit<ValueRow, "user_id">>(valueDaysQuery(userId, store)),
@@ -160,7 +184,7 @@ export async function readValueSeries(userId: string, store: Store): Promise<Val
     const { rows } = await db.execute<ValueRow>(valuesQuery(store, days.live_day, days.prev_day, userId));
     if (rows[0]) live = toDay({ ...rows[0], day: days.live_day });
   }
-  return mergeLive(recorded.map(toDay), live);
+  return seriesWithLive(recorded.map(toDay), live);
 }
 
 /** The collection's value today, for the head's "worth $X" (V2): null when nothing is priced. */
@@ -174,8 +198,8 @@ export async function liveCollectionValue(userId: string, store: Store): Promise
 
 /** The add and remove days since `from`, for the chart's dots (V5). */
 export async function readValueMarks(userId: string, from: string, zone: string): Promise<ValueMark[]> {
-  const { rows } = await db.execute<{ day: string; raised: number; lowered: number }>(marksQuery(userId, from, zone));
-  return rows.map((r) => ({ day: r.day, kind: Number(r.raised) >= Number(r.lowered) ? "added" : "removed" }));
+  const { rows } = await db.execute<{ day: string; raised: number; lowered: number }>(marksQuery(userId, from, safeZone(zone)));
+  return rows.map((r) => ({ day: r.day, kind: markKind(Number(r.raised), Number(r.lowered)) }));
 }
 
 /** The range's biggest price moves on cards held now (V7). */
