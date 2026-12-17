@@ -8,7 +8,7 @@ vi.mock("../cache/stamp-catalog", () => ({
 vi.mock("../tokens/publish", () => ({ tokenTablesExist: vi.fn(async () => false) }));
 vi.mock("./price-history", () => ({
   priceHistoryTableExists: vi.fn(async () => true),
-  recordPriceHistory: vi.fn(async () => { stub.order.push("history"); return { store: "tcgplayer", day: "1970-01-01", written: 1 }; }),
+  recordPriceHistory: vi.fn(async () => { stub.order.push("history"); return { store: "tcgplayer", day: "1970-01-01", written: 1, olderThan: null }; }),
 }));
 
 import { stampCatalogRefresh } from "../cache/stamp-catalog";

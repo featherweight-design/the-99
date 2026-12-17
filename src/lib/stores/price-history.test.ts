@@ -3,7 +3,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 
 vi.mock("../../db", () => ({ db: {} }));
 
-import { describeHistory, liveRowsQuery, writeHistoryQueries } from "./price-history";
+import { daysQuery, describeHistory, liveRowsQuery, recordPriceHistory, writeHistoryQueries } from "./price-history";
 
 const dialect = new PgDialect();
 const render = (q: Parameters<PgDialect["sqlToQuery"]>[0]) => dialect.sqlToQuery(q);
@@ -26,9 +26,12 @@ describe("price history reads only the store's live rows", () => {
 });
 
 describe("the day's write", () => {
-  it("clears the live day in this store, then writes only the printings whose figures changed", () => {
+  it("clears only the live printings' rows for the live day, then writes only the printings whose figures changed", () => {
     const { clear, insert } = writeHistoryQueries("tcgplayer");
-    expect(flat(render(clear).sql)).toMatch(/^delete from "price_history" h where h.store = \$1 and h.day in \(select distinct v.day from/);
+    const c = flat(render(clear).sql);
+    expect(c).toMatch(/^delete from "price_history" h using \(/);
+    // A printing that left the live rows between two runs on one day keeps the row the first run wrote.
+    expect(c).toMatch(/where h.store = \$\d+ and h.scryfall_id = v.scryfall_id and h.day = v.day$/);
     const q = flat(render(insert).sql);
     // Compared with the newest row BEFORE the day, so a same-day re-run rewrites the day rather than comparing with itself.
     expect(q).toContain("where h.scryfall_id = v.scryfall_id and h.store = $");
@@ -38,11 +41,51 @@ describe("the day's write", () => {
   });
 });
 
+describe("the day guard", () => {
+  it("reads the live day and the store's newest recorded day", () => {
+    const q = flat(render(daysQuery("manapool")).sql);
+    expect(q).toContain("select (select max(l.day)::text from (");
+    expect(q).toContain(`(select max(h.day)::text from "price_history" h where h.store = $`);
+  });
+
+  function txAnswering(days: { live_day: string | null; newest_day: string | null }) {
+    const calls: string[] = [];
+    const tx = {
+      execute: async (q: Parameters<PgDialect["sqlToQuery"]>[0]) => {
+        const text = flat(render(q).sql);
+        calls.push(text.slice(0, 30));
+        if (text.startsWith("select (select max(l.day)")) return { rows: [days] };
+        if (text.startsWith("with ins as")) return { rows: [{ written: 3, day: days.live_day }] };
+        return { rows: [] };
+      },
+    };
+    return { tx: tx as never, calls };
+  }
+
+  it("writes nothing when the live day is older than a day already recorded (a stale feed)", async () => {
+    const { tx, calls } = txAnswering({ live_day: "2026-12-15", newest_day: "2026-12-16" });
+    const r = await recordPriceHistory(tx, "manapool");
+    expect(r).toEqual({ store: "manapool", day: "2026-12-15", written: 0, olderThan: "2026-12-16" });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("rewrites the same day, and writes a newer one", async () => {
+    for (const newest of ["2026-12-16", "2026-12-15", null]) {
+      const { tx, calls } = txAnswering({ live_day: "2026-12-16", newest_day: newest });
+      const r = await recordPriceHistory(tx, "manapool");
+      expect(r).toEqual({ store: "manapool", day: "2026-12-16", written: 3, olderThan: null });
+      expect(calls).toHaveLength(3);
+    }
+  });
+});
+
 describe("describeHistory", () => {
   it("names a database that has not migrated, a day with no change, and a day written", () => {
     expect(describeHistory(null)).toMatch(/not applied its migration/);
-    expect(describeHistory({ store: "manapool", day: null, written: 0 })).toMatch(/no figure changed/);
-    expect(describeHistory({ store: "manapool", day: "2026-12-17", written: 98000 })).toBe(
+    expect(describeHistory({ store: "manapool", day: "2026-12-17", written: 0, olderThan: null })).toMatch(/no figure changed/);
+    expect(describeHistory({ store: "manapool", day: null, written: 0, olderThan: null })).toMatch(/no live prices/);
+    expect(describeHistory({ store: "manapool", day: "2026-12-15", written: 0, olderThan: "2026-12-16" })).toMatch(/older than 2026-12-16/);
+    expect(describeHistory({ store: "manapool", day: "2026-12-17", written: 98000, olderThan: null })).toBe(
       "Price history (manapool): 98000 printings recorded for 2026-12-17.",
     );
   });

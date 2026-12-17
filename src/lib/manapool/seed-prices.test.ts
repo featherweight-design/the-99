@@ -17,7 +17,7 @@ vi.mock("../tokens/publish", () => ({
 }));
 vi.mock("../stores/price-history", () => ({
   priceHistoryTableExists: vi.fn(async () => false),
-  recordPriceHistory: vi.fn(async () => { stub.order.push("history"); return { store: "manapool", day: "1970-01-01", written: 1 }; }),
+  recordPriceHistory: vi.fn(async () => { stub.order.push("history"); return { store: "manapool", day: "1970-01-01", written: 1, olderThan: null }; }),
 }));
 
 import { stampCatalogRefresh } from "../cache/stamp-catalog";
@@ -93,7 +93,7 @@ describe("seedPrices", () => {
     const r = await seedPrices();
     expect(vi.mocked(recordPriceHistory).mock.calls.at(-1)?.[1]).toBe("manapool");
     expect(stub.order).toEqual(["history", "commit", "stamp"]);
-    expect(r.history).toEqual({ store: "manapool", day: "1970-01-01", written: 1 });
+    expect(r.history).toEqual({ store: "manapool", day: "1970-01-01", written: 1, olderThan: null });
   });
 
   it("skips the history on a database without its table, and still writes the prices", async () => {
