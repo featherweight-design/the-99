@@ -44,12 +44,16 @@ import {
   useMarkSlotSpent,
   useRemoveOptimisticCard,
   useReportRemoveFailure,
+  useUndoSpentSlot,
 } from "./optimistic-deck";
 import { usePendingChange } from "./pending-change";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
 import { useDeckMutation } from "./use-deck-mutation";
 import { reportMissingWiring, useDeckRowWiring, useReportMissingWiring } from "./deck-row-wiring";
-import { useSpentSlotUndo } from "./spent-slot-undo";
+import { undoSend, useLandOnUndo, useSpentSlotUndo } from "./spent-slot-undo";
+import { useDeckMaybe } from "./deck-maybe-handle";
+import { CardMenu } from "./card-menu";
+import { cardMenuCopy, maybeCopy } from "../../lib/copy/maybe";
 import { ProxyTag } from "./proxy-tag";
 import { deckRowTag } from "../../lib/decks/row-tag";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
@@ -378,6 +382,7 @@ export function DecklistRow({
     : displayName;
   const { isPending, error, run } = useDeckMutation(false, DECK_REMOVE_FALLBACK_MESSAGE);
   const removeOptimisticCard = useRemoveOptimisticCard();
+  const maybe = useDeckMaybe();
   const markSlotSpent = useMarkSlotSpent();
   const reportRemoveFailure = useReportRemoveFailure();
   // A last-copy failure is the shell's to report: the row survives it now (the
@@ -480,6 +485,8 @@ export function DecklistRow({
     // A locked card draws a lock where the ✕ is (8.3), so there is nothing to press. The server refuses a remove of
     // one too, for a page that drew the card unlocked, and the redraw shows the lock.
     if (locked) return;
+    // A refused send's line under the row answered that press; this one settles it.
+    maybe?.clearOutRefusal(card.oracleId);
     // Outside `run`: the slot and its announcement are ordinary state, which
     // React holds for the length of an async transition. Inside, they would
     // land only once the server answered — after the window they exist for.
@@ -516,6 +523,24 @@ export function DecklistRow({
       () => removeOptimisticCard(card),
     );
   }
+
+  // ⋮ Send to Maybeboard (Maybeboard addendum-move N3, N8): the ✕'s own removal (spent slot, optimistic row), with the
+  // box as where the card went. The slot then reads "{card} on the Maybeboard · Undo", and its Undo reverses the move.
+  function handleSend() {
+    if (maybe === null || locked || isPending) return;
+    const generation = markSlotSpent(card, "sent");
+    // The box's state outside `run`, as the slot is: inside the async transition it would land only once the server answered.
+    const send = maybe.out({ oracleId: card.oracleId, name: card.name }, "list");
+    run(
+      async () => {
+        // Refused: the slot goes quietly and the row comes back with the reason under it (`outRefusal`, W3), not a toast.
+        // The send itself runs inside the transition, so the optimistic removal holds until the revalidated deck lands.
+        if (!(await send()) && shellReportsFailure) reportRemoveFailure(card.oracleId, displayName, generation, true);
+      },
+      () => removeOptimisticCard(card),
+    );
+  }
+  const sendRefused = maybe?.outRefusal(card.oracleId) ?? null;
 
   // The decklist's spent slot is the sole trigger for the receipt, and the
   // decklist's optimistic removal is what makes the row disappear. Reading this
@@ -631,6 +656,25 @@ export function DecklistRow({
     </span>
   );
   const removeSlot = locked ? lockedSlot : removeButton;
+  // The ⋮ in the ✕'s own column (Maybeboard addendum-move N1, N6, N7): the ✕ is the menu's last row, so a row has one end
+  // control. A locked card keeps its lock there instead (8.3), as it did the ✕; in Lock cards mode the column is the
+  // lock toggle, as before. Not on a basic land's stepper row, the commander, a read-only list, Shopping, or a stack of
+  // several copies (the box never holds a card the deck still holds, and the ✕ there takes one copy): those keep the ✕.
+  const cardMenu = maybe !== null && !stepperOn && !inShopping && card.quantity <= 1 ? (
+    locked ? lockedSlot : (
+      <CardMenu
+        name={displayName}
+        typeLine={card.typeLine}
+        place="row"
+        busy={isPending}
+        className={`${withAt("remove")}${endCol}`.trim()}
+        items={[
+          { key: "send", label: cardMenuCopy.send, onPress: handleSend },
+          { key: "remove", label: cardMenuCopy.removeFromDeck, onPress: handleRemove, danger: true },
+        ]}
+      />
+    )
+  ) : null;
 
   return (
     // Wrapper keeps the row and any error message as a single grid item. A row an undo brought
@@ -939,7 +983,7 @@ export function DecklistRow({
           atOne={removeSlot}
         />
         ) : (
-        removeSlot
+        cardMenu ?? removeSlot
         )}
       </div>
       {basic.error && <MutationError message={basic.error} />}
@@ -948,6 +992,8 @@ export function DecklistRow({
       )}
       {fromSpoken && <span id={fromDescriptionId} className="sr-only">{fromSpoken}</span>}
       {error && !shellReportsFailure && <MutationError message={error} />}
+      {/* A refused ⋮ Send: the row is back in place, the reason under it (W3). */}
+      {sendRefused && <MutationError message={sendRefused} />}
       {/* A refused lock reverts and says why here, under its row (STATES, pending / refused). */}
       {lockError && <MutationError message={lockError} />}
       {/* I got it refused after its confirm closed: the row is back at rest, the line under it (W3, got-it pending G4). */}
@@ -1002,7 +1048,11 @@ function UndoRow({
   card: DeckDetailCard;
   rowShell: string;
 }) {
-  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card);
+  const maybe = useDeckMaybe();
+  const undoRef = useLandOnUndo(card.oracleId);
+  // Sent by the ⋮ rather than removed (the shell records how THIS removal went): Undo takes it back off the box too.
+  const sent = useUndoSpentSlot()?.sent[card.oracleId] === true && maybe !== null;
+  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card, sent && maybe ? () => undoSend(maybe, card.oracleId) : undefined);
 
   return (
     <UndoShell
@@ -1017,11 +1067,12 @@ function UndoRow({
       // receipt replaces does — and as the list's own order does. A
       // receipt calling a renamed printing by its oracle name sits in the
       // list by one name and announces itself by another.
-      label={addPanelCopy.undo.removed(deckRowName(card))}
+      label={sent ? maybeCopy.undo.sent(deckRowName(card)) : addPanelCopy.undo.removed(deckRowName(card))}
       action={addPanelCopy.undo.action}
-      actionAria={addPanelCopy.undo.actionAria(deckRowName(card))}
+      actionAria={(sent ? addPanelCopy.undo.sentActionAria : addPanelCopy.undo.actionAria)(deckRowName(card))}
       onUndo={handleUndo}
       pending={isPending}
+      undoRef={undoRef}
       error={error}
       errorLine={deckUndoErrorLine}
     />

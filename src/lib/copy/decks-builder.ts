@@ -384,6 +384,10 @@ export const addPanelCopy = {
     // Read on the builder's existing live region, after the removal itself.
     announceRemoved: (name: string, built: number, bodySize: number) =>
       `${name} removed · ${builtFragment(built, bodySize)} · undo available`,
+    // The ⋮ Send to Maybeboard's slot (Maybeboard addendum-move N3): the same receipt, saying where the card went.
+    announceSent: (name: string, built: number, bodySize: number) =>
+      `${name} on the Maybeboard · ${builtFragment(built, bodySize)} · undo available`,
+    sentActionAria: (name: string) => `Undo sending ${name} to the Maybeboard`,
     announceUndone: (name: string, built: number, bodySize: number) =>
       `${name} back in the deck · ${builtFragment(built, bodySize)}`,
     // The undo row is the only thing standing between a mis-tap and a lost

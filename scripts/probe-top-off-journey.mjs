@@ -158,9 +158,10 @@ function listBoxes(page) {
 /** One decklist row, counted by its remove control. The rows are divs with no
  *  test id, and a bare `li` count picks up the nav and the ledger as well, so a
  *  filtered decklist could read as unchanged. Every row carries exactly one
- *  remove button, and a stack of copies names the count instead. */
+ *  remove button (the ⋮ card menu on a one-copy row of an owner's deck), and a stack of copies names the count
+ *  instead. */
 function decklistRows(page) {
-  return page.getByRole("button", { name: /^Remove (one copy of )?.+/ });
+  return page.getByRole("button", { name: /^(Remove (one copy of )?|More for ).+/ });
 }
 
 /** The live region the whole surface announces through. Read rather than
@@ -313,7 +314,7 @@ async function reverse(page, w) {
   await show.click();
   const sheet = page.getByRole("dialog", { name: /cards?$/ });
   await sheet.waitFor({ timeout: 10_000 });
-  const sheetRows = await sheet.getByRole("button", { name: /^Remove / }).count();
+  const sheetRows = await sheet.getByRole("button", { name: /^(Remove|More for) / }).count();
   check(scope, "step 6: the sheet lists the pass's rows", sheetRows > 0, `${sheetRows} rows`);
   await shot(page, `${w}-07-marked`);
   await sheet.getByRole("button", { name: "Done" }).click();

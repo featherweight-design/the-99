@@ -50,7 +50,7 @@ export async function promoteMaybeCard(deckId: string, oracleId: string): Promis
   return settle(deckId, userId, await promoteFor(userId, deckId, oracleId));
 }
 
-/** Send a card out of the 99 to the Maybeboard (a Proposed cut, a Suggested changes cut). */
+/** Send a card out of the 99 to the Maybeboard (a Proposed cut, a Suggested changes cut, a deck row's or tile's ⋮ Send). */
 export async function sendCardOut(deckId: string, oracleId: string, source: string): Promise<MaybeActionResult> {
   const userId = await requireUserId();
   if (!isUuid(deckId) || !isUuid(oracleId) || !isMaybeSource(source)) return BAD_INPUT;

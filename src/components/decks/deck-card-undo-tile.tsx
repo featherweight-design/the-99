@@ -18,12 +18,19 @@ import { addPanelCopy } from "../../lib/copy/decks-builder";
 import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { MutationError } from "./mutation-error";
 import { CARD_TILE_CAPTION_H, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
-import { useSpentSlotUndo } from "./spent-slot-undo";
+import { undoSend, useLandOnUndo, useSpentSlotUndo } from "./spent-slot-undo";
+import { useUndoSpentSlot } from "./optimistic-deck";
+import { useDeckMaybe } from "./deck-maybe-handle";
+import { maybeCopy } from "../../lib/copy/maybe";
 import { waiting } from "../ui/pending-mark";
 
 export function UndoTile({ deckId, card }: { deckId: string; card: DeckDetailCard }) {
   // Optimistic, and its refusal held by the shell: see `useSpentSlotUndo`.
-  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card);
+  const maybe = useDeckMaybe();
+  const undoRef = useLandOnUndo(card.oracleId);
+  // Sent by the ⋮ rather than removed (the shell records how THIS removal went): Undo takes it back off the box too.
+  const sent = useUndoSpentSlot()?.sent[card.oracleId] === true && maybe !== null;
+  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card, sent && maybe ? () => undoSend(maybe, card.oracleId) : undefined);
 
   return (
     <li className={`flex flex-col ${TILE_FIELD}`}>
@@ -39,7 +46,7 @@ export function UndoTile({ deckId, card }: { deckId: string; card: DeckDetailCar
           style={{ aspectRatio: TILE_ART_RATIO }}
         >
           <span className="font-mono text-[11px] leading-[1.4] text-fg-locked">
-            {addPanelCopy.undo.removed(deckRowName(card))}
+            {sent ? maybeCopy.undo.sent(deckRowName(card)) : addPanelCopy.undo.removed(deckRowName(card))}
           </span>
         </div>
         {/* Same caption slot as the live tile, so the Undo lands where the ✕ it
@@ -52,6 +59,7 @@ export function UndoTile({ deckId, card }: { deckId: string; card: DeckDetailCar
         <div className={`flex items-center justify-center ${CARD_TILE_CAPTION_H} px-[9px] md:px-[11px]`}>
           {!error && (
             <button
+              ref={undoRef}
               type="button"
               onClick={isPending ? undefined : handleUndo}
               {...waiting(isPending)}
@@ -59,7 +67,7 @@ export function UndoTile({ deckId, card }: { deckId: string; card: DeckDetailCar
                 bg-transparent border-0 md:border-b md:border-b-accent-shadow md:border-accent-shadow
                 text-[13px] md:text-[12.5px] font-semibold md:leading-[1.4]
                 text-accent-text md:hover:text-accent-hover cursor-pointer aria-disabled:cursor-default transition-colors"
-              aria-label={addPanelCopy.undo.actionAria(deckRowName(card))}
+              aria-label={(sent ? addPanelCopy.undo.sentActionAria : addPanelCopy.undo.actionAria)(deckRowName(card))}
             >
               {addPanelCopy.undo.action}
             </button>

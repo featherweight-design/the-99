@@ -56,6 +56,9 @@ import { useDeckMutation } from "./use-deck-mutation";
 import { useBasicCount } from "./use-basic-count";
 import { CountStepper } from "../ui/count-stepper";
 import { isBasicLand } from "../../lib/decks/grouping";
+import { useDeckMaybe } from "./deck-maybe-handle";
+import { CardMenu } from "./card-menu";
+import { cardMenuCopy } from "../../lib/copy/maybe";
 import { setBasicQuantity } from "../../app/decks/actions";
 import { ProxyTag } from "./proxy-tag";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
@@ -85,6 +88,7 @@ export function DeckCardTile({
   const { isPending, error, run } = useDeckMutation(false, DECK_REMOVE_FALLBACK_MESSAGE);
   const removeOptimisticCard = useRemoveOptimisticCard();
   const markSlotSpent = useMarkSlotSpent();
+  const maybe = useDeckMaybe();
   const reportRemoveFailure = useReportRemoveFailure();
   const shellReportsFailure = reportRemoveFailure !== null && card.quantity <= 1;
 
@@ -213,6 +217,8 @@ export function DeckCardTile({
   function handleRemove() {
     // As the row: a locked card draws a lock where the ✕ is (8.3), so nothing presses it; the server refuses a stale page's.
     if (locked) return;
+    // A refused send's line under the row answered that press; this one settles it.
+    maybe?.clearOutRefusal(card.oracleId);
     const generation = markSlotSpent(card);
     run(
       async () => {
@@ -238,6 +244,23 @@ export function DeckCardTile({
       () => removeOptimisticCard(card),
     );
   }
+
+  // ⋮ Send to Maybeboard, as the row's (addendum-move N3, N8): the ✕'s spent slot, with the box as where the card went.
+  function handleSend() {
+    if (maybe === null || locked || isPending) return;
+    const generation = markSlotSpent(card, "sent");
+    // The box's state outside `run`, as the slot is: inside the async transition it would land only once the server answered.
+    const send = maybe.out({ oracleId: card.oracleId, name: card.name }, "list");
+    run(
+      async () => {
+        // Refused: the slot goes quietly and the tile comes back with the reason under it (`outRefusal`, W3).
+        // The send itself runs inside the transition, so the optimistic removal holds until the revalidated deck lands.
+        if (!(await send()) && shellReportsFailure) reportRemoveFailure(card.oracleId, card.name, generation, true);
+      },
+      () => removeOptimisticCard(card),
+    );
+  }
+  const sendRefused = maybe?.outRefusal(card.oracleId) ?? null;
 
   if (spent) return <UndoTile deckId={deckId} card={card} />;
 
@@ -607,6 +630,19 @@ export function DeckCardTile({
             /* A locked card has no ✕ (8.3): its lock is the meta line's, so the column stays as wide and empty, and
                nothing here is pressable or says a word. */
             <span aria-hidden="true" className="flex-none self-stretch w-[44px] md:w-[32px]" data-testid="tile-remove-slot" />
+            ) : maybe !== null && card.quantity <= 1 ? (
+            /* The ⋮ in the ✕'s column (Maybeboard addendum-move N1, N4): the ✕ becomes the menu's last row. Drawn at rest,
+               not on hover: a press nobody can see is one nobody finds. A stack of several copies keeps its ✕, as the row. */
+            <CardMenu
+              name={displayName}
+              typeLine={card.typeLine}
+              place="caption"
+              busy={isPending}
+              items={[
+                { key: "send", label: cardMenuCopy.send, onPress: handleSend },
+                { key: "remove", label: cardMenuCopy.removeFromDeck, onPress: handleRemove, danger: true },
+              ]}
+            />
             ) : (
             /* A full-height column rather than an item on the name line: this
                is the only way to remove a card in card view, so it takes the
@@ -636,6 +672,8 @@ export function DeckCardTile({
         />
       </div>
       {error && !shellReportsFailure && <MutationError message={error} />}
+      {/* A refused ⋮ Send: the tile is back in place, the reason under it (W3). */}
+      {sendRefused && <MutationError message={sendRefused} />}
       {basic.error && <MutationError message={basic.error} />}
       {stepperOn && (
         <span className="sr-only" role="status" aria-live="polite">{settledLine}</span>

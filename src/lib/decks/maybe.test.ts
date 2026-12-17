@@ -5,12 +5,15 @@ import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const execute = vi.fn();
-vi.mock("../../db", () => ({ db: { execute: (q: SQL) => execute(q) } }));
+const transaction = vi.fn();
+vi.mock("../../db", () => ({ db: { execute: (q: SQL) => execute(q), transaction: (fn: unknown) => transaction(fn) } }));
 vi.mock("./add-card", () => ({ addCardToDeckFor: vi.fn() }));
 vi.mock("./remove-card", () => ({ removeOneCopyIn: vi.fn() }));
 vi.mock("./read", () => ({ requireDeck: vi.fn() }));
 
-import { isMaybeSource, parseMaybeUndo, readMaybe } from "./maybe";
+import { isMaybeSource, MAYBE_LIMIT, parseMaybeUndo, readMaybe, sendOutFor } from "./maybe";
+import { removeOneCopyIn } from "./remove-card";
+import { maybeCopy } from "../copy/maybe";
 
 const UUID = "11111111-1111-4111-8111-111111111111";
 
@@ -41,8 +44,8 @@ describe("parseMaybeUndo", () => {
 });
 
 describe("isMaybeSource", () => {
-  it("is the four sources and nothing else", () => {
-    for (const s of ["search", "details", "cuts", "suggested"]) expect(isMaybeSource(s)).toBe(true);
+  it("is the five sources and nothing else", () => {
+    for (const s of ["search", "details", "cuts", "suggested", "list"]) expect(isMaybeSource(s)).toBe(true);
     expect(isMaybeSource("tuning")).toBe(false);
     expect(isMaybeSource(undefined)).toBe(false);
   });
@@ -80,5 +83,60 @@ describe("migration 0291", () => {
     expect(sqlText).toContain("ON DELETE cascade");
     expect(sqlText).toContain("AFTER INSERT ON \"deck_cards\"");
     expect(sqlText).toContain("DELETE FROM deck_maybe_cards");
+  });
+});
+
+describe("sendOutFor", () => {
+  beforeEach(() => {
+    transaction.mockReset();
+    vi.mocked(removeOneCopyIn).mockReset();
+  });
+
+  /** A transaction whose selects answer in order: the deck row's stack, then the box's count. */
+  function txAnswering(...answers: unknown[][]) {
+    const insert = vi.fn(() => ({ values: () => ({ onConflictDoNothing: async () => undefined }) }));
+    const execute = vi.fn(async () => ({ rows: [] }));
+    const tx = { execute, select: () => ({ from: () => ({ where: async () => answers.shift() }) }), insert };
+    transaction.mockImplementation(async (fn: (t: typeof tx) => unknown) => fn(tx));
+    return tx;
+  }
+
+  it("refuses on a full box before the 99 loses the card", async () => {
+    const tx = txAnswering([{ quantity: 1 }], [{ n: MAYBE_LIMIT }]);
+    await expect(sendOutFor("user_1", UUID, UUID, "list")).resolves.toEqual({ ok: false, message: maybeCopy.error.full });
+    expect(removeOneCopyIn).not.toHaveBeenCalled();
+    expect(tx.insert).not.toHaveBeenCalled();
+  });
+
+  it("takes the deck row's lock before it reads the stack or the box's count", async () => {
+    const tx = txAnswering([{ quantity: 1 }], [{ n: MAYBE_LIMIT }]);
+    await sendOutFor("user_1", UUID, UUID, "list");
+    expect(tx.execute).toHaveBeenCalledTimes(1);
+    const q = (tx.execute.mock.calls[0] as unknown[])[0] as SQL;
+    expect(new PgDialect().sqlToQuery(q).sql).toMatch(/from "decks" where "decks"\."id" = \$1 for update$/);
+  });
+
+  it("moves a card with room on the box, and hands back the promote that undoes it", async () => {
+    const tx = txAnswering([{ quantity: 1 }], [{ n: MAYBE_LIMIT - 1 }]);
+    vi.mocked(removeOneCopyIn).mockResolvedValue("removed");
+    await expect(sendOutFor("user_1", UUID, UUID, "list")).resolves.toMatchObject({ ok: true, undo: { op: "promote", source: "list" } });
+    expect(tx.insert).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Found by tag, not number: the migration takes the next free number when it lands.
+describe("the maybe source migration", () => {
+  const journal = JSON.parse(readFileSync(join(process.cwd(), "drizzle/meta/_journal.json"), "utf8"));
+  const entry = journal.entries.find((e: { tag: string }) => /^\d{4}_maybe_source_list$/.test(e.tag));
+  const sqlText = entry ? readFileSync(join(process.cwd(), `drizzle/${entry.tag}.sql`), "utf8") : "";
+
+  it("is journaled once", () => {
+    expect(entry).toBeTruthy();
+    expect(journal.entries.filter((e: { tag: string }) => e.tag.endsWith("_maybe_source_list"))).toHaveLength(1);
+  });
+
+  it("widens the source check to the deck row's ⋮ (list), keeping the other four", () => {
+    expect(sqlText).toContain('DROP CONSTRAINT "deck_maybe_cards_source_check"');
+    expect(sqlText).toContain("in ('search', 'details', 'cuts', 'suggested', 'list')");
   });
 });

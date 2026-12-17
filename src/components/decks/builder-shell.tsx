@@ -111,6 +111,7 @@ import { CardDetailProvider } from "../cards/card-detail-provider";
 import { DeckSiblingsProvider } from "./deck-siblings";
 import { comboScopeIds } from "../../lib/decks/combo-scope";
 import { AddOptimisticCardProvider, useOptimisticDeckCards } from "./optimistic-deck";
+import { expectLanding } from "./spent-slot-undo";
 import { DeckRowWiringProvider } from "./deck-row-wiring";
 import { LIVE_ROW_WIRING } from "./deck-row-wiring-live";
 import { BasicCountsProvider, createBasicCounts, type BasicCounts } from "./basic-counts";
@@ -1226,7 +1227,7 @@ export function BuilderShell({
   // `landed` is whether the server has shown that receipt's card GONE since the
   // slot was set: its removal landed. Only then can the card coming back mean
   // an undo succeeded rather than a list from before it.
-  const [spentSlots, setSpentSlots] = useState<Record<string, { card: DeckDetailCard; landed: boolean }>>({});
+  const [spentSlots, setSpentSlots] = useState<Record<string, { card: DeckDetailCard; landed: boolean; sent?: true }>>({});
 
   // The swept rows from a clearAutoCards action. Null means no sweep has run
   // (or it has been undone/navigated away). Lives beside spentSlots: it is decklist
@@ -1257,6 +1258,10 @@ export function BuilderShell({
   // The cards the decklist draws receipts for — every standing one, in no
   // particular order: the decklist sorts each into its own card's place.
   const spentSlotCards = Object.values(spentSlots).map((r) => r.card);
+  // The slots a ⋮ Send left (`markSpent`'s `how`), for their "on the Maybeboard" receipt and its Undo.
+  const sentSlots: Record<string, true> = Object.fromEntries(
+    Object.entries(spentSlots).flatMap(([id, slot]) => (slot.sent ? [[id, true as const]] : [])),
+  );
   // Emptied by removals with no undo row left (an undo's slot clears, a card removed twice): nothing to show.
   if (roleSheet) {
     const open = roleCardsOf(roleSheet, cards, spentSlotCards, labelRows);
@@ -1332,7 +1337,7 @@ export function BuilderShell({
   const [oracleIdOfFailure, failure] = Object.entries(removeFailure)[0] ?? [];
   const latestRemoveFailure = failure ? { oracleId: oracleIdOfFailure, ...failure } : null;
   const markSpent = useCallback(
-    (card: DeckDetailCard) => {
+    (card: DeckDetailCard, how?: "sent") => {
       removalCounterRef.current += 1;
       const generation = removalCounterRef.current;
       removalRef.current = { ...removalRef.current, [card.oracleId]: generation };
@@ -1352,13 +1357,15 @@ export function BuilderShell({
           if (!(card.oracleId in prev)) return prev;
           return dropKey(prev, card.oracleId);
         }
-        return { ...prev, [card.oracleId]: { card, landed: false } };
+        return { ...prev, [card.oracleId]: how === "sent" ? { card, landed: false, sent: true } : { card, landed: false } };
       });
       // A removal is announced only when it leaves an undo row behind. A stack
       // that decrements keeps its row, and its own count is the receipt.
       if (card.quantity > 1) return generation;
+      // The slot this press spends is the one whose Undo takes focus (addendum-move readiness item 6).
+      expectLanding(card.oracleId);
       setAnnouncement(
-        addPanelCopy.undo.announceRemoved(
+        (how === "sent" ? addPanelCopy.undo.announceSent : addPanelCopy.undo.announceRemoved)(
           // The pair of `announceUndone` below, and named the same way: the row
           // that left and the receipt that brings it back are one card.
           printedFaceName(card),
@@ -1438,14 +1445,14 @@ export function BuilderShell({
     if (from !== (removalRef.current[oracleId] ?? 0)) return;
     setUndoFailure((prev) => ({ ...prev, [oracleId]: message }));
   }, []);
-  const reportRemoveFailure = useCallback((oracleId: string, cardName: string, from: number) => {
+  const reportRemoveFailure = useCallback((oracleId: string, cardName: string, from: number, quiet?: boolean) => {
     // Same rule as `reportUndoFailure`: a failure from a removal attempt that
     // this card has since moved past (a later removal already bumped its
     // generation) answers for a receipt that no longer describes the card's
     // current state, and must not clear a newer one standing in its place.
     if (from !== (removalRef.current[oracleId] ?? 0)) return;
     // One failure at a time (deck messages A1): a newer one replaces whatever the toast was saying.
-    setRemoveFailure({ [oracleId]: { name: cardName, key: Date.now() } });
+    if (!quiet) setRemoveFailure({ [oracleId]: { name: cardName, key: Date.now() } });
     // The card never left, so there is nothing to undo. Leaving its own slot
     // would offer to put back a card the deck still holds — every other
     // receipt stands.
@@ -1622,7 +1629,7 @@ export function BuilderShell({
     deleteRow: deleteOptimisticRow,
     keep: keepOptimisticCard,
     setQuantity: setOptimisticQuantity,
-    undo: { restore: addOptimisticCard, reportFailure: reportUndoFailure, failure: undoFailure, removal },
+    undo: { restore: addOptimisticCard, reportFailure: reportUndoFailure, failure: undoFailure, removal, sent: sentSlots },
   };
 
   // A shelf link is a two-step move: switch to Consider, then scroll to the

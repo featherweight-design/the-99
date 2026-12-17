@@ -126,7 +126,7 @@ async function walk(page, width) {
   await page.getByRole("button", { name: /^Show the .* from 1st top-off$/ }).click();
   const sheet = page.getByRole("dialog", { name: /cards?$/ });
   await sheet.waitFor({ timeout: 10_000 });
-  console.log(`[${w}] pass sheet rows: ${await sheet.getByRole("button", { name: /^Remove / }).count()}`);
+  console.log(`[${w}] pass sheet rows: ${await sheet.getByRole("button", { name: /^(Remove|More for) / }).count()}`);
   await shot(page, `${w}-3-marked`);
   await sheet.getByRole("button", { name: "Done" }).click();
 
