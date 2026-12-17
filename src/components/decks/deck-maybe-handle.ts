@@ -21,7 +21,8 @@ export type DeckMaybeValue = {
   /** The box's spent slots, by oracle id: drawn in the card's place at the press, before the server has answered. */
   spent: ReadonlyMap<string, MaybeSpent>;
   /** A spent slot's Undo. It waits for the move's own undo token, so a press before the answer still reverses the move. */
-  undo: (oracleId: string) => Promise<boolean>;
+  /** `quiet`: the caller draws a refusal itself (a deck row's slot after a ⋮ Send, under its Undo), so no toast. */
+  undo: (oracleId: string, quiet?: boolean, op?: string) => Promise<boolean>;
   /** The second press of the search cell, card details and a Tuning line: the card leaves the box, no slot. */
   unpark: (card: { oracleId: string; name: string }) => void;
   /** A Tuning cut line's Unsend: the card goes back into the 99, no slot. */
@@ -32,6 +33,14 @@ export type DeckMaybeValue = {
   remove: (card: MaybeCard) => void;
   /** Send a card that is not in the deck to the box (the quick-add row's cell). The lit cell is the answer. */
   park: (card: { oracleId: string; name: string }, source: "search" | "details") => void;
+  /** A deck card's ⋮ Send to Maybeboard: out of the 99 onto the box. The box draws it at once; the returned starter sends
+   *  it (call it inside the row's transition) and answers false on a refusal, whose words `outRefusal` holds for the row to
+   *  draw under itself. `undo(id, quiet, "promote")` reverses a send and nothing a later box press made. */
+  out: (card: { oracleId: string; name: string }, source: "list") => () => Promise<boolean>;
+  /** The last ⋮ Send of this card was refused, and why: the line under its row (W3), until the card's next press. */
+  outRefusal: (oracleId: string) => string | null;
+  /** Drops a refused send's line: the row's next press on the card settles it. */
+  clearOutRefusal: (oracleId: string) => void;
   /** A Suggested changes line's press: an addition goes to the box, never the deck; a cut leaves the 99 for it. The line's own Sent + Undo is the answer. */
   send: (card: { oracleId: string; name: string }, side: "add" | "cut") => void;
   /** Whether the box holds this card now, as the press has already drawn it: a pressed card reads its anticipated state until the deck answers. */

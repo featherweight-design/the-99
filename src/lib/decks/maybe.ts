@@ -28,7 +28,7 @@ import { requireDeck } from "./read";
 /** Rows one deck's box holds: a signed-in owner cannot grow the table or the deck payload without bound. */
 export const MAYBE_LIMIT = 200;
 
-export const MAYBE_SOURCES = ["search", "details", "cuts", "suggested"] as const;
+export const MAYBE_SOURCES = ["search", "details", "cuts", "suggested", "list"] as const;
 export type MaybeSource = (typeof MAYBE_SOURCES)[number];
 
 /** The reverse of a move, held by the client for the receipt's Undo. `addedAt` is an ISO instant (park and sendOut). */
@@ -150,6 +150,9 @@ export async function sendOutFor(
     const [stack] = await tx.select({ quantity: deckCards.quantity }).from(deckCards)
       .where(and(eq(deckCards.deckId, deckId), eq(deckCards.oracleId, oracleId)));
     if (stack && stack.quantity > 1) return refused(maybeCopy.error.inDeck);
+    // The box's cap, as a park checks it: a full box refuses before the 99 loses the card.
+    const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(deckMaybeCards).where(eq(deckMaybeCards.deckId, deckId));
+    if (n >= MAYBE_LIMIT) return refused(maybeCopy.error.full);
     const outcome = await removeOneCopyIn(tx, deckId, oracleId);
     if (outcome === "gone") return refused(maybeCopy.error.notInDeck);
     if (outcome === "locked") return refused(lockedCardsCopy.remove.refused);

@@ -34,7 +34,9 @@ type RemoveOptimisticCard = (card: DeckDetailCard) => void;
  */
 /** Returns the generation stamped on this removal, for a caller that needs to
  *  pass it back on a later failure — see `ReportRemoveFailure`. */
-type MarkSlotSpent = (card: DeckDetailCard) => number;
+/** `how` is "sent" when the card left for the Maybeboard (its ⋮ Send) rather than by a removal: the slot then
+ *  reads "on the Maybeboard" and its Undo takes the move back (`UndoSpentSlot.sent`). */
+type MarkSlotSpent = (card: DeckDetailCard, how?: "sent") => number;
 /** Undo's announcement, made from the click rather than inside the transition. */
 type AnnounceUndo = (card: DeckDetailCard) => void;
 
@@ -63,6 +65,9 @@ type UndoSpentSlot = {
   /** Keyed on oracle id: each card's own generation, bumped by every removal of that card that
    *  leaves a receipt. */
   removal: Record<string, number>;
+  /** Keyed on oracle id: the slots whose card was sent to the Maybeboard, set by THIS removal (`markSpent`'s `how`),
+   *  so a card removed with ✕ and later parked from search still reads "removed". */
+  sent: Record<string, true>;
 };
 
 /**
@@ -116,7 +121,8 @@ type SetOptimisticQuantity = (oracleId: string, quantity: number) => void;
  * before this one's rejection arrives has moved past this generation, and the
  * stale failure must not erase the newer attempt's receipt.
  */
-type ReportRemoveFailure = (oracleId: string, cardName: string, from: number) => void;
+/** `quiet`: the caller draws its own refusal (the ⋮ Send's line under the row), so the slot goes and no toast shows. */
+type ReportRemoveFailure = (oracleId: string, cardName: string, from: number, quiet?: boolean) => void;
 
 type DeleteOptimisticRow = (rowId: string) => void;
 

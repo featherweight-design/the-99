@@ -350,7 +350,8 @@ async function run() {
       // The locked row draws its lock where the ✕ was (walkthrough 8.3), at both widths: the card has no Remove
       // button at all, and the mark is not a control.
       const mark = await page.evaluate((name) => {
-        const remove = [...document.querySelectorAll("main button")].find((b) => b.getAttribute("aria-label") === `Remove ${name}` && b.getBoundingClientRect().width > 0);
+        // The end control is the ✕ or, on a one-copy row of an owner's deck, the ⋮ card menu (Maybeboard addendum-move).
+        const remove = [...document.querySelectorAll("main button")].find((b) => [`Remove ${name}`, `More for ${name}`].includes(b.getAttribute("aria-label")) && b.getBoundingClientRect().width > 0);
         const el = [...document.querySelectorAll("main [data-testid='row-lock-mark']")].find((m) => m.getBoundingClientRect().width > 0 && m.closest("[data-decklist-row]")?.textContent.includes(name));
         return { removeDrawn: !!remove, drawn: !!el, width: el ? Math.round(el.getBoundingClientRect().width) : 0, control: !!el?.closest("button") };
       }, fx.plain.name);
@@ -359,7 +360,10 @@ async function run() {
       // An UNLOCKED row carries nothing of the lock: no mark, no shortcut, and no empty slot before
       // its ✕, so it is the width it was before locks existed. Read on every drawn unlocked row.
       const unlocked = await page.evaluate(() => {
-        const removes = [...document.querySelectorAll("main button")].filter((b) => /^Remove /.test(b.getAttribute("aria-label") || "") && b.getBoundingClientRect().width > 0);
+        // The end control: the ✕, or the ⋮ card menu's own box (its trigger sits inside a wrapper in the ✕'s column).
+        const removes = [...document.querySelectorAll("main button")]
+          .filter((b) => /^(Remove|More for) /.test(b.getAttribute("aria-label") || "") && b.getBoundingClientRect().width > 0)
+          .map((b) => (b.hasAttribute("data-card-menu") ? b.parentElement : b));
         const rows = removes.filter((b) => b.previousElementSibling?.getAttribute("data-testid") !== "row-lock-mark");
         // Outside Shopping nothing else sits before the ✕ as an empty box (the ⇄'s kept slot is a
         // Shopping-only thing), so an empty box there is a reserved lock slot come back.
@@ -391,7 +395,7 @@ async function run() {
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-locks-receipt-${label}.png` });
 
       // 8.3: a locked card has no ✕ to press (its lock stands there), so nothing can remove it and nothing says why.
-      const noX = await onPage(page, `[aria-label="Remove ${fx.plain.name}"]`).count();
+      const noX = await onPage(page, `[aria-label="Remove ${fx.plain.name}"], [aria-label="More for ${fx.plain.name}"]`).count();
       const kept = await holds(fx.deckId, fx.plain.oracleId);
       const lock = await lockOf(fx.deckId, fx.plain.oracleId);
       report(`${tag} · a locked card has no ✕, stays in the deck and stays locked (8.3)`, noX === 0 && kept && lock?.removed_at === null,
@@ -452,7 +456,7 @@ async function run() {
       }, fx.crowded.name);
       report(`${tag} · the crowded line keeps its lock and slices no fact mark (F8)`, !!crowd && crowd.lockInside && crowd.sliced === 0 && crowd.glyphs > 0, JSON.stringify(crowd));
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-locks-card-rest-${label}.png` });
-      const tileNoX = await onPage(page, `[aria-label="Remove ${fx.tile.name}"]`).count();
+      const tileNoX = await onPage(page, `[aria-label="Remove ${fx.tile.name}"], [aria-label="More for ${fx.tile.name}"]`).count();
       const tileKept = await holds(fx.deckId, fx.tile.oracleId);
       const tileLock = await lockOf(fx.deckId, fx.tile.oracleId);
       report(`${tag} · the tile has no ✕, stays in the deck and stays locked (8.3)`, tileNoX === 0 && tileKept && tileLock?.removed_at === null,

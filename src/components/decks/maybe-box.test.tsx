@@ -13,7 +13,7 @@ vi.mock("../cards/card-detail-provider", () => ({
   useCardIntentIfAny: () => ({}),
 }));
 
-import { maybeCopy } from "../../lib/copy/maybe";
+import { cardMenuCopy, maybeCopy } from "../../lib/copy/maybe";
 import type { MaybeUndo } from "../../lib/decks/maybe";
 import type { MaybeCard } from "../../lib/decks/maybe-read";
 import { DeckMaybeProvider } from "./deck-maybe-context";
@@ -23,9 +23,14 @@ import { DECK_VIEW_KEY } from "./group-toggle";
 
 const DECK = "00000000-0000-4000-8000-0000000000d1";
 const card = (n: number, over: Partial<MaybeCard> = {}): MaybeCard => ({
-  oracleId: `c${n}`, name: `Card ${n}`, manaCost: "{1}{G}", owned: n % 2 === 0, imageUri: null, ...over,
+  oracleId: `c${n}`, name: `Card ${n}`, manaCost: "{1}{G}", typeLine: null, owned: n % 2 === 0, imageUri: null, ...over,
 });
 const draw = (cards: MaybeCard[]) => render(<DeckMaybeProvider deckId={DECK} cards={cards}><MaybeBox /></DeckMaybeProvider>);
+/** A row's ⋮, then one of its rows: Add to deck (`add`) or Remove from Maybeboard (`remove`). */
+function pick(name: string, row: "add" | "remove") {
+  fireEvent.click(screen.getAllByRole("button", { name: cardMenuCopy.trigger(name) })[0]);
+  fireEvent.click(document.querySelector(`[data-card-menu-row="${row}"]`)!);
+}
 const undoToken: MaybeUndo = { op: "unpark", oracleId: "c1", source: "search", addedAt: null };
 
 beforeEach(() => {
@@ -76,7 +81,7 @@ describe("MaybeBox presses", () => {
 
   it("Add to deck draws the spent slot at the press, then Undo hands the move's own inverse back", async () => {
     const { container } = draw([card(1)]);
-    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.addAria("Card 1") })[0]);
+    pick("Card 1", "add");
     // The slot stands in the card's place, before the action has answered.
     expect(container.querySelector('[data-maybe-undo="added"]')).toBeTruthy();
     expect(container.querySelector("[data-maybe-row]")).toBeNull();
@@ -90,7 +95,7 @@ describe("MaybeBox presses", () => {
 
   it("Undo keeps the card in its place until the revalidated cards bring it back (#3741)", async () => {
     const { container, rerender } = draw([card(1), card(2)]);
-    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.addAria("Card 1") })[0]);
+    pick("Card 1", "add");
     await waitFor(() => expect(stub.promote).toHaveBeenCalled());
     // The revalidate drops the card; the slot holds its place.
     rerender(<DeckMaybeProvider deckId={DECK} cards={[card(2)]}><MaybeBox /></DeckMaybeProvider>);
@@ -108,7 +113,7 @@ describe("MaybeBox presses", () => {
 
   it("the ✕ leaves a removed slot in the card's place, and the count drops at once", async () => {
     const { container } = draw([card(1), card(2)]);
-    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.removeAria("Card 1") })[0]);
+    pick("Card 1", "remove");
     expect(container.querySelector('[data-maybe-undo="removed"]')).toBeTruthy();
     expect(screen.getByText(maybeCopy.undo.removed("Card 1"))).toBeTruthy();
     expect(screen.getByRole("button", { name: `${maybeCopy.box.label} · 1` })).toBeTruthy();
@@ -119,7 +124,7 @@ describe("MaybeBox presses", () => {
     let answer: (v: unknown) => void = () => {};
     stub.unpark.mockReturnValue(new Promise((r) => { answer = r; }));
     draw([card(1)]);
-    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.removeAria("Card 1") })[0]);
+    pick("Card 1", "remove");
     fireEvent.click(undoButton("Card 1"));
     expect(stub.undo).not.toHaveBeenCalled();
     await act(async () => { answer({ ok: true, changed: true, undo: undoToken }); });
@@ -129,7 +134,7 @@ describe("MaybeBox presses", () => {
   it("a move with no undo token clears its slot rather than leaving it stuck", async () => {
     stub.unpark.mockResolvedValue({ ok: true, changed: false, undo: null });
     const { container } = draw([card(1)]);
-    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.removeAria("Card 1") })[0]);
+    pick("Card 1", "remove");
     await act(async () => { fireEvent.click(undoButton("Card 1")); });
     expect(stub.undo).not.toHaveBeenCalled();
     await waitFor(() => expect(container.querySelector("[data-maybe-undo]")).toBeNull());
@@ -138,7 +143,7 @@ describe("MaybeBox presses", () => {
   it("draws the spent slot as a tile in Card view", () => {
     window.localStorage.setItem(DECK_VIEW_KEY, "card");
     const { container } = draw([card(1)]);
-    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.removeAria("Card 1") })[0]);
+    pick("Card 1", "remove");
     expect(container.querySelector('li[data-maybe-undo="removed"]')).toBeTruthy();
     expect(container.querySelector("[data-maybe-tile]")).toBeNull();
   });
@@ -146,7 +151,7 @@ describe("MaybeBox presses", () => {
   it("a refusal takes the slot back and is said in the action's own words", async () => {
     stub.promote.mockResolvedValue({ ok: false, message: maybeCopy.error.inDeck });
     const { container } = draw([card(1)]);
-    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.addAria("Card 1") })[0]);
+    pick("Card 1", "add");
     expect(await screen.findByText(maybeCopy.error.inDeck)).toBeTruthy();
     expect(container.querySelector("[data-maybe-undo]")).toBeNull();
     expect(container.querySelector("[data-maybe-row]")).toBeTruthy();
@@ -158,7 +163,7 @@ describe("MaybeBox presses", () => {
       return <button onClick={() => h?.unpark({ oracleId: "c1", name: "Card 1" })}>elsewhere</button>;
     }
     const { container } = render(<DeckMaybeProvider deckId={DECK} cards={[card(1)]}><MaybeBox /><Elsewhere /></DeckMaybeProvider>);
-    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.removeAria("Card 1") })[0]);
+    pick("Card 1", "remove");
     expect(container.querySelector('[data-maybe-undo="removed"]')).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "elsewhere" }));
     await waitFor(() => expect(container.querySelector("[data-maybe-undo]")).toBeNull());
@@ -168,8 +173,25 @@ describe("MaybeBox presses", () => {
   it("a thrown action says the move did not go through", async () => {
     stub.promote.mockRejectedValue(new Error("digest"));
     draw([card(1)]);
-    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.addAria("Card 1") })[0]);
+    pick("Card 1", "add");
     expect(await screen.findByText(maybeCopy.error.fallback)).toBeTruthy();
+  });
+
+  it("a row has one end control, the ⋮, holding Add to deck then Remove from Maybeboard (addendum-move N5)", () => {
+    const { container } = draw([card(1)]);
+    expect(screen.queryByRole("button", { name: /^Add Card 1|^Add to deck$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Remove Card 1/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: cardMenuCopy.trigger("Card 1") }));
+    const rows = [...document.querySelectorAll("[data-card-menu-row]")].map((r) => r.textContent);
+    expect(rows).toEqual([cardMenuCopy.add, cardMenuCopy.removeFromBoard]);
+    expect(container.querySelector("[data-maybe-row]")).toBeTruthy();
+  });
+
+  it("a tile has the ⋮ in its caption and no Add to deck foot", () => {
+    window.localStorage.setItem(DECK_VIEW_KEY, "card");
+    draw([card(1)]);
+    expect(screen.queryByRole("button", { name: /^Add Card 1|^Add to deck$/ })).toBeNull();
+    expect(screen.getByRole("button", { name: cardMenuCopy.trigger("Card 1") })).toBeTruthy();
   });
 
   it("the name opens the card's details", () => {

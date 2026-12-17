@@ -39,11 +39,10 @@ const loadExportDialog = () => import("./export-dialog").then((m) => m.ExportDia
 let latestExport = 0;
 import { folderCopy } from "../../lib/copy/folders";
 import { decksStatsCopy } from "../../lib/copy/decks-stats";
+import { MENU_ITEM } from "../ui/menu-item";
 
-/** One menu row. The same geometry `DeckSortMenu` draws, which is the only
- *  menu the Decks frames specify. */
-const ITEM =
-  "flex h-[38px] pointer-coarse:h-auto pointer-coarse:min-h-[44px] pointer-coarse:text-[14px] w-full items-center border-x-0 border-b-0 border-t border-solid border-t-[color:var(--elevated)] px-[13px] text-left font-sans text-[13px] transition-colors hover:bg-[color:var(--elevated)]";
+/** One menu row (`MENU_ITEM`, shared with a card's ⋮ menu). */
+const ITEM = MENU_ITEM;
 
 interface DeckCardOverflowProps {
   deckId: string;

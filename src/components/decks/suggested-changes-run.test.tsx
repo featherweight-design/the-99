@@ -1109,7 +1109,7 @@ describe("the Maybeboard press (C8)", () => {
   const DECK = "00000000-0000-4000-8000-0000000000d1";
   const move = { ok: true, changed: true, undo: { op: "unpark", oracleId: "o-a0", source: "suggested", addedAt: null } };
   const draw = (boxed: string[] = []) => render(
-    <DeckMaybeProvider deckId={DECK} cards={boxed.map((id) => ({ oracleId: id, name: id, manaCost: null, owned: false, imageUri: null }))}>
+    <DeckMaybeProvider deckId={DECK} cards={boxed.map((id) => ({ oracleId: id, name: id, manaCost: null, typeLine: null, owned: false, imageUri: null }))}>
       <SuggestedChangesRun
         runId={RUN} ask={ask()} lines={[...adds(3), ...cuts(3)]} live={null} startedAt={null} report={null} permits={[2]}
         newestPriceAsOf={null} figures={{ typeCounts: {}, roles: [] }} drift={null}
@@ -1145,7 +1145,7 @@ describe("the Maybeboard press (C8)", () => {
   it("holds a sent line out of the picks even when it was picked", () => {
     for (const f of Object.values(maybeStub)) f.mockReset().mockResolvedValue(move);
     render(
-      <DeckMaybeProvider deckId={DECK} cards={[{ oracleId: "o-a0", name: "a0", manaCost: null, owned: false, imageUri: null }]}>
+      <DeckMaybeProvider deckId={DECK} cards={[{ oracleId: "o-a0", name: "a0", manaCost: null, typeLine: null, owned: false, imageUri: null }]}>
         <SuggestedChangesRun
           runId={RUN} ask={ask()} lines={[...adds(3, (i) => (i === 0 ? { picked: true } : {})), ...cuts(3)]} live={null} startedAt={null}
           report={null} permits={[2]} newestPriceAsOf={null} figures={{ typeCounts: {}, roles: [] }} drift={null}

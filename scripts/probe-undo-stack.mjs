@@ -193,6 +193,17 @@ async function restoreCollection(rows) {
   }
 }
 
+/** The row's end control: the ✕ (`Remove {name}`) or, on a one-copy row of an owner's deck, the ⋮ card menu. */
+const endControl = (name) => `button[aria-label="Remove ${name}"], button[aria-label="More for ${name}"]`;
+
+/** Removes a card from the deck through its end control: the ✕ itself, or the ⋮ menu's Remove from deck. */
+async function removeVia(page, name) {
+  const end = onPage(page, endControl(name)).first();
+  const label = await end.getAttribute("aria-label");
+  await end.click();
+  if (label?.startsWith("More for ")) await onPage(page, '[data-card-menu-row="remove"]').first().click();
+}
+
 /**
  * Every named card's row TOP, scoped to `<main>` and read through the one
  * marker a row carries in whichever state it is in: `Remove {name}` live,
@@ -214,8 +225,9 @@ function readRowTops(main, [names]) {
     return el.closest("[data-decklist-row]") ?? el.closest("li") ?? el;
   }
   function marker(name) {
-    const remove = [...main.querySelectorAll('button[aria-label^="Remove "]')]
-      .find((b) => b.getAttribute("aria-label") === `Remove ${name}`);
+    // A one-copy row on an owner's deck draws the ⋮ card menu in the ✕'s column (Maybeboard addendum-move); the ✕ elsewhere.
+    const remove = [...main.querySelectorAll('button[aria-label^="Remove "], button[aria-label^="More for "]')]
+      .find((b) => b.getAttribute("aria-label") === `Remove ${name}` || b.getAttribute("aria-label") === `More for ${name}`);
     if (remove) return remove;
     const undo = [...main.querySelectorAll('button[aria-label^="Undo removing "]')]
       .find((b) => b.getAttribute("aria-label") === `Undo removing ${name}`);
@@ -289,7 +301,7 @@ try {
       if ((await groupBtn.count()) > 0) await groupBtn.click();
       const toggle = onPage(page, `button[aria-label="${view}"]`).first();
       if ((await toggle.count()) > 0) await toggle.click();
-      await onPage(page, `button[aria-label="Remove ${names[0]}"]`).first().waitFor({ timeout: 15_000 });
+      await onPage(page, endControl(names[0])).first().waitFor({ timeout: 15_000 });
 
       // `getBoundingClientRect().top` is viewport-relative: a click that
       // scrolls its row into view (which a tap does, on a control near a
@@ -301,7 +313,7 @@ try {
       const before = await page.locator("main").evaluate(readRowTops, [names]);
 
       for (const name of toRemove) {
-        await onPage(page, `button[aria-label="Remove ${name}"]`).first().click();
+        await removeVia(page, name);
         await onPage(page, `button[aria-label="Undo removing ${name}"]`).first().waitFor({ timeout: 10_000 });
       }
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -329,7 +341,7 @@ try {
       const middle = names[2];
       const others = [names[1], names[3]];
       await onPage(page, `button[aria-label="Undo removing ${middle}"]`).first().click();
-      await onPage(page, `button[aria-label="Remove ${middle}"]`).first().waitFor({ timeout: 10_000 });
+      await onPage(page, endControl(middle)).first().waitFor({ timeout: 10_000 });
 
       const main = page.locator("main");
       for (const name of others) {
@@ -340,13 +352,13 @@ try {
       }
       check(
         `${vp.label} · ${view}: ${middle} is back as a live row`,
-        (await onPage(page, `button[aria-label="Remove ${middle}"]`).count()) > 0,
+        (await onPage(page, endControl(middle)).count()) > 0,
       );
 
       // Navigate away and back: nothing stands.
       await page.goto(`${BASE}/decks`, { waitUntil: "networkidle" });
       await page.goto(`${BASE}/decks/${deckId}`, { waitUntil: "networkidle" });
-      await onPage(page, `button[aria-label="Remove ${names[0]}"]`).first().waitFor({ timeout: 15_000 });
+      await onPage(page, endControl(names[0])).first().waitFor({ timeout: 15_000 });
       for (const name of [...others]) {
         check(
           `${vp.label} · ${view}: ${name}'s receipt is gone after leaving and returning`,
@@ -387,7 +399,7 @@ try {
         await sortTrigger.click();
         await page.getByRole("option", { name: /^Price/ }).click();
       }
-      await onPage(page, `button[aria-label="Remove ${names[0]}"]`).first().waitFor({ timeout: 15_000 });
+      await onPage(page, endControl(names[0])).first().waitFor({ timeout: 15_000 });
 
       // The rendered order, read rather than assumed — robust to a changed default direction.
       const renderedOrder = await page.locator("main").evaluate((main, candidates) => {

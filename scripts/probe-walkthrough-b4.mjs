@@ -140,7 +140,11 @@ async function run() {
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/b4-locked-remove-${label}.png` });
 
       // The control still removes an unlocked card.
-      await visible(onPage(page, `[aria-label="Remove ${fx.free.name}"]`)).click();
+      // A one-copy row of an owner's deck removes through its ⋮ card menu (Maybeboard addendum-move); the ✕ elsewhere.
+      const end = visible(onPage(page, `[aria-label="Remove ${fx.free.name}"], [aria-label="More for ${fx.free.name}"]`));
+      const viaMenu = (await end.getAttribute("aria-label"))?.startsWith("More for ");
+      await end.click();
+      if (viaMenu) await visible(onPage(page, '[data-card-menu-row="remove"]')).click();
       const gone = await until(async () => !(await holds(fx.deckId, fx.free.oracleId)));
       report(`${tag} · an unlocked card still removes`, gone, `removed ${gone}`);
     }

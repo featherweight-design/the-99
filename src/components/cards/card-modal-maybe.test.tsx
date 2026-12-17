@@ -8,7 +8,7 @@ import { CardModalMaybe } from "./card-modal-maybe";
 afterEach(cleanup);
 
 function handle(over: Partial<NonNullable<DeckMaybeValue>> = {}): NonNullable<DeckMaybeValue> {
-  return { deckId: "d1", cards: [], spent: new Map(), add: vi.fn(), remove: vi.fn(), unpark: vi.fn(), restore: vi.fn(), undo: vi.fn(), park: vi.fn(), send: vi.fn(), holds: () => false, ...over };
+  return { deckId: "d1", cards: [], spent: new Map(), add: vi.fn(), remove: vi.fn(), unpark: vi.fn(), restore: vi.fn(), undo: vi.fn(), park: vi.fn(), out: vi.fn(), outRefusal: () => null, clearOutRefusal: vi.fn(), send: vi.fn(), holds: () => false, ...over };
 }
 
 function draw(value: DeckMaybeValue) {
