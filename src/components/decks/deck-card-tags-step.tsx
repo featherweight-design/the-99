@@ -24,6 +24,9 @@ const SHEET_ROW =
   "flex min-h-[50px] w-full cursor-pointer items-center gap-[12px] border-x-0 border-b-0 border-t border-solid border-t-[color:var(--border)] "
   + "bg-transparent px-[6px] text-left font-sans text-[15px] leading-[20px] text-[color:var(--fg)] first:border-t-0";
 
+/** The field's cap, by code point as the server counts (`maxLength` counts UTF-16 units, so an emoji would count twice). */
+export const capTag = (v: string) => [...v].slice(0, copy.max).join("");
+
 /** A word of the tag starts with what is typed: "ra" finds Ramp, not Card draw (X3). */
 export function tagMatches(tag: string, typed: string): boolean {
   const q = typed.trim().toLowerCase();
@@ -155,8 +158,7 @@ function TagsStep({ tags, oracleId, sheet }: { tags: DeckCardTagsHandle; oracleI
             <TextField
               ref={field}
               value={value}
-              maxLength={copy.max}
-              onChange={(e) => setValue(e.target.value)}
+              onChange={(e) => setValue(capTag(e.target.value))}
               onKeyDown={(e) => {
                 // Escape closes the field, not the menu: the panel's own Escape would take the step with it.
                 if (e.key !== "Escape") return;

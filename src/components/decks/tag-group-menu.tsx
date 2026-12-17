@@ -13,6 +13,7 @@ import { deckCardTagsCopy as copy } from "../../lib/copy/deck-card-tags";
 import { normalizeTag } from "../../lib/decks/card-tag-rules";
 import { MutationError } from "./mutation-error";
 import { useDeckCardTags } from "./deck-card-tags-context";
+import { capTag } from "./deck-card-tags-step";
 
 function RenameTag({ tag, sheet, onDone }: { tag: string; sheet: boolean; onDone: () => void }) {
   const tags = useDeckCardTags();
@@ -40,9 +41,8 @@ function RenameTag({ tag, sheet, onDone }: { tag: string; sheet: boolean; onDone
       <TextField
         autoFocus
         value={value}
-        maxLength={copy.max}
         onChange={(e) => {
-          setValue(e.target.value);
+          setValue(capTag(e.target.value));
           setEmpty(false);
         }}
         aria-label={copy.renameField}

@@ -563,7 +563,7 @@ READINESS notes the copy file's name is itself a `/copy-review` item (should not
 | Rename empty (W2) | rename to empty | refused at field; Save disabled | — |
 | Rename collision | rename matches another tag case-blind | merges into that tag's spelling; case-only change allowed (READINESS cl. 4) | — |
 | Delete refused (W4) | delete refused | toast naming the tag; group returns | copy naming tag → `/copy-review` |
-| Undo refused | undo refused | said in the same toast (R6) | — |
+| Undo refused | undo refused | said in the same toast (R6); built: Undo is Instant, the receipt goes at the press and a refusal is the deck stack's alert in its place, naming the tag (🔸 `token-held-toast.tsx` refused phase) | — |
 | Grouping By tag | `grouping="tag"` (stored `the99:deck-grouping`) | groups A–Z, No tag last | `groupByTag`, `tagsOf` |
 | By tag, switch <400px | viewport <400px | segments Type · Role · Tag; aria full names | `DECK_GROUPING_SHORT`, `ariaLabel` |
 | By tag, no tags yet (T8) | grouping=tag, deck `all=[]` | `emptyLine` under toolbar, whole list as open No tag, no fold | `anyTag=false` |

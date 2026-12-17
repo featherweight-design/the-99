@@ -205,9 +205,10 @@ describe("a fresh read", () => {
     setCardTag.mockImplementationOnce(() => new Promise((r) => (late = r)));
     act(() => h.toggle(B, "Stax", true));
     await settle();
-    // The server's read holds A's Stax but was made before B's.
-    view.rerender(read({ tags: [{ oracleId: A, tag: "Ramp" }, { oracleId: A, tag: "Stax" }, { oracleId: B, tag: "Ramp" }] }));
-    expect(h.tagsOf(A)).toEqual(["Ramp", "Stax"]);
+    // A fresh read without A's Stax (another tab took it off): the answered op is gone, so the read wins. B's press is
+    // still out, so it stays laid on top.
+    view.rerender(read({ tags: [{ oracleId: A, tag: "Ramp" }, { oracleId: B, tag: "Ramp" }] }));
+    expect(h.tagsOf(A)).toEqual(["Ramp"]);
     expect(h.tagsOf(B)).toEqual(["Ramp", "Stax"]);
     await act(async () => late({ ok: true, tag: "Stax" }));
   });

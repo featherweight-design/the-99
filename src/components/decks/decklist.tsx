@@ -120,6 +120,9 @@ export function LockModeLine({ count }: { count: number }) {
  * under `By type`; under `By role` the pinned spoken-for group, else its targeted role, else `Other`.
  * A swap receipt draws there (swap tools, PR 4b).
  */
+/** A By tag Shopping section's key: never one of the fixed keys ("commander", "spoken-for"), whatever the tag. */
+const tagSectionKey = (tag: string) => `tag:${tag}`;
+
 export function receiptHome(
   card: DeckDetailCard,
   grouping: "role" | "type" | "tag",
@@ -129,7 +132,7 @@ export function receiptHome(
   // By tag (READINESS clarification 8): the cut's first tag A to Z, else No tag.
   if (grouping === "tag") {
     const first = [...tagsOf(card.oracleId)].sort((a, b) => a.localeCompare(b))[0];
-    return first ? { key: first, label: first } : { key: UNTAGGED_GROUP, label: deckCardTagsCopy.untagged };
+    return first ? { key: tagSectionKey(first), label: first } : { key: UNTAGGED_GROUP, label: deckCardTagsCopy.untagged };
   }
   if (isSpokenFor(card)) return { key: "spoken-for", label: recommendationsCopy.shopping.spokenForGroupLabel };
   const role = SHOPPING_ROLE_ORDER.find((r) => r === card.role);
@@ -944,7 +947,8 @@ export function Decklist({
         : []),
       ...(grouping === "tag"
         ? groupByTag([...missingCards, ...spokenForCards], tagsOf).map(([group, groupCards]) => ({
-            key: group,
+            // A tag's section is keyed apart from the fixed ones ("commander"): a player may name a tag anything.
+            key: group === UNTAGGED_GROUP ? group : tagSectionKey(group),
             label: group === UNTAGGED_GROUP ? deckCardTagsCopy.untagged : group,
             cards: groupCards,
           }))
@@ -1093,6 +1097,7 @@ export function Decklist({
     const receipts = swapTools?.receipts ?? [];
     const onList = new Set(shoppingSections.flatMap((s) => s.cards.map((c) => c.oracleId)));
     const receiptsUnder = (oracleId: string) => receipts.filter((r) => r.cutOracleId === oracleId);
+    const receiptsDrawn = new Set<string>();
     const detached = receipts.filter((r) => !onList.has(r.cutOracleId));
     const receiptsInSection = (key: string) => detached.filter((r) => receiptHome(r.cutCard, grouping, tagsOf).key === key);
     const orphanSections = [
@@ -1234,7 +1239,9 @@ export function Decklist({
                       newestAsOf={newestAsOf}
                     />
                   );
-                  const under = receiptsUnder(card.oracleId);
+                  // By tag lists a card under each of its tags: its receipts draw once, under its first row.
+                  const under = receiptsDrawn.has(card.oracleId) ? [] : receiptsUnder(card.oracleId);
+                  if (under.length) receiptsDrawn.add(card.oracleId);
                   // One copy fewer: the row stays, and its receipt sits under it in the same grid cell.
                   // Keyed apart while held, so the slot and the row it gives back are each mounted
                   // fresh and each fades in, rather than one element changing its contents.
