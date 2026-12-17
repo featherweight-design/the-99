@@ -122,7 +122,10 @@ function YourDecks({ moves }: { moves: readonly RulesDeckMove[] }) {
         {moves.map((d) => (
           <li key={d.id} className="flex items-center gap-[10px] py-[7px] [border-top:1px_solid_var(--border)] first:[border-top:0]">
             {d.art ? <img src={d.art} alt="" className="h-[30px] w-[42px] flex-none rounded-[5px] object-cover" /> : null}
-            <a href={`/decks/${d.id}`} className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-[color:var(--fg)] no-underline hover:underline">{d.name}</a>
+            <Link href={`/decks/${d.id}`} className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-[color:var(--fg)] no-underline hover:underline">
+              {d.name}
+              <PendingReporter href={`/decks/${d.id}`} />
+            </Link>
             <Range r={d.from} px={20} />
             {ARROW}
             <Range r={d.to} px={20} />
@@ -174,7 +177,7 @@ function Change({ c, moves }: { c: RulesChange; moves?: readonly RulesDeckMove[]
       </div>
       <DeckBoxFoot className="!flex-row flex-wrap items-center justify-between">
         {c.posts.map((p) => (
-          <a key={p.url} href={p.url} target="_blank" rel="noreferrer" className={OUT}>
+          <a key={p.url} href={p.url} target="_blank" rel="noreferrer" className={OUT} aria-label={`${copy.readPost}: ${p.title}`}>
             <LinkOutLabel>{copy.readPost}</LinkOutLabel>
           </a>
         ))}

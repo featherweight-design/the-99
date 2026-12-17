@@ -47,9 +47,9 @@ export const RULES_CHANGES_LOG: readonly RulesChange[] = [
     date: "2026-12-14",
     kind: "Brackets",
     posts: [DEC14_BRACKETS],
-    wizards: ["Unlimited takes in the old brackets 4 and 5. cEDH sits inside it."],
+    wizards: ["Unlimited takes in the old Optimized and cEDH decks, and cEDH sits inside it. High-Power is new: the top of the old Upgraded."],
     app: [
-      "Every deck was read again under the new rules. A deck whose bracket moved shows a notice.",
+      "Decks are read again under the new rules. A deck whose bracket moved shows a notice.",
       "Fast mana is counted on its own, beside Game Changers.",
       "A two-card combo now puts a deck at High-Power, whether or not its tutors can find it.",
       "The new names are used everywhere, Rule 0 included.",
@@ -164,13 +164,13 @@ export const rulesPageCopy = {
   lists: { joined: "Joined Game Changers", left: "Left Game Changers", unbanned: "Unbanned", stayBanned: "Still banned" },
   yourDecks: (n: number) => (n === 1 ? "1 of your decks moved" : `${n} of your decks moved`),
   yourDecksNone: "None of your decks moved.",
-  allDecks: "Every deck was read again on the day.",
+  allDecks: "Decks unchanged since their last analysis were read again.",
   /** About index's row, in the creator note row's shape. */
   row: { title: "Commander rules", line: "Updated Dec 14: new bracket names and limits, and two cards unbanned.", press: "See them" },
   /** Home's banner line: a launch with the diamond mark. */
   banner: {
     lead: "Commander rules changed:",
-    text: "Wizards updated the brackets and the banned list on Dec 14. The 99 now reads them, and your decks were read again.",
+    text: "Wizards updated the brackets and the banned list on Dec 14. The 99 now reads every deck by them.",
   },
   /** The deck notices' Bracket rules group: the foot link. */
   noticeLink: "What changed",

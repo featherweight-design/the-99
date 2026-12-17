@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { BRACKET_RULES_VERSION } from "../bracket/rules-version";
 import { rulesPageCopy } from "../rules-history/entries";
 import type { AboutLine } from "./banner-line";
 import { rulesLaunch, rulesLaunchClaim, rulesLaunchKey, withRulesLaunch } from "./rules-launch";
@@ -20,6 +21,11 @@ describe("rulesLaunch", () => {
     });
     expect(rulesLaunch({ ...behind, ids: [rulesLaunchKey(2)] }, 2)).toBeNull();
     expect(rulesLaunch({ ...behind, ids: [rulesLaunchKey(2)] }, 3)?.key).toBe("rules-launch@3");
+  });
+
+  it("tells a returning reader at the shipped rules version, with no version passed", () => {
+    expect(rulesLaunch(behind)?.key).toBe(rulesLaunchKey(BRACKET_RULES_VERSION));
+    expect(BRACKET_RULES_VERSION).toBeGreaterThan(1);
   });
 
   it("leaves a first-run account alone", () => {

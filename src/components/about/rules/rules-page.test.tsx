@@ -16,6 +16,7 @@ describe("RulesPage", () => {
     const { container } = render(<RulesPage />);
     const drawn = [...container.querySelectorAll("[data-rules-change]")].map((e) => e.getAttribute("data-rules-change"));
     expect(drawn).toEqual(RULES_CHANGES_LOG.map((c) => c.date));
+    expect(drawn).toEqual([...drawn].sort().reverse());
   });
 
   it("draws your decks' moves on the newest change", () => {
