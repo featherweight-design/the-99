@@ -1129,6 +1129,34 @@ export const deckLocks = pgTable("deck_locks", {
 ]);
 
 /**
+ * A deck owner's own words for a card in that deck (per-deck card tags, handoff
+ * `design/design_handoff_the99_card_tags/`): Stax, Wincons, Landfall. ORGANISATION ONLY: no count, role strip,
+ * target, fill, Analysis, bracket, Tuning, Suggested changes or Shopping figure reads it (T10).
+ *
+ * There is no tag entity. A deck's tags are the distinct `tag` values on its live rows, so a tag lives while a card
+ * carries it (T4). The spelling is the row's; case-blind uniqueness per card is the index's.
+ *
+ * NO FOREIGN KEY TO `deck_cards` on purpose: a version restore or discard and a precon apply delete and re-insert every
+ * row, and a cascade from that table would wipe the deck's tags. Tags ride `deck_locks`' lifecycle instead (READINESS
+ * clarification 2): `pruneOrphanLocks` leaves a removed card's tags DORMANT (`removed_at`), a discard, Put back and the
+ * deck page's Undos revive them (`reviveDormantLocks`), a commit deletes them (`clearDormantLocks`), and every other way
+ * back arrives untagged through the `deck_cards` insert trigger (migration `deck_card_tags`). Reads are membership
+ * scoped as well.
+ */
+export const deckCardTags = pgTable("deck_card_tags", {
+  deckId: uuid("deck_id").notNull().references(() => decks.id, { onDelete: "cascade" }),
+  oracleId: uuid("oracle_id").notNull().references(() => cards.oracleId),
+  tag: text("tag").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  removedAt: timestamp("removed_at"),
+}, (t) => [
+  uniqueIndex("deck_card_tags_card_tag_uq").on(t.deckId, t.oracleId, sql`lower(${t.tag})`),
+  // The deck's tag list and By tag's groups, and "From your other decks" across the owner's decks.
+  index("deck_card_tags_deck_tag_idx").on(t.deckId, sql`lower(${t.tag})`),
+  check("deck_card_tags_tag_shape", sql`char_length(${t.tag}) between 1 and 24 and ${t.tag} = btrim(${t.tag})`),
+]);
+
+/**
  * The Maybeboard: cards a deck's owner is considering and has not put in the 99. One row per card per deck.
  *
  * It sits OUTSIDE `deck_versions` on purpose (like `deck_proxies`): a commit snapshots the 99 and a restore

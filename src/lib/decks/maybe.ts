@@ -118,7 +118,8 @@ export async function promoteFor(userId: string, deckId: string, oracleId: strin
   // needs its source and date. The owner check is `addCardToDeckFor`'s; a row of another deck's id reads as nothing.
   const [before] = await db.select({ source: deckMaybeCards.source, addedAt: deckMaybeCards.addedAt }).from(deckMaybeCards)
     .where(and(eq(deckMaybeCards.deckId, deckId), eq(deckMaybeCards.oracleId, oracleId)));
-  const outcome = await addCardToDeckFor(userId, deckId, oracleId, { relock: false });
+  // `retag`: a card sent to the box (its tags left dormant by the send's prune) comes back with them.
+  const outcome = await addCardToDeckFor(userId, deckId, oracleId, { relock: false, retag: true });
   if (outcome.wrote === "refused") return refused(outcome.result.ok ? maybeCopy.error.fallback : outcome.result.message);
   // The trigger already cleared a singleton; this covers a basic stacked by an update, and a card that was never on
   // the box.
