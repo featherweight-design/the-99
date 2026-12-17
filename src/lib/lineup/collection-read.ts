@@ -14,6 +14,7 @@ import { db } from "../../db";
 import { cards, collectionItems, commanderPairSupport, commanderPairSupportCards, commanderSupport, commanderSupportCards } from "../../db/schema";
 import { isBasicLand } from "../decks/grouping";
 import { summarisePrices, type PricedCard } from "../decks/price";
+import { liveCollectionTotals } from "../collection/value-live";
 import { loadPrices } from "../decks/price-query";
 import type { Store } from "../stores/rows";
 import { chainArt } from "../cards/chain-art";
@@ -39,7 +40,7 @@ export async function readCollection(userId: string, needs: readonly Need[], hea
   const ids = owned.map((r) => r.oracleId);
   const singles = heads.filter((h) => !h.partner);
   const pairs = heads.filter((h) => h.partner).map((h) => ({ deckId: h.deckId, ...canonicalPair(h.commander, h.partner!) }));
-  const [read, single, pair] = await Promise.all([
+  const [read, single, pair, totals] = await Promise.all([
     loadPrices(ids, [], [], store),
     ids.length === 0 || singles.length === 0 ? [] : db
       .select({ commander: commanderSupportCards.commanderOracleId, oracleId: commanderSupportCards.oracleId, inclusion: commanderSupportCards.inclusion })
@@ -64,6 +65,9 @@ export async function readCollection(userId: string, needs: readonly Need[], hea
         inArray(commanderPairSupportCards.oracleId, ids),
         gte(commanderPairSupportCards.inclusion, WANT_FLOOR_PCT),
       )),
+    // The collection's value by the Value box's rule (Hugh 2026-12-17: one figure on Stats, History and the head): each
+    // copy at its own printing and finish. Before the store has a history day, the card-level figure below stands.
+    ids.length === 0 ? null : liveCollectionTotals(userId, store),
   ]);
 
   const needAll = new Map<string, number>();
@@ -100,7 +104,9 @@ export async function readCollection(userId: string, needs: readonly Need[], hea
       asOf: read.newestAsOf ? read.newestAsOf.toISOString() : null,
       copies: owned.reduce((n, r) => n + r.copies, 0),
       cards: owned.length,
-      ...(({ totalCents, pricedCopies }) => ({ valueCents: totalCents, pricedCopies }))(summarisePrices(owned.map((r) => priced(r.oracleId, r.copies)), read.newestAsOf)),
+      ...(totals
+        ? { valueCents: totals.valueCents, pricedCopies: totals.pricedCopies }
+        : (({ totalCents, pricedCopies }) => ({ valueCents: totalCents, pricedCopies }))(summarisePrices(owned.map((r) => priced(r.oracleId, r.copies)), read.newestAsOf))),
       all: scope(needAll),
       finished: scope(needFinished),
       wanted: wanted.map((r) => ({

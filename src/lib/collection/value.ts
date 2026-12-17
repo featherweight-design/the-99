@@ -1,8 +1,11 @@
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, collectionItems, collectionValueDays, priceHistory, printings } from "../../db/schema";
+import { collectionItems, collectionValueDays } from "../../db/schema";
 import type { PriceHistoryResult } from "../stores/price-history";
 import type { Store } from "../stores/rows";
+import { valuesQueryFor } from "./value-sql";
+
+export { holdingsQuery, type ValueRow } from "./value-sql";
 
 /**
  * Collection value over time (design handoff `design_handoff_the99_collection_value`, Q1: a daily total per account
@@ -10,7 +13,7 @@ import type { Store } from "../stores/rows";
  * `price_history` write covered (`recordCollectionValues`). The reader (`value-read.ts`) draws the line from these rows
  * and replaces the newest day with the same figure computed live, so cards added today show today.
  *
- * One figure, one rule, both here: a holding's value is its copies × the price of ITS printing in ITS finish on that
+ * One figure, one rule (its SQL in `value-sql.ts`): a holding's value is its copies × the price of ITS printing in ITS finish on that
  * day, from `price_history` (the newest row on or before the day). A holding resolves to a printing the way
  * `priceFor` (`src/lib/cards/price-lookup.ts`) does: its own id when the catalog knows it, else the one printing its
  * set and collector number name, else the one printing of the card in its set; a holding naming two printings is
@@ -18,83 +21,18 @@ import type { Store } from "../stores/rows";
  * store's live rows keeps its last recorded price, as the history does.
  */
 
-export type ValueRow = {
-  user_id: string;
-  value_cents: number;
-  price_move_cents: number;
-  priced_copies: number;
-  copies: number;
-};
-
 /**
- * Every held copy (basic lands out) with the printing it resolves to, or a null `sid` when it names none or two.
- * `userId` narrows it to one account; without it, every account. Exported for its `.toSQL()` test.
+ * Every account the write covers: each with a collection row, and each with a value row in the store already, so one
+ * that emptied its collection (or holds only basic lands) is worth 0 that day, not its last figure.
  */
-export function holdingsQuery(userId?: string): SQL {
-  // A collector number with no set code names nothing (`priceFor` refuses it), so the number narrows only with a set.
-  const one = userId === undefined ? sql`` : sql`and ci.user_id = ${userId}`;
-  return sql`select ci.user_id, ci.finish, ci.quantity,
-      coalesce(px.scryfall_id, case when r.n = 1 then r.sid end) as sid
-    from ${collectionItems} ci
-    join ${cards} c on c.oracle_id = ci.oracle_id
-    left join ${printings} px on px.scryfall_id = ci.scryfall_id
-    left join lateral (
-      select min(p.scryfall_id::text)::uuid as sid, count(*)::int as n
-      from ${printings} p
-      where px.scryfall_id is null
-        and p.oracle_id = ci.oracle_id
-        and (ci.set_code = '' or p.set_code = ci.set_code)
-        and (ci.collector_number = '' or (ci.set_code <> '' and p.collector_number = ci.collector_number))
-    ) r on true
-    where ci.quantity > 0 and coalesce(c.type_line, '') !~ '\\mBasic\\M' ${one}`;
+function allAccounts(store: Store): SQL {
+  return sql`select ci.user_id from ${collectionItems} ci
+    union select d.user_id from ${collectionValueDays} d where d.store = ${store}`;
 }
 
-/**
- * Each account's value on `day` in `store`, and its price-only move since `prevDay` (the store's previous recorded
- * day): Σ copies × (price on day − price on prevDay), a missing figure counting 0, over the copies held NOW. With
- * `prevDay` null (the store's first day) the move is 0. So between two recorded days, value change = price move +
- * (the rest, which is cards added or removed). Every account with a collection row, or a value row in the store
- * already, gets a row: one that emptied its collection (or holds only basic lands) is worth 0 that day, not its last
- * figure. Exported for its `.toSQL()` test.
- */
+/** `valuesQueryFor` over one account, or (no `userId`) every account the write covers. Exported for its `.toSQL()` test. */
 export function valuesQuery(store: Store, day: string, prevDay: string | null, userId?: string): SQL {
-  // The newest history row for the printing on or before `d`, under the alias `a` (inner alias `a` + "h").
-  const at = (d: string, a: "cur" | "prv") => {
-    const t = sql.raw(a), r = sql.raw(`${a}h`);
-    return sql`left join lateral (
-      select ${r}.price_cents as c0, ${r}.price_cents_foil as c1, ${r}.price_cents_etched as c2
-      from ${priceHistory} ${r}
-      where ${r}.scryfall_id = s.sid and ${r}.store = ${store} and ${r}.day <= ${d}::date
-      order by ${r}.day desc
-      limit 1
-    ) ${t} on true`;
-  };
-  const prev = prevDay === null
-    ? sql`select s.sid, null::int as p0, null::int as p1, null::int as p2, cur.c0, cur.c1, cur.c2 from s ${at(day, "cur")}`
-    : sql`select s.sid, prv.c0 as p0, prv.c1 as p1, prv.c2 as p2, cur.c0, cur.c1, cur.c2
-        from s ${at(day, "cur")} ${at(prevDay, "prv")}`;
-  const move = prevDay === null ? sql`0` : sql`coalesce(v.now_c, 0) - coalesce(v.prev_c, 0)`;
-  const accounts = userId === undefined
-    ? sql`select ci.user_id from ${collectionItems} ci
-        union select d.user_id from ${collectionValueDays} d where d.store = ${store}`
-    : sql`select ${userId}::text as user_id`;
-  return sql`with h as (${holdingsQuery(userId)}),
-    u as (${accounts}),
-    s as (select distinct h.sid from h where h.sid is not null),
-    p as (${prev}),
-    v as (
-      select h.user_id, h.quantity,
-        case h.finish when 'foil' then p.c1 when 'etched' then p.c2 else p.c0 end as now_c,
-        case h.finish when 'foil' then p.p1 when 'etched' then p.p2 else p.p0 end as prev_c
-      from h left join p on p.sid = h.sid
-    )
-    select u.user_id,
-      coalesce(sum(v.quantity::bigint * v.now_c), 0)::bigint as value_cents,
-      coalesce(sum(v.quantity::bigint * (${move})), 0)::bigint as price_move_cents,
-      coalesce(sum(v.quantity) filter (where v.now_c is not null), 0)::int as priced_copies,
-      coalesce(sum(v.quantity), 0)::int as copies
-    from u left join v on v.user_id = u.user_id
-    group by u.user_id`;
+  return valuesQueryFor(store, day, prevDay, userId ?? allAccounts(store));
 }
 
 /**

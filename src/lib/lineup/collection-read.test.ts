@@ -24,6 +24,9 @@ vi.mock("../cards/chain-art", () => ({
   chainArt: async () => new Map([["boots", "owned-boots.jpg"]]),
 }));
 
+const totals = vi.hoisted(() => vi.fn(async (): Promise<{ valueCents: number; pricedCopies: number; copies: number } | null> => null));
+vi.mock("../collection/value-live", () => ({ liveCollectionTotals: totals }));
+
 import { readCollection } from "./collection-read";
 
 describe("readCollection", () => {
@@ -64,5 +67,14 @@ describe("readCollection", () => {
     await readCollection("u", [], [], new Set(), "tcgplayer");
     await readCollection("u", [], [], new Set());
     expect(stores).toEqual(["tcgplayer", "manapool"]);
+  });
+
+  it("takes the collection's value from the Value box's per-printing figure once the store has a history day", async () => {
+    queue.length = 0;
+    queue.push([{ oracleId: "boots", name: "Swiftfoot Boots", typeLine: "Artifact", imageUri: null, copies: "3" }], [], []);
+    totals.mockResolvedValueOnce({ valueCents: 4_250, pricedCopies: 2, copies: 3 });
+    const { collection: c } = await readCollection("u", [], [], new Set(), "cardkingdom");
+    expect([c.copies, c.pricedCopies, c.valueCents]).toEqual([3, 2, 4_250]);
+    expect(totals).toHaveBeenLastCalledWith("u", "cardkingdom");
   });
 });

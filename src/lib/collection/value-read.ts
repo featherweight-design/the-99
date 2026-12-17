@@ -1,8 +1,8 @@
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, collectionHistory, collectionValueDays, priceHistory, printings } from "../../db/schema";
+import { cards, collectionHistory, collectionValueDays, priceHistory, printingPrices, printingStorePrices, printings } from "../../db/schema";
 import type { Store } from "../stores/rows";
-import { holdingsQuery, valuesQuery, type ValueRow } from "./value";
+import { holdingsQuery, valuesQueryFor, type ValueRow } from "./value-sql";
 
 /**
  * The reader's collection value over time (design handoff `design_handoff_the99_collection_value`, V3–V11): the
@@ -112,7 +112,7 @@ export function marksQuery(userId: string, from: string, zone: string): SQL {
 
 /**
  * The reader's holdings whose value moved most on price between two days, held now: copies × (price on `to` − price
- * on `from`), both figures present, largest move either way first. Exported for its `.toSQL()` test.
+ * on `from`), both figures present, more than a dollar across the copies (`movers.none` says so), largest first. Exported for its `.toSQL()` test.
  */
 export function moversQuery(userId: string, store: Store, from: string, to: string, limit = 5): SQL {
   const at = (d: string, a: "a" | "b") => {
@@ -134,7 +134,7 @@ export function moversQuery(userId: string, store: Store, from: string, to: stri
     join ${cards} c on c.oracle_id = p.oracle_id
     ${at(from, "a")}
     ${at(to, "b")}
-    where a.cents is not null and b.cents is not null and a.cents <> b.cents
+    where a.cents is not null and b.cents is not null and abs(g.copies::bigint * (b.cents - a.cents)) > 100
     order by abs(g.copies::bigint * (b.cents - a.cents)) desc, c.name
     limit ${limit}`;
 }
@@ -181,19 +181,17 @@ export async function readValueSeries(userId: string, store: Store): Promise<Val
   ]);
   let live: ValueDay | null = null;
   if (days?.live_day) {
-    const { rows } = await db.execute<ValueRow>(valuesQuery(store, days.live_day, days.prev_day, userId));
+    const { rows } = await db.execute<ValueRow>(valuesQueryFor(store, days.live_day, days.prev_day, userId));
     if (rows[0]) live = toDay({ ...rows[0], day: days.live_day });
   }
   return seriesWithLive(recorded.map(toDay), live);
 }
 
-/** The collection's value today, for the head's "worth $X" (V2): null when nothing is priced. */
-export async function liveCollectionValue(userId: string, store: Store): Promise<number | null> {
-  const { rows: [days] } = await db.execute<{ live_day: string | null; prev_day: string | null }>(liveDaysQuery(store));
-  if (!days?.live_day) return null;
-  const { rows } = await db.execute<ValueRow>(valuesQuery(store, days.live_day, null, userId));
-  const r = rows[0];
-  return r && Number(r.priced_copies) > 0 ? Number(r.value_cents) : null;
+/** The store's newest live `as_of`, for the box's "updated …" caption. Exported for its `.toSQL()` test. */
+export function storeAsOfQuery(store: Store): SQL {
+  return store === "manapool"
+    ? sql`select max(m.as_of) as as_of from ${printingPrices} m`
+    : sql`select max(m.as_of) as as_of from ${printingStorePrices} m where m.store = ${store}`;
 }
 
 /** The add and remove days since `from`, for the chart's dots (V5). */
@@ -210,4 +208,57 @@ export async function readValueMovers(userId: string, store: Store, read: ValueR
   return rows.map((r) => ({
     name: r.name, set: r.set, copies: Number(r.copies), fromCents: Number(r.from_cents), toCents: Number(r.to_cents),
   }));
+}
+
+export type ValueBoxRead = {
+  series: ValuePoint[];
+  marks: ValueMark[];
+  ranges: Partial<Record<ValueRange, ValueRangeRead & { movers: ValueMover[] }>>;
+  pricedCopies: number;
+  copies: number;
+  /** The store's newest `as_of` (ISO), or null. */
+  asOf: string | null;
+};
+
+/** The ranges a series of this span offers (V6): 30, 90 and 1 year once it reaches back that far, and All with any. */
+export function readRanges(series: readonly ValueDay[]): Partial<Record<ValueRange, ValueRangeRead>> {
+  const out: Partial<Record<ValueRange, ValueRangeRead>> = {};
+  for (const r of ["30", "90", "365"] as const) {
+    const read = rangeRead(series, r);
+    if (read) out[r] = read;
+  }
+  const all = rangeRead(series, "all");
+  if (all) out.all = all;
+  return out;
+}
+
+/**
+ * Everything the Value box draws, or null when nothing is priced and nothing was ever recorded (V10: no box). Throws
+ * on a failed read; the page draws the box's failed line.
+ */
+export async function readValueBox(userId: string, store: Store, zone: string): Promise<ValueBoxRead | null> {
+  const [series, { rows: [stamp] }] = await Promise.all([
+    readValueSeries(userId, store),
+    db.execute<{ as_of: string | Date | null }>(storeAsOfQuery(store)),
+  ]);
+  const last = series.at(-1);
+  // V10: nothing priced today, no box (an emptied or basics-only collection still has its 0 day rows).
+  if (last === undefined || last.pricedCopies === 0) return null;
+  const reads = readRanges(series);
+  const entries = Object.entries(reads) as [ValueRange, ValueRangeRead][];
+  const [marks, movers] = await Promise.all([
+    series.length < 2 ? Promise.resolve([]) : readValueMarks(userId, series[0].day, zone),
+    Promise.all(entries.map(([, read]) => readValueMovers(userId, store, read))),
+  ]);
+  const ranges: ValueBoxRead["ranges"] = {};
+  entries.forEach(([r, read], i) => { ranges[r] = { ...read, movers: movers[i] }; });
+  const asOf = stamp?.as_of ? new Date(stamp.as_of).toISOString() : null;
+  return {
+    series: series.map(({ day, cents }) => ({ day, cents })),
+    marks: marks.filter((m) => m.day >= series[0].day && m.day <= last.day),
+    ranges,
+    pricedCopies: last.pricedCopies,
+    copies: last.copies,
+    asOf,
+  };
 }

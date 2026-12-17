@@ -139,6 +139,8 @@ export const decksStatsCopy = {
   },
   collection: {
     title: "Your collection, put to work",
+    /** Collection value R2 (Q2): the foot's door to History's Value box. */
+    valueLink: "Value over time ›",
     denom: (copies: number, cards: number) => `${n(copies)} copies · ${n(cards)} ${cards === 1 ? "card" : "cards"}`,
     inDeck: "IN A DECK",
     notInDeck: "NOT IN A DECK",

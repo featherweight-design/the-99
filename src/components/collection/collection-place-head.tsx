@@ -52,6 +52,7 @@ import { collectionTabsCopy } from "../../lib/copy/collection";
 import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
 import { refreshCollectionHeader } from "../../app/collection/actions";
 import { wishlistCopy } from "../../lib/copy/wishlist";
+import { collectionValueCopy } from "../../lib/copy/collection-value";
 import { TargetBox } from "../discovery/targets-provider";
 import type { TargetId } from "../../lib/discovery/targets";
 
@@ -123,7 +124,7 @@ export function CollectionPlaceHead({
   wishlistEnabled = false,
 }: {
   /** `tokens`: copies of tokens held, for the Export dialog's counts and the Export button's gate. */
-  stats: { totalCards: number; uniqueCards: number; tokens?: number };
+  stats: { totalCards: number; uniqueCards: number; tokens?: number; worthCents?: number | null };
   // Pre-formatted on the server ("today", "yesterday", or a dated string) rather than a raw
   // `Date` — this component runs in the browser now, and `formatLastUpdated`'s `now` default
   // reads the BROWSER's clock and local timezone on every (re)render; recomputed there it can
@@ -248,6 +249,15 @@ export function CollectionPlaceHead({
             {/* Pinned to en-US: a bare toLocaleString() reads the browser's locale once this
                 component hydrates, which can disagree with the server's render. */}
             {collectionPlaceCopy.counts(stats.totalCards, stats.uniqueCards)}
+            {/* Collection value R1: the worth, a link to History's Value box. Absent with nothing priced. */}
+            {stats.worthCents ? (
+              <>
+                {" · "}
+                <a href="/collection/history#value" aria-label={collectionValueCopy.headWorthAria(stats.worthCents)} className="text-[color:var(--accent-text)] underline decoration-[color:var(--border-strong)] underline-offset-2 hover:decoration-[color:var(--accent-text)]">
+                  {collectionValueCopy.headWorth(stats.worthCents)}
+                </a>
+              </>
+            ) : null}
             {lastUpdatedLabel ? collectionPlaceCopy.lastUpdated(lastUpdatedLabel) : ""}
           </p>
         </div>

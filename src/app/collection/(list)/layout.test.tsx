@@ -4,7 +4,13 @@ import type { ReactElement } from "react";
 // The head's collection-edit props (editing, the sheet's way into Precons I own, scanning) are always on: the retired
 // COLLECTION_EDIT_ENABLED is never read.
 vi.mock("../../../lib/auth", () => ({ requireUserId: async () => "u1" }));
-const m = vi.hoisted(() => ({ cards: 4, seen: null as Date | null, update: null as Date | null, down: false }));
+const m = vi.hoisted(() => ({
+  cards: 4, seen: null as Date | null, update: null as Date | null, down: false,
+}));
+vi.mock("../../../lib/flags/request", () => ({ requestFlags: async () => ({}) }));
+vi.mock("../../../lib/stores/preference", () => ({ readerStoreForPage: async () => "tcgplayer" }));
+const worthRead = vi.hoisted(() => vi.fn(async (): Promise<number | null> => null));
+vi.mock("../../../lib/collection/value-live", () => ({ liveCollectionValue: worthRead }));
 vi.mock("../../../lib/home/summary", () => ({
   getCollectionStats: async () => ({ uniqueCards: m.cards, totalCards: m.cards }),
   getCollectionLastUpdated: async () => null,
@@ -48,7 +54,26 @@ describe("the collection layout: collection editing (S18)", () => {
 
 describe("the collection layout: Export (collection export)", () => {
   it("hands the head the held token copies beside the card counts", async () => {
-    expect((await head()).props.stats).toEqual({ uniqueCards: 4, totalCards: 4, tokens: 7 });
+    expect((await head()).props.stats).toEqual({ uniqueCards: 4, totalCards: 4, tokens: 7, worthCents: null });
+  });
+});
+
+describe("the collection layout: the head's worth (collection value V2)", () => {
+  afterEach(() => {
+    worthRead.mockReset().mockResolvedValue(null);
+    captured.mockClear();
+  });
+
+  it("reads the collection's value in the reader's store", async () => {
+    worthRead.mockResolvedValue(325_000);
+    expect((await head()).props.stats).toMatchObject({ worthCents: 325_000 });
+    expect(worthRead).toHaveBeenCalledWith("u1", "tcgplayer");
+  });
+
+  it("drops the link, and still draws the page, when the read fails", async () => {
+    worthRead.mockRejectedValue(new Error("down"));
+    expect((await head()).props.stats).toMatchObject({ worthCents: null });
+    expect(captured).toHaveBeenCalledWith("collection.worth", expect.any(Error));
   });
 });
 

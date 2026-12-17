@@ -93,7 +93,16 @@ describe("the reader's queries are their own and qualified", () => {
   it("movers compare the same finish on both days", () => {
     const q = flat(render(moversQuery("u1", "manapool", "2026-11-17", "2026-12-17")).sql);
     expect(q).toContain("case g.finish when 'foil' then ah.price_cents_foil when 'etched' then ah.price_cents_etched else ah.price_cents end");
-    expect(q).toContain("where a.cents is not null and b.cents is not null and a.cents <> b.cents");
+    // More than a dollar across the copies, as the empty line ("No card moved more than a dollar") says.
+    expect(q).toContain("where a.cents is not null and b.cents is not null and abs(g.copies::bigint * (b.cents - a.cents)) > 100");
     expect(q).toContain("order by abs(g.copies::bigint * (b.cents - a.cents)) desc, c.name");
+  });
+});
+
+describe("today's figure for Stats and the head", () => {
+  it("reads the price history's day only, never the value table a cached page cannot see change", async () => {
+    const { historyDayQuery } = await import("./value-live");
+    expect(flat(render(historyDayQuery("cardkingdom")).sql))
+      .toBe(`select max(h.day)::text as day from "price_history" h where h.store = $1`);
   });
 });
