@@ -115,12 +115,15 @@ describe("sendOutFor", () => {
   });
 });
 
-describe("migration 0302", () => {
-  const sqlText = readFileSync(join(process.cwd(), "drizzle/0302_maybe_source_list.sql"), "utf8");
+// Found by tag, not number: the migration takes the next free number when it lands.
+describe("the maybe source migration", () => {
   const journal = JSON.parse(readFileSync(join(process.cwd(), "drizzle/meta/_journal.json"), "utf8"));
+  const entry = journal.entries.find((e: { tag: string }) => /^\d{4}_maybe_source_list$/.test(e.tag));
+  const sqlText = entry ? readFileSync(join(process.cwd(), `drizzle/${entry.tag}.sql`), "utf8") : "";
 
-  it("is journaled at idx 302", () => {
-    expect(journal.entries.find((e: { idx: number }) => e.idx === 302)?.tag).toBe("0302_maybe_source_list");
+  it("is journaled once", () => {
+    expect(entry).toBeTruthy();
+    expect(journal.entries.filter((e: { tag: string }) => e.tag.endsWith("_maybe_source_list"))).toHaveLength(1);
   });
 
   it("widens the source check to the deck row's ⋮ (list), keeping the other four", () => {

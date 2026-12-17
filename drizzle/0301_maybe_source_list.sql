@@ -1,0 +1,2 @@
+ALTER TABLE "deck_maybe_cards" DROP CONSTRAINT "deck_maybe_cards_source_check";--> statement-breakpoint
+ALTER TABLE "deck_maybe_cards" ADD CONSTRAINT "deck_maybe_cards_source_check" CHECK ("deck_maybe_cards"."source" in ('search', 'details', 'cuts', 'suggested', 'list'));
