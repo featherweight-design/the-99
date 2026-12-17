@@ -60,6 +60,7 @@
     "db:backfill:welcome-claims": "tsx scripts/backfill-welcome-claims.ts",
     "db:staging-welcome-reset": "tsx scripts/staging-welcome-reset.ts",
     "db:backfill:account-mailboxes": "tsx scripts/backfill-account-mailboxes.ts",
+    "db:backfill:rules-moves": "tsx scripts/backfill-rules-moves.ts",
     "db:build:index": "tsx scripts/build-commander-index.ts",
     "db:stamp:catalog": "tsx scripts/stamp-catalog.ts",
     "db:build:prose": "tsx scripts/generate-commander-prose.ts",
