@@ -118,7 +118,7 @@ export function LineupView({ data, now, viewSwitch, amongDeck = null }: {
     // Dated by the collection's own price read, not the decks', which ran first.
     const age = c.asOf ? copy.worth.age((Date.parse(now) - Date.parse(c.asOf)) / 60_000) : null;
     return (
-      <Shell id="collection" title={copy.collection.title} denom={copy.collection.denom(c.copies, c.cards)} foot={c.pricedCopies > 0 ? <CollectionFoot /> : null}>
+      <Shell id="collection" title={copy.collection.title} denom={copy.collection.denom(c.copies, c.cards)} foot={c.valueTracked ? <CollectionFoot /> : null}>
         <CollectionBody c={c} decks={decks} filter={filter} age={age} pick={wantedPick} onPick={setWantedPick} />
       </Shell>
     );

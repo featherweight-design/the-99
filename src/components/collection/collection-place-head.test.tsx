@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { CollectionPlaceHead, placeFromPathname, visibleTabs, type CollectionPlace } from "./collection-place-head";
 import { collectionTabsCopy } from "../../lib/copy/collection";
@@ -7,6 +7,7 @@ import { wishlistCopy } from "../../lib/copy/wishlist";
 import { collectionExportCopy } from "../../lib/copy/collection-export";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
+import { collectionValueCopy } from "../../lib/copy/collection-value";
 
 let pathname = "/collection";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push: vi.fn() }) }));
@@ -64,7 +65,7 @@ const PATH_FOR: Record<CollectionPlace, string> = {
   wishlist: "/collection/wishlist",
 };
 
-function head(current: CollectionPlace, stats = OWNED, lastUpdatedLabel: string | null = null) {
+function head(current: CollectionPlace, stats: ComponentProps<typeof CollectionPlaceHead>["stats"] = OWNED, lastUpdatedLabel: string | null = null) {
   pathname = PATH_FOR[current];
   return render(<CollectionPlaceHead stats={stats} lastUpdatedLabel={lastUpdatedLabel} />);
 }
@@ -151,6 +152,15 @@ describe("the title block", () => {
   it("keeps the stats line on an empty collection, so the strip does not move", () => {
     head("proxies", EMPTY);
     expect(screen.getByText("0 cards · 0 unique")).toBeTruthy();
+  });
+
+  it("links the collection's worth to History's Value box, and draws nothing with nothing priced (V2)", () => {
+    head("sets", { ...OWNED, worthCents: 325_000 });
+    const link = screen.getByRole("link", { name: collectionValueCopy.headWorthAria(325_000) });
+    expect(link.getAttribute("href")).toBe("/collection/history#value");
+    cleanup();
+    head("sets", { ...OWNED, worthCents: null });
+    expect(screen.queryByRole("link", { name: collectionValueCopy.headWorthAria(325_000) })).toBeNull();
   });
 
   it("says when the collection was last updated, on every route", () => {

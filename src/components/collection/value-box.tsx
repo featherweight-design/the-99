@@ -148,8 +148,10 @@ function Movers({ movers }: { movers: ValueMover[] }) {
                     {m.copies > 1 ? ` · ${c.movers.copies(m.copies)}` : ""} · {c.movers.was(m.fromCents, m.toCents)}
                   </span>
                 </div>
-                <span aria-label={d >= 0 ? c.movers.upAria(m.name, d) : c.movers.downAria(m.name, d)} className="flex-none font-mono text-[12.5px]" style={{ color: d > 0 ? "var(--success)" : "var(--danger)" }}>
-                  {c.movers.delta(d)}
+                <span className="flex-none font-mono text-[12.5px]" style={{ color: d > 0 ? "var(--success)" : "var(--danger)" }}>
+                  {/* A span's aria-label is not read, so the words ride as hidden text and the figure is hidden from them. */}
+                  <span aria-hidden>{c.movers.delta(d)}</span>
+                  <span className="sr-only">{d >= 0 ? c.movers.upAria(m.name, d) : c.movers.downAria(m.name, d)}</span>
                 </span>
               </li>
             );
@@ -162,7 +164,9 @@ function Movers({ movers }: { movers: ValueMover[] }) {
 
 export function ValueBox({ data, initialRange, hover }: { data: ValueBoxData; initialRange?: ValueRange; hover?: number }) {
   const offered = data.ok ? offeredRanges(data.ranges) : [];
-  const [range, setRange] = useState<ValueRange>(initialRange && offered.includes(initialRange) ? initialRange : offered[0] ?? "all");
+  const [picked, setRange] = useState<ValueRange>(initialRange && offered.includes(initialRange) ? initialRange : offered[0] ?? "all");
+  // Re-checked on every render: new data can stop offering the range picked before it.
+  const range: ValueRange = offered.includes(picked) ? picked : offered[0] ?? "all";
   const view = useMemo(() => {
     if (!data.ok) return null;
     const s = data.series;
@@ -184,7 +188,8 @@ export function ValueBox({ data, initialRange, hover }: { data: ValueBoxData; in
   const { points, since, read } = view;
   const now = points[points.length - 1].cents;
   const start = points[0].cents;
-  const delta = now - start;
+  // A change under 50 cents prints as $0, so it is drawn as no change: never "$0 (−0.0%)" in red.
+  const delta = Math.round((now - start) / 100) === 0 ? 0 : now - start;
   const pct = start === 0 ? null : (delta / start) * 100;
   const first = data.series.length === 1;
   const early = !first && data.series.length < 7;
@@ -194,8 +199,9 @@ export function ValueBox({ data, initialRange, hover }: { data: ValueBoxData; in
       <div className="flex flex-col gap-[14px] px-[14px] py-[14px] md:px-[16px] md:py-[16px]">
         <div className="flex flex-col gap-[10px] md:flex-row md:items-start md:justify-between">
           <div className="flex min-w-0 flex-col gap-[3px]">
-            <p aria-label={c.figureAria(now)} className="m-0 font-display text-[30px] font-bold leading-[1.15] text-[color:var(--fg)] md:text-[34px]">
-              {wholeDollars(now)}
+            <p className="m-0 font-display text-[30px] font-bold leading-[1.15] text-[color:var(--fg)] md:text-[34px]">
+              <span aria-hidden>{wholeDollars(now)}</span>
+              <span className="sr-only">{c.figureAria(now)}</span>
             </p>
             {first ? null : (
               <p className="m-0 font-mono text-[12.5px]" style={{ color: delta > 0 ? "var(--success)" : delta < 0 ? "var(--danger)" : "var(--fg-muted)" }}>

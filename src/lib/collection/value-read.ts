@@ -247,8 +247,8 @@ export function readRanges(series: readonly ValueDay[]): Partial<Record<ValueRan
 }
 
 /**
- * Everything the Value box draws, or null when nothing is priced and nothing was ever recorded (V10: no box). Throws
- * on a failed read; the page draws the box's failed line.
+ * Everything the Value box draws, or null when nothing is priced today (V10: no box, whatever was recorded before).
+ * Throws on a failed read; the page draws the box's failed line.
  */
 export async function readValueBox(userId: string, store: Store, zone: string): Promise<ValueBoxRead | null> {
   const [series, { rows: [stamp] }] = await Promise.all([

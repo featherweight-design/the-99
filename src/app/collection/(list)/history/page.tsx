@@ -20,12 +20,14 @@ import { readerStoreForPage } from "../../../../lib/stores/preference";
 import type { Store } from "../../../../lib/stores/rows";
 
 /**
- * The Value box's data (collection value over time, V1–V11): absent when nothing was ever priced (V10), the failed line
+ * The Value box's data (collection value over time, V1–V11): absent when nothing is priced today (V10), the failed line
  * when the read fails, never a failed page.
  */
-async function readValue(userId: string, store: Store, zone: string, nowMs: number): Promise<ValueBoxData | undefined> {
-  const info = STORE_INFO[store];
+async function readValue(userId: string, env: NodeJS.ProcessEnv, zone: string, nowMs: number): Promise<ValueBoxData | undefined> {
+  let info = STORE_INFO.manapool;
   try {
+    const store: Store = await readerStoreForPage(userId, env);
+    info = STORE_INFO[store];
     const read = await readValueBox(userId, store, zone);
     if (read === null) return undefined;
     const age = read.asOf ? decksStatsCopy.worth.age((nowMs - Date.parse(read.asOf)) / 60_000) : null;
@@ -62,7 +64,7 @@ export default async function CollectionHistoryPage({ searchParams }: { searchPa
   const env = await requestFlags(userId);
   const [{ entries, nextBefore }, value] = await Promise.all([
     listHistory(userId),
-    readerStoreForPage(userId, env).then((store) => readValue(userId, store, timeZone ?? "UTC", nowMs)),
+    readValue(userId, env, timeZone ?? "UTC", nowMs),
   ]);
   const ship = historyShipDate();
   const reachesBack = historyReachesBack(ship, nowMs);
