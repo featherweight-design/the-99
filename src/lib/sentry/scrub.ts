@@ -50,10 +50,10 @@ export function scrubExceptionValue(value: string | undefined): string {
   return messageSkeleton(value) ?? REDACTED;
 }
 
-// A friend link and a join link are capabilities: whoever holds the token can use it. They travel as
+// A friend link, a join link and a public deck link are capabilities: whoever holds the token can use it. They travel as
 // a path segment, which a URL in a breadcrumb, a request or a transaction name would carry.
 // The admin account page is addressed by a raw Clerk user id, the one route that is.
-const TOKEN_PATHS: RegExp[] = [/(\/friend\/)[^/?#]+/g, /(\/join\/)[^/?#]+/g, /(\/admin\/accounts\/)[^/?#]+/g];
+const TOKEN_PATHS: RegExp[] = [/(\/friend\/)[^/?#]+/g, /(\/join\/)[^/?#]+/g, /(\/d\/)[^/?#]+/g, /(\/admin\/accounts\/)[^/?#]+/g];
 
 /** Any link token in a string replaced, everything else kept. Product analytics uses it too (`lib/analytics`). */
 export function redactLinkTokens(value: string): string {

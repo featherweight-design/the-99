@@ -258,9 +258,20 @@ describe("redactCapture", () => {
     expect(redactCapture(null)).toBeNull();
   });
 
-  it("takes the join and friend link tokens out of every URL property", async () => {
+  it("drops the page title on a public deck page, where it is the deck's name, and keeps it elsewhere", async () => {
     const { redactCapture } = await load();
-    for (const route of ["join", "friend"]) {
+    const deck = redactCapture({
+      ...base,
+      properties: { $current_url: `https://the-99.dev/d/${TOKEN}`, $pathname: `/d/${TOKEN}`, title: "Grixis Ninjas" },
+    });
+    expect(JSON.stringify(deck)).not.toContain("Grixis Ninjas");
+    const other = redactCapture({ ...base, properties: { $pathname: "/decks", title: "Decks" } });
+    expect(other?.properties.title).toBe("Decks");
+  });
+
+  it("takes the join, friend and public deck link tokens out of every URL property", async () => {
+    const { redactCapture } = await load();
+    for (const route of ["join", "friend", "d"]) {
       const url = `https://the-99.dev/${route}/${TOKEN}?ref=x#top`;
       const out = redactCapture({
         ...base,

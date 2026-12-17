@@ -45,6 +45,8 @@ import { SIGN_IN_PATH, SIGN_UP_PATH } from "./components/public/links";
 // /card/<slug> and /commander/<slug> are the public catalog pages (launch epic F3): the PAGE enforces its switch
 // (`PUBLIC_PAGES_ENABLED`) and answers 404 while it is off, so a stranger is never sent to sign-in from one. `/commanders`
 // stays protected: the pattern needs the slash.
+// /d/<token> is a deck's public read-only link (public deck link L6): the page reads no session, and answers the public
+// 404 for a token no deck holds. `/decks` stays protected: the pattern needs the slash.
 //
 // /sign-in is the in-app sign-in (Small items 11 A2): it is opened by a reader with no session, by definition, and the page
 // itself sends a reader already signed in on (it alone reads where to). /sign-in/new, its address before the cutover, is
@@ -56,7 +58,7 @@ import { SIGN_IN_PATH, SIGN_UP_PATH } from "./components/public/links";
 // /preview/landing is the admin-only landing preview: public HERE only so a signed-out visitor reaches the page, which calls
 // `auth()` and the admin check itself and answers the app's 404 to anyone else (never a sign-in redirect that would say the page exists).
 // Every future page under /preview/ needs its own entry here: the exact-match list is deliberate, so an unlisted preview path stays protected.
-const isPublic = createRouteMatcher(["/", "/preview/landing", "/preview/landing/", "/offline", "/card/(.*)", "/commander/(.*)", "/friend/(.*)", "/join/(.*)", "/sign-up(/.*)?", "/sign-in", "/sign-in/", "/sign-in/tasks(/.*)?", "/sso-callback", "/sso-callback/", "/privacy", "/privacy/", "/terms", "/terms/", "/report", "/report/", "/api/cron(.*)", "/api/health", "/api/health/", "/api/live", "/api/live/", "/api/clerk-webhook", "/api/clerk-webhook/", "/api/csp-report", "/api/csp-report/", "/api/stripe-webhook", "/api/stripe-webhook/", "/api/resend-webhook", "/api/resend-webhook/", "/unsubscribe", "/unsubscribe/", "/api/unsubscribe", "/api/unsubscribe/"]);
+const isPublic = createRouteMatcher(["/", "/preview/landing", "/preview/landing/", "/offline", "/card/(.*)", "/commander/(.*)", "/d/(.*)", "/friend/(.*)", "/join/(.*)", "/sign-up(/.*)?", "/sign-in", "/sign-in/", "/sign-in/tasks(/.*)?", "/sso-callback", "/sso-callback/", "/privacy", "/privacy/", "/terms", "/terms/", "/report", "/report/", "/api/cron(.*)", "/api/health", "/api/health/", "/api/live", "/api/live/", "/api/clerk-webhook", "/api/clerk-webhook/", "/api/csp-report", "/api/csp-report/", "/api/stripe-webhook", "/api/stripe-webhook/", "/api/resend-webhook", "/api/resend-webhook/", "/unsubscribe", "/unsubscribe/", "/api/unsubscribe", "/api/unsubscribe/"]);
 
 export default clerkMiddleware(async (auth, req) => {
   // `isPublic` is path-only, and "/" is the one public path a SIGNED-IN reader uses constantly: it renders the

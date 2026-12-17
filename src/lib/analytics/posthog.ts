@@ -40,7 +40,7 @@ export function posthogCspHosts(key: string | undefined, host: string | undefine
 }
 
 /**
- * One string of an outgoing event. A friend or join link token is a capability, and the URL properties (current,
+ * One string of an outgoing event. A friend, join or public deck link token is a capability, and the URL properties (current,
  * initial, referrer) and an autocaptured link's href all carry the path it travels in, so every string loses it,
  * as Sentry's do (`lib/sentry/scrub.ts`). A string that IS a URL (absolute, or a path starting with `/`) is also
  * cut at its first `?` or `#`: the query and hash carry what a reader typed into a search and one-time auth
@@ -73,12 +73,25 @@ function redactProperties(properties: Properties): Properties {
   );
 }
 
+// A public deck page's tab title is the deck's own name, which the owner never chose to give analytics, and a pageview
+// carries `document.title` as `title`. Read before redaction, while the path still says where the event was.
+const PUBLIC_DECK_PATH = /^(?:https?:\/\/[^/]+)?\/d\/[^/?#]+/i;
+
+function onPublicDeckPage(properties: Properties): boolean {
+  return [properties.$pathname, properties.$current_url].some((v) => typeof v === "string" && PUBLIC_DECK_PATH.test(v));
+}
+
+function withoutPageTitle(properties: Properties): Properties {
+  if (!onPublicDeckPage(properties)) return properties;
+  return Object.fromEntries(Object.entries(properties).filter(([k]) => k !== "title" && k !== "$title"));
+}
+
 /** posthog-js `before_send`: every event's properties and person properties, redacted. */
 export function redactCapture(event: CaptureResult | null): CaptureResult | null {
   if (event === null) return null;
   return {
     ...event,
-    properties: redactProperties(event.properties),
+    properties: redactProperties(withoutPageTitle(event.properties)),
     ...(event.$set ? { $set: redactProperties(event.$set) } : {}),
     ...(event.$set_once ? { $set_once: redactProperties(event.$set_once) } : {}),
   };

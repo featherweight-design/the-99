@@ -353,6 +353,16 @@ describe("the public card and commander pages (launch epic F3)", () => {
   });
 });
 
+describe("a public deck link (public deck link L6)", () => {
+  it("opens without a session, and /decks does not", async () => {
+    session.mockResolvedValue({ userId: null });
+    await proxy(auth, request("/d/Ab3_-Zz09xYq"));
+    expect(protect).not.toHaveBeenCalled();
+    await proxy(auth, request("/decks"));
+    expect(protect).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("/sign-in, the public pages' way in", () => {
   // The page itself draws the sign-in, and sends a reader already in on: the proxy never redirects it to Clerk's hosted page.
   it("lets a stranger and a signed-in reader through to the page, and never asks for Clerk's hosted sign-in", async () => {

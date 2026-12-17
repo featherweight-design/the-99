@@ -63,3 +63,24 @@ export async function servePreview({ key, revalidate, label, draw, size = OG_IMA
     return png(await drawPng(await draw(false), size), "no-store");
   }
 }
+
+/** A live preview (a public deck's) is kept by no client or shared cache: the link can be ended at any time. */
+export const LIVE_CACHE_CONTROL = "no-store";
+
+/**
+ * A preview drawn per request and never stored (public deck link L5, L10): a public deck's image must stop the moment its
+ * link ends, and show the list as it stands, so nothing here goes into the data cache. Falls back artless, as
+ * `servePreview` does, when Scryfall does not answer.
+ */
+export async function serveLivePreview({ label, draw, size = OG_IMAGE_SIZE }: {
+  label: string;
+  draw: (withArt: boolean) => Promise<ReactElement>;
+  size?: { width: number; height: number };
+}): Promise<Response> {
+  try {
+    return png(await drawPng(await draw(true), size), LIVE_CACHE_CONTROL);
+  } catch (e) {
+    console.warn(`[og] ${label} drawn without its art:`, e instanceof Error ? e.message : e);
+    return png(await drawPng(await draw(false), size), "no-store");
+  }
+}

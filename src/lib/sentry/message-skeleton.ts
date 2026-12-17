@@ -146,7 +146,7 @@ function startsSentence(whole: string, at: number): boolean {
   return true;
 }
 
-/** A friend, join or admin-account path's token, before anything reads the words of it. */
+/** A friend, join, public deck or admin-account path's token, before anything reads the words of it. */
 function redactPaths(value: string): string {
-  return value.replace(/(\/(?:friend|join|admin\/accounts)\/)[^/?#\s]+/g, `$1${DOT}`);
+  return value.replace(/(\/(?:friend|join|d|admin\/accounts)\/)[^/?#\s]+/g, `$1${DOT}`);
 }

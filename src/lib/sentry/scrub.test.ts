@@ -10,9 +10,11 @@ const EMAIL = "player@example.com";
 const CLERK_ID = "user_2abcDEFghiJKL";
 
 describe("scrubUrl", () => {
-  it("cuts the query and hash and replaces a friend or join token", () => {
+  it("cuts the query and hash and replaces a friend, join or public deck token", () => {
     expect(scrubUrl("https://x.dev/friend/tok_SECRET?next=/decks#a")).toBe("https://x.dev/friend/[redacted]");
     expect(scrubUrl("/join/QR-123")).toBe("/join/[redacted]");
+    expect(scrubUrl("https://x.dev/d/Ab3_-Zz09xYq?utm=x")).toBe("https://x.dev/d/[redacted]");
+    expect(scrubUrl("/d/Ab3_-Zz09xYq/opengraph-image")).toBe("/d/[redacted]/opengraph-image");
     expect(scrubUrl("/decks/abc")).toBe("/decks/abc");
   });
 });
