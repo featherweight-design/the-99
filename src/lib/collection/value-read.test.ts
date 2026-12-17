@@ -61,7 +61,8 @@ describe("the reader's queries are their own and qualified", () => {
   it("the live day and the value day before it", () => {
     const q = flat(render(liveDaysQuery("tcgplayer")).sql);
     expect(q).toContain(`(select max(d.day)::text from "collection_value_days" d where d.store = $1 and d.day < l.day) as prev_day`);
-    expect(q).toContain(`from (select max(h.day) as day from "price_history" h where h.store = $2) l`);
+    // The later of the history's day and the value day, so a run that moved no price still has its day replaced live.
+    expect(q).toContain(`from (select greatest( (select max(h.day) from "price_history" h where h.store = $2), (select max(vd.day) from "collection_value_days" vd where vd.store = $3) ) as day) l`);
   });
 
   it("marks by day in the reader's zone", () => {

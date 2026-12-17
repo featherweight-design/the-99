@@ -31,6 +31,7 @@ export type ValueRow = {
  * `userId` narrows it to one account; without it, every account. Exported for its `.toSQL()` test.
  */
 export function holdingsQuery(userId?: string): SQL {
+  // A collector number with no set code names nothing (`priceFor` refuses it), so the number narrows only with a set.
   const one = userId === undefined ? sql`` : sql`and ci.user_id = ${userId}`;
   return sql`select ci.user_id, ci.finish, ci.quantity,
       coalesce(px.scryfall_id, case when r.n = 1 then r.sid end) as sid
@@ -43,7 +44,7 @@ export function holdingsQuery(userId?: string): SQL {
       where px.scryfall_id is null
         and p.oracle_id = ci.oracle_id
         and (ci.set_code = '' or p.set_code = ci.set_code)
-        and (ci.collector_number = '' or p.collector_number = ci.collector_number)
+        and (ci.collector_number = '' or (ci.set_code <> '' and p.collector_number = ci.collector_number))
     ) r on true
     where ci.quantity > 0 and coalesce(c.type_line, '') !~ '\\mBasic\\M' ${one}`;
 }
@@ -52,7 +53,9 @@ export function holdingsQuery(userId?: string): SQL {
  * Each account's value on `day` in `store`, and its price-only move since `prevDay` (the store's previous recorded
  * day): Σ copies × (price on day − price on prevDay), a missing figure counting 0, over the copies held NOW. With
  * `prevDay` null (the store's first day) the move is 0. So between two recorded days, value change = price move +
- * (the rest, which is cards added or removed). Exported for its `.toSQL()` test.
+ * (the rest, which is cards added or removed). Every account with a collection row, or a value row in the store
+ * already, gets a row: one that emptied its collection (or holds only basic lands) is worth 0 that day, not its last
+ * figure. Exported for its `.toSQL()` test.
  */
 export function valuesQuery(store: Store, day: string, prevDay: string | null, userId?: string): SQL {
   // The newest history row for the printing on or before `d`, under the alias `a` (inner alias `a` + "h").
@@ -71,7 +74,12 @@ export function valuesQuery(store: Store, day: string, prevDay: string | null, u
     : sql`select s.sid, prv.c0 as p0, prv.c1 as p1, prv.c2 as p2, cur.c0, cur.c1, cur.c2
         from s ${at(day, "cur")} ${at(prevDay, "prv")}`;
   const move = prevDay === null ? sql`0` : sql`coalesce(v.now_c, 0) - coalesce(v.prev_c, 0)`;
+  const accounts = userId === undefined
+    ? sql`select ci.user_id from ${collectionItems} ci
+        union select d.user_id from ${collectionValueDays} d where d.store = ${store}`
+    : sql`select ${userId}::text as user_id`;
   return sql`with h as (${holdingsQuery(userId)}),
+    u as (${accounts}),
     s as (select distinct h.sid from h where h.sid is not null),
     p as (${prev}),
     v as (
@@ -80,18 +88,22 @@ export function valuesQuery(store: Store, day: string, prevDay: string | null, u
         case h.finish when 'foil' then p.p1 when 'etched' then p.p2 else p.p0 end as prev_c
       from h left join p on p.sid = h.sid
     )
-    select v.user_id,
+    select u.user_id,
       coalesce(sum(v.quantity::bigint * v.now_c), 0)::bigint as value_cents,
       coalesce(sum(v.quantity::bigint * (${move})), 0)::bigint as price_move_cents,
       coalesce(sum(v.quantity) filter (where v.now_c is not null), 0)::int as priced_copies,
-      sum(v.quantity)::int as copies
-    from v
-    group by v.user_id`;
+      coalesce(sum(v.quantity), 0)::int as copies
+    from u left join v on v.user_id = u.user_id
+    group by u.user_id`;
 }
 
-/** The store's newest recorded value day before `day`, or null. Exported for its `.toSQL()` test. */
+/**
+ * The store's newest recorded value day before `day`, and its newest recorded value day at all. Exported for its
+ * `.toSQL()` test.
+ */
 export function prevDayQuery(store: Store, day: string): SQL {
-  return sql`select max(d.day)::text as prev_day from ${collectionValueDays} d where d.store = ${store} and d.day < ${day}::date`;
+  return sql`select (max(d.day) filter (where d.day < ${day}::date))::text as prev_day, max(d.day)::text as newest_day
+    from ${collectionValueDays} d where d.store = ${store}`;
 }
 
 /** Held for the write's transaction, so two runs of one store never interleave. Exported for its `.toSQL()` test. */
@@ -139,10 +151,13 @@ export async function recordCollectionValues(store: Store, history: PriceHistory
   if (history.olderThan !== null) return { store, day: null, written: 0, skipped: "older-day" };
   if (!(await collectionValueTableExists())) return { store, day: null, written: 0, skipped: "no-table" };
   const day = history.day;
-  const written = await db.transaction(async (tx) => {
+  const written = await db.transaction(async (tx): Promise<number | null> => {
     await tx.execute(valueLockQuery(store));
     // Read under the lock, so a second run of the store waits and then sees the first one's day.
-    const { rows: [prev] } = await tx.execute<{ prev_day: string | null }>(prevDayQuery(store, day));
+    const { rows: [prev] } = await tx.execute<{ prev_day: string | null; newest_day: string | null }>(prevDayQuery(store, day));
+    // Never backwards, as the history: a run finishing after a later day's run would measure that later day's move
+    // from the wrong day. ISO dates compare as strings.
+    if (prev?.newest_day && day < prev.newest_day) return null;
     const { clear, insert } = writeValuesQueries(store, day, prev?.prev_day ?? null);
     await tx.execute(clear);
     const { rows } = await tx.execute<{ written: number }>(
@@ -150,6 +165,7 @@ export async function recordCollectionValues(store: Store, history: PriceHistory
     );
     return Number(rows[0]?.written ?? 0);
   });
+  if (written === null) return { store, day: null, written: 0, skipped: "older-day" };
   return { store, day, written, skipped: null };
 }
 

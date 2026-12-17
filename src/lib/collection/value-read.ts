@@ -82,11 +82,18 @@ export function valueDaysQuery(userId: string, store: Store): SQL {
     order by d.day`;
 }
 
-/** The store's newest history day, and the newest value day before it. Exported for its `.toSQL()` test. */
+/**
+ * The day the live figure is for, and the newest value day before it. The live day is the later of the store's newest
+ * history day and its newest value day: a run that moved no price writes no history row but still writes its value
+ * day, and the live figure must replace that day, not fall behind it. Exported for its `.toSQL()` test.
+ */
 export function liveDaysQuery(store: Store): SQL {
   return sql`select l.day::text as live_day,
       (select max(d.day)::text from ${collectionValueDays} d where d.store = ${store} and d.day < l.day) as prev_day
-    from (select max(h.day) as day from ${priceHistory} h where h.store = ${store}) l`;
+    from (select greatest(
+      (select max(h.day) from ${priceHistory} h where h.store = ${store}),
+      (select max(vd.day) from ${collectionValueDays} vd where vd.store = ${store})
+    ) as day) l`;
 }
 
 /**
