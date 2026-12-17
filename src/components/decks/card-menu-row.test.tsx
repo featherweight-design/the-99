@@ -138,7 +138,7 @@ describe("the spent slot a send leaves", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: addPanelCopy.undo.sentActionAria("Sol Ring") }));
     });
-    expect(maybe.undo).toHaveBeenCalledWith("o-sol", true, "promote");
+    expect(maybe.undo).toHaveBeenCalledWith("o-sol", true, "promote", expect.any(Function));
   });
 
   it("reads removed when THIS removal was the ✕, whatever the box holds now", () => {
