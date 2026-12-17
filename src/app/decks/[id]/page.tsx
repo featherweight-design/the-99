@@ -92,6 +92,8 @@ import { SwapToolsProvider } from "../../../lib/swaps/context";
 import { printedNameOf } from "../../../lib/collection/browse";
 import { loadDeckTokens } from "../../../lib/tokens/read";
 import { DeckMaybeProvider } from "../../../components/decks/deck-maybe-context";
+import { DeckCardTagsProvider } from "../../../components/decks/deck-card-tags-context";
+import { loadDeckCardTags } from "../../../lib/decks/card-tags";
 import { DeckTokensProvider } from "../../../components/decks/deck-tokens-context";
 import { loadMaybeCards } from "../../../lib/decks/maybe-read";
 import { GotItProvider } from "../../../components/decks/got-it";
@@ -420,6 +422,14 @@ async function DeckBuilderBody({
   const maybeRead = early(detailRead.then((d) => (d
     ? perf.timed("deckMaybe", () => loadMaybeCards(userId, id)).catch((error) => {
       console.error("maybeboard: the box could not be read", error);
+      return null;
+    })
+    : null)));
+  // Per-deck card tags: the owner's own deck only, as the Maybeboard. A failed read draws no Tags row and no By tag
+  // rather than a failed deck.
+  const tagsRead = early(detailRead.then((d) => (d
+    ? perf.timed("deckCardTags", () => loadDeckCardTags(userId, id)).catch((error) => {
+      console.error("card tags: the deck's tags could not be read", error);
       return null;
     })
     : null)));
@@ -843,6 +853,7 @@ async function DeckBuilderBody({
   // The deck's tokens reach the decklist through a context, outermost so no wrap above has to know of them.
   const deckTokens = await tokensRead;
   const deckMaybe = await maybeRead;
+  const deckCardTags = await tagsRead;
   // The buy box's figure includes the tokens' prices, which can be older than the cards' (the token ingest
   // refuses on its own floor), so its date is the older of the two.
   const tokenNewest = deckTokens.status === "ok" ? deckTokens.newestPriceAsOf : null;
@@ -861,7 +872,9 @@ async function DeckBuilderBody({
       <StoreProvider store={await storeRead} canChange={storePreferenceEnabled(env)}>
         <ZoneProvider zone={await resolveZone()}>
           {/* The Maybeboard's box, outside the deck: only the reader's own deck has one. */}
-          <DeckMaybeProvider key={id} deckId={id} cards={deckMaybe}>{landed}</DeckMaybeProvider>
+          <DeckMaybeProvider key={id} deckId={id} cards={deckMaybe}>
+            <DeckCardTagsProvider key={id} deckId={id} read={deckCardTags}>{landed}</DeckCardTagsProvider>
+          </DeckMaybeProvider>
         </ZoneProvider>
       </StoreProvider>
     </DeckTokensProvider>

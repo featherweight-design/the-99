@@ -9,7 +9,7 @@
 // Like the deck ⋯, no `role="menu"`: the rows are plain buttons in reading order. A row that ends the card's place in
 // the list unmounts the ⋮ with it; the spent slot's Undo takes focus then (`useLandOnUndo`).
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { ANCHORED_PANEL_CLASS, useAnchoredPanel } from "../ui/anchored-panel";
 import { useIsDesktop } from "../ui/use-is-desktop";
 import { TOUCH_HIT } from "../ui/touch-hit";
@@ -18,9 +18,17 @@ import { MENU_ITEM } from "../ui/menu-item";
 import { DeckMenuSheet, SHEET_ROW } from "./deck-menu-sheet";
 import { cardMenuCopy } from "../../lib/copy/maybe";
 
-export type CardMenuItem = { key: string; label: string; onPress: () => void; danger?: boolean };
+/**
+ * `hint`: a quiet mono word at the row's end (Tags names the card's tags). `step`: the row opens a second page in the
+ * same panel or sheet instead of acting, as the deck menu's Move to and Rename do, with ‹ back on the phone; `onOpen`
+ * and `onClose` let its owner hold state while it is open (per-deck card tags hold the By tag groups still).
+ */
+export type CardMenuStep = { title: string; render: (sheet: boolean, close: () => void) => ReactNode; onOpen?: () => void; onClose?: () => void };
+export type CardMenuItem = { key: string; label: string; onPress: () => void; danger?: boolean; hint?: string; step?: CardMenuStep };
 
 const WIDTH = 206;
+/** A step's panel: wide enough for a tag row's name and its "N decks" count (card tags T2). */
+const STEP_WIDTH = 248;
 
 /** The ⋮ glyph: three dots on the vertical, in the ✕'s ink. */
 function Dots() {
@@ -39,32 +47,45 @@ export function CardMenu({
   items,
   place,
   busy = false,
+  label,
   className = "",
 }: {
   name: string;
   typeLine: string | null;
   items: CardMenuItem[];
   /** A list row's 26px column, or a card tile caption's end column (44px phone, 32px desktop). */
-  place: "row" | "caption";
+  place: "row" | "caption" | "head";
   /** A press on this card is still settling (the ✕'s own `isPending`): the ⋮ keeps its look and takes no second press. */
   busy?: boolean;
+  /** The trigger's name where it is not "More for {name}" (a tag group's head). */
+  label?: string;
   /** The row's column order, so the ⋮ sits where the ✕ did. */
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [stepKey, setStepKey] = useState<string | null>(null);
+  const step = items.find((i) => i.key === stepKey && i.step)?.step ?? null;
   const isDesktop = useIsDesktop();
   const panelId = useId();
   const headId = useId();
-  const { at, triggerRef, panelRef } = useAnchoredPanel({ open: open && isDesktop, width: WIDTH });
+  const { at, triggerRef, panelRef } = useAnchoredPanel({ open: open && isDesktop, width: step ? STEP_WIDTH : WIDTH });
+  // A step's owner hears it open and close, however it closes (a row, Escape, a press outside, ‹ back, the sheet's scrim).
+  useEffect(() => {
+    if (!open || !step) return;
+    step.onOpen?.();
+    return () => step.onClose?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the step's identity changes every render; its key is what opens it
+  }, [open, stepKey]);
+  const close = () => { setOpen(false); setStepKey(null); };
   useEffect(() => {
     if (!open || !isDesktop) return;
     const away = (e: PointerEvent) => {
       const t = e.target as Node;
-      if (!panelRef.current?.contains(t) && !triggerRef.current?.contains(t)) setOpen(false);
+      if (!panelRef.current?.contains(t) && !triggerRef.current?.contains(t)) close();
     };
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setOpen(false);
+      close();
       triggerRef.current?.focus();
     };
     document.addEventListener("pointerdown", away);
@@ -75,7 +96,11 @@ export function CardMenu({
     };
   }, [open, isDesktop, panelRef, triggerRef]);
   const pick = (item: CardMenuItem) => {
-    setOpen(false);
+    if (item.step) {
+      setStepKey(item.key);
+      return;
+    }
+    close();
     if (!busy) item.onPress();
   };
   const rows = (sheet: boolean) =>
@@ -89,7 +114,11 @@ export function CardMenu({
         className={`${sheet ? SHEET_ROW : `${MENU_ITEM} first:border-t-0`} cursor-pointer bg-transparent ${
           item.danger ? "text-[color:var(--danger)]" : "text-[color:var(--fg)]"}`}
       >
-        <span className="truncate">{item.label}</span>
+        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+        {item.hint ? (
+          <span className={`max-w-[50%] flex-none truncate font-mono ${sheet ? "text-[12px]" : "text-[11px]"} text-[color:var(--fg-faint)]`}>{item.hint}</span>
+        ) : null}
+        {item.step ? <span aria-hidden className="ml-[6px] flex-none text-[color:var(--fg-faint)]">›</span> : null}
       </button>
     ));
 
@@ -101,16 +130,19 @@ export function CardMenu({
         ref={triggerRef}
         type="button"
         data-card-menu=""
-        onClick={busy ? undefined : () => setOpen((o) => !o)}
+        onClick={busy ? undefined : () => (open ? close() : setOpen(true))}
         {...waiting(busy)}
-        aria-label={cardMenuCopy.trigger(name)}
+        aria-label={label ?? cardMenuCopy.trigger(name)}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         // An icon button with no drawn box (focus rule): no ring on the hit area; the keyboard ring is the 32px square
         // centred on the glyph, below.
         className={`group/cm relative flex flex-none cursor-pointer items-center justify-center self-stretch rounded-[6px] border-none bg-transparent p-0 focus-visible:outline-none aria-disabled:cursor-default ${
-          place === "caption" ? "w-[44px] md:w-[32px]" : `w-[26px] ${TOUCH_HIT}`}
-          ${open ? "bg-[color:var(--elevated)] text-[color:var(--fg)]" : "text-[color:var(--border-dashed)] group-hover:text-[color:var(--fg-body)]"} transition-colors`}
+          place === "caption" ? "w-[44px] md:w-[32px]" : place === "head" ? `h-[26px] w-[26px] ${TOUCH_HIT}` : `w-[26px] ${TOUCH_HIT}`}
+          ${open ? "bg-[color:var(--elevated)] text-[color:var(--fg)]" : place === "head"
+            // A group head's ⋮ is drawn at rest in the head's own muted ink (card tags T7), not the row's quiet ✕ ink.
+            ? "text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]"
+            : "text-[color:var(--border-dashed)] group-hover:text-[color:var(--fg-body)]"} transition-colors`}
       >
         <Dots />
         <span
@@ -124,10 +156,10 @@ export function CardMenu({
         <div
           id={panelId}
           ref={panelRef}
-          style={{ width: WIDTH, ...(at ? { position: "fixed", top: at.top, left: at.left, marginTop: 0, maxHeight: at.maxHeight } : {}) }}
+          style={{ width: step ? STEP_WIDTH : WIDTH, ...(at ? { position: "fixed", top: at.top, left: at.left, marginTop: 0, maxHeight: at.maxHeight } : {}) }}
           className={`absolute right-0 top-full mt-[4px] flex flex-col ${ANCHORED_PANEL_CLASS}`}
         >
-          <div className="min-h-0 overflow-y-auto">{rows(false)}</div>
+          {step ? step.render(false, close) : <div className="min-h-0 overflow-y-auto">{rows(false)}</div>}
         </div>
       )}
       {open && !isDesktop && (
@@ -136,14 +168,18 @@ export function CardMenu({
           headId={headId}
           deckName={name}
           commanderName={typeLine}
-          step={null}
+          step={step ? { title: step.title, onBack: () => setStepKey(null) } : null}
           busy={false}
-          onClose={() => setOpen(false)}
-          onBackStep={() => false}
+          onClose={close}
+          onBackStep={() => {
+            if (!stepKey) return false;
+            setStepKey(null);
+            return true;
+          }}
           returnFocusRef={triggerRef}
-          mode="menu"
+          mode={stepKey ?? "menu"}
         >
-          {rows(true)}
+          {step ? step.render(true, close) : rows(true)}
         </DeckMenuSheet>
       )}
     </div>

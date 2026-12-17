@@ -58,6 +58,8 @@ interface DecklistGroupHeaderProps {
    * shipped head.
    */
   diamond?: boolean;
+  /** A ⋮ at the head's end, every width (a tag group's Rename / Delete tag). */
+  menu?: ReactNode;
 }
 
 export function DecklistGroupHeader({
@@ -73,6 +75,7 @@ export function DecklistGroupHeader({
   autoCount = 0,
   toggle,
   diamond = false,
+  menu,
 }: DecklistGroupHeaderProps) {
   // The mobile gap was absent, not zero by intent: "Lands 1" rendered as
   // "Lands1". 6px matches the tab's own label/count pairing.
@@ -151,6 +154,7 @@ export function DecklistGroupHeader({
           {note}
         </span>
       )}
+      {menu ? <span className={`${note ? "ml-[10px]" : "ml-auto"} flex flex-none items-center`}>{menu}</span> : null}
     </div>
   );
 }

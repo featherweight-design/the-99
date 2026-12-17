@@ -338,3 +338,32 @@ export function groupByRole(
   }
   return result;
 }
+
+/**
+ * By tag's group of untagged cards, keyed apart from every tag's own name (READINESS clarification 9): a player may
+ * name a tag "No tag", and the two groups must stay two. The label is the caller's (`deckCardTagsCopy.untagged`).
+ */
+export const UNTAGGED_GROUP = "\u0000untagged";
+
+/**
+ * By tag (per-deck card tags T5, T6): one group per tag, A to Z, a card listed under EVERY tag it carries, then the
+ * untagged cards under `UNTAGGED_GROUP`, last. Same `compare` contract as `groupByCardType`.
+ */
+export function groupByTag(
+  cards: DeckDetailCard[],
+  tagsOf: (oracleId: string) => readonly string[],
+  compare?: (a: DeckDetailCard, b: DeckDetailCard) => number,
+): [string, DeckDetailCard[]][] {
+  const map = new Map<string, DeckDetailCard[]>();
+  const none: DeckDetailCard[] = [];
+  for (const c of cards) {
+    const tags = tagsOf(c.oracleId);
+    if (tags.length === 0) none.push(c);
+    for (const t of tags) map.set(t, [...(map.get(t) ?? []), c]);
+  }
+  const result: [string, DeckDetailCard[]][] = [...map]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([t, g]) => [t, g.slice().sort(compare ?? byName)]);
+  if (none.length > 0) result.push([UNTAGGED_GROUP, none.slice().sort(compare ?? byName)]);
+  return result;
+}

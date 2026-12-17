@@ -24,7 +24,10 @@ import { manaSupply } from "../../lib/mana/supply";
 import { manaSupplyRows } from "../../lib/mana/supply-rows";
 import type { RecommendedMix } from "../../lib/decks/mix";
 import type { DeckDetailCard, DeckUnresolvedRow } from "../../lib/decks/grouping";
-import { cardCopies, groupByCardType, groupByRole } from "../../lib/decks/grouping";
+import { cardCopies, groupByCardType, groupByRole, groupByTag, UNTAGGED_GROUP } from "../../lib/decks/grouping";
+import { useDeckCardTags } from "./deck-card-tags-handle";
+import { deckCardTagsCopy } from "../../lib/copy/deck-card-tags";
+import { TagGroupMenu } from "./tag-group-menu";
 
 // Moved to `mark-key-entries.tsx` so the landing demo can draw the same key; re-exported for the callers and tests that import it here.
 export { buildMarkKeyEntries };
@@ -117,8 +120,20 @@ export function LockModeLine({ count }: { count: number }) {
  * under `By type`; under `By role` the pinned spoken-for group, else its targeted role, else `Other`.
  * A swap receipt draws there (swap tools, PR 4b).
  */
-export function receiptHome(card: DeckDetailCard, grouping: "role" | "type"): { key: string; label: string } {
+/** A By tag Shopping section's key: never one of the fixed keys ("commander", "spoken-for"), whatever the tag. */
+const tagSectionKey = (tag: string) => `tag:${tag}`;
+
+export function receiptHome(
+  card: DeckDetailCard,
+  grouping: "role" | "type" | "tag",
+  tagsOf: (oracleId: string) => readonly string[] = () => [],
+): { key: string; label: string } {
   if (grouping === "type") return { key: card.cardTypeGroup, label: card.cardTypeGroup };
+  // By tag (READINESS clarification 8): the cut's first tag A to Z, else No tag.
+  if (grouping === "tag") {
+    const first = [...tagsOf(card.oracleId)].sort((a, b) => a.localeCompare(b))[0];
+    return first ? { key: tagSectionKey(first), label: first } : { key: UNTAGGED_GROUP, label: deckCardTagsCopy.untagged };
+  }
   if (isSpokenFor(card)) return { key: "spoken-for", label: recommendationsCopy.shopping.spokenForGroupLabel };
   const role = SHOPPING_ROLE_ORDER.find((r) => r === card.role);
   return role ? { key: role, label: SHOPPING_ROLE_LABELS[role] } : { key: "other", label: "Other" };
@@ -182,9 +197,9 @@ type DecklistProps = {
    *  stand-ins, the first over row's ⇄. */
   onLandTool?: (id: ToolId) => void;
   filter: "all" | "shopping";
-  grouping: "type" | "role";
+  grouping: "type" | "role" | "tag";
   onFilterChange: (f: "all" | "shopping") => void;
-  onGroupingChange: (g: "type" | "role") => void;
+  onGroupingChange: (g: "type" | "role" | "tag") => void;
   /** The phone unmounts the quick-add bar while a resolution expander is open. */
   onUnresolvedExpandedChange?: (expanded: boolean) => void;
   /** Number of untouched auto cards — passed to the group toolbar. */
@@ -281,7 +296,7 @@ export function Decklist({
   versions = NO_VERSIONS,
   onLogGame,
   filter,
-  grouping,
+  grouping: groupingProp,
   onFilterChange: onFilterChangeProp,
   onLandTool,
   onGroupingChange,
@@ -325,6 +340,9 @@ export function Decklist({
   const gotIt = useGotIt();
   const clearHeld = gotIt?.clearHeld;
   const shoppingKeyDraws = gotIt !== null;
+  // Per-deck card tags: only the reader's own deck has them. Anywhere else a stored By tag reads as By type.
+  const deckTags = useDeckCardTags();
+  const grouping = groupingProp === "tag" && !deckTags ? "type" : groupingProp;
   const [slotsLeft, setSlotsLeft] = useState<ReadonlySet<string>>(NO_SLOTS_LEFT);
   useEffect(() => () => clearHeld?.(), [filter, statsOpen, notesOpen, clearHeld]);
   const onFilterChange = (f: "all" | "shopping") => {
@@ -699,11 +717,18 @@ export function Decklist({
   const spentMarkedCount = spentCards.filter((c) => pendingChanges.has(c.oracleId)).length;
   const markedPendingCount = pendingChanges.size - spentMarkedCount;
 
-  // Group the visible cards
+  // Group the visible cards. By tag (per-deck card tags T5, T6): a card under every tag it carries, `No tag` last. The
+  // groups read the HELD tags while a card's Tags step is open (READINESS clarification 1).
+  const tagsOf = (id: string) => deckTags?.groupTagsOf(id) ?? [];
+  const anyTag = (deckTags?.groupAll.length ?? 0) > 0;
+  // `No tag` folds once any tag exists, the Stats cards' head fold: open by default only while it is the whole list.
+  const [untaggedOpen, setUntaggedOpen] = useState(false);
   const groups =
     grouping === "type"
       ? groupByCardType(listedCards, compareCards)
-      : groupByRole(listedCards, compareCards);
+      : grouping === "tag"
+        ? groupByTag(listedCards, tagsOf, compareCards)
+        : groupByRole(listedCards, compareCards);
 
   // Flattened in render order, so Prev/Next walks the list the way the eye does — across
   // group boundaries rather than restarting inside each one. Carries each card's own art
@@ -718,7 +743,8 @@ export function Decklist({
     ),
     ...groups
       .flatMap(([, groupCards]) => groupCards)
-      .filter((c) => !spentOracleIds.has(c.oracleId))
+      // By tag lists a card under each of its tags: Prev/Next pages it once, where it first appears (clarification 9).
+      .filter((c, i, all) => !spentOracleIds.has(c.oracleId) && all.findIndex((x) => x.oracleId === c.oracleId) === i)
       .map((c) => ({ oracleId: c.oracleId, name: printedNameOf(c), imageUri: c.imageUri, foil: c.foil })),
   ];
 
@@ -919,7 +945,14 @@ export function Decklist({
             cards: [...commanderShopping, ...heldCommanders],
           }]
         : []),
-      ...(grouping === "type"
+      ...(grouping === "tag"
+        ? groupByTag([...missingCards, ...spokenForCards], tagsOf).map(([group, groupCards]) => ({
+            // A tag's section is keyed apart from the fixed ones ("commander"): a player may name a tag anything.
+            key: group === UNTAGGED_GROUP ? group : tagSectionKey(group),
+            label: group === UNTAGGED_GROUP ? deckCardTagsCopy.untagged : group,
+            cards: groupCards,
+          }))
+        : grouping === "type"
         ? groupByCardType([...missingCards, ...spokenForCards]).map(([group, groupCards]) => ({
             key: group,
             label: group,
@@ -1064,19 +1097,20 @@ export function Decklist({
     const receipts = swapTools?.receipts ?? [];
     const onList = new Set(shoppingSections.flatMap((s) => s.cards.map((c) => c.oracleId)));
     const receiptsUnder = (oracleId: string) => receipts.filter((r) => r.cutOracleId === oracleId);
+    const receiptsDrawn = new Set<string>();
     const detached = receipts.filter((r) => !onList.has(r.cutOracleId));
-    const receiptsInSection = (key: string) => detached.filter((r) => receiptHome(r.cutCard, grouping).key === key);
+    const receiptsInSection = (key: string) => detached.filter((r) => receiptHome(r.cutCard, grouping, tagsOf).key === key);
     const orphanSections = [
       ...new Map(
         detached
-          .map((r) => receiptHome(r.cutCard, grouping))
+          .map((r) => receiptHome(r.cutCard, grouping, tagsOf))
           .filter((home) => !shoppingSections.some((s) => s.key === home.key))
           .map((home) => [home.key, home.label] as const),
       ),
     ].map(([key, label]) => ({ key, label, cards: [] as DeckDetailCard[], gapClause: undefined }));
     const shoppingOrderedIds = shoppingSections
       .flatMap((section) => section.cards)
-      .filter((c) => !spentOracleIds.has(c.oracleId) && !heldOracleIds.has(c.oracleId))
+      .filter((c, i, all) => !spentOracleIds.has(c.oracleId) && !heldOracleIds.has(c.oracleId) && all.findIndex((x) => x.oracleId === c.oracleId) === i)
       .map((c) => ({ oracleId: c.oracleId, name: printedNameOf(c), imageUri: c.imageUri }));
 
     return withSpares(
@@ -1166,15 +1200,24 @@ export function Decklist({
             ...shoppingSections,
             // A receipt whose section has gone (the cut was its last row) heads a section of that name.
             ...orphanSections,
-          ].map(({ key, label, cards: groupCards, gapClause }) => (
+          ].map(({ key, label, cards: groupCards, gapClause }) => {
+            // By tag's No tag folds here as it does on All (READINESS clarification 8), on the same toggle.
+            const fold = grouping === "tag" && key === UNTAGGED_GROUP && anyTag
+              ? { open: untaggedOpen, onToggle: () => setUntaggedOpen((o) => !o), panelId: "shopping-untagged" }
+              : undefined;
+            return (
             <div key={key} className="mb-[16px] md:mb-[20px]">
               <DecklistGroupHeader
                 label={label}
                 count={cardCopies(groupCards.filter(notSpent))}
                 gapClause={gapClause}
                 diamond
+                toggle={fold}
+                headingId={fold ? `${fold.panelId}-head` : undefined}
               />
+              {fold && !fold.open ? null : (
               <div
+                id={fold?.panelId}
                 className="flex flex-col gap-[3px] md:grid md:gap-y-[4px] md:gap-x-[20px]"
                 // `minmax(0, 1fr)`, never a bare `1fr`: a bare track never shrinks below its widest row's
                 // min-content, so one row with a long run of fixed pieces pushed the page sideways.
@@ -1196,7 +1239,9 @@ export function Decklist({
                       newestAsOf={newestAsOf}
                     />
                   );
-                  const under = receiptsUnder(card.oracleId);
+                  // By tag lists a card under each of its tags: its receipts draw once, under its first row.
+                  const under = receiptsDrawn.has(card.oracleId) ? [] : receiptsUnder(card.oracleId);
+                  if (under.length) receiptsDrawn.add(card.oracleId);
                   // One copy fewer: the row stays, and its receipt sits under it in the same grid cell.
                   // Keyed apart while held, so the slot and the row it gives back are each mounted
                   // fresh and each fades in, rather than one element changing its contents.
@@ -1211,8 +1256,10 @@ export function Decklist({
                   );
                 })}
               </div>
+              )}
             </div>
-          ))}
+            );
+          })}
 
           {/* The tokens joined to this deck: last, and not the deck's (they move none of the figures above). */}
           <TokensShoppingGroup />
@@ -1293,6 +1340,10 @@ export function Decklist({
             onUndo={onRestoreAuto}
           />
         )}
+        {/* By tag with no tags yet: one line, then the whole list as the open No tag group. */}
+        {grouping === "tag" && !anyTag && groups.length > 0 && (
+          <p data-tags-empty className="m-0 mb-[4px] font-mono text-[11px] text-[color:var(--fg-faint)]">{deckCardTagsCopy.emptyLine}</p>
+        )}
         {groups.length === 0 && visibleUnresolved.length === 0 && (
           <p
             className="font-mono text-[11px] text-center py-[20px]"
@@ -1333,11 +1384,14 @@ export function Decklist({
           // heading's half of one mark, and since card captions (R1) the card
           // view's tiles have drawn the other half.
           const changedInGroup = groupCards.filter(isMarked).length;
+          const untagged = grouping === "tag" && label === UNTAGGED_GROUP;
           return (
             <DecklistGroup
               key={label}
+              fold={untagged && anyTag ? { open: untaggedOpen, onToggle: () => setUntaggedOpen((o) => !o), panelId: "deck-untagged" } : undefined}
+              headMenu={grouping === "tag" && !untagged ? <TagGroupMenu tag={label} /> : undefined}
               deckId={deckId}
-              label={label}
+              label={untagged ? deckCardTagsCopy.untagged : label}
               cards={groupCards}
               view={view}
               spentOracleIds={spentOracleIds}

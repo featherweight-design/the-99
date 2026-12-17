@@ -19,9 +19,11 @@ import {
   type DeckSortKey,
   DECK_GROUPING_ARIA,
   DECK_GROUPING_LABELS,
+  DECK_GROUPING_SHORT,
 } from "../../lib/copy/deck-sort";
 import { PriceStrip, stripDate } from "./price-strip";
 import { useDeckTokens } from "./deck-tokens-context";
+import { useDeckCardTags } from "./deck-card-tags-handle";
 import { tokenShopping } from "../../lib/tokens/shopping";
 import { StandInLimit } from "./stand-in-limit";
 import { deckStatsCopy } from "@/lib/copy/deck-stats";
@@ -75,8 +77,8 @@ export type AutoControls = { onClear: () => void; onKeepAll: () => void };
 type GroupToggleProps = {
   shoppingCount: number;
   filter: "all" | "shopping";
-  grouping: "type" | "role";
-  onGroupingChange: (g: "type" | "role") => void;
+  grouping: "type" | "role" | "tag";
+  onGroupingChange: (g: "type" | "role" | "tag") => void;
   /** Both required, not optional: the well is part of the toolbar from here on, and
    *  an optional pair would let a caller drop the control with no signal. */
   view: DeckView;
@@ -189,6 +191,8 @@ export function GroupToggle({
   const [limitOpen, setLimitOpen] = useState(false);
   // The tokens joined to this deck, for the buy box alone: the pill, the counts and the status stay the cards'.
   const deckTokens = useDeckTokens();
+  // By tag is offered only where the deck has tags to read: the reader's own deck (per-deck card tags T5).
+  const tagsHere = useDeckCardTags() !== null;
   const joinedTokens = tokenShopping(deckTokens?.read);
   // Absent under Shopping rather than disabled, for the view well's reason: a shopping list is a
   // list of things to buy, and there is nothing on it to lock from here. A locked row keeps its
@@ -316,8 +320,13 @@ export function GroupToggle({
           value={grouping}
           onChange={onGroupingChange}
           segments={[
-            { value: "type", label: DECK_GROUPING_LABELS.type },
-            { value: "role", label: DECK_GROUPING_LABELS.role },
+            // Three segments and the sort fit a 360 phone only without "By" (per-deck tags R1, T6): under 400px the
+            // segments read Type · Role · Tag, and each keeps its full name for a screen reader.
+            ...(tagsHere ? (["type", "role", "tag"] as const) : (["type", "role"] as const)).map((g) => ({
+              value: g,
+              ariaLabel: DECK_GROUPING_LABELS[g],
+              label: (<><span className="min-[400px]:hidden">{DECK_GROUPING_SHORT[g]}</span><span className="hidden min-[400px]:inline">{DECK_GROUPING_LABELS[g]}</span></>),
+            })),
           ]}
         />
 

@@ -51,7 +51,7 @@ export const deckCardTagsCopy = {
   undo: "Undo",
   /** A refused tick or Add: the line under the row or the field (W1, W2). */
   refused: "Couldn't save that tag. Try again.",
-  /** A refused Save: the line under the field (W2). */
+  /** A refused Save: the page's toast naming the tag (W4); the step closed at Save, so nothing holds a line. */
   renameRefused: "Couldn't rename that tag. Try again.",
   /** A refused Delete, or a refused Undo of one: the page's toast, naming the tag (W4). */
   deleteRefused: (tag: string) => `Couldn't delete the ${tag} tag. Try again.`,

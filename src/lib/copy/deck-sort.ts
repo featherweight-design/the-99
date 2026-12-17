@@ -245,7 +245,9 @@ export const deckSortCopy: FilterPanelCopy = {
  * files is how a figure goes stale on a rename while every test passes, which
  * is exactly what the sort labels below were moved out of.
  */
-export const DECK_GROUPING_LABELS = { type: "By type", role: "By role" } as const;
+export const DECK_GROUPING_LABELS = { type: "By type", role: "By role", tag: "By tag" } as const;
+/** Under 400px, where three segments and the sort share one line (per-deck tags R1). */
+export const DECK_GROUPING_SHORT = { type: "Type", role: "Role", tag: "Tag" } as const;
 
 /** The grouping switch's accessible name (a radiogroup's label; segmented-switch plan, PR 1). */
 export const DECK_GROUPING_ARIA = "Group the list";
@@ -253,8 +255,17 @@ export const DECK_GROUPING_ARIA = "Group the list";
 /** Where the reader's last grouping is kept: one key for every deck, as `the99:deck-view` is. */
 export const DECK_GROUPING_KEY = "the99:deck-grouping";
 
-export type DeckGrouping = "type" | "role";
+export type DeckGrouping = "type" | "role" | "tag";
 
 export function isDeckGrouping(value: string): value is DeckGrouping {
+  return value === "type" || value === "role" || value === "tag";
+}
+
+/**
+ * Suggested changes' grouping (READINESS clarification 3): it shares `DECK_GROUPING_KEY` with the deck list but has no
+ * By tag (its lines are cards the deck may not hold, which carry no tags). A stored "tag" fails this check and the run
+ * reads By type, its default; choosing there writes type or role back, as it always has.
+ */
+export function isRunGrouping(value: string): value is Exclude<DeckGrouping, "tag"> {
   return value === "type" || value === "role";
 }
