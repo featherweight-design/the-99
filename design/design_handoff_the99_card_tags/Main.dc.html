@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Per-deck card tags</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:2720px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Per-deck card tags, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Tag cards in one deck with your own words (Stax, Wincons, Landfall) and read the list By tag. Tags organise only: they never move a count or a grade. Every frame is the real deck page from current main (92558d45) with the approved Maybeboard ⋮ menu (PR #3895, not built yet) and <i>proposal.diff</i> on top: live shell, the Zimone deck, phone 390 and desktop 1300.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Tags is the first row of a card's ⋮.</b> The ⋮ is the approved Maybeboard menu (R3, PR #3895), so a card gains no new control. The row's hint names the card's tags (<i>Landfall +1</i>), and its › says it opens a step rather than acting.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The step is the deck menu's Move to step, with square ticks.</b> Same panel on desktop (a <i>TAGS</i> kicker), same sheet on a phone (‹ Tags, the card's name under it). Square ticks because a card can carry several tags (the filter panel's rule); each row shows how many cards in the deck carry it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A tick is Instant.</b> It lights in the frame of the press and the list behind regroups. A refusal puts the tick back with the line under that row, in the panel or sheet (W1).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>New tag… is the last row, and becomes a field in place.</b> Enter or Add puts the new tag on this card, ticked, sorted into the list A to Z. Typing an existing name in another case reuses it (stax = Stax). 24 characters. A tag lives while a card carries it, so there is no empty-tag state to manage.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>By tag is the grouping switch's third segment,</b> kept per reader like By type and By role. Under 400px the three read <i>Type · Role · Tag</i> so the switch and the sort still share one line at 360 (a screen reader still hears <i>By type</i>).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>By tag: one group per tag, A to Z, a card under every tag it carries</b> (Avenger of Zendikar is in Landfall and Wincons, as Archidekt's multiple categories do). The count is the group's cards. <i>No tag</i> comes last, folded once any tag exists, with the fold the Stats cards use.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A tag group's own ⋮ at the end of its head:</b> Rename tag (a step with the deck Rename form) and Delete tag in red. Delete is Instant: the tag comes off every card, its group goes, and the page's toast says <i>Landfall tag deleted from 6 cards · Undo</i> (W4: nothing is left on screen to hold a line). The cards stay in the deck.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No tags yet:</b> By tag shows one line, <i>No tags yet. Tag a card from its ⋮ menu: Tags.</i>, and the whole list as an open No tag group. The Tags step says <i>No tags in this deck yet.</i> above New tag…</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T9</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Rows and tiles draw no tag chip.</b> A row is one line that already carries pips, the availability marker, the buy tag and the ⋮; the group heads under By tag and the ⋮ row's hint say what a card is tagged.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T10</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Tags never change the grade.</b> No count, role strip cell, target, fill, Suggested changes, Tuning or Shopping figure reads them. Shopping under By tag groups its rows by tag with no gap clauses, as By type does. Card view: the same groups and the same ⋮ row.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T11</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Data:</b> a per-deck table (deck, card, tag), unique per deck on the lowercased tag; one migration. A card that leaves the deck leaves its tags. Instant writes, so each press needs a row in the press registry.</p>
+</div>
+</section>
+<section style="width:480px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Locked cards can't be tagged from the row.</b> Their lock stands where the ⋮ would be (R3), and a wincon is exactly the card a player locks. <b>My recommendation:</b> pressing a locked card's lock opens the same menu with one row, Tags (no Send or Remove, since a locked card can't leave). Say if you'd rather keep the lock inert.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Imports and exports.</b> Archidekt and Moxfield lists can carry categories and tags. <b>My recommendation:</b> leave them out of R1 (tags are made here only) and do the round trip as its own round once people use tags.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A friend reading your deck.</b> <b>My recommendation:</b> they don't see your tags in R1. Tags are your working notes; showing them on friend decks can follow if people ask.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The card ⋮, up close</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300. Today's approved menu, then Tags added, the step, a new tag, and the tag added.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today (approved R3)</p></div>
+<img src="art/t1-base-menu-close.webp" alt="Today (approved R3)" style="width:620px;height:273px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Send to Maybeboard and Remove from deck.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">T1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1. Tags row first</p></div>
+<img src="art/t1-menu-close.webp" alt="1. Tags row first" style="width:620px;height:273px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Its hint names the card's tags.</figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">T2 T3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">2. Tags step</p></div>
+<img src="art/t1-step-close.webp" alt="2. Tags step" style="width:620px;height:273px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Square ticks, a count per tag.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">T4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">3. New tag…</p></div>
+<img src="art/t1-new-close.webp" alt="3. New tag…" style="width:620px;height:273px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The last row becomes a field.</figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">T4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">4. Added</p></div>
+<img src="art/t1-added-close.webp" alt="4. Added" style="width:620px;height:273px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Big mana is on the card and in the list.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">T8</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">No tags in the deck yet</p></div>
+<img src="art/t1-none-close.webp" alt="No tags in the deck yet" style="width:620px;height:273px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A tag group's ⋮, up close</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300, By tag.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">T7</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Rename tag · Delete tag</p></div>
+<img src="art/t1-groupmenu-close.webp" alt="Rename tag · Delete tag" style="width:620px;height:224px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">T7</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Rename tag</p></div>
+<img src="art/t1-rename-close.webp" alt="Rename tag" style="width:620px;height:224px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The deck Rename form.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":2720}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
