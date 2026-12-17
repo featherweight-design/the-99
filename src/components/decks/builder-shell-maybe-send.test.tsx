@@ -46,14 +46,21 @@ function handle(answer: boolean): Handle {
   };
 }
 
-const draw = (maybe: Handle) => render(
+// The server's revalidated deck, once the send landed: the card has left the 99.
+const SENT = { ...DECK, cards: [], built: 0, total: 0, toBuyCount: 0 } as unknown as DeckDetail;
+
+const tree = (maybe: Handle, deck: DeckDetail) => (
   <CardDetailProvider fetchCard={vi.fn().mockResolvedValue(null) as never}>
     <DeckMaybeCtx.Provider value={maybe}>
-      <BuilderShell mix={recommendedMix(null, false)} deck={DECK} suggestions={[]} degraded={false} firstRun={false}
+      <BuilderShell mix={recommendedMix(null, false)} deck={deck} suggestions={[]} degraded={false} firstRun={false}
         commanderIdentity={["W", "U", "R", "G"]} arrivedFromImport={false} newestAsOf={null} />
     </DeckMaybeCtx.Provider>
-  </CardDetailProvider>,
+  </CardDetailProvider>
 );
+const draw = (maybe: Handle) => {
+  const view = render(tree(maybe, DECK));
+  return { revalidate: () => view.rerender(tree(maybe, SENT)) };
+};
 
 async function send() {
   fireEvent.click(screen.getByRole("button", { name: cardMenuCopy.trigger("Sol Ring") }));
@@ -66,8 +73,10 @@ afterEach(cleanup);
 
 describe("BuilderShell: a deck row's ⋮ Send to Maybeboard", () => {
   it("spends the row as a send: the slot says where the card went, and the announcement says so too", async () => {
-    draw(handle(true));
+    const maybe = handle(true);
+    const { revalidate } = draw(maybe);
     await send();
+    revalidate();
     expect(screen.getByText(maybeCopy.undo.sent("Sol Ring"))).toBeTruthy();
     expect(screen.queryByText(addPanelCopy.undo.removed("Sol Ring"))).toBeNull();
     expect(document.body.textContent).toContain(addPanelCopy.undo.announceSent("Sol Ring", 0, 99).split(" · ")[0] + " · ");
@@ -79,5 +88,6 @@ describe("BuilderShell: a deck row's ⋮ Send to Maybeboard", () => {
     await send();
     expect(screen.queryByText(maybeCopy.undo.sent("Sol Ring"))).toBeNull();
     expect(screen.queryByText(DECK_REMOVE_FALLBACK_MESSAGE)).toBeNull();
+    expect(screen.getByRole("button", { name: cardMenuCopy.trigger("Sol Ring") })).toBeTruthy();
   });
 });
