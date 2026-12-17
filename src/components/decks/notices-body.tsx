@@ -15,6 +15,7 @@
  * groups carry their own.
  */
 import Link from "next/link";
+import { PendingReporter } from "../shell/pending-reporter";
 import { useId } from "react";
 
 import { rulesPageCopy } from "../../lib/rules-history/entries";
@@ -107,6 +108,7 @@ export function NoticesBody({
             {g.group === "rules" && (
               <Link data-notice-rules-link href="/about/rules" className="mt-[2px] self-start text-[13px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline">
                 {rulesPageCopy.noticeLink} →
+                <PendingReporter href="/about/rules" />
               </Link>
             )}
             {/* Under the LAST legality group, whatever follows it (NS:123,126; CV:174). */}

@@ -7,6 +7,7 @@
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../../decks/deck-box";
 import { LinkOutLabel } from "../../ui/link-out-icon";
 import Link from "next/link";
+import { PendingReporter } from "../../shell/pending-reporter";
 import { formatDeckDate } from "../../../lib/decks/format";
 import { BracketMark } from "../../decks/bracket-mark";
 import { FindingMark } from "../../decks/finding-mark";
@@ -272,6 +273,7 @@ export function RulesRow() {
       </span>
       <Link href="/about/rules" className="flex min-h-[44px] items-center whitespace-nowrap px-[10px] text-[13.5px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline">
         {copy.row.press}
+        <PendingReporter href="/about/rules" />
       </Link>
     </div>
   );

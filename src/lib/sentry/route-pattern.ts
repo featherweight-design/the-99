@@ -15,6 +15,7 @@ export const ROUTE_PATTERNS: readonly string[] = [
   "/",
   "/about",
   "/about/[area]",
+  "/about/rules",
   "/admin",
   "/admin/accounts",
   "/admin/accounts/[clerkId]",
