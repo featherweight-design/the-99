@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Move deck cards to the Maybeboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:3200px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Move deck cards to the Maybeboard, R3</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Your notes on R2: no second remove (the ✕ folds into the ⋮), and how Lock cards plays with it. Every frame is the real deck page from current main (92558d45) with <i>proposal.diff</i> on top: live shell, the Zimone deck with Cemetery Prowler and Lotus Cobra locked, phone 390 and desktop 1300.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One end control per row: the ⋮ takes the ✕'s column.</b> The ✕ becomes the menu's last row, <i>Remove from deck</i>, so there is no second way to do the same thing. Same ink as the ✕ was (quiet at rest, full on row hover).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The menu is the deck menu you already know.</b> Desktop: the deck tile ⋯ panel (38px rows, under the ⋮). Phone: the deck menu bottom sheet, headed by the card's name and type line. Rows: <i>Send to Maybeboard</i>, then <i>Remove from deck</i> in red.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Sent, the row's own slot says where it went:</b> <i>{card} on the Maybeboard · Undo</i>, the same in-place slot a remove leaves. Undo puts it back in the 99 and off the box. No toast (play-test ruling).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Card view: the same.</b> The ⋮ sits in the caption's end column where the ✕ was, drawn at rest on desktop too (the ✕ only showed on hover).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Maybeboard rows and tiles: one ⋮ too.</b> It replaces both <i>Add to deck</i> and the ✕: <i>Add to deck</i>, then <i>Remove from Maybeboard</i> in red. Tiles lose the Add foot, so they match the deck tiles above.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Lock cards (8.3), unchanged in behaviour:</b> a locked card draws its lock in the ⋮'s column, as it did in the ✕'s, so a locked card has no menu (it can't leave the deck, so it can't go to the Maybeboard). In Lock cards mode the column is the lock toggle on every row, exactly as today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No ⋮</b> on the commander (empty column, as today), basic lands (their − 21 + stepper), Shopping rows (✕ stays), or another reader's deck. No new button in card details.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Instant, optimistic:</b> the slot reads <i>on the Maybeboard</i> in the frame of the press; a refusal brings the row back with the line under it. Data: a new source <i>list</i> on the Maybeboard (one migration on its check constraint).</p>
+</div>
+</section>
+<section style="width:460px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Lock per card</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Lock per card?</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>My recommendation: keep Lock cards mode as is, no Lock row in the menu.</b> A locked card shows the lock instead of the ⋮, so it would have no menu to unlock it from; you'd lock from one place and unlock from another. The mode already locks and unlocks any card in one tap, and keeps locking a deliberate, deck-wide step. If you'd rather have it, the lock itself could open a one-row menu (<i>Unlock</i>) and the ⋮ gain <i>Lock card</i>; say so and I'll draw it.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Deck rows, up close</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300. Today, then R3 at rest (Lotus Cobra's lock where its ⋮ would be), then the menu open.</p></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1200px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/m3-rest-close-base.webp" alt="Today" style="width:1200px;height:470px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">✕ on every row; lock on a locked card.</figcaption>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1200px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N1 N6</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">After, at rest</p></div>
+<img src="art/m3-rest-close.webp" alt="After, at rest" style="width:1200px;height:470px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">⋮ in the ✕'s column; the lock is unchanged.</figcaption>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1200px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N1 N2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">After, ⋮ pressed</p></div>
+<img src="art/m3-menu-close.webp" alt="After, ⋮ pressed" style="width:1200px;height:470px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Remove from deck is the menu's last row.</figcaption>
+</figure><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Maybeboard rows, up close</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300.</p></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1210px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/m3-box-close-base.webp" alt="Today" style="width:1210px;height:210px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Add to deck and ✕.</figcaption>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1210px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N5</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">After</p></div>
+<img src="art/m3-boxmenu-close.webp" alt="After" style="width:1210px;height:210px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">One ⋮ in the ✕'s column.</figcaption>
+</figure>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":3200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
