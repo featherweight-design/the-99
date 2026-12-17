@@ -12,7 +12,7 @@ import { PrimaryButton } from "../ui/button";
 import { deckCardTagsCopy as copy } from "../../lib/copy/deck-card-tags";
 import { normalizeTag } from "../../lib/decks/card-tag-rules";
 import { MutationError } from "./mutation-error";
-import { useDeckCardTags } from "./deck-card-tags-context";
+import { useDeckCardTags } from "./deck-card-tags-handle";
 import { capTag } from "./deck-card-tags-step";
 
 function RenameTag({ tag, sheet, onDone }: { tag: string; sheet: boolean; onDone: () => void }) {

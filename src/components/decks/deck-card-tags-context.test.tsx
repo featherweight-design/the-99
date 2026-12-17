@@ -235,10 +235,10 @@ describe("the ⋮ menu's Tags row", () => {
     expect(document.querySelector("p")!.textContent).toBe("none");
   });
 
-  it("narrows by a word's start: ra finds Ramp and Card ramp, not Card draw (X3)", () => {
+  it("narrows by a word's start: ra finds Ramp and Card ramp, not Wheel draw (X3)", () => {
     expect(tagMatches("Ramp", "ra")).toBe(true);
     expect(tagMatches("Card ramp", "ra")).toBe(true);
-    expect(tagMatches("Card draw", "ra")).toBe(false);
+    expect(tagMatches("Wheel draw", "ra")).toBe(false);
     expect(tagMatches("Anything", "  ")).toBe(true);
   });
 });

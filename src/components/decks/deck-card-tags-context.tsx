@@ -16,7 +16,7 @@
 // the press, but the list under the panel keeps its groups, so the card's row (and the ⋮ the panel hangs from) does
 // not leave its group or vanish under the reader. The groups catch up when the step closes.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { deckCardTagsCopy as c } from "../../lib/copy/deck-card-tags";
 import { canonicalTag, normalizeTag, tagKey } from "../../lib/decks/card-tag-rules";
 import type { DeckCardTags } from "../../lib/decks/card-tags";
@@ -29,38 +29,9 @@ import { TagDeletedToast } from "./tag-deleted-toast";
 type TagMap = ReadonlyMap<string, readonly string[]>;
 type Op = { id: number; apply: (m: Map<string, string[]>) => void; answered: boolean };
 
-/** A refused tick or Add, drawn under its row (W1) or under New tag… (W2) while the card's step is open. */
-export type TagRefusal = { tag: string; where: "row" | "new"; message: string; words: string };
+import { Ctx, type DeckCardTagsHandle, type TagRefusal } from "./deck-card-tags-handle";
+export { useDeckCardTags, type DeckCardTagsHandle, type TagRefusal } from "./deck-card-tags-handle";
 
-export type DeckCardTagsHandle = {
-  /** The card's tags as drawn now: the Tags row's hint and the step's ticks. */
-  tagsOf: (oracleId: string) => readonly string[];
-  /** The card's tags as the By tag groups draw them: held while a step is open. */
-  groupTagsOf: (oracleId: string) => readonly string[];
-  /** Every tag in the deck, A to Z, with how many cards carry it (drawn now). */
-  all: readonly { tag: string; n: number }[];
-  /** As `all`, held with the groups. */
-  groupAll: readonly { tag: string; n: number }[];
-  /** The reader's tags from their other decks this deck does not use yet (X1), most decks first. */
-  elsewhere: readonly { tag: string; decks: number }[];
-  /** A tick: the tag on or off this card. */
-  toggle: (oracleId: string, tag: string, on: boolean) => void;
-  /** New tag…'s Add, or a tick under From your other decks: an existing spelling is reused case-blind (T4, X2). */
-  create: (oracleId: string, raw: string, where: TagRefusal["where"]) => void;
-  /** A tag group's ⋮ Rename tag: Save. Merges into an existing tag case-blind. */
-  rename: (from: string, to: string) => void;
-  /** A tag group's ⋮ Delete tag: off every card, with the receipt's Undo. */
-  remove: (tag: string) => void;
-  refusalOf: (oracleId: string) => TagRefusal | null;
-  /** The card's Tags step is open now: its refusals draw in the step, else under the card's row. */
-  stepOpen: (oracleId: string) => boolean;
-  /** A card's Tags step opened or closed: the groups hold while any step is open. */
-  hold: (oracleId: string) => void;
-  release: (oracleId: string) => void;
-};
-
-const Ctx = createContext<DeckCardTagsHandle | null>(null);
-export const useDeckCardTags = () => useContext(Ctx);
 
 const sorted = (tags: Iterable<string>) => [...tags].sort((a, b) => a.localeCompare(b));
 
@@ -187,6 +158,7 @@ function TagsScope({ deckId, read, children }: { deckId: string; read: DeckCardT
     setOps((list) => [...list, { id, apply, answered: false }]);
     const drop = () => setOps((list) => list.filter((o) => o.id !== id));
     const waits = lane === TAG_LANE ? [...lanes.current.values()] : [lanes.current.get(lane), lanes.current.get(TAG_LANE)];
+    // silent-catch: expected: refusal (each earlier press reports its own failure; this lane only waits for it to settle)
     const prior = Promise.all(waits.map((p) => p?.catch(() => undefined)));
     const next: Promise<unknown> = prior.then(async () => {
       try {

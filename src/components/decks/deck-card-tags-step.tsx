@@ -14,7 +14,7 @@ import { PrimaryButton } from "../ui/button";
 import { deckCardTagsCopy as copy } from "../../lib/copy/deck-card-tags";
 import { tagKey } from "../../lib/decks/card-tag-rules";
 import { MutationError } from "./mutation-error";
-import { useDeckCardTags, type DeckCardTagsHandle } from "./deck-card-tags-context";
+import { useDeckCardTags, type DeckCardTagsHandle } from "./deck-card-tags-handle";
 import type { CardMenuItem } from "./card-menu";
 
 const ROW =
@@ -27,7 +27,7 @@ const SHEET_ROW =
 /** The field's cap, by code point as the server counts (`maxLength` counts UTF-16 units, so an emoji would count twice). */
 export const capTag = (v: string) => [...v].slice(0, copy.max).join("");
 
-/** A word of the tag starts with what is typed: "ra" finds Ramp, not Card draw (X3). */
+/** A word of the tag starts with what is typed: "ra" finds Ramp, not Wheel draw (X3). */
 export function tagMatches(tag: string, typed: string): boolean {
   const q = typed.trim().toLowerCase();
   if (!q) return true;

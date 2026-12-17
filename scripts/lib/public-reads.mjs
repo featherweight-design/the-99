@@ -243,6 +243,7 @@ export const PAGE_ONLY_MODULES = new Map([
  * and one that no longer exists or no longer sits in a forbidden directory fails the test.
  */
 export const PURE_MODULES = new Map([
+  ["src/lib/decks/card-tag-rules.ts", "a card tag's spelling rules (normalise, case-blind key, canonical spelling) over words it is handed; reads no table"],
   ["src/lib/collection/browse.ts", "card-browse types and pure sort, art and finish helpers over rows it is handed; reads no table"],
   ["src/lib/collection/foil-tally.ts", "the foil glint's finish and part-foil count from a card it is handed; type-only imports, reads no table"],
   ["src/lib/collection/added-at.ts", "a holding's arrival stamp rules and the Date added fold over values it is handed; imports only the pure key, reads no table"],

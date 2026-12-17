@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { groupByTag, UNTAGGED_GROUP, type DeckDetailCard } from "./grouping";
 import { isDeckGrouping, isRunGrouping } from "../copy/deck-sort";
+import { deckCardTagsCopy } from "../copy/deck-card-tags";
 
 const card = (oracleId: string, name: string) => ({ oracleId, name } as DeckDetailCard);
 
@@ -19,8 +20,8 @@ describe("groupByTag", () => {
   });
 
   it("keeps a tag named No tag apart from the untagged group (clarification 9)", () => {
-    const groups = groupByTag([card("a", "A"), card("b", "B")], (id) => (id === "a" ? ["No tag"] : []));
-    expect(groups.map(([k]) => k)).toEqual(["No tag", UNTAGGED_GROUP]);
+    const groups = groupByTag([card("a", "A"), card("b", "B")], (id) => (id === "a" ? [deckCardTagsCopy.untagged] : []));
+    expect(groups.map(([k]) => k)).toEqual([deckCardTagsCopy.untagged, UNTAGGED_GROUP]);
   });
 });
 

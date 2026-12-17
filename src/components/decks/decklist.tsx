@@ -25,7 +25,7 @@ import { manaSupplyRows } from "../../lib/mana/supply-rows";
 import type { RecommendedMix } from "../../lib/decks/mix";
 import type { DeckDetailCard, DeckUnresolvedRow } from "../../lib/decks/grouping";
 import { cardCopies, groupByCardType, groupByRole, groupByTag, UNTAGGED_GROUP } from "../../lib/decks/grouping";
-import { useDeckCardTags } from "./deck-card-tags-context";
+import { useDeckCardTags } from "./deck-card-tags-handle";
 import { deckCardTagsCopy } from "../../lib/copy/deck-card-tags";
 import { TagGroupMenu } from "./tag-group-menu";
 

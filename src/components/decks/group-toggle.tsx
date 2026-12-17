@@ -23,7 +23,7 @@ import {
 } from "../../lib/copy/deck-sort";
 import { PriceStrip, stripDate } from "./price-strip";
 import { useDeckTokens } from "./deck-tokens-context";
-import { useDeckCardTags } from "./deck-card-tags-context";
+import { useDeckCardTags } from "./deck-card-tags-handle";
 import { tokenShopping } from "../../lib/tokens/shopping";
 import { StandInLimit } from "./stand-in-limit";
 import { deckStatsCopy } from "@/lib/copy/deck-stats";
