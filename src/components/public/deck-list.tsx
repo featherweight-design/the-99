@@ -1,0 +1,158 @@
+"use client";
+// The public deck page's list (public deck link L7, L8): the friend deck page's read-only groups by type, List and Cards,
+// drawn from the public payload alone. A public surface (`check:public-reads`), so it borrows only pure parts (the group
+// head, the cost pips, the tile shell and caption) and never the signed-in row or tile, which reach the deck's actions and
+// the card details provider. Nothing about a reader: no ownership dot, own band, key or shares. A card press opens that
+// card's public page (L8) while the public pages answer; with them off, a row is plain text and a tile plain art.
+
+import { addPanelCopy } from "../../lib/copy/decks-builder";
+import { preconsCopy } from "../../lib/copy/precons";
+import { publicDeckCopy } from "../../lib/copy/public-deck";
+import { viewToggleCopy } from "../../lib/copy/card-surfaces";
+import { hasFrontFaceCost } from "../../lib/cards/faces";
+import { groupByCardType } from "../../lib/decks/grouping";
+import { isBasicType } from "../../lib/decks/basic-type";
+import type { PublicDeckCard } from "../../lib/social/public-deck";
+import { DecklistGroupHeader } from "../decks/decklist-group-header";
+import { HoverPreviewProvider, usePreviewRow } from "../decks/hover-preview";
+import { CardTileCaption, TILE_ART_CLIP_SCALED, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
+import { COST_PIP_CAP, COST_PIP_SIZE, COST_TRACK, CostPips } from "../ui/cost-pips";
+import { ROW_SHELL } from "../ui/row-shell";
+import { useStoredView } from "../ui/use-stored-view";
+import { ViewToggle, type ViewToggleOption } from "../ui/view-toggle";
+import { cardPagePath } from "./links";
+
+type View = "list" | "card";
+const VIEWS: readonly [ViewToggleOption<View>, ViewToggleOption<View>] = [
+  { value: "list", glyph: "≣", label: viewToggleCopy.deck.list },
+  { value: "card", glyph: "▦", label: viewToggleCopy.deck.card },
+];
+const isView = (v: string): v is View => v === "list" || v === "card";
+const VIEW_KEY = "the99:public:deckView";
+const c = publicDeckCopy.page;
+
+const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]";
+
+/** A card's name, linked to its public page while the public pages answer. */
+function CardName({ card, links, className }: { card: PublicDeckCard; links: boolean; className: string }) {
+  return links ? (
+    <a href={cardPagePath(card.slug)} className={`${className} text-[color:var(--fg)] no-underline hover:underline ${RING}`}>{card.name}</a>
+  ) : (
+    <span className={`${className} text-[color:var(--fg)]`}>{card.name}</span>
+  );
+}
+
+function Row({ card, links }: { card: PublicDeckCard; links: boolean }) {
+  const cost = hasFrontFaceCost(card.manaCost) ? card.manaCost : null;
+  // Desktop hover shows the card's art, as the friend page's rows do (L8).
+  const preview = usePreviewRow(card.imageUri);
+  return (
+    <li {...preview} data-public-deck-row className={`${ROW_SHELL} min-h-[34px] bg-[color:var(--surface-rail)] px-[9px] py-[7px] hover:bg-[color:var(--elevated-hover)]`}>
+      <span className="flex min-w-0 flex-auto items-center gap-[6px]">
+        <CardName card={card} links={links} className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px]" />
+        {card.quantity > 1 ? (
+          <>
+            <span aria-hidden className="flex-none font-mono text-[11px] tabular-nums text-[color:var(--fg-faint)]">{addPanelCopy.row.quantity(card.quantity)}</span>
+            <span className="sr-only">{addPanelCopy.row.quantitySpoken(card.quantity)}</span>
+          </>
+        ) : null}
+      </span>
+      {cost ? (
+        <span className="flex flex-none items-center">
+          <CostPips cost={cost} size={COST_PIP_SIZE} track={COST_TRACK} cap={COST_PIP_CAP} spoken />
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
+/** A tile; a basic land's is the friend page's dashed tile, with no "not counted" tag (L7). */
+function Tile({ card, links, basic = false }: { card: PublicDeckCard; links: boolean; basic?: boolean }) {
+  const art = (
+    <>
+      {card.imageUri ? (
+        // eslint-disable-next-line @next/next/no-img-element -- catalog art from Scryfall, sized by the tile
+        <img src={card.imageUri} alt="" decoding="async" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-center" />
+      ) : (
+        <span className="flex h-full items-center justify-center text-center font-mono text-[9px] leading-[1.4] text-[color:var(--fg-locked)]">{addPanelCopy.tile.noArt}</span>
+      )}
+      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" />
+    </>
+  );
+  const artClass = `relative block w-full overflow-hidden ${TILE_ART_CLIP_SCALED}`;
+  const artStyle = { aspectRatio: TILE_ART_RATIO, background: "var(--surface-sunken)" };
+  return (
+    <li data-public-deck-tile className={`flex flex-col ${TILE_FIELD}`}>
+      <div className={`${TILE_SHELL_SCALED} relative ${basic ? "[border:1px_dashed_var(--border-dashed)] bg-transparent" : "bg-[color:var(--surface)] [border:1px_solid_var(--border)] transition-colors md:hover:[border:1px_solid_var(--border-strong)]"}`}>
+        {links ? (
+          <a href={cardPagePath(card.slug)} aria-label={card.quantity > 1 ? `${card.name}, ${addPanelCopy.row.quantitySpoken(card.quantity)}` : card.name} className={`${artClass} ${RING}`} style={artStyle}>{art}</a>
+        ) : (
+          <span className={artClass} style={artStyle}>{art}</span>
+        )}
+        <CardTileCaption
+          meta={card.quantity > 1 ? <span aria-hidden className="flex-none text-[color:var(--fg-body)]">{addPanelCopy.row.quantity(card.quantity)}</span> : null}
+          name={card.name}
+          nameHidden={links}
+        />
+      </div>
+    </li>
+  );
+}
+
+function Group({ label, cards, view, links, basics = [] }: { label: string; cards: PublicDeckCard[]; view: View; links: boolean; basics?: PublicDeckCard[] }) {
+  // The basics count with Lands here, as on the friend page (L7: the list is the deck, nothing is "not counted").
+  const count = [...cards, ...basics].reduce((n, x) => n + x.quantity, 0);
+  return (
+    <section className="mb-[16px] md:mb-[20px]">
+      <DecklistGroupHeader label={label} count={count} diamond />
+      {view === "card" ? (
+        <ul className="m-0 grid list-none grid-cols-2 gap-[12px] p-0 md:grid-cols-[repeat(auto-fill,minmax(178px,1fr))] md:gap-[20px]">
+          {cards.map((x) => <Tile key={x.oracleId} card={x} links={links} />)}
+          {basics.map((x) => <Tile key={x.oracleId} card={x} links={links} basic />)}
+        </ul>
+      ) : (
+        <>
+          {/* The deck row grid: a phone column, two columns on desktop (`DecklistGroup`'s). */}
+          <ul className="m-0 flex list-none flex-col gap-[3px] p-0 md:grid md:gap-x-[20px] md:gap-y-[4px]" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }}>
+            {cards.map((x) => <Row key={x.oracleId} card={x} links={links} />)}
+          </ul>
+          {basics.length > 0 ? <BasicsLine basics={basics} /> : null}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The basics on one line under Lands, in the friend page's dashed box, with no "not counted" tag (L7). */
+function BasicsLine({ basics }: { basics: PublicDeckCard[] }) {
+  return (
+    <p className="m-0 mt-[4px] flex flex-wrap items-baseline gap-x-[8px] rounded-[7px] border border-dashed border-[color:var(--border-dashed)] p-[8px_9px]">
+      <span className="text-[13px] text-[color:var(--fg-muted)]">{basics.map((b) => `${b.name} ${addPanelCopy.row.quantity(b.quantity)}`).join(" · ")}</span>
+    </p>
+  );
+}
+
+export function PublicDeckList({ commanders, cards, links }: { commanders: PublicDeckCard[]; cards: PublicDeckCard[]; links: boolean }) {
+  const [stored, store] = useStoredView(VIEW_KEY, isView);
+  const view: View = stored ?? "list";
+  const basics = cards.filter((x) => isBasicType(x.typeLine));
+  const listed = cards.filter((x) => !isBasicType(x.typeLine));
+  const groups = groupByCardType(listed);
+  return (
+    <div data-testid="public-deck-list" className="flex min-w-0 flex-col">
+      <div className="flex items-center justify-between gap-[12px] pb-[6px]">
+        <p className="m-0 min-w-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:hidden">{c.listNotePhone}</p>
+        <p className="m-0 hidden min-w-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:block">{c.listNote}</p>
+        <ViewToggle options={VIEWS} value={view} onChange={store} />
+      </div>
+      <HoverPreviewProvider className="flex flex-col pt-[8px]">
+        <Group label={commanders.length === 1 ? preconsCopy.group.commander : preconsCopy.group.commanders} cards={commanders} view={view} links={links} />
+        {groups.map(([label, group]) => (
+          <Group key={label} label={label} cards={group} view={view} links={links} basics={label === "Lands" ? basics : []} />
+        ))}
+        {/* A deck whose only lands are basics still lists them under Lands. */}
+        {basics.length > 0 && !groups.some(([label]) => label === "Lands") ? <Group label="Lands" cards={[]} view={view} links={links} basics={basics} /> : null}
+      </HoverPreviewProvider>
+    </div>
+  );
+}

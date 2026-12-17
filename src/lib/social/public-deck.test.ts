@@ -2,7 +2,7 @@
 // as nothing, and the card cut carries nothing of the owner's.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ tokenRow: vi.fn(), still: vi.fn(), art: vi.fn(), resolveFlags: vi.fn(), getDeckDetail: vi.fn() }));
+const m = vi.hoisted(() => ({ support: vi.fn(), tokenRow: vi.fn(), still: vi.fn(), art: vi.fn(), resolveFlags: vi.fn(), getDeckDetail: vi.fn() }));
 vi.mock("../../db", async (orig) => {
   const real = await orig<typeof import("../../db")>();
   return {
@@ -11,6 +11,7 @@ vi.mock("../../db", async (orig) => {
       select: (shape: Record<string, unknown>) => {
         if ("userId" in shape) return { from: () => ({ where: () => m.tokenRow() }) };
         if ("artCropUri" in shape) return { from: () => ({ where: () => m.art() }) };
+        if ("commanderOracleId" in shape) return { from: () => ({ where: () => m.support() }) };
         return { from: () => ({ where: () => m.still() }) };
       },
     },
@@ -29,6 +30,7 @@ const RING = "22222222-2222-4222-8222-222222222222";
 beforeEach(() => {
   m.tokenRow.mockReset().mockResolvedValue([{ id: "deck-id", userId: "user_owner" }]);
   m.still.mockReset().mockResolvedValue([{ id: "deck-id" }]);
+  m.support.mockReset().mockResolvedValue([{ commanderOracleId: CMD }]);
   m.art.mockReset().mockResolvedValue([
     { oracleId: CMD, imageUri: "https://cards.scryfall.io/cmd.jpg", artCropUri: "https://cards.scryfall.io/cmd-crop.jpg" },
     { oracleId: RING, imageUri: "https://cards.scryfall.io/ring.jpg", artCropUri: null },
@@ -50,10 +52,15 @@ describe("loadPublicDeck", () => {
   it("reads the deck as its owner with no availability, and returns catalog art and no owner fields", async () => {
     const deck = await loadPublicDeck(T);
     expect(m.getDeckDetail).toHaveBeenCalledWith("deck-id", "user_owner", expect.any(Promise));
-    expect(deck).toMatchObject({ name: "Prime Time", colorIdentity: ["U", "G"], artCropUri: "https://cards.scryfall.io/cmd-crop.jpg", bodySize: 99 });
+    expect(deck).toMatchObject({ name: "Prime Time", colorIdentity: ["U", "G"], artCropUri: "https://cards.scryfall.io/cmd-crop.jpg", bodySize: 99, commanderPage: true });
     expect(deck!.commanders[0].imageUri).toBe("https://cards.scryfall.io/cmd.jpg");
     expect(deck!.cards[0].imageUri).toBe("https://cards.scryfall.io/ring.jpg");
     expect(JSON.stringify(deck)).not.toMatch(/user_owner|deck-id|priceCents|owned|foil|owner\//);
+  });
+
+  it("says when the commander has no public page, so the page draws no link to one", async () => {
+    m.support.mockResolvedValue([]);
+    expect((await loadPublicDeck(T))!.commanderPage).toBe(false);
   });
 
   it("is null for a token no deck holds", async () => {

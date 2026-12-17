@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { importsOf, loaderFiles } from "./list-cache-tables.mjs";
-import { ALLOWED_TABLES, codeOnly, FORBIDDEN_DIRS, LAZY_IMPORTS, PUBLIC_SURFACE_DIRS, IMAGE_ROUTE_MODULES, judge, judgeSurface, PAGE_ONLY_MODULES, PURE_MODULES, publicEntries, publicReadFindings, publicSurfaceFindings, surfaceEntries, surfaceFiles } from "./public-reads.mjs";
+import { ALLOWED_TABLES, codeOnly, FORBIDDEN_DIRS, LAZY_IMPORTS, PUBLIC_SURFACE_DIRS, IMAGE_ROUTE_MODULES, judge, judgeSurface, PAGE_ONLY_MODULES, PURE_MODULES, publicEntries, TOKEN_GRANTED_READS, publicReadFindings, publicSurfaceFindings, surfaceEntries, surfaceFiles } from "./public-reads.mjs";
 
 const run = (files: Record<string, string>) => judge(Object.keys(files), (f) => files[f]);
 
@@ -193,6 +193,26 @@ describe("the public surface (F3): the page files and every component they draw"
     expect(surfaceFiles([route], (f) => files[f], resolveFn)).toEqual([route, "src/lib/rate/anon.ts"]);
     const calls: Record<string, string> = { [route]: `import { headers } from "next/headers";\nawait headers();` };
     expect(judgeSurface([route], (f: string) => calls[f], [route]).map((f) => f.why)).toContain("calls headers()");
+  });
+
+  it("lets a /d page or image file import the one token-granted read unwalked, and walks it from anywhere else", () => {
+    expect([...TOKEN_GRANTED_READS.keys()]).toEqual(["src/lib/social/public-deck.ts"]);
+    const read = "src/lib/social/public-deck.ts";
+    const files: Record<string, string> = {
+      "src/app/d/[token]/page.tsx": `import { loadPublicDeck } from "../../../lib/social/public-deck";`,
+      "src/app/d/[token]/opengraph-image.tsx": `import { loadPublicDeck } from "../../../lib/social/public-deck";`,
+      "src/app/card/[slug]/page.tsx": `import { loadPublicDeck } from "../../../lib/social/public-deck";`,
+      "src/components/public/a.tsx": `import { loadPublicDeck } from "../../lib/social/public-deck";`,
+      [read]: "export {}",
+    };
+    const resolveFn = (_from: string, spec: string) => (spec.endsWith("social/public-deck") ? read : null);
+    expect(surfaceFiles(["src/app/d/[token]/page.tsx"], (f) => files[f], resolveFn)).toEqual(["src/app/d/[token]/page.tsx"]);
+    expect(surfaceFiles(["src/app/d/[token]/opengraph-image.tsx"], (f) => files[f], resolveFn)).toEqual(["src/app/d/[token]/opengraph-image.tsx"]);
+    for (const entry of ["src/app/card/[slug]/page.tsx", "src/components/public/a.tsx"]) {
+      const reached = surfaceFiles([entry], (f) => files[f], resolveFn);
+      expect(reached).toContain(read);
+      expect(judgeSurface(reached, (f: string) => files[f], [entry]).map((f) => f.path)).toContain(read);
+    }
   });
 
   describe("PURE_MODULES relaxes the directory rule for one exact file and nothing else", () => {

@@ -13,7 +13,7 @@
  */
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, decks } from "../../db/schema";
+import { cards, commanderSupport, decks } from "../../db/schema";
 import { deckBodySize } from "../decks/deck-size";
 import { deckIdentity } from "../decks/format";
 import { getDeckDetail } from "../decks/read";
@@ -48,6 +48,8 @@ export type PublicDeck = {
   artCropUri: string | null;
   built: number;
   bodySize: number;
+  /** Whether the first commander has a public commander page (a `commander_support` row), so "as a commander →" never 404s. */
+  commanderPage: boolean;
 };
 
 /** The deck a token names, with its owner, or nothing. Apart so a test can render its SQL. */
@@ -76,7 +78,10 @@ export async function loadPublicDeck(token: unknown): Promise<PublicDeck | null>
   const [still] = await db.select({ id: decks.id }).from(decks).where(and(eq(decks.id, row.id), eq(decks.publicToken, token)));
   if (!still) return null;
   const all = [detail.commander, ...(detail.partner ? [detail.partner] : []), ...detail.cards];
-  const art = await catalogArt([...new Set(all.map((c) => c.oracleId))]);
+  const [art, [support]] = await Promise.all([
+    catalogArt([...new Set(all.map((c) => c.oracleId))]),
+    db.select({ commanderOracleId: commanderSupport.commanderOracleId }).from(commanderSupport).where(eq(commanderSupport.commanderOracleId, detail.commander.oracleId)),
+  ]);
   const commanders = [detail.commander, ...(detail.partner ? [detail.partner] : [])].map((c): PublicDeckCard => ({
     oracleId: c.oracleId,
     name: c.name,
@@ -99,6 +104,7 @@ export async function loadPublicDeck(token: unknown): Promise<PublicDeck | null>
     artCropUri: art.get(detail.commander.oracleId)?.artCropUri ?? null,
     built: detail.built,
     bodySize: deckBodySize(detail.partner !== null),
+    commanderPage: support !== undefined,
   };
 }
 

@@ -215,7 +215,7 @@ export const PUBLIC_SURFACE_COMPONENTS = [
 ];
 
 /** The public routes' and components' own directories: every file in them is an entry. */
-export const PUBLIC_SURFACE_DIRS = ["src/app/card", "src/app/commander", "src/components/public", "src/components/landing"];
+export const PUBLIC_SURFACE_DIRS = ["src/app/card", "src/app/commander", "src/app/d", "src/components/public", "src/components/landing"];
 
 const isPageFile = (file) => /^src\/app\/.*\/page\.tsx?$/.test(file);
 
@@ -261,6 +261,9 @@ export const PURE_MODULES = new Map([
   ["src/lib/synopsis/limits.ts", "the Overview's fixed numbers; pure"],
   ["src/lib/synopsis/stages-view.ts", "the Overview's stage view from the run's stages; pure"],
   ["src/lib/synopsis/types.ts", "the Overview's types and pure helpers"],
+  ["src/lib/decks/grouping.ts", "a deck's card-type and role grouping over cards it is handed (the public deck list); reads no table"],
+  ["src/lib/decks/public-link-token.ts", "the public deck link token's shape check, mint and path; no imports, reads no table"],
+  ["src/lib/decks/basic-type.ts", "whether a type line is a basic land's; pure"],
   ["src/lib/decks/shopping.ts", "the shopping list rules over cards it is handed; reads no table"],
   ["src/lib/tuning/bracket-shift.ts", "the bracket a change would move a deck to, from values it is handed; pure"],
   ["src/lib/decks/bulk-concession.ts", "the bulk pair's concession line and plan type over shortfalls it is handed; pure"],
@@ -357,6 +360,23 @@ export const IMAGE_ROUTE_MODULES = new Map([
   ["src/lib/flags/snapshot.ts", "decides the image's plumbing switch app-wide, with no account, as the page does"],
 ]);
 
+/**
+ * The one read the public surface may make that is NOT the catalog's: a deck its owner chose to share by a public link
+ * (public deck link, Hugh's ruling 2026-12-17: "One named token-granted read"). Keyed by the module, each with the ONE route
+ * directory whose page and link-preview image files may import it unwalked, and why. The grant is the token, matched in
+ * the module's own statement, so the page is the same for every visitor; the module lives in `src/lib/social/` with the
+ * other cross-user reads, and its payload is pinned field by field (`public-deck.test.ts`). From anywhere else (a
+ * component, another route) it is walked and judged like any other module, and fails.
+ */
+export const TOKEN_GRANTED_READS = new Map([
+  ["src/lib/social/public-deck.ts", { route: "src/app/d/", why: "a deck by its public link token: the owner's opt-in, the same for every visitor" }],
+]);
+
+const tokenGranted = (file, next) => {
+  const grant = TOKEN_GRANTED_READS.get(next);
+  return grant !== undefined && file.startsWith(grant.route) && (isPageFile(file) || isImageRouteFile(file));
+};
+
 function filesUnder(dir) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { recursive: true }).map((f) => posix.join(dir, String(f).split("\\").join("/")))
@@ -390,6 +410,7 @@ export function surfaceFiles(entries, read = (f) => readFileSync(f, "utf8"), res
       if (!next || seen.has(next)) continue;
       if (isPageFile(file) && PAGE_ONLY_MODULES.has(next)) continue;
       if (isImageRouteFile(file) && IMAGE_ROUTE_MODULES.has(next)) continue;
+      if (tokenGranted(file, next)) continue;
       if (next.startsWith("src/app/")) { stack.push(next); continue; }
       // The database entry and the schema are terminal: the schema declares every table and imports app modules, and
       // what a caller reads from it is judged in the CALLER (its bindings and SQL), as the loader guard does.
