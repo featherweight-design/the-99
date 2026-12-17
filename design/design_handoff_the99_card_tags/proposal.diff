@@ -1,0 +1,781 @@
+diff --git a/src/components/decks/card-menu.tsx b/src/components/decks/card-menu.tsx
+index ec24768..51a67cf 100644
+--- a/src/components/decks/card-menu.tsx
++++ b/src/components/decks/card-menu.tsx
+@@ -5,7 +5,7 @@
+ // Remove from Maybeboard. On a row it sits beside the ✕; on a tile it takes the ✕'s caption column (the ✕ is its last row). Desktop: the anchored panel (`ANCHORED_PANEL_CLASS`, the deck menu's 38px `ITEM` rows).
+ // Below 768px: `DeckMenuSheet`, headed by the card's name and type line in the deck's name and commander slots.
+ 
+-import { useEffect, useId, useState } from "react";
++import { useEffect, useId, useState, type ReactNode } from "react";
+ import { ANCHORED_PANEL_CLASS, useAnchoredPanel } from "../ui/anchored-panel";
+ import { useIsDesktop } from "../ui/use-is-desktop";
+ import { TOUCH_HIT } from "../ui/touch-hit";
+@@ -13,9 +13,12 @@ import { ITEM } from "./deck-card-overflow";
+ import { DeckMenuSheet, SHEET_ROW } from "./deck-menu-sheet";
+ import { cardMenuCopy } from "../../lib/copy/maybe";
+ 
+-export type CardMenuItem = { key: string; label: string; onPress: () => void; danger?: boolean };
++/** `hint`: a quiet mono word at the row's end (Tags names the card's tags). `step`: the row opens a second page in the
++ *  same panel or sheet instead of acting (the deck menu's Move to / Rename steps), with ‹ back on the phone. */
++export type CardMenuItem = { key: string; label: string; onPress: () => void; danger?: boolean; hint?: string; step?: { title: string; render: (sheet: boolean, close: () => void) => ReactNode } };
+ 
+ const WIDTH = 206;
++const STEP_WIDTH = 248;
+ 
+ /** The ⋮ glyph: three dots on the vertical, in the ✕'s ink. */
+ function Dots() {
+@@ -28,24 +31,27 @@ function Dots() {
+   );
+ }
+ 
+-export function CardMenu({ name, typeLine, items, place, className = "" }: { name: string; typeLine: string | null; items: CardMenuItem[]; place: "row" | "caption"; /** The row's column order, so the ⋮ sits beside the ✕. */ className?: string }) {
+-  const [open, setOpen] = useState(false);
++export function CardMenu({ name, typeLine, items, place, className = "", label, openStep = null }: { name: string; typeLine: string | null; items: CardMenuItem[]; place: "row" | "caption" | "head"; /** The trigger's name where it is not "More for {name}" (a tag group's head). */ label?: string; /** Render rig only: open straight onto a step. */ openStep?: string | null; /** The row's column order, so the ⋮ sits beside the ✕. */ className?: string }) {
++  const [open, setOpen] = useState(openStep !== null);
++  const [stepKey, setStepKey] = useState<string | null>(openStep);
++  const step = items.find((i) => i.key === stepKey && i.step) ?? null;
++  const close = () => { setOpen(false); setStepKey(null); };
+   const isDesktop = useIsDesktop();
+   const panelId = useId();
+   const headId = useId();
+-  const { at, triggerRef, panelRef } = useAnchoredPanel({ open: open && isDesktop, width: WIDTH });
++  const { at, triggerRef, panelRef } = useAnchoredPanel({ open: open && isDesktop, width: step ? STEP_WIDTH : WIDTH });
+   useEffect(() => {
+     if (!open || !isDesktop) return;
+     const away = (e: PointerEvent) => {
+       const t = e.target as Node;
+-      if (!panelRef.current?.contains(t) && !triggerRef.current?.contains(t)) setOpen(false);
++      if (!panelRef.current?.contains(t) && !triggerRef.current?.contains(t)) close();
+     };
+-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
++    const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
+     document.addEventListener("pointerdown", away);
+     document.addEventListener("keydown", esc);
+     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+   }, [open, isDesktop, panelRef, triggerRef]);
+-  const pick = (item: CardMenuItem) => { setOpen(false); item.onPress(); };
++  const pick = (item: CardMenuItem) => { if (item.step) { setStepKey(item.key); return; } close(); item.onPress(); };
+   const rows = (sheet: boolean) =>
+     items.map((item) => (
+       <button
+@@ -55,7 +61,9 @@ export function CardMenu({ name, typeLine, items, place, className = "" }: { nam
+         onClick={() => pick(item)}
+         className={`${sheet ? `${SHEET_ROW} cursor-pointer bg-transparent` : `${ITEM} first:border-t-0 cursor-pointer bg-transparent`} ${item.danger ? "text-[color:var(--danger)]" : "text-[color:var(--fg)]"}`}
+       >
+-        <span className="truncate">{item.label}</span>
++        <span className="min-w-0 flex-1 truncate">{item.label}</span>
++        {item.hint ? <span className={`max-w-[50%] flex-none truncate font-mono ${sheet ? "text-[12px]" : "text-[11px]"} text-[color:var(--fg-faint)]`}>{item.hint}</span> : null}
++        {item.step ? <span aria-hidden className="ml-[6px] flex-none text-[color:var(--fg-faint)]">›</span> : null}
+       </button>
+     ));
+ 
+@@ -65,14 +73,14 @@ export function CardMenu({ name, typeLine, items, place, className = "" }: { nam
+         ref={triggerRef}
+         type="button"
+         data-card-menu
+-        onClick={() => setOpen((o) => !o)}
+-        aria-label={cardMenuCopy.trigger(name)}
++        onClick={() => (open ? close() : setOpen(true))}
++        aria-label={label ?? cardMenuCopy.trigger(name)}
+         aria-expanded={open}
+         aria-controls={open ? panelId : undefined}
+         // A row: a 26px column beside the ✕, in its ink. A tile's caption: the ✕'s own column (44px phone, 32px desktop).
+         className={`flex flex-none cursor-pointer items-center justify-center self-stretch rounded-[6px] border-none bg-transparent p-0 ${
+-          place === "caption" ? "w-[44px] md:w-[32px]" : `w-[26px] ${TOUCH_HIT}`}
+-          text-[color:var(--border-dashed)] group-hover:text-[color:var(--fg-body)] ${open ? "bg-[color:var(--elevated)] text-[color:var(--fg)]" : ""}`}
++          place === "caption" ? "w-[44px] md:w-[32px]" : place === "head" ? `h-[26px] w-[26px] ${TOUCH_HIT} text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]` : `w-[26px] ${TOUCH_HIT}`}
++          ${place === "head" ? "" : "text-[color:var(--border-dashed)] group-hover:text-[color:var(--fg-body)]"} ${open ? "bg-[color:var(--elevated)] text-[color:var(--fg)]" : ""}`}
+       >
+         <Dots />
+       </button>
+@@ -80,16 +88,16 @@ export function CardMenu({ name, typeLine, items, place, className = "" }: { nam
+         <div
+           id={panelId}
+           ref={panelRef}
+-          style={{ width: WIDTH, ...(at ? { position: "fixed", top: at.top, left: at.left, marginTop: 0, maxHeight: at.maxHeight } : {}) }}
++          style={{ width: step ? STEP_WIDTH : WIDTH, ...(at ? { position: "fixed", top: at.top, left: at.left, marginTop: 0, maxHeight: at.maxHeight } : {}) }}
+           className={`absolute right-0 top-full mt-[6px] sm:mt-[4px] flex flex-col ${ANCHORED_PANEL_CLASS}`}
+         >
+-          <div className="min-h-0 overflow-y-auto">{rows(false)}</div>
++          {step?.step ? step.step.render(false, close) : <div className="min-h-0 overflow-y-auto">{rows(false)}</div>}
+         </div>
+       )}
+       {open && !isDesktop && (
+-        <DeckMenuSheet panelId={panelId} headId={headId} deckName={name} commanderName={typeLine} step={null} busy={false}
+-          onClose={() => setOpen(false)} onBackStep={() => false} returnFocusRef={triggerRef} mode="menu">
+-          {rows(true)}
++        <DeckMenuSheet panelId={panelId} headId={headId} deckName={name} commanderName={typeLine} step={step?.step ? { title: step.step.title, onBack: () => setStepKey(null) } : null} busy={false}
++          onClose={close} onBackStep={() => { if (!stepKey) return false; setStepKey(null); return true; }} returnFocusRef={triggerRef} mode={stepKey ?? "menu"}>
++          {step?.step ? step.step.render(true, close) : rows(true)}
+         </DeckMenuSheet>
+       )}
+     </div>
+diff --git a/src/components/decks/card-tags-mode.tsx b/src/components/decks/card-tags-mode.tsx
+new file mode 100644
+index 0000000..e41b104
+--- /dev/null
++++ b/src/components/decks/card-tags-mode.tsx
+@@ -0,0 +1,149 @@
++"use client";
++
++// The card ⋮ menu's Tags step (per-deck tags R1): the deck menu's Move to step, with square ticks because a card can
++// carry several tags (filter-panel's rule: a square tick promises you can have two). Each row is Instant: the tick
++// lights in the frame of the press. The last row, New tag…, becomes a field in place; Enter or Add puts the new tag
++// on this card and lists it. Desktop: inside the anchored panel, under a mono kicker. Phone: the sheet's step (‹ Tags,
++// the card's name under it), 50px rows at 15px.
++
++import { useEffect, useLayoutEffect, useRef, useState } from "react";
++import { Checkbox } from "../ui/checkbox";
++import { TextField } from "@/components/ui/text-field";
++import { PrimaryButton } from "@/components/ui/button";
++import { deckTagsCopy as copy } from "../../lib/copy/deck-tags";
++import { useDeckTags } from "./deck-tags-context";
++
++const ROW =
++  "flex min-h-[38px] pointer-coarse:min-h-[44px] w-full cursor-pointer items-center gap-[9px] border-x-0 border-b-0 border-t "
++  + "border-solid border-t-[color:var(--elevated)] bg-transparent px-[13px] text-left font-sans text-[13px] text-[color:var(--fg)] hover:bg-[color:var(--elevated)]";
++const SHEET_ROW =
++  "flex min-h-[50px] w-full cursor-pointer items-center gap-[12px] border-x-0 border-b-0 border-t border-solid border-t-[color:var(--border)] "
++  + "bg-transparent px-[6px] text-left font-sans text-[15px] leading-[20px] text-[color:var(--fg)] first:border-t-0";
++
++export function TagsMode({ oracleId, sheet = false, startNew = false, draft = "" }: { oracleId: string; sheet?: boolean; startNew?: boolean; draft?: string }) {
++  const tags = useDeckTags();
++  const [adding, setAdding] = useState(startNew);
++  const [value, setValue] = useState(draft);
++  const field = useRef<HTMLInputElement>(null);
++  useEffect(() => { if (adding) field.current?.focus(); }, [adding]);
++  // R3 (many tags, desktop): the lists scroll inside the Filters panel's 384px option cap, and wear its bottom fade only
++  // when they overflow it. The panel itself already hangs from the ⋮ and flips above when below has less room
++  // (useAnchoredPanel), capped to that side's room, so it never runs past the page.
++  const list = useRef<HTMLDivElement>(null);
++  const [scrollable, setScrollable] = useState(false);
++  useLayoutEffect(() => {
++    const el = list.current;
++    if (!el || sheet) return;
++    const check = () => setScrollable(el.scrollHeight > el.clientHeight + 1);
++    check();
++    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
++    ro?.observe(el);
++    return () => ro?.disconnect();
++  });
++  if (!tags) return null;
++  const on = tags.tagsOf(oracleId);
++  // While New tag's field has text, both lists narrow to what matches it, so a tag you already use is picked, not retyped.
++  const q = adding ? value.trim().toLowerCase() : "";
++  // A word of the tag starts with what is typed: "ra" finds Ramp, not Card draw.
++  const hits = (tag: string) => !q || tag.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || tag.toLowerCase().startsWith(q);
++  const here = tags.all.filter((t) => hits(t.tag));
++  const there = tags.elsewhere.filter((t) => hits(t.tag));
++  const row = sheet ? SHEET_ROW : ROW;
++  const add = () => {
++    if (!value.trim()) return;
++    tags.create(oracleId, value);
++    setValue("");
++    setAdding(false);
++  };
++  return (
++    // The sheet is portalled, but React bubbles through portals: a press here must not reach the row, which opens card details.
++    <div className="flex min-h-0 flex-col" onClick={(e) => e.stopPropagation()}>
++      {sheet ? null : (
++        <p className="m-0 shrink-0 px-[13px] pt-[10px] pb-[6px] font-mono text-[10px] tracking-[0.14em] text-[color:var(--fg-faint)] uppercase">
++          {copy.heading}
++        </p>
++      )}
++      <div ref={list} data-tag-list className={sheet ? undefined : "min-h-0 max-h-[384px] overflow-y-auto overscroll-contain"}>
++        {tags.all.length === 0 && tags.elsewhere.length === 0 ? (
++          <p className={`m-0 ${sheet ? "px-[6px] py-[12px] text-[14px]" : "px-[13px] pb-[8px] text-[12.5px]"} font-sans text-[color:var(--fg-muted)]`}>{copy.none}</p>
++        ) : null}
++        {here.map(({ tag, n }) => {
++          const checked = on.includes(tag);
++          return (
++            <label key={tag} className={row} data-sheet-row={sheet || undefined} data-tag-row={tag}>
++              <Checkbox checked={checked} onChange={() => tags.toggle(oracleId, tag)} ariaLabel={copy.optionAria(tag, checked, n)} />
++              <span className="min-w-0 flex-1 truncate">{tag}</span>
++              <span className={`flex-none font-mono ${sheet ? "text-[12px]" : "text-[11px]"} text-[color:var(--fg-faint)]`}>{n}</span>
++            </label>
++          );
++        })}
++        {/* R2: the reader's tags from their other decks, most used first. Ticking one puts it on this card, and it moves
++            up into this deck's list (the tag now lives here too); its spelling is kept, so Ramp stays Ramp everywhere. */}
++        {there.length > 0 ? (
++          <>
++            <p className={`m-0 border-x-0 border-b-0 border-t border-solid font-mono uppercase text-[color:var(--fg-faint)] ${sheet
++              ? "border-t-[color:var(--border)] px-[6px] pt-[16px] pb-[6px] text-[11px] tracking-[0.12em]"
++              : "border-t-[color:var(--elevated)] px-[13px] pt-[10px] pb-[6px] text-[10px] tracking-[0.14em]"}`}>{copy.elsewhereHeading}</p>
++            {there.map(({ tag, decks }) => (
++              <label key={tag} className={`${row} ${sheet ? "" : ""}`} data-sheet-row={sheet || undefined} data-tag-elsewhere={tag}>
++                <Checkbox checked={false} onChange={() => tags.create(oracleId, tag)} ariaLabel={`${tag}, ${copy.elsewhereCount(decks)}`} />
++                <span className="min-w-0 flex-1 truncate">{tag}</span>
++                <span className={`flex-none font-mono ${sheet ? "text-[12px]" : "text-[11px]"} text-[color:var(--fg-faint)]`}>{copy.elsewhereCount(decks)}</span>
++              </label>
++            ))}
++          </>
++        ) : null}
++        {adding && q && here.length === 0 && there.length === 0 ? (
++          <p className={`m-0 ${sheet ? "px-[6px] py-[10px] text-[14px]" : "px-[13px] py-[8px] text-[12.5px]"} font-sans text-[color:var(--fg-muted)]`}>{copy.noMatch}</p>
++        ) : null}
++      </div>
++      {/* The Filters panel's scroll cue: a static fade, popover only, and only when the list overflows. */}
++      {!sheet && scrollable ? (
++        <div aria-hidden className="pointer-events-none relative z-[1] -mt-[22px] h-[22px] flex-none bg-gradient-to-b from-transparent to-[color:var(--surface)]" />
++      ) : null}
++      <div className={sheet ? undefined : "flex-none"}>
++        {adding ? (
++          <form
++            onSubmit={(e) => { e.preventDefault(); add(); }}
++            className={`flex items-center gap-[8px] border-x-0 border-b-0 border-t border-solid ${sheet ? "border-t-[color:var(--border)] px-[6px] py-[10px]" : "border-t-[color:var(--elevated)] px-[10px] py-[8px]"}`}
++          >
++            <TextField
++              ref={field}
++              value={value}
++              maxLength={copy.max}
++              onChange={(e) => setValue(e.target.value)}
++              onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setAdding(false); setValue(""); } }}
++              aria-label={copy.newField}
++              placeholder={copy.newField}
++              className={sheet
++                ? "h-[48px] min-w-0 flex-1 rounded-[10px] px-[14px] text-[16px] font-sans bg-[color:var(--bg)]"
++                : "min-w-0 flex-1 rounded-[6px] px-[10px] py-[6px] text-[16px] [@media(pointer:fine)]:text-[13px] font-sans bg-[color:var(--bg)]"}
++            />
++            <PrimaryButton type="submit" disabled={!value.trim()} className={`flex-none ${sheet ? "h-[48px] rounded-[10px] px-[18px] text-[15px] font-medium" : "rounded-[6px] px-[12px] py-[6px] text-[13px]"}`}>
++              {copy.newAdd}
++            </PrimaryButton>
++          </form>
++        ) : (
++          <button type="button" className={row} data-sheet-row={sheet || undefined} data-tag-new onClick={() => setAdding(true)}>
++            <span aria-hidden className="w-[18px] flex-none text-center text-[color:var(--fg-muted)]">+</span>
++            <span>{copy.newRow}</span>
++          </button>
++        )}
++      </div>
++    </div>
++  );
++}
++
++/** The ⋮ menu's Tags row, first in the menu: its hint names the card's tags (the first, then +N), and it opens the step. */
++export function useTagsMenuItem(oracleId: string) {
++  const tags = useDeckTags();
++  if (!tags) return null;
++  const on = tags.tagsOf(oracleId);
++  return {
++    key: "tags",
++    label: copy.menuRow,
++    hint: on.length === 0 ? undefined : on.length === 1 ? on[0] : `${on[0]} +${on.length - 1}`,
++    onPress: () => {},
++    step: { title: copy.heading, render: (sheet: boolean) => <TagsMode oracleId={oracleId} sheet={sheet} /> },
++  };
++}
+diff --git a/src/components/decks/deck-card-tile.tsx b/src/components/decks/deck-card-tile.tsx
+index e4648ee..2ed490e 100644
+--- a/src/components/decks/deck-card-tile.tsx
++++ b/src/components/decks/deck-card-tile.tsx
+@@ -58,6 +58,7 @@ import { CountStepper } from "../ui/count-stepper";
+ import { isBasicLand } from "../../lib/decks/grouping";
+ import { useDeckMaybe } from "./deck-maybe-handle";
+ import { CardMenu } from "./card-menu";
++import { useTagsMenuItem } from "./card-tags-mode";
+ import { cardMenuCopy } from "../../lib/copy/maybe";
+ import { setBasicQuantity } from "../../app/decks/actions";
+ import { ProxyTag } from "./proxy-tag";
+@@ -244,6 +245,7 @@ export function DeckCardTile({
+   }
+ 
+   // ⋮ Send to Maybeboard, as the row's: the ✕'s spent slot, with the box as where the card went.
++  const tagsItem = useTagsMenuItem(card.oracleId);
+   function handleSend() {
+     if (maybe === null || locked) return;
+     const generation = markSlotSpent(card);
+@@ -635,6 +637,7 @@ export function DeckCardTile({
+               typeLine={card.typeLine}
+               place="caption"
+               items={[
++                ...(tagsItem ? [tagsItem] : []),
+                 { key: "send", label: cardMenuCopy.send, onPress: handleSend },
+                 { key: "remove", label: cardMenuCopy.removeFromDeck, onPress: handleRemove, danger: true },
+               ]}
+diff --git a/src/components/decks/deck-tags-context.tsx b/src/components/decks/deck-tags-context.tsx
+new file mode 100644
+index 0000000..7c9f647
+--- /dev/null
++++ b/src/components/decks/deck-tags-context.tsx
+@@ -0,0 +1,63 @@
++"use client";
++
++// Per-deck card tags (R1): one map per deck, oracle id -> the tags it carries, in the order the player gave them.
++// Every write is Instant (press registry): the map changes in the frame of the press; a refusal puts it back and the
++// press's own surface shows the line (W1 in the panel or sheet; W4 toast for Delete tag, whose group has gone).
++// A tag lives while a card carries it: delete = take it off every card. Matching is case-blind ("stax" picks Stax).
++
++import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
++
++type TagMap = Record<string, string[]>;
++export type DeckTags = {
++  tagsOf: (oracleId: string) => string[];
++  /** Every tag in the deck, A–Z, with how many cards carry it. */
++  all: { tag: string; n: number }[];
++  toggle: (oracleId: string, tag: string) => void;
++  /** Adds the tag to the deck and to this card at once; an existing tag (case-blind) is reused. */
++  create: (oracleId: string, name: string) => void;
++  rename: (from: string, to: string) => void;
++  remove: (tag: string) => { n: number; undo: () => void };
++  /**
++   * R2: the reader's tags from their OTHER decks that this deck doesn't use yet, most decks first, with how many decks
++   * use each. Offered in the Tags step so a player who tags every deck the same way picks, rather than retypes.
++   * Read with the deck (one query over the reader's deck_card_tags, grouped by lower(tag)); never another reader's.
++   */
++  elsewhere: { tag: string; decks: number }[];
++};
++
++const Ctx = createContext<DeckTags | null>(null);
++export const useDeckTags = () => useContext(Ctx);
++
++export function DeckTagsProvider({ initial, elsewhere = [], children }: { deckId: string; initial: TagMap; elsewhere?: { tag: string; decks: number }[]; children: ReactNode }) {
++  const [map, setMap] = useState<TagMap>(initial);
++  const all = useMemo(() => {
++    const n = new Map<string, number>();
++    for (const tags of Object.values(map)) for (const t of tags) n.set(t, (n.get(t) ?? 0) + 1);
++    return [...n].map(([tag, k]) => ({ tag, n: k })).sort((a, b) => a.tag.localeCompare(b.tag));
++  }, [map]);
++  const canon = useCallback((name: string) => { const k = name.trim().toLowerCase(); return all.find((t) => t.tag.toLowerCase() === k)?.tag ?? elsewhere.find((t) => t.tag.toLowerCase() === k)?.tag ?? name.trim(); }, [all, elsewhere]);
++  const value = useMemo<DeckTags>(() => ({
++    tagsOf: (id) => map[id] ?? [],
++    all,
++    elsewhere: elsewhere
++      .filter((e) => !all.some((t) => t.tag.toLowerCase() === e.tag.toLowerCase()))
++      .sort((a, b) => b.decks - a.decks || a.tag.localeCompare(b.tag)),
++    toggle: (id, tag) => setMap((m) => {
++      const cur = m[id] ?? [];
++      return { ...m, [id]: cur.includes(tag) ? cur.filter((t) => t !== tag) : [...cur, tag] };
++    }),
++    create: (id, name) => {
++      const tag = canon(name);
++      if (!tag) return;
++      setMap((m) => ({ ...m, [id]: (m[id] ?? []).includes(tag) ? m[id] : [...(m[id] ?? []), tag] }));
++    },
++    rename: (from, to) => setMap((m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.map((t) => (t === from ? to.trim() : t))]))),
++    remove: (tag) => {
++      const before = map;
++      const n = Object.values(map).filter((v) => v.includes(tag)).length;
++      setMap((m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.filter((t) => t !== tag)])));
++      return { n, undo: () => setMap(before) };
++    },
++  }), [map, all, canon, elsewhere]);
++  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
++}
+diff --git a/src/components/decks/decklist-group-header.tsx b/src/components/decks/decklist-group-header.tsx
+index 8b561e0..5814b9c 100644
+--- a/src/components/decks/decklist-group-header.tsx
++++ b/src/components/decks/decklist-group-header.tsx
+@@ -58,6 +58,8 @@ interface DecklistGroupHeaderProps {
+    * shipped head.
+    */
+   diamond?: boolean;
++  /** A ⋮ at the head's end, every width (a tag group's Rename / Delete tag). */
++  menu?: ReactNode;
+ }
+ 
+ export function DecklistGroupHeader({
+@@ -73,6 +75,7 @@ export function DecklistGroupHeader({
+   autoCount = 0,
+   toggle,
+   diamond = false,
++  menu,
+ }: DecklistGroupHeaderProps) {
+   // The mobile gap was absent, not zero by intent: "Lands 1" rendered as
+   // "Lands1". 6px matches the tab's own label/count pairing.
+@@ -151,6 +154,7 @@ export function DecklistGroupHeader({
+           {note}
+         </span>
+       )}
++      {menu ? <span className={`${note ? "ml-[10px]" : "ml-auto"} flex flex-none items-center`}>{menu}</span> : null}
+     </div>
+   );
+ }
+diff --git a/src/components/decks/decklist-group.tsx b/src/components/decks/decklist-group.tsx
+index bc2a787..30d74dc 100644
+--- a/src/components/decks/decklist-group.tsx
++++ b/src/components/decks/decklist-group.tsx
+@@ -57,6 +57,10 @@ interface DecklistGroupProps {
+   /** Card view only: tiles drawn at the end of the group's own grid, after its cards (a precon's
+    *  basic lands, one tile per name, at the foot of Lands). */
+   cardTail?: ReactNode;
++  /** A group the reader folds (By tag's `No tag`): the header's toggle; folded, the rows are not drawn. */
++  fold?: { open: boolean; onToggle: () => void; panelId: string };
++  /** A ⋮ at the head's end (a tag group: Rename tag, Delete tag). */
++  headMenu?: ReactNode;
+ }
+ 
+ export function DecklistGroup({
+@@ -74,6 +78,8 @@ export function DecklistGroup({
+   footer = null,
+   footerCount = 0,
+   cardTail = null,
++  fold,
++  headMenu,
+ }: DecklistGroupProps) {
+   // The count does not wait for the undo: a spent slot is a receipt, not a
+   // pending state, and a group that held its figure would be lying about its
+@@ -100,7 +106,11 @@ export function DecklistGroup({
+         noteEveryWidth={noteEveryWidth}
+         autoCount={autoCount}
+         diamond
++        toggle={fold}
++        headingId={fold ? `${fold.panelId}-head` : undefined}
++        menu={headMenu}
+       />
++      {fold && !fold.open ? null : (<div id={fold?.panelId}>
+ 
+       {view === "card" ? (
+         /* The SAME declaration `/collection`'s grid takes: one tile floor, and
+@@ -154,6 +164,7 @@ export function DecklistGroup({
+         </div>
+       )}
+       {footer}
++      </div>)}
+     </div>
+   );
+ }
+diff --git a/src/components/decks/decklist-row.tsx b/src/components/decks/decklist-row.tsx
+index d051be3..db223e7 100644
+--- a/src/components/decks/decklist-row.tsx
++++ b/src/components/decks/decklist-row.tsx
+@@ -52,6 +52,7 @@ import { reportMissingWiring, useDeckRowWiring, useReportMissingWiring } from ".
+ import { useSpentSlotUndo } from "./spent-slot-undo";
+ import { useDeckMaybe } from "./deck-maybe-handle";
+ import { CardMenu } from "./card-menu";
++import { useTagsMenuItem } from "./card-tags-mode";
+ import { cardMenuCopy, maybeCopy } from "../../lib/copy/maybe";
+ import { ProxyTag } from "./proxy-tag";
+ import { deckRowTag } from "../../lib/decks/row-tag";
+@@ -523,6 +524,7 @@ export function DecklistRow({
+ 
+   // ⋮ Send to Maybeboard: the ✕'s own removal (spent slot, optimistic row), with the box as where the card went. The
+   // slot then reads "{card} on the Maybeboard · Undo", and its Undo reverses the whole move.
++  const tagsItem = useTagsMenuItem(card.oracleId);
+   function handleSend() {
+     if (maybe === null || locked) return;
+     const generation = markSlotSpent(card);
+@@ -664,6 +666,7 @@ export function DecklistRow({
+         place="row"
+         className={`${withAt("remove")}${endCol}`.trim()}
+         items={[
++          ...(tagsItem ? [tagsItem] : []),
+           { key: "send", label: cardMenuCopy.send, onPress: handleSend },
+           { key: "remove", label: cardMenuCopy.removeFromDeck, onPress: handleRemove, danger: true },
+         ]}
+diff --git a/src/components/decks/decklist.tsx b/src/components/decks/decklist.tsx
+index 6911a24..9b5e773 100644
+--- a/src/components/decks/decklist.tsx
++++ b/src/components/decks/decklist.tsx
+@@ -24,7 +24,10 @@ import { manaSupply } from "../../lib/mana/supply";
+ import { manaSupplyRows } from "../../lib/mana/supply-rows";
+ import type { RecommendedMix } from "../../lib/decks/mix";
+ import type { DeckDetailCard, DeckUnresolvedRow } from "../../lib/decks/grouping";
+-import { cardCopies, groupByCardType, groupByRole } from "../../lib/decks/grouping";
++import { cardCopies, groupByCardType, groupByRole, groupByTag } from "../../lib/decks/grouping";
++import { useDeckTags } from "./deck-tags-context";
++import { deckTagsCopy } from "../../lib/copy/deck-tags";
++import { TagGroupMenu } from "./tag-group-menu";
+ 
+ // Moved to `mark-key-entries.tsx` so the landing demo can draw the same key; re-exported for the callers and tests that import it here.
+ export { buildMarkKeyEntries };
+@@ -182,9 +185,9 @@ type DecklistProps = {
+    *  stand-ins, the first over row's ⇄. */
+   onLandTool?: (id: ToolId) => void;
+   filter: "all" | "shopping";
+-  grouping: "type" | "role";
++  grouping: "type" | "role" | "tag";
+   onFilterChange: (f: "all" | "shopping") => void;
+-  onGroupingChange: (g: "type" | "role") => void;
++  onGroupingChange: (g: "type" | "role" | "tag") => void;
+   /** The phone unmounts the quick-add bar while a resolution expander is open. */
+   onUnresolvedExpandedChange?: (expanded: boolean) => void;
+   /** Number of untouched auto cards — passed to the group toolbar. */
+@@ -699,11 +702,18 @@ export function Decklist({
+   const spentMarkedCount = spentCards.filter((c) => pendingChanges.has(c.oracleId)).length;
+   const markedPendingCount = pendingChanges.size - spentMarkedCount;
+ 
+-  // Group the visible cards
++  // Group the visible cards. By tag (per-deck tags R1): a card under every tag it carries, `No tag` last.
++  const deckTags = useDeckTags();
++  const tagsOf = (id: string) => deckTags?.tagsOf(id) ?? [];
++  const anyTag = (deckTags?.all.length ?? 0) > 0;
++  // `No tag` folds once any tag exists, the Stats cards' head fold: open by default only while it is the whole list.
++  const [untaggedOpen, setUntaggedOpen] = useState(false);
+   const groups =
+     grouping === "type"
+       ? groupByCardType(listedCards, compareCards)
+-      : groupByRole(listedCards, compareCards);
++      : grouping === "tag"
++        ? groupByTag(listedCards, tagsOf, deckTagsCopy.untagged, compareCards)
++        : groupByRole(listedCards, compareCards);
+ 
+   // Flattened in render order, so Prev/Next walks the list the way the eye does — across
+   // group boundaries rather than restarting inside each one. Carries each card's own art
+@@ -919,7 +929,9 @@ export function Decklist({
+             cards: [...commanderShopping, ...heldCommanders],
+           }]
+         : []),
+-      ...(grouping === "type"
++      ...(grouping === "tag"
++        ? groupByTag([...missingCards, ...spokenForCards], tagsOf, deckTagsCopy.untagged).map(([group, groupCards]) => ({ key: group, label: group, cards: groupCards }))
++        : grouping === "type"
+         ? groupByCardType([...missingCards, ...spokenForCards]).map(([group, groupCards]) => ({
+             key: group,
+             label: group,
+@@ -1293,6 +1305,10 @@ export function Decklist({
+             onUndo={onRestoreAuto}
+           />
+         )}
++        {/* By tag with no tags yet: one line, then the whole list as the open No tag group. */}
++        {grouping === "tag" && !anyTag && groups.length > 0 && (
++          <p data-tags-empty className="m-0 mb-[4px] font-mono text-[11px] text-[color:var(--fg-faint)]">{deckTagsCopy.emptyLine}</p>
++        )}
+         {groups.length === 0 && visibleUnresolved.length === 0 && (
+           <p
+             className="font-mono text-[11px] text-center py-[20px]"
+@@ -1333,9 +1349,12 @@ export function Decklist({
+           // heading's half of one mark, and since card captions (R1) the card
+           // view's tiles have drawn the other half.
+           const changedInGroup = groupCards.filter(isMarked).length;
++          const untagged = grouping === "tag" && label === deckTagsCopy.untagged;
+           return (
+             <DecklistGroup
+               key={label}
++              fold={untagged && anyTag ? { open: untaggedOpen, onToggle: () => setUntaggedOpen((o) => !o), panelId: "deck-untagged" } : undefined}
++              headMenu={grouping === "tag" && !untagged ? <TagGroupMenu tag={label} /> : undefined}
+               deckId={deckId}
+               label={label}
+               cards={groupCards}
+diff --git a/src/components/decks/group-toggle.tsx b/src/components/decks/group-toggle.tsx
+index e7c9354..df4e241 100644
+--- a/src/components/decks/group-toggle.tsx
++++ b/src/components/decks/group-toggle.tsx
+@@ -19,6 +19,7 @@ import {
+   type DeckSortKey,
+   DECK_GROUPING_ARIA,
+   DECK_GROUPING_LABELS,
++  DECK_GROUPING_SHORT,
+ } from "../../lib/copy/deck-sort";
+ import { PriceStrip, stripDate } from "./price-strip";
+ import { useDeckTokens } from "./deck-tokens-context";
+@@ -75,8 +76,8 @@ export type AutoControls = { onClear: () => void; onKeepAll: () => void };
+ type GroupToggleProps = {
+   shoppingCount: number;
+   filter: "all" | "shopping";
+-  grouping: "type" | "role";
+-  onGroupingChange: (g: "type" | "role") => void;
++  grouping: "type" | "role" | "tag";
++  onGroupingChange: (g: "type" | "role" | "tag") => void;
+   /** Both required, not optional: the well is part of the toolbar from here on, and
+    *  an optional pair would let a caller drop the control with no signal. */
+   view: DeckView;
+@@ -316,8 +317,13 @@ export function GroupToggle({
+           value={grouping}
+           onChange={onGroupingChange}
+           segments={[
+-            { value: "type", label: DECK_GROUPING_LABELS.type },
+-            { value: "role", label: DECK_GROUPING_LABELS.role },
++            // Three segments and the sort fit a 360 phone only without "By" (per-deck tags R1, T6): under 400px the
++            // segments read Type · Role · Tag, and each keeps its full name for a screen reader.
++            ...(["type", "role", "tag"] as const).map((g) => ({
++              value: g,
++              ariaLabel: DECK_GROUPING_LABELS[g],
++              label: (<><span className="min-[400px]:hidden">{DECK_GROUPING_SHORT[g]}</span><span className="hidden min-[400px]:inline">{DECK_GROUPING_LABELS[g]}</span></>),
++            })),
+           ]}
+         />
+ 
+diff --git a/src/components/decks/tag-group-menu.tsx b/src/components/decks/tag-group-menu.tsx
+new file mode 100644
+index 0000000..d271e79
+--- /dev/null
++++ b/src/components/decks/tag-group-menu.tsx
+@@ -0,0 +1,81 @@
++"use client";
++
++// A tag group's ⋮ (per-deck tags R1), at the end of its head under By tag: the card ⋮ menu's panel and sheet, two rows.
++// Rename tag opens a step (the deck menu's Rename: one field, Cancel and Save). Delete tag is Instant: the tag comes off
++// every card in the frame of the press and its group goes, so nothing is left on screen to hold a line and the page's
++// toast says it, with Undo (W4). Deleting a tag never touches a card: the cards stay in the deck.
++
++import { useRef, useState } from "react";
++import { CardMenu } from "./card-menu";
++import { TextField } from "@/components/ui/text-field";
++import { PrimaryButton } from "@/components/ui/button";
++import { ToastFrame, useToastClock } from "../collection/edit-toast";
++import { deckTagsCopy as copy } from "../../lib/copy/deck-tags";
++import { useDeckTags } from "./deck-tags-context";
++
++function RenameTag({ tag, sheet, onDone }: { tag: string; sheet: boolean; onDone: () => void }) {
++  const tags = useDeckTags();
++  const [value, setValue] = useState((globalThis as { __RENAME?: string }).__RENAME ?? tag);
++  const save = () => { if (value.trim() && tags) tags.rename(tag, value); onDone(); };
++  return (
++    <form onSubmit={(e) => { e.preventDefault(); save(); }} className={sheet ? "flex flex-col px-[6px] pt-[8px]" : "flex flex-col gap-[8px] p-[12px]"}>
++      {sheet ? <label className="block font-mono text-[11px] leading-none tracking-[0.12em] text-[color:var(--fg-faint)] uppercase">{copy.renameField}</label> : null}
++      <TextField autoFocus value={value} maxLength={copy.max} onChange={(e) => setValue(e.target.value)} aria-label={copy.renameField}
++        className={sheet ? "mt-[8px] h-[48px] w-full rounded-[10px] px-[14px] text-[16px] font-sans bg-[color:var(--bg)]" : "w-full rounded-[6px] px-[10px] py-[7px] text-[16px] [@media(pointer:fine)]:text-[13px] font-sans bg-[color:var(--bg)]"} />
++      <div className={sheet ? "mt-[14px] flex gap-[10px]" : "flex gap-[8px]"}>
++        {sheet ? (
++          <>
++            <button type="button" onClick={onDone} className="h-[48px] flex-1 cursor-pointer rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent font-sans text-[15px] font-medium text-[color:var(--fg)]">{copy.cancel}</button>
++            <PrimaryButton type="submit" disabled={!value.trim()} className="h-[48px] flex-1 rounded-[10px] text-[15px] font-medium">{copy.save}</PrimaryButton>
++          </>
++        ) : (
++          <>
++            <PrimaryButton type="submit" disabled={!value.trim()} className="flex-1 rounded-[6px] py-[7px] text-[13px]">{copy.save}</PrimaryButton>
++            <button type="button" onClick={onDone} className="cursor-pointer rounded-[6px] border border-[color:var(--border-strong)] bg-transparent px-[12px] py-[7px] font-sans text-[13px] text-[color:var(--fg-muted)]">{copy.cancel}</button>
++          </>
++        )}
++      </div>
++    </form>
++  );
++}
++
++function DeletedToast({ tag, n, undo, onDone }: { tag: string; n: number; undo: () => void; onDone: () => void }) {
++  const ref = useRef<HTMLDivElement>(null);
++  const [hold, setHold] = useState(false);
++  useToastClock(ref, !hold && !(globalThis as { __HOLD_TOAST?: boolean }).__HOLD_TOAST, onDone);
++  return (
++    <ToastFrame frameRef={ref} role="status" placement="deck" kind="receipt" onDismiss={onDone}
++      title={copy.removed(tag, n)} onHold={(_k, on) => setHold(on)}
++      actions={
++        <button type="button" onClick={() => { undo(); onDone(); }}
++          className="min-h-[44px] cursor-pointer border-0 bg-transparent px-[12px] text-[13.5px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2">
++          {copy.undo}
++        </button>
++      } />
++  );
++}
++
++/** Lives in the page's toast layer: a deleted tag's group (and its ⋮) is gone before the toast is read. */
++let showDeleted: ((t: { tag: string; n: number; undo: () => void }) => void) | null = null;
++export function TagToastRoot() {
++  const [t, setT] = useState<{ tag: string; n: number; undo: () => void } | null>(null);
++  showDeleted = setT;
++  return t ? <DeletedToast {...t} onDone={() => setT(null)} /> : null;
++}
++
++export function TagGroupMenu({ tag }: { tag: string }) {
++  const tags = useDeckTags();
++  if (!tags) return null;
++  return (
++    <CardMenu
++      name={tag}
++      typeLine={(() => { const n = tags.all.find((t) => t.tag === tag)?.n ?? 0; return `Tag · ${n} ${n === 1 ? "card" : "cards"}`; })()}
++      label={copy.groupMenu(tag)}
++      place="head"
++      items={[
++        { key: "rename", label: copy.rename, onPress: () => {}, step: { title: copy.rename, render: (sheet, close) => <RenameTag tag={tag} sheet={sheet} onDone={close} /> } },
++        { key: "delete", label: copy.remove, danger: true, onPress: () => { const r = tags.remove(tag); showDeleted?.({ tag, ...r }); } },
++      ]}
++    />
++  );
++}
+diff --git a/src/lib/copy/deck-sort.ts b/src/lib/copy/deck-sort.ts
+index 794527d..d44c49f 100644
+--- a/src/lib/copy/deck-sort.ts
++++ b/src/lib/copy/deck-sort.ts
+@@ -245,7 +245,9 @@ export const deckSortCopy: FilterPanelCopy = {
+  * files is how a figure goes stale on a rename while every test passes, which
+  * is exactly what the sort labels below were moved out of.
+  */
+-export const DECK_GROUPING_LABELS = { type: "By type", role: "By role" } as const;
++export const DECK_GROUPING_LABELS = { type: "By type", role: "By role", tag: "By tag" } as const;
++/** Under 400px, where three segments and the sort share one line (per-deck tags R1). */
++export const DECK_GROUPING_SHORT = { type: "Type", role: "Role", tag: "Tag" } as const;
+ 
+ /** The grouping switch's accessible name (a radiogroup's label; segmented-switch plan, PR 1). */
+ export const DECK_GROUPING_ARIA = "Group the list";
+@@ -253,8 +255,8 @@ export const DECK_GROUPING_ARIA = "Group the list";
+ /** Where the reader's last grouping is kept: one key for every deck, as `the99:deck-view` is. */
+ export const DECK_GROUPING_KEY = "the99:deck-grouping";
+ 
+-export type DeckGrouping = "type" | "role";
++export type DeckGrouping = "type" | "role" | "tag";
+ 
+ export function isDeckGrouping(value: string): value is DeckGrouping {
+-  return value === "type" || value === "role";
++  return value === "type" || value === "role" || value === "tag";
+ }
+diff --git a/src/lib/copy/deck-tags.ts b/src/lib/copy/deck-tags.ts
+new file mode 100644
+index 0000000..b28f642
+--- /dev/null
++++ b/src/lib/copy/deck-tags.ts
+@@ -0,0 +1,41 @@
++// Per-deck card tags (design round R1, 2026-12-17): the player's own words for cards in one deck. Organisation only:
++// a tag never moves a count, the role strip, a target, the fill, Tuning or Shopping's figures.
++
++export const deckTagsCopy = {
++  /** The card ⋮ menu's row, first; its hint names the card's tags. */
++  menuRow: "Tags",
++  /** The step's heading (desktop panel's mono kicker; the phone sheet's step title). */
++  heading: "Tags",
++  /** The last row: a field takes its place on press. */
++  newRow: "New tag…",
++  newField: "New tag",
++  newAdd: "Add",
++  /** A tag row's spoken name. */
++  optionAria: (tag: string, on: boolean, n: number) => `${tag}, ${n} ${n === 1 ? "card" : "cards"}${on ? ", on" : ""}`,
++  /** R2: the second section of the step, the reader's tags from their other decks. */
++  elsewhereHeading: "From your other decks",
++  elsewhereCount: (n: number) => `${n} ${n === 1 ? "deck" : "decks"}`,
++  /** While the field has text and nothing matches it, the Add press makes it new. */
++  noMatch: "No tag by that name yet.",
++  /** No tags in the deck yet: one line above the New tag row. */
++  none: "No tags in this deck yet.",
++  /** The grouping switch's third segment. */
++  grouping: "By tag",
++  /** The untagged cards' group, last; folded once any tag exists. */
++  untagged: "No tag",
++  /** By tag with no tags at all: one line under the toolbar. */
++  emptyLine: "No tags yet. Tag a card from its ⋮ menu: Tags.",
++  /** A tag group's own ⋮. */
++  groupMenu: (tag: string) => `More for the ${tag} tag`,
++  rename: "Rename tag",
++  renameField: "Tag name",
++  save: "Save",
++  cancel: "Cancel",
++  remove: "Delete tag",
++  /** Delete tag's toast: nothing is left on screen to hold a line (W4). */
++  removed: (tag: string, n: number) => `${tag} tag deleted from ${n} ${n === 1 ? "card" : "cards"}`,
++  undo: "Undo",
++  /** A refused toggle, under the row in the panel (W1). */
++  refused: "Couldn't save that tag. Try again.",
++  max: 24,
++};
+diff --git a/src/lib/decks/grouping.ts b/src/lib/decks/grouping.ts
+index 598c970..aec7393 100644
+--- a/src/lib/decks/grouping.ts
++++ b/src/lib/decks/grouping.ts
+@@ -338,3 +338,27 @@ export function groupByRole(
+   }
+   return result;
+ }
++
++/**
++ * By tag (per-deck tags R1): one group per tag, A–Z, a card listed under EVERY tag it carries (Archidekt's
++ * "Categories (multiple)"), then the untagged cards as `No tag`, last. Same `compare` contract as `groupByCardType`.
++ */
++export function groupByTag(
++  cards: DeckDetailCard[],
++  tagsOf: (oracleId: string) => string[],
++  untaggedLabel: string,
++  compare?: (a: DeckDetailCard, b: DeckDetailCard) => number,
++): [string, DeckDetailCard[]][] {
++  const map = new Map<string, DeckDetailCard[]>();
++  const none: DeckDetailCard[] = [];
++  for (const c of cards) {
++    const tags = tagsOf(c.oracleId);
++    if (tags.length === 0) none.push(c);
++    for (const t of tags) map.set(t, [...(map.get(t) ?? []), c]);
++  }
++  const result: [string, DeckDetailCard[]][] = [...map]
++    .sort(([a], [b]) => a.localeCompare(b))
++    .map(([t, g]) => [t, g.slice().sort(compare ?? byName)]);
++  if (none.length > 0) result.push([untaggedLabel, none.slice().sort(compare ?? byName)]);
++  return result;
++}
