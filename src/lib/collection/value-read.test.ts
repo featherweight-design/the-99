@@ -4,7 +4,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 vi.mock("../../db", () => ({ db: {} }));
 
 import {
-  liveDaysQuery, markKind, marksQuery, mergeLive, moversQuery, rangeRead, safeZone, seriesWithLive, valueDaysQuery, type ValueDay,
+  foldMarks, liveDaysQuery, markKind, marksQuery, mergeLive, moversQuery, rangeRead, safeZone, seriesWithLive, valueDaysQuery, type ValueDay,
 } from "./value-read";
 
 const dialect = new PgDialect();
@@ -104,5 +104,35 @@ describe("today's figure for Stats and the head", () => {
     const { historyDayQuery } = await import("./value-live");
     expect(flat(render(historyDayQuery("cardkingdom")).sql))
       .toBe(`select max(h.day)::text as day from "price_history" h where h.store = $1`);
+  });
+});
+
+describe("the chart's marks", () => {
+  it("folds a mark after the last point onto it, and drops one before the first", () => {
+    expect(foldMarks([
+      { day: "2026-12-10", kind: "added" },
+      { day: "2026-12-17", kind: "removed" },
+      { day: "2026-12-19", kind: "added" },
+    ], "2026-12-15", "2026-12-18")).toEqual([
+      { day: "2026-12-17", kind: "removed" },
+      { day: "2026-12-18", kind: "added" },
+    ]);
+  });
+});
+
+describe("Stats' card-by-card figure", () => {
+  it("prices each copy at its own printing and finish, grouped by card", async () => {
+    const { oracleValuesQuery } = await import("./value-sql");
+    const q = flat(render(oracleValuesQuery("manapool", "2026-12-18", "u1")).sql);
+    expect(q).toContain("case h.finish when 'foil' then p.c1 when 'etched' then p.c2 else p.c0 end as now_c");
+    expect(q).toMatch(/and curh\.day <= \$\d+::date order by curh\.day desc limit 1/);
+    expect(q).toContain("group by v.oracle_id");
+  });
+
+  it("a deck's share is its copies at the card's own average, never more than the whole", async () => {
+    const { shareOf } = await import("./value-live");
+    const values = new Map([["a", { cents: 4_000, priced: 2, copies: 3 }], ["b", { cents: 0, priced: 0, copies: 1 }]]);
+    expect(shareOf(values, [{ id: "a", q: 1 }, { id: "b", q: 1 }])).toBe(2_000);
+    expect(shareOf(values, [{ id: "a", q: 3 }])).toBe(4_000);
   });
 });

@@ -23,7 +23,7 @@ export type ValueRow = {
 export function holdingsQuery(userId?: string): SQL {
   // A collector number with no set code names nothing (`priceFor` refuses it), so the number narrows only with a set.
   const one = userId === undefined ? sql`` : sql`and ci.user_id = ${userId}`;
-  return sql`select ci.user_id, ci.finish, ci.quantity,
+  return sql`select ci.user_id, ci.oracle_id, ci.finish, ci.quantity,
       coalesce(px.scryfall_id, case when r.n = 1 then r.sid end) as sid
     from ${collectionItems} ci
     join ${cards} c on c.oracle_id = ci.oracle_id
@@ -84,3 +84,35 @@ export function valuesQueryFor(store: Store, day: string, prevDay: string | null
     group by u.user_id`;
 }
 
+
+/**
+ * One account's value today card by card (oracle id): its copies at their own printings and finishes on `day`, the
+ * copies priced, and all its copies. The Stats collection card sums it for its figure, and prices a deck's share of a
+ * card at that card's own average, so the share never exceeds the whole. Exported for its `.toSQL()` test.
+ */
+export function oracleValuesQuery(store: Store, day: string, userId: string): SQL {
+  return sql`with h as (${holdingsQuery(userId)}),
+    s as (select distinct h.sid from h where h.sid is not null),
+    p as (
+      select s.sid, cur.price_cents as c0, cur.price_cents_foil as c1, cur.price_cents_etched as c2
+      from s
+      left join lateral (
+        select curh.price_cents, curh.price_cents_foil, curh.price_cents_etched
+        from ${priceHistory} curh
+        where curh.scryfall_id = s.sid and curh.store = ${store} and curh.day <= ${day}::date
+        order by curh.day desc
+        limit 1
+      ) cur on true
+    ),
+    v as (
+      select h.oracle_id, h.quantity,
+        case h.finish when 'foil' then p.c1 when 'etched' then p.c2 else p.c0 end as now_c
+      from h left join p on p.sid = h.sid
+    )
+    select v.oracle_id::text as oracle_id,
+      coalesce(sum(v.quantity::bigint * v.now_c), 0)::bigint as value_cents,
+      coalesce(sum(v.quantity) filter (where v.now_c is not null), 0)::int as priced_copies,
+      sum(v.quantity)::int as copies
+    from v
+    group by v.oracle_id`;
+}

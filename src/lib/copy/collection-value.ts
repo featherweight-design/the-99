@@ -29,6 +29,8 @@ export const collectionValueCopy = {
   /** The change over the chosen range. `span` is `since Dec 17` or `in the last 30 days` (`over`). */
   change: (cents: number, pct: number, span: string) =>
     `${signedDollars(cents)} (${signOf(pct)}${Math.abs(pct).toFixed(1)}%) ${span}`,
+  /** The change from a start of $0, which has no percentage. */
+  changeFromZero: (cents: number, span: string) => `${signedDollars(cents)} ${span}`,
   since: (day: string) => `since ${day}`,
   /** What the change is made of: prices moving on cards you held, and cards you added or took away. */
   split: {
@@ -61,6 +63,9 @@ export const collectionValueCopy = {
     /** One card's line: its copies' price then and now. */
     was: (fromCents: number, toCents: number) => `${cardDollars(fromCents)} → ${cardDollars(toCents)}`,
     copies: (count: number) => `×${n(count)}`,
+    /** The finish beside the set, so a foil and a non-foil copy of one printing read apart. */
+    foil: "foil",
+    etched: "etched",
     delta: (cents: number) => signedCard(cents),
     upAria: (name: string, cents: number) => `${name} up ${cardDollars(Math.abs(cents))} across your copies`,
     downAria: (name: string, cents: number) => `${name} down ${cardDollars(Math.abs(cents))} across your copies`,

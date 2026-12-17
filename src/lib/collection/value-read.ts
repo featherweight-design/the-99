@@ -14,7 +14,7 @@ export type ValueRange = "30" | "90" | "365" | "all";
 export type ValuePoint = { day: string; cents: number };
 export type ValueDay = ValuePoint & { moveCents: number; pricedCopies: number; copies: number };
 export type ValueMark = { day: string; kind: "added" | "removed" };
-export type ValueMover = { name: string; set: string; copies: number; fromCents: number; toCents: number };
+export type ValueMover = { id: string; name: string; set: string; finish: "nonfoil" | "foil" | "etched"; copies: number; fromCents: number; toCents: number };
 export type ValueRangeRead = {
   from: string;
   to: string;
@@ -128,7 +128,7 @@ export function moversQuery(userId: string, store: Store, from: string, to: stri
   };
   return sql`with h as (${holdingsQuery(userId)}),
     g as (select h.sid, h.finish, sum(h.quantity)::int as copies from h where h.sid is not null group by h.sid, h.finish)
-    select c.name, upper(p.set_code) as set, g.copies, a.cents as from_cents, b.cents as to_cents
+    select g.sid::text as id, c.name, upper(p.set_code) as set, g.finish, g.copies, a.cents as from_cents, b.cents as to_cents
     from g
     join ${printings} p on p.scryfall_id = g.sid
     join ${cards} c on c.oracle_id = p.oracle_id
@@ -202,11 +202,11 @@ export async function readValueMarks(userId: string, from: string, zone: string)
 
 /** The range's biggest price moves on cards held now (V7). */
 export async function readValueMovers(userId: string, store: Store, read: ValueRangeRead): Promise<ValueMover[]> {
-  const { rows } = await db.execute<{ name: string; set: string; copies: number; from_cents: number; to_cents: number }>(
+  const { rows } = await db.execute<{ id: string; name: string; set: string; finish: ValueMover["finish"]; copies: number; from_cents: number; to_cents: number }>(
     moversQuery(userId, store, read.from, read.to),
   );
   return rows.map((r) => ({
-    name: r.name, set: r.set, copies: Number(r.copies), fromCents: Number(r.from_cents), toCents: Number(r.to_cents),
+    id: r.id, name: r.name, set: r.set, finish: r.finish, copies: Number(r.copies), fromCents: Number(r.from_cents), toCents: Number(r.to_cents),
   }));
 }
 
@@ -219,6 +219,20 @@ export type ValueBoxRead = {
   /** The store's newest `as_of` (ISO), or null. */
   asOf: string | null;
 };
+
+/**
+ * The marks the chart can place: inside the series, and a mark dated after its last point (cards added today, before
+ * today's prices land, or a reader ahead of UTC) folded onto that last point, which already counts them. One mark a day,
+ * the later entry's.
+ */
+export function foldMarks(marks: readonly ValueMark[], first: string, last: string): ValueMark[] {
+  const byDay = new Map<string, ValueMark["kind"]>();
+  for (const m of marks) {
+    if (m.day < first) continue;
+    byDay.set(m.day > last ? last : m.day, m.kind);
+  }
+  return [...byDay].map(([day, kind]) => ({ day, kind }));
+}
 
 /** The ranges a series of this span offers (V6): 30, 90 and 1 year once it reaches back that far, and All with any. */
 export function readRanges(series: readonly ValueDay[]): Partial<Record<ValueRange, ValueRangeRead>> {
@@ -255,7 +269,7 @@ export async function readValueBox(userId: string, store: Store, zone: string): 
   const asOf = stamp?.as_of ? new Date(stamp.as_of).toISOString() : null;
   return {
     series: series.map(({ day, cents }) => ({ day, cents })),
-    marks: marks.filter((m) => m.day >= series[0].day && m.day <= last.day),
+    marks: foldMarks(marks, series[0].day, last.day),
     ranges,
     pricedCopies: last.pricedCopies,
     copies: last.copies,

@@ -139,11 +139,12 @@ function Movers({ movers }: { movers: ValueMover[] }) {
           {movers.map((m) => {
             const d = (m.toCents - m.fromCents) * m.copies;
             return (
-              <li key={m.name + m.set} className="flex min-h-[40px] items-center gap-[10px] border-b border-b-[color:var(--border)] py-[6px] last:border-b-0">
+              <li key={`${m.id}|${m.finish}`} className="flex min-h-[40px] items-center gap-[10px] border-b border-b-[color:var(--border)] py-[6px] last:border-b-0">
                 <div className="min-w-0 flex-1">
                   <span className="block truncate text-[13.5px] text-[color:var(--fg)]">{m.name}</span>
                   <span className="block font-mono text-[11px] text-[color:var(--fg-faint)]">
                     {m.set}
+                    {m.finish === "nonfoil" ? "" : ` · ${c.movers[m.finish]}`}
                     {m.copies > 1 ? ` · ${c.movers.copies(m.copies)}` : ""} · {c.movers.was(m.fromCents, m.toCents)}
                   </span>
                 </div>
@@ -184,7 +185,7 @@ export function ValueBox({ data, initialRange, hover }: { data: ValueBoxData; in
   const now = points[points.length - 1].cents;
   const start = points[0].cents;
   const delta = now - start;
-  const pct = start === 0 ? 0 : (delta / start) * 100;
+  const pct = start === 0 ? null : (delta / start) * 100;
   const first = data.series.length === 1;
   const early = !first && data.series.length < 7;
   return (
@@ -198,7 +199,7 @@ export function ValueBox({ data, initialRange, hover }: { data: ValueBoxData; in
             </p>
             {first ? null : (
               <p className="m-0 font-mono text-[12.5px]" style={{ color: delta > 0 ? "var(--success)" : delta < 0 ? "var(--danger)" : "var(--fg-muted)" }}>
-                {c.change(delta, pct, since)}
+                {pct === null ? c.changeFromZero(delta, since) : c.change(delta, pct, since)}
               </p>
             )}
             {!first && read ? (
@@ -217,7 +218,7 @@ export function ValueBox({ data, initialRange, hover }: { data: ValueBoxData; in
         {first ? (
           <p className="m-0 text-[13px] leading-[1.55] text-[color:var(--fg-muted)]">{c.firstDay}</p>
         ) : (
-          <Chart points={points} marks={data.marks} hover={hover} />
+          <Chart key={points[0].day /* a readout never carries over to another range's points */} points={points} marks={data.marks} hover={hover} />
         )}
         {!first && read ? <Movers movers={read.movers} /> : null}
       </div>
