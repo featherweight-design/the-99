@@ -12,6 +12,7 @@ vi.mock("./price-history", () => ({
 }));
 
 import { stampCatalogRefresh } from "../cache/stamp-catalog";
+import { priceHistoryTableExists, recordPriceHistory } from "./price-history";
 import type { StorePriceRow } from "./rows";
 import { writeStoreRows } from "./seed-store-prices";
 
@@ -53,5 +54,16 @@ describe("writeStoreRows' catalog stamp", () => {
     const r = await writeStoreRows("tcgplayer", load);
     expect(r.heldBack).toBe(1);
     expect(stub.order).toEqual(["history", "commit"]);
+  });
+
+  it("skips the history on a database without its table, and still writes the store's prices", async () => {
+    vi.mocked(priceHistoryTableExists).mockResolvedValueOnce(false);
+    vi.mocked(recordPriceHistory).mockClear();
+    transactionReturning(1);
+    const r = await writeStoreRows("tcgplayer", load);
+    expect(recordPriceHistory).not.toHaveBeenCalled();
+    expect(r.history).toBeNull();
+    expect(r.upserted).toBe(1);
+    expect(stub.order).toEqual(["commit", "stamp"]);
   });
 });

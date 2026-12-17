@@ -1,5 +1,5 @@
 {
-  "id": "d3316e42-d625-4174-9b02-9e7350a8b125",
+  "id": "a2156e14-9e2b-41d5-9e13-557264884a5d",
   "prevId": "eabbc2b9-5d67-4006-b870-02f14e9cb9b5",
   "version": "7",
   "dialect": "postgresql",
@@ -11086,7 +11086,29 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "price_history_store_day_idx": {
+          "name": "price_history_store_day_idx",
+          "columns": [
+            {
+              "expression": "store",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "price_history_scryfall_id_store_day_pk": {

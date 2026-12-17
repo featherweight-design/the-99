@@ -37,7 +37,8 @@ describe("the day's write", () => {
     expect(q).toContain("where h.scryfall_id = v.scryfall_id and h.store = $");
     expect(q).toContain("and h.day < v.day order by h.day desc limit 1");
     expect(q).toContain("where last.found is null or (last.price_cents, last.price_cents_foil, last.price_cents_etched) is distinct from (v.price_cents, v.price_cents_foil, v.price_cents_etched)");
-    expect(q).toContain("on conflict (scryfall_id, store, day) do update set");
+    // `clear` has removed the day's live rows first, so no conflict clause is needed or wanted.
+    expect(q).not.toContain("on conflict");
   });
 });
 
@@ -55,7 +56,7 @@ describe("the day guard", () => {
         const text = flat(render(q).sql);
         calls.push(text.slice(0, 30));
         if (text.startsWith("select (select max(l.day)")) return { rows: [days] };
-        if (text.startsWith("with ins as")) return { rows: [{ written: 3, day: days.live_day }] };
+        if (text.startsWith("with ins as")) return { rows: [{ written: 3 }] };
         return { rows: [] };
       },
     };

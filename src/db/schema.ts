@@ -331,9 +331,11 @@ export const priceHistory = pgTable("price_history", {
   priceCentsFoil: integer("price_cents_foil"),
   priceCentsEtched: integer("price_cents_etched"),
 }, (t) => [
-  // Also the index the change-only write walks: a printing's newest row in a store before a day.
+  // Also the index the change-only write's lateral lookup walks: a printing's newest row in a store before a day.
   primaryKey({ columns: [t.scryfallId, t.store, t.day] }),
   check("price_history_store_check", sql`${t.store} in ('manapool', 'tcgplayer', 'cardkingdom')`),
+  // The never-backwards guard's `max(day)` per store; the primary key leads with the printing and cannot serve it.
+  index("price_history_store_day_idx").on(t.store, t.day),
 ]);
 
 /** The same for each TOKEN printing, as `token_printing_prices` is to `printing_prices`. */

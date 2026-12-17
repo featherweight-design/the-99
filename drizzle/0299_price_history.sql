@@ -8,3 +8,5 @@ CREATE TABLE "price_history" (
 	CONSTRAINT "price_history_scryfall_id_store_day_pk" PRIMARY KEY("scryfall_id","store","day"),
 	CONSTRAINT "price_history_store_check" CHECK ("price_history"."store" in ('manapool', 'tcgplayer', 'cardkingdom'))
 );
+--> statement-breakpoint
+CREATE INDEX "price_history_store_day_idx" ON "price_history" USING btree ("store","day");

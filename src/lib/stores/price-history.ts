@@ -80,11 +80,7 @@ export function writeHistoryQueries(store: Store): { clear: SQL; insert: SQL } {
     ) last on true
     where last.found is null
       or (last.price_cents, last.price_cents_foil, last.price_cents_etched)
-        is distinct from (v.price_cents, v.price_cents_foil, v.price_cents_etched)
-    on conflict (scryfall_id, store, day) do update set
-      price_cents = excluded.price_cents,
-      price_cents_foil = excluded.price_cents_foil,
-      price_cents_etched = excluded.price_cents_etched`;
+        is distinct from (v.price_cents, v.price_cents_foil, v.price_cents_etched)`;
   return { clear, insert };
 }
 
@@ -99,8 +95,9 @@ export async function recordPriceHistory(tx: Tx, store: Store): Promise<PriceHis
   const { clear, insert } = writeHistoryQueries(store);
   await tx.execute(clear);
   // Counted in the statement: the first run writes every live printing, and returning ~100k rows to count them is waste.
-  const { rows } = await tx.execute<{ written: number; day: string | null }>(
-    sql`with ins as (${insert} returning day) select count(*)::int as written, max(day)::text as day from ins`,
+  // No conflict is possible: `clear` has just deleted every live printing's row for this day, in this transaction.
+  const { rows } = await tx.execute<{ written: number }>(
+    sql`with ins as (${insert} returning 1) select count(*)::int as written from ins`,
   );
   return { store, day: liveDay, written: Number(rows[0]?.written ?? 0), olderThan: null };
 }
