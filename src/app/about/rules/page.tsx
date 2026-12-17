@@ -17,7 +17,8 @@ export default async function AboutRulesRoute() {
     // The page draws either way; an unanswered line shows again on Home, which is the safe side.
     console.error("about/rules: the seen state could not be read", error instanceof Error ? error.message : "");
   }
-  // The reader's decks the Dec 14, 2026 rules moved (P4). Unreadable, the box is left off rather than drawn as "none moved".
+  // The reader's decks the Dec 14, 2026 rules moved (P4). Unreadable, or not re-read yet, the box is left off rather than
+  // drawn as "none moved".
   let moves: RulesDeckMove[] | undefined;
   try {
     moves = await readRulesMoves(userId);

@@ -1,7 +1,11 @@
 // Re-reads every deck under the Dec 14, 2026 bracket rules (bracket-rules version 2) and records where each one landed,
 // for the rules page's "N of your decks moved" box (rules history R2, P4). Run ONCE per database, after that database's
-// migration 0301 has deployed AND a catalog refresh has filled `cards.game_changer_category` (fast mana is read from it:
-// run before, every fast mana card reads as an ordinary Game Changer).
+// migration 0301 has deployed (it snapshots the old ranges and seeds `cards.game_changer_category`, which fast mana is
+// read from).
+//
+// THE DEPLOY WINDOW. The previous build keeps serving while 0301 runs, so a deck it analyzed for the first time then has
+// an old-rules reading and no snapshot, and may hold a lone [4] no chip can draw. The run snapshots those first and
+// rewrites their [4]s as 0301 did, then re-reads them with the rest.
 //
 //   BACKFILL_TARGET_URL=<url> BACKFILL_TARGET_BRANCH=br-... pnpm db:backfill:rules-moves [--dry-run]
 //
@@ -59,6 +63,23 @@ async function main() {
       return;
     }
 
+    const gaps = Number((await pool.query(
+      "select count(*)::int as n from deck_profiles p where p.profile_version < $1 and not exists (select 1 from bracket_rules_moves m where m.deck_id = p.deck_id)",
+      [PROFILE_VERSION],
+    )).rows[0]?.n ?? 0);
+    console.log(`${gaps} old readings written during the deploy have no snapshot yet.`);
+    if (!dryRun) {
+      await pool.query(
+        `insert into bracket_rules_moves (deck_id, user_id, rules_version, from_permits, from_fingerprint)
+         select deck_id, user_id, 2, permits, fingerprint from deck_profiles where profile_version < $1
+         on conflict (deck_id) do nothing`,
+        [PROFILE_VERSION],
+      );
+      // Migration 0301's rewrite, again, for what the old build wrote after it ran.
+      await pool.query("update deck_profiles set permits = array[4,5] where permits = array[4]");
+      await pool.query("update deck_suggestion_items set bracket_after = array[4,5] where bracket_after = array[4]");
+    }
+
     const pending = (await pool.query(
       "select deck_id, user_id from bracket_rules_moves where rules_version = 2 and to_permits is null order by user_id, deck_id",
     )).rows as { deck_id: string; user_id: string }[];
@@ -90,7 +111,8 @@ async function main() {
         const written = await pool.query(
           `update bracket_rules_moves m set to_permits = p.permits
              from deck_profiles p
-            where m.deck_id = $1 and p.deck_id = m.deck_id and p.profile_version = $2 and m.to_permits is null
+            where m.deck_id = $1 and p.deck_id = m.deck_id and p.user_id = m.user_id and p.profile_version = $2
+              and m.to_permits is null
               -- The list the old range read, still clean: a deck edited since moved by its edit, not by the rules.
               and p.fingerprint = m.from_fingerprint and not p.dirty`,
           [row.deck_id, PROFILE_VERSION],

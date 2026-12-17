@@ -1,9 +1,10 @@
 // The rules page's "N of your decks moved" box (rules history R2, P4): the reader's decks whose bracket range moved when
 // the Dec 14, 2026 rules shipped (bracket-rules version 2), from `bracket_rules_moves`. The old range is migration 0301's
 // snapshot, the new one the one-time re-read's (`pnpm db:backfill:rules-moves`); a deck the re-read has not reached, or
-// could not read, has no new range and is left out rather than guessed at.
+// could not read, has no new range and is left out rather than guessed at. Until the re-read has reached any of the
+// reader's decks there is no answer at all, and the box is left off rather than drawn as "none moved".
 
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { bracketRulesMoves, cards, decks } from "../../db/schema";
 import type { Bracket } from "../bracket/types";
@@ -36,8 +37,9 @@ export function movedDecks(rows: readonly RulesMoveRow[]): RulesMove[] {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The reader's moved decks. One indexed read; the deck's own name and its commander's art as Decks draws it. */
-export async function readRulesMoves(userId: string): Promise<RulesMove[]> {
+/** The reader's moved decks, or undefined while the re-read has recorded no new range for any of them (or there is
+ *  nothing snapshotted to answer for). One indexed read; the deck's own name and its commander's art as Decks draws it. */
+export async function readRulesMoves(userId: string): Promise<RulesMove[] | undefined> {
   const rows = await db
     .select({
       id: bracketRulesMoves.deckId,
@@ -53,7 +55,6 @@ export async function readRulesMoves(userId: string): Promise<RulesMove[]> {
     .where(and(
       eq(bracketRulesMoves.userId, userId),
       eq(bracketRulesMoves.rulesVersion, RULES_MOVES_VERSION),
-      isNotNull(bracketRulesMoves.toPermits),
     ));
-  return movedDecks(rows);
+  return rows.some((r) => r.to !== null) ? movedDecks(rows) : undefined;
 }

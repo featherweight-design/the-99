@@ -54,7 +54,7 @@ export const RULES_CHANGES_LOG: readonly RulesChange[] = [
       "A two-card combo now puts a deck at High-Power, whether or not its tutors can find it.",
       "The new names are used everywhere, Rule 0 included.",
     ],
-    since: "2026-12-18", // The day this ships (Hugh, 2026-12-14): set to the merge date if it is not the 18th.
+    since: "2026-12-17",
     moved: {
       renames: [
         { bracket: 2, from: "Core", to: "Battlecruiser" },
