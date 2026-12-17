@@ -2,6 +2,7 @@
 
 import { requireUserId } from "../lib/auth";
 import { aboutDismissal } from "../lib/about/notice";
+import { rulesLaunchClaim } from "../lib/about/rules-launch";
 import { heldAnswer, visibleSections } from "../lib/about/pages-visible";
 import { aboutSeen, markAboutVisited } from "../lib/about/read";
 import { dismissKeys, readArrivalLines } from "../lib/precons/banner";
@@ -38,8 +39,12 @@ export async function dismissArrivals(shown: unknown, about?: unknown): Promise<
     const seen = await aboutSeen(userId);
     const visible = visibleSections(env);
     const write = aboutDismissal(about, seen, visible);
-    if (write) await markAboutVisited(userId, write.version, write.ids);
-    return heldAnswer(visible, seen, write);
+    // The rules launch (rules history H1) is answered by its own id, re-decided here like About's.
+    const rules = rulesLaunchClaim(about, seen);
+    if (write || rules.length > 0) {
+      await markAboutVisited(userId, write?.version ?? seen.version, [...(write?.ids ?? []), ...rules]);
+    }
+    return [...heldAnswer(visible, seen, write), ...rules];
   }
   return [];
 }

@@ -4,6 +4,7 @@ import { requireUserId } from "../../lib/auth";
 import { ABOUT_AREA_IDS, type AboutArea } from "../../lib/copy/about-pages";
 import { heldAnswer, visibleSections, visitWrite } from "../../lib/about/pages-visible";
 import { aboutSeen, markAboutVisited } from "../../lib/about/read";
+import { rulesLaunch } from "../../lib/about/rules-launch";
 import { requestFlags } from "../../lib/flags/request";
 
 /**
@@ -34,4 +35,19 @@ export async function recordAboutPageVisit(area: unknown, claimed: unknown): Pro
   const write = visitWrite(claimed, visible, area as AboutArea, seen);
   if (write) await markAboutVisited(userId, write.version, write.ids);
   return heldAnswer(visible, seen, write);
+}
+
+/**
+ * A visit to the Commander rules page (rules history H1), recorded once it is open (`RecordRulesVisit`), never during
+ * render. It answers the banner's rules line: the key is re-decided here from the seen state as it stands, so a claim
+ * can only ever write the one launch still standing. Returns the key written, for the page to acknowledge in this
+ * document so Back to Home drops the line.
+ */
+export async function recordRulesVisit(): Promise<string[]> {
+  const userId = await requireUserId();
+  const seen = await aboutSeen(userId);
+  const launch = rulesLaunch(seen);
+  if (!launch) return [];
+  await markAboutVisited(userId, seen.version, launch.ack);
+  return [...launch.ack];
 }
