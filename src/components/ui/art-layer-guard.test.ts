@@ -28,6 +28,10 @@ const ALLOWED: Record<string, { count: number; reason: string }> = {
     count: 1,
     reason: "the public commander page's phone wash, as the card page's: ArtLayer reaches lib/collection, which `check:public-reads` keeps off a public page",
   },
+  "public/deck-page.tsx": {
+    count: 1,
+    reason: "the public deck page's phone wash, the commander page's shell: ArtLayer reaches lib/collection, which `check:public-reads` keeps off a public page",
+  },
 };
 
 const ROOT = join(process.cwd(), "src/components");
