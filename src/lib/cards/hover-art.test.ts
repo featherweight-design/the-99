@@ -65,6 +65,9 @@ const FEEDERS: Record<string, string> = {
   "components/landing/demo/demo-step-deck.tsx": "",
   "components/landing/demo/demo-step-get-to-99.tsx": "",
   "components/landing/demo/demo-top-off.tsx": "",
+  // The public deck list (public deck link L7) previews the catalog's art, which is what its press opens: the public card
+  // page. A stranger's read never carries the owner's printing (`lib/social/public-deck.ts`), so there is no chain to apply.
+  "components/public/deck-list.tsx": "",
   // A trade sheet card previews the same image its details open with: the line's own `imageUri` from the trade read, so no row-level feeder applies the chain.
   "components/social/trade-tab.tsx": "",
   // The deck's own printing for a matched card or a half it holds, the reader's copy for the rest (`resolveDeckOwnedPrintings`).
@@ -389,6 +392,7 @@ const WHOLE_ROW_OK: Record<string, string> = {
   "components/decks/benchmark-ledger.tsx": "a ledger line: name, one truncated clause and a figure; the row is the one button",
   "components/decks/stand-ins-sheet.tsx": "a stand-in row and its replacing line: name, price and availability",
   "components/decks/token-makers.tsx": "a maker line: a name and nothing else",
+  "components/public/deck-list.tsx": "the public deck's row: the decklist row's line (name, cost, ×N), read-only",
 };
 
 /**
@@ -423,6 +427,9 @@ const NOT_A_ROW = new Set<string>([
   // Quick-add's results (Small items 2 item 6b): a search popup like card search's, whose rows already draw the card's
   // thumbnail; the name cell opens card details and the board draws no hover preview over the field.
   "components/decks/quick-add-bar.tsx",
+  // The public deck list (public deck link L8): a signed-out page has no card details, so a row's press is a link to the
+  // card's public page, not a card-details press. It still previews on hover, as the decklist row does.
+  "components/public/deck-list.tsx",
 ]);
 
 describe("the row guard's own failure paths", () => {
