@@ -1,0 +1,16 @@
+# READINESS: Commander rules, Dec 2026
+
+**Verdict: 🟠 Orange** (cold-read readiness-review, 2026-12-17). The engine, the All brackets sheet and the rules page are buildable as drawn (Yellow). Two parts need an addendum before their UI work starts:
+
+1. **P4 "N of your decks moved" has no data source.** The only per-deck range is `deck_profiles.permits` (`src/db/schema.ts:2792`), and the release backfill overwrites it. `rules` notices carry `{rule, reads}` only (`src/lib/notices/rules-entry.ts:93`). Fix: the backfill snapshots the old and new ranges before writing, or the box ships with the fallback.
+2. **The H1 banner rules line has no producer.** `aboutLine` builds launches only from About units (`src/lib/about/notice.ts:77-91`), first-run readers get only the first-run line (`:78`), and `aboutDismissal` drops unknown keys (`:110-117`), so ✕ wouldn't persist. The `AboutLaunch` shape fits (`icon: null` draws the diamond). Fix: a rules-launch source keyed on the rules version, with its own seen key and precedence.
+
+## Build findings the handoff missed (engineering, no design change)
+- **Fast mana from Scryfall `game_changer_category`** (field confirmed live 2026-12-17; `fastmana` = the 12 cards). It goes through `transform.ts`, the `seed.ts` upsert, `FINGERPRINT_COLUMNS`, the contract check `REQUIRED`, and into the profile's Game Changer refs, with a `PROFILE_VERSION` bump (a quiet rebuild, DB only). A card moving into fastmana needs a notices kind (check constraint at `schema.ts:2375`).
+- **Help me choose stays on the old rules:** `intake/fill-gate.ts:122-174` and `bracket-reach.ts:17-21`. Make `fastMana`/`violatesB4` required params so type-checking catches every caller.
+- **Precon upgrade stays on the old rules:** `precons/upgrade/hold.ts` (no hold at 4) and the prompt's `BRACKET_RULE` (`prompt.ts:129-131`, old names, "no other restriction" at 4).
+- **Stored `[4]` reads as unreachable** until the backfill runs (`stored.ts:290`, `decks/read.ts:1008`, `rule-zero-table.ts:297`). The backfill runs in the release deploy, rewrites `permits` only and keeps `rules_version`/`seen_seq` so the Bracket rules notices survive (`notices/read.ts:272`). It runs under the ingest's advisory lock. `deck_versions.permits` makes the version comparison report a change caused by the rules: decide how to show that.
+- **Drift:** dead `assembled` sub-line (`verdict-head.ts:166-178`) and `ruledOutAssembled`; `lean-line.tsx`; `card-note.ts:150-196` (1–3 only, "chaining" copy, no High-Power notes); `delta.ts`, `bracket-shift.ts`; `rules-version.ts` comment; `figures.ts:112` comment; `tuning/v2/intake.ts:123` "cEDH"; `rule-zero-fixtures.ts:96`; `rule-zero.ts:159` lean reasoning; 9 design tables for `check:copy-drift`.
+- **Tuning regex:** drop `Core` (its own comment says why) and match `Clash` only when it isn't followed by "of".
+- **Tests asserting old rules**, beyond the README's four: bracket `rules`, `climb`, `declaration`, `verdict-head`, `version-reading`, `card-note`; `declaration.test.tsx`, `rule-zero/table-body`, `rule-zero/swap`, `theme/contract`, `tuning/presentation`, `copy/deck-analysis`, `copy/rule-zero`, `precons/upgrade/run`.
+- **Not drawn:** phone climb/findings for gc7, combo, turn1 and fast4 (fast3 at 390 is the pattern), the `[5]` sub-line, the Stats `[5]` row, and the rules page with no decks.
