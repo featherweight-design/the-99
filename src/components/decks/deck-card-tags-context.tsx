@@ -245,6 +245,8 @@ function TagsScope({ deckId, read, children }: { deckId: string; read: DeckCardT
 
   // Each receipt's cards as the Delete answered them, for an Undo already queued behind it.
   const latestDeleted = useRef(new Map<number, { oracleIds: string[]; dormant: string[] }>());
+  // Deletes the server refused: an Undo already queued behind one has nothing to put back, so it sends nothing.
+  const refusedDeletes = useRef(new Set<number>());
 
   const remove = useCallback((tag: string) => {
     const oracleIds = [...map].filter(([, tags]) => tags.some((t) => tagKey(t) === tagKey(tag))).map(([id]) => id);
@@ -254,6 +256,7 @@ function TagsScope({ deckId, read, children }: { deckId: string; read: DeckCardT
     setDeleted({ key, tag, oracleIds });
     press(TAG_LANE, deleteOp(tag), (): Promise<{ ok: boolean; message?: string; oracleIds?: string[]; dormant?: string[] }> => deleteDeckTag(deckId, tag), "tags.delete",
       (message) => {
+        refusedDeletes.current.add(key);
         setDeleted((d) => (d?.key === key ? null : d));
         setToast({ key: Date.now(), title: message ?? c.deleteRefused(tag) });
       },
@@ -270,6 +273,7 @@ function TagsScope({ deckId, read, children }: { deckId: string; read: DeckCardT
     press(TAG_LANE, restoreOp(d.tag, d.oracleIds),
       (): Promise<TagActionResult> => {
         // The Delete's answer names the cards (and the dormant ones): read it when the lane reaches this press.
+        if (refusedDeletes.current.has(d.key)) return Promise.resolve({ ok: true, tag: d.tag } as const);
         const answered = latestDeleted.current.get(d.key);
         return restoreDeckTag(deckId, d.tag, answered?.oracleIds ?? d.oracleIds, answered?.dormant ?? []);
       },

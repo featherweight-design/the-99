@@ -57,6 +57,8 @@ vi.mock("../../lib/ui/reveal", async (importOriginal) => ({
 
 // ── Dynamic imports (after mocks are set up) ─────────────────────────────────
 const { Decklist, LockModeLine, receiptHome } = await import("./decklist");
+const { UNTAGGED_GROUP } = await import("../../lib/decks/grouping");
+const { deckCardTagsCopy } = await import("../../lib/copy/deck-card-tags");
 const { DecklistRow } = await import("./decklist-row");
 
 const { SwapToolsProvider, useSwapTools } = await import("../../lib/swaps/context");
@@ -1448,6 +1450,11 @@ describe("writing one lane's order", () => {
 describe("receiptHome", () => {
   it("files a cut by its type group under By type", () => {
     expect(receiptHome(rampUnowned, "type")).toEqual({ key: "Artifacts", label: "Artifacts" });
+  });
+
+  it("files a cut under By tag by its first tag A to Z, keyed apart from the fixed sections, else No tag", () => {
+    expect(receiptHome(rampUnowned, "tag", () => ["Stax", "commander"])).toEqual({ key: "tag:commander", label: "commander" });
+    expect(receiptHome(rampUnowned, "tag", () => [])).toEqual({ key: UNTAGGED_GROUP, label: deckCardTagsCopy.untagged });
   });
 
   it("files a targeted role's cut under that role, and any other role under Other", () => {

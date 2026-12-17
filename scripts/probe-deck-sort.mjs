@@ -427,9 +427,8 @@ async function run() {
         await shopping.click().catch(() => {});
         await page.waitForTimeout(1_200);
         const shoppingGap = await page.evaluate(() => {
-          const byRole = [...document.querySelectorAll("main button")].find(
-            (e) => e.textContent.trim() === "By role",
-          );
+          // By its accessible name: under 400px the segment draws "Role", and both spans are in its textContent.
+          const byRole = document.querySelector('main [role=radio][aria-label="By role"]');
           // By role sits in the grouping radiogroup, whose parent holds grouping and sort together.
           const cluster = byRole?.closest("[role=radiogroup]")?.parentElement;
           if (!cluster) return null;

@@ -67,7 +67,8 @@ function TagsStep({ tags, oracleId, sheet }: { tags: DeckCardTagsHandle; oracleI
   const refusal = tags.refusalOf(oracleId);
   // A refused Add (W2): the field opens again with the words in it, and the line goes under it. Adjusted during
   // render, as a prop change is, so no frame draws the line under a closed field.
-  const [seenRefusal, setSeenRefusal] = useState(refusal);
+  // Starts empty, so a refused Add that arrived while the step was closed reopens the field on the step's next opening.
+  const [seenRefusal, setSeenRefusal] = useState<typeof refusal>(null);
   if (seenRefusal !== refusal) {
     setSeenRefusal(refusal);
     if (refusal?.where === "new") {
@@ -88,10 +89,20 @@ function TagsStep({ tags, oracleId, sheet }: { tags: DeckCardTagsHandle; oracleI
   const add = () => {
     tags.create(oracleId, value, "new");
     if (!value.trim()) return;
+    closeField();
+  };
+  // The field unmounts: focus goes back to New tag…, once it is drawn again, so a keyboard reader keeps their place.
+  const refocusNew = useRef(false);
+  const closeField = () => {
     setValue("");
     setAdding(false);
-    newRow.current?.focus();
+    refocusNew.current = true;
   };
+  useEffect(() => {
+    if (adding || !refocusNew.current) return;
+    refocusNew.current = false;
+    newRow.current?.focus({ preventScroll: true });
+  }, [adding]);
 
   return (
     // The sheet is portalled, but React bubbles through portals: a press here must not reach the row, which opens card details.
@@ -164,8 +175,7 @@ function TagsStep({ tags, oracleId, sheet }: { tags: DeckCardTagsHandle; oracleI
                 if (e.key !== "Escape") return;
                 e.stopPropagation();
                 e.nativeEvent.stopImmediatePropagation();
-                setAdding(false);
-                setValue("");
+                closeField();
               }}
               aria-label={copy.newField}
               placeholder={copy.newField}
