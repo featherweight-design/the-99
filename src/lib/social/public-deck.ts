@@ -1,0 +1,131 @@
+/**
+ * A deck read by its public link (handoff `design_handoff_the99_public_deck_link` L6, L7, L11): the one read that shows a
+ * player's deck to a STRANGER. Its grant is the token, matched in the same statement that finds the deck, as every
+ * cross-user read here joins its grant; deselecting writes the token to null, so the next request finds nothing.
+ *
+ * What it returns is the friend page's cut and less (L7): the catalog's facts and art for each card, and nothing about
+ * the owner or anyone reading (not even which printing they hold). No name of theirs (Hugh Q1), no price, availability, proxy, lock, auto tag,
+ * note, Maybeboard, token or ownership, and no deck id: the page is addressed by the token alone.
+ *
+ * Read live on every request (Hugh Q3: the list as it stands now), never cached, so a deselect ends the page at once.
+ * Nothing draws it yet. The public page that will (`/d/<token>`, the UI PR) is a public surface, and `check:public-reads`
+ * keeps every public surface out of `src/lib/social/`, so that PR names this one file as the guard's exception.
+ */
+import { and, eq, inArray } from "drizzle-orm";
+import { db } from "../../db";
+import { cards, decks } from "../../db/schema";
+import { deckBodySize } from "../decks/deck-size";
+import { deckIdentity } from "../decks/format";
+import { getDeckDetail } from "../decks/read";
+import { cardTypeGroup, type DeckDetailCard } from "../decks/grouping";
+import { isPublicToken } from "../decks/public-link-token";
+import { publicDeckLinksEnabled } from "../decks/public-link-flag";
+import { resolveFlags } from "../flags/snapshot";
+import { publicSlug } from "../public/slug";
+
+/**
+ * One card as a stranger sees it. Spelled out field by field (`publicCard`), never spread. No printing and no finish:
+ * the deck read fills those (and the art) from the copy the owner HOLDS, so they would tell a stranger which cards the
+ * owner owns, and in foil. The art is the catalog's own image for every card (`catalogArt`).
+ */
+export type PublicDeckCard = Pick<
+  DeckDetailCard,
+  "oracleId" | "name" | "typeLine" | "cardTypeGroup" | "role" | "cmc" | "quantity" | "manaCost" | "imageUri" | "layout" | "commander"
+> & {
+  /** The card's public page (`/card/<slug>`, L8). */
+  slug: string;
+};
+
+export type PublicDeck = {
+  /** The deck's own name, as its owner typed it. Never the owner's name. */
+  name: string;
+  /** The commander first, then the second of a pair. */
+  commanders: PublicDeckCard[];
+  /** The list, commanders excluded, in the owner's order. */
+  cards: PublicDeckCard[];
+  colorIdentity: string[];
+  /** The commander's catalog art crop, for the link preview. */
+  artCropUri: string | null;
+  built: number;
+  bodySize: number;
+};
+
+/** The deck a token names, with its owner, or nothing. Apart so a test can render its SQL. */
+export function tokenDeckQuery(token: string) {
+  return db.select({ id: decks.id, userId: decks.userId }).from(decks).where(eq(decks.publicToken, token));
+}
+
+/**
+ * The deck behind a public link, or null: a value that is not a token, a token no deck holds (never made, deselected,
+ * replaced, the deck deleted or its owner purged), or the owner's switch off. Every null is the same 404, so a stranger
+ * cannot tell a withdrawn link from a typo.
+ *
+ * The token is matched again AFTER the deck was read, so a link deselected while the read ran returns nothing rather
+ * than what was read past that.
+ */
+export async function loadPublicDeck(token: unknown): Promise<PublicDeck | null> {
+  if (!isPublicToken(token)) return null;
+  const [row] = await tokenDeckQuery(token);
+  if (!row) return null;
+  // An opened link rides its OWNER's switch (`public-link-flag.ts`), read server-side; the visitor learns only whether
+  // the link works.
+  // The memoised snapshot (`resolveFlags`, as `rule-zero-table.ts` reads an owner's), so a crawler costs no overrides read.
+  if (!publicDeckLinksEnabled(await resolveFlags(row.userId))) return null;
+  const detail = await getDeckDetail(row.id, row.userId, Promise.resolve(null));
+  if (!detail) return null;
+  const [still] = await db.select({ id: decks.id }).from(decks).where(and(eq(decks.id, row.id), eq(decks.publicToken, token)));
+  if (!still) return null;
+  const all = [detail.commander, ...(detail.partner ? [detail.partner] : []), ...detail.cards];
+  const art = await catalogArt([...new Set(all.map((c) => c.oracleId))]);
+  const commanders = [detail.commander, ...(detail.partner ? [detail.partner] : [])].map((c): PublicDeckCard => ({
+    oracleId: c.oracleId,
+    name: c.name,
+    typeLine: c.typeLine,
+    cardTypeGroup: cardTypeGroup(c.typeLine),
+    role: "other",
+    cmc: c.cmc ?? 0,
+    quantity: 1,
+    manaCost: c.manaCost,
+    imageUri: art.get(c.oracleId)?.imageUri ?? null,
+    layout: c.layout ?? null,
+    commander: true,
+    slug: publicSlug(c.name, c.oracleId),
+  }));
+  return {
+    name: detail.name,
+    commanders,
+    cards: detail.cards.map((c) => publicCard(c, art)),
+    colorIdentity: deckIdentity(detail.commander.colorIdentity, detail.partner?.colorIdentity ?? null),
+    artCropUri: art.get(detail.commander.oracleId)?.artCropUri ?? null,
+    built: detail.built,
+    bodySize: deckBodySize(detail.partner !== null),
+  };
+}
+
+type CatalogArt = ReadonlyMap<string, { imageUri: string | null; artCropUri: string | null }>;
+
+/** The catalog's own image and crop for each card, in one read: the same art whoever owns what. */
+async function catalogArt(oracleIds: string[]): Promise<CatalogArt> {
+  if (oracleIds.length === 0) return new Map();
+  const rows = await db.select({ oracleId: cards.oracleId, imageUri: cards.imageUri, artCropUri: cards.artCropUri })
+    .from(cards).where(inArray(cards.oracleId, oracleIds));
+  return new Map(rows.map((r) => [r.oracleId, { imageUri: r.imageUri, artCropUri: r.artCropUri }]));
+}
+
+/** The stranger-safe cut of one card: a field added to `DeckDetailCard` later (a price, a plan) cannot reach a stranger by default. */
+export function publicCard(c: DeckDetailCard, art: CatalogArt): PublicDeckCard {
+  return {
+    oracleId: c.oracleId,
+    name: c.name,
+    typeLine: c.typeLine,
+    cardTypeGroup: c.cardTypeGroup,
+    role: c.role,
+    cmc: c.cmc,
+    quantity: c.quantity,
+    manaCost: c.manaCost,
+    imageUri: art.get(c.oracleId)?.imageUri ?? null,
+    layout: c.layout,
+    commander: c.commander,
+    slug: publicSlug(c.name, c.oracleId),
+  };
+}

@@ -944,6 +944,15 @@ export const decks = pgTable("decks", {
    * `last_edited_at` alone.
    */
   offWishlist: boolean("off_wishlist").notNull().default(false),
+  /**
+   * The deck's public read-only link (`/d/<token>`, handoff `design_handoff_the99_public_deck_link` L11), or null: every
+   * deck starts with none. Minted in the owner's browser (12 characters, URL-safe) so selecting the ⋯ menu's Anyone with
+   * the link is Instant; written only by `setDeckPublicToken` (`src/lib/decks/public-link.ts`), read for a STRANGER only
+   * by `loadPublicDeck` (`src/lib/social/public-deck.ts`). Deselecting writes null, so every copy already sent 404s, and
+   * selecting again mints a new one. Independent of `hidden_from_friends` and the owner's friend prefs (Hugh Q2,
+   * 2026-12-17). Not an edit: writing it leaves `last_edited_at` alone.
+   */
+  publicToken: text("public_token"),
 },
   (t) => [
     // 1-5 or nothing. A 0 or a 6 is not a bracket, and a column that accepts one would put a
@@ -986,8 +995,24 @@ export const decks = pgTable("decks", {
     index("decks_user_partner_idx").on(t.userId, t.partnerOracleId),
     // So purging a reader's upgrade runs (ON DELETE SET NULL here) does not scan every deck.
     index("decks_built_from_upgrade_idx").on(t.builtFromUpgradeId),
+    // One deck per link, and the page's one lookup. Unique, so a collision on a minted token is the write's refusal.
+    uniqueIndex("decks_public_token_key").on(t.publicToken),
+    // The minted shape and nothing else, so a malformed value can never be stored and then matched.
+    check("decks_public_token_shape", sql`${t.publicToken} is null or ${t.publicToken} ~ '^[A-Za-z0-9_-]{12}$'`),
   ],
 );
+
+/**
+ * Every public deck link token that has ended (deselected, or replaced by a new one), so a token is never live twice: a
+ * link an owner ended must 404 for good (handoff `design_handoff_the99_public_deck_link` L5), and the token is minted in
+ * the browser, so without this a reader who saw an ended link could select it on their own deck and take its address.
+ * Written by the `decks_public_token_retire` trigger (migration 0302) whenever a deck's token changes or its deck is
+ * deleted (the owner's delete and the account purge included); `setDeckPublicToken` refuses a token found here as
+ * `taken`. Holds the random string alone, nothing about a person or a deck, so the purge has nothing here to delete.
+ */
+export const deckPublicTokensRetired = pgTable("deck_public_tokens_retired", {
+  token: text("token").primaryKey(),
+});
 
 export const deckCards = pgTable("deck_cards", {
   deckId: uuid("deck_id").notNull().references(() => decks.id, { onDelete: "cascade" }),
