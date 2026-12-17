@@ -24,7 +24,8 @@ export type DeckCardTags = { tags: CardTag[]; elsewhere: ElsewhereTag[] };
 export type TagWrite = { ok: true; tag: string } | { ok: false; reason: "bad" | "gone" };
 
 /**
- * The deck page's tags: this deck's live tags on cards it holds, and the reader's tags from their OTHER decks that
+ * The deck page's tags: this deck's live tags on cards it holds, each card's in the order they were put on (the Tags
+ * row's hint names the first, T1), and the reader's tags from their OTHER decks that
  * this deck does not have yet (X1), most decks first, then A to Z. One spelling per other-deck tag: the most used.
  */
 export async function loadDeckCardTags(userId: string, deckId: string): Promise<DeckCardTags> {
@@ -37,7 +38,7 @@ export async function loadDeckCardTags(userId: string, deckId: string): Promise<
         and d.user_id = ${userId}
         and t.removed_at is null
         and exists (select 1 from deck_cards dc where dc.deck_id = t.deck_id and dc.oracle_id = t.oracle_id)
-      order by lower(t.tag), t.oracle_id
+      order by t.created_at, lower(t.tag), t.oracle_id
     `),
     db.execute<{ tag: string; decks: number }>(sql`
       select mode() within group (order by t.tag) as tag, count(distinct t.deck_id)::int as decks
@@ -99,7 +100,8 @@ export async function setCardTagFor(userId: string, deckId: string, oracleId: st
     const tag = canonicalTag(typed, known.here, known.elsewhere);
     await tx.execute(sql`
       insert into deck_card_tags (deck_id, oracle_id, tag) values (${deckId}, ${oracleId}, ${tag})
-      on conflict (deck_id, oracle_id, lower(tag)) do update set removed_at = null
+      on conflict (deck_id, oracle_id, lower(tag)) do update set removed_at = null,
+        created_at = case when deck_card_tags.removed_at is null then deck_card_tags.created_at else now() end
     `);
     return { ok: true, tag } as const;
   });
@@ -138,31 +140,48 @@ export async function renameDeckTagFor(userId: string, deckId: string, from: unk
 }
 
 /**
- * Delete one of this deck's tags (T7): off every live card that carries it. Returns the cards it came off, which is
- * all Undo needs (READINESS clarification 5): Undo puts back exactly those rows, never a snapshot of the whole deck.
+ * Delete one of this deck's tags (T7): off every card that carries it. Returns the cards it came off, which is all Undo
+ * needs (READINESS clarification 5): Undo puts back exactly those rows, never a snapshot of the whole deck. `oracleIds`
+ * are the live cards (the receipt's count); `dormant` the cards out of the deck in this draft, whose rows Undo puts
+ * back dormant, so a Discard after the Undo still brings them back tagged.
  */
-export async function deleteDeckTagFor(userId: string, deckId: string, raw: unknown): Promise<{ ok: true; tag: string; oracleIds: string[] } | { ok: false; reason: "bad" | "gone" }> {
+export async function deleteDeckTagFor(userId: string, deckId: string, raw: unknown): Promise<
+  { ok: true; tag: string; oracleIds: string[]; dormant: string[] } | { ok: false; reason: "bad" | "gone" }
+> {
   const typed = normalizeTag(raw);
   if (!typed) return { ok: false, reason: "bad" };
   return db.transaction(async (tx) => {
     if (!(await lockDeck(tx, deckId, userId))) return { ok: false, reason: "gone" } as const;
-    const { rows } = await tx.execute<{ oracle_id: string; tag: string }>(sql`
-      delete from deck_card_tags
-      where deck_id = ${deckId} and lower(tag) = lower(${typed}) and removed_at is null
-      returning oracle_id, tag
-    `);
     // Dormant rows go too: the tag is gone from this deck, so a card brought back must not revive it.
-    await tx.execute(sql`delete from deck_card_tags where deck_id = ${deckId} and lower(tag) = lower(${typed})`);
-    return { ok: true, tag: rows[0]?.tag ?? typed, oracleIds: rows.map((r) => r.oracle_id) } as const;
+    const { rows } = await tx.execute<{ oracle_id: string; tag: string; live: boolean }>(sql`
+      delete from deck_card_tags
+      where deck_id = ${deckId} and lower(tag) = lower(${typed})
+      returning oracle_id, tag, (removed_at is null) as live
+    `);
+    const live = rows.filter((r) => r.live);
+    return {
+      ok: true,
+      tag: live[0]?.tag ?? rows[0]?.tag ?? typed,
+      oracleIds: live.map((r) => r.oracle_id),
+      dormant: rows.filter((r) => !r.live).map((r) => r.oracle_id),
+    } as const;
   });
 }
 
-/** Delete's Undo: the tag back on the cards it came off that the deck still holds. Idempotent. */
-export async function restoreDeckTagFor(userId: string, deckId: string, raw: unknown, oracleIds: readonly string[]): Promise<TagWrite> {
-  const tag = normalizeTag(raw);
-  if (!tag) return { ok: false, reason: "bad" };
+/**
+ * Delete's Undo: the tag back on the cards it came off. A card the deck holds takes it live; a card that was dormant
+ * when the tag went takes it back dormant, where the deck still does not hold it. The spelling is the deck's live one
+ * if a tag of the same name was made since the Delete (case-blind, as every write is), so the deck never holds two.
+ * Idempotent.
+ */
+export async function restoreDeckTagFor(
+  userId: string, deckId: string, raw: unknown, oracleIds: readonly string[], dormant: readonly string[] = [],
+): Promise<TagWrite> {
+  const typed = normalizeTag(raw);
+  if (!typed) return { ok: false, reason: "bad" };
   return db.transaction(async (tx) => {
     if (!(await lockDeck(tx, deckId, userId))) return { ok: false, reason: "gone" } as const;
+    const tag = canonicalTag(typed, (await spellings(tx, deckId, userId)).here);
     if (oracleIds.length > 0) {
       await tx.execute(sql`
         insert into deck_card_tags (deck_id, oracle_id, tag)
@@ -170,6 +189,15 @@ export async function restoreDeckTagFor(userId: string, deckId: string, raw: unk
         from deck_cards dc
         where dc.deck_id = ${deckId} and dc.oracle_id = any(${sql.param([...oracleIds])}::uuid[])
         on conflict (deck_id, oracle_id, lower(tag)) do update set removed_at = null
+      `);
+    }
+    if (dormant.length > 0) {
+      await tx.execute(sql`
+        insert into deck_card_tags (deck_id, oracle_id, tag, removed_at)
+        select ${deckId}, d.oracle_id, ${tag}, now()
+        from unnest(${sql.param([...dormant])}::uuid[]) as d(oracle_id)
+        where not exists (select 1 from deck_cards dc where dc.deck_id = ${deckId} and dc.oracle_id = d.oracle_id)
+        on conflict (deck_id, oracle_id, lower(tag)) do nothing
       `);
     }
     return { ok: true, tag } as const;

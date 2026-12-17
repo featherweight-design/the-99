@@ -17,7 +17,8 @@ import { isUuid } from "../../lib/uuid";
 // action would re-render the page into every reply.
 
 export type TagActionResult = { ok: true; tag: string } | { ok: false; message: string };
-export type TagDeleteResult = { ok: true; tag: string; oracleIds: string[] } | { ok: false; message: string };
+/** `oracleIds`: the cards in the deck the tag came off; `dormant`: those out of the deck in this draft. Undo's token. */
+export type TagDeleteResult = { ok: true; tag: string; oracleIds: string[]; dormant: string[] } | { ok: false; message: string };
 
 const c = deckCardTagsCopy;
 
@@ -60,10 +61,11 @@ export async function deleteDeckTag(deckId: string, tag: string): Promise<TagDel
   return result;
 }
 
-/** Delete's Undo: the tag back on the cards it came off, where the deck still holds them. */
-export async function restoreDeckTag(deckId: string, tag: string, oracleIds: unknown): Promise<TagActionResult> {
+/** Delete's Undo: the tag back on the cards it came off, live where the deck holds them, dormant where it still does not. */
+export async function restoreDeckTag(deckId: string, tag: string, oracleIds: unknown, dormant: unknown = []): Promise<TagActionResult> {
   const userId = await requireUserId();
   const cards = ids(oracleIds);
-  if (!isUuid(deckId) || !cards) return { ok: false, message: c.undoRefused(String(tag)) };
-  return answer(deckId, await restoreDeckTagFor(userId, deckId, tag, cards), c.undoRefused(String(tag)));
+  const out = ids(dormant);
+  if (!isUuid(deckId) || !cards || !out) return { ok: false, message: c.undoRefused(String(tag)) };
+  return answer(deckId, await restoreDeckTagFor(userId, deckId, tag, cards, out), c.undoRefused(String(tag)));
 }

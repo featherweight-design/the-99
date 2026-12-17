@@ -22,6 +22,7 @@ describe("card tag actions", () => {
     expect(await setCardTag("nope", CARD, "Ramp", true)).toEqual({ ok: false, message: deckCardTagsCopy.refused });
     expect(await setCardTag(DECK, CARD, "Ramp", "yes" as unknown as boolean)).toEqual({ ok: false, message: deckCardTagsCopy.refused });
     expect(await restoreDeckTag(DECK, "Ramp", ["nope"])).toEqual({ ok: false, message: deckCardTagsCopy.undoRefused("Ramp") });
+    expect(await restoreDeckTag(DECK, "Ramp", [CARD], ["nope"])).toEqual({ ok: false, message: deckCardTagsCopy.undoRefused("Ramp") });
     expect(lib.setCardTagFor).not.toHaveBeenCalled();
     expect(lib.restoreDeckTagFor).not.toHaveBeenCalled();
   });

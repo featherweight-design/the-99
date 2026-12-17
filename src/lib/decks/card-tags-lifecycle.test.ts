@@ -45,9 +45,9 @@ describe("every Undo that re-inserts a card wakes its tags before the insert", (
     });
   }
 
-  it("the Maybeboard's Add to deck wakes tags only for a card sent out of the 99", () => {
+  it("the Maybeboard's Add to deck wakes the card's dormant tags, whatever the box row's source", () => {
     const fn = body(src("src/lib/decks/maybe.ts"), "promoteFor");
-    expect(fn).toContain("const retag = before !== undefined && SENT_SOURCES.has(before.source)");
+    expect(fn).toContain("const retag = before !== undefined;");
     expect(fn).toContain("{ relock: false, retag }");
   });
 });

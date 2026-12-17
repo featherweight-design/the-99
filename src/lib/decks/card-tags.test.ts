@@ -34,6 +34,7 @@ describe("loadDeckCardTags", () => {
       expect(sql).toContain("dc.deck_id = t.deck_id and dc.oracle_id = t.oracle_id");
     }
     expect(sqlOf(execute, 1).sql).toContain("t.deck_id <> $");
+    expect(sqlOf(execute, 0).sql).toContain("order by t.created_at");
     expect(read).toEqual({ tags: [{ oracleId: CARD, tag: "Ramp" }], elsewhere: [{ tag: "Stax", decks: 2 }] });
   });
 });
@@ -68,6 +69,8 @@ describe("setCardTagFor", () => {
     expect(await setCardTagFor("user_1", DECK, CARD, " stax ", true)).toEqual({ ok: true, tag: "Stax" });
     const insert = sqlOf(txExecute, 3);
     expect(insert.sql).toContain("on conflict (deck_id, oracle_id, lower(tag)) do update set removed_at = null");
+    // A tag put on again goes last in the card's order (the Tags row's hint names the first), as the page drew it.
+    expect(insert.sql).toContain("else now() end");
     expect(insert.params).toContain("Stax");
   });
 
@@ -96,14 +99,31 @@ describe("renameDeckTagFor", () => {
 });
 
 describe("deleteDeckTagFor and restoreDeckTagFor", () => {
-  it("returns the live cards the tag came off, and Undo puts back only those the deck still holds", async () => {
-    txExecute.mockResolvedValueOnce({ rows: [{}] }).mockResolvedValueOnce({ rows: [{ oracle_id: CARD, tag: "Ramp" }] }).mockResolvedValue({ rows: [] });
-    expect(await deleteDeckTagFor("user_1", DECK, "ramp")).toEqual({ ok: true, tag: "Ramp", oracleIds: [CARD] });
-    txExecute.mockReset();
-    txExecute.mockResolvedValueOnce({ rows: [{}] }).mockResolvedValue({ rows: [] });
-    expect(await restoreDeckTagFor("user_1", DECK, "Ramp", [CARD])).toEqual({ ok: true, tag: "Ramp" });
+  const OUT = "33333333-3333-4333-8333-333333333333";
+
+  it("deletes live and dormant rows in one statement, and names each kind of card for Undo", async () => {
+    txExecute.mockResolvedValueOnce({ rows: [{}] }).mockResolvedValueOnce({
+      rows: [{ oracle_id: CARD, tag: "Ramp", live: true }, { oracle_id: OUT, tag: "Ramp", live: false }],
+    });
+    expect(await deleteDeckTagFor("user_1", DECK, "ramp")).toEqual({ ok: true, tag: "Ramp", oracleIds: [CARD], dormant: [OUT] });
     const { sql } = sqlOf(txExecute, 1);
-    expect(sql).toContain("from deck_cards dc");
-    expect(sql).toContain("dc.deck_id = $");
+    expect(sql).toContain("lower(tag) = lower($");
+    expect(sql).not.toContain("removed_at is null and");
+  });
+
+  it("Undo puts the tag back live on held cards and dormant on cards still out, in the deck's live spelling", async () => {
+    txExecute
+      .mockResolvedValueOnce({ rows: [{}] })
+      // Since the Delete the player made RAMP on another card: Undo takes that spelling, so the deck never holds two.
+      .mockResolvedValueOnce({ rows: [{ tag: "RAMP", here: true }] })
+      .mockResolvedValue({ rows: [] });
+    expect(await restoreDeckTagFor("user_1", DECK, "Ramp", [CARD], [OUT])).toEqual({ ok: true, tag: "RAMP" });
+    const live = sqlOf(txExecute, 2);
+    expect(live.sql).toContain("from deck_cards dc");
+    expect(live.params).toContain("RAMP");
+    const dormant = sqlOf(txExecute, 3);
+    expect(dormant.sql).toContain("removed_at)");
+    expect(dormant.sql).toContain("not exists (select 1 from deck_cards dc where dc.deck_id = $");
+    expect(dormant.sql).toContain("do nothing");
   });
 });
