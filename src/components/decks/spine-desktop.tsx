@@ -28,6 +28,7 @@ import { FirstCommitOffer } from "./first-commit-offer";
 import { StatusPillBadge } from "./status-pill";
 import { SpineBracketChip } from "./bracket-chip";
 import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
+import { PublicLinkMark } from "./public-link-mark";
 import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
 import { HeaderNoticeTag, type HeaderNotice } from "./notice-tag";
 import type { TileBracket } from "../../lib/decks/read";
@@ -117,6 +118,8 @@ export interface SpineBandProps {
    * owner's two Settings rules. Absent while the switch is off: no menu row, no mark.
    */
   friendHide?: { hidden: boolean; prefs: FriendDeckPrefs };
+  /** Share a link (public deck link): the deck's live token, null with none; absent while `PUBLIC_DECK_LINKS_ENABLED` is off for the reader. */
+  publicLink?: { token: string | null };
   /** Keep off my wishlist (cart on your wishlist, M1): the header menu's row, present only while Settings' switch is on. */
   wishlistKeep?: { kept: boolean };
   /** The flip strip's state (deck flip order), drawn by the phone band; the desktop row is BuilderSpine's. Absent: nothing to flip to. */
@@ -139,6 +142,7 @@ export function SpineDesktop({
   onOpenNotices,
   move,
   friendHide,
+  publicLink,
   wishlistKeep,
 }: SpineBandProps) {
   const [renaming, setRenaming] = useState(false);
@@ -531,6 +535,7 @@ export function SpineDesktop({
             />
             <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
             {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
+            {publicLink?.token ? <PublicLinkMark /> : null}
             {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
           </div>
 
@@ -730,6 +735,7 @@ export function SpineDesktop({
                 move={move}
                 friends={friendHide ? { hidden: friendHide.hidden, statusPill: status, prefs: friendHide.prefs, built, size: bodySize, canCommit: Boolean(offerFirstCommit) } : undefined}
                 wishlist={wishlistKeep}
+                share={publicLink}
               />
             </div>
           )}

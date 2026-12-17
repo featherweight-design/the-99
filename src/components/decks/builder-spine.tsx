@@ -47,6 +47,7 @@ interface BuilderSpineProps {
   shelf?: DeckShelf;
   /** Hidden from friends' row and mark, passed to both widths. See `SpineBandProps`. */
   friendHide?: SpineBandProps["friendHide"];
+  publicLink?: SpineBandProps["publicLink"];
   wishlistKeep?: SpineBandProps["wishlistKeep"];
   /** The player's decks and the builder's live view as a query, for the flip strip. Absent: no strip. */
   flip?: { decks: FlipDeck[]; search: string; /** Each deck's header facts by id, for the skeleton a flip draws (`open-entry`); kept apart so `FlipDeck` stays the sort's fields. */ facts?: Record<string, OpenFacts> };
@@ -64,6 +65,7 @@ export function BuilderSpine({
   onOpenNotices,
   shelf,
   friendHide,
+  publicLink,
   wishlistKeep,
   flip,
 }: BuilderSpineProps) {
@@ -85,6 +87,7 @@ export function BuilderSpine({
         onOpenNotices={onOpenNotices}
         move={move}
         friendHide={friendHide}
+        publicLink={publicLink}
         wishlistKeep={wishlistKeep}
       />
       {/* A row of its own under the band, not inside it: the band's corner buttons are anchored to its bottom edge. */}
@@ -105,6 +108,7 @@ export function BuilderSpine({
         onOpenNotices={onOpenNotices}
         move={move}
         friendHide={friendHide}
+        publicLink={publicLink}
         wishlistKeep={wishlistKeep}
         flipStrip={flipStrip}
       />

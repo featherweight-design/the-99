@@ -20,6 +20,8 @@ import { StatusPillBadge } from "./status-pill";
 import { BracketChip } from "./bracket-chip";
 import { NoticeMark, noticeSentence, noticeSpoken } from "./notice-tag";
 import { HiddenFromFriendsGlyph } from "./hidden-from-friends-mark";
+import { PublicLinkGlyph } from "./public-link-mark";
+import { publicDeckCopy } from "../../lib/copy/public-deck";
 import { socialCopy } from "../../lib/copy/social";
 import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
 import { noticesHref } from "../../lib/notices/arrival";
@@ -253,6 +255,8 @@ interface DeckCardProps {
    * and then the tile draws neither the glyph nor the menu's Hidden from friends row.
    */
   friendPrefs?: FriendDeckPrefs | null;
+  /** `PUBLIC_DECK_LINKS_ENABLED` for the reader: the menu's Share a link row and the tile's link glyph. */
+  publicLinks?: boolean;
   /** Settings › Wishlist's switch is on: the ⋯ menu carries Keep off my wishlist, ticked from the deck's `offWishlist`. */
   wishlistOn?: boolean;
 }
@@ -299,7 +303,7 @@ const YIELD = { faced: "@min-[330px]:@max-[336px]:hidden", marks: "hidden @min-[
 const YIELD_HIDDEN = { faced: "@min-[330px]:@max-[360px]:hidden", marks: "hidden @min-[330px]:@max-[360px]:contents" };
 
 export function DeckCard({
-  deck, shopping, now, folders, onCreateFolder, onMove, keepsFocus, closeAfterCreate, eager = false, deferArt = false, claimPrefetch, onAmong, friendPrefs = null, wishlistOn = false,
+  deck, shopping, now, folders, onCreateFolder, onMove, keepsFocus, closeAfterCreate, eager = false, deferArt = false, claimPrefetch, onAmong, friendPrefs = null, wishlistOn = false, publicLinks = false,
 }: DeckCardProps) {
   const zone = useZone();
   const detail = detailFor(deck, shopping, now, zone);
@@ -349,9 +353,10 @@ export function DeckCard({
   const notice = noticeSpoken(deck.notice ?? null);
   // The glyph marks a deck hidden ON ITS OWN (README 4b): a Settings rule is stated once, in Settings, not on every tile.
   const hiddenMark = friendPrefs !== null && deck.hiddenFromFriends === true;
-  const spokenStatus = [withBracket, hiddenMark ? socialCopy.hideDeck.key : null, notice].filter(Boolean).join(", ");
+  const linkMark = publicLinks && Boolean(deck.publicToken);
+  const spokenStatus = [withBracket, hiddenMark ? socialCopy.hideDeck.key : null, linkMark ? publicDeckCopy.menu.key : null, notice].filter(Boolean).join(", ");
   // The yield applies only to a RANGE beside a notice or the hidden glyph: a single mark's name fits beside any tag.
-  const yieldsFace = Boolean(deck.bracket && (deck.notice || hiddenMark) && verdictHead(deck.bracket.permits, deck.bracket.answered).split);
+  const yieldsFace = Boolean(deck.bracket && (deck.notice || hiddenMark || linkMark) && verdictHead(deck.bracket.permits, deck.bracket.answered).split);
   const yieldClasses = deck.notice && hiddenMark ? YIELD_HIDDEN : YIELD;
   // A guided run's line takes the detail row (and its slot) while it lasts, as `created today` does on a New tile.
   const guided = deck.guided ?? null;
@@ -450,6 +455,7 @@ export function DeckCard({
               : undefined
           }
           wishlist={wishlistOn ? { kept: deck.offWishlist === true } : undefined}
+          share={publicLinks ? { token: deck.publicToken ?? null } : undefined}
         />
       </DeckTileArt>
 
@@ -513,6 +519,12 @@ export function DeckCard({
             // this row is presentation.
             <span data-hidden-from-friends className="inline-flex flex-none text-[color:var(--fg-muted)]">
               <HiddenFromFriendsGlyph size={16} />
+            </span>
+          ) : null}
+          {linkMark ? (
+            // Public deck link R2: after the hidden glyph, the same size and ink; its name rides the cover link's too.
+            <span data-public-link className="inline-flex flex-none text-[color:var(--fg-muted)]">
+              <PublicLinkGlyph size={16} />
             </span>
           ) : null}
           {deck.notice ? (

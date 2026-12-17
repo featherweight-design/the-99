@@ -219,6 +219,8 @@ interface BuilderShellProps {
   flipFacts?: Record<string, OpenFacts>;
   /** Hidden from friends (`SOCIAL_FRIENDS_ENABLED` for the reader): the header menu's row and mark. Absent while off. */
   friendHide?: { hidden: boolean; prefs: FriendDeckPrefs };
+  /** Share a link (public deck link): the deck's live token; absent while the reader's switch is off. */
+  publicLink?: { token: string | null };
   /** Keep off my wishlist (cart on your wishlist, M1): the header menu's row. Absent while Settings' switch is off. */
   wishlistKeep?: { kept: boolean };
   /** "Kept for this deck"'s Set picker (H35, PR 2) — every set that printed a commander. */
@@ -387,6 +389,7 @@ export function BuilderShell({
   flipDecks,
   flipFacts,
   friendHide,
+  publicLink,
   wishlistKeep,
   printedInSets = [],
   suggestions,
@@ -1856,6 +1859,7 @@ export function BuilderShell({
               deck={deck}
               shelf={shelf}
               friendHide={friendHide}
+              publicLink={publicLink}
               wishlistKeep={wishlistKeep}
               flip={flipDecks ? { decks: flipDecks, search: deckViewSearch("", deckViewOf(view, filter, deckPanel[0]), view), facts: flipFacts } : undefined}
               counts={counts}

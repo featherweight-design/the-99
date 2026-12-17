@@ -6,6 +6,7 @@ import type { NoticeSummary } from "../../lib/notices/summary-sql";
 import { DecksMarkKey } from "./decks-mark-key";
 import { noticeSentence, noticeSpoken } from "./notice-tag";
 import { socialCopy } from "../../lib/copy/social";
+import { publicDeckCopy } from "../../lib/copy/public-deck";
 
 const key = deckNoticesCopy.mark.key;
 const draw = (notices: NoticeSummary[]) =>
@@ -99,3 +100,14 @@ describe("DecksMarkKey — hidden from friends", () => {
   });
 });
 
+
+describe("DecksMarkKey public link entry (public deck link L12)", () => {
+  it("names the link mark only when a shown deck has a link and the reader's switch is on", () => {
+    const { container, rerender } = render(<ul><DecksMarkKey decks={[{ notice: null, publicToken: "Ab3_-Zz09xYq" }]} publicLinks /></ul>);
+    expect(container.textContent).toContain(publicDeckCopy.menu.key);
+    rerender(<ul><DecksMarkKey decks={[{ notice: null, publicToken: "Ab3_-Zz09xYq" }]} /></ul>);
+    expect(container.querySelector("li")).toBeNull();
+    rerender(<ul><DecksMarkKey decks={[{ notice: null, publicToken: null }]} publicLinks /></ul>);
+    expect(container.querySelector("li")).toBeNull();
+  });
+});
