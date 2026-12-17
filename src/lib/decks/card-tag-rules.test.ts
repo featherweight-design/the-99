@@ -5,6 +5,8 @@ describe("normalizeTag", () => {
   it("trims, collapses whitespace and drops control characters", () => {
     expect(normalizeTag("  Big   mana\t")).toBe("Big mana");
     expect(normalizeTag("Wi\u0007ncons")).toBe("Wincons");
+    expect(normalizeTag("Big\tmana")).toBe("Big mana");
+    expect(normalizeTag("Big\nmana")).toBe("Big mana");
   });
   it("refuses empty, non-string and over-long words", () => {
     expect(normalizeTag("   ")).toBeNull();

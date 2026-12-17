@@ -10,7 +10,8 @@ export const TAG_MAX = 24;
  */
 export function normalizeTag(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
-  const tag = raw.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
+  // Whitespace first (tab and newline are control characters too, and must become a space, not vanish).
+  const tag = raw.replace(/\s+/g, " ").replace(/[\u0000-\u001f\u007f]/g, "").trim();
   if (tag.length === 0 || [...tag].length > TAG_MAX) return null;
   return tag;
 }

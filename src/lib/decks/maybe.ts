@@ -30,6 +30,8 @@ export const MAYBE_LIMIT = 200;
 
 export const MAYBE_SOURCES = ["search", "details", "cuts", "suggested", "list"] as const;
 export type MaybeSource = (typeof MAYBE_SOURCES)[number];
+/** The sources `sendOutFor` records: a card on the box from one of these left the 99 to get there. */
+const SENT_SOURCES: ReadonlySet<string> = new Set<MaybeSource>(["cuts", "suggested", "list"]);
 
 /** The reverse of a move, held by the client for the receipt's Undo. `addedAt` is an ISO instant (park and sendOut). */
 export type MaybeUndo = {
@@ -118,8 +120,11 @@ export async function promoteFor(userId: string, deckId: string, oracleId: strin
   // needs its source and date. The owner check is `addCardToDeckFor`'s; a row of another deck's id reads as nothing.
   const [before] = await db.select({ source: deckMaybeCards.source, addedAt: deckMaybeCards.addedAt }).from(deckMaybeCards)
     .where(and(eq(deckMaybeCards.deckId, deckId), eq(deckMaybeCards.oracleId, oracleId)));
-  // `retag`: a card sent to the box (its tags left dormant by the send's prune) comes back with them.
-  const outcome = await addCardToDeckFor(userId, deckId, oracleId, { relock: false, retag: true });
+  // `retag`: a card SENT to the box out of the 99 (its tags left dormant by the send's prune) comes back with them. Only
+  // the sources a send records: a card parked from search or card details came from outside the 99, and arrives
+  // untagged like any other add, even if it once left the deck tagged.
+  const retag = before !== undefined && SENT_SOURCES.has(before.source);
+  const outcome = await addCardToDeckFor(userId, deckId, oracleId, { relock: false, retag });
   if (outcome.wrote === "refused") return refused(outcome.result.ok ? maybeCopy.error.fallback : outcome.result.message);
   // The trigger already cleared a singleton; this covers a basic stacked by an update, and a card that was never on
   // the box.
