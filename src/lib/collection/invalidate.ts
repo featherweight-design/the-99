@@ -42,6 +42,8 @@ export const COLLECTION_ROUTES: CollectionRoute[] = [
   { path: "/announcements", dynamic: false },
   // /about/[area] (the six visual pages) is listed for the same reason, and is dynamic.
   { path: "/about/[area]", dynamic: true },
+  // /about/rules (the Commander rules page) is listed for the same reason as /about: it reaches `db/schema` by import.
+  { path: "/about/rules", dynamic: false },
   // /friends/table/[id]/play reaches the collection by import only (the table roster read), like the pages above.
   { path: "/friends/table/[id]/play", dynamic: true },
   // /play (life tracker entry) renders nothing out of the collection: it reads the viewer's decks for Who's playing,
