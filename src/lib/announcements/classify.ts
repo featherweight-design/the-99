@@ -39,6 +39,17 @@ export function isSecretLair(title: string, url: string): boolean {
   return /\bsecret\s+lair\b/i.test(title) || /(^|-)secret-lair(-|$)/i.test(slugOf(url));
 }
 
+/**
+ * A post that changes how Commander is played: the brackets, the Game Changers list, a banned and restricted announcement or
+ * the Commander Format Panel (#3894). Not a kind of its own: the post stays in the kind above, and only its push ranks above
+ * the others (`postRank`, `lib/push/message.ts`), so a false positive only reorders and never drops anything.
+ */
+const RULES_TITLE = /\b(?:brackets?|game\s+changers?|banned\s+(?:and|&)\s+restricted|b\s*&\s*r|commander\s+format\s+panel)\b/i;
+
+export function isRulesTitle(title: string): boolean {
+  return RULES_TITLE.test(title);
+}
+
 export function classifyAnnouncement({ title, url, decks }: ClassifyInput): AnnouncementKind {
   if (decks.some((d) => d.commanders.length > 0) || isCommanderDecklistTitle(title)) return "commander-decklists";
   if (isSecretLair(title, url)) return "secret-lair";

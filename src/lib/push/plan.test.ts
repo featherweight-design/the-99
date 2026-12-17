@@ -10,6 +10,8 @@ const row = (id: string, created: string): OutboxRow => ({ id, itemKey: `item:${
 const drop = (id: string, batch = "b1"): PushItem => ({ kind: "price-drop", key: `item:${id}`, batch, oracleId: `o-${id}`, card: `Card ${id}`, wasCents: 800, nowCents: 500, image: null });
 const combo = (id: string, batch = "b1"): PushItem => ({ kind: "combo", key: `item:${id}`, batch, oracleId: `o-${id}`, variantId: null, a: "A", b: "B", added: "B", image: null });
 const ask = (id: string): PushItem => ({ kind: "spare-request", key: `item:${id}`, batch: id, friend: "Peter", card: "Lathliss", image: null });
+const post = (id: string, title: string, kind: "secret-lair" | "commander-decklists" | "wizards-news" = "wizards-news"): PushItem =>
+  ({ kind, key: `item:${id}`, batch: `${kind}:2026-10-22`, title, excerpt: null, image: null, href: `/out/wizards/${id}` });
 const items = (...xs: PushItem[]) => new Map(xs.map((x) => [x.key.slice(5), x]));
 const NOON = at("2026-10-22T16:00:00Z"); // 12:00 in New York
 
@@ -123,5 +125,19 @@ describe("planDevice, a drop's sale push (drop alerts)", () => {
     expect(send("UTC")?.title).toBe("Pre-queue opens at 8 a.m. PT");
     expect(send("Mars/Olympus")?.title).toBe("Pre-queue opens at 8 a.m. PT");
   });
-});
 
+  it("sends a run's Wizards posts one each, after the other news, lowest rank first, so a rules post is the last sent (#3894)", () => {
+    // The rules post arrived FIRST; the promo and a drop after it. A price drop in the same run keeps its time order, ahead of the posts.
+    const rows = [row("1", "2026-10-22T14:00:00Z"), row("2", "2026-10-22T14:01:00Z"), row("3", "2026-10-22T14:02:00Z"), row("4", "2026-10-22T14:03:00Z")];
+    const plan = planDevice(rows, items(post("1", "Commander Brackets Beta Update"), post("2", "Holiday Promo Card"), post("3", "Secret Lair: Doomsdrop", "secret-lair"), drop("4")), device, NOON);
+    expect(plan.sends.map((s) => s.rowIds.join())).toEqual(["4", "2", "3", "1"]);
+    expect(new Set(plan.sends.map((s) => s.message.tag)).size).toBe(4);
+    expect([...plan.covered].sort()).toEqual(["1", "2", "3", "4"]);
+  });
+
+  it("orders the morning release of posts by rank too, and posts of one rank by when they happened", () => {
+    const rows = [row("1", "2026-10-22T03:00:00Z"), row("2", "2026-10-22T04:00:00Z"), row("3", "2026-10-22T05:00:00Z"), row("4", "2026-10-22T13:30:00Z")];
+    const plan = planDevice(rows, items(post("1", "Commander Banned and Restricted Announcement"), post("2", "News A"), post("3", "News B"), post("4", "Commander Brackets Beta Update")), device, at("2026-10-22T14:00:00Z"));
+    expect(plan.sends.map((s) => s.rowIds.join())).toEqual(["2", "3", "1", "4"]);
+  });
+});

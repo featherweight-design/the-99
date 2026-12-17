@@ -18,7 +18,7 @@ This file holds what a reader of the code needs and the plan's decisions in one 
   `nextFeedPrefs` are reused; `spare-request` is the one default-on kind). All three are purged with the account.
 - **Rules** (`src/lib/push/`, pure): `hold.ts` (21:00 to 09:00 in the DEVICE's zone; an unknown zone is judged as UTC),
   `message.ts` (an item becomes a message; `collapse` is one per (kind, batch) live and one per kind on release; a spare
-  request is never collapsed), words in `src/lib/copy/push.ts` over `feedCopy.home`.
+  request or a Wizards post is never collapsed), words in `src/lib/copy/push.ts` over `feedCopy.home`.
 
 ## Added by PR 2 (subscribe, prefs, sign-out)
 
@@ -57,19 +57,19 @@ This file holds what a reader of the code needs and the plan's decisions in one 
   `CRON_SECRET` bearer like `account-sweep`): `flushPush`
   (`src/lib/push/flush.ts`). Without the three VAPID variables it answers 200 `dormant` and reads nothing; the code is live on
   every deployment and sends only where Hugh set the keys. It takes no lock: an overlapping run can send a push twice (a
-  notification's `tag` is its kind, so the second replaces the first on the device), but never loses another run's progress:
+  notification's `tag` is its kind or its own key, so the second replaces the first on the device), but never loses another run's progress:
   `payload.done` is merged in the database and a row is settled only when the merged set covers every device. Each device
   takes its oldest `PER_DEVICE` (50) rows still waiting for it, so a held or failing device never starves an awake one. Switches
   are read STRICTLY (`resolveFlagsStrict`): a failed override read leaves the reader's rows for the next run.
 - **Per reader**: the switch again (off abandons the row); a row over 24 hours old is stale and abandoned; the words come from
   `resolvePushItems`, and a row that no longer stands is abandoned. **Per device** (`planDevice`, pure, `plan.ts`): nothing inside
   its held hours (21:00 to 09:00 in ITS zone); a LIVE push (one per kind and batch) for what arrived while it was not held; the
-  morning RELEASE (one per kind) for what arrived while it was; a spare request never merged; a device that subscribed after an
+  morning RELEASE (one per kind) for what arrived while it was; a spare request or a Wizards post never merged; a device that subscribed after an
   event never hears of it. A row is SENT once every device the reader still has is done with it (`payload.done` lists them); a
   send that succeeded is recorded at once, so a later failure never repeats it.
 - **Send** (`send.ts`, the only caller of `web-push`, exact pin 3.6.7): VAPID-signed, TTL one day, NO `topic` (the push service keeps
   one undelivered message per topic and would drop the rest of a burst the flush already recorded as sent). The device's own `tag`
-  does the replacing: the kind, except a spare request, which is tagged by its own key so two asks never replace each other. A 404 or 410 deletes the device; any other failure, a send that waits
+  does the replacing: the kind, except a spare request or a Wizards post, each tagged by its own key so two asks or two posts never replace each other (#3894: a later post's push silently replaced the rules posts' push on Dec 14, 2026). A 404 or 410 deletes the device; any other failure, a send that waits
   over 10 seconds included (`SEND_TIMEOUT_MS`), is transient and leaves the rows for the next run. Counts only are logged: never an endpoint, a key or a word.
 - Rows a week old are pruned. Proof: `probe:push-flush` (a fake sender against a real database).
 
@@ -173,13 +173,13 @@ This file holds what a reader of the code needs and the plan's decisions in one 
 
 ## Landing contract (consumed by the landing PR)
 
-A message carries `route`, `tag` (the kind), the item `keys`, and for a price drop or combo `openCard` (an oracle id) and
+A message carries `route`, `tag` (the kind, or the item's own key where it is never collapsed), the item `keys`, and for a price drop or combo `openCard` (an oracle id) and
 `openCombo`: Home opens that card's details on landing, for its combo when `openCombo`.
 
 ## Added by Announcements 3b (Wizards' posts)
 
 - The three post kinds (`secret-lair`, `commander-decklists`, `wizards-news`) are catalog kinds keyed `post:<contentful id>`: the cron's catalog pass queues them by the feed's own arrival rule (not baseline, not dismissed, first seen after the reader's push tick, inside the 24-hour window), so turning them on never pushes the back catalogue.
-- One post: title is the post title, body its excerpt (or "Read it on Wizards."), image the hero when https, tag the kind. Several of one kind are one push landing on Home (`message.ts`).
+- One post, one push, never collapsed (#3894; handoff `design_handoff_the99_wizards_post_push`): title is the post title less a trailing date (` – December 14, 2026`), body its excerpt (or "Read it on Wizards."), image the hero when https, tag `<kind>:<key>`. A run sends its posts after every other push, lowest rank first (`postRank`: other news, Secret Lair, Commander decklists, then a rules post by `isRulesTitle` in `announcements/classify.ts`), so a rules post lands on top of the shade; best effort, since the push service does not promise order. The morning release follows the same order.
 - A post's push lands on `/out/wizards/<contentful id>` (`src/app/out/wizards/[id]/route.ts`): signed in (a signed-out tap goes to sign-in through the proxy), `ANNOUNCEMENTS_ENABLED` from `requestFlags`, then a 307 to the stored url only when it is https on `magic.wizards.com`; anything else goes to `/`. It marks nothing seen (D4). Home's post presses use the same route.
 - Staging test: `pnpm announcements:test-fire --user <clerk id>` (staging only by `neon.branch_id`, one account's rows, flushes that account only). Hugh runs or watches it.
 

@@ -24,7 +24,7 @@
 // And it shows a PUSH (plan 2026-10-22-push.md, PR 3d): the server sends a small JSON payload (title, body, route, tag, and what
 // Home opens), and a tap lands on `route`. A payload is shown as sent and nothing of it is kept. A window the reader is looking at
 // gets no notification, except in Safari's WebKit (an installed iPhone or iPad, Safari on a Mac), which requires every push to
-// show one and revokes a subscription that stays silent. A seat push (tag `rule_zero_seat:<key>`) also tells the window in front, which draws a toast. The tag is the kind (a spare request's own key), so a newer notification replaces an older one of its tag.
+// show one and revokes a subscription that stays silent. A seat push (tag `rule_zero_seat:<key>`) also tells the window in front, which draws a toast. The tag is the kind, or the item's own key where it is never collapsed (a spare request, a trade, a Wizards post, a drop's sale push), so a newer notification replaces an older one of its tag.
 //
 // Hand-written rather than generated: the app builds with Turbopack, which the generators' plugins
 // do not support, and a worker this small is easier to read than to configure.

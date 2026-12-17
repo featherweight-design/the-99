@@ -6,7 +6,10 @@ import { feedCopy } from "./feed";
 import { spareCopy } from "./social";
 import { tradeCopy } from "./trades";
 import { friendShareCopy } from "./friend-share";
-import type { AnnouncementFeedKind, SpareShareEvent, TradeEvent } from "../feed/kinds";
+import type { SpareShareEvent, TradeEvent } from "../feed/kinds";
+
+/** A date at the very end of a post's title, after a spaced dash (en, em or hyphen): ` – December 14, 2026`. */
+const TRAILING_DATE = /\s+[\u2013\u2014-]\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\s*$/;
 
 const t = feedCopy.home.title;
 
@@ -87,8 +90,18 @@ export const pushCopy = {
         splitBody: (pod: string, both: boolean) => `At ${pod}\u2019s table. ${both ? "Log both" : "Log them"}: every seat is filled in.`,
       },
     },
-    /** A Wizards post (Announcements UI 3b): its own title, and its summary, or where a tap goes when it has none. */
-    post: { title: (title: string) => title, body: (excerpt: string | null) => excerpt ?? "Read it on Wizards." },
+    /**
+     * A Wizards post (Announcements UI 3b): its own title, and its summary, or where a tap goes when it has none. The title
+     * loses a trailing date (`Commander Brackets Beta Update – December 14, 2026`): the push is today's news, so the date only
+     * pushes the words off the line (#3894, handoff design_handoff_the99_wizards_post_push P4). Never cut to nothing.
+     */
+    post: {
+      title: (title: string) => {
+        const cut = title.replace(TRAILING_DATE, "");
+        return cut.trim().length > 0 ? cut : title;
+      },
+      body: (excerpt: string | null) => excerpt ?? "Read it on Wizards.",
+    },
     // A Secret Lair drop's sale-time push (drop alerts, handoff call 3), DRAFT for `/copy-review`: the title leads with the hour. The
     // times arrive as phrases (`sale-words.ts`): `at 11 a.m.`, `Tue at 12 a.m.` (a time on another day than the push), or in the
     // store's zone with its label, `at 8 a.m. PT`.
@@ -109,8 +122,6 @@ export const pushCopy = {
     tradeMatchOne: { title: (friend: string, spareCount: number) => `${friend} has ${spareCount} spares you want`, body: feedCopy.home.line.tradeMatch },
     tradeMatchMany: { title: (spareCount: number) => `${spareCount} spares you want`, body: (friendNames: string) => `From ${friendNames}.` },
     combo: { title: (comboCount: number) => `You can make ${comboCount} new combos`, body: "From the cards you just added." },
-    /** Several Wizards posts of one kind: the kind by its kicker, then the posts' titles. */
-    post: { title: (kind: AnnouncementFeedKind, postCount: number) => `${feedCopy.home.kicker[kind]}: ${postCount} new posts`, body: (postTitles: string) => `${postTitles}.` },
   },
   /** `Jace, Dina and 1 more`: the first two names, then the rest by count. No full stop; a body adds its own. */
   names: (names: readonly string[]): string => {

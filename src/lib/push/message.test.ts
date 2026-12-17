@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { collapse, messagesFor, toMessage, type PushItem } from "./message";
+import { collapse, messagesFor, postRank, RULES_RANK, toMessage, type PushItem } from "./message";
 import { pushCopy } from "../copy/push";
 
 const set = (key: string, name: string, batch = "run-1"): PushItem => ({ kind: "new-set", key, batch, name, cards: 281, href: `/collection/sets/${key}` });
@@ -82,27 +82,47 @@ describe("one item of each kind (the handoff's table)", () => {
   });
 });
 
-describe("a Wizards post (Announcements UI 3b)", () => {
-  it("one post: its title and summary, the hero, tagged by its kind, landing on its out route", () => {
+describe("a Wizards post (Announcements UI 3b; one push per post, #3894)", () => {
+  it("one post: its title and summary, the hero, tagged by its own key, landing on its out route", () => {
     expect(toMessage([post("abc", "Secret Lair x Jaws")])).toEqual({
-      title: "Secret Lair x Jaws", body: "A drop of five.", route: "/out/wizards/abc", tag: "secret-lair", keys: ["post:abc"],
+      title: "Secret Lair x Jaws", body: "A drop of five.", route: "/out/wizards/abc", tag: "secret-lair:post:abc", keys: ["post:abc"],
       openCard: null, openCombo: false, openVariant: null, image: "https://images.ctfassets.net/h.jpg",
     });
   });
   it("a post with no summary says where a tap goes; a hero not on https is never sent", () => {
     expect(toMessage([post("n1", "Release schedule", "wizards-news", { excerpt: null, image: "http://x.example/h.jpg" })])).toMatchObject({
-      body: "Read it on Wizards.", image: null, tag: "wizards-news", route: "/out/wizards/n1",
+      body: "Read it on Wizards.", image: null, tag: "wizards-news:post:n1", route: "/out/wizards/n1",
     });
   });
-  it("several posts of one kind: the kind by its kicker, the titles, landing on Home", () => {
-    expect(toMessage([post("a", "Alpha", "commander-decklists"), post("b", "Beta", "commander-decklists"), post("c", "Gamma", "commander-decklists")])).toMatchObject({
-      title: "Commander decklists: 3 new posts", body: "Alpha, Beta and 1 more.", route: "/", tag: "commander-decklists", image: null, keys: ["post:a", "post:b", "post:c"],
-    });
+  it("never collapses posts, of one kind or several, live or on release: each keeps its own words, art and tag", () => {
+    const posts = [post("a", "Alpha", "commander-decklists"), post("b", "Beta", "commander-decklists"), post("c", "Gamma", "wizards-news")];
+    for (const mode of ["live", "release"] as const) {
+      expect(messagesFor(posts, mode).map((m) => [m.tag, m.title, m.route, m.keys])).toEqual([
+        ["commander-decklists:post:a", "Alpha", "/out/wizards/a", ["post:a"]],
+        ["commander-decklists:post:b", "Beta", "/out/wizards/b", ["post:b"]],
+        ["wizards-news:post:c", "Gamma", "/out/wizards/c", ["post:c"]],
+      ]);
+    }
   });
-  it("collapses only within a kind", () => {
-    expect(messagesFor([post("a", "A"), post("b", "B", "wizards-news"), post("c", "C")], "live").map((m) => [m.tag, m.keys])).toEqual([
-      ["secret-lair", ["post:a", "post:c"]], ["wizards-news", ["post:b"]],
-    ]);
+  it("cuts a trailing date from the title, and only a trailing date", () => {
+    expect(toMessage([post("b", "Commander Brackets Beta Update \u2013 December 14, 2026", "wizards-news")]).title).toBe("Commander Brackets Beta Update");
+    expect(toMessage([post("r", "Commander Banned and Restricted Announcement - December 14, 2026", "wizards-news")]).title).toBe("Commander Banned and Restricted Announcement");
+    expect(toMessage([post("h", "The 2026 Magic: The Gathering Holiday Promo Card", "wizards-news")]).title).toBe("The 2026 Magic: The Gathering Holiday Promo Card");
+    expect(toMessage([post("m", "December 14, 2026 \u2013 Release Notes", "wizards-news")]).title).toBe("December 14, 2026 \u2013 Release Notes");
+  });
+  it("ranks posts: other news, Secret Lair, Commander decklists, then a rules post above every kind", () => {
+    expect(postRank(post("n", "The 2026 Holiday Promo Card", "wizards-news"))).toBe(0);
+    expect(postRank(post("s", "Secret Lair Announces: Doomsdrop"))).toBe(1);
+    expect(postRank(post("d", "Commander Decklists", "commander-decklists"))).toBe(2);
+    expect(postRank(post("b", "Commander Brackets Beta Update", "wizards-news"))).toBe(RULES_RANK);
+    expect(postRank(post("r", "Commander Banned and Restricted Announcement", "secret-lair"))).toBe(RULES_RANK);
+    expect(postRank(drop("x", "Sol Ring"))).toBeNull();
+    // A drop's sale-time push is a secret-lair item too, but never a post: it keeps the order the news happened.
+    const sale: PushItem = { kind: "secret-lair", sale: true, key: "sale:c1", batch: "sale:c1", title: "Secret Lair: Brackets of Doom", onSaleAt: new Date("2026-11-09T17:00:00Z"), preQueueAt: null, zone: "America/Los_Angeles", image: null, href: "/out/wizards/c1" };
+    expect(postRank(sale)).toBeNull();
+  });
+  it("a post handed in with another, outside collapse, stands only for itself", () => {
+    expect(toMessage([post("a", "Alpha"), post("b", "Beta")]).keys).toEqual(["post:a"]);
   });
 });
 
