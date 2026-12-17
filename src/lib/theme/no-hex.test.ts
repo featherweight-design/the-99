@@ -43,6 +43,8 @@ const ALLOWED = new Set([
   "components/public/og-card-image.tsx",
   // The commander's link-preview image, the same way: its inks are `og-card-image.tsx`'s `INK`; its one literal is the shade.
   "components/public/og-commander-image.tsx",
+  // The public deck's link-preview image, the commander image with the deck in place: same inks, same one literal shade.
+  "components/public/og-deck-image.tsx",
   // The theme library's own tests are about hex values, so they contain them.
   "lib/theme/color.test.ts",
   "lib/theme/parse-css.test.ts",
