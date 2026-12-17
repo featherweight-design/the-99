@@ -7,6 +7,9 @@ export const publicDeckCopy = {
     row: "Share a link",
     on: "On",
     off: "Off",
+    /** The deck header's mark and the /decks key's word (R2): a deck with a live link. */
+    mark: "Public link",
+    key: "public link",
     rowAria: (deckName: string, on: boolean) => `Share a link to ${deckName}, ${on ? "on" : "off"}`,
   },
   /** The step the row opens: the dropdown widens to the delete pane's width; on the phone the sheet's ‹ step. */

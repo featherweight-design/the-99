@@ -28,6 +28,7 @@ import { FirstCommitOffer } from "./first-commit-offer";
 import { StatusPillBadge } from "./status-pill";
 import { SpineBracketChip } from "./bracket-chip";
 import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
+import { PublicLinkMark } from "./public-link-mark";
 import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
 import { HeaderNoticeTag, type HeaderNotice } from "./notice-tag";
 import type { TileBracket } from "../../lib/decks/read";
@@ -533,6 +534,7 @@ export function SpineDesktop({
             />
             <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
             {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
+            {(deck as { publicToken?: string | null }).publicToken ? <PublicLinkMark /> : null}
             {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
           </div>
 

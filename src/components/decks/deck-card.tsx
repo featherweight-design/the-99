@@ -20,6 +20,8 @@ import { StatusPillBadge } from "./status-pill";
 import { BracketChip } from "./bracket-chip";
 import { NoticeMark, noticeSentence, noticeSpoken } from "./notice-tag";
 import { HiddenFromFriendsGlyph } from "./hidden-from-friends-mark";
+import { PublicLinkGlyph } from "./public-link-mark";
+import { publicDeckCopy } from "../../lib/copy/public-deck";
 import { socialCopy } from "../../lib/copy/social";
 import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
 import { noticesHref } from "../../lib/notices/arrival";
@@ -349,9 +351,10 @@ export function DeckCard({
   const notice = noticeSpoken(deck.notice ?? null);
   // The glyph marks a deck hidden ON ITS OWN (README 4b): a Settings rule is stated once, in Settings, not on every tile.
   const hiddenMark = friendPrefs !== null && deck.hiddenFromFriends === true;
-  const spokenStatus = [withBracket, hiddenMark ? socialCopy.hideDeck.key : null, notice].filter(Boolean).join(", ");
+  const linkMark = Boolean((deck as { publicToken?: string | null }).publicToken);
+  const spokenStatus = [withBracket, hiddenMark ? socialCopy.hideDeck.key : null, linkMark ? publicDeckCopy.menu.key : null, notice].filter(Boolean).join(", ");
   // The yield applies only to a RANGE beside a notice or the hidden glyph: a single mark's name fits beside any tag.
-  const yieldsFace = Boolean(deck.bracket && (deck.notice || hiddenMark) && verdictHead(deck.bracket.permits, deck.bracket.answered).split);
+  const yieldsFace = Boolean(deck.bracket && (deck.notice || hiddenMark || linkMark) && verdictHead(deck.bracket.permits, deck.bracket.answered).split);
   const yieldClasses = deck.notice && hiddenMark ? YIELD_HIDDEN : YIELD;
   // A guided run's line takes the detail row (and its slot) while it lasts, as `created today` does on a New tile.
   const guided = deck.guided ?? null;
@@ -514,6 +517,12 @@ export function DeckCard({
             // this row is presentation.
             <span data-hidden-from-friends className="inline-flex flex-none text-[color:var(--fg-muted)]">
               <HiddenFromFriendsGlyph size={16} />
+            </span>
+          ) : null}
+          {linkMark ? (
+            // Public deck link R2: after the hidden glyph, the same size and ink; its name rides the cover link's too.
+            <span data-public-link className="inline-flex flex-none text-[color:var(--fg-muted)]">
+              <PublicLinkGlyph size={16} />
             </span>
           ) : null}
           {deck.notice ? (

@@ -31,6 +31,7 @@ import { TRUNCATES } from "./truncates";
 import { StatusPillBadge } from "./status-pill";
 import { SpineBracketChip } from "./bracket-chip";
 import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
+import { PublicLinkMark } from "./public-link-mark";
 import { HeaderNoticeTag } from "./notice-tag";
 import { verdictHead } from "../../lib/bracket/verdict-head";
 
@@ -156,6 +157,7 @@ export function SpineMobile({
         <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
       )}
       {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
+            {(deck as { publicToken?: string | null }).publicToken ? <PublicLinkMark /> : null}
       {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
     </div>
   );

@@ -4,6 +4,8 @@ import { KEY_BOX, MarkKey, type MarkKeyEntry } from "./mark-key";
 import { NoticeMark } from "./notice-tag";
 import { HiddenFromFriendsGlyph } from "./hidden-from-friends-mark";
 import { socialCopy } from "../../lib/copy/social";
+import { PublicLinkGlyph } from "./public-link-mark";
+import { publicDeckCopy } from "../../lib/copy/public-deck";
 
 /**
  * The /decks key for the tile's notice mark (tile marker addendum §3): how a phone player, with no
@@ -36,6 +38,10 @@ export function DecksMarkKey({ decks, friends = false }: {
       sample: <span className="inline-flex text-[color:var(--fg-muted)]"><HiddenFromFriendsGlyph size={16} /></span>,
       word: socialCopy.hideDeck.key,
     });
+  }
+  // Public deck link R2: the glyph a tile draws for a deck with a live link.
+  if (decks.some((d) => Boolean((d as { publicToken?: string | null }).publicToken))) {
+    marks.push({ id: "publicLink", sample: <span className="inline-flex text-[color:var(--fg-muted)]"><PublicLinkGlyph size={16} /></span>, word: publicDeckCopy.menu.key });
   }
   if (marks.length === 0) return null;
   return (
