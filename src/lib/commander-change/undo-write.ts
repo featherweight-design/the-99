@@ -14,7 +14,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { db } from "../../db";
 import { cards, deckCards, decks } from "../../db/schema";
 import { deckBodySize } from "../decks/deck-size";
-import { pruneOrphanLocks } from "../decks/locks";
+import { pruneOrphanLocks, reviveDormantTags } from "../decks/locks";
 import { pruneOrphanProxies } from "../decks/prune-proxies";
 import { touchDeck } from "../decks/touch";
 
@@ -77,6 +77,8 @@ export async function writeUndoPartnerAdd(
   if (refusal) return { ok: false, reason: refusal };
 
   if (cutOracleId !== null) {
+    // The card comes back with its tags (per-deck card tags), woken before the insert.
+    await reviveDormantTags(tx, deckId, [cutOracleId]);
     // An upsert: the add may have taken one copy of a stack, and an insert from another request can
     // land between the read and here (the lock above holds rows, not absences).
     await tx.insert(deckCards).values({ deckId, oracleId: cutOracleId, quantity: 1, auto: false })
