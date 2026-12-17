@@ -1,0 +1,5 @@
+[{"id":"decks-1300","w":1300,"h":900,"fix":{"prop":true,"path":"/decks"},"pre":"window.scrollTo(0, 560)"},
+ {"id":"decks-390","w":390,"h":844,"fix":{"prop":true,"path":"/decks"},"pre":"window.scrollTo(0, [...document.querySelectorAll('li')].find(e=>e.textContent.includes('Prime Time')).getBoundingClientRect().top + scrollY - 120)"},
+ {"id":"decks-key-390","w":390,"h":844,"fix":{"prop":true,"path":"/decks"}},
+ {"id":"decks-today-1300","w":1300,"h":900,"fix":{"prop":false,"path":"/decks"},"pre":"window.scrollTo(0, 560)"},
+ {"id":"decks-today-390","w":390,"h":844,"fix":{"prop":false,"path":"/decks"},"pre":"window.scrollTo(0, [...document.querySelectorAll('li')].find(e=>e.textContent.includes('Prime Time')).getBoundingClientRect().top + scrollY - 120)"}]
