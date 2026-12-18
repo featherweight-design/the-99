@@ -1,0 +1,590 @@
+--- /dev/null
++++ b/src/components/admin/lore-admin.tsx
+@@ -0,0 +1,379 @@
++"use client";
++
++import { useState } from "react";
++import Link from "next/link";
++import { loreAdminCopy as copy } from "../../lib/copy/admin-lore";
++import {
++  minutesOf,
++  readiness,
++  wordsOf,
++  TITLE_MAX,
++  type LoreArcRow,
++  type LoreDraft,
++  type LoreOut,
++  type LoreSlot,
++  type LoreState,
++  type StoryPost,
++} from "../../lib/admin/lore";
++import type { LorePiece } from "../../lib/lore/sample";
++import { LorePieceView } from "../lore/lore-piece";
++import { SectionHead } from "./costs-detail";
++import { SegmentedSwitch } from "../ui/segmented-switch";
++import { ExternalLink } from "../ui/external-link";
++import { UNAVAILABLE_FILLED } from "../ui/button";
++
++// Admin › Lore (design addendum R1, not shipped). The list (Coming up by Monday, Out, Arcs, Wizards story posts)
++// follows the Groups list; the editor follows the group editor (FIELD, Field, pending bar), with the readiness
++// checklist and the Schedule box in a right column from `lg`.
++
++const LINK = "text-[13px] text-[color:var(--accent-text)]";
++const FIELD =
++  "h-[44px] w-full min-w-0 rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[12px] text-[16px] text-[color:var(--fg)] md:h-[38px] [@media(pointer:fine)]:md:text-[13.5px]";
++const AREA =
++  "block w-full min-w-0 resize-y rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[12px] py-[10px] text-[16px] leading-[1.6] text-[color:var(--fg)] [@media(pointer:fine)]:md:text-[14px]";
++const BOX = "overflow-hidden rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]";
++const ROW = "flex items-start gap-[12px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] py-[12px] first:border-t-0 md:px-[16px]";
++const TAG = "whitespace-nowrap rounded-[4px] border border-solid px-[6px] py-[2px] font-mono text-[9.5px] uppercase tracking-[0.08em]";
++
++function StateTag({ state }: { state: LoreState | "empty" | "off" }) {
++  const tone =
++    state === "scheduled"
++      ? "border-[color:var(--accent)] text-[color:var(--accent-text)]"
++      : state === "empty"
++        ? "border-[color:var(--warning)] text-[color:var(--warning)]"
++        : state === "published"
++          ? "border-[color:var(--border)] text-[color:var(--fg-faint)]"
++          : "border-[color:var(--border-strong)] text-[color:var(--fg-muted)]";
++  return <span className={`${TAG} ${tone}`}>{copy.state[state]}</span>;
++}
++
++const Day = ({ d }: { d: string }) => <span className="w-[52px] flex-none pt-[1px] font-mono text-[12px] text-[color:var(--fg-body)]">{d}</span>;
++
++function SlotRow({ slot }: { slot: LoreSlot }) {
++  if (slot.kind === "off")
++    return (
++      <li className={ROW}>
++        <Day d={slot.monday} />
++        <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
++          <span><StateTag state="off" /></span>
++          <span className="text-[12.5px] text-[color:var(--fg-muted)]">{copy.offLine}</span>
++        </span>
++      </li>
++    );
++  if (slot.kind === "empty")
++    return (
++      <li className={ROW}>
++        <Day d={slot.monday} />
++        <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
++          <span><StateTag state="empty" /></span>
++          <span className="text-[12.5px] text-[color:var(--fg-muted)]">{copy.emptyLine(slot.arc, slot.week, slot.weeks)}</span>
++        </span>
++        <Link href="/admin/lore/new" className={`${LINK} flex-none`}>{copy.write}</Link>
++      </li>
++    );
++  const meta = [`${slot.arc} · ${copy.weekOf(slot.week, slot.weeks)}`, slot.card, slot.writer && copy.by(slot.writer), slot.state === "draft" && copy.words(slot.words)].filter(Boolean).join(" · ");
++  return (
++    <li className={ROW}>
++      <Day d={slot.monday} />
++      <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
++        <span className="flex flex-wrap items-center gap-x-[8px] gap-y-[4px]">
++          <span className="min-w-0 text-[14px] font-medium text-[color:var(--fg)] [overflow-wrap:anywhere]">{slot.title}</span>
++          <StateTag state={slot.state} />
++        </span>
++        <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)] [overflow-wrap:anywhere]">{meta}</span>
++      </span>
++      <Link href={`/admin/lore/${slot.id}`} className={`${LINK} flex-none`}>{copy.edit}</Link>
++    </li>
++  );
++}
++
++function Select({ value, label, options, muted }: { value: string; label: string; options: string[]; muted?: boolean }) {
++  return (
++    <span className="relative flex min-w-0">
++      <select aria-label={label} defaultValue={value} className={`${FIELD} appearance-none pr-[32px] ${muted ? "text-[color:var(--fg-muted)]" : ""}`}>
++        {options.map((o) => <option key={o}>{o}</option>)}
++      </select>
++      <span aria-hidden className="pointer-events-none absolute right-[12px] top-1/2 -translate-y-1/2 text-[12px] text-[color:var(--fg-muted)]">▾</span>
++    </span>
++  );
++}
++
++export function LoreList({ slots, out, outTotal, arcs, arcTotal, posts, sets }: { slots: LoreSlot[]; out: LoreOut[]; outTotal: number; arcs: LoreArcRow[]; arcTotal: number; posts: StoryPost[]; sets: string[] }) {
++  const gap = slots.find((s) => s.kind === "empty");
++  return (
++    <div className="flex flex-col gap-[12px] px-[16px] pb-[28px] pt-[16px] md:px-[28px] md:pb-[40px] md:pt-[22px]">
++      {gap && <p role="status" className="m-0 text-pretty text-[13px] leading-[1.6] text-[color:var(--warning)]">{copy.gap(`Mon ${gap.monday}`)}</p>}
++      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-[28px] gap-y-[12px] min-[1100px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
++        <div className="flex min-w-0 flex-col gap-[12px]">
++          <div className="flex items-end gap-[10px]">
++            <SectionHead title={copy.upNext} meta={copy.upNextMeta(slots.length)} />
++            <Link href="/admin/lore/new" className={`${LINK} ml-auto inline-flex min-h-[32px] items-center`}>{copy.newPiece}</Link>
++          </div>
++          <ul className={`m-0 list-none p-0 ${BOX}`}>{slots.map((s) => <SlotRow key={s.monday} slot={s} />)}</ul>
++
++          <SectionHead title={copy.published} meta={copy.publishedMeta(outTotal)} />
++          <ul className={`m-0 list-none p-0 ${BOX}`}>
++            {out.map((o) => (
++              <li key={o.id} className={ROW}>
++                <Day d={o.date} />
++                <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
++                  <span className="text-[14px] text-[color:var(--fg)] [overflow-wrap:anywhere]">{o.title}</span>
++                  <span className="text-[12.5px] text-[color:var(--fg-muted)]">{`${o.arc} · ${copy.weekOf(o.week, o.weeks)} · ${copy.by(o.writer)}`}</span>
++                </span>
++                <Link href={`/admin/lore/${o.id}`} className={`${LINK} flex-none`}>{copy.edit}</Link>
++              </li>
++            ))}
++          </ul>
++          <Link href="/admin/lore/out" className={`${LINK} self-start`}>{copy.showAll(outTotal)}</Link>
++        </div>
++
++        <div className="flex min-w-0 flex-col gap-[12px]">
++          <div className="flex items-end gap-[10px]">
++            <SectionHead title={copy.arcs} meta={copy.arcsMeta(arcTotal)} />
++            <Link href="/admin/lore/arcs/new" className={`${LINK} ml-auto inline-flex min-h-[32px] items-center`}>{copy.newArc}</Link>
++          </div>
++          <ul className={`m-0 list-none p-0 ${BOX}`}>
++            {arcs.map((a) => (
++              <li key={a.id} className={ROW}>
++                <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
++                  <span className="flex flex-wrap items-center gap-x-[8px] gap-y-[4px]">
++                    <span className="min-w-0 text-[14px] font-medium text-[color:var(--fg)]">{a.name}</span>
++                    <span className={`${TAG} border-[color:var(--border-strong)] text-[color:var(--fg-muted)]`}>{copy.arcKind[a.kind]}</span>
++                  </span>
++                  <span className="text-[12.5px] text-[color:var(--fg-muted)]"><span className="font-mono text-[11px]">{a.span}</span>{` · ${copy.arcProgress(a.out, a.weeks)}`}</span>
++                </span>
++                <Link href={`/admin/lore/arcs/${a.id}`} className={`${LINK} flex-none`}>{copy.edit}</Link>
++              </li>
++            ))}
++          </ul>
++          <Link href="/admin/lore/arcs" className={`${LINK} self-start`}>{copy.showAllArcs(arcTotal)}</Link>
++
++          <SectionHead title={copy.posts} meta={copy.postsMeta(posts.length)} />
++          <p className="m-0 text-pretty text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.postsHint}</p>
++          <ul className={`m-0 list-none p-0 ${BOX}`}>
++            {posts.map((p) => (
++              <li key={p.id} className="flex flex-col gap-[8px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] py-[12px] first:border-t-0 md:px-[16px]">
++                <span className="flex flex-col gap-[2px]">
++                  <ExternalLink href={p.url} label={p.title} className="text-[13.5px] text-[color:var(--fg)]" />
++                  <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{p.date}</span>
++                </span>
++                <Select value={p.guess ?? copy.matchPick} label={copy.matchTo} options={[copy.matchPick, ...sets, copy.matchNone]} muted={!p.guess} />
++              </li>
++            ))}
++          </ul>
++        </div>
++      </div>
++    </div>
++  );
++}
++
++function Field({ label, hint, aside, children }: { label: string; hint?: string; aside?: string; children: React.ReactNode }) {
++  return (
++    <label className="flex min-w-0 flex-col gap-[6px]">
++      <span className="flex items-baseline gap-[8px]">
++        <span className="text-[12.5px] text-[color:var(--fg-muted)]">{label}</span>
++        {aside && <span className="ml-auto font-mono text-[10.5px] text-[color:var(--fg-faint)]">{aside}</span>}
++      </span>
++      {children}
++      {hint && <span className="text-[12px] leading-[1.5] text-[color:var(--fg-faint)]">{hint}</span>}
++    </label>
++  );
++}
++
++function Check({ ok, text }: { ok: boolean; text: string }) {
++  return (
++    <li className="flex items-start gap-[9px] text-[13px] leading-[1.45]">
++      <span
++        aria-hidden
++        className={`mt-[1px] flex h-[16px] w-[16px] flex-none items-center justify-center rounded-full border-[1.5px] border-solid text-[10px] ${
++          ok ? "border-[color:var(--success)] bg-[color:var(--success)] text-[color:var(--bg)]" : "border-[color:var(--fg-faint)] text-transparent"
++        }`}
++      >
++        ✓
++      </span>
++      <span className={ok ? "text-[color:var(--fg-body)]" : "text-[color:var(--fg)]"}>{text}</span>
++    </li>
++  );
++}
++
++export function LoreEditor({
++  draft,
++  dirty,
++  initialTab = "write",
++  preview,
++  arcs,
++}: {
++  draft: LoreDraft;
++  dirty: string[];
++  initialTab?: "write" | "preview";
++  preview: LorePiece;
++  arcs: string[];
++}) {
++  const [tab, setTab] = useState(initialTab);
++  const checks = readiness(draft);
++  const missing = checks.filter((c) => !c.ok).length;
++  const words = wordsOf(draft.story);
++  const monday = `Mon ${draft.monday}`;
++  const checkText = (c: (typeof checks)[number]) => copy.checks[c.key];
++
++  const side = (
++    <div className="flex min-w-0 flex-col gap-[12px]">
++      <section aria-labelledby="lore-ready" className={`${BOX} flex flex-col gap-[10px] px-[14px] py-[13px] md:px-[16px]`}>
++        <h2 id="lore-ready" className="m-0 text-[14px] font-semibold text-[color:var(--fg)]">{copy.ready}</h2>
++        <ul className="m-0 flex list-none flex-col gap-[7px] p-0">{checks.map((c) => <Check key={c.key} ok={c.ok} text={checkText(c)} />)}</ul>
++      </section>
++
++      <section aria-labelledby="lore-schedule" className={`${BOX} flex flex-col gap-[10px] px-[14px] py-[13px] md:px-[16px]`}>
++        <h2 id="lore-schedule" className="m-0 text-[14px] font-semibold text-[color:var(--fg)]">{copy.scheduleHead}</h2>
++        {draft.state === "draft" ? (
++          <>
++            <button
++              type="button"
++              disabled={missing > 0 || dirty.length > 0}
++              className={`h-[46px] w-full whitespace-nowrap rounded-[10px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] md:h-[40px] md:rounded-[8px] ${UNAVAILABLE_FILLED}`}
++            >
++              {copy.schedule(monday)}
++            </button>
++            {(missing > 0 || dirty.length > 0) && (
++              <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{missing > 0 ? copy.scheduleBlocked(missing) : copy.scheduleSaveFirst}</p>
++            )}
++          </>
++        ) : draft.state === "scheduled" ? (
++          <>
++            <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-body)]">{copy.scheduled(monday)}</p>
++            <button type="button" className="h-[46px] w-full rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] md:h-[40px]">
++              {copy.unschedule}
++            </button>
++          </>
++        ) : (
++          <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-body)]">{copy.out(draft.outOn ?? "")}</p>
++        )}
++      </section>
++    </div>
++  );
++
++  const pending = dirty.length > 0 && (
++    <div className="flex flex-col items-stretch gap-[14px] rounded-[12px] border border-solid border-[color:var(--accent)] bg-[color:var(--surface-raised)] p-[14px] md:flex-row md:items-center md:px-[16px]">
++      <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
++        <span className="text-[14px] font-semibold text-[color:var(--fg)]">{copy.pendingTitle}</span>
++        <span className="text-pretty text-[13px] leading-[1.55] text-[color:var(--fg-body)]">{copy.pendingLines(dirty.join(", "))}</span>
++      </div>
++      <div className="flex flex-none justify-end gap-[10px]">
++        <button type="button" className="h-[46px] flex-1 rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] md:h-[40px] md:flex-none">
++          {copy.undo}
++        </button>
++        <button type="button" className="h-[46px] flex-1 whitespace-nowrap rounded-[10px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] md:h-[40px] md:flex-none md:rounded-[8px]">
++          {draft.state === "draft" ? copy.saveDraft : copy.save}
++        </button>
++      </div>
++    </div>
++  );
++
++  const del = draft.state === "draft" && draft.id && (
++    <button type="button" className="min-h-[32px] border-0 bg-transparent p-0 text-[13px] text-[color:var(--danger)]">{copy.delete}</button>
++  );
++
++  return (
++    <div className="flex flex-col gap-[14px] px-[16px] pb-[28px] pt-[16px] md:px-[28px] md:pb-[40px] md:pt-[20px]">
++      <div className="flex flex-wrap items-center gap-[10px]">
++        <SegmentedSwitch
++          kind="tabs"
++          size="compact"
++          fill
++          ariaLabel={copy.tabs.write}
++          segments={[{ value: "write", label: copy.tabs.write }, { value: "preview", label: copy.tabs.preview }]}
++          value={tab}
++          onChange={setTab}
++        />
++        <span className="flex items-center gap-[8px]">
++          <StateTag state={draft.state} />
++          <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{draft.state === "published" ? `out ${draft.outOn}` : monday}</span>
++        </span>
++      </div>
++
++      {tab === "preview" ? (
++        <>
++          <p className="m-0 text-[12.5px] text-[color:var(--fg-muted)]">{copy.previewNote}</p>
++          <div className="overflow-hidden rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--bg)]">
++            <LorePieceView piece={preview} />
++          </div>
++          {pending}
++        </>
++      ) : (
++        <div className="grid grid-cols-[minmax(0,1fr)] gap-[22px] min-[1100px]:grid-cols-[minmax(0,1fr)_320px] min-[1100px]:gap-[28px]">
++          <div className="flex min-w-0 flex-col gap-[16px]">
++            <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-[12px] md:grid-cols-[minmax(0,1fr)_110px_minmax(0,0.8fr)]">
++              <Field label={copy.arc}><Select value={draft.arc} label={copy.arc} options={arcs} /></Field>
++              <Field label={copy.week}><Select value={String(draft.week)} label={copy.week} options={Array.from({ length: draft.weeks }, (_, i) => String(i + 1))} /></Field>
++              <p className="col-span-2 m-0 text-[12.5px] text-[color:var(--fg-muted)] md:hidden">{copy.monday} <span className="font-mono text-[12.5px] text-[color:var(--fg)]">{monday}</span>{`, ${copy.mondayTime}`}</p>
++              <div className="hidden min-w-0 flex-col gap-[6px] md:flex">
++                <span className="text-[12.5px] text-[color:var(--fg-muted)]">{copy.monday}</span>
++                <span className="flex h-[44px] items-center font-mono text-[13.5px] text-[color:var(--fg)] md:h-[38px]">{monday}</span>
++                <span className="text-[12px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.mondayHint}</span>
++              </div>
++            </div>
++
++            <div className="flex min-w-0 flex-col gap-[6px]">
++              <span className="text-[12.5px] text-[color:var(--fg-muted)]">{copy.card}</span>
++              {draft.card && (
++                <div className={`${BOX} flex items-center gap-[12px] px-[12px] py-[10px]`}>
++                  <img src={draft.card.image} alt="" className="block h-[64px] w-[46px] flex-none rounded-[3px] object-cover" />
++                  <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
++                    <span className="text-[14px] font-medium text-[color:var(--fg)]">{draft.card.name}</span>
++                    <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{`${draft.card.set} · #${draft.card.number}`}</span>
++                    <span className="text-[12px] text-[color:var(--fg-muted)]">{`Art by ${draft.card.artist}`}</span>
++                  </span>
++                  <button type="button" className={`${LINK} flex-none border-0 bg-transparent p-0`}>{copy.change}</button>
++                </div>
++              )}
++              <span className="text-[12px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.cardHint}</span>
++            </div>
++
++            <Field label={copy.title} hint={copy.titleHint(TITLE_MAX - draft.title.length)}>
++              <input defaultValue={draft.title} maxLength={TITLE_MAX} className={FIELD} />
++            </Field>
++            <Field label={copy.hook} hint={copy.hookHint}>
++              <input defaultValue={draft.hook} className={FIELD} />
++            </Field>
++            <Field label={copy.writer} hint={copy.writerHint}>
++              <input defaultValue={draft.writer} className={`${FIELD} md:max-w-[320px]`} />
++            </Field>
++            <Field label={copy.story} hint={copy.storyHint} aside={copy.storyCount(words, minutesOf(words))}>
++              <textarea defaultValue={draft.story} rows={14} className={AREA} />
++            </Field>
++            <Field label={copy.art} hint={copy.artHint}>
++              <textarea defaultValue={draft.art} rows={3} className={AREA} />
++            </Field>
++
++            <div className="flex min-w-0 flex-col gap-[8px]">
++              <span className="text-[12.5px] text-[color:var(--fg-muted)]">{copy.sources}</span>
++              {draft.sources.length === 0 && <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.noSources}</p>}
++              <ul className={`m-0 list-none p-0 ${draft.sources.length ? BOX : "hidden"}`}>
++                {draft.sources.map((s) => (
++                  <li key={s.url} className={ROW}>
++                    <span className={`${TAG} mt-[2px] flex-none border-[color:var(--border-strong)] text-[color:var(--fg-muted)]`}>{s.kind === "read" ? copy.read : copy.listen}</span>
++                    <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
++                      <ExternalLink href={s.url} label={s.title} className="text-[13.5px] text-[color:var(--fg)]" />
++                      <span className="text-[12px] text-[color:var(--fg-muted)]">{s.by}</span>
++                    </span>
++                    <button type="button" className={`${LINK} flex-none border-0 bg-transparent p-0`}>{copy.remove}</button>
++                  </li>
++                ))}
++              </ul>
++              <span className="flex flex-wrap gap-x-[18px] gap-y-[4px]">
++                <button type="button" className={`${LINK} min-h-[32px] border-0 bg-transparent p-0`}>{copy.addFromPosts}</button>
++                <button type="button" className={`${LINK} min-h-[32px] border-0 bg-transparent p-0`}>{copy.addLink}</button>
++              </span>
++              <span className="text-[12px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.sourcesHint}</span>
++            </div>
++
++            {pending}
++            {del && <div className="hidden min-[1100px]:flex">{del}</div>}
++          </div>
++          <div className="min-[1100px]:sticky min-[1100px]:top-[calc(var(--admin-head-h,0px)+16px)] min-[1100px]:self-start">{side}</div>
++          {del && <div className="flex min-[1100px]:hidden">{del}</div>}
++        </div>
++      )}
++    </div>
++  );
++}
+--- /dev/null
++++ b/src/lib/admin/lore.ts
+@@ -0,0 +1,53 @@
++// Admin › Lore (design addendum R1, not shipped): the shapes the Lore tab's list and editor draw.
++
++export type LoreState = "draft" | "scheduled" | "published";
++export type ArcKind = "set" | "artist" | "character" | "theme";
++
++export type LoreCardPick = { name: string; set: string; number: string; image: string; artist: string };
++
++/** One Monday in the list's Coming up: a piece, an empty slot an arc plans, or a week off between arcs. */
++export type LoreSlot =
++  | { kind: "piece"; id: string; monday: string; state: LoreState; title: string; arc: string; week: number; weeks: number; card: string | null; writer: string | null; words: number }
++  | { kind: "empty"; monday: string; arc: string; week: number; weeks: number }
++  | { kind: "off"; monday: string };
++
++export type LoreOut = { id: string; date: string; title: string; arc: string; week: number; weeks: number; writer: string };
++export type LoreArcRow = { id: string; name: string; kind: ArcKind; span: string; out: number; weeks: number };
++export type StoryPost = { id: string; title: string; date: string; url: string; guess: string | null };
++
++export type LoreSourceRow = { title: string; by: string; url: string; kind: "read" | "listen" };
++
++export type LoreDraft = {
++  id: string | null;
++  state: LoreState;
++  arc: string;
++  week: number;
++  weeks: number;
++  monday: string;
++  outOn: string | null;
++  card: LoreCardPick | null;
++  title: string;
++  hook: string;
++  writer: string;
++  story: string;
++  art: string;
++  sources: LoreSourceRow[];
++};
++
++export const TITLE_MAX = 70;
++export const wordsOf = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
++/** Reading time at 200 words a minute, at least one. */
++export const minutesOf = (words: number) => Math.max(1, Math.round(words / 200));
++
++/** What a piece still lacks before it can be scheduled, in the editor's checklist order. */
++export function readiness(d: LoreDraft) {
++  const words = wordsOf(d.story);
++  return [
++    { key: "title", ok: d.title.trim().length > 0 },
++    { key: "hook", ok: d.hook.trim().length > 0 },
++    { key: "card", ok: d.card !== null },
++    { key: "story", ok: words > 0, words },
++    { key: "writer", ok: d.writer.trim().length > 0 },
++    { key: "source", ok: d.sources.length > 0 },
++  ] as const;
++}
+--- /dev/null
++++ b/src/lib/copy/admin-lore.ts
+@@ -0,0 +1,95 @@
++// Admin › Lore (design addendum R1, 2026-12-18, not shipped): the copy for the Lore tab's list and piece editor.
++// A person writes every piece; the admin places it on a Monday and schedules it. Owed to /copy-review.
++
++const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
++
++export const loreAdminCopy = {
++  tab: "Lore",
++  sub: "Card of the week: what goes out each Monday, who wrote it, and where the story comes from.",
++  back: "‹ Lore",
++  newTitle: "New piece",
++
++  // List
++  gap: (monday: string) => `Nothing is scheduled for ${monday}. Readers get no piece that week unless one is.`,
++  upNext: "Coming up",
++  upNextMeta: (weeks: number) => `next ${weeks} Mondays`,
++  newPiece: "New piece",
++  edit: "Edit",
++  write: "Write it",
++  state: { scheduled: "Scheduled", draft: "Draft", published: "Out", empty: "Nothing yet", off: "Week off" },
++  weekOf: (week: number, weeks: number) => `Week ${week} of ${weeks}`,
++  by: (writer: string) => `By ${writer}`,
++  words: (n: number) => plural(n, "word", "words"),
++  offLine: "Between arcs. Nothing goes out.",
++  emptyLine: (arc: string, week: number, weeks: number) => `${arc} · Week ${week} of ${weeks}, not started`,
++  published: "Out",
++  publishedMeta: (n: number) => `${n} so far`,
++  showAll: (n: number) => `Show all ${n}`,
++  arcs: "Arcs",
++  arcsMeta: (n: number) => plural(n, "arc", "arcs"),
++  newArc: "New arc",
++  arcKind: { set: "Set story", artist: "Artist", character: "Character", theme: "Theme" },
++  showAllArcs: (n: number) => `Show all ${n}`,
++  arcProgress: (out: number, weeks: number) => `${out} of ${weeks} out`,
++  posts: "Wizards story posts",
++  postsMeta: (n: number) => `${n} to match`,
++  postsHint: "New Magic Story posts from Wizards’ site. Match each to its set, so the set’s cards can point to it.",
++  matchTo: "Set",
++  matchNone: "Not a set’s story",
++  matchPick: "Pick a set",
++
++  // Editor
++  meta: (arc: string, week: number, weeks: number, monday: string) => `${arc} · Week ${week} of ${weeks} · ${monday}`,
++  tabs: { write: "Write", preview: "Preview" },
++  arc: "Arc",
++  week: "Week",
++  monday: "Goes out",
++  mondayHint: "Monday, 8 AM Central",
++  mondayTime: "8 AM Central",
++  card: "Card",
++  cardHint: "The printing whose art leads the piece",
++  change: "Change",
++  title: "Title",
++  titleHint: (left: number) => `${left} characters left`,
++  hook: "Hook",
++  hookHint: "One sentence under the title, and on Home",
++  writer: "Writer",
++  writerHint: "Shown as the byline",
++  story: "Story",
++  storyHint: "In your own words. Quote Wizards a line at most, credited. A blank line starts a new paragraph.",
++  storyCount: (words: number, minutes: number) => `${words} words · ${minutes} min read`,
++  art: "The art",
++  artHint: "A few sentences on the art and the artist",
++  sources: "Wizards sources",
++  noSources: "No sources yet. A piece needs at least one before it can be scheduled.",
++  sourcesHint: "Where the story comes from. Readers see these as Read the story and Listen.",
++  read: "Read",
++  listen: "Listen",
++  remove: "Remove",
++  addFromPosts: "Add from story posts",
++  addLink: "Add a link",
++  ready: "Before it goes out",
++  checks: {
++    title: "A title",
++    hook: "A hook",
++    card: "A card",
++    story: "A story",
++    writer: "A writer",
++    source: "At least one Wizards source",
++  },
++  pendingTitle: "Not saved",
++  pendingLines: (fields: string) => `Changed: ${fields}`,
++  undo: "Undo",
++  saveDraft: "Save draft",
++  save: "Save",
++  scheduleHead: "Schedule",
++  schedule: (monday: string) => `Schedule for ${monday}`,
++  scheduleBlocked: (n: number) => `${plural(n, "thing", "things")} to finish first, listed above.`,
++  scheduleSaveFirst: "Save your changes first.",
++  scheduled: (monday: string) => `Scheduled for ${monday}, 8 AM Central. It goes out by itself.`,
++  unschedule: "Unschedule",
++  out: (date: string) => `Went out ${date}. A save changes it for readers straight away.`,
++  delete: "Delete draft",
++  deleteHint: "Only a draft can be deleted. Unschedule a scheduled piece first.",
++  previewNote: "As readers see it. Your own copies and decks show for you only.",
++} as const;
+--- a/src/components/admin/admin-head.tsx
++++ b/src/components/admin/admin-head.tsx
+@@ -6,6 +6,7 @@
+ import { PendingReporter } from "../shell/pending-reporter";
+ import type { AdminEnv } from "../../lib/admin/environment";
+ import { adminCopy, feedbackAdminCopy, flagCopy } from "../../lib/copy/admin";
++import { loreAdminCopy } from "../../lib/copy/admin-lore";
+ import { isSwitchName, switchKind, switchParent, type SwitchName } from "../../lib/flags/registry";
+ import { SwitchTags } from "./flags-list";
+ import { RIDES_HEADER } from "../ui/under-header";
+@@ -26,8 +27,20 @@
+   { key: "invites", href: "/admin/invites", title: adminCopy.tabs.invites, sub: adminCopy.invites.tree.sub },
+   { key: "payments", href: "/admin/payments", title: adminCopy.tabs.payments, sub: adminCopy.payments.sub },
+   { key: "feedback", href: "/admin/feedback", title: adminCopy.tabs.feedback, sub: feedbackAdminCopy.sub },
++  { key: "lore", href: "/admin/lore", title: loreAdminCopy.tab, sub: loreAdminCopy.sub },
+ ] as const;
+ 
++/** A lore piece's title and where it sits, for the head's detail mode on its editor (Lore addendum L4). */
++export type LoreHeadName = { id: string; title: string; meta: string };
++
++function loreOf(pathname: string, pieces: readonly LoreHeadName[]): { title: string; sub: string | null } | null {
++  const m = /^\/admin\/lore\/([^/]+)\/?$/.exec(pathname);
++  if (!m) return null;
++  if (m[1] === "new") return { title: loreAdminCopy.newTitle, sub: null };
++  const p = pieces.find((x) => x.id === m[1]);
++  return p ? { title: p.title, sub: p.meta } : null;
++}
++
+ /** A group's name and description, for the head's detail mode on its page. */
+ export type GroupHeadName = { id: string; name: string; description: string | null };
+ 
+@@ -148,18 +161,19 @@
+   }, [tabsRef, key]);
+ }
+ 
+-export function AdminHead({ env, groups = [] }: { env: AdminEnv; groups?: readonly GroupHeadName[] }) {
++export function AdminHead({ env, groups = [], pieces = [] }: { env: AdminEnv; groups?: readonly GroupHeadName[]; pieces?: readonly LoreHeadName[] }) {
+   const pathname = usePathname() ?? "/admin";
+   const current = tabFor(pathname);
+   // A switch's page keeps the tab strip, with Switches selected, and titles itself with the switch.
+   const detail = switchOf(pathname);
+   // A group's page, and the new-group page, title themselves likewise with Groups selected.
+-  const group = detail ? null : groupOf(pathname, groups);
++  const group = detail ? null : (groupOf(pathname, groups) ?? loreOf(pathname, pieces));
++  const loreBack = group && pathname.startsWith("/admin/lore");
+   const account = !detail && !group && isAccountPage(pathname);
+   const back = detail
+     ? { href: "/admin/flags", text: adminCopy.flag.back }
+     : group
+-      ? { href: "/admin/groups", text: adminCopy.groups.back }
++      ? loreBack ? { href: "/admin/lore", text: loreAdminCopy.back } : { href: "/admin/groups", text: adminCopy.groups.back }
+       : account
+         ? { href: "/admin/accounts", text: adminCopy.accounts.back }
+         : null;

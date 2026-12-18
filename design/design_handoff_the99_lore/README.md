@@ -1,6 +1,6 @@
 # Card of the week (Lore): design handoff
 
-Approved by Hugh on 2026-12-18 (R4, "this LGTM"). Canvas: https://claude.ai/artifact/CCisWVNV3SrkaSmRTWwpNz (boards Main, Home, Piece, Lore, Card, Year). Each board is also in this folder as a `.dc.html` file: open it from disk.
+Approved by Hugh on 2026-12-18 (R4, "this LGTM"). Canvas: https://claude.ai/artifact/CCisWVNV3SrkaSmRTWwpNz (boards Main, Home, Piece, Lore, Card, Year, Admin). Each board is also in this folder as a `.dc.html` file: open it from disk.
 
 A free weekly piece about one card, its artist and the story behind it. A person writes it in their own words from Wizards' published Magic Story, and it links back to Wizards. It started as a spike from a player asking where Magic's story lives (doc: https://claude.ai/artifact/XW3AnLAAEoDhMVeseWS9Lo).
 
@@ -87,9 +87,55 @@ A free weekly piece about one card, its artist and the story behind it. A person
 - **Q4. Upcoming weeks.** Recommendation: name them by college or theme only.
 - **Q5. Next round.** The in-app card details lines and a *Read the story* row on set pages, as one addendum. These are **not drawn here**.
 
+## Addendum: Admin › Lore (board Admin)
+
+Approved by Hugh on 2026-12-18 ("This LGTM"). Board `Admin.dc.html`, frames `art/la-*`, rendered from main 048d2b71 with `admin-proposal.diff` applied. It follows the shipped Groups list (`groups-list.tsx`) and group editor (`group-editor.tsx`). In the mock, today is Wed Apr 7, 2027, during Back to Strixhaven. Titles, Robin Hale, the story text and the three story posts are stand-ins.
+
+### The list (`/admin/lore`)
+
+- **M1.** A *Lore* tab goes last in `ADMIN_TABS`, after Feedback. It uses the same head as every admin page, with its own sub line.
+- **M2. Coming up, by Monday.** The next five Mondays are drawn as rows. Each row is one of three things:
+  - a piece: title, state tag, then arc · week · card · writer, plus the word count on a draft;
+  - an empty week an arc plans: *Nothing yet*, with *Write it*;
+  - a week off between arcs.
+
+  A `--warning` line at the top of the page names the first Monday that has nothing scheduled.
+- **M3. Out, Arcs and Wizards story posts.**
+  - *Out* lists the last three pieces that went out, each with Edit, then *Show all*.
+  - *Arcs* lists rows of name, kind tag, dates and how many are out.
+  - *Wizards story posts* lists new Magic Story posts that the What's new sitemap reader found: title, date and link, never the text. Each post has a native set picker, prefilled when the title names a set. Matching a post to a set is what puts the set's story on its cards (C2).
+  - On a phone everything stacks. From 1100px, Arcs and the posts sit in a right column.
+
+### The editor (`/admin/lore/[id]`, `/admin/lore/new`)
+
+- **M4.** On this page the head switches to the piece, the same way a group's page does. The title is the piece's title, the sub is *arc · Week n of m · Mon {date}*, and the back link is *‹ Lore*. A `SegmentedSwitch` (tabs, compact) switches between *Write* and *Preview*. Preview draws the real reader page (`LorePieceView`).
+- **M5. Fields, top to bottom:**
+  - Arc and Week, as selects. The Monday follows from them and goes out at 8 AM Central.
+  - Card: the printing whose art leads the piece. *Change* opens card search.
+  - Title, up to 70 characters.
+  - Hook.
+  - Writer, which is the byline.
+  - Story: a plain text box where a blank line starts a paragraph. The word count and read time sit above it.
+  - The art.
+  - Wizards sources: Read or Listen rows, added with *Add from story posts* or *Add a link*.
+- **M6. Before it goes out.** A checklist of six: title, hook, card, story, writer, and at least one Wizards source. *Schedule* stays unavailable (native `disabled`, dimmed to 0.5, with a reason line under it) until all six are done and nothing is unsaved.
+- **M7. Saving** works like the group editor's pending bar: *Not saved*, with Undo and *Save draft*, or *Save* once the piece is out. Both are Waits presses: the busy edge shows, and errors appear in the bar.
+- **M8. The Schedule box, by state:**
+  - Draft: *Schedule for Mon {date}*.
+  - Scheduled: a line saying it goes out by itself at that time, and *Unschedule*.
+  - Out: a line saying a save changes the piece for readers straight away.
+
+  Only a draft can be deleted. *Delete draft* is danger text at the foot of the page.
+
+### Questions answered (approved as recommended)
+
+- **Q6.** Only admins schedule. The writer sends the text, and an admin pastes it in. There are no writer accounts.
+- **Q7.** No hard limit on story length. The word count is shown, and the range is agreed with the writer.
+- **Q8.** One send time for everyone: Mondays, 8 AM Central.
+
 ## Not drawn (non-goals for this handoff)
 
-- **Admin › Lore.** It follows the existing admin pages (`src/app/admin/*`). It was named in P5 but not drawn.
+- **Admin › Lore** was not drawn in R4. It is now drawn in the addendum above.
 - **In-app card details lines and the set-page story row.** These are Q5, the next round.
 - **Browse by artist** as its own page. *Art by* opens the existing card search with an artist query.
 
@@ -97,5 +143,6 @@ A free weekly piece about one card, its artist and the story behind it. A person
 
 - `*.dc.html`, `canvas.json`, `support.js`: the canvas boards. `support.js` is the generated runtime; never import it.
 - `art/`: frames rendered from main 92558d45 with the proposal applied (`lw-*` from R1, `lw2-*` from R2 with the byline).
+- `admin-proposal.diff`: the Admin › Lore components, copy and `AdminHead` change from the addendum. Like `proposal.diff`, it is a harness reference only.
 - `proposal.diff`: a reference implementation run in the render harness. It was not typechecked, linted or tested in the repo. The sample piece (`src/lib/lore/sample.ts`) is stand-in text.
 - `scratch-gen/`: the render rig and board generator (see `HOW.md`).
