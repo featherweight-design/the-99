@@ -265,7 +265,7 @@ it("alerts on a section the parser skips only in a Commander decklists post", as
 });
 
 describe("planFetches", () => {
-  const known = (url: string, lastmod: string | null, title = "A title") => ({ url, lastmod, title }) as KnownPost;
+  const known = (url: string, lastmod: string | null, title = "Post title") => ({ url, lastmod, title }) as KnownPost;
   it("is new posts and edited ones, newest first", () => {
     const entries = [
       { url: "a", lastmod: "2026-01-01" },

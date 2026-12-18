@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import { AdminHead } from "../../components/admin/admin-head";
 import { adminMetadata, requireAdmin } from "../../lib/admin/access";
 import { loadGroupHeads } from "../../lib/admin/groups";
+import { loadLoreHeads } from "../../lib/admin/lore-read";
+import { arcById } from "../../lib/lore/arcs";
+import { isOut, mondayOf } from "../../lib/lore/schedule";
+import { shortDay } from "../../lib/lore/view";
+import { loreAdminCopy } from "../../lib/copy/admin-lore";
 
 // Gated like the render: a stranger's 404 carries the root's metadata alone, as an unknown path's does.
 export const generateMetadata = (): Promise<Metadata> => adminMetadata<Metadata>({ robots: { index: false, follow: false } });
@@ -16,15 +21,27 @@ export const generateMetadata = (): Promise<Metadata> => adminMetadata<Metadata>
  * pinned part (design table R2 delta `page`, and the head pinning row).
  *
  * The head is a client component keyed off the pathname, so the layout hands it every group's name
- * and description for a group's page to title itself with (one small query). Every group write
+ * and description for a group's page to title itself with (one small query), and every Lore piece's title and place. Every group write
  * revalidates `/admin` as a layout, so the names are never stale.
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { env } = await requireAdmin();
-  const groups = await loadGroupHeads();
+  const [groups, lore] = await Promise.all([loadGroupHeads(), loadLoreHeads()]);
+  // A Lore piece's page titles itself with the piece (addendum M4): its title and `arc · Week n of m · Mon {date}` (`out
+  // {date}` once it has gone out, as the drawn frame shows).
+  const now = new Date();
+  const pieces = lore.map((p) => {
+    const arc = arcById(p.arcId);
+    const day = arc ? shortDay(mondayOf(arc, p.week)) : "";
+    return {
+      id: p.id,
+      title: p.title || loreAdminCopy.untitled,
+      meta: arc ? loreAdminCopy.meta(arc.name, p.week, arc.weeks.length, isOut(p, now) ? loreAdminCopy.outOn(day) : `Mon ${day}`) : null,
+    };
+  });
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <AdminHead env={env} groups={groups} />
+      <AdminHead env={env} groups={groups} pieces={pieces} />
       {children}
     </div>
   );

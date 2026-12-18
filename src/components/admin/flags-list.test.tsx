@@ -233,6 +233,7 @@ describe("AdminHead on /admin/flags", () => {
       ["Invites", null],
       ["Payments", null],
       ["Feedback", null],
+      ["Lore", null],
     ]);
   });
 });

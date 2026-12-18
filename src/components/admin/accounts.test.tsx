@@ -392,7 +392,7 @@ describe("AdminHead on the Accounts pages", () => {
     const { container } = render(<AdminHead env="staging" />);
     expect(screen.getByRole("heading", { level: 1, name: "Accounts" })).toBeInTheDocument();
     expect(container.querySelector("header p")).toBeNull();
-    expect(tabs()).toEqual([["Costs", null], [adminCopy.tabs.flags, null], ["Groups", null], ["Accounts", "page"], ["Models", null], ["Invites", null], ["Payments", null], ["Feedback", null]]);
+    expect(tabs()).toEqual([["Costs", null], [adminCopy.tabs.flags, null], ["Groups", null], ["Accounts", "page"], ["Models", null], ["Invites", null], ["Payments", null], ["Feedback", null], ["Lore", null]]);
   });
 
   it("draws the back link and no title on an account's page, which titles itself", () => {
@@ -400,7 +400,7 @@ describe("AdminHead on the Accounts pages", () => {
     render(<AdminHead env="staging" />);
     expect(screen.getByRole("link", { name: adminCopy.accounts.back })).toHaveAttribute("href", "/admin/accounts");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-    expect(tabs().at(-5)).toEqual(["Accounts", "page"]);
+    expect(tabs().at(-6)).toEqual(["Accounts", "page"]);
   });
 });
 

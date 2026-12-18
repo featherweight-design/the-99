@@ -564,6 +564,7 @@ describe("AdminHead", () => {
       ["Invites", "/admin/invites", null],
       ["Payments", "/admin/payments", null],
       ["Feedback", "/admin/feedback", null],
+      ["Lore", "/admin/lore", null],
     ]);
   });
 });
