@@ -40,6 +40,9 @@ const s = vi.hoisted(() => ({
   focusComplete: true,
   packArgs: null as null | { ownedCandidates?: unknown[]; ownedCandidatesComplete?: boolean; ownedOffIndex?: unknown[]; ownedOffIndexComplete?: boolean },
   focusPacked: null as null | unknown[],
+  // New cards for your decks: what the run asked the new-set read, and what it answers (a throw fails soft).
+  newSetArgs: null as null | { request: string; ownedOnly?: { userId: string } | null },
+  newSetFails: false,
 }));
 
 vi.mock("../stub", async (importOriginal) => {
@@ -107,6 +110,14 @@ vi.mock("../answer", () => ({
     }));
   },
 }));
+vi.mock("./new-set-pack", () => ({
+  readNewSetPack: async (a: NonNullable<typeof s.newSetArgs>) => {
+    s.newSetArgs = a;
+    if (s.newSetFails) throw new Error("the new-set read failed");
+    return null;
+  },
+}));
+vi.mock("../../sentry/capture", () => ({ captureServerError: () => undefined }));
 vi.mock("../evidence", () => ({
   buildEvidencePack: (a: NonNullable<typeof s.packArgs>) => { s.packArgs = a; return structuredClone(pack); },
 }));
@@ -189,6 +200,8 @@ beforeEach(() => {
   s.focusComplete = true;
   s.packArgs = null;
   s.focusPacked = null;
+  s.newSetArgs = null;
+  s.newSetFails = false;
 });
 
 /** One staged call's answer: these lines, each after its own wait, then the close. */
@@ -320,6 +333,13 @@ describe("the v2 run's work", () => {
     expect(report.keptCount).toBe(10);
     expect(report.v2).toMatchObject({ in: { add: true, cut: true }, callCount: 2, underProduced: { add: false, cut: false } });
     expect(revalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks the new-set read with the run's request, and a failed read leaves the run as it was (new cards for your decks)", async () => {
+    s.newSetFails = true;
+    await run({ request: "Look through the new Fixture Set cards." });
+    expect(s.newSetArgs).toMatchObject({ request: "Look through the new Fixture Set cards.", ownedOnly: null });
+    expect(s.persisted[0]?.[3]).toBe("spent");
   });
 
   it("Down drops an addition whose card alone bars the target, a restriction the player chose", async () => {

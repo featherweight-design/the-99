@@ -1133,6 +1133,24 @@ describe("ConsiderPanel — New in {set} shelf (new cards for your decks C1)", (
     expect(within(top).getByText("Aang")).toBeInTheDocument();
   });
 
+  it("asks Suggested changes about the shelf from its foot, with the run's cost, and only on that shelf (C2)", () => {
+    const onAskNewSet = vi.fn();
+    mount({
+      suggestions: [suggestion({ name: "Aang", owned: false, newIn }), suggestion({ name: "Rampant Growth", owned: true, role: "ramp" })],
+      onAskNewSet,
+    });
+    const shelf = document.querySelector('[data-shelf-key="newset"]') as HTMLElement;
+    fireEvent.click(within(shelf).getByRole("button", { name: `${addPanelCopy.shelf.askNewSet} ›` }));
+    expect(onAskNewSet).toHaveBeenCalledTimes(1);
+    expect(within(shelf).getByText(addPanelCopy.shelf.askNewSetCost)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: `${addPanelCopy.shelf.askNewSet} ›` })).toHaveLength(1);
+  });
+
+  it("draws no foot without the way to Suggested changes", () => {
+    mount({ suggestions: [suggestion({ name: "Aang", owned: false, newIn })] });
+    expect(screen.queryByRole("button", { name: `${addPanelCopy.shelf.askNewSet} ›` })).toBeNull();
+  });
+
   it("draws no shelf when no card is new", () => {
     mount({ suggestions: [suggestion({ name: "Sol Ring" })] });
     expect(document.querySelector('[data-shelf-key="newset"]')).toBeNull();

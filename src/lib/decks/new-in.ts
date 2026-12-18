@@ -102,3 +102,97 @@ export function pickNewIn(rows: readonly Row[], commanderIds: readonly string[],
   if (!day) return null;
   return { set: day.set, oracleIds: [...day.cards].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([id]) => id) };
 }
+
+/**
+ * The newest release still in its window as of `today`, fits or not: Suggested changes' New in chip is offered on every
+ * deck while a set is new (G2), and a deck no set fits reads `New in {set} · the set`. Same rules and order as
+ * `loadNewIn`'s window, so the two always name the same set when both have one. Null outside every window.
+ */
+export async function loadRecentSet(today: string, q: Reader = db): Promise<NewInSet | null> {
+  const result = await q.execute(sql`
+    select s.code, s.name, (s.released_at + ${NEW_IN_WINDOW_DAYS - 1}::int)::text as last_day
+    from sets s
+    join catalog_first_seen sf on sf.kind = 'set' and sf.key = s.code
+    where sf.baseline = false and s.digital = false
+      and s.set_type = any(${sql.param([...RELEASE_SET_TYPES])}::text[])
+      and s.released_at <= ${today}::date
+      and s.released_at > ${today}::date - ${NEW_IN_WINDOW_DAYS}::int
+    order by s.released_at desc, (s.set_type = 'expansion') desc, s.code
+    limit 1
+  `);
+  const row = (result as unknown as { rows: { code: string; name: string; last_day: string }[] }).rows[0];
+  return row ? { code: row.code, name: row.name, lastDay: row.last_day } : null;
+}
+
+/** A new-set card as the Suggested changes run's evidence states it: catalog words only, never player text. */
+export type NewSetCandidate = { oracleId: string; name: string; typeLine: string; text?: string };
+
+/** The most new-set cards one run's evidence lists: the open read (no EDHREC list) can be the whole set. */
+export const NEW_SET_PACK_MAX = 40;
+
+/**
+ * The new cards of the release `code` belongs to, for the run's evidence when a deck EDHREC lists no new cards for asks
+ * about the set (G2). The release is every release-type set out the same day (a set and its Commander decks, as
+ * `pickNewIn` groups them), and a card is new when no earlier set printed it: a reprint (Sol Ring in the precons) is
+ * not new, and the model knows it already. Commander legal, inside the deck's colours, not basic, not in the deck nor
+ * its commanders; with `ownedBy`, only cards that reader owns (an owned-only run may add nothing else), filtered before
+ * the cap. Rarest first by this release's own printings, then by name, capped at `NEW_SET_PACK_MAX`.
+ */
+export async function loadSetCandidates(
+  code: string, commanderIds: readonly string[], inDeck: ReadonlySet<string>, ownedBy: string | null = null, q: Reader = db,
+): Promise<NewSetCandidate[]> {
+  if (commanderIds.length === 0) return [];
+  const skip = [...new Set([...commanderIds, ...inDeck])];
+  const result = await q.execute(sql`
+    with release as (
+      select s.code, s.released_at from sets s
+      where s.released_at = (select r.released_at from sets r where r.code = ${code})
+        and s.digital = false and s.set_type = any(${sql.param([...RELEASE_SET_TYPES])}::text[])
+    ),
+    ci as (
+      select array(
+        select distinct x from cards c, unnest(c.color_identity) x
+        where c.oracle_id = any(${sql.param([...commanderIds])}::uuid[])
+      ) as ci
+    )
+    select c.oracle_id, c.name, c.type_line, c.oracle_text,
+           min(case pr.rarity when 'mythic' then 0 when 'rare' then 1 when 'uncommon' then 2 else 3 end) as rarity_rank
+    from release rl
+    join printings pr on pr.set_code = rl.code
+    join cards c on c.oracle_id = pr.oracle_id
+    cross join ci
+    where c.commander_legal
+      and c.type_line not like 'Basic %'
+      and c.color_identity <@ ci.ci
+      and not (c.oracle_id = any(${sql.param(skip)}::uuid[]))
+      -- New, not a reprint: no set out before this release printed it.
+      and not exists (
+        select 1 from printings p2 join sets s2 on s2.code = p2.set_code
+        where p2.oracle_id = c.oracle_id and s2.released_at < rl.released_at
+      )
+      and (${ownedBy}::text is null or exists (
+        select 1 from collection_items own where own.user_id = ${ownedBy}::text and own.oracle_id = c.oracle_id
+      ))
+    group by c.oracle_id, c.name, c.type_line, c.oracle_text
+    order by rarity_rank, c.name, c.oracle_id
+    limit ${NEW_SET_PACK_MAX}::int
+  `);
+  return (result as unknown as { rows: { oracle_id: string; name: string; type_line: string; oracle_text: string | null }[] }).rows
+    .map((r) => ({ oracleId: r.oracle_id, name: r.name, typeLine: r.type_line, ...(r.oracle_text ? { text: r.oracle_text } : {}) }));
+}
+
+/** The catalog words of `ids`, in that order (the fits' EDHREC order), capped at `NEW_SET_PACK_MAX`. */
+export async function loadCandidateRows(ids: readonly string[], q: Reader = db): Promise<NewSetCandidate[]> {
+  const wanted = ids.slice(0, NEW_SET_PACK_MAX);
+  if (wanted.length === 0) return [];
+  const result = await q.execute(sql`
+    select c.oracle_id, c.name, c.type_line, c.oracle_text from cards c
+    where c.oracle_id = any(${sql.param([...wanted])}::uuid[])
+  `);
+  const byId = new Map((result as unknown as { rows: { oracle_id: string; name: string; type_line: string; oracle_text: string | null }[] }).rows
+    .map((r) => [r.oracle_id, r] as const));
+  return wanted.flatMap((id) => {
+    const r = byId.get(id);
+    return r ? [{ oracleId: r.oracle_id, name: r.name, typeLine: r.type_line, ...(r.oracle_text ? { text: r.oracle_text } : {}) }] : [];
+  });
+}

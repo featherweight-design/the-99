@@ -39,7 +39,7 @@ export const suggestedChangesV2Copy = {
     noticed: {
       head: "What we noticed",
       help: "Tap one to add its words to your request. Change them as you like.",
-      kinds: { role: "role", focus: "focus", game: "game" },
+      kinds: { role: "role", focus: "focus", game: "game", new: "new" },
       // The sentence a tap appends.
       roleShort: (role: string, have: number, target: number) => `More ${role}: the deck runs ${have} of a target ${target}.`,
       focus: (focus: string) => `Lean into ${focus}, the deck’s focus.`,
@@ -53,6 +53,20 @@ export const suggestedChangesV2Copy = {
       gameChip: (note: string) => `“${note}”`,
       // PLACEHOLDER for /copy-review: the sentence a game note's chip appends (the board draws the chip, not its words).
       gameSentence: (note: string, date: string) => `In my ${date} game: “${note}”.`,
+      // New cards for your decks (handoff design_handoff_the99_new_cards_decks, G1), DRAFT for /copy-review: the chip,
+      // its count, and the sentence a tap appends, naming the first three cards as the box's own tags (`formatTag`).
+      newChip: (setName: string) => `New in ${setName}`,
+      newMeta: (cardCount: number) => (cardCount === 1 ? "1 card" : `${cardCount} cards`),
+      newSentence: (setName: string, tags: readonly string[], cardCount: number) => {
+        const more = cardCount - tags.length;
+        const list = more > 0
+          ? `${tags.join(", ")} and ${more} more`
+          : tags.length > 1 ? `${tags.slice(0, -1).join(", ")} and ${tags.at(-1)}` : (tags[0] ?? "");
+        return `Consider the new ${setName} cards: ${list}.`;
+      },
+      // G2: a deck EDHREC lists no new cards for still gets the chip while the set is new; the run reads the set itself.
+      newMetaOpen: "the set",
+      newSentenceOpen: (setName: string) => `Look through the new ${setName} cards for any that suit this deck.`,
     },
     bracket: {
       head: "Bracket",

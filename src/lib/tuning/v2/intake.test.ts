@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { suggestedChangesV2Copy } from "../../copy/suggested-changes-v2";
-import { appendSentence, bracketCard, removeSentence, GAME_NOTE_MAX, pickIndex, hasOverviewContent, noticedChips, usualFor, type NoticedFacts, type NoticedRole } from "./intake";
+import { appendSentence, bracketCard, removeSentence, GAME_NOTE_MAX, pickIndex, hasOverviewContent, newSetFacts, noticedChips, usualFor, type NoticedFacts, type NoticedRole } from "./intake";
 
 const copy = suggestedChangesV2Copy.intake;
 
@@ -44,6 +44,53 @@ describe("noticedChips", () => {
   });
 });
 
+describe("noticedChips: New in (new cards for your decks G1, G2)", () => {
+  const id = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
+  const cards = (n: number) => Array.from({ length: n }, (_, i) => ({ oracleId: id(i + 1), name: `Card ${i + 1}` }));
+
+  it("sits after the worst role gap, and the second gap is the one left out at five", () => {
+    const chips = noticedChips({
+      roles: [role("ramp", 9, 10), role("draw", 7, 10), role("removal", 6, 10)],
+      focus: "fixture focus",
+      game: { note: "flooded", date: "Oct 24" },
+      newSet: { name: "Fixture Set", cards: cards(2) },
+    });
+    expect(chips.map((c) => c.id)).toEqual(["role:removal", "new", "focus", "game"]);
+    // Four or fewer keep the second gap.
+    expect(noticedChips({ ...none, roles: [role("ramp", 8, 10), role("draw", 7, 10)], newSet: { name: "Fixture Set", cards: [] } }).map((c) => c.id))
+      .toEqual(["role:draw", "new", "role:ramp"]);
+  });
+
+  it("names the first three cards as tags and counts the rest", () => {
+    const [chip] = noticedChips({ ...none, newSet: { name: "Fixture Set", cards: cards(5) } });
+    expect(chip).toMatchObject({ kind: "new", text: "New in Fixture Set", meta: "5 cards" });
+    expect(chip.sentence).toBe(`Consider the new Fixture Set cards: [[${id(1)}|Card 1]], [[${id(2)}|Card 2]], [[${id(3)}|Card 3]] and 2 more.`);
+    expect(noticedChips({ ...none, newSet: { name: "S", cards: cards(2) } })[0].sentence).toBe(`Consider the new S cards: [[${id(1)}|Card 1]] and [[${id(2)}|Card 2]].`);
+    expect(noticedChips({ ...none, newSet: { name: "S", cards: cards(1) } })[0]).toMatchObject({ meta: copy.noticed.newMeta(1), sentence: `Consider the new S cards: [[${id(1)}|Card 1]].` });
+  });
+
+  it("offers the set itself to a deck with no fits", () => {
+    const [chip] = noticedChips({ ...none, newSet: { name: "Fixture Set", cards: [] } });
+    expect(chip).toMatchObject({ meta: copy.noticed.newMetaOpen, sentence: copy.noticed.newSentenceOpen("Fixture Set") });
+  });
+});
+
+describe("newSetFacts", () => {
+  const live = { name: "Fixture Set", lastDay: "2027-01-12" };
+  const s = (oracleId: string, newIn: typeof live | null = live) => ({ oracleId, name: `N ${oracleId}`, newIn });
+
+  it("takes the live shelf's cards the deck does not hold, in the shelf's order", () => {
+    expect(newSetFacts([s("b"), s("x", null), s("a"), s("c")], ["c"], null, "2026-12-18"))
+      .toEqual({ name: "Fixture Set", cards: [{ oracleId: "b", name: "N b" }, { oracleId: "a", name: "N a" }] });
+  });
+
+  it("falls back to the newest set with no cards, and to nothing past every window", () => {
+    expect(newSetFacts([s("x", null)], [], { name: "Recent", lastDay: "2026-12-20" }, "2026-12-18")).toEqual({ name: "Recent", cards: [] });
+    expect(newSetFacts([s("a")], [], { name: "Recent", lastDay: "2027-01-12" }, "2027-01-13")).toBeNull();
+    expect(newSetFacts([], [], null, "2026-12-18")).toBeNull();
+  });
+});
+
 describe("removeSentence", () => {
   it("takes the sentence out with the space that joined it, and leaves the rest as written", () => {
     expect(removeSentence("Cut the legends. More removal.", "More removal.")).toEqual({ next: "Cut the legends." });
@@ -64,6 +111,17 @@ describe("appendSentence", () => {
   it("does nothing when the sentence is already there or would pass the cap", () => {
     expect(appendSentence("More removal. And more.", "More removal.", 500)).toBeNull();
     expect(appendSentence("abc", "More removal.", 10)).toBeNull();
+  });
+
+  it("measures a tag as its drawn name, and keeps the request within its tags (the New in chip)", () => {
+    const tag = (n: number) => `[[0000000${n}-0000-4000-8000-000000000000|Card ${n}]]`;
+    // 21 drawn characters ("Consider Card 1 next."), far more raw: it fits a room of 21 with an empty box.
+    expect(appendSentence("", `Consider ${tag(1)} next.`, 21)).not.toBeNull();
+    expect(appendSentence("", `Consider ${tag(1)} next.`, 20)).toBeNull();
+    // Three tags already there: a sentence with one more is refused, a plain one still joins.
+    const three = `${tag(1)} ${tag(2)} ${tag(3)}`;
+    expect(appendSentence(three, `And ${tag(4)}.`, 500)).toBeNull();
+    expect(appendSentence(three, "More removal.", 500)).not.toBeNull();
   });
 });
 
