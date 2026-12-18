@@ -24,7 +24,6 @@ export function storeSearchName(name: string, layout?: string | null): string {
   return at > 0 && !(layout && WHOLE_NAME_LAYOUTS.has(layout)) ? name.slice(0, at) : name;
 }
 
-/** `layout` is the card's Scryfall layout, which decides the name another store searches (`storeSearchName`). */
 /**
  * A sealed product at each store (Set release R14, precon buy link): the store's own sealed product search by name, so a
  * deck search finds the plain and the Premium/Collector's box together and a set search finds the whole set's decks. No
@@ -44,6 +43,7 @@ export function storeProductUrl(store: Store, query: string): string {
   }
 }
 
+/** `layout` is the card's Scryfall layout, which decides the name another store searches (`storeSearchName`). */
 export function storeCardUrl(store: Store, name: string, layout?: string | null): string {
   const q = encodeURIComponent(storeSearchName(name, layout));
   switch (store) {

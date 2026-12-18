@@ -297,6 +297,16 @@ describe("LeadSlot, a release", () => {
     card: card("lotus"), release: { code: "nau", name: "Nauctis: The Sunken Realm", decks: 4, cards: [card("left"), card("lotus"), card("right")], fitDecks: 3 },
   };
 
+  it("draws the headliner alone when a fan card has no picture, and no fan box without the headliner's picture", () => {
+    const gap = { ...RELEASE, release: { ...RELEASE.release!, cards: [card("left"), { ...card("lotus"), image: null }, card("right")] } };
+    const { container, unmount } = render(<LeadSlot lead={gap} now={NOW} />);
+    expect(container.querySelector("[data-release-lead-fan='1']")?.querySelectorAll("img")).toHaveLength(1);
+    unmount();
+    const bare = { ...gap, card: { ...card("lotus"), image: null } };
+    const { container: none } = render(<LeadSlot lead={bare} now={NOW} />);
+    expect(none.querySelector("[data-release-lead-fan]")).toBeNull();
+  });
+
   it("draws the release card: fan of three, the title, the line with both counts, and See the release", () => {
     const { container } = render(<LeadSlot lead={RELEASE} now={NOW} />);
     const story = container.querySelector("[data-lead-story='release']") as HTMLElement;

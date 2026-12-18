@@ -21,7 +21,8 @@ const CARD = "absolute h-[112px] w-[80px] overflow-hidden rounded-[5px] shadow-[
 
 export function ReleaseLead({ item, now, onDismiss }: { item: FeedView; now: string; onDismiss?: (from: HTMLElement) => void }) {
   const r = item.release!;
-  const fan = r.cards.length === 3 ? r.cards : item.card ? [item.card] : [];
+  // A fan only when all three cards have a picture; otherwise the headliner alone, and nothing without its picture.
+  const fan = r.cards.length === 3 && r.cards.every((c) => c.image) ? r.cards : item.card?.image ? [item.card] : [];
   const art = item.card?.art ?? null;
   return (
     <section data-lead-story="release" data-feed-lead aria-labelledby="home-lead-title"
@@ -33,12 +34,12 @@ export function ReleaseLead({ item, now, onDismiss }: { item: FeedView; now: str
       ) : null}
       {fan.length > 0 ? (
         <div aria-hidden data-release-lead-fan={fan.length} className="relative mx-auto h-[128px] w-[196px] flex-none md:mx-0 md:h-[160px] md:w-[236px]">
-          {fan.map((card, i) => card.image ? (
+          {fan.map((card, i) => (
             <span key={`${i}-${card.oracleId}`} className={`${CARD} ${fan.length === 3 ? FAN[i] : FAN[1]}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a card at card size */}
-              <img src={card.image} alt="" className="block h-full w-full object-cover" />
+              <img src={card.image ?? undefined} alt="" className="block h-full w-full object-cover" />
             </span>
-          ) : null)}
+          ))}
         </div>
       ) : null}
       <div className={`relative flex min-w-0 flex-1 flex-col gap-[6px] ${onDismiss ? "pr-[26px] md:pr-[30px]" : ""}`}>
