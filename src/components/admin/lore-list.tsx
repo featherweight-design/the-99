@@ -201,6 +201,7 @@ export function LoreList({ page }: { page: LoreListPage }) {
           {page.outMore && (
             <Link href={page.allOut ? "/admin/lore" : "/admin/lore?out=all"} scroll={false} className={`${LINK} inline-flex min-h-[32px] items-center self-start`}>
               {page.allOut ? copy.showFewer : copy.showAll(page.outTotal)}
+              <PendingReporter href={page.allOut ? "/admin/lore" : "/admin/lore?out=all"} />
             </Link>
           )}
         </div>

@@ -8,14 +8,11 @@ import { loreAdminCopy as copy } from "../../lib/copy/admin-lore";
 
 const refresh = vi.fn();
 const push = vi.fn();
-// A landed delete redirects: the action rejects with Next's redirect error, which `unstable_rethrow` passes on.
+// A landed delete redirects: the action rejects with Next's redirect error, which the editor hands to `unstable_rethrow`
+// (Next's router takes it from there). The spy records it; it does not rethrow, which would surface as an unhandled error here.
 const REDIRECT = Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/admin/lore?deleted=x;307;" });
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh, push }),
-  unstable_rethrow: (e: unknown) => {
-    if (e === REDIRECT) throw e;
-  },
-}));
+const rethrow = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }), unstable_rethrow: (e: unknown) => rethrow(e) }));
 const save = vi.fn<(id: string | null, input: object) => Promise<LoreWriteResult>>();
 const schedule = vi.fn<(id: string) => Promise<LoreWriteResult>>();
 const unschedule = vi.fn<(id: string) => Promise<LoreWriteResult>>();
@@ -67,7 +64,7 @@ const scheduleButton = () => within(screen.getByTestId("lore-schedule")).getByRo
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
-  for (const f of [save, schedule, unschedule, remove, refresh, push]) f.mockReset();
+  for (const f of [save, schedule, unschedule, remove, refresh, push, rethrow]) f.mockReset();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -200,7 +197,7 @@ describe("LoreEditor", () => {
     expect(screen.getByTestId("lore-schedule")).toHaveTextContent(copy.out("Mon Mar 29"));
   });
 
-  it("Delete draft confirms; a landed delete's redirect passes through, with no error line", async () => {
+  it("Delete draft confirms and hands a landed delete's redirect to Next", async () => {
     remove.mockRejectedValue(REDIRECT);
     render(<LoreEditor page={page()} />);
     fireEvent.click(screen.getAllByRole("button", { name: copy.delete })[0]);
@@ -208,7 +205,7 @@ describe("LoreEditor", () => {
       fireEvent.click(screen.getByRole("button", { name: copy.deleteConfirm }));
     });
     expect(remove).toHaveBeenCalledWith(ID, READY.title);
-    expect(screen.queryByText(copy.errors.unknown)).toBeNull();
+    expect(rethrow).toHaveBeenCalledWith(REDIRECT);
   });
 
   it("a refused delete stays in the confirm with its line", async () => {

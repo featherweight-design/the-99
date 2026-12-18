@@ -628,7 +628,7 @@ export function LoreEditor({ page }: { page: LoreEditorPage }) {
     );
   }, [page.out, draft]);
 
-  const blockedReason = !saved.id || changed.length > 0 ? copy.scheduleSaveFirst : missing > 0 ? copy.scheduleBlocked(missing) : gone ? copy.scheduleGone : null;
+  const blockedReason = !saved.id || changed.length > 0 ? copy.scheduleSaveFirst : missing === 1 ? copy.scheduleBlockedOne : missing > 1 ? copy.scheduleBlocked(missing) : gone ? copy.scheduleGone : null;
 
   const side = (
     <div className="flex min-w-0 flex-col gap-[12px]">

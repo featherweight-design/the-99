@@ -104,7 +104,7 @@ export function ArcStrip({ piece }: { piece: LorePieceData }) {
                 </span>
               )}
               <span className="flex min-w-0 flex-col gap-[2px]">
-                <span className={`${MONO} text-[9.5px] ${current ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-muted)]"}`}>{copy.partWhen(p.week, current, p.date)}</span>
+                <span className={`${MONO} text-[9.5px] ${current ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-muted)]"}`}>{current ? copy.partNow(p.week) : copy.partWhen(p.week, p.date)}</span>
                 <span className="text-[13px] leading-[1.35] font-medium text-[color:var(--fg)]">{p.card ? p.card.split(",")[0] : p.label}</span>
                 {p.card ? <span className="text-[12px] text-[color:var(--fg-muted)]">{p.label}</span> : <span className="text-[12px] text-[color:var(--fg-faint)]">{copy.notOut}</span>}
               </span>
