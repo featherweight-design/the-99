@@ -59,7 +59,7 @@ export function isDeckSort(value: string): value is DeckSort {
   return Object.hasOwn(DECK_SORT_LABELS, value);
 }
 
-/** Render order for the phone sheet's sort chips. Default first. */
+/** The Sort menu's rows, in order. Default first. */
 export const DECK_SORT_ORDER: readonly DeckSortRow[] = ["lastPlayed", "name", "newest", "bracket", "custom"];
 
 /**

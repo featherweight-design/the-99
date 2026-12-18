@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { DeckSortMenu } from "./deck-sort-menu";
 import { DECK_SORT_LABELS, type DeckSort } from "../../lib/decks/sort";
 import { refreshCopy } from "../../lib/copy/refresh";
@@ -68,7 +68,7 @@ describe("DeckSortMenu", () => {
         // The menu opens onto the Bracket row for either value.
         expect(options()[3]).toHaveFocus();
         expect(screen.getByRole("button", { name: `Sort · Bracket · ${words}` })).toBeInTheDocument();
-        document.body.innerHTML = "";
+        cleanup();
       }
     });
 
@@ -83,7 +83,7 @@ describe("DeckSortMenu", () => {
       const first = open("bracket");
       fireEvent.click(first.options()[3]);
       expect(first.onChange).toHaveBeenCalledWith("bracketAsc");
-      document.body.innerHTML = "";
+      cleanup();
       const second = open("bracketAsc");
       fireEvent.click(second.options()[3]);
       expect(second.onChange).toHaveBeenCalledWith("bracket");

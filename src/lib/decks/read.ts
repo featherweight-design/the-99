@@ -1292,7 +1292,9 @@ export async function listDecksWithStats(
           ? // The player's arrangement: unarranged (null) decks first, newest first, then the
             // numbered ones. `sortDecks` is the client twin.
             [sql`${decks.sortPosition} asc nulls first`, desc(decks.createdAt), asc(decks.id)]
-          : // NULLS LAST is explicit: Postgres sorts nulls first under DESC, which
+          : // NULLS LAST is explicit. The Bracket orders land here too: they read the tile chip, which has
+          // no SQL twin, so `/decks` loads in the default order and `sortDecks` sorts them on the client.
+          // NULLS LAST is explicit: Postgres sorts nulls first under DESC, which
           // would put every never-played deck at the top of "last played".
           [sql`${lastPlayedSql} desc nulls last`, ...byName];
 
