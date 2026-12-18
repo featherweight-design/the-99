@@ -54,7 +54,11 @@ describe("old bracket names", () => {
   it("has no old bracket name in the app's strings outside the rules history", () => {
     const bad = files(SRC)
       .filter((f) => !ALLOWED.some((a) => relative(SRC, f).startsWith(a)))
-      .flatMap((f) => oldBracketNames(readFileSync(f, "utf8"), f).map((hit) => `${relative(SRC, f)}:${hit}`));
+      .flatMap((f) => {
+        const source = readFileSync(f, "utf8");
+        // Parse only a file whose raw text holds a candidate word: parsing all of src runs past CI's 5s under load.
+        return /\b(?:Upgraded|Optimized|Core)\b/.test(source) ? oldBracketNames(source, f).map((hit) => `${relative(SRC, f)}:${hit}`) : [];
+      });
     expect(bad).toEqual([]);
-  });
+  }, 30_000);
 });
