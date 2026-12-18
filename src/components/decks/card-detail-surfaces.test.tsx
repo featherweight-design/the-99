@@ -35,7 +35,7 @@ vi.mock("../../app/decks/actions", () => ({
 const { searchCards } = vi.hoisted(() => ({
   searchCards: vi.fn<(...args: unknown[]) => Promise<SearchResult[]>>(),
 }));
-vi.mock("../../app/decks/[id]/search-action", () => ({ searchCards }));
+vi.mock("../../app/decks/[id]/search-action", () => ({ searchCards, notLegalMatch: vi.fn(async () => null) }));
 
 const deckCard = (over: Partial<DeckDetailCard> = {}): DeckDetailCard => ({
   oracleId: "o-signet",

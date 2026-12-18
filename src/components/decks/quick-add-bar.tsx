@@ -16,7 +16,7 @@
 // Replaced search-pane.tsx and search-result-row.tsx, both now deleted.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { searchCards, type SearchResult } from "../../app/decks/[id]/search-action";
+import { notLegalMatch, searchCards, type SearchResult } from "../../app/decks/[id]/search-action";
 import { addCardToDeck } from "../../app/decks/actions";
 import { DECK_ADD_FALLBACK_MESSAGE } from "../../lib/decks/mutation-result";
 import { cardDetailCopy, useCardDetailIfAny, useCardIntentIfAny } from "../cards/card-detail-provider";
@@ -219,6 +219,21 @@ export function QuickAddBar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [probeListable, listableKey]);
   const canBridge = canBridgeHere && listable.get(listableKey) === true;
+  // NOT LEGAL. A miss whose card is not legal in Commander says so, rather than blaming the commander's colours or the
+  // filter (Primeval Titan, Green and banned, read "No Green card matches" beside a card details sheet reading Green).
+  // One read per missed query, either filter state, kept per query: legality does not hang on the deck or the filter.
+  // Only for the real search: the About figure's resolver never misses, and has no server to ask. Until it answers, or
+  // when it fails, the shipped body and escape stand.
+  const [notLegal, setNotLegal] = useState<ReadonlyMap<string, string | null>>(() => new Map());
+  const probeNotLegal = noResults && search === undefined && !notLegal.has(trimmed);
+  useEffect(() => {
+    if (!probeNotLegal) return;
+    const key = trimmed;
+    const file = (name: string | null) => setNotLegal((m) => (m.has(key) ? m : new Map(m).set(key, name)));
+    notLegalMatch(key).then(file, () => file(null));
+    // No cleanup: the answer belongs to its own query, wherever the reader has gone since.
+  }, [probeNotLegal, trimmed]);
+  const notLegalName = noResults ? (notLegal.get(trimmed) ?? null) : null;
   // The request the ring answers: the same text and filter. With the epoch, any way the input moves clears it.
   const ringKey = `${ownedOnly ? "owned" : "all"} ${trimmed}`;
   // A saving sheet closed: the re-run's landing (the first to land after the close) rings its owned rows. A failed or
@@ -578,13 +593,15 @@ export function QuickAddBar({
             className="text-[13.5px] leading-[1.55] mt-[8px] max-w-[420px]"
             style={{ color: "var(--fg-muted)" }}
           >
-            {ownedOnly
-              ? addPanelCopy.quickAddEmpty.body(trimmed, commanderShortName)
-              : addPanelCopy.quickAddEmpty.bodyAllCards(trimmed, identity)}
+            {notLegalName !== null
+              ? addPanelCopy.quickAddEmpty.notLegal(notLegalName)
+              : ownedOnly
+                ? addPanelCopy.quickAddEmpty.body(trimmed, commanderShortName)
+                : addPanelCopy.quickAddEmpty.bodyAllCards(trimmed, identity)}
           </p>
           {/* The bridge (Dock K2, K-D1): the card may be one the reader holds but has not logged, hidden by the
               filter, so it is offered only while the filter is on, above the escape that drops it. */}
-          {ownedOnly && canBridge && (
+          {ownedOnly && canBridge && notLegalName === null && (
             <button
               type="button"
               onClick={bridge}
@@ -603,7 +620,7 @@ export function QuickAddBar({
           {/* The one honest escape, and only while the filter is what is
               standing in the way. With it already off, this really is a miss.
               Under the bridge it sits 8px below, in a 36px box (K2). */}
-          {ownedOnly && (
+          {ownedOnly && notLegalName === null && (
             <button
               type="button"
               onClick={() => {

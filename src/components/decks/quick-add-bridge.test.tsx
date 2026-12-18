@@ -11,7 +11,7 @@ import { collectionEditCopy } from "../../lib/copy/collection-edit";
 
 const searchCards = vi.fn<(...args: unknown[]) => Promise<SearchResult[]>>();
 const addCardToDeck = vi.fn(async () => ({ ok: true as const }));
-vi.mock("../../app/decks/[id]/search-action", () => ({ searchCards }));
+vi.mock("../../app/decks/[id]/search-action", () => ({ searchCards, notLegalMatch: vi.fn(async () => null) }));
 vi.mock("../../app/decks/actions", () => ({ addCardToDeck }));
 vi.mock("../../app/collection/edit-actions", () => ({ settleCollectionWrite: vi.fn(async () => {}) }));
 let pathname = "/decks/deck-1";
