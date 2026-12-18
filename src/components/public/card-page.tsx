@@ -39,16 +39,24 @@ function identityDot(identity: string[]): string | null {
 const rarityLabel = (rarity: string) => c.rarity[rarity] ?? rarity.charAt(0).toUpperCase() + rarity.slice(1);
 
 /**
- * Card of the week C1: the pictured printing's flavor text in italics, then its art credit. Plain text: the artist
+ * Card of the week C1: the pictured printing's flavor text in italics, then its art credit (every face's artist). Plain text: the artist
  * search *Art by* will open is not built yet (READINESS gap 2). Draws nothing when the printing has neither.
  */
 function PrintingLore({ card }: { card: PublicCard }) {
-  if (!card.flavorText && !card.artist) return null;
+  // A two-faced printing's flavor text is joined like its rules text: each face's words draw under that face's name,
+  // a face with none draws nothing, and the back's carries the same `// <name>` mark the rules use.
+  const flavorParts = (card.flavorText ?? "").split(FACE_BREAK)
+    .map((text, face) => ({ face, text, label: face > 0 ? `// ${card.faces[face]?.name ?? ""}`.trimEnd() : null }))
+    .filter((part) => part.text.trim() !== "");
+  if (flavorParts.length === 0 && !card.artist) return null;
   return (
     <div data-testid="public-printing-lore" className="mt-[14px] flex flex-col gap-[10px]">
-      {card.flavorText ? (
-        <p className="m-0 whitespace-pre-line text-[15px] md:text-[16px] leading-[1.6] italic text-[color:var(--fg-muted)]">{card.flavorText}</p>
-      ) : null}
+      {flavorParts.map((part) => (
+        <p key={part.face} className="m-0 whitespace-pre-line text-[15px] md:text-[16px] leading-[1.6] italic text-[color:var(--fg-muted)]">
+          {part.label ? <span className="mr-[8px] font-mono text-[11px] not-italic text-[color:var(--fg-faint)]">{part.label}</span> : null}
+          {part.text}
+        </p>
+      ))}
       {card.artist ? (
         <p className="m-0 font-mono text-[11.5px] text-[color:var(--fg-muted)]">
           {c.artBy} <span className="text-[color:var(--fg)]">{card.artist}</span>

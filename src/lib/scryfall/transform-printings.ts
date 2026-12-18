@@ -53,11 +53,11 @@ export type PrintingRow = {
    * top level carries none. Null when Scryfall has not assigned one.
    */
   illustrationId: string | null;
-  /** This printing's flavor text: top level, else face 0. Null when it has none. */
+  /** This printing's flavor text: top level, else every face's joined by `\n//\n` (empty part for a face with none). */
   flavorText: string | null;
-  /** The artist credit on this printing: top level, else face 0. */
+  /** The artist credit on this printing: top level, else every face's distinct artist joined by " & ". */
   artist: string | null;
-  /** Scryfall's artist ids for this printing (top level, else face 0's `artist_id`). Null when none are valid. */
+  /** Scryfall's artist ids for this printing (top level, else each face's `artist_id`). Null when none are valid. */
   artistIds: string[] | null;
   /** Story Spotlight flag. Null, not false, when the key is absent. */
   storySpotlight: boolean | null;
@@ -269,10 +269,12 @@ export function classifyPrinting(raw: Raw): PrintingClassification {
       // its whole upsert batch, and a picker that cannot group a printing loses nothing.
       illustrationId: uuidOrNull(raw.illustration_id) ?? uuidOrNull(faces?.[0]?.illustration_id),
       // Card of the week (C1, C2). A two-faced layout carries these per face and none at the top
-      // level, so face 0 answers, as for the printed name above.
-      flavorText: firstString(raw.flavor_text) ?? firstString(faces?.[0]?.flavor_text),
-      artist: firstString(raw.artist) ?? firstString(faces?.[0]?.artist),
-      artistIds: artistIdsOf(raw.artist_ids) ?? artistIdsOf(faces?.[0]?.artist_id ? [faces[0].artist_id] : null),
+      // level, so every face answers: the flavor text joined like the rules text, so the page can
+      // draw each face's words under its own name, and every face's artist credited, so the line
+      // stays true whichever face is turned up.
+      flavorText: firstString(raw.flavor_text) ?? facesFlavorText(faces),
+      artist: firstString(raw.artist) ?? facesArtist(faces),
+      artistIds: artistIdsOf(raw.artist_ids) ?? artistIdsOf(faces?.map((f) => f.artist_id)),
       storySpotlight: typeof raw.story_spotlight === "boolean" ? raw.story_spotlight : null,
     },
   };
@@ -283,6 +285,22 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A uuid string, or null. */
 function uuidOrNull(value: unknown): string | null {
   return typeof value === "string" && UUID.test(value) ? value : null;
+}
+
+/**
+ * Each face's flavor text joined with the catalog's face break (`\n//\n`, as `cards.oracle_text` joins rules text), a
+ * face with none as an empty part so the parts stay aligned with the faces. Null when no face has any.
+ */
+function facesFlavorText(faces: Raw[] | undefined): string | null {
+  if (!faces || faces.length === 0) return null;
+  const parts = faces.map((f) => firstString(f.flavor_text) ?? "");
+  return parts.some((p) => p !== "") ? parts.join("\n//\n") : null;
+}
+
+/** Every face's artist, distinct, joined the way Scryfall credits two artists ("A & B"). Null when no face names one. */
+function facesArtist(faces: Raw[] | undefined): string | null {
+  const names = [...new Set((faces ?? []).map((f) => firstString(f.artist)).filter((n): n is string => n !== null))];
+  return names.length > 0 ? names.join(" & ") : null;
 }
 
 /** The valid uuids in an artist id list, or null when there are none. One bad id drops only itself. */

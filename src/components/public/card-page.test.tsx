@@ -66,6 +66,17 @@ describe("the public card page", () => {
     expect(screen.getByTestId("public-printing-lore").textContent).toBe(`${publicPagesCopy.card.artBy} Lie Setiawan`);
   });
 
+  it("draws a two-faced printing's flavor text under each face's name, and skips a face with none", () => {
+    const { unmount } = draw({ ...valki, flavorText: "Lies first.\n//\nThen the truth.", artist: "Yongjae Choi & Another Artist" });
+    const lore = screen.getByTestId("public-printing-lore");
+    expect(lore.textContent).toContain("Lies first.");
+    expect(lore.textContent).toContain("// Tibalt, Cosmic ImpostorThen the truth.");
+    expect(lore.textContent).toContain(`${publicPagesCopy.card.artBy} Yongjae Choi & Another Artist`);
+    unmount();
+    draw({ ...valki, flavorText: "\n//\nThen the truth.", artist: null });
+    expect(screen.getByTestId("public-printing-lore").textContent).toBe("// Tibalt, Cosmic ImpostorThen the truth.");
+  });
+
   it("draws no lore block for a printing with no flavor text or artist", () => {
     draw(rootha);
     expect(screen.queryByTestId("public-printing-lore")).toBeNull();

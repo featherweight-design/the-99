@@ -37,8 +37,8 @@ export type PublicCard = {
   scryfallId: string;
   artCropUri: string | null;
   /**
-   * The PICTURED printing's flavor text and artist credit (Card of the week C1), so the words under the rules always
-   * belong to the art above them. Null when that printing has none, or before the catalog refresh fills the columns.
+   * The PICTURED printing's flavor text and artist credit (Card of the week C1), so the words under the rules belong to the
+   * printing pictured. A two-faced printing's flavor text is each face's, joined like `oracleText`; its artist names every face's. Null when that printing has none, or before the catalog refresh fills the columns.
    */
   flavorText: string | null;
   artist: string | null;
