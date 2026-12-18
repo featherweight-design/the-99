@@ -5,6 +5,7 @@ import type { PublicCard, PublicPrinting } from "../../lib/public/card";
 import { publicPagesCopy } from "../../lib/copy/public-pages";
 import { PublicCardPage } from "./card-page";
 import { PHONE_PRINTINGS } from "./printings";
+import { NEW_TAB_SUFFIX } from "../ui/external-link";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { cardMarkCopy } from "../../lib/copy/card-mark";
 
@@ -59,22 +60,37 @@ describe("the public card page", () => {
     const lore = within(screen.getByTestId("public-printing-lore"));
     expect(lore.getByText("The great thrill of perfection is that we’ll always be chasing it.")).toBeTruthy();
     expect(screen.getByTestId("public-printing-lore").textContent).toContain(`${publicPagesCopy.card.artBy} Lie Setiawan`);
-    // Plain text until the artist search lands: no link to nowhere.
-    expect(lore.queryByRole("link")).toBeNull();
+    // The name opens that artist's work on Scryfall, in a new tab (Hugh, 2026-12-18).
+    const artist = lore.getByRole("link", { name: /Lie Setiawan/ });
+    expect(artist.getAttribute("href")).toBe("https://scryfall.com/search?unique=art&q=a%3A%22Lie%20Setiawan%22");
+    expect(artist.getAttribute("target")).toBe("_blank");
     unmount();
     draw({ ...rootha, flavorText: null, artist: "Lie Setiawan" });
-    expect(screen.getByTestId("public-printing-lore").textContent).toBe(`${publicPagesCopy.card.artBy} Lie Setiawan`);
+    // No flavor text: the credit alone, nothing else in the block.
+    expect(screen.getByTestId("public-printing-lore").textContent).toBe(`${publicPagesCopy.card.artBy} Lie Setiawan${NEW_TAB_SUFFIX}`);
   });
 
   it("draws a two-faced printing's flavor text under each face's name, and skips a face with none", () => {
-    const { unmount } = draw({ ...valki, flavorText: "Lies first.\n//\nThen the truth.", artist: "Yongjae Choi & Another Artist" });
+    const { unmount } = draw({ ...valki, flavorText: "Lies first.\n//\nThen the truth.", artist: "Yongjae Choi // Another Artist" });
     const lore = screen.getByTestId("public-printing-lore");
     expect(lore.textContent).toContain("Lies first.");
     expect(lore.textContent).toContain("// Tibalt, Cosmic ImpostorThen the truth.");
-    expect(lore.textContent).toContain(`${publicPagesCopy.card.artBy} Yongjae Choi & Another Artist`);
+    expect(lore.textContent).toContain(`${publicPagesCopy.card.artBy} Yongjae Choi`);
+    // Each artist of a two-faced printing is their own link.
+    const links = within(screen.getByTestId("public-art-by")).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "https://scryfall.com/search?unique=art&q=a%3A%22Yongjae%20Choi%22",
+      "https://scryfall.com/search?unique=art&q=a%3A%22Another%20Artist%22",
+    ]);
     unmount();
     draw({ ...valki, flavorText: "\n//\nThen the truth.", artist: null });
     expect(screen.getByTestId("public-printing-lore").textContent).toBe("// Tibalt, Cosmic ImpostorThen the truth.");
+  });
+
+  it("keeps one artist's credit that holds \" & \" whole, as one link", () => {
+    draw({ ...rootha, artist: "Greg & Tim Hildebrandt" });
+    const links = within(screen.getByTestId("public-art-by")).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["https://scryfall.com/search?unique=art&q=a%3A%22Greg%20%26%20Tim%20Hildebrandt%22"]);
   });
 
   it("draws no lore block for a printing with no flavor text or artist", () => {
