@@ -1,3 +1,4 @@
+import { ARTIST_FACE_BREAK } from "../cards/artist-credit";
 import { isGameCard } from "../cards/game-card";
 
 // Explicit shapes (kept in sync with the printings / skipped_printings tables) rather than
@@ -55,7 +56,7 @@ export type PrintingRow = {
   illustrationId: string | null;
   /** This printing's flavor text: every face's joined by `\n//\n` (empty part for a face with none), else the top level's. */
   flavorText: string | null;
-  /** The artist credit: every face's distinct artist joined by " & ", else the top level's. */
+  /** The artist credit: every face's distinct artist joined by `ARTIST_FACE_BREAK`, else the top level's. */
   artist: string | null;
   /** Scryfall's artist ids (each face's `artist_id`, else the top level's `artist_ids`). Null when none are valid. */
   artistIds: string[] | null;
@@ -298,10 +299,13 @@ function facesFlavorText(faces: Raw[] | undefined): string | null {
   return parts.some((p) => p !== "") ? parts.join("\n//\n") : null;
 }
 
-/** Every face's artist, distinct, joined the way Scryfall credits two artists ("A & B"). Null when no face names one. */
+/**
+ * Every face's artist, distinct, joined by `ARTIST_FACE_BREAK` (" // ", the faces' own mark). Not " & ": one artist's
+ * credit can hold that ("Greg & Tim Hildebrandt"), and a reader splitting on it would break the name. Null when no face names one.
+ */
 function facesArtist(faces: Raw[] | undefined): string | null {
   const names = [...new Set((faces ?? []).map((f) => firstString(f.artist)).filter((n): n is string => n !== null))];
-  return names.length > 0 ? names.join(" & ") : null;
+  return names.length > 0 ? names.join(ARTIST_FACE_BREAK) : null;
 }
 
 /** The valid uuids in an artist id list, or null when there are none. One bad id drops only itself. */

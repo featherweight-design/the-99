@@ -6,6 +6,7 @@ import { inWubrgOrder } from "../../lib/cards/colors";
 import { shortName } from "../../lib/cards/short-name";
 import { cardFactName } from "../../lib/copy/card-mark";
 import { publicPagesCopy } from "../../lib/copy/public-pages";
+import { ARTIST_FACE_BREAK } from "../../lib/cards/artist-credit";
 import type { PublicCard } from "../../lib/public/card";
 import { CardFactMark } from "../cards/card-fact-mark";
 import { ManaCost } from "../cards/mana-pips";
@@ -50,8 +51,9 @@ function PrintingLore({ card }: { card: PublicCard }) {
   const flavorParts = (card.flavorText ?? "").split(FACE_BREAK)
     .map((text, face) => ({ face, text, label: face > 0 && card.faces[face] ? `// ${card.faces[face].name}` : null }))
     .filter((part, i, all) => part.text.trim() !== "" && all.findIndex((p) => p.text === part.text) === i);
-  // A two-faced printing credits "A & B" (the ingest's join): each artist is their own link.
-  const artists = (card.artist ?? "").split(" & ").map((n) => n.trim()).filter((n) => n !== "");
+  // A two-faced printing credits "A // B" (the ingest's `ARTIST_FACE_BREAK`): each artist is their own link. A credit
+  // holding " & " is one artist's ("Greg & Tim Hildebrandt") and stays whole.
+  const artists = [...new Set((card.artist ?? "").split(ARTIST_FACE_BREAK).map((n) => n.trim()).filter((n) => n !== ""))];
   if (flavorParts.length === 0 && artists.length === 0) return null;
   return (
     <div data-testid="public-printing-lore" className="mt-[14px] flex flex-col gap-[10px]">

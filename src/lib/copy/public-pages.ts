@@ -36,7 +36,7 @@ export const publicPagesCopy = {
     printings: "Printings",
     /** Card of the week C1: the pictured printing's artist credit; each name opens that artist's work on Scryfall (the shared ExternalLink). */
     artBy: "Art by",
-    /** Between two artists of a two-faced printing. */
+    /** Between two faces' artists of a two-faced printing. */
     artByAnd: " & ",
     printingsCapped: "first 40",
     printingsNote: "Each opens that printing on Scryfall. ◇ is the one pictured.",

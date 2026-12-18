@@ -87,7 +87,7 @@ describe("classifyPrinting", () => {
     // Scryfall's top-level credit on a two-faced entry can name the front's artist alone: the faces win.
     const row = asPrinting({ ...dfc, artist: "Front Artist", artist_ids: [front] });
     expect(row.flavorText).toBe("Front words.\n//\nBack words.");
-    expect(row.artist).toBe("Front Artist & Back Artist");
+    expect(row.artist).toBe("Front Artist // Back Artist");
     expect(row.artistIds).toEqual([front, back]);
     // One artist for both faces is credited once; a face with no flavor text keeps its (empty) place.
     const same = { ...dfc, card_faces: [{ ...dfc.card_faces[0], flavor_text: undefined }, { ...dfc.card_faces[1], artist: "Front Artist" }] };

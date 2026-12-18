@@ -172,7 +172,7 @@ export const printings = pgTable("printings", {
    * until the next catalog refresh fills it.
    */
   flavorText: text("flavor_text"),
-  /** The artist credited on THIS printing ("Lie Setiawan"); a two-faced one names every face's artist, "A & B". */
+  /** The artist credited on THIS printing ("Lie Setiawan"); a two-faced one names every face's, "A // B". */
   artist: text("artist"),
   /** Scryfall's artist ids for THIS printing, for an artist search that survives a renamed credit. */
   artistIds: uuid("artist_ids").array(),
