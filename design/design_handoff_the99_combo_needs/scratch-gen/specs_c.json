@@ -1,0 +1,115 @@
+[
+ {
+  "id": "A-1000",
+  "w": 1000,
+  "h": 900,
+  "jsx": "c",
+  "fix": {
+   "deck": "A"
+  },
+  "full": true
+ },
+ {
+  "id": "A-390",
+  "w": 390,
+  "h": 900,
+  "jsx": "c",
+  "fix": {
+   "deck": "A"
+  },
+  "full": true
+ },
+ {
+  "id": "B-1000",
+  "w": 1000,
+  "h": 900,
+  "jsx": "c",
+  "fix": {
+   "deck": "B"
+  },
+  "full": true
+ },
+ {
+  "id": "B-390",
+  "w": 390,
+  "h": 900,
+  "jsx": "c",
+  "fix": {
+   "deck": "B"
+  },
+  "full": true
+ },
+ {
+  "id": "rA-1000",
+  "w": 1000,
+  "h": 1000,
+  "jsx": "c",
+  "fix": {
+   "deck": "A",
+   "view": "receipt"
+  }
+ },
+ {
+  "id": "rA-390",
+  "w": 390,
+  "h": 844,
+  "jsx": "c",
+  "fix": {
+   "deck": "A",
+   "view": "receipt"
+  }
+ },
+ {
+  "id": "rB-1000",
+  "w": 1000,
+  "h": 1000,
+  "jsx": "c",
+  "fix": {
+   "deck": "B",
+   "view": "receipt"
+  }
+ },
+ {
+  "id": "rB-390",
+  "w": 390,
+  "h": 844,
+  "jsx": "c",
+  "fix": {
+   "deck": "B",
+   "view": "receipt"
+  }
+ },
+ {
+  "id": "rBs-1000",
+  "w": 1000,
+  "h": 1000,
+  "jsx": "c",
+  "fix": {
+   "deck": "B",
+   "view": "receipt"
+  },
+  "scroll": true
+ },
+ {
+  "id": "rBs-390",
+  "w": 390,
+  "h": 844,
+  "jsx": "c",
+  "fix": {
+   "deck": "B",
+   "view": "receipt"
+  },
+  "scroll": true
+ },
+ {
+  "id": "rAs-390",
+  "w": 390,
+  "h": 844,
+  "jsx": "c",
+  "fix": {
+   "deck": "A",
+   "view": "receipt"
+  },
+  "js": "(()=>{const d=document.querySelector('[role=dialog] .overflow-y-auto'); const n=document.querySelector('[data-combo-needs]'); if(d&&n) d.scrollTop = n.getBoundingClientRect().top - d.getBoundingClientRect().top - 220;})()"
+ }
+]

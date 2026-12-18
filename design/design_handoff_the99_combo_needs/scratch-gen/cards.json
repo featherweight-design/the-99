@@ -1,0 +1,100 @@
+{
+ "Éowyn, Shieldmaiden": {
+  "oracleId": "98a2a642-a30a-43e7-b47f-4776c22d1cb0",
+  "name": "Éowyn, Shieldmaiden",
+  "img": "/art/98a2a642.jpg",
+  "type": "Legendary Creature — Human Knight",
+  "ci": [
+   "R",
+   "U",
+   "W"
+  ]
+ },
+ "Gilraen, Dúnedain Protector": {
+  "oracleId": "27e83bae-0ffe-4cc7-a6c0-cbca25f2ba4e",
+  "name": "Gilraen, Dúnedain Protector",
+  "img": "/art/27e83bae.jpg",
+  "type": "Legendary Creature — Human Noble",
+  "ci": [
+   "W"
+  ]
+ },
+ "Village Bell-Ringer": {
+  "oracleId": "d7b50175-b473-452a-bb30-19a71c42e649",
+  "name": "Village Bell-Ringer",
+  "img": "/art/d7b50175.jpg",
+  "type": "Creature — Human Scout",
+  "ci": [
+   "W"
+  ]
+ },
+ "Karlov of the Ghost Council": {
+  "oracleId": "647d7988-9a5d-4700-9238-938d0d5fae12",
+  "name": "Karlov of the Ghost Council",
+  "img": "/art/647d7988.jpg",
+  "type": "Legendary Creature — Spirit Advisor",
+  "ci": [
+   "B",
+   "W"
+  ]
+ },
+ "Archangel of Thune": {
+  "oracleId": "4f2d4538-dc1d-4c09-964b-b0d7c240fb7d",
+  "name": "Archangel of Thune",
+  "img": "/art/4f2d4538.jpg",
+  "type": "Creature — Angel",
+  "ci": [
+   "W"
+  ]
+ },
+ "Walking Ballista": {
+  "oracleId": "4b515bb0-f275-4400-8032-3173b799ab40",
+  "name": "Walking Ballista",
+  "img": "/art/4b515bb0.jpg",
+  "type": "Artifact Creature — Construct",
+  "ci": []
+ },
+ "Exquisite Blood": {
+  "oracleId": "8f933fae-6c0c-42d7-a817-14760d8285cd",
+  "name": "Exquisite Blood",
+  "img": "/art/8f933fae.jpg",
+  "type": "Enchantment",
+  "ci": [
+   "B"
+  ]
+ },
+ "Sanguine Bond": {
+  "oracleId": "73089a39-a2f6-4aa2-a058-e6551475153d",
+  "name": "Sanguine Bond",
+  "img": "/art/73089a39.jpg",
+  "type": "Enchantment",
+  "ci": [
+   "B"
+  ]
+ },
+ "Soul Warden": {
+  "oracleId": "f3fad295-1af2-4ecc-8546-b121ad6be27b",
+  "name": "Soul Warden",
+  "img": "/art/f3fad295.jpg",
+  "type": "Creature — Human Cleric",
+  "ci": [
+   "W"
+  ]
+ },
+ "Bloodchief Ascension": {
+  "oracleId": "d5ea905b-4bb6-48d0-9082-c472703db550",
+  "name": "Bloodchief Ascension",
+  "img": "/art/d5ea905b.jpg",
+  "type": "Enchantment",
+  "ci": [
+   "B"
+  ]
+ },
+ "Mindcrank": {
+  "oracleId": "c73c1d91-0163-49c6-832a-b9327e7a2c9b",
+  "name": "Mindcrank",
+  "img": "/art/c73c1d91.jpg",
+  "type": "Artifact",
+  "ci": []
+ }
+}
