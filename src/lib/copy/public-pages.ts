@@ -38,6 +38,10 @@ export const publicPagesCopy = {
     artBy: "Art by",
     /** Between two faces' artists of a two-faced printing. */
     artByAnd: " & ",
+    /** Card of the week C1: the story box under the art credit. */
+    storyHead: "The story",
+    storyLore: (when: string) => `Card of the week · ${when}`,
+    storyRead: "Read on Wizards",
     printingsCapped: "first 40",
     printingsNote: "Each opens that printing on Scryfall. ◇ is the one pictured.",
     printingsNoteNoImage: "Each opens that printing on Scryfall. ◇ is the catalog’s main printing.",

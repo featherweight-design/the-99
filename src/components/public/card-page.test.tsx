@@ -98,6 +98,28 @@ describe("the public card page", () => {
     expect(screen.queryByTestId("public-printing-lore")).toBeNull();
   });
 
+  it("draws The story box: the Card of the week piece, then the set's story on Wizards in a new tab", () => {
+    const story = { lore: { title: "Rootha is still chasing the moment", href: "/lore/rootha", when: "Mar 29" }, wizards: { title: "The Legends of Secrets of Strixhaven", href: "https://magic.wizards.com/en/news/magic-story/x" } };
+    render(<PublicCardPage card={{ ...rootha, printingsCapped: false }} commanderLinks story={story} />);
+    const box = within(screen.getByTestId("public-card-story"));
+    expect(box.getByRole("heading", { name: publicPagesCopy.card.storyHead })).toBeInTheDocument();
+    expect(box.getByText(publicPagesCopy.card.storyLore("Mar 29"))).toBeInTheDocument();
+    const [lore, wizards] = box.getAllByRole("link");
+    expect(lore).toHaveAttribute("href", "/lore/rootha");
+    expect(lore).not.toHaveAttribute("target");
+    expect(wizards).toHaveAttribute("href", story.wizards.href);
+    expect(wizards).toHaveAttribute("target", "_blank");
+    expect(wizards.textContent).toContain(publicPagesCopy.card.storyRead);
+  });
+
+  it("draws the box with only the row it has, and no box without a story", () => {
+    const { unmount } = render(<PublicCardPage card={{ ...rootha, printingsCapped: false }} commanderLinks story={{ lore: null, wizards: { title: "Episode 1", href: "https://magic.wizards.com/x" } }} />);
+    expect(within(screen.getByTestId("public-card-story")).getAllByRole("link")).toHaveLength(1);
+    unmount();
+    draw(rootha);
+    expect(screen.queryByTestId("public-card-story")).toBeNull();
+  });
+
   it("links the card to its commander page only when it has one", () => {
     const { unmount } = draw(rootha);
     const link = screen.getByTestId("public-commander-link");

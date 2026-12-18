@@ -42,10 +42,14 @@ export const PUBLIC_DIR = "src/lib/public";
  * `lore_pieces` (Card of the week, Lore Release 2): the pieces a person on the team writes and an admin schedules for
  * `/lore`. The public loader (`lore.ts`) reads only pieces that are out (scheduled, publish time passed) and only the
  * columns a reader sees. The writer is a byline typed as plain text, not an account.
+ *
+ * `magic_story_posts` (Card of the week C1): Wizards' Magic Story posts found by the What's new sitemap reader (title,
+ * link, date, never the text) and the set an admin matched each to. The card page's *The story* box links the set's
+ * first matched post. Nothing about a person: the admin who matched it is not stored on the row.
  */
 export const ALLOWED_TABLES = new Set([
   "cards", "printings", "sets", "commander_support", "commander_support_cards", "card_bracket_flags", "catalog_refreshes",
-  "precons", "precon_cards", "precon_synopses", "spellbook_variants", "lore_pieces",
+  "precons", "precon_cards", "precon_synopses", "spellbook_variants", "lore_pieces", "magic_story_posts",
 ]);
 
 /** Directories (under `src/lib`) a public loader may not reach, whatever they read: they hold, or sit in front of, per-user data. */
