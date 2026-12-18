@@ -1,8 +1,8 @@
 /**
  * The release-day takeover (Set release R13, rules T1–T6; readiness C28): who gets it, what it draws, and its seen state.
  *
- * Once per reader per release, on any device: the release's code goes into `user_prefs.releases_seen` when the takeover
- * OPENS, so a reader who closes the app mid-animation does not get it again. The write is append-only and runs only
+ * Once per reader per release, on any device: the release's code goes into `user_prefs.releases_seen` in the same call
+ * that hands the takeover out (`claimTakeover`), so a reader who closes the app mid-animation does not get it again. The write is append-only and runs only
  * when it adds the code (`user_prefs` carries the `user_data_touch` trigger, as `spendMomentWrite` explains).
  */
 
@@ -12,7 +12,7 @@ import { userPrefs } from "../../db/schema";
 import { releaseCopy } from "../copy/release";
 import { loadReleaseColourFits } from "./fits";
 import { heroCards, heroQuery, type HeroCard, type HeroRow } from "./page";
-import { releaseByCode, type ReleaseRecord } from "./records";
+import type { ReleaseRecord } from "./records";
 import type { ReleaseThemeId } from "./themes";
 
 type Reader = Pick<typeof db, "execute">;
@@ -30,18 +30,26 @@ export type ReleaseTakeoverView = {
 };
 
 /**
- * Whether this reader is owed the takeover for `record`: not seen on any device, and the Releases kind not turned off
- * (it is default on, so it is off only when declined). The caller has already checked the flag and the day.
+ * Whether this reader has the Releases kind on (it is default on, so it is off only when declined). The caller has
+ * already checked the flag and the day.
  */
-export async function takeoverOwed(userId: string, record: ReleaseRecord, q: Pick<typeof db, "select"> = db): Promise<boolean> {
+export async function releasesKindOn(userId: string, q: Pick<typeof db, "select"> = db): Promise<boolean> {
   const rows = await q
-    .select({ seen: userPrefs.releasesSeen, declined: userPrefs.feedKindsDeclined })
+    .select({ declined: userPrefs.feedKindsDeclined })
     .from(userPrefs)
     .where(eq(userPrefs.userId, userId))
     .limit(1);
-  const row = rows[0];
-  if (!row) return true;
-  return !row.seen.includes(record.code) && !row.declined.includes("release");
+  return !(rows[0]?.declined ?? []).includes("release");
+}
+
+/**
+ * Claims the takeover for this reader: records the release as seen and answers true only when THIS call added it. The
+ * write decides, so two app opens racing on two devices get it once between them (T1), and a takeover is never shown
+ * unrecorded.
+ */
+export async function claimTakeover(userId: string, record: ReleaseRecord, q: Writer = db): Promise<boolean> {
+  const rows = await markReleaseSeenWrite(userId, record.code, q).returning({ userId: userPrefs.userId });
+  return rows.length > 0;
 }
 
 /** The takeover's view for a release: the hero's cards, the headliner's art, and Home's line for this reader. */
@@ -75,11 +83,13 @@ export function markReleaseSeenWrite(userId: string, code: string, q: Writer = d
     });
 }
 
-/** Marks a known release's takeover seen; an unknown code writes nothing. */
-export async function markReleaseSeen(userId: string, code: unknown): Promise<boolean> {
-  if (typeof code !== "string") return false;
-  const record = releaseByCode(code);
-  if (!record) return false;
-  await markReleaseSeenWrite(userId, record.code);
-  return true;
+/**
+ * Whether a browser's local date can be today somewhere: within a day of the server's UTC date (zones run UTC−12 to
+ * UTC+14). A date further out is a wrong clock or a forged call, and gets no takeover (and so marks nothing seen early).
+ */
+export function plausibleLocalDate(localDate: string, now: Date): boolean {
+  const at = Date.parse(`${localDate}T00:00:00Z`);
+  if (Number.isNaN(at)) return false;
+  const today = Date.parse(`${now.toISOString().slice(0, 10)}T00:00:00Z`);
+  return Math.abs(at - today) <= 24 * 60 * 60 * 1000;
 }

@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-const actions = vi.hoisted(() => ({ releaseTakeoverAction: vi.fn(), markReleaseSeenAction: vi.fn() }));
+const actions = vi.hoisted(() => ({ releaseTakeoverAction: vi.fn() }));
 vi.mock("../../app/release/actions", () => actions);
 const nav = vi.hoisted(() => ({ path: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.path, useRouter: () => ({ push: vi.fn() }) }));
 
-import { ReleaseTakeover, RELEASE_SETTLE_MS, RELEASE_SWEEP_MS, settleAt } from "./release-takeover";
+import { ReleaseTakeover, RELEASE_SWEEP_MS, settleAt } from "./release-takeover";
+import { MomentsContext } from "../moments/moments-context";
 import { ReleaseTakeoverHost, takeoverSkips } from "./release-takeover-host";
 import { ReleasePreviewBar } from "./release-preview-bar";
 import { releaseCopy } from "../../lib/copy/release";
@@ -24,7 +25,6 @@ beforeEach(() => {
   // jsdom has no Web Animations: a stand-in that finishes nothing.
   Element.prototype.animate = vi.fn(() => ({ onfinish: null, cancel() {} }) as unknown as Animation);
   actions.releaseTakeoverAction.mockReset();
-  actions.markReleaseSeenAction.mockReset().mockResolvedValue(true);
   nav.path = "/";
 });
 afterEach(() => {
@@ -41,6 +41,9 @@ describe("the release-day takeover (Set release R13, T1–T6)", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(dialog.hasAttribute("data-settled")).toBe(true);
     expect(dialog.querySelector("[data-rfx-ring]")).not.toBeNull();
+    // The look belongs to the whole takeover (its fan floats), not to the wrapper that fades it in.
+    expect(dialog.getAttribute("data-rfx")).toBe("nauctis");
+    expect(dialog.querySelector("[data-rtk-settle]")?.hasAttribute("data-rfx")).toBe(false);
     const see = screen.getByRole("link", { name: c.see });
     expect(see).toHaveAttribute("href", "/release/nau");
     expect(document.activeElement).toBe(see);
@@ -53,6 +56,10 @@ describe("the release-day takeover (Set release R13, T1–T6)", () => {
     render(<ReleaseTakeover view={VIEW} href="/release/nau" onClose={onClose} />);
     const dialog = screen.getByRole("dialog");
     expect(dialog.hasAttribute("data-settled")).toBe(false);
+    act(() => { vi.advanceTimersByTime(100); });
+    // The wash: a crest and its cover sweep across, on the moment's clock.
+    expect(dialog.querySelector("[data-rtk-crest='wave']")).not.toBeNull();
+    expect(Element.prototype.animate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ duration: RELEASE_SWEEP_MS }));
     act(() => { vi.advanceTimersByTime(settleAt(releaseTheme("nauctis"))); });
     expect(dialog.hasAttribute("data-settled")).toBe(true);
     act(() => { vi.advanceTimersByTime(60_000); });
@@ -70,9 +77,7 @@ describe("the release-day takeover (Set release R13, T1–T6)", () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
-  it("times the moment and the settle on the motion tokens", () => {
-    expect(RELEASE_SWEEP_MS).toBe(1500);
-    expect(RELEASE_SETTLE_MS).toBe(1100);
+  it("settles later for Darkhold's ink, and at once for a release with no moment", () => {
     expect(settleAt(releaseTheme("darkhold"))).toBeGreaterThan(settleAt(releaseTheme("nauctis")));
     expect(settleAt(releaseTheme("plain"))).toBe(0);
   });
@@ -86,9 +91,24 @@ describe("the takeover host (C28)", () => {
     render(<ReleaseTakeoverHost on />);
     expect(await screen.findByRole("dialog", { name: VIEW.name })).toBeTruthy();
     expect(actions.releaseTakeoverAction).toHaveBeenCalledWith("2027-02-05");
-    expect(actions.markReleaseSeenAction).toHaveBeenCalledWith("nau");
     fireEvent.click(screen.getByRole("button", { name: c.close }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("holds the Moments bubbles from the open for the rest of the visit, not just while it is up (C28)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 1, 5, 9, 0));
+    actions.releaseTakeoverAction.mockResolvedValue(VIEW);
+    const release = vi.fn();
+    const yieldBubble = vi.fn(() => release);
+    const ctx = { register: vi.fn(), suppress: vi.fn(), yieldBubble, showingEl: null, noteId: "n" } as unknown as React.ContextType<typeof MomentsContext>;
+    const { unmount } = render(<MomentsContext.Provider value={ctx}><ReleaseTakeoverHost on /></MomentsContext.Provider>);
+    await screen.findByRole("dialog");
+    expect(yieldBubble).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: c.close }));
+    expect(release).not.toHaveBeenCalled();
+    unmount();
+    expect(release).toHaveBeenCalledTimes(1);
   });
 
   it("asks nothing on another day, with the flag off, or over the admin preview", () => {
@@ -118,7 +138,7 @@ describe("Play the takeover on the admin preview (R17)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: releaseCopy.preview.takeover }));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(actions.markReleaseSeenAction).not.toHaveBeenCalled();
+    expect(actions.releaseTakeoverAction).not.toHaveBeenCalled();
   });
 
   it("draws no button without a takeover to play", () => {

@@ -2,13 +2,13 @@
 
 // Mounts the release-day takeover (Set release R13; readiness C28) over every signed-in page, from the shell. On the
 // first app open of a release's street date (the reader's own date, T1) it asks the server whether this reader is owed
-// it, marks it seen the moment it opens (any device, once), and holds the Moments bubbles for the visit. No question is
+// it; the server records it seen as it hands it out (any device, once), and the host holds the Moments bubbles for the visit. No question is
 // asked on any other day: the records are checked in the browser first. Not over the admin preview (which replays it
 // on its own button), and not while the shell is locked (the shell passes `on` false).
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { markReleaseSeenAction, releaseTakeoverAction } from "../../app/release/actions";
+import { releaseTakeoverAction } from "../../app/release/actions";
 import { useYieldMoment } from "../moments/moments-provider";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { localDateOf, releaseOnDay } from "../../lib/releases/records";
@@ -26,15 +26,14 @@ export function ReleaseTakeoverHost({ on }: { on: boolean }) {
   const firstPath = useRef(pathname);
 
   useEffect(() => {
-    // Once per app open: the first page decides (T1), so a later navigation never opens it.
-    if (!on || asked.current || takeoverSkips(firstPath.current)) return;
+    // Once per app open: the first page decides (T1), so a later navigation, or the shell unlocking mid-visit, never opens it.
+    if (asked.current) return;
     asked.current = true;
+    if (!on || takeoverSkips(firstPath.current)) return;
     if (!releaseOnDay(localDateOf(new Date()))) return;
     releaseTakeoverAction(localDateOf(new Date())).then(
       (owed) => {
-        if (!owed) return;
-        setView(owed);
-        markReleaseSeenAction(owed.code).catch((error: unknown) => captureClientError("release-takeover-seen", error));
+        if (owed) setView(owed);
       },
       (error: unknown) => captureClientError("release-takeover-read", error),
     );

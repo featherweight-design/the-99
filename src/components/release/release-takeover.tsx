@@ -12,8 +12,8 @@
 
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useDialogA11y } from "../../lib/a11y/dialog";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { leaveDialogsForNavigation, useDialogA11y } from "../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../lib/a11y/inert-page";
 import { releaseCopy } from "../../lib/copy/release";
 import type { ReleaseTakeoverView } from "../../lib/releases/takeover";
@@ -121,10 +121,10 @@ function playBig(box: HTMLElement, t: ReleaseTheme, code: string): () => void {
     // The screen starts drowned in ink; the book drinks it back to the fan, red at its edge; embers fly out.
     const R = Math.hypot(Math.max(fx, W - fx), Math.max(fy, H - fy)) + 40;
     const ink = layer(box, { left: `${fx - R}px`, top: `${fy - R}px`, width: `${2 * R}px`, height: `${2 * R}px`, borderRadius: "50%", background: "#060103", boxShadow: "0 0 0 3px #ff2a4a, 0 0 30px 8px rgba(255,30,60,.8)", zIndex: "4" });
-    ink.animate([{ transform: "scale(1)" }, { transform: "scale(1)", offset: 0.2 }, { transform: "scale(0)" }], { duration: RELEASE_SWEEP_MS + 100, easing: "cubic-bezier(.6,0,.3,1)", fill: "both" }).onfinish = () => ink.remove();
+    ink.animate([{ transform: "scale(1)" }, { transform: "scale(1)", offset: 0.2 }, { transform: "scale(0)" }], { duration: RELEASE_SWEEP_MS, easing: "cubic-bezier(.6,0,.3,1)", fill: "both" }).onfinish = () => ink.remove();
     // Past the screen's corners the circle leaves its edge showing: a full cover underneath until the circle is inside it.
     const cover = layer(box, { inset: "0", background: "#060103", zIndex: "4" });
-    cover.animate([{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.35 }], { duration: RELEASE_SWEEP_MS + 100, fill: "both" }).onfinish = () => cover.remove();
+    cover.animate([{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.35 }], { duration: RELEASE_SWEEP_MS, fill: "both" }).onfinish = () => cover.remove();
     burst(box, rnd, fx, fy, fw * 0.3, 26, "#ff4a5e", false);
   } else if (t.big === "footfall") {
     // A titan's footfall: dark, a jolt, a shockwave along the ground, debris, then the neon flickers on.
@@ -179,15 +179,16 @@ export function ReleaseTakeover({ view, href, onClose }: { view: ReleaseTakeover
     };
   }, [box, still, t, view.code]);
 
-  // T4: E's layers come in as ONE container's opacity; the line and the press rise in after.
-  useEffect(() => {
+  // T4: E's layers come in as ONE container's opacity; the line and the press rise in after. Before paint, so nothing
+  // shows at full strength for a frame first.
+  useLayoutEffect(() => {
     if (!settled || still) return;
     settleWrap.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RELEASE_SETTLE_MS, easing: EASE, fill: "both" });
     textAfter.current?.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 250, easing: EASE_OUT, fill: "both" });
   }, [settled, still]);
 
   const press: ReactNode = href ? (
-    <Link ref={(el) => { cta.current = el; }} href={href} onClick={onClose} data-rtk-cta="" className={CTA}>{c.see}<PendingReporter href={href} /></Link>
+    <Link ref={(el) => { cta.current = el; }} href={href} onClickCapture={() => leaveDialogsForNavigation()} onClick={onClose} data-rtk-cta="" className={CTA}>{c.see}<PendingReporter href={href} /></Link>
   ) : (
     <button ref={(el) => { cta.current = el; }} type="button" onClick={onClose} data-rtk-cta="" className={CTA}>{c.see}</button>
   );
