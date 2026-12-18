@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { LorePieceView } from "../../../components/lore/lore-piece";
+import { LoreArtistCount, LoreOwned } from "../../../components/lore/lore-yours";
 import { loreCopy } from "../../../lib/copy/lore";
 import { resolveFlags } from "../../../lib/flags/snapshot";
 import { loreEnabled } from "../../../lib/lore/flag";
@@ -12,7 +13,7 @@ import { observeAnonymousHit } from "../../../lib/rate/anon";
 
 /**
  * One Card of the week piece (Lore handoff A1–A4). Public, the same for every visitor; signed out and signed in see the
- * same page (the signed-in You own lines come later, as an island). A draft, a piece before its Monday 8 AM Central, an
+ * same page; a signed-in reader's own lines (You own, cards by this artist) draw from an island in their browser. A draft, a piece before its Monday 8 AM Central, an
  * unknown address, and every address while `LORE_ENABLED` is off: a 404.
  */
 type Params = { params: Promise<{ slug: string }> };
@@ -43,5 +44,13 @@ export default async function LorePieceRoute({ params }: Params) {
   const piece = await read(slug);
   if (!piece) notFound();
   await observeAnonymousHit(await headers());
-  return <LorePieceView piece={piece} />;
+  // The reader's own lines draw in their browser (an island): the page itself stays the same for every visitor.
+  const printing = piece.card?.scryfallId;
+  return (
+    <LorePieceView
+      piece={piece}
+      owned={printing ? <LoreOwned printing={printing} /> : undefined}
+      yours={printing ? <LoreArtistCount printing={printing} /> : undefined}
+    />
+  );
 }

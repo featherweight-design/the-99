@@ -37,4 +37,10 @@ export const loreCopy = {
     "Weeks come in arcs of four to six, each with one thread: the legends of a new set in story order, one artist’s work across the years, or one character through their printings. Every story arc follows a story Wizards has published, and links to it. Each piece is written by a person, in our own words.",
   empty: "The first card of the week comes out on a Monday. Check back then.",
   pageTitle: (title: string) => `${title} · Card of the week`,
+
+  // The signed-in reader's own lines (A3), from the page's island; signed out they draw nothing (A1).
+  youOwn: (copies: number) => `You own ${copies}`,
+  inDecks: (names: string) => ` · in ${names}`,
+  artistCardsOne: "1 of their cards is in your collection.",
+  artistCards: (n: number) => `${n} of their cards are in your collection.`,
 } as const;

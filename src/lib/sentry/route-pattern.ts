@@ -55,6 +55,7 @@ export const ROUTE_PATTERNS: readonly string[] = [
   "/api/health",
   "/api/invite-qr",
   "/api/live",
+  "/api/lore-yours",
   "/api/nav-stall",
   "/api/resend-webhook",
   "/api/rule-zero/tables/[id]",

@@ -1,0 +1,40 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetLoreYours, LoreArtistCount, LoreOwned } from "./lore-yours";
+import { loreCopy as copy } from "../../lib/copy/lore";
+
+const answer = (body: unknown, ok = true) => vi.fn(async () => ({ ok, json: async () => body }) as Response);
+
+beforeEach(() => forgetLoreYours());
+afterEach(() => vi.unstubAllGlobals());
+
+describe("the reader's own lines on a piece", () => {
+  it("draws You own with the decks, and the artist count, from one request", async () => {
+    const fetchMock = answer({ copies: 2, decks: ["Spellslinger Showcase", "Izzet"], artistCards: 3 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<><LoreOwned printing="p-1" /><LoreArtistCount printing="p-1" /></>);
+    await waitFor(() => expect(screen.getByTestId("lore-owned")).toHaveTextContent(copy.youOwn(2) + copy.inDecks("Spellslinger Showcase, Izzet")));
+    expect(screen.getByTestId("lore-artist-count")).toHaveTextContent(copy.artistCards(3));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws nothing signed out (the request is turned away) or when the reader has none", async () => {
+    vi.stubGlobal("fetch", answer(null, false));
+    const { unmount } = render(<><LoreOwned printing="p-2" /><LoreArtistCount printing="p-2" /></>);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(screen.queryByTestId("lore-owned")).toBeNull();
+    expect(screen.queryByTestId("lore-artist-count")).toBeNull();
+    unmount();
+    vi.stubGlobal("fetch", answer({ copies: 0, decks: [], artistCards: 0 }));
+    render(<><LoreOwned printing="p-3" /><LoreArtistCount printing="p-3" /></>);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(screen.queryByTestId("lore-owned")).toBeNull();
+    expect(screen.queryByTestId("lore-artist-count")).toBeNull();
+  });
+
+  it("says one card in the singular", async () => {
+    vi.stubGlobal("fetch", answer({ copies: 1, decks: [], artistCards: 1 }));
+    render(<LoreArtistCount printing="p-4" />);
+    await waitFor(() => expect(screen.getByTestId("lore-artist-count")).toHaveTextContent(copy.artistCardsOne));
+  });
+});

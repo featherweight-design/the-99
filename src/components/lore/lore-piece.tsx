@@ -1,6 +1,6 @@
 // Card of the week, one week's piece (Lore handoff A1–A4). Props only: `/lore/[slug]` draws it, and Admin › Lore's
 // Preview draws it from the unsaved draft. The story is Wizards'; the page retells it short in The 99's words and sends
-// the reader to Wizards for the rest. The reader's own lines (You own, cards by this artist) come in through `yours`,
+// the reader to Wizards for the rest. The reader's own lines come in as nodes: `owned` (You own) and `yours` (cards by this artist),
 // a signed-in island, absent signed out and in Preview.
 
 import type { ReactNode } from "react";
@@ -149,7 +149,7 @@ function Story({ piece }: { piece: LorePieceData }) {
   );
 }
 
-export function LorePieceView({ piece, yours, everyWeekHref = "/lore" }: { piece: LorePieceData; yours?: ReactNode; everyWeekHref?: string | null }) {
+export function LorePieceView({ piece, owned, yours, everyWeekHref = "/lore" }: { piece: LorePieceData; owned?: ReactNode; yours?: ReactNode; everyWeekHref?: string | null }) {
   const card = piece.card;
   const by = copy.byline(piece.writer, piece.dateLabel, piece.readMinutes);
   return (
@@ -182,6 +182,7 @@ export function LorePieceView({ piece, yours, everyWeekHref = "/lore" }: { piece
               <div className="flex min-w-0 flex-col gap-[6px]">
                 <p className="m-0 font-display text-[15px] font-semibold text-[color:var(--fg)]">{card.name}</p>
                 <p className="m-0 font-mono text-[10.5px] text-[color:var(--fg-muted)]">{copy.setLine(card.setName, card.collectorNumber)}</p>
+                {owned}
                 <OpenCard piece={piece} />
               </div>
             </div>
@@ -210,6 +211,7 @@ export function LorePieceView({ piece, yours, everyWeekHref = "/lore" }: { piece
             <div className="flex flex-col gap-[4px]">
               <p className="m-0 font-display text-[16px] font-semibold text-[color:var(--fg)]">{card.name}</p>
               <p className="m-0 font-mono text-[11px] text-[color:var(--fg-muted)]">{copy.setLine(card.setName, card.collectorNumber)}</p>
+              {owned}
             </div>
             <OpenCard piece={piece} />
             <ArtistBox piece={piece} yours={yours} />
