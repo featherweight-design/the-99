@@ -32,6 +32,13 @@ describe("the kinds available to a reader", () => {
     expect(availableFeedKinds(on)).toEqual(["new-set", "new-precon", "secret-lair", "commander-decklists", "wizards-news", "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo"]);
   });
 
+  it("offers Card of the week only with LORE_ENABLED, as the last kind", () => {
+    expect(feedKindAvailable("lore", env())).toBe(false);
+    expect(feedKindAvailable("lore", env({ LORE_ENABLED: "1" }))).toBe(false);
+    expect(feedKindAvailable("lore", env({ LORE_ENABLED: "true" }))).toBe(true);
+    expect(availableFeedKinds(env({ LORE_ENABLED: "true", ANNOUNCEMENTS_ENABLED: "true" })).at(-1)).toBe("lore");
+  });
+
   it("offers a spares ask under every env (Social R3 addendum, no switch)", () => {
     for (const e of [env(), env({ ANNOUNCEMENTS_ENABLED: "true", PUSH_ENABLED: "true" })]) {
       expect(feedKindAvailable("spare-share", e)).toBe(true);

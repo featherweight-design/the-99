@@ -75,7 +75,7 @@ function routeFor(file) {
  * without it.
  */
 /** The public routes, held to the catalog by `check:public-reads` instead. */
-export const PUBLIC_ROUTE_DIRS = ["card", "commander", "d"];
+export const PUBLIC_ROUTE_DIRS = ["card", "commander", "d", "lore"];
 
 export function collectionRoutes() {
   const cache = new Map();

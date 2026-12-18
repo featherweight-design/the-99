@@ -47,6 +47,7 @@ describe("judge fails on what it must", () => {
 
   it("the landing's own directory is walked as public surface", () => {
     expect(PUBLIC_SURFACE_DIRS).toContain("src/components/landing");
+    expect(PUBLIC_SURFACE_DIRS).toEqual(expect.arrayContaining(["src/app/lore", "src/components/lore"]));
   });
 
   it("a request API, the auth library, or an import from the app or components", () => {
@@ -102,7 +103,7 @@ describe("judge fails on what it must", () => {
   it("passes the allowlist and ignores a comment that names a cookie or a table", () => {
     const ok = `// reads no cookies() and never touches pods\n/* auth() is not called */\nimport { cards } from "../../db/schema";\nexport const q = db.select().from(cards);`;
     expect(run({ "src/lib/public/a.ts": ok })).toEqual([]);
-    expect([...ALLOWED_TABLES].sort()).toEqual(["card_bracket_flags", "cards", "catalog_refreshes", "commander_support", "commander_support_cards", "precon_cards", "precon_synopses", "precons", "printings", "sets", "spellbook_variants"]);
+    expect([...ALLOWED_TABLES].sort()).toEqual(["card_bracket_flags", "cards", "catalog_refreshes", "commander_support", "commander_support_cards", "lore_pieces", "precon_cards", "precon_synopses", "precons", "printings", "sets", "spellbook_variants"]);
   });
 });
 

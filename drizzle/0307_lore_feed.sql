@@ -1,0 +1,6 @@
+ALTER TABLE "feed_dismissals" DROP CONSTRAINT "feed_dismissals_key_check";--> statement-breakpoint
+ALTER TABLE "flag_overrides" DROP CONSTRAINT "flag_overrides_switch_check";--> statement-breakpoint
+ALTER TABLE "push_outbox" DROP CONSTRAINT "push_outbox_kind_check";--> statement-breakpoint
+ALTER TABLE "feed_dismissals" ADD CONSTRAINT "feed_dismissals_key_check" CHECK ("feed_dismissals"."key" ~ '^((item|ask):[0-9a-f-]{36}|set:.+|precon:.+|post:.+|drop:.+|lore:.+)$');--> statement-breakpoint
+ALTER TABLE "flag_overrides" ADD CONSTRAINT "flag_overrides_switch_check" CHECK ("flag_overrides"."switch" in ('ANNOUNCEMENTS_ENABLED', 'FEEDBACK_ENABLED', 'FLYER_TRIAL_ENABLED', 'FRIEND_LINKS_ENABLED', 'LIST_CACHE_ENABLED', 'LORE_ENABLED', 'MODEL_CALLS_ENABLED', 'PAYMENTS_ENABLED', 'PRECON_UPGRADE_ENABLED', 'PUSH_ENABLED', 'PUBLIC_DECK_LINKS_ENABLED', 'PUBLIC_LANDING_ENABLED', 'PUBLIC_PAGES_ENABLED', 'SCAN_LAB_ENABLED', 'STORE_PREFERENCE_ENABLED', 'SUGGESTED_CHANGES_V2_ENABLED', 'WELCOME_CREDITS_ENABLED', 'ALL_FEATURES'));--> statement-breakpoint
+ALTER TABLE "push_outbox" ADD CONSTRAINT "push_outbox_kind_check" CHECK ("push_outbox"."kind" in ('new-set', 'new-precon', 'price-drop', 'trade-match', 'spare-request', 'trade', 'combo', 'spare-share', 'secret-lair', 'commander-decklists', 'wizards-news', 'lore', 'rule_zero_seat', 'rule_zero_log'));

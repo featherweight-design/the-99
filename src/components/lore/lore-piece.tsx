@@ -4,7 +4,7 @@
 // a signed-in island, absent signed out and in Preview.
 
 import type { ReactNode } from "react";
-import type { LorePieceData } from "../../lib/lore/view";
+import type { LoreArcView, LorePieceData } from "../../lib/lore/view";
 import { loreCopy as copy } from "../../lib/copy/lore";
 import { IdentityPips } from "../commanders/commander-art";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
@@ -80,34 +80,48 @@ function Sources({ piece }: { piece: LorePieceData }) {
   );
 }
 
-/** The arc: every week, this one marked; later weeks by label and date only until they are out (Q4). */
-export function ArcStrip({ piece }: { piece: LorePieceData }) {
-  const six = piece.arc.weeks > 5;
+/**
+ * The arc: every week, the current one marked; later weeks by label and date only until they are out (Q4). An out week
+ * that is not the current one links to its page when the read knows its address.
+ * - `thisWeek`: the marked week is this week's piece, so it reads "This week"; an older piece (or an off week) gives its date.
+ * - `here`: the marked week is the page being read (a piece page), so it is the current page for assistive tech.
+ */
+export function ArcStrip({ arc, current, thisWeek, here }: { arc: LoreArcView; current: number | null; thisWeek: boolean; here: boolean }) {
+  const six = arc.weeks > 5;
+  const head = `lore-arc-${arc.id}`;
   return (
-    <DeckBox className="mt-0! md:mt-0!" aria-labelledby="lore-arc">
-      <DeckBoxBand id="lore-arc" title={piece.arc.name} count={copy.weeks(piece.arc.weeks).toUpperCase()} />
-      <p className="m-0 px-[14px] pt-[12px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)] md:px-[16px]">{piece.arc.line}</p>
-      <ol className={`m-0 grid list-none grid-cols-1 gap-[8px] p-[12px_14px_14px] md:p-[12px_16px_16px] ${six ? "sm:grid-cols-6" : "sm:grid-cols-5"}`}>
-        {piece.arc.parts.map((p) => {
-          const current = p.week === piece.week;
-          return (
-            <li
-              key={p.week}
-              className={`flex flex-row items-center gap-[10px] rounded-[10px] p-[10px] sm:flex-col sm:items-start ${current ? "[border:1px_solid_var(--accent)] bg-[color:var(--surface-rail)]" : "[border:1px_solid_var(--border)]"}`}
-            >
+    <DeckBox className="mt-0! md:mt-0!" aria-labelledby={head}>
+      <DeckBoxBand id={head} title={arc.name} count={copy.weeks(arc.weeks).toUpperCase()} />
+      <p className="m-0 px-[14px] pt-[12px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)] md:px-[16px]">{arc.line}</p>
+      <ol className={`m-0 grid list-none grid-cols-1 gap-[8px] p-[12px_14px_14px] md:p-[12px_16px_16px] ${six ? "md:grid-cols-6" : "md:grid-cols-5"}`}>
+        {arc.parts.map((p) => {
+          const now = p.week === current;
+          const href = !now && p.out && p.slug ? `/lore/${p.slug}` : null;
+          const body = (
+            <>
               {p.art ? (
                 // eslint-disable-next-line @next/next/no-img-element -- card art is a remote Scryfall image
-                <img src={p.art} alt="" className="block h-[40px] w-[56px] flex-none rounded-[6px] object-cover sm:h-[72px] sm:w-full" />
+                <img src={p.art} alt="" className="block h-[40px] w-[56px] flex-none rounded-[6px] object-cover md:h-[72px] md:w-full" />
               ) : (
-                <span aria-hidden className="flex h-[40px] w-[56px] flex-none items-center justify-center rounded-[6px] bg-[color:var(--surface-sunken)] sm:h-[72px] sm:w-full">
+                <span aria-hidden className="flex h-[40px] w-[56px] flex-none items-center justify-center rounded-[6px] bg-[color:var(--surface-sunken)] md:h-[72px] md:w-full">
                   {p.colors.length > 0 && <IdentityPips colorIdentity={[...p.colors]} size={9} gap={4} />}
                 </span>
               )}
               <span className="flex min-w-0 flex-col gap-[2px]">
-                <span className={`${MONO} text-[9.5px] ${current ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-muted)]"}`}>{current ? copy.partNow(p.week) : copy.partWhen(p.week, p.date)}</span>
+                <span className={`${MONO} text-[9.5px] ${now ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-muted)]"}`}>{now && thisWeek ? copy.partNow(p.week) : copy.partWhen(p.week, p.date)}</span>
                 <span className="text-[13px] leading-[1.35] font-medium text-[color:var(--fg)]">{p.card ? p.card.split(",")[0] : p.label}</span>
-                {p.card ? <span className="text-[12px] text-[color:var(--fg-muted)]">{p.label}</span> : <span className="text-[12px] text-[color:var(--fg-faint)]">{copy.notOut}</span>}
+                {p.card ? <span className="text-[12px] text-[color:var(--fg-muted)]">{p.label}</span> : !p.out && <span className="text-[12px] text-[color:var(--fg-faint)]">{copy.notOut}</span>}
               </span>
+            </>
+          );
+          const box = `flex flex-row items-center gap-[10px] rounded-[10px] p-[10px] md:flex-col md:items-start ${now ? "[border:1px_solid_var(--accent)] bg-[color:var(--surface-rail)]" : "[border:1px_solid_var(--border)]"}`;
+          return (
+            <li key={p.week} className="flex">
+              {href ? (
+                <a href={href} className={`${box} w-full no-underline hover:[border-color:var(--fg-faint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]`}>{body}</a>
+              ) : (
+                <div className={`${box} w-full`} aria-current={now && here ? "page" : undefined}>{body}</div>
+              )}
             </li>
           );
         })}
@@ -184,7 +198,7 @@ export function LorePieceView({ piece, yours, everyWeekHref = "/lore" }: { piece
 
           <div className="min-[1000px]:hidden"><ArtistBox piece={piece} yours={yours} /></div>
           <Sources piece={piece} />
-          <ArcStrip piece={piece} />
+          <ArcStrip arc={piece.arc} current={piece.week} thisWeek={piece.thisWeek ?? true} here />
           <p className="m-0 text-[12px] leading-[1.55] text-[color:var(--fg-muted)] md:max-w-[680px]">
             {copy.foot(piece.writer)}
             {everyWeekHref && <>{" "}<a href={everyWeekHref} className="text-[color:var(--fg)] no-underline">{copy.everyWeek}</a></>}

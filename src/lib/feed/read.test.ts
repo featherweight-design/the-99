@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { named } from "../person-name/mint";
 import { FEED_KINDS } from "./kinds";
-import { catalogBranch, feedQuery, feedUnion, loadFeed, markSeenQuery, toFeedItem, toPost, toSale, unseenCount, unseenCountQuery, unseenFriendsCount } from "./read";
+import { LORE_FEED_DAYS, catalogBranch, feedQuery, feedUnion, loadFeed, markSeenQuery, toFeedItem, toPost, toSale, unseenCount, unseenCountQuery, unseenFriendsCount } from "./read";
 
 /** A resolved env for a test. */
 const env = (e: Record<string, string> = {}): NodeJS.ProcessEnv => e as unknown as NodeJS.ProcessEnv;
@@ -52,7 +52,7 @@ describe("feedUnion", () => {
     expect(params).toContain("new-precon");
     // Stored kinds go through `kindEnabledAt`: the stamp, else always for a default-on kind not declined (G4).
     expect(flatQ).toMatch(/fi\.created_at > coalesce\(\(fup\.feed_kinds ->> fi\.kind\)::timestamptz, case when fi\.kind = any\(\$\d+::text\[\]\) and not \(fi\.kind = any\(coalesce\(fup\.feed_kinds_declined, '\{\}'::text\[\]\)\)\) then '-infinity'::timestamptz end\)/);
-    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news"]);
+    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore"]);
   });
 
   it("left joins the reader's prefs in the stored branch, so a reader with no row still reads a default-on kind", () => {
@@ -65,8 +65,9 @@ describe("feedUnion", () => {
     expect(q).toMatch(/left join "user_prefs" pup on pup\.user_id = \$\d+/);
     expect(q).toMatch(/left join "user_prefs" aup on aup\.user_id = \$\d+/);
     expect(q).toMatch(/where fi\.user_id = \$\d+ and fi\.kind = any\(\$\d+::text\[\]\)/);
-    // Five catalog branches' prefs joins and dismissals (✕), and the stored branch's reader: all the same reader.
-    expect(params.filter((p) => p === "user_1")).toHaveLength(11);
+    // Six catalog branches' prefs joins and dismissals (✕), and the stored branch's reader: all the same reader.
+    expect(params.filter((p) => p === "user_1")).toHaveLength(13);
+    expect(q).toMatch(/left join "user_prefs" lup on lup\.user_id = \$\d+/);
     expect(q).toMatch(/not exists \(select 1 from "feed_dismissals" sfd where sfd\.user_id = \$\d+ and sfd\.key = 'set:' \|\| s\.code\)/);
     expect(q).toMatch(/not exists \(select 1 from "feed_dismissals" pfd where pfd\.user_id = \$\d+ and pfd\.key = 'precon:' \|\| p\.file_name\)/);
   });
@@ -83,6 +84,32 @@ describe("feedUnion", () => {
     // AGENTS.md, a correlated subquery must alias and qualify: every column reference in the union is `alias.column`.
     const bare = q.match(/(?:select|where|and|on|by|,)\s+(?!null|'|count|exists|lower|greatest|coalesce|1\b|\()("?[a-z_]+"?)(?=\s*(?:=|>|<|,|as\b))/g) ?? [];
     expect(bare).toEqual([]);
+  });
+});
+
+describe("the Card of the week branch (Lore handoff H1–H3)", () => {
+  const { sql, params } = render(feedUnion("user_1", ["lore"], NOW));
+  const q = flat(sql).replace(/\s+/g, " ");
+
+  it("reads each piece that is out, at the instant it went out, keyed by its slug", () => {
+    expect(q).toContain(`select 'lore'::text as kind, 'lore:' || lp.slug as key, lp.publish_at as created_at`);
+    expect(q).toMatch(/where lp\.state = 'scheduled' and lp\.slug is not null and lp\.publish_at <= \$\d+/);
+  });
+
+  it("keeps a piece on Home for two Mondays, and only pieces of a known arc", () => {
+    expect(q).toMatch(/and lp\.publish_at > \$\d+ and lp\.arc_id = any\(\$\d+::text\[\]\)/);
+    expect(params).toContainEqual(new Date(NOW.getTime() - LORE_FEED_DAYS * 24 * 60 * 60 * 1000));
+    expect(params).toContainEqual(expect.arrayContaining(["into-nauctis", "back-to-strixhaven"]));
+  });
+
+  it("joins the piece's printing and card for the row's picture, and leaves out a dismissed piece", () => {
+    expect(q).toContain(`left join "printings" lpr on lpr.scryfall_id = lp.scryfall_id left join "cards" lc on lc.oracle_id = lpr.oracle_id`);
+    expect(q).toMatch(/not exists \(select 1 from "feed_dismissals" lfd where lfd\.user_id = \$\d+ and lfd\.key = 'lore:' \|\| lp\.slug\)/);
+  });
+
+  it("gates on the reader's stamp, else always for the default-on kind", () => {
+    expect(q).toContain("and lp.publish_at > coalesce((lup.feed_kinds ->> $");
+    expect(params).toContain("lore");
   });
 });
 
@@ -106,7 +133,7 @@ describe("the Announcements branch", () => {
 
   it("gates on kindEnabledAt with the kind default on, so a reader who never chose (or has no prefs row) reads a post", () => {
     expect(q).toMatch(/and wa\.first_seen_at > coalesce\(\(aup\.feed_kinds ->> \$\d+::text\)::timestamptz, case when \$\d+::text = any\(\$\d+::text\[\]\)/);
-    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news"]);
+    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore"]);
   });
 
   it("carries the row's words in data, the lists' count an aliased, qualified correlated subquery", () => {
@@ -184,6 +211,20 @@ describe("toFeedItem", () => {
     expect(toFeedItem({ ...row, kind: "new-precon", key: "precon:A B", created_at: NOW, code: "soc", name: "Ashling", file_name: "A B" })).toMatchObject({
       href: "/decks/precons/A%20B", setCode: "soc",
     });
+  });
+
+  it("reads a Card of the week piece from its data, its arc from arcs.ts, and links its page", () => {
+    const item = toFeedItem({
+      ...row, kind: "lore", key: "lore:the-paint-that-answers-back", created_at: NOW, name: "The paint that answers back",
+      data: { title: "The paint that answers back", hook: "Prismari's loudest student.", writer: "Robin Hale", slug: "the-paint-that-answers-back",
+        arc: "back-to-strixhaven", week: 1, card: "Rootha, Mercurial Artist", oracle: "o-1", image: "https://cards.scryfall.io/i.jpg", art: null },
+    });
+    expect(item).toMatchObject({
+      kind: "lore", href: "/lore/the-paint-that-answers-back",
+      lore: { title: "The paint that answers back", writer: "Robin Hale", arc: "Back to Strixhaven", week: 1, weeks: 5, card: "Rootha, Mercurial Artist", oracleId: "o-1", art: null },
+    });
+    // An arc no longer in arcs.ts and a missing slug: no arc name, and the key's own slug.
+    expect(toFeedItem({ ...row, kind: "lore", key: "lore:x", created_at: NOW, name: "X", data: { arc: "gone" } })).toMatchObject({ href: "/lore/x", lore: { arc: null, weeks: null, title: "X" } });
   });
 
   it("reads a Wizards post from its data, defensively", () => {

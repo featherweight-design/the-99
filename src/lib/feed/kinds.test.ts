@@ -9,9 +9,9 @@ const at = (iso: string) => new Date(iso);
 const item = (kind: FeedKind, iso: string, unseen = true, key = `${kind}:${iso}`) => ({ kind, createdAt: at(iso), unseen, key });
 
 describe("the feed's kinds", () => {
-  it("is the closed set of eleven, split into catalog and stored with nothing left over", () => {
+  it("is the closed set of twelve, split into catalog and stored with nothing left over", () => {
     expect([...FEED_KINDS].sort()).toEqual([
-      "combo", "commander-decklists", "new-precon", "new-set", "price-drop", "secret-lair", "spare-request", "spare-share", "trade", "trade-match", "wizards-news",
+      "combo", "commander-decklists", "lore", "new-precon", "new-set", "price-drop", "secret-lair", "spare-request", "spare-share", "trade", "trade-match", "wizards-news",
     ]);
     expect([...CATALOG_KINDS, ...STORED_KINDS].sort()).toEqual([...FEED_KINDS].sort());
     expect(isFeedKind("combo")).toBe(true);
@@ -22,7 +22,7 @@ describe("the feed's kinds", () => {
   });
 
   it("orders the lead story by the boards' rule, every kind once there or in NEVER_LEADS", () => {
-    expect(LEAD_PRIORITY).toEqual(["spare-request", "trade", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair"]);
+    expect(LEAD_PRIORITY).toEqual(["spare-request", "trade", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair", "lore"]);
     expect(NEVER_LEADS).toEqual(["wizards-news", "spare-share"]);
     expect([...LEAD_PRIORITY, ...NEVER_LEADS].sort()).toEqual([...FEED_KINDS].sort());
   });
@@ -33,15 +33,22 @@ describe("the feed's kinds", () => {
       expect(isDefaultOn(k)).toBe(true);
       expect(isAnnouncementKind(k)).toBe(true);
     }
-    expect(DEFAULT_ON_KINDS).toEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news"]);
+    expect(DEFAULT_ON_KINDS).toEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore"]);
     expect(isDefaultOn("new-set")).toBe(false);
     expect(isAnnouncementKind("new-set")).toBe(false);
     expect(FEED_KINDS.slice(0, 5)).toEqual(["new-set", "new-precon", "secret-lair", "commander-decklists", "wizards-news"]);
   });
 
-  it("keeps the outbox's kinds every feed kind, in the order migrations 0193, 0277 and 0281 generated the check in", () => {
+  it("keeps the outbox's kinds every feed kind, in the order migrations 0193, 0277, 0281 and 0307 generated the check in", () => {
     expect([...PUSH_OUTBOX_KINDS].sort()).toEqual([...FEED_KINDS].sort());
-    expect(PUSH_OUTBOX_KINDS).toEqual(["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "trade", "combo", "spare-share", "secret-lair", "commander-decklists", "wizards-news"]);
+    expect(PUSH_OUTBOX_KINDS).toEqual(["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "trade", "combo", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore"]);
+  });
+
+  it("makes Card of the week catalog family, default on, after the Announcements kinds, and last to lead", () => {
+    expect(CATALOG_KINDS).toContain("lore");
+    expect(isDefaultOn("lore")).toBe(true);
+    expect(FEED_KINDS.at(-1)).toBe("lore");
+    expect(LEAD_PRIORITY.at(-1)).toBe("lore");
   });
 });
 

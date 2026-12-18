@@ -1,7 +1,7 @@
 /**
  * The catalog kinds' outbox rows (plan `2026-10-22-push.md`, D2 as amended; PR 3c; Wizards' posts since Announcements UI
- * 3b). A new set, precon or Wizards post has no per-reader row: Home reads it from `catalog_first_seen` or
- * `wizards_announcements` at read time. So the CRON flush, never the ingest (which holds the
+ * 3b; Card of the week). A new set, precon, Wizards post or lore piece has no per-reader row: Home reads it from
+ * `catalog_first_seen`, `wizards_announcements` or `lore_pieces` at read time. So the CRON flush, never the ingest (which holds the
  * `catalog-ingest` lock), computes each subscribed reader's arrivals itself and queues one `push_outbox` row per arrival,
  * and the per-device machinery (held hours, collapse, landing, done-tracking, pruning) delivers them like any other row.
  *

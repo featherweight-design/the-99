@@ -22,7 +22,8 @@
 import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "../../db";
-import { catalogFirstSeen, feedDismissals, precons, sets, userPrefs, wizardsAnnouncementDecklists, wizardsAnnouncements } from "../../db/schema";
+import { cards, catalogFirstSeen, feedDismissals, lorePieces, precons, printings, sets, userPrefs, wizardsAnnouncementDecklists, wizardsAnnouncements } from "../../db/schema";
+import { LORE_ARCS, arcById } from "../lore/arcs";
 import { RELEASE_SET_TYPES } from "../catalog/index-due";
 import { answerOpened, feedFriend, storedFeedBranch, type FeedFriend } from "../social/feed-items";
 import { storePreferenceEnabled } from "../stores/flag";
@@ -47,7 +48,7 @@ export type FeedCursor = "feed_seen_at" | "friends_seen_at";
 /**
  * What a catalog branch is filtered by, beyond the arrival rules every reader shares: `moment` is the item's time (the
  * later of the stamp and the release day), `prefs` the reader's `user_prefs` row (LEFT joined: a reader with no row
- * reads every column null, so the gate decides), `id` the set's code, the precon's file name or the post's Contentful id.
+ * reads every column null, so the gate decides), `id` the set's code, the precon's file name, the post's Contentful id or the lore piece's slug.
  */
 export type CatalogGate = (at: { moment: SQL; prefs: SQL; id: SQL }) => SQL;
 
@@ -65,6 +66,7 @@ const feedGate = (kind: CatalogKind): CatalogGate => ({ moment, prefs }) => sql`
  */
 export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, gate: CatalogGate): SQL {
   if (isAnnouncementKind(kind)) return announcementBranch(kind, viewerId, gate);
+  if (kind === "lore") return loreBranch(viewerId, now, gate);
   const today = utcDay(now);
   if (kind === "new-set") {
     const moment = sql`greatest(sf.first_seen_at at time zone 'UTC', s.released_at::timestamp at time zone 'UTC')`;
@@ -95,6 +97,38 @@ export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, ga
       and p.release_date <= ${today}::date
       and not exists (select 1 from ${feedDismissals} pfd where pfd.user_id = ${viewerId} and pfd.key = 'precon:' || p.file_name)
       and ${gate({ moment, prefs: sql`pup`, id: sql`p.file_name` })}`;
+}
+
+/**
+ * Card of the week (Lore handoff H1–H3): each piece that is out, at the instant it went out (`publish_at`, Mondays 8 AM
+ * Central). Out is read here, at read time (`isOut`, `lib/lore/schedule.ts`): nothing is written when a Monday comes.
+ * `data` carries what the row draws (title, hook, writer, the card and its art, the arc and week), so Home needs no lookup.
+ */
+/**
+ * How long a piece stays on Home: two Mondays. Older pieces live on `/lore`; this keeps a switch turned on after weeks
+ * of scheduled pieces (or a returning reader) from filling Home with a back catalogue.
+ */
+export const LORE_FEED_DAYS = 14;
+
+function loreBranch(viewerId: string, now: Date, gate: CatalogGate): SQL {
+  const moment = sql`lp.publish_at`;
+  const since = new Date(now.getTime() - LORE_FEED_DAYS * 24 * 60 * 60 * 1000);
+  // Only pieces of an arc the page can draw: a piece whose arc left `arcs.ts` 404s on `/lore/<slug>`.
+  const arcs = LORE_ARCS.map((a) => a.id);
+  return sql`select 'lore'::text as kind, 'lore:' || lp.slug as key,
+      ${moment} as created_at,
+      null::text as code, lp.title as name, null::text as file_name,
+      null::uuid as oracle_id, null::text as variant_id, null::text as friend_public_id, null::text as friend_name,
+      jsonb_build_object('title', lp.title, 'hook', lp.hook, 'writer', lp.writer, 'slug', lp.slug, 'arc', lp.arc_id, 'week', lp.week,
+        'card', lc.name, 'oracle', lc.oracle_id, 'image', lpr.image_uri, 'art', lpr.art_crop_uri) as data
+    from ${lorePieces} lp
+    left join ${printings} lpr on lpr.scryfall_id = lp.scryfall_id
+    left join ${cards} lc on lc.oracle_id = lpr.oracle_id
+    left join ${userPrefs} lup on lup.user_id = ${viewerId}
+    where lp.state = 'scheduled' and lp.slug is not null and lp.publish_at <= ${now}
+      and lp.publish_at > ${since} and lp.arc_id = any(${sql.param(arcs)}::text[])
+      and not exists (select 1 from ${feedDismissals} lfd where lfd.user_id = ${viewerId} and lfd.key = 'lore:' || lp.slug)
+      and ${gate({ moment, prefs: sql`lup`, id: sql`lp.slug` })}`;
 }
 
 /**
@@ -200,8 +234,16 @@ export type FeedPost = {
   sale?: DropSale | null;
 };
 
+/** A Card of the week piece as the feed carries it. `arc` is its arc's name, null when the arc is no longer in `arcs.ts`. */
+export type FeedLore = {
+  title: string; hook: string; writer: string; slug: string;
+  card: string | null; oracleId: string | null; image: string | null; art: string | null;
+  arc: string | null; week: number; weeks: number | null;
+};
+
 export type FeedItem =
   | (FeedBase & { kind: "new-set"; code: string; name: string; href: string })
+  | (FeedBase & { kind: "lore"; lore: FeedLore; href: string })
   | (FeedBase & { kind: "new-precon"; fileName: string; name: string; setCode: string; href: string })
   | (FeedBase & { kind: AnnouncementFeedKind; post: FeedPost })
   | (FeedBase & {
@@ -240,6 +282,10 @@ export function toFeedItem(r: FeedRow): FeedItem {
     return { ...base, kind: r.kind, fileName: r.file_name!, name: r.name!, setCode: r.code!, href: `/decks/precons/${encodeURIComponent(r.file_name!)}` };
   }
   if (isAnnouncementKind(r.kind)) return { ...base, kind: r.kind, post: toPost(r.data ?? {}, r.name ?? "") };
+  if (r.kind === "lore") {
+    const lore = toLore(r.data ?? {}, r.name ?? "", r.key);
+    return { ...base, kind: r.kind, lore, href: `/lore/${encodeURIComponent(lore.slug)}` };
+  }
   return {
     ...base,
     kind: r.kind,
@@ -254,6 +300,16 @@ export function toFeedItem(r: FeedRow): FeedItem {
 
 const text = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
 const count = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/** A piece's `data`, read defensively (it is jsonb); the slug falls back to the key's own. */
+export function toLore(d: Record<string, unknown>, name: string, key: string): FeedLore {
+  const arc = typeof d.arc === "string" ? arcById(d.arc) : null;
+  return {
+    title: text(d.title) ?? name, hook: text(d.hook) ?? "", writer: text(d.writer) ?? "", slug: text(d.slug) ?? key.replace(/^lore:/, ""),
+    card: text(d.card), oracleId: text(d.oracle), image: text(d.image), art: text(d.art),
+    arc: arc?.name ?? null, week: count(d.week) ?? 1, weeks: arc ? arc.weeks.length : null,
+  };
+}
 
 /** A post's `data`, read defensively (it is jsonb): a missing excerpt or hero is null, the lists' count 0. */
 export function toPost(d: Record<string, unknown>, name: string): FeedPost {

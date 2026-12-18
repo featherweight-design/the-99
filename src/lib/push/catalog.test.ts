@@ -83,11 +83,11 @@ describe("the readers the cron looks at", () => {
   it("have a device and a catalog kind's push on, the prefs row LEFT joined", () => {
     const r = render(catalogReadersQuery());
     expect(flat(r.sql)).toBe(
-      `select distinct cps.user_id as user_id from "push_subscriptions" cps left join "user_prefs" cup on cup.user_id = cps.user_id where ${[1, 5, 9, 13, 17].map(gate).join(" or ")}`,
+      `select distinct cps.user_id as user_id from "push_subscriptions" cps left join "user_prefs" cup on cup.user_id = cps.user_id where ${[1, 5, 9, 13, 17, 21].map(gate).join(" or ")}`,
     );
-    const defaults = ["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news"];
-    // Every catalog kind, Wizards' three posts' kinds included (Announcements UI 3b).
-    expect(r.params).toEqual(["new-set", "new-precon", "secret-lair", "commander-decklists", "wizards-news"].flatMap((k) => [k, k, defaults, k]));
+    const defaults = ["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore"];
+    // Every catalog kind, Wizards' three posts' kinds and Card of the week included (Announcements UI 3b, Lore S1).
+    expect(r.params).toEqual(["new-set", "new-precon", "secret-lair", "commander-decklists", "wizards-news", "lore"].flatMap((k) => [k, k, defaults, k]));
   });
 
   it("for a default-on kind, passes the kind as default on to the gate", () => {

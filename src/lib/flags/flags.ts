@@ -12,6 +12,7 @@ import { feedbackEnabled } from "../feedback/flag";
 import { flyerTrialEnabled } from "../flyer/flag";
 import { friendLinksEnabled } from "../friend-links/flag";
 import { publicDeckLinksEnabled } from "../decks/public-link-flag";
+import { loreEnabled } from "../lore/flag";
 import { suggestedChangesV2Enabled } from "../tuning/flag";
 import type { SwitchName } from "./registry";
 
@@ -26,6 +27,7 @@ export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) 
   FLYER_TRIAL_ENABLED: flyerTrialEnabled,
   FRIEND_LINKS_ENABLED: friendLinksEnabled,
   LIST_CACHE_ENABLED: listCacheEnabled,
+  LORE_ENABLED: loreEnabled,
   MODEL_CALLS_ENABLED: modelCallsEnabled,
   PAYMENTS_ENABLED: paymentsEnabled,
   PRECON_UPGRADE_ENABLED: preconUpgradeEnabled,

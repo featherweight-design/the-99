@@ -14,10 +14,10 @@ export type DismissTarget =
   | { kind: "catalog"; key: string }
   | { kind: "ask"; requestId: string };
 
-/** A catalog key's code, file name or Wizards post id: short, and no control characters. */
-const CATALOG = /^(set|precon|post|drop):[^\u0000-\u001f]{1,200}$/;
+/** A catalog key's code, file name, Wizards post id or Card of the week slug: short, and no control characters. */
+const CATALOG = /^(set|precon|post|drop|lore):[^\u0000-\u001f]{1,200}$/;
 
-/** The client's key, checked. `item:<uuid>` and `set:`/`precon:`/`post:`/`drop:` are Home's own keys; `ask:<uuid>` is a Waiting row. */
+/** The client's key, checked. `item:<uuid>` and `set:`/`precon:`/`post:`/`drop:`/`lore:` are Home's own keys; `ask:<uuid>` is a Waiting row. */
 export function parseDismissKey(raw: unknown): DismissTarget | null {
   if (typeof raw !== "string") return null;
   if (raw.startsWith("item:")) return isUuid(raw.slice(5)) ? { kind: "item", id: raw.slice(5).toLowerCase() } : null;
@@ -64,7 +64,7 @@ export async function dismissFeedTarget(userId: string, t: DismissTarget): Promi
 }
 
 /**
- * The keys Clear all may write or lift: Home's own (`item:`, `set:`, `precon:`, `post:`, `drop:`), never an `ask:` (Clear all
+ * The keys Clear all may write or lift: Home's own (`item:`, `set:`, `precon:`, `post:`, `drop:`, `lore:`), never an `ask:` (Clear all
  * does not answer or hide a Waiting row), at most `CLEAR_ALL_MAX`, deduplicated. Null when the input is not that, so
  * one bad key refuses the lot.
  */

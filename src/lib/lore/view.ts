@@ -23,7 +23,24 @@ export type LoreCard = {
 };
 
 /** A week of the arc on the strip: out weeks name their card; later weeks only their label and date (Q4). */
-export type LoreArcPart = { week: number; label: string; colors: readonly string[]; date: string; card: string | null; art: string | null };
+export type LoreArcPart = {
+  week: number;
+  label: string;
+  colors: readonly string[];
+  date: string;
+  card: string | null;
+  art: string | null;
+  /** Whether the week is out (its card can be missing, when the printing left the catalog). */
+  out: boolean;
+  /** The week's page, when it is out and the read knows it (the reader's pages; Admin Preview passes none). */
+  slug: string | null;
+};
+
+/** One arc as the strip draws it. */
+export type LoreArcView = { id: string; name: string; line: string; weeks: number; parts: LoreArcPart[] };
+
+/** An out week as the strip reads it. */
+export type LoreOutWeek = { card: string | null; art: string | null; slug?: string | null };
 
 export type LorePieceData = {
   title: string;
@@ -33,8 +50,10 @@ export type LorePieceData = {
   dateLabel: string;
   readMinutes: number;
   week: number;
-  arc: { name: string; line: string; weeks: number; parts: LoreArcPart[] };
+  arc: LoreArcView;
   card: LoreCard | null;
+  /** Whether this is this week's piece (under a week out). Absent in Admin Preview, which reads as this week. */
+  thisWeek?: boolean;
   body: string[];
   artNote: string;
   sources: LoreSource[];
@@ -47,18 +66,25 @@ export const shortDay = (day: string) => fmt(day, { month: "short", day: "numeri
 export const fullDay = (day: string) => fmt(day, { month: "short", day: "numeric", year: "numeric" });
 
 /** The arc strip: each week's label and date, with the card and art of the weeks that are out. */
-export function arcParts(arc: LoreArc, out: ReadonlyMap<number, { card: string; art: string | null }>): LoreArcPart[] {
+export function arcParts(arc: LoreArc, out: ReadonlyMap<number, LoreOutWeek>): LoreArcPart[] {
   return arc.weeks.map((w, i) => {
     const week = i + 1;
     const o = out.get(week);
-    return { week, label: w.label, colors: w.colors, date: shortDay(mondayOf(arc, week)), card: o?.card ?? null, art: o?.art ?? null };
+    return {
+      week, label: w.label, colors: w.colors, date: shortDay(mondayOf(arc, week)),
+      out: !!o, card: o?.card ?? null, art: o?.art ?? null, slug: o?.slug ?? null,
+    };
   });
+}
+
+export function arcView(arc: LoreArc, out: ReadonlyMap<number, LoreOutWeek>): LoreArcView {
+  return { id: arc.id, name: arc.name, line: arc.line, weeks: arc.weeks.length, parts: arcParts(arc, out) };
 }
 
 export function pieceData(
   piece: { arcId: string; week: number; title: string; hook: string; writer: string; body: string; artNote: string; sources: LoreSource[] },
   card: LoreCard | null,
-  out: ReadonlyMap<number, { card: string; art: string | null }>,
+  out: ReadonlyMap<number, LoreOutWeek>,
 ): LorePieceData | null {
   const arc = arcById(piece.arcId);
   if (!arc) return null;
@@ -69,7 +95,7 @@ export function pieceData(
     dateLabel: longMonday(mondayOf(arc, piece.week)),
     readMinutes: readMinutes(piece.body),
     week: piece.week,
-    arc: { name: arc.name, line: arc.line, weeks: arc.weeks.length, parts: arcParts(arc, out) },
+    arc: arcView(arc, out),
     card,
     body: paragraphs(piece.body),
     artNote: piece.artNote.trim(),

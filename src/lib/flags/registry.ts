@@ -38,6 +38,9 @@ export const FLAGS = [
   { name: "FLYER_TRIAL_ENABLED", kind: "feature" },
   { name: "FRIEND_LINKS_ENABLED", kind: "feature" },
   { name: "LIST_CACHE_ENABLED", kind: "plumbing", fallback: "on" },
+  // Card of the week (Lore handoff Y0): the public `/lore` pages and the `lore` What's new kind. Plumbing, so app-wide
+  // only: the pages are public and decided with no account, and the feed kind must agree with them.
+  { name: "LORE_ENABLED", kind: "plumbing" },
   // The model-call kill switch, ON with no row, unlike every other switch (`defaultOn`). The ONE switch still read from
   // the environment (orchestrator ruling, 2026-11-02): it is Hugh's spend emergency stop and must work with the database
   // down, so the variable at `off` or `false` stops it above every row (`envStops`). Without a deploy: the app-wide

@@ -22,4 +22,19 @@ export const loreCopy = {
   notOut: "Not out yet",
   foot: (writer: string) => `Written by ${writer} for The 99, retold from Wizards’ published story, which it links back to. New every Monday.`,
   everyWeek: "Every week so far ›",
+
+  // `/lore`, every week so far (L1).
+  indexTitle: "Lore",
+  indexLead: "A card every Monday: its artist, and the story behind it, retold short from Wizards’ Magic Story with links to the rest.",
+  thisWeek: (arc: string, week: number, weeks: number) => `This week · ${arc}, week ${week} of ${weeks}`,
+  latest: (arc: string, week: number, weeks: number) => `Latest · ${arc}, week ${week} of ${weeks}`,
+  indexByline: (writer: string, artist: string | null, date: string, minutes: number) =>
+    [`By ${writer}`, artist ? `Art by ${artist}` : null, date, `${minutes} min read`].filter(Boolean).join(" · "),
+  readStory: "Read the story",
+  earlierHead: "Earlier arcs",
+  howHead: "How we pick",
+  howBody:
+    "Weeks come in arcs of four to six, each with one thread: the legends of a new set in story order, one artist’s work across the years, or one character through their printings. Every story arc follows a story Wizards has published, and links to it. Each piece is written by a person, in our own words.",
+  empty: "The first card of the week comes out on a Monday. Check back then.",
+  pageTitle: (title: string) => `${title} · Card of the week`,
 } as const;

@@ -288,3 +288,21 @@ describe("a game to log (log reminder, PR 3)", () => {
     expect(m.body).toBe(pushCopy.one.log.many.body({ kind: "won", winner: "Colin" }, null));
   });
 });
+
+const lore = (slug: string, title: string, batch = "lore-1"): PushItem => ({ kind: "lore", key: `lore:${slug}`, batch, title, hook: `${title}, the hook.`, image: `art-${slug}`, href: `/lore/${slug}` });
+
+describe("a Card of the week push (Lore handoff, push is the reader's pick)", () => {
+  it("names the piece and lands on its page", () => {
+    expect(toMessage([lore("rootha", "Rootha is still chasing the moment")])).toMatchObject({
+      title: pushCopy.one.lore.title("Rootha is still chasing the moment"),
+      body: pushCopy.one.lore.body("Rootha is still chasing the moment, the hook."),
+      route: "/lore/rootha",
+      keys: ["lore:rootha"],
+    });
+  });
+
+  it("names the newest piece when a run that waited holds two", () => {
+    const m = toMessage([lore("rootha", "Week one"), lore("killian", "Week two")]);
+    expect(m).toMatchObject({ route: "/lore/killian", title: pushCopy.one.lore.title("Week two"), keys: ["lore:rootha", "lore:killian"] });
+  });
+});

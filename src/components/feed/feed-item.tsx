@@ -71,6 +71,9 @@ export function feedText(item: FeedView): { title: string | PersonParts; line: R
         line: item.owned ? c.line.newPrecon(item.owned.owned, item.owned.of) : null,
         press: c.press.newPrecon,
       };
+    case "lore":
+      // Card of the week (Lore handoff H1): the card, the piece's title and hook, and Read the story.
+      return { title: item.lore?.title ?? item.name ?? "", line: item.lore?.hook || null, press: c.press.lore };
     case "price-drop":
       return {
         title: c.title.priceDrop(card),

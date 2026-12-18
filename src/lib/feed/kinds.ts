@@ -19,12 +19,15 @@
 export const ANNOUNCEMENT_KINDS = ["secret-lair", "commander-decklists", "wizards-news"] as const;
 export type AnnouncementFeedKind = (typeof ANNOUNCEMENT_KINDS)[number];
 
-/** In Settings' order: the three Announcements kinds sit after New precons (handoff README, call 7). */
-export const FEED_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo"] as const;
+/**
+ * In Settings' order: the three Announcements kinds sit after New precons (handoff README, call 7), and Card of the week
+ * is the last row (Lore handoff S1).
+ */
+export const FEED_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo", "lore"] as const;
 
 export type FeedKind = (typeof FEED_KINDS)[number];
 
-export const CATALOG_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
+export const CATALOG_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "lore"] as const satisfies readonly FeedKind[];
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 
 export const STORED_KINDS = ["price-drop", "trade-match", "spare-request", "trade", "combo", "spare-share"] as const satisfies readonly FeedKind[];
@@ -35,9 +38,9 @@ export const isAnnouncementKind = (k: unknown): k is AnnouncementFeedKind => typ
 
 /**
  * Every kind a `push_outbox` row may carry (its `push_outbox_kind_check`): every feed kind. Spelled in the order the
- * constraint was generated in (migration 0193, then `trade` after `spare-request` in 0277, then `spare-share` after `combo` in 0281), so the schema renders the same check as the migration.
+ * constraint was generated in (migration 0193, then `trade` after `spare-request` in 0277, then `spare-share` after `combo` in 0281, then `lore` last in 0307), so the schema renders the same check as the migration.
  */
-export const PUSH_OUTBOX_KINDS = ["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "trade", "combo", "spare-share", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
+export const PUSH_OUTBOX_KINDS = ["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "trade", "combo", "spare-share", ...ANNOUNCEMENT_KINDS, "lore"] as const satisfies readonly FeedKind[];
 
 /**
  * The seat notice's push kind (Rule 0 revisions, item 6): a `push_outbox` kind that is NOT a feed kind. It is a toast plus a
@@ -61,7 +64,7 @@ export const PUSH_OUTBOX_ALL_KINDS = [...PUSH_OUTBOX_KINDS, SEAT_PUSH_KIND, LOG_
  * answer, so it is heard of by default, and Wizards' own announcements start on (handoff README, call 7). A default-on kind is on while it is stamped in `feed_kinds` or absent from both
  * `feed_kinds` and `feed_kinds_declined`; turned off, it moves to `feed_kinds_declined`. Every other kind starts off.
  */
-export const DEFAULT_ON_KINDS = ["spare-request", "trade", "spare-share", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
+export const DEFAULT_ON_KINDS = ["spare-request", "trade", "spare-share", ...ANNOUNCEMENT_KINDS, "lore"] as const satisfies readonly FeedKind[];
 export const isDefaultOn = (k: FeedKind): boolean => (DEFAULT_ON_KINDS as readonly FeedKind[]).includes(k);
 
 const KIND_SET = new Set<string>(FEED_KINDS);
@@ -75,7 +78,7 @@ export const isStoredKind = (k: unknown): k is StoredKind => typeof k === "strin
  * Home, waiting on you first. Every kind appears exactly once here or in `NEVER_LEADS`.
  */
 export const LEAD_PRIORITY: readonly FeedKind[] = [
-  "spare-request", "trade", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair",
+  "spare-request", "trade", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair", "lore",
 ];
 
 /**

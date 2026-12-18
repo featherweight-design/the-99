@@ -9,7 +9,7 @@ import { wordCount } from "../lore/piece-rule";
 import { arcWeekOn, isOut, mondayOf, publishAt, upcomingMondays } from "../lore/schedule";
 import { guessSet, type SetName } from "../lore/story-match";
 import { fullDay, shortDay, type LoreCard } from "../lore/view";
-import { publicSlug } from "../public/slug";
+import { readLoreCard } from "../public/lore";
 
 export const COMING_UP_WEEKS = 5;
 export const OUT_SHOWN = 3;
@@ -107,22 +107,8 @@ export async function loadLoreList(now: Date, allOut = false): Promise<LoreListP
   };
 }
 
-/** The card lines a piece draws, from its printing. Null when the printing is not in the catalog. */
-export async function readLoreCard(scryfallId: string): Promise<LoreCard | null> {
-  const [row] = await db
-    .select({
-      oracleId: cards.oracleId, name: cards.name, setName: sets.name, collectorNumber: printings.collectorNumber,
-      image: printings.imageUri, art: printings.artCropUri, artist: printings.artist, flavorText: printings.flavorText,
-    })
-    .from(printings)
-    .innerJoin(cards, eq(cards.oracleId, printings.oracleId))
-    .innerJoin(sets, eq(sets.code, printings.setCode))
-    .where(eq(printings.scryfallId, scryfallId))
-    .limit(1);
-  if (!row) return null;
-  const { oracleId, ...rest } = row;
-  return { ...rest, slug: publicSlug(row.name, oracleId) };
-}
+/** The card lines a piece draws: the same read as the reader's page. */
+export { readLoreCard };
 
 /** The out weeks of an arc, for the strip: each week's card name and art crop. */
 export async function readArcOut(arcId: string, now: Date): Promise<Map<number, { card: string; art: string | null }>> {

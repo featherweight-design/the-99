@@ -75,6 +75,8 @@ export const feedCopy = {
       "secret-lair": { name: "Secret Lair drops", line: "When Wizards announces a Secret Lair drop, and again before it goes on sale." },
       "commander-decklists": { name: "Commander decklists", line: "When Wizards posts a Commander set’s decklists." },
       "wizards-news": { name: "Other Wizards news", line: "Everything else Wizards announces." },
+      // Card of the week (Lore handoff S1): default on. Draft for `/copy-review`.
+      lore: { name: "Card of the week", line: "Every Monday: a card, its artist and the story behind it." },
       "price-drop": { name: "Price drops on your wishlist", line: "A card you want gets cheaper." },
       "trade-match": { name: "Trade matches", line: "A friend has a spare of a card on your wishlist." },
       "spare-request": { name: "Friends asking for your spares", line: "A friend asks for a card you have spare." },
@@ -147,6 +149,7 @@ export const feedCopy = {
       "secret-lair": "a Secret Lair drop is announced",
       "commander-decklists": "Commander decklists go up",
       "wizards-news": "Wizards has news",
+      lore: "a new Card of the week is out",
       "price-drop": "a wishlist card gets cheaper",
       "trade-match": "a friend has a spare you want",
       "spare-request": "a friend asks for your spare",
@@ -164,6 +167,7 @@ export const feedCopy = {
       "secret-lair": "Secret Lair drops",
       "commander-decklists": "Commander decklists",
       "wizards-news": "Wizards news",
+      lore: "Card of the week",
       "price-drop": "price drops on your wishlist",
       "trade-match": "trade matches",
       "spare-request": "friends asking for your spares",
@@ -207,6 +211,7 @@ export const feedCopy = {
       "secret-lair": "Secret Lair",
       "commander-decklists": "Commander decklists",
       "wizards-news": "Wizards news",
+      lore: "Card of the week",
       "price-drop": "Price drop",
       "trade-match": "Trade match",
       "spare-request": "Spare request",
@@ -272,6 +277,8 @@ export const feedCopy = {
       /** New cards for your decks: the row's main press, to the set filtered to them; See the set becomes the quiet one. */
       newSetFits: "Cards for your decks",
       newPrecon: "Open in Precons",
+      /** Card of the week (Lore handoff H1). */
+      lore: "Read the story",
       /** The card on Mana Pool, in a new tab (Hugh, 2026-10-27). Its own words, shorter than card details' link out; the
        *  link-out icon and the spoken new-tab suffix are `FeedPress`'s, as `ExternalLink` draws them. */
       priceDrop: storeCopy.feedBuy(STORE_INFO.manapool),
