@@ -682,7 +682,9 @@ describe("SpineMobile Sample hand (handoff, phone)", () => {
     renderSpine(<SpineMobile {...props} onSampleHand={onSampleHand} />);
     const hand = screen.getByRole("button", { name: sampleHandCopy.headerButton });
     const update = screen.getByRole("link", { name: deckImportCopy.update.entryAria(props.deck.name) });
+    const exp = screen.getByRole("button", { name: deckHeaderCopy.export });
     expect(update.compareDocumentPosition(hand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(hand.compareDocumentPosition(exp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(hand);
     expect(onSampleHand).toHaveBeenCalledOnce();
   });

@@ -65,22 +65,25 @@ export function SampleHand({ cards, dealKey = 0 }: { cards: readonly HandCard[];
   const lands = copies.filter((c) => isLandFace(c.card.typeLine)).length;
   const odds = handOdds(lands, copies.length);
   const [state, setState] = useState<HandDeal<HandCard> | null>(() => dealHand(copies));
-  // Re-deal in render when the key rises (React's "adjust state on a prop change"), not in an effect.
-  const [dealt, setDealt] = useState(dealKey);
-  if (dealKey > dealt) {
-    setDealt(dealKey);
+  // Re-deal in render (React's "adjust state on a prop change"), not in an effect: when the key rises, and when the
+  // list's contents change (a card added, cut or its count changed), so the hand never holds a card the deck lost.
+  const contents = cards.map((c) => `${c.oracleId}×${c.quantity}`).join("|");
+  const [dealt, setDealt] = useState({ key: dealKey, contents });
+  if (dealKey > dealt.key || contents !== dealt.contents) {
+    setDealt({ key: dealKey, contents });
     setState(dealHand(copies));
   }
-  // The action row swaps Mulligan ⇄ Put on the bottom; the pressed button unmounts, so focus follows to its
-  // replacement instead of falling to the body. Only after a keyboard-reachable press: the ref is set by the press.
-  const actionsRef = useRef<HTMLDivElement>(null);
-  const refocus = useRef<"bottom" | "mulligan" | null>(null);
+  // The action row swaps Mulligan ⇄ Put on the bottom; the pressed button unmounts, so focus moves instead of falling
+  // to the body. After a mulligan that asks for picks, Put on the bottom is unavailable until they are made, so focus
+  // lands on the first hand card; after Put on the bottom, on Mulligan, or New hand once Mulligan is capped.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const refocus = useRef<string | null>(null);
   const picking = (state?.toBottom ?? 0) > 0;
   useEffect(() => {
     const want = refocus.current;
     if (!want) return;
     refocus.current = null;
-    actionsRef.current?.querySelector<HTMLElement>(`[data-hand-action="${want}"]`)?.focus();
+    boxRef.current?.querySelector<HTMLElement>(want)?.focus();
   }, [picking]);
 
   if (!odds || !state) {
@@ -100,23 +103,23 @@ export function SampleHand({ cards, dealKey = 0 }: { cards: readonly HandCard[];
   const press = (c: Copy, el: HTMLElement) => (picking ? setState((s) => (s ? togglePick(s, c.key) : s)) : open(shown, c, el));
   const mulligan = () => {
     const next = dealHand(copies, state.mulligans + 1);
-    if (next && next.toBottom > 0) refocus.current = "bottom";
+    if (next && next.toBottom > 0) refocus.current = "[data-hand] button";
     setState(next);
   };
   const putBottom = () => {
-    refocus.current = "mulligan";
+    refocus.current = state.mulligans >= MULLIGAN_CAP ? '[data-hand-action="new"]' : '[data-hand-action="mulligan"]';
     setState((s) => (s ? putOnBottom(s) : s));
   };
   const libraryEmpty = state.library.length === 0;
   const capped = state.mulligans >= MULLIGAN_CAP;
   const btn = `${HAIRLINE} min-h-[44px] flex-1 px-[14px] text-[13px] sm:min-h-[32px] sm:flex-none`;
   // An unavailable control dims; its reason sits beside it at full strength (pending-pattern K-rules).
-  const reason = libraryEmpty ? copy.libraryEmpty : capped ? copy.mulliganCap : null;
+  const reasons = [capped ? copy.mulliganCap : null, libraryEmpty ? copy.libraryEmpty : null].filter((r): r is string => r !== null);
 
   return (
     <DeckBox data-sample-hand data-stats-card="hand" role="group" aria-label={copy.handAria(kept, handLands)} className={LANDING}>
       <DeckBoxBand as="h3" title={copy.title} count={<span className="whitespace-nowrap">{copy.count(kept)}</span>} />
-      <div className="flex flex-col gap-[14px] px-[14px] py-[16px] md:px-[16px]">
+      <div ref={boxRef} className="flex flex-col gap-[14px] px-[14px] py-[16px] md:px-[16px]">
         <ul className={GRID} data-hand>
           {shown.map((c) => (
             <Face key={c.key} card={c.card} picked={picking ? state.picked.includes(c.key) : undefined} onPress={(el) => press(c, el)} />
@@ -127,7 +130,7 @@ export function SampleHand({ cards, dealKey = 0 }: { cards: readonly HandCard[];
             <span className="font-sans text-[12.5px] text-[color:var(--fg-body)]">{copy.pick(state.toBottom)}</span>
           ) : (
             <>
-              {copy.caption(handLands, shown.length - handLands)}
+              {copy.lands(handLands)} · {copy.spells(shown.length - handLands)}
               {state.mulligans > 0 ? ` · ${copy.mulligan(state.mulligans)}` : null}
             </>
           )}
@@ -142,7 +145,7 @@ export function SampleHand({ cards, dealKey = 0 }: { cards: readonly HandCard[];
             </ul>
           </div>
         ) : null}
-        <div ref={actionsRef} className="flex flex-wrap items-center gap-[8px]" data-hand-actions>
+        <div className="flex flex-wrap items-center gap-[8px]" data-hand-actions>
           {picking ? (
             <PrimaryButton className={btn} data-hand-action="bottom" disabled={state.picked.length !== state.toBottom} onClick={putBottom}>
               {copy.putBottom}
@@ -156,7 +159,11 @@ export function SampleHand({ cards, dealKey = 0 }: { cards: readonly HandCard[];
               <GhostButton className={btn} data-hand-action="draw" disabled={libraryEmpty} onClick={() => setState((s) => (s ? drawCard(s) : s))}>
                 {copy.draw}
               </GhostButton>
-              {reason ? <span className="basis-full text-[12px] text-[color:var(--fg-muted)] sm:basis-auto" data-hand-reason>{reason}</span> : null}
+              {reasons.map((r) => (
+                <span key={r} className="basis-full text-[12px] text-[color:var(--fg-muted)] sm:basis-auto" data-hand-reason>
+                  {r}
+                </span>
+              ))}
             </>
           )}
         </div>
@@ -190,7 +197,7 @@ export function SampleHandDoor({ lands, library, onOpen }: { lands: number; libr
   const odds = handOdds(lands, library);
   if (!odds) return null;
   return (
-    <DeckBox data-sample-hand-door className="!mt-[14px] md:!mt-[18px]">
+    <DeckBox data-sample-hand-door className="mt-[14px]! md:mt-[18px]!">
       <button
         type="button"
         onClick={onOpen}

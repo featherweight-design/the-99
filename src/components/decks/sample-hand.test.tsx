@@ -43,9 +43,9 @@ describe("SampleHand", () => {
     expect(within(box()).getByText(copy.pick(1))).toBeTruthy();
     const put = button(copy.putBottom);
     expect(put).toHaveProperty("disabled", true);
-    // Focus followed the swap: the pressed Mulligan unmounted.
-    expect(document.activeElement).toBe(put);
     const first = within(hand()[0]!).getByRole("button");
+    // The pressed Mulligan unmounted and Put on the bottom waits on a pick, so focus went to the first card.
+    expect(document.activeElement).toBe(first);
     fireEvent.click(first);
     expect(first.getAttribute("aria-pressed")).toBe("true");
     expect(within(first).getByText(copy.picked)).toBeTruthy();
@@ -74,6 +74,36 @@ describe("SampleHand", () => {
     rerender(<SampleHand cards={DECK} dealKey={0} />);
     expect(random.mock.calls.length).toBe(after);
     random.mockRestore();
+  });
+
+  it("deals again when the deck's cards change, not when the same list arrives again", () => {
+    const random = vi.spyOn(Math, "random");
+    const { rerender } = render(<SampleHand cards={DECK} />);
+    const before = random.mock.calls.length;
+    rerender(<SampleHand cards={[...DECK]} />);
+    expect(random.mock.calls.length).toBe(before);
+    rerender(<SampleHand cards={DECK.slice(1)} />);
+    expect(random.mock.calls.length).toBeGreaterThan(before);
+    random.mockRestore();
+  });
+
+  it("names both reasons when Mulligan and Draw are both unavailable", () => {
+    render(<SampleHand cards={DECK.slice(0, 7)} />);
+    for (let i = 0; i < 6; i++) {
+      fireEvent.click(button(copy.mulliganButton));
+      if (i > 0) {
+        fireEvent.click(within(hand()[0]!).getByRole("button"));
+        for (let k = 1; k < i; k++) fireEvent.click(within(hand()[k]!).getByRole("button"));
+        fireEvent.click(button(copy.putBottom));
+      }
+    }
+    expect(button(copy.mulliganButton)).toHaveProperty("disabled", true);
+    expect(document.activeElement).toBe(button(copy.newHand));
+    // Five went under a library of none; draw them all.
+    for (let i = 0; i < 5; i++) fireEvent.click(button(copy.draw));
+    expect(button(copy.draw)).toHaveProperty("disabled", true);
+    expect(within(box()).getByText(copy.mulliganCap)).toBeTruthy();
+    expect(within(box()).getByText(copy.libraryEmpty)).toBeTruthy();
   });
 
   it("says why there's no hand under 7 cards, and is still the landing target", () => {

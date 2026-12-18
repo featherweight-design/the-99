@@ -14,7 +14,7 @@ import { renameCopy } from "../../lib/copy/decks-builder";
 import { TO_BUY_STATUS } from "../../lib/decks/status";
 import { sampleHandCopy } from "../../lib/copy/sample-hand";
 import { deckImportCopy } from "../../lib/copy/deck-import";
-import { HAND_LABEL, UPDATE_FULL, UPDATE_SHORT } from "./sample-hand-header";
+import { HAND_BUTTON, HAND_LABEL, UPDATE_FULL, UPDATE_SHORT } from "./sample-hand-header";
 
 const saveDeckHeader = vi.hoisted(() => vi.fn(async () => ({ ok: true as const })));
 vi.mock("../../app/decks/tuning-actions", () => ({ saveDeckHeader }));
@@ -578,10 +578,19 @@ describe("SpineDesktop Sample hand (handoff F2–F4)", () => {
     const label = screen.getByText(sampleHandCopy.headerButton);
     expect(label.className).toBe(HAND_LABEL);
     expect(screen.getByText(deckImportCopy.update.entryLabelShort).className).toBe(UPDATE_SHORT);
-    expect(HAND_LABEL).toContain("@max-[1010px]:sr-only");
-    expect(HAND_LABEL).toContain("@min-[1200px]:@max-[1238px]:sr-only");
-    expect(UPDATE_FULL).toContain("@max-[1074px]:hidden");
-    expect(UPDATE_FULL).toContain("@min-[1200px]:@max-[1302px]:hidden");
+    expect(screen.getByText(deckImportCopy.update.entryLabel).className).toBe(UPDATE_FULL);
+    const button = screen.getByRole("button", { name: sampleHandCopy.headerButton });
+    for (const cls of ["@max-[1010px]:w-[32px]", "@min-[1200px]:@max-[1238px]:w-[32px]"]) expect(button.classList.contains(cls)).toBe(true);
+    // The label hides and the button squares in the same two bands, measured in design R4.
+    for (const band of ["@max-[1010px]:", "@min-[1200px]:@max-[1238px]:"]) {
+      expect(HAND_LABEL).toContain(`${band}sr-only`);
+      expect(HAND_BUTTON).toContain(`${band}w-[32px]`);
+    }
+    // Update's short label shows exactly where the full one hides.
+    for (const band of ["@max-[1074px]:", "@min-[1200px]:@max-[1302px]:"]) {
+      expect(UPDATE_FULL).toContain(`${band}hidden`);
+      expect(UPDATE_SHORT).toContain(`${band}inline`);
+    }
   });
 
   it("has no button without a callback", () => {
