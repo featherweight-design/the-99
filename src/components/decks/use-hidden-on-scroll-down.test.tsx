@@ -164,7 +164,7 @@ describe("useHiddenOnScrollDown", () => {
     box.remove();
   });
 
-  // The top of the deck: the cards begin at `at.top` in the viewport; the bar's top sticks at 726 - 66 = 660.
+  // The top of the deck: the cards begin at `cards.top` in the viewport; the bar's top sticks at 726 - 66 = 660.
   function topOfDeck(top: number) {
     const { box, el, at, bar } = endOfDeck();
     const start = document.createElement("div");
@@ -173,15 +173,11 @@ describe("useHiddenOnScrollDown", () => {
     return { box, el, at, bar, cards, start: () => start };
   }
 
-  it("opened above the cards it starts away, with no slide", () => {
+  it("opened above the cards it starts away, as the server drew it: nothing to slide", () => {
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
     const { box, el, bar, start } = topOfDeck(900);
     const { result } = renderHook(() => useHiddenOnScrollDown(bar, start));
     expect(result.current[0]).toBe(true);
-    expect(el.style.transition).toBe("none");
-    act(() => {
-      frames.splice(0).forEach((f) => f(0));
-    });
     expect(el.style.transition).toBe("");
     box.remove();
   });
@@ -209,10 +205,68 @@ describe("useHiddenOnScrollDown", () => {
     box.remove();
   });
 
-  it("opened with the cards in view it starts shown", () => {
-    const { box, bar, start } = topOfDeck(300);
+  it("opened with the cards in view it shows at once, the transition back two frames on", () => {
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    const { box, el, bar, start } = topOfDeck(659);
     const { result } = renderHook(() => useHiddenOnScrollDown(bar, start));
     expect(result.current[0]).toBe(false);
+    expect(el.style.transition).toBe("none");
+    act(() => {
+      frames.splice(0).forEach((f) => f(0));
+    });
+    expect(el.style.transition).toBe("none");
+    act(() => {
+      frames.splice(0).forEach((f) => f(0));
+    });
+    expect(el.style.transition).toBe("");
+    box.remove();
+  });
+
+  it("settle (a remount) puts it where the cards say, with no scroll", () => {
+    const { box, bar, cards, start } = topOfDeck(300);
+    const { result } = renderHook(() => useHiddenOnScrollDown(bar, start));
+    expect(result.current[0]).toBe(false);
+    cards.top = 660;
+    act(() => result.current[2]());
+    expect(result.current[0]).toBe(true);
+    cards.top = 300;
+    act(() => result.current[2]());
+    expect(result.current[0]).toBe(false);
+    box.remove();
+  });
+
+  it("a layout change that moves the cards, with no scroll, is checked again", () => {
+    const observers: (() => void)[] = [];
+    const real = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(cb: () => void) {
+        observers.push(cb);
+      }
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    } as unknown as typeof ResizeObserver;
+    const { box, bar, cards, start } = topOfDeck(300);
+    const { result } = renderHook(() => useHiddenOnScrollDown(bar, start));
+    expect(result.current[0]).toBe(false);
+    cards.top = 900;
+    act(() => observers.forEach((f) => f()));
+    expect(result.current[0]).toBe(true);
+    globalThis.ResizeObserver = real;
+    box.remove();
+  });
+
+  it("a jump from the end of the deck to above the cards drops its inline place", () => {
+    const { box, el, at, bar, cards, start } = topOfDeck(-2000);
+    renderHook(() => useHiddenOnScrollDown(bar, start));
+    scrollTo(400 + AWAY_AFTER_PX);
+    at.bottom = 760;
+    scrollTo(400 + AWAY_AFTER_PX * 2);
+    expect(el.style.translate).toBe("0 34px");
+    cards.top = 900;
+    at.bottom = 3000;
+    scrollTo(0);
+    expect(el.style.translate).toBe("");
     box.remove();
   });
 

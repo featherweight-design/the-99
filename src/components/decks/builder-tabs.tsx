@@ -157,7 +157,9 @@ export function useHiddenOnScrollDown(
   bar: RefObject<HTMLElement | null>,
   cardsStart?: () => Element | null,
 ): [boolean, () => void, () => void] {
-  const [hidden, setHidden] = useState(false);
+  // A deck page is server-rendered: with the cards to wait for, the bar starts away (a phone only: `md:translate-y-0`),
+  // so the first paint at the top of a deck never draws it over the deck's head. `settle` shows it once cards are in view.
+  const [hidden, setHidden] = useState(cardsStart !== undefined);
   const startRef = useRef(cardsStart);
   useLayoutEffect(() => {
     startRef.current = cardsStart;
@@ -165,31 +167,29 @@ export function useHiddenOnScrollDown(
   // `pinned`: the end of the deck has set the bar's `translate` inline, over the classes. `handBack` clears that.
   // `settle`: see below.
   const state = useRef<{ hidden: boolean; pinned: boolean; handBack: () => void; settle: () => void }>({
-    hidden: false,
+    hidden: cardsStart !== undefined,
     pinned: false,
     handBack: () => {},
     settle: () => {},
   });
-  // Above the cards, a bar not yet drawn away starts there with no transition: on arrival at the top of the deck (or a
-  // remount) it must not be seen sliding down from behind the deck tab bar. Runs before the first paint, so a page
-  // opened at its top never draws the bar over the deck's head.
+  // On arrival (or a remount) the bar takes its place with no transition: away above the cards, shown once they are in
+  // view, never seen sliding to either. The transition comes back two frames on: one frame would run before the style
+  // pass that draws the new place, and the browser would still slide it there.
   useLayoutEffect(() => {
     const s = state.current;
     s.settle = () => {
       const el = bar.current;
-      if (!beforeCards(el, startRef.current?.() ?? null)) {
-        s.hidden = false;
-        setHidden(false);
-        return;
-      }
-      if (el && !s.hidden) {
+      const away = beforeCards(el, startRef.current?.() ?? null);
+      if (el && away !== s.hidden && !s.pinned) {
         el.style.transition = "none";
-        requestAnimationFrame(() => {
-          if (!s.pinned) el.style.transition = "";
-        });
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (!s.pinned) el.style.transition = "";
+          }),
+        );
       }
-      s.hidden = true;
-      setHidden(true);
+      s.hidden = away;
+      setHidden(away);
     };
     s.settle();
   }, [bar]);
@@ -252,6 +252,19 @@ export function useHiddenOnScrollDown(
       // Above the cards it stays away. The reference follows, so crossing into the cards on the way down keeps it away
       // (the way down sends it away anyway) and the first scroll up from there brings it back.
       if (beforeCards(bar.current, startRef.current?.() ?? null)) {
+        // From the end of the deck in one jump (Home, a short deck): its inline place goes, and the class draws it away.
+        if (s.pinned) {
+          s.pinned = false;
+          const el = bar.current;
+          if (el) {
+            el.style.translate = "";
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                if (!s.pinned) el.style.transition = "";
+              }),
+            );
+          }
+        }
         setAway(true);
         last = y;
         return;
