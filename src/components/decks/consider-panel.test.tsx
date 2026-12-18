@@ -1094,6 +1094,17 @@ describe("ConsiderPanel — New in {set} shelf (new cards for your decks C1)", (
     }
   });
 
+  it("sends the cards home once the shelf's last day has passed", () => {
+    mount({
+      commanderShortName: "Atraxa",
+      commanderOracleId: "cmd-atraxa",
+      suggestions: [suggestion({ name: "Aang", owned: false, newIn: { name: "Avatar", lastDay: "2001-01-01" } })],
+    });
+    expect(document.querySelector('[data-shelf-key="newset"]')).toBeNull();
+    const top = document.querySelector('[data-shelf-key="unowned"]') as HTMLElement;
+    expect(within(top).getByText("Aang")).toBeInTheDocument();
+  });
+
   it("draws no shelf when no card is new", () => {
     mount({ suggestions: [suggestion({ name: "Sol Ring" })] });
     expect(document.querySelector('[data-shelf-key="newset"]')).toBeNull();

@@ -7,20 +7,29 @@ vi.mock("../../db", () => ({ db: {} }));
 import { loadNewIn, pickNewIn } from "./new-in";
 import { NEW_IN_WINDOW_DAYS, newInDaysLeft } from "./new-in-days";
 
-const row = (o: Partial<{ code: string; set_name: string; last_day: string; oracle_id: string; rank: number }>) => ({
-  code: "tla", set_name: "Avatar", last_day: "2027-01-03", oracle_id: "a", rank: 1, ...o,
+const row = (o: Partial<{ code: string; set_name: string; released: string; last_day: string; oracle_id: string; rank: number }>) => ({
+  code: "tla", set_name: "Avatar", released: "2026-12-05", last_day: "2027-01-03", oracle_id: "a", rank: 1, ...o,
 });
 
 describe("pickNewIn", () => {
   it("takes the newest set with a card the deck does not hold, its cards in newcards order", () => {
     const read = pickNewIn([
       // Newest first, as the statement orders: every SPM card is already in the deck, so TLA's shelf is drawn.
-      row({ code: "spm", set_name: "Spider-Man", oracle_id: "held" }),
+      row({ code: "spm", set_name: "Spider-Man", released: "2026-12-12", oracle_id: "held" }),
       row({ oracle_id: "c", rank: 3 }),
       row({ oracle_id: "b", rank: 1 }),
       row({ oracle_id: "cmd", rank: 2 }),
     ], ["cmd"], new Set(["held"]));
     expect(read).toEqual({ set: { code: "tla", name: "Avatar", lastDay: "2027-01-03" }, oracleIds: ["b", "c"] });
+  });
+
+  it("draws a set and its Commander decks, out the same day, as one shelf named for the first (the expansion)", () => {
+    const read = pickNewIn([
+      row({ code: "tla", set_name: "Avatar", oracle_id: "x", rank: 2 }),
+      row({ code: "tle", set_name: "Avatar Commander", oracle_id: "y", rank: 1 }),
+      row({ code: "tle", set_name: "Avatar Commander", oracle_id: "x", rank: 5 }),
+    ], [], new Set());
+    expect(read).toEqual({ set: { code: "tla", name: "Avatar", lastDay: "2027-01-03" }, oracleIds: ["y", "x"] });
   });
 
   it("is null when no set has a card for the deck", () => {
@@ -59,6 +68,6 @@ describe("loadNewIn", () => {
     expect(sql).toContain("c.color_identity <@ ci.ci");
     expect(sql).toContain("c.type_line not like 'Basic %'");
     expect(sql).toContain("where c.commander_legal");
-    expect(sql).toContain("order by ws.released_at desc");
+    expect(sql).toContain("order by ws.released_at desc, (ws.set_type = 'expansion') desc");
   });
 });

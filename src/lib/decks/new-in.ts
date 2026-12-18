@@ -22,7 +22,7 @@ export type NewInSet = { code: string; name: string; lastDay: string };
 /** The shelf's cards in EDHREC's `newcards` order, and its set. Null when no set in the window fits the deck. */
 export type NewInRead = { set: NewInSet; oracleIds: string[] } | null;
 
-type Row = { code: string; set_name: string; last_day: string; oracle_id: string; rank: number };
+type Row = { code: string; set_name: string; released: string; last_day: string; oracle_id: string; rank: number };
 
 /**
  * The deck's New in read, as of `today` (UTC `YYYY-MM-DD`). `commanderIds` are the deck's commander and partner;
@@ -36,7 +36,7 @@ export async function loadNewIn(
   const result = await q.execute(sql`
     -- Day counts are cast: an untyped bind parameter beside a date resolves no operator (early-list-read's rule).
     with window_sets as (
-      select s.code, s.name, s.released_at,
+      select s.code, s.name, s.released_at, s.set_type,
              (s.released_at + ${NEW_IN_WINDOW_DAYS - 1}::int)::text as last_day
       from sets s
       join catalog_first_seen sf on sf.kind = 'set' and sf.key = s.code
@@ -60,7 +60,7 @@ export async function loadNewIn(
       where e.commander_oracle_id = any(${sql.param([...commanderIds])}::uuid[]) and l.list ->> 'tag' = 'newcards'
       group by 1
     )
-    select ws.code, ws.name as set_name, ws.last_day, c.oracle_id, min(pn.rank)::int as rank
+    select ws.code, ws.name as set_name, ws.released_at::text as released, ws.last_day, c.oracle_id, min(pn.rank)::int as rank
     from window_sets ws
     join printings pr on pr.set_code = ws.code
     join cards c on c.oracle_id = pr.oracle_id
@@ -69,31 +69,36 @@ export async function loadNewIn(
     where c.commander_legal
       and c.type_line not like 'Basic %'
       and c.color_identity <@ ci.ci
-    group by ws.code, ws.name, ws.last_day, ws.released_at, c.oracle_id
-    order by ws.released_at desc, ws.code
+    group by ws.code, ws.name, ws.last_day, ws.released_at, ws.set_type, c.oracle_id
+    -- Newest release first; on one day (a set and its Commander decks), the main expansion first: it names the shelf.
+    order by ws.released_at desc, (ws.set_type = 'expansion') desc, ws.code
   `);
   return pickNewIn((result as unknown as { rows: Row[] }).rows, commanderIds, inDeck);
 }
 
 /**
- * The newest set (the rows' order) with a card the deck does not already hold, and its cards by EDHREC rank, then id.
- * Pure: the deck's own cards and commanders are left out here rather than in SQL, so the read stays one statement.
+ * The newest release (the rows' order) with a card the deck does not already hold, and its cards by EDHREC rank, then
+ * id. Sets out on one day (a main set and its Commander decks) are one release: one shelf, named for the first row's set
+ * (the main expansion). Pure: the deck's own cards and commanders are left out here rather than in SQL, so the read
+ * stays one statement.
  */
 export function pickNewIn(rows: readonly Row[], commanderIds: readonly string[], inDeck: ReadonlySet<string>): NewInRead {
   const skip = new Set([...commanderIds, ...inDeck]);
-  const bySet = new Map<string, { set: NewInSet; cards: { id: string; rank: number }[] }>();
+  const byDay = new Map<string, { set: NewInSet; cards: Map<string, number> }>();
   for (const r of rows) {
     if (skip.has(r.oracle_id)) continue;
-    let s = bySet.get(r.code);
-    if (!s) {
-      s = { set: { code: r.code, name: r.set_name, lastDay: r.last_day }, cards: [] };
-      bySet.set(r.code, s);
+    let d = byDay.get(r.released);
+    if (!d) {
+      d = { set: { code: r.code, name: r.set_name, lastDay: r.last_day }, cards: new Map() };
+      byDay.set(r.released, d);
     }
-    s.cards.push({ id: r.oracle_id, rank: Number(r.rank) });
+    const rank = Number(r.rank);
+    const seen = d.cards.get(r.oracle_id);
+    if (seen === undefined || rank < seen) d.cards.set(r.oracle_id, rank);
   }
   // Map order is the rows' order: newest release first.
-  const first = bySet.values().next();
+  const first = byDay.values().next();
   if (first.done) return null;
   const { set, cards } = first.value;
-  return { set, oracleIds: cards.sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id)).map((c) => c.id) };
+  return { set, oracleIds: [...cards].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([id]) => id) };
 }

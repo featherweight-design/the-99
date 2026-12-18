@@ -332,11 +332,22 @@ export async function loadDeckSuggestions(
 
   // The New in shelf's cards leave every other shelf BEFORE the shelves are cut to their caps, so a shelf a new card
   // would have sat on still fills (a card sits on one shelf).
+  // The tiles are built here too, so a failure anywhere in the pass leaves its cards on the ordinary shelves.
   const newInSettled = await newInRead;
-  const newInFellBack = newInSettled === "failed";
+  let newInFellBack = newInSettled === "failed";
   const newIn = newInSettled === "failed" ? null : newInSettled;
-  const newInIds = newIn ? newIn.oracleIds.slice(0, SHELF_CAP) : [];
-  const newInSet = new Set(newInIds);
+  let newInSuggestions: DeckSuggestion[] = [];
+  if (newIn && newIn.oracleIds.length > 0) {
+    try {
+      newInSuggestions = await newInPayload(
+        userId, newIn.set, newIn.oracleIds.slice(0, SHELF_CAP), ownedByOracleId, inclusionByName, synergyByName, mix,
+      );
+    } catch (error) {
+      captureServerError("deck-suggestions.new-in", error);
+      newInFellBack = true;
+    }
+  }
+  const newInSet = new Set(newInSuggestions.map((s) => s.oracleId));
 
   const raw = suggestDeck({
     commander, ownedPool: available.filter((c) => !newInSet.has(c.oracleId)), edhrecTopCards: topCards, hasPartner, mix, roleSets,
@@ -408,9 +419,6 @@ export async function loadDeckSuggestions(
 
   // New in {set}: the set's new cards first, owned and to-buy together, in EDHREC's newcards order, one shelf's worth.
   // Each leaves the shelves above (a card sits on one shelf).
-  const newInSuggestions = newIn && newInIds.length > 0
-    ? await newInPayload(userId, newIn.set, newInIds, ownedByOracleId, inclusionByName, synergyByName, mix)
-    : [];
 
   // Combine and truncate to the deck's body — 99, or 98 for a pair.
   const combined = [

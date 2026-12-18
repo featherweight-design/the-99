@@ -57,8 +57,11 @@ function buildShelves(suggestions: DeckSuggestionWithFacts[], counts: Record<Mix
   // can play tonight — so the unowned staples never mix into one.
   // New cards for your decks: a set's new cards EDHREC lists for this commander, owned or not, take a shelf of their
   // own, first, and leave the others (a card sits on one shelf).
-  const newIn = suggestions.filter((s) => s.newIn);
-  suggestions = suggestions.filter((s) => !s.newIn);
+  // Past its last day (a payload cached across midnight, a tab left open) the shelf is gone and its cards go home.
+  const today = new Date().toISOString().slice(0, 10);
+  const isNew = (s: DeckSuggestion) => !!s.newIn && newInDaysLeft(s.newIn.lastDay, today) > 0;
+  const newIn = suggestions.filter(isNew);
+  suggestions = suggestions.filter((s) => !isNew(s));
   const owned = suggestions.filter((s) => s.owned);
   const shelves = SHELF_ROLES.map((role): Shelf => ({
     key: role,
@@ -146,9 +149,10 @@ export function orderShelves(shelves: Shelf[]): Shelf[] {
  */
 export function rolesWithShelves(suggestions: DeckSuggestion[]): ReadonlySet<MixRole> {
   const roles = new Set<MixRole>();
+  const today = new Date().toISOString().slice(0, 10);
   for (const s of suggestions) {
-    // A new card sits on the New in shelf, never its role's (`buildShelves`).
-    if (!s.owned || s.newIn) continue;
+    // A new card sits on the New in shelf, never its role's (`buildShelves`), while the shelf lasts.
+    if (!s.owned || (s.newIn && newInDaysLeft(s.newIn.lastDay, today) > 0)) continue;
     const role = shelfRoleOf(s);
     if (role !== "other") roles.add(role);
   }
