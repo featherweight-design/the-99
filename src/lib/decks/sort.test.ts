@@ -11,6 +11,9 @@ import {
   DEFAULT_DECK_SORT,
   parseDeckSort,
   serializeDeckSort,
+  deckSortHint,
+  deckSortRow,
+  reverseDeckSort,
   sortDecks,
   type SortableDeck,
 } from "./sort";
@@ -50,6 +53,8 @@ describe("deck sort", () => {
       lastPlayed: refreshCopy.decks.sortLastPlayed,
       name: "Name",
       newest: "Newest",
+      bracket: "Bracket · Highest first",
+      bracketAsc: "Bracket · Lowest first",
       custom: "Custom",
     });
   });
@@ -73,8 +78,31 @@ describe("deck sort", () => {
     expect(isDeckSort("toString")).toBe(false);
   });
 
+  it("reads both Bracket directions off the URL and the store", () => {
+    expect(parseDeckSort("bracket")).toBe("bracket");
+    expect(parseDeckSort("bracketAsc")).toBe("bracketAsc");
+    expect(isDeckSort("bracket")).toBe(true);
+    expect(isDeckSort("bracketAsc")).toBe(true);
+    expect(serializeDeckSort("bracket")).toBe("bracket");
+    expect(serializeDeckSort("bracketAsc")).toBe("bracketAsc");
+  });
+
+  it("draws both Bracket directions on one row, the direction beside it, and flips between them", () => {
+    expect(deckSortRow("bracket")).toBe("bracket");
+    expect(deckSortRow("bracketAsc")).toBe("bracket");
+    expect(deckSortRow("name")).toBe("name");
+    expect(deckSortHint("bracket")).toBe(refreshCopy.decks.sortBracketDirection.desc);
+    expect(deckSortHint("bracketAsc")).toBe(refreshCopy.decks.sortBracketDirection.asc);
+    expect(deckSortHint("newest")).toBeUndefined();
+    expect(reverseDeckSort("bracket")).toBe("bracketAsc");
+    expect(reverseDeckSort("bracketAsc")).toBe("bracket");
+    expect(reverseDeckSort("custom")).toBeNull();
+    expect(DECK_SORT_LABELS.bracket).toBe("Bracket · Highest first");
+    expect(DECK_SORT_LABELS.bracketAsc).toBe("Bracket · Lowest first");
+  });
+
   it("renders the sheet's chips default-first", () => {
-    expect(DECK_SORT_ORDER).toEqual(["lastPlayed", "name", "newest", "custom"]);
+    expect(DECK_SORT_ORDER).toEqual(["lastPlayed", "name", "newest", "bracket", "custom"]);
     expect(DECK_SORT_ORDER[0]).toBe(DEFAULT_DECK_SORT);
   });
 });
@@ -158,6 +186,38 @@ describe("sortDecks", () => {
       ];
       expect(sortDecks(decks, "custom").map((d) => d.id)).toEqual(["z", "a", "b"]);
     });
+  });
+});
+
+describe("sortDecks by bracket", () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 11, n));
+  const d = (id: string, bracket: SortableDeck["bracket"], lastPlayedAt: Date | null = null): SortableDeck => ({
+    id, name: id, createdAt: day(1), lastPlayedAt, bracket,
+  });
+  const decks = [
+    d("none-played", null, day(17)),
+    d("b3-old", { permits: [3], answered: null }, day(2)),
+    d("b5", { permits: [5], answered: null }),
+    d("open45", { permits: [4, 5], answered: null }),
+    d("said4", { permits: [4, 5], answered: 4 }),
+    d("b3-new", { permits: [3], answered: null }, day(10)),
+    d("said1", { permits: [1, 2], answered: 1 }),
+    d("open12", { permits: [1, 2], answered: null }),
+    d("said2", { permits: [1, 2], answered: 2 }),
+    d("b2", { permits: [2], answered: null }, day(3)),
+    d("none", undefined),
+  ];
+
+  it("Lowest first: by bracket, an open range after its low bracket's own decks, no chip last", () => {
+    expect(sortDecks(decks, "bracketAsc").map((x) => x.id)).toEqual([
+      "said1", "open12", "b2", "said2", "b3-new", "b3-old", "said4", "open45", "b5", "none-played", "none",
+    ]);
+  });
+
+  it("Highest first: the groups reversed, the order inside a bracket and the no-chip tail kept", () => {
+    expect(sortDecks(decks, "bracket").map((x) => x.id)).toEqual([
+      "b5", "open45", "said4", "b3-new", "b3-old", "b2", "said2", "open12", "said1", "none-played", "none",
+    ]);
   });
 });
 

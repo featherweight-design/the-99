@@ -42,6 +42,7 @@ import { PreconsEntry } from "./precons/precons-entry";
 import type { PreconSummary } from "../../lib/precons/summary";
 import {
   DECK_SORT_KEY,
+  DECK_SORT_LABELS,
   DEFAULT_DECK_SORT,
   arrangeSeedSort,
   deckSortFromParams,
@@ -731,7 +732,12 @@ export function DecksView({
   // is set when Arrange is done.
   const onPickSort = (next: DeckSort) => {
     if (next === "custom" && decks.every((d) => d.sortPosition == null)) openArrange(state.shelf);
-    else onSort(next);
+    else {
+      onSort(next);
+      // A flip presses a row that is already checked, which a screen reader does not announce in
+      // advance, so the new order is said once it lands (deck sort bracket READINESS G5).
+      if (next !== sort) say(refreshCopy.decks.sortAnnounce(DECK_SORT_LABELS[next]));
+    }
   };
 
   // Derived during render, never in an effect: an effect would paint the
