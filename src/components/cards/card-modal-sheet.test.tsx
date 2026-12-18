@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { BrowseCard } from "../../lib/collection/browse";
 import { CardModalSheet, type CardModalSheetProps } from "./card-modal-sheet";
 import { cardModalCopy } from "../../lib/copy/card-carousel";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 
 const card = {
   oracleId: "o1", name: "Smothering Tithe", typeLine: "Enchantment", manaCost: "{3}{W}", cmc: 4,
@@ -194,5 +195,34 @@ describe("CardModalSheet", () => {
     render(<CardModalSheet {...props({ isToken: true, card: { ...card, kind: "token" } as BrowseCard })} />);
     expect(screen.queryByText("Rarity")).toBeNull();
     expect(screen.getAllByText("Set").length).toBeGreaterThan(0);
+  });
+});
+
+describe("CardModalSheet: not legal in Commander (banned mark handoff, B1)", () => {
+  const line = () => screen.queryByTestId("modal-not-legal");
+
+  it("writes it out under the type line when the catalog says the card is not legal", () => {
+    render(<CardModalSheet {...props({ card: { ...card, commanderLegal: false } as BrowseCard })} />);
+    expect(line()?.textContent).toBe(`!${deckNoticesCopy.card.line}`);
+    expect(line()?.querySelector("[data-notice-mark]")).toBeTruthy();
+    cleanup();
+  });
+
+  it("draws nothing for a legal card, or one whose read did not answer", () => {
+    render(<CardModalSheet {...props({ card: { ...card, commanderLegal: true } as BrowseCard })} />);
+    expect(line()).toBeNull();
+    cleanup();
+    render(<CardModalSheet {...props()} />);
+    expect(line()).toBeNull();
+    cleanup();
+  });
+
+  it("draws nothing for a token or non-game cardboard, which the catalog also calls not legal", () => {
+    render(<CardModalSheet {...props({ card: { ...card, commanderLegal: false } as BrowseCard, isToken: true })} />);
+    expect(line()).toBeNull();
+    cleanup();
+    render(<CardModalSheet {...props({ card: { ...card, commanderLegal: false, layout: "planar", typeLine: "Plane — Dominaria" } as BrowseCard })} />);
+    expect(line()).toBeNull();
+    cleanup();
   });
 });

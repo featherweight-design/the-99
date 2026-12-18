@@ -30,6 +30,8 @@ import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox } from "./deck-box";
 import { DECK_VIEW_KEY, isDeckView } from "./group-toggle";
 import { HoverPreviewProvider } from "./hover-preview";
 import { waiting } from "../ui/pending-mark";
+import { NotLegalMark } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 
 /** Whether the box is folded: one preference for every deck, as Tokens has it. Open until this browser says otherwise. */
 export const MAYBE_FOLD_KEY = "the99:deck-maybe-fold";
@@ -171,6 +173,8 @@ export function MaybeRow({ card, siblings, onAdd, onRemove }: PartProps) {
           >
             {card.name}
           </PreviewButton>
+          {/* Not legal in Commander (banned mark handoff, C2): right after the name, as on the deck row. */}
+          {card.notLegal ? <span className="ml-[6px] flex flex-none"><NotLegalMark ground="--surface-rail" speak /></span> : null}
         </span>
         {card.manaCost ? (
           <span className="flex flex-none items-center">
@@ -266,7 +270,7 @@ export function MaybeTile({ card, siblings, onAdd, onRemove }: PartProps) {
           type="button"
           {...intent}
           onClick={open}
-          aria-label={card.name}
+          aria-label={card.notLegal ? `${card.name}, ${deckNoticesCopy.card.spoken}` : card.name}
           className={`relative block aspect-[63/88] w-full cursor-pointer overflow-hidden border-0 bg-[color:var(--surface-sunken)] p-0 ${TILE_ART_CLIP_SCALED}`}
         >
           {card.imageUri ? (
@@ -275,7 +279,12 @@ export function MaybeTile({ card, siblings, onAdd, onRemove }: PartProps) {
           <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" />
         </button>
         <CardTileCaption
-          meta={<OwnershipDot owned={card.owned} className="h-[8px] w-[8px] flex-none" />}
+          meta={
+            <>
+              <OwnershipDot owned={card.owned} className="h-[8px] w-[8px] flex-none" />
+              {card.notLegal ? <NotLegalMark ground="--surface" /> : null}
+            </>
+          }
           name={card.name}
           // The ⋮ in the ✕'s column, as the deck tile's: Add to deck, then Remove from Maybeboard.
           trailing={<CardMenu name={card.name} typeLine={card.typeLine} place="caption" items={boxItems(onAdd, onRemove)} />}

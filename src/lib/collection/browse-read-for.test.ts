@@ -52,7 +52,7 @@ const Z = "77777777-7777-4777-8777-777777777777"; // never owned by u1
 const NAMES: Record<string, string> = { [A]: "Aye", [B]: "Bee", [C]: "Cee", [D]: "Dee", [E]: "Eee", [F]: "Eff", [Z]: "Zed" };
 const row = (oracleId: string, over: Partial<RawCollectionRow> = {}): RawCollectionRow => ({
   oracleId, quantity: 1, setCode: "c21", collectorNumber: "1", finish: "nonfoil", name: NAMES[oracleId] ?? oracleId, typeLine: "Instant",
-  manaCost: "{U}", cmc: 1, oracleText: null, keywords: [], rarity: "rare", colorIdentity: ["U"], gameChanger: false,
+  manaCost: "{U}", cmc: 1, oracleText: null, keywords: [], rarity: "rare", colorIdentity: ["U"], gameChanger: false, commanderLegal: true,
   layout: "normal", backImageUri: null, setName: "Commander 2021", releasedAt: "2021-04-23",
   preferredSetCode: null, preferredCollectorNumber: null, scryfallId: null, exactImageUri: `https://x/${oracleId}-e.jpg`,
   representativeImageUri: null, cardImageUri: null, exactArtCropUri: null, representativeArtCropUri: null,

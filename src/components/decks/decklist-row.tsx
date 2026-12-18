@@ -3,6 +3,7 @@
 // Decklist Row — single card row with ownership dot, name, buy tag, remove button.
 // §Decklist Row (design table), §3 #179 and §4 #185 (add-panel addendum table).
 
+import { NotLegalMark } from "../cards/not-legal-mark";
 import { formatPriceFigure, priceState } from "../../lib/decks/price";
 import { hasFrontFaceCost } from "../../lib/cards/faces";
 import { TOUCH_HIT, TOUCH_HIT_INLINE } from "../ui/touch-hit";
@@ -771,6 +772,9 @@ export function DecklistRow({
           {quantityGlyph}
           {fromGlyph}
           {quantitySpoken}
+          {/* Not legal in Commander (banned mark handoff, C2): first after the name, ahead of the facts, never folded. It
+              speaks for itself, as the facts beside it do: this row's marks are read in place. */}
+          {card.notLegal ? <NotLegalMark ground="--surface-rail" speak /> : null}
           {factMarks}
         </div>
 

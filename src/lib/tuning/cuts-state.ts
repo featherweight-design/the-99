@@ -31,6 +31,8 @@ export type CutItem = {
   quantityNow?: number;
   /** Read live: the card is locked now (Locked, never cut), so Cut would refuse it. */
   locked?: boolean;
+  /** Not legal in Commander (banned mark handoff, C2): the cut's name draws the `!`. Absent when legal. */
+  cutNotLegal?: true;
 };
 
 export type CutsRun = {

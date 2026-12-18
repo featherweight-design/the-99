@@ -11,6 +11,9 @@ import { ArtLayer } from "../ui/art-layer";
 import { identityGradient } from "../../lib/cards/gradients";
 import { printingBrowseCopy, printingPickerCopy } from "../../lib/copy/collection";
 import { printedNameCopy } from "../../lib/copy/card-surfaces";
+import { NotLegalKeySample } from "./not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
+import { isGameCard } from "../../lib/cards/game-card";
 import { cardCarouselCopy, cardModalCopy, cardSheetCopy } from "../../lib/copy/card-carousel";
 import { deckPrintingsCopy } from "../../lib/copy/deck-printings";
 import { ManaCost } from "./mana-pips";
@@ -306,6 +309,21 @@ export function CardModalSheet({
           >
             {card.typeLine}
           </p>
+          {/* Not legal in Commander (banned mark handoff, B1): the cards' `!` and the Notices group's words, under the
+              type line, so the phone sheet shows it at its first snap. From the list's own flag (a Collection specimen
+              carries it, so the line is there before the detail read lands), else `loadCardDetail`'s `commanderLegal`;
+              tokens and other non-game cardboard are never marked (B2). */}
+          {(card.notLegal || card.commanderLegal === false) && !isToken && isGameCard({ layout: card.layout ?? null, typeLine: card.typeLine }) ? (
+            <p
+              data-testid="modal-not-legal"
+              className="m-0 mt-[8px] md:mt-[10px] flex items-center gap-[8px] text-[13px] md:text-[14px]"
+              style={{ color: "var(--fg)" }}
+            >
+              {/* On the phone sheet's ground and the desktop modal's, both `--surface-rail`. */}
+              <NotLegalKeySample ground="--surface-rail" />
+              {deckNoticesCopy.card.line}
+            </p>
+          ) : null}
         </div>
         <div data-testid="modal-mana-cost" className="flex-none">
           <ManaCost cost={card.manaCost} />

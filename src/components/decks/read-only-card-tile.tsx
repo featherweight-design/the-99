@@ -22,6 +22,8 @@ import { HydratedImg } from "../ui/hydrated-art";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { FoilGlint } from "../cards/foil-mark";
 import { foilSpoken } from "../../lib/copy/foil-mark";
+import { NotLegalMark } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 
 const copy = preconsCopy;
 
@@ -46,7 +48,8 @@ export function ReadOnlyCardTile({
   const fullName = printedNameOf(card);
   // The box's own foil copies, by the film's rule (only over art). The glint is silent, so the trigger's label says it.
   const foilFinish = card.imageUri && card.printedFoil ? ("foil" as const) : undefined;
-  const foilClause = foilSpoken(foilFinish);
+  // Not legal in Commander (banned mark handoff, C2): the `!` is aria-hidden, so the trigger's label says it after the finish.
+  const markClause = foilSpoken(foilFinish) + (card.notLegal ? `, ${deckNoticesCopy.card.spoken}` : "");
 
   return (
     <li className={`flex flex-col ${TILE_FIELD}`} data-testid={basic ? "read-only-basic-tile" : "read-only-card-tile"}>
@@ -65,8 +68,8 @@ export function ReadOnlyCardTile({
           // so a card the precon lists more than once says so here, as the deck tile does.
           ariaLabel={
             card.quantity > 1
-              ? `${cardDetailCopy.triggerAria(fullName)}, ${copy.open.copiesAria(card.quantity)}${foilClause}`
-              : foilClause ? `${cardDetailCopy.triggerAria(fullName)}${foilClause}` : undefined
+              ? `${cardDetailCopy.triggerAria(fullName)}, ${copy.open.copiesAria(card.quantity)}${markClause}`
+              : markClause ? `${cardDetailCopy.triggerAria(fullName)}${markClause}` : undefined
           }
           className={`relative block w-full overflow-hidden ${TILE_ART_CLIP_SCALED}`}
           style={{ aspectRatio: TILE_ART_RATIO, background: "var(--surface-sunken)" }}
@@ -118,6 +121,7 @@ export function ReadOnlyCardTile({
                     {addPanelCopy.row.quantity(card.quantity)}
                   </span>
                 )}
+                {card.notLegal ? <NotLegalMark ground="--surface" /> : null}
               </>
             )
           }

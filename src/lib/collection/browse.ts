@@ -24,6 +24,7 @@ import type { ModalComboPartner } from "../combos/near-miss";
 import type { CardCombos } from "../combos/near-combos";
 import type { CardFact } from "../copy/card-mark";
 import type { DraftWant } from "../decks/draft-wants";
+import { notLegalFlag } from "../cards/not-legal";
 
 export type BrowsePrinting = {
   setCode: string;           // uppercased for display; stored lowercase
@@ -340,6 +341,12 @@ export type BrowseCard = {
    */
   commanderLegal?: boolean;
   hasDecks?: boolean;
+  /**
+   * The red `!` (banned mark handoff, B3): `commander_legal` is false on a game card (`notLegalFlag`). Set by the list
+   * read on every card, absent when legal, so it is a kept column on the wire: the tile's fold count reads it before
+   * any fields batch. Not `commanderLegal` above, whose absence means "Find a deck door closed".
+   */
+  notLegal?: true;
   /** Find a deck's read, which follows swap tools: the door opens Find a deck as a view inside card
    *  details, with the read, rather than the stacked picker. Set beside the two above, absent otherwise. */
   fitsRead?: boolean;
@@ -555,6 +562,8 @@ export type RawCollectionRow = {
    * not: those cost a join and are attached per card actually drawn.
    */
   gameChanger: boolean;
+  /** The catalog's `commander_legal`, read into `notLegal` (banned mark handoff, B3). */
+  commanderLegal: boolean;
   layout: string;
   backImageUri: string | null;
   /** From `sets`, joined on the holding's set code. Null when the catalog has no row. */
@@ -787,6 +796,7 @@ export function aggregateCollection(rows: RawCollectionRow[]): BrowseCard[] {
         rarity: coerceRarity(r.rarity),
         colorIdentity: r.colorIdentity,
         facts: r.gameChanger ? ["gameChanger"] : undefined,
+        ...notLegalFlag(r),
         imageUri: null,
         printedName: null,
         layout: r.layout,

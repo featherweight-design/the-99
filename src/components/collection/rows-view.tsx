@@ -19,6 +19,8 @@ import { availabilityCopy } from "../../lib/copy/availability";
 import { AvailabilityMarker, markerAria } from "../ui/availability-marker";
 import { CardFactMark } from "../cards/card-fact-mark";
 import { comboClauseSpoken } from "../cards/combo-clause";
+import { NotLegalMark } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import { ComboMark } from "../cards/combo-mark";
 import { FactTooltip } from "../cards/fact-tooltip";
 import { FoilTally } from "../cards/foil-mark";
@@ -184,7 +186,10 @@ export function collectionRowSpoken(c: BrowseListCard, spokenPrice: string | nul
     (c.availability ? markerAria(c.availability, { nameless: true }) : null) ?? undefined,
     // The facts, spoken once, in the place the reading order wants them. The
     // glyphs beside the name are aria-hidden so this is the only voicing.
-    c.facts?.length ? cardMarkCopy.rowAria(c.facts.map(cardFactName)) : null,
+    // The `!` (banned mark handoff, C1) is spoken ahead of the facts, as it is drawn ahead of them.
+    c.notLegal || c.facts?.length
+      ? cardMarkCopy.rowAria([...(c.notLegal ? [deckNoticesCopy.card.spoken] : []), ...(c.facts ?? []).map(cardFactName)])
+      : null,
     // THE COMBO CLAUSE IS SPOKEN HERE and nowhere else: the glyph is aria-hidden and
     // the visible sentence replaces the type line, which a screen reader would
     // otherwise simply lose. Spoken in FULL — `you own both` rather than the phone's
@@ -246,6 +251,9 @@ export function CollectionRowCells({ card: c, showPrice = false, showAdded = fal
               its own accessible name on the button above — the fact clause is
               placed there explicitly, after the card's name, rather than being
               spoken twice out of order. */}
+          {/* Not legal in Commander (banned mark handoff, B3): first after the name, ahead of the facts. Spoken by the
+              row button's label above. */}
+          {c.notLegal ? <NotLegalMark ground="--surface" /> : null}
           {(c.facts ?? []).map((fact) => (
             <FactTooltip key={fact} fact={fact}>
               <CardFactMark fact={fact} silent />

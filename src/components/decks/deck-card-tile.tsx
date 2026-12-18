@@ -19,6 +19,8 @@
 // exception is a tile with NO art, whose plate prints no cost of its own and so
 // keeps the drawn pips; on a tile that has art the cost is spoken instead.
 
+import { NotLegalMark } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import { useId, useState } from "react";
 
 import { hasFrontFaceCost } from "../../lib/cards/faces";
@@ -207,7 +209,9 @@ export function DeckCardTile({
   // The Collection tile's own tally (foil handoff F1 to F3, Q1): glint alone when every copy is foil, glint + count when some
   // are. The glint is `silent`, so the finish and the count are spoken here, ahead of the facts.
   const tally = foilTallyOf(card);
-  const markClause = foilSpoken(tally?.finish, tally?.part) + factClause;
+  // The `!` (banned mark handoff, C2) is spoken ahead of the facts, as it is drawn ahead of them.
+  const notLegalClause = card.notLegal ? `, ${deckNoticesCopy.card.spoken}` : "";
+  const markClause = foilSpoken(tally?.finish, tally?.part) + notLegalClause + factClause;
   // The front face of a two-faced card, beside the `//` mark in the name's trail, as on the row (d9, 2026-10-16).
   const fullName = printedNameOf(card);
   const displayName = deckRowName(card);
@@ -560,6 +564,8 @@ export function DeckCardTile({
                   <LockMark title={lockedCardsCopy.mark.title} />
                 </span>
               )}
+              {/* Not legal in Commander (banned mark handoff, C2), ahead of the facts; spoken by `markClause`. */}
+              {card.notLegal ? <NotLegalMark ground="--surface" /> : null}
               {card.facts?.length ? (
                 <span
                   className="flex min-w-0 flex-wrap items-center h-[16px] overflow-hidden"

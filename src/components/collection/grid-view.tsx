@@ -28,6 +28,8 @@ import { availabilityState } from "../../lib/cards/availability";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { CardFactMark } from "../cards/card-fact-mark";
 import { comboClauseSpoken } from "../cards/combo-clause";
+import { NotLegalMark } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import { ComboMark } from "../cards/combo-mark";
 import { FactTooltip } from "../cards/fact-tooltip";
 import { FoilTally } from "../cards/foil-mark";
@@ -149,7 +151,9 @@ export const GridView = memo(function GridView({
         // The foil glint takes one glyph's room (12px and its gap) on the same line, so a foil tile collapses one
         // mark sooner: the worst line, glint + two facts + combo, would overrun the 3-up phone tile.
         const tally = foilTallyOf(c);
-        const maxMarks = tally ? MAX_TILE_MARKS - 1 : MAX_TILE_MARKS;
+        // The `!` (banned mark handoff, B3) takes one mark's room too (18px against a fact's 16, inside the line's slack),
+        // and never folds itself: with the glint and the `!` both drawn, the line is `✦ ! +N`.
+        const maxMarks = MAX_TILE_MARKS - (tally ? 1 : 0) - (c.notLegal ? 1 : 0);
         const tooMany = allMarks.length > maxMarks;
         const shownMarks = tooMany ? allMarks.slice(0, maxMarks - 1) : allMarks;
         const moreCount = tooMany ? allMarks.length - shownMarks.length : 0;
@@ -281,6 +285,7 @@ export const GridView = memo(function GridView({
                     aria-hidden, because this tile composes its accessible name from its
                     text content: the clause is placed explicitly below, after the card's
                     own name, rather than being read out of the meta line before it. */}
+                {c.notLegal ? <NotLegalMark ground="--surface" /> : null}
                 {shownMarks.map((mark) =>
                   mark.kind === "fact" ? (
                     <FactTooltip key={mark.fact} fact={mark.fact}>
@@ -381,6 +386,7 @@ export const GridView = memo(function GridView({
                     heard straight after the card they describe. The glyphs above are
                     aria-hidden, which is what lets this sit in the reading order the
                     sentence wants instead of wherever the layout happens to put them. */}
+                {c.notLegal ? `, ${deckNoticesCopy.card.spoken}` : ""}
                 {c.facts?.length ? `, ${cardMarkCopy.rowAria(c.facts.map(cardFactName))}` : ""}
                 {/* The combo clause rides here for the same reason the facts do — heard
                     straight after the card it describes — and in its FULL spoken form, which

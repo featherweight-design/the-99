@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commanderShoppingRows, isShoppingCard, isSpokenFor } from "./shopping";
+import { commanderAsRow, commanderShoppingRows, isShoppingCard, isSpokenFor } from "./shopping";
 import type { DeckDetailCard } from "./grouping";
 import type { DeckCommander } from "./read";
 
@@ -179,5 +179,13 @@ describe("commanderShoppingRows", () => {
     const price = { cents: 1234, foilCents: null, etchedCents: null, asOf: new Date("2026-10-01T00:00:00Z") };
     const [row] = commanderShoppingRows(commander({ owned: false, price }), null, BODY);
     expect(row.price).toBe(price);
+  });
+});
+
+describe("commanderAsRow: not legal in Commander (banned mark handoff)", () => {
+  it("carries a banned commander's flag onto its Shopping row, and none onto a legal one", () => {
+    const commander = { oracleId: "c1", name: "Golos", typeLine: "Legendary Artifact Creature", colorIdentity: [], manaCost: null, oracleText: null, imageUri: null, artCropUri: null, owned: false } as unknown as DeckCommander;
+    expect(commanderAsRow({ ...commander, notLegal: true }).notLegal).toBe(true);
+    expect("notLegal" in commanderAsRow(commander)).toBe(false);
   });
 });

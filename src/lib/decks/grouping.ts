@@ -35,6 +35,11 @@ export type DeckDetailCard = {
    * measured and partial.
    */
   facts?: CardFact[];
+  /**
+   * Not legal in Commander (banned mark handoff, C2): `commander_legal` is false on a game card (`notLegalFlag`). The
+   * row and tile draw the red `!` first after the name. Optional and absent when legal, for the reason `facts` is.
+   */
+  notLegal?: true;
   owned: boolean;
   /**
    * This deck prints its copy of the card. **Never folded into `owned`**, which

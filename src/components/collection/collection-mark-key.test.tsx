@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import { render, screen } from "@testing-library/react";
 import { CollectionMarkKey } from "./collection-mark-key";
 import { CARD_FACTS, cardFactName } from "../../lib/copy/card-mark";
@@ -104,5 +105,14 @@ describe("the collection mark key's foil entry", () => {
   it("is one unconditional entry, for foil and etched alike", () => {
     render(<CollectionMarkKey />);
     expect(screen.getByText(foilMarkCopy.key)).toBeTruthy();
+  });
+});
+
+describe("the collection mark key's not legal entry (banned mark handoff, B4)", () => {
+  it("glosses the ! unconditionally, ahead of the facts", () => {
+    render(<CollectionMarkKey />);
+    const word = screen.getByText(deckNoticesCopy.card.key);
+    const fact = screen.getByText(cardFactName(CARD_FACTS[0]));
+    expect(word.compareDocumentPosition(fact) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

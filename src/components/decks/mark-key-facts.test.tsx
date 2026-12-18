@@ -176,3 +176,21 @@ describe("factComboEntries, the rule the decklist's key and the Upgrade result's
     expect(factComboEntries([card(), card({ oracleId: "b" })], { combo: false })).toEqual([]);
   });
 });
+
+describe("the key's not legal entry (banned mark handoff, C2)", () => {
+  it("glosses the ! only when a card in view draws it, ahead of the facts", () => {
+    const entries = buildMarkKeyEntries({
+      cards: [card({ notLegal: true }), card({ oracleId: "o-2", facts: ["gameChanger"] })], filter: "all", inCardView: false,
+    });
+    expect(ids(entries).indexOf("notLegal")).toBeGreaterThanOrEqual(0);
+    expect(ids(entries).indexOf("notLegal")).toBeLessThan(ids(entries).indexOf("gameChanger"));
+    expect(ids(buildMarkKeyEntries({ cards: [card()], filter: "all", inCardView: true }))).not.toContain("notLegal");
+  });
+});
+
+describe("the key glosses the Maybeboard's ! (banned mark handoff, C2)", () => {
+  it("adds the entry for a not legal card in the box, outside Shopping", () => {
+    expect(ids(buildMarkKeyEntries({ cards: [card()], filter: "all", inCardView: false, maybeNotLegal: true }))).toContain("notLegal");
+    expect(ids(buildMarkKeyEntries({ cards: [card()], filter: "shopping", inCardView: false, maybeNotLegal: true }))).not.toContain("notLegal");
+  });
+});

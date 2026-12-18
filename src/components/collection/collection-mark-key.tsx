@@ -27,8 +27,13 @@ import { foilMarkCopy } from "../../lib/copy/foil-mark";
 import { ComboGlyph } from "../cards/combo-glyph";
 import { AvailabilityGlyphBox } from "../ui/availability-marker";
 import { MarkKey } from "../decks/mark-key";
+import { NotLegalKeySample } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 
 const ENTRIES = [
+  // The card's `!` (banned mark handoff, B4): unconditional like the facts, since an entry that defines a glyph claims
+  // nothing about any row. First, in the order a row draws it (ahead of the facts), as on the deck's key.
+  { id: "notLegal", sample: <NotLegalKeySample />, word: deckNoticesCopy.card.key },
   ...CARD_FACTS.map((fact) => ({
     id: fact,
     sample: <CardFactMark fact={fact} silent />,

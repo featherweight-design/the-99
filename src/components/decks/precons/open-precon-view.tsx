@@ -9,6 +9,9 @@
 import Link from "next/link";
 import { preconsCopy, preconDate } from "../../../lib/copy/precons";
 import { cardTypeGroup, groupByCardType, type DeckDetailCard } from "../../../lib/decks/grouping";
+import { notLegalFlag } from "../../../lib/cards/not-legal";
+import { NotLegalKeySample } from "../../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../../lib/copy/notices";
 import type { OpenPrecon, OpenPreconCard } from "../../../lib/precons/open-read";
 import { WUBRG_COLOR } from "../../../lib/collection/browse";
 import { CardDetailProvider } from "../../cards/card-detail-provider";
@@ -73,6 +76,8 @@ function toDetail(c: OpenPreconCard): DeckDetailCard {
     layout: c.layout,
     // `preconArt`: the precon's printing where the catalog has it, as the thumbs and card details.
     imageUri: c.imageUri,
+    // A card banned since the box shipped draws the `!` (banned mark handoff, C1), by the one rule.
+    ...notLegalFlag({ commanderLegal: c.legal, layout: c.layout, typeLine: c.typeLine }),
   };
 }
 
@@ -180,6 +185,10 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
   const foilInView = card
     ? [...commanders, ...groups.flatMap(([, g]) => g), ...basics].some((c) => c.imageUri && allFoil(c))
     : [...commanders, ...groups.flatMap(([, g]) => g)].some(allFoil);
+  // A card banned since the box shipped draws the `!` on its row and tile, so the key glosses it while one is listed.
+  const notLegalInView = [...commanders, ...groups.flatMap(([, g]) => g)].some(
+    (c) => notLegalFlag({ commanderLegal: c.legal, layout: c.layout, typeLine: c.typeLine }).notLegal,
+  );
   const ident = !identityKnown ? "" : row.identity.length > 0 ? row.identity.join("") : "C";
   const linked = row.built.filter((b) => b.linked);
   const linkDeck = (className: string) => (
@@ -326,8 +335,8 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
           </div>
         </header>
 
-        {/* The key: the owned dot every row and tile draws, and foil while one is in view, in the house key box on
-            Collection's grid. A friend's deck draws the same two dots with the same words. */}
+        {/* The key: the owned dot every row and tile draws, foil while one is in view, and the `!` while a listed card
+            is not legal, in the house key box on Collection's grid. A friend's deck draws the same entries, foil aside. */}
         <div className="px-[16px] pt-[10px] md:px-[26px]">
           <div className={KEY_BOX}>
             <MarkKey
@@ -336,6 +345,7 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
                 { id: "owned", sample: <OwnershipDot owned committed={false} size={9} />, word: socialCopy.friendDeck.keyOwned },
                 { id: "not-owned", sample: <OwnershipDot owned={false} committed={false} size={9} />, word: socialCopy.friendDeck.keyNotOwned },
                 ...(foilInView ? [{ id: "foil", sample: <FoilMark finish="foil" silent />, word: foilMarkCopy.key }] : []),
+                ...(notLegalInView ? [{ id: "notLegal", sample: <NotLegalKeySample />, word: deckNoticesCopy.card.key }] : []),
               ]}
               regionAria={cardMarkCopy.keyRegionAria}
             />

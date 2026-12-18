@@ -2,6 +2,14 @@ import type { NoticeSummary } from "../../lib/notices/summary-sql";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 
 /**
+ * The grounds a `!` mark is drawn on, the token its tint mixes into: the /decks tile's `--surface-inset`, the page's
+ * `--bg` (a key's sample), a card tile's caption or a Collection row (`--surface`), a list row
+ * and card details (`--surface-rail`), a Proposed cuts card (`--surface-sunken`). Each is in the glyph's 3:1
+ * check in `status-style.test.ts`.
+ */
+export type NoticeGround = "--surface-inset" | "--bg" | "--surface" | "--surface-rail" | "--surface-sunken";
+
+/**
  * The deck's notice on its /decks tile (the tile marker addendum, #953, amending HANDOFF §1 and §1a
  * for the tile alone): ONE 18px `!` mark in the tag's old slot, after the bracket chip, or after the
  * status pill with no chip. The header keeps the full tag and the Notices sheet.
@@ -18,8 +26,8 @@ export function NoticeMark({
   ground = "--surface-inset",
 }: {
   notice: NonNullable<NoticeSummary>;
-  /** The token the tint mixes into: the tile's ground, or `--bg` for the key's sample on the page. */
-  ground?: "--surface-inset" | "--bg";
+  /** The token the tint mixes into: the ground the mark sits on (`NoticeGround`). */
+  ground?: NoticeGround;
 }) {
   const ink = notice.kind === "unread" ? "--fact" : "--danger";
   return (

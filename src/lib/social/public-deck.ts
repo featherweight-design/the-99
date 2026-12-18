@@ -31,6 +31,7 @@ import { publicSlug } from "../public/slug";
 export type PublicDeckCard = Pick<
   DeckDetailCard,
   "oracleId" | "name" | "typeLine" | "cardTypeGroup" | "role" | "cmc" | "quantity" | "manaCost" | "imageUri" | "layout" | "commander"
+  | "notLegal"
 > & {
   /** The card's public page (`/card/<slug>`, L8). */
   slug: string;
@@ -94,6 +95,8 @@ export async function loadPublicDeck(token: unknown): Promise<PublicDeck | null>
     imageUri: art.get(c.oracleId)?.imageUri ?? null,
     layout: c.layout ?? null,
     commander: true,
+    // A catalog fact about the card (banned mark handoff, C2), never about its owner.
+    ...(c.notLegal ? { notLegal: true as const } : {}),
     slug: publicSlug(c.name, c.oracleId),
   }));
   return {
@@ -132,6 +135,8 @@ export function publicCard(c: DeckDetailCard, art: CatalogArt): PublicDeckCard {
     imageUri: art.get(c.oracleId)?.imageUri ?? null,
     layout: c.layout,
     commander: c.commander,
+    // A catalog fact about the card (banned mark handoff, C2), never about its owner.
+    ...(c.notLegal ? { notLegal: true as const } : {}),
     slug: publicSlug(c.name, c.oracleId),
   };
 }

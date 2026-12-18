@@ -46,6 +46,20 @@ export const deckNoticesCopy = {
       unread: "notices since analyzed",
     },
   },
+  /**
+   * One card's own mark (banned mark handoff, 2026-12-18): the same `!`, on the card wherever it is named, with the
+   * sheet group's words. `NotLegalMark` draws it; card details writes `line` out under the type line.
+   */
+  card: {
+    /** Card details, under the type line (B1). */
+    line: "Not legal in Commander",
+    /** The mark's tooltip (C1). */
+    tooltip: "Not legal in Commander",
+    /** A mark key's gloss (B4, C2). */
+    key: "not legal in Commander",
+    /** The clause a row's or tile's accessible name gains after the card's name; the glyph is aria-hidden. */
+    spoken: "not legal in Commander",
+  },
   sheet: {
     title: "Notices",
     since: (date: string) => `since analyzed ${date}`,
