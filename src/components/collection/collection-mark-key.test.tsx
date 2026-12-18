@@ -109,10 +109,11 @@ describe("the collection mark key's foil entry", () => {
 });
 
 describe("the collection mark key's not legal entry (banned mark handoff, B4)", () => {
-  it("glosses the ! unconditionally, ahead of the facts", () => {
+  // Last (Hugh, 2026-12-18): first, it pushed the nine others a cell along the 3-column phone grid.
+  it("glosses the ! unconditionally, as the last entry", () => {
     render(<CollectionMarkKey />);
-    const word = screen.getByText(deckNoticesCopy.card.key);
-    const fact = screen.getByText(cardFactName(CARD_FACTS[0]));
-    expect(word.compareDocumentPosition(fact) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const words = [...screen.getByRole("group").children].map((entry) => entry.lastElementChild!.textContent);
+    expect(words).toHaveLength(10);
+    expect(words.at(-1)).toBe(deckNoticesCopy.card.key);
   });
 });
