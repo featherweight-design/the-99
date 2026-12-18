@@ -1770,7 +1770,9 @@ export function BuilderShell({
   const onNewSetApplied = useCallback((nonce: number) => setAskNewSet((a) => (a?.nonce === nonce ? null : a)), []);
   const askNewSetPress = () => {
     const nonce = (hubNonce.current += 1);
-    setAskNewSet({ chipId: "new", nonce });
+    // Only when the panel can draw now (a reading to aim from): a chip held for a panel that mounts later would add its
+    // words to a request the player opens long after, unasked. Without one, the press still opens the tool's tile.
+    setAskNewSet(tuningPermits ? { chipId: "new", nonce } : null);
     setView("tuning");
     setHubRequest({ tool: "suggested", nonce });
   };

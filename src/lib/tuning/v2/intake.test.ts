@@ -112,6 +112,17 @@ describe("appendSentence", () => {
     expect(appendSentence("More removal. And more.", "More removal.", 500)).toBeNull();
     expect(appendSentence("abc", "More removal.", 10)).toBeNull();
   });
+
+  it("measures a tag as its drawn name, and keeps the request within its tags (the New in chip)", () => {
+    const tag = (n: number) => `[[0000000${n}-0000-4000-8000-000000000000|Card ${n}]]`;
+    // 21 drawn characters ("Consider Card 1 next."), far more raw: it fits a room of 21 with an empty box.
+    expect(appendSentence("", `Consider ${tag(1)} next.`, 21)).not.toBeNull();
+    expect(appendSentence("", `Consider ${tag(1)} next.`, 20)).toBeNull();
+    // Three tags already there: a sentence with one more is refused, a plain one still joins.
+    const three = `${tag(1)} ${tag(2)} ${tag(3)}`;
+    expect(appendSentence(three, `And ${tag(4)}.`, 500)).toBeNull();
+    expect(appendSentence(three, "More removal.", 500)).not.toBeNull();
+  });
 });
 
 describe("bracketCard", () => {

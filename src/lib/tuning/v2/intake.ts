@@ -4,7 +4,9 @@ import type { Bracket } from "../../profile/types";
 import type { CheckedSynopsis } from "../../synopsis/types";
 import type { BracketChoice } from "./bracket-aim";
 import { newInDaysLeft } from "../../decks/new-in-days";
-import { formatTag } from "../../decks/notes-body";
+import { formatTag, plainText, tagCount } from "../../decks/notes-body";
+import { countCharacters } from "../../text/count-characters";
+import { NOTES_TAGS_MAX } from "../limits";
 
 /**
  * Suggested changes v2's intake (plan 2026-10-27, UI PR 5; the handoff's Intake board), the parts that are arithmetic.
@@ -95,13 +97,16 @@ export function noticedChips(facts: NoticedFacts): NoticedChip[] {
 
 /**
  * A chip's tap: its sentence at the end of the request, after a space when the request has words. Never replaces what is
- * there. Returns the new request; null when the sentence is already there (the chip is ✓) or would take the box past
- * its cap. The box highlights the appended tail itself (`highlightTail`, the sentence's length).
+ * there. Returns the new request; null when the sentence is already there (the chip is ✓), would take the box past its
+ * cap, or would carry the request past the tags it may hold (`NOTES_TAGS_MAX`, which the run's server refuses past; the
+ * New in chip's sentence carries card tags). `room` is in DRAWN characters, as the box counts it, so a tag measures as
+ * its card's name, never its raw `[[id|Name]]`. The box highlights the appended tail itself (`highlightTail`).
  */
 export function appendSentence(request: string, sentence: string, room: number): { next: string } | null {
   if (request.includes(sentence)) return null;
   const sep = request === "" || /\s$/.test(request) ? "" : " ";
-  if ([...sep, ...sentence].length > room) return null;
+  if (countCharacters(plainText(`${sep}${sentence}`)) > room) return null;
+  if (tagCount(request) + tagCount(sentence) > NOTES_TAGS_MAX) return null;
   return { next: `${request}${sep}${sentence}` };
 }
 

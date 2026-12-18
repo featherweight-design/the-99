@@ -8,6 +8,7 @@
 // Nothing is read when the request does not name a set in its window, so every other run's prompt is as it was.
 
 import { plainText } from "../../decks/notes-body";
+import { normalizeSetCodes } from "../../sets/printed-in";
 import {
   loadCandidateRows, loadNewIn, loadRecentSet, loadSetCandidates, type NewSetCandidate,
 } from "../../decks/new-in";
@@ -47,17 +48,24 @@ export async function readNewSetPack(args: {
   today: string;
   /** An owned-only run: the reader, and their ownership of a list of cards. */
   ownedOnly?: { userId: string; owned: (ids: readonly string[]) => Promise<ReadonlySet<string>> } | null;
+  /** The run's set limit ("Kept for this deck"). A set outside it carries nothing: the run may add none of its cards, so
+   *  listing them would only fill the run with lines the validator drops. Empty is no limit. */
+  sets?: readonly string[];
 }, reads: Reads = READS): Promise<NewSetPack | null> {
   const { commanderIds, inDeck, request, today, ownedOnly } = args;
+  const limit = normalizeSetCodes(args.sets ?? []);
+  const allowed = (code: string) => limit.length === 0 || limit.includes(code.toLowerCase());
   if (request.trim() === "" || commanderIds.length === 0) return null;
   const fits = await reads.loadNewIn(commanderIds, inDeck, today);
   let pack: NewSetPack | null = null;
   if (fits && requestNamesSet(request, fits.set.name)) {
+    if (!allowed(fits.set.code)) return null;
     const have = ownedOnly ? await ownedOnly.owned(fits.oracleIds) : null;
     pack = { name: fits.set.name, cards: await reads.loadCandidateRows(have ? fits.oracleIds.filter((id) => have.has(id)) : fits.oracleIds) };
   } else {
     const recent = await reads.loadRecentSet(today);
     if (recent && requestNamesSet(request, recent.name)) {
+      if (!allowed(recent.code)) return null;
       pack = { name: recent.name, cards: await reads.loadSetCandidates(recent.code, commanderIds, inDeck, ownedOnly?.userId ?? null) };
     }
   }

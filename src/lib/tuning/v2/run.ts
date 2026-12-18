@@ -229,6 +229,7 @@ async function workV2(args: {
     pack.newSet = await readNewSetPack({
       commanderIds: profile.commanderOracleIds, inDeck: inDeckIds, request, today: new Date().toISOString().slice(0, 10),
       ownedOnly: limits.ownedOnly ? { userId, owned: (ids) => readOwnedOracleIds(userId, ids) } : null,
+      sets: limits.sets,
     }).catch((err: unknown) => {
       captureServerError("tuning.v2.new-set", err);
       return null;

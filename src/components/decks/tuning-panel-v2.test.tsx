@@ -540,6 +540,22 @@ describe("TuningPanel with Suggested changes v2 on: the wait and the results (UI
     expect(box().value).toBe("");
   });
 
+  it("Consider's ask over a run's results opens a fresh intake holding only the New in sentence (C2)", async () => {
+    const d = { ...deps(), v2: v2Actions() };
+    let now: TuningState = fresh;
+    d.read = vi.fn(async () => now);
+    d.run = vi.fn(async () => { now = finished; return { ok: true }; }) as unknown as typeof d.run;
+    const noticed = { ...v2At().noticed, newSet: { name: "Fixture Set", cards: [] } };
+    const { rerender } = await draw(d, v2At(0, { noticed }));
+    fireEvent.change(box(), { target: { value: "More removal.", selectionStart: 13 } });
+    await act(async () => { fireEvent.click(send()); });
+    expect(document.querySelector("[data-sc-run]")!.getAttribute("data-sc-run")).toBe("results");
+    await act(async () => {
+      rerender(<TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={d} v2={v2At(0, { noticed, apply: { chipId: "new", nonce: 1 } })} />);
+    });
+    expect(box().value).toBe(sc.intake.noticed.newSentenceOpen("Fixture Set"));
+  });
+
   it("a short run's new-run link opens the intake from a run History reopened", async () => {
     const short: TuningState = {
       ...finished,

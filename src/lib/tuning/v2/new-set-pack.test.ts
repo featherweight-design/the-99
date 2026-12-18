@@ -69,12 +69,22 @@ describe("readNewSetPack", () => {
   });
 });
 
+describe("readNewSetPack and the run's set limit", () => {
+  it("carries nothing for a set outside the limit, and the set itself when it is inside", async () => {
+    expect(await readNewSetPack({ ...args("Fixture Set"), sets: ["mh3"] }, reads())).toBeNull();
+    expect(await readNewSetPack({ ...args("Fixture Set"), sets: ["FXT"] }, reads())).toEqual({ name: "Fixture Set", cards: [row("a"), row("b")] });
+    const open = reads({ loadNewIn: vi.fn(async () => null) });
+    expect(await readNewSetPack({ ...args("Fixture Set"), sets: ["mh3"] }, open)).toBeNull();
+    expect(open.loadSetCandidates).not.toHaveBeenCalled();
+  });
+});
+
 // The run is too wide to drive here (run.test.ts stubs the pack), so its source is read: the pack is set from the request,
 // owned-only keeps owned cards, and a failed read is reported and leaves the run as it was.
 describe("the v2 run's use of it", () => {
   const src = readFileSync(join(__dirname, "run.ts"), "utf8");
   it("sets pack.newSet from the request, soft-failing", () => {
-    expect(src).toMatch(/pack\.newSet = await readNewSetPack\(\{[\s\S]*?request,[\s\S]*?ownedOnly: limits\.ownedOnly \?[\s\S]*?\}\)\.catch\(/);
+    expect(src).toMatch(/pack\.newSet = await readNewSetPack\(\{[\s\S]*?request,[\s\S]*?ownedOnly: limits\.ownedOnly \?[\s\S]*?sets: limits\.sets,[\s\S]*?\}\)\.catch\(/);
     expect(src).toContain('captureServerError("tuning.v2.new-set", err)');
   });
 });

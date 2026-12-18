@@ -336,11 +336,17 @@ export function TuningPanel({
   }
   // A chip applied from elsewhere (C2): its sentence at the end of the request, once per nonce, the intake open. A chip
   // the facts no longer offer, or a sentence already there, still opens the intake and is reported done.
+  // Over a stored run's results the box still holds that run's request: the press starts a fresh intake, as New run
+  // does, so the run asks only what the press asked.
   const applyNonce = v2?.apply?.nonce ?? null;
   useEffect(() => {
     if (applyNonce === null || !v2?.apply) return;
     const chip = noticedChips(v2.noticed).find((c) => c.id === v2.apply!.chipId);
-    const now = intakeRef.current.request;
+    // A stored v2 run's results stand in for the intake (`runView`'s rule: a set with its ask, and no New run yet).
+    const st = stateRef.current;
+    const overRun = !newRun && !!st && st.items.length > 0 && (st.itemsAsk ?? null) !== null;
+    const now = overRun ? "" : intakeRef.current.request;
+    if (now !== intakeRef.current.request) changeIntake({ request: now });
     const appended = chip ? appendSentence(now, chip.sentence, deckDescriptionCopy.notes.maxLength - countCharacters(plainText(now))) : null;
     if (appended) changeIntake({ request: appended.next });
     setNewRun(true);
