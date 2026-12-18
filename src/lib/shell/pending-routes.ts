@@ -99,6 +99,8 @@ function routeFor(href: string): PendingRoute {
       return { kind: "overlay", key: "commanders" };
     case "credits":
       return { kind: "kept", screen: "credits" };
+    case "release":
+      return { kind: "overlay", key: "release" };
     case "discover":
       return { kind: "overlay", key: "discover" };
     case "decks":

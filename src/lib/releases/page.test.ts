@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { RELEASES } from "./records";
+import { releaseCopy } from "../copy/release";
 import { deckBoxes, edhrecFits, fitModeOn, friendRows, longDate, releaseCells, shortDate, stageLine, storyPieces } from "./page";
 import { parsePreviewStage, previewAsOf } from "./preview";
 import type { SetPrinting } from "../sets/completion";
@@ -27,8 +28,8 @@ describe("the release page's day (C13, R17)", () => {
   });
 
   it("says out today, since yesterday, or the days", () => {
-    expect(stageLine(NAU, new Date("2027-02-05T08:00:00Z"))).toBe("Out today");
-    expect(stageLine(NAU, new Date("2027-02-06T08:00:00Z"))).toBe("Out since yesterday");
+    expect(stageLine(NAU, new Date("2027-02-05T08:00:00Z"))).toBe(releaseCopy.stage.outToday);
+    expect(stageLine(NAU, new Date("2027-02-06T08:00:00Z"))).toBe(releaseCopy.stage.outSince(1));
     expect(stageLine(NAU, new Date("2027-02-19T08:00:00Z"))).toBe("Out 14 days");
   });
 

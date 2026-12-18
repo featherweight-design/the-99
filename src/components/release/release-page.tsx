@@ -24,6 +24,7 @@ import { parseAsOf, type PriceFact } from "../../lib/decks/price";
 import type { Cell } from "../../lib/sets/completion";
 import type { ReleaseFriend, ReleaseView } from "../../lib/releases/page";
 import { PersonText } from "../../lib/person-name";
+import { PendingReporter } from "../shell/pending-reporter";
 
 const LINK = "font-sans text-[13px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] md:hover:text-[color:var(--accent-text)]";
 const ACCENT_LINK = "font-sans text-[13.5px] font-semibold whitespace-nowrap text-[color:var(--accent-text)]";
@@ -93,7 +94,7 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
                   id={`release-deck-${d.id}`}
                   title={d.name}
                   truncate
-                  aside={<Link href={`/decks/${d.id}?tab=consider`} className={`flex min-h-[44px] flex-none items-center ${LINK} md:min-h-0`}>{`${c.decks.consider} ›`}</Link>}
+                  aside={<Link href={`/decks/${d.id}?tab=consider`} className={`flex min-h-[44px] flex-none items-center ${LINK} md:min-h-0`}>{`${c.decks.consider} ›`}<PendingReporter href={`/decks/${d.id}?tab=consider`} /></Link>}
                 />
                 <div className="flex flex-col gap-[12px] p-[12px] md:p-[16px]">
                   <p className={CAPTION}>
@@ -104,8 +105,8 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
                 {/* The rest on the set page filtered to this deck: past three on a phone, past six from md. */}
                 {d.morePhone > 0 || d.more > 0 ? (
                   <DeckBoxFoot className={d.more > 0 ? "" : "md:hidden"}>
-                    {d.morePhone > 0 ? <Link href={`/collection/sets/${view.code}?deck=${d.id}`} className={`${LINK} self-start md:hidden`}>{c.decks.more(d.morePhone)}</Link> : null}
-                    {d.more > 0 ? <Link href={`/collection/sets/${view.code}?deck=${d.id}`} className={`${LINK} self-start max-md:hidden`}>{c.decks.more(d.more)}</Link> : null}
+                    {d.morePhone > 0 ? <Link href={`/collection/sets/${view.code}?deck=${d.id}`} className={`${LINK} self-start md:hidden`}>{c.decks.more(d.morePhone)}<PendingReporter href={`/collection/sets/${view.code}?deck=${d.id}`} /></Link> : null}
+                    {d.more > 0 ? <Link href={`/collection/sets/${view.code}?deck=${d.id}`} className={`${LINK} self-start max-md:hidden`}>{c.decks.more(d.more)}<PendingReporter href={`/collection/sets/${view.code}?deck=${d.id}`} /></Link> : null}
                   </DeckBoxFoot>
                 ) : null}
               </DeckBox>
@@ -122,7 +123,7 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
             {...g}
             foot={edhrec ? (cell) => (
               <span className="flex min-w-0 flex-wrap items-baseline gap-x-[8px] gap-y-[2px] px-[2px]">
-                <Link href={`/decks/new?commander=${cell.oracleId}`} className={ACCENT_LINK}>{c.commanders.build}</Link>
+                <Link href={`/decks/new?commander=${cell.oracleId}`} className={ACCENT_LINK}>{c.commanders.build}<PendingReporter href={`/decks/new?commander=${cell.oracleId}`} /></Link>
                 <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{c.commanders.cost}</span>
               </span>
             ) : undefined}
@@ -152,6 +153,7 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
               <Link key={p.n} href={p.href} className="flex min-h-[56px] flex-col justify-center gap-[2px] px-[14px] py-[10px] no-underline [border-top:1px_solid_var(--border)] md:px-[16px]">
                 <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.story.piece(p.arc, p.n, p.of)}</span>
                 <span className="text-[14px] font-semibold text-[color:var(--fg)]">{p.title}</span>
+                <PendingReporter href={p.href} />
               </Link>
             ))}
             {view.story.next ? (
@@ -164,7 +166,7 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
           <Block id="release-set" title={c.sections.yourSet}>
             <div className={`${PANEL} !mt-0 flex min-h-[56px] items-center justify-between gap-[12px] px-[14px] py-[10px] md:px-[16px]`}>
               <span className="text-[14px] text-[color:var(--fg)]">{c.yourSet.own(view.yourSet.owned, view.yourSet.of)}</span>
-              <Link href={`/collection/sets/${view.code}`} className={ACCENT_LINK}>{c.yourSet.checklist}</Link>
+              <Link href={`/collection/sets/${view.code}`} className={ACCENT_LINK}>{c.yourSet.checklist}<PendingReporter href={`/collection/sets/${view.code}`} /></Link>
             </div>
           </Block>
 
@@ -178,7 +180,7 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
                       <span className="text-[14px] font-semibold text-[color:var(--fg)]"><PersonText text={f.name} /></span>
                       <span className="text-[12.5px] text-[color:var(--fg-muted)]">{c.friends.spares(f.spares)}</span>
                     </span>
-                    <Link href={`/friends/${f.publicId}/spares`} className={ACCENT_LINK}>{c.friends.trade}</Link>
+                    <Link href={`/friends/${f.publicId}/spares`} className={ACCENT_LINK}>{c.friends.trade}<PendingReporter href={`/friends/${f.publicId}/spares`} /></Link>
                   </li>
                 ))}
               </ul>

@@ -309,6 +309,8 @@ const TILE_VIEWS = [
   "components/sets/set-cell.tsx",
   // The grid that owns the cells: it opens card details for them and mounts no provider.
   "components/sets/set-grid-view.tsx",
+  // The release page owns its showcase SetCells the same way: it opens card details for them and draws no hover.
+  "components/release/release-page.tsx",
   // Sample hand's dealt cards and draws: each is the whole card at hand size, and its press opens card details.
   "components/decks/sample-hand.tsx",
 ];
