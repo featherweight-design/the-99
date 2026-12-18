@@ -49,8 +49,7 @@ function ArtistBox({ piece, yours }: { piece: LorePieceData; yours?: ReactNode }
       <DeckBoxBand title={copy.artistHead} />
       <div className="flex flex-col gap-[6px] px-[14px] py-[12px] md:px-[16px]">
         <p className="m-0 font-display text-[16px] font-semibold text-[color:var(--fg)]">{artist}</p>
-        <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.artistLine}</p>
-        {yours}
+        <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.artistLine}{yours}</p>
       </div>
       <DeckBoxFoot>
         <ExternalLink href={scryfallArtistUrl(artist)} label={copy.artistSearch(artist)} className="text-[13px] font-medium" />

@@ -10,6 +10,7 @@ vi.mock("../../../lib/rate/anon", () => ({ observeAnonymousHit: hit }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
 vi.mock("../../../components/lore/lore-piece", () => ({ LorePieceView: () => null }));
+vi.mock("../../../components/lore/lore-yours", () => ({ LoreOwned: () => null, LoreArtistCount: () => null }));
 
 import LorePieceRoute, { generateMetadata } from "./page";
 import { loreCopy } from "../../../lib/copy/lore";
@@ -42,6 +43,16 @@ describe("the Card of the week piece route", () => {
     await LorePieceRoute(params("rootha"));
     expect(load).toHaveBeenCalledWith("rootha", expect.any(Date));
     expect(hit).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands the reader's own lines to the page as islands for the piece's printing, none without one", async () => {
+    load.mockResolvedValue({ ...piece, card: { ...piece.card, scryfallId: "p-1" } });
+    const el = (await LorePieceRoute(params("rootha"))) as { props: { owned?: { props: { printing: string } }; yours?: { props: { printing: string } } } };
+    expect(el.props.owned?.props.printing).toBe("p-1");
+    expect(el.props.yours?.props.printing).toBe("p-1");
+    load.mockResolvedValue({ ...piece, card: null });
+    const none = (await LorePieceRoute(params("rootha"))) as { props: { owned?: unknown } };
+    expect(none.props.owned).toBeUndefined();
   });
 
   it("titles the link preview from the piece, with its art", async () => {

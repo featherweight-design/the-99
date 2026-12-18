@@ -8,6 +8,8 @@ const wait = vi.hoisted(() => ({ value: null as number | null }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: user.id }) }));
 vi.mock("../../../lib/lore/yours", () => ({ readLoreYours: read }));
 vi.mock("../../../lib/rate/observe", () => ({ enforceHit: vi.fn(async () => wait.value) }));
+const flags = vi.hoisted(() => ({ value: { LORE_ENABLED: "true" } as Record<string, string> }));
+vi.mock("../../../lib/flags/request", () => ({ requestFlags: vi.fn(async () => flags.value as unknown as NodeJS.ProcessEnv) }));
 
 import { GET } from "./route";
 
@@ -17,6 +19,7 @@ const get = (q: string) => GET(new NextRequest(`https://the99.test/api/lore-your
 beforeEach(() => {
   user.id = "user_1";
   wait.value = null;
+  flags.value = { LORE_ENABLED: "true" };
   read.mockReset();
 });
 
@@ -28,6 +31,12 @@ describe("GET /api/lore-yours", () => {
     expect(await res.json()).toEqual({ copies: 2, decks: ["Spellslinger"], artistCards: 3 });
     expect(read).toHaveBeenCalledWith("user_1", P);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("answers 404 and reads nothing while LORE_ENABLED is off for the reader", async () => {
+    flags.value = {};
+    expect((await get(`?printing=${P}`)).status).toBe(404);
+    expect(read).not.toHaveBeenCalled();
   });
 
   it("refuses a signed-out request, a bad printing, an unknown printing and a rate-limited reader", async () => {

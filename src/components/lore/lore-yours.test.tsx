@@ -1,8 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetLoreYours, LoreArtistCount, LoreOwned } from "./lore-yours";
 import { loreCopy as copy } from "../../lib/copy/lore";
 
+// Let the fetch answer and the island draw (or not) before asserting what is absent.
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const answer = (body: unknown, ok = true) => vi.fn(async () => ({ ok, json: async () => body }) as Response);
 
 beforeEach(() => forgetLoreYours());
@@ -22,14 +24,29 @@ describe("the reader's own lines on a piece", () => {
     vi.stubGlobal("fetch", answer(null, false));
     const { unmount } = render(<><LoreOwned printing="p-2" /><LoreArtistCount printing="p-2" /></>);
     await waitFor(() => expect(fetch).toHaveBeenCalled());
+    await settle();
     expect(screen.queryByTestId("lore-owned")).toBeNull();
     expect(screen.queryByTestId("lore-artist-count")).toBeNull();
     unmount();
     vi.stubGlobal("fetch", answer({ copies: 0, decks: [], artistCards: 0 }));
     render(<><LoreOwned printing="p-3" /><LoreArtistCount printing="p-3" /></>);
     await waitFor(() => expect(fetch).toHaveBeenCalled());
+    await settle();
     expect(screen.queryByTestId("lore-owned")).toBeNull();
     expect(screen.queryByTestId("lore-artist-count")).toBeNull();
+  });
+
+  it("asks again after a refusal (signed out, then signed in), and keeps an answer", async () => {
+    vi.stubGlobal("fetch", answer(null, false));
+    const { unmount } = render(<LoreOwned printing="p-5" />);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    await settle();
+    unmount();
+    const ok = answer({ copies: 1, decks: [], artistCards: 0 });
+    vi.stubGlobal("fetch", ok);
+    render(<><LoreOwned printing="p-5" /><LoreOwned printing="p-5" /></>);
+    await waitFor(() => expect(screen.getAllByTestId("lore-owned")).toHaveLength(2));
+    expect(ok).toHaveBeenCalledTimes(1);
   });
 
   it("says one card in the singular", async () => {
