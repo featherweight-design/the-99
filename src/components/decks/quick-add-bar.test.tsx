@@ -19,7 +19,7 @@ const searchCards = vi.fn<(...args: unknown[]) => Promise<SearchResult[]>>();
 const addCardToDeck = vi.fn(async () => ({ ok: true as const }));
 
 // Asked only after a miss; null (no not-legal card by that name) unless a test says otherwise.
-const notLegalMatch = vi.fn<(query: string) => Promise<string | null>>(async () => null);
+const notLegalMatch = vi.fn<(query: string, colorIdentity: string[]) => Promise<{ name: string; inIdentity: boolean } | null>>(async () => null);
 vi.mock("../../app/decks/[id]/search-action", () => ({ searchCards, notLegalMatch }));
 vi.mock("../../app/decks/actions", () => ({ addCardToDeck }));
 const parkCard = vi.fn(async () => ({ ok: true as const, changed: true, undo: { op: "unpark", oracleId: "rhystic study", source: "search", addedAt: null } }));
@@ -734,16 +734,16 @@ describe("QuickAddBar — the owned filter", () => {
 
 // Primeval Titan is Green and banned: the miss used to read "No Green card matches" beside a card details sheet
 // reading Green. A miss on a card that is not legal in Commander says that instead. With Owned only on, the escape
-// stays: the unowned card is listed, held, once the filter is off (banned in deck search R1, S6).
+// stays for a card in the commander's colours: it is listed, held, once the filter is off (banned in deck search R1, S6).
 describe("QuickAddBar — a card not legal in Commander", () => {
   it("names the card and its legality in place of the colours, either filter state", async () => {
     searchCards.mockResolvedValue([]);
-    notLegalMatch.mockResolvedValue("Primeval Titan");
+    notLegalMatch.mockResolvedValue({ name: "Primeval Titan", inIdentity: true });
     mount({ commanderIdentity: ["G"] });
     fireEvent.change(field(), { target: { value: "Primeval titan" } });
 
     expect(await screen.findByText(addPanelCopy.quickAddEmpty.notLegal("Primeval Titan"))).toBeInTheDocument();
-    expect(notLegalMatch).toHaveBeenLastCalledWith("Primeval titan");
+    expect(notLegalMatch).toHaveBeenLastCalledWith("Primeval titan", ["G"]);
     expect(screen.getByRole("button", { name: /search all cards instead/i })).toBeInTheDocument();
 
     fireEvent.click(toggle());
@@ -759,8 +759,18 @@ describe("QuickAddBar — a card not legal in Commander", () => {
     fireEvent.change(field(), { target: { value: "zzz" } });
 
     expect(await screen.findByRole("button", { name: /search all cards instead/i })).toBeInTheDocument();
-    await waitFor(() => expect(notLegalMatch).toHaveBeenCalledWith("zzz"));
+    await waitFor(() => expect(notLegalMatch).toHaveBeenCalledWith("zzz", ["U"]));
     expect(screen.queryByText(/isn’t legal in Commander/)).toBeNull();
+  });
+
+  it("drops the escape for a card outside the commander's colours, which the filter-off search never lists", async () => {
+    searchCards.mockResolvedValue([]);
+    notLegalMatch.mockResolvedValue({ name: "Primeval Titan", inIdentity: false });
+    mount({ commanderIdentity: ["U"] });
+    fireEvent.change(field(), { target: { value: "Primeval titan" } });
+
+    expect(await screen.findByText(addPanelCopy.quickAddEmpty.notLegal("Primeval Titan"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /search all cards instead/i })).toBeNull();
   });
 
   it("asks nothing while the search finds cards", async () => {

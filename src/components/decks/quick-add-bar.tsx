@@ -225,19 +225,24 @@ export function QuickAddBar({
   const canBridge = canBridgeHere && listable.get(listableKey) === true;
   // NOT LEGAL. A miss whose card is not legal in Commander says so, rather than blaming the commander's colours or the
   // filter (Primeval Titan, Green and banned, read "No Green card matches" beside a card details sheet reading Green).
-  // One read per missed query, either filter state, kept per query: legality does not hang on the deck or the filter.
-  // Only for the real search: the About figure's resolver never misses, and has no server to ask. Until it answers, or
-  // when it fails, the shipped body and escape stand.
-  const [notLegal, setNotLegal] = useState<ReadonlyMap<string, string | null>>(() => new Map());
-  const probeNotLegal = noResults && search === undefined && !notLegal.has(trimmed);
+  // One read per missed query and identity, either filter state: legality does not hang on the deck's other cards or
+  // the filter. Only for the real search: the About figure's resolver never misses, and has no server to ask. Until it
+  // answers, or when it fails, the shipped body and escape stand.
+  type NotLegalHit = Awaited<ReturnType<typeof notLegalMatch>>;
+  const notLegalKey = `${commanderIdentity.join(",")} ${trimmed}`;
+  const [notLegal, setNotLegal] = useState<ReadonlyMap<string, NotLegalHit>>(() => new Map());
+  const probeNotLegal = noResults && search === undefined && !notLegal.has(notLegalKey);
   useEffect(() => {
     if (!probeNotLegal) return;
-    const key = trimmed;
-    const file = (name: string | null) => setNotLegal((m) => (m.has(key) ? m : new Map(m).set(key, name)));
-    notLegalMatch(key).then(file, () => file(null));
-    // No cleanup: the answer belongs to its own query, wherever the reader has gone since.
-  }, [probeNotLegal, trimmed]);
-  const notLegalName = noResults ? (notLegal.get(trimmed) ?? null) : null;
+    const key = notLegalKey;
+    const file = (hit: NotLegalHit) => setNotLegal((m) => (m.has(key) ? m : new Map(m).set(key, hit)));
+    notLegalMatch(trimmed, commanderIdentity).then(file, () => file(null));
+    // No cleanup: the answer belongs to its own key, wherever the reader has gone since. The key carries the query
+    // and the identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [probeNotLegal, notLegalKey]);
+  const notLegalHit = noResults ? (notLegal.get(notLegalKey) ?? null) : null;
+  const notLegalName = notLegalHit?.name ?? null;
   // The request the ring answers: the same text and filter. With the epoch, any way the input moves clears it.
   const ringKey = `${ownedOnly ? "owned" : "all"} ${trimmed}`;
   // A saving sheet closed: the re-run's landing (the first to land after the close) rings its owned rows. A failed or
@@ -623,10 +628,10 @@ export function QuickAddBar({
           )}
           {/* The one honest escape, and only while the filter is what is
               standing in the way. With it already off, this really is a miss.
-              Under the bridge it sits 8px below, in a 36px box (K2). Kept under the not-legal line too: with Owned
-              only on, a not-legal card the reader does not own is listed once the filter is off, drawn held (banned
-              in deck search R1, S6). */}
-          {ownedOnly && (
+              Under the bridge it sits 8px below, in a 36px box (K2). Under the not-legal line only for a card in the
+              commander's colours: the dock lists it, held, once the filter is off (banned in deck search R1, S6). An
+              off-colour one is never listed, so dropping the filter would find nothing. */}
+          {ownedOnly && (notLegalHit === null || notLegalHit.inIdentity) && (
             <button
               type="button"
               onClick={() => {

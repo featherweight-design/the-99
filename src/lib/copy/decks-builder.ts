@@ -312,8 +312,8 @@ export const addPanelCopy = {
     bodyAllCards: (query: string, identity: string) =>
       `No ${identity} card matches “${query}”.`,
     // The miss is the card's legality, not the colours or the filter (a Green card banned in Commander read "No Green
-    // card matches"). Takes the place of either body above. With Owned only on, the filter's escape stays: an unowned
-    // not-legal card in the commander's colours is listed, held, once the filter is off (banned in deck search R1, S6).
+    // card matches"). Takes the place of either body above. With Owned only on, the filter's escape stays for a card in
+    // the commander's colours, which is listed, held, once the filter is off (banned in deck search R1, S6).
     notLegal: (cardName: string) => `${cardName} isn’t legal in Commander.`,
   },
 

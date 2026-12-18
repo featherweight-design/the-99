@@ -36,7 +36,6 @@ vi.mock("../../../lib/cards/chain-art", () => ({ chainArt: (...args: unknown[]) 
 
 const { notLegalMatch, searchCards } = await import("./search-action");
 const { cards } = await import("../../../db/schema");
-const { PgDialect } = await import("drizzle-orm/pg-core");
 
 /** Whether a SQL fragment names `column` anywhere in it. */
 function mentions(fragment: unknown, column: unknown): boolean {
@@ -45,12 +44,21 @@ function mentions(fragment: unknown, column: unknown): boolean {
   const chunks = (fragment as { queryChunks?: unknown[] } | null)?.queryChunks;
   return Array.isArray(chunks) && chunks.some((c) => mentions(c, column));
 }
-/** The searchCards statement's call of `method` (its first select is the owned totals subquery, which has no ORDER BY). */
-const lastCall = (method: string) => stub.calls.filter((c) => c.method === method).at(-1);
+/** The value `cards.commander_legal` is compared to in a WHERE: the bound param beside the column in `eq(...)`. */
+function legalValue(fragment: unknown): unknown {
+  if (Array.isArray(fragment)) return fragment.map(legalValue).find((v) => v !== undefined);
+  const chunks = (fragment as { queryChunks?: unknown[] } | null)?.queryChunks;
+  if (!Array.isArray(chunks)) return undefined;
+  if (chunks.includes(cards.commanderLegal)) {
+    return (chunks.find((c) => typeof (c as { value?: unknown } | null)?.value === "boolean") as { value: boolean } | undefined)?.value;
+  }
+  return chunks.map(legalValue).find((v) => v !== undefined);
+}
+
 
 const row = (oracleId: string, ownedQty: number, imageUri: string | null) => ({
   oracleId, name: oracleId, typeLine: "Instant", ownedQty, oracleText: null, keywords: [], imageUri,
-  manaCost: null, cmc: 1, flavorName: null, gameChanger: false, massLandDenial: null, extraTurn: null, commanderLegal: true,
+  manaCost: null, cmc: 1, flavorName: null, gameChanger: false, massLandDenial: null, extraTurn: null,
 });
 
 beforeEach(() => {
@@ -90,49 +98,50 @@ describe("searchCards art", () => {
 // only when nothing legal matches the name, so a not-legal card sharing words with a legal one is never blamed.
 describe("notLegalMatch", () => {
   it("names the not-legal card when nothing legal matches the name", async () => {
-    stub.queue = [[], [{ name: "Primeval Titan" }]];
-    expect(await notLegalMatch("Primeval titan")).toBe("Primeval Titan");
+    stub.queue = [[], [{ name: "Primeval Titan", inIdentity: true }]];
+    expect(await notLegalMatch("Primeval titan", ["G"])).toEqual({ name: "Primeval Titan", inIdentity: true });
   });
 
   it("names nothing when a legal card matches too, in any colour", async () => {
-    stub.queue = [[{ name: "Grave Titan" }], [{ name: "Primeval Titan" }]];
-    expect(await notLegalMatch("titan")).toBeNull();
+    stub.queue = [[{ name: "Grave Titan", inIdentity: false }], [{ name: "Primeval Titan", inIdentity: true }]];
+    expect(await notLegalMatch("titan", ["G"])).toBeNull();
   });
 
   it("names nothing when no card at all matches", async () => {
     stub.queue = [[], []];
-    expect(await notLegalMatch("zzz")).toBeNull();
+    expect(await notLegalMatch("zzz", ["G"])).toBeNull();
   });
 
   it("asks nothing for a query too short to search", async () => {
-    stub.queue = [[], [{ name: "Primeval Titan" }]];
-    expect(await notLegalMatch("p")).toBeNull();
+    stub.queue = [[], [{ name: "Primeval Titan", inIdentity: true }]];
+    expect(await notLegalMatch("p", ["G"])).toBeNull();
     expect(stub.queue).toHaveLength(2);
   });
 });
 
 // Banned in deck search R1: the dock lists a card not legal in Commander after every legal row, flagged, so it can
-// draw it held. Opt-in: the resolution expander stays legal-only.
+// draw it held. Opt-in: the resolution expander stays legal-only. Its own short read, never a share of the legal 20.
 describe("searchCards legality", () => {
-  it("lists legal cards only unless the caller opts in", async () => {
+  /** The value each `commander_legal = $` condition in the statements' WHERE compares to, in the order they ran. */
+  const legalities = () =>
+    stub.calls
+      .filter((c) => c.method === "where" && mentions(c.args, cards.commanderLegal))
+      .map((c) => legalValue(c.args));
+
+  it("reads legal cards only unless the caller opts in", async () => {
     await searchCards("prim", null, false, "deck-1");
-    expect(mentions(lastCall("where")?.args, cards.commanderLegal)).toBe(true);
-
-    await searchCards("prim", null, false, "deck-1", { includeNotLegal: true });
-    expect(mentions(lastCall("where")?.args, cards.commanderLegal)).toBe(false);
+    expect(legalities()).toEqual([true]);
   });
 
-  it("orders legal rows first, by legality alone", async () => {
+  it("reads the not-legal cards with their own read beside the legal page", async () => {
     await searchCards("prim", ["G"], true, "deck-1", { includeNotLegal: true });
-    const order = lastCall("orderBy")!.args;
-    expect(order).toHaveLength(1);
-    expect(new PgDialect().sqlToQuery(order[0] as never).sql).toBe('"cards"."commander_legal" desc');
+    expect(legalities()).toEqual([true, false]);
+    expect(stub.calls.filter((c) => c.method === "limit").map((c) => c.args[0])).toEqual([20, 5]);
   });
 
-  it("flags a not-legal row and leaves a legal one unflagged", async () => {
-    stub.rows = [{ ...row("grove", 1, null), commanderLegal: true }, { ...row("titan", 1, null), commanderLegal: false }];
+  it("lists the not-legal rows after the legal ones, flagged, and the legal ones unflagged", async () => {
+    stub.queue = [[row("grove", 1, null)], [row("titan", 1, null)]];
     const out = await searchCards("prim", ["G"], false, "deck-1", { includeNotLegal: true });
-    expect(out.map((r) => r.notLegal)).toEqual([undefined, true]);
-    expect("commanderLegal" in out[0]).toBe(false);
+    expect(out.map((r) => [r.oracleId, r.notLegal])).toEqual([["grove", undefined], ["titan", true]]);
   });
 });
