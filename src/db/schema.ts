@@ -3272,7 +3272,7 @@ export const adminEvents = pgTable("admin_events", {
   newValue: text("new_value"),
   note: text("note"),
 }, (t) => [
-  check("admin_events_kind_check", sql`${t.kind} in ('override_set', 'override_cleared', 'group_created', 'group_renamed', 'group_described', 'member_added', 'member_removed', 'setting_set', 'group_allowance_set', 'invites_set', 'invites_topped_up', 'invite_revoked', 'account_revealed', 'group_paid_limit_set', 'credits_granted', 'purchase_block_cleared', 'flyer_code_made', 'flyer_code_revoked', 'launch_date_set', 'launch_list_exported', 'group_deleted')`),
+  check("admin_events_kind_check", sql`${t.kind} in ('override_set', 'override_cleared', 'group_created', 'group_renamed', 'group_described', 'member_added', 'member_removed', 'setting_set', 'group_allowance_set', 'invites_set', 'invites_topped_up', 'invite_revoked', 'account_revealed', 'group_paid_limit_set', 'credits_granted', 'purchase_block_cleared', 'flyer_code_made', 'flyer_code_revoked', 'launch_date_set', 'launch_list_exported', 'group_deleted', 'lore_piece_saved', 'lore_piece_scheduled', 'lore_piece_unscheduled', 'lore_piece_deleted', 'story_post_matched')`),
   check("admin_events_scope_check", sql`${t.scope} is null or ${t.scope} in ('app', 'group', 'user')`),
   // Each kind names what it changed. A `group_allowance_set` names its group and a change: either
   // side may be null (null is the default daily credits), never both. `group_paid_limit_set` is
@@ -3284,6 +3284,9 @@ export const adminEvents = pgTable("admin_events", {
   // A `launch_date_set` (flyer admin PR B) names the date before and after (`YYYY-MM-DD`; either side null is "none", never both).
   // A `launch_list_exported` (the CSV PR) is the admin downloading the launch list's addresses; the actor is the whole record.
   // A `group_deleted` (small items 9, A7) names the group and its name (`old_value`), so History can still name it.
+  // The Lore kinds (Admin › Lore addendum, clarification 11) name the piece's id in `note` and its title in `new_value`
+  // (`old_value` for an unschedule or delete); a `story_post_matched` names the post's URL in `note` and the set code or
+  // `none` in `new_value`.
   check("admin_events_fields_check", sql`case ${t.kind}
     when 'override_set' then ${t.switchName} is not null and ${t.scope} is not null and ${t.newValue} is not null
     when 'override_cleared' then ${t.switchName} is not null and ${t.scope} is not null and ${t.oldValue} is not null
@@ -3306,6 +3309,11 @@ export const adminEvents = pgTable("admin_events", {
     when 'launch_date_set' then ${t.oldValue} is not null or ${t.newValue} is not null
     when 'launch_list_exported' then true
     when 'group_deleted' then ${t.groupId} is not null and ${t.oldValue} is not null
+    when 'lore_piece_saved' then ${t.note} is not null and ${t.newValue} is not null
+    when 'lore_piece_scheduled' then ${t.note} is not null and ${t.newValue} is not null
+    when 'lore_piece_unscheduled' then ${t.note} is not null and ${t.oldValue} is not null
+    when 'lore_piece_deleted' then ${t.note} is not null and ${t.oldValue} is not null
+    when 'story_post_matched' then ${t.note} is not null and ${t.newValue} is not null
   end`),
   // A group-scoped override names its group, a user-scoped one its user, and app-wide neither.
   check("admin_events_scope_target_check", sql`${t.scope} is null
@@ -5570,6 +5578,66 @@ export const wizardsCollectingPosts = pgTable("wizards_collecting_posts", {
   deckNames: text("deck_names").array().notNull().default(sql`'{}'::text[]`),
   lastFetchedAt: timestamp("last_fetched_at", { withTimezone: true }).notNull(),
 });
+
+/**
+ * A Magic Story post on Wizards' site (`/en/news/magic-story/<slug>`), as the Announcements ingest's story pass reads it
+ * (Lore handoff C2, readiness clarification 3): its title, link and date, never its words. An admin matches it to a set in
+ * Admin › Lore (`match` = `set` with the set's code), or marks it not a set's story (`none`), so it leaves the list.
+ */
+export const magicStoryPosts = pgTable("magic_story_posts", {
+  url: text("url").primaryKey(),
+  slug: text("slug").notNull(),
+  title: text("title").notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+  lastmod: text("lastmod"),
+  firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  lastFetchedAt: timestamp("last_fetched_at", { withTimezone: true }).notNull(),
+  match: text("match").notNull().default("pending"),
+  setCode: text("set_code"),
+  matchedAt: timestamp("matched_at", { withTimezone: true }),
+}, (t) => [
+  check("magic_story_posts_match_check", sql`${t.match} in ('pending', 'set', 'none') and (${t.match} = 'set') = (${t.setCode} is not null)`),
+  index("magic_story_posts_set_idx").on(t.setCode).where(sql`${t.match} = 'set'`),
+  index("magic_story_posts_pending_idx").on(t.publishedAt).where(sql`${t.match} = 'pending'`),
+]);
+
+/** One Wizards source on a Card of the week piece (handoff A4): what the reader's Read or Listen row links to. */
+export type LoreSource = { title: string; by: string; url: string; kind: "read" | "listen" };
+
+/**
+ * One Card of the week piece (Lore handoff P5, addendum M4–M8). A person writes it; an admin pastes, schedules and edits it
+ * in Admin › Lore. Its arc is an id in `lib/lore/arcs.ts` (reviewed data, not a table: addendum readiness A1); its Monday
+ * follows from the arc and week, and `publish_at` stores that instant (08:00 Chicago). A piece is out once `state` is
+ * `scheduled` and `publish_at` has passed (`lib/lore/schedule.ts` `isOut`): nothing runs at the hour. `scryfall_id` is the
+ * printing whose art leads; the card's name, image, art crop, artist and flavor text are read from the catalog, never
+ * stored. `slug` is the public address, taken from the title at schedule and kept once the piece is out.
+ */
+export const lorePieces = pgTable("lore_pieces", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  arcId: text("arc_id").notNull(),
+  week: smallint("week").notNull(),
+  publishAt: timestamp("publish_at", { withTimezone: true }).notNull(),
+  state: text("state").notNull().default("draft"),
+  slug: text("slug"),
+  scryfallId: uuid("scryfall_id"),
+  title: text("title").notNull().default(""),
+  hook: text("hook").notNull().default(""),
+  writer: text("writer").notNull().default(""),
+  /** Plain paragraphs, a blank line between them. Rendered as text: no links, no markup. */
+  body: text("body").notNull().default(""),
+  artNote: text("art_note").notNull().default(""),
+  sources: jsonb("sources").$type<LoreSource[]>().notNull().default(sql`'[]'::jsonb`),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  check("lore_pieces_state_check", sql`${t.state} in ('draft', 'scheduled')`),
+  check("lore_pieces_week_check", sql`${t.week} between 1 and 12`),
+  check("lore_pieces_title_check", sql`char_length(${t.title}) <= 70`),
+  check("lore_pieces_scheduled_check", sql`${t.state} = 'draft' or (${t.slug} is not null and ${t.scryfallId} is not null)`),
+  unique("lore_pieces_arc_week_unique").on(t.arcId, t.week),
+  uniqueIndex("lore_pieces_slug_idx").on(t.slug),
+  index("lore_pieces_publish_idx").on(t.publishAt).where(sql`${t.state} = 'scheduled'`),
+]);
 
 /**
  * One row per refused reservation at the daily limit (`reserveModelCall` returning `refused: "allowance"`), so a refused

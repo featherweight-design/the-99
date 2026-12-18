@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { reportIngestAlert } from "../../../../lib/announcements/alert";
 import { runAnnouncementsIngest } from "../../../../lib/announcements/ingest";
-import { announcementsStore, collectingStore } from "../../../../lib/announcements/ingest-store";
+import { announcementsStore, collectingStore, storyStore } from "../../../../lib/announcements/ingest-store";
 import { sqlState } from "../../../../db/sql-state";
 import { pingHeartbeat } from "../../../../lib/cron/heartbeat";
 import { captureServerError } from "../../../../lib/sentry/capture";
@@ -35,11 +35,12 @@ export async function GET(req: NextRequest) {
       },
       store: announcementsStore,
       collecting: collectingStore,
+      story: storyStore,
       alert: reportIngestAlert,
       now: () => new Date(),
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     });
-    console.info(`[announcements-ingest] posts ${report.posts}, due ${report.due}, saved ${report.saved}, failed ${report.failed}, deferred ${report.deferred}, rematched ${report.rematched ?? "skipped"}, alerts ${report.alerts}`);
+    console.info(`[announcements-ingest] posts ${report.posts}, due ${report.due}, saved ${report.saved}, failed ${report.failed}, deferred ${report.deferred}, rematched ${report.rematched ?? "skipped"}, stories ${report.stories ?? "skipped"}, alerts ${report.alerts}`);
     await pingHeartbeat(process.env.BETTERSTACK_HEARTBEAT_ANNOUNCEMENTS);
     logEvent("cron.run", { cron: "announcements", result: "ok", ms: Date.now() - started });
     return Response.json(report);

@@ -5,12 +5,12 @@
 import { and, eq, gt, inArray, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
-import { cards, sets, wizardsAnnouncementDecklists, wizardsAnnouncements, wizardsCollectingPosts } from "../../db/schema";
+import { cards, magicStoryPosts, sets, wizardsAnnouncementDecklists, wizardsAnnouncements, wizardsCollectingPosts } from "../../db/schema";
 import { stampCatalogRefresh } from "../cache/stamp-catalog";
 import { isGameCardWhere } from "../cards/game-card-where";
 import { ANNOUNCED_SET_TYPE, utcDay } from "../precons/upcoming";
 import type { AnnouncementFeedKind } from "../feed/kinds";
-import type { CollectingStore, IngestStore, KnownPost, ParseStatus, StoredDecklist } from "./ingest";
+import type { CollectingStore, IngestStore, KnownPost, ParseStatus, StoredDecklist, StoryStore } from "./ingest";
 
 /** A sale column a re-read leaves alone unless it brings an hour or a new day (see `save`). */
 const keepTime = (col: SQL) =>
@@ -145,6 +145,26 @@ export const collectingStore: CollectingStore = {
       .onConflictDoUpdate({
         target: wizardsCollectingPosts.url,
         set: { slug: values.slug, title: values.title, lastmod: values.lastmod, deckNames: values.deckNames, lastFetchedAt: values.lastFetchedAt },
+      });
+  },
+};
+
+/** The Magic Story pass's store (`story.ts`): which recent posts are stored, and a new one's title and date. */
+export const storyStore: StoryStore = {
+  async readKnown(urls) {
+    if (urls.length === 0) return [];
+    const rows = await db.select({ url: magicStoryPosts.url }).from(magicStoryPosts).where(inArray(magicStoryPosts.url, urls));
+    return rows.map((r) => r.url);
+  },
+  async save(post) {
+    // A post read again keeps its match: only what Wizards' page says is refreshed.
+    const values = { ...post, publishedAt: new Date(post.publishedAt), lastFetchedAt: new Date(post.lastFetchedAt) };
+    await db
+      .insert(magicStoryPosts)
+      .values(values)
+      .onConflictDoUpdate({
+        target: magicStoryPosts.url,
+        set: { slug: values.slug, title: values.title, publishedAt: values.publishedAt, lastmod: values.lastmod, lastFetchedAt: values.lastFetchedAt },
       });
   },
 };
