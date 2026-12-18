@@ -52,13 +52,20 @@ describe("readNewSetPack", () => {
     const r = reads({ loadNewIn: vi.fn(async () => null) });
     expect(await readNewSetPack(args("Look through the new Fixture Set cards for any that suit this deck."), r))
       .toEqual({ name: "Fixture Set", cards: [row("x"), row("y")] });
-    expect(r.loadSetCandidates).toHaveBeenCalledWith("fxt", ["cmd"], expect.any(Set));
+    expect(r.loadSetCandidates).toHaveBeenCalledWith("fxt", ["cmd"], expect.any(Set), null);
   });
 
-  it("keeps only owned cards on an owned-only run, and nothing when none is owned", async () => {
+  it("keeps only owned cards on an owned-only run, before the cap, and nothing when none is owned", async () => {
+    const r = reads();
     const owned = vi.fn(async () => new Set(["b"]));
-    expect(await readNewSetPack({ ...args("Fixture Set"), owned }, reads())).toEqual({ name: "Fixture Set", cards: [row("b")] });
-    expect(await readNewSetPack({ ...args("Fixture Set"), owned: async () => new Set<string>() }, reads())).toBeNull();
+    expect(await readNewSetPack({ ...args("Fixture Set"), ownedOnly: { userId: "u1", owned } }, r)).toEqual({ name: "Fixture Set", cards: [row("b")] });
+    // Filtered before the rows are read (and capped), not after.
+    expect(r.loadCandidateRows).toHaveBeenCalledWith(["b"]);
+    expect(await readNewSetPack({ ...args("Fixture Set"), ownedOnly: { userId: "u1", owned: async () => new Set<string>() } }, reads())).toBeNull();
+    // The open read filters in SQL, by the reader.
+    const open = reads({ loadNewIn: vi.fn(async () => null) });
+    await readNewSetPack({ ...args("Fixture Set"), ownedOnly: { userId: "u1", owned } }, open);
+    expect(open.loadSetCandidates).toHaveBeenCalledWith("fxt", ["cmd"], expect.any(Set), "u1");
   });
 });
 
@@ -67,7 +74,7 @@ describe("readNewSetPack", () => {
 describe("the v2 run's use of it", () => {
   const src = readFileSync(join(__dirname, "run.ts"), "utf8");
   it("sets pack.newSet from the request, soft-failing", () => {
-    expect(src).toMatch(/pack\.newSet = await readNewSetPack\(\{[\s\S]*?request,[\s\S]*?owned: limits\.ownedOnly \?[\s\S]*?\}\)\.catch\(/);
+    expect(src).toMatch(/pack\.newSet = await readNewSetPack\(\{[\s\S]*?request,[\s\S]*?ownedOnly: limits\.ownedOnly \?[\s\S]*?\}\)\.catch\(/);
     expect(src).toContain('captureServerError("tuning.v2.new-set", err)');
   });
 });

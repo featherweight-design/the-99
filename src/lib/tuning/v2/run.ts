@@ -228,7 +228,7 @@ async function workV2(args: {
     // model cannot know. Optional evidence: a failed read leaves the run as it would have been without it.
     pack.newSet = await readNewSetPack({
       commanderIds: profile.commanderOracleIds, inDeck: inDeckIds, request, today: new Date().toISOString().slice(0, 10),
-      owned: limits.ownedOnly ? (ids) => readOwnedOracleIds(userId, ids) : undefined,
+      ownedOnly: limits.ownedOnly ? { userId, owned: (ids) => readOwnedOracleIds(userId, ids) } : null,
     }).catch((err: unknown) => {
       captureServerError("tuning.v2.new-set", err);
       return null;

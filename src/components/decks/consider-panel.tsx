@@ -29,6 +29,7 @@ import { shelfOpenedKey } from "../../lib/decks/shelf-fold";
 import { Chevron, ArrowLabel } from "../ui/chevron";
 import { useMinWidth } from "../ui/use-min-width";
 import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox, DeckBoxFoot } from "./deck-box";
+import { TOUCH_HIT } from "../ui/touch-hit";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
 import { newInDaysLeft } from "../../lib/decks/new-in-days";
 
@@ -447,7 +448,8 @@ function ShelfSection({
           <button
             type="button"
             onClick={onAskNewSet}
-            className="inline-flex min-h-[44px] cursor-pointer items-center border-none bg-transparent p-0 font-sans text-[13.5px] font-medium text-accent-text"
+            // The 44px hit is drawn past the words (TOUCH_HIT), so a keyboard ring sits on the words (focus rule F4).
+            className={`inline-flex cursor-pointer items-center border-none bg-transparent p-0 font-sans text-[13.5px] font-medium text-accent-text ${TOUCH_HIT}`}
           >
             {`${addPanelCopy.shelf.askNewSet} ›`}
           </button>

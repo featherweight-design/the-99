@@ -131,31 +131,50 @@ export type NewSetCandidate = { oracleId: string; name: string; typeLine: string
 export const NEW_SET_PACK_MAX = 40;
 
 /**
- * The cards of `code` the deck could take, for the run's evidence when a deck EDHREC lists no new cards for asks about
- * the set (G2): commander legal, inside the deck's colours, not basic, not in the deck nor its commanders. Rarest first
- * (the set's own headline cards), then by name, capped at `NEW_SET_PACK_MAX`.
+ * The new cards of the release `code` belongs to, for the run's evidence when a deck EDHREC lists no new cards for asks
+ * about the set (G2). The release is every release-type set out the same day (a set and its Commander decks, as
+ * `pickNewIn` groups them), and a card is new when no earlier set printed it: a reprint (Sol Ring in the precons) is
+ * not new, and the model knows it already. Commander legal, inside the deck's colours, not basic, not in the deck nor
+ * its commanders; with `ownedBy`, only cards that reader owns (an owned-only run may add nothing else), filtered before
+ * the cap. Rarest first by this release's own printings, then by name, capped at `NEW_SET_PACK_MAX`.
  */
 export async function loadSetCandidates(
-  code: string, commanderIds: readonly string[], inDeck: ReadonlySet<string>, q: Reader = db,
+  code: string, commanderIds: readonly string[], inDeck: ReadonlySet<string>, ownedBy: string | null = null, q: Reader = db,
 ): Promise<NewSetCandidate[]> {
   if (commanderIds.length === 0) return [];
   const skip = [...new Set([...commanderIds, ...inDeck])];
   const result = await q.execute(sql`
-    with ci as (
+    with release as (
+      select s.code, s.released_at from sets s
+      where s.released_at = (select r.released_at from sets r where r.code = ${code})
+        and s.digital = false and s.set_type = any(${sql.param([...RELEASE_SET_TYPES])}::text[])
+    ),
+    ci as (
       select array(
         select distinct x from cards c, unnest(c.color_identity) x
         where c.oracle_id = any(${sql.param([...commanderIds])}::uuid[])
       ) as ci
     )
-    select c.oracle_id, c.name, c.type_line, c.oracle_text
-    from cards c
+    select c.oracle_id, c.name, c.type_line, c.oracle_text,
+           min(case pr.rarity when 'mythic' then 0 when 'rare' then 1 when 'uncommon' then 2 else 3 end) as rarity_rank
+    from release rl
+    join printings pr on pr.set_code = rl.code
+    join cards c on c.oracle_id = pr.oracle_id
     cross join ci
-    where exists (select 1 from printings pr where pr.oracle_id = c.oracle_id and pr.set_code = ${code})
-      and c.commander_legal
+    where c.commander_legal
       and c.type_line not like 'Basic %'
       and c.color_identity <@ ci.ci
       and not (c.oracle_id = any(${sql.param(skip)}::uuid[]))
-    order by case c.rarity when 'mythic' then 0 when 'rare' then 1 when 'uncommon' then 2 else 3 end, c.name, c.oracle_id
+      -- New, not a reprint: no set out before this release printed it.
+      and not exists (
+        select 1 from printings p2 join sets s2 on s2.code = p2.set_code
+        where p2.oracle_id = c.oracle_id and s2.released_at < rl.released_at
+      )
+      and (${ownedBy}::text is null or exists (
+        select 1 from collection_items own where own.user_id = ${ownedBy}::text and own.oracle_id = c.oracle_id
+      ))
+    group by c.oracle_id, c.name, c.type_line, c.oracle_text
+    order by rarity_rank, c.name, c.oracle_id
     limit ${NEW_SET_PACK_MAX}::int
   `);
   return (result as unknown as { rows: { oracle_id: string; name: string; type_line: string; oracle_text: string | null }[] }).rows

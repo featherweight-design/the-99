@@ -100,22 +100,31 @@ describe("loadRecentSet", () => {
 });
 
 describe("loadSetCandidates and loadCandidateRows", () => {
-  it("reads the set's legal cards in the deck's colours, not basics, not held, rarest first, capped", async () => {
+  it("reads the release's new cards (no earlier printing) in the deck's colours, not basics, not held, rarest first, capped", async () => {
     const execute = vi.fn(async () => ({ rows: [{ oracle_id: "x", name: "X", type_line: "Creature", oracle_text: null }] }));
-    expect(await loadSetCandidates("fxt", ["c1"], new Set(["held"]), { execute } as never)).toEqual([{ oracleId: "x", name: "X", typeLine: "Creature" }]);
+    expect(await loadSetCandidates("fxt", ["c1"], new Set(["held"]), null, { execute } as never)).toEqual([{ oracleId: "x", name: "X", typeLine: "Creature" }]);
     const { sql, params } = sqlOf(execute);
-    expect(sql).toContain("pr.set_code = $");
+    // The release: every release-type set out the same day as the named one.
+    expect(sql).toContain("where s.released_at = (select r.released_at from sets r where r.code = $");
+    expect(sql).toContain("s2.released_at < rl.released_at");
     expect(sql).toContain("c.color_identity <@ ci.ci");
     expect(sql).toContain("c.type_line not like 'Basic %'");
-    expect(sql).toContain("and c.commander_legal");
+    expect(sql).toContain("where c.commander_legal");
     expect(sql).toContain("not (c.oracle_id = any(");
-    expect(sql).toContain("order by case c.rarity when 'mythic' then 0");
+    expect(sql).toContain("min(case pr.rarity when 'mythic' then 0");
+    expect(sql).toMatch(/::text is null or exists \(\s*select 1 from collection_items own where own\.user_id = \$\d+::text/);
     expect(sql).toMatch(/limit \$\d+::int/);
     expect(params).toContainEqual(expect.arrayContaining(["c1", "held"]));
     expect(params).toContain(NEW_SET_PACK_MAX);
     const none = vi.fn();
-    expect(await loadSetCandidates("fxt", [], new Set(), { execute: none } as never)).toEqual([]);
+    expect(await loadSetCandidates("fxt", [], new Set(), null, { execute: none } as never)).toEqual([]);
     expect(none).not.toHaveBeenCalled();
+  });
+
+  it("filters to the reader's cards on an owned-only run", async () => {
+    const execute = vi.fn(async () => ({ rows: [] }));
+    await loadSetCandidates("fxt", ["c1"], new Set(), "u1", { execute } as never);
+    expect(sqlOf(execute).params).toContain("u1");
   });
 
   it("keeps the ids' order and drops what the catalog lacks", async () => {
@@ -148,5 +157,11 @@ describe("loadDeckSuggestions and the New in pass", () => {
     expect(loader).toMatch(/catch \(error\) \{\s+captureServerError\("deck-suggestions\.new-in", error\);\s+newInFellBack = true;/);
     const page = readFileSync(join(process.cwd(), "src/app/decks/[id]/page.tsx"), "utf8");
     expect(page).toContain("store: (v) => !v.buildFellBack && !v.newInFellBack");
+  });
+
+  it("hands the shell the newest set in its window, soft-failing, for Suggested changes' New in chip (G2)", () => {
+    const page = readFileSync(join(process.cwd(), "src/app/decks/[id]/page.tsx"), "utf8");
+    expect(page).toMatch(/const recentSetRead = early\(perf\.timed\("recentSet", \(\) => loadRecentSet\([\s\S]*?\)\)\.catch\(\(\) => \{\s+recordSoftFailure\(\);\s+return null;/);
+    expect(page).toContain("recentSet={recentSet ? { name: recentSet.name, lastDay: recentSet.lastDay } : null}");
   });
 });

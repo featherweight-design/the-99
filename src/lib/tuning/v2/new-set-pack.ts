@@ -34,9 +34,10 @@ type Reads = {
 const READS: Reads = { loadNewIn, loadRecentSet, loadSetCandidates, loadCandidateRows };
 
 /**
- * The run's new-set evidence, or null when the request names no set in its window (or the request is empty). `owned`,
- * on an owned-only run, keeps only the cards the player owns: the run may add nothing else, so a card to buy would only
- * be a line the validator drops. An empty list after that is still null: there is nothing for the model to read.
+ * The run's new-set evidence, or null when the request names no set in its window (or the request is empty). On an
+ * owned-only run (`ownedOnly` with its reader), only cards the player owns: the run may add nothing else, so a card to
+ * buy would only be a line the validator drops. Ownership is applied BEFORE the cap, so owned cards past the first
+ * `NEW_SET_PACK_MAX` are still read. An empty list is still null: there is nothing for the model to read.
  */
 export async function readNewSetPack(args: {
   commanderIds: readonly string[];
@@ -44,24 +45,21 @@ export async function readNewSetPack(args: {
   request: string;
   /** UTC `YYYY-MM-DD`. */
   today: string;
-  owned?: (ids: readonly string[]) => Promise<ReadonlySet<string>>;
+  /** An owned-only run: the reader, and their ownership of a list of cards. */
+  ownedOnly?: { userId: string; owned: (ids: readonly string[]) => Promise<ReadonlySet<string>> } | null;
 }, reads: Reads = READS): Promise<NewSetPack | null> {
-  const { commanderIds, inDeck, request, today, owned } = args;
+  const { commanderIds, inDeck, request, today, ownedOnly } = args;
   if (request.trim() === "" || commanderIds.length === 0) return null;
   const fits = await reads.loadNewIn(commanderIds, inDeck, today);
   let pack: NewSetPack | null = null;
   if (fits && requestNamesSet(request, fits.set.name)) {
-    pack = { name: fits.set.name, cards: await reads.loadCandidateRows(fits.oracleIds) };
+    const have = ownedOnly ? await ownedOnly.owned(fits.oracleIds) : null;
+    pack = { name: fits.set.name, cards: await reads.loadCandidateRows(have ? fits.oracleIds.filter((id) => have.has(id)) : fits.oracleIds) };
   } else {
     const recent = await reads.loadRecentSet(today);
     if (recent && requestNamesSet(request, recent.name)) {
-      pack = { name: recent.name, cards: await reads.loadSetCandidates(recent.code, commanderIds, inDeck) };
+      pack = { name: recent.name, cards: await reads.loadSetCandidates(recent.code, commanderIds, inDeck, ownedOnly?.userId ?? null) };
     }
   }
-  if (!pack) return null;
-  if (owned) {
-    const have = await owned(pack.cards.map((c) => c.oracleId));
-    pack = { ...pack, cards: pack.cards.filter((c) => have.has(c.oracleId)) };
-  }
-  return pack.cards.length > 0 ? pack : null;
+  return pack && pack.cards.length > 0 ? pack : null;
 }
