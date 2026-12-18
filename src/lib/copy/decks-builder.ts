@@ -256,6 +256,9 @@ export const addPanelCopy = {
     rowAdd: "Add",
     rowAddActive: "↵ add",
     rowInDeck: "✓ In deck",
+    // Banned in deck search R1: the Add slot of a card not legal in Commander, beside the app's not-legal mark. The
+    // deck's own Not legal tag word; the spoken form is `deckNoticesCopy.card.spoken`.
+    rowNotLegal: "Not legal",
     rowOwned: (ownedCount: number) => `×${ownedCount} owned`,
     // The phone row's short form, used ONLY on a row that also carries a combo partner: that
     // line holds the type, the count and the partner at 390px, and the word is what gives.
@@ -309,7 +312,8 @@ export const addPanelCopy = {
     bodyAllCards: (query: string, identity: string) =>
       `No ${identity} card matches “${query}”.`,
     // The miss is the card's legality, not the colours or the filter (a Green card banned in Commander read "No Green
-    // card matches"). Takes the place of either body above, and the filter's escape goes: dropping it finds nothing.
+    // card matches"). Takes the place of either body above. With Owned only on, the filter's escape stays: an unowned
+    // not-legal card in the commander's colours is listed, held, once the filter is off (banned in deck search R1, S6).
     notLegal: (cardName: string) => `${cardName} isn’t legal in Commander.`,
   },
 

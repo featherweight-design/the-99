@@ -36,6 +36,7 @@ const { CardDetailProvider, cardDetailCopy, useCardDetail, warmCardModal } = awa
 // The modal is loaded on demand; loaded here, a press draws it in the same tick.
 await warmCardModal();
 const { addPanelCopy } = await import("../../lib/copy/decks-builder");
+const { deckNoticesCopy } = await import("../../lib/copy/notices");
 const { cardCarouselCopy } = await import("../../lib/copy/card-carousel");
 const { BasicCountsProvider } = await import("./basic-counts");
 const { DeckMaybeProvider } = await import("./deck-maybe-context");
@@ -642,7 +643,8 @@ describe("QuickAddBar — the owned filter", () => {
 
     fireEvent.change(field(), { target: { value: "stu" } });
     await waitFor(() => expect(searchCards).toHaveBeenCalled());
-    expect(searchCards).toHaveBeenLastCalledWith("stu", ["U"], true, "deck-1");
+    // The dock lists not-legal cards too, drawn held (banned in deck search R1).
+    expect(searchCards).toHaveBeenLastCalledWith("stu", ["U"], true, "deck-1", { includeNotLegal: true });
   });
 
   // The note belongs to the filter being OFF: it counts the unowned rows now on
@@ -731,7 +733,8 @@ describe("QuickAddBar — the owned filter", () => {
 });
 
 // Primeval Titan is Green and banned: the miss used to read "No Green card matches" beside a card details sheet
-// reading Green. A miss on a card that is not legal in Commander says that instead, with no escape that would find it.
+// reading Green. A miss on a card that is not legal in Commander says that instead. With Owned only on, the escape
+// stays: the unowned card is listed, held, once the filter is off (banned in deck search R1, S6).
 describe("QuickAddBar — a card not legal in Commander", () => {
   it("names the card and its legality in place of the colours, either filter state", async () => {
     searchCards.mockResolvedValue([]);
@@ -741,7 +744,7 @@ describe("QuickAddBar — a card not legal in Commander", () => {
 
     expect(await screen.findByText(addPanelCopy.quickAddEmpty.notLegal("Primeval Titan"))).toBeInTheDocument();
     expect(notLegalMatch).toHaveBeenLastCalledWith("Primeval titan");
-    expect(screen.queryByRole("button", { name: /search all cards instead/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /search all cards instead/i })).toBeInTheDocument();
 
     fireEvent.click(toggle());
     expect(await screen.findByText(addPanelCopy.quickAddEmpty.notLegal("Primeval Titan"))).toBeInTheDocument();
@@ -764,6 +767,93 @@ describe("QuickAddBar — a card not legal in Commander", () => {
     mount();
     await search();
     expect(notLegalMatch).not.toHaveBeenCalled();
+  });
+});
+
+// Banned in deck search R1: a card not legal in Commander is listed after the legal rows, held like an In deck row.
+describe("QuickAddBar — a not-legal row", () => {
+  const titan = row({ name: "Primeval Titan", typeLine: "Creature — Giant", notLegal: true });
+  const grove = row({ name: "Primeval Grove", typeLine: "Land" });
+
+  it("draws the row held: Not legal in the Add slot, spoken, and no add by press or ↵", async () => {
+    searchCards.mockResolvedValue([titan]);
+    mount({ commanderIdentity: ["G"] });
+    await search("Primeval");
+
+    const option = screen.getByRole("row");
+    expect(option).toHaveTextContent(addPanelCopy.quickAdd.rowNotLegal);
+    expect(addCell(option)).toHaveAttribute("aria-disabled", "true");
+    expect(addCell(option)).toHaveAttribute("aria-label", deckNoticesCopy.card.spoken);
+    expect(option.querySelector("[data-notice-mark='notLegal']")).not.toBeNull();
+
+    fireEvent.keyDown(field(), { key: "Enter" });
+    fireEvent.click(option);
+    expect(addCardToDeck).not.toHaveBeenCalled();
+  });
+
+  it("counts the row as a match and asks nothing about legality", async () => {
+    searchCards.mockResolvedValue([titan]);
+    mount({ commanderIdentity: ["G"] });
+    await search("Primeval");
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/1 match/));
+    expect(screen.queryByText(addPanelCopy.quickAddEmpty.heading)).toBeNull();
+    expect(notLegalMatch).not.toHaveBeenCalled();
+  });
+
+  it("still adds the top legal row on type-and-↵", async () => {
+    searchCards.mockResolvedValue([grove, titan]);
+    mount({ commanderIdentity: ["G"] });
+    await search("Primeval");
+
+    fireEvent.keyDown(field(), { key: "Enter" });
+    await waitFor(() => expect(addCardToDeck).toHaveBeenCalledWith("deck-1", grove.oracleId));
+    expect(addCardToDeck).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing on ↵ once the keyboard is on the not-legal row", async () => {
+    searchCards.mockResolvedValue([grove, titan]);
+    mount({ commanderIdentity: ["G"] });
+    await search("Primeval");
+
+    fireEvent.keyDown(field(), { key: "ArrowDown" });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(addCardToDeck).not.toHaveBeenCalled();
+  });
+
+  it("says In deck, not Not legal, for a card the deck already holds", async () => {
+    searchCards.mockResolvedValue([titan]);
+    mount({ commanderIdentity: ["G"], deckOracleIds: [titan.oracleId] });
+    await search("Primeval");
+
+    const option = screen.getByRole("row");
+    expect(option).toHaveTextContent(addPanelCopy.quickAdd.rowInDeck);
+    expect(option).not.toHaveTextContent(addPanelCopy.quickAdd.rowNotLegal);
+  });
+
+  it("keeps an empty Maybeboard cell, so → still walks the same columns, and sends nothing to the box", async () => {
+    searchCards.mockResolvedValue([titan]);
+    render(
+      <DeckMaybeProvider deckId="deck-1" cards={[]}>
+        <QuickAddBar
+          deckId="deck-1" commanderIdentity={["G"]} deckOracleIds={[]} commanderShortName="Korvold"
+          commanderOracleId="cmd-korvold" declaredBracket={null} noteCounts={EMPTY_NOTE_COUNTS}
+        />
+      </DeckMaybeProvider>,
+    );
+    await search("Primeval");
+
+    const cells = within(screen.getByRole("row")).getAllByRole("gridcell");
+    expect(cells.length).toBe(3);
+    expect(cells[1]).toHaveAttribute("aria-disabled", "true");
+    expect(cells[1]).toBeEmptyDOMElement();
+
+    fireEvent.click(cells[1]);
+    fireEvent.keyDown(field(), { key: "ArrowRight" });
+    expect(field().getAttribute("aria-activedescendant")).toBe(cells[1].id);
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(parkCard).not.toHaveBeenCalled();
+    expect(addCardToDeck).not.toHaveBeenCalled();
   });
 });
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { cardBracketFlags, cards, collectionItems } from "../../../db/schema";
 import { chainArt } from "../../../lib/cards/chain-art";
@@ -64,6 +64,11 @@ export type SearchResult = {
    * `useDeckComboMap` answers once per panel. The note does not read it.
    */
   facts: CardNoteFacts | null;
+  /**
+   * Not legal in Commander (banned in deck search R1, S1): listed after the legal rows, so the player sees why it
+   * cannot go in, and drawn held (no Add). Absent on a legal card.
+   */
+  notLegal?: boolean;
 };
 
 /**
@@ -76,10 +81,16 @@ export type SearchResult = {
  * `deckId` is the vantage for availability, not a filter: the deck being built
  * must not count its own claims against itself. Optional so a caller with no
  * deck context still gets results, just with no markers.
+ *
+ * `includeNotLegal` lists cards not legal in Commander too, after every legal row and flagged `notLegal` (banned in
+ * deck search R1, S1). Opt-in: only the deck's Add a card dock asks, so it can draw the row held. Every other caller
+ * (the resolution expander's "what was this line?") stays legal-only, where a banned card is no valid answer.
  */
 export async function searchCards(
   query: string, colorIdentity: string[] | null, ownedOnly: boolean, deckId?: string,
+  options?: { includeNotLegal?: boolean },
 ): Promise<SearchResult[]> {
+  const includeNotLegal = options?.includeNotLegal === true;
   const userId = await requireUserId();
   const match = nameSearch(query);
   if (!match) return [];
@@ -117,6 +128,7 @@ export async function searchCards(
       // the table's absence means everywhere (`flags-read.ts`).
       massLandDenial: cardBracketFlags.massLandDenial,
       extraTurn: cardBracketFlags.extraTurn,
+      commanderLegal: cards.commanderLegal,
     })
     .from(cards)
     .leftJoin(ownedTotals, eq(ownedTotals.oracleId, cards.oracleId))
@@ -125,11 +137,16 @@ export async function searchCards(
     .where(and(
       match.where,
       colorIdentity === null ? undefined : withinColorIdentity(colorIdentity),
-      eq(cards.commanderLegal, true),
+      // Banned in deck search R1 (S1): with `includeNotLegal`, a card not legal in Commander is listed too, after every
+      // legal row, so the player sees it and why it cannot go in. Colour identity and Owned only still apply to it.
+      includeNotLegal ? undefined : eq(cards.commanderLegal, true),
       // Sticker sheets are commander-legal on Scryfall and are never one of the 99 (isGameCard).
       isGameCardWhere(),
       ownedOnly ? sql`${ownedQtySql} > 0` : undefined,
     ))
+    // Legal rows first. Only this key: the statement had no order before, and ranking by name match here would
+    // reorder every search. Known limit: a query with 20+ legal hits pushes a not-legal row past the limit.
+    .orderBy(desc(cards.commanderLegal))
     .limit(20);
   // Scoped to the owned rows among the 20 we are about to return. This action
   // fires per keystroke, and the unscoped aggregate walks the player's whole
@@ -153,7 +170,7 @@ export async function searchCards(
     // unowned card opens on). Fail-soft inside `chainArt`.
     storeRead.then((store) => chainArt(userId, deckId ?? null, rows.map((r) => r.oracleId), store)),
   ]);
-  return rows.map(({ oracleText, keywords, gameChanger, gameChangerCategory, massLandDenial, extraTurn, ...row }) => ({
+  return rows.map(({ oracleText, keywords, gameChanger, gameChangerCategory, massLandDenial, extraTurn, commanderLegal, ...row }) => ({
     ...row,
     imageUri: ownedArt.get(row.oracleId) ?? row.imageUri,
     facts: noteFacts({
@@ -168,6 +185,7 @@ export async function searchCards(
     cardTypeGroup: cardTypeGroup(row.typeLine),
     role: primaryRole({ typeLine: row.typeLine, oracleText, keywords }),
     availability: availability?.get(row.oracleId) ?? null,
+    ...(commanderLegal ? {} : { notLegal: true }),
   }));
 }
 

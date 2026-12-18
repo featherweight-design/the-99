@@ -23,6 +23,8 @@ import { cardDetailCopy, useCardDetailIfAny, useCardIntentIfAny } from "../cards
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { maybeCopy } from "../../lib/copy/maybe";
 import { MaybeMark } from "./maybe-mark";
+import { NotLegalKeySample } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import { useDeckMaybe } from "./deck-maybe-handle";
 import { colorLabel } from "../../lib/decks/format";
 import { isBasicLand } from "../../lib/decks/grouping";
@@ -165,7 +167,7 @@ export function QuickAddBar({
   const {
     trimmed, results, stale, open, noResults, activeIndex, setActiveIndex, move, activeColumn, setActiveColumn,
     failure, retry, dismissFailure, landings,
-  } = useCardSearch({ query, colorIdentity: commanderIdentity, ownedOnly, deckId, search });
+  } = useCardSearch({ query, colorIdentity: commanderIdentity, ownedOnly, deckId, search, includeNotLegal: true });
   // The cells a row offers, in the order → walks them: Add, the Maybeboard (a deck page of the reader's own), the name.
   const maybe = useDeckMaybe();
   const order: CardSearchColumn[] = ["add", ...(maybe ? (["maybe"] as const) : []), ...(detail ? (["name"] as const) : [])];
@@ -210,6 +212,8 @@ export function QuickAddBar({
       setListable((m) => (m.has(key) ? m : new Map(m).set(key, any)));
     };
     const deadline = setTimeout(() => file(false), SEARCH_TIMEOUT_MS);
+    // Legal rows only (no `includeNotLegal`): a not-legal card is never addable, so it does not make the query
+    // listable, and the bridge is not offered for it (banned in deck search R1, S5).
     (search ?? searchCards)(trimmed, commanderIdentity, false, deckId).then(
       (found) => file(found.length > 0),
       () => file(false),
@@ -354,8 +358,8 @@ export function QuickAddBar({
       if (!active) return;
       if (column === "name") openDetails(active);
       else if (column === "maybe") {
-        if (!inDeck(active)) maybeRef.current?.(active);
-      } else if (!inDeck(active)) addRef.current?.(active);
+        if (!inDeck(active) && !active.notLegal) maybeRef.current?.(active);
+      } else if (!inDeck(active) && !active.notLegal) addRef.current?.(active);
     } else if (detail && escapeDismisses(e, detail.pendingOracleId !== null, detail.close)) {
       // The card's read is in flight and nothing is drawn yet: Escape abandons that open, and the query
       // and list stay, as a close of the card would leave them.
@@ -619,8 +623,10 @@ export function QuickAddBar({
           )}
           {/* The one honest escape, and only while the filter is what is
               standing in the way. With it already off, this really is a miss.
-              Under the bridge it sits 8px below, in a 36px box (K2). */}
-          {ownedOnly && notLegalName === null && (
+              Under the bridge it sits 8px below, in a 36px box (K2). Kept under the not-legal line too: with Owned
+              only on, a not-legal card the reader does not own is listed once the filter is off, drawn held (banned
+              in deck search R1, S6). */}
+          {ownedOnly && (
             <button
               type="button"
               onClick={() => {
@@ -703,11 +709,14 @@ function QuickAddRow({
   const maybe = useDeckMaybe();
   const onBoard = maybe?.holds(result.oracleId) ?? false;
   // The cell never adds: a press sends the card to the box, or takes it off when it is already there.
+  // BANNED IN DECK SEARCH R1 (S2): a card not legal in Commander is listed, held like an In deck row: thumbnail
+  // greyed, no Add, no Maybeboard press, its name still opens card details. Its Add slot says why.
+  const notLegal = result.notLegal === true;
   const pressMaybe = useCallback(() => {
-    if (!maybe) return;
+    if (!maybe || notLegal) return;
     if (maybe.holds(result.oracleId)) maybe.unpark(result);
     else maybe.park(result, "search");
-  }, [maybe, result]);
+  }, [maybe, result, notLegal]);
   useLayoutEffect(() => {
     if (registerMaybe) registerMaybe(() => pressMaybe());
   }, [registerMaybe, pressMaybe]);
@@ -715,6 +724,9 @@ function QuickAddRow({
   // Hovering the name reads the card ahead of the press, as a decklist name's trigger does.
   const intent = useCardIntentIfAny(result.oracleId);
   const { applied, isPending, error, run } = useDeckMutation(inDeck, DECK_ADD_FALLBACK_MESSAGE);
+  const held = applied || notLegal;
+  // In deck wins where both apply (a deck imported before a ban holds the card): the row says what it is to this deck.
+  const showNotLegal = notLegal && !applied;
   const addOptimisticCard = useAddOptimisticCard();
   // An add is ONE MORE copy; the basics stepper's pending save is an absolute count. Settle that first, or
   // the stepper's figure lands after the add and erases it.
@@ -745,7 +757,7 @@ function QuickAddRow({
   // the row through registerAdd, which would otherwise re-fire the mutation
   // while the optimistic row is showing but deckOracleIds has not caught up.
   const handleAdd = useCallback(async () => {
-    if (applied) return;
+    if (held) return;
     // At the press, not after the flush: a search typed while the queue drains is a newer generation, and
     // completing this add must not clear it.
     const added = beginAdd();
@@ -789,7 +801,7 @@ function QuickAddRow({
           imageUri: result.imageUri,
         }),
     );
-  }, [applied, run, deckId, result, addOptimisticCard, beginAdd, flushBasicCounts, ringed]);
+  }, [held, run, deckId, result, addOptimisticCard, beginAdd, flushBasicCounts, ringed]);
 
   // The bar's Enter handler adds through whichever row is active. Layout rather
   // than passive: a passive effect runs after paint, leaving a window in which
@@ -821,6 +833,7 @@ function QuickAddRow({
     // The words the phone row replaces with a glyph, so the ear gets the whole sentence.
     comboPartner ? comboClauseSpoken(comboPartner.name, "completes") : null,
     applied ? addPanelCopy.quickAdd.rowInDeck : null,
+    showNotLegal ? deckNoticesCopy.card.spoken : null,
     onBoard && !applied ? maybeCopy.onBoard : null,
     // The marks, then the note that elaborates them — the top-off row's order, and the
     // order they are drawn in. Both are drawn aria-hidden, so this is where they are heard.
@@ -839,7 +852,7 @@ function QuickAddRow({
       onMouseDown={(e) => e.preventDefault()}
       onClick={handleAdd}
       // An in-deck row is not actionable, so it must not offer a pointer.
-      className={`flex flex-col rounded-[9px] min-h-[56px] md:min-h-[52px] px-[10px] md:px-[12px] py-[8px] ${applied ? "cursor-default" : "cursor-pointer"}`}
+      className={`flex flex-col rounded-[9px] min-h-[56px] md:min-h-[52px] px-[10px] md:px-[12px] py-[8px] ${held ? "cursor-default" : "cursor-pointer"}`}
       data-quick-add-ring={ringed || undefined}
       style={{
         background: "var(--surface)",
@@ -851,7 +864,7 @@ function QuickAddRow({
         result={result}
         query={query}
         ownership={ownership}
-        dim={applied}
+        dim={held}
         selfExcluded={selfClaimed}
         seam="var(--surface)"
         comboPartner={comboPartner}
@@ -896,16 +909,19 @@ function QuickAddRow({
         )}
         trailing={
           <>
+          {/* A not-legal row keeps its Maybeboard cell, empty and zero-width, so → still has a cell to describe (the
+              list's columns are the same on every row); its "! Not legal" takes the two cells' room, so the pips and
+              the owned column stay in line with the rows above (S2). */}
           {maybe ? (
             <span
               id={maybeCellId}
               role="gridcell"
               aria-describedby={rowId}
-              aria-label={applied ? addPanelCopy.quickAdd.rowInDeck : onBoard ? maybeCopy.onBoardAria(result.name) : maybeCopy.sendAria(result.name)}
-              // An in-deck row has no Maybeboard press: the cell stays, empty, so Add keeps its place.
-              aria-disabled={applied || undefined}
+              aria-label={applied ? addPanelCopy.quickAdd.rowInDeck : showNotLegal ? deckNoticesCopy.card.spoken : onBoard ? maybeCopy.onBoardAria(result.name) : maybeCopy.sendAria(result.name)}
+              // An in-deck or not-legal row has no Maybeboard press: the cell stays, empty, so Add keeps its place.
+              aria-disabled={held || undefined}
               onClick={
-                applied
+                held
                   ? undefined
                   : (e) => {
                       // Its own press: never the row's add.
@@ -913,9 +929,9 @@ function QuickAddRow({
                       pressMaybe();
                     }
               }
-              className="flex-none flex items-center justify-center w-[44px] min-h-[44px] md:w-[36px] md:min-h-[36px]"
+              className={`flex-none flex items-center justify-center min-h-[44px] md:min-h-[36px] ${showNotLegal ? "w-0" : "w-[44px] md:w-[36px]"}`}
             >
-              {applied ? null : (
+              {held ? null : (
                 <span
                   aria-hidden
                   className="flex items-center justify-center w-[44px] h-[44px] md:w-[36px] md:h-[36px] rounded-[7px] transition-colors"
@@ -936,11 +952,13 @@ function QuickAddRow({
             id={addCellId}
             role="gridcell"
             aria-describedby={rowId}
-            aria-label={applied ? addPanelCopy.quickAdd.rowInDeck : addPanelCopy.quickAdd.rowAdd}
-            // An in-deck row's Add is not actionable; its name still opens the card.
-            aria-disabled={applied || undefined}
+            aria-label={applied ? addPanelCopy.quickAdd.rowInDeck : showNotLegal ? deckNoticesCopy.card.spoken : addPanelCopy.quickAdd.rowAdd}
+            // An in-deck or not-legal row's Add is not actionable; its name still opens the card.
+            aria-disabled={held || undefined}
             // The phone's second target (A3): 56 x 44, whatever the slot draws.
-            className="flex-none flex items-center justify-end min-w-[56px] min-h-[44px] md:min-h-[36px]"
+            // A not-legal row's slot spans the Maybeboard cell's room as well (the zero-width cell and the gap before it):
+            // 44 + 10 + 56 on a phone, 36 + 12 + 56 on a desktop, less that gap.
+            className={`flex-none flex items-center justify-end min-h-[44px] md:min-h-[36px] ${showNotLegal && maybe ? "w-[100px] md:w-[92px]" : "min-w-[56px]"}`}
           >
             {applied ? (
               // Label as well as greyscale, and aria-disabled on this cell.
@@ -949,6 +967,16 @@ function QuickAddRow({
                 style={{ color: "var(--success)" }}
               >
                 {addPanelCopy.quickAdd.rowInDeck}
+              </span>
+            ) : showNotLegal ? (
+              // The app's one not-legal mark and the deck notices' tag word, in the slot Add would take (S2). The bare
+              // glyph (no tooltip): the words stand beside it, as In deck carries a label as well as the greyscale.
+              <span
+                className="flex-none inline-flex items-center justify-end gap-[6px] font-sans text-[12.5px] font-semibold whitespace-nowrap"
+                style={{ color: "var(--fg)" }}
+              >
+                <NotLegalKeySample ground="--surface" />
+                {addPanelCopy.quickAdd.rowNotLegal}
               </span>
             ) : (
               <>

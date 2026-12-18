@@ -144,12 +144,14 @@ describe("H5 contrast, over all six themes", () => {
     expect(minimum(ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("the Not legal tag's label clears 4.5:1 on the tile's ground and the header's", () => {
+  it("the Not legal tag's label clears 4.5:1 on the tile's ground, the header's and a deck search row's", () => {
     const ratios = [...THEMES.values()].flatMap((t) => [
       contrast(hex(t, "--fg"), hex(t, "--surface-inset")),
       contrast(hex(t, "--fg"), hex(t, "--bg")),
       // Card details' "Not legal in Commander" line, on the sheet's and the modal's ground.
       contrast(hex(t, "--fg"), hex(t, "--surface-rail")),
+      // Deck search's held row: "Not legal" in the Add slot, on the row's ground (banned in deck search R1).
+      contrast(hex(t, "--fg"), hex(t, "--surface")),
     ]);
     expect(minimum(ratios)).toBeGreaterThanOrEqual(4.5);
   });

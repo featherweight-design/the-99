@@ -7,6 +7,8 @@ const stub = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
   // Answers for the next selects in the order they are awaited, ahead of `rows`.
   queue: [] as Record<string, unknown>[][],
+  // Every builder call the chain sees, by method, so a test can read the statement's WHERE and ORDER BY.
+  calls: [] as { method: string; args: unknown[] }[],
   chainArt: vi.fn(),
   loadAvailability: vi.fn(async (..._args: unknown[]) => new Map()),
 }));
@@ -18,7 +20,10 @@ vi.mock("../../../db", () => {
     get: (_t, prop) => {
       if (prop === "then") return (resolve: (v: unknown) => void) => resolve(stub.queue.shift() ?? stub.rows);
       if (prop === "as") return () => new Proxy({}, { get: () => ({}) });
-      return chain;
+      return (...args: unknown[]) => {
+        stub.calls.push({ method: String(prop), args });
+        return chain;
+      };
     },
     apply: () => chain,
   });
@@ -30,15 +35,28 @@ vi.mock("../../../lib/decks/availability-query", () => ({ loadAvailability: (...
 vi.mock("../../../lib/cards/chain-art", () => ({ chainArt: (...args: unknown[]) => stub.chainArt(...args) }));
 
 const { notLegalMatch, searchCards } = await import("./search-action");
+const { cards } = await import("../../../db/schema");
+const { PgDialect } = await import("drizzle-orm/pg-core");
+
+/** Whether a SQL fragment names `column` anywhere in it. */
+function mentions(fragment: unknown, column: unknown): boolean {
+  if (fragment === column) return true;
+  if (Array.isArray(fragment)) return fragment.some((f) => mentions(f, column));
+  const chunks = (fragment as { queryChunks?: unknown[] } | null)?.queryChunks;
+  return Array.isArray(chunks) && chunks.some((c) => mentions(c, column));
+}
+/** The searchCards statement's call of `method` (its first select is the owned totals subquery, which has no ORDER BY). */
+const lastCall = (method: string) => stub.calls.filter((c) => c.method === method).at(-1);
 
 const row = (oracleId: string, ownedQty: number, imageUri: string | null) => ({
   oracleId, name: oracleId, typeLine: "Instant", ownedQty, oracleText: null, keywords: [], imageUri,
-  manaCost: null, cmc: 1, flavorName: null, gameChanger: false, massLandDenial: null, extraTurn: null,
+  manaCost: null, cmc: 1, flavorName: null, gameChanger: false, massLandDenial: null, extraTurn: null, commanderLegal: true,
 });
 
 beforeEach(() => {
   vi.clearAllMocks();
   stub.queue = [];
+  stub.calls = [];
   stub.rows = [row("zombify", 1, "catalog-zombify.jpg"), row("unowned", 0, "catalog-unowned.jpg")];
   stub.chainArt.mockResolvedValue(new Map([["zombify", "owned-soa-36.jpg"]]));
 });
@@ -90,5 +108,31 @@ describe("notLegalMatch", () => {
     stub.queue = [[], [{ name: "Primeval Titan" }]];
     expect(await notLegalMatch("p")).toBeNull();
     expect(stub.queue).toHaveLength(2);
+  });
+});
+
+// Banned in deck search R1: the dock lists a card not legal in Commander after every legal row, flagged, so it can
+// draw it held. Opt-in: the resolution expander stays legal-only.
+describe("searchCards legality", () => {
+  it("lists legal cards only unless the caller opts in", async () => {
+    await searchCards("prim", null, false, "deck-1");
+    expect(mentions(lastCall("where")?.args, cards.commanderLegal)).toBe(true);
+
+    await searchCards("prim", null, false, "deck-1", { includeNotLegal: true });
+    expect(mentions(lastCall("where")?.args, cards.commanderLegal)).toBe(false);
+  });
+
+  it("orders legal rows first, by legality alone", async () => {
+    await searchCards("prim", ["G"], true, "deck-1", { includeNotLegal: true });
+    const order = lastCall("orderBy")!.args;
+    expect(order).toHaveLength(1);
+    expect(new PgDialect().sqlToQuery(order[0] as never).sql).toBe('"cards"."commander_legal" desc');
+  });
+
+  it("flags a not-legal row and leaves a legal one unflagged", async () => {
+    stub.rows = [{ ...row("grove", 1, null), commanderLegal: true }, { ...row("titan", 1, null), commanderLegal: false }];
+    const out = await searchCards("prim", ["G"], false, "deck-1", { includeNotLegal: true });
+    expect(out.map((r) => r.notLegal)).toEqual([undefined, true]);
+    expect("commanderLegal" in out[0]).toBe(false);
   });
 });

@@ -43,6 +43,11 @@ export interface CardSearchInput {
    * Same shape and same reason as `CardDetailProvider`'s `fetchCard`.
    */
   search?: typeof searchCards;
+  /**
+   * List cards not legal in Commander too, after the legal rows and flagged `notLegal` (banned in deck search R1, S1).
+   * Only the deck's Add a card dock asks: it draws such a row held. A constant per call site, like `search`.
+   */
+  includeNotLegal?: boolean;
 }
 
 /**
@@ -57,6 +62,7 @@ export function useCardSearch({
   ownedOnly,
   deckId,
   search = searchCards,
+  includeNotLegal = false,
 }: CardSearchInput) {
   // Rows carry the request that produced them. They stay on screen through the
   // next debounce — a list that blanks on every keystroke is worse than one that
@@ -132,7 +138,7 @@ export function useCardSearch({
         failures.current += 1;
         setFailure(failures.current);
       }, SEARCH_TIMEOUT_MS);
-      search(trimmed, colorIdentity, ownedOnly, deckId)
+      search(trimmed, colorIdentity, ownedOnly, deckId, includeNotLegal ? { includeNotLegal } : undefined)
         .then((found) => {
           if (deadline !== null) clearTimeout(deadline);
           if (cancelled) return;
@@ -168,7 +174,7 @@ export function useCardSearch({
     };
   // `search` is deliberately NOT a dependency: it is a constant at every call
   // site (the module-level action, or one fixed resolver), and an inline arrow
-  // would re-fire the debounce on every render of the caller.
+  // would re-fire the debounce on every render of the caller. `includeNotLegal` is a constant per call site too.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [trimmed, queryActive, ownedOnly, colorIdentity, requestKey, deckId, attempt]);
 
