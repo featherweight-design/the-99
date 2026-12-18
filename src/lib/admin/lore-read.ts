@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { cards, lorePieces, magicStoryPosts, printings, sets, type LoreSource } from "../../db/schema";
 import { LORE_ARCS, arcById, type ArcKind } from "../lore/arcs";
 import { wordCount } from "../lore/piece-rule";
-import { arcWeekOn, isOut, mondayOf, upcomingMondays } from "../lore/schedule";
+import { arcWeekOn, isOut, mondayOf, publishAt, upcomingMondays } from "../lore/schedule";
 import { guessSet, type SetName } from "../lore/story-match";
 import { fullDay, shortDay, type LoreCard } from "../lore/view";
 import { publicSlug } from "../public/slug";
@@ -31,6 +31,8 @@ export type LoreListPage = {
   /** Out lists every piece (Show all), and more went out than the short list shows. */
   allOut: boolean;
   outMore: boolean;
+  /** Every post waiting for a set; `posts` lists the newest `POSTS_SHOWN`. */
+  postsTotal: number;
   arcs: LoreArcRow[]; posts: StoryPostRow[]; sets: SetName[] };
 
 /** A piece as its list rows need it: state, place and the card's name. */
@@ -62,7 +64,7 @@ const stateOf = (p: { state: string; publishAt: Date }, now: Date): LoreState =>
 
 /** `allOut` lists every piece that went out (Out's Show all); otherwise the last `OUT_SHOWN`. */
 export async function loadLoreList(now: Date, allOut = false): Promise<LoreListPage> {
-  const [pieces, posts, setNames] = await Promise.all([
+  const [pieces, posts, setNames, [pending]] = await Promise.all([
     readPieceRows(),
     db
       .select({ url: magicStoryPosts.url, title: magicStoryPosts.title, publishedAt: magicStoryPosts.publishedAt })
@@ -71,6 +73,7 @@ export async function loadLoreList(now: Date, allOut = false): Promise<LoreListP
       .orderBy(desc(magicStoryPosts.publishedAt))
       .limit(POSTS_SHOWN),
     readMatchableSets(now),
+    db.select({ n: sql<number>`count(*)::int` }).from(magicStoryPosts).where(eq(magicStoryPosts.match, "pending")),
   ]);
   const byPlace = new Map(pieces.map((p) => [`${p.arcId}:${p.week}`, p]));
 
@@ -98,6 +101,7 @@ export async function loadLoreList(now: Date, allOut = false): Promise<LoreListP
   }));
 
   return {
+    postsTotal: pending?.n ?? posts.length,
     slots, out, outTotal: outPieces.length, allOut, outMore: outPieces.length > OUT_SHOWN, arcs, sets: setNames,
     posts: posts.map((p) => ({ url: p.url, title: p.title, date: fullDay(p.publishedAt.toISOString().slice(0, 10)), guess: guessSet(p.title, setNames) })),
   };
@@ -176,12 +180,23 @@ async function readSourcePosts(now: Date) {
   return rows.map((r) => ({ url: r.url, title: r.title, date: fullDay(r.publishedAt.toISOString().slice(0, 10)) }));
 }
 
+/** The first arc week still ahead with no piece, for New piece; the last arc's first week when every week is taken. */
+async function nextEmptyWeek(now: Date): Promise<{ arc: (typeof LORE_ARCS)[number]; week: number }> {
+  const taken = await db.select({ arcId: lorePieces.arcId, week: lorePieces.week }).from(lorePieces);
+  const used = new Set(taken.map((t) => `${t.arcId}:${t.week}`));
+  for (const arc of LORE_ARCS)
+    for (let week = 1; week <= arc.weeks.length; week++)
+      if (!used.has(`${arc.id}:${week}`) && publishAt(arc, week) > now) return { arc, week };
+  return { arc: LORE_ARCS[LORE_ARCS.length - 1], week: 1 };
+}
+
 /** A piece's editor; `id` null is a new piece, placed at `place` (Write it) or the next empty week. */
 export async function loadLoreEditor(id: string | null, now: Date, place?: { arcId: string; week: number }): Promise<LoreEditorPage | null> {
   const [out, posts] = await Promise.all([readAllOut(now), readSourcePosts(now)]);
   if (id === null) {
-    const arc = (place && arcById(place.arcId)) || LORE_ARCS[0];
-    const week = place && arcById(place.arcId) && place.week >= 1 && place.week <= arc.weeks.length ? place.week : 1;
+    const asked = place && arcById(place.arcId);
+    const { arc, week } =
+      asked && place.week >= 1 && place.week <= asked.weeks.length ? { arc: asked, week: place.week } : await nextEmptyWeek(now);
     return { out, posts, piece: { id: null, state: "draft", arcId: arc.id, week, card: null, title: "", hook: "", writer: "", body: "", artNote: "", sources: [] } };
   }
   const [row] = await db.select().from(lorePieces).where(eq(lorePieces.id, id)).limit(1);

@@ -8,7 +8,14 @@ import { loreAdminCopy as copy } from "../../lib/copy/admin-lore";
 
 const refresh = vi.fn();
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
+// A landed delete redirects: the action rejects with Next's redirect error, which `unstable_rethrow` passes on.
+const REDIRECT = Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/admin/lore?deleted=x;307;" });
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh, push }),
+  unstable_rethrow: (e: unknown) => {
+    if (e === REDIRECT) throw e;
+  },
+}));
 const save = vi.fn<(id: string | null, input: object) => Promise<LoreWriteResult>>();
 const schedule = vi.fn<(id: string) => Promise<LoreWriteResult>>();
 const unschedule = vi.fn<(id: string) => Promise<LoreWriteResult>>();
@@ -114,10 +121,11 @@ describe("LoreEditor", () => {
     save.mockResolvedValue({ ok: false, error: "taken" });
     render(<LoreEditor page={page()} />);
     fireEvent.change(screen.getByRole("combobox", { name: copy.week }), { target: { value: "2" } });
+    fireEvent.change(screen.getByRole("textbox", { name: copy.writer }), { target: { value: "  Robin Hale  " } });
     await act(async () => {
       fireEvent.click(within(bar()!).getByRole("button", { name: copy.saveDraft }));
     });
-    expect(save).toHaveBeenCalledWith(ID, expect.objectContaining({ arcId: "back-to-strixhaven", week: 2, scryfallId: SID }));
+    expect(save).toHaveBeenCalledWith(ID, expect.objectContaining({ arcId: "back-to-strixhaven", week: 2, scryfallId: SID, writer: "Robin Hale" }));
     expect(screen.getByRole("alert")).toHaveTextContent(copy.errors.taken);
   });
 
@@ -192,15 +200,39 @@ describe("LoreEditor", () => {
     expect(screen.getByTestId("lore-schedule")).toHaveTextContent(copy.out("Mon Mar 29"));
   });
 
-  it("Delete draft confirms, then goes back to Lore", async () => {
-    remove.mockResolvedValue({ ok: true, id: ID });
+  it("Delete draft confirms; a landed delete's redirect passes through, with no error line", async () => {
+    remove.mockRejectedValue(REDIRECT);
     render(<LoreEditor page={page()} />);
     fireEvent.click(screen.getAllByRole("button", { name: copy.delete })[0]);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: copy.deleteConfirm }));
     });
     expect(remove).toHaveBeenCalledWith(ID, READY.title);
-    expect(push).toHaveBeenCalledWith("/admin/lore");
+    expect(screen.queryByText(copy.errors.unknown)).toBeNull();
+  });
+
+  it("a refused delete stays in the confirm with its line", async () => {
+    remove.mockResolvedValue({ ok: false, error: "state" });
+    render(<LoreEditor page={page()} />);
+    fireEvent.click(screen.getAllByRole("button", { name: copy.delete })[0]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: copy.deleteConfirm }));
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(copy.errors.state);
+  });
+
+  it("keeps what is typed while a save is out", async () => {
+    let answer!: (r: LoreWriteResult) => void;
+    save.mockReturnValue(new Promise((r) => (answer = r)));
+    render(<LoreEditor page={page()} />);
+    const hook = screen.getByRole("textbox", { name: copy.hook });
+    fireEvent.change(hook, { target: { value: "First" } });
+    await act(async () => {
+      fireEvent.click(within(bar()!).getByRole("button", { name: copy.saveDraft }));
+    });
+    fireEvent.change(hook, { target: { value: "First, then more" } });
+    await act(async () => answer({ ok: true, id: ID }));
+    expect(hook).toHaveValue("First, then more");
   });
 
   it("removing the only source unreadies the piece", () => {

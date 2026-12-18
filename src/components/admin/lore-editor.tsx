@@ -547,6 +547,8 @@ export function LoreEditor({ page }: { page: LoreEditorPage }) {
     }
     setSaving(true);
     setFailure(null);
+    // The draft as pressed: keystrokes typed while the save is out are kept, not overwritten by what was sent.
+    const sent = draft;
     startTransition(async () => {
       let result: LoreWriteResult;
       try {
@@ -558,13 +560,18 @@ export function LoreEditor({ page }: { page: LoreEditorPage }) {
         router.refresh();
         return;
       }
-      setSaving(false);
       if (result.ok) {
-        // The trimmed draft is what was stored; the refreshed page carries the same values back.
-        setDraft((d) => ({ ...d, title: input.title, hook: input.hook, writer: input.writer, body: input.body, artNote: input.artNote, sources: input.sources }));
-        if (!saved.id) router.push(`/admin/lore/${result.id}`);
+        // A create stays busy until its page opens, so a second press can't create it twice.
+        if (!saved.id) {
+          router.push(`/admin/lore/${result.id}`);
+          return;
+        }
+        setSaving(false);
+        // The trimmed draft is what was stored; take it only if nothing was typed while the save was out.
+        setDraft((d) => (d === sent ? { ...d, title: input.title, hook: input.hook, writer: input.writer, body: input.body, artNote: input.artNote, sources: input.sources } : d));
         return;
       }
+      setSaving(false);
       const field = fieldOf(result.error);
       if (field) setFieldError({ field, text: errorText(result.error) });
       else setFailure(errorText(result.error));

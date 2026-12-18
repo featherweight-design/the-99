@@ -18,6 +18,7 @@ export default async function AdminLorePiecePage({ params }: Props) {
   if (!UUID.test(id)) notFound();
   const page = await loadLoreEditor(id, new Date());
   if (!page) notFound();
-  // Keyed on the piece and its saved state, so a save's refreshed page resets the editor's draft to what was stored.
+  // Keyed on the piece and its state: Schedule, Unschedule and going out remount the editor on the stored piece. A plain
+  // Save keeps the key; the editor then follows the stored values itself (`save()` in lore-editor.tsx).
   return <LoreEditor key={`${page.piece.id}:${page.piece.state}`} page={page} />;
 }

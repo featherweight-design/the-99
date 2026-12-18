@@ -224,7 +224,7 @@ export function LoreList({ page }: { page: LoreListPage }) {
             ))}
           </ul>
 
-          <SectionHead title={copy.posts} meta={copy.postsMeta(page.posts.length)} />
+          <SectionHead title={copy.posts} meta={copy.postsMeta(page.postsTotal)} />
           <p className="m-0 text-pretty text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.postsHint}</p>
           {page.posts.length ? (
             <ul data-testid="lore-posts" className={`m-0 list-none p-0 ${BOX}`}>

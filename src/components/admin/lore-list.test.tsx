@@ -1,5 +1,5 @@
 // Admin › Lore's list (addendum M1–M3): the gap line, Coming up rows by kind, Out, read-only arcs, and the story post
-// set picker (a Waits press that saves on change).
+// set picker and its Save (a Waits press).
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LoreListPage } from "../../lib/admin/lore-read";
@@ -23,6 +23,7 @@ const PAGE: LoreListPage = {
   outTotal: 0,
   allOut: false,
   outMore: false,
+  postsTotal: 1,
   arcs: [{ id: "back-to-strixhaven", name: "Back to Strixhaven", kind: "set", span: "Mar 29 – Apr 26", out: 0, weeks: 5 }],
   posts: [{ url: URL, title: "Nauctis | Episode 1", date: "Jan 4", guess: "nau" }],
   sets: [{ code: "nau", name: "Nauctis" }],
