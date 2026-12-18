@@ -115,7 +115,31 @@ for k, l, t in [("base-wl-1300", "Today, Wishlist", None), ("wl-1300", "R2, Wish
 LISTS_H = 11350
 LISTS = page("Wishlist, Sets, friend Spares", 1450, LISTS_H, b)
 
-files = {"Main.dc.html": (MAIN, "The calls", 1600, MAIN_H), "Details.dc.html": (DET, "Card details", 1450, DET_H), "Collection.dc.html": (COL, "Collection", 1450, COL_H), "R2.dc.html": (R2, "R2: the ! everywhere", 1600, R2_H), "Decks.dc.html": (DECK, "R2: Decks", 1450, DECK_H), "Lists.dc.html": (LISTS, "R2: Wishlist, Sets, Spares", 1450, LISTS_H)}
+# ---------- R3 (2026-12-18, after launch): Collection key order ----------
+def k(key, label, cap, t=None, show=None):
+    kk = "k3-" + key; w, h = SZ[kk]; return fig(kk, w, h, label, cap, show_w=show or w, t=t)
+CALLS3 = [
+ ("K1", "<b>The ! entry moves to the end of the Collection key.</b> The key had nine entries, and the phone's 3-column grid set them as three whole rows: the four bracket facts plus combo and foil, then the three availability states. Putting <i>not legal in Commander</i> first moved every entry one cell along, so the availability states split across two rows and nothing lined up. Last, the nine stay where they were and the tenth starts a row of its own."),
+ ("K2", "<b>The deck key does the same.</b> Its entries only show when a card in view draws them, so there's no fixed grid to keep, but both keys should list things in the same order. The entry now comes after the facts and combo there too."),
+ ("K3", "<b>Nothing else moves.</b> A row or tile still draws the ! first after the name, ahead of the bracket marks: a key can list things in its own order. Desktop and tablet keys wrap in one or two lines, and the entry simply ends the line."),
+]
+b = head("Collection key order, R3",
+  "Hugh, after launch: the ! entry is first in the Collection key, pushing it past nine markers and throwing off the alignment, so it should go last. "
+  "Frames are the real Collection page from current main (788ca09f), shown before and after the change; the only change is the key's entry order.")
+b += row(panel("The calls", calls(CALLS3)), gap=32)
+b += h2("Phone 390, the key up close", "Shipped on the left, R3 on the right.")
+b += row(k("base-key-390", "Shipped", "Not legal is first, so every entry moves a cell along and Wanted by a draft starts a row.", show=390), k("prop-key-390", "R3", "Three whole rows as before, then not legal on its own.", "K1", show=390), gap=40)
+b += h2("Phone 390, Cards tab")
+b += row(k("base-grid-390", "Shipped", "", show=390), k("prop-grid-390", "R3", "", "K1", show=390), gap=40)
+b += h2("Desktop 1300, the key line")
+b += k("base-key-1300", "Shipped", "", show=1300)
+b += k("prop-key-1300", "R3", "The entry ends the line.", "K1 K3", show=1300)
+b += h2("Tablet 768, rows")
+b += row(k("base-rows-768", "Shipped", "", show=640), k("prop-rows-768", "R3", "The second line ends with it.", "K1", show=640), gap=40)
+R3_H = 3500
+R3 = page("Collection key order, R3", 1600, R3_H, b)
+
+files = {"Key.dc.html": (R3, "R3: Collection key order", 1600, R3_H), **{"Main.dc.html": (MAIN, "The calls", 1600, MAIN_H), "Details.dc.html": (DET, "Card details", 1450, DET_H), "Collection.dc.html": (COL, "Collection", 1450, COL_H), "R2.dc.html": (R2, "R2: the ! everywhere", 1600, R2_H), "Decks.dc.html": (DECK, "R2: Decks", 1450, DECK_H), "Lists.dc.html": (LISTS, "R2: Wishlist, Sets, Spares", 1450, LISTS_H)}}
 os.makedirs(out, exist_ok=True); x = 0; boards = {}
 for k, (html, t, w, h) in files.items():
     open(os.path.join(out, k), "w").write(html); boards[k] = {"x": x, "y": 0, "w": w, "h": h, "title": t}; x += w + 80

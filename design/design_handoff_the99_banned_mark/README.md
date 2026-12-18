@@ -39,6 +39,11 @@ group name, `deckNoticesCopy.sheet.groups.notLegal`). Card details is the one pl
 - C5 Card details is the only place with the words; elsewhere the mark, words on hover and in the key.
 - C6 Suggestion surfaces never show it, because their pools already filter on `commander_legal`: Suggested changes, Consider, quick-add search, Help me choose, commanders pages, precon upgrades. No change there.
 
+### Calls, R3 (key order, approved by Hugh 2026-12-18)
+- K1 The Collection key lists *not legal in Commander* LAST. First, it pushed the key past nine entries and moved every entry one cell along the 3-column phone grid. Last, the nine keep their three rows (facts, combo + foil, the availability states) and the tenth starts a row.
+- K2 The deck key lists it last too (after the facts and combo), so both keys read in one order.
+- K3 Rows and tiles are unchanged: the `!` still sits first after the name. A key's order is its own. This supersedes B4's and the build's "ahead of the facts" key order.
+
 ### Inventory (R2 board)
 
 | Surface | Draws | Drawn |
@@ -68,5 +73,6 @@ Changing what is addable or tradable; a "banned" vs "not legal" distinction (the
 
 ## Files
 - `scratch-gen/proposal.diff` (vs main 5dc7ad04): not-legal-mark.tsx (new), card-carousel copy, card-modal-sheet.tsx, collection rows-view / grid-view / collection-mark-key, decks decklist-row / deck-card-tile / mark-key-entries, wishlist-tile, set-cell, friend-spares-tab. UI only; payload flags (`notLegal`) are read from fixtures, the server reads are not in the diff.
+- R3: board `Key.dc.html`, `art/k3-*.webp`, `scratch-gen/proposal-r3.diff` (vs main 788ca09f).
 - Boards `Main/Details/Collection/R2/Decks/Lists.dc.html` + `canvas.json` (from `python3 scratch-gen/gen.py . repo`), `art/b1-*.webp`, `art/b2-*.webp`, `art/sizes.json`.
 - `scratch-gen/`: render rig (entries per surface, specs, build/css/page/shot.mjs, stubs, fx fixtures, cards.json).
