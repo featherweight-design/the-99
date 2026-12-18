@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { cardBracketFlags, cards, collectionItems } from "../../../db/schema";
 import { chainArt } from "../../../lib/cards/chain-art";
@@ -64,7 +64,15 @@ export type SearchResult = {
    * `useDeckComboMap` answers once per panel. The note does not read it.
    */
   facts: CardNoteFacts | null;
+  /**
+   * Not legal in Commander (banned in deck search R1, S1): listed after the legal rows, so the player sees why it
+   * cannot go in, and drawn held (no Add). Absent on a legal card.
+   */
+  notLegal?: boolean;
 };
+
+/** How many cards not legal in Commander a dock search lists, after its legal page (banned in deck search R1). */
+const NOT_LEGAL_ROWS = 5;
 
 /**
  * `colorIdentity: null` drops the identity constraint entirely, which an empty
@@ -76,10 +84,16 @@ export type SearchResult = {
  * `deckId` is the vantage for availability, not a filter: the deck being built
  * must not count its own claims against itself. Optional so a caller with no
  * deck context still gets results, just with no markers.
+ *
+ * `includeNotLegal` lists cards not legal in Commander too, after every legal row and flagged `notLegal` (banned in
+ * deck search R1, S1). Opt-in: only the deck's Add a card dock asks, so it can draw the row held. Every other caller
+ * (the resolution expander's "what was this line?") stays legal-only, where a banned card is no valid answer.
  */
 export async function searchCards(
   query: string, colorIdentity: string[] | null, ownedOnly: boolean, deckId?: string,
+  options?: { includeNotLegal?: boolean },
 ): Promise<SearchResult[]> {
+  const includeNotLegal = options?.includeNotLegal === true;
   const userId = await requireUserId();
   const match = nameSearch(query);
   if (!match) return [];
@@ -104,34 +118,48 @@ export async function searchCards(
   const ownedQtySql = sql<number>`coalesce(${ownedTotals.qty}, 0)`;
   // All constraints live in SQL so LIMIT can't starve results when early
   // name matches are off-color or unowned. A scan over the ~35k-row cards table is cheap.
-  const rows = await db
-    .select({
-      oracleId: cards.oracleId, name: cards.name, typeLine: cards.typeLine,
-      ownedQty: ownedQtySql,
-      oracleText: cards.oracleText, keywords: cards.keywords,
-      imageUri: cards.imageUri, manaCost: cards.manaCost, cmc: cards.cmc,
-      flavorName: flavorHits.flavorName,
-      gameChanger: cards.gameChanger,
-      gameChangerCategory: cards.gameChangerCategory,
-      // Nullable through the left join: no row means neither flag applies, which is what
-      // the table's absence means everywhere (`flags-read.ts`).
-      massLandDenial: cardBracketFlags.massLandDenial,
-      extraTurn: cardBracketFlags.extraTurn,
-    })
-    .from(cards)
-    .leftJoin(ownedTotals, eq(ownedTotals.oracleId, cards.oracleId))
-    .leftJoin(cardBracketFlags, eq(cardBracketFlags.oracleId, cards.oracleId))
-    .leftJoin(flavorHits, eq(flavorHits.oracleId, cards.oracleId))
-    .where(and(
-      match.where,
-      colorIdentity === null ? undefined : withinColorIdentity(colorIdentity),
-      eq(cards.commanderLegal, true),
-      // Sticker sheets are commander-legal on Scryfall and are never one of the 99 (isGameCard).
-      isGameCardWhere(),
-      ownedOnly ? sql`${ownedQtySql} > 0` : undefined,
-    ))
-    .limit(20);
-  // Scoped to the owned rows among the 20 we are about to return. This action
+  const page = (legal: boolean) =>
+    db
+      .select({
+        oracleId: cards.oracleId, name: cards.name, typeLine: cards.typeLine,
+        ownedQty: ownedQtySql,
+        oracleText: cards.oracleText, keywords: cards.keywords,
+        imageUri: cards.imageUri, manaCost: cards.manaCost, cmc: cards.cmc,
+        flavorName: flavorHits.flavorName,
+        gameChanger: cards.gameChanger,
+        gameChangerCategory: cards.gameChangerCategory,
+        // Nullable through the left join: no row means neither flag applies, which is what
+        // the table's absence means everywhere (`flags-read.ts`).
+        massLandDenial: cardBracketFlags.massLandDenial,
+        extraTurn: cardBracketFlags.extraTurn,
+      })
+      .from(cards)
+      .leftJoin(ownedTotals, eq(ownedTotals.oracleId, cards.oracleId))
+      .leftJoin(cardBracketFlags, eq(cardBracketFlags.oracleId, cards.oracleId))
+      .leftJoin(flavorHits, eq(flavorHits.oracleId, cards.oracleId))
+      .where(and(
+        match.where,
+        colorIdentity === null ? undefined : withinColorIdentity(colorIdentity),
+        eq(cards.commanderLegal, legal),
+        // Sticker sheets are commander-legal on Scryfall and are never one of the 99 (isGameCard).
+        isGameCardWhere(),
+        ownedOnly ? sql`${ownedQtySql} > 0` : undefined,
+      ));
+  // The legal page keeps its shipped read (no order); the short not-legal one takes the best name matches, as
+  // `notLegalMatch` ranks, so the card the player typed is never the one cut.
+  const legalPage = () => page(true).limit(20);
+  const notLegalPage = () => page(false).orderBy(match.rank, cards.name).limit(NOT_LEGAL_ROWS);
+  // Banned in deck search R1 (S1): with `includeNotLegal`, the cards not legal in Commander that match are listed too,
+  // after every legal row, so the player sees them and why they cannot go in. Their own short read beside the legal
+  // page, never a share of its 20: a broad query ("titan") fills the legal page, and a banned card ordered after it
+  // would never be listed. Colour identity and Owned only apply to them as to the legal rows.
+  const [legalRows, notLegalRows] = await Promise.all([
+    legalPage(),
+    includeNotLegal ? notLegalPage() : Promise.resolve([]),
+  ]);
+  const notLegalIds = new Set(notLegalRows.map((r) => r.oracleId));
+  const rows = [...legalRows, ...notLegalRows];
+  // Scoped to the owned rows among those we are about to return. This action
   // fires per keystroke, and the unscoped aggregate walks the player's whole
   // collection.
   //
@@ -168,6 +196,7 @@ export async function searchCards(
     cardTypeGroup: cardTypeGroup(row.typeLine),
     role: primaryRole({ typeLine: row.typeLine, oracleText, keywords }),
     availability: availability?.get(row.oracleId) ?? null,
+    ...(notLegalIds.has(row.oracleId) ? { notLegal: true } : {}),
   }));
 }
 
@@ -181,22 +210,28 @@ export async function searchCards(
  * with a legal one ("titan", "channel") is not why the search missed. Then the miss is the colours or the filter, and
  * the shipped body and its escape stand. The same name match as the search (oracle name or a flavor name) and the same
  * game-card rule. `commander_legal` is one boolean, so banned and never legal (an Un-set acorn) read the same, and the
- * copy says "isn't legal" for both. Best name match first, as card search ranks.
+ * copy says "isn't legal" for both. A card in the commander's colours first, then best name match, as card search ranks.
+ *
+ * `inIdentity` says whether that card is in the commander's colours, so the dock lists it (held) once Owned only is
+ * off: the empty state keeps its "Search all cards instead" escape only then (banned in deck search R1, S6).
  */
-export async function notLegalMatch(query: string): Promise<string | null> {
+export async function notLegalMatch(
+  query: string, colorIdentity: string[],
+): Promise<{ name: string; inIdentity: boolean } | null> {
   await requireUserId();
   const match = nameSearch(query);
   if (!match) return null;
+  const inIdentity = sql<boolean>`(${withinColorIdentity(colorIdentity)})`;
   const firstWith = (legal: boolean) =>
     db
-      .select({ name: cards.name })
+      .select({ name: cards.name, inIdentity })
       .from(cards)
       .leftJoin(match.flavorHits, eq(match.flavorHits.oracleId, cards.oracleId))
       .where(and(match.where, eq(cards.commanderLegal, legal), isGameCardWhere()))
-      .orderBy(match.rank, cards.name)
+      .orderBy(desc(inIdentity), match.rank, cards.name)
       .limit(1);
   const [[legal], [notLegal]] = await Promise.all([firstWith(true), firstWith(false)]);
-  return legal ? null : (notLegal?.name ?? null);
+  return legal || !notLegal ? null : { name: notLegal.name, inIdentity: notLegal.inIdentity === true };
 }
 
 /** Null for a card carrying none of the four, which is what the note and the marks draw anyway. */

@@ -16,7 +16,8 @@
 // Both reads are exercised.
 //
 // Search is the other half. The unresolved-row picker and quick-add share `searchCards`, which
-// reads commander-legal cards only, and Scryfall marks Unfinity's sticker sheets commander-legal.
+// reads commander-legal cards only (quick-add also lists not-legal ones, drawn held), and Scryfall
+// marks Unfinity's sticker sheets commander-legal, so legality alone never keeps a sheet out.
 // So the last section signs in and TYPES a sticker sheet's name into a deck's quick-add, with
 // `Owned only` off, in a real browser: a server action behind Clerk is out of reach of a script,
 // and the rendered list is the thing a player sees. A control search for Sol Ring must list a
@@ -118,7 +119,7 @@ async function main() {
   check("Sol Ring still matches", result.matched.some((m) => m.row.line === 6),
     `${result.matched.length} matched`);
 
-  // ── The picker and quick-add: one search, commander-legal cards only ───
+  // ── The picker and quick-add: one search, game cards only ───
   // A commander-legal sticker sheet is the subject; without one the check below has nothing to
   // refuse, so its absence fails the run rather than passing it.
   const { rows: sheets } = await db.execute<{ name: string }>(sql`
