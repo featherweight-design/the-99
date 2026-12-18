@@ -269,7 +269,7 @@ async function runOpen(browser) {
 // Read-only target + inset ring. Walks routes that render read-only copy (About pages: card names in the rule diagrams;
 // the Landing's example rows) and long clamped/truncated copy, scrolling for an on-screen hit. When no real route yields
 // one the probe injects a labelled FIXTURE node on a real page and says so.
-const STATE_ROUTES = ["/about", ...["home", "collection", "commanders", "decks", "shopping", "friends"].map((a) => `/about/${a}`), "/decks", "/commanders/choose", "/preview/landing"];
+const STATE_ROUTES = ["/about", ...["home", "collection", "commanders", "decks", "shopping", "friends", "play"].map((a) => `/about/${a}`), "/decks", "/commanders/choose", "/preview/landing"];
 
 async function findOnScroll(page, probeFn) {
   for (let step = 0; step < 14; step++) {

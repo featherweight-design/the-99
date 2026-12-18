@@ -68,6 +68,7 @@ const AREA_ICON: Record<AboutArea, NavHref> = {
   decks: "/decks",
   shopping: "/decks",
   friends: "/friends",
+  play: "/",
 };
 
 /**

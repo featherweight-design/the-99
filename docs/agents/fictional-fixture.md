@@ -46,16 +46,19 @@ The owner is the existing headless test account (`E2E_AUDIT_USER_EMAIL` through 
   `fixtureFriendId(viewer, n)` (through `friendId()` in `context.ts`) with n the friend's place in `FRIEND_NAMES`.
 - Same catalog + same seed = same collection and same lists. Dates are relative to the run (`Date.now()`).
 
-## Extras (`extras.ts`): history and proxies, no deck touched
+## Extras (`extras.ts`): history, proxies, tokens, Played's Maybeboard and tags, no deck touched
 
-Two small tables About's Collection places need, written at the end of the base stage and idempotent (the purge ran first).
+Small tables About's Collection and deck places need, written at the end of the base stage and idempotent (the purge ran first).
 **They never change a deck**: the five decks' ids, card lists, quantities and totals (100/97/102/100/100) are what a paid
 demo was generated from, so nothing here writes `deck_cards`, `deck_locks` or a deck row (`fixture.test.mts` pins the ids and totals).
 
 - `collection_history`: an `add` of three cards, then an `edit` raising one of them, through the app's own `applyCollectionChange`, backdated to 9 and 3 days ago. The cards are ones the account does not own, that no deck holds, that no deck's commander indexes and that are neither a buy nor a face, so they are never a "shared card" or a Shopping line. Both entries show a live Revert on `/collection/history`. They add four copies to the collection (the one table of the two that moves the owned total).
+- Tokens: three the account holds, two copies each, through `applyCollectionChange` (an `add` with `tokenRows` only, the Add cards sheet's token path), backdated to 6 days ago. None is a token any fixture deck's card makes, so no deck's token buy box moves. Collection's Tokens chip (`?quick=token`) keeps them, each wears its TOKEN tag, and History lists the add.
+- `deck_maybe_cards`: three cards on Played's Maybeboard, source `list` (a row's ⋮), from Played's commander's page (`commander_support_cards`), not owned and in no deck. The table moves no count, analysis, bracket or Shopping line.
+- `deck_card_tags`: `PLAYED_TAGS` (Win cons, Pet cards), each on two of Played's cards (`pickTagCards`: not a basic, not the commander), so the grouping well draws By tag. Tags move no count or grade.
 - `deck_proxies`: three single-copy cards already in one deck (`PROXY_DECK_ROLE`, `versioned`), so `/collection/proxies` lists them, and Fury on `played` (`cast.proxy`), the one proxy the demo's deck rows draw; a proxy asks nothing of the collection and is never billed. Proxies never touch `deck_cards`.
 
-`deck_proxies` is in `FK_CHILDREN` and `collection_history` in `USER_KEYED`, so the purge empties both. The end-of-stage guard owner-checks `collection_history` (a `USER_KEYED` table) and only counts `deck_proxies` (an `FK_CHILDREN` table), whose rows come from the fixture's own deck rows. `deck_proxies` is written directly (the app's proxy action needs a request); `collection_history` goes through `applyCollectionChange`.
+`deck_proxies`, `deck_maybe_cards` and `deck_card_tags` are in `FK_CHILDREN` and `collection_history` and the token tables in `USER_KEYED`, so the purge empties them all. Maybeboard and tag rows are written directly, as proxies are. The end-of-stage guard owner-checks `collection_history` (a `USER_KEYED` table) and only counts `deck_proxies` (an `FK_CHILDREN` table), whose rows come from the fixture's own deck rows. `deck_proxies` is written directly (the app's proxy action needs a request); `collection_history` goes through `applyCollectionChange`.
 
 ## Purge (`purge.ts`)
 

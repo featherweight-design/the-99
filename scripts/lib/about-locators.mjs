@@ -15,12 +15,14 @@
 // (`src/lib/about/page-shots.test.ts`). The capture per label follows Design's boards (generator `data.py`), not a guess.
 //
 // SCOPE widens the rule at the top: a locator that BEGINS with `header` (the phone header's ?) or `aside` (the desktop
-// rail, which holds the ? at 1300) is resolved from the page (`fromPage`); any other inside the page's `<main>`.
+// rail, which holds the ? at 1300) is resolved from the page (`fromPage`); any other inside the page's `<main>`. So is
+// one that begins with `body`: a dialog portaled out of `<main>` (Who's playing, a trade sheet), and the life tracker,
+// whose full-screen play surface draws a `<main>` of its own.
 // `reaches: true` marks a box that is the visible way in to a control the capture cannot show.
 
 /** True when `locator` is resolved from the page rather than inside `<main>` (the shell's header or rail). */
 export function fromPage(locator) {
-  return /^(header|aside)\b/.test(locator);
+  return /^(header|aside|body)\b/.test(locator);
 }
 
 const both = (phone, desktop, locator, extra = {}) => ({
@@ -39,6 +41,8 @@ export const ABOUT_REGIONS = {
   // The figures sit below the fold at 390, so the phone has a second shot scrolled to them.
   "home/home/in-use": both("p-home-in-use", "d-home", "[data-commitments]"),
   "home/whats-new/lead": both("p-home-feed", "d-home-feed", "[data-feed-lead]"),
+  // The quiet Start card (no game held on the device): below the lead story, so each width has a shot scrolled to it.
+  "home/home/tracker": both("p-home-tracker", "d-home-tracker", "[data-testid='home-tracker-idle']"),
 
   // ---- collection ------------------------------------------------------------------------------------------------
   "collection/cards/tabs": both("p-collection", "d-collection2", "nav[aria-label='Collection sections']"),
@@ -53,6 +57,17 @@ export const ABOUT_REGIONS = {
   "collection/cards/key": both("p-collection", "d-collection2", "[role='group'][aria-label='What the marks on these cards mean']"),
   // A tile's In use mark: every copy in a committed deck (`AvailabilityMarker`'s `hard` state).
   "collection/cards/taken": both("p-collection", "d-collection2", "[data-availability='hard']:visible >> nth=0"),
+  // Update and Export: on a phone both are rows of the Cards toolbar's File ▾, so the File chip is the label's box; at
+  // 1300 they are the head's two ghost buttons, and Export is the one boxed.
+  "collection/cards/file": {
+    phone: { capture: "p-collection", locator: "[data-testid='collection-cards-menu']:visible" },
+    desktop: { capture: "d-collection2", locator: "[data-testid='collection-export']:visible" },
+  },
+  // The Tokens quick chip pressed (`?quick=token`), with the tokens it keeps: the fixture's three (extras.ts).
+  "collection/cards/tokens": both("p-collection-tokens", "d-collection-tokens", "[data-quick-chip='token']:visible"),
+  "collection/cards/token-tag": both("p-collection-tokens", "d-collection-tokens", "[data-token-tag]:visible >> nth=0"),
+  // History's Value box, first under the tab heading.
+  "collection/cards/value": both("p-history", "d-history", "#value"),
   "collection/upload/drop": both("p-upload", "d-upload", "label:has(input[aria-label='Upload collection CSV'])"),
 
   // ---- commanders ------------------------------------------------------------------------------------------------
@@ -76,6 +91,10 @@ export const ABOUT_REGIONS = {
   "decks/your-deck/commit": both("p-deck-top", "d-deck-top", "[data-todo-card] a[href$='/changes']"),
   "decks/your-deck/mix": both("p-deck-top", "d-deck-top", "section[aria-label='Recommended mix']"),
   "decks/your-deck/lock": both("p-deck-top", "d-deck-top", "#panel-deck [data-lock-mode]:visible"),
+  // The grouping well's third segment, drawn on the reader's own deck (per-deck card tags T5); under 400px it reads Tag.
+  "decks/your-deck/by-tag": both("p-deck-top", "d-deck-top", "#panel-deck [aria-label='Group the list'] [aria-label='By tag']:visible"),
+  // The Maybeboard box at the foot of Your deck, holding the fixture's three cards (extras.ts).
+  "decks/your-deck/maybe": both("p-deck-maybe", "d-deck-maybe", "[data-maybe-box]"),
   // An ownership dot: the row's own edge (a changed row) has no element of its own to box. The frames lead with the first
   // MARKED row (the bracket marks' entry shares them, and the first row sits ~22 rows above it), so the dot is that row's.
   "decks/your-deck/row": both("p-deck-your-deck", "d-deck-list", "[data-decklist-row]:has([data-testid^='card-fact-']) >> nth=0 >> [data-ownership-dot]"),
@@ -135,10 +154,32 @@ export const ABOUT_REGIONS = {
   // ---- friends -----------------------------------------------------------------------------------------------------
   "friends/friends/face": both("p-friends", "d-friends", "[data-face-button]:visible >> nth=0"),
   "friends/friends/add": both("p-friends", "d-friends", "[data-about-invite] button:has-text('Add a friend'):visible >> nth=0"),
-  "friends/friends/friend": both("p-friends", "d-friends", "[data-friend-row] a >> nth=0"),
   "friends/friends/pod": both("p-friends", "d-friends", "[data-testid='pod-card'] >> nth=0"),
   // About pod's own row; the phone frame is scrolled just far enough that it clears the tab bar (`reveal`).
   "friends/friends/rule0": both("p-friends", "d-friends", "[data-testid='pod-rule-zero'] >> nth=0"),
+
+  // ---- friends: a friend's page, Torin's Wishlist (the cart stage's friend). The tabs, the "you can spare" call-out,
+  // then the trade sheet its Trade press opens (portaled out of <main>).
+  "friends/friend/tabs": both("p-friend", "d-friend", "nav:has([data-testid^='friend-tab-'])"),
+  "friends/friend/spares": both("p-friend", "d-friend", "[data-testid='have-callout']"),
+  "friends/friend/trade": both("p-friend-trade", "d-friend-trade", "body [data-testid='trade-sheet']"),
+
+  // ---- play: the life tracker at /play. A game held on the device (the capture writes it, `playEntry`) with the
+  // player and three guests; Who's playing with no game held; the result once the game is over. ----------------------
+  "play/table/life": both("p-play-table", "d-play-table", "body [data-testid='panel-life'] >> nth=0"),
+  "play/table/strip": both("p-play-table", "d-play-table", "body [data-testid='tracker-spine']"),
+  "play/table/sheet": both("p-play-table", "d-play-table", "body [data-testid='panel-sheet'] >> nth=0"),
+  "play/table/undo": both("p-play-table", "d-play-table", "body [data-testid='strip-undo']"),
+  // The ⋯ menu open (the frame presses it): What's what and the Turns switch are its rows.
+  "play/table/menu": both("p-play-turn", "d-play-turn", "body [data-testid='strip-menu-pop']"),
+  "play/table/end-turn": both("p-play-turn", "d-play-turn", "body [data-testid='end-turn']:visible >> nth=0"),
+  // The first tile after the player's own: a friend (Alex).
+  "play/who/friend": both("p-play-who", "d-play-who", "body [data-testid='who-tiles'] > :nth-child(2)"),
+  "play/who/pod": both("p-play-who", "d-play-who", "body [data-testid='who-pods']"),
+  "play/who/guest": both("p-play-who", "d-play-who", "body [data-testid='who-guest-open']"),
+  "play/after/undo": both("p-play-after", "d-play-after", "body [data-testid='result-undo']"),
+  "play/after/log": both("p-play-after", "d-play-after", "body [data-testid='result-log']"),
+  "play/after/rematch": both("p-play-after", "d-play-after", "body [data-testid='result-rematch']"),
 };
 
 /**

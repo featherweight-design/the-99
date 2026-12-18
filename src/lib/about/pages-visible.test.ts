@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ABOUT_RULES, ABOUT_SCREEN_OFF, ABOUT_SECTIONS, diagramColumn, type AboutSection } from "../copy/about-pages";
-import type { AboutLineSwitch } from "../copy/about";
+import { ABOUT_VERSION, type AboutLineSwitch } from "../copy/about";
 import { LEGACY_ENTRY_SWITCH } from "./legacy-entry-switch";
 import { FLAGS, SWITCH_NAMES } from "../flags/registry";
 import { TOOLS } from "../discovery/tools";
@@ -204,16 +204,24 @@ describe("every tool's cross-link label", () => {
 });
 
 describe("seen translation", () => {
-  it("tells a reader who saw everything at version 16 nothing but Suggested changes v2's rewrite and the cart's four new labels", () => {
+  it("tells a reader who saw everything at version 16 nothing but version 17's labels, Suggested changes v2's rewrite and the cart's four new labels", () => {
     // The Reference never wrote a v2 id (its entry has no variant), so v2 turning on is told to every reader, this one
     // too (Small items 7 addendum 4). The cart's decks, views, ask and buy have no source, so their switches announce
     // them (Small items 7, item 6); its total is the old `all-decks-cart` entry, met.
     const told = (e: NodeJS.ProcessEnv) => unseenUnits(visibleSections(e), readerAt(16, e)).map((u) => u.key);
     expect(told(ALL_ON)).toEqual([
+      // Version 17's new labels (About refresh: the life tracker, tokens, value, the Maybeboard, tags, a friend's page,
+      // the Play page and its rule), and the game log's new sentence.
+      "home/home/tracker", "collection/cards/file", "collection/cards/tokens", "collection/cards/token-tag", "collection/cards/value",
+      "decks/your-deck/by-tag", "decks/your-deck/maybe",
       sentenceKey("decks/analysis/suggested", "SUGGESTED_CHANGES_V2_ENABLED"),
+      "decks/games/log",
       // The store choice's sentence on the Shopping total (no reader met a `shopping@STORE_PREFERENCE_ENABLED` id).
       sentenceKey("shopping/deck-shopping/total", "STORE_PREFERENCE_ENABLED"),
       "shopping/all-decks/decks", "shopping/all-decks/views", "shopping/all-decks/ask", "shopping/all-decks/buy",
+      "friends/friend/spares", "friends/friend/trade",
+      "play/table/life", "play/table/strip", "play/table/sheet", "play/table/undo", "play/table/menu", "play/table/end-turn",
+      "rule/this-device", "play/who/friend", "play/who/pod", "play/who/guest", "play/after/undo", "play/after/log", "play/after/rematch",
     ]);
     // Every one rides ALL_DECKS_CART_ENABLED, which is retired (always on): set to off, it hides none of them. Ask also
     // rides SPARE_REQUESTS_ENABLED and SOCIAL_FRIENDS_ENABLED, both retired (always on, `visible.ts`); buy's
@@ -379,10 +387,10 @@ describe("seen translation", () => {
   it("introduces a first-run reader on their first visit, then announces only what arrives later", () => {
     const visible = visibleSections(ALL_ON);
     const after = afterVisit(visible, "home", NEVER_SEEN);
-    expect(after.version).toBe(16);
+    expect(after.version).toBe(ABOUT_VERSION);
     expect(unseenUnits(visible, after)).toEqual([]);
     const later = visibleSections(ALL_ON, ABOUT_SECTIONS.map((s) => s.id !== "home" ? s : {
-      ...s, labels: [...s.labels, { ...s.labels[0], id: "later", region: "home/home/later", since: 17, legacy: [] }],
+      ...s, labels: [...s.labels, { ...s.labels[0], id: "later", region: "home/home/later", since: ABOUT_VERSION + 1, legacy: [] }],
     }));
     expect(unseenUnits(later, after).map((u) => u.key)).toEqual(["home/home/later"]);
     const returning: SeenState = { version: 9, ids: ["x"] };
