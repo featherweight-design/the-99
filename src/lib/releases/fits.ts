@@ -36,9 +36,10 @@ export type ReleaseFitCard = {
 /** One deck's release-day fits: every fitting card, best first; the page draws the first few and counts the rest. */
 export type ReleaseDeckFits = { deckId: string; deckName: string; commander: string; cards: ReleaseFitCard[] };
 
-/** The SQL, apart so a test can pin it. `codes` are the release's set codes (lower case). */
 /** Set types whose printings never make a card a reprint: promos and side products can come out ahead of their set. */
 export const NOT_FIRST_PRINTING_TYPES = ["promo", "token", "memorabilia", "alchemy", "minigame"] as const;
+
+/** The SQL, apart so a test can pin it. `codes` are the release's set codes (lower case). Decks by name. */
 
 export function releaseColourFitsQuery(userId: string, codes: readonly string[]) {
   return sql`
@@ -81,10 +82,11 @@ export function releaseColourFitsQuery(userId: string, codes: readonly string[])
            nc.image, nc.art, nc.scryfall_id, nc.collector_number, nc.rarity, nc.edhrec_rank, nc.cents
     from deck_ci dci
     join new_cards nc on nc.color_identity <@ dci.ci
-    where not exists (select 1 from in_deck i where i.deck_id = dci.id and i.oracle_id = nc.oracle_id)`;
+    where not exists (select 1 from in_deck i where i.deck_id = dci.id and i.oracle_id = nc.oracle_id)
+    order by dci.name, dci.id`;
 }
 
-/** Each deck's fits, decks in the order given (`deckOrder`, Last played), a deck with none left out. */
+/** Each deck's fits, decks by name (the query's order), a deck with none left out. */
 export async function loadReleaseColourFits(userId: string, codes: readonly string[], q: Reader): Promise<ReleaseDeckFits[]> {
   if (codes.length === 0) return [];
   const result = await q.execute(releaseColourFitsQuery(userId, codes));

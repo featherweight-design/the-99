@@ -328,9 +328,11 @@ export function toViews(
     }
     if (item.kind === "release") {
       const r = item.release;
-      const cards = r.cards.map((x) => ({ oracleId: x.oracleId, name: x.name, image: x.image, art: x.art, colorIdentity: x.identity }));
-      // The row's card is the headliner, the middle of the three (or the only one the catalog has yet).
-      return { ...base, card: cards[1] ?? cards[0] ?? null, href: item.href, name: r.name, release: { code: r.code, name: r.name, decks: r.decks, cards } };
+      const toCard = (x: (typeof r.cards)[number]) => ({ oracleId: x.oracleId, name: x.name, image: x.image, art: x.art, colorIdentity: x.identity });
+      const cards = r.cards.map(toCard);
+      // The row's card is the headliner (by its position, `toRelease`), else the first hero card the catalog has.
+      const lead = r.headliner ?? r.cards[0] ?? null;
+      return { ...base, card: lead && toCard(lead), href: item.href, name: r.name, release: { code: r.code, name: r.name, decks: r.decks, cards } };
     }
     if (item.kind === "lore") {
       const l = item.lore;

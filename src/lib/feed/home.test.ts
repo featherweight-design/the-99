@@ -249,6 +249,16 @@ describe("a release on Home (Set release R9, readiness C4)", () => {
     expect(feed.lead?.key).toBe("release:nau");
   });
 
+  it("leads from loadHomeFeed though seen, over a newer unseen price drop", async () => {
+    const q = fake({ "price-drop": "2026-10-01T00:00:00Z" }, { feed: [
+      row({ kind: "price-drop", key: "item:1", created_at: "2027-02-08T10:00:00Z", oracle_id: "c1", data: { fromCents: 640, toCents: 310 } }),
+      row({ kind: "release", key: "release:nau", created_at: "2027-02-05T07:00:00Z", code: "nau", name: "Nauctis: The Sunken Realm", unseen: false, data: { decks: 4, cards: [] } }),
+    ] });
+    const feed = await loadHomeFeed("u1", { RELEASE_ENABLED: "true" } as unknown as NodeJS.ProcessEnv, NOW, q);
+    if (!feed?.chosen) throw new Error("expected a chosen feed");
+    expect(feed.lead?.key).toBe("release:nau");
+  });
+
   it("is a row like any other after its lead window", () => {
     expect(releaseLeadKeys([rel("2027-01-31T07:00:00Z")], NOW)).toEqual([]);
   });

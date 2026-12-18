@@ -25,6 +25,16 @@ const view = (o: Partial<FeedView>): FeedView => ({
 });
 const list = (node: React.ReactNode) => render(<ul>{node}</ul>);
 
+describe("a release's row (Set release R9)", () => {
+  it("names the set, counts the fitting and Commander decks, and opens the release page", () => {
+    const release = { code: "nau", name: "Nauctis", decks: 4, cards: [], fitDecks: 3 };
+    list(<FeedItemRow item={view({ kind: "release", key: "release:nau", name: "Nauctis", href: "/release/nau", release })} now={NOW} />);
+    expect(screen.getByText("Nauctis is out")).toBeInTheDocument();
+    expect(screen.getByText("New cards in the colours of three of your decks, four Commander decks and the story.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See the release ›" })).toHaveAttribute("href", "/release/nau");
+  });
+});
+
 describe("FeedItemRow", () => {
   it("draws the kicker, the age, the title and the line, with the accent diamond while unseen", () => {
     const { container } = list(<FeedItemRow item={view({ name: "Secrets of Strixhaven", setSize: 288, href: "/collection/sets/sos" })} now={NOW} />);

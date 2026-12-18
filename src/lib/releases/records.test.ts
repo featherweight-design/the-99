@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LORE_ARCS } from "../lore/arcs";
-import { RELEASES, releaseByCode, releaseMoment, releaseSetCodes } from "./records";
+import { RELEASES, releaseByCode, releaseMoment } from "./records";
 
 describe("the release records (Set release R18, readiness C1)", () => {
   it("are well formed: lower-case codes with the main set first, real dates, EDHREC after the street date, a known Lore arc", () => {
@@ -20,10 +20,10 @@ describe("the release records (Set release R18, readiness C1)", () => {
     }
   });
 
-  it("finds a release by code in any case, and lists every code a release reads", () => {
+  it("finds a release by code in any case, with every code it reads", () => {
     expect(releaseByCode("NAU")?.name).toBe("Nauctis: The Sunken Realm");
     expect(releaseByCode("zzz")).toBeNull();
-    expect(releaseSetCodes()).toEqual(expect.arrayContaining(["nau", "nac"]));
+    expect(releaseByCode("nau")?.codes).toEqual(["nau", "nac"]);
   });
 
   it("puts the feed moment at 07:00 UTC on the street date (C2)", () => {

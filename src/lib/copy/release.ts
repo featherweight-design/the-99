@@ -18,7 +18,7 @@ export const releaseCopy = {
   },
   /** The hero's one line under the set name. */
   heroLine: (cards: number, decks: number) =>
-    decks > 0 ? `${cards} new cards, and some in the colours of ${decks} of your decks.` : `${cards} new cards.`,
+    decks > 0 ? `${cards} new cards, and some in the colours of ${smallNumber(decks)} of your decks.` : `${cards} new cards.`,
   heroDate: (date: string) => `Released ${date}`,
   /** Home's release card and the push (R9, R11). */
   home: {
@@ -26,7 +26,7 @@ export const releaseCopy = {
     line: (fitDecks: number | undefined, decks: number) => {
       const precons = decks > 0 ? decksWord(decks) : null;
       if (fitDecks && fitDecks > 0) {
-        const who = fitDecks === 1 ? "one of your decks" : `${fitDecks} of your decks`;
+        const who = `${smallNumber(fitDecks)} of your decks`;
         return precons ? `New cards in the colours of ${who}, ${precons} and the story.` : `New cards in the colours of ${who}, and the story.`;
       }
       return precons ? `${cap(precons)}, and the story.` : "New cards, and the story.";
@@ -38,7 +38,7 @@ export const releaseCopy = {
     body: (fitDecks: number | undefined, decks: number) => {
       const precons = decks > 0 ? decksWord(decks) : null;
       if (fitDecks && fitDecks > 0) {
-        const who = fitDecks === 1 ? "one of your decks" : `${fitDecks} of your decks`;
+        const who = `${smallNumber(fitDecks)} of your decks`;
         return precons ? `New cards in the colours of ${who}, and ${precons}.` : `New cards in the colours of ${who}.`;
       }
       return precons ? `${cap(smallNumber(decks))} new Commander ${decks === 1 ? "deck" : "decks"}, and the story.` : "New cards, and the story.";

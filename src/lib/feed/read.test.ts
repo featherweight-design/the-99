@@ -65,8 +65,9 @@ describe("feedUnion", () => {
     expect(q).toMatch(/left join "user_prefs" pup on pup\.user_id = \$\d+/);
     expect(q).toMatch(/left join "user_prefs" aup on aup\.user_id = \$\d+/);
     expect(q).toMatch(/where fi\.user_id = \$\d+ and fi\.kind = any\(\$\d+::text\[\]\)/);
-    // Six catalog branches' prefs joins and dismissals (✕), and the stored branch's reader: all the same reader.
-    expect(params.filter((p) => p === "user_1")).toHaveLength(13);
+    // Six catalog branches' prefs joins and dismissals (✕), the stored branch's reader, and the release hide's dismissal in
+    // New sets and New precons (C3): all the same reader.
+    expect(params.filter((p) => p === "user_1")).toHaveLength(15);
     expect(q).toMatch(/left join "user_prefs" lup on lup\.user_id = \$\d+/);
     expect(q).toMatch(/not exists \(select 1 from "feed_dismissals" sfd where sfd\.user_id = \$\d+ and sfd\.key = 'set:' \|\| s\.code\)/);
     expect(q).toMatch(/not exists \(select 1 from "feed_dismissals" pfd where pfd\.user_id = \$\d+ and pfd\.key = 'precon:' \|\| p\.file_name\)/);
@@ -225,6 +226,14 @@ describe("toFeedItem", () => {
     });
     expect(item).toMatchObject({ kind: "release", href: "/release/nau", release: { code: "nau", name: "Nauctis: The Sunken Realm", decks: 4 } });
     expect(item.kind === "release" && item.release.cards.map((c) => c.name)).toEqual(["Salinae, the Ocean Mother", "Abyssal Lotus"]);
+    expect(item.kind === "release" && item.release.headliner?.name).toBe("Abyssal Lotus");
+    // The left side missing: the headliner is still read by position, never the right side commander.
+    const shifted = toFeedItem({
+      ...row, kind: "release", key: "release:nau", created_at: NOW, code: "nau", name: "Nauctis",
+      data: { decks: 4, cards: [{ oracle: null, name: null }, { oracle: "o-h", name: "Abyssal Lotus" }, { oracle: "o-b", name: "Right Side" }] },
+    });
+    expect(shifted.kind === "release" && shifted.release.headliner?.name).toBe("Abyssal Lotus");
+    expect(shifted.kind === "release" && shifted.release.cards.map((c) => c.name)).toEqual(["Abyssal Lotus", "Right Side"]);
     expect(toFeedItem({ ...row, kind: "release", key: "release:nau", created_at: NOW, data: null })).toMatchObject({ release: { code: "nau", decks: 0, cards: [] } });
   });
 
@@ -392,12 +401,15 @@ describe("the release branch (Set release R9, readiness C1–C3)", () => {
   });
 
   it("leaves a release's sets and decks out of New sets and New precons only for a reader who reads Releases (C3)", () => {
-    expect(releaseHide(["release", "new-set"])?.codes).toEqual(["nau", "nac"]);
+    expect(releaseHide(["release", "new-set"])?.releases.map((r) => r.codes)).toEqual([["nau", "nac"]]);
     expect(releaseHide(["new-set"])).toBeNull();
     const withRelease = render(feedUnion("user_1", ["release", "new-set", "new-precon"], OUT));
-    // The hide holds only where THIS reader's Releases kind is on (their own prefs row), not for every reader.
-    expect(flat(withRelease.sql)).toMatch(/and not \(s\.code = any\(\$\d+::text\[\]\) and coalesce\(\(sup\.feed_kinds ->> 'release'::text\)/);
-    expect(flat(withRelease.sql)).toMatch(/and not \(lower\(p\.set_code\) = any\(\$\d+::text\[\]\) and coalesce\(\(pup\.feed_kinds ->> 'release'::text\)/);
+    // The hide holds only where THIS reader gets the release's item: their Releases gate passes at its moment (their own
+    // prefs row) and they have not dismissed it. Not for every reader.
+    expect(flat(withRelease.sql)).toMatch(/and not \(\(s\.code = any\(\$\d+::text\[\]\) and \$\d+::timestamptz > coalesce\(\(sup\.feed_kinds ->> 'release'::text\)/);
+    expect(flat(withRelease.sql)).toMatch(/and not \(\(lower\(p\.set_code\) = any\(\$\d+::text\[\]\) and \$\d+::timestamptz > coalesce\(\(pup\.feed_kinds ->> 'release'::text\)/);
+    expect(flat(withRelease.sql)).toMatch(/not exists \(select 1 from "feed_dismissals" hfd where hfd\.user_id = \$\d+ and hfd\.key = \$\d+\)\)\)/);
+    expect(withRelease.params).toContain("release:nau");
     expect(withRelease.params).toContainEqual(["nau", "nac"]);
     const without = flat(render(feedUnion("user_1", ["new-set", "new-precon"], OUT)).sql);
     expect(without).not.toContain("and not (s.code = any(");

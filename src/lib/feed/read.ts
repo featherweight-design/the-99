@@ -16,7 +16,7 @@
  *   kind that is not the BASELINE, at its `first_seen_at`, keyed `post:<contentful id>`.
  * - The stored kinds, from the stored items, with the live friend grant re-joined (`lib/social/feed-items.ts`).
  *
- * Every item is inside the window (`FEED_WINDOW_DAYS`) and at or before `now`. Unseen is created after the cursor:
+ * Every item is inside the window (`FEED_WINDOW_DAYS`; a release inside its own `RELEASE_FEED_DAYS`) and at or before `now`. Unseen is created after the cursor:
  * `feed_seen_at` for Home, `friends_seen_at` for the Friends badge (trade matches only). Null is never seen.
  */
 import { sql, type SQL } from "drizzle-orm";
@@ -24,7 +24,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, catalogFirstSeen, feedDismissals, lorePieces, precons, printings, sets, userPrefs, wizardsAnnouncementDecklists, wizardsAnnouncements } from "../../db/schema";
 import { LORE_ARCS, arcById } from "../lore/arcs";
-import { RELEASES, RELEASE_FEED_DAYS, releaseMoment, releaseSetCodes } from "../releases/records";
+import { RELEASES, RELEASE_FEED_DAYS, releaseMoment, type ReleaseRecord } from "../releases/records";
 import { RELEASE_SET_TYPES } from "../catalog/index-due";
 import { answerOpened, feedFriend, storedFeedBranch, type FeedFriend } from "../social/feed-items";
 import { storePreferenceEnabled } from "../stores/flag";
@@ -70,10 +70,15 @@ export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, ga
   if (kind === "lore") return loreBranch(viewerId, now, gate);
   if (kind === "release") return releaseBranch(viewerId, now, gate);
   const today = utcDay(now);
-  // A set a release reads (Set release C3): while THIS reader has Releases on, the release's item stands for its sets and
-  // decks. A reader who turned Releases off keeps New sets / New precons for them.
-  const hidden = (col: SQL, prefs: SQL) =>
-    hide && hide.codes.length > 0 ? sql`and not (${col} = any(${sql.param([...hide.codes])}::text[]) and ${hide.on(prefs)})` : sql``;
+  // A set a release reads (Set release C3): where THIS reader gets the release's item (their Releases kind on at its
+  // moment, the item not dismissed), it stands for its sets and decks. Anyone else keeps New sets / New precons for them.
+  const hidden = (col: SQL, prefs: SQL) => {
+    if (!hide || hide.releases.length === 0) return sql``;
+    const covers = sql.join(hide.releases.map((r) => sql`(${col} = any(${sql.param([...r.codes])}::text[])
+      and ${hide.on(prefs, sql`${releaseMoment(r).toISOString()}::timestamptz`)}
+      and not exists (select 1 from ${feedDismissals} hfd where hfd.user_id = ${viewerId} and hfd.key = ${`release:${r.code}`}))`), sql` or `);
+    return sql`and not (${covers})`;
+  };
   if (kind === "new-set") {
     const moment = sql`greatest(sf.first_seen_at at time zone 'UTC', s.released_at::timestamp at time zone 'UTC')`;
     return sql`select 'new-set'::text as kind, 'set:' || s.code as key,
@@ -175,16 +180,17 @@ function releaseBranch(viewerId: string, now: Date, gate: CatalogGate): SQL {
 }
 
 /**
- * What the new-set and new-precon branches leave to a release (C3): the release's set codes, for a reader for whom `on`
- * holds (on the branch's `user_prefs` alias, which may be a missing row). Null when the kind is not available (flag off).
+ * What the new-set and new-precon branches leave to a release (C3): each release's set codes, for a reader for whom
+ * `on(prefs, moment)` holds, i.e. whose Releases gate passes at the release's moment (on the branch's `user_prefs` alias,
+ * which may be a missing row). Null when the kind is not available (flag off).
  */
-export type CatalogHide = { codes: readonly string[]; on: (prefs: SQL) => SQL };
+export type CatalogHide = { releases: readonly ReleaseRecord[]; on: (prefs: SQL, moment: SQL) => SQL };
 
-/** The reader's feed has Releases on (stamped, or default on and not declined). */
-export const feedReadsRelease = (prefs: SQL): SQL => sql`${kindEnabledAt(prefs, sql`'release'::text`)} is not null`;
+/** The reader's feed lists the release: the moment is after their Releases stamp (or Releases is default on for them). */
+export const feedReadsRelease = (prefs: SQL, moment: SQL): SQL => sql`${moment} > ${kindEnabledAt(prefs, sql`'release'::text`)}`;
 
-export const releaseHide = (kinds: readonly FeedKind[], on: (prefs: SQL) => SQL = feedReadsRelease): CatalogHide | null =>
-  kinds.includes("release") ? { codes: releaseSetCodes(), on } : null;
+export const releaseHide = (kinds: readonly FeedKind[], on: (prefs: SQL, moment: SQL) => SQL = feedReadsRelease): CatalogHide | null =>
+  kinds.includes("release") ? { releases: RELEASES, on } : null;
 
 /**
  * One Announcements kind's posts: not the baseline (the back catalogue the first run found), at the moment the ingest
@@ -308,7 +314,8 @@ export type FeedLore = {
 export type FeedReleaseCard = { oracleId: string; name: string; image: string | null; art: string | null; identity: string[] };
 
 /** A release as the feed carries it: its main code, its name, its Commander decks' count and its hero's cards. */
-export type FeedRelease = { code: string; name: string; decks: number; cards: FeedReleaseCard[] };
+/** `cards`: the hero printings the catalog has, left side, headliner, right side, in that order; `headliner` by position. */
+export type FeedRelease = { code: string; name: string; decks: number; cards: FeedReleaseCard[]; headliner: FeedReleaseCard | null };
 
 export type FeedItem =
   | (FeedBase & { kind: "release"; release: FeedRelease; href: string })
@@ -375,17 +382,21 @@ export function toFeedItem(r: FeedRow): FeedItem {
 const text = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
 const count = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-/** A release's `data`, read defensively (it is jsonb): a hero printing the catalog lacks yet is left out. */
+/**
+ * A release's `data`, read defensively (it is jsonb): a hero printing the catalog lacks yet is left out of `cards`. The
+ * headliner is read by its position (the middle of the three) BEFORE that, so a missing side never puts a side commander
+ * in its place.
+ */
 export function toRelease(d: Record<string, unknown>, code: string, name: string): FeedRelease {
-  const cards = (Array.isArray(d.cards) ? d.cards : []).flatMap((x): FeedReleaseCard[] => {
-    if (!x || typeof x !== "object") return [];
+  const slots = (Array.isArray(d.cards) ? d.cards : []).map((x): FeedReleaseCard | null => {
+    if (!x || typeof x !== "object") return null;
     const c = x as Record<string, unknown>;
     const oracleId = text(c.oracle);
     const cardName = text(c.name);
-    if (!oracleId || !cardName) return [];
-    return [{ oracleId, name: cardName, image: text(c.image), art: text(c.art), identity: Array.isArray(c.identity) ? c.identity.filter((v): v is string => typeof v === "string") : [] }];
+    if (!oracleId || !cardName) return null;
+    return { oracleId, name: cardName, image: text(c.image), art: text(c.art), identity: Array.isArray(c.identity) ? c.identity.filter((v): v is string => typeof v === "string") : [] };
   });
-  return { code, name, decks: count(d.decks) ?? 0, cards };
+  return { code, name, decks: count(d.decks) ?? 0, cards: slots.filter((c): c is FeedReleaseCard => c !== null), headliner: slots[1] ?? null };
 }
 
 /** A piece's `data`, read defensively (it is jsonb); the slug falls back to the key's own. */

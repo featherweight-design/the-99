@@ -37,8 +37,8 @@ export function catalogReadersQuery(kinds: readonly CatalogKind[] = PUSH_CATALOG
     where ${on}`;
 }
 
-/** The reader's Releases push is on: then the release's push stands for its sets' and decks' pushes (C3). */
-export const pushReadsRelease = (prefs: SQL): SQL => sql`${pushKindEnabledAt(prefs, sql`'release'::text`)} is not null`;
+/** The reader gets the release's push (its moment after their Releases push stamp): it stands for its sets' and decks' pushes (C3). */
+export const pushReadsRelease = (prefs: SQL, moment: SQL): SQL => sql`${moment} > ${pushKindEnabledAt(prefs, sql`'release'::text`)}`;
 
 /** Newer than the kind's push stamp, inside the stale window and not after `now`. */
 const pushGate = (kind: CatalogKind, now: Date, staleMs: number): CatalogGate => ({ moment, prefs }) =>

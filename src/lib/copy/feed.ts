@@ -71,7 +71,7 @@ export const feedCopy = {
     kinds: {
       // Set release (R10): first, on by default. Drafts for `/copy-review`.
       release: { name: "Releases", line: "When a set with Commander decks comes out: its page, what fits your decks, one push." },
-      "new-set": { name: "New sets", line: "When any other set comes out." },
+      "new-set": { name: "New sets", line: "When a set comes out." },
       "new-precon": { name: "New precons", line: "When a Commander precon comes out." },
       // Wizards' announcements (announcements handoff, call 7): drafts for `/copy-review`. Default on, so `defaultOn` follows each line.
       "secret-lair": { name: "Secret Lair drops", line: "When Wizards announces a Secret Lair drop, and again before it goes on sale." },

@@ -58,11 +58,6 @@ export function releaseByCode(code: string): ReleaseRecord | null {
   return RELEASES.find((r) => r.code === c) ?? null;
 }
 
-/** Every set code some release reads: its new-set and new-precon items and pushes stand down for the release's own (C3). */
-export function releaseSetCodes(): string[] {
-  return RELEASES.flatMap((r) => [...r.codes]);
-}
-
 /** How long a release stays in What's new: Release day plus Settling in (about four weeks). */
 export const RELEASE_FEED_DAYS = 28;
 /** How long a release leads Home whatever the reader has seen (R9). */
