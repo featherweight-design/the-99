@@ -1,14 +1,15 @@
 // Flipping between decks (deck flip order, handoff `design_handoff_the99_deck_flip_order`): the order a deck page
 // steps through. Opened from the Decks list, it is the list the reader was looking at (shelf, filters and sort
 // applied), written when they pressed a tile. Opened any other way, it is All decks in the saved sort with no
-// filters. Pure: the strip reads storage and the page's deck list and hands them here.
+// filters; a saved Bracket order reads as Last played there, because these rows carry no bracket (the deck page
+// does not pay for the chip's read; deck sort bracket READINESS G7). Pure: the strip reads storage and the page's deck list and hands them here.
 
 import { sortDecks, isDeckSort, DEFAULT_DECK_SORT, type DeckSort } from "./sort";
 
 /** sessionStorage key for the trail. Per tab, so a second tab on another shelf never rewrites this one's order. */
 export const FLIP_KEY = "the99:decks:flip";
 
-/** What the page hands the strip per deck: the fields a sort reads, with dates as epoch ms so they cross the wire. */
+/** What the page hands the strip per deck: the fields a sort reads (all but the bracket), with dates as epoch ms so they cross the wire. */
 export type FlipDeck = {
   id: string;
   name: string;

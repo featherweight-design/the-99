@@ -27,6 +27,14 @@ describe("resolveFlip", () => {
     expect(flip(null, "newest", "b", newest)!.k).toBe(1);
   });
 
+  it("with no trail, a saved Bracket order reads as Last played (these rows carry no bracket)", () => {
+    const played = [deck("a", "Alpha", { lastPlayedAt: 1 }), deck("b", "Bravo", { lastPlayedAt: 3 }), deck("c", "Charlie")];
+    for (const sort of ["bracket", "bracketAsc"]) {
+      const f = flip(null, sort, "a", played)!;
+      expect([f.k, f.prev.id, f.next.id]).toEqual([2, "b", "c"]);
+    }
+  });
+
   it("ignores a trail the chain from the list never reached this deck by", () => {
     // Opened from Home: the deck is in the list's ids but not in what the reader flipped through.
     const f = flip(trailOf({ seen: ["a"] }), "name", "c")!;

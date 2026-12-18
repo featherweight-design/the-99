@@ -116,6 +116,12 @@ export const refreshCopy = {
     sort: (sortLabel: string) => `Sort · ${sortLabel}`,
     // The default order's name in the sort menu and on the trigger. Its own leaf, apart from the filter sheet's `lastPlayedHeading`, so rewording one never moves the other.
     sortLastPlayed: 'Last played',
+    // The Bracket order's menu row; its direction rides beside it on the chosen row and after it on the trigger.
+    sortBracket: 'Bracket',
+    // Bracket's two directions, in Collection price's words. Highest first is the row's default.
+    sortBracketDirection: { desc: 'Highest first', asc: 'Lowest first' },
+    // Said once a pick or a flip has reordered the grid: pressing a checked row changes nothing a screen reader announces in advance.
+    sortAnnounce: (sortLabel: string) => `Sorted by ${sortLabel}.`,
 
     // Tile detail row — the one figure that explains the status.
     //

@@ -18,7 +18,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Chevron } from "../ui/chevron";
 import { refreshCopy } from "../../lib/copy/refresh";
-import { DECK_SORT_LABELS, DECK_SORT_ORDER, type DeckSort } from "../../lib/decks/sort";
+import {
+  DECK_SORT_LABELS,
+  DECK_SORT_ORDER,
+  deckSortHint,
+  deckSortRow,
+  reverseDeckSort,
+  type DeckSort,
+} from "../../lib/decks/sort";
 
 export function DeckSortMenu({
   sort,
@@ -35,6 +42,15 @@ export function DeckSortMenu({
       value={sort}
       order={DECK_SORT_ORDER}
       labels={DECK_SORT_LABELS}
+      // Bracket's two directions share one row (deck sort bracket B2): the row reads `Bracket`, the
+      // chosen direction rides beside its check, and pressing it again flips the direction.
+      rowLabels={{ bracket: refreshCopy.decks.sortBracket }}
+      rowOf={deckSortRow}
+      hintOf={deckSortHint}
+      reverse={reverseDeckSort}
+      // 208 rather than 186 so `Bracket  Highest first ✓` sits on one line with room at 390; 196 under 360, where
+      // the trigger's right edge is 202px in and a wider menu would run off the left edge. Decks only (READINESS G2).
+      menuWidth="w-[196px] min-[360px]:w-[208px]"
       triggerLabel={refreshCopy.decks.sort}
       heading={refreshCopy.filters.sortHeading}
       onChange={onChange}
@@ -65,6 +81,11 @@ export function OrderMenu<T extends string>({
   wideFrom = "chassis",
   action,
   pill,
+  rowLabels,
+  rowOf = (v: T) => v,
+  hintOf = () => undefined,
+  reverse = () => null,
+  menuWidth = "w-[186px]",
 }: {
   value: T;
   order: readonly T[];
@@ -80,6 +101,16 @@ export function OrderMenu<T extends string>({
   /** A labelled pill at every width, for a surface with no filter chassis: the caller's trigger classes (its
    *  size and place in its own row) and the menu's anchor classes. The trigger reads `triggerLabel` and a chevron. */
   pill?: { trigger: string; menu: string };
+  /** A row's own label where it differs from the trigger's (a row that carries a direction). */
+  rowLabels?: Partial<Record<T, string>>;
+  /** The row a value is drawn on, for values that share a row (two directions of one order). Identity by default. */
+  rowOf?: (value: T) => T;
+  /** The words beside the chosen row's check: the direction, for an order that has one. */
+  hintOf?: (value: T) => string | undefined;
+  /** What pressing the chosen row again picks: the other direction, or null to keep the value. */
+  reverse?: (value: T) => T | null;
+  /** The menu's width class. */
+  menuWidth?: string;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -116,7 +147,7 @@ export function OrderMenu<T extends string>({
   // Opening lands on the order already in force rather than the first row, so
   // ↓ moves to the one the reader would choose next. `active` follows from the
   // option's own `onFocus`, which fires on this programmatic focus too.
-  const selectedIndex = order.indexOf(sort);
+  const selectedIndex = order.indexOf(rowOf(sort));
   useEffect(() => {
     if (!open) return;
     items.current[selectedIndex]?.focus();
@@ -184,7 +215,7 @@ export function OrderMenu<T extends string>({
           id={menuId}
           role="menu"
           aria-label={heading}
-          className={`absolute top-full z-20 mt-[6px] w-[186px] ${pill ? pill.menu : "right-0"} overflow-hidden rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] shadow-[0_22px_50px_rgba(0,0,0,0.6)]`}
+          className={`absolute top-full z-20 mt-[6px] ${menuWidth} ${pill ? pill.menu : "right-0"} overflow-hidden rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] shadow-[0_22px_50px_rgba(0,0,0,0.6)]`}
         >
           {order.map((option, i) => (
             <button
@@ -194,26 +225,34 @@ export function OrderMenu<T extends string>({
               }}
               type="button"
               role="menuitemradio"
-              aria-checked={sort === option}
+              aria-checked={rowOf(sort) === option}
               tabIndex={active === i ? 0 : -1}
               onFocus={() => setActive(i)}
               onKeyDown={onKeyDown}
               onClick={() => {
-                onChange(option);
+                // The chosen row again flips an order with a direction; anything else picks the row.
+                onChange((rowOf(sort) === option ? reverse(sort) : null) ?? option);
                 setOpen(false);
                 trigger.current?.focus();
               }}
               className={`flex h-[38px] pointer-coarse:h-auto pointer-coarse:min-h-[44px] pointer-coarse:text-[14px] w-full cursor-pointer items-center border-x-0 border-b-0 border-solid px-[13px] text-left font-sans text-[13px] ${
                 i === 0 ? "border-t-0" : "border-t border-t-[color:var(--elevated)]"
               } ${
-                sort === option
+                rowOf(sort) === option
                   ? "bg-[color:var(--elevated)] text-[color:var(--fg)]"
                   : "bg-transparent text-[color:var(--fg)]"
               }`}
             >
-              <span className="flex-auto">{labels[option]}</span>
+              <span className="flex-auto">{rowLabels?.[option] ?? labels[option]}</span>
+              {rowOf(sort) === option && hintOf(sort) && (
+                // The visually hidden comma makes the row's name read "Bracket, Highest first" (READINESS G5).
+                <span className="mr-[8px] flex-none font-mono text-[11px] text-[color:var(--fg-muted)]">
+                  <span className="sr-only">, </span>
+                  {hintOf(sort)}
+                </span>
+              )}
               {/* Drawn from CSS content so no caller's option text (or test) reads a stray glyph. */}
-              {sort === option && (
+              {rowOf(sort) === option && (
                 <span aria-hidden className="flex-none text-[13px] text-[color:var(--accent-text)] after:content-['✓']" />
               )}
             </button>
