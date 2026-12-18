@@ -3393,7 +3393,7 @@ describe("SetGridView — Deck ▾ (new cards for your decks)", () => {
     search = "deck=gone";
     view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
     expect(screen.queryByText(setFilterCopy.decks.section("Atraxa"))).toBeNull();
-    expect(screen.queryByLabelText(setFilterCopy.countBadgeAria(1))).toBeNull();
+    expect(screen.queryAllByLabelText(setFilterCopy.countBadgeAria(1))).toHaveLength(0);
   });
 
   const row = (id: string) => document.querySelector(`[role="option"][data-code="${id}"]`) as HTMLElement;
@@ -3429,7 +3429,8 @@ describe("SetGridView — Deck ▾ (new cards for your decks)", () => {
     stubDesktop(false);
     search = "deck=d1";
     view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
-    expect(screen.getByLabelText(setFilterCopy.countBadgeAria(1))).toBeInTheDocument();
+    // The open row and the collapsed bar each draw the badge.
+    expect(screen.getAllByLabelText(setFilterCopy.countBadgeAria(1)).length).toBeGreaterThan(0);
   });
 
   it("counts a deck's row by fits plus in-deck cards, its band by fits only", () => {
