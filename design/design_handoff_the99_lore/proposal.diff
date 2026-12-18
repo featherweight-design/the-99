@@ -1,0 +1,475 @@
+diff --git a/src/components/feed/feed-item.tsx b/src/components/feed/feed-item.tsx
+--- a/src/components/feed/feed-item.tsx
++++ b/src/components/feed/feed-item.tsx
+@@ -129,6 +129,9 @@
+         line: item.combo ? c.line.combo(item.combo.added) : null,
+         press: c.press.combo,
+       };
++    case "lore":
++      // Lore R1: the week's piece, its own title and hook; the press opens the piece in the app.
++      return { title: item.lore?.title ?? c.kicker.lore, line: item.lore?.hook ?? null, press: c.press.lore };
+     case "secret-lair":
+     case "commander-decklists":
+     case "wizards-news":
+diff --git a/src/components/lore/lore-index.tsx b/src/components/lore/lore-index.tsx
+--- a/src/components/lore/lore-index.tsx
++++ b/src/components/lore/lore-index.tsx
+@@ -0,0 +1,49 @@
++// Lore R1 (design proposal): /lore, every week so far, grouped by arc, newest first. Public like the pieces. At launch
++// it holds one arc with one week out; later weeks fill in as they publish.
++
++import type { LorePiece } from "../../lib/lore/sample";
++import { ArcStrip } from "./lore-piece";
++import { PrimaryButton } from "../ui/button";
++
++const MONO = "font-mono text-[10.5px] font-medium uppercase tracking-[.14em]";
++
++export function LoreIndexView({ piece }: { piece: LorePiece }) {
++  return (
++    <main className="mx-auto flex w-full max-w-[1180px] flex-col gap-[22px] px-[16px] pb-[40px] md:px-[34px]">
++      <header className="flex flex-col gap-[6px] pt-[22px] md:pt-[26px]">
++        <h1 className="m-0 font-display text-[23px] leading-[1.15] font-bold text-[color:var(--fg)] sm:text-[28px]">Lore</h1>
++        <p className="m-0 max-w-[640px] text-[14px] leading-[1.55] text-[color:var(--fg-body)]">
++          A card every Monday: its artist, and the story behind it, retold short from Wizards’ Magic Story with links to the rest.
++        </p>
++      </header>
++
++      <section aria-labelledby="lore-this-week" className="relative flex flex-col overflow-hidden rounded-[14px] [border:1px_solid_var(--accent)] bg-[color:var(--surface-rail)] md:flex-row">
++        <img src={piece.card.art} alt="" className="block h-[180px] w-full object-cover object-[50%_30%] md:h-auto md:w-[46%]" />
++        <div className="flex flex-col gap-[8px] p-[16px] md:justify-center md:p-[24px_28px]">
++          <p className={`m-0 ${MONO} text-[color:var(--accent-text)]`}>This week · {piece.arc.name}, week {piece.week} of {piece.arc.weeks}</p>
++          <h2 id="lore-this-week" className="m-0 font-display text-[20px] leading-[1.2] font-bold text-[color:var(--fg)] md:text-[26px]">{piece.title}</h2>
++          <p className="m-0 text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{piece.hook}</p>
++          <p className="m-0 font-mono text-[11px] text-[color:var(--fg-muted)]">By {piece.writer} · Art by {piece.card.artist} · {piece.date} · {piece.readMinutes} min read</p>
++          <div className="pt-[6px]">
++            <PrimaryButton href={`/lore/${piece.slug}`} className="flex h-[44px] items-center justify-center rounded-[10px] px-[16px] text-[14px] sm:inline-flex sm:h-[34px] sm:rounded-[8px] sm:text-[13px]">
++              Read the story
++            </PrimaryButton>
++          </div>
++        </div>
++      </section>
++
++      <ArcStrip piece={piece} />
++
++      <section aria-labelledby="lore-how" className="flex max-w-[680px] flex-col gap-[8px]">
++        <h2 id="lore-how" className="m-0 flex items-center gap-[9px] font-display text-[17px] font-semibold text-[color:var(--fg)]">
++          <span aria-hidden className="h-[7px] w-[7px] flex-none rotate-45 bg-[color:var(--accent)]" />How we pick
++        </h2>
++        <p className="m-0 text-[14px] leading-[1.6] text-[color:var(--fg-body)]">
++          Weeks come in arcs of four to six, each with one thread: the legends of a new set in story order, one artist’s work
++          across the years, or one character through their printings. Every story arc follows a story Wizards has published,
++          and links to it. Each piece is written by a person, in our own words.
++        </p>
++      </section>
++    </main>
++  );
++}
+diff --git a/src/components/lore/lore-piece.tsx b/src/components/lore/lore-piece.tsx
+--- a/src/components/lore/lore-piece.tsx
++++ b/src/components/lore/lore-piece.tsx
+@@ -0,0 +1,205 @@
++// Lore R1 (design proposal): one week's piece, /lore/[slug]. A public page (free to read, signed in or out), drawn in the
++// app's shell. The story is Wizards'; the page retells it short, in The 99's words, and sends the reader to Wizards for the
++// rest. Signed out, the "Yours" lines are absent.
++
++import type { LorePiece } from "../../lib/lore/sample";
++import { IdentityPips } from "../commanders/commander-art";
++import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
++import { GhostButton } from "../ui/button";
++import { LinkOutLabel } from "../ui/link-out-icon";
++
++const MONO = "font-mono text-[10.5px] font-medium uppercase tracking-[.14em]";
++const BODY = "m-0 text-[15px] leading-[1.7] text-[color:var(--fg-body)] md:text-[16px]";
++const H2 = "m-0 flex items-center gap-[9px] font-display text-[17px] font-semibold leading-[1.2] text-[color:var(--fg)]";
++
++function Diamond() {
++  return <span aria-hidden className="h-[7px] w-[7px] flex-none rotate-45 bg-[color:var(--accent)]" />;
++}
++
++/** The card itself, at card shape, tilted as Home's lead tilts its card. */
++function CardFace({ piece, w }: { piece: LorePiece; w: number }) {
++  return (
++    <img
++      src={piece.card.image}
++      alt={piece.card.name}
++      style={{ width: w, height: Math.round((w * 88) / 63) }}
++      className="block flex-none -rotate-2 rounded-[4.75%/3.5%] shadow-[0_14px_30px_rgba(0,0,0,.55)]"
++    />
++  );
++}
++
++function Yours({ piece }: { piece: LorePiece }) {
++  if (!piece.owned) return null;
++  return (
++    <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">
++      <span className="text-[color:var(--accent-text)]">You own {piece.owned.copies}</span>
++      {piece.owned.decks.length ? <> · in {piece.owned.decks.join(", ")}</> : null}
++    </p>
++  );
++}
++
++function CardAside({ piece }: { piece: LorePiece }) {
++  return (
++    <div className="flex flex-col gap-[16px]">
++      <div className="flex justify-center py-[6px]">
++        <CardFace piece={piece} w={244} />
++      </div>
++      <div className="flex flex-col gap-[4px]">
++        <p className="m-0 font-display text-[16px] font-semibold text-[color:var(--fg)]">{piece.card.name}</p>
++        <p className="m-0 font-mono text-[11px] text-[color:var(--fg-muted)]">{piece.card.set} · #{piece.card.number}</p>
++        <Yours piece={piece} />
++      </div>
++      <GhostButton href="#card" className="flex h-[44px] items-center justify-center rounded-[10px] text-[14px] sm:h-[36px] sm:rounded-[8px] sm:text-[13px]">
++        Open the card
++      </GhostButton>
++      <ArtistBox piece={piece} />
++    </div>
++  );
++}
++
++function ArtistBox({ piece }: { piece: LorePiece }) {
++  return (
++    <DeckBox className="mt-0! md:mt-0!">
++      <DeckBoxBand title="The artist" />
++      <div className="flex flex-col gap-[6px] px-[14px] py-[12px] md:px-[16px]">
++        <p className="m-0 font-display text-[16px] font-semibold text-[color:var(--fg)]">{piece.card.artist}</p>
++        <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">Painted this week’s card. {piece.artistCards} of their cards are in your collection.</p>
++      </div>
++      <DeckBoxFoot>
++        <a href="#artist" className="text-[13px] font-medium text-[color:var(--fg)] no-underline">See every card by {piece.card.artist} ›</a>
++      </DeckBoxFoot>
++    </DeckBox>
++  );
++}
++
++function Sources({ piece }: { piece: LorePiece }) {
++  return (
++    <DeckBox className="mt-0! md:mt-0!" aria-labelledby="lore-sources">
++      <DeckBoxBand id="lore-sources" title="The full story, from Wizards" />
++      <p className="m-0 px-[14px] pt-[12px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)] md:px-[16px]">
++        This story belongs to Wizards of the Coast. We retell a little of it here; all of it is free on their site.
++      </p>
++      <ul className="m-0 flex list-none flex-col p-0 px-[14px] py-[6px] md:px-[16px]">
++        {piece.sources.map((s) => (
++          <li key={s.title} className="flex min-h-[52px] items-center justify-between gap-[14px] py-[8px] [&+&]:[border-top:1px_solid_var(--border)]">
++            <span className="flex min-w-0 flex-col gap-[2px]">
++              <span className="text-[14px] font-medium text-[color:var(--fg)]">{s.title}</span>
++              <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{s.by} · {s.date}</span>
++            </span>
++            <a href={s.url} className="flex-none text-[13px] font-medium whitespace-nowrap text-[color:var(--fg)] no-underline">
++              <LinkOutLabel>{s.kind === "listen" ? "Listen" : "Read on Wizards"}</LinkOutLabel>
++            </a>
++          </li>
++        ))}
++      </ul>
++    </DeckBox>
++  );
++}
++
++/** The arc: every week, this one marked, the rest by college and date until they publish. */
++export function ArcStrip({ piece, compact = false }: { piece: LorePiece; compact?: boolean }) {
++  return (
++    <DeckBox className="mt-0! md:mt-0!" aria-labelledby="lore-arc">
++      <DeckBoxBand id="lore-arc" title={piece.arc.name} count={`${piece.arc.weeks} WEEKS`} />
++      <p className="m-0 px-[14px] pt-[12px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)] md:px-[16px]">{piece.arc.line}</p>
++      <ol className={`m-0 grid list-none gap-[8px] p-[12px_14px_14px] md:p-[12px_16px_16px] ${compact ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-5"}`}>
++        {piece.arc.parts.map((p) => {
++          const now = p.week === piece.week;
++          return (
++            <li
++              key={p.week}
++              className={`flex ${compact ? "flex-row items-center" : "flex-row items-center sm:flex-col sm:items-start"} gap-[10px] rounded-[10px] p-[10px] ${now ? "[border:1px_solid_var(--accent)] bg-[color:var(--surface-rail)]" : "[border:1px_solid_var(--border)]"}`}
++            >
++              {p.art ? (
++                <img src={p.art} alt="" className={`block flex-none rounded-[6px] object-cover ${compact ? "h-[40px] w-[56px]" : "h-[40px] w-[56px] sm:h-[72px] sm:w-full"}`} />
++              ) : (
++                <span aria-hidden className={`flex flex-none items-center justify-center rounded-[6px] bg-[color:var(--surface-sunken)] ${compact ? "h-[40px] w-[56px]" : "h-[40px] w-[56px] sm:h-[72px] sm:w-full"}`}>
++                  <IdentityPips colorIdentity={p.colors} size={9} gap={4} />
++                </span>
++              )}
++              <span className="flex min-w-0 flex-col gap-[2px]">
++                <span className={`${MONO} text-[9.5px] ${now ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-muted)]"}`}>
++                  Week {p.week} · {now ? "This week" : p.date}
++                </span>
++                <span className="text-[13px] leading-[1.35] font-medium text-[color:var(--fg)]">{p.card ? p.card.split(",")[0] : p.college}</span>
++                {p.card ? <span className="text-[12px] text-[color:var(--fg-muted)]">{p.college}</span> : <span className="text-[12px] text-[color:var(--fg-faint)]">Not out yet</span>}
++              </span>
++            </li>
++          );
++        })}
++      </ol>
++    </DeckBox>
++  );
++}
++
++export function LorePieceView({ piece }: { piece: LorePiece }) {
++  return (
++    <article className="mx-auto flex w-full max-w-[1180px] flex-col px-[16px] pb-[40px] md:px-[34px]">
++      <p className="m-0 pt-[16px] font-mono text-[11px] text-[color:var(--fg-faint)]">
++        <a href="/lore" className="text-[color:var(--fg-muted)] no-underline">Lore</a> › {piece.arc.name}
++      </p>
++      <header className="flex flex-col gap-[8px] pt-[18px] md:pt-[22px]">
++        <p className={`m-0 ${MONO} text-[color:var(--accent-text)]`}>Card of the week · Week {piece.week} of {piece.arc.weeks}</p>
++        <h1 className="m-0 font-display text-[27px] leading-[1.15] font-bold text-[color:var(--fg)] md:text-[38px]">{piece.title}</h1>
++        <p className="m-0 text-[15px] leading-[1.55] text-[color:var(--fg-body)] md:max-w-[680px] md:text-[17px]">{piece.hook}</p>
++        <p className="m-0 font-mono text-[11px] text-[color:var(--fg-muted)]">By <span className="text-[color:var(--fg)]">{piece.writer}</span> · {piece.date} · {piece.readMinutes} min read</p>
++      </header>
++
++      <div className="mt-[18px] grid grid-cols-1 gap-[28px] md:mt-[24px] min-[1000px]:grid-cols-[minmax(0,1fr)_288px] min-[1000px]:gap-[44px]">
++        <div className="flex min-w-0 flex-col gap-[22px]">
++          <figure className="m-0 flex flex-col gap-[8px]">
++            <img src={piece.card.art} alt="" className="block h-[220px] w-full rounded-[12px] object-cover object-[50%_30%] md:h-[380px]" />
++            <figcaption className="flex items-center gap-[8px] font-mono text-[11px] text-[color:var(--fg-muted)]">
++              Art by {piece.card.artist} · {piece.card.name}
++            </figcaption>
++          </figure>
++
++          {/* Phone: the card sits beside its name before the story; the aside carries it from 1000. */}
++          <div className="flex items-center gap-[16px] min-[1000px]:hidden">
++            <CardFace piece={piece} w={104} />
++            <div className="flex min-w-0 flex-col gap-[6px]">
++              <p className="m-0 font-display text-[15px] font-semibold text-[color:var(--fg)]">{piece.card.name}</p>
++              <p className="m-0 font-mono text-[10.5px] text-[color:var(--fg-muted)]">{piece.card.set} · #{piece.card.number}</p>
++              <Yours piece={piece} />
++              <a href="#card" className="text-[13px] font-medium text-[color:var(--fg)] no-underline">Open the card ›</a>
++            </div>
++          </div>
++
++          <div className="flex max-w-[680px] flex-col gap-[16px]">
++            <p className={BODY}>{piece.body[0]}</p>
++            <p className={BODY}>{piece.body[1]}</p>
++            <blockquote className="m-0 flex flex-col gap-[6px] [border-left:3px_solid_var(--accent)] py-[4px] pl-[18px]">
++              <p className="m-0 font-sans text-[18px] leading-[1.5] text-[color:var(--fg)] italic md:text-[21px]">“{piece.card.flavor}”</p>
++              <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">Flavor text, {piece.card.name}</span>
++            </blockquote>
++            <p className={BODY}>{piece.body[2]}</p>
++            <p className={BODY}>{piece.body[3]}</p>
++          </div>
++
++          <section className="flex max-w-[680px] flex-col gap-[12px]" aria-labelledby="lore-art">
++            <h2 id="lore-art" className={H2}><Diamond />{piece.art.lead}</h2>
++            <p className={BODY}>{piece.art.text}</p>
++            <ol className="m-0 flex list-none flex-col p-0">
++              {piece.then.map((t) => (
++                <li key={t.year} className="flex items-baseline gap-[14px] py-[9px] [&+&]:[border-top:1px_solid_var(--border)]">
++                  <span className="w-[40px] flex-none font-mono text-[11.5px] text-[color:var(--accent-text)]">{t.year}</span>
++                  <span className="text-[14px] text-[color:var(--fg)]">{t.name}</span>
++                  <span className="ml-auto text-[13px] whitespace-nowrap text-[color:var(--fg-muted)]">by {t.artist}</span>
++                </li>
++              ))}
++            </ol>
++          </section>
++
++          <div className="min-[1000px]:hidden"><ArtistBox piece={piece} /></div>
++          <Sources piece={piece} />
++          <ArcStrip piece={piece} />
++          <p className="m-0 text-[12px] leading-[1.55] text-[color:var(--fg-muted)] md:max-w-[680px]">
++            Written by {piece.writer} for The 99, retold from Wizards’ published story, which it links back to. New every Monday.{" "}
++            <a href="/lore" className="text-[color:var(--fg)] no-underline">Every week so far ›</a>
++          </p>
++        </div>
++        <aside className="hidden min-[1000px]:block"><CardAside piece={piece} /></aside>
++      </div>
++    </article>
++  );
++}
+diff --git a/src/components/public/card-page.tsx b/src/components/public/card-page.tsx
+--- a/src/components/public/card-page.tsx
++++ b/src/components/public/card-page.tsx
+@@ -1,3 +1,4 @@
++import { LinkOutLabel } from "../ui/link-out-icon";
+ import { Fragment } from "react";
+ 
+ import { factsFor } from "../../lib/bracket/facts";
+@@ -234,6 +235,35 @@
+               </p>
+             </div>
+             {card.oracleText ? <RulesText text={card.oracleText} keywords={card.keywords} faces={card.faces} /> : null}
++            {/* Lore R1: flavor text under the rules, then the art credit, then the story box. */}
++            {card.flavorText ? (
++              <p data-lore-flavor className="m-0 mt-[14px] text-[15px] leading-[1.6] text-[color:var(--fg-muted)] italic md:text-[16px]">{card.flavorText}</p>
++            ) : null}
++            {card.artist ? (
++              <p data-lore-artist className="m-0 mt-[10px] font-mono text-[11.5px] text-[color:var(--fg-muted)]">
++                Art by <a href="#artist" className="text-[color:var(--fg)] no-underline">{card.artist}</a>
++              </p>
++            ) : null}
++            {card.story ? (
++              <div data-lore-story className="mt-[16px] overflow-hidden rounded-[10px] border border-[color:var(--border)] bg-[color:var(--surface-rail)]">
++                <h2 className={`m-0 px-[16px] pt-[14px] font-normal text-[9.5px] md:px-[20px] md:text-[10px] ${LABEL}`}>The story</h2>
++                {card.story.lore ? (
++                  <a href={card.story.lore.href} className="flex min-h-[52px] items-center justify-between gap-[12px] px-[16px] py-[10px] no-underline md:px-[20px]">
++                    <span className="flex flex-col gap-[3px]">
++                      <span className="font-mono text-[10px] font-medium tracking-[.14em] text-[color:var(--accent-text)] uppercase">Card of the week · {card.story.lore.when}</span>
++                      <span className="text-[15px] font-semibold text-[color:var(--fg)]">{card.story.lore.title}</span>
++                    </span>
++                    <span aria-hidden className="text-[18px] text-[color:var(--fg-muted)]">›</span>
++                  </a>
++                ) : null}
++                {card.story.wizards ? (
++                  <a href={card.story.wizards.href} className="flex min-h-[48px] items-center justify-between gap-[12px] border-t border-[color:var(--border)] px-[16px] py-[10px] text-[14px] text-[color:var(--fg-body)] no-underline md:px-[20px]">
++                    <span>{card.story.wizards.title}</span>
++                    <span className="flex-none text-[13px] font-medium text-[color:var(--fg)]"><LinkOutLabel>Read on Wizards</LinkOutLabel></span>
++                  </a>
++                ) : null}
++              </div>
++            ) : null}
+             <BracketFacts card={card} />
+             <FactsRow card={card} />
+             <PublicPrintings
+diff --git a/src/lib/copy/feed.ts b/src/lib/copy/feed.ts
+--- a/src/lib/copy/feed.ts
++++ b/src/lib/copy/feed.ts
+@@ -81,6 +81,8 @@
+       "spare-share": friendShareCopy.feed.settings,
+       trade: tradeCopy.feed.settings,
+       combo: { name: "Combos you can make", line: "You now own both halves of a two-card combo." },
++      // Lore R1 (DRAFT): the weekly feature. Default on, like Wizards' news.
++      lore: { name: "Card of the week", line: "One card, its artist and the story behind it, every Monday." },
+     } satisfies Record<FeedKind, { name: string; line: string }>,
+     /** After a default-on kind's line (spare requests, board `Friend-Side`): it starts checked and stays so. */
+     defaultOn: "On by default.",
+@@ -213,6 +215,7 @@
+       "spare-share": friendShareCopy.feed.kicker,
+       trade: tradeCopy.feed.kicker,
+       combo: "Combo",
++      lore: "Card of the week",
+     } satisfies Record<FeedKind, string>,
+     /** Each kind's one title. */
+     title: {
+@@ -260,6 +263,7 @@
+     },
+     /** The press, ending `›` where drawn as a link. */
+     press: {
++      lore: "Read the story",
+       newSet: "See the set",
+       newPrecon: "Open in Precons",
+       /** The card on Mana Pool, in a new tab (Hugh, 2026-10-27). Its own words, shorter than card details' link out; the
+diff --git a/src/lib/feed/kinds.ts b/src/lib/feed/kinds.ts
+--- a/src/lib/feed/kinds.ts
++++ b/src/lib/feed/kinds.ts
+@@ -20,7 +20,7 @@
+ export type AnnouncementFeedKind = (typeof ANNOUNCEMENT_KINDS)[number];
+ 
+ /** In Settings' order: the three Announcements kinds sit after New precons (handoff README, call 7). */
+-export const FEED_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo"] as const;
++export const FEED_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo", "lore"] as const;
+ 
+ export type FeedKind = (typeof FEED_KINDS)[number];
+ 
+@@ -61,7 +61,7 @@
+  * answer, so it is heard of by default, and Wizards' own announcements start on (handoff README, call 7). A default-on kind is on while it is stamped in `feed_kinds` or absent from both
+  * `feed_kinds` and `feed_kinds_declined`; turned off, it moves to `feed_kinds_declined`. Every other kind starts off.
+  */
+-export const DEFAULT_ON_KINDS = ["spare-request", "trade", "spare-share", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
++export const DEFAULT_ON_KINDS = ["spare-request", "trade", "spare-share", ...ANNOUNCEMENT_KINDS, "lore"] as const satisfies readonly FeedKind[];
+ export const isDefaultOn = (k: FeedKind): boolean => (DEFAULT_ON_KINDS as readonly FeedKind[]).includes(k);
+ 
+ const KIND_SET = new Set<string>(FEED_KINDS);
+@@ -75,7 +75,7 @@
+  * Home, waiting on you first. Every kind appears exactly once here or in `NEVER_LEADS`.
+  */
+ export const LEAD_PRIORITY: readonly FeedKind[] = [
+-  "spare-request", "trade", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair",
++  "spare-request", "trade", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair", "lore",
+ ];
+ 
+ /**
+diff --git a/src/lib/lore/sample.ts b/src/lib/lore/sample.ts
+--- a/src/lib/lore/sample.ts
++++ b/src/lib/lore/sample.ts
+@@ -0,0 +1,80 @@
++// Lore R1 (design proposal, not shipped): the shape of one weekly piece and its arc, filled with the first arc's sample.
++// Every claim in `body` traces to a Wizards page in `sources`; the card's own text (name, flavor text, artist) comes from
++// the catalog. Written by a person (our writer) in their own words, never model-drafted; an admin schedules it.
++
++export type LoreSource = { title: string; by: string; date: string; url: string; kind: "read" | "listen" };
++export type ArcPart = { week: number; date: string; college: string; colors: string[]; slug: string | null; card: string | null; art: string | null; image: string | null };
++export type LorePiece = {
++  slug: string;
++  arc: { name: string; line: string; why: string; weeks: number; parts: ArcPart[] };
++  week: number;
++  date: string;
++  readMinutes: number;
++  writer: string;
++  title: string;
++  hook: string;
++  card: { name: string; set: string; number: string; image: string; art: string; artist: string; flavor: string; colors: string[] };
++  owned: { copies: number; decks: string[] } | null;
++  artistCards: number;
++  body: string[];
++  art: { lead: string; text: string };
++  then: { year: string; name: string; artist: string }[];
++  sources: LoreSource[];
++};
++
++const parts: ArcPart[] = [
++  { week: 1, date: "Dec 14", college: "Prismari", colors: ["U", "R"], slug: "rootha-mastering-the-moment", card: "Rootha, Mastering the Moment", art: "art/crop-rootha.jpg", image: "art/c-rootha.jpg" },
++  { week: 2, date: "Dec 21", college: "Silverquill", colors: ["W", "B"], slug: null, card: null, art: null, image: null },
++  { week: 3, date: "Dec 28", college: "Witherbloom", colors: ["B", "G"], slug: null, card: null, art: null, image: null },
++  { week: 4, date: "Jan 4", college: "Quandrix", colors: ["G", "U"], slug: null, card: null, art: null, image: null },
++  { week: 5, date: "Jan 11", college: "Lorehold", colors: ["R", "W"], slug: null, card: null, art: null, image: null },
++];
++
++export const ROOTHA: LorePiece = {
++  slug: "rootha-mastering-the-moment",
++  arc: {
++    name: "Back to Strixhaven",
++    line: "Five students from the first Strixhaven, back in Wizards’ Secrets of Strixhaven. One college a week.",
++    why: "Each new Commander legend in Secrets of Strixhaven Commander is a student players first met in 2021.",
++    weeks: 5,
++    parts,
++  },
++  week: 1,
++  date: "Monday, December 14",
++  readMinutes: 4,
++  writer: "Robin Hale",
++  title: "Rootha is still chasing the moment",
++  hook: "The Prismari sorcerer is back at Strixhaven, and her thesis still isn’t finished.",
++  card: {
++    name: "Rootha, Mastering the Moment",
++    set: "Secrets of Strixhaven Commander",
++    number: "8",
++    image: "art/c-rootha.jpg",
++    art: "art/crop-rootha.jpg",
++    artist: "Lie Setiawan",
++    flavor: "The great thrill of perfection is that we’ll always be chasing it.",
++    colors: ["U", "R"],
++  },
++  owned: { copies: 1, decks: ["Spellslinger Showcase"] },
++  artistCards: 3,
++  body: [
++    "When Magic first went to Strixhaven in 2021, Rootha was a Prismari student: an orc sorcerer in the college of elemental arts, where a spell is judged like a performance. Her first card, Rootha, Mercurial Artist, was painted by Chris Rahn.",
++    "Secrets of Strixhaven finds her still on campus. Wizards’ story says she has put off graduating because she can’t finish a thesis she has lingered on for years. In a college that prizes the perfect performance, “not done yet” can feel like the only honest answer.",
++    "Her new card puts it in one line of flavor text, and it plays the same way: the bigger the instant or sorcery you cast before combat, the bigger the Elemental she conjures. The best turn is always the next one.",
++    "She also feels conflicted, and small, about the Invocation of the Founders, the ritual at the heart of this year’s story. Where that leads is Wizards’ to tell. The full story is free on their site.",
++  ],
++  art: {
++    lead: "The art",
++    text: "Lie Setiawan paints Rootha mid-spell, ribbons of blue and red pouring off her hands toward a stone bridge: Prismari’s two colours, and the card’s.",
++  },
++  then: [
++    { year: "2021", name: "Rootha, Mercurial Artist", artist: "Chris Rahn" },
++    { year: "2026", name: "Rootha, Mastering the Moment", artist: "Lie Setiawan" },
++  ],
++  sources: [
++    { title: "The Legends of Secrets of Strixhaven", by: "Lauren Bond and Laurel Pratt", date: "Apr 13, 2026", url: "https://magic.wizards.com/en/news/magic-story/the-legends-of-secrets-of-strixhaven", kind: "read" },
++    { title: "Planeswalker’s Guide to Secrets of Strixhaven", by: "Lauren Bond and Laurel Pratt", date: "Mar 16, 2026", url: "https://magic.wizards.com/en/news/magic-story/planeswalkers-guide-to-secrets-of-strixhaven", kind: "read" },
++    { title: "Secrets of Strixhaven, the main story", by: "Six episodes", date: "from Mar 23, 2026", url: "https://magic.wizards.com/en/story", kind: "read" },
++    { title: "The Magic Story Podcast", by: "Wizards of the Coast", date: "episodes read aloud", url: "https://magic-story.transistor.fm", kind: "listen" },
++  ],
++};
+diff --git a/src/lib/public/card.ts b/src/lib/public/card.ts
+--- a/src/lib/public/card.ts
++++ b/src/lib/public/card.ts
+@@ -50,6 +50,10 @@
+    * exactly a card with a `commander_support` row (any state). The card page links to it only when it is set.
+    */
+   commanderSlug: string | null;
++  /** Lore R1: the pictured printing's flavor text and artist (catalog columns to add), and its story links. */
++  flavorText?: string | null;
++  artist?: string | null;
++  story?: { lore: { title: string; href: string; when: string } | null; wizards: { title: string; href: string } | null } | null;
+ };
+ 
+ export type PublicCardResult =
