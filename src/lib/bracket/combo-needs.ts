@@ -1,5 +1,4 @@
 import { castFaceText } from "../cards/facet";
-import { sourceProduces } from "../mana/supply";
 import type { CardRef, ComboLive, ComboNeedKind, ComboRef } from "../profile/types";
 
 /**
@@ -10,9 +9,11 @@ import type { CardRef, ComboLive, ComboNeedKind, ComboRef } from "../profile/typ
  * three shapes a decklist can answer and leaves every other line counting, as it did before:
  *
  * - "Creatures (or Nonland permanents) you control can tap to produce at least {N}": a card of that kind
- *   in the deck whose own ability adds mana (`sourceProduces`, `tapsForMana`).
+ *   in the deck with a `{T}: Add` ability of its own, or (creatures) a card that gives creatures one
+ *   (Cryptolith Rite). Read off the cast face's text, reminder text kept (Dryad Arbor), never off the
+ *   colour it makes: a dork whose colour can't be read (Incubation Druid) still taps for mana.
  * - "You have a way to give X lifelink" / "X has lifelink": a card that grants lifelink to another creature.
- * - "You have a way to gain life": a card that gains life.
+ * - "You have a way to gain life": a card that gains life, or has or grants lifelink (Basilisk Collar).
  *
  * MET MEANS ONE CARD OF THE KIND (G2). The amount (`{2}`) and the colour are not checked: a deck with one
  * mana creature and a land to spare is the honest reading, and a stricter test would under-count real
@@ -34,7 +35,7 @@ export type NeedCard = {
 };
 
 type Need =
-  | { kind: "mana"; scope: "creatures" | "nonland" }
+  | { kind: "mana" | "manaNonland" }
   | { kind: "lifelink"; subject: string | null }
   | { kind: "gainLife" };
 
@@ -71,7 +72,7 @@ export function readNeedLine(line: string, pieces: readonly CardRef[]): Line {
     return { trivial: true };
   }
   const mana = text.match(MANA);
-  if (mana) return { trivial: false, need: { kind: "mana", scope: mana[1].toLowerCase() === "creatures" ? "creatures" : "nonland" } };
+  if (mana) return { trivial: false, need: { kind: mana[1].toLowerCase() === "creatures" ? "mana" : "manaNonland" } };
   if (GAIN_LIFE.test(text)) return { trivial: false, need: { kind: "gainLife" } };
   return { trivial: false, need: null };
 }
@@ -88,17 +89,24 @@ function hasLifelink(c: NeedCard): boolean {
   return c.keywords.some((k) => k.toLowerCase() === "lifelink");
 }
 
-function meets(need: Need, c: NeedCard, deckColors: readonly string[]): boolean {
+/** A `{T}: Add …` ability, costs beside the tap allowed (`{T}, Pay 1 life: Add`). */
+const TAPS_FOR_MANA = /\{T\}[^:]*:\s*Add\b/i;
+/** Gives creatures a mana ability: Cryptolith Rite, Song of Freyalise, Paradise Mantle. */
+const GRANTS_TAP_MANA = /\bcreatures?\b[^.]*\b(?:have|has|gains?)\b[^.]*"\{T\}[^"]*:\s*Add\b/i;
+
+function meets(need: Need, c: NeedCard): boolean {
   const front = c.typeLine.split(" // ")[0];
-  if (need.kind === "mana") {
-    if (/\bland\b/i.test(front) && !/\bcreature\b/i.test(front)) return false;
-    if (/\b(instant|sorcery)\b/i.test(front)) return false;
-    if (need.scope === "creatures" && !/\bcreature\b/i.test(front)) return false;
-    return sourceProduces(c, ["tapsForMana"], deckColors).length > 0;
-  }
   const text = textOf(c);
+  if (need.kind === "mana" || need.kind === "manaNonland") {
+    if (/\b(instant|sorcery)\b/i.test(front)) return false;
+    if (need.kind === "mana" && GRANTS_TAP_MANA.test(text)) return true;
+    if (/\bland\b/i.test(front) && !/\bcreature\b/i.test(front)) return false;
+    if (need.kind === "mana" && !/\bcreature\b/i.test(front)) return false;
+    // Quoted abilities count too: Dryad Arbor's reminder ("it has \"{T}: Add {G}.\"") is its only one.
+    return TAPS_FOR_MANA.test(text);
+  }
   if (need.kind === "lifelink") return GRANTS_LIFELINK.test(text);
-  return GAINS_LIFE.test(text) || hasLifelink(c);
+  return GAINS_LIFE.test(text) || hasLifelink(c) || /\blifelink\b/i.test(text);
 }
 
 /**
@@ -108,7 +116,6 @@ function meets(need: Need, c: NeedCard, deckColors: readonly string[]): boolean 
 export function comboLive(
   combo: Pick<ComboRef, "cards" | "notablePrerequisites">,
   cards: readonly NeedCard[],
-  deckColors: readonly string[],
 ): ComboLive {
   const lines = (combo.notablePrerequisites ?? "").split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
   const pieceIds = new Set(combo.cards.map((c) => c.oracleId));
@@ -122,8 +129,8 @@ export function comboLive(
       continue;
     }
     const need = read.need;
-    const pool = need.kind === "mana" ? cards : cards.filter((c) => !pieceIds.has(c.oracleId));
-    const by = pool.filter((c) => meets(need, c, deckColors));
+    const pool = need.kind === "mana" || need.kind === "manaNonland" ? cards : cards.filter((c) => !pieceIds.has(c.oracleId));
+    const by = pool.filter((c) => meets(need, c));
     if (by.length === 0) {
       return { state: "missing", need: need.kind, subject: need.kind === "lifelink" ? need.subject : null };
     }
@@ -138,12 +145,11 @@ export function comboLive(
 export function readCombos(
   combos: readonly ComboRef[],
   cards: readonly NeedCard[],
-  deckColors: readonly string[],
 ): { counted: ComboRef[]; notLive: ComboRef[] } {
   const counted: ComboRef[] = [];
   const notLive: ComboRef[] = [];
   for (const combo of combos) {
-    const live = comboLive(combo, cards, deckColors);
+    const live = comboLive(combo, cards);
     (live.state === "missing" ? notLive : counted).push({ ...combo, live });
   }
   return { counted, notLive };

@@ -23,7 +23,8 @@ const NAMES_PHONE = 3;
  * behind every one that has cards.
  *
  * ONE RULE GOVERNS THE TAB: the climb states, the findings open. A present finding's control
- * opens its receipt and a zero draws no control at all; the section's only other control is the
+ * opens its receipt and a zero draws no control at all, except the combo tile holding combos that are
+ * not live in this deck (combo needs R1), whose "see why" opens onto them; the section's only other control is the
  * head row's `How we make these decisions →`, which is about all five rather than any one.
  *
  * ONE LIST AT BOTH WIDTHS, restyled rather than drawn twice. Desktop lays the five out as tiles

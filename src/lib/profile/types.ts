@@ -81,8 +81,8 @@ export type ComboRef = {
   live?: ComboLive;
 };
 
-/** The three Needs shapes The 99 checks against a deck's cards. */
-export type ComboNeedKind = "mana" | "lifelink" | "gainLife";
+/** The Needs shapes The 99 checks against a deck's cards: mana from creatures, mana from any nonland permanent, a lifelink grant, life gain. */
+export type ComboNeedKind = "mana" | "manaNonland" | "lifelink" | "gainLife";
 
 /**
  * - sure: no Needs line beyond the two pieces themselves. Counts.

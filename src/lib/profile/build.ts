@@ -390,7 +390,7 @@ export function buildDeckProfile(input: ProfileInput): DeckProfile {
   // NOT LIVE (combo needs, handoff design_handoff_the99_combo_needs N1–N2): a held combo whose
   // checked Needs line this deck cannot meet sets no bracket. Everything downstream (reach, the
   // finding's figure, `slotDeck`) reads `counted`; `notLive` is shown on the tile and the sheet only.
-  const combos = readCombos(input.twoCardCombos, cards, input.identity);
+  const combos = readCombos(input.twoCardCombos, cards);
   const byId = new Map(cards.map((c) => [c.oracleId, c]));
   const reaches: { tutor: CardRef; combo: ComboRef; piece: CardRef }[] = [];
   for (const tutor of searchers) {

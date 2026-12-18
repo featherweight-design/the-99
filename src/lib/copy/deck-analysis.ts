@@ -441,9 +441,10 @@ export const deckAnalysisCopy = {
     notLiveFoot: "not counted toward your bracket",
     /** The line under Needs: what the deck has, or that it has nothing for it. */
     live: {
-      met: { mana: "Your mana creatures:", lifelink: "Gives it lifelink:", gainLife: "Gains you life:" },
+      met: { mana: "Your mana creatures:", manaNonland: "Taps for mana:", lifelink: "Gives it lifelink:", gainLife: "Gains you life:" },
       missing: {
         mana: "This deck has no creatures that tap for mana.",
+        manaNonland: "This deck has nothing besides lands that taps for mana.",
         lifelink: (card: string | null) => card ? `Nothing in this deck gives ${card} lifelink.` : "Nothing in this deck gives it lifelink.",
         gainLife: "Nothing in this deck gains you life.",
       },

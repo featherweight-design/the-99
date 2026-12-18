@@ -190,7 +190,8 @@ async function walk(page, label, width) {
       if (!el) return null;
       const r = el.getBoundingClientRect();
       return { id, state: el.dataset.state, top: Math.round(r.top), left: Math.round(r.left),
-        buttons: el.querySelectorAll("button").length };
+        buttons: el.querySelectorAll("button").length,
+        notLive: el.querySelector('[data-testid="finding-not-live"]') !== null };
     });
   }, [PAGE, ORDER]);
   report(`${label}px · all five findings, in order`, items.every(Boolean),
@@ -203,7 +204,8 @@ async function walk(page, label, width) {
     phone ? tops.size === present.length && lefts.size === 1 : tops.size === 1 && lefts.size === present.length,
     `${tops.size} distinct tops, ${lefts.size} distinct lefts`,
   );
-  const zeros = present.filter((i) => i.state === "empty");
+  // A combo tile at 0 holding not-live combos opens onto them ("see why"), so it is not a bare zero.
+  const zeros = present.filter((i) => i.state === "empty" && !i.notLive);
   report(`${label}px · a zero draws no control`, zeros.every((i) => i.buttons === 0),
     zeros.length === 0 ? "no empty finding on this deck — nothing to read" : `${zeros.length} empty, controls: ${zeros.map((i) => i.buttons).join(",")}`);
 
