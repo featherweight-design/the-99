@@ -144,6 +144,16 @@ describe("the Notices body", () => {
     expect(container.querySelector("[data-notices-foot]")).toBeNull();
   });
 
+  it("draws no up-to-date line on an empty sheet whose reading is stale or missing", () => {
+    for (const over of [{ readingStale: true }, { analyzedAt: null }]) {
+      const empty = notices({ groups: [], dataCount: 0, dataUnread: 0, violationCount: 0, violationsUnread: false, ...over });
+      const { container, unmount } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} }, empty);
+      expect(container.querySelector("[data-notice-empty]")).toBeNull();
+      expect(container.querySelector("[data-notices-foot]")).toBeNull();
+      unmount();
+    }
+  });
+
   it("offers the Analysis tab and no second Re-analyze when dirty", () => {
     const { container } = draw({ kind: "toTab", onPress: () => {} });
     const foot = container.querySelector<HTMLElement>("[data-notices-foot='toTab']")!;

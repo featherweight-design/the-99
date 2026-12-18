@@ -29,6 +29,18 @@ export const BRACKET_RULES_VERSION = 2;
  * the rules its notice names, and the Notices sheet says so rather than "holds until you re-analyze". Leave it out for
  * a bump with no rebuild: those readings do hold the old verdict until a re-analyze.
  */
+/**
+ * Whether a reading at `profileVersion` already follows rules version `rulesVersion` (the Notices sheet's re-read line,
+ * handoff `design_handoff_the99_notice_copy` N2). `rulesVersion` is a rules entry's `detail.rulesVersion` as stored: a
+ * string (`"2"`), a number, or missing. False for a version with no `rereadAt`: those readings hold the old verdict.
+ */
+export function rulesReread(rulesVersion: unknown, profileVersion: number): boolean {
+  const v = typeof rulesVersion === "string" && rulesVersion.trim() !== "" ? Number(rulesVersion) : rulesVersion;
+  if (typeof v !== "number" || !Number.isInteger(v)) return false;
+  const at = RULES_CHANGES[v]?.rereadAt;
+  return at !== undefined && profileVersion >= at;
+}
+
 export const RULES_CHANGES: Readonly<Record<number, { rule: string; reads: string; rereadAt?: number }>> = {
   // Wizards' Dec 14, 2026 brackets post (rules history; `src/lib/rules-history/entries.ts`).
   2: {

@@ -13,7 +13,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { cards, deckCards, deckDataChanges, deckProfiles, decks } from "../../db/schema";
-import { RULES_CHANGES } from "../bracket/rules-version";
+import { rulesReread } from "../bracket/rules-version";
 import { chainArt } from "../cards/chain-art";
 import { dataGroup, inGroupOrder, type NoticeGroup } from "./group";
 import type { ChangeDirection, ChangeKind } from "./log";
@@ -146,8 +146,7 @@ export async function loadDeckNotices(
     // notice's mark waits for a re-analyze (`rereadAt`, rules-version.ts).
     for (const d of data) {
       if (d.group !== "rules") continue;
-      const rereadAt = d.detail.rulesVersion === undefined ? undefined : RULES_CHANGES[d.detail.rulesVersion]?.rereadAt;
-      d.applied = rereadAt !== undefined && reading.profileVersion >= rereadAt;
+      d.applied = rulesReread(d.detail.rulesVersion, reading.profileVersion);
     }
   }
 
@@ -232,7 +231,7 @@ export async function pendingEntries(marks: ReadingMarks): Promise<DataNotice[]>
           produces: Array.isArray(detail.produces) ? (detail.produces as string[]) : undefined,
           rule: typeof detail.rule === "string" ? detail.rule : undefined,
           reads: typeof detail.reads === "string" ? detail.reads : undefined,
-          rulesVersion: r.kind === "rules" && Number.isInteger(Number(detail.rulesVersion)) ? Number(detail.rulesVersion) : undefined,
+          rulesVersion: r.kind === "rules" && (typeof detail.rulesVersion === "string" || typeof detail.rulesVersion === "number") ? Number(detail.rulesVersion) : undefined,
         },
         publishedAt: r.publishedAt,
       }];
