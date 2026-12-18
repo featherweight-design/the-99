@@ -83,7 +83,7 @@ None.
 ## Eng-side clarifications (Yellow only)
 
 1. **Desktop parity.** At md+, the Notices sheet and the guided picker follow their existing desktop layout, and no new geometry is added. PR #3920 attaches desktop shots of the applied, mixed and empty states for design-review.
-2. **Applied plus a legality notice.** Only data notices decide `allApplied`. A legality violation keeps its own `check.note` in the foot's note slot, so the foot reads `foot.applied` above `check.note`. The combined wording goes to `/copy-review`.
+2. **Applied plus a legality notice.** Resolved in #3920 by copy review: a re-analyze never clears a legality entry, so `foot.applied` ("Re-analyze to clear this notice.") would promise too much. Only a sheet whose every notice is an applied rules change takes it, as the board's N3 says ("if any other notice stands, the foot keeps holds"). With a legality notice, the foot keeps `holds` beside its `check.note`, and the row still carries the re-read line.
 3. **Empty-sheet guard.** Draw `sheet.empty` only when `analyzedAt` is set and `!readingStale`. Otherwise the body has no line. The foot is hidden whenever `groups` is empty.
 4. **Design table.** Update `deck-notices-sheet.md` in PR #3920:
    - the rules direction becomes `sheet.ruleDir`;
