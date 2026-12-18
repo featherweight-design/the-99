@@ -44,7 +44,8 @@ const setFilterCopyDecks = {
   /** A picked deck's box (Wishlist's by-deck box): its band, then the caption over the set's cards it already plays. */
   section: (deck: string) => `For ${deck}`,
   inDeck: (cardCount: number) => `Already in the deck · ${cardCount}`,
-  /** Wishlist's by-deck aside, word for word; it lands on the deck's Consider. */
+  /** Wishlist's by-deck aside's words (its glyph is added where it is drawn). Unlike Wishlist's, it lands on the
+      deck's Consider (`?tab=consider`, which opens Tuning on Consider), the handoff's S3. */
   consider: "Open deck",
   considerAria: (deck: string) => `Open deck, ${deck}`,
   panel: {

@@ -78,6 +78,7 @@ export function SetListSheet({
   total,
   returnFocusTo,
   busy = null,
+  matchCodes = true,
 }: {
   /** A module-level constant, never a literal built in render: two effects depend on it, and a
       fresh object each render would restart their 300ms announcement timers. */
@@ -96,6 +97,8 @@ export function SetListSheet({
   returnFocusTo: React.RefObject<HTMLButtonElement | null>;
   /** The set code whose press the list is still answering: that row draws the busy edge (pending pattern K1). */
   busy?: string | null;
+  /** FilterPanel's `matchCodes`: off where the code is a hidden id (a deck's uuid). */
+  matchCodes?: boolean;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const wrapRef = useInertWhileOpen(true);
@@ -113,7 +116,12 @@ export function SetListSheet({
   // options so they stay reachable, which makes its length useless as a match
   // count — with LEA selected and `bloom` typed it would say two sets match
   // when one does.
-  const matching = useMemo(() => rankSetOptions(options, query), [options, query]);
+  const matching = useMemo(
+    () => (matchCodes
+      ? rankSetOptions(options, query)
+      : rankSetOptions(options.map((o) => ({ o, code: "", label: o.label })), query).map((r) => r.o)),
+    [options, query, matchCodes],
+  );
 
   const sets = useMemo(() => {
     // `rankSetOptions`, not a `label.includes` of my own: the wide panel ranks

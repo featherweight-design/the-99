@@ -50,7 +50,7 @@ export async function loadSetDeckFits(userId: string, setCode: string, q: Reader
       join cards c on c.oracle_id = pr.oracle_id
       where pr.set_code = ${setCode.toLowerCase()}
         -- Basics are on every page and in every deck; they say nothing about a deck (topCardCut's rule).
-        and c.type_line not like 'Basic Land%'
+        and c.type_line not like 'Basic %'
     ),
     page_names as (
       select distinct md.id as deck_id, lower(n #>> '{}') as name

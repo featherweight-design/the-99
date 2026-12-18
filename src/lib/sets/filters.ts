@@ -50,7 +50,8 @@ export type SetGridFilters = {
   own: Ownership;
   /**
    * Deck ▾ (new cards for your decks R2): the reader's deck ids, multi-select like rarity. Keeps the cells that are in a
-   * picked deck or fit it (`deckFits`). `*` is "every deck with fits", what the New set row's press asks for.
+   * picked deck or fit it (`deckFits`). `*` is what the New set row's press asks for: the view resolves it to every
+   * deck with fits (`resolveDecks`) before filtering; `applyFilters` alone reads it as every deck in `byDeck`.
    */
   decks: string[];
   /** The name search. A filter by any reading a player would give it, so it lives here. */
