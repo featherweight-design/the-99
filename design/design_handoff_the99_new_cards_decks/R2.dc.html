@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R2: any deck + Suggested</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1450px;min-height:12620px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">R2: any deck, and Suggested changes</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Hugh: filter a set by one specific deck; give Suggested changes its own way in for the new set; a deck with no fits still gets a way to ask. Same rig, current main + proposal.diff. Decks in the fixture: Ashen Banner Parade, Giada's Choir, Counting Lands, Crystal Tower (nothing in this set).</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Deck ▾ on the set page, for any set and any of your decks.</b> It replaces R1's For your decks toggle and is the Rarity panel's twin: a counting trigger (<i>Deck 0</i>), one row per deck with its count under your other filters, a deck with nothing in this set dimmed (Crystal Tower, 0). Pick several and each gets its own sections. On the phone it is a <i>Decks</i> chip group in the Filters sheet, under Ownership.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A picked deck draws two sections:</b> <i>For Ashen Banner Parade</i>, the set's cards that fit it and aren't in it, with <i>Open in Consider ›</i>; then <i>In Ashen Banner Parade</i>, the set's cards it already plays. One chip per deck on the chip line, as rarity draws one per value. It stacks with Missing, so the cost strip prices what that deck still needs.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Fit widens from new sets to every set:</b> a card of this set fits a deck when it is on the commander's EDHREC page, in the deck's colours, and not in the deck. For a new set that is R1's rule (N1). Home's <i>Cards for your decks</i> lands with every deck that has fits picked (two chips).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Consider's New in shelf ends with a door into Suggested changes:</b> <i>Ask Suggested changes about these ›</i>, with <i>1–2 credits</i> beside it. It opens Suggested changes on that deck with the New in chip already applied; nothing is spent until the player presses Suggest changes.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Every deck gets the New in chip for 30 days,</b> fits or not. With fits it reads as R1 (<i>6 cards</i>, three card tags in the sentence). With none it reads <i>New in Avatar: The Last Airbender · the set</i> and adds <i>Look through the new Avatar: The Last Airbender cards for any that suit this deck.</i>, so the run reads the set itself. For a strict "only this set" run, the shipped Set restriction under step 3 already does it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Set page audit.</b> It is already on the app's filter look: colour pips with ◇, counting Rarity panel, chip line with Clear, the sheet, focus rings by class, the 0.5 dim. One drift fixed here: the sheet's group captions (Rarity, Ownership) were plain small text while Color identity above them is the mono caps caption; all now read <i>RARITY · OWNERSHIP · DECKS</i> like Collection's sheet.</p>
+</div>
+</section>
+<section style="width:480px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open question</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Set cells don't say a card is in a deck,</b> where Collection's rows carry the availability marker. With D2's In section that is covered when a deck is picked. <b>My recommendation:</b> leave cells as they are; say if you want the marker on set cells too.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Set page, desktop 1300</h2></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Deck ▾ open</p></div>
+<img src="art/nc-r2-set-panel-1300.webp" alt="Deck ▾ open" style="width:1300px;height:660px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">One row per deck, counts under your other filters, Crystal Tower dimmed at 0.</figcaption>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Ashen Banner Parade picked</p></div>
+<img src="art/nc-r2-set-deck1-1300.webp" alt="Ashen Banner Parade picked" style="width:1300px;height:1707px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">For (could join, Open in Consider) then In (already plays).</figcaption>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">From Home: every deck with fits</p></div>
+<img src="art/nc-r2-set-decks-1300.webp" alt="From Home: every deck with fits" style="width:1300px;height:2118px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Two chips, a For and In pair per deck.</figcaption>
+</figure><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Set page, phone 390</h2></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D1 D6</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Filters sheet</p></div>
+<img src="art/nc-r2-set-sheet-390.webp" alt="Filters sheet" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Decks group; captions in mono caps.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">One deck</p></div>
+<img src="art/nc-r2-set-deck1-390.webp" alt="One deck" style="width:390px;height:1366px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">One deck + Missing</p></div>
+<img src="art/nc-r2-set-deck1-missing-390.webp" alt="One deck + Missing" style="width:390px;height:1094px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Cost strip prices what it needs.</figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">From Home</p></div>
+<img src="art/nc-r2-set-decks-390.webp" alt="From Home" style="width:390px;height:1647px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Consider into Suggested changes</h2></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1190px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">New in shelf foot, desktop</p></div>
+<img src="art/nc-r2-consider-close.webp" alt="New in shelf foot, desktop" style="width:1190px;height:640px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Ask Suggested changes about these › · 1–2 credits.</figcaption>
+</figure><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390</p></div>
+<img src="art/nc-r2-consider-390.webp" alt="Phone 390" style="width:390px;height:1700px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The foot after the six tiles.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D5</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A deck with no fits, chip tapped</p></div>
+<img src="art/nc-r2-open-390.webp" alt="A deck with no fits, chip tapped" style="width:390px;height:1250px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D5</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A deck with no fits, chip tapped, desktop</p></div>
+<img src="art/nc-r2-open-1300.webp" alt="A deck with no fits, chip tapped, desktop" style="width:1300px;height:920px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The run reads the set; the Set restriction stays for strict runs.</figcaption>
+</figure>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1450,"height":12620}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

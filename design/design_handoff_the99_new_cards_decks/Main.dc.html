@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:1790px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">New cards for your decks, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">When a set lands, show each player the new cards that fit their decks. It extends what ships: the New set news on Home, the set page, Consider and Suggested changes. Every frame is the real page from current main (92558d45) with <i>proposal.diff</i> on top; fixture decks are Ashen Banner Parade (Ashling, five colours) and Giada's Choir (white).</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Which cards fit a deck:</b> new in the set (first seen with it), on the commander's EDHREC page, inside the deck's colours, and not already in the deck. EDHREC's own new-cards list for the commander gives the order. Until EDHREC has the set, nothing here shows and the new-set news reads as it does today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Home's New set row says it in its line:</b> <i>286 cards, 8 for 2 of your decks.</i> (one deck is named: <i>6 for Ashen Banner Parade</i>). The fan shows the top three fitting cards instead of the set's. Its press becomes <i>Cards for your decks ›</i> to the set page with that filter on, and <i>See the set ›</i> sits beside it, quiet, as See your combos does on the combo row.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The lead story, when the set is the story,</b> takes the same two presses: the filled one goes to Cards for your decks, the ghost one to the set. At 390 the pair wraps rather than overlap.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The set page gains a For your decks filter</b> beside Missing and Owned (a chip in the phone Filters sheet, under <i>Your decks</i>). On, the grid becomes one section per deck, <i>For Ashen Banner Parade</i>, with its count and <i>Open in Consider ›</i>. It stacks with Missing, so the cost strip then prices only the fitting cards you don't own. It lives in the address (<i>?for=decks</i>), so Home links straight to it. A player with no fitting cards never sees the filter.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Consider opens on a New in {set} shelf</b> for 30 days after release: the deck's fitting cards in EDHREC order, owned and to-buy together, with the clause <i>EDHREC picks for Ashling · here 26 more days</i>. It folds like every other shelf; after the window its cards fall back into the usual role shelves.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Suggested changes offers a What we noticed chip</b> <i>New in {set} · 6 cards</i>, after the worst role gap. A tap adds the sentence <i>Consider the new {set} cards: </i>three card tags<i> and 3 more.</i> to the box, as the other chips do. The run costs what it does today, 1–2 credits; Consider stays free.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Data:</b> no new table. The set's cards come from catalog_first_seen, the fit from the EDHREC commander pages we already fetch (their new-cards list); a deck reads its fits when the page or Home loads. Nothing is stored per player.</p>
+</div>
+</section>
+<section style="width:480px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A push when a set lands with cards for your decks?</b> The new-set news has no push today. <b>My recommendation:</b> not in R1; see whether people open the Home row first.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>How long the Consider shelf stays first.</b> <b>My recommendation:</b> 30 days from release, the clause counting down.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One deck fits: where should Home's press go?</b> <b>My recommendation:</b> the set page filtered (the same place as two decks), so the Home press always means the same thing; the section there links on to that deck's Consider.</p>
+</div><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><span style="color:#959AAD">Fixture set: Avatar: The Last Airbender, the newest set with art on file here. Its symbol draws as the shipped blank disc because there is no symbol on file for it, which is today's no-icon state, not part of this round.</span></p>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Up close</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop. The lead story's two presses, and the Suggested changes chip after a tap.</p></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1225px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Lead story presses</p></div>
+<img src="art/nc-home-lead-close.webp" alt="Lead story presses" style="width:1225px;height:250px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Cards for your decks (filled) · See the set (ghost).</figcaption>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1180px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N6</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">New in Avatar chip, tapped</p></div>
+<img src="art/nc-suggest-tap-close.webp" alt="New in Avatar chip, tapped" style="width:1180px;height:340px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The sentence lands in the box with card tags.</figcaption>
+</figure>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1790}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
