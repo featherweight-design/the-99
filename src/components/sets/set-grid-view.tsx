@@ -1,4 +1,11 @@
 "use client";
+import Link from "next/link";
+import { useStoredKeys } from "../decks/use-folded-shelves";
+import { PendingReporter } from "../shell/pending-reporter";
+import type { SetDeckFit } from "../../lib/sets/deck-fits";
+import { DeckBox } from "../decks/deck-box";
+import { SetListSheet, type SetListSheetCopy } from "../ui/set-list-sheet";
+import { WishlistBoxBand } from "../wishlist/wishlist-groups";
 
 // /collection/sets/[code] — the grid.
 //
@@ -93,7 +100,26 @@ export type SetGridViewProps = {
    * returns, and nothing else in this tab would notice.
    */
   artGeneration: number;
+  /**
+   * Deck ▾ (new cards for your decks R2): every deck of the reader's, with the cards of THIS set that fit it (`fits`:
+   * on the commander's EDHREC page, in the deck's colours, not in it) and those it already plays (`inDeck`). Empty or
+   * absent (no decks): no Deck control at all.
+   */
+  deckFits?: readonly SetDeckFit[];
 };
+
+/** `*` to every deck with fits; any id the reader does not own dropped. Order: `deckFits`'s, deck name A to Z. */
+export function resolveDecks(ids: readonly string[], decks: readonly SetDeckFit[]): string[] {
+  if (ids.length === 0) return [];
+  if (ids.includes("*")) return decks.filter((d) => d.fits.length > 0).map((d) => d.id);
+  return decks.filter((d) => ids.includes(d.id)).map((d) => d.id);
+}
+
+/** Deck boxes folded on this browser: a deck's id (Wishlist's `WISHLIST_FOLD_KEY` shape). */
+export const SET_DECK_FOLD_KEY = "the99.set-decks.folded";
+
+/** Deck ▾'s list panel over the phone sheet: Collection's set list, in deck words. */
+const DECK_LIST_COPY: SetListSheetCopy = setFilterCopy.decks.list;
 
 /** The collapsed head's hide for Any / Exactly below 1000px, unless it holds keyboard focus. */
 export const NARROW_HIDE = "max-[999px]:[&_[data-set-shy-hides-narrow]:not(:has(:focus-visible))]:hidden";
@@ -101,8 +127,11 @@ export const NARROW_HIDE = "max-[999px]:[&_[data-set-shy-hides-narrow]:not(:has(
 export function SetGridView(props: SetGridViewProps) {
   const {
     code, name, iconSvgUri, releasedAt, cells, prices, newestAsOf, baseSetSize, staleAsOf,
-    ownedFingerprint, artGeneration,
+    ownedFingerprint, artGeneration, deckFits = [],
   } = props;
+  // Per deck, every set card Deck ▾ keeps for it: what could join (`fits`) AND what it already plays (`inDeck`).
+  // The boxes below split the two again.
+  const byDeck = useMemo(() => new Map(deckFits.map((d) => [d.id, new Set([...d.fits, ...(d.inDeck)])] as const)), [deckFits]);
   const params = useSearchParams();
   // The store the page's prices are from (store preference); Mana Pool outside a provider.
   const store = useStoreInfo();
@@ -190,9 +219,13 @@ export function SetGridView(props: SetGridViewProps) {
   // returned focus to a trigger that is now hidden, and shrinking back to mobile remounted
   // a sheet the reader never reopened.
   const [sheetWasDesktop, setSheetWasDesktop] = useState(isDesktop);
+  // The phone sheet's deck list, opened from its Decks row. Closed on the same crossing,
+  // or shrinking back would open the list on top of a sheet the reader pressed Filters for.
+  const [decksOpen, setDecksOpen] = useState(false);
   if (sheetWasDesktop !== isDesktop) {
     setSheetWasDesktop(isDesktop);
     if (sheetOpen) setSheetOpen(false);
+    if (decksOpen) setDecksOpen(false);
   }
 
   // The dialog hook returns focus to the trigger it saved, and after a crossing to desktop
@@ -309,7 +342,12 @@ export function SetGridView(props: SetGridViewProps) {
     searchRef.current?.focus();
   };
 
-  function setFilters(next: SetGridFilters) {
+  function setFilters(input: SetGridFilters) {
+    // Decks are written as they RESOLVE: an id the reader does not own, or a `for=decks` no deck answers yet, is
+    // applied as nothing and drawn as nothing, so it is not carried into the URL by an unrelated press, where it
+    // would switch itself on the day a deck gains fits. `*` stays `*` while it names a deck.
+    const resolved = resolveDecks(input.decks, deckFits);
+    const next = { ...input, decks: input.decks.includes("*") && resolved.length > 0 ? ["*"] : resolved };
     // Only the parameters this page owns are replaced. Rebuilding the string from them
     // alone dropped everything else a link might carry, which the collection browser is
     // careful not to do. `q` joins the list with the name search: an empty query
@@ -319,7 +357,8 @@ export function SetGridView(props: SetGridViewProps) {
     // `own`, `sort` and `dir` since H12 and H16. `m` stays on the list for both of its
     // meanings: the legacy `m=1` is read as missing and must go when ownership is next
     // written, or it would outlive the `own` that replaced it.
-    for (const key of ["c", "r", "m", "own", "q", "sort", "dir"]) live.delete(key);
+    // `deck` and `for` since Deck ▾: `for=decks` outranks `deck=` on read, so a stale one would undo every pick.
+    for (const key of ["c", "r", "m", "own", "q", "sort", "dir", "deck", "for"]) live.delete(key);
     for (const [key, value] of serialiseFilters(next)) live.set(key, value);
     const qs = live.toString();
     mirrorUrl(qs ? `/collection/sets/${code}?${qs}` : `/collection/sets/${code}`);
@@ -354,9 +393,12 @@ export function SetGridView(props: SetGridViewProps) {
   // Owned is NOT dropped (H12). On a complete set it keeps every base cell, so it is
   // harmless there, and it still means something in the extras; its option stays drawn at
   // 100%, so it never becomes a filter with no control.
-  const effective: SetGridFilters = complete && filters.own === "missing"
+  const ownEffective: SetGridFilters = complete && filters.own === "missing"
     ? { ...filters, own: "all" }
     : filters;
+  // Deck ▾'s ids resolved once (READINESS 7): `for=decks` (`*`) is every deck with fits, and an id that is not one of
+  // the reader's decks (deleted, or a link from someone else) is dropped, so the chips, the boxes and the filter agree.
+  const effective: SetGridFilters = { ...ownEffective, decks: resolveDecks(ownEffective.decks, deckFits) };
 
   // The price ORDER's figure for one cell (H16): a missing cell's is the cost strip's own,
   // through the same `livePriceCents`, so the dearest cell this order names first is the one
@@ -373,11 +415,34 @@ export function SetGridView(props: SetGridViewProps) {
   // apart for the cost strip alone: `Send N` caps at 99 cards and takes them in the order it
   // is handed, so feeding it the price order would make what the buy button sends depend on
   // how the grid happens to be sorted.
-  const matchedBase = applyFilters(sections.base, effective);
-  const matchedExtras = applyFilters(sections.extras, effective);
+  const matchedBase = applyFilters(sections.base, effective, byDeck);
+  const matchedExtras = applyFilters(sections.extras, effective, byDeck);
   const shownBase = sortCells(matchedBase, effective.sort, effective.dir, centsOf);
   const shownExtras = sortCells(matchedExtras, effective.sort, effective.dir, centsOf);
   const shown = [...shownBase, ...shownExtras];
+  // `*` (the New set row's press) is every deck with fits; the panel and chips show them by name.
+  const pickedDecks = effective.decks;
+  // Folded deck boxes, per browser, as Wishlist keeps its own (a deck's id).
+  const deckFolds = useStoredKeys(SET_DECK_FOLD_KEY);
+  // Deck ▾ draws one box per picked deck: what could join it, then what it already plays.
+  // Built once here so the boxes and Prev/Next read the same lists in the same order.
+  const deckBoxes = deckFits
+    .filter((d) => pickedDecks.includes(d.id))
+    .map((d) => {
+      const could = new Set(d.fits);
+      const plays = new Set(d.inDeck);
+      return {
+        deck: d,
+        join: shown.filter((c) => could.has(c.oracleId)),
+        inIt: shown.filter((c) => plays.has(c.oracleId)),
+      };
+    })
+    .filter((b) => b.join.length + b.inIt.length > 0);
+  // In deck mode the screen reads box by box (open boxes only), so that is the paging order.
+  const onScreen =
+    pickedDecks.length > 0
+      ? deckBoxes.flatMap((b) => (deckFolds.has(b.deck.id) ? [] : [...b.join, ...b.inIt]))
+      : shown;
   // Prev/Next pages through what is on screen, in the order it is on screen. Deduped:
   // the modal pages by ORACLE id and a set can draw two cells for one oracle (EOE's Plains
   // at #262 and #268), which would otherwise repeat a card on the way through. Carries each
@@ -386,7 +451,7 @@ export function SetGridView(props: SetGridViewProps) {
   // Not memoised: `shown` is rebuilt each render, so a memo keyed on it can never hold,
   // and the compiler rejects the dead memoisation rather than keeping it.
   const seenSiblingIds = new Set<string>();
-  const siblingCells = shown.filter((c) => {
+  const siblingCells = onScreen.filter((c) => {
     if (seenSiblingIds.has(c.oracleId)) return false;
     seenSiblingIds.add(c.oracleId);
     return true;
@@ -479,7 +544,18 @@ export function SetGridView(props: SetGridViewProps) {
   const matchedIgnoringOwn = applyFilters(
     [...sections.base, ...sections.extras],
     { ...effective, own: "all" },
+    byDeck,
   );
+  // Deck ▾'s rows: each deck's count under every other filter, zero-count rows unavailable (the rarity rule),
+  // except a picked one, which stays pressable so the panel can still turn it off.
+  const deckOptions = deckFits.map((d) => {
+    const count = applyFilters([...sections.base, ...sections.extras], { ...effective, decks: [d.id] }, byDeck).length;
+    return { code: d.id, label: d.name, count, disabled: count === 0 && !pickedDecks.includes(d.id) };
+  });
+  const decksTrigger = useRef<HTMLButtonElement>(null);
+  // The list panel's order: decks with cards here first, most first; then the rest A to Z (dimmed).
+  const deckListOptions = [...deckOptions].sort((x, y) => (y.count - x.count) || x.label.localeCompare(y.label));
+  const pickDecks = (ids: string[]) => setFilters({ ...filters, decks: ids });
 
   // DIMENSIONS, not values. `c=W,U` is one colour filter, and counting its values put a `2`
   // on `Filters` for a single control. Ownership counts since H13 moved it into the sheet:
@@ -491,20 +567,20 @@ export function SetGridView(props: SetGridViewProps) {
   // neither applied nor reachable.
   const filtersOn =
     (effective.colors.length > 0 ? 1 : 0) + (effective.rarities.length > 0 ? 1 : 0)
-    + (effective.own !== "all" ? 1 : 0);
+    + (effective.own !== "all" ? 1 : 0) + (effective.decks.length > 0 ? 1 : 0);
   // The BADGE's count, on the open row and on the collapsed bar alike. The RAW ownership,
   // not `effective`: at 100% `effective` forces missing off while `own=missing` (or a legacy
   // `m=1`) can still be in the URL — the stale-filter case Clear exists for — and reading
   // `effective` there left the badge with nothing for a parameter that is set.
   const badgeCount =
     (effective.colors.length > 0 ? 1 : 0) + (effective.rarities.length > 0 ? 1 : 0)
-    + (filters.own !== "all" ? 1 : 0);
+    + (filters.own !== "all" ? 1 : 0) + (effective.decks.length > 0 ? 1 : 0);
   // Clear reads the RAW filters, not `effective`. At 100% missing is dropped from what is
   // applied, but the parameter can still be in the URL — a reader completes a set with it
   // set — and gating Clear on `effective` left that parameter with no way out of the UI,
   // ready to reactivate the moment the set stopped being complete.
   const anyFilterOn =
-    filters.colors.length > 0 || filters.rarities.length > 0 || filters.own !== "all"
+    filters.colors.length > 0 || filters.rarities.length > 0 || filters.own !== "all" || effective.decks.length > 0
     || isQueryActive(filters.query);
 
   // What the RESULT LINE reads, which is not what the badge reads. The badge counts the
@@ -574,6 +650,12 @@ export function SetGridView(props: SetGridViewProps) {
       onRemove: () => setFilters({ ...filters, own: "all" }),
     });
   }
+  // One chip per deck, as rarity draws one per value.
+  for (const id of pickedDecks) {
+    const d = deckFits.find((x) => x.id === id);
+    if (!d) continue;
+    chips.push({ key: `deck-${id}`, label: d.name, onRemove: () => pickDecks(pickedDecks.filter((x) => x !== id)) });
+  }
   // `EMPTY_FILTERS` clears the query too, so every non-dialog route to it owes the same
   // focus return the field's own × does — without it, the chip-line Clear and the empty
   // state's second button both unmount themselves and drop focus to the body. The phone
@@ -589,7 +671,8 @@ export function SetGridView(props: SetGridViewProps) {
     setFilters({ ...EMPTY_FILTERS, sort: filters.sort, dir: filters.dir });
     if (refocus) searchRef.current?.focus();
   };
-  // A filter that is SET but not APPLIED has no chip and no control. That happens exactly
+  // A filter that is SET but not APPLIED has no chip and no control. Apart from a deck id that
+  // resolves to no deck (dropped at the next write, see `setFilters`), that happens exactly
   // once: `own=missing` (or a legacy `m=1`) still in the URL on a set the reader has
   // completed, where `effective` drops it and its option is gone too. Clear stays live for
   // it, because it is the only route left to a parameter that would start filtering again
@@ -610,6 +693,7 @@ export function SetGridView(props: SetGridViewProps) {
     const pool = applyFilters(
       [...sections.base, ...sections.extras],
       { ...effective, rarities: [] },
+      byDeck,
     );
     const counts = new Map<string, number>();
     for (const c of pool) {
@@ -649,6 +733,7 @@ export function SetGridView(props: SetGridViewProps) {
     return !applyFilters(
       [...sections.base, ...sections.extras],
       { ...effective, colors: c === "C" ? ["C"] : toggleIn(effective.colors.filter((x) => x !== "C"), c) },
+      byDeck,
     ).length;
   });
 
@@ -1121,10 +1206,12 @@ export function SetGridView(props: SetGridViewProps) {
               value={draft}
               onChange={(e) => typeQuery(e.target.value)}
               // The phone slot is 173px and the icon, padding and clear leave far less to
-              // the text, so the long placeholder truncates there. The ACCESSIBLE NAME is
-              // the full one at both widths — it is what carries the set.
+              // the text, so the long placeholder truncates there. On desktop the Deck ▾
+              // control takes the row's spare width when the reader has decks, which leaves
+              // the field near the phone slot, so it takes the short form there too. The
+              // ACCESSIBLE NAME is the full one at every width — it is what carries the set.
               placeholder={
-                isDesktop ? setFilterCopy.search.placeholder : setFilterCopy.search.placeholderShort
+                isDesktop && deckFits.length === 0 ? setFilterCopy.search.placeholder : setFilterCopy.search.placeholderShort
               }
               aria-label={setFilterCopy.search.ariaLabel(name)}
               autoComplete="off"
@@ -1245,6 +1332,25 @@ export function SetGridView(props: SetGridViewProps) {
                 setFilters({ ...filters, rarities: toggleRarity(filters.rarities, code) })}
               onClear={() => setFilters({ ...filters, rarities: [] })}
             />
+            </div>
+          ) : null}
+
+          {/* Deck ▾ (new cards for your decks R2): the rarity panel's twin, one row per deck with its count. */}
+          {isDesktop && deckFits.length > 0 ? (
+            <div data-set-deck className="shrink-0">
+              <FilterPanel
+                copy={setFilterCopy.decks.panel}
+                searchable={deckFits.length > 8}
+                matchCodes={false}
+                selectionMode="multi"
+                widthPx={300}
+                desktopRowMinPx={44}
+                footerStatus
+                options={deckListOptions}
+                selected={pickedDecks}
+                onToggle={(id) => pickDecks(pickedDecks.includes(id) ? pickedDecks.filter((x) => x !== id) : [...pickedDecks, id])}
+                onClear={() => pickDecks([])}
+              />
             </div>
           ) : null}
 
@@ -1416,6 +1522,19 @@ export function SetGridView(props: SetGridViewProps) {
 
         {/* The phone sheet. Same URL-backed state as the rack above it, and the same
             controls at a 44px target. */}
+        {sheetOpen && !isDesktop && decksOpen ? (
+          <SetListSheet
+            copy={DECK_LIST_COPY}
+            onDismiss={() => setDecksOpen(false)}
+            options={deckListOptions}
+            matchCodes={false}
+            selected={pickedDecks}
+            onToggle={(id) => pickDecks(pickedDecks.includes(id) ? pickedDecks.filter((x) => x !== id) : [...pickedDecks, id])}
+            shown={shown.length}
+            total={sections.base.length + sections.extras.length}
+            returnFocusTo={decksTrigger}
+          />
+        ) : null}
         {sheetOpen && !isDesktop ? (
           <FilterSheet onClose={() => setSheetOpen(false)}>
             {/* Colour leads every sheet in the app, and it is the commander rack's control
@@ -1432,7 +1551,7 @@ export function SetGridView(props: SetGridViewProps) {
               />
             </div>
 
-            <p className="font-mono text-[10px] mb-[10px]" style={{ color: "var(--fg-faint)" }}>
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] mb-[10px]" style={{ color: "var(--fg-faint)" }}>
               {setFilterCopy.rarity.label}
             </p>
             {/* `/collection`'s Type group, exactly (H13): `SheetChip` pills with their
@@ -1467,7 +1586,7 @@ export function SetGridView(props: SetGridViewProps) {
                 row keeps the field, `Filters` and the order. The same chips as rarity, with
                 the counts the options carry; the two are mutually exclusive, so pressing
                 one clears the other. */}
-            <p className="font-mono text-[10px] mb-[10px]" style={{ color: "var(--fg-faint)" }}>
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] mb-[10px]" style={{ color: "var(--fg-faint)" }}>
               {setFilterCopy.ownership.heading}
             </p>
             <div
@@ -1491,6 +1610,36 @@ export function SetGridView(props: SetGridViewProps) {
                 />
               ))}
             </div>
+
+            {deckFits.length > 0 ? (
+              <>
+                <p className="font-mono text-[10px] uppercase tracking-[0.12em] mb-[10px]" style={{ color: "var(--fg-faint)" }}>
+                  {setFilterCopy.decks.heading}
+                </p>
+                {/* Collection's Set row (filter chassis decision 23): a deck list runs long, so the sheet nests it as
+                    a 44px row opening the shared list panel, with search, rather than a chip per deck. */}
+                <button
+                  ref={decksTrigger}
+                  type="button"
+                  onClick={() => setDecksOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-expanded={decksOpen}
+                  // Collection's Set row names itself the same way: the visible text alone ("Any deck", a deck's
+                  // name) loses what the row filters by.
+                  aria-label={pickedDecks.length === 0
+                    ? setFilterCopy.decks.panel.triggerAriaCollapsed
+                    : setFilterCopy.decks.panel.triggerAriaWithSelection(pickedDecks.length)}
+                  className="mb-[16px] flex h-[44px] w-full cursor-pointer items-center justify-between gap-[10px] rounded-lg border border-solid border-[color:var(--border-strong)] bg-transparent px-[13px] text-left font-sans text-[13px] text-[color:var(--fg-body)]"
+                >
+                  <span className="truncate">
+                    {pickedDecks.length === 0 ? setFilterCopy.decks.any
+                      : pickedDecks.length === 1 ? (deckFits.find((d) => d.id === pickedDecks[0])?.name ?? "")
+                      : setFilterCopy.decks.many(pickedDecks.length)}
+                  </span>
+                  <span aria-hidden className="shrink-0 text-[color:var(--fg-faint)]">›</span>
+                </button>
+              </>
+            ) : null}
 
             <div className="flex items-center gap-[10px]">
               {/* The same search-aware name the chip line's Clear carries. This one clears
@@ -1592,7 +1741,8 @@ export function SetGridView(props: SetGridViewProps) {
               the one case the gate would have missed. The wrapper draws nothing of its own —
               the separator goes with the link, as it always did. */}
           <span data-set-shy-hides>
-          {shownExtras.length > 0 && !shy ? (
+          {/* No extras section in deck mode (the boxes hold every match), so nothing to jump to. */}
+          {shownExtras.length > 0 && !shy && pickedDecks.length === 0 ? (
             <>
               {" · "}
               {/* The whole clause goes, separator included: left behind, the live region
@@ -1695,6 +1845,51 @@ export function SetGridView(props: SetGridViewProps) {
           onClearAll={() => clearAll()}
         />
       ) : (
+        pickedDecks.length > 0 ? (
+          // Deck ▾: one box per picked deck, Wishlist's by-deck box (band, count, fold, aside): what could join it, then
+          // under a caption what it already plays from the set.
+          <div className="mt-[24px] flex flex-col gap-[28px] md:gap-[40px]">
+            {deckBoxes.map(({ deck: d, join, inIt }) => {
+              const common = { boxed: true, priceFor, newest, siblings: siblingIds, setCode: code.toUpperCase(), onOpenCard: open };
+              const folded = deckFolds.has(d.id);
+              const bodyId = `set-deck-box-${d.id}`;
+              return (
+                <DeckBox key={d.id} aria-labelledby={`set-deck-${d.id}`} className="!mt-0">
+                  <WishlistBoxBand
+                    id={`set-deck-${d.id}`}
+                    title={setFilterCopy.decks.section(d.name)}
+                    count={join.length}
+                    folded={folded}
+                    onToggle={() => deckFolds.toggle(d.id)}
+                    bodyId={bodyId}
+                    aside={
+                      <Link
+                        href={`/decks/${d.id}?tab=consider`}
+                        aria-label={setFilterCopy.decks.considerAria(d.name)}
+                        className="flex min-h-[44px] flex-none items-center whitespace-nowrap font-sans text-[13px] font-medium text-[color:var(--fg-muted)] md:min-h-0 md:hover:text-[color:var(--accent-text)]">
+                        {`${setFilterCopy.decks.consider} ›`}
+                        <PendingReporter href={`/decks/${d.id}?tab=consider`} />
+                      </Link>
+                    }
+                  />
+                  {folded ? null : (
+                    <div id={bodyId}>
+                      {join.length > 0 ? <Section cells={join} {...common} /> : null}
+                      {inIt.length > 0 ? (
+                        <>
+                          <p className={`m-0 px-[12px] pt-[12px] font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)] md:px-[16px] ${join.length > 0 ? "border-t border-solid border-x-0 border-b-0 border-[color:var(--border)]" : ""}`}>
+                            {setFilterCopy.decks.inDeck(inIt.length)}
+                          </p>
+                          <Section cells={inIt} {...common} />
+                        </>
+                      ) : null}
+                    </div>
+                  )}
+                </DeckBox>
+              );
+            })}
+          </div>
+        ) : (
         <>
           <Section
             title={setPageCopy.sections.base}
@@ -1721,6 +1916,7 @@ export function SetGridView(props: SetGridViewProps) {
             />
           ) : null}
         </>
+        )
       )}
       <SocialToast toast={copyToast} onDone={() => setCopyToast(null)} />
     </div>
@@ -1815,10 +2011,13 @@ function OwnershipToggles({
 }
 
 function Section({
-  id, title, ratio, cells, priceFor, newest, siblings, setCode, onOpenCard,
+  id, title, ratio, boxed = false, cells, priceFor, newest, siblings, setCode, onOpenCard,
 }: {
   id?: string;
-  title: string;
+  /** Inside a deck box (Deck ▾): the box's band is the heading, so no h2 and the box's own padding. */
+  boxed?: boolean;
+  /** Omitted inside a deck box, whose band is the heading. */
+  title?: string;
   ratio?: string;
   cells: Cell[];
   priceFor: Map<string, PriceFact>;
@@ -1836,13 +2035,13 @@ function Section({
   ) => void;
 }) {
   return (
-    <section id={id} className="mt-[20px]">
-      <h2 className="flex items-baseline gap-[8px] font-display text-[16px]" style={{ color: "var(--fg)" }}>
+    <section id={id} className={boxed ? "p-[12px] md:p-[16px]" : "mt-[20px]"}>
+      {boxed ? null : <h2 className="flex flex-wrap items-baseline gap-x-[8px] gap-y-[2px] font-display text-[16px]" style={{ color: "var(--fg)" }}>
         {title}
         {ratio ? (
           <span className="font-mono text-[11px]" style={{ color: "var(--fg-muted)" }}>{ratio}</span>
         ) : null}
-      </h2>
+      </h2>}
       {/* One declaration, and the same one `/collection`'s grid draws (`CARD_GRID_TRACKS`):
           three columns on a phone, a 178px floor from `md` (Hugh, 2026-10-13, bug batch C,
           replacing addendum R2 §27's 146px floor, which gave two on a phone). `auto-fill`,
@@ -1850,7 +2049,7 @@ function Section({
           would stretch those three across the whole width — the reflow the brief forbids. */}
       <div
         data-set-grid
-        className={`mt-[10px] grid ${CARD_GRID_TRACKS} gap-x-[8px] gap-y-[18px] md:gap-x-[20px]`}
+        className={`${boxed ? "" : "mt-[10px] "}grid ${CARD_GRID_TRACKS} gap-x-[8px] gap-y-[18px] md:gap-x-[20px]`}
       >
         {cells.map((c) => (
           <SetCell

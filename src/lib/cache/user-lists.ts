@@ -71,7 +71,8 @@ function tagFor(userId: string): string {
  * served as the labels' until the ceiling. The degraded-ranking rule of `cachePageForUser`.
  *
  * `opts.ceilingSeconds` replaces the hour for a payload whose every input the tag, the catalog
- * generation and the deployment already name. The ceiling only backstops a missed tag call, and a
+ * generation and the deployment already name, or SHORTENS it for one with an input none of them
+ * names (the set page's deck fits read `edhrec_cache`, whose writes clear no tag). The ceiling only backstops a missed tag call, and a
  * short one is paid by every reader who is idle for longer than it: with a few real visitors most
  * visits land after the entry expired, and each of those rebuilds the list.
  */

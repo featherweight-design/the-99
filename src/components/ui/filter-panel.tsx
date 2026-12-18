@@ -144,6 +144,7 @@ export function FilterPanel({
   onToggle,
   onClear,
   searchable = false,
+  matchCodes = true,
   disabled = false,
   disabledAriaLabel,
   widthPx = POPOVER_WIDTH,
@@ -195,6 +196,9 @@ export function FilterPanel({
   onToggle: (code: string) => void;
   onClear: () => void;
   searchable?: boolean;
+  /** Whether the search matches an option's code as well as its label (a set's `BLB`). Off where the code is an
+      id the reader never sees, a deck's uuid, which would match almost any letter typed. */
+  matchCodes?: boolean;
   /**
    * `single` is Sort ▾: exactly one row is always chosen, so choosing another
    * replaces it and dismisses the panel the way a `<select>` would. There is no
@@ -340,8 +344,8 @@ export function FilterPanel({
   const optionDomId = (code: string) => `${listId}-${code}`;
 
   const matches = useMemo(
-    () => rankSetOptions(options.map((o) => ({ o, code: o.code, label: labelText(o) })), query).map((r) => r.o),
-    [options, query],
+    () => rankSetOptions(options.map((o) => ({ o, code: matchCodes ? o.code : "", label: labelText(o) })), query).map((r) => r.o),
+    [options, query, matchCodes],
   );
   const hasQuery = query.trim() !== "";
   const noResults = hasQuery && matches.length === 0;

@@ -9,6 +9,7 @@ import { StoreProvider } from "../stores/store-provider";
 import { filterCopy } from "../../lib/copy/lanes";
 import { chassisCopy } from "../../lib/copy/filter-chassis";
 import { storeCopy } from "../../lib/copy/store";
+import type { SetDeckFit } from "../../lib/sets/deck-fits";
 
 const replace = vi.fn();
 let search = "";
@@ -68,6 +69,8 @@ function view(
   // agrees with its rows; a figure the rows disagree with is a set mid-refresh, which is the
   // one state that still reads "not indexed yet".
   baseSetSize: number | null = printings.filter((x) => x.booster === true).length || null,
+  // The reader's decks and what each could take from the set (Deck ▾).
+  deckFits: SetDeckFit[] = [],
 ) {
   // The address bar holds what the mocked search params say, on this page's own path, as it does
   // in the app: `mirrorUrl` skips a write equal to the live URL or naming another path, so a bar
@@ -93,6 +96,7 @@ function view(
       newestAsOf={null}
       baseSetSize={baseSetSize}
       staleAsOf={null}
+      deckFits={deckFits}
     />
   );
   return Object.assign(render(el), { again: () => cloneElement(el) });
@@ -3354,5 +3358,105 @@ describe("SetGridView — the phone head collapses past a threshold", () => {
     // rather than unmounted, as on the phone — unmounting throws away the reader's expanded
     // disclosure and any focus in it.
     expect(container.querySelector("[data-set-cost]")?.closest("div.hidden")).toBeTruthy();
+  });
+});
+
+describe("SetGridView — Deck ▾ (new cards for your decks)", () => {
+  const decks: SetDeckFit[] = [
+    { id: "d1", name: "Atraxa", fits: ["o-5"], inDeck: ["o-2"] },
+    { id: "d2", name: "Krenko", fits: [], inDeck: [] },
+  ];
+  const cards = () => [p("1"), p("2"), p("5"), p("277", { booster: false })];
+
+  it("draws a box per picked deck: what could join, then what it already plays", () => {
+    search = "deck=d1";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
+    expect(screen.getByText(setFilterCopy.decks.section("Atraxa"))).toBeInTheDocument();
+    expect(screen.getByText(setFilterCopy.decks.inDeck(1))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: setFilterCopy.decks.considerAria("Atraxa") }))
+      .toHaveAttribute("href", "/decks/d1?tab=consider");
+    // The boxes hold every match, so there is no extras section to jump to.
+    expect(screen.queryByText(setPageCopy.sections.jump)).toBeNull();
+  });
+
+  it("reads for=decks as every deck with fits, not every deck", () => {
+    // Krenko plays a card from the set but could take none, so `*` leaves it out; with Krenko
+    // picked by id its box would draw (its in-deck card), which is what tells the two apart.
+    const withPlays: SetDeckFit[] = [decks[0], { id: "d2", name: "Krenko", fits: [], inDeck: ["o-1"] }];
+    search = "for=decks";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, withPlays);
+    expect(screen.getByText(setFilterCopy.decks.section("Atraxa"))).toBeInTheDocument();
+    expect(screen.queryByText(setFilterCopy.decks.section("Krenko"))).toBeNull();
+  });
+
+  it("drops a deck id the reader does not own, and counts no filter for it", () => {
+    search = "deck=gone";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
+    expect(screen.queryByText(setFilterCopy.decks.section("Atraxa"))).toBeNull();
+    expect(screen.queryAllByLabelText(setFilterCopy.countBadgeAria(1))).toHaveLength(0);
+  });
+
+  const row = (id: string) => document.querySelector(`[role="option"][data-code="${id}"]`) as HTMLElement;
+
+  it("narrows from for=decks to the decks left, never leaving for=decks behind to undo the pick", () => {
+    const two: SetDeckFit[] = [decks[0], { id: "d2", name: "Krenko", fits: ["o-1"], inDeck: [] }];
+    stubDesktop(true);
+    search = "for=decks";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, two);
+    fireEvent.click(screen.getByRole("button", { name: /Filter by deck/ }));
+    fireEvent.click(row("d1"));
+    expect(replaceState).toHaveBeenLastCalledWith(null, "", "/collection/sets/dsk?deck=d2");
+  });
+
+  it("keeps a picked deck pressable when another filter takes its count to zero", () => {
+    stubDesktop(true);
+    // Every card here is common, so under rare Atraxa matches nothing; the panel must still turn it off.
+    search = "deck=d1&r=rare";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
+    fireEvent.click(screen.getByRole("button", { name: /Filter by deck/ }));
+    expect(row("d1")).not.toHaveAttribute("aria-disabled");
+    expect(row("d2")).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("drops a deck id that resolves to no deck at the next write, so it cannot switch itself on later", () => {
+    search = "deck=gone";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
+    fireEvent.click(screen.getByRole("button", { name: setFilterCopy.ownership.missing.label }));
+    expect(replaceState).toHaveBeenLastCalledWith(null, "", "/collection/sets/dsk?own=missing");
+  });
+
+  it("counts a picked deck on the Filters badge", () => {
+    stubDesktop(false);
+    search = "deck=d1";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
+    // The open row and the collapsed bar each draw the badge.
+    expect(screen.getAllByLabelText(setFilterCopy.countBadgeAria(1)).length).toBeGreaterThan(0);
+  });
+
+  it("counts a deck's row by fits plus in-deck cards, its band by fits only", () => {
+    stubDesktop(true);
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
+    fireEvent.click(screen.getByRole("button", { name: /Filter by deck/ }));
+    // #5 could join, #2 is already in it: the row filters to both.
+    expect(row("d1").getAttribute("aria-label")).toContain(setFilterCopy.decks.panel.optionAria("Atraxa", 2));
+    fireEvent.click(row("d1"));
+    // The band counts what could join: #5 alone.
+    expect(screen.getByRole("heading", { name: new RegExp(setFilterCopy.decks.section("Atraxa")) }))
+      .toHaveTextContent(/Atraxa\s+1$/);
+  });
+
+  it("pages Prev/Next box by box, in the order the boxes draw", () => {
+    search = "deck=d1";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
+    fireEvent.click(screen.getAllByRole("button", { name: /not in your collection/ })[0]);
+    // #5 could join and draws first; #2 is under Already in the deck.
+    expect(openCard).toHaveBeenCalledWith(
+      "o-5",
+      [
+        { oracleId: "o-5", name: "Card 5", imageUri: undefined, colorIdentity: ["W"] },
+        { oracleId: "o-2", name: "Card 2", imageUri: undefined, colorIdentity: ["W"] },
+      ],
+      expect.objectContaining({ setCode: "DSK", collectorNumber: "5" }),
+    );
   });
 });

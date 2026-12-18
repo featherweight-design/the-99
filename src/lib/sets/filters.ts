@@ -48,6 +48,12 @@ export type SetGridFilters = {
   /** Multi-select since H13, as `/collection`'s Type is: `r=rare,mythic` is rare OR mythic. */
   rarities: string[];
   own: Ownership;
+  /**
+   * Deck ▾ (new cards for your decks R2): the reader's deck ids, multi-select like rarity. Keeps the cells that are in a
+   * picked deck or fit it (`deckFits`). `*` is what the New set row's press asks for: the view resolves it to every
+   * deck with fits (`resolveDecks`) before filtering; `applyFilters` alone reads it as every deck in `byDeck`.
+   */
+  decks: string[];
   /** The name search. A filter by any reading a player would give it, so it lives here. */
   query: string;
   /**
@@ -60,7 +66,7 @@ export type SetGridFilters = {
 };
 
 export const EMPTY_FILTERS: SetGridFilters = {
-  colors: [], match: "contains", rarities: [], own: "all", query: "",
+  colors: [], match: "contains", rarities: [], own: "all", decks: [], query: "",
   sort: "number", dir: DEFAULT_SET_SORT_DIRECTION.number,
 };
 
@@ -118,8 +124,10 @@ export function isQueryActive(query: string): boolean {
  * not one. `exactly` keeps the identity that IS the selection. Both modes leave an empty
  * selection alone, and `filterByColors` never re-sorts, so collector order survives it.
  */
-export function applyFilters(cells: Cell[], f: SetGridFilters): Cell[] {
+export function applyFilters(cells: Cell[], f: SetGridFilters, byDeck?: ReadonlyMap<string, ReadonlySet<string>>): Cell[] {
+  const picked = byDeck && f.decks.length > 0 ? [...byDeck].filter(([id]) => f.decks.includes(id) || f.decks.includes("*")).map(([, ids]) => ids) : null;
   return filterByColors(cells, f.colors, f.match).filter((c) => {
+    if (picked && !picked.some((ids) => ids.has(c.oracleId))) return false;
     if (f.own === "missing" && c.owned) return false;
     if (f.own === "owned" && !c.owned) return false;
     if (!matchesQuery(c.name, f.query)) return false;
@@ -148,6 +156,9 @@ export function serialiseFilters(f: SetGridFilters): URLSearchParams {
   // modifier; it is still READ as missing below, so an old link keeps working, and never
   // written, so it retires as links are rewritten.
   if (f.own !== "all") params.set("own", f.own);
+  // `deck=id,id`; `for=decks` is the New set row's press (every deck with fits).
+  if (f.decks.includes("*")) params.set("for", "decks");
+  else if (f.decks.length > 0) params.set("deck", f.decks.join(","));
   // `q`, matching the index's own field. R2's decision 15 read literally bans a shared key
   // name with /collection, but the shipped surface already shares `c` for colour and no bug
   // came of it. The rule it was written about is that no VALUE carries and no one name means
@@ -187,6 +198,7 @@ export function parseFilters(params: URLSearchParams): SetGridFilters {
     // `own` first; the LEGACY `m=1` is missing-only from before `m` meant the colour
     // modifier. The two cannot collide: `m` is `1` or `exact`, never both.
     own: own === "missing" || own === "owned" ? own : params.get("m") === "1" ? "missing" : "all",
+    decks: params.get("for") === "decks" ? ["*"] : (params.get("deck") ?? "").split(",").filter(Boolean),
     // Canonicalised on the way in, because `serialiseFilters` omits an inactive one on the
     // way out: untrimmed, `?q=%20` would sit in the field looking empty and in a shared URL
     // looking like a filter, until some other control happened to rewrite the string.
