@@ -2,9 +2,9 @@ name: Rules moves backfill
 
 # Dispatch only: the one-time re-read behind the rules page's "N of your decks moved" box (`pnpm db:backfill:rules-moves`,
 # #3908), on PRODUCTION, so it can run without a local machine. Run it once with dry_run (the default) and read the
-# summary, then once more with dry_run off. The script is idempotent (only decks with no new range yet are touched), free
+# summary, then once more with dry_run off (unchecked). The script is idempotent (only decks with no new range yet are touched), free
 # (no model call, no credit), and fails closed: it refuses any database whose own `neon.branch_id` is not production's,
-# before it reads or writes. It prints counts only, never a deck, an account or an id.
+# before it reads or writes. The summary carries counts only; a deck that fails to re-read is named in the job log.
 #
 # Secret: `CATALOG_DATABASE_URL` in the `catalog-production` environment, the URL the catalog copy jobs already write
 # production with.
@@ -48,9 +48,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Re-read the snapshotted decks
         run: |
-          flag=""
-          [ "$DRY_RUN" = "true" ] && flag="--dry-run"
+          # Fails closed: only an explicit false writes.
+          flag="--dry-run"
+          [ "$DRY_RUN" = "false" ] && flag=""
           echo "### Rules moves backfill ${flag:-(writes)}" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          pnpm --silent db:backfill:rules-moves $flag 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          # Counts (stdout) to the summary; per-deck warnings and errors (stderr) stay in the job log, which only people
+          # with access to this repository's Actions read.
+          pnpm --silent db:backfill:rules-moves $flag | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
