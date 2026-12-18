@@ -17,6 +17,14 @@ export function scryfallPrintsUrl(name: string): string {
 }
 
 /**
+ * One artist's work on Scryfall, every artwork once (`unique=art`): where *Art by* goes (Card of the week C1; Hugh,
+ * 2026-12-18, over an in-app artist search, which is signed-in only). The name is the catalog's credit, quoted whole.
+ */
+export function scryfallArtistUrl(artist: string): string {
+  return `https://scryfall.com/search?unique=art&q=${encodeURIComponent(`a:"${artist}"`)}`;
+}
+
+/**
  * The card's own Scryfall page, for `Rulings, prices and every printing on Scryfall`: the page of the card's own printing
  * (its `scryfall_id`) when the read holds it, else the exact-name search.
  */

@@ -12,7 +12,7 @@ import { ManaCost } from "../cards/mana-pips";
 import { OracleText } from "../cards/oracle-text";
 import { ExternalLink } from "../ui/external-link";
 import { PublicCardArt } from "./card-art";
-import { commanderPagePath, scryfallCardUrl } from "./links";
+import { commanderPagePath, scryfallArtistUrl, scryfallCardUrl } from "./links";
 import { PublicPrintings } from "./printings";
 import { SignedOutBlock } from "./signed-out-block";
 import { PublicTopBar } from "./top-bar";
@@ -39,8 +39,8 @@ function identityDot(identity: string[]): string | null {
 const rarityLabel = (rarity: string) => c.rarity[rarity] ?? rarity.charAt(0).toUpperCase() + rarity.slice(1);
 
 /**
- * Card of the week C1: the pictured printing's flavor text in italics, then its art credit (every face's artist). Plain text: the artist
- * search *Art by* will open is not built yet (READINESS gap 2). Draws nothing when the printing has neither.
+ * Card of the week C1: the pictured printing's flavor text in italics, then its art credit (every face's artist), each name
+ * opening that artist's work on Scryfall in a new tab (Hugh, 2026-12-18). Draws nothing when the printing has neither.
  */
 function PrintingLore({ card }: { card: PublicCard }) {
   // A two-faced printing's flavor text is joined like its rules text: each face's words draw under that face's name,
@@ -50,7 +50,9 @@ function PrintingLore({ card }: { card: PublicCard }) {
   const flavorParts = (card.flavorText ?? "").split(FACE_BREAK)
     .map((text, face) => ({ face, text, label: face > 0 && card.faces[face] ? `// ${card.faces[face].name}` : null }))
     .filter((part, i, all) => part.text.trim() !== "" && all.findIndex((p) => p.text === part.text) === i);
-  if (flavorParts.length === 0 && !card.artist) return null;
+  // A two-faced printing credits "A & B" (the ingest's join): each artist is their own link.
+  const artists = (card.artist ?? "").split(" & ").map((n) => n.trim()).filter((n) => n !== "");
+  if (flavorParts.length === 0 && artists.length === 0) return null;
   return (
     <div data-testid="public-printing-lore" className="mt-[14px] flex flex-col gap-[10px]">
       {flavorParts.map((part) => (
@@ -59,9 +61,15 @@ function PrintingLore({ card }: { card: PublicCard }) {
           {part.text}
         </p>
       ))}
-      {card.artist ? (
-        <p className="m-0 font-mono text-[11.5px] text-[color:var(--fg-muted)]">
-          {c.artBy} <span className="text-[color:var(--fg)]">{card.artist}</span>
+      {artists.length > 0 ? (
+        <p data-testid="public-art-by" className="m-0 font-mono text-[11.5px] text-[color:var(--fg-muted)]">
+          {c.artBy}{" "}
+          {artists.map((name, i) => (
+            <Fragment key={name}>
+              {i > 0 ? c.artByAnd : null}
+              <ExternalLink href={scryfallArtistUrl(name)} label={name} className="font-mono text-[11.5px] font-normal" />
+            </Fragment>
+          ))}
         </p>
       ) : null}
     </div>
