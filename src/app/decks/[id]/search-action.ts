@@ -177,22 +177,26 @@ export async function searchCards(
  * printing, Astral Titan) is Green and banned, and the dock used to read "No Green card matches" for it, beside a card
  * details sheet reading Green.
  *
- * The same name match as the search (oracle name or a flavor name), the same game-card rule, and no identity or ownership
- * filter: a card that is not legal is not legal in any deck. `commander_legal` is one boolean, so banned and never legal
- * (an Un-set acorn) read the same, and the copy says "isn't legal" for both. Best name match first, as card search ranks.
+ * Only when NOTHING legal matches the name, in any colour, owned or not: a not-legal card that merely shares the words
+ * with a legal one ("titan", "channel") is not why the search missed. Then the miss is the colours or the filter, and
+ * the shipped body and its escape stand. The same name match as the search (oracle name or a flavor name) and the same
+ * game-card rule. `commander_legal` is one boolean, so banned and never legal (an Un-set acorn) read the same, and the
+ * copy says "isn't legal" for both. Best name match first, as card search ranks.
  */
 export async function notLegalMatch(query: string): Promise<string | null> {
   await requireUserId();
   const match = nameSearch(query);
   if (!match) return null;
-  const [row] = await db
-    .select({ name: cards.name })
-    .from(cards)
-    .leftJoin(match.flavorHits, eq(match.flavorHits.oracleId, cards.oracleId))
-    .where(and(match.where, eq(cards.commanderLegal, false), isGameCardWhere()))
-    .orderBy(match.rank, cards.name)
-    .limit(1);
-  return row?.name ?? null;
+  const firstWith = (legal: boolean) =>
+    db
+      .select({ name: cards.name })
+      .from(cards)
+      .leftJoin(match.flavorHits, eq(match.flavorHits.oracleId, cards.oracleId))
+      .where(and(match.where, eq(cards.commanderLegal, legal), isGameCardWhere()))
+      .orderBy(match.rank, cards.name)
+      .limit(1);
+  const [[legal], [notLegal]] = await Promise.all([firstWith(true), firstWith(false)]);
+  return legal ? null : (notLegal?.name ?? null);
 }
 
 /** Null for a card carrying none of the four, which is what the note and the marks draw anyway. */
