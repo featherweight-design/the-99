@@ -7,7 +7,7 @@ import { PublicDeckPage } from "./deck-page";
 
 const card = (name: string, typeLine: string, group: PublicDeckCard["cardTypeGroup"], extra: Partial<PublicDeckCard> = {}): PublicDeckCard => ({
   oracleId: `${name}-id`, name, typeLine, cardTypeGroup: group, role: "other", cmc: 1, quantity: 1, manaCost: "{1}", imageUri: null,
-  layout: "normal", slug: `${name.toLowerCase().replace(/\W+/g, "-")}-000000000000`, ...extra,
+  layout: "normal", slug: `${name.toLowerCase().replace(/\W+/g, "-")}-000000000000`, printing: null, printedName: null, ...extra,
 });
 
 const deck: PublicDeck = {
@@ -40,5 +40,11 @@ describe("the public deck page", () => {
     none.unmount();
     render(<PublicDeckPage deck={deck} links={false} />);
     expect(asCommander()).toBeNull();
+  });
+
+  it("names the commander's printing under its card", () => {
+    const shown = { ...deck, commanders: [{ ...deck.commanders[0], imageUri: "https://cards.scryfall.io/soc-8.jpg", printing: "SOC · 8" }] };
+    render(<PublicDeckPage deck={shown} links />);
+    expect(screen.getByTestId("public-card-printing").textContent).toBe("SOC · 8");
   });
 });

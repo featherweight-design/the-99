@@ -8,6 +8,7 @@
 // title carries the name) dropped by `redactCapture` (`lib/analytics/posthog.ts`).
 
 import { identityGradient } from "../../lib/cards/gradients";
+import { printedNameOf } from "../../lib/cards/printed-name";
 import { shortName } from "../../lib/cards/short-name";
 import { guildLabel } from "../../lib/copy/color-labels";
 import { publicDeckCopy } from "../../lib/copy/public-deck";
@@ -40,8 +41,8 @@ export function PublicDeckPage({ deck, links }: {
   links: boolean;
 }) {
   const head = deck.commanders[0];
-  const commanderLine = deck.commanders.map((x) => x.name).join(" + ");
-  const faces = head ? head.name.split(" // ").map((name) => ({ name })) : [];
+  const commanderLine = deck.commanders.map((x) => printedNameOf(x)).join(" + ");
+  const faces = head ? printedNameOf(head).split(" // ").map((name) => ({ name })) : [];
   const count = deck.built + deck.commanders.length;
 
   return (
@@ -64,7 +65,7 @@ export function PublicDeckPage({ deck, links }: {
                 ) : null}
                 {head ? (
                   <div className="relative flex flex-col items-center">
-                    <PublicCardArt name={head.name} faces={faces} imageUri={head.imageUri ?? null} backImageUri={null} colorIdentity={deck.colorIdentity} printing={null} size="commander" />
+                    <PublicCardArt name={printedNameOf(head)} faces={faces} imageUri={head.imageUri ?? null} backImageUri={null} colorIdentity={deck.colorIdentity} printing={head.printing} foil={head.foil} size="commander" />
                   </div>
                 ) : null}
               </div>

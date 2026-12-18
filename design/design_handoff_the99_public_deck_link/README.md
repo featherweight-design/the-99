@@ -35,6 +35,10 @@ page is noindex; no owner name anywhere (page, title, preview image); the link i
 Settings; any deck can have one and the page reads the live list; the mark sits after the Hidden from friends mark.
 Copy rule: a checkbox is *selected* / *deselected*, never ticked (Hugh 2026-12-17).
 Tentative: none. Approved R2 by Hugh 2026-12-17.
+After the build (Hugh 2026-12-18): the page draws the deck's own printings, not the catalog's art. Each card and the
+commander show the printing the deck holds (else its pin, else the catalog's image), with its foil film, and the
+commander names its printing (`SOC · 8`) under its card, as Moxfield and Archidekt public decks do. Still never a
+price, a part-foil count, ownership or the owner's name.
 
 ## Build notes
 - `proposal.diff` (vs main 92558d45) is the drawn UI: `src/lib/copy/public-deck.ts`, `deck-share-mode.tsx`,
