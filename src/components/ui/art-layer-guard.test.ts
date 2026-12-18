@@ -28,6 +28,10 @@ const ALLOWED: Record<string, { count: number; reason: string }> = {
     count: 1,
     reason: "the public commander page's phone wash, as the card page's: ArtLayer reaches lib/collection, which `check:public-reads` keeps off a public page",
   },
+  "release/release-fx.tsx": {
+    count: 1,
+    reason: "the release look's caustic light (Set release R12): a texture drawn once into a canvas data URL, not card art",
+  },
   "public/deck-page.tsx": {
     count: 1,
     reason: "the public deck page's phone wash, the commander page's shell: ArtLayer reaches lib/collection, which `check:public-reads` keeps off a public page",
