@@ -81,6 +81,8 @@ export type FeedView = {
   store?: Store;
   /** A Wizards post (Secret Lair, Commander decklists, Wizards news): what its row and its lead draw. Null or absent on every other item. */
   post?: PostView | null;
+  /** A Card of the week piece (Lore handoff H1): what its row and its lead draw. Absent on every other item. */
+  lore?: { title: string; hook: string; writer: string; arc: string | null; week: number; weeks: number | null };
   /** A new set's or precon's name. */
   name: string | null;
   /** A new set's card count. */
@@ -317,6 +319,11 @@ export function toViews(
     if (item.kind === "new-precon") {
       return { ...base, card: found.precons.get(item.fileName) ?? null, href: item.href, name: item.name, owned: found.owned.get(item.fileName) ?? null };
     }
+    if (item.kind === "lore") {
+      const l = item.lore;
+      const card = l.card && l.oracleId ? { oracleId: l.oracleId, name: l.card, image: l.image, art: l.art, colorIdentity: null } : null;
+      return { ...base, card, href: item.href, name: l.title, lore: { title: l.title, hook: l.hook, writer: l.writer, arc: l.arc, week: l.week, weeks: l.weeks } };
+    }
     if ("post" in item) {
       const p = item.post;
       return {
@@ -383,7 +390,7 @@ export async function lookups(userId: string, items: readonly FeedItem[], q: Exe
   const ids = [
     ...new Set(
       items.flatMap((i) => {
-        if (i.kind === "new-set" || i.kind === "new-precon" || "post" in i) return [];
+        if (i.kind === "new-set" || i.kind === "new-precon" || i.kind === "lore" || "post" in i) return [];
         // A combo's row draws its mark, but as the lead story it is drawn with the piece the reader's write added.
         return i.oracleId ? [i.oracleId] : [];
       }),

@@ -4,6 +4,7 @@
  * (`requestFlags`).
  */
 import { announcementsEnabled } from "../announcements/flag";
+import { loreEnabled } from "../lore/flag";
 import { FEED_KINDS, type FeedKind } from "./kinds";
 
 /**
@@ -27,6 +28,8 @@ export function feedKindAvailable(kind: FeedKind, env: NodeJS.ProcessEnv): boole
     case "commander-decklists":
     case "wizards-news":
       return announcementsEnabled(env);
+    case "lore":
+      return loreEnabled(env);
   }
 }
 

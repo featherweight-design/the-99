@@ -15,7 +15,7 @@ export type DismissTarget =
   | { kind: "ask"; requestId: string };
 
 /** A catalog key's code, file name or Wizards post id: short, and no control characters. */
-const CATALOG = /^(set|precon|post|drop):[^\u0000-\u001f]{1,200}$/;
+const CATALOG = /^(set|precon|post|drop|lore):[^\u0000-\u001f]{1,200}$/;
 
 /** The client's key, checked. `item:<uuid>` and `set:`/`precon:`/`post:`/`drop:` are Home's own keys; `ask:<uuid>` is a Waiting row. */
 export function parseDismissKey(raw: unknown): DismissTarget | null {

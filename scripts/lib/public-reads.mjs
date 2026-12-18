@@ -38,10 +38,14 @@ export const PUBLIC_DIR = "src/lib/public";
  *
  * `spellbook_variants` (public landing PR 1): Commander Spellbook's combo variants, ingested whole by `Combo refresh`.
  * The landing counts them. Catalog data with no reader column.
+ *
+ * `lore_pieces` (Card of the week, Lore Release 2): the pieces a person on the team writes and an admin schedules for
+ * `/lore`. The public loader (`lore.ts`) reads only pieces that are out (scheduled, publish time passed) and only the
+ * columns a reader sees. The writer is a byline typed as plain text, not an account.
  */
 export const ALLOWED_TABLES = new Set([
   "cards", "printings", "sets", "commander_support", "commander_support_cards", "card_bracket_flags", "catalog_refreshes",
-  "precons", "precon_cards", "precon_synopses", "spellbook_variants",
+  "precons", "precon_cards", "precon_synopses", "spellbook_variants", "lore_pieces",
 ]);
 
 /** Directories (under `src/lib`) a public loader may not reach, whatever they read: they hold, or sit in front of, per-user data. */
@@ -215,7 +219,9 @@ export const PUBLIC_SURFACE_COMPONENTS = [
 ];
 
 /** The public routes' and components' own directories: every file in them is an entry. */
-export const PUBLIC_SURFACE_DIRS = ["src/app/card", "src/app/commander", "src/app/d", "src/components/public", "src/components/landing"];
+export const PUBLIC_SURFACE_DIRS = [
+  "src/app/card", "src/app/commander", "src/app/d", "src/app/lore", "src/components/public", "src/components/landing", "src/components/lore",
+];
 
 const isPageFile = (file) => /^src\/app\/.*\/page\.tsx?$/.test(file);
 

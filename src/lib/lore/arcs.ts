@@ -57,7 +57,7 @@ export const LORE_ARCS: readonly LoreArc[] = [
     name: "The artist you play most",
     kind: "artist",
     startsOn: "2027-06-28",
-    line: "The artist with the most cards across The 99’s decks.",
+    line: "The artist with the most cards in play across The 99.",
     weeks: [w("Week 1"), w("Week 2"), w("Week 3"), w("Week 4")],
   },
   {

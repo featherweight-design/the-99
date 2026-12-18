@@ -16,6 +16,7 @@ const PREFIX: Record<CatalogKind, string> = {
   "secret-lair": "post:",
   "commander-decklists": "post:",
   "wizards-news": "post:",
+  lore: "lore:",
 };
 
 /**
