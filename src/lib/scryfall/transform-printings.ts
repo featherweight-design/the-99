@@ -53,11 +53,11 @@ export type PrintingRow = {
    * top level carries none. Null when Scryfall has not assigned one.
    */
   illustrationId: string | null;
-  /** This printing's flavor text: top level, else every face's joined by `\n//\n` (empty part for a face with none). */
+  /** This printing's flavor text: every face's joined by `\n//\n` (empty part for a face with none), else the top level's. */
   flavorText: string | null;
-  /** The artist credit on this printing: top level, else every face's distinct artist joined by " & ". */
+  /** The artist credit: every face's distinct artist joined by " & ", else the top level's. */
   artist: string | null;
-  /** Scryfall's artist ids for this printing (top level, else each face's `artist_id`). Null when none are valid. */
+  /** Scryfall's artist ids (each face's `artist_id`, else the top level's `artist_ids`). Null when none are valid. */
   artistIds: string[] | null;
   /** Story Spotlight flag. Null, not false, when the key is absent. */
   storySpotlight: boolean | null;
@@ -272,9 +272,10 @@ export function classifyPrinting(raw: Raw): PrintingClassification {
       // level, so every face answers: the flavor text joined like the rules text, so the page can
       // draw each face's words under its own name, and every face's artist credited, so the line
       // stays true whichever face is turned up.
-      flavorText: firstString(raw.flavor_text) ?? facesFlavorText(faces),
-      artist: firstString(raw.artist) ?? facesArtist(faces),
-      artistIds: artistIdsOf(raw.artist_ids) ?? artistIdsOf(faces?.map((f) => f.artist_id)),
+      // The faces answer first: a two-faced entry's top-level credit may name only the front's artist.
+      flavorText: facesFlavorText(faces) ?? firstString(raw.flavor_text),
+      artist: facesArtist(faces) ?? firstString(raw.artist),
+      artistIds: artistIdsOf(faces?.map((f) => f.artist_id)) ?? artistIdsOf(raw.artist_ids),
       storySpotlight: typeof raw.story_spotlight === "boolean" ? raw.story_spotlight : null,
     },
   };

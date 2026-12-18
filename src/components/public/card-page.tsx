@@ -45,9 +45,11 @@ const rarityLabel = (rarity: string) => c.rarity[rarity] ?? rarity.charAt(0).toU
 function PrintingLore({ card }: { card: PublicCard }) {
   // A two-faced printing's flavor text is joined like its rules text: each face's words draw under that face's name,
   // a face with none draws nothing, and the back's carries the same `// <name>` mark the rules use.
+  // A printing can have more faces than its oracle row (a reversible card): a part with no oracle face to name draws
+  // with no mark, and words repeated on both faces draw once.
   const flavorParts = (card.flavorText ?? "").split(FACE_BREAK)
-    .map((text, face) => ({ face, text, label: face > 0 ? `// ${card.faces[face]?.name ?? ""}`.trimEnd() : null }))
-    .filter((part) => part.text.trim() !== "");
+    .map((text, face) => ({ face, text, label: face > 0 && card.faces[face] ? `// ${card.faces[face].name}` : null }))
+    .filter((part, i, all) => part.text.trim() !== "" && all.findIndex((p) => p.text === part.text) === i);
   if (flavorParts.length === 0 && !card.artist) return null;
   return (
     <div data-testid="public-printing-lore" className="mt-[14px] flex flex-col gap-[10px]">

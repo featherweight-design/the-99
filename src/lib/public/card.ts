@@ -71,12 +71,6 @@ export const PRINTINGS_LIMIT = 40;
  * boards draw (A2, A3). The number orders by its leading digits as a number (`9` before `10`), then as written (`114` before
  * `114s`). One row past the limit is read: see `printingsCapped`.
  */
-/** The pictured printing's flavor text and artist (C1). No row (a card whose printing is not ingested) reads as none. */
-export function picturedLoreQuery(scryfallId: string) {
-  return db.select({ flavorText: printings.flavorText, artist: printings.artist })
-    .from(printings).where(eq(printings.scryfallId, scryfallId)).limit(1);
-}
-
 export function printingsQuery(oracleId: string, pictured: string) {
   return db.select({
     scryfallId: printings.scryfallId, setCode: printings.setCode, collectorNumber: printings.collectorNumber,
@@ -87,6 +81,12 @@ export function printingsQuery(oracleId: string, pictured: string) {
       sql`nullif(regexp_replace(${printings.collectorNumber}, '[^0-9].*$', ''), '')::int nulls last`, asc(printings.collectorNumber),
     )
     .limit(PRINTINGS_LIMIT + 1);
+}
+
+/** The pictured printing's flavor text and artist (C1). No row (a card whose printing is not ingested) reads as none. */
+export function picturedLoreQuery(scryfallId: string) {
+  return db.select({ flavorText: printings.flavorText, artist: printings.artist })
+    .from(printings).where(eq(printings.scryfallId, scryfallId)).limit(1);
 }
 
 /** Whether the card has a commander page: one indexed lookup on `commander_support`'s key, nothing read from the row. */

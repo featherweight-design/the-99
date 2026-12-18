@@ -166,12 +166,13 @@ export const printings = pgTable("printings", {
   illustrationId: uuid("illustration_id"),
   /**
    * The flavor text printed on THIS printing (Card of the week, C1). Printing-level: a reprint
-   * often carries different flavor text, or none. Top level, else face 0 for a two-faced layout.
+   * often carries different flavor text, or none. Top level, else every face's joined by `\n//\n` the way
+   * `cards.oracle_text` joins rules text (an empty part for a face with none).
    * Null when the printing has none, and on every row written before this column existed
    * until the next catalog refresh fills it.
    */
   flavorText: text("flavor_text"),
-  /** The artist credited on THIS printing, as Scryfall prints it ("Lie Setiawan"). Same fallback as above. */
+  /** The artist credited on THIS printing ("Lie Setiawan"); a two-faced one names every face's artist, "A & B". */
   artist: text("artist"),
   /** Scryfall's artist ids for THIS printing, for an artist search that survives a renamed credit. */
   artistIds: uuid("artist_ids").array(),

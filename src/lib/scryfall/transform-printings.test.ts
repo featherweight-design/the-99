@@ -84,7 +84,8 @@ describe("classifyPrinting", () => {
       { name: "Front", flavor_text: "Front words.", artist: "Front Artist", artist_id: front, image_uris: plains.image_uris },
       { name: "Back", flavor_text: "Back words.", artist: "Back Artist", artist_id: back, image_uris: plains.image_uris },
     ] };
-    const row = asPrinting(dfc);
+    // Scryfall's top-level credit on a two-faced entry can name the front's artist alone: the faces win.
+    const row = asPrinting({ ...dfc, artist: "Front Artist", artist_ids: [front] });
     expect(row.flavorText).toBe("Front words.\n//\nBack words.");
     expect(row.artist).toBe("Front Artist & Back Artist");
     expect(row.artistIds).toEqual([front, back]);

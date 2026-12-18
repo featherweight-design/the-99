@@ -75,7 +75,7 @@ async function run(type: BulkType): Promise<string[]> {
     if (!("illustration_id" in first) && !(faces[0] && "illustration_id" in faces[0])) {
       failures.push(`${type}: entry has no \`illustration_id\`, top level or on face 0`);
     }
-    // The public card page credits the pictured printing's artist (Card of the week C1), read top level, else face 0.
+    // The public card page credits the pictured printing's artist (Card of the week C1), read from the faces, else the top level.
     // Lost upstream, every credit ingests as null and the line silently disappears, so its absence fails here.
     if (!("artist" in first) && !(faces[0] && "artist" in faces[0])) {
       failures.push(`${type}: entry has no \`artist\`, top level or on face 0`);
