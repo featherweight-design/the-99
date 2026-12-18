@@ -13,7 +13,8 @@ export const STORY_FETCH_MAX = 10;
 const STORY_URL = /^https:\/\/magic\.wizards\.com\/en\/news\/magic-story\/([^/?#]+)$/;
 
 export type StoryEntry = { url: string; lastmod: string | null; slug: string };
-export type StoryPostRecord = { url: string; slug: string; title: string; publishedAt: string; lastmod: string | null; lastFetchedAt: string };
+/** `match` is set only for a post stored without being read (`none` when the page is gone); a read post leaves it alone. */
+export type StoryPostRecord = { url: string; slug: string; title: string; publishedAt: string; lastmod: string | null; lastFetchedAt: string; match?: "pending" | "none" };
 
 /** The Magic Story posts among sitemap entries, each once, trailing slash dropped. */
 export function storyPosts(entries: readonly { url: string; lastmod: string | null }[]): StoryEntry[] {

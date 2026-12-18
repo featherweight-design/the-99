@@ -166,7 +166,7 @@ export type IngestReport = {
   posts: number; due: number; saved: number; failed: number; deferred: number;
   /** Stored lists the re-match pass changed (null when the pass did not run). */
   rematched: number | null;
-  /** New Magic Story posts recorded this run (absent when the pass did not run). */
+  /** New Magic Story posts read this run (absent when the pass did not run); one that could not be read counts in `failed`. */
   stories?: number;
   alerts: number;
 };
@@ -390,8 +390,9 @@ export async function runAnnouncementsIngest(deps: IngestDeps): Promise<IngestRe
   let saved = 0;
   let failed = 0;
   let fetched = 0;
-  // Apart from `fetched`, which `deferred` counts against `due`; a politeness delay still follows either kind of fetch.
-  let collectingFetched = 0;
+  // The collecting and story passes' fetches, apart from `fetched`, which `deferred` counts against `due`; a politeness
+  // delay still follows every kind of fetch.
+  let extraFetched = 0;
   let collected = 0;
 
   // The collecting posts of upcoming sets lead the run: a handful of fetches at most, and the back catalogue below can
@@ -402,11 +403,11 @@ export async function runAnnouncementsIngest(deps: IngestDeps): Promise<IngestRe
       const wanted = await collectingDue(deps.collecting, sitemapEntries, started);
       for (const entry of wanted) {
         if (now().getTime() - started.getTime() >= budgetMs) break;
-        if (collectingFetched > 0) {
+        if (extraFetched > 0) {
           await sleep(delayMs);
           if (now().getTime() - started.getTime() >= budgetMs) break;
         }
-        collectingFetched++;
+        extraFetched++;
         const page = await deps.fetchText(entry.url, { headers }).catch(() => null);
         if (page?.status !== 200) {
           failed++;
@@ -440,29 +441,31 @@ export async function runAnnouncementsIngest(deps: IngestDeps): Promise<IngestRe
       const wanted = await storyDue(deps.story, sitemapEntries, started);
       for (const entry of wanted) {
         if (now().getTime() - started.getTime() >= budgetMs) break;
-        if (collectingFetched > 0) {
+        if (extraFetched > 0) {
           await sleep(delayMs);
           if (now().getTime() - started.getTime() >= budgetMs) break;
         }
-        collectingFetched++;
+        extraFetched++;
         const page = await deps.fetchText(entry.url, { headers }).catch(() => null);
-        // A post that cannot be read is kept under its slug and its sitemap date, so it is not fetched (and alerted) again
-        // every hour, and ten stuck posts never hold newer ones out of the run; an admin can still match or dismiss it.
-        const keep = () => deps.story!.save({
+        // A post that will not read is stored, so it is not fetched (and alerted) again every hour and ten stuck posts never
+        // hold newer ones out of the run: a page that parses wrong under its slug for an admin to match or dismiss, a page
+        // that is gone as dismissed. Its sitemap `lastmod` stands in for the date it does not give. A transient failure
+        // (5xx, timeout) stores nothing and is tried next run.
+        const keep = (match: "pending" | "none") => deps.story!.save({
           url: entry.url, slug: entry.slug, title: entry.slug.replace(/[-_]+/g, " "), publishedAt: entry.lastmod ?? now().toISOString(),
-          lastmod: entry.lastmod, lastFetchedAt: now().toISOString(),
+          lastmod: entry.lastmod, lastFetchedAt: now().toISOString(), match,
         });
         if (page?.status !== 200) {
           failed++;
-          if (!isGone(page?.status ?? null)) alert({ kind: "fetch-failed", url: entry.url, status: page?.status ?? null });
-          await keep();
+          if (isGone(page?.status ?? null)) await keep("none");
+          else alert({ kind: "fetch-failed", url: entry.url, status: page?.status ?? null });
           continue;
         }
         const parsed = parsePost(page.text, entry.url);
         if (!parsed.ok) {
           failed++;
           alert({ kind: "parse-failed", url: entry.url, reason: parsed.reason === "missing-fields" ? `missing ${parsed.missing.join(",")}` : parsed.reason });
-          await keep();
+          await keep("pending");
           continue;
         }
         await deps.story.save({
@@ -478,7 +481,7 @@ export async function runAnnouncementsIngest(deps: IngestDeps): Promise<IngestRe
 
   for (const entry of due) {
     if (now().getTime() - started.getTime() >= budgetMs) break;
-    if (fetched + collectingFetched > 0) {
+    if (fetched + extraFetched > 0) {
       await sleep(delayMs);
       // The budget bounds when a fetch STARTS, so the politeness delay can spend the rest of it.
       if (now().getTime() - started.getTime() >= budgetMs) break;

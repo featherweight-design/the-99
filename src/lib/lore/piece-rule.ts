@@ -26,7 +26,7 @@ export type PieceInput = {
   sources: LoreSource[];
 };
 
-export type PieceRefusal = "arc" | "week" | "title" | "hook" | "writer" | "body" | "art" | "sources" | "source";
+export type PieceRefusal = "arc" | "week" | "card" | "title" | "hook" | "writer" | "body" | "art" | "sources" | "source";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -73,7 +73,7 @@ export function checkPiece(p: PieceInput): PieceRefusal | null {
   const arc = arcById(p.arcId);
   if (!arc) return "arc";
   if (!Number.isInteger(p.week) || p.week < 1 || p.week > arc.weeks.length) return "week";
-  if (p.scryfallId !== null && !UUID.test(p.scryfallId)) return "arc";
+  if (p.scryfallId !== null && !UUID.test(p.scryfallId)) return "card";
   if (p.title.length > TITLE_MAX) return "title";
   if (p.hook.length > HOOK_MAX) return "hook";
   if (p.writer.length > WRITER_MAX) return "writer";
@@ -109,6 +109,8 @@ export const isReady = (p: Parameters<typeof readiness>[0]) => readiness(p).ever
 /** A title as a URL slug: ASCII, lowercase, hyphens, at most 60 characters, never empty. */
 export function slugify(title: string): string {
   const s = title
+    .replace(/[ÆæǼǽ]/g, "ae").replace(/[Œœ]/g, "oe").replace(/[Øø]/g, "o").replace(/ß/g, "ss")
+    .replace(/[Łł]/g, "l").replace(/[Đđ]/g, "d").replace(/[Þþ]/g, "th")
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()

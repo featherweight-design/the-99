@@ -1,5 +1,5 @@
-// Admin › Lore writes (addendum M5–M8, readiness clarifications 1, 9, 11). The caller is a server action in
-// `src/app/admin/lore/actions.ts` that has already passed `requireAdmin()`; this decides only what is written. Every
+// Admin › Lore writes (addendum M5–M8, readiness clarifications 1, 9, 11). Every caller must be a server action under
+// `src/app/admin/lore/` that has passed `requireAdmin()` first (the Admin › Lore UI PR); this decides only what is written. Every
 // write and its `admin_events` row commit in one transaction, the piece row read `for update`, so two tabs cannot
 // half-apply each other. Revalidation is the caller's, after the commit.
 
@@ -71,10 +71,14 @@ export async function savePiece(actorId: string, id: string | null, input: Piece
   const refused = checkPiece(piece);
   if (refused) return { ok: false, error: refused };
   const arc = arcById(piece.arcId)!;
-  const at = publishAt(arc, piece.week);
   const now = deps.now();
   return run(deps, async (tx) => {
     if (piece.scryfallId && !(await cardExists(tx, piece.scryfallId))) throw new Refused("card");
+    const saved = id === null ? null : await lockPiece(tx, id);
+    const moved = saved === null || saved.arcId !== piece.arcId || saved.week !== piece.week;
+    // A piece keeps the instant it was dated at unless it moves: an arc's dates may be replanned in arcs.ts, and a save
+    // that only fixes a typo must never move a piece readers have (or are about to have).
+    const at = moved ? publishAt(arc, piece.week) : saved.publishAt;
     const fields = {
       arcId: piece.arcId, week: piece.week, publishAt: at, scryfallId: piece.scryfallId, title: piece.title, hook: piece.hook,
       writer: piece.writer, body: piece.body, artNote: piece.artNote, sources: piece.sources, updatedAt: now,
@@ -84,11 +88,9 @@ export async function savePiece(actorId: string, id: string | null, input: Piece
       const [row] = await tx.insert(lorePieces).values(fields).returning({ id: lorePieces.id });
       pieceId = row.id;
     } else {
-      const saved = await lockPiece(tx, id);
-      const moved = saved.arcId !== piece.arcId || saved.week !== piece.week;
-      if (moved && isOut(saved, now)) throw new Refused("out");
-      if (saved.state === "scheduled" && !isReady(piece)) throw new Refused("ready");
-      if (moved && saved.state === "scheduled" && at.getTime() <= now.getTime()) throw new Refused("past");
+      if (moved && isOut(saved!, now)) throw new Refused("out");
+      if (saved!.state === "scheduled" && !isReady(piece)) throw new Refused("ready");
+      if (moved && saved!.state === "scheduled" && at.getTime() <= now.getTime()) throw new Refused("past");
       await tx.update(lorePieces).set(fields).where(eq(lorePieces.id, id));
       pieceId = id;
     }
@@ -110,21 +112,21 @@ export async function schedulePiece(actorId: string, id: string, deps: LoreWrite
       .select({ slug: lorePieces.slug })
       .from(lorePieces)
       .where(and(ne(lorePieces.id, id), sql`${lorePieces.slug} like ${`${base}%`}`));
-    const slug = row.slug ?? freeSlug(base, new Set(taken.map((t) => t.slug).filter((s): s is string => s !== null)));
+    const slug = freeSlug(base, new Set(taken.map((t) => t.slug).filter((s): s is string => s !== null)));
     await tx.update(lorePieces).set({ state: "scheduled", slug, updatedAt: now }).where(eq(lorePieces.id, id));
     await tx.insert(adminEvents).values({ actorId, kind: "lore_piece_scheduled", note: id, newValue: row.title });
     return id;
   });
 }
 
-/** M8: back to draft, only while it has not gone out. Its slug is kept, so a re-schedule keeps its address. */
+/** M8: back to draft, only while it has not gone out. Its slug goes with it: a re-schedule takes one from the title then. */
 export async function unschedulePiece(actorId: string, id: string, deps: LoreWriteDeps = DEPS): Promise<LoreWriteResult> {
   const now = deps.now();
   return run(deps, async (tx) => {
     const row = await lockPiece(tx, id);
     if (row.state !== "scheduled") throw new Refused("state");
     if (isOut(row, now)) throw new Refused("out");
-    await tx.update(lorePieces).set({ state: "draft", updatedAt: now }).where(eq(lorePieces.id, id));
+    await tx.update(lorePieces).set({ state: "draft", slug: null, updatedAt: now }).where(eq(lorePieces.id, id));
     await tx.insert(adminEvents).values({ actorId, kind: "lore_piece_unscheduled", note: id, oldValue: row.title });
     return id;
   });

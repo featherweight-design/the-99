@@ -92,6 +92,37 @@ describe("lore writes", () => {
     expect(await deletePiece("u", "p1", scheduled.deps)).toEqual({ ok: false, error: "state" });
   });
 
+  it("keeps a saved piece's date unless it moves, and refuses a scheduled piece that loses a field or moves into the past", async () => {
+    const dated = new Date("2027-04-19T13:00:00Z");
+    const typo = fakeTx([[{ ...READY, publishAt: dated }]]);
+    expect(await savePiece("u", "p1", { ...INPUT, title: "Fixed" }, typo.deps)).toEqual({ ok: true, id: "p1" });
+    expect(typo.writes[0].values).toMatchObject({ publishAt: dated });
+    const sched = { ...READY, state: "scheduled" };
+    const lost = fakeTx([[sched]]);
+    expect(await savePiece("u", "p1", { ...INPUT, title: "Fixed" }, lost.deps)).toEqual({ ok: false, error: "ready" });
+    const full = { ...INPUT, title: "t", hook: "h", writer: "w", body: "b", sources: SRC };
+    const back = fakeTx([[{ id: "c" }], [sched]]);
+    expect(await savePiece("u", "p1", { ...full, week: 1, scryfallId: READY.scryfallId }, back.deps)).toEqual({ ok: false, error: "past" });
+  });
+
+  it("clears the slug on unschedule, and refuses to match a post it does not hold", async () => {
+    const ahead = fakeTx([[{ ...READY, state: "scheduled", slug: "a" }]]);
+    await unschedulePiece("u", "p1", ahead.deps);
+    expect(ahead.writes[0].values).toMatchObject({ state: "draft", slug: null });
+    const { deps } = fakeTx([]);
+    const none = { ...deps, transaction: (async (fn: (t: unknown) => Promise<unknown>) => fn({
+      update: () => ({ set: () => ({ where: () => Object.assign(Promise.resolve(), { returning: async () => [] }) }) }),
+      insert: () => ({ values: async () => {} }),
+    })) as unknown as LoreWriteDeps["transaction"] };
+    expect(await matchStoryPost("u", "missing", null, none)).toEqual({ ok: false, error: "post" });
+  });
+
+  it("reads the constraint off a driver error wrapped by Drizzle", async () => {
+    const { deps } = fakeTx([]);
+    const wrapped = { ...deps, transaction: (async () => { throw Object.assign(new Error("query failed"), { cause: { code: "23505", constraint: "lore_pieces_arc_week_unique" } }); }) as unknown as LoreWriteDeps["transaction"] };
+    expect(await savePiece("u", null, INPUT, wrapped)).toEqual({ ok: false, error: "taken" });
+  });
+
   it("tells a week clash from a slug clash", async () => {
     const clash = (constraint: string) => {
       const { deps } = fakeTx([[READY], []]);

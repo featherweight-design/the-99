@@ -5610,7 +5610,8 @@ export type LoreSource = { title: string; by: string; url: string; kind: "read" 
  * follows from the arc and week, and `publish_at` stores that instant (08:00 Chicago). A piece is out once `state` is
  * `scheduled` and `publish_at` has passed (`lib/lore/schedule.ts` `isOut`): nothing runs at the hour. `scryfall_id` is the
  * printing whose art leads; the card's name, image, art crop, artist and flavor text are read from the catalog, never
- * stored. `slug` is the public address, taken from the title at schedule and kept once the piece is out.
+ * stored. `slug` is the public address, taken from the title at schedule and cleared by an unschedule (a piece goes back to
+ * draft only before it is out, so an address readers have seen never changes).
  */
 export const lorePieces = pgTable("lore_pieces", {
   id: uuid("id").primaryKey().defaultRandom(),

@@ -26,6 +26,7 @@ describe("piece rules", () => {
     expect(checkPiece({ ...base, week: 0 })).toBe("week");
     expect(checkPiece({ ...base, title: "x".repeat(71) })).toBe("title");
     expect(checkPiece({ ...base, title: "x".repeat(70) })).toBeNull();
+    expect(checkPiece({ ...base, scryfallId: "not-a-uuid" })).toBe("card");
   });
 
   it("takes only https sources with a title", () => {
@@ -45,6 +46,7 @@ describe("piece rules", () => {
     expect(slugify("Rootha is still chasing the moment")).toBe("rootha-is-still-chasing-the-moment");
     expect(slugify("Dina’s bog & Zimone’s questions")).toBe("dinas-bog-and-zimones-questions");
     expect(slugify("¿¡!")).toBe("piece");
+    expect(slugify("Æther and the Ørder")).toBe("aether-and-the-order");
     expect(slugify("a".repeat(80)).length).toBe(60);
     expect(freeSlug("x", new Set(["x", "x-2"]))).toBe("x-3");
     expect(freeSlug("y", new Set(["x"]))).toBe("y");
