@@ -38,9 +38,9 @@ const EXPECTED: Record<number, number | null> = { 1: 9, 2: 8, 3: 7, 4: 5, 5: nul
 
 async function main() {
   // Imported after DATABASE_URL points at the target: `src/db` reads it once, at import.
-  const [{ Pool, neonConfig }, { default: ws }, { drizzle }, schema, { loadBenchmarkInput }, { killTurn, landBackIdsOf, MAX_TURN }, { writeFileSync }] = await Promise.all([
+  const [{ Pool, neonConfig }, { default: ws }, { drizzle }, schema, { loadBenchmarkInput }, { killTurn, landBackIdsOf, MAX_TURN }, { writeFileSync }, { PROFILE_VERSION }] = await Promise.all([
     import("@neondatabase/serverless"), import("ws"), import("drizzle-orm/neon-serverless"), import("../src/db/schema"),
-    import("../src/lib/benchmarks/load"), import("../src/lib/benchmarks/kill-turn"), import("node:fs"),
+    import("../src/lib/benchmarks/load"), import("../src/lib/benchmarks/kill-turn"), import("node:fs"), import("../src/lib/profile/version"),
   ]);
   neonConfig.webSocketConstructor = ws;
   const pool = new Pool({ connectionString: url, max: 1 });
@@ -67,12 +67,17 @@ async function main() {
     let failed = 0;
     try {
       const rows = await readOnly(async () => (await client.query(
-        `select p.deck_id, p.user_id, d.name, d.declared_bracket as declared, p.permits, p.profile
+        `select p.deck_id, p.user_id, d.name, d.declared_bracket as declared, p.permits, p.profile, p.profile_version
            from deck_profiles p join decks d on d.id = p.deck_id
           order by p.user_id, d.name`,
-      )).rows as Row[]);
-      console.log(`${rows.length} stored readings.`);
-      for (const row of rows) {
+      )).rows as (Row & { profile_version: number })[]);
+      // Only readings under the current rules: an older one (a deck whose re-read was held) is filed by the old brackets.
+      const current = rows.filter((r) => r.profile_version === PROFILE_VERSION);
+      console.log(`${rows.length} stored readings, ${current.length} under the current rules (PROFILE_VERSION ${PROFILE_VERSION}); ${rows.length - current.length} older ones left out.`);
+      // The loader logs a failed read with the query and its parameters (a deck's card ids): never in this public log.
+      const loggedError = console.error;
+      console.error = () => {};
+      for (const row of current) {
         try {
           // The stored document is the DeckProfile the app wrote.
           const profile = row.profile as { cards: { oracleId: string; typeLine: string; layout: string }[] };
@@ -81,6 +86,7 @@ async function main() {
           const bracket = row.declared ?? (row.permits.length ? Math.min(...row.permits) : null);
           if (!input || bracket == null) {
             failed += 1;
+            console.warn("a reading could not be read (no input or no bracket).");
             continue;
           }
           const k = killTurn(input.cards, input.lines, landBackIdsOf(profile.cards));
@@ -88,9 +94,10 @@ async function main() {
         } catch (error) {
           // No deck id or name: the log is public. The error's class and message only.
           failed += 1;
-          console.warn(`a reading could not be read: ${error instanceof Error ? error.message.slice(0, 200) : "unknown error"}`);
+          console.warn(`a reading could not be read (${error instanceof Error ? error.name : "unknown error"}).`);
         }
       }
+      console.error = loggedError;
     } finally {
       client.release();
     }

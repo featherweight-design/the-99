@@ -127,4 +127,40 @@ describe("killTurn", () => {
     const withLotus = killTurn(deck([lotus]), []);
     expect(withLotus.manaByTurn[4]).toBe(plain.manaByTurn[4]);
   });
+
+  it("never wins with a search to the top on the turn it is cast", () => {
+    const cmd = card("Free Commander", { commander: true, typeLine: "Legendary Creature", manaValue: 0 });
+    const piece = card("Free Piece", { typeLine: "Artifact", manaValue: 0 });
+    const vampiric = card("Vampiric Tutor", {
+      typeLine: "Instant", manaValue: 0, quantity: 60, oracleText: "Search your library for a card, then shuffle and put that card on top.",
+    });
+    const k = killTurn([cmd, piece, vampiric, forest(38)], [line("v", [cmd, piece])]);
+    // Turn 1 wins only when the piece itself was drawn; turn 2 wins off the search.
+    expect(k.byTurn[0]).toBeLessThan(0.2);
+    expect(k.byTurn[1]).toBeGreaterThan(0.9);
+  });
+
+  it("pays the line's own execution cost", () => {
+    const a = { ...card("A", { typeLine: "Instant", manaValue: 1 }), quantity: 15 };
+    const b = { ...card("B", { typeLine: "Instant", manaValue: 1 }), quantity: 15 };
+    const free = killTurn(deck([a, b]), [line("v", [a, b])]);
+    const costs = killTurn(deck([a, b]), [{ ...line("v", [a, b]), mana: { kind: "costs", pips: "{3}", value: 3 } }]);
+    expect(free.byTurn[1]).toBeGreaterThan(0.2);
+    expect(costs.byTurn[3]).toBe(0);
+    expect(costs.byTurn[4]).toBeGreaterThan(0.2);
+  });
+
+  it("counts a ritual's net mana on the winning turn", () => {
+    const a = { ...card("A", { typeLine: "Instant", manaValue: 3 }), quantity: 12 };
+    const b = { ...card("B", { typeLine: "Instant", manaValue: 3 }), quantity: 12 };
+    const ritual = card("Dark Ritual", {
+      typeLine: "Instant", manaValue: 1, quantity: 20, oracleText: "Add {B}{B}{B}.", jobs: [job({ kind: "ramp", rampKind: "burstMana" })],
+    });
+    const lines = [line("v", [a, b])];
+    const plain = killTurn(deck([a, b]), lines);
+    const withRituals = killTurn(deck([a, b, ritual]), lines);
+    // Six mana: turn 6 at the earliest without help.
+    expect(plain.byTurn[4]).toBe(0);
+    expect(withRituals.byTurn[4]).toBeGreaterThan(0.1);
+  });
 });
