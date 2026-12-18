@@ -308,6 +308,9 @@ export const addPanelCopy = {
     // Shown when the owned filter is already off — then it really is a miss.
     bodyAllCards: (query: string, identity: string) =>
       `No ${identity} card matches “${query}”.`,
+    // The miss is the card's legality, not the colours or the filter (a Green card banned in Commander read "No Green
+    // card matches"). Takes the place of either body above, and the filter's escape goes: dropping it finds nothing.
+    notLegal: (cardName: string) => `${cardName} isn’t legal in Commander.`,
   },
 
   // ── Empty builder ─────────────────────────────────────────────────────

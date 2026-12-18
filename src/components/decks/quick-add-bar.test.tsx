@@ -18,7 +18,9 @@ import { maybeCopy } from "../../lib/copy/maybe";
 const searchCards = vi.fn<(...args: unknown[]) => Promise<SearchResult[]>>();
 const addCardToDeck = vi.fn(async () => ({ ok: true as const }));
 
-vi.mock("../../app/decks/[id]/search-action", () => ({ searchCards }));
+// Asked only after a miss; null (no not-legal card by that name) unless a test says otherwise.
+const notLegalMatch = vi.fn<(query: string) => Promise<string | null>>(async () => null);
+vi.mock("../../app/decks/[id]/search-action", () => ({ searchCards, notLegalMatch }));
 vi.mock("../../app/decks/actions", () => ({ addCardToDeck }));
 const parkCard = vi.fn(async () => ({ ok: true as const, changed: true, undo: { op: "unpark", oracleId: "rhystic study", source: "search", addedAt: null } }));
 const unparkCard = vi.fn(async () => ({ ok: true as const, changed: true, undo: null }));
@@ -87,6 +89,7 @@ async function search(q = "stu") {
 beforeEach(() => {
   vi.clearAllMocks();
   searchCards.mockResolvedValue([rhystic, sram, steam]);
+  notLegalMatch.mockResolvedValue(null);
 });
 
 describe("QuickAddBar — combobox contract", () => {
@@ -724,6 +727,43 @@ describe("QuickAddBar — the owned filter", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: /search all cards instead/i })).toBeNull(),
     );
+  });
+});
+
+// Primeval Titan is Green and banned: the miss used to read "No Green card matches" beside a card details sheet
+// reading Green. A miss on a card that is not legal in Commander says that instead, with no escape that would find it.
+describe("QuickAddBar — a card not legal in Commander", () => {
+  it("names the card and its legality in place of the colours, either filter state", async () => {
+    searchCards.mockResolvedValue([]);
+    notLegalMatch.mockResolvedValue("Primeval Titan");
+    mount({ commanderIdentity: ["G"] });
+    fireEvent.change(field(), { target: { value: "Primeval titan" } });
+
+    expect(await screen.findByText(addPanelCopy.quickAddEmpty.notLegal("Primeval Titan"))).toBeInTheDocument();
+    expect(notLegalMatch).toHaveBeenLastCalledWith("Primeval titan");
+    expect(screen.queryByRole("button", { name: /search all cards instead/i })).toBeNull();
+
+    fireEvent.click(toggle());
+    expect(await screen.findByText(addPanelCopy.quickAddEmpty.notLegal("Primeval Titan"))).toBeInTheDocument();
+    expect(screen.queryByText(addPanelCopy.quickAddEmpty.bodyAllCards("Primeval titan", "Green"))).toBeNull();
+    // Kept per query: legality does not hang on the filter, so the flip asks nothing again.
+    expect(notLegalMatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the shipped body and escape when no card by that name is not legal", async () => {
+    searchCards.mockResolvedValue([]);
+    mount();
+    fireEvent.change(field(), { target: { value: "zzz" } });
+
+    expect(await screen.findByRole("button", { name: /search all cards instead/i })).toBeInTheDocument();
+    await waitFor(() => expect(notLegalMatch).toHaveBeenCalledWith("zzz"));
+    expect(screen.queryByText(/isn’t legal in Commander/)).toBeNull();
+  });
+
+  it("asks nothing while the search finds cards", async () => {
+    mount();
+    await search();
+    expect(notLegalMatch).not.toHaveBeenCalled();
   });
 });
 

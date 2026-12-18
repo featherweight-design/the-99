@@ -171,6 +171,34 @@ export async function searchCards(
   }));
 }
 
+/**
+ * The card a dock search missed because it is not legal in Commander, or null. Asked only after `searchCards` came back
+ * empty, so the empty state can say why instead of blaming the commander's colours: Primeval Titan (and its Final Fantasy
+ * printing, Astral Titan) is Green and banned, and the dock used to read "No Green card matches" for it, beside a card
+ * details sheet reading Green.
+ *
+ * Only when NOTHING legal matches the name, in any colour, owned or not: a not-legal card that merely shares the words
+ * with a legal one ("titan", "channel") is not why the search missed. Then the miss is the colours or the filter, and
+ * the shipped body and its escape stand. The same name match as the search (oracle name or a flavor name) and the same
+ * game-card rule. `commander_legal` is one boolean, so banned and never legal (an Un-set acorn) read the same, and the
+ * copy says "isn't legal" for both. Best name match first, as card search ranks.
+ */
+export async function notLegalMatch(query: string): Promise<string | null> {
+  await requireUserId();
+  const match = nameSearch(query);
+  if (!match) return null;
+  const firstWith = (legal: boolean) =>
+    db
+      .select({ name: cards.name })
+      .from(cards)
+      .leftJoin(match.flavorHits, eq(match.flavorHits.oracleId, cards.oracleId))
+      .where(and(match.where, eq(cards.commanderLegal, legal), isGameCardWhere()))
+      .orderBy(match.rank, cards.name)
+      .limit(1);
+  const [[legal], [notLegal]] = await Promise.all([firstWith(true), firstWith(false)]);
+  return legal ? null : (notLegal?.name ?? null);
+}
+
 /** Null for a card carrying none of the four, which is what the note and the marks draw anyway. */
 function noteFacts(facts: CardNoteFacts): CardNoteFacts | null {
   return facts.gameChanger || facts.massLandDenial || facts.extraTurn || facts.tutor
