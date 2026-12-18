@@ -129,8 +129,9 @@ export function SetGridView(props: SetGridViewProps) {
     code, name, iconSvgUri, releasedAt, cells, prices, newestAsOf, baseSetSize, staleAsOf,
     ownedFingerprint, artGeneration, deckFits = [],
   } = props;
-  // Every card a deck of the reader's suits, for the For your decks filter; the sections below split it by deck.
-  const fits = useMemo(() => new Map(deckFits.map((d) => [d.id, new Set([...d.fits, ...(d.inDeck)])] as const)), [deckFits]);
+  // Per deck, every set card Deck ▾ keeps for it: what could join (`fits`) AND what it already plays (`inDeck`).
+  // The boxes below split the two again.
+  const byDeck = useMemo(() => new Map(deckFits.map((d) => [d.id, new Set([...d.fits, ...(d.inDeck)])] as const)), [deckFits]);
   const params = useSearchParams();
   // The store the page's prices are from (store preference); Mana Pool outside a provider.
   const store = useStoreInfo();
@@ -341,7 +342,12 @@ export function SetGridView(props: SetGridViewProps) {
     searchRef.current?.focus();
   };
 
-  function setFilters(next: SetGridFilters) {
+  function setFilters(input: SetGridFilters) {
+    // Decks are written as they RESOLVE: an id the reader does not own, or a `for=decks` no deck answers yet, is
+    // applied as nothing and drawn as nothing, so it is not carried into the URL by an unrelated press, where it
+    // would switch itself on the day a deck gains fits. `*` stays `*` while it names a deck.
+    const resolved = resolveDecks(input.decks, deckFits);
+    const next = { ...input, decks: input.decks.includes("*") && resolved.length > 0 ? ["*"] : resolved };
     // Only the parameters this page owns are replaced. Rebuilding the string from them
     // alone dropped everything else a link might carry, which the collection browser is
     // careful not to do. `q` joins the list with the name search: an empty query
@@ -409,8 +415,8 @@ export function SetGridView(props: SetGridViewProps) {
   // apart for the cost strip alone: `Send N` caps at 99 cards and takes them in the order it
   // is handed, so feeding it the price order would make what the buy button sends depend on
   // how the grid happens to be sorted.
-  const matchedBase = applyFilters(sections.base, effective, fits);
-  const matchedExtras = applyFilters(sections.extras, effective, fits);
+  const matchedBase = applyFilters(sections.base, effective, byDeck);
+  const matchedExtras = applyFilters(sections.extras, effective, byDeck);
   const shownBase = sortCells(matchedBase, effective.sort, effective.dir, centsOf);
   const shownExtras = sortCells(matchedExtras, effective.sort, effective.dir, centsOf);
   const shown = [...shownBase, ...shownExtras];
@@ -538,12 +544,12 @@ export function SetGridView(props: SetGridViewProps) {
   const matchedIgnoringOwn = applyFilters(
     [...sections.base, ...sections.extras],
     { ...effective, own: "all" },
-    fits,
+    byDeck,
   );
   // Deck ▾'s rows: each deck's count under every other filter, zero-count rows unavailable (the rarity rule),
   // except a picked one, which stays pressable so the panel can still turn it off.
   const deckOptions = deckFits.map((d) => {
-    const count = applyFilters([...sections.base, ...sections.extras], { ...effective, decks: [d.id] }, fits).length;
+    const count = applyFilters([...sections.base, ...sections.extras], { ...effective, decks: [d.id] }, byDeck).length;
     return { code: d.id, label: d.name, count, disabled: count === 0 && !pickedDecks.includes(d.id) };
   });
   const decksTrigger = useRef<HTMLButtonElement>(null);
@@ -665,7 +671,8 @@ export function SetGridView(props: SetGridViewProps) {
     setFilters({ ...EMPTY_FILTERS, sort: filters.sort, dir: filters.dir });
     if (refocus) searchRef.current?.focus();
   };
-  // A filter that is SET but not APPLIED has no chip and no control. That happens exactly
+  // A filter that is SET but not APPLIED has no chip and no control. Apart from a deck id that
+  // resolves to no deck (dropped at the next write, see `setFilters`), that happens exactly
   // once: `own=missing` (or a legacy `m=1`) still in the URL on a set the reader has
   // completed, where `effective` drops it and its option is gone too. Clear stays live for
   // it, because it is the only route left to a parameter that would start filtering again
@@ -686,7 +693,7 @@ export function SetGridView(props: SetGridViewProps) {
     const pool = applyFilters(
       [...sections.base, ...sections.extras],
       { ...effective, rarities: [] },
-      fits,
+      byDeck,
     );
     const counts = new Map<string, number>();
     for (const c of pool) {
@@ -726,7 +733,7 @@ export function SetGridView(props: SetGridViewProps) {
     return !applyFilters(
       [...sections.base, ...sections.extras],
       { ...effective, colors: c === "C" ? ["C"] : toggleIn(effective.colors.filter((x) => x !== "C"), c) },
-      fits,
+      byDeck,
     ).length;
   });
 
@@ -1617,6 +1624,11 @@ export function SetGridView(props: SetGridViewProps) {
                   onClick={() => setDecksOpen(true)}
                   aria-haspopup="dialog"
                   aria-expanded={decksOpen}
+                  // Collection's Set row names itself the same way: the visible text alone ("Any deck", a deck's
+                  // name) loses what the row filters by.
+                  aria-label={pickedDecks.length === 0
+                    ? setFilterCopy.decks.panel.triggerAriaCollapsed
+                    : setFilterCopy.decks.panel.triggerAriaWithSelection(pickedDecks.length)}
                   className="mb-[16px] flex h-[44px] w-full cursor-pointer items-center justify-between gap-[10px] rounded-lg border border-solid border-[color:var(--border-strong)] bg-transparent px-[13px] text-left font-sans text-[13px] text-[color:var(--fg-body)]"
                 >
                   <span className="truncate">

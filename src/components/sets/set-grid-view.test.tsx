@@ -3396,12 +3396,49 @@ describe("SetGridView — Deck ▾ (new cards for your decks)", () => {
     expect(screen.queryByLabelText(setFilterCopy.countBadgeAria(1))).toBeNull();
   });
 
+  const row = (id: string) => document.querySelector(`[role="option"][data-code="${id}"]`) as HTMLElement;
+
+  it("narrows from for=decks to the decks left, never leaving for=decks behind to undo the pick", () => {
+    const two: SetDeckFit[] = [decks[0], { id: "d2", name: "Krenko", fits: ["o-1"], inDeck: [] }];
+    stubDesktop(true);
+    search = "for=decks";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, two);
+    fireEvent.click(screen.getByRole("button", { name: /Filter by deck/ }));
+    fireEvent.click(row("d1"));
+    expect(replaceState).toHaveBeenLastCalledWith(null, "", "/collection/sets/dsk?deck=d2");
+  });
+
+  it("keeps a picked deck pressable when another filter takes its count to zero", () => {
+    stubDesktop(true);
+    // Every card here is common, so under rare Atraxa matches nothing; the panel must still turn it off.
+    search = "deck=d1&r=rare";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
+    fireEvent.click(screen.getByRole("button", { name: /Filter by deck/ }));
+    expect(row("d1")).not.toHaveAttribute("aria-disabled");
+    expect(row("d2")).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("drops a deck id that resolves to no deck at the next write, so it cannot switch itself on later", () => {
+    search = "deck=gone";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
+    fireEvent.click(screen.getByRole("button", { name: setFilterCopy.ownership.missing.label }));
+    expect(replaceState).toHaveBeenLastCalledWith(null, "", "/collection/sets/dsk?own=missing");
+  });
+
+  it("counts a picked deck on the Filters badge", () => {
+    stubDesktop(false);
+    search = "deck=d1";
+    view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
+    expect(screen.getByLabelText(setFilterCopy.countBadgeAria(1))).toBeInTheDocument();
+  });
+
   it("counts a deck's row by fits plus in-deck cards, its band by fits only", () => {
     stubDesktop(true);
     view(cards(), [], "Duskmourn", "2026-09-01", 3, decks);
-    fireEvent.click(screen.getByRole("button", { name: setFilterCopy.decks.panel.triggerAriaCollapsed }));
+    fireEvent.click(screen.getByRole("button", { name: /Filter by deck/ }));
     // #5 could join, #2 is already in it: the row filters to both.
-    fireEvent.click(screen.getByRole("option", { name: setFilterCopy.decks.panel.optionAria("Atraxa", 2) }));
+    expect(row("d1").getAttribute("aria-label")).toContain(setFilterCopy.decks.panel.optionAria("Atraxa", 2));
+    fireEvent.click(row("d1"));
     // The band counts what could join: #5 alone.
     expect(screen.getByRole("heading", { name: new RegExp(setFilterCopy.decks.section("Atraxa")) }))
       .toHaveTextContent(/Atraxa\s+1$/);

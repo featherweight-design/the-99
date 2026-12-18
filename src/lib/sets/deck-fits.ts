@@ -7,8 +7,8 @@
 //
 // Cards are matched by oracle, so a reprint the deck already plays is IN it whichever printing it holds.
 //
-// One statement for every deck the reader owns: the page's names are expanded in SQL so only a few hundred names come
-// back, never the payloads.
+// One statement for every deck the reader owns: the pages' names are expanded and matched in SQL, so what comes back is
+// one row per deck and matched card (plus one bare row per deck), never the payloads.
 
 import { sql } from "drizzle-orm";
 import { db } from "../../db";

@@ -40,7 +40,6 @@ const setFilterCopyDecks = {
   /** The phone sheet's Decks row: what is chosen, as Collection's Set row reads. */
   any: "Any deck",
   many: (n: number) => `${n} decks`,
-  unavailable: (deck: string) => `${deck}, no cards match your other filters`,
   /** A picked deck's box (Wishlist's by-deck box): its band, then the caption over the set's cards it already plays. */
   section: (deck: string) => `For ${deck}`,
   inDeck: (cardCount: number) => `Already in the deck · ${cardCount}`,

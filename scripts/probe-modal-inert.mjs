@@ -92,6 +92,8 @@ const S = [
     open: (p) => click(p.getByRole("button", { name: "Filter cards" })) },
   { id: "set-grid-view filter sheet", file: "sets/set-grid-view.tsx", route: "/collection/sets/dsk", trigger: "button 'Filters'", vps: ["phone"],
     open: (p) => click(p.getByRole("button", { name: "Filters", exact: true })) },
+  { id: "set-grid-view Decks set-list-sheet", file: "ui/set-list-sheet.tsx", route: "/collection/sets/dsk", trigger: "Filters, then the Decks row", vps: ["phone"],
+    open: async (p) => { await click(p.getByRole("button", { name: "Filters", exact: true })); await click(p.getByRole("button", { name: /^Filter by deck/ })); await p.locator('[aria-modal="true"]').nth(1).waitFor({ timeout: 4000 }); } },
   { id: "card-search (phone)", file: "card-search/card-search.tsx", route: "/decks", trigger: "button 'Search all cards'", vps: ["phone"],
     open: (p) => click(p.getByRole("button", { name: "Search all cards" })) },
   { id: "card-modal", file: "cards/card-modal.tsx", route: "/collection", trigger: "first card row button", 
