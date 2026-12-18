@@ -98,7 +98,7 @@ const PLATE_SIZES = {
 } as const;
 
 /**
- * Show me on a launch whose destination is not About: no About page visit will answer it, so the press does, writing
+ * Show me on a launch no page visit answers (a destination outside About, or the rules launch): the press does, writing
  * the launch's own ack keys as the ✕ does (the server writes only those it still announces).
  */
 function answerOnPress(launch: AboutLaunch | null): (() => void) | undefined {
