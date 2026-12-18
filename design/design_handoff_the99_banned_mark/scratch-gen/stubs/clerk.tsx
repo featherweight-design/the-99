@@ -1,0 +1,11 @@
+import * as React from "react";
+export const useUser = () => ({ isLoaded: true, isSignedIn: true, user: { id: "u", firstName: "Hugh", fullName: "Hugh", imageUrl: "", primaryEmailAddress: null, emailAddresses: [] } });
+export const useClerk = () => ({ signOut() {}, openUserProfile() {}, openSignIn() {} });
+export const useAuth = () => ({ isLoaded: true, isSignedIn: true, userId: "u" });
+export const SignOutButton = ({ children }: any) => <>{children}</>;
+export const SignedIn = ({ children }: any) => <>{children}</>;
+export const SignedOut = () => null;
+export const UserButton = () => null;
+export const ClerkProvider = ({ children }: any) => <>{children}</>;
+export default {};
+export const auth = async () => ({ userId: "u" }); export const currentUser = async () => null; export const clerkClient = {} as any;

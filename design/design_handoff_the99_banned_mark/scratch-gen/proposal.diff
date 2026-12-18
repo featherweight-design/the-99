@@ -1,0 +1,253 @@
+diff -ruN base/src/components/cards/card-modal-sheet.tsx prop/src/components/cards/card-modal-sheet.tsx
+--- base/src/components/cards/card-modal-sheet.tsx	2026-12-18 12:25:30.507505693 +0000
++++ prop/src/components/cards/card-modal-sheet.tsx	2026-12-18 12:26:47.754045965 +0000
+@@ -11,6 +11,7 @@
+ import { identityGradient } from "../../lib/cards/gradients";
+ import { printingBrowseCopy, printingPickerCopy } from "../../lib/copy/collection";
+ import { printedNameCopy } from "../../lib/copy/card-surfaces";
++import { NoticeMark } from "../decks/notice-tag";
+ import { cardCarouselCopy, cardModalCopy, cardSheetCopy } from "../../lib/copy/card-carousel";
+ import { deckPrintingsCopy } from "../../lib/copy/deck-printings";
+ import { ManaCost } from "./mana-pips";
+@@ -306,6 +307,14 @@
+           >
+             {card.typeLine}
+           </p>
++          {/* BANNED MARK R1: the deck tile's `!` notice mark and the Notices group's words, under the type line,
++              so it shows at every snap. Tokens carry commanderLegal false and draw nothing. */}
++          {card.commanderLegal === false && !isToken ? (
++            <p data-testid="modal-not-legal" className="m-0 mt-[8px] md:mt-[10px] flex items-center gap-[8px] text-[13px] md:text-[14px]" style={{ color: "var(--fg)" }}>
++              <NoticeMark notice={{ kind: "notLegalUnread", count: 1, dataUnread: 0 } as any} ground="--bg" />
++              {cardSheetCopy.notLegal}
++            </p>
++          ) : null}
+         </div>
+         <div data-testid="modal-mana-cost" className="flex-none">
+           <ManaCost cost={card.manaCost} />
+diff -ruN base/src/components/cards/not-legal-mark.tsx prop/src/components/cards/not-legal-mark.tsx
+--- base/src/components/cards/not-legal-mark.tsx	1970-01-01 00:00:00.000000000 +0000
++++ prop/src/components/cards/not-legal-mark.tsx	2026-12-18 13:35:44.858004047 +0000
+@@ -0,0 +1,17 @@
++"use client";
++// BANNED MARK R2: the one "not legal in Commander" mark, drawn wherever a card is named. It is the deck tile's `!`
++// notice mark (NoticeMark, --danger), wrapped in the fact tooltip with the Notices group's words. First after the
++// card's name, ahead of the bracket marks, and never folded into a +N.
++import { NoticeMark } from "../decks/notice-tag";
++import { FactTooltip } from "./fact-tooltip";
++import { cardSheetCopy } from "../../lib/copy/card-carousel";
++
++export function NotLegalMark({ ground = "--bg" }: { ground?: "--bg" | "--surface-inset" }) {
++  return (
++    <span data-testid="not-legal-mark" className="flex flex-none items-center">
++      <FactTooltip sentence={cardSheetCopy.notLegal}>
++        <NoticeMark notice={{ kind: "notLegalUnread", count: 1, dataUnread: 0 } as never} ground={ground} />
++      </FactTooltip>
++    </span>
++  );
++}
+diff -ruN base/src/components/collection/collection-mark-key.tsx prop/src/components/collection/collection-mark-key.tsx
+--- base/src/components/collection/collection-mark-key.tsx	2026-12-18 12:25:30.512228773 +0000
++++ prop/src/components/collection/collection-mark-key.tsx	2026-12-18 12:26:47.754922114 +0000
+@@ -17,6 +17,8 @@
+ // `proxy` are absent because this surface draws neither.
+ 
+ "use client";
++import { NoticeMark } from "../decks/notice-tag";
++import { cardSheetCopy } from "../../lib/copy/card-carousel";
+ 
+ import { CARD_FACTS, cardFactName, cardMarkCopy } from "../../lib/copy/card-mark";
+ import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
+@@ -34,6 +36,8 @@
+     sample: <CardFactMark fact={fact} silent />,
+     word: cardFactName(fact),
+   })),
++  // BANNED MARK R1: the deck tile's `!`, glossed with the Notices group's words.
++  { id: "notLegal", sample: <NoticeMark notice={{ kind: "notLegalUnread", count: 1, dataUnread: 0 } as any} ground="--bg" />, word: "not legal in Commander" },
+   // THE LEMNISCATE, glossed on the surface it debuts on. Neither clause sentence contains the
+   // word "combo" — they say `with {partner}, you own both` — so without this entry a fourth
+   // glyph arrives on /collection with nothing anywhere to say what it means, which is exactly
+diff -ruN base/src/components/collection/grid-view.tsx prop/src/components/collection/grid-view.tsx
+--- base/src/components/collection/grid-view.tsx	2026-12-18 12:25:30.512968342 +0000
++++ prop/src/components/collection/grid-view.tsx	2026-12-18 13:35:56.611989888 +0000
+@@ -1,4 +1,5 @@
+ "use client";
++import { NotLegalMark } from "../cards/not-legal-mark";
+ // Card-art gallery per property table §Grid Tile (State 1b).
+ //
+ // Grid: 2-up mobile, and a TILE FLOOR on desktop rather than a column count —
+@@ -149,7 +150,8 @@
+         // The foil glint takes one glyph's room (12px and its gap) on the same line, so a foil tile collapses one
+         // mark sooner: the worst line, glint + two facts + combo, would overrun the 3-up phone tile.
+         const tally = foilTallyOf(c);
+-        const maxMarks = tally ? MAX_TILE_MARKS - 1 : MAX_TILE_MARKS;
++        const notLegal = !!(c as { notLegal?: boolean }).notLegal;
++        const maxMarks = (tally ? MAX_TILE_MARKS - 1 : MAX_TILE_MARKS) - (notLegal ? 1 : 0);
+         const tooMany = allMarks.length > maxMarks;
+         const shownMarks = tooMany ? allMarks.slice(0, maxMarks - 1) : allMarks;
+         const moreCount = tooMany ? allMarks.length - shownMarks.length : 0;
+@@ -281,6 +283,9 @@
+                     aria-hidden, because this tile composes its accessible name from its
+                     text content: the clause is placed explicitly below, after the card's
+                     own name, rather than being read out of the meta line before it. */}
++                {notLegal ? (
++                  <NotLegalMark />
++                ) : null}
+                 {shownMarks.map((mark) =>
+                   mark.kind === "fact" ? (
+                     <FactTooltip key={mark.fact} fact={mark.fact}>
+diff -ruN base/src/components/collection/rows-view.tsx prop/src/components/collection/rows-view.tsx
+--- base/src/components/collection/rows-view.tsx	2026-12-18 12:25:30.513441346 +0000
++++ prop/src/components/collection/rows-view.tsx	2026-12-18 13:35:56.611605798 +0000
+@@ -1,4 +1,5 @@
+ "use client";
++import { NotLegalMark } from "../cards/not-legal-mark";
+ // Dense rows view per property table §Collection Row (State 1a).
+ // Grid columns:
+ //   mobile:  38px 1fr 76px auto              (qty · name+type · cost · set)
+@@ -246,6 +247,9 @@
+               its own accessible name on the button above — the fact clause is
+               placed there explicitly, after the card's name, rather than being
+               spoken twice out of order. */}
++          {(c as { notLegal?: boolean }).notLegal ? (
++            <NotLegalMark />
++          ) : null}
+           {(c.facts ?? []).map((fact) => (
+             <FactTooltip key={fact} fact={fact}>
+               <CardFactMark fact={fact} silent />
+diff -ruN base/src/components/decks/deck-card-tile.tsx prop/src/components/decks/deck-card-tile.tsx
+--- base/src/components/decks/deck-card-tile.tsx	2026-12-18 12:25:30.527088517 +0000
++++ prop/src/components/decks/deck-card-tile.tsx	2026-12-18 13:35:56.608492610 +0000
+@@ -1,4 +1,5 @@
+ "use client";
++import { NotLegalMark } from "../cards/not-legal-mark";
+ 
+ // The card view's unit (#349) — Matrix 2 of STATES-card-surfaces.md.
+ //
+@@ -560,6 +561,7 @@
+                   <LockMark title={lockedCardsCopy.mark.title} />
+                 </span>
+               )}
++              {(card as { notLegal?: boolean }).notLegal ? <NotLegalMark /> : null}
+               {card.facts?.length ? (
+                 <span
+                   className="flex min-w-0 flex-wrap items-center h-[16px] overflow-hidden"
+diff -ruN base/src/components/decks/decklist-row.tsx prop/src/components/decks/decklist-row.tsx
+--- base/src/components/decks/decklist-row.tsx	2026-12-18 12:25:30.528260742 +0000
++++ prop/src/components/decks/decklist-row.tsx	2026-12-18 13:35:45.058153734 +0000
+@@ -1,4 +1,5 @@
+ "use client";
++import { NotLegalMark } from "../cards/not-legal-mark";
+ 
+ // Decklist Row — single card row with ownership dot, name, buy tag, remove button.
+ // §Decklist Row (design table), §3 #179 and §4 #185 (add-panel addendum table).
+@@ -771,6 +772,7 @@
+           {quantityGlyph}
+           {fromGlyph}
+           {quantitySpoken}
++          {(card as { notLegal?: boolean }).notLegal ? <NotLegalMark /> : null}
+           {factMarks}
+         </div>
+ 
+diff -ruN base/src/components/decks/mark-key-entries.tsx prop/src/components/decks/mark-key-entries.tsx
+--- base/src/components/decks/mark-key-entries.tsx	2026-12-18 12:25:30.531655732 +0000
++++ prop/src/components/decks/mark-key-entries.tsx	2026-12-18 13:39:02.452163000 +0000
+@@ -2,6 +2,7 @@
+ // `decklist.tsx` (landing demo 5l) so the demo draws the SAME key from the same rule: `decklist.tsx` re-exports it, so every
+ // existing caller and test is unchanged. Props in, entries out: no hook, no action, no provider.
+ 
++import { NoticeMark } from "./notice-tag";
+ import type { DeckDetailCard } from "../../lib/decks/grouping";
+ import { isBasicLand } from "../../lib/decks/grouping";
+ import { isShoppingCard, isSpokenFor } from "../../lib/decks/shopping";
+@@ -99,6 +100,10 @@
+     // THE COMBO MARK (single-line row PR 2), after the facts as on /collection's key, and by the
+     // same closed-set rule: present only when a row in view names an in-deck partner. List rows
+     // draw it; the Card view tile does not, so neither does that view's key.
++    // BANNED MARK R2: glossed when a shown row or tile draws it, ahead of the bracket facts it precedes on the row.
++    if (shown.some((c) => (c as { notLegal?: boolean }).notLegal)) {
++      entries.push({ id: "notLegal", sample: <NoticeMark notice={{ kind: "notLegalUnread", count: 1, dataUnread: 0 } as never} ground="--bg" />, word: "not legal in Commander" });
++    }
+     entries.push(...factComboEntries(shown, { combo: !inCardView && shown.some((c) => c.comboPartner) }));
+     return entries;
+ }
+diff -ruN base/src/components/sets/set-cell.tsx prop/src/components/sets/set-cell.tsx
+--- base/src/components/sets/set-cell.tsx	2026-12-18 12:25:30.555629155 +0000
++++ prop/src/components/sets/set-cell.tsx	2026-12-18 13:35:56.610259596 +0000
+@@ -1,4 +1,5 @@
+ "use client";
++import { NotLegalMark } from "../cards/not-legal-mark";
+ 
+ // One cell of the set grid.
+ //
+@@ -180,11 +181,11 @@
+ 
+       {/* The name stays at full strength on a missing cell. It is the only thing in a
+           dimmed cell a reader can match against memory. */}
+-      <span
+-        className="mt-[2px] block w-full truncate text-[11px]"
+-        style={{ color: "var(--fg-body)" }}
+-      >
+-        {cell.name}
++      <span className="mt-[2px] flex w-full min-w-0 items-center gap-[5px]">
++        <span className="block min-w-0 truncate text-[11px]" style={{ color: "var(--fg-body)" }}>
++          {cell.name}
++        </span>
++        {(cell as { notLegal?: boolean }).notLegal ? <NotLegalMark /> : null}
+       </span>
+ 
+       {/* Content is the third carrier: a price TAG is a thing only a missing cell has. An owned
+diff -ruN base/src/components/social/friend-spares-tab.tsx prop/src/components/social/friend-spares-tab.tsx
+--- base/src/components/social/friend-spares-tab.tsx	2026-12-18 12:25:30.559629241 +0000
++++ prop/src/components/social/friend-spares-tab.tsx	2026-12-18 13:35:56.610856535 +0000
+@@ -1,4 +1,5 @@
+ "use client";
++import { NotLegalMark } from "../cards/not-legal-mark";
+ // A friend's Spares tab (menu and Home PR 7; board `Friends`): the full cards the friend offers, each with its spare
+ // count, cards on the reader's wishlist first and marked under the count. View only: a press on the card opens card
+ // details, as every card does, and nothing asks for the card.
+@@ -317,7 +318,8 @@
+         <TileArt line={line} eager={eager} />
+       </button>
+       {/* Two chips at most, aria-hidden (the press's label says it): the count or this friend's ask, then why you want it. */}
+-      <span aria-hidden className="flex min-w-0 gap-[4px]">
++      <span aria-hidden className="flex min-w-0 items-center gap-[4px]">
++        {(line as { notLegal?: boolean }).notLegal ? <NotLegalMark /> : null}
+         {ask === "requested" || ask === "accepted" ? (
+           <AskChip ask={ask} />
+         ) : (
+diff -ruN base/src/components/wishlist/wishlist-tile.tsx prop/src/components/wishlist/wishlist-tile.tsx
+--- base/src/components/wishlist/wishlist-tile.tsx	2026-12-18 12:25:30.566579735 +0000
++++ prop/src/components/wishlist/wishlist-tile.tsx	2026-12-18 13:35:56.609431377 +0000
+@@ -4,6 +4,7 @@
+ // the drawing alone: the tab's view also holds its search, its writes and the card details provider, none of which an
+ // inert specimen may reach.
+ 
++import { NotLegalMark } from "../cards/not-legal-mark";
+ import { wishlistCopy, wishlistPrintingCopy, type CopyPart } from "../../lib/copy/wishlist";
+ import type { WishlistTileLine } from "../../lib/wishlist/tile-line";
+ import { TILE_ART_CLIP, TILE_ART_RATIO, TILE_SHELL } from "../ui/card-tile-caption";
+@@ -106,7 +107,10 @@
+         <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" />
+       </span>
+       <span className="flex min-h-[54px] min-w-0 flex-col justify-center gap-[3px] px-[7px] pb-[8px] pt-[6px] md:min-h-[62px] md:gap-[4px] md:px-[10px] md:pb-[9px] md:pt-[7px]">
+-        <span className="truncate text-[12px] font-semibold leading-[16px] text-[color:var(--fg)] md:text-[13px] md:leading-[17px]">{tile.name}</span>
++        <span className="flex min-w-0 items-center gap-[6px]">
++          <span className="truncate text-[12px] font-semibold leading-[16px] text-[color:var(--fg)] md:text-[13px] md:leading-[17px]">{tile.name}</span>
++          {(tile as { notLegal?: boolean }).notLegal ? <NotLegalMark /> : null}
++        </span>
+         <span data-testid="wishlist-tile-caption" className={`truncate font-mono text-[9px] ${tall ? "min-h-[26px] leading-[26px]" : "leading-[1.2]"} text-[color:var(--fg-faint)] md:text-[9.5px]${room}`}>
+           <Parts
+             parts={captionParts(tile)}
+diff -ruN base/src/lib/copy/card-carousel.ts prop/src/lib/copy/card-carousel.ts
+--- base/src/lib/copy/card-carousel.ts	2026-12-18 12:25:30.603360263 +0000
++++ prop/src/lib/copy/card-carousel.ts	2026-12-18 12:26:47.753189714 +0000
+@@ -35,6 +35,9 @@
+  * for a reader who cannot drag it (plan PR 3, engineering call 2026-10-03).
+  */
+ export const cardSheetCopy = {
++  /** Banned card line under the type line (banned mark R1). Same words as the deck's Notices group. */
++  notLegal: "Not legal in Commander",
++
+   /** The teaser's expand button, pinned above the home inset. */
+   expand: "All details",
+   /** The grip, as a button toggling between the teaser and the full sheet. */
