@@ -39,6 +39,26 @@ function identityDot(identity: string[]): string | null {
 const rarityLabel = (rarity: string) => c.rarity[rarity] ?? rarity.charAt(0).toUpperCase() + rarity.slice(1);
 
 /**
+ * Card of the week C1: the pictured printing's flavor text in italics, then its art credit. Plain text: the artist
+ * search *Art by* will open is not built yet (READINESS gap 2). Draws nothing when the printing has neither.
+ */
+function PrintingLore({ card }: { card: PublicCard }) {
+  if (!card.flavorText && !card.artist) return null;
+  return (
+    <div data-testid="public-printing-lore" className="mt-[14px] flex flex-col gap-[10px]">
+      {card.flavorText ? (
+        <p className="m-0 whitespace-pre-line text-[15px] md:text-[16px] leading-[1.6] italic text-[color:var(--fg-muted)]">{card.flavorText}</p>
+      ) : null}
+      {card.artist ? (
+        <p className="m-0 font-mono text-[11.5px] text-[color:var(--fg-muted)]">
+          {c.artBy} <span className="text-[color:var(--fg)]">{card.artist}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * The rules text, both faces of a two-faced card split by a `// <back name>` rule (A2). The catalog joins the faces with a
  * `//` line; a card whose text holds one face (a `transform` with no back text) draws that face alone, with no rule.
  */
@@ -234,6 +254,7 @@ export function PublicCardPage({
               </p>
             </div>
             {card.oracleText ? <RulesText text={card.oracleText} keywords={card.keywords} faces={card.faces} /> : null}
+            <PrintingLore card={card} />
             <BracketFacts card={card} />
             <FactsRow card={card} />
             <PublicPrintings

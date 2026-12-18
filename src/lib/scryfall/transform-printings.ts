@@ -53,6 +53,14 @@ export type PrintingRow = {
    * top level carries none. Null when Scryfall has not assigned one.
    */
   illustrationId: string | null;
+  /** This printing's flavor text: top level, else face 0. Null when it has none. */
+  flavorText: string | null;
+  /** The artist credit on this printing: top level, else face 0. */
+  artist: string | null;
+  /** Scryfall's artist ids for this printing (top level, else face 0's `artist_id`). Null when none are valid. */
+  artistIds: string[] | null;
+  /** Story Spotlight flag. Null, not false, when the key is absent. */
+  storySpotlight: boolean | null;
 };
 
 export type SkippedPrintingRow = { scryfallId: string; layout: string; name: string };
@@ -260,6 +268,12 @@ export function classifyPrinting(raw: Raw): PrintingClassification {
       // Checked as a uuid before it reaches a uuid column: one malformed value would fail
       // its whole upsert batch, and a picker that cannot group a printing loses nothing.
       illustrationId: uuidOrNull(raw.illustration_id) ?? uuidOrNull(faces?.[0]?.illustration_id),
+      // Card of the week (C1, C2). A two-faced layout carries these per face and none at the top
+      // level, so face 0 answers, as for the printed name above.
+      flavorText: firstString(raw.flavor_text) ?? firstString(faces?.[0]?.flavor_text),
+      artist: firstString(raw.artist) ?? firstString(faces?.[0]?.artist),
+      artistIds: artistIdsOf(raw.artist_ids) ?? artistIdsOf(faces?.[0]?.artist_id ? [faces[0].artist_id] : null),
+      storySpotlight: typeof raw.story_spotlight === "boolean" ? raw.story_spotlight : null,
     },
   };
 }
@@ -269,6 +283,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A uuid string, or null. */
 function uuidOrNull(value: unknown): string | null {
   return typeof value === "string" && UUID.test(value) ? value : null;
+}
+
+/** The valid uuids in an artist id list, or null when there are none. One bad id drops only itself. */
+function artistIdsOf(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const ids = value.map(uuidOrNull).filter((id): id is string => id !== null);
+  return ids.length > 0 ? ids : null;
 }
 
 /** A non-empty string, or null — the shape every optional Scryfall text field wants. */

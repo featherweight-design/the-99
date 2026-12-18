@@ -32,7 +32,8 @@ const printing = (over: Partial<PrintingRow>): PrintingRow => ({
   scryfallId: "id", oracleId: "o", setCode: "ecl", collectorNumber: "1",
   imageUri: null, imageUriSmall: null, artCropUri: null, backImageUri: null,
   finishes: ["nonfoil"], isVariant: false,
-  flavorName: null, booster: false, rarity: "common", illustrationId: null, ...over,
+  flavorName: null, booster: false, rarity: "common", illustrationId: null,
+  flavorText: null, artist: null, artistIds: null, storySpotlight: null, ...over,
 });
 
 describe("classifyPrinting", () => {
@@ -54,7 +55,38 @@ describe("classifyPrinting", () => {
       booster: null,
       rarity: null,
       illustrationId: null,
+      flavorText: null,
+      artist: null,
+      artistIds: null,
+      storySpotlight: null,
     });
+  });
+
+  it("carries the printing's flavor text, artist, artist ids and Story Spotlight flag (Card of the week C2)", () => {
+    const id = "dddddddd-0000-4000-8000-000000000001";
+    const row = asPrinting({
+      ...plains, flavor_text: "The great thrill of perfection is that we'll always be chasing it.",
+      artist: "Lie Setiawan", artist_ids: [id, "not-a-uuid"], story_spotlight: true,
+    });
+    expect(row.flavorText).toBe("The great thrill of perfection is that we'll always be chasing it.");
+    expect(row.artist).toBe("Lie Setiawan");
+    expect(row.artistIds).toEqual([id]);
+    expect(row.storySpotlight).toBe(true);
+    // Absent keys stay unknown, never false or empty.
+    expect(asPrinting({ ...plains, story_spotlight: undefined }).storySpotlight).toBeNull();
+    expect(asPrinting({ ...plains, artist_ids: ["not-a-uuid"] }).artistIds).toBeNull();
+  });
+
+  it("reads a two-faced printing's flavor text and artist from face 0", () => {
+    const id = "dddddddd-0000-4000-8000-000000000002";
+    const dfc = { ...plains, layout: "transform", image_uris: undefined, card_faces: [
+      { name: "Front", flavor_text: "Front words.", artist: "Front Artist", artist_id: id, image_uris: plains.image_uris },
+      { name: "Back", flavor_text: "Back words.", artist: "Back Artist", image_uris: plains.image_uris },
+    ] };
+    const row = asPrinting(dfc);
+    expect(row.flavorText).toBe("Front words.");
+    expect(row.artist).toBe("Front Artist");
+    expect(row.artistIds).toEqual([id]);
   });
 
   it("carries the artwork's illustration id, from face 0 when the top level has none", () => {
