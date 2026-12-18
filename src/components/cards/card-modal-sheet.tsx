@@ -310,15 +310,17 @@ export function CardModalSheet({
             {card.typeLine}
           </p>
           {/* Not legal in Commander (banned mark handoff, B1): the cards' `!` and the Notices group's words, under the
-              type line, so the phone sheet shows it at its first snap. Only `loadCardDetail` sets `commanderLegal`, so a
-              specimen or a failed read draws nothing; tokens and other non-game cardboard are never marked (B2). */}
-          {card.commanderLegal === false && !isToken && isGameCard({ layout: card.layout ?? null, typeLine: card.typeLine }) ? (
+              type line, so the phone sheet shows it at its first snap. From the list's own flag (a Collection specimen
+              carries it, so the line is there before the detail read lands), else `loadCardDetail`'s `commanderLegal`;
+              tokens and other non-game cardboard are never marked (B2). */}
+          {(card.notLegal || card.commanderLegal === false) && !isToken && isGameCard({ layout: card.layout ?? null, typeLine: card.typeLine }) ? (
             <p
               data-testid="modal-not-legal"
               className="m-0 mt-[8px] md:mt-[10px] flex items-center gap-[8px] text-[13px] md:text-[14px]"
               style={{ color: "var(--fg)" }}
             >
-              <NotLegalKeySample />
+              {/* On the phone sheet's ground and the desktop modal's, both `--surface-rail`. */}
+              <NotLegalKeySample ground="--surface-rail" />
               {deckNoticesCopy.card.line}
             </p>
           ) : null}

@@ -774,7 +774,7 @@ export function DecklistRow({
           {quantitySpoken}
           {/* Not legal in Commander (banned mark handoff, C2): first after the name, ahead of the facts, never folded. It
               speaks for itself, as the facts beside it do: this row's marks are read in place. */}
-          {card.notLegal ? <NotLegalMark speak /> : null}
+          {card.notLegal ? <NotLegalMark ground="--surface-rail" speak /> : null}
           {factMarks}
         </div>
 

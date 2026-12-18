@@ -61,6 +61,7 @@ import { summarisePrices, type ProvenanceForm } from "../../lib/decks/price";
 import { DecklistGroup } from "./decklist-group";
 import { DecklistGroupHeader } from "./decklist-group-header";
 import { MaybeBox } from "./maybe-box";
+import { useDeckMaybe } from "./deck-maybe-handle";
 import { TokensGroup } from "./tokens-group";
 import { TokensShoppingGroup } from "./tokens-shopping-group";
 import { DecklistRow } from "./decklist-row";
@@ -473,15 +474,18 @@ export function Decklist({
     [commander, partner, cards],
   );
 
+  // The Maybeboard's `!`, glossed by this key: the box at the list's foot draws none of its own.
+  const maybeCards = useDeckMaybe()?.cards;
+  const maybeNotLegal = useMemo(() => !!maybeCards?.some((c) => c.notLegal), [maybeCards]);
   const markKey = useMemo(
-    () => buildMarkKeyEntries({ cards, filter, inCardView, commanderRows: commanderShopping, shoppingKeyDraws }),
-    [cards, filter, inCardView, commanderShopping, shoppingKeyDraws],
+    () => buildMarkKeyEntries({ cards, filter, inCardView, commanderRows: commanderShopping, shoppingKeyDraws, maybeNotLegal }),
+    [cards, filter, inCardView, commanderShopping, shoppingKeyDraws, maybeNotLegal],
   );
 
   // The same entries with the lock's included, in the order they will really have (it sits before the facts).
   const markKeyIfLocked = useMemo(
-    () => buildMarkKeyEntries({ cards, filter, inCardView, commanderRows: commanderShopping, shoppingKeyDraws, assumeLocked: true }),
-    [cards, filter, inCardView, commanderShopping, shoppingKeyDraws],
+    () => buildMarkKeyEntries({ cards, filter, inCardView, commanderRows: commanderShopping, shoppingKeyDraws, assumeLocked: true, maybeNotLegal }),
+    [cards, filter, inCardView, commanderShopping, shoppingKeyDraws, maybeNotLegal],
   );
 
   // One label, computed beside the entries and passed to every instance: the

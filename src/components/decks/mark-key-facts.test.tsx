@@ -187,3 +187,10 @@ describe("the key's not legal entry (banned mark handoff, C2)", () => {
     expect(ids(buildMarkKeyEntries({ cards: [card()], filter: "all", inCardView: true }))).not.toContain("notLegal");
   });
 });
+
+describe("the key glosses the Maybeboard's ! (banned mark handoff, C2)", () => {
+  it("adds the entry for a not legal card in the box, outside Shopping", () => {
+    expect(ids(buildMarkKeyEntries({ cards: [card()], filter: "all", inCardView: false, maybeNotLegal: true }))).toContain("notLegal");
+    expect(ids(buildMarkKeyEntries({ cards: [card()], filter: "shopping", inCardView: false, maybeNotLegal: true }))).not.toContain("notLegal");
+  });
+});

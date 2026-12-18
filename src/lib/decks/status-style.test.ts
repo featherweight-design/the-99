@@ -148,8 +148,8 @@ describe("H5 contrast, over all six themes", () => {
     const ratios = [...THEMES.values()].flatMap((t) => [
       contrast(hex(t, "--fg"), hex(t, "--surface-inset")),
       contrast(hex(t, "--fg"), hex(t, "--bg")),
-      // A result row's ground (deck search's mark) and card details' line beside it.
-      contrast(hex(t, "--fg"), hex(t, "--surface")),
+      // Card details' "Not legal in Commander" line, on the sheet's and the modal's ground.
+      contrast(hex(t, "--fg"), hex(t, "--surface-rail")),
     ]);
     expect(minimum(ratios)).toBeGreaterThanOrEqual(4.5);
   });
@@ -170,9 +170,8 @@ describe("H5 contrast, over all six themes", () => {
   // The tile's `!` mark (tile marker addendum, F23): a 12px GRAPHIC, not text, so its bar is 3:1.
   // Each ink on its own 14% tint of the tile's ground, which is what `NoticeMark` paints.
   it.each(["--danger", "--fact"])("the tile mark's %s glyph clears 3:1 on its own tint", (ink) => {
-    // Every `NoticeGround`: the tile's ground, `--bg` for the key's sample, `--surface` for a caption or a result row,
-    // `--surface-sunken` for a Proposed cuts card.
-    const ratios = [...THEMES.values()].flatMap((t) => ["--surface-inset", "--bg", "--surface", "--surface-sunken"].map((g) => contrast(hex(t, ink), mixOklab(hex(t, ink), hex(t, g), 0.14))));
+    // Every `NoticeGround` (notice-tag.tsx).
+    const ratios = [...THEMES.values()].flatMap((t) => ["--surface-inset", "--bg", "--surface", "--surface-rail", "--surface-sunken"].map((g) => contrast(hex(t, ink), mixOklab(hex(t, ink), hex(t, g), 0.14))));
     expect(minimum(ratios)).toBeGreaterThanOrEqual(3);
   });
 

@@ -100,3 +100,11 @@ describe("publicCard", () => {
     expect(cut.imageUri).toBe("https://cards.scryfall.io/catalog.jpg");
   });
 });
+
+describe("publicCard: not legal in Commander (banned mark handoff, C2)", () => {
+  it("carries the catalog's flag, which says nothing about the owner", () => {
+    const card = { oracleId: RING, name: "Mana Crypt", typeLine: "Artifact", quantity: 1, notLegal: true } as unknown as DeckDetailCard;
+    expect(publicCard(card, new Map()).notLegal).toBe(true);
+    expect("notLegal" in publicCard({ ...card, notLegal: undefined } as unknown as DeckDetailCard, new Map())).toBe(false);
+  });
+});

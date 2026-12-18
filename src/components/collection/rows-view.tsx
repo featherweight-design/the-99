@@ -253,7 +253,7 @@ export function CollectionRowCells({ card: c, showPrice = false, showAdded = fal
               spoken twice out of order. */}
           {/* Not legal in Commander (banned mark handoff, B3): first after the name, ahead of the facts. Spoken by the
               row button's label above. */}
-          {c.notLegal ? <NotLegalMark /> : null}
+          {c.notLegal ? <NotLegalMark ground="--surface" /> : null}
           {(c.facts ?? []).map((fact) => (
             <FactTooltip key={fact} fact={fact}>
               <CardFactMark fact={fact} silent />

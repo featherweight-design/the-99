@@ -174,7 +174,7 @@ export function MaybeRow({ card, siblings, onAdd, onRemove }: PartProps) {
             {card.name}
           </PreviewButton>
           {/* Not legal in Commander (banned mark handoff, C2): right after the name, as on the deck row. */}
-          {card.notLegal ? <span className="ml-[6px] flex flex-none"><NotLegalMark ground="--surface" speak /></span> : null}
+          {card.notLegal ? <span className="ml-[6px] flex flex-none"><NotLegalMark ground="--surface-rail" speak /></span> : null}
         </span>
         {card.manaCost ? (
           <span className="flex flex-none items-center">

@@ -151,7 +151,8 @@ export const GridView = memo(function GridView({
         // The foil glint takes one glyph's room (12px and its gap) on the same line, so a foil tile collapses one
         // mark sooner: the worst line, glint + two facts + combo, would overrun the 3-up phone tile.
         const tally = foilTallyOf(c);
-        // The `!` (banned mark handoff, B3) takes one mark's room the same way, and never folds itself.
+        // The `!` (banned mark handoff, B3) takes one mark's room too (18px against a fact's 16, inside the line's slack),
+        // and never folds itself: with the glint and the `!` both drawn, the line is `✦ ! +N`.
         const maxMarks = MAX_TILE_MARKS - (tally ? 1 : 0) - (c.notLegal ? 1 : 0);
         const tooMany = allMarks.length > maxMarks;
         const shownMarks = tooMany ? allMarks.slice(0, maxMarks - 1) : allMarks;

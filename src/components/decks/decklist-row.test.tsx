@@ -2316,6 +2316,8 @@ describe("DecklistRow: not legal in Commander (banned mark handoff, C2)", () => 
     renderRow(<DecklistRow deckId="d1" card={{ ...card, notLegal: true }} newestAsOf={null} />);
     const mark = screen.getByTestId("not-legal-mark");
     expect(mark.textContent).toContain(deckNoticesCopy.card.spoken);
+    // Once: no control on the row says it as well.
+    expect(screen.queryAllByRole("button", { name: new RegExp(deckNoticesCopy.card.spoken) })).toHaveLength(0);
     cleanup();
     renderRow(<DecklistRow deckId="d1" card={card} newestAsOf={null} />);
     expect(screen.queryByTestId("not-legal-mark")).toBeNull();

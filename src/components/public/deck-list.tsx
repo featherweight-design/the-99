@@ -61,8 +61,9 @@ function Row({ card, links }: { card: PublicDeckCard; links: boolean }) {
             <span className="sr-only">{addPanelCopy.row.quantitySpoken(card.quantity)}</span>
           </>
         ) : null}
-        {/* Not legal in Commander (banned mark handoff, C2), after the name; no key on this page, the tooltip says it. */}
-        {card.notLegal ? <NotLegalMark ground="--surface" speak /> : null}
+        {/* Not legal in Commander (banned mark handoff, C2), after the name. This page has no key and no card details, so
+            the tooltip says it, on a tap too. */}
+        {card.notLegal ? <NotLegalMark ground="--surface-rail" speak tapOnTouch /> : null}
       </span>
       {cost ? (
         <span className="flex flex-none items-center">
@@ -102,7 +103,7 @@ function Tile({ card, links, basic = false }: { card: PublicDeckCard; links: boo
               <>
                 {card.quantity > 1 ? <span aria-hidden className="flex-none text-[color:var(--fg-body)]">{addPanelCopy.row.quantity(card.quantity)}</span> : null}
                 {/* Spoken by the art link's label; with the public pages off, by the mark itself. */}
-                {card.notLegal ? <NotLegalMark ground="--surface" speak={!links} /> : null}
+                {card.notLegal ? <NotLegalMark ground="--surface" speak={!links} tapOnTouch /> : null}
               </>
             ) : null
           }

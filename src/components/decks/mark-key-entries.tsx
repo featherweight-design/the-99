@@ -35,6 +35,7 @@ export function buildMarkKeyEntries({
   commanderRows = [],
   shoppingKeyDraws = false,
   assumeLocked = false,
+  maybeNotLegal = false,
 }: {
   cards: DeckDetailCard[];
   filter: string;
@@ -47,6 +48,8 @@ export function buildMarkKeyEntries({
   /** Draw the `locked` entry as though a card were locked: the key as it will read after the first lock, so the
    *  slot it shares with the Lock cards line can hold that room before it is needed. */
   assumeLocked?: boolean;
+  /** A card in the Maybeboard draws the `!` (banned mark handoff, C2): the box at the list's foot has no key of its own. */
+  maybeNotLegal?: boolean;
 }): MarkKeyEntry[] {
     const shown = filter === "shopping"
       ? [...commanderRows, ...cards].filter(isShoppingCard)
@@ -102,8 +105,9 @@ export function buildMarkKeyEntries({
     // same closed-set rule: present only when a row in view names an in-deck partner. List rows
     // draw it; the Card view tile does not, so neither does that view's key.
     // NOT LEGAL IN COMMANDER (banned mark handoff, C2), by the same closed-set rule: present only when a card in view draws
-    // the `!`. Ahead of the facts, in the order the row and the tile draw them; /collection's key holds the same order.
-    if (shown.some((c) => c.notLegal)) {
+    // the `!`, here or in the Maybeboard under the list (outside Shopping, which draws no box). Ahead of the facts, in the
+    // order the row and the tile draw them; /collection's key holds the same order.
+    if (shown.some((c) => c.notLegal) || (maybeNotLegal && filter !== "shopping")) {
       entries.push({ id: "notLegal", sample: <NotLegalKeySample />, word: deckNoticesCopy.card.key });
     }
     entries.push(...factComboEntries(shown, { combo: !inCardView && shown.some((c) => c.comboPartner) }));
