@@ -49,8 +49,8 @@ function CardName({ card, links, className }: { card: PublicDeckCard; links: boo
 
 function Row({ card, links }: { card: PublicDeckCard; links: boolean }) {
   const cost = hasFrontFaceCost(card.manaCost) ? card.manaCost : null;
-  // Desktop hover shows the card's art, as the friend page's rows do (L8).
-  const preview = usePreviewRow(card.imageUri);
+  // Desktop hover shows the deck's printing, with its film, as the friend page's rows do (L8).
+  const preview = usePreviewRow(card.imageUri, card.foil);
   return (
     <li {...preview} data-public-deck-row className={`${ROW_SHELL} min-h-[34px] bg-[color:var(--surface-rail)] px-[9px] py-[7px] hover:bg-[color:var(--elevated-hover)]`}>
       <span className="flex min-w-0 flex-auto items-center gap-[6px]">
@@ -79,12 +79,13 @@ function Tile({ card, links, basic = false }: { card: PublicDeckCard; links: boo
   const art = (
     <>
       {card.imageUri ? (
-        // eslint-disable-next-line @next/next/no-img-element -- catalog art from Scryfall, sized by the tile
+        // eslint-disable-next-line @next/next/no-img-element -- the deck's printing from Scryfall, sized by the tile
         <img src={card.imageUri} alt="" decoding="async" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-center" />
       ) : (
         <span className="flex h-full items-center justify-center text-center font-mono text-[9px] leading-[1.4] text-[color:var(--fg-locked)]">{addPanelCopy.tile.noArt}</span>
       )}
-      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" />
+      {/* The foil film (foil handoff R1): the deck's printing is foil, and only over art. */}
+      <span aria-hidden data-foil={card.imageUri && card.foil ? card.foil : undefined} className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" />
     </>
   );
   const artClass = `relative block w-full overflow-hidden ${TILE_ART_CLIP_SCALED}`;

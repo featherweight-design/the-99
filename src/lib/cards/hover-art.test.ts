@@ -65,9 +65,9 @@ const FEEDERS: Record<string, string> = {
   "components/landing/demo/demo-step-deck.tsx": "",
   "components/landing/demo/demo-step-get-to-99.tsx": "",
   "components/landing/demo/demo-top-off.tsx": "",
-  // The public deck list (public deck link L7) previews the catalog's art, which is what its press opens: the public card
-  // page. A stranger's read never carries the owner's printing (`lib/social/public-deck.ts`), so there is no chain to apply.
-  "components/public/deck-list.tsx": "",
+  // The public deck list (public deck link L7) previews the deck's own printing, the one its row and tile draw (Hugh,
+  // 2026-12-18), from the owner's deck read, which applies the chain; a card the deck draws no art for falls back to the catalog's.
+  "components/public/deck-list.tsx": "lib/decks/read.ts",
   // A trade sheet card previews the same image its details open with: the line's own `imageUri` from the trade read, so no row-level feeder applies the chain.
   "components/social/trade-tab.tsx": "",
   // The deck's own printing for a matched card or a half it holds, the reader's copy for the rest (`resolveDeckOwnedPrintings`).

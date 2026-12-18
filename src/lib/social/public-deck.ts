@@ -3,9 +3,10 @@
  * player's deck to a STRANGER. Its grant is the token, matched in the same statement that finds the deck, as every
  * cross-user read here joins its grant; deselecting writes the token to null, so the next request finds nothing.
  *
- * What it returns is the friend page's cut and less (L7): the catalog's facts and art for each card, and nothing about
- * the owner or anyone reading (not even which printing they hold). No name of theirs (Hugh Q1), no price, availability, proxy, lock, auto tag,
- * note, Maybeboard, token or ownership, and no deck id: the page is addressed by the token alone.
+ * What it returns is the friend page's cut and less (L7): the catalog's facts for each card and the deck's own printing
+ * and film (Hugh, 2026-12-18), and nothing else about the owner or anyone reading. No name of theirs (Hugh Q1), no price,
+ * availability, proxy, lock, auto tag, note, Maybeboard, token, ownership or part-foil count, and no deck id: the page is
+ * addressed by the token alone.
  *
  * Read live on every request (Hugh Q3: the list as it stands now), never cached, so a deselect ends the page at once.
  * The public page (`/d/<token>`) draws it. That page is a public surface, and `check:public-reads` keeps every public
@@ -24,18 +25,26 @@ import { resolveFlags } from "../flags/snapshot";
 import { publicSlug } from "../public/slug";
 
 /**
- * One card as a stranger sees it. Spelled out field by field (`publicCard`), never spread. No printing and no finish:
- * the deck read fills those (and the art) from the copy the owner HOLDS, so they would tell a stranger which cards the
- * owner owns, and in foil. The art is the catalog's own image for every card (`catalogArt`).
+ * One card as a stranger sees it. Spelled out field by field (`publicCard`), never spread. The art and the film are the
+ * deck's own printing (Hugh, 2026-12-18: showing the deck as built is the point of the link, as Moxfield's and
+ * Archidekt's public decks do): the copy the owner holds, else the deck's pin, else the catalog's image. Nothing else
+ * about the owner's collection: no part-foil count, no ownership, no price.
  */
 export type PublicDeckCard = Pick<
   DeckDetailCard,
   "oracleId" | "name" | "typeLine" | "cardTypeGroup" | "role" | "cmc" | "quantity" | "manaCost" | "imageUri" | "layout" | "commander"
-  | "notLegal"
+  | "notLegal" | "foil"
 > & {
   /** The card's public page (`/card/<slug>`, L8). */
   slug: string;
+  /** The drawn printing as `SOC · 8`, or null when the deck names none (the catalog's image is drawn). */
+  printing: string | null;
 };
+
+/** `SOC · 8`, the public card page's printing line, from the deck's set and number. */
+function printingLabel(setCode: string | null | undefined, collectorNumber: string | null | undefined): string | null {
+  return setCode && collectorNumber ? `${setCode.toUpperCase()} · ${collectorNumber}` : null;
+}
 
 export type PublicDeck = {
   /** The deck's own name, as its owner typed it. Never the owner's name. */
@@ -92,7 +101,9 @@ export async function loadPublicDeck(token: unknown): Promise<PublicDeck | null>
     cmc: c.cmc ?? 0,
     quantity: 1,
     manaCost: c.manaCost,
-    imageUri: art.get(c.oracleId)?.imageUri ?? null,
+    imageUri: c.imageUri ?? art.get(c.oracleId)?.imageUri ?? null,
+    ...(c.imageUri && c.foil ? { foil: c.foil } : {}),
+    printing: c.imageUri ? printingLabel(c.printedSetCode, c.printedCollectorNumber) : null,
     layout: c.layout ?? null,
     commander: true,
     // A catalog fact about the card (banned mark handoff, C2), never about its owner.
@@ -104,7 +115,7 @@ export async function loadPublicDeck(token: unknown): Promise<PublicDeck | null>
     commanders,
     cards: detail.cards.map((c) => publicCard(c, art)),
     colorIdentity: deckIdentity(detail.commander.colorIdentity, detail.partner?.colorIdentity ?? null),
-    artCropUri: art.get(detail.commander.oracleId)?.artCropUri ?? null,
+    artCropUri: detail.commander.artCropUri ?? art.get(detail.commander.oracleId)?.artCropUri ?? null,
     built: detail.built,
     bodySize: deckBodySize(detail.partner !== null),
     commanderPage: support !== undefined,
@@ -113,7 +124,7 @@ export async function loadPublicDeck(token: unknown): Promise<PublicDeck | null>
 
 type CatalogArt = ReadonlyMap<string, { imageUri: string | null; artCropUri: string | null }>;
 
-/** The catalog's own image and crop for each card, in one read: the same art whoever owns what. */
+/** The catalog's own image and crop for each card, in one read: the fallback for a card the deck draws no art for. */
 async function catalogArt(oracleIds: string[]): Promise<CatalogArt> {
   if (oracleIds.length === 0) return new Map();
   const rows = await db.select({ oracleId: cards.oracleId, imageUri: cards.imageUri, artCropUri: cards.artCropUri })
@@ -132,7 +143,10 @@ export function publicCard(c: DeckDetailCard, art: CatalogArt): PublicDeckCard {
     cmc: c.cmc,
     quantity: c.quantity,
     manaCost: c.manaCost,
-    imageUri: art.get(c.oracleId)?.imageUri ?? null,
+    imageUri: c.imageUri ?? art.get(c.oracleId)?.imageUri ?? null,
+    // The film only over the deck's own art, as every tile draws it.
+    ...(c.imageUri && c.foil ? { foil: c.foil } : {}),
+    printing: c.imageUri ? printingLabel(c.printedSetCode, c.printedCollectorNumber) : null,
     layout: c.layout,
     commander: c.commander,
     // A catalog fact about the card (banned mark handoff, C2), never about its owner.

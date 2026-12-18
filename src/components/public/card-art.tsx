@@ -7,6 +7,8 @@ import { publicPagesCopy } from "../../lib/copy/public-pages";
 import { twoFacedCopy } from "../../lib/copy/card-surfaces";
 import { CardFaces, FlipControl, Glare } from "../cards/card-turn";
 import { dropTilt, liftTilt, tiltsOnHover } from "../cards/card-tilt";
+import type { FoilFinish } from "../../lib/collection/browse";
+import { FoilFilm } from "../ui/foil-film";
 
 const c = publicPagesCopy.card;
 
@@ -39,6 +41,7 @@ export function PublicCardArt({
   backImageUri,
   colorIdentity,
   printing,
+  foil,
   size = "card",
 }: {
   name: string;
@@ -48,6 +51,8 @@ export function PublicCardArt({
   colorIdentity: string[];
   /** The pictured printing as `SOC · 8`, or null when nothing is pictured. */
   printing: string | null;
+  /** The pictured printing's film (a public deck's commander, drawn foil): over a one-faced card's art only. */
+  foil?: FoilFinish;
   /** Which page's box (`BOXES`). */
   size?: keyof typeof BOXES;
 }) {
@@ -133,7 +138,10 @@ export function PublicCardArt({
             />
           </div>
         ) : (
-          <Glare />
+          <>
+            <FoilFilm finish={foil} src={imageUri} size="large" />
+            <Glare />
+          </>
         )}
       </div>
       {twoFaced ? (

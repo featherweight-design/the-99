@@ -49,13 +49,29 @@ describe("loadPublicDeck", () => {
     expect(m.tokenRow).not.toHaveBeenCalled();
   });
 
-  it("reads the deck as its owner with no availability, and returns catalog art and no owner fields", async () => {
+  it("reads the deck as its owner with no availability, and returns the deck's own printings and no owner fields", async () => {
     const deck = await loadPublicDeck(T);
     expect(m.getDeckDetail).toHaveBeenCalledWith("deck-id", "user_owner", expect.any(Promise));
-    expect(deck).toMatchObject({ name: "Prime Time", colorIdentity: ["U", "G"], artCropUri: "https://cards.scryfall.io/cmd-crop.jpg", bodySize: 99, commanderPage: true });
+    expect(deck).toMatchObject({ name: "Prime Time", colorIdentity: ["U", "G"], artCropUri: "https://owner/crop.jpg", bodySize: 99, commanderPage: true });
+    // The deck as built (Hugh, 2026-12-18): the commander's printing and film, each card's printing.
+    expect(deck!.commanders[0]).toMatchObject({ imageUri: "https://owner/printing.jpg", foil: "foil" });
+    expect(deck!.cards[0].imageUri).toBe("https://owner/ring.jpg");
+    expect(JSON.stringify(deck)).not.toMatch(/user_owner|deck-id|priceCents|owned/);
+  });
+
+  it("falls back to the catalog's art for a card the deck draws none for", async () => {
+    const detail = await m.getDeckDetail();
+    m.getDeckDetail.mockResolvedValueOnce({
+      ...detail,
+      commander: { ...detail.commander, imageUri: null, artCropUri: null, foil: "foil" },
+      cards: detail.cards.map((c: object) => ({ ...c, imageUri: null })),
+    });
+    const deck = await loadPublicDeck(T);
+    expect(deck!.artCropUri).toBe("https://cards.scryfall.io/cmd-crop.jpg");
     expect(deck!.commanders[0].imageUri).toBe("https://cards.scryfall.io/cmd.jpg");
+    // No film over art the deck did not draw.
+    expect(deck!.commanders[0]).not.toHaveProperty("foil");
     expect(deck!.cards[0].imageUri).toBe("https://cards.scryfall.io/ring.jpg");
-    expect(JSON.stringify(deck)).not.toMatch(/user_owner|deck-id|priceCents|owned|foil|owner\//);
   });
 
   it("says when the commander has no public page, so the page draws no link to one", async () => {
@@ -83,21 +99,20 @@ describe("loadPublicDeck", () => {
 });
 
 describe("publicCard", () => {
-  it("is spelled out field by field: no price, plan, printing, finish or ownership reaches a stranger", () => {
+  it("is spelled out field by field: the deck's printing and film, and no price, plan, part-foil count or ownership", () => {
     const card = {
       oracleId: RING, name: "Sol Ring", typeLine: "Artifact", cardTypeGroup: "Artifacts",
       role: "ramp", cmc: 1, quantity: 1, manaCost: "{1}", imageUri: "https://cards.scryfall.io/owners-printing.jpg", printedName: null, printedSetCode: "c21",
       printedCollectorNumber: "263", printedFoil: null, foil: "foil", layout: "normal", catalogLayout: "normal", commander: false,
-      owned: true, auto: true, priceCents: 199, locked: true, proxy: true,
+      foilCopies: 2, owned: true, auto: true, priceCents: 199, locked: true, proxy: true,
     } as unknown as DeckDetailCard;
     const art = new Map([[RING, { imageUri: "https://cards.scryfall.io/catalog.jpg", artCropUri: null }]]);
     const cut = publicCard(card, art);
     expect(Object.keys(cut).sort()).toEqual([
-      "cardTypeGroup", "cmc", "commander", "imageUri", "layout", "manaCost", "name", "oracleId", "quantity", "role", "slug", "typeLine",
+      "cardTypeGroup", "cmc", "commander", "foil", "imageUri", "layout", "manaCost", "name", "oracleId", "printing", "quantity", "role", "slug", "typeLine",
     ].sort());
     expect(cut.slug).toBe("sol-ring-222222222222");
-    // The catalog's art, never the owner's printing: which printing they hold would say what they own.
-    expect(cut.imageUri).toBe("https://cards.scryfall.io/catalog.jpg");
+    expect(cut).toMatchObject({ imageUri: "https://cards.scryfall.io/owners-printing.jpg", foil: "foil", printing: "C21 · 263" });
   });
 });
 

@@ -64,7 +64,7 @@ export function PublicDeckPage({ deck, links }: {
                 ) : null}
                 {head ? (
                   <div className="relative flex flex-col items-center">
-                    <PublicCardArt name={head.name} faces={faces} imageUri={head.imageUri ?? null} backImageUri={null} colorIdentity={deck.colorIdentity} printing={null} size="commander" />
+                    <PublicCardArt name={head.name} faces={faces} imageUri={head.imageUri ?? null} backImageUri={null} colorIdentity={deck.colorIdentity} printing={head.printing} foil={head.foil} size="commander" />
                   </div>
                 ) : null}
               </div>
