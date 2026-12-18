@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Banned cards in card details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:2350px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Banned cards in card details, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">A tester couldn't add Astral Titan (FCA #48, the Final Fantasy printing of Primeval Titan, banned in Commander) to a Green deck, and card details gave no hint why. Every frame is the real Collection page and card details from current main (5dc7ad04) with <i>proposal.diff</i> on top: phone 390, desktop 1300. Matches the deck notices' existing ! mark and words; nothing new is invented.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Card details says it under the type line:</b> the deck's red <b>!</b> notice mark, then <i>Not legal in Commander</i>, the Notices sheet's own group name. It sits in the head, so a phone shows it at the first snap, before All details. Desktop modal and phone sheet alike, every place card details opens (Collection, a deck, search, a friend's page).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Read from <code>cards.commander_legal</code>, which card details already loads</b> (it gates Find a deck). Scryfall's <i>banned</i> and <i>not legal</i> are one boolean in our catalog, so the words say <i>not legal</i>, as the deck notices and the deck search fix (PR #3917) do. Tokens carry false too and draw nothing.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Collection rows and tiles draw the same ! mark</b>, first after the name, ahead of the bracket marks, with a desktop hover saying <i>Not legal in Commander</i>. It takes one mark's room on a tile, so the +N fold comes one mark sooner, as the foil glint does. The list payload gains a <code>notLegal</code> flag (Find a deck's illegal read already finds these cards).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The Collection key glosses it:</b> <i>not legal in Commander</i>, after the four bracket facts.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Nothing else changes.</b> The card stays owned, counted, tradable and addable to the Wishlist. Find a deck already hides for these cards; the deck search's empty state is PR #3917's.</p>
+</div>
+</section>
+<section style="width:480px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Rows inside a deck.</b> A banned card in a deck shows today only through the header's <i>Not legal</i> tag and the Notices sheet; its row is plain. <b>My recommendation:</b> the same ! on the deck row and tile, first mark, never folded. Not drawn here; say yes and I'll add it as R2.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Other card lists</b> (Wishlist, Sets, a friend's Spares). <b>My recommendation:</b> leave them for now. Card details covers every one of them in one press.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Card details, up close</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300, Astral Titan.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/b1-base-det-close.webp" alt="Today" style="width:640px;height:427px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">No word about legality anywhere.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">B1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R1</p></div>
+<img src="art/b1-det-close.webp" alt="R1" style="width:640px;height:427px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The ! and Not legal in Commander under the type line.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Collection rows, up close</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">B3 B4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R1</p></div>
+<img src="art/b1-rows-close.webp" alt="R1" style="width:620px;height:525px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Astral Titan and Mana Crypt carry the !. The key glosses it.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":2350}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+[
+{"id":"rows-390","w":390,"h":1100,"fix":{"view":"rows"}},
+{"id":"grid-390","w":390,"h":1200,"fix":{"view":"grid"}},
+{"id":"grid-1300","w":1300,"h":1250,"fix":{"view":"grid"}},
+{"id":"rows-1300","w":1300,"h":1000,"fix":{"view":"rows"}},
+{"id":"det-390","w":390,"h":844,"fix":{"view":"rows"},"click":["text=Astral Titan"]},
+{"id":"detfull-390","w":390,"h":844,"fix":{"view":"rows"},"click":["text=Astral Titan","text=All details"]},
+{"id":"det-1300","w":1300,"h":900,"fix":{"view":"grid"},"click":["text=Astral Titan"]},
+{"id":"crypt-390","w":390,"h":844,"fix":{"view":"rows"},"click":["text=Mana Crypt"]},
+{"id":"crypt-1300","w":1300,"h":900,"fix":{"view":"grid"},"click":["text=Mana Crypt"]}
+]

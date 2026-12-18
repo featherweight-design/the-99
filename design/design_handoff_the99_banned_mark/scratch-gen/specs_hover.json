@@ -1,0 +1,2 @@
+[{"id":"rowshover-1300","w":1300,"h":1000,"fix":{"view":"rows"},"hover":"[data-notice-mark=notLegal]"},
+ {"id":"gridhover-1300","w":1300,"h":1250,"fix":{"view":"grid"},"hover":"[data-collection-tile] [data-notice-mark=notLegal]"}]
