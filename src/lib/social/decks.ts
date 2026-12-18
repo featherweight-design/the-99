@@ -98,6 +98,7 @@ export type FriendDeckCard = Pick<
   DeckDetailCard,
   | "oracleId" | "name" | "typeLine" | "cardTypeGroup" | "role" | "cmc" | "quantity" | "manaCost" | "imageUri"
   | "printedName" | "printedSetCode" | "printedCollectorNumber" | "printedFoil" | "foil" | "layout" | "catalogLayout" | "commander"
+  | "notLegal"
 > & {
   owned: boolean;
   /** The owner's printing's own Scryfall id and back face, so card details view exactly that printing. Null without one. */
@@ -186,6 +187,8 @@ export async function loadFriendDeck(viewerId: string, publicId: unknown, deckId
     printedCollectorNumber: c.printedCollectorNumber ?? null,
     layout: c.layout ?? null,
     commander: true as const,
+    // A catalog fact about the card, not about its owner (banned mark handoff, C2).
+    ...(c.notLegal ? { notLegal: true as const } : {}),
     owned: owned.has(c.oracleId),
     // The owner's film, as a body card carries it, so card details draw a foil commander foil.
     ...(c.foil ? { foil: c.foil } : {}),
@@ -226,6 +229,8 @@ function friendCard(c: DeckDetailCard, owned: ReadonlySet<string>): FriendDeckCa
     layout: c.layout,
     catalogLayout: c.catalogLayout,
     commander: c.commander,
+    // A catalog fact about the card, not about its owner (banned mark handoff, C2).
+    ...(c.notLegal ? { notLegal: true as const } : {}),
     owned: owned.has(c.oracleId),
   };
 }

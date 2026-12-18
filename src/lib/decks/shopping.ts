@@ -92,6 +92,7 @@ export function commanderAsRow(c: DeckCommander): DeckDetailCard {
     cmc: c.cmc ?? 0,
     owned,
     proxied: c.proxied,
+    ...(c.notLegal ? { notLegal: true as const } : {}),
     quantity: 1,
     auto: false,
     availability: c.availability ?? null,

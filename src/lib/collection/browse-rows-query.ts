@@ -45,6 +45,7 @@ export function collectionRowsQuery(
       rarity: cards.rarity,
       colorIdentity: cards.colorIdentity,
       gameChanger: cards.gameChanger,
+      commanderLegal: cards.commanderLegal,
       layout: cards.layout,
       backImageUri: cards.backImageUri,
       exactImageUri: exact.imageUri,

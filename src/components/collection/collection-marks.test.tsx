@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BrowseListCard } from "../../lib/collection/browse";
 import { cardMarkCopy } from "../../lib/copy/card-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import { GridView } from "./grid-view";
 import { RowsView } from "./rows-view";
 
@@ -87,5 +88,29 @@ describe("the card mark on /collection", () => {
       }
       unmount();
     }
+  });
+});
+
+describe("the not legal mark on /collection (banned mark handoff, B3)", () => {
+  const marks = (container: HTMLElement) => container.querySelectorAll('[data-testid="not-legal-mark"]');
+
+  it("draws the ! on a not legal card's row and tile, ahead of its facts, and nothing on a legal one", () => {
+    const { container } = render(<RowsView cards={[card({ notLegal: true, facts: ["gameChanger"] })]} {...props} />);
+    const mark = marks(container)[0];
+    expect(mark).toBeTruthy();
+    const fact = cardMarks(container)[0];
+    expect(mark.compareDocumentPosition(fact) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const grid = render(<GridView cards={[card({ notLegal: true })]} {...props} />);
+    expect(marks(grid.container)).toHaveLength(1);
+    const legal = render(<RowsView cards={[card()]} {...props} />);
+    expect(marks(legal.container)).toHaveLength(0);
+  });
+
+  it("speaks it after the name and ahead of the facts, since the glyph is aria-hidden", () => {
+    render(<RowsView cards={[card({ notLegal: true, facts: ["massLandDenial"] })]} {...props} />);
+    const label = screen.getByRole("button", { name: /Armageddon/ }).getAttribute("aria-label")!;
+    const at = (needle: string) => label.indexOf(needle);
+    expect(at(deckNoticesCopy.card.spoken)).toBeGreaterThan(at("Armageddon"));
+    expect(at(deckNoticesCopy.card.spoken)).toBeLessThan(at(cardMarkCopy.massLandDenial));
   });
 });

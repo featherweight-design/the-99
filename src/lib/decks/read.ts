@@ -56,6 +56,7 @@ import { storedPermitsSql } from "../profile/stored-sql";
 import { noticeSummarySql, type NoticeSummary } from "../notices/summary-sql";
 import type { DeckSort } from "./sort";
 import { recordSoftFailure } from "../cache/soft-failure";
+import { notLegalFlag } from "../cards/not-legal";
 
 // ---------------------------------------------------------------------------
 // WUBRG bitmask helpers (tested)
@@ -171,6 +172,8 @@ export type DeckCommander = {
    * that never touch the catalog, and absent means unknown, which reads as one face.
    */
   layout?: string | null;
+  /** Not legal in Commander (banned mark handoff): the Shopping row draws the `!`. Absent when legal. */
+  notLegal?: true;
   /**
    * The name printed on the copy the player owns, where it differs from the oracle
    * card's — Secret Lair's renames. Null when they own no copy, or when the copy
@@ -337,6 +340,8 @@ export function deckDetailReads(deckId: string, userId: string) {
         // against every limit, so the card note's ordinal has to count it too — and this is
         // the one card on the page that is a column on `decks` rather than a `deck_cards` row.
         gameChanger: cards.gameChanger,
+        // Read into `notLegal` (banned mark handoff): a banned commander's Shopping row draws the `!`.
+        commanderLegal: cards.commanderLegal,
         // The pair THIS statement matched against. The deck row is a separate statement in the
         // same wave, so a commander change committing between the two would hand them different
         // pairs; the page names its commanders from these columns, never from the deck row's.
@@ -366,6 +371,8 @@ export function deckDetailReads(deckId: string, userId: string) {
         imageUri: cards.imageUri,
         layout: cards.layout,
         gameChanger: cards.gameChanger,
+        // Read into `notLegal` (banned mark handoff, C2).
+        commanderLegal: cards.commanderLegal,
         owned: ownedSql,
         quantity: deckCards.quantity,
         auto: deckCards.auto,
@@ -546,11 +553,12 @@ export async function getDeckDetail(
   const pinFor = (oracleId: string) => pinArt.get(unownedPinKey(deckId, oracleId));
 
   /** A commander drawn from the player's own copy where they have one. */
-  const asCommander = (row: typeof commanderRow): DeckCommander => {
+  const asCommander = ({ commanderLegal, ...row }: typeof commanderRow): DeckCommander => {
     const own = resolved.get(row.oracleId);
     const pin = row.owned ? undefined : pinFor(row.oracleId);
     return {
       ...row,
+      ...notLegalFlag({ commanderLegal, layout: row.layout, typeLine: row.typeLine }),
       proxied: proxiedIds.has(row.oracleId),
       owned: row.owned,
       availability: row.owned ? (availability?.get(row.oracleId) ?? null) : null,
@@ -591,6 +599,7 @@ export async function getDeckDetail(
     cmc: row.cmc,
     owned: row.owned,
     facts: factsFor(row.gameChanger, flags.get(row.oracleId)),
+    ...notLegalFlag(row),
     proxied: proxiedIds.has(row.oracleId),
     locked: lockedIds.has(row.oracleId),
     quantity: row.quantity,

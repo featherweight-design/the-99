@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { isNotLegal } from "../cards/not-legal";
 import { and, desc, eq, lt, max } from "drizzle-orm";
 
 import { db } from "../../db";
@@ -236,6 +237,8 @@ export async function readCutsState(
             cutName: cards.name,
             cutTypeLine: cards.typeLine,
             cutImageUri: cards.imageUri,
+            cutLayout: cards.layout,
+            cutCommanderLegal: cards.commanderLegal,
             reason: deckCutItems.reason,
             evidence: deckCutItems.evidence,
             position: deckCutItems.position,
@@ -256,8 +259,10 @@ export async function readCutsState(
       const inList = new Set(held.map((h) => h.oracleId));
       const copies = new Map(held.map((h) => [h.oracleId, h.quantity]));
       const commanders = new Set([deck?.commander, deck?.partner].filter((x): x is string => !!x));
-      const live = rows.map(({ undoSnapshot, ...r }) => ({
+      const live = rows.map(({ undoSnapshot, cutLayout, cutCommanderLegal, ...r }) => ({
         ...r,
+        // Not legal in Commander (banned mark handoff, C2): the cut's name draws the `!`.
+        ...(isNotLegal({ commanderLegal: cutCommanderLegal, layout: cutLayout, typeLine: r.cutTypeLine }) ? { cutNotLegal: true as const } : {}),
         // Whether a cut still stands is the copies it left against the copies now (`cutStands`).
         quantityBefore: r.verdict === "accepted" ? undoSnapshot?.cut?.quantity ?? null : null,
         quantityNow: copies.get(r.cutOracleId) ?? 0,

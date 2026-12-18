@@ -1,5 +1,6 @@
 "use client";
 
+import { NotLegalMark } from "../cards/not-legal-mark";
 import type { HTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
 
 import { cutsPickWords, deckCutsCopy } from "../../lib/copy/deck-cuts";
@@ -307,6 +308,7 @@ export function CutRowView({ item, verdict, sent = false, canSend = false, revie
             className={`min-w-0 text-left text-[13px] [border-bottom:1px_dotted_var(--border-strong)] hover:[border-bottom-style:solid] focus-visible:[border-bottom-style:solid] ${done ? "line-through [text-decoration-color:var(--fg-locked)] text-[color:var(--fg-body)]" : "text-[color:var(--fg-faint)]"}`}>
             {item.cutName}
           </button>
+          {item.cutNotLegal ? <NotLegalMark ground="--surface-sunken" speak /> : null}
           <button type="button" disabled={busy} onClick={() => onAnswer(done ? "undo" : "restore")}
             className="ml-auto min-h-[32px] rounded-[7px] px-[11px] py-[6px] text-[12px] font-medium text-[color:var(--fg-muted)] [border:1px_solid_var(--border-strong)] hover:text-[color:var(--fg)] transition-colors">
             {done ? copy.undo : copy.showAgain}
@@ -349,6 +351,8 @@ export function CutRowView({ item, verdict, sent = false, canSend = false, revie
             className="min-w-0 text-left text-[13px] font-semibold text-[color:var(--fg)] [border-bottom:1px_dotted_var(--accent)] hover:[border-bottom-style:solid] focus-visible:[border-bottom-style:solid]">
             {item.cutName}
           </button>
+          {/* Not legal in Commander (banned mark handoff, C2): right after the name, as on the deck row. */}
+          {item.cutNotLegal ? <NotLegalMark ground="--surface-sunken" speak /> : null}
         </span>
         <span className="flex gap-[8px] md:flex-none md:gap-[7px]">
           <button type="button" disabled={busy} aria-disabled={atLimit || undefined} onClick={atLimit ? undefined : () => onAnswer("cut")}

@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { preconsCopy, preconDate } from "../../../lib/copy/precons";
 import { cardTypeGroup, groupByCardType, type DeckDetailCard } from "../../../lib/decks/grouping";
+import { notLegalFlag } from "../../../lib/cards/not-legal";
 import type { OpenPrecon, OpenPreconCard } from "../../../lib/precons/open-read";
 import { WUBRG_COLOR } from "../../../lib/collection/browse";
 import { CardDetailProvider } from "../../cards/card-detail-provider";
@@ -73,6 +74,8 @@ function toDetail(c: OpenPreconCard): DeckDetailCard {
     layout: c.layout,
     // `preconArt`: the precon's printing where the catalog has it, as the thumbs and card details.
     imageUri: c.imageUri,
+    // A card banned since the box shipped draws the `!` (banned mark handoff, C1), by the one rule.
+    ...notLegalFlag({ commanderLegal: c.legal, layout: c.layout, typeLine: c.typeLine }),
   };
 }
 

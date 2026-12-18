@@ -55,7 +55,7 @@ const KEEP = [
   "kind", "tokenBuyUrl", "oracleId", "name", "typeLine", "manaCost", "cmc", "oracleText", "keywords", "rarity",
   "colorIdentity", "imageUri", "printedName", "foil", "layout", "backImageUri", "quantity", "facts", "comboPartner",
   "comboOtherPartners", "comboPartners", "cardCombos", "availability", "unownedAvailability", "proxiedBy", "prices",
-  "printings", "setCodes", "primarySetCode", "preferredPrinting",
+  "printings", "setCodes", "primarySetCode", "preferredPrinting", "notLegal",
 ] as const satisfies readonly (keyof BrowseCard)[];
 
 /**

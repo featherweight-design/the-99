@@ -21,6 +21,8 @@ import { ROW_SHELL } from "../ui/row-shell";
 import { useStoredView } from "../ui/use-stored-view";
 import { ViewToggle, type ViewToggleOption } from "../ui/view-toggle";
 import { cardPagePath } from "./links";
+import { NotLegalMark } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 
 /** The type group the basics join (a group key from `groupByCardType`, drawn as its own header). */
 const LANDS: CardTypeGroup = "Lands";
@@ -59,6 +61,8 @@ function Row({ card, links }: { card: PublicDeckCard; links: boolean }) {
             <span className="sr-only">{addPanelCopy.row.quantitySpoken(card.quantity)}</span>
           </>
         ) : null}
+        {/* Not legal in Commander (banned mark handoff, C2), after the name; no key on this page, the tooltip says it. */}
+        {card.notLegal ? <NotLegalMark ground="--surface" speak /> : null}
       </span>
       {cost ? (
         <span className="flex flex-none items-center">
@@ -88,12 +92,20 @@ function Tile({ card, links, basic = false }: { card: PublicDeckCard; links: boo
     <li data-public-deck-tile className={`flex flex-col ${TILE_FIELD}`}>
       <div className={`${TILE_SHELL_SCALED} relative ${basic ? "[border:1px_dashed_var(--border-dashed)] bg-transparent" : "bg-[color:var(--surface)] [border:1px_solid_var(--border)] transition-colors md:hover:[border:1px_solid_var(--border-strong)]"}`}>
         {links ? (
-          <a href={cardPagePath(card.slug)} aria-label={card.quantity > 1 ? `${card.name}, ${addPanelCopy.row.quantitySpoken(card.quantity)}` : card.name} className={`${artClass} ${RING}`} style={artStyle}>{art}</a>
+          <a href={cardPagePath(card.slug)} aria-label={`${card.name}${card.quantity > 1 ? `, ${addPanelCopy.row.quantitySpoken(card.quantity)}` : ""}${card.notLegal ? `, ${deckNoticesCopy.card.spoken}` : ""}`} className={`${artClass} ${RING}`} style={artStyle}>{art}</a>
         ) : (
           <span className={artClass} style={artStyle}>{art}</span>
         )}
         <CardTileCaption
-          meta={card.quantity > 1 ? <span aria-hidden className="flex-none text-[color:var(--fg-body)]">{addPanelCopy.row.quantity(card.quantity)}</span> : null}
+          meta={
+            card.quantity > 1 || card.notLegal ? (
+              <>
+                {card.quantity > 1 ? <span aria-hidden className="flex-none text-[color:var(--fg-body)]">{addPanelCopy.row.quantity(card.quantity)}</span> : null}
+                {/* Spoken by the art link's label; with the public pages off, by the mark itself. */}
+                {card.notLegal ? <NotLegalMark ground="--surface" speak={!links} /> : null}
+              </>
+            ) : null
+          }
           name={card.name}
           nameHidden={links}
         />

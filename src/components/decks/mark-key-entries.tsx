@@ -2,6 +2,8 @@
 // `decklist.tsx` (landing demo 5l) so the demo draws the SAME key from the same rule: `decklist.tsx` re-exports it, so every
 // existing caller and test is unchanged. Props in, entries out: no hook, no action, no provider.
 
+import { NotLegalKeySample } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { isBasicLand } from "../../lib/decks/grouping";
 import { isShoppingCard, isSpokenFor } from "../../lib/decks/shopping";
@@ -99,6 +101,11 @@ export function buildMarkKeyEntries({
     // THE COMBO MARK (single-line row PR 2), after the facts as on /collection's key, and by the
     // same closed-set rule: present only when a row in view names an in-deck partner. List rows
     // draw it; the Card view tile does not, so neither does that view's key.
+    // NOT LEGAL IN COMMANDER (banned mark handoff, C2), by the same closed-set rule: present only when a card in view draws
+    // the `!`. Ahead of the facts, in the order the row and the tile draw them; /collection's key holds the same order.
+    if (shown.some((c) => c.notLegal)) {
+      entries.push({ id: "notLegal", sample: <NotLegalKeySample />, word: deckNoticesCopy.card.key });
+    }
     entries.push(...factComboEntries(shown, { combo: !inCardView && shown.some((c) => c.comboPartner) }));
     return entries;
 }

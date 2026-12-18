@@ -1,4 +1,5 @@
 import { foilPartSentence } from "../../lib/copy/foil-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import { act, cleanup, fireEvent, render, screen, within } from "../../test-utils/render-with-row-wiring";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addPanelCopy, ownedStateCopy } from "../../lib/copy/decks-builder";
@@ -2307,5 +2308,16 @@ describe("DecklistRow — the owned ring", () => {
     const { rerender } = render(ui(false, true));
     rerender(ui(true, true));
     expect(rowEl()).not.toHaveAttribute("data-owned-ring");
+  });
+});
+
+describe("DecklistRow: not legal in Commander (banned mark handoff, C2)", () => {
+  it("draws the ! after the name, spoken once in place; a legal card draws nothing", () => {
+    renderRow(<DecklistRow deckId="d1" card={{ ...card, notLegal: true }} newestAsOf={null} />);
+    const mark = screen.getByTestId("not-legal-mark");
+    expect(mark.textContent).toContain(deckNoticesCopy.card.spoken);
+    cleanup();
+    renderRow(<DecklistRow deckId="d1" card={card} newestAsOf={null} />);
+    expect(screen.queryByTestId("not-legal-mark")).toBeNull();
   });
 });

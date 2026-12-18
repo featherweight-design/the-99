@@ -1,4 +1,5 @@
 import { act, cleanup, render, screen } from "../../test-utils/render-with-row-wiring";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addPanelCopy, ownedStateCopy } from "../../lib/copy/decks-builder";
 import { availabilityCopy } from "../../lib/copy/availability";
@@ -615,5 +616,16 @@ describe("DeckCardTile foil glint", () => {
     cleanup();
     renderTile(<DeckCardTile deckId="d1" card={{ ...card, foil: "foil", imageUri: null } as DeckDetailCard} />);
     expect(glints()).toHaveLength(0);
+  });
+});
+
+describe("DeckCardTile: not legal in Commander (banned mark handoff, C2)", () => {
+  it("draws the ! and says it in the art trigger's name; a legal card draws neither", () => {
+    renderTile(<DeckCardTile deckId="d1" card={{ ...card, notLegal: true } as DeckDetailCard} />);
+    expect(screen.getByTestId("not-legal-mark")).toBeTruthy();
+    expect(screen.getAllByLabelText(new RegExp(deckNoticesCopy.card.spoken)).length).toBeGreaterThan(0);
+    cleanup();
+    renderTile(<DeckCardTile deckId="d1" card={card} />);
+    expect(screen.queryByTestId("not-legal-mark")).toBeNull();
   });
 });

@@ -22,6 +22,8 @@ import { DecklistGroup } from "../decks/decklist-group";
 import { DECK_VIEWS, isDeckView } from "../decks/group-toggle";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { KEY_BOX, MarkKey } from "../decks/mark-key";
+import { NotLegalKeySample } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import { ReadOnlyCardTile } from "../decks/read-only-card-tile";
 import { BasicsLine, commanderNote, groupOwned } from "../decks/read-only-list";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -171,6 +173,10 @@ export function FriendDeckView({
               marks={[
                 { id: "owned", sample: <OwnershipDot owned committed={false} size={9} />, word: copy.keyOwned },
                 { id: "not-owned", sample: <OwnershipDot owned={false} committed={false} size={9} />, word: copy.keyNotOwned },
+                // Not legal in Commander (banned mark handoff, C2), when a card in the deck draws the `!`, as the deck's key.
+                ...(deck.cards.some((c) => c.notLegal) || deck.commanders.some((c) => c.notLegal)
+                  ? [{ id: "notLegal", sample: <NotLegalKeySample />, word: deckNoticesCopy.card.key }]
+                  : []),
               ]}
             />
             </div>

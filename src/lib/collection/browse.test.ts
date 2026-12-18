@@ -67,6 +67,7 @@ const raw = (over: Partial<RawCollectionRow> = {}): RawCollectionRow => ({
   exactArtCropUri: null, representativeArtCropUri: null, cardArtCropUri: null,
   name: "Sol Ring", typeLine: "Artifact", manaCost: "{1}", cmc: 2, oracleText: null,
   gameChanger: false,
+  commanderLegal: true,
   keywords: [], rarity: "uncommon", colorIdentity: [],
   layout: "normal", backImageUri: null,
   scryfallId: null,
@@ -1163,6 +1164,24 @@ describe("cssUrl", () => {
   });
   it("leaves parentheses literal — legal inside the quoted string", () => {
     expect(cssUrl("https://x.test/a(b).jpg")).toBe('url("https://x.test/a(b).jpg")');
+  });
+});
+
+describe("not legal in Commander on the browse payload (banned mark handoff, B3)", () => {
+  it("flags a banned card, and puts nothing on a legal one", () => {
+    const [banned] = aggregateCollection([raw({ commanderLegal: false })]);
+    expect(banned.notLegal).toBe(true);
+    const [legal] = aggregateCollection([raw({ commanderLegal: true })]);
+    expect(JSON.stringify(legal)).not.toContain("notLegal");
+  });
+
+  it("never flags cardboard that is not a game card", () => {
+    const [plane] = aggregateCollection([raw({ commanderLegal: false, layout: "planar", typeLine: "Plane — Dominaria" })]);
+    expect(plane.notLegal).toBeUndefined();
+  });
+
+  it("keeps the flag on the list card the wire carries", () => {
+    expect(toListCards(aggregateCollection([raw({ commanderLegal: false })]))[0].notLegal).toBe(true);
   });
 });
 

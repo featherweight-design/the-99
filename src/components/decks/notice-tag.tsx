@@ -13,13 +13,18 @@ import { deckNoticesCopy } from "../../lib/copy/notices";
  *
  * Presentation: aria-hidden, since the tile link's name carries `noticeSpoken`.
  */
+/** The grounds a `!` mark is drawn on; each is measured in `status-style.test.ts`. */
+export type NoticeGround = "--surface-inset" | "--bg" | "--surface" | "--surface-sunken";
+
 export function NoticeMark({
   notice,
   ground = "--surface-inset",
 }: {
   notice: NonNullable<NoticeSummary>;
-  /** The token the tint mixes into: the tile's ground, or `--bg` for the key's sample on the page. */
-  ground?: "--surface-inset" | "--bg";
+  /** The token the tint mixes into: the tile's ground, `--bg` for the key's sample on the page, `--surface` for a card
+   *  tile's caption or a result row, `--surface-sunken` for a Proposed cuts card. Each is in the glyph's 3:1 check
+   *  (`status-style.test.ts`). */
+  ground?: NoticeGround;
 }) {
   const ink = notice.kind === "unread" ? "--fact" : "--danger";
   return (
