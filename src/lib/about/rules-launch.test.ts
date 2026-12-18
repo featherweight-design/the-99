@@ -15,12 +15,12 @@ describe("rulesLaunch", () => {
 
   it("tells a returning reader once per rules version, with the diamond mark and the rules page", () => {
     expect(rulesLaunch(behind, 2)).toEqual({
-      key: "rules-launch@2", ack: ["rules-launch@2"],
+      key: "rules-home@2", ack: ["rules-home@2"],
       lead: rulesPageCopy.banner.lead, text: rulesPageCopy.banner.text,
-      href: "/about/rules", leavesAbout: false, icon: null,
+      href: "/about/rules", leavesAbout: true, icon: null,
     });
     expect(rulesLaunch({ ...behind, ids: [rulesLaunchKey(2)] }, 2)).toBeNull();
-    expect(rulesLaunch({ ...behind, ids: [rulesLaunchKey(2)] }, 3)?.key).toBe("rules-launch@3");
+    expect(rulesLaunch({ ...behind, ids: [rulesLaunchKey(2)] }, 3)?.key).toBe("rules-home@3");
   });
 
   it("tells a returning reader at the shipped rules version, with no version passed", () => {
@@ -41,12 +41,12 @@ describe("withRulesLaunch", () => {
       ids: ["k"],
     };
     const line = withRulesLaunch(about, behind, 2);
-    expect(line?.kind === "launches" && line.launches.map((l) => l.key)).toEqual(["rules-launch@2", "k"]);
-    expect(line?.kind === "launches" && line.ids).toEqual(["rules-launch@2", "k"]);
+    expect(line?.kind === "launches" && line.launches.map((l) => l.key)).toEqual(["rules-home@2", "k"]);
+    expect(line?.kind === "launches" && line.ids).toEqual(["rules-home@2", "k"]);
   });
 
   it("stands alone when About has nothing to say, and leaves a first-run line as it is", () => {
-    expect(withRulesLaunch(null, behind, 2)).toMatchObject({ kind: "launches", ids: ["rules-launch@2"] });
+    expect(withRulesLaunch(null, behind, 2)).toMatchObject({ kind: "launches", ids: ["rules-home@2"] });
     const first: AboutLine = { kind: "firstRun", ids: [], ack: [] };
     expect(withRulesLaunch(first, NEVER_SEEN, 2)).toBe(first);
     expect(withRulesLaunch(null, behind, 1)).toBeNull();
@@ -55,9 +55,9 @@ describe("withRulesLaunch", () => {
 
 describe("rulesLaunchClaim", () => {
   it("writes the key only when it was claimed and still stands", () => {
-    expect(rulesLaunchClaim(["rules-launch@2"], behind, 2)).toEqual(["rules-launch@2"]);
+    expect(rulesLaunchClaim(["rules-home@2"], behind, 2)).toEqual(["rules-home@2"]);
     expect(rulesLaunchClaim(["other"], behind, 2)).toEqual([]);
-    expect(rulesLaunchClaim("rules-launch@2", behind, 2)).toEqual([]);
-    expect(rulesLaunchClaim(["rules-launch@2"], { ...behind, ids: ["rules-launch@2"] }, 2)).toEqual([]);
+    expect(rulesLaunchClaim("rules-home@2", behind, 2)).toEqual([]);
+    expect(rulesLaunchClaim(["rules-home@2"], { ...behind, ids: ["rules-home@2"] }, 2)).toEqual([]);
   });
 });
