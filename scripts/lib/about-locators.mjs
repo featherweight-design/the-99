@@ -164,7 +164,7 @@ export const ABOUT_REGIONS = {
   "friends/friend/spares": both("p-friend", "d-friend", "[data-testid='have-callout']"),
   "friends/friend/trade": both("p-friend-trade", "d-friend-trade", "body [data-testid='trade-sheet']"),
 
-  // ---- play: the life tracker at /play. A game held on the device (the capture writes it, `PLAY_GAMES`) with the
+  // ---- play: the life tracker at /play. A game held on the device (the capture writes it, `playEntry`) with the
   // player and three guests; Who's playing with no game held; the result once the game is over. ----------------------
   "play/table/life": both("p-play-table", "d-play-table", "body [data-testid='panel-life'] >> nth=0"),
   "play/table/strip": both("p-play-table", "d-play-table", "body [data-testid='tracker-spine']"),
