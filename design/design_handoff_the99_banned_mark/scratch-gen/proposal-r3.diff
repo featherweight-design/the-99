@@ -1,0 +1,86 @@
+diff --git a/src/components/collection/collection-mark-key.test.tsx b/src/components/collection/collection-mark-key.test.tsx
+index d0cf386b..d4d24221 100644
+--- a/src/components/collection/collection-mark-key.test.tsx
++++ b/src/components/collection/collection-mark-key.test.tsx
+@@ -109,10 +109,11 @@ describe("the collection mark key's foil entry", () => {
+ });
+ 
+ describe("the collection mark key's not legal entry (banned mark handoff, B4)", () => {
+-  it("glosses the ! unconditionally, ahead of the facts", () => {
++  // Last (Hugh, 2026-12-18): first, it pushed the nine others a cell along the 3-column phone grid.
++  it("glosses the ! unconditionally, as the last entry", () => {
+     render(<CollectionMarkKey />);
+-    const word = screen.getByText(deckNoticesCopy.card.key);
+-    const fact = screen.getByText(cardFactName(CARD_FACTS[0]));
+-    expect(word.compareDocumentPosition(fact) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
++    const words = [...screen.getByRole("group").children].map((entry) => entry.lastElementChild!.textContent);
++    expect(words).toHaveLength(10);
++    expect(words.at(-1)).toBe(deckNoticesCopy.card.key);
+   });
+ });
+diff --git a/src/components/collection/collection-mark-key.tsx b/src/components/collection/collection-mark-key.tsx
+index f0b64c94..8c0016bd 100644
+--- a/src/components/collection/collection-mark-key.tsx
++++ b/src/components/collection/collection-mark-key.tsx
+@@ -31,9 +31,6 @@ import { NotLegalKeySample } from "../cards/not-legal-mark";
+ import { deckNoticesCopy } from "../../lib/copy/notices";
+ 
+ const ENTRIES = [
+-  // The card's `!` (banned mark handoff, B4): unconditional like the facts, since an entry that defines a glyph claims
+-  // nothing about any row. First, in the order a row draws it (ahead of the facts), as on the deck's key.
+-  { id: "notLegal", sample: <NotLegalKeySample />, word: deckNoticesCopy.card.key },
+   ...CARD_FACTS.map((fact) => ({
+     id: fact,
+     sample: <CardFactMark fact={fact} silent />,
+@@ -93,6 +90,11 @@ const ENTRIES = [
+     sample: <AvailabilityGlyphBox state="over" seam="var(--bg)" size="key" />,
+     word: availabilityCopy.collection.filterOver,
+   },
++  // The card's `!` (banned mark handoff, B4; moved last by Hugh, 2026-12-18): unconditional like the facts, since an
++  // entry that defines a glyph claims nothing about any row. LAST, after the nine the 3-column phone grid fills
++  // in three whole rows: first, it pushed every entry one cell along and split the three availability states across two
++  // rows. A row still draws the `!` ahead of the facts; a key's order is its own.
++  { id: "notLegal", sample: <NotLegalKeySample />, word: deckNoticesCopy.card.key },
+ ];
+ 
+ /** `boxed` (keys addendum K0): the key sits in the house key box. Settings' spares section passes false: its own panel is the box. */
+diff --git a/src/components/decks/mark-key-entries.tsx b/src/components/decks/mark-key-entries.tsx
+index d3f3b933..97858786 100644
+--- a/src/components/decks/mark-key-entries.tsx
++++ b/src/components/decks/mark-key-entries.tsx
+@@ -104,13 +104,13 @@ export function buildMarkKeyEntries({
+     // THE COMBO MARK (single-line row PR 2), after the facts as on /collection's key, and by the
+     // same closed-set rule: present only when a row in view names an in-deck partner. List rows
+     // draw it; the Card view tile does not, so neither does that view's key.
++    entries.push(...factComboEntries(shown, { combo: !inCardView && shown.some((c) => c.comboPartner) }));
+     // NOT LEGAL IN COMMANDER (banned mark handoff, C2), by the same closed-set rule: present only when a card in view draws
+-    // the `!`, here or in the Maybeboard under the list (outside Shopping, which draws no box). Ahead of the facts, in the
+-    // order the row and the tile draw them; /collection's key holds the same order.
++    // the `!`, here or in the Maybeboard under the list (outside Shopping, which draws no box). LAST, as on /collection's
++    // key (Hugh, 2026-12-18): a key's order is its own, and the row still draws the `!` ahead of the facts.
+     if (shown.some((c) => c.notLegal) || (maybeNotLegal && filter !== "shopping")) {
+       entries.push({ id: "notLegal", sample: <NotLegalKeySample />, word: deckNoticesCopy.card.key });
+     }
+-    entries.push(...factComboEntries(shown, { combo: !inCardView && shown.some((c) => c.comboPartner) }));
+     return entries;
+ }
+ 
+diff --git a/src/components/decks/mark-key-facts.test.tsx b/src/components/decks/mark-key-facts.test.tsx
+index a7005e47..ffa219b4 100644
+--- a/src/components/decks/mark-key-facts.test.tsx
++++ b/src/components/decks/mark-key-facts.test.tsx
+@@ -178,12 +178,12 @@ describe("factComboEntries, the rule the decklist's key and the Upgrade result's
+ });
+ 
+ describe("the key's not legal entry (banned mark handoff, C2)", () => {
+-  it("glosses the ! only when a card in view draws it, ahead of the facts", () => {
++  it("glosses the ! only when a card in view draws it, after the facts", () => {
+     const entries = buildMarkKeyEntries({
+       cards: [card({ notLegal: true }), card({ oracleId: "o-2", facts: ["gameChanger"] })], filter: "all", inCardView: false,
+     });
+     expect(ids(entries).indexOf("notLegal")).toBeGreaterThanOrEqual(0);
+-    expect(ids(entries).indexOf("notLegal")).toBeLessThan(ids(entries).indexOf("gameChanger"));
++    expect(ids(entries).at(-1)).toBe("notLegal");
+     expect(ids(buildMarkKeyEntries({ cards: [card()], filter: "all", inCardView: true }))).not.toContain("notLegal");
+   });
+ });
