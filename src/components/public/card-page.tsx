@@ -8,10 +8,12 @@ import { cardFactName } from "../../lib/copy/card-mark";
 import { publicPagesCopy } from "../../lib/copy/public-pages";
 import { ARTIST_FACE_BREAK } from "../../lib/cards/artist-credit";
 import type { PublicCard } from "../../lib/public/card";
+import type { CardStory } from "../../lib/public/card-story";
 import { CardFactMark } from "../cards/card-fact-mark";
 import { ManaCost } from "../cards/mana-pips";
 import { OracleText } from "../cards/oracle-text";
 import { ExternalLink } from "../ui/external-link";
+import { LinkOutLabel } from "../ui/link-out-icon";
 import { PublicCardArt } from "./card-art";
 import { commanderPagePath, scryfallArtistUrl, scryfallCardUrl } from "./links";
 import { PublicPrintings } from "./printings";
@@ -188,6 +190,41 @@ function LinksOut({ card, commanderLinks }: { card: PublicCard; commanderLinks: 
 }
 
 /**
+ * Card of the week C1: *The story*, under the art credit. The card's Card of the week piece (when one is out) opens its
+ * page; the set's story opens on Wizards in a new tab. Drawn only when there is a row.
+ */
+function StoryBox({ story }: { story: CardStory }) {
+  return (
+    <section data-testid="public-card-story" aria-labelledby="public-card-story" className="mt-[16px] overflow-hidden rounded-[10px] border border-[color:var(--border)] bg-[color:var(--surface-rail)]">
+      <h2 id="public-card-story" className={`m-0 px-[16px] pt-[14px] text-[9.5px] font-normal md:px-[20px] md:text-[10px] ${LABEL}`}>{c.storyHead}</h2>
+      {story.lore ? (
+        <a
+          href={story.lore.href}
+          className="flex min-h-[52px] items-center justify-between gap-[12px] px-[16px] py-[10px] no-underline hover:bg-[color:var(--surface-raised)] focus-visible:rounded-[6px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)] md:px-[20px] md:focus-visible:rounded-[8px]"
+        >
+          <span className="flex min-w-0 flex-col gap-[3px]">
+            <span className="font-mono text-[10px] font-medium uppercase tracking-[.14em] text-[color:var(--accent-text)]">{c.storyLore(story.lore.when)}</span>
+            <span className="text-[15px] font-semibold text-[color:var(--fg)] [overflow-wrap:anywhere]">{story.lore.title}</span>
+          </span>
+          <span aria-hidden className="flex-none text-[18px] text-[color:var(--fg-muted)]">›</span>
+        </a>
+      ) : null}
+      {story.wizards ? (
+        <a
+          href={story.wizards.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`flex min-h-[48px] items-center justify-between gap-[12px] px-[16px] py-[10px] text-[14px] text-[color:var(--fg-body)] no-underline hover:bg-[color:var(--surface-raised)] focus-visible:rounded-[6px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)] md:px-[20px] md:focus-visible:rounded-[8px] ${story.lore ? "border-t border-[color:var(--border)]" : ""}`}
+        >
+          <span className="min-w-0 [overflow-wrap:anywhere]">{story.wizards.title}</span>
+          <span className="flex-none text-[13px] font-medium text-[color:var(--fg)]"><LinkOutLabel>{c.storyRead}</LinkOutLabel></span>
+        </a>
+      ) : null}
+    </section>
+  );
+}
+
+/**
  * The public card page (launch epic F3, A1 to A4 and C1). One tree at both widths:
  *
  * - From `md`, two columns in a 1104px frame: the card (with its printing or turn under it) and the signed-out block under
@@ -195,13 +232,17 @@ function LinksOut({ card, commanderLinks }: { card: PublicCard; commanderLinks: 
  * - On the phone, one column: the card on a band washed with its own art (or its identity gradient at 18%), the catalog,
  *   then the signed-out block last before the footer.
  *
- * Catalog only: every figure is a field of `PublicCard`. No price, no search box, nothing that reads a visitor.
+ * Catalog only: every figure is a field of `PublicCard`, plus *The story* box's rows (`CardStory`, read per request
+ * beside it). No price, no search box, nothing that reads a visitor.
  */
 export function PublicCardPage({
   card,
   commanderLinks,
+  story = null,
 }: {
   card: PublicCard;
+  /** Card of the week C1: the story box's rows, read per request outside the cached card (`card-story.ts`). */
+  story?: CardStory | null;
   /** Whether `/commander/[slug]` is served, so the `{name} as a commander` link has somewhere to go (F3 PR 3). */
   commanderLinks: boolean;
 }) {
@@ -275,6 +316,7 @@ export function PublicCardPage({
             </div>
             {card.oracleText ? <RulesText text={card.oracleText} keywords={card.keywords} faces={card.faces} /> : null}
             <PrintingLore card={card} />
+            {story ? <StoryBox story={story} /> : null}
             <BracketFacts card={card} />
             <FactsRow card={card} />
             <PublicPrintings

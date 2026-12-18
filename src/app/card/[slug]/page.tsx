@@ -5,6 +5,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { PublicCardPage } from "../../../components/public/card-page";
 import { cardPagePath } from "../../../components/public/links";
 import { readPublicCard } from "../../../lib/public/cached-card";
+import { readCardStory } from "../../../lib/public/card-story";
+import { captureServerError } from "../../../lib/sentry/capture";
+import { loreEnabled } from "../../../lib/lore/flag";
 import { publicPagesEnabled } from "../../../lib/public/flag";
 import { cardDescription } from "../../../lib/public/preview";
 import { siteOrigin } from "../../../lib/public/site-origin";
@@ -21,6 +24,8 @@ import { resolveFlags } from "../../../lib/flags/snapshot";
  * - The switch is plumbing and decided with no account (`resolveFlags(null)`): off, a 404, never a sign-in redirect.
  * - An unknown or ambiguous address is a 404; a wrong name part 308s to the canonical address.
  * - The read is cached on the catalog generation and the deployment (`readPublicCard`).
+ * - *The story* box (Card of the week C1) is read per request beside it (`readCardStory`): a piece goes out at its Monday
+ *   and a story match lands when an admin saves it, neither of which moves the catalog generation.
  * - `observeAnonymousHit` counts the read after the response (observe only). This file is the one place a request header
  *   is read, and only to hand it over.
  */
@@ -56,6 +61,13 @@ export default async function PublicCardRoute({ params }: Params) {
   const result = await readPublicCard(slug);
   if (result.kind !== "ok") notFound();
   if (slug !== result.canonicalSlug) permanentRedirect(cardPagePath(result.canonicalSlug));
+  const { card } = result;
+  const setCode = card.printings.find((p) => p.scryfallId === card.scryfallId)?.setCode ?? null;
+  // The box is optional: a failed read draws the card without it rather than failing the page.
+  const story = await readCardStory({ oracleId: card.oracleId, setCode, loreOn: loreEnabled(env), now: new Date() }).catch((error: unknown) => {
+    captureServerError("card-story", error);
+    return null;
+  });
   await observeAnonymousHit(await headers());
-  return <PublicCardPage card={result.card} commanderLinks />;
+  return <PublicCardPage card={card} commanderLinks story={story} />;
 }

@@ -5,8 +5,12 @@ const env = vi.hoisted(() => ({ value: { PUBLIC_PAGES_ENABLED: "true" } as Recor
 const hit = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.mock("../../../lib/public/cached-card", () => ({ readPublicCard: read }));
+const story = vi.hoisted(() => vi.fn(async () => null));
+vi.mock("../../../lib/public/card-story", () => ({ readCardStory: story }));
 vi.mock("../../../lib/flags/snapshot", () => ({ resolveFlags: vi.fn(async () => env.value as unknown as NodeJS.ProcessEnv) }));
 vi.mock("../../../lib/rate/anon", () => ({ observeAnonymousHit: hit }));
+const captured = vi.hoisted(() => vi.fn());
+vi.mock("../../../lib/sentry/capture", () => ({ captureServerError: captured }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-real-ip": "203.0.113.9" }) }));
 vi.mock("next/navigation", () => ({
   notFound: () => { throw new Error("NOT_FOUND"); },
@@ -50,6 +54,23 @@ describe("the public card route", () => {
     read.mockResolvedValue({ kind: "ok", card, canonicalSlug: "sol-ring-0b3f2c9e6a41" });
     expect(await route("sol-ring-0b3f2c9e6a41")).toBeTruthy();
     expect(hit).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the story box for the pictured printing's set, with the piece row only under LORE_ENABLED", async () => {
+    const pictured = { ...card, oracleId: "o-1", scryfallId: "s-2", printings: [{ scryfallId: "s-2", setCode: "soc" }, { scryfallId: "s-1", setCode: "lea" }] };
+    read.mockResolvedValue({ kind: "ok", card: pictured, canonicalSlug: "sol-ring-0b3f2c9e6a41" });
+    await route("sol-ring-0b3f2c9e6a41");
+    expect(story).toHaveBeenLastCalledWith({ oracleId: "o-1", setCode: "soc", loreOn: false, now: expect.any(Date) });
+    env.value = { PUBLIC_PAGES_ENABLED: "true", LORE_ENABLED: "true" };
+    await route("sol-ring-0b3f2c9e6a41");
+    expect(story).toHaveBeenLastCalledWith(expect.objectContaining({ loreOn: true }));
+  });
+
+  it("draws the card without the story box when the story read fails", async () => {
+    read.mockResolvedValue({ kind: "ok", card, canonicalSlug: "sol-ring-0b3f2c9e6a41" });
+    story.mockRejectedValueOnce(new Error("pool"));
+    expect(await route("sol-ring-0b3f2c9e6a41")).toBeTruthy();
+    expect(captured).toHaveBeenCalledWith("card-story", expect.any(Error));
   });
 
   describe("its metadata (C2)", () => {
