@@ -118,7 +118,7 @@ export async function searchCards(
   const ownedQtySql = sql<number>`coalesce(${ownedTotals.qty}, 0)`;
   // All constraints live in SQL so LIMIT can't starve results when early
   // name matches are off-color or unowned. A scan over the ~35k-row cards table is cheap.
-  const page = (legal: boolean, limit: number) =>
+  const page = (legal: boolean) =>
     db
       .select({
         oracleId: cards.oracleId, name: cards.name, typeLine: cards.typeLine,
@@ -144,15 +144,18 @@ export async function searchCards(
         // Sticker sheets are commander-legal on Scryfall and are never one of the 99 (isGameCard).
         isGameCardWhere(),
         ownedOnly ? sql`${ownedQtySql} > 0` : undefined,
-      ))
-      .limit(limit);
+      ));
+  // The legal page keeps its shipped read (no order); the short not-legal one takes the best name matches, as
+  // `notLegalMatch` ranks, so the card the player typed is never the one cut.
+  const legalPage = () => page(true).limit(20);
+  const notLegalPage = () => page(false).orderBy(match.rank, cards.name).limit(NOT_LEGAL_ROWS);
   // Banned in deck search R1 (S1): with `includeNotLegal`, the cards not legal in Commander that match are listed too,
   // after every legal row, so the player sees them and why they cannot go in. Their own short read beside the legal
   // page, never a share of its 20: a broad query ("titan") fills the legal page, and a banned card ordered after it
   // would never be listed. Colour identity and Owned only apply to them as to the legal rows.
   const [legalRows, notLegalRows] = await Promise.all([
-    page(true, 20),
-    includeNotLegal ? page(false, NOT_LEGAL_ROWS) : Promise.resolve([]),
+    legalPage(),
+    includeNotLegal ? notLegalPage() : Promise.resolve([]),
   ]);
   const notLegalIds = new Set(notLegalRows.map((r) => r.oracleId));
   const rows = [...legalRows, ...notLegalRows];

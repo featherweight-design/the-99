@@ -138,7 +138,7 @@ export function useCardSearch({
         failures.current += 1;
         setFailure(failures.current);
       }, SEARCH_TIMEOUT_MS);
-      search(trimmed, colorIdentity, ownedOnly, deckId, includeNotLegal ? { includeNotLegal } : undefined)
+      search(trimmed, colorIdentity, ownedOnly, deckId, ...(includeNotLegal ? [{ includeNotLegal }] as const : []))
         .then((found) => {
           if (deadline !== null) clearTimeout(deadline);
           if (cancelled) return;

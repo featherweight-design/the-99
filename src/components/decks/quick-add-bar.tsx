@@ -189,9 +189,9 @@ export function QuickAddBar({
   const addCards = useAddCards();
   const addInScope = useCollectionEditScope();
   const canBridgeHere = addCards !== null && addInScope;
-  // Only for a query the dock could list once its card is owned. The owned-only miss says nothing about that: a card
-  // outside the commander's identity, or not Commander-legal (an Un-set acorn), is never listed, so saving it would
-  // leave the dock reading the same miss with the bridge offered again. One read of the same query with the filter
+  // Only for a query the dock could ADD once its card is owned. The owned-only miss says nothing about that: a card
+  // outside the commander's identity is never listed, and one not Commander-legal (an Un-set acorn) is listed held,
+  // never added, so saving it would leave the dock with nothing to add and the bridge offered again. One read of the same query with the filter
   // off answers it, through the dock's own search and so its own identity and legality rules (`searchCards` takes no
   // limit; its page is 20 rows, and with every row unowned it skips the availability read). It is made only on an
   // owned-only miss, and the answer is kept per query, identity and deck, so going back to an earlier miss reads
@@ -916,7 +916,8 @@ function QuickAddRow({
           <>
           {/* A not-legal row keeps its Maybeboard cell, empty and zero-width, so → still has a cell to describe (the
               list's columns are the same on every row); its "! Not legal" takes the two cells' room, so the pips and
-              the owned column stay in line with the rows above (S2). */}
+              the owned column stay in line with the rows above (S2). That holds where the Maybeboard cell is drawn (a
+              deck page of the reader's own, where the dock lives); without it the slot is as wide as its words. */}
           {maybe ? (
             <span
               id={maybeCellId}

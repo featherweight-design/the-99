@@ -112,6 +112,18 @@ describe("notLegalMatch", () => {
     expect(await notLegalMatch("zzz", ["G"])).toBeNull();
   });
 
+  it("prefers a card in the commander's colours, then the best name match", async () => {
+    stub.queue = [[], [{ name: "Primeval Titan", inIdentity: true }]];
+    await notLegalMatch("titan", ["G"]);
+    const orders = stub.calls.filter((c) => c.method === "orderBy");
+    expect(orders).toHaveLength(2);
+    for (const order of orders) {
+      expect(order.args).toHaveLength(3);
+      expect(mentions(order.args[0], cards.colorIdentity)).toBe(true);
+      expect(order.args[2]).toBe(cards.name);
+    }
+  });
+
   it("asks nothing for a query too short to search", async () => {
     stub.queue = [[], [{ name: "Primeval Titan", inIdentity: true }]];
     expect(await notLegalMatch("p", ["G"])).toBeNull();
@@ -137,6 +149,10 @@ describe("searchCards legality", () => {
     await searchCards("prim", ["G"], true, "deck-1", { includeNotLegal: true });
     expect(legalities()).toEqual([true, false]);
     expect(stub.calls.filter((c) => c.method === "limit").map((c) => c.args[0])).toEqual([20, 5]);
+    // The not-legal read ranks by name match, so the card typed is never the one cut; the legal page keeps no order.
+    const orders = stub.calls.filter((c) => c.method === "orderBy");
+    expect(orders).toHaveLength(1);
+    expect(orders[0].args[1]).toBe(cards.name);
   });
 
   it("lists the not-legal rows after the legal ones, flagged, and the legal ones unflagged", async () => {
