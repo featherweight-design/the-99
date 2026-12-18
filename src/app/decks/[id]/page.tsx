@@ -280,10 +280,13 @@ async function DeckBuilderBody({
   );
   const suggestionsRead = early(indexGenRead.then((indexGen) =>
     // The mix is always counted by label, so no switch decides it and none rides in the key.
-    perf.timed("suggestions", () => cacheForUser(userId, [...SUGGESTIONS_KEY, id, indexGen], () =>
+    // The UTC day rides in the key: the New in shelf's window (new cards for your decks C1) moves at midnight, and a set
+    // entering it must not wait out an entry stored the day before.
+    perf.timed("suggestions", () => cacheForUser(userId, [...SUGGESTIONS_KEY, id, indexGen, new Date().toISOString().slice(0, 10)], () =>
       loadDeckSuggestions(id, userId),
-    // A shelf whose chosen-build read failed is a fallback, served but never stored (engine plan A4).
-    { store: (v) => !v.buildFellBack },
+    // A shelf whose chosen-build read failed is a fallback, served but never stored (engine plan A4); so is a payload
+    // whose New in read failed (new cards for your decks C1).
+    { store: (v) => !v.buildFellBack && !v.newInFellBack },
     ))));
   // The move-card picker lists every other deck by name, as it always has.
   // The notes read is its own, uncached read, outside the two cached ones above (a write revalidates the

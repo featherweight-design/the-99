@@ -30,6 +30,7 @@ import { Chevron, ArrowLabel } from "../ui/chevron";
 import { useMinWidth } from "../ui/use-min-width";
 import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox, DeckBoxFoot } from "./deck-box";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
+import { newInDaysLeft } from "../../lib/decks/new-in-days";
 
 // Named once, in its own module, so the cap, the `Show all N` count, the server's
 // unowned append and the tests cannot drift apart (#391).
@@ -42,7 +43,7 @@ type ShelfRole = MixRole | "other";
 const SHELF_ROLES: ShelfRole[] = ["ramp", "draw", "removal", "wipes", "land", "other"];
 
 /** The card roles, plus the synergy shelf and the unowned append. */
-type ShelfKey = ShelfRole | "synergy" | "unowned";
+type ShelfKey = ShelfRole | "synergy" | "unowned" | "newset";
 
 export type Shelf = {
   key: ShelfKey;
@@ -54,6 +55,14 @@ export type Shelf = {
 function buildShelves(suggestions: DeckSuggestionWithFacts[], counts: Record<MixRole, number>, mix: RecommendedMix): Shelf[] {
   // A coverage shelf says "you have 2 of 10", which is a claim about cards you
   // can play tonight — so the unowned staples never mix into one.
+  // New cards for your decks: a set's new cards EDHREC lists for this commander, owned or not, take a shelf of their
+  // own, first, and leave the others (a card sits on one shelf).
+  // Past its last day (a payload cached across midnight) the shelf is gone and its cards go home, at the next draw: a
+  // tab left open over midnight keeps it until the panel next rebuilds its shelves.
+  const today = new Date().toISOString().slice(0, 10);
+  const isNew = (s: DeckSuggestion) => !!s.newIn && newInDaysLeft(s.newIn.lastDay, today) > 0;
+  const newIn = suggestions.filter(isNew);
+  suggestions = suggestions.filter((s) => !isNew(s));
   const owned = suggestions.filter((s) => s.owned);
   const shelves = SHELF_ROLES.map((role): Shelf => ({
     key: role,
@@ -88,6 +97,7 @@ function buildShelves(suggestions: DeckSuggestionWithFacts[], counts: Record<Mix
   // same cap as every other one and never overflows it.
   const unowned = suggestions.filter((s) => !s.owned);
   if (unowned.length > 0) shelves.push({ key: "unowned" as const, suggestions: unowned, coverage: null });
+  if (newIn.length > 0) shelves.push({ key: "newset" as const, suggestions: newIn, coverage: null });
   return orderShelves(shelves);
 }
 
@@ -104,7 +114,8 @@ const metOrOver = (shelf: Shelf): boolean => {
 };
 
 /**
- * The Consider order (small items 11, item 2): shelves short of target first, most short first; then
+ * The Consider order (small items 11, item 2): the New in {set} shelf while there is one (new cards for your
+ * decks C1: a set's new cards lead for 30 days); then shelves short of target first, most short first; then
  * the synergy shelf; then the targetless "Threats & synergy" shelf; then roles at target, then roles
  * over it, least over first; the unowned append last. A deck with nothing short therefore leads with
  * synergy, and a met role can never sit above a short one ("you have 5 of 3" first). Stable, so equal
@@ -115,7 +126,7 @@ export function orderShelves(shelves: Shelf[]): Shelf[] {
     switch (shelfStanding(s)) {
       case "short": return 0;
       case "at": case "over": return 3;
-      default: return s.key === "synergy" ? 1 : s.key === "unowned" ? 4 : 2;
+      default: return s.key === "newset" ? -1 : s.key === "synergy" ? 1 : s.key === "unowned" ? 4 : 2;
     }
   };
   const within = (s: Shelf): number => {
@@ -139,8 +150,10 @@ export function orderShelves(shelves: Shelf[]): Shelf[] {
  */
 export function rolesWithShelves(suggestions: DeckSuggestion[]): ReadonlySet<MixRole> {
   const roles = new Set<MixRole>();
+  const today = new Date().toISOString().slice(0, 10);
   for (const s of suggestions) {
-    if (!s.owned) continue;
+    // A new card sits on the New in shelf, never its role's (`buildShelves`), while the shelf lasts.
+    if (!s.owned || (s.newIn && newInDaysLeft(s.newIn.lastDay, today) > 0)) continue;
     const role = shelfRoleOf(s);
     if (role !== "other") roles.add(role);
   }
@@ -159,7 +172,8 @@ export function rolesWithShelves(suggestions: DeckSuggestion[]): ReadonlySet<Mix
  * is a promise about EDHREC's figure; neither is "the deck's shape", and re-ordering them by
  * type would quietly break a control the player is using to ask a different question.
  *
- * AND TWO SHELVES ARE EXEMPT FROM `gaps` ENTIRELY, because their order is their claim. The
+ * AND THREE SHELVES ARE EXEMPT FROM `gaps` ENTIRELY, because their order is their claim (the New in shelf is
+ * EDHREC's newcards order, below). The
  * synergy shelf is built by sorting on `synergyFigure` and says so on its face (`ranked by
  * synergy` in the band's clause) — and the unowned append is EDHREC's own top picks. `gaps` is
  * the DEFAULT sort (`builder-shell.tsx`), so re-ordering them here would have shipped a
@@ -175,7 +189,7 @@ function sortWithin<T extends DeckSuggestion>(
   shelfKey: ShelfKey,
 ): T[] {
   if (sort === "gaps") {
-    if (shelfKey === "synergy" || shelfKey === "unowned") return suggestions;
+    if (shelfKey === "synergy" || shelfKey === "unowned" || shelfKey === "newset") return suggestions;
     // `preferByTypeGap` from `fill-shape.ts`, never a second copy — one definition of "which
     // of these two cards closes more of the deck's shape".
     //
@@ -291,7 +305,9 @@ function ShelfSection({
   // target and test keys off the plain label.
   const labelId = `${headingId}-label`;
   const isSynergyShelf = shelf.key === "synergy";
-  const label = shelf.key === "unowned"
+  const label = shelf.key === "newset"
+    ? addPanelCopy.shelf.labels.newIn(shelf.suggestions[0]?.newIn?.name ?? "")
+    : shelf.key === "unowned"
     ? addPanelCopy.shelf.labels.edhrec(commanderShortName)
     : isSynergyShelf
       ? synergyCopy.shelf.label(commanderShortName)
@@ -311,7 +327,9 @@ function ShelfSection({
   );
 
   // The coverage clause; the band carries the count ("N to consider") on its own.
-  const clauseText = shelf.key === "unowned"
+  const clauseText = shelf.key === "newset"
+    ? addPanelCopy.shelf.newInClause(commanderShortName, newInDaysLeft(shelf.suggestions[0]?.newIn?.lastDay ?? "", new Date().toISOString().slice(0, 10)))
+    : shelf.key === "unowned"
     ? addPanelCopy.unowned.shelfCoverage
     : isSynergyShelf
       ? synergyCopy.shelf.clause

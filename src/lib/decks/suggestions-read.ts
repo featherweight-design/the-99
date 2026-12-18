@@ -31,6 +31,8 @@ import { loadSkeletonForCommanders } from "../profile/load";
 import { loadPoolRoleBasis } from "../recs/pool-role-basis";
 import { buildSuggestionPayload, suggestDeck, type DeckSuggestion } from "./suggest";
 import { SHELF_CAP } from "./shelf-cap";
+import { loadNewIn, type NewInRead } from "./new-in";
+import { captureServerError } from "../sentry/capture";
 
 // The pool carries mana on top of PoolCard so a tile can draw cost pips and the
 // Consider panel can sort by cost without a second round trip.
@@ -158,6 +160,8 @@ export type DeckSuggestionsPayload = {
   /** The chosen build's read failed and the commander page ranked Top picks instead: a fallback the
       deck page's cache must not store as the focused shelf (`readChosenBuild`). */
   buildFellBack?: boolean;
+  /** The New in read failed and the payload has no New in shelf: served, never stored, as `buildFellBack`. */
+  newInFellBack?: boolean;
   degraded: boolean;
   shoppingFigures: Record<string, number> | null;
   /** What this deck is compared to. Carried on the payload rather than resolved again by the
@@ -263,6 +267,14 @@ export async function loadDeckSuggestions(
     .where(eq(deckCards.deckId, deckId));
   const inDeck = new Set(inDeckRows.map((r) => r.oracleId));
   const available = pool.filter((c) => !inDeck.has(c.oracleId));
+  // New in {set} (new cards for your decks C1): its own pass, read beside the EDHREC work below. A failure costs the
+  // shelf, never the panel (its cards then sit where the shipped shelves put them), and the payload is not stored.
+  const newInRead: Promise<NewInRead | "failed"> = loadNewIn(
+    commanders.map((c) => c.oracleId), inDeck, new Date().toISOString().slice(0, 10),
+  ).catch((error: unknown) => {
+    captureServerError("deck-suggestions.new-in", error);
+    return "failed" as const;
+  });
 
   // `unreachable` reflects real service outage (5xx/network/timeout with no
   // cache). If EDHREC just doesn't index this commander (4xx), data === null
@@ -318,7 +330,28 @@ export async function loadDeckSuggestions(
   // measured ramp is not ten.
   const { mix, roleSets } = await resolveSuggestionBasis(commander, partner ?? null, hasPartner, available);
 
-  const raw = suggestDeck({ commander, ownedPool: available, edhrecTopCards: topCards, hasPartner, mix, roleSets });
+  // The New in shelf's cards leave every other shelf BEFORE the shelves are cut to their caps, so a shelf a new card
+  // would have sat on still fills (a card sits on one shelf).
+  // The tiles are built here too, so a failure anywhere in the pass leaves its cards on the ordinary shelves.
+  const newInSettled = await newInRead;
+  let newInFellBack = newInSettled === "failed";
+  const newIn = newInSettled === "failed" ? null : newInSettled;
+  let newInSuggestions: DeckSuggestion[] = [];
+  if (newIn && newIn.oracleIds.length > 0) {
+    try {
+      newInSuggestions = await newInPayload(
+        userId, newIn.set, newIn.oracleIds.slice(0, SHELF_CAP), ownedByOracleId, inclusionByName, synergyByName, mix,
+      );
+    } catch (error) {
+      captureServerError("deck-suggestions.new-in", error);
+      newInFellBack = true;
+    }
+  }
+  const newInSet = new Set(newInSuggestions.map((s) => s.oracleId));
+
+  const raw = suggestDeck({
+    commander, ownedPool: available.filter((c) => !newInSet.has(c.oracleId)), edhrecTopCards: topCards, hasPartner, mix, roleSets,
+  });
 
   // Enrich owned suggestions. Each draws the copy the reader owns, the one its card details will
   // (Hugh, 2026-10-05); fail-soft through `resolveOwnedPrintings`, which keeps the oracle-level art.
@@ -350,7 +383,7 @@ export async function loadDeckSuggestions(
   if (topCards && topCards.length > 0) {
     // unownedTopCards returns the full ranked list; this loader trims it to the
     // Top picks shelf, which draws SHELF_CAP like every other shelf (#391).
-    const excludeIds = new Set([...commanders.map((c) => c.oracleId), ...inDeck]);
+    const excludeIds = new Set([...commanders.map((c) => c.oracleId), ...inDeck, ...newInSet]);
     // With a strategy focus, the shelf ranks the commander's stored theme page for it in place of the
     // commander page. Order and selection only: each tile's figure stays the commander page's, which
     // is what its copy says it is. Single commanders only (pairs are not themed); no focus or no stored
@@ -384,8 +417,12 @@ export async function loadDeckSuggestions(
     );
   }
 
-  // Combine and truncate to the deck's body — 99, or 98 for a pair.
-  const combined = [...ownedSuggestions, ...unownedSuggestions].slice(0, deckBodySize(hasPartner));
+  // Combine and truncate to the deck's body — 99, or 98 for a pair. The New in cards lead (built above, and already out
+  // of the pools the other shelves were cut from).
+  const combined = [
+    ...newInSuggestions,
+    ...[...ownedSuggestions, ...unownedSuggestions].filter((s) => !newInSet.has(s.oracleId)),
+  ].slice(0, deckBodySize(hasPartner));
 
   // No availability on these tiles: a claim is point-in-time and another deck
   // committing changes it, so it belongs to the request rather than to this
@@ -420,5 +457,49 @@ export async function loadDeckSuggestions(
     if (figure !== null) shoppingFigures[row.oracleId] = figure;
   }
 
-  return { suggestions, degraded, shoppingFigures: degraded ? null : shoppingFigures, mix, buildFellBack };
+  return { suggestions, degraded, shoppingFigures: degraded ? null : shoppingFigures, mix, buildFellBack, newInFellBack };
+}
+
+/**
+ * The New in shelf's tiles (C1): the cards in the order given, each with its EDHREC figures, `owned` from the reader's
+ * colour-legal pool, the owned copy's art where the reader has one. A card the catalog no longer holds is left out.
+ */
+async function newInPayload(
+  userId: string,
+  set: NonNullable<NewInRead>["set"],
+  ids: string[],
+  ownedIds: Set<string>,
+  inclusionByName: Record<string, number | undefined>,
+  synergyByName: Record<string, number | undefined>,
+  mix: RecommendedMix,
+): Promise<DeckSuggestion[]> {
+  const rows = await db.select(STAPLE_PROJECTION).from(cards).where(inArray(cards.oracleId, ids));
+  const byId = new Map(rows.map((r) => [r.oracleId, r]));
+  const ownedArt = await resolveOwnedPrintings(userId, ids.filter((id) => ownedIds.has(id)));
+  return ids.flatMap((id) => {
+    const c = byId.get(id);
+    if (!c) return [];
+    const owned = ownedIds.has(id);
+    return [{
+      ...buildSuggestionPayload(
+        {
+          oracleId: c.oracleId,
+          name: c.name,
+          printedName: owned ? ownedArt.get(id)?.printedName ?? null : undefined,
+          reason: "edhrec",
+          owned,
+          typeLine: c.typeLine,
+          cardTypeGroup: cardTypeGroup(c.typeLine),
+          role: primaryRole(c),
+          imageUri: (owned ? ownedArt.get(id)?.imageUri : undefined) ?? c.imageUri,
+          manaCost: c.manaCost,
+          manaValue: c.manaValue,
+        },
+        inclusionByName,
+        synergyByName,
+        mix,
+      ),
+      newIn: { name: set.name, lastDay: set.lastDay },
+    }];
+  });
 }

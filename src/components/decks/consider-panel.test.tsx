@@ -949,6 +949,13 @@ describe("rolesWithShelves — which cells have somewhere to go", () => {
     expect(roles.has("draw")).toBe(false);
   });
 
+  it("omits a role whose only owned suggestion sits on the New in shelf, and counts it once the shelf has gone", () => {
+    const live = rolesWithShelves([suggestion({ name: "Appa", role: "ramp", newIn: { name: "Avatar", lastDay: "2099-01-01" } })]);
+    expect(live.has("ramp")).toBe(false);
+    const past = rolesWithShelves([suggestion({ name: "Appa", role: "ramp", newIn: { name: "Avatar", lastDay: "2001-01-01" } })]);
+    expect(past.has("ramp")).toBe(true);
+  });
+
   it("omits the targetless role, which the strip has no cell for", () => {
     const roles = rolesWithShelves([suggestion({ name: "Dockside", role: "other" })]);
     expect(roles.size).toBe(0);
@@ -1047,5 +1054,87 @@ describe("ordering within a shelf", () => {
     // disagree — which is what makes this a guard rather than a coincidence. `gaps` would
     // answer ["elf","rock"]; `cheapest` must answer the question its own control asks.
     expect(tiles()).toEqual(["rock", "elf"]);
+  });
+});
+
+describe("ConsiderPanel — New in {set} shelf (new cards for your decks C1)", () => {
+  const newIn = { name: "Avatar: The Last Airbender", lastDay: "2099-01-01" };
+
+  it("draws the set's new cards first, owned and to-buy together, and leaves them out of every other shelf", () => {
+    mount({
+      commanderShortName: "Atraxa",
+      commanderOracleId: "cmd-atraxa",
+      suggestions: [
+        suggestion({ name: "Rampant Growth", owned: true, role: "ramp" }),
+        suggestion({ name: "Appa", owned: true, role: "ramp", newIn }),
+        suggestion({ name: "Aang", owned: false, newIn }),
+        suggestion({ name: "Mana Crypt", owned: false }),
+      ],
+    });
+    const headings = screen.getAllByRole("heading", { level: 3 })
+      .map((h) => h.querySelector('[data-testid="shelf-label"]')?.textContent);
+    expect(headings[0]).toBe(addPanelCopy.shelf.labels.newIn(newIn.name));
+    const shelf = document.querySelector('[data-shelf-key="newset"]')!;
+    expect(within(shelf as HTMLElement).getByText("Appa")).toBeInTheDocument();
+    expect(within(shelf as HTMLElement).getByText("Aang")).toBeInTheDocument();
+    // On one shelf only: not on Ramp, not on Top picks.
+    const ramp = document.querySelector('[data-shelf-key="ramp"]') as HTMLElement;
+    expect(within(ramp).queryByText("Appa")).toBeNull();
+    expect(within(ramp).getByText("Rampant Growth")).toBeInTheDocument();
+    const top = document.querySelector('[data-shelf-key="unowned"]') as HTMLElement;
+    expect(within(top).queryByText("Aang")).toBeNull();
+    expect(within(top).getByText("Mana Crypt")).toBeInTheDocument();
+  });
+
+  it("says where the cards come from and how long the shelf stays", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-18T12:00:00Z"));
+    try {
+      mount({
+        commanderShortName: "Atraxa",
+        commanderOracleId: "cmd-atraxa",
+        suggestions: [suggestion({ name: "Aang", owned: false, newIn: { name: "Avatar", lastDay: "2027-01-03" } })],
+      });
+      expect(screen.getByText(addPanelCopy.shelf.newInClause("Atraxa", 17))).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps EDHREC's newcards order under the default gaps sort", () => {
+    const n = { name: "Avatar", lastDay: "2099-01-01" };
+    mount({
+      commanderShortName: "Atraxa",
+      commanderOracleId: "cmd-atraxa",
+      suggestions: [
+        suggestion({ name: "Tea Shop", typeLine: "Land", cardTypeGroup: "Lands", role: "land", owned: false, newIn: n }),
+        suggestion({ name: "Zuko", typeLine: "Creature", cardTypeGroup: "Creatures", role: "other", owned: false, newIn: n }),
+        suggestion({ name: "Lesson", typeLine: "Instant", cardTypeGroup: "Instants", role: "removal", owned: true, newIn: n }),
+      ],
+    });
+    const shelf = document.querySelector('[data-shelf-key="newset"]') as HTMLElement;
+    const text = shelf.textContent ?? "";
+    expect(text.indexOf("Tea Shop")).toBeLessThan(text.indexOf("Zuko"));
+    expect(text.indexOf("Zuko")).toBeLessThan(text.indexOf("Lesson"));
+  });
+
+  it("says day, not days, on the shelf's last day", () => {
+    expect(addPanelCopy.shelf.newInClause("Atraxa", 1)).toBe("EDHREC picks for Atraxa · here 1 more day");
+  });
+
+  it("sends the cards home once the shelf's last day has passed", () => {
+    mount({
+      commanderShortName: "Atraxa",
+      commanderOracleId: "cmd-atraxa",
+      suggestions: [suggestion({ name: "Aang", owned: false, newIn: { name: "Avatar", lastDay: "2001-01-01" } })],
+    });
+    expect(document.querySelector('[data-shelf-key="newset"]')).toBeNull();
+    const top = document.querySelector('[data-shelf-key="unowned"]') as HTMLElement;
+    expect(within(top).getByText("Aang")).toBeInTheDocument();
+  });
+
+  it("draws no shelf when no card is new", () => {
+    mount({ suggestions: [suggestion({ name: "Sol Ring" })] });
+    expect(document.querySelector('[data-shelf-key="newset"]')).toBeNull();
   });
 });

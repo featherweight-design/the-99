@@ -22,6 +22,12 @@ export type DeckSuggestion = {
   reason: "edhrec" | "ramp" | "draw" | "removal" | "wipes" | "land";
   reasonType: ReasonType;
   reasonLabel: string;
+  /**
+   * New cards for your decks (C1): the set while this card is new in a set out in the last 30 days and EDHREC's
+   * `newcards` list names it for the commander. Consider shelves it first, under "New in {set}", until `lastDay`
+   * (UTC `YYYY-MM-DD`). Absent otherwise.
+   */
+  newIn?: { name: string; lastDay: string } | null;
   owned: boolean;
   inDeck: boolean;
   // Carried so a click can draw the decklist row before the server answers.

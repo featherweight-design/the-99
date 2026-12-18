@@ -155,7 +155,13 @@ export const addPanelCopy = {
       // The EDHREC-sourced shelf, when suggestions are not coverage-driven.
       edhrec: (commanderShortName: string) =>
         `Top picks for ${commanderShortName}`,
+      // New cards for your decks (design round 2026-12-17): the first shelf for 30 days after a set comes out. DRAFT.
+      newIn: (setName: string) => `New in ${setName}`,
     },
+    // Its clause: where the cards come from, and that the shelf leaves on its own. DRAFT for `/copy-review`.
+    newInClause: (commanderShortName: string, days: number) => (days === 1
+      ? `EDHREC picks for ${commanderShortName} · here 1 more day`
+      : `EDHREC picks for ${commanderShortName} · here ${days} more days`),
   },
 
   // ── Suggestion tile ───────────────────────────────────────────────────
