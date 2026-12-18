@@ -48,6 +48,8 @@ export type CartLine = {
   imageUri?: string | null;
   /** Scryfall's layout word, so a two-faced card prints its front face and the `//` mark. Drawn only. */
   layout?: string | null;
+  /** Not legal in Commander (banned mark handoff, C1): the `!` after the name. Drawn only; absent when legal. */
+  notLegal?: true;
   /** Some deck on the line buys it as its unowned commander (H28). Per selection: `selectLine`. */
   commander: boolean;
   /**

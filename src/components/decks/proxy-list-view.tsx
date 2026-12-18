@@ -16,6 +16,8 @@ import { CostPips } from "../ui/cost-pips";
 import { ACTION_SIZE, GhostButton, PrimaryButton } from "../ui/button";
 import { formatCents, priceOf, priceState, provenanceForm } from "../../lib/decks/price";
 import { proxyCopy } from "../../lib/copy/proxies";
+import { NotLegalMark } from "../cards/not-legal-mark";
+import { notLegalSpoken } from "../../lib/cards/not-legal";
 import type { ProxyRow } from "../../lib/decks/proxy-list";
 import { HoverPreviewProvider } from "./hover-preview";
 import { STORE_INFO, type StoreInfo } from "../../lib/stores/info";
@@ -191,12 +193,15 @@ export function ProxyListView({
               <ul className="m-0 grid list-none grid-cols-2 gap-[12px] p-0 md:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] md:gap-[18px]">
                 {rows.map((row) => (
                   <li key={row.oracleId} className="relative flex min-w-0 flex-col gap-[7px]">
-                    <CardDetailTrigger oracleId={row.oracleId} name={row.name} imageUri={row.imageUri} preview ariaLabel={proxyCopy.row.cardAria(row.name)}
+                    <CardDetailTrigger oracleId={row.oracleId} name={row.name} imageUri={row.imageUri} preview ariaLabel={proxyCopy.row.cardAria(`${row.name}${notLegalSpoken(row.notLegal)}`)}
                       className="relative block aspect-[63/88] w-full overflow-hidden rounded-[7px] shadow-[0_8px_18px_-8px_rgba(0,0,0,.6)] [border:1px_solid_var(--border-strong)] transition-transform hover:-translate-y-[2px]">
                       {row.imageUri ? <ArtLayer src={row.imageUri} /> : null}
                     </CardDetailTrigger>
                     <span className="flex min-w-0 items-baseline justify-between gap-[8px]">
-                      <span className="truncate text-[12.5px] font-medium" style={{ color: "var(--fg)" }}>{row.name}</span>
+                      <span className="flex min-w-0 items-center gap-[6px]">
+                        <span className="truncate text-[12.5px] font-medium" style={{ color: "var(--fg)" }}>{row.name}</span>
+                        {row.notLegal ? <NotLegalMark /> : null}
+                      </span>
                       <Figure row={row} state={states.get(row.oracleId)} />
                     </span>
                     <Decks row={row} />
@@ -221,11 +226,13 @@ export function ProxyListView({
                         name={row.name}
                         imageUri={row.imageUri}
                         preview
-                        ariaLabel={proxyCopy.row.cardAria(row.name)}
+                        ariaLabel={proxyCopy.row.cardAria(`${row.name}${notLegalSpoken(row.notLegal)}`)}
                         className="min-w-0 truncate text-left text-[13.5px] font-medium after:absolute after:inset-0 after:content-['']"
                       >
                         {row.name}
                       </CardDetailTrigger>
+                      {/* Above the name's stretched press, so the mark's own tooltip takes the hover (as the deck chips do). */}
+                      {row.notLegal ? <span className="relative z-[1] self-center"><NotLegalMark ground="--surface" /></span> : null}
                       {(row.setCode || row.rarity) && (
                         <span className="hidden flex-none font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:inline">
                           {[row.setCode, row.rarity].filter(Boolean).join(" · ")}

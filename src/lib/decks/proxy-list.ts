@@ -6,6 +6,7 @@ import type { PriceFact } from "./price";
 import { loadOpeningPrintings } from "../cards/opening-printing";
 import { recordSoftFailure } from "../cache/soft-failure";
 import { readOwnedPrintings, type OwnedPrinting } from "../collection/owned-printings";
+import { notLegalFlag } from "../cards/not-legal";
 
 /**
  * One printed card, and every deck printing it.
@@ -33,6 +34,8 @@ export type ProxyRow = {
   /** This card is a commander of at least one deck printing it — ruling 3's case,
    *  otherwise invisible in a list where every row looks like a list card. */
   commander: boolean;
+  /** Not legal in Commander (banned): the list's red "!" (`isNotLegal`). Sparse. */
+  notLegal?: true;
   /**
    * What the feed last carried for this card, and WHEN — never a bare figure.
    *
@@ -61,6 +64,8 @@ export async function loadProxyList(userId: string, store: Store = "manapool"): 
     rarity: string | null;
     decks: { id: string; name: string }[];
     commander: boolean;
+    layout: string | null;
+    commander_legal: boolean;
   }>(sql`
     with held as (
       -- Every LIVE proxy: a mark whose card the deck still holds, by the same
@@ -122,6 +127,8 @@ export async function loadProxyList(userId: string, store: Store = "manapool"): 
       c.mana_cost,
       c.cmc,
       c.image_uri,
+      c.layout,
+      c.commander_legal,
       printing.set_code,
       printing.rarity,
       b.decks,
@@ -169,6 +176,7 @@ export async function loadProxyList(userId: string, store: Store = "manapool"): 
     rarity: ownedArt.has(r.oracle_id) ? null : openingFor(r.oracle_id) ? openingFor(r.oracle_id)!.rarity : r.rarity,
     decks: r.decks ?? [],
     commander: r.commander,
+    ...notLegalFlag({ commanderLegal: r.commander_legal, layout: r.layout, typeLine: r.type_line }),
     price: prices.prices.get(r.oracle_id) ?? null,
   })),
   };

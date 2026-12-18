@@ -19,6 +19,8 @@
 //
 // Owned and missing geometry is IDENTICAL, so the grid never reflows when a filter flips.
 
+import { NotLegalMark } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import type { CSSProperties } from "react";
 import { formatCents, priceOf, priceState, type PriceFact } from "../../lib/decks/price";
 import { priceCopy } from "../../lib/copy/price";
@@ -72,6 +74,8 @@ export function SetCell({
   const cents = price ? priceOf(price, state) : null;
   const money = cents === null ? undefined : formatCents(cents);
   const qualifiers = [
+    // The `!` is aria-hidden: the label says it, its own sentence straight after the card's (the label joins on ". ").
+    cell.notLegal ? deckNoticesCopy.card.line : null,
     cell.owned && cell.foilOnly ? setPageCopy.cell.foilAria : null,
     cell.owned && cell.byName ? setPageCopy.unpinned.aria(cell.name) : null,
     !cell.owned && state === "soldOut" ? storeCopy.noStockAria(store, "soldOut") : null,
@@ -180,11 +184,13 @@ export function SetCell({
 
       {/* The name stays at full strength on a missing cell. It is the only thing in a
           dimmed cell a reader can match against memory. */}
-      <span
-        className="mt-[2px] block w-full truncate text-[11px]"
-        style={{ color: "var(--fg-body)" }}
-      >
-        {cell.name}
+      <span className="mt-[2px] flex w-full min-w-0 items-center gap-[5px]">
+        <span className="block min-w-0 truncate text-[11px]" style={{ color: "var(--fg-body)" }}>
+          {cell.name}
+        </span>
+        {/* Not legal in Commander (banned mark handoff, C3): after the name and, like it, at full strength on a
+            missing cell. Spoken by the cell's label. */}
+        {cell.notLegal ? <NotLegalMark /> : null}
       </span>
 
       {/* Content is the third carrier: a price TAG is a thing only a missing cell has. An owned

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isNotLegal, notLegalFlag } from "./not-legal";
+import { isNotLegal, notLegalFlag, notLegalSpoken } from "./not-legal";
+import { deckNoticesCopy } from "../copy/notices";
 
 describe("isNotLegal", () => {
   it("marks a banned game card", () => {
@@ -16,5 +17,19 @@ describe("isNotLegal", () => {
     expect(isNotLegal({ commanderLegal: false, layout: "token", typeLine: "Token Creature — Treasure" })).toBe(false);
     expect(isNotLegal({ commanderLegal: false, layout: "planar", typeLine: "Plane — Dominaria" })).toBe(false);
     expect(isNotLegal({ commanderLegal: false, layout: "scheme", typeLine: "Scheme" })).toBe(false);
+  });
+});
+
+describe("isNotLegal without a legality", () => {
+  it("never marks a row read without the column (a left join that found no card)", () => {
+    expect(isNotLegal({ commanderLegal: null as unknown as boolean, layout: "normal", typeLine: "Artifact" })).toBe(false);
+    expect(isNotLegal({ commanderLegal: undefined as unknown as boolean, layout: null, typeLine: null })).toBe(false);
+  });
+});
+
+describe("notLegalSpoken", () => {
+  it("adds the spoken clause after a marked card's name, and nothing for a legal one", () => {
+    expect(notLegalSpoken(true)).toBe(`, ${deckNoticesCopy.card.spoken}`);
+    expect(notLegalSpoken(undefined)).toBe("");
   });
 });

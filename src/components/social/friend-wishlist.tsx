@@ -3,6 +3,7 @@
 // (`WishlistTileFace`), captioned `wants N` and never an owned count, with no stepper; a press opens card details as on the
 // tab. A collected card has left the list (round 3), so there is no collected state.
 
+import { notLegalSpoken } from "../../lib/cards/not-legal";
 import { useEffect, useRef, useState } from "react";
 import type { FriendWishlistLine } from "../../lib/social/wishlist";
 import type { HaveItCard } from "../../lib/social/spare-offers";
@@ -115,7 +116,7 @@ function FriendWishlistBody({ name, friendPublicId, lines, haves, trade }: {
         <CardDetailProvider>
           <ul className={`m-0 grid list-none p-0 ${CARD_GRID_TRACKS} gap-[8px] pt-[12px] md:gap-[20px] md:pt-[16px]`}>
             {shown.map((line, i) => {
-              const tile: WishlistTileCard = { name: line.name, imageUri: line.imageUri, want: line.quantity, have: null };
+              const tile: WishlistTileCard = { name: line.name, imageUri: line.imageUri, want: line.quantity, have: null, ...(line.notLegal ? { notLegal: true as const } : {}) };
               const mine = have.get(line.oracleId);
               return (
               <li key={line.oracleId} className="relative flex flex-col">
@@ -125,7 +126,7 @@ function FriendWishlistBody({ name, friendPublicId, lines, haves, trade }: {
                   name={line.name}
                   siblings={siblings}
                   imageUri={line.imageUri}
-                  ariaLabel={`${cardDetailCopy.triggerAria(line.name)}, ${wishlistCaptionText(tile)}`}
+                  ariaLabel={`${cardDetailCopy.triggerAria(line.name)}${notLegalSpoken(line.notLegal)}, ${wishlistCaptionText(tile)}`}
                   className={`${WISHLIST_TILE_SHELL} art-lift-host md:hover:border-[color:var(--accent)] transition-colors`}
                 >
                   <HaveTileFace tile={tile} eager={i < EAGER_TILES} press={spareLines.length > 0} />

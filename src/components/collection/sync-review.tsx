@@ -141,7 +141,7 @@ export function SyncReviewDetail({
     total: syncData.kept.total,
     rows: keptRows.map((r) => ({
       oracleId: r.oracleId, name: r.name ?? "", setCode: r.setCode, collectorNumber: r.collectorNumber, finish: r.finish,
-      before: r.base, after: r.app, edited: false,
+      before: r.base, after: r.app, edited: false, ...(r.notLegal ? { notLegal: true as const } : {}),
     })),
   };
   return (

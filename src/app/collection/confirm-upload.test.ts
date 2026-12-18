@@ -45,6 +45,7 @@ vi.mock("../../lib/collection/history", () => ({
 }));
 vi.mock("../../lib/collection/invalidate", () => ({ invalidateCollectionReaders: stub.invalidate }));
 vi.mock("../../lib/decks/availability-query", () => ({ loadDeckBuyRows: async () => [] }));
+vi.mock("../../lib/cards/not-legal-read", () => ({ readNotLegalIds: async () => new Set<string>() }));
 vi.mock("../../lib/collection/arrivals-write", async (actual) => ({
   ...(await actual<typeof import("../../lib/collection/arrivals-write")>()),
   writeArrivalsReceipt: stub.receipt,

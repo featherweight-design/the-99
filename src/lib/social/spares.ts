@@ -16,6 +16,7 @@
  * Nothing here moves a card or asks for one (no borrowing, no cart change). It is served by
  * `GET /api/friend-spares`, uncached, so no cached key carries a friend's data.
  */
+import { notLegalFlag } from "../cards/not-legal";
 import { SPARE_SHARE_ASK_DAYS } from "./client-rules";
 import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
@@ -555,6 +556,8 @@ export type FriendSpareLine = {
   typeLine: string;
   /** WUBRG letters, uppercase; empty for a colorless card. */
   colorIdentity: string[];
+  /** Not legal in Commander (banned mark handoff, C4): a catalog fact about the card, never about the holder. */
+  notLegal?: true;
 };
 
 /** The Spares tab's order: cards on the viewer's wishlist first, then by name, then by id so a tie is stable. */
@@ -736,7 +739,10 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
   const direct = read.grant.direct === true;
   if (ids.length === 0) return { pods: shown.pods, direct, friend: shown, lines: [], wishlist };
   const [info, wanted] = await Promise.all([
-    db.select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, typeLine: cards.typeLine, colorIdentity: cards.colorIdentity }).from(cards).where(inArray(cards.oracleId, ids)),
+    db.select({
+      oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, typeLine: cards.typeLine, colorIdentity: cards.colorIdentity,
+      layout: cards.layout, commanderLegal: cards.commanderLegal,
+    }).from(cards).where(inArray(cards.oracleId, ids)),
     wishlist
       // The viewer's own still-wanted lines, both sides (cart on your wishlist): a card a deck put there counts too.
       ? db.execute<{ oracle_id: string }>(ownerLinesQuery(viewerId, ids)).then((r) => r.rows.map((w) => ({ oracleId: w.oracle_id })))
@@ -748,7 +754,10 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
     const c = byId.get(o.oracleId);
     const held = committed[o.oracleId];
     const copies = Math.min(held?.copies ?? 0, o.spare);
-    return c ? [{ oracleId: o.oracleId, name: c.name, imageUri: c.imageUri, spare: o.spare, committed: copies, committedToReader: readerShare(held, copies), onWishlist: onList.has(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity }] : [];
+    return c ? [{
+      oracleId: o.oracleId, name: c.name, imageUri: c.imageUri, spare: o.spare, committed: copies, committedToReader: readerShare(held, copies),
+      onWishlist: onList.has(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity, ...notLegalFlag(c),
+    }] : [];
   });
   lines.sort(spareLineOrder);
   return { pods: shown.pods, direct, friend: shown, lines, wishlist };

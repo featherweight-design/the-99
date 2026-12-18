@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import { VersionDiff } from "./version-diff";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { deckVersioningCopy, historyOriginCopy } from "../../lib/copy/deck-versioning";
@@ -262,7 +263,7 @@ describe("VersionDiff", () => {
       out: [],
     });
     mount();
-    const row = (await screen.findByText("Wastes")).parentElement!;
+    const row = (await screen.findByText("Wastes")).closest("[data-version-diff-row]")!;
     const track = row.lastElementChild as HTMLElement;
     expect(track.style.width).toBe(`${COST_TRACK}px`);
     expect(track.textContent).toBe("");
@@ -547,5 +548,20 @@ describe("VersionDiff against v0", () => {
     mount({ origin });
     await screen.findByText(copy.diffIn(1));
     expect(screen.queryByText(historyOriginCopy.againstOrigin("Counter Intelligence"))).toBeNull();
+  });
+});
+
+describe("VersionDiff, a card not legal in Commander (banned mark handoff, C1)", () => {
+  it("draws the ! after a moved card's name and speaks it in the row", async () => {
+    getVersionDiff.mockResolvedValueOnce({
+      newestAsOf: null,
+      in: [card({ name: "Primeval Titan", notLegal: true }), card({ name: "Sol Ring", oracleId: "o-sol" })],
+      out: [],
+    });
+    mount();
+    const row = (await screen.findByText("Primeval Titan")).closest("[data-version-diff-row]")!;
+    expect(row.querySelector("[data-testid='not-legal-mark']")).toBeTruthy();
+    expect(row.textContent).toContain(deckNoticesCopy.card.spoken);
+    expect(screen.getAllByTestId("not-legal-mark")).toHaveLength(1);
   });
 });

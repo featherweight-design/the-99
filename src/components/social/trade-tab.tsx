@@ -5,6 +5,9 @@
 // parts only: `DeckBox` with the To buy box's cells (a mono label, the 17px figure, the mono notes), the Spares tab's
 // tile shape, and Yes and No as `AnswerPresses` with Counter after No. Totals are each side's own figure at the reader's
 // store, never a comparison. Presentational: `TradeSheet` owns the reads and the presses.
+import { NotLegalMark } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
+import { notLegalSpoken } from "../../lib/cards/not-legal";
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
@@ -103,7 +106,7 @@ function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
   // A gone card is marked on the card (faded, the ⊘ badge), not by a caption under it.
   const note = card.gone ? null : card.change === "added" ? t.added : card.change === "removed" ? t.removed : card.agreed ? t.agreed : null;
   const ink = card.change === "added" ? "text-[color:var(--accent-text)]" : card.agreed ? "text-[color:var(--success)]" : "text-[color:var(--fg-faint)]";
-  const aria = [card.name, card.gone ? t.gone : note].filter(Boolean).join(", ");
+  const aria = [card.name, card.notLegal ? deckNoticesCopy.card.spoken : null, card.gone ? t.gone : note].filter(Boolean).join(", ");
   return (
     <li data-testid="trade-card" data-change={card.change} data-gone={card.gone ? "" : undefined} className={`flex ${CARD_W} flex-none flex-col gap-[5px]`}>
       <span className="relative block">
@@ -118,6 +121,9 @@ function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
           </span>
         ) : null}
       </span>
+      {/* Not legal in Commander (banned mark handoff, C4): under the card, where this art-only tile puts what it says about
+          it; the press's label says it. */}
+      {card.notLegal ? <span aria-hidden className="flex"><NotLegalMark ground="--surface-inset" /></span> : null}
       {note ? <span aria-hidden className={`font-mono text-[9.5px] uppercase leading-[1.3] tracking-[.08em] ${ink}`}>{note}</span>
         // The caption's row stays while the box composes a counter, so a card's mark arriving moves nothing (addendum Q4).
         : reserve ? <span aria-hidden className="block h-[12.35px]" /> : null}
@@ -200,12 +206,16 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
           const note = c.gone ? t.gone : c.change === "added" ? t.added : c.change === "removed" ? t.removed : c.agreed ? t.agreed : null;
           return (
             <li key={`${c.oracleId}${c.change ?? ""}`} data-testid="trade-list-row" className="flex items-center gap-[10px] [border-top:1px_solid_var(--border)] py-[8px] first:border-t-0">
-              <TradeCardPress card={c} as="plain" ariaLabel={c.name} className="flex min-w-0 flex-1 items-center gap-[10px]">
+              <TradeCardPress card={c} as="plain" ariaLabel={`${c.name}${notLegalSpoken(c.notLegal)}`} className="flex min-w-0 flex-1 items-center gap-[10px]">
               <span aria-hidden className={`relative block w-[28px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] md:w-[26px] ${c.change === "added" ? RING : ""} ${out ? "opacity-50" : ""}`}>
                 {c.imageUri ? <HydratedImg src={c.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : null}
               </span>
               <span className={`flex min-w-0 flex-1 flex-col ${out ? "opacity-50" : ""}`}>
-                <span className="truncate text-[13.5px] leading-[1.35] text-[color:var(--fg)]">{c.name}</span>
+                <span className="flex min-w-0 items-center gap-[6px]">
+                  <span className="truncate text-[13.5px] leading-[1.35] text-[color:var(--fg)]">{c.name}</span>
+                  {/* Not legal in Commander (banned mark handoff, C4), after the name; the press's label says it. */}
+                  {c.notLegal ? <span aria-hidden className="flex"><NotLegalMark ground="--surface-sunken" /></span> : null}
+                </span>
                 {c.typeLine ? <span className="truncate text-[11px] leading-[1.35] text-[color:var(--fg-faint)]">{c.typeLine}</span> : null}
               </span>
               </TradeCardPress>

@@ -7,6 +7,7 @@
  * never shows a collected card and never deletes one. Reads and writes here are the viewer's OWN rows only; a
  * friend's wishlist is read through `src/lib/social/wishlist.ts`, which joins the friendship.
  */
+import { notLegalFlag } from "../cards/not-legal";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, printings, wishlistItems, wishlistSynced, wishlistSyncSkips } from "../../db/schema";
@@ -79,6 +80,8 @@ export type WishlistTile = WishlistLine & {
   price: PriceFact | null;
   /** The printing the line names, as the tile draws it (lowercase set, as the catalog stores it); null for "any printing". */
   printing: { scryfallId: string; setCode: string; collectorNumber: string } | null;
+  /** Not legal in Commander (banned mark handoff, C3): the tile's red "!". Sparse. */
+  notLegal?: true;
 };
 
 /**
@@ -98,7 +101,10 @@ export async function loadWishlistTiles(viewerId: string, store: Store = "manapo
   const ids = lines.map((l) => l.oracleId);
   const chosen = lines.flatMap((l) => (l.scryfallId ? [l.scryfallId] : []));
   const [faces, named, read] = await Promise.all([
-    db.select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, layout: cards.layout, backImageUri: cards.backImageUri })
+    db.select({
+      oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, layout: cards.layout, backImageUri: cards.backImageUri,
+      typeLine: cards.typeLine, commanderLegal: cards.commanderLegal,
+    })
       .from(cards)
       .where(inArray(cards.oracleId, ids)),
     chosen.length === 0
@@ -125,6 +131,8 @@ export async function loadWishlistTiles(viewerId: string, store: Store = "manapo
       backImageUri: p ? (p.backImageUri ?? f.backImageUri) : f.backImageUri,
       price: p ? (read.named?.get(p.scryfallId) ?? null) : (read.prices.get(l.oracleId) ?? null),
       printing: p ? { scryfallId: p.scryfallId, setCode: p.setCode, collectorNumber: p.collectorNumber } : null,
+      // Not legal in Commander (banned mark handoff, C3): the tile's `!`.
+      ...notLegalFlag(f),
     }];
   });
   return { tiles, newestAsOf: read.newestAsOf };

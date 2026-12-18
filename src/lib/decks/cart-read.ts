@@ -1,4 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { isNotLegal } from "../cards/not-legal";
 import { db } from "../../db";
 import { recordSoftFailure } from "../cache/soft-failure";
 import { cards, decks } from "../../db/schema";
@@ -47,7 +48,7 @@ export async function loadCart(
       return null;
     }),
     cartDecksQuery(userId, deckIds),
-    db.select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, layout: cards.layout })
+    db.select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, layout: cards.layout, typeLine: cards.typeLine, commanderLegal: cards.commanderLegal })
       .from(cards)
       .where(inArray(cards.oracleId, oracleIds)),
     // Off any decklist: who holds each owned copy, user-wide. A card owned in no copies has no row.
@@ -72,12 +73,14 @@ export async function loadCart(
   const built = buildCart(rows, read, deckRows, new Map(cardRows.map((c) => [c.oracleId, c.name])), ownership, holderRows);
   const catalogArt = new Map(cardRows.map((c) => [c.oracleId, c.imageUri]));
   const layouts = new Map(cardRows.map((c) => [c.oracleId, c.layout]));
+  const notLegal = new Set(cardRows.filter((c) => isNotLegal(c)).map((c) => c.oracleId));
   return {
     ...built,
     lines: built.lines.map((l) => ({
       ...l,
       imageUri: ownedArt.get(l.oracleId) ?? catalogArt.get(l.oracleId) ?? null,
       layout: layouts.get(l.oracleId) ?? null,
+      ...(notLegal.has(l.oracleId) ? { notLegal: true as const } : {}),
     })),
     totalDecks: total,
   };

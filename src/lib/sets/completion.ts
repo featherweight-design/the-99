@@ -37,6 +37,8 @@ export function baseSetSizeOf(rows: BoosterFlagged[]): number | null {
 
 /** One printing of a set, as the grid needs it. */
 export type SetPrinting = {
+  /** Not legal in Commander (banned mark handoff, C3): the cell's `!`, at full strength on a missing cell. Grid read only. */
+  notLegal?: true;
   scryfallId: string;
   oracleId: string;
   collectorNumber: string;
