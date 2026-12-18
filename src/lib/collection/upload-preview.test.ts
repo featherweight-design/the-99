@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HistoryRow } from "../../db/schema";
 import { collectionItemKey } from "./key";
-import { PREVIEW_LIST_CAP, summarizeUploadPreview } from "./upload-preview";
+import { PREVIEW_LIST_CAP, markNotLegalRows, previewListIds, summarizeUploadPreview } from "./upload-preview";
 
 const state = (quantity: number) => ({ quantity, scryfallId: null, condition: null });
 const row = (name: string, before: number | null, after: number | null, extra: Partial<HistoryRow> = {}): HistoryRow => ({
@@ -76,5 +76,22 @@ describe("summarizeUploadPreview", () => {
 
   it("an empty change is not 'all owned'", () => {
     expect(run([]).allOwned).toBe(false);
+  });
+});
+
+describe("markNotLegalRows (banned mark handoff, C1)", () => {
+  it("reads every listed card once, and flags only the rows of not-legal cards, leaving the counts", () => {
+    const d = run([row("Gone", 3, null), row("Fewer", 4, 1), row("More", 1, 3)]);
+    expect(previewListIds(d).sort()).toEqual(["o-Fewer", "o-Gone", "o-More"]);
+    const marked = markNotLegalRows(d, new Set(["o-Fewer"]));
+    expect(marked.lists.down.rows[0]).toMatchObject({ name: "Fewer", notLegal: true });
+    expect(marked.lists.leaving.rows[0]).not.toHaveProperty("notLegal");
+    expect(marked.lists.up.rows[0]).not.toHaveProperty("notLegal");
+    expect([marked.leaving, marked.down, marked.up]).toEqual([d.leaving, d.down, d.up]);
+  });
+
+  it("hands back the detail itself when nothing is flagged", () => {
+    const d = run([row("More", 1, 3)]);
+    expect(markNotLegalRows(d, new Set())).toBe(d);
   });
 });

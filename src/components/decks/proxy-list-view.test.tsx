@@ -5,6 +5,7 @@ import { proxyCopy } from "../../lib/copy/proxies";
 import type { ProxyRow } from "../../lib/decks/proxy-list";
 import { STORE_INFO } from "../../lib/stores/info";
 import { viewToggleCopy } from "../../lib/copy/card-surfaces";
+import { notLegalSpoken } from "../../lib/cards/not-legal";
 
 /** One run, shared by every row: `priceState` compares each row's own `asOf`
  *  against this to tell a live figure from a frozen one. */
@@ -308,5 +309,18 @@ describe("lines or tiles (3.7)", () => {
     expect(screen.getByRole("link", { name: proxyCopy.row.deckAria("Deck 2") })).toBeTruthy();
     expect(screen.queryByRole("link", { name: proxyCopy.row.deckAria("Deck 3") })).toBeNull();
     expect(screen.getByText("+2").getAttribute("title")).toBe("Deck 3, Deck 4");
+  });
+});
+
+describe("the proxy list, a card not legal in Commander (banned mark handoff, C1)", () => {
+  it("draws the ! after the name and says it in the card's press", () => {
+    render(<ProxyListView newestAsOf={NEWEST} rows={[row({ notLegal: true })]} hasDecks hasCollection />);
+    expect(screen.getAllByTestId("not-legal-mark")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: proxyCopy.row.cardAria(`The Ozolith${notLegalSpoken(true)}`) })).toBeTruthy();
+  });
+
+  it("draws nothing for a legal card", () => {
+    render(<ProxyListView newestAsOf={NEWEST} rows={[row()]} hasDecks hasCollection />);
+    expect(screen.queryByTestId("not-legal-mark")).toBeNull();
   });
 });

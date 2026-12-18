@@ -4,6 +4,7 @@
 // the drawing alone: the tab's view also holds its search, its writes and the card details provider, none of which an
 // inert specimen may reach.
 
+import { NotLegalMark } from "../cards/not-legal-mark";
 import { wishlistCopy, wishlistPrintingCopy, type CopyPart } from "../../lib/copy/wishlist";
 import type { WishlistTileLine } from "../../lib/wishlist/tile-line";
 import { TILE_ART_CLIP, TILE_ART_RATIO, TILE_SHELL } from "../ui/card-tile-caption";
@@ -18,6 +19,8 @@ export type WishlistTileCard = {
   have: number | null;
   /** The third line: the price and the wanted printing (`wishlistTileLine`). Absent on a friend's tile, and where no line is drawn. */
   line?: WishlistTileLine | null;
+  /** Not legal in Commander (banned mark handoff, C3): the `!` after the name. The press's label says it. Absent when legal. */
+  notLegal?: true;
 };
 
 /** The tile's outer box: the press on the tab and on a friend's page, a plain box in the specimen. */
@@ -106,7 +109,10 @@ export function WishlistTileFace({ tile, eager, pressRoom = 0, tall = false }: {
         <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" />
       </span>
       <span className="flex min-h-[54px] min-w-0 flex-col justify-center gap-[3px] px-[7px] pb-[8px] pt-[6px] md:min-h-[62px] md:gap-[4px] md:px-[10px] md:pb-[9px] md:pt-[7px]">
-        <span className="truncate text-[12px] font-semibold leading-[16px] text-[color:var(--fg)] md:text-[13px] md:leading-[17px]">{tile.name}</span>
+        <span className="flex min-w-0 items-center gap-[6px]">
+          <span className="truncate text-[12px] font-semibold leading-[16px] text-[color:var(--fg)] md:text-[13px] md:leading-[17px]">{tile.name}</span>
+          {tile.notLegal ? <NotLegalMark ground="--surface" /> : null}
+        </span>
         <span data-testid="wishlist-tile-caption" className={`truncate font-mono text-[9px] ${tall ? "min-h-[26px] leading-[26px]" : "leading-[1.2]"} text-[color:var(--fg-faint)] md:text-[9.5px]${room}`}>
           <Parts
             parts={captionParts(tile)}

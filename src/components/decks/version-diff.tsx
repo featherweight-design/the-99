@@ -17,6 +17,7 @@
 // The two lists are fetched when the row opens rather than with the rail: a
 // ten-version deck would otherwise pay ten diffs to draw ten closed rows.
 
+import { NotLegalMark } from "../cards/not-legal-mark";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useId, useState } from "react";
 import { getVersionDiff } from "../../app/decks/actions";
@@ -124,18 +125,22 @@ function DiffCardRow({
     >
       {incoming && <OwnershipDot owned={card.ownedNow > 0} size={7} />}
       {description !== null && <span id={describedId} className="sr-only">{description}</span>}
-      <CardDetailTrigger
-        oracleId={card.oracleId}
-        // The whole drawn name, pair included: the trigger's accessible name replaces its
-        // text, so a `label` alone would hide a quantity move from a screen reader.
-        name={name}
-        title={name}
-        siblings={siblings}
-        describedBy={description !== null ? describedId : undefined}
-        className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-left text-[12.5px] md:text-[13px] text-[color:var(--fg)]"
-      >
-        {name}
-      </CardDetailTrigger>
+      <span className="flex min-w-0 flex-1 items-center gap-[6px]">
+        <CardDetailTrigger
+          oracleId={card.oracleId}
+          // The whole drawn name, pair included: the trigger's accessible name replaces its
+          // text, so a `label` alone would hide a quantity move from a screen reader.
+          name={name}
+          title={name}
+          siblings={siblings}
+          describedBy={description !== null ? describedId : undefined}
+          className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-left text-[12.5px] md:text-[13px] text-[color:var(--fg)]"
+        >
+          {name}
+        </CardDetailTrigger>
+        {/* Not legal in Commander (banned mark handoff, C1): after the name, spoken in place. */}
+        {card.notLegal ? <NotLegalMark ground="--surface" speak /> : null}
+      </span>
       {partial && (
         <span aria-hidden className="flex-none font-mono text-[10.5px] text-[color:var(--fg-faint)]">
           {copy.partialOwned(covered, card.to)}
@@ -173,6 +178,7 @@ function tileCard(card: VersionDiffCard, side: "in" | "out"): DeckDetailCard {
     printedName: card.printedName,
     printedSetCode: null,
     printedCollectorNumber: null,
+    ...(card.notLegal ? { notLegal: true as const } : {}),
   };
 }
 

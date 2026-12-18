@@ -1,4 +1,5 @@
 import { isGameCard } from "./game-card";
+import { deckNoticesCopy } from "../copy/notices";
 
 /**
  * Whether a card draws the red `!` "Not legal in Commander" mark (banned mark handoff, B2 and C1): the catalog's
@@ -10,10 +11,16 @@ import { isGameCard } from "./game-card";
  * list of legal cards puts nothing on the wire.
  */
 export function isNotLegal(card: { commanderLegal: boolean; layout: string | null; typeLine: string | null }): boolean {
-  return !card.commanderLegal && isGameCard(card);
+  // `=== false`, not falsy: a row read without the column (a left join that found no card) is never marked.
+  return card.commanderLegal === false && isGameCard(card);
 }
 
 /** `{ notLegal: true }` for a marked card and `{}` otherwise, to spread into a payload. */
 export function notLegalFlag(card: { commanderLegal: boolean; layout: string | null; typeLine: string | null }): { notLegal?: true } {
   return isNotLegal(card) ? { notLegal: true } : {};
+}
+
+/** The clause a composed accessible name gains after the card's name, or "" for a legal card: the glyph is aria-hidden. */
+export function notLegalSpoken(notLegal: boolean | undefined): string {
+  return notLegal ? `, ${deckNoticesCopy.card.spoken}` : "";
 }

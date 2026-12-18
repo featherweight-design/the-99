@@ -5,6 +5,7 @@ import { StoreProvider } from "../stores/store-provider";
 import type { Cell } from "../../lib/sets/completion";
 import type { PriceFact } from "../../lib/decks/price";
 import { setPageCopy } from "../../lib/copy/set-collections";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 
 const NEWEST = new Date("2026-09-08T09:00:00Z");
 
@@ -297,5 +298,21 @@ describe("SetCell at another store (store preference)", () => {
       </StoreProvider>,
     );
     expect(screen.getByRole("button", { name: /\$1\.20 at TCGplayer/ })).toBeInTheDocument();
+  });
+});
+
+describe("SetCell — not legal in Commander (banned mark handoff, C3)", () => {
+  it("draws the ! after the name, at full strength on a missing cell, and says it in the label after the card", () => {
+    render(<SetCell cell={cell({ notLegal: true })} newestAsOf={null} />);
+    const mark = screen.getByTestId("not-legal-mark");
+    expect(mark.closest("[style*='opacity']")).toBeNull();
+    const label = screen.getByRole("button").getAttribute("aria-label")!;
+    expect(label.split(". ")[1]).toBe(deckNoticesCopy.card.line);
+  });
+
+  it("draws nothing on a legal cell", () => {
+    render(<SetCell cell={cell({})} newestAsOf={null} />);
+    expect(screen.queryByTestId("not-legal-mark")).toBeNull();
+    expect(screen.getByRole("button").getAttribute("aria-label")).not.toContain(deckNoticesCopy.card.line);
   });
 });

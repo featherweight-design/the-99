@@ -23,7 +23,8 @@ import { applyCollectionChange, HISTORY_RETENTION_DAYS, parseShortDecks, type Sh
 import { keptForReview, parseSyncOptions, SYNC_REVIEW_CAP, changedTokenCount, type SyncAnswers, type SyncCounts, type SyncPick, type SyncReviewRow, type Staleness } from "../../lib/collection/sync";
 import { collectionHasHistory, collectionTotals, editedKeysSinceUpload, editsSinceUpload, lastUploadConfirmedAt, readBuiltEntries } from "../../lib/collection/history";
 import { builtLeaving, type BuiltLeaving } from "../../lib/collection/built-leaving";
-import { summarizeUploadPreview, type UploadPreviewDetail } from "../../lib/collection/upload-preview";
+import { markNotLegalRows, previewListIds, summarizeUploadPreview, type UploadPreviewDetail } from "../../lib/collection/upload-preview";
+import { readNotLegalIds } from "../../lib/cards/not-legal-read";
 import { randomUUID } from "node:crypto";
 import { invalidateCollectionReaders } from "../../lib/collection/invalidate";
 import { loadDeckBuyRows } from "../../lib/decks/availability-query";
@@ -370,9 +371,13 @@ export async function previewUploadChange(
     decks: result.decks,
     ...common,
     ...(built !== undefined ? { built } : {}),
-    detail: summarizeUploadPreview({
-      rows: result.rows, holdings: totals.holdings, copies: totals.copies, editedKeys: tagged,
-    }),
+    detail: await (async () => {
+      const detail = summarizeUploadPreview({
+        rows: result.rows, holdings: totals.holdings, copies: totals.copies, editedKeys: tagged,
+      });
+      // The red "!" on a listed card not legal in Commander (banned mark handoff, C1): read for the capped lists only.
+      return markNotLegalRows(detail, await readNotLegalIds(previewListIds(detail)));
+    })(),
     ...(s && sync
       ? {
           sync: {

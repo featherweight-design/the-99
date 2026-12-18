@@ -12,6 +12,7 @@
  * claim model per friend): it counts what waits on the reader by the trade's row, so a Needs a look on the reader's
  * OWN offer dots only once the sheet or the list has read it.
  */
+import { notLegalFlag } from "../cards/not-legal";
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, friendLinks, printings, socialProfiles, spareRequests, tradeCards, tradeRounds, trades } from "../../db/schema";
@@ -37,7 +38,11 @@ import {
 import { goneCards, isParty, otherParty, ownPublicIdQuery, sidesOf, type Party, type StoredCard } from "./trades";
 
 /** A card on a trade, as the sheet draws it. */
-export type TradeCard = { oracleId: string; name: string; imageUri: string | null; typeLine: string };
+export type TradeCard = {
+  oracleId: string; name: string; imageUri: string | null; typeLine: string;
+  /** Not legal in Commander (banned mark handoff, C4): a catalog fact about the card. Absent when legal. */
+  notLegal?: true;
+};
 
 /** The card a Yes carried into Make it a trade: the feed's row has no type line, and the sheet reads it from the reader's spares. */
 export type YesCard = Omit<TradeCard, "typeLine">;
@@ -173,7 +178,7 @@ export function tradeViewQuery(viewerId: string, tradeId: string): SQL {
 
 /** The current and previous round's cards with name and art, read again through the party and the live friendship. */
 export function tradeViewCardsQuery(viewerId: string, tradeId: string): SQL {
-  return sql`select ctc.round, ctc.side, ctc.oracle_id, cc.name, cc.image_uri, cc.type_line
+  return sql`select ctc.round, ctc.side, ctc.oracle_id, cc.name, cc.image_uri, cc.type_line, cc.layout, cc.commander_legal
     from ${tradeCards} ctc
     join ${trades} ctr on ctr.id = ctc.trade_id
     join ${cards} cc on cc.oracle_id = ctc.oracle_id
@@ -219,10 +224,15 @@ export async function loadTrade(
   if (!head || (withFriend !== undefined && head.public_id !== withFriend)) return null;
   const facts = factsOf(head);
   const role = sideOf(head, viewerId);
-  const rows = (await db.execute<{ round: number; side: TradeRole; oracle_id: string; name: string; image_uri: string | null; type_line: string }>(
+  const rows = (await db.execute<{
+    round: number; side: TradeRole; oracle_id: string; name: string; image_uri: string | null; type_line: string; layout: string; commander_legal: boolean;
+  }>(
     tradeViewCardsQuery(viewerId, tradeId),
   )).rows;
-  const card = (r: (typeof rows)[number]): TradeCard => ({ oracleId: r.oracle_id, name: r.name, imageUri: r.image_uri, typeLine: r.type_line });
+  const card = (r: (typeof rows)[number]): TradeCard => ({
+    oracleId: r.oracle_id, name: r.name, imageUri: r.image_uri, typeLine: r.type_line,
+    ...notLegalFlag({ commanderLegal: r.commander_legal, layout: r.layout, typeLine: r.type_line }),
+  });
   const inRound = (round: number) => rows.filter((r) => Number(r.round) === round);
   const split = (round: number) => {
     const rs = inRound(round);

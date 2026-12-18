@@ -15,6 +15,7 @@
 // `lower(set_code)` as a filter over that one reader's rows. An index on the expression was
 // written, measured, and removed unused.
 
+import { notLegalFlag } from "../cards/not-legal";
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storeRows } from "../decks/price-query";
@@ -112,6 +113,10 @@ function catalogFor(code: string) {
       rarity: printings.rarity,
       booster: printings.booster,
       isVariant: printings.isVariant,
+      // Read into `notLegal` (banned mark handoff, C3).
+      commanderLegal: cards.commanderLegal,
+      layout: cards.layout,
+      typeLine: cards.typeLine,
     })
     .from(printings)
     .innerJoin(cards, eq(cards.oracleId, printings.oracleId))
@@ -477,7 +482,7 @@ export async function loadSetGrid(userId: string, code: string, store: Store = "
     // exactly the pairing this join exists to prevent. An empty catalog has no denominator
     // to report, and null is the honest answer.
     set: { ...meta, baseSetSize: catalog[0]?.baseSetSize ?? null },
-    printings: catalog as SetPrinting[],
+    printings: catalog.map(({ commanderLegal, layout, typeLine, ...p }) => ({ ...p, ...notLegalFlag({ commanderLegal, layout, typeLine }) })) as SetPrinting[],
     holdings: holdings as Holding[],
     picks: picks as ArtPick[],
     prices: priced.prices,

@@ -53,6 +53,7 @@ export default async function CollectionWishlistPage({ searchParams }: { searchP
         price: t.price ? { cents: t.price.cents, foilCents: t.price.foilCents, etchedCents: t.price.etchedCents, asOf: t.price.asOf.toISOString(), ...(t.price.soldOut && { soldOut: true as const }) } : null,
         source: t.source,
         deckIds: t.deckIds,
+        ...(t.notLegal ? { notLegal: true as const } : {}),
       }))}
       notices={notices.map((n) => ({ oracleId: n.oracleId, name: n.name, collectedAt: n.collectedAt.toISOString() }))}
       hasFriend={hasFriend}

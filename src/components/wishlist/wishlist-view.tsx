@@ -5,6 +5,7 @@
 // The tiles are the server's, with what this visit's writes changed laid over them, so a card added from the search
 // shows at once; every settled write also asks the router for the page again, and the fresh list then agrees.
 
+import { notLegalSpoken } from "../../lib/cards/not-legal";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -34,6 +35,8 @@ const copy = wishlistCopy;
 
 /** A tile as the page hands it over: plain and serializable, `addedAt` an ISO string. */
 export type WishlistViewTile = { oracleId: string; name: string; imageUri: string | null; want: number; have: number; addedAt: string; line?: WishlistTileLine | null;
+  /** Not legal in Commander (banned mark handoff, C3). Absent when legal. */
+  notLegal?: true;
   /** The card's price fact for the spares modal's buy tag, `asOf` an ISO string (the tile's own line is already drawn). */
   price?: { cents: number | null; foilCents: number | null; etchedCents: number | null; asOf: string; soldOut?: true } | null;
   /** Cart on your wishlist: `hand` while the hand side wants the card, else `deck`; and the decks a synced line serves. */
@@ -300,7 +303,7 @@ function WishlistTile({ tile, eager, siblings }: { tile: WishlistViewTile; eager
         name={tile.name}
         siblings={siblings}
         imageUri={tile.imageUri}
-        ariaLabel={`${cardDetailCopy.triggerAria(tile.name)}, ${wishlistCaptionText(tile)}`}
+        ariaLabel={`${cardDetailCopy.triggerAria(tile.name)}${notLegalSpoken(tile.notLegal)}, ${wishlistCaptionText(tile)}`}
         className={`${WISHLIST_TILE_SHELL} art-lift-host md:hover:border-[color:var(--accent)] transition-colors`}
       >
         <WishlistTileFace tile={tile} eager={eager} pressRoom={friends} />

@@ -5,6 +5,8 @@
 // three across, four from md. Send offer turns the body into its receipt. Every press goes through a trade action, then
 // the sheet reloads the trade (`openTradeAction`) and the page refreshes; a refusal draws the shared toast and leaves
 // the sheet as it was, reloading it when the trade moved underneath.
+import { NotLegalMark } from "../cards/not-legal-mark";
+import { notLegalSpoken } from "../../lib/cards/not-legal";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -144,7 +146,7 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   const cardsById = useMemo(() => {
     const m = new Map<string, TradeCard>();
     if (yesCard) m.set(yesCard.oracleId, { ...yesCard, typeLine: "" });
-    for (const l of [...theirSpares, ...yourSpares]) m.set(l.oracleId, { oracleId: l.oracleId, name: l.name, imageUri: l.imageUri, typeLine: l.typeLine });
+    for (const l of [...theirSpares, ...yourSpares]) m.set(l.oracleId, { oracleId: l.oracleId, name: l.name, imageUri: l.imageUri, typeLine: l.typeLine, ...(l.notLegal ? { notLegal: true as const } : {}) });
     if (view) for (const c of [...view.cards.theirs, ...view.cards.yours, ...(view.cards.previous?.theirs ?? []), ...(view.cards.previous?.yours ?? [])]) m.set(c.oracleId, c);
     return m;
   }, [theirSpares, yourSpares, view, yesCard]);
@@ -470,14 +472,18 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                     ? [pop, want ? <WantsChip key="w" friend={name} squeeze={false} /> : null].filter(Boolean)
                     : [want ? <WantsChip key="w" friend={name} squeeze={also.length > 0} /> : null, also.length ? pop : null].filter(Boolean);
                   // C3: Asked or Accepted left; beside it the wanted chip hugs (its glyph alone below md). Alone, a chip fills.
+                  // Not legal in Commander (banned mark handoff, C4): first in the chip row, as on the Spares tile; this tile
+                  // draws no name for it to follow. The press's label says it.
+                  const notLegal = line.notLegal ? <NotLegalMark key="nl" /> : null;
                   const theirChips = [
+                    notLegal,
                     ask ? <AskChip key="a" ask={ask} size="picker" /> : null,
                     kind ? <WantedChip key="w" line={line as SpareBrowseLine} size="picker" hug={ask !== null} /> : null,
                   ].filter(Boolean);
                   return (
                     <li key={line.oracleId} data-testid="trade-pick-tile" className="flex min-w-0 flex-col">
                       {/* Card, then the press 10px under it (clear of the picked ring), so every row's presses line up. */}
-                      <TradeCardPress card={line} as="plain" ariaLabel={line.name} className={`${TILE_BOX} ${inTrade ? RING : ""}`}>
+                      <TradeCardPress card={line} as="plain" ariaLabel={`${line.name}${notLegalSpoken(line.notLegal)}`} className={`${TILE_BOX} ${inTrade ? RING : ""}`}>
                         {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${locked ? "opacity-50" : ""}`} /> : (
                           <span className="absolute inset-0 flex items-center justify-center p-[6px] text-center text-[11px] font-semibold leading-[1.25] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">{line.name}</span>
                         )}
@@ -504,11 +510,12 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                           {inTrade ? <>✓ {t.inPress}</> : <>+ {t.addPress}{free !== null ? <span data-testid="trade-pick-free" className="font-mono text-[10.5px] font-normal text-[color:var(--fg-faint)]">{t.free(free)}</span> : null}</>}
                         </button>
                       )}
-                      {theirChips.length ? (
+                      {theirChips.length > (notLegal ? 1 : 0) || (notLegal && !chips.length) ? (
                         // W2: the friend's side draws its chips the full tile width, with no spacer beside them.
                         <div aria-hidden data-testid="trade-pick-chips" className="relative mt-[6px] flex min-w-0 gap-[4px]">{theirChips}</div>
                       ) : chips.length ? (
-                        <div className="relative mt-[6px] flex min-w-0 gap-[4px]">
+                        <div className="relative mt-[6px] flex min-w-0 items-center gap-[4px]">
+                          {notLegal ? <span aria-hidden className="flex">{notLegal}</span> : null}
                           {chips}
                           {chips.length === 1 ? <span className="flex-1 basis-0" /> : null}
                         </div>

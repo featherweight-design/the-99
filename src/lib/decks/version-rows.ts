@@ -19,6 +19,8 @@ export type VersionDiffBase = {
   imageUri: string | null;
   from: number;
   to: number;
+  /** Not legal in Commander today (banned mark handoff, C1): the row's `!`. Absent when legal. */
+  notLegal?: true;
 };
 
 export type VersionDiffCard = Omit<VersionDiffBase, "imageUri"> & {

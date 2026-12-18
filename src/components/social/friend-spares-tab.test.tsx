@@ -5,6 +5,7 @@
 // props with their defaults unchanged. Off (`asks` absent), the tab is as shipped.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import type { AskStateLine } from "../../lib/social/spare-requests";
 import type { FriendSpareList } from "../../lib/social/spares";
 import { socialCopy, spareCopy } from "../../lib/copy/social";
@@ -521,5 +522,20 @@ describe("the spares sheet's deck line and Trade on every friend's row (spare sh
     await act(async () => { render(<FriendSparesTab name="Colin" spares={SPARES} share={SHARE} asks={undefined} deckNames={{}} />); });
     expect(m.presses).not.toHaveBeenCalled();
     expect(screen.queryByTestId("friend-spare-trade")).toBeNull();
+  });
+});
+
+describe("the tab, a spare not legal in Commander (banned mark handoff, C4)", () => {
+  it("leads the tile's chip row with the ! and says it after the card in the press", async () => {
+    const lines = SPARES.lines.map((l, i) => (i === 0 ? { ...l, notLegal: true as const } : l));
+    await act(async () => {
+      render(<FriendSparesTab name="Colin" spares={{ ...SPARES, lines }} share={SHARE} asks={ON()} />);
+    });
+    const tiles = screen.getAllByTestId("spare-tile");
+    const marked = tiles.find((t) => t.querySelector("[data-testid='not-legal-mark']"));
+    expect(marked).toBeTruthy();
+    expect(screen.getAllByTestId("not-legal-mark")).toHaveLength(1);
+    const press = marked!.querySelector("[data-testid='spare-tile-press']")!;
+    expect(press.getAttribute("aria-label")).toContain(`Fixture Card, ${deckNoticesCopy.card.spoken}`);
   });
 });

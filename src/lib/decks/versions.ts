@@ -4,6 +4,7 @@
 // means "which deck is this card already in", so nothing here says "committed
 // cards". A VERSION is a snapshot; the DRAFT is `deck_cards`.
 
+import { readNotLegalIds } from "../cards/not-legal-read";
 import { and, count, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { permitsDeclaration } from "../bracket/declaration";
 import { db } from "../../db";
@@ -636,8 +637,12 @@ export async function loadVersionDiff(
       to: change.to,
     };
   };
-  const ins = adds.map(card).filter((c): c is VersionDiffBase => c !== null);
-  const outs = removes.map(card).filter((c): c is VersionDiffBase => c !== null);
+  // Today's legality of every moved card (banned mark handoff, C1), read apart: v0's cards come from the precon, not
+  // from these rows, and a card banned since either version is marked by today's catalog.
+  const notLegal = await readNotLegalIds([...adds, ...removes].map((c) => c.oracleId));
+  const flagged = (c: VersionDiffBase | null): VersionDiffBase | null => (c && notLegal.has(c.oracleId) ? { ...c, notLegal: true } : c);
+  const ins = adds.map(card).map(flagged).filter((c): c is VersionDiffBase => c !== null);
+  const outs = removes.map(card).map(flagged).filter((c): c is VersionDiffBase => c !== null);
   const all = [...ins, ...outs];
   // Both reads are scoped to the diff's own cards: a version moves a handful, and
   // neither the collection nor the price table is read whole for them.

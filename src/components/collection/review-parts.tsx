@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PreviewList, PreviewListRow } from "../../lib/collection/upload-preview";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { DeckBox, DeckBoxBand, DeckBoxFoot, splitBand } from "../decks/deck-box";
+import { NotLegalMark } from "../cards/not-legal-mark";
 
 /**
  * Collection refresh R1: the upload flow's one phone header (the Upload step's ‹ bar and the review's title bar were two
@@ -85,7 +86,11 @@ export function Rows({ heading, list, tone }: { heading: string; list: PreviewLi
             key={`${r.oracleId}|${r.setCode}|${r.collectorNumber}|${r.finish}`}
             className="flex min-h-[44px] items-center gap-[10px] py-[8px] outline-none [border-top:1px_solid_var(--border)] first:[border-top:0]"
           >
-            <span className="min-w-0 flex-1 truncate text-[13px] text-[color:var(--fg)] md:text-[14px]">{r.name}</span>
+            <span className="flex min-w-0 flex-1 items-center gap-[6px]">
+              <span className="min-w-0 truncate text-[13px] text-[color:var(--fg)] md:text-[14px]">{r.name}</span>
+              {/* Not legal in Commander (banned mark handoff, C1): after the name. The row is read as text, so it speaks. */}
+              {r.notLegal ? <NotLegalMark ground="--surface-inset" speak /> : null}
+            </span>
             {r.edited ? (
               <span className="flex-none rounded-[4px] border border-[color:var(--warning)] px-[5px] font-mono text-[10px] uppercase tracking-[0.08em] text-[color:var(--warning)]">
                 {c.edited}

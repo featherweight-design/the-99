@@ -25,6 +25,8 @@ export type PreviewListRow = {
   after: number;
   /** The player changed this holding by hand since their last upload, and this write overwrites it. */
   edited: boolean;
+  /** Not legal in Commander (banned mark handoff, C1): the row's red "!". Sparse; set by `markNotLegalRows`. */
+  notLegal?: true;
 };
 
 export type PreviewList = { total: number; rows: PreviewListRow[] };
@@ -121,4 +123,21 @@ export function summarizeUploadPreview(args: {
     overlap: { held, of: rows.length },
     allOwned: rows.length > 0 && held === rows.length,
   };
+}
+
+/** Every card on the review's three lists (capped), for one legality read. */
+export function previewListIds(detail: UploadPreviewDetail): string[] {
+  const { leaving, down, up } = detail.lists;
+  return [...leaving.rows, ...down.rows, ...up.rows].map((r) => r.oracleId);
+}
+
+/** The detail with each listed row of a card in `notLegal` flagged; the counts are untouched. */
+export function markNotLegalRows(detail: UploadPreviewDetail, notLegal: ReadonlySet<string>): UploadPreviewDetail {
+  if (notLegal.size === 0) return detail;
+  const mark = (list: PreviewList): PreviewList => ({
+    ...list,
+    rows: list.rows.map((r) => (notLegal.has(r.oracleId) ? { ...r, notLegal: true as const } : r)),
+  });
+  const { leaving, down, up } = detail.lists;
+  return { ...detail, lists: { leaving: mark(leaving), down: mark(down), up: mark(up) } };
 }

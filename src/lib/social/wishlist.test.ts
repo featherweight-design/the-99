@@ -49,7 +49,7 @@ describe("friendWishlistQuery", () => {
   });
 
   it("returns the card and the wanted count, never an owned count, a gap or a printing", () => {
-    expect(q).toMatch(/^select fu\.oracle_id, fu\.quantity, fc\.name, fc\.image_uri, fc\.layout, fc\.back_image_uri from/);
+    expect(q).toMatch(/^select fu\.oracle_id, fu\.quantity, fc\.name, fc\.image_uri, fc\.layout, fc\.back_image_uri, fc\.type_line, fc\.commander_legal from/);
   });
 
   it("joins the card from the catalog", () => {

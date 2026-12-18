@@ -10,6 +10,8 @@
 // modal's words. `?spare={oracleId}` opens that card's modal on landing, or, the spare gone, draws the shared toast; the
 // parameter is stripped either way.
 
+import { NotLegalMark } from "../cards/not-legal-mark";
+import { deckNoticesCopy } from "../../lib/copy/notices";
 import { FriendBackFrom } from "./friend-back";
 import type { FriendBack } from "../../lib/social/trade-back";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -295,7 +297,7 @@ function AskTile({ line, price, eager, friend, tileRef }: {
   const tradeAccepted = ctx?.requests?.tradesFor?.(line.oracleId).some((t) => t.friendPublicId === friend && t.state === "accepted") ?? false;
   const ask = tradeAccepted ? "accepted" : asked;
   const state = ask === "requested" ? p.spares.chipAsked : ask === "accepted" ? p.spares.chipYours : null;
-  const aria = [spareCopy.markerAria(line.name), count, line.onWishlist ? p.spares.onWishlist : null, line.deckNeed > 0 ? sparesSearchCopy.tile.deck(line.deckNeed) : null, state].filter(Boolean).join(", ");
+  const aria = [spareCopy.markerAria(line.name), line.notLegal ? deckNoticesCopy.card.spoken : null, count, line.onWishlist ? p.spares.onWishlist : null, line.deckNeed > 0 ? sparesSearchCopy.tile.deck(line.deckNeed) : null, state].filter(Boolean).join(", ");
   return (
     <li data-testid="spare-tile" className="flex min-w-0 flex-col gap-[6px]">
       <button
@@ -316,8 +318,10 @@ function AskTile({ line, price, eager, friend, tileRef }: {
       >
         <TileArt line={line} eager={eager} />
       </button>
-      {/* Two chips at most, aria-hidden (the press's label says it): the count or this friend's ask, then why you want it. */}
-      <span aria-hidden className="flex min-w-0 gap-[4px]">
+      {/* Two chips at most, aria-hidden (the press's label says it): the count or this friend's ask, then why you want it.
+          A card not legal in Commander leads with the `!` (banned mark handoff, C4). */}
+      <span aria-hidden className="flex min-w-0 items-center gap-[4px]">
+        {line.notLegal ? <NotLegalMark /> : null}
         {ask === "requested" || ask === "accepted" ? (
           <AskChip ask={ask} />
         ) : (

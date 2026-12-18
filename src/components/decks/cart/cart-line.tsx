@@ -1,6 +1,7 @@
 // The cart's v2 rows (call 1): the card, then need, spare and own as facts, then the action stack.
 // CartCardLine is By card's, CartFriendLine By friend's (PR 6), and By deck draws CartFactsRow itself.
 
+import { NotLegalMark } from "../../cards/not-legal-mark";
 import { useEffect, type ReactNode } from "react";
 import { compareNames } from "../../../lib/person-name";
 import { allDecksCartCopy as copy } from "../../../lib/copy/all-decks-cart";
@@ -252,6 +253,8 @@ export function CartFactsRow({
               <span className="block truncate">{frontFaceName(line.name, line.layout)}</span>
             </CardDetailTrigger>
             <TwoFacedMark layout={line.layout} />
+            {/* Not legal in Commander (banned mark handoff, C1): after the name, spoken in place. */}
+            {line.notLegal ? <span className="flex self-center"><NotLegalMark speak /></span> : null}
           </span>
           {line.commander ? (
             <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)]">{copy.list.commander}</span>
