@@ -29,7 +29,11 @@ export default async function ReleaseRoute({ params }: { params: Promise<{ code:
   if (!record || !releaseEnabled(env) || now < releaseMoment(record)) notFound();
   const store = await readerStoreForPage(userId, env);
   const day = now.toISOString().slice(0, 10);
-  const view = await cacheForUser(userId, ["release-1", record.code, store, day], () => loadReleasePage(userId, record, now, store, env));
+  // Ten minutes, not the hour: from day 14 the read takes EDHREC's picks from `edhrec_cache`, whose writes clear no tag
+  // (the set page's deck fits, same reason).
+  const view = await cacheForUser(userId, ["release-1", record.code, store, day], () => loadReleasePage(userId, record, now, store, env), {
+    ceilingSeconds: 600,
+  });
   if (!view) notFound();
   const friends = await loadReleaseFriends(userId, view.oracleIds);
   return (

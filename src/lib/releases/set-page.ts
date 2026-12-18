@@ -3,9 +3,12 @@
 // EDHREC pages, which hold none of a new set's cards for about two weeks. So from the release's moment until
 // `edhrecOn`, a deck's fits on that page are its colour fits in that set; from `edhrecOn` the shipped EDHREC rule.
 
-import type { SetDeckFit } from "../sets/deck-fits";
+import { db } from "../../db";
+import { loadSetDeckFits, type SetDeckFit } from "../sets/deck-fits";
+import { loadSetGrid } from "../sets/read";
+import type { Store } from "../stores/rows";
 import { releaseEnabled } from "./flag";
-import type { ReleaseDeckFits } from "./fits";
+import { loadReleaseColourFits, type ReleaseDeckFits } from "./fits";
 import { releaseByCode, releaseMoment, type ReleaseRecord } from "./records";
 
 /** The release whose main set this is, while it reads colour fits for this reader; else null. */
@@ -19,4 +22,12 @@ export function colourFitsRelease(code: string, env: NodeJS.ProcessEnv, now: Dat
 export function withColourFits(fits: readonly SetDeckFit[], colour: readonly ReleaseDeckFits[], setOracles: ReadonlySet<string>): SetDeckFit[] {
   const by = new Map(colour.map((d) => [d.deckId, d.cards.map((x) => x.oracleId).filter((id) => setOracles.has(id))]));
   return fits.map((f) => ({ ...f, fits: by.get(f.id) ?? [] }));
+}
+
+/** The set page's Deck ▾ fits: the shipped EDHREC rule, or, for `release` (`colourFitsRelease`), its colour fits in this set. */
+export async function loadSetPageDeckFits(userId: string, code: string, release: ReleaseRecord | null, store: Store): Promise<SetDeckFit[]> {
+  const fits = await loadSetDeckFits(userId, code);
+  if (!release) return fits;
+  const [colour, grid] = await Promise.all([loadReleaseColourFits(userId, release.codes, db), loadSetGrid(userId, code, store)]);
+  return withColourFits(fits, colour, new Set(grid?.printings.map((p) => p.oracleId) ?? []));
 }

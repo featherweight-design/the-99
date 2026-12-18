@@ -15,10 +15,7 @@ import { storePreferenceEnabled } from "../../../../../lib/stores/flag";
 import { StoreProvider } from "../../../../../components/stores/store-provider";
 import { cacheForUser } from "../../../../../lib/cache/user-lists";
 import { loadSetGrid } from "../../../../../lib/sets/read";
-import { loadSetDeckFits } from "../../../../../lib/sets/deck-fits";
-import { db } from "../../../../../db";
-import { loadReleaseColourFits } from "../../../../../lib/releases/fits";
-import { colourFitsRelease, withColourFits } from "../../../../../lib/releases/set-page";
+import { colourFitsRelease, loadSetPageDeckFits } from "../../../../../lib/releases/set-page";
 import { fingerprintOf, placeCells } from "../../../../../lib/sets/completion";
 import { parseAsOf, provenanceForm } from "../../../../../lib/decks/price";
 import { setPageCopy } from "../../../../../lib/copy/set-collections";
@@ -63,13 +60,8 @@ export default async function SetGridPage({
     // Deck ▾ (new cards for your decks): cached apart from the grid, under the same reader tag, which a deck edit clears.
     // A failed read draws the page without the control rather than failing it. Ten minutes, not the hour: fits also
     // read `edhrec_cache`, whose writes (a commander's page fetched for the first time, or refreshed) clear no tag.
-    cacheForUser(userId, ["set-deck-fits-1", code.toLowerCase(), colourRelease ? "colour" : "edhrec"], async () => {
-      const fits = await loadSetDeckFits(userId, code);
-      if (!colourRelease) return fits;
-      // A release's main set before EDHREC has it (Set release C12): the release page's colour fits, in this set.
-      const [colour, setGrid] = await Promise.all([loadReleaseColourFits(userId, colourRelease.codes, db), loadSetGrid(userId, code, store)]);
-      return withColourFits(fits, colour, new Set(setGrid?.printings.map((p) => p.oracleId) ?? []));
-    }, {
+    // A release's main set before EDHREC has it reads the release page's colour fits (Set release C12): its own key.
+    cacheForUser(userId, ["set-deck-fits-1", code.toLowerCase(), colourRelease ? "colour" : "edhrec"], () => loadSetPageDeckFits(userId, code, colourRelease, store), {
       ceilingSeconds: 600,
     }).catch((error) => {
       captureServerError("set-deck-fits", error);

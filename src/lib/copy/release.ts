@@ -45,8 +45,13 @@ export const releaseCopy = {
     cost: "1–2 credits",
   },
   precons: {
-    line: (decks: number, premium: boolean) =>
-      `${cap(smallNumber(decks))} ${decks === 1 ? "deck" : "decks"}${premium ? (decks === 1 ? ", with a Premium edition" : ", each with a Premium edition") : ""}.`,
+    /** `premium`: how many of the decks also come as a Premium edition. */
+    line: (decks: number, premium: number) => {
+      const lead = `${cap(smallNumber(decks))} ${decks === 1 ? "deck" : "decks"}`;
+      if (premium === 0) return `${lead}.`;
+      if (premium === decks) return decks === 1 ? `${lead}, with a Premium edition.` : `${lead}, each with a Premium edition.`;
+      return `${lead}, ${smallNumber(premium)} with a Premium edition.`;
+    },
   },
   story: {
     wizards: "Read the story on Wizards ›",

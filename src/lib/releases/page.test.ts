@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { RELEASES } from "./records";
 import { deckBoxes, edhrecFits, fitModeOn, friendRows, longDate, releaseCells, shortDate, stageLine, storyPieces } from "./page";
 import { parsePreviewStage, previewAsOf } from "./preview";
-import type { Cell, SetPrinting } from "../sets/completion";
+import type { SetPrinting } from "../sets/completion";
 import type { SetGrid } from "../sets/read";
 import type { FriendSpare } from "../social/spares";
 import { named } from "../person-name/mint";
@@ -63,9 +63,11 @@ describe("the release's cells", () => {
   it("draws six per deck in the given order, counts the main set's rest, and drops a deck with nothing to draw", () => {
     const many = releaseCells([grid("nau", Array.from({ length: 9 }, (_, i) => printing(`n${i}`, `o${i}`))), grid("nac", [printing("c1", "x1")])]);
     const fits = new Map([["d1", ["o0", "o1", "o2", "o3", "o4", "o5", "o6", "o7", "x1"]], ["d2", ["missing"]], ["d3", ["o8"]]]);
+    // The set page's ?deck= shows the main set's fits only (the Commander-set card x1 is not there).
+    const linked = new Map([["d1", new Set(["o0", "o1", "o2", "o3", "o4", "o5", "o6", "o7"])], ["d3", new Set(["o8"])]]);
     const boxes = deckBoxes(
       [{ id: "d3", name: "Third", commander: "C3" }, { id: "d1", name: "First", commander: "C1" }, { id: "d2", name: "None", commander: "C2" }],
-      fits, (id) => many.byOracle.get(id) ?? null, (x: Cell) => many.codeOf.get(x.scryfallId) === "nau",
+      fits, (id) => many.byOracle.get(id) ?? null, linked,
     );
     expect(boxes.map((b) => b.id)).toEqual(["d3", "d1"]);
     expect(boxes[1].cells).toHaveLength(6);
@@ -75,6 +77,13 @@ describe("the release's cells", () => {
     expect(boxes[1].morePhone).toBe(5);
     expect(boxes[0].more).toBe(0);
     expect(boxes[0].morePhone).toBe(0);
+  });
+
+  it("counts what the linked page shows that the box does not, when that page reads a wider rule (day 14)", () => {
+    const one = releaseCells([grid("nau", [printing("n1", "a"), printing("n2", "b")])]);
+    const [box] = deckBoxes([{ id: "d1", name: "D", commander: "C" }], new Map([["d1", ["a"]]]), (id) => one.byOracle.get(id) ?? null,
+      new Map([["d1", new Set(["a", "b", "z"])]]));
+    expect(box.more).toBe(2);
   });
 });
 

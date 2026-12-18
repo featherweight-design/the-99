@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { colourFitsRelease, withColourFits } from "./set-page";
+const m = vi.hoisted(() => ({ loadSetDeckFits: vi.fn(), loadReleaseColourFits: vi.fn(), loadSetGrid: vi.fn() }));
+vi.mock("../sets/deck-fits", () => ({ loadSetDeckFits: m.loadSetDeckFits }));
+vi.mock("./fits", () => ({ loadReleaseColourFits: m.loadReleaseColourFits }));
+vi.mock("../sets/read", () => ({ loadSetGrid: m.loadSetGrid }));
+
+import { colourFitsRelease, loadSetPageDeckFits, withColourFits } from "./set-page";
+import { RELEASES } from "./records";
 
 const ON = { RELEASE_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
 
@@ -20,5 +26,18 @@ describe("the set page's Deck ▾ on a release's main set (C12)", () => {
       { id: "d1", name: "A", fits: ["n1"], inDeck: ["x"] },
       { id: "d2", name: "B", fits: [], inDeck: [] },
     ]);
+  });
+});
+
+describe("loadSetPageDeckFits", () => {
+  it("keeps the EDHREC rule without a release, and reads the colour fits among this set's cards with one", async () => {
+    m.loadSetDeckFits.mockResolvedValue([{ id: "d1", name: "A", fits: ["e1"], inDeck: [] }]);
+    expect(await loadSetPageDeckFits("u1", "nau", null, "manapool")).toEqual([{ id: "d1", name: "A", fits: ["e1"], inDeck: [] }]);
+    expect(m.loadReleaseColourFits).not.toHaveBeenCalled();
+    m.loadReleaseColourFits.mockResolvedValue([{ deckId: "d1", cards: [{ oracleId: "n1" }, { oracleId: "c1" }] }]);
+    m.loadSetGrid.mockResolvedValue({ printings: [{ oracleId: "n1" }] });
+    expect(await loadSetPageDeckFits("u1", "nau", RELEASES[0], "manapool")).toEqual([{ id: "d1", name: "A", fits: ["n1"], inDeck: [] }]);
+    expect(m.loadReleaseColourFits).toHaveBeenCalledWith("u1", ["nau", "nac"], expect.anything());
+    expect(m.loadSetGrid).toHaveBeenCalledWith("u1", "nau", "manapool");
   });
 });

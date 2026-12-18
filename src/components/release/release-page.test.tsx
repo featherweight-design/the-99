@@ -59,8 +59,8 @@ describe("ReleasePage", () => {
     expect(within(box).getByRole("link", { name: c.decks.more(5) })).toHaveAttribute("href", "/collection/sets/nau?deck=d1");
     // On a phone the box draws three, so its own count of the rest.
     const phone = within(box).getByRole("link", { name: c.decks.more(1) });
-    expect(phone.className).toContain("md:hidden");
-    expect(within(box).getByRole("link", { name: c.decks.more(5) }).className).toContain("max-md:hidden");
+    expect(phone.className).toMatch(/(^|\s)md:hidden(\s|$)/);
+    expect(within(box).getByRole("link", { name: c.decks.more(5) }).className).toMatch(/(^|\s)max-md:hidden(\s|$)/);
     const drawn = [...box.querySelectorAll("[data-release-cell]")];
     expect(drawn.map((d) => d.className.includes("max-md:hidden"))).toEqual([false, false, false, true]);
     // R16: a missing card's art at full strength on this page.

@@ -17,7 +17,6 @@ import { PreconTile } from "../decks/precons/precon-tile";
 import { Face } from "../social/face";
 import { PANEL } from "../social/section-panel";
 import { CARD_GRID_TRACKS } from "../ui/card-grid";
-import { useRouter } from "next/navigation";
 import { CardDetailProvider, useCardDetailIfAny } from "../cards/card-detail-provider";
 import { ReleaseHero } from "./release-hero";
 import { releaseCopy as c } from "../../lib/copy/release";
@@ -55,11 +54,14 @@ function Cells({ cells, foot, cap = false, prices, newest, onOpen }: Grid & { ce
   );
 }
 
-/** The page in its own card modal (as the set page's grid): a cell opens the card; a printing picked there redraws the page. */
+/**
+ * The page in its own card modal (as the set page's grid): a cell opens the card. A printing picked there shows on the
+ * next visit: the page's payload is cached and the pick's cache drop runs after the write returns, so an immediate
+ * refresh would only redraw the old pick.
+ */
 export function ReleasePage(props: { view: ReleaseView; friends?: ReleaseFriend[]; preview?: ReactNode }) {
-  const router = useRouter();
   return (
-    <CardDetailProvider onArtChange={() => router.refresh()}>
+    <CardDetailProvider>
       <ReleaseBody {...props} />
     </CardDetailProvider>
   );
@@ -76,7 +78,7 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
     return byId;
   }, [view.prices]);
   const g: Grid = { prices, newest: view.newestAsOf ? parseAsOf(view.newestAsOf) : null, onOpen: detail ? (id) => detail.open(id) : undefined };
-  const premium = view.precons.some((p) => p.twinName !== null);
+  const premium = view.precons.filter((p) => p.twinName !== null).length;
   return (
     <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-[36px] px-[16px] pt-[16px] pb-[48px] md:gap-[44px] md:px-[34px] md:pt-[28px]">
       {preview}

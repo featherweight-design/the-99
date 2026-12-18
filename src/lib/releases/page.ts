@@ -17,6 +17,7 @@ import { loadPreconList } from "../precons/list-read";
 import type { PreconRow } from "../precons/list";
 import { readOutWeeks } from "../public/lore";
 import { loadSetGrid, type PrintingPriceRow, type SetGrid } from "../sets/read";
+import { loadSetDeckFits } from "../sets/deck-fits";
 import { indexFiguresOf, placeCells, type Cell } from "../sets/completion";
 import { loadFriendSpares, type FriendSpare } from "../social/spares";
 import type { Store } from "../stores/rows";
@@ -83,18 +84,20 @@ export type DeckInfo = { id: string; name: string; commander: string };
 
 /**
  * Each deck's box from its fit cards (oracle ids, best first) and the release's cells. A card with no cell (the grid
- * has no printing of it yet) is skipped. "More" counts the main code's fits past the cells drawn, because the link
- * lands on the main code's set page (C12). A deck with nothing to draw drops out (R4). Decks in `order` (Last played).
+ * has no printing of it yet) is skipped. A deck with nothing to draw drops out (R4). Decks in `order` (Last played).
+ * "More" counts what the link's page will show and the box does not: `linked` is the deck's fits as the main set's page
+ * filters them (`?deck=`: colour fits before `edhrecOn`, C12; EDHREC's rule after), less the cells drawn.
  */
 export function deckBoxes(
-  order: readonly DeckInfo[], fits: ReadonlyMap<string, readonly string[]>, cellOf: (oracleId: string) => Cell | null, isMain: (cell: Cell) => boolean,
+  order: readonly DeckInfo[], fits: ReadonlyMap<string, readonly string[]>, cellOf: (oracleId: string) => Cell | null,
+  linked: ReadonlyMap<string, ReadonlySet<string>>,
 ): ReleaseDeck[] {
   return order.flatMap((d) => {
     const cells = (fits.get(d.id) ?? []).map(cellOf).filter((x): x is Cell => x !== null);
     if (cells.length === 0) return [];
     const shown = cells.slice(0, RELEASE_DECK_CELLS);
-    const mainOf = (list: readonly Cell[]) => list.filter(isMain).length;
-    const past = (n: number) => Math.max(0, mainOf(cells) - mainOf(cells.slice(0, n)));
+    const there = linked.get(d.id) ?? new Set<string>();
+    const past = (n: number) => Math.max(0, there.size - cells.slice(0, n).filter((x) => there.has(x.oracleId)).length);
     return [{ id: d.id, name: d.name, commander: d.commander, cells: shown, more: past(RELEASE_DECK_CELLS), morePhone: past(RELEASE_DECK_CELLS_PHONE) }];
   });
 }
@@ -202,7 +205,7 @@ export async function loadReleasePage(
   userId: string, record: ReleaseRecord, asOf: Date, store: Store, env: NodeJS.ProcessEnv, q: Reader = db,
 ): Promise<ReleaseView | null> {
   const fit = fitModeOn(record, asOf);
-  const [grids, deckRows, heroRows, legendRows, fitIds, precons, out] = await Promise.all([
+  const [grids, deckRows, heroRows, legendRows, fitIds, setFits, precons, out] = await Promise.all([
     Promise.all(record.codes.map((code) => loadSetGrid(userId, code, store))),
     rowsOf<DeckRow>(q, decksQuery(userId)),
     rowsOf<HeroRow>(q, heroQuery(record)),
@@ -210,6 +213,8 @@ export async function loadReleasePage(
     fit === "edhrec"
       ? rowsOf<NewSetFitRow>(q, newSetFitsQuery(userId, record.codes)).then(edhrecFits)
       : loadReleaseColourFits(userId, record.codes, q).then(colourFits),
+    // What the main set's page shows under `?deck=` from day 14 (EDHREC's rule); before, the colour fits (C12).
+    fit === "edhrec" ? loadSetDeckFits(userId, record.code, q) : Promise.resolve(null),
     loadPreconList(userId).then((l) => l.rows),
     env.LORE_ENABLED === "true" ? readOutWeeks(asOf) : Promise.resolve(new Map()),
   ]);
@@ -217,9 +222,13 @@ export async function loadReleasePage(
   if (!main) return null;
   const present = grids.filter((g): g is SetGrid => g !== null);
   const cells = releaseCells(present);
+  const mainOracles = new Set(cells.all.filter((x) => cells.codeOf.get(x.scryfallId) === main.set.code).map((x) => x.oracleId));
+  const linked = new Map(setFits
+    ? setFits.map((f) => [f.id, new Set(f.fits)])
+    : [...fitIds].map(([deck, ids]) => [deck, new Set(ids.filter((id) => mainOracles.has(id)))]));
   const decks = deckBoxes(
     deckRows.map((d) => ({ id: d.id, name: d.name, commander: d.commander ?? d.name })),
-    fitIds, (id) => cells.byOracle.get(id) ?? null, (x) => cells.codeOf.get(x.scryfallId) === main.set.code,
+    fitIds, (id) => cells.byOracle.get(id) ?? null, linked,
   );
   const commanders = legendRows
     .filter((r) => canLeadADeck({ commanderLegal: r.commander_legal, typeLine: r.type_line, oracleText: r.oracle_text, manaCost: r.mana_cost, layout: r.layout }))
