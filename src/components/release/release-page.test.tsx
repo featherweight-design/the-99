@@ -10,6 +10,9 @@ import { releaseCopy as c } from "../../lib/copy/release";
 import type { ReleaseView } from "../../lib/releases/page";
 import type { Cell } from "../../lib/sets/completion";
 import { named } from "../../lib/person-name/mint";
+import { StoreProvider } from "../stores/store-provider";
+import { storeCopy } from "../../lib/copy/store";
+import { STORE_INFO } from "../../lib/stores/info";
 
 afterEach(cleanup);
 
@@ -42,6 +45,15 @@ describe("ReleasePage", () => {
     expect(screen.getByText("You own 14 of 271")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: c.yourSet.checklist })).toHaveAttribute("href", "/collection/sets/nau");
     expect(screen.getByRole("link", { name: new RegExp(c.story.wizards) })).toHaveAttribute("target", "_blank");
+  });
+
+  it("buys the set's decks at the reader's store when it has precons, and draws no buy line without them", () => {
+    const deck = { fileName: "MerfolkRegiment_NAC", name: "Merfolk Regiment", setCode: "NAC", releaseDate: "2027-02-05", twinName: null, commanders: [], identity: [], owned: 0, of: 100, unmapped: 0, built: [] };
+    const { unmount } = render(<StoreProvider store="manapool"><ReleasePage view={view({ precons: [deck] })} /></StoreProvider>);
+    expect(screen.getByRole("link", { name: new RegExp(storeCopy.buyDecks("Nauctis", STORE_INFO.manapool)) })).toHaveAttribute("href", "https://manapool.com/sealed?q=Nauctis%20Commander%20Deck");
+    unmount();
+    const none = render(<StoreProvider store="manapool"><ReleasePage view={view()} /></StoreProvider>);
+    expect(none.container.querySelector("[data-buy-precon]")).toBeNull();
   });
 
   it("draws no fan when a hero printing is missing", () => {

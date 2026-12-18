@@ -68,6 +68,8 @@ export const releaseCopy = {
     spares: (n: number) => (n === 1 ? "1 spare from this set" : `${n} spares from this set`),
     trade: "Trade ›",
   },
+  /** The set page's door to the release (C19), under the set head. */
+  setDoor: "See the release ›",
   /** The admin preview bar (R17): never shown to readers. */
   preview: {
     kicker: "Preview · admins only",

@@ -24,6 +24,25 @@ export function storeSearchName(name: string, layout?: string | null): string {
   return at > 0 && !(layout && WHOLE_NAME_LAYOUTS.has(layout)) ? name.slice(0, at) : name;
 }
 
+/**
+ * A sealed product at each store (Set release R14, precon buy link): the store's own sealed product search by name, so a
+ * deck search finds the plain and the Premium/Collector's box together and a set search finds the whole set's decks. No
+ * affiliate tags. DRAFT URLs (readiness C23/G8): the cloud build cannot reach the stores, so each is to be checked from a
+ * browser for a new deck and a five-year-old deck before RELEASE_ENABLED is turned on; a store whose sealed search does
+ * not hold falls back to its name search (`storeCardUrl`).
+ */
+export function storeProductUrl(store: Store, query: string): string {
+  const q = encodeURIComponent(query);
+  switch (store) {
+    case "manapool":
+      return `https://manapool.com/sealed?q=${q}`;
+    case "tcgplayer":
+      return `https://www.tcgplayer.com/search/magic/product?productLineName=magic&productTypeName=Sealed+Products&q=${q}`;
+    case "cardkingdom":
+      return `https://www.cardkingdom.com/catalog/search?search=header&filter%5Btab%5D=mtg_sealed&filter%5Bname%5D=${q}`;
+  }
+}
+
 /** `layout` is the card's Scryfall layout, which decides the name another store searches (`storeSearchName`). */
 export function storeCardUrl(store: Store, name: string, layout?: string | null): string {
   const q = encodeURIComponent(storeSearchName(name, layout));

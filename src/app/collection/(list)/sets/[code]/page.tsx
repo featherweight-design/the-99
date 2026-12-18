@@ -15,7 +15,7 @@ import { storePreferenceEnabled } from "../../../../../lib/stores/flag";
 import { StoreProvider } from "../../../../../components/stores/store-provider";
 import { cacheForUser } from "../../../../../lib/cache/user-lists";
 import { loadSetGrid } from "../../../../../lib/sets/read";
-import { colourFitsRelease, loadSetPageDeckFits } from "../../../../../lib/releases/set-page";
+import { colourFitsRelease, loadSetPageDeckFits, setPageRelease } from "../../../../../lib/releases/set-page";
 import { fingerprintOf, placeCells } from "../../../../../lib/sets/completion";
 import { parseAsOf, provenanceForm } from "../../../../../lib/decks/price";
 import { setPageCopy } from "../../../../../lib/copy/set-collections";
@@ -120,6 +120,7 @@ export default async function SetGridPage({
         ownedFingerprint={ownedFingerprint}
         staleAsOf={staleAsOf}
         deckFits={deckFits}
+        release={setPageRelease(code, env, new Date())}
       />
       </StoreProvider>
     </Shell>

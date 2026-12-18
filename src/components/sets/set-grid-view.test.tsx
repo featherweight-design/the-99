@@ -9,6 +9,7 @@ import { StoreProvider } from "../stores/store-provider";
 import { filterCopy } from "../../lib/copy/lanes";
 import { chassisCopy } from "../../lib/copy/filter-chassis";
 import { storeCopy } from "../../lib/copy/store";
+import { releaseCopy } from "../../lib/copy/release";
 import type { SetDeckFit } from "../../lib/sets/deck-fits";
 
 const replace = vi.fn();
@@ -71,6 +72,7 @@ function view(
   baseSetSize: number | null = printings.filter((x) => x.booster === true).length || null,
   // The reader's decks and what each could take from the set (Deck ▾).
   deckFits: SetDeckFit[] = [],
+  release: { href: string } | null = null,
 ) {
   // The address bar holds what the mocked search params say, on this page's own path, as it does
   // in the app: `mirrorUrl` skips a write equal to the live URL or naming another path, so a bar
@@ -97,6 +99,7 @@ function view(
       baseSetSize={baseSetSize}
       staleAsOf={null}
       deckFits={deckFits}
+      release={release}
     />
   );
   return Object.assign(render(el), { again: () => cloneElement(el) });
@@ -3458,5 +3461,17 @@ describe("SetGridView — Deck ▾ (new cards for your decks)", () => {
       ],
       expect.objectContaining({ setCode: "DSK", collectorNumber: "5" }),
     );
+  });
+});
+
+describe("the set head's door to the release (Set release C19)", () => {
+  it("links the release page under the head while the set has one, and draws nothing otherwise", () => {
+    const one = [{ scryfallId: "s1", oracleId: "o-1", collectorNumber: "1", name: "A", imageUriSmall: null, colorIdentity: [], rarity: "rare", booster: true, isVariant: false }];
+    const { container, unmount } = view(one, [], "Nauctis", "2027-02-05", undefined, [], { href: "/release/nau" });
+    const door = container.querySelector("[data-set-release-door] a");
+    expect(door?.textContent).toBe(releaseCopy.setDoor);
+    expect(door?.getAttribute("href")).toBe("/release/nau");
+    unmount();
+    expect(view(one).container.querySelector("[data-set-release-door]")).toBeNull();
   });
 });

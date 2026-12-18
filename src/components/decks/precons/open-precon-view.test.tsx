@@ -561,4 +561,20 @@ describe("OpenPreconView, an early list", () => {
     // Named in the head and listed in the last group.
     expect(screen.getAllByText("Tana, the Bloodsower")).toHaveLength(2);
   });
+
+  it("draws no buy line on an early list, even with buy on", () => {
+    const { container } = render(<OpenPreconView precon={pair()} fromNew={false} early={early()} buy />);
+    expect(container.querySelector("[data-buy-precon]")).toBeNull();
+  });
+});
+
+// Set release R14: the store's "Buy the deck" line ships with RELEASE_ENABLED (the page passes `buy`), never on an early list.
+describe("the precon page's buy line", () => {
+  it("draws the store's sealed search for this deck only when buy is on", () => {
+    const { container, unmount } = render(<OpenPreconView precon={precon()} fromNew={false} buy />);
+    expect(container.querySelector("[data-buy-precon] a")?.getAttribute("href")).toContain(encodeURIComponent("Eldrazi Unbound"));
+    unmount();
+    const off = render(<OpenPreconView precon={precon()} fromNew={false} />);
+    expect(off.container.querySelector("[data-buy-precon]")).toBeNull();
+  });
 });

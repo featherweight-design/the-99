@@ -40,6 +40,7 @@ import { AnswerPresses, receiptText, useLandFocus, useSpareAnswer, useSpareToast
 import { useHeldLead } from "./held-lead";
 import { HOME_HEADING_ID } from "./home-heading";
 import { DismissButton, useFeedDismiss } from "../feed/dismiss";
+import { ReleaseLead } from "../release/release-lead";
 
 type Face = Pick<ProfileCommander, "artCropUri"> | null;
 
@@ -60,6 +61,16 @@ export function LeadSlot({ lead, now, face }: { lead: FeedView | null; now: stri
     setHeld(on ? shown : null);
     publish?.setKey(on ? shown.item.key : null);
   };
+  // A release draws its own card (Set release R9, C20); everything else is the story below.
+  if (shown.item.kind === "release" && shown.item.release) {
+    return (
+      <>
+        <ReleaseLead item={shown.item} now={now} onDismiss={held ? undefined : (from) => dismissed.dismiss(shown.item.key, from, true, shown.item.rollup?.keys)} />
+        {toast.node}
+        {dismissed.toast}
+      </>
+    );
+  }
   return (
     <>
       <LeadStory key={shown.item.key} item={shown.item} now={now} face={shown.face} onHold={hold} toast={toast}

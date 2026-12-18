@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useStoredKeys } from "../decks/use-folded-shelves";
 import { PendingReporter } from "../shell/pending-reporter";
 import type { SetDeckFit } from "../../lib/sets/deck-fits";
+import { releaseCopy } from "../../lib/copy/release";
 import { DeckBox } from "../decks/deck-box";
 import { SetListSheet, type SetListSheetCopy } from "../ui/set-list-sheet";
 import { WishlistBoxBand } from "../wishlist/wishlist-groups";
@@ -106,6 +107,8 @@ export type SetGridViewProps = {
    * absent (no decks): no Deck control at all.
    */
   deckFits?: readonly SetDeckFit[];
+  /** Set release C19: this set's release page, while it is out and the reader has Releases; the head's door to it. */
+  release?: { href: string } | null;
 };
 
 /** `*` to every deck with fits; any id the reader does not own dropped. Order: `deckFits`'s, deck name A to Z. */
@@ -127,7 +130,7 @@ export const NARROW_HIDE = "max-[999px]:[&_[data-set-shy-hides-narrow]:not(:has(
 export function SetGridView(props: SetGridViewProps) {
   const {
     code, name, iconSvgUri, releasedAt, cells, prices, newestAsOf, baseSetSize, staleAsOf,
-    ownedFingerprint, artGeneration, deckFits = [],
+    ownedFingerprint, artGeneration, deckFits = [], release = null,
   } = props;
   // Per deck, every set card Deck ▾ keeps for it: what could join (`fits`) AND what it already plays (`inDeck`).
   // The boxes below split the two again.
@@ -1009,6 +1012,11 @@ export function SetGridView(props: SetGridViewProps) {
             >
               {setPageCopy.head.ratioNote}
             </p>
+            {release ? (
+              <p data-set-release-door className="pt-[2px] font-mono text-[11px]">
+                <Link href={release.href} className="text-[color:var(--accent-text)]">{releaseCopy.setDoor}<PendingReporter href={release.href} /></Link>
+              </p>
+            ) : null}
           </div>
         </div>
 

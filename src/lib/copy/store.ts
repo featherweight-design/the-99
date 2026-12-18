@@ -28,6 +28,10 @@ export const storeCopy = {
     line: "Prices and buy links come from this store. Change it any time in Settings.",
   },
 
+  // ── Buy a precon (Set release R14): the store's sealed search, an ExternalLink. Drafts for `/copy-review`. ─
+  buyDeck: (s: StoreInfo) => `Buy the deck at ${s.name}`,
+  buyDecks: (set: string, s: StoreInfo) => `Buy the ${set} decks at ${s.name}`,
+
   // ── Change store (call 2): trails the strip's and the cart's provenance line ─
   change: "Change store",
   changeAria: (s: StoreInfo) => `Change store, now ${s.name}`,

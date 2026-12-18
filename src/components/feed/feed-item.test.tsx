@@ -31,7 +31,7 @@ describe("a release's row (Set release R9)", () => {
     list(<FeedItemRow item={view({ kind: "release", key: "release:nau", name: "Nauctis", href: "/release/nau", release })} now={NOW} />);
     expect(screen.getByText("Nauctis is out")).toBeInTheDocument();
     expect(screen.getByText("New cards in the colours of three of your decks, four Commander decks and the story.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "See the release ›" })).toHaveAttribute("href", "/release/nau");
+    expect(screen.getByRole("link", { name: `${feedCopy.home.press.release} ›` })).toHaveAttribute("href", "/release/nau");
   });
 });
 
