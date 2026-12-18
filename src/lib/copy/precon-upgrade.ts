@@ -76,7 +76,7 @@ export const preconUpgradeCopy = {
     sub: (bracket: number) => `The box plays at bracket ${bracket}. Stay there and tighten it, or move up.`,
     boxOwn: "where the box plays",
     blurbs: {
-      2: "Stay where the box plays. The swaps make it smoother and more focused, with no Game Changers and no fast combos.",
+      2: "Stay where the box plays. The swaps make it smoother and more focused, with no Game Changers and no two-card combos.",
       3: "Stronger cards, and up to three Game Changers. The step most tables mean by an upgraded precon.",
       4: "The strongest cards that fit under $12, with up to six Game Changers. For tables that play to win fast.",
     },
