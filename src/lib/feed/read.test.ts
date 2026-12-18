@@ -151,7 +151,7 @@ describe("feedQuery", () => {
   const q = flat(sql);
 
   it("keeps fourteen days, never after now, newest first", () => {
-    expect(q).toMatch(/where f\.created_at > \$\d+::timestamptz and f\.created_at <= \$\d+::timestamptz order by f\.created_at desc, f\.key$/);
+    expect(q).toMatch(/where \(f\.created_at > \$\d+::timestamptz or \(f\.kind = 'release' and f\.created_at > \$\d+::timestamptz\)\) and f\.created_at <= \$\d+::timestamptz order by f\.created_at desc, f\.key$/);
     expect(params).toContain("2026-10-08T12:00:00.000Z");
     expect(params).toContain(NOW.toISOString());
   });
@@ -189,7 +189,7 @@ describe("markSeenQuery", () => {
 
   it("writes ONLY while an unseen item exists in the window (the stamp trigger moves on any UPDATE)", () => {
     expect(q).toMatch(/^insert into "user_prefs" as up \(user_id, feed_seen_at\) select \$1, \$2::timestamptz where exists \( select 1 from \(/);
-    expect(q).toMatch(/\) f where f\.created_at > \$\d+::timestamptz and f\.created_at <= \$\d+::timestamptz and f\.created_at > coalesce\(\(select cup\.feed_seen_at from "user_prefs" cup where cup\.user_id = \$\d+\), '-infinity'::timestamptz\)\) on conflict/);
+    expect(q).toMatch(/\) f where \(f\.created_at > \$\d+::timestamptz or \(f\.kind = 'release' and f\.created_at > \$\d+::timestamptz\)\) and f\.created_at <= \$\d+::timestamptz and f\.created_at > coalesce\(\(select cup\.feed_seen_at from "user_prefs" cup where cup\.user_id = \$\d+\), '-infinity'::timestamptz\)\) on conflict/);
   });
 
   it("an upsert, so a reader with no prefs row (a default-on kind) is marked too, and never moves the cursor backwards", () => {
@@ -392,13 +392,22 @@ describe("the release branch (Set release R9, readiness C1–C3)", () => {
   });
 
   it("leaves a release's sets and decks out of New sets and New precons only for a reader who reads Releases (C3)", () => {
-    expect(releaseHide(["release", "new-set"])).toEqual(["nau", "nac"]);
-    expect(releaseHide(["new-set"])).toEqual([]);
+    expect(releaseHide(["release", "new-set"])?.codes).toEqual(["nau", "nac"]);
+    expect(releaseHide(["new-set"])).toBeNull();
     const withRelease = render(feedUnion("user_1", ["release", "new-set", "new-precon"], OUT));
-    expect(flat(withRelease.sql)).toContain("and not (s.code = any(");
-    expect(flat(withRelease.sql)).toContain("and not (lower(p.set_code) = any(");
+    // The hide holds only where THIS reader's Releases kind is on (their own prefs row), not for every reader.
+    expect(flat(withRelease.sql)).toMatch(/and not \(s\.code = any\(\$\d+::text\[\]\) and coalesce\(\(sup\.feed_kinds ->> 'release'::text\)/);
+    expect(flat(withRelease.sql)).toMatch(/and not \(lower\(p\.set_code\) = any\(\$\d+::text\[\]\) and coalesce\(\(pup\.feed_kinds ->> 'release'::text\)/);
     expect(withRelease.params).toContainEqual(["nau", "nac"]);
     const without = flat(render(feedUnion("user_1", ["new-set", "new-precon"], OUT)).sql);
     expect(without).not.toContain("and not (s.code = any(");
+  });
+
+  it("keeps a release in What's new for its own window, past the 14-day floor every other item has", () => {
+    const at = new Date("2027-02-20T08:00:00Z");
+    const { sql, params } = render(feedQuery("user_1", ["release", "new-set"], at));
+    expect(flat(sql)).toMatch(/\(f\.created_at > \$\d+::timestamptz or \(f\.kind = 'release' and f\.created_at > \$\d+::timestamptz\)\)/);
+    expect(params).toContain(new Date(at.getTime() - 14 * 86_400_000).toISOString());
+    expect(params).toContain(new Date(at.getTime() - 28 * 86_400_000).toISOString());
   });
 });

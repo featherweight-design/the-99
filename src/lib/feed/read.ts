@@ -65,13 +65,15 @@ const feedGate = (kind: CatalogKind): CatalogGate => ({ moment, prefs }) => sql`
  * type and not digital, a precon with no twin), under `gate`. The feed's columns. Shared by the feed and by push
  * (`lib/push/catalog.ts`), so a push names exactly what Home lists.
  */
-export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, gate: CatalogGate, hide: readonly string[] = []): SQL {
+export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, gate: CatalogGate, hide: CatalogHide | null = null): SQL {
   if (isAnnouncementKind(kind)) return announcementBranch(kind, viewerId, gate);
   if (kind === "lore") return loreBranch(viewerId, now, gate);
   if (kind === "release") return releaseBranch(viewerId, now, gate);
   const today = utcDay(now);
-  // A set a release reads (Set release C3): while the reader has Releases, the release's item stands for its sets and decks.
-  const hidden = (col: SQL) => (hide.length > 0 ? sql`and not (${col} = any(${sql.param([...hide])}::text[]))` : sql``);
+  // A set a release reads (Set release C3): while THIS reader has Releases on, the release's item stands for its sets and
+  // decks. A reader who turned Releases off keeps New sets / New precons for them.
+  const hidden = (col: SQL, prefs: SQL) =>
+    hide && hide.codes.length > 0 ? sql`and not (${col} = any(${sql.param([...hide.codes])}::text[]) and ${hide.on(prefs)})` : sql``;
   if (kind === "new-set") {
     const moment = sql`greatest(sf.first_seen_at at time zone 'UTC', s.released_at::timestamp at time zone 'UTC')`;
     return sql`select 'new-set'::text as kind, 'set:' || s.code as key,
@@ -85,7 +87,7 @@ export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, ga
       where sf.baseline = false and s.digital = false
         and s.set_type = any(${sql.param([...RELEASE_SET_TYPES])}::text[])
         and s.released_at <= ${today}::date
-        ${hidden(sql`s.code`)}
+        ${hidden(sql`s.code`, sql`sup`)}
         and not exists (select 1 from ${feedDismissals} sfd where sfd.user_id = ${viewerId} and sfd.key = 'set:' || s.code)
         and ${gate({ moment, prefs: sql`sup`, id: sql`s.code` })}`;
   }
@@ -100,7 +102,7 @@ export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, ga
     left join ${userPrefs} pup on pup.user_id = ${viewerId}
     where pf.baseline = false and p.twin_of is null
       and p.release_date <= ${today}::date
-      ${hidden(sql`lower(p.set_code)`)}
+      ${hidden(sql`lower(p.set_code)`, sql`pup`)}
       and not exists (select 1 from ${feedDismissals} pfd where pfd.user_id = ${viewerId} and pfd.key = 'precon:' || p.file_name)
       and ${gate({ moment, prefs: sql`pup`, id: sql`p.file_name` })}`;
 }
@@ -172,8 +174,17 @@ function releaseBranch(viewerId: string, now: Date, gate: CatalogGate): SQL {
       and ${gate({ moment: sql`r.at`, prefs: sql`rup`, id: sql`r.code` })}`;
 }
 
-/** The set codes the new-set and new-precon branches leave to a release, for a reader who reads Releases (C3). */
-export const releaseHide = (kinds: readonly FeedKind[]): string[] => (kinds.includes("release") ? releaseSetCodes() : []);
+/**
+ * What the new-set and new-precon branches leave to a release (C3): the release's set codes, for a reader for whom `on`
+ * holds (on the branch's `user_prefs` alias, which may be a missing row). Null when the kind is not available (flag off).
+ */
+export type CatalogHide = { codes: readonly string[]; on: (prefs: SQL) => SQL };
+
+/** The reader's feed has Releases on (stamped, or default on and not declined). */
+export const feedReadsRelease = (prefs: SQL): SQL => sql`${kindEnabledAt(prefs, sql`'release'::text`)} is not null`;
+
+export const releaseHide = (kinds: readonly FeedKind[], on: (prefs: SQL) => SQL = feedReadsRelease): CatalogHide | null =>
+  kinds.includes("release") ? { codes: releaseSetCodes(), on } : null;
 
 /**
  * One Announcements kind's posts: not the baseline (the back catalogue the first run found), at the moment the ingest
@@ -213,8 +224,15 @@ export function feedUnion(viewerId: string, kinds: readonly FeedKind[], now: Dat
   return sql.join(branches, sql` union all `);
 }
 
-/** The window both reads share: inside `FEED_WINDOW_DAYS`, never after `now`. On the union's alias `f`. */
-const inWindow = (now: Date) => sql`f.created_at > ${windowFloor(now).toISOString()}::timestamptz and f.created_at <= ${now.toISOString()}::timestamptz`;
+/**
+ * The window both reads share: inside `FEED_WINDOW_DAYS` (a release inside its own `RELEASE_FEED_DAYS`, so it stays
+ * through Settling in), never after `now`. On the union's alias `f`.
+ */
+const inWindow = (now: Date) => {
+  const releaseFloor = new Date(now.getTime() - RELEASE_FEED_DAYS * 86_400_000);
+  return sql`(f.created_at > ${windowFloor(now).toISOString()}::timestamptz or (f.kind = 'release' and f.created_at > ${releaseFloor.toISOString()}::timestamptz))
+    and f.created_at <= ${now.toISOString()}::timestamptz`;
+};
 
 /** The cursor column on the reader's prefs row `up`. A closed pair, never a caller's string. */
 const cursorOf = (cursor: FeedCursor) => (cursor === "feed_seen_at" ? sql`up.feed_seen_at` : sql`up.friends_seen_at`);

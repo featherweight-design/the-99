@@ -37,6 +37,9 @@ export type ReleaseFitCard = {
 export type ReleaseDeckFits = { deckId: string; deckName: string; commander: string; cards: ReleaseFitCard[] };
 
 /** The SQL, apart so a test can pin it. `codes` are the release's set codes (lower case). */
+/** Set types whose printings never make a card a reprint: promos and side products can come out ahead of their set. */
+export const NOT_FIRST_PRINTING_TYPES = ["promo", "token", "memorabilia", "alchemy", "minigame"] as const;
+
 export function releaseColourFitsQuery(userId: string, codes: readonly string[]) {
   return sql`
     with my_decks as (
@@ -64,6 +67,8 @@ export function releaseColourFitsQuery(userId: string, codes: readonly string[])
         and not exists (
           select 1 from printings op join sets os on os.code = op.set_code
           where op.oracle_id = c.oracle_id and not (op.set_code = any(${sql.param([...codes])}::text[]))
+            -- A prerelease, store or bundle promo of a new card can be dated before the release: not a first printing.
+            and os.digital = false and not (os.set_type = any(${sql.param([...NOT_FIRST_PRINTING_TYPES])}::text[]))
             and os.released_at < (select min(rs.released_at) from sets rs where rs.code = any(${sql.param([...codes])}::text[])))
       order by c.oracle_id, pr.is_variant, (pr.set_code <> ${codes[0] ?? ""}), pr.collector_number
     ),

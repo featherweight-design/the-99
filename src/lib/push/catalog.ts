@@ -15,7 +15,7 @@ import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "../../db";
 import { pushOutbox, pushSubscriptions, userPrefs } from "../../db/schema";
-import { catalogBranch, releaseHide, type CatalogGate } from "../feed/read";
+import { catalogBranch, releaseHide, type CatalogGate, type CatalogHide } from "../feed/read";
 import { CATALOG_KINDS, DEFAULT_ON_KINDS, type CatalogKind, type FeedKind } from "../feed/kinds";
 import { PUSH_CATALOG_KINDS, catalogBatchKey, catalogPushKinds, parseCatalogKey } from "./catalog-rule";
 import { pushKindEnabledAt } from "./kind-gate";
@@ -37,6 +37,9 @@ export function catalogReadersQuery(kinds: readonly CatalogKind[] = PUSH_CATALOG
     where ${on}`;
 }
 
+/** The reader's Releases push is on: then the release's push stands for its sets' and decks' pushes (C3). */
+export const pushReadsRelease = (prefs: SQL): SQL => sql`${pushKindEnabledAt(prefs, sql`'release'::text`)} is not null`;
+
 /** Newer than the kind's push stamp, inside the stale window and not after `now`. */
 const pushGate = (kind: CatalogKind, now: Date, staleMs: number): CatalogGate => ({ moment, prefs }) =>
   sql`${moment} > ${pushKindEnabledAt(prefs, sql`${kind}::text`)}
@@ -44,7 +47,7 @@ const pushGate = (kind: CatalogKind, now: Date, staleMs: number): CatalogGate =>
     and ${moment} <= ${now.toISOString()}::timestamptz`;
 
 /** One reader's arrivals of one kind, queued; nothing on a repeat. Returns the ids it wrote. */
-export function enqueueCatalogQuery(userId: string, kind: CatalogKind, now: Date, staleMs: number, hide: readonly string[] = []): SQL {
+export function enqueueCatalogQuery(userId: string, kind: CatalogKind, now: Date, staleMs: number, hide: CatalogHide | null = null): SQL {
   return sql`insert into ${pushOutbox} (user_id, kind, item_key, batch_key, payload, created_at)
     select ${userId}, f.kind, f.key, ${catalogBatchKey(kind, now)}, '{}'::jsonb, f.created_at
     from (${catalogBranch(kind, userId, now, pushGate(kind, now, staleMs), hide)}) f
@@ -57,7 +60,7 @@ export function enqueueCatalogQuery(userId: string, kind: CatalogKind, now: Date
  * The catalog items these keys name, with the feed's columns, under the feed's arrival rules (no stamp: the flush judges it
  * per row with `stillWanted`). A key that names nothing the feed would list comes back absent, and the row is dropped as gone.
  */
-export function catalogItemsByKeyQuery(userId: string, refs: readonly { kind: CatalogKind; key: string }[], now: Date, hide: readonly string[] = []): SQL | null {
+export function catalogItemsByKeyQuery(userId: string, refs: readonly { kind: CatalogKind; key: string }[], now: Date, hide: CatalogHide | null = null): SQL | null {
   const branches: SQL[] = [];
   for (const kind of CATALOG_KINDS) {
     const ids = [...new Set(refs.flatMap((r) => (r.kind === kind ? [parseCatalogKey(kind, r.key)] : [])).filter((x): x is string => x !== null))];
@@ -91,7 +94,7 @@ export async function enqueueCatalogArrivals(deps: CatalogEnqueueDeps): Promise<
     try {
       const kinds = catalogPushKinds(await deps.resolveEnv(userId));
       // A release's push stands in for its sets' and decks' (Set release R10, C3).
-      const hide = releaseHide(kinds);
+      const hide = releaseHide(kinds, pushReadsRelease);
       for (const kind of kinds) {
         const written = await q.execute<{ id: string }>(enqueueCatalogQuery(userId, kind, deps.now, deps.staleMs, hide));
         queued += written.rows.length;

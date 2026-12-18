@@ -31,4 +31,10 @@ describe("release-day fits by colour (Set release R3, readiness C11)", () => {
     expect(s).toContain("not exists (select 1 from in_deck i where i.deck_id = dci.id and i.oracle_id = nc.oracle_id)");
     expect(q.params).toContainEqual(["nau", "nac"]);
   });
+
+  it("does not count a promo or side-product printing dated before the release as an earlier printing", () => {
+    const q = new PgDialect().sqlToQuery(releaseColourFitsQuery("user_1", ["nau", "nac"]));
+    expect(q.sql.replace(/\s+/g, " ")).toMatch(/and os\.digital = false and not \(os\.set_type = any\(\$\d+::text\[\]\)\)/);
+    expect(q.params).toContainEqual(["promo", "token", "memorabilia", "alchemy", "minigame"]);
+  });
 });

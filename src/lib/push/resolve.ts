@@ -15,7 +15,7 @@ import { readerStoreForPage } from "../stores/preference";
 import { loadLogGames } from "../social/rule-zero-log-home";
 import { unseenSeatNotices } from "../social/rule-zero-notice";
 import { isUuid } from "../social/rules";
-import { catalogItemsByKeyQuery } from "./catalog";
+import { catalogItemsByKeyQuery, pushReadsRelease } from "./catalog";
 import { availableFeedKinds } from "../feed/flag";
 import { wizardsOutRoute } from "./wizards-out";
 import { validTimeZone } from "../time/zoned";
@@ -44,7 +44,7 @@ export async function resolvePushItems(
   const feedRefs = refs.filter((r) => r.kind !== SEAT_PUSH_KIND && r.kind !== LOG_PUSH_KIND && !isSale(r));
   const stored = feedRefs.flatMap((r) => (isStoredKind(r.kind) ? [{ kind: r.kind as StoredKind, key: r.key }] : []));
   const catalog = feedRefs.flatMap((r) => (isStoredKind(r.kind) ? [] : [{ kind: r.kind as CatalogKind, key: r.key }]));
-  const queries = [storedItemsByKeyQuery(userId, stored, now, storePreferenceEnabled(env)), catalogItemsByKeyQuery(userId, catalog, now, releaseHide(availableFeedKinds(env)))].filter((x) => x !== null);
+  const queries = [storedItemsByKeyQuery(userId, stored, now, storePreferenceEnabled(env)), catalogItemsByKeyQuery(userId, catalog, now, releaseHide(availableFeedKinds(env), pushReadsRelease))].filter((x) => x !== null);
   // The reader's store: a card's art opens on the printing their store carries (`chainArt`). The store only builds a price
   // drop's press out to the store, which a push never draws (it opens the card on Home). Started beside the item reads so
   // it adds no round trip; fail-soft (Mana Pool on a failed read).
