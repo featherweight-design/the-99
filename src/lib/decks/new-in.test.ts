@@ -1,0 +1,62 @@
+import { describe, expect, it, vi } from "vitest";
+import { PgDialect } from "drizzle-orm/pg-core";
+import type { SQL } from "drizzle-orm";
+
+vi.mock("../../db", () => ({ db: {} }));
+
+import { loadNewIn, pickNewIn } from "./new-in";
+import { NEW_IN_WINDOW_DAYS, newInDaysLeft } from "./new-in-days";
+
+const row = (o: Partial<{ code: string; set_name: string; last_day: string; oracle_id: string; rank: number }>) => ({
+  code: "tla", set_name: "Avatar", last_day: "2027-01-03", oracle_id: "a", rank: 1, ...o,
+});
+
+describe("pickNewIn", () => {
+  it("takes the newest set with a card the deck does not hold, its cards in newcards order", () => {
+    const read = pickNewIn([
+      // Newest first, as the statement orders: every SPM card is already in the deck, so TLA's shelf is drawn.
+      row({ code: "spm", set_name: "Spider-Man", oracle_id: "held" }),
+      row({ oracle_id: "c", rank: 3 }),
+      row({ oracle_id: "b", rank: 1 }),
+      row({ oracle_id: "cmd", rank: 2 }),
+    ], ["cmd"], new Set(["held"]));
+    expect(read).toEqual({ set: { code: "tla", name: "Avatar", lastDay: "2027-01-03" }, oracleIds: ["b", "c"] });
+  });
+
+  it("is null when no set has a card for the deck", () => {
+    expect(pickNewIn([row({ oracle_id: "x" })], [], new Set(["x"]))).toBeNull();
+    expect(pickNewIn([], ["cmd"], new Set())).toBeNull();
+  });
+});
+
+describe("newInDaysLeft", () => {
+  it("counts today, reads 1 on the last day and 0 after it", () => {
+    expect(newInDaysLeft("2027-01-03", "2026-12-18")).toBe(17);
+    expect(newInDaysLeft("2027-01-03", "2027-01-03")).toBe(1);
+    expect(newInDaysLeft("2027-01-03", "2027-01-04")).toBe(0);
+    expect(newInDaysLeft("", "2027-01-04")).toBe(0);
+    expect(NEW_IN_WINDOW_DAYS).toBe(30);
+  });
+});
+
+describe("loadNewIn", () => {
+  it("reads nothing for a deck with no commander", async () => {
+    const execute = vi.fn();
+    expect(await loadNewIn([], new Set(), "2026-12-18", { execute } as never)).toBeNull();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("reads the window, the newcards list, both commanders' colours, no basics, legal cards", async () => {
+    // Probed against Postgres in the PR; this pins each rule so a revert fails here.
+    const execute = vi.fn(async () => ({ rows: [] }));
+    await loadNewIn(["c1", "c2"], new Set(), "2026-12-18", { execute } as never);
+    const sql = new PgDialect().sqlToQuery((execute.mock.calls[0] as unknown as [SQL])[0]).sql;
+    expect(sql).toContain("sf.baseline = false and s.digital = false");
+    expect(sql).toMatch(/s\.released_at > \$\d+::date - \$\d+/);
+    expect(sql).toContain("l.list ->> 'tag' = 'newcards'");
+    expect(sql).toContain("c.color_identity <@ ci.ci");
+    expect(sql).toContain("c.type_line not like 'Basic %'");
+    expect(sql).toContain("where c.commander_legal");
+    expect(sql).toContain("order by ws.released_at desc");
+  });
+});

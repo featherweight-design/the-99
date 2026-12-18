@@ -1049,3 +1049,53 @@ describe("ordering within a shelf", () => {
     expect(tiles()).toEqual(["rock", "elf"]);
   });
 });
+
+describe("ConsiderPanel — New in {set} shelf (new cards for your decks C1)", () => {
+  const newIn = { name: "Avatar: The Last Airbender", lastDay: "2099-01-01" };
+
+  it("draws the set's new cards first, owned and to-buy together, and leaves them out of every other shelf", () => {
+    mount({
+      commanderShortName: "Atraxa",
+      commanderOracleId: "cmd-atraxa",
+      suggestions: [
+        suggestion({ name: "Rampant Growth", owned: true, role: "ramp" }),
+        suggestion({ name: "Appa", owned: true, role: "ramp", newIn }),
+        suggestion({ name: "Aang", owned: false, newIn }),
+        suggestion({ name: "Mana Crypt", owned: false }),
+      ],
+    });
+    const headings = screen.getAllByRole("heading", { level: 3 })
+      .map((h) => h.querySelector('[data-testid="shelf-label"]')?.textContent);
+    expect(headings[0]).toBe(addPanelCopy.shelf.labels.newIn(newIn.name));
+    const shelf = document.querySelector('[data-shelf-key="newset"]')!;
+    expect(within(shelf as HTMLElement).getByText("Appa")).toBeInTheDocument();
+    expect(within(shelf as HTMLElement).getByText("Aang")).toBeInTheDocument();
+    // On one shelf only: not on Ramp, not on Top picks.
+    const ramp = document.querySelector('[data-shelf-key="ramp"]') as HTMLElement;
+    expect(within(ramp).queryByText("Appa")).toBeNull();
+    expect(within(ramp).getByText("Rampant Growth")).toBeInTheDocument();
+    const top = document.querySelector('[data-shelf-key="unowned"]') as HTMLElement;
+    expect(within(top).queryByText("Aang")).toBeNull();
+    expect(within(top).getByText("Mana Crypt")).toBeInTheDocument();
+  });
+
+  it("says where the cards come from and how long the shelf stays", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-18T12:00:00Z"));
+    try {
+      mount({
+        commanderShortName: "Atraxa",
+        commanderOracleId: "cmd-atraxa",
+        suggestions: [suggestion({ name: "Aang", owned: false, newIn: { name: "Avatar", lastDay: "2027-01-03" } })],
+      });
+      expect(screen.getByText(addPanelCopy.shelf.newInClause("Atraxa", 17))).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("draws no shelf when no card is new", () => {
+    mount({ suggestions: [suggestion({ name: "Sol Ring" })] });
+    expect(document.querySelector('[data-shelf-key="newset"]')).toBeNull();
+  });
+});

@@ -31,6 +31,8 @@ import { loadSkeletonForCommanders } from "../profile/load";
 import { loadPoolRoleBasis } from "../recs/pool-role-basis";
 import { buildSuggestionPayload, suggestDeck, type DeckSuggestion } from "./suggest";
 import { SHELF_CAP } from "./shelf-cap";
+import { loadNewIn, type NewInRead } from "./new-in";
+import { captureServerError } from "../sentry/capture";
 
 // The pool carries mana on top of PoolCard so a tile can draw cost pips and the
 // Consider panel can sort by cost without a second round trip.
@@ -263,6 +265,14 @@ export async function loadDeckSuggestions(
     .where(eq(deckCards.deckId, deckId));
   const inDeck = new Set(inDeckRows.map((r) => r.oracleId));
   const available = pool.filter((c) => !inDeck.has(c.oracleId));
+  // New in {set} (new cards for your decks C1): its own pass, read beside the EDHREC work below. A failure costs the
+  // shelf, never the panel; its cards then sit where the shipped shelves put them.
+  const newInRead: Promise<NewInRead> = loadNewIn(
+    commanders.map((c) => c.oracleId), inDeck, new Date().toISOString().slice(0, 10),
+  ).catch((error: unknown) => {
+    captureServerError("deck-suggestions.new-in", error);
+    return null;
+  });
 
   // `unreachable` reflects real service outage (5xx/network/timeout with no
   // cache). If EDHREC just doesn't index this commander (4xx), data === null
@@ -384,8 +394,20 @@ export async function loadDeckSuggestions(
     );
   }
 
+  // New in {set}: the set's new cards first, owned and to-buy together, in EDHREC's newcards order, one shelf's worth.
+  // Each leaves the shelves above (a card sits on one shelf).
+  const newIn = await newInRead;
+  const newInIds = newIn ? newIn.oracleIds.slice(0, SHELF_CAP) : [];
+  const newInSuggestions = newIn && newInIds.length > 0
+    ? await newInPayload(userId, newIn.set, newInIds, ownedByOracleId, inclusionByName, synergyByName, mix)
+    : [];
+  const newInSet = new Set(newInSuggestions.map((s) => s.oracleId));
+
   // Combine and truncate to the deck's body — 99, or 98 for a pair.
-  const combined = [...ownedSuggestions, ...unownedSuggestions].slice(0, deckBodySize(hasPartner));
+  const combined = [
+    ...newInSuggestions,
+    ...[...ownedSuggestions, ...unownedSuggestions].filter((s) => !newInSet.has(s.oracleId)),
+  ].slice(0, deckBodySize(hasPartner));
 
   // No availability on these tiles: a claim is point-in-time and another deck
   // committing changes it, so it belongs to the request rather than to this
@@ -421,4 +443,48 @@ export async function loadDeckSuggestions(
   }
 
   return { suggestions, degraded, shoppingFigures: degraded ? null : shoppingFigures, mix, buildFellBack };
+}
+
+/**
+ * The New in shelf's tiles (C1): the cards in the order given, each with its EDHREC figures, `owned` from the reader's
+ * colour-legal pool, the owned copy's art where the reader has one. A card the catalog no longer holds is left out.
+ */
+async function newInPayload(
+  userId: string,
+  set: NonNullable<NewInRead>["set"],
+  ids: string[],
+  ownedIds: Set<string>,
+  inclusionByName: Record<string, number | undefined>,
+  synergyByName: Record<string, number | undefined>,
+  mix: RecommendedMix,
+): Promise<DeckSuggestion[]> {
+  const rows = await db.select(STAPLE_PROJECTION).from(cards).where(inArray(cards.oracleId, ids));
+  const byId = new Map(rows.map((r) => [r.oracleId, r]));
+  const ownedArt = await resolveOwnedPrintings(userId, ids.filter((id) => ownedIds.has(id)));
+  return ids.flatMap((id) => {
+    const c = byId.get(id);
+    if (!c) return [];
+    const owned = ownedIds.has(id);
+    return [{
+      ...buildSuggestionPayload(
+        {
+          oracleId: c.oracleId,
+          name: c.name,
+          printedName: owned ? ownedArt.get(id)?.printedName ?? null : undefined,
+          reason: "edhrec",
+          owned,
+          typeLine: c.typeLine,
+          cardTypeGroup: cardTypeGroup(c.typeLine),
+          role: primaryRole(c),
+          imageUri: (owned ? ownedArt.get(id)?.imageUri : undefined) ?? c.imageUri,
+          manaCost: c.manaCost,
+          manaValue: c.manaValue,
+        },
+        inclusionByName,
+        synergyByName,
+        mix,
+      ),
+      newIn: { name: set.name, lastDay: set.lastDay },
+    }];
+  });
 }

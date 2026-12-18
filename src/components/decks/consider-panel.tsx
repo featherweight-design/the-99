@@ -30,6 +30,7 @@ import { Chevron, ArrowLabel } from "../ui/chevron";
 import { useMinWidth } from "../ui/use-min-width";
 import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox, DeckBoxFoot } from "./deck-box";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
+import { newInDaysLeft } from "../../lib/decks/new-in-days";
 
 // Named once, in its own module, so the cap, the `Show all N` count, the server's
 // unowned append and the tests cannot drift apart (#391).
@@ -42,7 +43,7 @@ type ShelfRole = MixRole | "other";
 const SHELF_ROLES: ShelfRole[] = ["ramp", "draw", "removal", "wipes", "land", "other"];
 
 /** The card roles, plus the synergy shelf and the unowned append. */
-type ShelfKey = ShelfRole | "synergy" | "unowned";
+type ShelfKey = ShelfRole | "synergy" | "unowned" | "newset";
 
 export type Shelf = {
   key: ShelfKey;
@@ -54,6 +55,10 @@ export type Shelf = {
 function buildShelves(suggestions: DeckSuggestionWithFacts[], counts: Record<MixRole, number>, mix: RecommendedMix): Shelf[] {
   // A coverage shelf says "you have 2 of 10", which is a claim about cards you
   // can play tonight — so the unowned staples never mix into one.
+  // New cards for your decks: a set's new cards EDHREC lists for this commander, owned or not, take a shelf of their
+  // own, first, and leave the others (a card sits on one shelf).
+  const newIn = suggestions.filter((s) => s.newIn);
+  suggestions = suggestions.filter((s) => !s.newIn);
   const owned = suggestions.filter((s) => s.owned);
   const shelves = SHELF_ROLES.map((role): Shelf => ({
     key: role,
@@ -88,6 +93,7 @@ function buildShelves(suggestions: DeckSuggestionWithFacts[], counts: Record<Mix
   // same cap as every other one and never overflows it.
   const unowned = suggestions.filter((s) => !s.owned);
   if (unowned.length > 0) shelves.push({ key: "unowned" as const, suggestions: unowned, coverage: null });
+  if (newIn.length > 0) shelves.push({ key: "newset" as const, suggestions: newIn, coverage: null });
   return orderShelves(shelves);
 }
 
@@ -115,7 +121,7 @@ export function orderShelves(shelves: Shelf[]): Shelf[] {
     switch (shelfStanding(s)) {
       case "short": return 0;
       case "at": case "over": return 3;
-      default: return s.key === "synergy" ? 1 : s.key === "unowned" ? 4 : 2;
+      default: return s.key === "newset" ? -1 : s.key === "synergy" ? 1 : s.key === "unowned" ? 4 : 2;
     }
   };
   const within = (s: Shelf): number => {
@@ -175,7 +181,7 @@ function sortWithin<T extends DeckSuggestion>(
   shelfKey: ShelfKey,
 ): T[] {
   if (sort === "gaps") {
-    if (shelfKey === "synergy" || shelfKey === "unowned") return suggestions;
+    if (shelfKey === "synergy" || shelfKey === "unowned" || shelfKey === "newset") return suggestions;
     // `preferByTypeGap` from `fill-shape.ts`, never a second copy — one definition of "which
     // of these two cards closes more of the deck's shape".
     //
@@ -291,7 +297,9 @@ function ShelfSection({
   // target and test keys off the plain label.
   const labelId = `${headingId}-label`;
   const isSynergyShelf = shelf.key === "synergy";
-  const label = shelf.key === "unowned"
+  const label = shelf.key === "newset"
+    ? addPanelCopy.shelf.labels.newIn(shelf.suggestions[0]?.newIn?.name ?? "")
+    : shelf.key === "unowned"
     ? addPanelCopy.shelf.labels.edhrec(commanderShortName)
     : isSynergyShelf
       ? synergyCopy.shelf.label(commanderShortName)
@@ -311,7 +319,9 @@ function ShelfSection({
   );
 
   // The coverage clause; the band carries the count ("N to consider") on its own.
-  const clauseText = shelf.key === "unowned"
+  const clauseText = shelf.key === "newset"
+    ? addPanelCopy.shelf.newInClause(commanderShortName, newInDaysLeft(shelf.suggestions[0]?.newIn?.lastDay ?? "", new Date().toISOString().slice(0, 10)))
+    : shelf.key === "unowned"
     ? addPanelCopy.unowned.shelfCoverage
     : isSynergyShelf
       ? synergyCopy.shelf.clause
