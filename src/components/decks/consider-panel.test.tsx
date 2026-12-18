@@ -949,6 +949,13 @@ describe("rolesWithShelves — which cells have somewhere to go", () => {
     expect(roles.has("draw")).toBe(false);
   });
 
+  it("omits a role whose only owned suggestion sits on the New in shelf, and counts it once the shelf has gone", () => {
+    const live = rolesWithShelves([suggestion({ name: "Appa", role: "ramp", newIn: { name: "Avatar", lastDay: "2099-01-01" } })]);
+    expect(live.has("ramp")).toBe(false);
+    const past = rolesWithShelves([suggestion({ name: "Appa", role: "ramp", newIn: { name: "Avatar", lastDay: "2001-01-01" } })]);
+    expect(past.has("ramp")).toBe(true);
+  });
+
   it("omits the targetless role, which the strip has no cell for", () => {
     const roles = rolesWithShelves([suggestion({ name: "Dockside", role: "other" })]);
     expect(roles.size).toBe(0);
@@ -1092,6 +1099,27 @@ describe("ConsiderPanel — New in {set} shelf (new cards for your decks C1)", (
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("keeps EDHREC's newcards order under the default gaps sort", () => {
+    const n = { name: "Avatar", lastDay: "2099-01-01" };
+    mount({
+      commanderShortName: "Atraxa",
+      commanderOracleId: "cmd-atraxa",
+      suggestions: [
+        suggestion({ name: "Tea Shop", typeLine: "Land", cardTypeGroup: "Lands", role: "land", owned: false, newIn: n }),
+        suggestion({ name: "Zuko", typeLine: "Creature", cardTypeGroup: "Creatures", role: "other", owned: false, newIn: n }),
+        suggestion({ name: "Lesson", typeLine: "Instant", cardTypeGroup: "Instants", role: "removal", owned: true, newIn: n }),
+      ],
+    });
+    const shelf = document.querySelector('[data-shelf-key="newset"]') as HTMLElement;
+    const text = shelf.textContent ?? "";
+    expect(text.indexOf("Tea Shop")).toBeLessThan(text.indexOf("Zuko"));
+    expect(text.indexOf("Zuko")).toBeLessThan(text.indexOf("Lesson"));
+  });
+
+  it("says day, not days, on the shelf's last day", () => {
+    expect(addPanelCopy.shelf.newInClause("Atraxa", 1)).toBe("EDHREC picks for Atraxa · here 1 more day");
   });
 
   it("sends the cards home once the shelf's last day has passed", () => {

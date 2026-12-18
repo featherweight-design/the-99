@@ -57,7 +57,8 @@ function buildShelves(suggestions: DeckSuggestionWithFacts[], counts: Record<Mix
   // can play tonight — so the unowned staples never mix into one.
   // New cards for your decks: a set's new cards EDHREC lists for this commander, owned or not, take a shelf of their
   // own, first, and leave the others (a card sits on one shelf).
-  // Past its last day (a payload cached across midnight, a tab left open) the shelf is gone and its cards go home.
+  // Past its last day (a payload cached across midnight) the shelf is gone and its cards go home, at the next draw: a
+  // tab left open over midnight keeps it until the panel next rebuilds its shelves.
   const today = new Date().toISOString().slice(0, 10);
   const isNew = (s: DeckSuggestion) => !!s.newIn && newInDaysLeft(s.newIn.lastDay, today) > 0;
   const newIn = suggestions.filter(isNew);

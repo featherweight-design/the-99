@@ -417,10 +417,8 @@ export async function loadDeckSuggestions(
     );
   }
 
-  // New in {set}: the set's new cards first, owned and to-buy together, in EDHREC's newcards order, one shelf's worth.
-  // Each leaves the shelves above (a card sits on one shelf).
-
-  // Combine and truncate to the deck's body — 99, or 98 for a pair.
+  // Combine and truncate to the deck's body — 99, or 98 for a pair. The New in cards lead (built above, and already out
+  // of the pools the other shelves were cut from).
   const combined = [
     ...newInSuggestions,
     ...[...ownedSuggestions, ...unownedSuggestions].filter((s) => !newInSet.has(s.oracleId)),

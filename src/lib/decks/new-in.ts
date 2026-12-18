@@ -86,19 +86,19 @@ export function pickNewIn(rows: readonly Row[], commanderIds: readonly string[],
   const skip = new Set([...commanderIds, ...inDeck]);
   const byDay = new Map<string, { set: NewInSet; cards: Map<string, number> }>();
   for (const r of rows) {
-    if (skip.has(r.oracle_id)) continue;
+    // The day's name is its first row's, held or not: the expansion names the shelf even when the deck holds its cards.
     let d = byDay.get(r.released);
     if (!d) {
       d = { set: { code: r.code, name: r.set_name, lastDay: r.last_day }, cards: new Map() };
       byDay.set(r.released, d);
     }
+    if (skip.has(r.oracle_id)) continue;
     const rank = Number(r.rank);
     const seen = d.cards.get(r.oracle_id);
     if (seen === undefined || rank < seen) d.cards.set(r.oracle_id, rank);
   }
-  // Map order is the rows' order: newest release first.
-  const first = byDay.values().next();
-  if (first.done) return null;
-  const { set, cards } = first.value;
-  return { set, oracleIds: [...cards].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([id]) => id) };
+  // Map order is the rows' order: newest release first, the first with a card for the deck.
+  const day = [...byDay.values()].find((d) => d.cards.size > 0);
+  if (!day) return null;
+  return { set: day.set, oracleIds: [...day.cards].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([id]) => id) };
 }

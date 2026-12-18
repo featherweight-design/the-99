@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 
@@ -30,6 +32,15 @@ describe("pickNewIn", () => {
       row({ code: "tle", set_name: "Avatar Commander", oracle_id: "x", rank: 5 }),
     ], [], new Set());
     expect(read).toEqual({ set: { code: "tla", name: "Avatar", lastDay: "2027-01-03" }, oracleIds: ["y", "x"] });
+  });
+
+  it("names a same-day release for its expansion even when the deck holds every expansion card", () => {
+    const read = pickNewIn([
+      row({ code: "tla", set_name: "Avatar", oracle_id: "held" }),
+      row({ code: "tle", set_name: "Avatar Commander", oracle_id: "y" }),
+    ], [], new Set(["held"]));
+    expect(read?.set.name).toBe("Avatar");
+    expect(read?.oracleIds).toEqual(["y"]);
   });
 
   it("is null when no set has a card for the deck", () => {
@@ -69,5 +80,26 @@ describe("loadNewIn", () => {
     expect(sql).toContain("c.type_line not like 'Basic %'");
     expect(sql).toContain("where c.commander_legal");
     expect(sql).toContain("order by ws.released_at desc, (ws.set_type = 'expansion') desc");
+  });
+});
+
+// The loader is too wide to run in a unit test (the Top picks pin in suggestions-read.test.ts reads its source the same
+// way), so these read its source: the New in cards leave the pools BEFORE the shelves are cut, and a failed pass is
+// served but never stored.
+describe("loadDeckSuggestions and the New in pass", () => {
+  const src = readFileSync(join(process.cwd(), "src/lib/decks/suggestions-read.ts"), "utf8");
+  const loader = src.slice(src.indexOf("export async function loadDeckSuggestions"));
+
+  it("takes the New in cards out of the owned pool and Top picks before either is cut", () => {
+    expect(loader).toContain("ownedPool: available.filter((c) => !newInSet.has(c.oracleId))");
+    expect(loader).toContain("const excludeIds = new Set([...commanders.map((c) => c.oracleId), ...inDeck, ...newInSet]);");
+    expect(loader.indexOf("const newInSet")).toBeLessThan(loader.indexOf("suggestDeck("));
+  });
+
+  it("marks a failed read or failed tiles, and the deck page does not store that payload", () => {
+    expect(loader).toContain('return "failed" as const;');
+    expect(loader).toMatch(/catch \(error\) \{\s+captureServerError\("deck-suggestions\.new-in", error\);\s+newInFellBack = true;/);
+    const page = readFileSync(join(process.cwd(), "src/app/decks/[id]/page.tsx"), "utf8");
+    expect(page).toContain("store: (v) => !v.buildFellBack && !v.newInFellBack");
   });
 });

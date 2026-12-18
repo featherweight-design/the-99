@@ -159,7 +159,8 @@ export const addPanelCopy = {
       newIn: (setName: string) => `New in ${setName}`,
     },
     // Its clause: where the cards come from, and that the shelf leaves on its own. DRAFT for `/copy-review`.
-    newInClause: (commanderShortName: string, days: number) => `EDHREC picks for ${commanderShortName} · here ${days} more days`,
+    newInClause: (commanderShortName: string, days: number) =>
+      `EDHREC picks for ${commanderShortName} · here ${days} more ${days === 1 ? "day" : "days"}`,
   },
 
   // ── Suggestion tile ───────────────────────────────────────────────────
