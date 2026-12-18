@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { card, job, land, line, padded } from "./fixtures";
-import { killTurn, manaOf } from "./kill-turn";
+import { killTurn, landBackIdsOf, manaOf } from "./kill-turn";
 
 const forest = (quantity: number) => land("Forest", { quantity, oracleText: "({T}: Add {G}.)" });
 /** A 99 with 38 lands, the named cards, and blanks for the rest. */
@@ -24,6 +24,10 @@ describe("manaOf", () => {
     expect(manaOf("Add {B}{B}{B}.")).toBe(3);
     expect(manaOf("{T}, Sacrifice Jeweled Lotus: Add three mana of any one color.")).toBe(3);
     expect(manaOf(null)).toBe(1);
+    // A choice adds one of its options, never their sum.
+    expect(manaOf("{T}: Add {W} or {U}.")).toBe(1);
+    expect(manaOf("{T}: Add {G}, {W}, or {U}.")).toBe(1);
+    expect(manaOf("{T}: Add {C}{C} or {R}.")).toBe(2);
   });
 });
 
@@ -78,5 +82,39 @@ describe("killTurn", () => {
     const without = killTurn(deck([thoracle, consult]), lines);
     const withTutors = killTurn(deck([thoracle, consult, tutor]), lines);
     expect(withTutors.byTurn[5]).toBeGreaterThan(without.byTurn[5] * 3);
+  });
+
+  it("takes a spell//land back as a land drop only for a modal DFC", () => {
+    const ids = landBackIdsOf([
+      { oracleId: "mdfc", typeLine: "Sorcery // Land", layout: "modal_dfc" },
+      { oracleId: "flip", typeLine: "Legendary Creature — God // Land", layout: "transform" },
+    ]);
+    expect([...ids]).toEqual(["mdfc"]);
+    // A deck whose only lands are spell//land backs still makes mana with them, and none without.
+    const backs = card("Back", { typeLine: "Sorcery // Land", manaValue: 3, quantity: 38 });
+    const cards = [backs, card("Blank", { manaValue: 4, quantity: 61 })];
+    expect(killTurn(cards, [], new Set([backs.oracleId])).manaByTurn[2]).toBe(3);
+    expect(killTurn(cards, []).manaByTurn[2]).toBe(0);
+  });
+
+  it("finds a piece with a search to the top, for the next draw", () => {
+    const toTop = card("Vampiric Tutor", {
+      manaValue: 1, oracleText: "Search your library for a card, then shuffle and put that card on top.", quantity: 20,
+    });
+    const lines = [line("v", [thoracle, consult])];
+    const without = killTurn(deck([thoracle, consult]), lines);
+    const top = killTurn(deck([thoracle, consult, toTop]), lines);
+    expect(top.byTurn[5]).toBeGreaterThan(without.byTurn[5] * 3);
+    // On turn 1 a search to the top can only set up turn 2: no win from it then.
+    expect(top.byTurn[0]).toBeCloseTo(without.byTurn[0], 2);
+  });
+
+  it("puts a land piece out only as the land drop", () => {
+    const depths = land("Dark Depths", { typeLine: "Legendary Snow Land", oracleText: null, quantity: 10 });
+    const stage = land("Thespian's Stage", { typeLine: "Land", oracleText: "{T}: Add {C}.", quantity: 10 });
+    const k = killTurn(deck([depths, stage], 18), [line("v", [depths, stage])]);
+    // Two land drops: never on turn 1.
+    expect(k.byTurn[0]).toBe(0);
+    expect(k.byTurn[1]).toBeGreaterThan(0);
   });
 });

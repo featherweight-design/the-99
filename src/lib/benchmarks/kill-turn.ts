@@ -16,9 +16,11 @@ import type { BenchCard, BenchLine } from "./types";
  *   taps from the turn after it lands, an artifact or land at once. A land fetch puts out one land,
  *   next turn. A ritual or Treasure maker is spent only on the turn it wins, for what it nets.
  * - A line wins the turn every piece is on the battlefield, in hand or in the command zone, and the
- *   mana covers casting what is not out yet, each search for a missing piece (to hand, at its own
- *   cost, one search per piece), and the line's own execution cost (unknown reads as free).
- * - Between wins: cast mana first, cheapest first, then put out pieces of the closest line.
+ *   mana covers casting what is not out yet, each search for a missing piece (one search per piece, at
+ *   its own cost, to hand), and the line's own execution cost (unknown reads as free). A search to the
+ *   top of the library is cast a turn ahead instead; a land piece goes out only as the land drop.
+ * - Between wins: cast mana first, cheapest first, then put out pieces of the closest line, then a
+ *   search to the top for one of its missing pieces.
  * - Mulligan: keep 2 to 5 lands; the first mulligan is free, the second goes to six.
  *
  * NOT MODELLED: combat damage, opponents, interaction, enters-tapped lands, cost reductions, extra
@@ -75,14 +77,18 @@ export function manaOf(text: string | null): number {
   return Math.min(3, Math.max(0, countAdd(m[2]) - generic));
 }
 
+/** A choice ("{W} or {U}", "{G}, {W}, or {U}") adds one of its options, never their sum. */
 function countAdd(clause: string): number {
-  const symbols = clause.match(/\{[WUBRGC]\}/g)?.length ?? 0;
-  if (symbols > 0) return symbols;
-  const word = /\b(one|two|three|four|five) mana\b/i.exec(clause);
-  return word ? WORDS[word[1].toLowerCase()] : 1;
+  const options = clause.split(/,?\s+or\s+|,\s+/i);
+  return Math.max(...options.map((o) => {
+    const symbols = o.match(/\{[WUBRGC]\}/g)?.length ?? 0;
+    if (symbols > 0) return symbols;
+    const word = /\b(one|two|three|four|five) mana\b/i.exec(o);
+    return word ? WORDS[word[1].toLowerCase()] : 0;
+  }), 1);
 }
 
-function simOf(c: BenchCard): Sim {
+function simOf(c: BenchCard, landBackIds: ReadonlySet<string>): Sim {
   const ramp = c.jobs.filter((j) => j.kind === "ramp").map((j) => j.rampKind);
   const type = frontType(c).toLowerCase();
   const land = isLand(c);
@@ -93,7 +99,7 @@ function simOf(c: BenchCard): Sim {
   const burstSource = ramp.includes("burstMana") || ramp.includes("makesTreasure");
   return {
     id: c.oracleId, card: c, land,
-    landBack: !land && playableAsLand(c.typeLine, layoutOf(c)),
+    landBack: !land && landBackIds.has(c.oracleId),
     taps: burstSource && oneShot && !land ? 0 : taps,
     burst: burstSource && oneShot && !land ? Math.max(0, (ramp.includes("makesTreasure") ? 1 : manaOf(c.oracleText)) - c.manaValue) : 0,
     fetch: ramp.includes("fetchesLand") && /onto the battlefield/i.test(c.oracleText ?? ""),
@@ -102,14 +108,24 @@ function simOf(c: BenchCard): Sim {
   };
 }
 
-/** BenchCard carries no layout; a `//` type line with a land back is how the list reads a spell//land. */
-function layoutOf(c: BenchCard): string {
-  return c.typeLine.includes("//") ? "modal_dfc" : "normal";
+/**
+ * The cards of a stored list that can take a land drop instead of being cast (`playableAsLand`: a
+ * modal DFC with a land back, never a transform card). `BenchCard` carries no layout, so the caller
+ * passes these from `DeckProfile.cards`.
+ */
+export function landBackIdsOf(cards: readonly { oracleId: string; typeLine: string; layout: string }[]): Set<string> {
+  return new Set(cards.filter((c) => playableAsLand(c.typeLine, c.layout)).map((c) => c.oracleId));
 }
 
-export function killTurn(cards: readonly BenchCard[], lines: readonly BenchLine[]): KillTurn {
+/** A search that puts the card on top of the library: the piece arrives with the next draw. */
+const TO_TOP = /\bon top\b/i;
+
+export function killTurn(
+  cards: readonly BenchCard[], lines: readonly BenchLine[], landBackIds: ReadonlySet<string> = new Set(),
+): KillTurn {
   const deck = body(cards).slice().sort((a, b) => (a.oracleId < b.oracleId ? -1 : a.oracleId > b.oracleId ? 1 : 0));
-  const sims = new Map(cards.map((c) => [c.oracleId, simOf(c)]));
+  const sims = new Map(cards.map((c) => [c.oracleId, simOf(c, landBackIds)]));
+  const pieceIds = new Set(lines.flatMap((l) => l.pieceIds));
   const commanders = cards.filter((c) => c.commander);
   const commanderIds = new Set(commanders.map((c) => c.oracleId));
   const byId = new Map(cards.map((c) => [c.oracleId, c]));
@@ -136,7 +152,7 @@ export function killTurn(cards: readonly BenchCard[], lines: readonly BenchLine[
       draw(hand, library);
       fetchedLands += fetchedNext;
       fetchedNext = 0;
-      playLand(hand, out, sims);
+      playLand(hand, out, sims, pieceIds);
       // A creature cast last turn taps now; one cast this turn is added below only if it is not a creature.
       let pool = fetchedLands + out.reduce((n, id) => n + sims.get(id)!.taps, 0);
       mana[t - 1].push(pool);
@@ -165,8 +181,9 @@ export function killTurn(cards: readonly BenchCard[], lines: readonly BenchLine[
         wonBy[t - 1]++;
         break;
       }
-      // Then the closest line's permanent pieces, while they fit.
-      deployPieces(lines, hand, out, zone, pool, sims);
+      // Then the closest line's permanent pieces, while they fit, then a search that puts a missing piece on top.
+      pool = deployPieces(lines, hand, out, zone, pool, sims);
+      searchToTop(lines, hand, out, zone, library, pool, sims, reaches);
     }
   }
   const byTurn: number[] = [];
@@ -193,7 +210,7 @@ function openingHand(library0: readonly string[], sims: Map<string, Sim>, next: 
     if ((lands >= 2 && lands <= 5) || attempt >= 2) {
       // The second mulligan keeps six: the dearest spell goes to the bottom.
       if (attempt >= 2) {
-        const worst = hand.reduce((w, id, i) => (sims.get(id)!.land ? w : w < 0 || sims.get(id)!.card.manaValue > sims.get(hand[w])!.card.manaValue ? i : w), -1);
+        const worst = hand.reduce((w, id, i) => (sims.get(id)!.land || sims.get(id)!.landBack ? w : w < 0 || sims.get(id)!.card.manaValue > sims.get(hand[w])!.card.manaValue ? i : w), -1);
         library.push(hand.splice(worst < 0 ? 0 : worst, 1)[0]);
       }
       return { hand, library };
@@ -206,11 +223,13 @@ function draw(hand: string[], library: string[]) {
   if (id) hand.push(id);
 }
 
-function playLand(hand: string[], out: string[], sims: Map<string, Sim>) {
+/** The turn's one land drop: a land that is a line's piece first, then the one that adds most. */
+function playLand(hand: string[], out: string[], sims: Map<string, Sim>, pieceIds: ReadonlySet<string>) {
   let at = -1;
+  const rank = (id: string) => (pieceIds.has(id) ? 10 : 0) + sims.get(id)!.taps;
   hand.forEach((id, i) => {
     const s = sims.get(id)!;
-    if (s.land && (at < 0 || s.taps > sims.get(hand[at])!.taps)) at = i;
+    if (s.land && (at < 0 || rank(id) > rank(hand[at]))) at = i;
   });
   if (at < 0) at = hand.findIndex((id) => sims.get(id)!.landBack);
   if (at < 0) return;
@@ -238,6 +257,8 @@ function lineCost(
       continue;
     }
     const at = handLeft.indexOf(id);
+    // A land piece goes out only as the turn's land drop, which `playLand` has already spent.
+    if (at >= 0 && card && isLand(card)) return null;
     if (at >= 0) {
       handLeft[at] = "";
       cost += card.manaValue;
@@ -248,7 +269,8 @@ function lineCost(
     // The cheapest search in hand that reaches it, each search once.
     let best = -1;
     handLeft.forEach((t, i) => {
-      if (!t || usedTutors.has(i) || !reaches(t, id)) return;
+      // A search to the top of the library finds the piece for next turn, not this one (`searchToTop`).
+      if (!t || usedTutors.has(i) || !reaches(t, id) || TO_TOP.test(sims.get(t)!.card.oracleText ?? "")) return;
       if (best < 0 || sims.get(t)!.card.manaValue < sims.get(handLeft[best])!.card.manaValue) best = i;
     });
     if (best < 0) return null;
@@ -274,7 +296,8 @@ function canWin(
   });
 }
 
-function deployPieces(lines: readonly BenchLine[], hand: string[], out: string[], zone: Set<string>, pool: number, sims: Map<string, Sim>) {
+/** Puts out the closest line's permanent pieces that fit, and returns the mana left. */
+function deployPieces(lines: readonly BenchLine[], hand: string[], out: string[], zone: Set<string>, pool: number, sims: Map<string, Sim>): number {
   const ranked = lines
     .map((l) => ({ l, missing: l.pieceIds.filter((id) => !out.includes(id) && !zone.has(id) && !hand.includes(id)).length }))
     .sort((a, b) => a.missing - b.missing);
@@ -282,7 +305,7 @@ function deployPieces(lines: readonly BenchLine[], hand: string[], out: string[]
     for (const id of l.pieceIds) {
       if (out.includes(id)) continue;
       const s = sims.get(id);
-      if (!s || !s.permanent || s.card.manaValue > pool) continue;
+      if (!s || !s.permanent || s.land || s.card.manaValue > pool) continue;
       if (zone.has(id)) {
         zone.delete(id);
       } else {
@@ -293,6 +316,33 @@ function deployPieces(lines: readonly BenchLine[], hand: string[], out: string[]
       pool -= s.card.manaValue;
       out.push(id);
     }
+    return pool;
+  }
+  return pool;
+}
+
+/**
+ * A search that puts a card on top (Vampiric, Mystical, Worldly Tutor), cast when it fits and reaches a
+ * piece still in the library of the closest line: the piece goes to the top and arrives with the next draw.
+ */
+function searchToTop(
+  lines: readonly BenchLine[], hand: string[], out: readonly string[], zone: ReadonlySet<string>, library: string[],
+  pool: number, sims: Map<string, Sim>, reaches: (t: string, p: string) => boolean,
+) {
+  const missing = lines
+    .map((l) => l.pieceIds.filter((id) => !out.includes(id) && !zone.has(id) && !hand.includes(id)))
+    .filter((m) => m.length > 0)
+    .sort((a, b) => a.length - b.length)[0];
+  if (!missing) return;
+  for (const piece of missing) {
+    const at = library.indexOf(piece);
+    if (at < 0) continue;
+    const t = hand.findIndex((id) => TO_TOP.test(sims.get(id)!.card.oracleText ?? "") && reaches(id, piece) && sims.get(id)!.card.manaValue <= pool);
+    if (t < 0) continue;
+    pool -= sims.get(hand[t])!.card.manaValue;
+    hand.splice(t, 1);
+    library.splice(at, 1);
+    library.unshift(piece);
     return;
   }
 }

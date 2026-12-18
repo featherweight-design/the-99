@@ -1,16 +1,19 @@
 name: Kill turn spike
 
 # Dispatch only, READ ONLY: the 2026-12-18 speed spike (`pnpm spike:kill-turn`), on PRODUCTION's stored readings, so it can
-# run without a local machine (the owner approved a read-only run). Selects only, in a read-only transaction; no write, no
-# model call. Fails closed: it refuses any database whose own `neon.branch_id` is not production's, before it reads.
-# Prints counts by bracket; deck names only for the account given in `named_user` (the owner's own).
+# run without a local machine (the owner approved a read-only run). Every read runs in a read-only transaction; no write,
+# no model call. Fails closed: it refuses any database whose own `neon.branch_id` is not production's, before it reads.
+#
+# THIS REPOSITORY IS PUBLIC, and so are its Actions logs and artifacts. The log carries counts by bracket only. The owner's
+# own decks, by name, go to a file that is encrypted to `recipient_key` (an RSA public key, base64 of its PEM) before it is
+# uploaded; only the holder of the private key can read it. With no key, no names are written at all.
 #
 # Secret: `CATALOG_DATABASE_URL` in the `catalog-production` environment (as `Rules moves backfill`).
 on:
   workflow_dispatch:
     inputs:
-      named_user:
-        description: Clerk user id whose decks are listed by name (others are counts only)
+      recipient_key:
+        description: base64 of an RSA public key PEM; the owner's decks by name are encrypted to it (blank = no names)
         type: string
         default: ""
 
@@ -35,7 +38,7 @@ jobs:
       SPIKE_TARGET_URL: ${{ secrets.CATALOG_DATABASE_URL }}
       # Production's branch (`PRODUCTION_BRANCH`, scripts/lib/scratch-branch.mjs): the script checks the database is it.
       SPIKE_TARGET_BRANCH: br-noisy-violet-a6vw4ess
-      SPIKE_NAMED_USER: ${{ github.event.inputs.named_user }}
+      RECIPIENT_KEY: ${{ github.event.inputs.recipient_key }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -45,5 +48,25 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Goldfish every stored reading
-        # Output stays in the job log, which only people with access to this repository's Actions read.
-        run: pnpm --silent spike:kill-turn
+        run: |
+          if [ -n "$RECIPIENT_KEY" ]; then
+            # The owner's account (Hugh), fixed here so a dispatch can never name anyone else's decks.
+            export SPIKE_NAMED_USER=user_3GkZrrTwOJBdqUpq6GambP0BC8w
+            export SPIKE_NAMED_OUT="$RUNNER_TEMP/named.txt"
+          fi
+          pnpm --silent spike:kill-turn
+      - name: Encrypt the named file
+        if: env.RECIPIENT_KEY != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          printf '%s' "$RECIPIENT_KEY" | base64 -d > "$RUNNER_TEMP/recipient.pem"
+          openssl rand -out "$RUNNER_TEMP/k" 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -in "$RUNNER_TEMP/named.txt" -out "$RUNNER_TEMP/out/named.enc"
+          openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/recipient.pem" -pkeyopt rsa_padding_mode:oaep -in "$RUNNER_TEMP/k" -out "$RUNNER_TEMP/out/key.enc"
+          rm -f "$RUNNER_TEMP/named.txt" "$RUNNER_TEMP/k"
+      - if: env.RECIPIENT_KEY != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: kill-turn-named
+          path: ${{ runner.temp }}/out/
+          retention-days: 1
