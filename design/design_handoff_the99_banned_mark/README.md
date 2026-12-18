@@ -60,7 +60,7 @@ group name, `deckNoticesCopy.sheet.groups.notLegal`). Card details is the one pl
 
 ### Notes for the build
 - How a card becomes not legal while held: imports and scans don't check legality, and a card can be banned after it was added (Mana Crypt, 2024). `add-card.ts` already refuses an illegal card in a deck.
-- Press classes: no new press. The mark is not a button; on touch the tooltip opens on tap as `CardFactMark`'s `FactTooltip` does today.
+- Press classes: no new press. The mark is not a button. Its tooltip follows the shipped fact-mark rule (hover/focus, no tap on touch); on a phone, card details (B1) is where the words are read (READINESS item 5).
 - A friend's Spares key: the Spares tab has no mark key today; none is added (the tooltip carries the words).
 
 ## Out of scope
