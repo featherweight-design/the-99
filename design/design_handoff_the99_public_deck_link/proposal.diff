@@ -1,0 +1,857 @@
+diff --git a/src/app/decks/public-link-actions.ts b/src/app/decks/public-link-actions.ts
+new file mode 100644
+index 00000000..0b576638
+--- /dev/null
++++ b/src/app/decks/public-link-actions.ts
+@@ -0,0 +1,9 @@
++"use server";
++
++// Public deck link R1 (design round 2026-12-17): DESIGN STUB. Stores or clears the deck's public token (one column,
++// `decks.public_token`, unique, null by default). The owner only; a deck not theirs is a refusal.
++export async function setDeckPublicLinkAction(deckId: string, token: string | null): Promise<{ ok: boolean }> {
++  void deckId;
++  void token;
++  return { ok: false };
++}
+diff --git a/src/components/decks/deck-card-overflow.tsx b/src/components/decks/deck-card-overflow.tsx
+index bd175a25..c230639e 100644
+--- a/src/components/decks/deck-card-overflow.tsx
++++ b/src/components/decks/deck-card-overflow.tsx
+@@ -10,6 +10,9 @@ import { deckImportCopy } from "../../lib/copy/deck-import";
+ import { refreshCopy } from "../../lib/copy/refresh";
+ import { RenameForm } from "./rename-form";
+ import { MoveMode } from "./deck-move-mode";
++import { ShareMode, mintToken } from "./deck-share-mode";
++import { setDeckPublicLinkAction } from "../../app/decks/public-link-actions";
++import { publicDeckCopy } from "../../lib/copy/public-deck";
+ import { DeleteMode } from "./deck-delete-mode";
+ import { ANCHORED_PANEL_CLASS, useAnchoredPanel } from "../ui/anchored-panel";
+ import { DELETE_CONFIRM_WIDTH } from "../ui/delete-confirm";
+@@ -29,6 +32,8 @@ import { DeckMenuSheet, SHEET_ROW } from "./deck-menu-sheet";
+ 
+ /** The menu's own width; the delete pane takes `DELETE_CONFIRM_WIDTH`. */
+ const MENU_WIDTH = 186;
++/** The Share a link step: the link field and Copy need a line of their own (public deck link R1). */
++const SHARE_WIDTH = 300;
+ /** The dialog's code, fetched beside the read; one named export, the shape `check:shared` follows through a dynamic import. */
+ const loadExportDialog = () => import("./export-dialog").then((m) => m.ExportDialog);
+ /**
+@@ -73,6 +78,8 @@ interface DeckCardOverflowProps {
+    * Settings › Wishlist switch is on, and the row with it. The same column as Settings' deck picker tick.
+    */
+   wishlist?: { kept: boolean };
++  /** Share a link (public deck link R1): the deck's public token, or null with no link. Absent, the row is too. */
++  share?: { token: string | null };
+ }
+ 
+ /** What the Hidden from friends row needs: the deck's own flag, its status and the owner's two Settings rules, and what the why-it-is-hidden block says. */
+@@ -243,12 +250,31 @@ export function DeckCardOverflow({
+   onAmong,
+   friends,
+   wishlist,
++  share,
+ }: DeckCardOverflowProps) {
+   const header = placement === "header";
+   const closeAfterCreate = move?.closeAfterCreate ?? null;
+   const keepsFocus = move?.keepsFocus ?? true;
+   const [open, setOpen] = useState(false);
+-  const [mode, setMode] = useState<"menu" | "rename" | "move" | "delete">("menu");
++  const [mode, setMode] = useState<"menu" | "rename" | "move" | "delete" | "share">("menu");
++  // Share a link: Instant. The token is the optimistic value until the deck's own redraw carries it.
++  const [shareToken, setShareToken] = useState<string | null | undefined>(undefined);
++  const [shareFailed, setShareFailed] = useState<"on" | "off" | null>(null);
++  const tokenNow = shareToken === undefined ? (share?.token ?? null) : shareToken;
++  async function handleShare(on: boolean) {
++    const before = tokenNow;
++    const next = on ? mintToken() : null;
++    setShareFailed(null);
++    setShareToken(next);
++    try {
++      const r = await setDeckPublicLinkAction(deckId, next);
++      if (!r.ok) throw new Error("refused");
++    } catch {
++      // silent-catch: expected: refusal, drawn under the row (W1)
++      setShareToken(before);
++      setShareFailed(on ? "on" : "off");
++    }
++  }
+   // Raised by the delete pane while its action is in flight. The pane's own
+   // guards die with the pane, and the ⋯ trigger sits OUTSIDE the panel and stays
+   // reachable by Shift+Tab and by pointer: without this, toggling the panel
+@@ -273,7 +299,7 @@ export function DeckCardOverflow({
+   const isDesktop = useIsDesktop();
+   const { at, place, triggerRef: buttonRef, panelRef } = useAnchoredPanel({
+     open: open && isDesktop,
+-    width: mode === "delete" ? DELETE_CONFIRM_WIDTH : MENU_WIDTH,
++    width: mode === "delete" ? DELETE_CONFIRM_WIDTH : mode === "share" ? SHARE_WIDTH : MENU_WIDTH,
+     remeasure: mode,
+   });
+   // A window resized across 768px while the menu is open would swap the sheet for a dropdown that was never
+@@ -614,6 +640,25 @@ export function DeckCardOverflow({
+     }
+ 
+     const who: ReactNode[] = [];
++    if (share) {
++      who.push(
++        <button
++          key="share"
++          type="button"
++          data-share-row
++          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShareFailed(null); setMode("share"); }}
++          disabled={busy}
++          aria-label={publicDeckCopy.menu.rowAria(deckName, tokenNow !== null)}
++          className={`${row.replace(" transition-colors", "")} ${sheet ? "gap-[12px]" : "gap-[10px]"} text-[color:var(--fg)]`}
++          {...sheetRow}
++        >
++          <span className="min-w-0 truncate">{publicDeckCopy.menu.row}</span>
++          <span aria-hidden className={`ml-auto flex-none font-mono ${sheet ? "text-[12px]" : "text-[11px]"} ${tokenNow !== null ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-faint)]"}`}>
++            {tokenNow !== null ? publicDeckCopy.menu.on : publicDeckCopy.menu.off} ›
++          </span>
++        </button>,
++      );
++    }
+     if (friends) {
+       who.push(
+         hideLocked ? (
+@@ -764,7 +809,7 @@ export function DeckCardOverflow({
+           // body is the scroll container inside the column, so a short window scrolls the rows
+           // rather than hanging them past the fold or under the tab bar.
+           style={{
+-            width: mode === "delete" ? DELETE_CONFIRM_WIDTH : MENU_WIDTH,
++            width: mode === "delete" ? DELETE_CONFIRM_WIDTH : mode === "share" ? SHARE_WIDTH : MENU_WIDTH,
+             ...(at ? { position: "fixed", top: at.top, left: at.left, marginTop: 0, maxHeight: at.maxHeight } : {}),
+           }}
+           className={`absolute right-0 top-full mt-[6px] sm:mt-[4px] flex flex-col ${ANCHORED_PANEL_CLASS}`}
+@@ -784,6 +829,8 @@ export function DeckCardOverflow({
+             <div data-menu-scroller className="min-h-0 overflow-y-auto">
+               {rows(false)}
+             </div>
++          ) : mode === "share" ? (
++            <ShareMode token={tokenNow} onChange={handleShare} failed={shareFailed} />
+           ) : mode === "move" && move ? (
+             <MoveMode deckName={deckName} folders={move.folders} currentId={move.folderId} onCreate={move.onCreateFolder} onMove={onMovePick} />
+           ) : mode === "delete" ? (
+@@ -808,7 +855,7 @@ export function DeckCardOverflow({
+           commanderName={commanderName ?? null}
+           step={
+             mode === "menu" ? null
+-            : { title: mode === "move" ? folderCopy.move.heading : mode === "delete" ? refreshCopy.decks.del.heading(deckName) : refreshCopy.decks.menu.rename,
++            : { title: mode === "share" ? publicDeckCopy.step.heading : mode === "move" ? folderCopy.move.heading : mode === "delete" ? refreshCopy.decks.del.heading(deckName) : refreshCopy.decks.menu.rename,
+                 onBack: stepBack }
+           }
+           busy={busy}
+@@ -821,6 +868,8 @@ export function DeckCardOverflow({
+           <div onClick={(e) => e.stopPropagation()}>
+             {mode === "menu" ? (
+               rows(true)
++            ) : mode === "share" ? (
++              <ShareMode sheet token={tokenNow} onChange={handleShare} failed={shareFailed} />
+             ) : mode === "move" && move ? (
+               <MoveMode sheet deckName={deckName} folders={move.folders} currentId={move.folderId} onCreate={move.onCreateFolder} onMove={onMovePick} />
+             ) : mode === "delete" ? (
+diff --git a/src/components/decks/deck-card.tsx b/src/components/decks/deck-card.tsx
+index 7145aa5d..e842e788 100644
+--- a/src/components/decks/deck-card.tsx
++++ b/src/components/decks/deck-card.tsx
+@@ -20,6 +20,8 @@ import { StatusPillBadge } from "./status-pill";
+ import { BracketChip } from "./bracket-chip";
+ import { NoticeMark, noticeSentence, noticeSpoken } from "./notice-tag";
+ import { HiddenFromFriendsGlyph } from "./hidden-from-friends-mark";
++import { PublicLinkGlyph } from "./public-link-mark";
++import { publicDeckCopy } from "../../lib/copy/public-deck";
+ import { socialCopy } from "../../lib/copy/social";
+ import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
+ import { noticesHref } from "../../lib/notices/arrival";
+@@ -349,9 +351,10 @@ export function DeckCard({
+   const notice = noticeSpoken(deck.notice ?? null);
+   // The glyph marks a deck hidden ON ITS OWN (README 4b): a Settings rule is stated once, in Settings, not on every tile.
+   const hiddenMark = friendPrefs !== null && deck.hiddenFromFriends === true;
+-  const spokenStatus = [withBracket, hiddenMark ? socialCopy.hideDeck.key : null, notice].filter(Boolean).join(", ");
++  const linkMark = Boolean((deck as { publicToken?: string | null }).publicToken);
++  const spokenStatus = [withBracket, hiddenMark ? socialCopy.hideDeck.key : null, linkMark ? publicDeckCopy.menu.key : null, notice].filter(Boolean).join(", ");
+   // The yield applies only to a RANGE beside a notice or the hidden glyph: a single mark's name fits beside any tag.
+-  const yieldsFace = Boolean(deck.bracket && (deck.notice || hiddenMark) && verdictHead(deck.bracket.permits, deck.bracket.answered).split);
++  const yieldsFace = Boolean(deck.bracket && (deck.notice || hiddenMark || linkMark) && verdictHead(deck.bracket.permits, deck.bracket.answered).split);
+   const yieldClasses = deck.notice && hiddenMark ? YIELD_HIDDEN : YIELD;
+   // A guided run's line takes the detail row (and its slot) while it lasts, as `created today` does on a New tile.
+   const guided = deck.guided ?? null;
+@@ -450,6 +453,7 @@ export function DeckCard({
+               : undefined
+           }
+           wishlist={wishlistOn ? { kept: deck.offWishlist === true } : undefined}
++          share={{ token: (deck as { publicToken?: string | null }).publicToken ?? null }}
+         />
+       </DeckTileArt>
+ 
+@@ -515,6 +519,12 @@ export function DeckCard({
+               <HiddenFromFriendsGlyph size={16} />
+             </span>
+           ) : null}
++          {linkMark ? (
++            // Public deck link R2: after the hidden glyph, the same size and ink; its name rides the cover link's too.
++            <span data-public-link className="inline-flex flex-none text-[color:var(--fg-muted)]">
++              <PublicLinkGlyph size={16} />
++            </span>
++          ) : null}
+           {deck.notice ? (
+             // F19: the mark is lifted OVER the tile's cover link (last in the DOM, `absolute
+             // inset-0`) so its tooltip can open, as a SECOND link to the same deck that opens its
+diff --git a/src/components/decks/deck-share-mode.tsx b/src/components/decks/deck-share-mode.tsx
+new file mode 100644
+index 00000000..58b8c2d8
+--- /dev/null
++++ b/src/components/decks/deck-share-mode.tsx
+@@ -0,0 +1,144 @@
++"use client";
++
++// Public deck link R1 (design round 2026-12-17): the deck ⋯ menu's Share a link step. One checkbox, the same square box the
++// menu's Hidden from friends row draws, decides whether the deck has a public link. Selecting is Instant: the token is minted
++// in the browser and the link shows within a frame; the action stores it, and a refusal clears it and says so under the
++// row (W1: pressed in a menu panel or sheet, the line is in it). Deselecting deletes the token, so every copy of the old
++// link answers the public not-found; selecting it again mints a new one. The field and Copy are the friend link sheet's
++// (`friend-link-sheet.tsx` OwnLink), and on a phone with the share sheet, Share leads as it does there.
++
++import { useEffect, useRef, useState } from "react";
++import { publicDeckCopy } from "../../lib/copy/public-deck";
++import { MutationError } from "./mutation-error";
++
++const c = publicDeckCopy.step;
++const COPIED_MS = 2000;
++
++/** The link a token opens. The origin is the deployment's own; the mocks draw production's. */
++export function publicDeckUrl(token: string): string {
++  const origin = typeof window === "undefined" ? "https://the99.app" : window.location.origin;
++  return `${origin.startsWith("http://app.local") ? "https://the99.app" : origin}/d/${token}`;
++}
++
++/** 12 characters from a URL-safe alphabet: 71 bits, never guessed, short enough to read aloud at a table. */
++export function mintToken(): string {
++  const abc = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
++  const bytes = crypto.getRandomValues(new Uint8Array(12));
++  return [...bytes].map((b) => abc[b % abc.length]).join("");
++}
++
++const KICK = "m-0 shrink-0 px-[13px] pt-[10px] pb-[6px] font-mono text-[10px] tracking-[0.14em] text-[color:var(--fg-faint)] uppercase";
++const BOX = "ml-auto flex flex-none items-center justify-center border-[1.5px] border-solid font-bold leading-none text-[color:var(--bg)]";
++
++export function ShareMode({
++  token,
++  onChange,
++  sheet = false,
++  failed = null,
++}: {
++  /** The deck's live token, or null with no link. Already the optimistic value: the menu owns the write. */
++  token: string | null;
++  onChange: (on: boolean) => void;
++  sheet?: boolean;
++  /** The last refusal, drawn under the row until the next press. */
++  failed?: "on" | "off" | null;
++}) {
++  const on = token !== null;
++  const url = token ? publicDeckUrl(token) : "";
++  const [copied, setCopied] = useState(false);
++  const [canShare, setCanShare] = useState(false);
++  const row = useRef<HTMLButtonElement>(null);
++  useEffect(() => {
++    row.current?.focus();
++    setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
++  }, []);
++  useEffect(() => {
++    if (!copied) return;
++    const t = setTimeout(() => setCopied(false), COPIED_MS);
++    return () => clearTimeout(t);
++  }, [copied]);
++
++  async function copy() {
++    try {
++      await navigator.clipboard.writeText(url);
++    } catch {
++      // silent-catch: expected: refusal. The field stays for a long press, as the friend link's does.
++    }
++    setCopied(true);
++  }
++
++  const share = sheet && canShare;
++  const pad = sheet ? "px-[6px]" : "px-[13px]";
++  return (
++    <div data-share-step className={`flex min-h-0 flex-col ${sheet ? "pb-[8px]" : "pb-[12px]"}`}>
++      {sheet ? null : <p className={KICK}>{c.heading}</p>}
++      <div className={`flex flex-col gap-[4px] ${pad} ${sheet ? "pt-[2px] pb-[10px]" : "pb-[8px]"}`}>
++        <p className={`m-0 leading-[1.5] text-[color:var(--fg-body)] ${sheet ? "text-[14px]" : "text-[12.5px]"}`}>{c.lead} {c.shows}</p>
++        <p className={`m-0 leading-[1.5] text-[color:var(--fg-muted)] ${sheet ? "text-[13px]" : "text-[12px]"}`}>{c.hides}</p>
++      </div>
++      <button
++        ref={row}
++        type="button"
++        role="checkbox"
++        aria-checked={on}
++        data-share-toggle={on ? "on" : "off"}
++        onClick={() => onChange(!on)}
++        className={
++          sheet
++            ? "flex min-h-[50px] w-full cursor-pointer items-center gap-[12px] border-x-0 border-b-0 border-t border-solid border-t-[color:var(--border)] bg-transparent px-[6px] text-left font-sans text-[15px] leading-[20px] text-[color:var(--fg)]"
++            : "flex min-h-[38px] w-full cursor-pointer items-center gap-[10px] border-x-0 border-b-0 border-t border-solid border-t-[color:var(--elevated)] bg-transparent px-[13px] py-[7px] text-left font-sans text-[13px] text-[color:var(--fg)] hover:bg-[color:var(--elevated)] pointer-coarse:min-h-[44px] pointer-coarse:text-[14px]"
++        }
++      >
++        <span className="flex min-w-0 flex-col gap-[1px]">
++          <span className="truncate">{c.toggle}</span>
++          {on ? null : <span className={`font-mono text-[color:var(--fg-faint)] ${sheet ? "text-[11px]" : "text-[10.5px]"}`}>{c.toggleLine}</span>}
++        </span>
++        <span
++          aria-hidden
++          className={`${BOX} ${sheet ? "h-[20px] w-[20px] rounded-[5px] text-[13px]" : "h-[16px] w-[16px] rounded-[4px] text-[11px]"} ${on ? "border-[color:var(--accent)] bg-[color:var(--accent)]" : "border-[color:var(--border-dashed)] bg-transparent"}`}
++        >
++          {on ? "✓" : null}
++        </span>
++      </button>
++      {failed ? <div className={pad}><MutationError message={failed === "on" ? c.failedOn : c.failedOff} /></div> : null}
++
++      {on ? (
++        <div data-share-link className={`flex flex-col ${pad} ${sheet ? "gap-[8px] pt-[6px]" : "gap-[8px] pt-[4px]"}`}>
++          {share ? (
++            <button type="button" onClick={() => navigator.share?.({ url }).catch(() => { /* silent-catch: expected: abort */ })} className="flex h-[48px] w-full cursor-pointer items-center justify-center gap-[8px] rounded-[8px] border-0 bg-[color:var(--accent)] font-sans text-[15px] font-semibold text-[color:var(--bg)]">
++              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4" /><path d="M5 12v7a1 1 0 001 1h12a1 1 0 001-1v-7" /></svg>
++              {c.share}
++            </button>
++          ) : null}
++          <div className={`flex gap-[8px] ${share ? "flex-col" : ""}`}>
++            <input
++              readOnly
++              value={url}
++              aria-label={c.linkAria}
++              onFocus={(e) => e.currentTarget.select()}
++              className={`min-w-0 flex-1 rounded-[6px] bg-[color:var(--surface-sunken)] px-[10px] font-mono text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] ${sheet ? "h-[44px] text-[16px] [@media(pointer:fine)]:text-[12.5px]" : "h-[34px] text-[11.5px]"} ${share ? "hidden" : ""}`}
++            />
++            <button
++              type="button"
++              onClick={copy}
++              className={`flex-none cursor-pointer rounded-[6px] font-sans font-semibold ${sheet ? "h-[44px] px-[16px] text-[14px]" : "h-[34px] px-[12px] text-[12.5px]"} ${share ? "w-full font-medium" : ""} ${
++                copied
++                  ? "bg-[color:var(--elevated)] text-[color:var(--success)] [border:1px_solid_var(--border-strong)]"
++                  : share
++                    ? "bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)]"
++                    : "border-0 bg-[color:var(--accent)] text-[color:var(--bg)]"
++              }`}
++            >
++              {copied ? <><span aria-hidden className="mr-[5px]">✓</span>{c.copied}</> : c.copy}
++            </button>
++          </div>
++          <a href={url} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-[6px] font-sans font-medium text-[color:var(--accent-text)] no-underline ${sheet ? "min-h-[44px] text-[14px]" : "min-h-[28px] text-[12.5px]"}`}>
++            {c.open}
++            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={1.4} aria-hidden="true"><path d="M5 2H2v8h8V7M7 2h3v3M10 2L5.5 6.5" /></svg>
++          </a>
++          <p className={`m-0 font-mono leading-[1.55] text-[color:var(--fg-faint)] ${sheet ? "text-[11px]" : "text-[10.5px]"}`}>{c.meta}</p>
++        </div>
++      ) : null}
++    </div>
++  );
++}
+diff --git a/src/components/decks/decklist-group.tsx b/src/components/decks/decklist-group.tsx
+index bc2a787f..39c9bbe8 100644
+--- a/src/components/decks/decklist-group.tsx
++++ b/src/components/decks/decklist-group.tsx
+@@ -50,6 +50,9 @@ interface DecklistGroupProps {
+   /** Every row read-only (a precon's list): see `DecklistRow`'s `readOnly`. In card view, every
+    *  tile is `ReadOnlyCardTile`, which calls no deck hook. */
+   readOnly?: boolean;
++  /** A signed-out visitor's list (public deck link R1): read-only rows and tiles with no ownership dot, since there is no
++   *  collection to read. */
++  stranger?: boolean;
+   /** Drawn under the rows, inside the group's own spacing (a precon's basic lands line). */
+   footer?: ReactNode;
+   /** Copies the footer lists and the count includes (that line's basics). */
+@@ -71,6 +74,7 @@ export function DecklistGroup({
+   noteEveryWidth = false,
+   newestAsOf,
+   readOnly = false,
++  stranger = false,
+   footer = null,
+   footerCount = 0,
+   cardTail = null,
+@@ -120,7 +124,7 @@ export function DecklistGroup({
+            and a third column puts the card name below legibility anyway. */
+         <ul className="grid grid-cols-2 gap-[12px] md:grid-cols-[repeat(auto-fill,minmax(178px,1fr))] md:gap-[20px]">
+           {cards.map((card) => readOnly ? (
+-            <ReadOnlyCardTile key={card.oracleId} card={card} siblings={siblings} />
++            <ReadOnlyCardTile key={card.oracleId} card={card} siblings={siblings} stranger={stranger} />
+           ) : (
+             <DeckCardTile
+               key={card.oracleId}
+@@ -149,6 +153,7 @@ export function DecklistGroup({
+               siblings={siblings}
+               newestAsOf={newestAsOf}
+               readOnly={readOnly}
++              stranger={stranger}
+             />
+           ))}
+         </div>
+diff --git a/src/components/decks/decklist-row.tsx b/src/components/decks/decklist-row.tsx
+index 509c9253..485a1578 100644
+--- a/src/components/decks/decklist-row.tsx
++++ b/src/components/decks/decklist-row.tsx
+@@ -162,6 +162,8 @@ interface DecklistRowProps {
+    * press and the hover preview stay.
+    */
+   readOnly?: boolean;
++  /** No ownership dot: a signed-out visitor's public deck (public deck link R1). */
++  stranger?: boolean;
+   /**
+    * A host whose rows are read but never taken out (the landing demo): no ✕, and no basic-land stepper (its − is the ✕'s
+    * slot and its count writes). Unlike `readOnly`, the row keeps its buy tag, its marks and its auto tag. Default off.
+@@ -180,6 +182,7 @@ export function DecklistRow({
+   inShopping = false,
+   newestAsOf,
+   readOnly = false,
++  stranger = false,
+   hideRemove = false,
+ }: DecklistRowProps) {
+   const { open } = useCardDetailActions();
+@@ -663,10 +666,10 @@ export function DecklistRow({
+         {/* Ownership dot: solid green (owned) vs dashed hollow (unowned).
+             No label — unlabelled it marks itself aria-hidden, which is the
+             §Errata ruling: the word is the row's, said below. */}
+-        <OwnershipDot
++        {stranger ? null : <OwnershipDot
+           owned={card.owned && !proxied}
+           className={`w-[8px] h-[8px]${glintForDot ? " hidden" : ""}`}
+-        />
++        />}
+         {/* The glint takes the filled dot's place on a one-line row (L5, direction 3a): centred on the 8px slot, so the name keeps
+             its x. Only where the dot would be filled; a dashed or proxied row draws none here.
+             Silent: the row's description says the finish. */}
+diff --git a/src/components/decks/decks-mark-key.tsx b/src/components/decks/decks-mark-key.tsx
+index ed39911a..78fb63ab 100644
+--- a/src/components/decks/decks-mark-key.tsx
++++ b/src/components/decks/decks-mark-key.tsx
+@@ -4,6 +4,8 @@ import { KEY_BOX, MarkKey, type MarkKeyEntry } from "./mark-key";
+ import { NoticeMark } from "./notice-tag";
+ import { HiddenFromFriendsGlyph } from "./hidden-from-friends-mark";
+ import { socialCopy } from "../../lib/copy/social";
++import { PublicLinkGlyph } from "./public-link-mark";
++import { publicDeckCopy } from "../../lib/copy/public-deck";
+ 
+ /**
+  * The /decks key for the tile's notice mark (tile marker addendum §3): how a phone player, with no
+@@ -37,6 +39,10 @@ export function DecksMarkKey({ decks, friends = false }: {
+       word: socialCopy.hideDeck.key,
+     });
+   }
++  // Public deck link R2: the glyph a tile draws for a deck with a live link.
++  if (decks.some((d) => Boolean((d as { publicToken?: string | null }).publicToken))) {
++    marks.push({ id: "publicLink", sample: <span className="inline-flex text-[color:var(--fg-muted)]"><PublicLinkGlyph size={16} /></span>, word: publicDeckCopy.menu.key });
++  }
+   if (marks.length === 0) return null;
+   return (
+     <li data-decks-mark-key className={`col-span-full flex-none ${KEY_BOX}`}>
+diff --git a/src/components/decks/public-link-mark.tsx b/src/components/decks/public-link-mark.tsx
+new file mode 100644
+index 00000000..540ec75d
+--- /dev/null
++++ b/src/components/decks/public-link-mark.tsx
+@@ -0,0 +1,37 @@
++// Public deck link R2 (2026-12-17): a deck with a live link. The Hidden from friends mark's sibling: the same 20-unit
++// stroke drawing at 1.6, a link in place of the struck Friends glyph. ONE drawing for the deck header's mark, the /decks
++// tile's glyph and the /decks key, drawn beside the hidden mark where both apply (the two are separate, Q2).
++
++import { publicDeckCopy } from "../../lib/copy/public-deck";
++
++export function PublicLinkGlyph({ size }: { size: number }) {
++  return (
++    <svg
++      width={size}
++      height={size}
++      viewBox="0 0 20 20"
++      fill="none"
++      stroke="currentColor"
++      strokeWidth="1.6"
++      strokeLinecap="round"
++      strokeLinejoin="round"
++      aria-hidden="true"
++      focusable="false"
++      data-public-link-glyph
++      className="flex-none"
++    >
++      <path d="M8.4 11.6a3.3 3.3 0 0 0 4.7 0l2.9-2.9a3.3 3.3 0 0 0-4.7-4.7l-1.1 1.1" />
++      <path d="M11.6 8.4a3.3 3.3 0 0 0-4.7 0L4 11.3a3.3 3.3 0 0 0 4.7 4.7l1.1-1.1" />
++    </svg>
++  );
++}
++
++/** The deck header's mark, in its chips row after the hidden mark: the glyph and its words. A mark, not a press. */
++export function PublicLinkMark() {
++  return (
++    <span data-public-link className="inline-flex h-[24px] flex-none items-center gap-[6px] font-mono text-[11px] text-[color:var(--fg-muted)]">
++      <PublicLinkGlyph size={14} />
++      {publicDeckCopy.menu.mark}
++    </span>
++  );
++}
+diff --git a/src/components/decks/read-only-card-tile.tsx b/src/components/decks/read-only-card-tile.tsx
+index 016fd7a7..dbf04972 100644
+--- a/src/components/decks/read-only-card-tile.tsx
++++ b/src/components/decks/read-only-card-tile.tsx
+@@ -29,7 +29,10 @@ export function ReadOnlyCardTile({
+   card,
+   siblings,
+   basic,
++  stranger = false,
+ }: {
++  /** No ownership dot and no `not in yours`: a signed-out visitor's public deck (public deck link R1). */
++  stranger?: boolean;
+   card: DeckDetailCard;
+   siblings?: readonly Sibling[];
+   /** A basic land, drawn as one dashed tile per name at the foot of Lands: in Lands' figure, never in
+@@ -104,13 +107,13 @@ export function ReadOnlyCardTile({
+               </>
+             ) : (
+               <>
+-                <OwnershipDot
++                {stranger ? null : <OwnershipDot
+                   owned={card.owned}
+                   className="w-[8px] h-[8px] flex-none"
+                   label={card.owned ? ownedStateCopy.owned : ownedStateCopy.notOwned}
+-                />
++                />}
+                 {foilFinish && <FoilGlint finish={foilFinish} precon={{ quantity: card.quantity }} />}
+-                {!card.owned && (
++                {!card.owned && !stranger && (
+                   <span aria-hidden className="flex-none" style={{ color: "var(--fg-faint)" }}>{copy.open.tileNotOwned}</span>
+                 )}
+                 {card.quantity > 1 && (
+diff --git a/src/components/decks/read-only-list.tsx b/src/components/decks/read-only-list.tsx
+index 63e90a0a..b159cf31 100644
+--- a/src/components/decks/read-only-list.tsx
++++ b/src/components/decks/read-only-list.tsx
+@@ -20,11 +20,11 @@ export function commanderNote(cards: readonly { owned: boolean }[]) {
+ }
+ 
+ /** The basic lands, at the foot of Lands: in Lands' figure, never in what the reader owns (Q4). */
+-export function BasicsLine({ basics }: { basics: readonly { oracleId: string; name: string; quantity: number }[] }) {
++export function BasicsLine({ basics, tag = copy.group.basicTag }: { basics: readonly { oracleId: string; name: string; quantity: number }[]; /** The faint tag; null on a public deck, where nothing is counted as owned. */ tag?: string | null }) {
+   return (
+     <p className="m-0 mt-[4px] flex flex-wrap items-baseline gap-x-[8px] rounded-[7px] border border-dashed border-[color:var(--border-dashed)] p-[8px_9px]">
+       <span className="text-[13px] text-[color:var(--fg-muted)]">{basics.map((b) => `${b.name} ×${b.quantity}`).join(" · ")}</span>
+-      <span className="font-mono text-[10px] text-[color:var(--fg-faint)]">{copy.group.basicTag}</span>
++      {tag ? <span className="font-mono text-[10px] text-[color:var(--fg-faint)]">{tag}</span> : null}
+     </p>
+   );
+ }
+diff --git a/src/components/decks/spine-desktop.tsx b/src/components/decks/spine-desktop.tsx
+index 9af5c8a0..41d995c6 100644
+--- a/src/components/decks/spine-desktop.tsx
++++ b/src/components/decks/spine-desktop.tsx
+@@ -28,6 +28,7 @@ import { FirstCommitOffer } from "./first-commit-offer";
+ import { StatusPillBadge } from "./status-pill";
+ import { SpineBracketChip } from "./bracket-chip";
+ import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
++import { PublicLinkMark } from "./public-link-mark";
+ import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
+ import { HeaderNoticeTag, type HeaderNotice } from "./notice-tag";
+ import type { TileBracket } from "../../lib/decks/read";
+@@ -50,6 +51,8 @@ import { SteadyLabel } from "../ui/steady-label";
+     `DeckDetail` on purpose: nothing in this band knows about the decklist. */
+ export interface SpineBandProps {
+   deck: {
++    /** Share a link (public deck link R1): the deck's public token, null with none. */
++    publicToken?: string | null;
+     id: string;
+     name: string;
+     /** What this deck is for, drawn second in the header; null draws no row. Optional because
+@@ -531,6 +534,7 @@ export function SpineDesktop({
+             />
+             <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
+             {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
++            {(deck as { publicToken?: string | null }).publicToken ? <PublicLinkMark /> : null}
+             {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
+           </div>
+ 
+@@ -730,6 +734,7 @@ export function SpineDesktop({
+                 move={move}
+                 friends={friendHide ? { hidden: friendHide.hidden, statusPill: status, prefs: friendHide.prefs, built, size: bodySize, canCommit: Boolean(offerFirstCommit) } : undefined}
+                 wishlist={wishlistKeep}
++                share={{ token: deck.publicToken ?? null }}
+               />
+             </div>
+           )}
+diff --git a/src/components/decks/spine-mobile.tsx b/src/components/decks/spine-mobile.tsx
+index 19511c4d..57ba090b 100644
+--- a/src/components/decks/spine-mobile.tsx
++++ b/src/components/decks/spine-mobile.tsx
+@@ -31,6 +31,7 @@ import { TRUNCATES } from "./truncates";
+ import { StatusPillBadge } from "./status-pill";
+ import { SpineBracketChip } from "./bracket-chip";
+ import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
++import { PublicLinkMark } from "./public-link-mark";
+ import { HeaderNoticeTag } from "./notice-tag";
+ import { verdictHead } from "../../lib/bracket/verdict-head";
+ 
+@@ -156,6 +157,7 @@ export function SpineMobile({
+         <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
+       )}
+       {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
++            {(deck as { publicToken?: string | null }).publicToken ? <PublicLinkMark /> : null}
+       {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
+     </div>
+   );
+@@ -697,6 +699,7 @@ export function SpineMobile({
+             move={move}
+             friends={friendHide ? { hidden: friendHide.hidden, statusPill: status, prefs: friendHide.prefs, built, size: bodySize, canCommit: Boolean(offerFirstCommit) } : undefined}
+             wishlist={wishlistKeep}
++            share={{ token: (deck as { publicToken?: string | null }).publicToken ?? null }}
+           />
+         </div>
+       )}
+diff --git a/src/components/public/deck-page.tsx b/src/components/public/deck-page.tsx
+new file mode 100644
+index 00000000..e6701ac4
+--- /dev/null
++++ b/src/components/public/deck-page.tsx
+@@ -0,0 +1,162 @@
++"use client";
++// The public deck page (public deck link R1, design round 2026-12-17): what `/d/[token]` draws for anyone, signed in or
++// not. The public commander page's shell (`commander-page.tsx`): the top bar, from `lg` a 384px left column (the
++// commander, the heading, the commander-page link and the signed-out block) beside the list, and below `lg` one column
++// with the card on a band washed in its own art and the signed-out block last. The list is the friend deck page's
++// (`friend-deck-view.tsx`): the read-only groups by type, List and Cards, minus everything that reads a visitor (no
++// ownership dot, own band, key or shares). Like the friend page, nothing of the owner's money, plans or name is drawn.
++
++import { identityGradient } from "../../lib/cards/gradients";
++import { shortName } from "../../lib/cards/short-name";
++import { guildLabel } from "../../lib/copy/color-labels";
++import { publicDeckCopy } from "../../lib/copy/public-deck";
++import { preconsCopy } from "../../lib/copy/precons";
++import { groupByCardType, type DeckDetailCard } from "../../lib/decks/grouping";
++import { isBasicType } from "../../lib/decks/basic-type";
++import { CardDetailProvider } from "../cards/card-detail-provider";
++import { DecklistGroup } from "../decks/decklist-group";
++import { DECK_VIEWS, isDeckView } from "../decks/group-toggle";
++import { HoverPreviewProvider } from "../decks/hover-preview";
++import { BasicsLine } from "../decks/read-only-list";
++import { ReadOnlyCardTile } from "../decks/read-only-card-tile";
++import { useStoredView } from "../ui/use-stored-view";
++import { ViewToggle } from "../ui/view-toggle";
++import { ARROW_CLASS } from "../ui/chevron";
++import { PublicCardArt } from "./card-art";
++import { commanderPagePath } from "./links";
++import { SignedOutBlock } from "./signed-out-block";
++import { PublicTopBar } from "./top-bar";
++
++const c = publicDeckCopy.page;
++const VIEW_KEY = "the99:public:deckView";
++
++export type PublicDeckCard = Omit<DeckDetailCard, "auto"> & { slug: string };
++export type PublicDeck = {
++  name: string;
++  commanders: (PublicDeckCard & { commanderSlug: string | null })[];
++  cards: PublicDeckCard[];
++  colorIdentity: string[];
++  built: number;
++};
++
++const toDetail = (card: PublicDeckCard): DeckDetailCard => ({ ...card, owned: false, auto: false });
++
++function IdentityLine({ identity, count }: { identity: string[]; count: number }) {
++  return (
++    <div data-testid="public-deck-identity" className="mt-[10px] flex flex-wrap items-center gap-[5px] md:mt-0">
++      {identity.map((color) => (
++        <span key={color} aria-hidden className="inline-block h-[14px] w-[14px] flex-none rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,.4)] md:h-[16px] md:w-[16px]" style={{ background: `var(--${color.toLowerCase()})` }} />
++      ))}
++      <span className={`font-mono text-[12px] text-[color:var(--fg-faint)] ${identity.length > 0 ? "ml-[4px]" : ""}`}>
++        {identity.length === 0 ? "Colorless" : guildLabel(identity.map((x) => x.toUpperCase()))} · {c.cards(count)}
++      </span>
++    </div>
++  );
++}
++
++export function PublicDeckPage({ deck }: { deck: PublicDeck }) {
++  const [storedView, storeView] = useStoredView(VIEW_KEY, isDeckView);
++  const view = storedView ?? "list";
++  const card = view === "card";
++  const head = deck.commanders[0];
++  const basics = deck.cards.filter((x) => isBasicType(x.typeLine));
++  const listed = deck.cards.filter((x) => !isBasicType(x.typeLine));
++  const basicCopies = basics.reduce((n, x) => n + x.quantity, 0);
++  const groups = groupByCardType(listed.map(toDetail));
++  const siblings = [...deck.commanders.map((x) => x.oracleId), ...groups.flatMap(([, g]) => g.map((x) => x.oracleId))];
++  const commanderLine = deck.commanders.map((x) => x.name).join(" + ");
++  const faces = head ? head.name.split(" // ").map((name) => ({ name })) : [];
++
++  return (
++    <CardDetailProvider>
++      <div className="flex min-h-dvh flex-col bg-[color:var(--bg)] text-[color:var(--fg)]">
++        <PublicTopBar />
++        <main data-testid="public-deck-page" className="flex-1 md:px-[40px] md:pt-[44px] md:pb-[80px]">
++          <div className="mx-auto grid max-w-[1320px] grid-cols-1 lg:grid-cols-[384px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-[56px]">
++            <div className="flex flex-col md:gap-[14px] lg:col-start-1 lg:row-start-1">
++              <div className="relative flex justify-center gap-[12px] overflow-hidden bg-[color:var(--surface-sunken)] pt-[26px] pb-[24px] md:overflow-visible md:bg-transparent md:p-0">
++                <span
++                  aria-hidden
++                  className="pointer-events-none absolute inset-0 md:hidden"
++                  style={head?.imageUri
++                    ? { backgroundImage: `url("${encodeURI(head.imageUri)}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(28px)", transform: "scale(1.25)", opacity: 0.55 }
++                    : { background: identityGradient(deck.colorIdentity), opacity: 0.18 }}
++                />
++                {head?.imageUri ? (
++                  <span aria-hidden className="pointer-events-none absolute inset-0 md:hidden" style={{ background: "linear-gradient(180deg, color-mix(in srgb, var(--bg) 0%, transparent) 40%, color-mix(in srgb, var(--bg) 92%, transparent) 100%)" }} />
++                ) : null}
++                {head ? (
++                  <div className="relative flex flex-col items-center">
++                    <PublicCardArt name={head.name} faces={faces} imageUri={head.imageUri ?? null} backImageUri={null} colorIdentity={deck.colorIdentity} printing={null} size="commander" />
++                  </div>
++                ) : null}
++              </div>
++
++              <div className="flex flex-col px-[16px] pt-[20px] md:mt-[10px] md:gap-[4px] md:p-0">
++                <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{c.kicker}</span>
++                <h1 className="m-0 mt-[6px] font-display font-bold text-[24px] leading-[1.15] text-[color:var(--fg)] md:mt-[2px]">{deck.name}</h1>
++                <p className="m-0 mt-[6px] text-[13.5px] text-[color:var(--fg-body)] md:mt-0">{commanderLine}</p>
++              </div>
++              <div className="px-[16px] md:p-0">
++                <IdentityLine identity={deck.colorIdentity} count={deck.built + deck.commanders.length} />
++              </div>
++              {head?.commanderSlug ? (
++                <div className="mx-[16px] mt-[10px] border-y border-[color:var(--border)] md:mx-0 md:mt-0 md:border-b-0 md:pt-[4px]">
++                  <a href={commanderPagePath(head.commanderSlug)} className="inline-flex min-h-[44px] items-center gap-[8px] text-[14px] font-semibold text-[color:var(--accent-text)] no-underline">
++                    {c.asCommander(shortName(head.name))}
++                    <span aria-hidden className={ARROW_CLASS}>→</span>
++                  </a>
++                </div>
++              ) : null}
++            </div>
++
++            <div data-testid="public-deck-list" className="mt-[22px] flex min-w-0 flex-col px-[16px] md:px-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
++              <div className="flex items-center justify-between gap-[12px] pb-[6px]">
++                <p className="m-0 min-w-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:hidden">{c.listNotePhone}</p>
++                <p className="m-0 hidden min-w-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:block">{c.listNote}</p>
++                <ViewToggle options={DECK_VIEWS} value={view} onChange={storeView} />
++              </div>
++              <HoverPreviewProvider className="flex flex-col pt-[8px]">
++                <DecklistGroup
++                  readOnly
++                  stranger
++                  deckId=""
++                  view={view}
++                  label={deck.commanders.length === 1 ? preconsCopy.group.commander : preconsCopy.group.commanders}
++                  cards={deck.commanders.map(toDetail)}
++                  siblings={siblings}
++                  newestAsOf={null}
++                />
++                {groups.map(([label, group]) => {
++                  const lands = label === "Lands";
++                  return (
++                    <DecklistGroup
++                      key={label}
++                      readOnly
++                      stranger
++                      deckId=""
++                      view={view}
++                      label={label}
++                      cards={group}
++                      siblings={siblings}
++                      note={lands && basicCopies > 0 ? preconsCopy.group.basics(basicCopies) : undefined}
++                      noteColor="var(--fg-muted)"
++                      newestAsOf={null}
++                      footer={lands && basics.length > 0 && !card ? <BasicsLine basics={basics} tag={null} /> : null}
++                      footerCount={lands ? basicCopies : 0}
++                      cardTail={lands && card ? basics.map((b) => <ReadOnlyCardTile key={b.oracleId} card={toDetail(b)} siblings={siblings} basic={{ arts: 1 }} stranger />) : null}
++                    />
++                  );
++                })}
++              </HoverPreviewProvider>
++            </div>
++
++            <div className="mt-[30px] px-[16px] pb-[36px] md:p-0 lg:col-start-1 lg:row-start-2 lg:mt-[26px]">
++              <SignedOutBlock />
++            </div>
++          </div>
++        </main>
++      </div>
++    </CardDetailProvider>
++  );
++}
+diff --git a/src/components/public/og-deck-image.tsx b/src/components/public/og-deck-image.tsx
+new file mode 100644
+index 00000000..e228c64e
+--- /dev/null
++++ b/src/components/public/og-deck-image.tsx
+@@ -0,0 +1,29 @@
++import { identityGradient } from "../../lib/cards/gradients";
++import { publicDeckCopy } from "../../lib/copy/public-deck";
++import { INK, Lockup, OG_SIZE } from "./og-card-image";
++
++/**
++ * The public deck page's link-preview image (public deck link R1): the commander page's image (`og-commander-image.tsx`)
++ * with the deck in its place. The commander's art crop full bleed under the same shade, the kicker, the deck's name, its
++ * commanders, then its size and identity; with no art crop, the identity gradient. Never the owner's name.
++ */
++export function OgDeckImage({ deck }: { deck: { name: string; commanders: string; count: number; identity: string; colorIdentity: string[]; artCropUri: string | null } }) {
++  return (
++    <div style={{ ...OG_SIZE, display: "flex", position: "relative", overflow: "hidden", background: INK.bg, fontFamily: "Sans" }}>
++      {deck.artCropUri ? (
++        // eslint-disable-next-line @next/next/no-img-element -- drawn into a PNG by `next/og`, never served as a page.
++        <img src={deck.artCropUri} alt="" width={OG_SIZE.width} height={OG_SIZE.height} style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", objectFit: "cover" }} />
++      ) : (
++        <div style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", backgroundImage: identityGradient(deck.colorIdentity) }} />
++      )}
++      <div style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", backgroundImage: "linear-gradient(90deg, rgba(20,17,14,.92) 0%, rgba(20,17,14,.8) 48%, rgba(20,17,14,.15) 100%)" }} />
++      <div style={{ position: "absolute", left: 72, top: 68, width: 660, display: "flex", flexDirection: "column", gap: 20 }}>
++        <div style={{ display: "flex", fontFamily: "Mono", fontSize: 20, letterSpacing: "0.3em", textTransform: "uppercase", color: INK.accent }}>{publicDeckCopy.page.kicker}</div>
++        <div style={{ display: "flex", fontFamily: "Display", fontWeight: 700, fontSize: 54, lineHeight: 1.1, color: INK.fg }}>{deck.name}</div>
++        <div style={{ display: "flex", fontSize: 27, lineHeight: 1.5, color: INK["fg-body"] }}>{deck.commanders}</div>
++        <div style={{ display: "flex", fontFamily: "Mono", fontSize: 23, color: INK["fg-muted"] }}>{`${deck.count} cards · ${deck.identity}`}</div>
++      </div>
++      <Lockup at={{ left: 72, bottom: 44 }} />
++    </div>
++  );
++}
+diff --git a/src/lib/copy/public-deck.ts b/src/lib/copy/public-deck.ts
+new file mode 100644
+index 00000000..af6a80b4
+--- /dev/null
++++ b/src/lib/copy/public-deck.ts
+@@ -0,0 +1,45 @@
++// Public deck link R1 (design round 2026-12-17): the owner's Share a link step in the deck ⋯ menu, and the signed-out
++// deck page a link opens. DRAFT: copy-review. US English, no em dashes.
++
++export const publicDeckCopy = {
++  /** The ⋯ menu row (who-sees-it group, above Hidden from friends) and its state hint. */
++  menu: {
++    row: "Share a link",
++    on: "On",
++    off: "Off",
++    /** The deck header's mark and the /decks key's word (R2): a deck with a live link. */
++    mark: "Public link",
++    key: "public link",
++    rowAria: (deckName: string, on: boolean) => `Share a link to ${deckName}, ${on ? "on" : "off"}`,
++  },
++  /** The step the row opens: the dropdown widens to the delete pane's width; on the phone the sheet's ‹ step. */
++  step: {
++    heading: "Share a link",
++    lead: "Anyone with the link can see this deck, signed in or not.",
++    shows: "They see its commander and cards.",
++    hides: "Never prices, what you still need to buy, notes, or what you own.",
++    toggle: "Anyone with the link",
++    toggleLine: "Off until you select it",
++    linkAria: "Link to this deck",
++    copy: "Copy",
++    copied: "Copied",
++    share: "Share",
++    open: "Open the page",
++    meta: "Works until you deselect it. Selecting it again makes a new link, so old copies stop working.",
++    failedOn: "We couldn’t make the link. Try again.",
++    failedOff: "We couldn’t turn the link off. It still works. Try again.",
++  },
++  /** The public page (`/d/[token]`). */
++  page: {
++    kicker: "Commander deck",
++    cards: (count: number) => (count === 1 ? "1 card" : `${count.toLocaleString("en-US")} cards`),
++    listNote: "By type, A–Z within each group · press a card for its page",
++    listNotePhone: "By type, A–Z · press a card for its page",
++    asCommander: (short: string) => `${short} as a commander`,
++  },
++  /** The link preview. */
++  linkPreview: {
++    title: (deckName: string) => `${deckName} · a Commander deck on The 99`,
++    description: (commanders: string, count: number, identity: string) => `${commanders} · ${count} cards · ${identity}`,
++  },
++} as const;

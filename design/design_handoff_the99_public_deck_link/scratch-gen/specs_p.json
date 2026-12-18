@@ -1,0 +1,66 @@
+[
+{
+"id": "page-1300",
+"w": 1300,
+"h": 900,
+"fix": {}
+},
+{
+"id": "pagefull-1300",
+"w": 1300,
+"h": 900,
+"fix": {},
+"full": true
+},
+{
+"id": "cards-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"ls": {
+"the99:public:deckView": "card"
+},
+"artOnly": true
+}
+},
+{
+"id": "gone-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"gone": true
+}
+},
+{
+"id": "page-390",
+"w": 390,
+"h": 844,
+"fix": {}
+},
+{
+"id": "pagefull-390",
+"w": 390,
+"h": 844,
+"fix": {},
+"full": true
+},
+{
+"id": "cards-390",
+"w": 390,
+"h": 844,
+"fix": {
+"ls": {
+"the99:public:deckView": "card"
+},
+"artOnly": true
+}
+},
+{
+"id": "gone-390",
+"w": 390,
+"h": 844,
+"fix": {
+"gone": true
+}
+}
+]

@@ -1,0 +1,246 @@
+[
+{
+"id": "rest-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"path": "/decks/d1",
+"token": null
+},
+"click": []
+},
+{
+"id": "rest-390",
+"w": 390,
+"h": 844,
+"fix": {
+"path": "/decks/d1",
+"token": null
+},
+"click": []
+},
+{
+"id": "menu-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"path": "/decks/d1",
+"token": null
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true"
+]
+},
+{
+"id": "menu-390",
+"w": 390,
+"h": 844,
+"fix": {
+"path": "/decks/d1",
+"token": null
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true"
+]
+},
+{
+"id": "menuon-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"path": "/decks/d1",
+"token": "k7Qx2mPa9vRt"
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true"
+]
+},
+{
+"id": "menuon-390",
+"w": 390,
+"h": 844,
+"fix": {
+"path": "/decks/d1",
+"token": "k7Qx2mPa9vRt"
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true"
+]
+},
+{
+"id": "off-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"path": "/decks/d1",
+"token": null
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true",
+"[data-share-row] >> visible=true"
+]
+},
+{
+"id": "off-390",
+"w": 390,
+"h": 844,
+"fix": {
+"path": "/decks/d1",
+"token": null
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true",
+"[data-share-row] >> visible=true"
+]
+},
+{
+"id": "on-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"path": "/decks/d1",
+"token": null
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true",
+"[data-share-row] >> visible=true",
+"[data-share-toggle] >> visible=true"
+]
+},
+{
+"id": "on-390",
+"w": 390,
+"h": 844,
+"fix": {
+"path": "/decks/d1",
+"token": null
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true",
+"[data-share-row] >> visible=true",
+"[data-share-toggle] >> visible=true"
+]
+},
+{
+"id": "share-390",
+"w": 390,
+"h": 844,
+"fix": {
+"path": "/decks/d1",
+"token": "k7Qx2mPa9vRt",
+"canShare": true
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true",
+"[data-share-row] >> visible=true"
+]
+},
+{
+"id": "copied-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"path": "/decks/d1",
+"token": "k7Qx2mPa9vRt"
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true",
+"[data-share-row] >> visible=true",
+"[data-share-link] button:has-text('Copy') >> visible=true"
+]
+},
+{
+"id": "copied-390",
+"w": 390,
+"h": 844,
+"fix": {
+"path": "/decks/d1",
+"token": "k7Qx2mPa9vRt"
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true",
+"[data-share-row] >> visible=true",
+"[data-share-link] button:has-text('Copy') >> visible=true"
+]
+},
+{
+"id": "refused-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"path": "/decks/d1",
+"token": null,
+"refuse": true
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true",
+"[data-share-row] >> visible=true",
+"[data-share-toggle] >> visible=true"
+]
+},
+{
+"id": "refused-390",
+"w": 390,
+"h": 844,
+"fix": {
+"path": "/decks/d1",
+"token": null,
+"refuse": true
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true",
+"[data-share-row] >> visible=true",
+"[data-share-toggle] >> visible=true"
+]
+},
+{
+"id": "refusedoff-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"path": "/decks/d1",
+"token": "k7Qx2mPa9vRt",
+"refuse": true
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true",
+"[data-share-row] >> visible=true",
+"[data-share-toggle] >> visible=true"
+]
+},
+{
+"id": "refusedoff-390",
+"w": 390,
+"h": 844,
+"fix": {
+"path": "/decks/d1",
+"token": "k7Qx2mPa9vRt",
+"refuse": true
+},
+"click": [
+"button[aria-expanded][aria-label*='Prime Time'] >> visible=true",
+"[data-share-row] >> visible=true",
+"[data-share-toggle] >> visible=true"
+]
+},
+{
+"id": "head-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"path": "/decks/d1",
+"token": "k7Qx2mPa9vRt"
+},
+"click": []
+},
+{
+"id": "head-390",
+"w": 390,
+"h": 844,
+"fix": {
+"path": "/decks/d1",
+"token": "k7Qx2mPa9vRt"
+},
+"click": []
+}
+]
