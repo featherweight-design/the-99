@@ -27,6 +27,8 @@ export type Finding = {
   cards: CardRef[];
   /** Set on the combo finding alone: its receipt draws pairs, not a grid. */
   combos: ComboRef[] | null;
+  /** The combo finding alone: held combos that cannot go off in this deck. Never in `count`. */
+  notLive: ComboRef[];
 };
 
 /**
@@ -47,6 +49,7 @@ export function findings(profile: DeckProfile): Finding[] {
     count: number,
     cards: CardRef[],
     combos: ComboRef[] | null = null,
+    notLive: ComboRef[] = [],
   ): Finding => ({
     id,
     count,
@@ -54,13 +57,14 @@ export function findings(profile: DeckProfile): Finding[] {
     state: findingState(count, id !== "tutors"),
     cards,
     combos,
+    notLive,
   });
 
   return [
     entry("gameChangers", b.gameChangers.length, b.gameChangers),
     entry("massLandDenial", b.massLandDenial.length, b.massLandDenial),
     entry("extraTurns", b.extraTurns.length, b.extraTurns),
-    entry("twoCardCombos", b.twoCardCombos.length, pieces(b.twoCardCombos), b.twoCardCombos),
+    entry("twoCardCombos", b.twoCardCombos.length, pieces([...b.twoCardCombos, ...(b.notLiveCombos ?? [])]), b.twoCardCombos, b.notLiveCombos ?? []),
     entry("tutors", b.comboReach.tutors.length, b.comboReach.tutors),
   ];
 }

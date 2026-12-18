@@ -23,7 +23,8 @@ const NAMES_PHONE = 3;
  * behind every one that has cards.
  *
  * ONE RULE GOVERNS THE TAB: the climb states, the findings open. A present finding's control
- * opens its receipt and a zero draws no control at all; the section's only other control is the
+ * opens its receipt and a zero draws no control at all, except the combo tile holding combos that are
+ * not live in this deck (combo needs R1), whose "see why" opens onto them; the section's only other control is the
  * head row's `How we make these decisions →`, which is about all five rather than any one.
  *
  * ONE LIST AT BOTH WIDTHS, restyled rather than drawn twice. Desktop lays the five out as tiles
@@ -72,8 +73,12 @@ function FindingItem({
   onOpen: () => void;
 }) {
   const empty = finding.state === "empty";
+  // NOT LIVE (combo needs R1): a held combo this deck can't make go off. It never moves the figure,
+  // but a tile holding one is not empty: it names the pair and opens onto why it doesn't count.
+  const notLive = finding.notLive ?? [];
+  const quiet = empty && notLive.length === 0;
   const label = copy.labels[finding.id];
-  const names = namesOf(finding, art);
+  const names = namesOf(finding.count === 0 && notLive.length > 0 ? { ...finding, combos: notLive } : finding, art);
   // FAST MANA RIDES THE GAME CHANGERS TILE (Dec 2026 rules). Wizards' Permanent Fast Mana is a
   // category inside the Game Changers list, so it is a line on this tile, never a sixth tile.
 
@@ -90,7 +95,7 @@ function FindingItem({
         // come back at `md`, bring only the WIDTH (`border-b-[1px]`), never the bare utility.
         "flex flex-col border-b border-b-[color:var(--border)] last:border-b-0 "
         + "md:rounded-[9px] md:border md:border-[color:var(--border-strong)] md:last:border-b-[1px] md:bg-[color:var(--surface)] md:gap-[7px] md:px-[14px] md:py-[12px] "
-        + (empty
+        + (quiet
           ? "px-[13px] py-[11px] max-md:opacity-50 "
           : "px-[13px] pt-[11px] ")
       }
@@ -109,8 +114,8 @@ function FindingItem({
         {/* On its own line on desktop, beside the figure on the phone. */}
         <span className="flex flex-wrap items-center gap-[7px] md:basis-full">
           <span
-            className={"text-[12.5px] md:text-[12px] " + (empty ? "font-medium" : "font-semibold")}
-            style={{ color: empty ? "var(--fg-muted)" : "var(--fg)" }}
+            className={"text-[12.5px] md:text-[12px] " + (quiet ? "font-medium" : "font-semibold")}
+            style={{ color: quiet ? "var(--fg-muted)" : "var(--fg)" }}
           >
             {label}
           </span>
@@ -125,7 +130,7 @@ function FindingItem({
         </span>
       </div>
 
-      {empty ? (
+      {quiet ? (
         // Desktop only. The phone's empty row is one line, and the zero already says it.
         <span className="hidden md:block text-[10.5px]" style={{ color: "var(--fg-disabled)" }}>
           {copy.empty}
@@ -139,6 +144,15 @@ function FindingItem({
             <span className="md:hidden">{names.phone}</span>
             <span className="hidden md:inline">{names.desktop}</span>
           </span>
+          {notLive.length > 0 ? (
+            <span
+              data-testid="finding-not-live"
+              className="mt-[2px] pl-[26px] text-[11.5px] font-medium leading-[1.5] md:mt-0 md:pl-0 md:text-[10.5px] md:leading-normal"
+              style={{ color: "var(--fg-body)" }}
+            >
+              {copy.notLive(notLive.length)}
+            </span>
+          ) : null}
           {fast > 0 ? (
             <span
               data-testid="finding-fast-mana"
@@ -152,12 +166,12 @@ function FindingItem({
             <button
               type="button"
               onClick={onOpen}
-              aria-label={copy.openAria(finding.count, label)}
+              aria-label={finding.combos && finding.count === 0 ? copy.openNotLiveAria : copy.openAria(finding.count, label)}
               aria-haspopup="dialog"
               className="inline-flex min-h-[44px] md:min-h-0 items-center bg-transparent border-0 p-0 font-mono text-[10px] md:text-[9.5px] cursor-pointer text-[color:var(--accent-text)]"
             >
               <span className="border-b border-b-[color:var(--accent)] border-dotted border-[color:var(--accent)]">
-                {finding.combos ? copy.openCombo(finding.count) : copy.open(finding.count)}
+                {finding.combos ? (finding.count === 0 ? copy.openNotLive : copy.openCombo(finding.count)) : copy.open(finding.count)}
                 <span aria-hidden className={`${ARROW_CLASS} md:hidden`}>{"\u00a0→"}</span>
               </span>
             </button>

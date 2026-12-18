@@ -272,3 +272,43 @@ describe("a card opened from the receipt", () => {
     expect(cardDialog().parentElement!.dataset.stacked).toBeUndefined();
   });
 });
+
+// Combo needs R1: Gilraen + Village Bell-Ringer held, with nothing in the deck that taps for mana.
+describe("a combo not live in this deck", () => {
+  const notLive = combo({
+    variantId: "847-2059",
+    cards: [{ oracleId: "gilraen", name: "Gilraen, Dúnedain Protector" }, { oracleId: "bell", name: "Village Bell-Ringer" }],
+    notablePrerequisites: "Creatures you control can tap to produce at least {2}.",
+  });
+  const mountNotLive = () =>
+    render(
+      <CardDetailProvider fetchCard={async (id) => card(id)}>
+        <FindingsBlock
+          profile={deckProfile({ cards: [COMMANDER, profileCard("gilraen"), profileCard("bell")], twoCardCombos: [notLive] })}
+          art={new Map()}
+        />
+      </CardDetailProvider>,
+    );
+
+  it("keeps the figure at 0 but names the pair, says it is not live, and opens on see why", () => {
+    mountNotLive();
+    const f = item("twoCardCombos");
+    expect(f.textContent).toContain(copy.findings.comboPair("Gilraen, Dúnedain Protector", "Village Bell-Ringer"));
+    expect(within(f).getByTestId("finding-not-live").textContent).toBe(copy.findings.notLive(1));
+    const open = within(f).getByRole("button");
+    expect(open.textContent).toContain(copy.findings.openNotLive);
+    expect(open.getAttribute("aria-label")).toBe(copy.findings.openNotLiveAria);
+    // Not drawn as a bare zero: the quiet look is for a tile with nothing behind it.
+    expect(f.className).not.toContain("max-md:opacity-50");
+  });
+
+  it("opens onto a Not live group whose combo says what is missing and that it isn't counted", () => {
+    mountNotLive();
+    fireEvent.click(within(item("twoCardCombos")).getByRole("button"));
+    const receipt = screen.getByTestId("receipt-modal");
+    expect(within(receipt).getByTestId("receipt-not-live").textContent).toContain(copy.receipt.notLiveHeading);
+    const body = within(receipt).getByTestId("receipt-combo");
+    expect(body.querySelector('[data-combo-live="missing"]')?.textContent).toBe(copy.receipt.live.missing.mana);
+    expect(body.textContent).toContain(copy.receipt.notLiveFoot);
+  });
+});

@@ -62,4 +62,16 @@ describe("findings", () => {
     ).find((x) => x.id === "extraTurns")!;
     expect(f).toMatchObject({ count: 1, state: "present", combos: null });
   });
+
+  // Combo needs R1: a held combo this deck can't make go off is on the tile but never in its figure.
+  it("keeps a not-live combo out of the count, and on the finding", () => {
+    const needsMana = { ...combo("v-not-live", ["gilraen", "bell"]), notablePrerequisites: "Creatures you control can tap to produce at least {2}." };
+    const list = findings(
+      deckProfile({ cards: [COMMANDER, profileCard("gilraen"), profileCard("bell")], twoCardCombos: [needsMana] }),
+    );
+    const combos = list.find((f) => f.id === "twoCardCombos")!;
+    expect(combos).toMatchObject({ count: 0, state: "empty" });
+    expect(combos.notLive.map((c) => c.variantId)).toEqual(["v-not-live"]);
+    expect(combos.cards.map((c) => c.oracleId)).toEqual(["gilraen", "bell"]);
+  });
 });
