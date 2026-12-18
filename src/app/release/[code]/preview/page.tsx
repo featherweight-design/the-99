@@ -10,7 +10,7 @@ import { requestFlags } from "../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../lib/stores/preference";
 import { storePreferenceEnabled } from "../../../../lib/stores/flag";
 import { releaseByCode } from "../../../../lib/releases/records";
-import { longDate, loadReleasePage } from "../../../../lib/releases/page";
+import { longDate, loadReleaseFriends, loadReleasePage } from "../../../../lib/releases/page";
 import { parsePreviewStage, previewAsOf } from "../../../../lib/releases/preview";
 import { StoreProvider } from "../../../../components/stores/store-provider";
 import { ReleasePage } from "../../../../components/release/release-page";
@@ -31,11 +31,13 @@ export default async function ReleasePreviewRoute({ params, searchParams }: {
   const store = await readerStoreForPage(userId, env);
   const view = await loadReleasePage(userId, record, asOf, store, env);
   if (!view) notFound();
+  const friends = await loadReleaseFriends(userId, view.oracleIds);
   return (
     <main>
       <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
         <ReleasePage
           view={view}
+          friends={friends}
           preview={<ReleasePreviewBar code={record.code} stage={stage} asOf={longDate(asOf.toISOString().slice(0, 10))} />}
         />
       </StoreProvider>

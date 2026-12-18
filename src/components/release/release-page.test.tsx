@@ -28,7 +28,7 @@ const view = (over: Partial<ReleaseView> = {}): ReleaseView => ({
   ],
   decks: [], commanders: [], precons: [],
   story: { url: "https://magic.wizards.com/en/story", pieces: [], next: null },
-  yourSet: { owned: 14, of: 271 }, friends: [], prices: [], newestAsOf: null,
+  yourSet: { owned: 14, of: 271 }, oracleIds: [], prices: [], newestAsOf: null,
   ...over,
 });
 
@@ -51,12 +51,16 @@ describe("ReleasePage", () => {
 
   it("on release day: each deck's colour fits at full art, three on a phone, the rest on the set page filtered to the deck", () => {
     const cells = ["1", "2", "3", "4"].map((id) => cell(id));
-    const { container } = render(<ReleasePage view={view({ decks: [{ id: "d1", name: "Merfolk", commander: "Tishana", cells, more: 5 }] })} />);
+    const { container } = render(<ReleasePage view={view({ decks: [{ id: "d1", name: "Merfolk", commander: "Tishana", cells, more: 5, morePhone: 1 }] })} />);
     const box = container.querySelector("[data-release-block='release-decks']") as HTMLElement;
     expect(within(box).getByText(c.decks.colours)).toBeInTheDocument();
     expect(within(box).getByText(c.decks.coloursWait("Feb 19"))).toBeInTheDocument();
     expect(within(box).getByRole("link", { name: "Open in Consider ›" })).toHaveAttribute("href", "/decks/d1?tab=consider");
     expect(within(box).getByRole("link", { name: c.decks.more(5) })).toHaveAttribute("href", "/collection/sets/nau?deck=d1");
+    // On a phone the box draws three, so its own count of the rest.
+    const phone = within(box).getByRole("link", { name: c.decks.more(1) });
+    expect(phone.className).toContain("md:hidden");
+    expect(within(box).getByRole("link", { name: c.decks.more(5) }).className).toContain("max-md:hidden");
     const drawn = [...box.querySelectorAll("[data-release-cell]")];
     expect(drawn.map((d) => d.className.includes("max-md:hidden"))).toEqual([false, false, false, true]);
     // R16: a missing card's art at full strength on this page.
@@ -64,7 +68,7 @@ describe("ReleasePage", () => {
   });
 
   it("from day 14: EDHREC's picks for the commander, and Build around on each new commander with its cost", () => {
-    render(<ReleasePage view={view({ fit: "edhrec", decks: [{ id: "d1", name: "Merfolk", commander: "Tishana", cells: [cell("1")], more: 0 }], commanders: [cell("9")] })} />);
+    render(<ReleasePage view={view({ fit: "edhrec", decks: [{ id: "d1", name: "Merfolk", commander: "Tishana", cells: [cell("1")], more: 0, morePhone: 0 }], commanders: [cell("9")] })} />);
     expect(screen.getByText(c.decks.edhrec("Tishana"))).toBeInTheDocument();
     expect(screen.queryByText(c.commanders.wait("Feb 19"))).toBeNull();
     expect(screen.getByRole("link", { name: c.commanders.build })).toHaveAttribute("href", "/decks/new?commander=o-9");
@@ -78,7 +82,7 @@ describe("ReleasePage", () => {
   });
 
   it("lists friends with spares, each with Trade into their Spares tab", () => {
-    render(<ReleasePage view={view({ friends: [{ publicId: "p1", name: named("Colin"), art: null, spares: 3 }] })} />);
+    render(<ReleasePage view={view()} friends={[{ publicId: "p1", name: named("Colin"), art: null, spares: 3 }]} />);
     expect(screen.getByText(c.friends.spares(3))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: c.friends.trade })).toHaveAttribute("href", "/friends/p1/spares");
   });

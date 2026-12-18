@@ -23,14 +23,17 @@ import type { Store } from "../stores/rows";
 import type { ThirdPartyName } from "../person-name/brand";
 import { loadReleaseColourFits, releaseLegendsQuery, type ReleaseDeckFits, type ReleaseLegendRow } from "./fits";
 import type { ReleaseRecord } from "./records";
+import { captureServerError } from "../sentry/capture";
 
 type Reader = Pick<typeof db, "execute">;
 
 /** Cells a deck's box draws: six from md, three on a phone (the component hides past three), then "N more in the set". */
 export const RELEASE_DECK_CELLS = 6;
+export const RELEASE_DECK_CELLS_PHONE = 3;
 
 export type HeroCard = { oracleId: string; name: string; image: string; art: string | null };
-export type ReleaseDeck = { id: string; name: string; commander: string; cells: Cell[]; more: number };
+/** `more`: the main set's fits past the six cells drawn from md; `morePhone`: past the three a phone draws. */
+export type ReleaseDeck = { id: string; name: string; commander: string; cells: Cell[]; more: number; morePhone: number };
 export type ReleaseFriend = { publicId: string; name: ThirdPartyName; art: string | null; spares: number };
 export type ReleaseStoryPiece = { n: number; of: number; href: string; title: string; arc: string };
 export type ReleaseView = {
@@ -52,7 +55,8 @@ export type ReleaseView = {
   precons: PreconRow[];
   story: { url: string; pieces: ReleaseStoryPiece[]; next: string | null };
   yourSet: { owned: number; of: number };
-  friends: ReleaseFriend[];
+  /** Every card of the release, for the friends' spares read the route makes outside the cache (`loadReleaseFriends`). */
+  oracleIds: string[];
   /** The release's prices in the reader's store, by printing, as the set page reads them. */
   prices: PrintingPriceRow[];
   newestAsOf: string | null;
@@ -90,7 +94,8 @@ export function deckBoxes(
     if (cells.length === 0) return [];
     const shown = cells.slice(0, RELEASE_DECK_CELLS);
     const mainOf = (list: readonly Cell[]) => list.filter(isMain).length;
-    return [{ id: d.id, name: d.name, commander: d.commander, cells: shown, more: Math.max(0, mainOf(cells) - mainOf(shown)) }];
+    const past = (n: number) => Math.max(0, mainOf(cells) - mainOf(cells.slice(0, n)));
+    return [{ id: d.id, name: d.name, commander: d.commander, cells: shown, more: past(RELEASE_DECK_CELLS), morePhone: past(RELEASE_DECK_CELLS_PHONE) }];
   });
 }
 
@@ -153,6 +158,19 @@ export function storyPieces(arcId: string | null, out: ReadonlyMap<string, Reado
   return { pieces, next: pieces.length > 0 && upcoming ? shortDate(utcDay(upcoming)) : null };
 }
 
+/**
+ * Friends with spares from the release (R8). Read on every request, apart from the cached page: a friend's spares change
+ * without touching this reader's cache tag. A failed read leaves the block out and is reported.
+ */
+export async function loadReleaseFriends(userId: string, oracleIds: readonly string[]): Promise<ReleaseFriend[]> {
+  try {
+    return friendRows(await loadFriendSpares(userId, oracleIds));
+  } catch (error) {
+    captureServerError("release-friends", error);
+    return [];
+  }
+}
+
 type DeckRow = { id: string; name: string; commander: string | null };
 type HeroRow = { set_code: string; collector_number: string; oracle_id: string; name: string; image: string | null; art: string | null };
 
@@ -209,7 +227,6 @@ export async function loadReleasePage(
     .filter((x): x is Cell => x !== null);
   const codes = new Set(record.codes);
   const setPrecons = precons.filter((p) => codes.has(p.setCode.toLowerCase()));
-  const spares = await loadFriendSpares(userId, [...new Set(cells.all.map((x) => x.oracleId))]).catch(() => []);
   const mainCells = cells.all.filter((x) => cells.codeOf.get(x.scryfallId) === main.set.code);
   const figures = indexFiguresOf(mainCells, main.set.baseSetSize);
   const hero = (["0", "1", "2"] as const).map((_, i) => {
@@ -234,7 +251,7 @@ export async function loadReleasePage(
     precons: setPrecons,
     story: { url: record.storyUrl, ...storyPieces(record.loreArc, out, asOf) },
     yourSet: { owned: figures.owned, of: figures.baseSetSize ?? mainCells.length },
-    friends: friendRows(spares),
+    oracleIds: [...new Set(cells.all.map((x) => x.oracleId))],
     prices: present.flatMap((g) => g.prices),
     newestAsOf: newest,
   };

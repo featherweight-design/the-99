@@ -17,12 +17,13 @@ import { PreconTile } from "../decks/precons/precon-tile";
 import { Face } from "../social/face";
 import { PANEL } from "../social/section-panel";
 import { CARD_GRID_TRACKS } from "../ui/card-grid";
-import { useCardDetailIfAny } from "../cards/card-detail-provider";
+import { useRouter } from "next/navigation";
+import { CardDetailProvider, useCardDetailIfAny } from "../cards/card-detail-provider";
 import { ReleaseHero } from "./release-hero";
 import { releaseCopy as c } from "../../lib/copy/release";
 import { parseAsOf, type PriceFact } from "../../lib/decks/price";
 import type { Cell } from "../../lib/sets/completion";
-import type { ReleaseView } from "../../lib/releases/page";
+import type { ReleaseFriend, ReleaseView } from "../../lib/releases/page";
 import { PersonText } from "../../lib/person-name";
 
 const LINK = "font-sans text-[13px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] md:hover:text-[color:var(--accent-text)]";
@@ -54,7 +55,17 @@ function Cells({ cells, foot, cap = false, prices, newest, onOpen }: Grid & { ce
   );
 }
 
-export function ReleasePage({ view, preview }: { view: ReleaseView; preview?: ReactNode }) {
+/** The page in its own card modal (as the set page's grid): a cell opens the card; a printing picked there redraws the page. */
+export function ReleasePage(props: { view: ReleaseView; friends?: ReleaseFriend[]; preview?: ReactNode }) {
+  const router = useRouter();
+  return (
+    <CardDetailProvider onArtChange={() => router.refresh()}>
+      <ReleaseBody {...props} />
+    </CardDetailProvider>
+  );
+}
+
+function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; friends?: ReleaseFriend[]; preview?: ReactNode }) {
   const edhrec = view.fit === "edhrec";
   const detail = useCardDetailIfAny();
   const prices = useMemo(() => {
@@ -88,9 +99,11 @@ export function ReleasePage({ view, preview }: { view: ReleaseView; preview?: Re
                   </p>
                   <Cells cells={d.cells} cap {...g} />
                 </div>
-                {d.more > 0 ? (
-                  <DeckBoxFoot>
-                    <Link href={`/collection/sets/${view.code}?deck=${d.id}`} className={`${LINK} self-start`}>{c.decks.more(d.more)}</Link>
+                {/* The rest on the set page filtered to this deck: past three on a phone, past six from md. */}
+                {d.morePhone > 0 || d.more > 0 ? (
+                  <DeckBoxFoot className={d.more > 0 ? "" : "md:hidden"}>
+                    {d.morePhone > 0 ? <Link href={`/collection/sets/${view.code}?deck=${d.id}`} className={`${LINK} self-start md:hidden`}>{c.decks.more(d.morePhone)}</Link> : null}
+                    {d.more > 0 ? <Link href={`/collection/sets/${view.code}?deck=${d.id}`} className={`${LINK} self-start max-md:hidden`}>{c.decks.more(d.more)}</Link> : null}
                   </DeckBoxFoot>
                 ) : null}
               </DeckBox>
@@ -153,10 +166,10 @@ export function ReleasePage({ view, preview }: { view: ReleaseView; preview?: Re
             </div>
           </Block>
 
-          {view.friends.length > 0 ? (
-            <Block id="release-friends" title={c.sections.friends} count={String(view.friends.length)}>
+          {friends.length > 0 ? (
+            <Block id="release-friends" title={c.sections.friends} count={String(friends.length)}>
               <ul className={`${PANEL} !mt-0 m-0 flex list-none flex-col p-0`}>
-                {view.friends.map((f, i) => (
+                {friends.map((f, i) => (
                   <li key={f.publicId} className={`flex min-h-[56px] items-center gap-[12px] px-[14px] py-[8px] md:px-[16px] ${i > 0 ? "[border-top:1px_solid_var(--border)]" : ""}`}>
                     <Face name={f.name} commander={f.art ? { artCropUri: f.art } : null} size={36} />
                     <span className="flex min-w-0 flex-1 flex-col">

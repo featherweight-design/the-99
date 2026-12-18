@@ -71,7 +71,10 @@ describe("the release's cells", () => {
     expect(boxes[1].cells).toHaveLength(6);
     // Eight main-set fits, six drawn: two more on the set page; the Commander-set card is not counted there.
     expect(boxes[1].more).toBe(2);
+    // A phone draws three: five more of the main set's eight.
+    expect(boxes[1].morePhone).toBe(5);
     expect(boxes[0].more).toBe(0);
+    expect(boxes[0].morePhone).toBe(0);
   });
 });
 

@@ -11,7 +11,7 @@ import { readerStoreForPage } from "../../../lib/stores/preference";
 import { storePreferenceEnabled } from "../../../lib/stores/flag";
 import { releaseEnabled } from "../../../lib/releases/flag";
 import { releaseByCode, releaseMoment } from "../../../lib/releases/records";
-import { loadReleasePage } from "../../../lib/releases/page";
+import { loadReleaseFriends, loadReleasePage } from "../../../lib/releases/page";
 import { StoreProvider } from "../../../components/stores/store-provider";
 import { ReleasePage } from "../../../components/release/release-page";
 
@@ -31,10 +31,11 @@ export default async function ReleaseRoute({ params }: { params: Promise<{ code:
   const day = now.toISOString().slice(0, 10);
   const view = await cacheForUser(userId, ["release-1", record.code, store, day], () => loadReleasePage(userId, record, now, store, env));
   if (!view) notFound();
+  const friends = await loadReleaseFriends(userId, view.oracleIds);
   return (
     <main>
       <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
-        <ReleasePage view={view} />
+        <ReleasePage view={view} friends={friends} />
       </StoreProvider>
     </main>
   );
