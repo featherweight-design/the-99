@@ -1014,7 +1014,7 @@ export function SetGridView(props: SetGridViewProps) {
             </p>
             {release ? (
               <p data-set-release-door className="pt-[2px] font-mono text-[11px]">
-                <Link href={release.href} className="text-[color:var(--accent-text)]">{releaseCopy.setDoor}</Link>
+                <Link href={release.href} className="text-[color:var(--accent-text)]">{releaseCopy.setDoor}<PendingReporter href={release.href} /></Link>
               </p>
             ) : null}
           </div>

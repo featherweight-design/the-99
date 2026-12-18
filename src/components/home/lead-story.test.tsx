@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeedView } from "../../lib/feed/home";
 import { feedCopy } from "../../lib/copy/feed";
+import { releaseCopy } from "../../lib/copy/release";
 import { spareCopy } from "../../lib/copy/social";
 import { LeadSlot, LeadStory } from "./lead-story";
 import { named } from "../../lib/person-name/mint";
@@ -303,7 +304,7 @@ describe("LeadSlot, a release", () => {
     expect(story.querySelector("[data-release-lead-fan='3']")?.querySelectorAll("img")).toHaveLength(3);
     expect(within(story).getByRole("heading", { level: 3 }).textContent).toBe("Nauctis: The Sunken Realm is out");
     expect(within(story).getByText("New cards in the colours of three of your decks, four Commander decks and the story.")).toBeTruthy();
-    expect(within(story).getByRole("link", { name: "See the release ›" })).toHaveAttribute("href", "/release/nau");
+    expect(within(story).getByRole("link", { name: `${releaseCopy.home.press} ›` })).toHaveAttribute("href", "/release/nau");
     expect(container.querySelector("[data-lead-x]")).not.toBeNull();
   });
 

@@ -5,6 +5,7 @@
 // the card when two overlap. A fan needs all three hero cards; with fewer the headliner stands alone.
 
 import Link from "next/link";
+import { PendingReporter } from "../shell/pending-reporter";
 import type { FeedView } from "../../lib/feed/home";
 import { releaseCopy } from "../../lib/copy/release";
 import { feedAge } from "../../lib/feed/age";
@@ -50,6 +51,7 @@ export function ReleaseLead({ item, now, onDismiss }: { item: FeedView; now: str
         <div className="mt-[8px] flex">
           <Link href={item.href ?? `/release/${r.code}`} className="inline-flex h-[40px] items-center justify-center rounded-[8px] bg-[color:var(--accent)] px-[16px] font-sans text-[13.5px] font-semibold whitespace-nowrap text-[color:var(--bg)] no-underline md:h-[36px] md:text-[13px]">
             {`${releaseCopy.home.press} ›`}
+            <PendingReporter href={item.href ?? `/release/${r.code}`} />
           </Link>
         </div>
       </div>
