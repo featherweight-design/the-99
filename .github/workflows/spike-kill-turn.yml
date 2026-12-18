@@ -1,0 +1,49 @@
+name: Kill turn spike
+
+# Dispatch only, READ ONLY: the 2026-12-18 speed spike (`pnpm spike:kill-turn`), on PRODUCTION's stored readings, so it can
+# run without a local machine (the owner approved a read-only run). Selects only, in a read-only transaction; no write, no
+# model call. Fails closed: it refuses any database whose own `neon.branch_id` is not production's, before it reads.
+# Prints counts by bracket; deck names only for the account given in `named_user` (the owner's own).
+#
+# Secret: `CATALOG_DATABASE_URL` in the `catalog-production` environment (as `Rules moves backfill`).
+on:
+  workflow_dispatch:
+    inputs:
+      named_user:
+        description: Clerk user id whose decks are listed by name (others are counts only)
+        type: string
+        default: ""
+
+concurrency:
+  group: spike-kill-turn
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Dispatch from main only: a branch dispatch would run that branch's code with production's secrets.
+    if: github.ref == 'refs/heads/main'
+    environment: catalog-production
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    env:
+      SPIKE_TARGET_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+      # Production's branch (`PRODUCTION_BRANCH`, scripts/lib/scratch-branch.mjs): the script checks the database is it.
+      SPIKE_TARGET_BRANCH: br-noisy-violet-a6vw4ess
+      SPIKE_NAMED_USER: ${{ github.event.inputs.named_user }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Goldfish every stored reading
+        # Output stays in the job log, which only people with access to this repository's Actions read.
+        run: pnpm --silent spike:kill-turn
