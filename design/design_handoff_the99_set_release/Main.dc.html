@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1900px;min-height:1880px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Set release (R2)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">R2 (+R16 full art, R17 preview route, R18 records in code) folds in the picked reveal (E look, release-day takeover), the headliner rule, precon buy links and the decklists door: R2, R12–R15, G6–G8. Hugh 12-18: a splashy release for each main set with Commander decks. Decisions from the concept doc's seven cards. Drawn with the app's own components from the proposal on main ea1d35e: phone 390 and desktop 1300.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The answer</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><b>One release page per set, for signed-in readers, opened from a Home card on release day.</b> Fixture: <i>Nauctis: The Sunken Realm</i> (NAU + NAC as one release), out Thu Feb 5 2027, with the cards Scryfall has revealed as of Dec 18. The page stacks the app's own blocks under a hero: <b>For your decks</b> (the set page's DeckBox + card cells), <b>New commanders</b>, <b>The Commander decks</b> (precon tiles with <i>you own N of 100</i>), <b>The story</b>, <b>Your set</b>, <b>Friends</b>. Release day fits by colour; from about day 14 EDHREC's picks take over and new commanders gain <i>Build around</i>.</p>
+</section><div style="display:flex;gap:32px;align-items:flex-start"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Route and door.</b> <code>/release/{code}</code> (signed in; the set page's <code>/sets/{code}</code> stays as is). Doors: Home's release card, What's new's Release item, the push, the set page's <i>See the release</i> line. Signed out: the public set page, no personal blocks (L12; public release page later).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Hero and the three cards.</b> Kicker <i>RELEASE · OUT NOW</i>, set name in the display face, the line, the date, over the set's E look (R12). <b>Centre: the set's headliner</b>, the card Wizards names in its Collecting article (Nauctis: Abyssal Lotus) and Scryfall tags <code>is:headliner</code>; the tag can lag before release, and Universes Beyond sets can have several, so the release record holds the pick and an admin can override. <b>Sides: two precon face commanders</b> (the commander on each deck's box), admin-swappable. No headliner on file: the most expensive new mythic.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>For your decks, release day: In this deck’s colours.</b> The shipped new-in rule (new card, inside the deck's colour identity, not already in it), ranked by EDHREC rank then price. One DeckBox per deck with any, in Last played order, up to 6 cells at 1300 and 3 on phone, then <i>N more in the set ›</i> to the set page filtered to that deck. Caption: <i>EDHREC picks from about Feb 19</i>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>For your decks, from day 14: EDHREC picks for {commander}.</b> Same box, EDHREC's new-cards list in its order; a deck with none drops out (4 decks → 3). <i>Open in Consider ›</i> on every box opens Consider's <i>New in {set}</i> shelf (shipped).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>New commanders.</b> Every new legend that can lead, release day on, with price. Day 0 line: <i>Build around them from about Feb 19, once their EDHREC pages are in.</i> From day 14 each gets <i>Build around ›</i> (guided build) with <i>1–2 credits</i> under it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The Commander decks.</b> The shipped PreconTile with <i>you own N of 100</i>; Premium editions are the same deck (one tile). Tiles without box art draw the shipped <i>no art on file</i> plate (3 of 4 here: Scryfall has no NAC deck art yet).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The story.</b> <i>Read the story on Wizards ›</i> from day 0 (Magic Story, free). From the Lore launch (Feb 15) the current <i>Into Nauctis</i> piece and the next date sit under it (stand-in title).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Your set and Friends.</b> <i>You own 14 of 271 · Open the checklist ›</i> (the set page's checklist). Friends with spares from the set: Colin 3, Peter 1, each with <i>Trade ›</i> into the shipped trade picker. No friends with spares: the block is not drawn.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R9</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Home's release card.</b> The lead slot on release day for 7 days (Releases outranks every kind but a trade). Fan, kicker <i>RELEASE · 6h ago</i>, <i>Nauctis: The Sunken Realm is out</i>, one line, filled <i>See the release ›</i>, ✕ dismisses as any lead. Two releases overlapping: the newest owns it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R10</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Settings › Notifications: Releases</b> first, in-app and push on by default. <i>When a set with Commander decks comes out: its page, what fits your decks, one push.</i> New sets now reads <i>When any other set comes out.</i>; a release's push stands in for its new-set and new-precon pushes.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R11</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One push, release morning</b> (9am local, quiet hours kept): <i>Nauctis: The Sunken Realm is out</i> · <i>New cards in the colours of 4 of your decks, and four Commander decks.</i> Opens the release page. Readers with no fitting deck get the push without the deck clause.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R12</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>E: the set's look (page + Home).</b> The hero and Home's release card wear the set's E: its ambient layer (Nauctis caustics, Darkhold red smoke + glyphs, Kamigawa neon rain, Zhalfir sun-dial + time rings) plus A's light running the border, and the three cards floating. Loops while on screen; reduced motion draws the still frame. Replaces R1's card-deal Moment.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R13</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Release-day takeover, once per release.</b> The first app open on release day (any page) opens a full-screen D for the set (Nauctis: wash only, no swell). It never leaves by itself: <i>See the release ›</i> opens <code>/release/{code}</code>; ✕ or Esc lands where the reader was going. About 1.3s in, D settles into E's resting state in place. Reduced motion opens already settled. Seen state per reader per release, any device.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R16</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Full art on the release page.</b> Every card cell on the release page (For your decks, New commanders) shows its art at full strength, owned or not: seeing the new art is the fun of a release (Hugh 12-18). Missing keeps the set grid's other two carriers, the dashed edge and the price tag; only the 50% dim goes. The set page and its checklist keep the dim. SetCell <code>showcase</code> prop.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R17</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Preview route (Hugh 12-18, approval).</b> <code>/release/{code}/preview</code>, admins only, on staging and production, from the moment a release record exists. A dashed <i>Preview · admins only</i> bar over the reader's page pins the stage (<i>Announced · Release day · Day 14</i>) and the as-of date; <i>Play the takeover</i> runs it again without touching anyone's seen state. Works with RELEASE_ENABLED off, so each 2027 release is checked before it goes out.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R18</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Release records live in code.</b> Each release (set codes, street date, headliner, face commanders, story URL, theme, Lore arc) is one entry in a typed data file, changed by PR, like Lore's arcs. No admin editor this round; the preview route is how an entry is checked.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R14</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Buy the precons.</b> <i>Buy the deck at {store} ↗ · Change store</i> under a precon page's meta line; <i>Buy the {set} decks at {store} ↗</i> under the release page's tiles. The reader's store (Settings › Store), its sealed product search by name, so plain and Premium editions both show. No affiliate tags. Every precon page, old or new: older decks still sell sealed.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R15</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Decklists in the Announced stage.</b> Wizards posts a set's Commander decklists 2–4 weeks before release (Lorwyn Eclipsed Jan 6 for Jan 23, Strixhaven Apr 1 for Apr 24, Star Trek Oct 29 for Nov 13). The shipped <i>Commander decklists</i> kind and early list pages stay; once the post lands, the countdown door reads <i>Decklists are out ›</i> to the release's early lists.</p>
+</div>
+</section><div style="width:760px;flex:none;display:flex;flex-direction:column;gap:32px"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Settled in R2:</b> the headliner rule in R2 (Wizards headliner, admin override) replaces the admin-only pick.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Release day fit ranking.</b> Drawn: EDHREC rank then price inside the deck's colours. EDHREC rank barely exists in week one; price alone may read better. Keep?</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Card count after day 14.</b> The phone keeps 3 cells per deck either way. Enough, or 6 everywhere with a fold?</p>
+</div>
+</section><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Gaps for engineering</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Release record.</b> Admin-kept: set codes (main + Commander), release date, headliner card, story URL, Lore arc. Nothing in the catalog holds a headliner or a story link today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Feed kind <code>release</code>.</b> New catalog kind, default on (CATALOG_KINDS, DEFAULT_ON_KINDS, LEAD_PRIORITY after trade, PUSH_OUTBOX_KINDS + check-constraint migration). One item per release; it replaces that set's new-set and new-precon items and pushes.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Counts in copy.</b> <i>Four decks</i> / <i>four Commander decks</i> and <i>Into Nauctis</i> are fixture words in the draft copy; the build counts precons and reads the arc name.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Behind RELEASE_ENABLED.</b> Typed PostHog events (release_viewed, release_deck_open, release_build_around, release_dismissed). Page cached per reader for the fits block only.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Per-set theme.</b> Each release's E/D/takeover is a small theme (ambient, border colours, big moment) kept with the release record; four drawn for 2027 in the prototype. A set with no theme gets a plain border light.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Build rule: compositor-only motion.</b> Border = a static conic layer rotating under a ring mask; ambient tiles drawn once and translated; no blend modes or blur on moving layers; the D→E handoff fades one container's opacity. Measured at 4× CPU throttle: rest frames 17–21ms.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Store sealed URLs are drafts.</b> Mana Pool's sealed search path, TCGplayer's Sealed Products filter and Card Kingdom's sealed tab need checking from a network that reaches them (this rig can't).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Fixture numbers are illustrative:</b> 271 cards, deck counts, owned counts. Three prices are stand-ins (Citadel, Serpent, Xeketh).</p>
+</div>
+</section><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Copy (new, for /copy-review)</h2>
+<table style="border-collapse:collapse"><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">releaseCopy.kicker / stage.out</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">Release · Out now</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">heroLine(271, 4)</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">271 new cards, and some in the colours of 4 of your decks.</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">decks.colours / coloursWait</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">In this deck’s colours · EDHREC picks from about Feb 19</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">decks.edhrec(c)</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">EDHREC picks for Ashling</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">commanders.wait</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">Build around them from about Feb 19, once their EDHREC pages are in.</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">commanders.build / cost</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">Build around › · 1–2 credits</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">home.title / press</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">Nauctis: The Sunken Realm is out · See the release</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">feed.news.kinds.release</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">Releases · When a set with Commander decks comes out: its page, what fits your decks, one push.</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">feed.news.kinds.newSet (changed)</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">When any other set comes out.</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">storeCopy.buyDeck / buyDecks</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">Buy the deck at Mana Pool · Buy the Nauctis decks at Mana Pool</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">release.takeover.cta</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">See the release ›</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">release.announced.decklists</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">Decklists are out ›</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">push.body(4)</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">New cards in the colours of 4 of your decks, and four Commander decks.</td></tr></table>
+</section></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":1880}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
