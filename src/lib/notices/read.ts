@@ -13,6 +13,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { cards, deckCards, deckDataChanges, deckProfiles, decks } from "../../db/schema";
+import { RULES_CHANGES } from "../bracket/rules-version";
 import { chainArt } from "../cards/chain-art";
 import { dataGroup, inGroupOrder, type NoticeGroup } from "./group";
 import type { ChangeDirection, ChangeKind } from "./log";
@@ -32,8 +33,10 @@ export type DataNotice = {
   direction: ChangeDirection;
   cards: NoticeCard[];
   /** A combo's result; a rules entry's rule name and what it now reads. */
-  detail: { produces?: string[]; rule?: string; reads?: string };
+  detail: { produces?: string[]; rule?: string; reads?: string; rulesVersion?: number };
   publishedAt: Date;
+  /** A rules entry only: the reading was already rebuilt under these rules (`RULES_CHANGES[v].rereadAt`). */
+  applied?: boolean;
 };
 
 export type ViolationNotice = {
@@ -139,6 +142,13 @@ export async function loadDeckNotices(
       commanderOracleIds: commanderIds,
     };
     data = await pendingEntries(marks);
+    // A rules entry the quiet rebuild already followed: the verdict on screen reads the new rules, and only the
+    // notice's mark waits for a re-analyze (`rereadAt`, rules-version.ts).
+    for (const d of data) {
+      if (d.group !== "rules") continue;
+      const rereadAt = d.detail.rulesVersion === undefined ? undefined : RULES_CHANGES[d.detail.rulesVersion]?.rereadAt;
+      d.applied = rereadAt !== undefined && reading.profileVersion >= rereadAt;
+    }
   }
 
   // VIOLATIONS: live, from the current cards and the commanders' identity.
@@ -222,6 +232,7 @@ export async function pendingEntries(marks: ReadingMarks): Promise<DataNotice[]>
           produces: Array.isArray(detail.produces) ? (detail.produces as string[]) : undefined,
           rule: typeof detail.rule === "string" ? detail.rule : undefined,
           reads: typeof detail.reads === "string" ? detail.reads : undefined,
+          rulesVersion: r.kind === "rules" && Number.isInteger(Number(detail.rulesVersion)) ? Number(detail.rulesVersion) : undefined,
         },
         publishedAt: r.publishedAt,
       }];

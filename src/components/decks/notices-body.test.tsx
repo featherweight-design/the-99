@@ -115,6 +115,28 @@ describe("the Notices body", () => {
     expect(within(foot).queryByRole("button", { name: /See which/ })).toBeNull();
   });
 
+  it("labels a rules row as the rules changing, not the deck moving", () => {
+    const { container } = draw({ kind: "none" });
+    const row = container.querySelector("[data-notice-group='rules'] li")!;
+    expect(row.textContent?.startsWith(deckNoticesCopy.sheet.ruleDir)).toBe(true);
+    expect(row.querySelector("[data-notice-rule-applied]")).toBeNull();
+  });
+
+  it("says a rules change the reading already follows, and the foot says re-analyzing only clears it", () => {
+    const applied = notices({
+      groups: [{ group: "rules", items: [{ kind: "data", seq: 5, group: "rules", direction: "moved", cards: [], detail: { rule: "A rule", reads: "What it reads now", rulesVersion: 2 }, publishedAt: at, applied: true }] }],
+      dataCount: 1, dataUnread: 1, violationCount: 0, violationsUnread: false,
+    });
+    const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} }, applied);
+    expect(container.querySelector("[data-notice-rule-applied]")?.textContent).toBe(deckNoticesCopy.sheet.ruleApplied);
+    expect(container.querySelector("[data-notices-foot='reanalyze']")?.textContent).toContain(deckNoticesCopy.sheet.foot.applied);
+  });
+
+  it("keeps the holds sentence when anything besides an applied rules change stands", () => {
+    const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} });
+    expect(container.querySelector("[data-notices-foot='reanalyze']")?.textContent).toContain(deckNoticesCopy.sheet.foot.holds);
+  });
+
   it("offers the Analysis tab and no second Re-analyze when dirty", () => {
     const { container } = draw({ kind: "toTab", onPress: () => {} });
     const foot = container.querySelector<HTMLElement>("[data-notices-foot='toTab']")!;

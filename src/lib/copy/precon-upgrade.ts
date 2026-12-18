@@ -78,7 +78,7 @@ export const preconUpgradeCopy = {
     blurbs: {
       2: "Stay where the box plays. The swaps make it smoother and more focused, with no Game Changers and no fast combos.",
       3: "Stronger cards, and up to three Game Changers. The step most tables mean by an upgraded precon.",
-      4: "The strongest cards that fit under $12, with no Game Changer limit. For tables that play to win fast.",
+      4: "The strongest cards that fit under $12, with up to six Game Changers. For tables that play to win fast.",
     },
     none: "Choose a bracket.",
   },

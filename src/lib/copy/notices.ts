@@ -71,6 +71,10 @@ export const deckNoticesCopy = {
       rules: "Bracket rules",
     },
     dir: { added: "added", removed: "removed", moved: "moved" },
+    /** A Bracket rules row's label: the rules changed, which says nothing about whether this deck's bracket did. */
+    ruleDir: "changed",
+    /** Under a rules row the deck's reading already follows (`DataNotice.applied`). */
+    ruleApplied: "This deck’s bracket already follows these rules.",
     combo: (result: string) => `Spellbook: ${result}.`,
     legal: {
       notLegal: "Not legal in Commander.",
@@ -82,6 +86,10 @@ export const deckNoticesCopy = {
       holds: "Your bracket holds until you re-analyze. Nothing here moves it on its own.",
       dirty:
         "Your bracket holds until you re-analyze. Your own edits are waiting too: the Re-analyze on the Analysis tab reads both.",
+      /** Every notice is a rules change the reading already follows: re-analyzing only clears the notice. */
+      applied: "Your bracket already follows these rules. Re-analyze to clear this notice.",
+      appliedDirty:
+        "Your bracket already follows these rules. Your own edits are waiting: the Re-analyze on the Analysis tab reads them.",
       toTab: "Analysis tab",
       /** Undrawn in the handoff: the foot's own press failing. Queued for /copy-review. */
       failed: "We couldn’t re-analyze. Your bracket holds as it was.",

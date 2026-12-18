@@ -23,12 +23,18 @@ export const BRACKET_RULES_VERSION = 2;
  * name and what it now reads. Every version above 1 needs its row, in the same commit as the bump:
  * `rules-version.test.ts` fails without one, and a deploy that got past it writes no entry and
  * warns. Version 1 has none: it is where the log began.
+ *
+ * `rereadAt`: the `PROFILE_VERSION` that shipped with the bump, when the bump came with one. Its quiet rebuild re-reads
+ * every deck under the new rules while keeping the reading's notice marks, so a reading at or past it already follows
+ * the rules its notice names, and the Notices sheet says so rather than "holds until you re-analyze". Leave it out for
+ * a bump with no rebuild: those readings do hold the old verdict until a re-analyze.
  */
-export const RULES_CHANGES: Readonly<Record<number, { rule: string; reads: string }>> = {
+export const RULES_CHANGES: Readonly<Record<number, { rule: string; reads: string; rereadAt?: number }>> = {
   // Wizards' Dec 14, 2026 brackets post (rules history; `src/lib/rules-history/entries.ts`).
   2: {
     rule: "Brackets, Dec 14, 2026",
     reads:
       "The brackets are now Exhibition, Battlecruiser, Clash, High-Power and Unlimited. High-Power allows up to 6 Game Changers, 3 fast mana cards and no mass land denial. Clash allows no fast mana and no two-card combos. Brackets 1 to 3 allow one extra-turn card.",
+    rereadAt: 6,
   },
 };
