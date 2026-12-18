@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 release reveals</title>
+<meta name="claude:search" content="A playable picker of themed animations, one theme per 2027 card set (undersea, dark magic, neon city, sunlit kingdom), for a card app's set release hero and Home card. Choose an option, switch between desktop page, phone page and Home card views, replay it, or see it with reduced motion. Dark ocean palette, real card art.">
+<style>
+@font-face{font-family:Cinzel;src:url(fonts/cinzel-variable.woff2) format("woff2");font-weight:400 900}
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-sans-variable.woff2) format("woff2");font-weight:100 700}
+@font-face{font-family:PlexMono;src:url(fonts/ibm-plex-mono-500.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#12151d;--line:#262b37;--ink:#e9e6df;--muted:#9aa0b0;--acc:#d9934a;--sea:#5fc8da}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Plex,system-ui,sans-serif;overflow-x:clip}
+header{padding:28px 24px 8px;max-width:1500px;margin:0 auto}
+h1{font:700 clamp(28px,4vw,44px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0;color:var(--muted);max-width:760px}
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;padding:20px 24px 48px;max-width:1500px;margin:0 auto}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}.stage{order:-1}}
+.side{display:flex;flex-direction:column;gap:10px}.opts{display:flex;flex-direction:column;gap:10px}.sets{flex-wrap:wrap}
+.opt{all:unset;cursor:pointer;display:block;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.opt:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+.opt[aria-pressed=true]{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.opt b{font:700 18px Cinzel,serif;display:flex;gap:10px;align-items:baseline}
+.opt b i{font:500 12px PlexMono,monospace;font-style:normal;color:var(--sea)}
+.opt p{margin:6px 0 0;font-size:14px;color:#c9ccd5}
+.opt small{display:block;margin-top:6px;font-size:13px;color:var(--muted)}
+.stage{display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button,.btn{all:unset;cursor:pointer;white-space:nowrap;padding:0 12px;height:40px;display:flex;align-items:center;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:#1d2330;color:var(--ink)}
+.btn{border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+.btn.primary{background:var(--sea);color:#06222e;border-color:var(--sea);font-weight:600}
+.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--sea);outline-offset:-2px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);height:40px;cursor:pointer}
+.frame{max-width:100%;border:1px solid var(--line);border-radius:14px;background:#000;overflow:hidden;position:relative}
+.frame iframe{border:0;display:block;transform-origin:0 0;position:absolute;top:0;left:0}
+.note{font-size:13px;color:var(--muted);margin:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>2027 release reveals</h1>
+<p>The same treatments for each 2027 release with Commander decks, drawn over the shipped release hero and Home card. Pick a set, then an option.</p>
+</header>
+<main>
+<div class="side">
+<div class="seg sets" id="sets"></div>
+<p class="note" id="setnote"></p>
+<div class="opts" id="opts"></div>
+</div>
+<div class="stage">
+<div class="bar">
+<div class="seg" id="views"></div>
+<button class="btn primary" id="replay" type="button">Replay</button>
+<label class="chk"><input type="checkbox" id="still"> Reduced motion</label>
+</div>
+<div class="frame" id="frame"><iframe id="ifr" title="Preview" src="page-1300.html#a-nau"></iframe></div>
+<p class="note" id="vnote"></p>
+</div>
+</main>
+<script>
+{
+const SETS=[
+ {id:"nau",label:"Nauctis · Feb 5",n:"Undersea plane. Real Nauctis cards from Scryfall's previews."},
+ {id:"mdd",label:"Darkhold · Apr 9",n:"Marvel: Darkhold Destiny (Universes Beyond), dark magic in crimson. Real preview cards: The Darkhold, Hela, Magik."},
+ {id:"kmt",label:"Titanbreach · Jun 4",n:"Kamigawa: Titanbreach, Ikoria's monsters crash into neon Towashi. No previews yet: the cards are older ones from Neon Dynasty and Ikoria."},
+ {id:"zhl",label:"Zhalfir · Oct 1",n:"Zhalfir returns, lush and sunlit, with Teferi. No previews yet: the cards are older Zhalfir cards."}
+];
+const OPTS={
+ a:{kind:"frame · loops",nau:["Tide frame","Water light runs round the border, a swell along the foot, bubbles up the sides."],mdd:["Hex frame","A crimson charge runs round the border, embers rise up the sides, a red glow breathes at the foot."],kmt:["Neon frame","Magenta to cyan neon runs the border and flickers like a sign; sparks rise."],zhl:["Sunlit frame","Gold light with a teal tail runs the border; warm motes rise."],s:"Like a Discord avatar frame: the same frame can sit on Home, the page and What's new."},
+ b:{kind:"ambient · loops",nau:["Caustics","Rippling surface light, soft rays, motes, the fan floats."],mdd:["Chaos smoke","Red smoke curls over the hero, glyphs drift up through it, the fan floats."],kmt:["Neon rain","Neon rain falls through scan lines while the city glow pulses; the fan floats."],zhl:["Sun-dial","A slow sun-dial turns behind the fan and rings of time widen from it; warm rays and motes; the fan floats."],s:"Quiet but alive the whole time you're on the page."},
+ e:{kind:"ambient + frame · loops",nau:["Caustics with the tide frame","B with A's border on top."],mdd:["Chaos smoke with the hex frame","B with A's border on top."],kmt:["Neon rain with the neon frame","B with A's border on top."],zhl:["Sun-dial with the sunlit frame","B with A's border on top."],s:"B's light plus A's border, without A's swell or particles."},
+ c:{kind:"reveal · once",nau:["Surfacing","Cards rise from deep water through a ripple, break the surface with a ring, bubbles burst."],mdd:["Summoning","A sigil opens under the fan; the cards rise out of it in red light, embers fly."],kmt:["Omenpath","A rift tears open; the cards burst through it and the card shakes."],zhl:["Phasing in","The cards shimmer back into being inside widening rings of light."],s:"First visit only, then it rests."},
+ t:{kind:"release day · once, full screen",nau:["Release-day takeover","The first time the app opens on release day (once per release), D fills the screen, then settles into E and waits: See the release, or ✕ to carry on where you were going."],mdd:["Release-day takeover","The first time the app opens on release day (once per release), D fills the screen, then settles into E and waits: See the release, or ✕ to carry on where you were going."],kmt:["Release-day takeover","The first time the app opens on release day (once per release), D fills the screen, then settles into E and waits: See the release, or ✕ to carry on where you were going."],zhl:["Release-day takeover","The first time the app opens on release day (once per release), D fills the screen, then settles into E and waits: See the release, or ✕ to carry on where you were going."],s:"Never closes on its own. Reduced motion: no D, it opens already settled. See the release opens the release page here."},
+ d:{kind:"reveal · once, splashiest",nau:["Tidal wash","A wave crashes across, spray off the crest; a calm swell stays."],mdd:["Ink drain","The card starts drowned in ink; the book drinks it back, red at the edge, embers burst out."],kmt:["Titan step","Dark; a footfall shakes the card, a neon shockwave and debris, then the lights flicker on."],zhl:["Sunrise","A band of sunrise sweeps across, sparks off its edge; a warm glow stays."],s:"First visit only. The biggest build per set."}
+};
+const ORDER=["e","a","b","c","d","t"];
+const VIEWS=[
+ {id:"page-1300",label:"Page 1300",w:1300,h:440,n:"Release page hero at 1300."},
+ {id:"page-390",label:"Page 390",w:390,h:640,n:"Release page hero on a phone."},
+ {id:"home-1300",label:"Home 1300",w:1300,h:720,n:"Home's release card at 1300. Reveals (C, D) would play the first time the card shows."},
+ {id:"home-390",label:"Home 390",w:390,h:844,n:"Home's release card on a phone."}
+];
+let opt="e",set="nau",view=innerWidth<700?"page-390":"page-1300";
+const $=i=>document.getElementById(i),ifr=$("ifr"),frame=$("frame");
+try{const s=JSON.parse(localStorage.getItem("rel-fx")||"{}");if(OPTS[s.opt])opt=s.opt;if(SETS.some(x=>x.id===s.set))set=s.set;if(VIEWS.some(v=>v.id===s.view))view=s.view}catch(e){}
+function drawSets(){$("sets").innerHTML=SETS.map(x=>`<button type="button" data-s="${x.id}" aria-pressed="${x.id===set}">${x.label}</button>`).join("");$("setnote").textContent=SETS.find(x=>x.id===set).n}
+function drawOpts(){$("opts").innerHTML=ORDER.map(id=>{const o=OPTS[id],[n,d]=o[set];return `<button class="opt" type="button" data-o="${id}" aria-pressed="${id===opt}"><b>${id.toUpperCase()} · ${n} <i>${o.kind}</i></b><p>${d}</p><small>${o.s}</small></button>`}).join("")}
+function drawViews(){$("views").innerHTML=VIEWS.map(v=>`<button type="button" data-v="${v.id}" aria-pressed="${v.id===view}">${v.label}</button>`).join("")}
+function fit(){const v=VIEWS.find(x=>x.id===view);const avail=frame.parentElement.clientWidth;frame.style.width=Math.min(avail,v.w)+"px";const k=Math.min(1,avail/v.w);ifr.style.width=v.w+"px";ifr.style.height=v.h+"px";ifr.style.transform=`scale(${k})`;frame.style.height=Math.round(v.h*k)+"px";$("vnote").textContent=v.n}
+function hash(){return opt+"-"+set+($("still").checked?"-still":"")}
+function save(){try{localStorage.setItem("rel-fx",JSON.stringify({opt,set,view}))}catch(e){}}
+function load(){if(ifr.getAttribute("src").split("#")[0]===view+".html")ifr.contentWindow.postMessage("fx:"+hash(),"*");else ifr.setAttribute("src",view+".html#"+hash());fit();save()}
+$("sets").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;set=b.dataset.s;drawSets();drawOpts();load()});
+$("opts").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b)return;opt=b.dataset.o;if(opt==="t"&&!view.startsWith("home")){view=view.endsWith("390")?"home-390":"home-1300";drawViews()}drawOpts();load()});
+$("views").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;view=b.dataset.v;drawViews();load()});
+$("replay").addEventListener("click",()=>ifr.contentWindow.postMessage("fx:"+hash(),"*"));
+$("still").addEventListener("change",load);
+const ro=new ResizeObserver(fit);ro.observe(frame.parentElement);
+drawSets();drawOpts();drawViews();ifr.setAttribute("src",view+".html#"+hash());fit();
+}
+</script>
+</body>
+</html>

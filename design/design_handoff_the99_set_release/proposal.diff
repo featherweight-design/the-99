@@ -1,0 +1,671 @@
+--- a/src/components/decks/precons/open-precon-view.tsx
++++ b/src/components/decks/precons/open-precon-view.tsx
+@@ -7,6 +7,7 @@
+ // well, stored per browser apart from the deck page's choice.
+ 
+ import Link from "next/link";
++import { BuyPrecon } from "../../stores/buy-precon";
+ import { preconsCopy, preconDate } from "../../../lib/copy/precons";
+ import { cardTypeGroup, groupByCardType, type DeckDetailCard } from "../../../lib/decks/grouping";
+ import { notLegalFlag } from "../../../lib/cards/not-legal";
+@@ -241,6 +242,7 @@
+                 )}
+                 {copy.open.meta(ident, row.setCode, precon.setName, row.releaseDate ? preconDate(row.releaseDate) : "")}
+               </span>
++              {!early && <span className="pt-[2px]"><BuyPrecon query={row.name} /></span>}
+             </div>
+             {/* R3 K7: a ghost beside Start at 900; docked beside it at 390, inside Start's dock. An early list has neither. */}
+             {!early && linkDeck("hidden h-[40px] flex-none rounded-[8px] px-[16px] text-[13px] md:inline-flex md:items-center")}
+--- a/src/components/home/lead-story.tsx
++++ b/src/components/home/lead-story.tsx
+@@ -40,6 +40,7 @@
+ import { useHeldLead } from "./held-lead";
+ import { HOME_HEADING_ID } from "./home-heading";
+ import { DismissButton, useFeedDismiss } from "../feed/dismiss";
++import { ReleaseLead } from "../release/release-lead";
+ 
+ type Face = Pick<ProfileCommander, "artCropUri"> | null;
+ 
+@@ -60,6 +61,15 @@
+     setHeld(on ? shown : null);
+     publish?.setKey(on ? shown.item.key : null);
+   };
++  // A release draws its own card (Set release R1, call R9); everything else is the story below.
++  if (shown.item.kind === "release" && shown.item.release) {
++    return (
++      <>
++        <ReleaseLead item={shown.item} now={now} onDismiss={held ? undefined : (from) => dismissed.dismiss(shown.item.key, from, true)} />
++        {dismissed.toast}
++      </>
++    );
++  }
+   return (
+     <>
+       <LeadStory key={shown.item.key} item={shown.item} now={now} face={shown.face} onHold={hold} toast={toast}
+--- a/src/components/release/release-hero.tsx
++++ b/src/components/release/release-hero.tsx
+@@ -0,0 +1,91 @@
++"use client";
++// The release page's hero (Set release R1, calls R2 and R10): the set's symbol, the stage, the set's name, one line, and a
++// fan of three real cards (the headliner in front, two new commanders behind). The first visit plays the reveal once as a
++// Moment (call R10): the three cards sit stacked face down on the app's own back (the crowned 99, never Wizards' card
++// back), deal out to the fan and turn face up, each step inside the motion tokens. Every later visit, and reduced
++// motion, draws the fan at rest. `reveal` exists so the canvas can draw each frame; the build drives it from the Moment.
++
++import type { CSSProperties } from "react";
++import { Crowned99 } from "../marks";
++import { SetIcon } from "../sets/set-icon";
++import { ArtLayer } from "../ui/art-layer";
++import { releaseCopy } from "../../lib/copy/release";
++
++export type HeroCard = { oracleId: string; name: string; image: string; art: string };
++export type Reveal = "pile" | "deal" | "rest";
++
++// Back, middle (headliner), front-right; the headliner is the middle card and sits on top.
++const REST = [
++  { x: -58, y: 10, r: -9 },
++  { x: 0, y: 0, r: 0 },
++  { x: 58, y: 10, r: 9 },
++];
++const DEAL = [
++  { x: -30, y: 4, r: -4 },
++  { x: 0, y: 0, r: 0 },
++  { x: 30, y: 4, r: 4 },
++];
++
++function CardFace({ card, back }: { card: HeroCard; back: boolean }) {
++  return back ? (
++    <span data-hero-back className="absolute inset-0 flex items-center justify-center rounded-[inherit] [border:1px_solid_var(--border-strong)] bg-[color:var(--surface-rail)] shadow-[inset_0_0_0_6px_var(--surface-sunken)]">
++      <Crowned99 variant="rail-62" />
++    </span>
++  ) : (
++    // eslint-disable-next-line @next/next/no-img-element -- a card image at card size; the fan never crops it
++    <img src={card.image} alt="" className="absolute inset-0 block h-full w-full rounded-[inherit] object-cover" />
++  );
++}
++
++export function ReleaseHero({ name, iconSvgUri, stage, line, date, cards, reveal = "rest" }: {
++  name: string;
++  iconSvgUri: string | null;
++  stage: string;
++  line: string;
++  date: string;
++  cards: [HeroCard, HeroCard, HeroCard];
++  reveal?: Reveal;
++}) {
++  const pose = reveal === "rest" ? REST : reveal === "deal" ? DEAL : REST.map(() => ({ x: 0, y: 0, r: 0 }));
++  // Deal: the headliner has turned, the two behind it are still on their backs.
++  const backOf = (i: number) => reveal === "pile" || (reveal === "deal" && i !== 1);
++  const order = [0, 2, 1];
++  return (
++    <section
++      aria-labelledby="release-title"
++      data-release-hero
++      data-reveal={reveal}
++      className="relative flex flex-col-reverse gap-[22px] overflow-hidden rounded-[14px] [border:1px_solid_var(--accent)] bg-[color:var(--surface-rail)] p-[20px_18px_22px] md:flex-row md:items-center md:justify-between md:gap-[40px] md:p-[34px_40px_34px_38px]"
++    >
++      <div aria-hidden className="pointer-events-none absolute inset-[-40px] opacity-[.32] [filter:blur(38px)_saturate(1.3)]">
++        <ArtLayer src={cards[1].art} />
++      </div>
++      <div className="relative flex min-w-0 flex-col gap-[10px] md:max-w-[520px]">
++        <p className="m-0 flex items-center gap-[10px] font-mono text-[10.5px] font-medium tracking-[.14em] text-[color:var(--accent-text)] uppercase">
++          <SetIcon uri={iconSvgUri} size={22} />
++          <span>{releaseCopy.kicker}</span>
++          <span className="text-[color:var(--fg-muted)] before:mr-[8px] before:content-['·']">{stage}</span>
++        </p>
++        <h1 id="release-title" className="m-0 font-display text-[28px] leading-[1.12] font-bold text-[color:var(--fg)] md:text-[40px]">{name}</h1>
++        <p className="m-0 text-[14px] leading-[1.55] text-[color:var(--fg-body)] md:text-[15px]">{line}</p>
++        <p className="m-0 font-mono text-[11px] text-[color:var(--fg-muted)]">{date}</p>
++      </div>
++      <div aria-hidden className="relative mx-auto h-[214px] w-[260px] flex-none md:mx-0 md:mr-[30px] md:h-[262px] md:w-[300px]">
++        {order.map((i) => {
++          const p = pose[i];
++          const style = { "--x": `${p.x}px`, "--y": `${p.y}px`, "--r": `${p.r}deg` } as CSSProperties;
++          return (
++            <span
++              key={cards[i].oracleId}
++              data-hero-card={i}
++              style={style}
++              className="absolute top-[8px] left-1/2 h-[196px] w-[140px] -ml-[70px] translate-x-[var(--x)] translate-y-[var(--y)] rotate-[var(--r)] rounded-[7px] shadow-[0_14px_30px_rgba(0,0,0,.6)] md:top-[10px] md:h-[240px] md:w-[172px] md:-ml-[86px] md:translate-x-[calc(var(--x)*1.25)] [transition:transform_var(--motion-duration)_var(--motion-ease,ease-out)]"
++            >
++              <CardFace card={cards[i]} back={backOf(i)} />
++            </span>
++          );
++        })}
++      </div>
++    </section>
++  );
++}
+--- a/src/components/release/release-lead.tsx
++++ b/src/components/release/release-lead.tsx
+@@ -0,0 +1,55 @@
++"use client";
++// Home's release card (Set release R1, call R9): the lead story's own frame (accent edge, rail ground, the art blurred
++// behind) with the release hero's fan in place of the one card, for the release's first 7 days. One press, filled, into
++// the release page, and the lead's ✕. After 7 days the release drops to a What's new row; only the newest release holds
++// the card when two overlap (call R12).
++
++import Link from "next/link";
++import type { FeedView } from "../../lib/feed/home";
++import { releaseCopy } from "../../lib/copy/release";
++import { feedAge } from "../../lib/feed/age";
++import { ArtLayer } from "../ui/art-layer";
++import { DismissButton } from "../feed/dismiss";
++
++const FAN = [
++  "left-[2px] top-[14px] -rotate-[9deg]",
++  "left-1/2 -ml-[40px] top-[2px] z-[1] md:-ml-[50px]",
++  "right-[2px] top-[14px] rotate-[9deg]",
++];
++
++export function ReleaseLead({ item, now, onDismiss }: { item: FeedView; now: string; onDismiss?: (from: HTMLElement) => void }) {
++  const r = item.release!;
++  const [a, b, c] = r.cards;
++  return (
++    <section data-lead-story="release" data-feed-lead aria-labelledby="home-lead-title"
++      className="relative flex flex-col gap-[16px] overflow-hidden rounded-[14px] [border:1px_solid_var(--accent)] bg-[color:var(--surface-rail)] p-[18px_16px_18px_16px] md:flex-row md:items-center md:gap-[30px] md:p-[22px_26px_22px_24px]">
++      {b?.art ? (
++        <div aria-hidden className="pointer-events-none absolute inset-[-40px] opacity-[.3] [filter:blur(34px)_saturate(1.25)]">
++          <ArtLayer src={b.art} />
++        </div>
++      ) : null}
++      <div aria-hidden className="relative mx-auto h-[128px] w-[196px] flex-none md:mx-0 md:h-[160px] md:w-[236px]">
++        {[a, b, c].map((card, i) => card ? (
++          <span key={card.oracleId} className={`absolute h-[112px] w-[80px] overflow-hidden rounded-[5px] shadow-[0_10px_24px_rgba(0,0,0,.6)] md:h-[140px] md:w-[100px] ${FAN[i]}`}>
++            {/* eslint-disable-next-line @next/next/no-img-element -- a card at card size */}
++            <img src={card.image ?? ""} alt="" className="block h-full w-full object-cover" />
++          </span>
++        ) : null)}
++      </div>
++      <div className={`relative flex min-w-0 flex-1 flex-col gap-[6px] ${onDismiss ? "pr-[26px] md:pr-[30px]" : ""}`}>
++        <p className="m-0 flex items-center gap-[8px] font-mono text-[10px] font-medium tracking-[.14em] uppercase text-[color:var(--accent-text)]">
++          <span>{releaseCopy.kicker}</span>
++          <small className="text-[10.5px] tracking-normal text-[color:var(--fg-muted)] normal-case before:mr-[7px] before:content-['·']">{feedAge(item.at, now)}</small>
++        </p>
++        <h3 id="home-lead-title" className="m-0 font-display text-[19px] leading-[1.25] font-bold text-[color:var(--fg)] md:text-[24px]">{releaseCopy.home.title(r.name)}</h3>
++        <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-body)] md:max-w-[560px] md:text-[13.5px]">{releaseCopy.home.line(r.decks)}</p>
++        <div className="mt-[8px] flex">
++          <Link href={r.href} className="inline-flex h-[40px] items-center justify-center rounded-[8px] bg-[color:var(--accent)] px-[16px] font-sans text-[13.5px] font-semibold whitespace-nowrap text-[color:var(--bg)] no-underline md:h-[36px] md:text-[13px]">
++            {`${releaseCopy.home.press} ›`}
++          </Link>
++        </div>
++      </div>
++      {onDismiss ? <span data-lead-x className="absolute right-[6px] top-[6px] z-[2] md:right-[10px] md:top-[10px]"><DismissButton title={releaseCopy.home.title(r.name)} onPress={onDismiss} /></span> : null}
++    </section>
++  );
++}
+--- a/src/components/release/release-page.tsx
++++ b/src/components/release/release-page.tsx
+@@ -0,0 +1,195 @@
++"use client";
++// The release page (Set release R1, 2026-12-18). Signed in only (call R2); one page per release, a main set and its
++// Commander set as one (call R4). Every box is a shipped pattern: Home's section head, the deck tabs' DeckBox with
++// Wishlist's band, the set grid's SetCell at the set grid's tracks, the precons list's PreconTile. A box with nothing for
++// this reader is left out rather than drawn empty (call R7), so a reader with no decks sees the hero, the precons, the
++// commanders and the story.
++//
++// Two days matter (call R1): release day, when a deck's box lists the set's new cards inside its colours ("In this
++// deck's colours", the shipped new-card rule of `new-in.ts`), and the index rebuild about 14 days on, when the same box
++// lists EDHREC's new-cards picks for its commander, in EDHREC's order, and New commanders gain Build around (call R5).
++
++import Link from "next/link";
++import type { ReactNode } from "react";
++import { HomeSectionHead } from "../home/home-section-head";
++import { DeckBox, DeckBoxFoot } from "../decks/deck-box";
++import { WishlistBoxBand } from "../wishlist/wishlist-groups";
++import { SetCell } from "../sets/set-cell";
++import { PreconTile } from "../decks/precons/precon-tile";
++import { BuyPrecon } from "../stores/buy-precon";
++import { Face } from "../social/face";
++import { PANEL } from "../social/section-panel";
++import { CARD_GRID_TRACKS } from "../ui/card-grid";
++import { ReleaseHero, type HeroCard, type Reveal } from "./release-hero";
++import { releaseCopy as c } from "../../lib/copy/release";
++import type { Cell } from "../../lib/sets/completion";
++import type { PriceFact } from "../../lib/decks/price";
++import type { PreconRow } from "../../lib/precons/list";
++import type { ThirdPartyName } from "../../lib/person-name/brand";
++import { PersonText } from "../../lib/person-name";
++
++export type ReleaseDeck = { id: string; name: string; commander: string; cells: Cell[]; more: number };
++export type ReleaseFriend = { publicId: string; name: ThirdPartyName; art: string | null; spares: number };
++export type ReleaseView = {
++  code: string;
++  name: string;
++  iconSvgUri: string | null;
++  /** Release day ("colours") or after the commander index rebuild ("edhrec"). */
++  fit: "colours" | "edhrec";
++  stage: string;
++  line: string;
++  date: string;
++  /** The day EDHREC picks arrive, formatted ("Feb 19"). */
++  edhrecOn: string;
++  hero: [HeroCard, HeroCard, HeroCard];
++  decks: ReleaseDeck[];
++  commanders: Cell[];
++  precons: PreconRow[];
++  story: { url: string; pieces: { n: number; of: number; href: string; title: string }[]; next: string | null };
++  yourSet: { owned: number; of: number };
++  friends: ReleaseFriend[];
++  /** The set's prices in the reader's store, by printing, as the set page reads them. */
++  prices: PriceFact[];
++  newestAsOf: string | null;
++};
++
++const LINK = "font-sans text-[13px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] md:hover:text-[color:var(--accent-text)]";
++const ACCENT_LINK = "font-sans text-[13.5px] font-semibold whitespace-nowrap text-[color:var(--accent-text)]";
++const CAPTION = "m-0 font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]";
++
++function Block({ id, title, count, aside, children }: { id: string; title: string; count?: string; aside?: ReactNode; children: ReactNode }) {
++  return (
++    <section aria-labelledby={id} className="flex flex-col gap-[14px]">
++      <HomeSectionHead id={id} count={count} aside={aside ? <span className="ml-auto">{aside}</span> : null}>{title}</HomeSectionHead>
++      {children}
++    </section>
++  );
++}
++
++function Grid({ cells, foot, prices, newest, cap = false }: { cap?: boolean; cells: Cell[]; foot?: (cell: Cell) => ReactNode; prices: Map<string, PriceFact>; newest: Date | null }) {
++  return (
++    <div className={`grid ${CARD_GRID_TRACKS} gap-x-[8px] gap-y-[18px] md:gap-x-[20px]`}>
++      {cells.map((cell, i) => (
++        // A deck box keeps to one row on a phone (three), five from md; the foot links the rest.
++        <div key={cell.scryfallId} className={`flex min-w-0 flex-col gap-[8px] ${cap && i >= 3 ? "max-md:hidden" : ""}`}>
++          <SetCell showcase cell={cell} price={prices.get(cell.scryfallId) ?? null} newestAsOf={newest} />
++          {foot ? foot(cell) : null}
++        </div>
++      ))}
++    </div>
++  );
++}
++
++export function ReleasePage({ view, reveal = "rest", preview }: { view: ReleaseView; reveal?: Reveal; preview?: ReactNode }) {
++  const edhrec = view.fit === "edhrec";
++  const prices = new Map(view.prices.map((p) => [p.scryfallId, p]));
++  const newest = view.newestAsOf ? new Date(view.newestAsOf) : null;
++  const g = { prices, newest };
++  return (
++    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-[36px] px-[16px] pt-[16px] pb-[48px] md:gap-[44px] md:px-[34px] md:pt-[28px]">
++      {preview}
++      <ReleaseHero name={view.name} iconSvgUri={view.iconSvgUri} stage={view.stage} line={view.line} date={view.date} cards={view.hero} reveal={reveal} />
++
++      {view.decks.length > 0 ? (
++        <Block id="release-decks" title={c.sections.forDecks} count={c.decks.count(view.decks.length)}>
++          <div className="flex flex-col gap-[20px] md:gap-[28px]">
++            {view.decks.map((d) => (
++              <DeckBox key={d.id} aria-labelledby={`release-deck-${d.id}`} className="!mt-0">
++                <WishlistBoxBand
++                  id={`release-deck-${d.id}`}
++                  title={d.name}
++                  count={d.cells.length}
++                  folded={false}
++                  onToggle={() => {}}
++                  bodyId={`release-deck-box-${d.id}`}
++                  aside={<Link href={`/decks/${d.id}?tab=consider`} className={`flex min-h-[44px] flex-none items-center ${LINK} md:min-h-0`}>{`${c.decks.consider} ›`}</Link>}
++                />
++                <div id={`release-deck-box-${d.id}`} className="flex flex-col gap-[12px] p-[12px] md:p-[16px]">
++                  <p className={CAPTION}>
++                    {edhrec ? c.decks.edhrec(d.commander) : <>{c.decks.colours}<span className="before:mx-[7px] before:content-['·']">{c.decks.coloursWait(view.edhrecOn)}</span></>}
++                  </p>
++                  <Grid cells={d.cells} cap {...g} />
++                </div>
++                {d.more > 0 ? (
++                  <DeckBoxFoot>
++                    <Link href={`/collection/sets/${view.code}?deck=${d.id}`} className={`${LINK} self-start`}>{c.decks.more(d.more)}</Link>
++                  </DeckBoxFoot>
++                ) : null}
++              </DeckBox>
++            ))}
++          </div>
++        </Block>
++      ) : null}
++
++      <Block id="release-commanders" title={c.sections.commanders} count={String(view.commanders.length)}>
++        {edhrec ? null : <p className="m-0 text-[13.5px] leading-[1.5] text-[color:var(--fg-body)]">{c.commanders.wait(view.edhrecOn)}</p>}
++        <Grid
++          cells={view.commanders}
++          {...g}
++          foot={edhrec ? (cell) => (
++            <span className="flex min-w-0 flex-wrap items-baseline gap-x-[8px] gap-y-[2px] px-[2px]">
++              <Link href={`/decks/new?commander=${cell.oracleId}`} className={ACCENT_LINK}>{c.commanders.build}</Link>
++              <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{c.commanders.cost}</span>
++            </span>
++          ) : undefined}
++        />
++      </Block>
++
++      <Block id="release-precons" title={c.sections.precons} count={String(view.precons.length)}>
++        <p className="m-0 text-[13.5px] leading-[1.5] text-[color:var(--fg-body)]">{c.precons.line}</p>
++        <ul className={`m-0 grid list-none gap-x-[8px] gap-y-[18px] p-0 ${CARD_GRID_TRACKS} md:gap-x-[20px]`}>
++          {view.precons.map((row) => (
++            <PreconTile key={row.fileName} row={row} href={`/decks/precons/${row.fileName}`} eager />
++          ))}
++        </ul>
++        <BuyPrecon query={`${view.name.split(":")[0]} Commander Deck`} set={view.name.split(":")[0]} />
++      </Block>
++
++      <div className="grid gap-[36px] md:grid-cols-2 md:gap-[28px]">
++        <Block id="release-story" title={c.sections.story}>
++          <div className={`${PANEL} !mt-0 flex flex-col`}>
++            <a href={view.story.url} className="flex min-h-[56px] flex-col justify-center gap-[2px] px-[14px] py-[10px] no-underline md:px-[16px]">
++              <span className={ACCENT_LINK}>{c.story.wizards}</span>
++              <span className="text-[12.5px] text-[color:var(--fg-muted)]">{c.story.wizardsLine}</span>
++            </a>
++            {view.story.pieces.map((p) => (
++              <Link key={p.n} href={p.href} className="flex min-h-[56px] flex-col justify-center gap-[2px] px-[14px] py-[10px] no-underline [border-top:1px_solid_var(--border)] md:px-[16px]">
++                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.story.piece(p.n, p.of)}</span>
++                <span className="text-[14px] font-semibold text-[color:var(--fg)]">{p.title}</span>
++              </Link>
++            ))}
++            {view.story.next ? (
++              <DeckBoxFoot><span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{c.story.nextOn(view.story.next)}</span></DeckBoxFoot>
++            ) : null}
++          </div>
++        </Block>
++
++        <div className="flex flex-col gap-[36px] md:gap-[28px]">
++          <Block id="release-set" title={c.sections.yourSet}>
++            <div className={`${PANEL} !mt-0 flex min-h-[56px] items-center justify-between gap-[12px] px-[14px] py-[10px] md:px-[16px]`}>
++              <span className="text-[14px] text-[color:var(--fg)]">{c.yourSet.own(view.yourSet.owned, view.yourSet.of)}</span>
++              <Link href={`/collection/sets/${view.code}`} className={ACCENT_LINK}>{c.yourSet.checklist}</Link>
++            </div>
++          </Block>
++
++          {view.friends.length > 0 ? (
++            <Block id="release-friends" title={c.sections.friends} count={String(view.friends.length)}>
++              <ul className={`${PANEL} !mt-0 m-0 flex list-none flex-col p-0`}>
++                {view.friends.map((f, i) => (
++                  <li key={f.publicId} className={`flex min-h-[56px] items-center gap-[12px] px-[14px] py-[8px] md:px-[16px] ${i > 0 ? "[border-top:1px_solid_var(--border)]" : ""}`}>
++                    <Face name={f.name} commander={f.art ? { artCropUri: f.art } : null} size={36} />
++                    <span className="flex min-w-0 flex-1 flex-col">
++                      <span className="text-[14px] font-semibold text-[color:var(--fg)]"><PersonText text={f.name} /></span>
++                      <span className="text-[12.5px] text-[color:var(--fg-muted)]">{c.friends.spares(f.spares)}</span>
++                    </span>
++                    <Link href={`/friends/${f.publicId}?tab=spares`} className={ACCENT_LINK}>{c.friends.trade}</Link>
++                  </li>
++                ))}
++              </ul>
++            </Block>
++          ) : null}
++        </div>
++      </div>
++    </div>
++  );
++}
+--- a/src/components/release/release-preview-bar.tsx
++++ b/src/components/release/release-preview-bar.tsx
+@@ -0,0 +1,36 @@
++"use client";
++// Set release R17: the admin preview bar on `/release/{code}/preview` (staging and production, admins only). It pins the
++// page to a stage and a date, so a release can be checked before Wizards' street date and before EDHREC has the set.
++// One strip above the hero, never shown to readers; the page under it is the reader's page for that stage.
++import { SegmentedSwitch } from "../ui/segmented-switch";
++
++export type PreviewStage = "announced" | "day0" | "day14";
++
++const STAGES: { value: PreviewStage; label: string }[] = [
++  { value: "announced", label: "Announced" },
++  { value: "day0", label: "Release day" },
++  { value: "day14", label: "Day 14" },
++];
++
++export function ReleasePreviewBar({ stage, asOf, onStage, onTakeover }: {
++  stage: PreviewStage;
++  /** The date the page is drawn as of, e.g. `Thu Feb 5, 2027`. */
++  asOf: string;
++  onStage?: (s: PreviewStage) => void;
++  onTakeover?: () => void;
++}) {
++  return (
++    <div data-release-preview="" className="flex flex-wrap items-center gap-x-[14px] gap-y-[10px] rounded-[10px] border border-dashed border-[color:var(--fg-locked)] bg-[color:var(--surface-sunken)] p-[10px_12px] md:p-[10px_14px]">
++      <span className="flex min-w-0 flex-col gap-[2px]">
++        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--accent-text)]">Preview · admins only</span>
++        <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">As of {asOf} · readers don’t see this page yet</span>
++      </span>
++      <span className="max-md:w-full md:ml-auto">
++        <SegmentedSwitch kind="radio" ariaLabel="Preview stage" segments={STAGES} value={stage} onChange={(v) => onStage?.(v)} fill />
++      </span>
++      <button type="button" onClick={onTakeover} className="h-[34px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[12px] font-sans text-[13px] text-[color:var(--fg)] max-md:w-full">
++        Play the takeover
++      </button>
++    </div>
++  );
++}
+--- a/src/components/sets/set-cell.tsx
++++ b/src/components/sets/set-cell.tsx
+@@ -44,7 +44,13 @@
+   price = null,
+   newestAsOf,
+   onOpen,
++  showcase = false,
+ }: {
++  /**
++   * Set release R2: a release page shows a new set's art at full strength, owned or not (Hugh 2026-12-18: seeing
++   * the art is the fun of a release). Missing keeps two carriers, the dashed edge and the price tag; only the tone goes.
++   */
++  showcase?: boolean;
+   cell: Cell;
+   price?: PriceFact | null;
+   /**
+@@ -134,7 +140,7 @@
+             alt=""
+             loading="lazy"
+             className="art-lift h-full w-full object-cover"
+-            style={cell.owned
++            style={cell.owned || showcase
+               ? { opacity: 1 }
+               : { opacity: 0.5, "--art-base": "saturate(.7)" } as CSSProperties /* 3.6: from .28 / .55, so a missing card reads as the card it is */}
+           />
+--- a/src/components/stores/buy-precon.tsx
++++ b/src/components/stores/buy-precon.tsx
+@@ -0,0 +1,19 @@
++"use client";
++// Set release R2: one line that buys a sealed Commander deck at the reader's store, `Buy the deck at Mana Pool ↗ ·
++// Change store`. The store's sealed search (storeProductUrl), never a partner link. On a precon's page under its meta
++// line, and on a release page under the precon tiles for the whole set.
++import { storeCopy } from "../../lib/copy/store";
++import { storeProductUrl } from "../../lib/stores/links";
++import { ExternalLink } from "../ui/external-link";
++import { StoreDoor } from "./store-door";
++import { useStoreInfo } from "./store-provider";
++
++export function BuyPrecon({ query, set }: { query: string; set?: string }) {
++  const store = useStoreInfo();
++  return (
++    <p data-buy-precon="" className="m-0 font-mono text-[10px] text-[color:var(--fg-locked)]">
++      <ExternalLink href={storeProductUrl(store.id, query)} label={set ? storeCopy.buyDecks(set, store) : storeCopy.buyDeck(store)} className="font-sans text-[13px]" />
++      <span className="whitespace-nowrap"><StoreDoor /></span>
++    </p>
++  );
++}
+--- a/src/lib/copy/feed.ts
++++ b/src/lib/copy/feed.ts
+@@ -69,7 +69,8 @@
+     inAppAria: (name: string) => `In app: ${name}`,
+     /** Each kind's checkbox: its name, bold, and the line under it. In `FEED_KINDS` order. */
+     kinds: {
+-      "new-set": { name: "New sets", line: "When a set comes out." },
++      release: { name: "Releases", line: "When a set with Commander decks comes out: its page, what fits your decks, one push." },
++      "new-set": { name: "New sets", line: "When any other set comes out." },
+       "new-precon": { name: "New precons", line: "When a Commander precon comes out." },
+       // Wizards' announcements (announcements handoff, call 7): drafts for `/copy-review`. Default on, so `defaultOn` follows each line.
+       "secret-lair": { name: "Secret Lair drops", line: "When Wizards announces a Secret Lair drop, and again before it goes on sale." },
+@@ -142,6 +143,7 @@
+     quietTease: (phrases: readonly string[]) => `We’ll tell you here when ${phrases.join(" or ")}.`,
+     /** Each kind as the quiet line teases it, after "when". Drafts for `/copy-review`. */
+     tease: {
++      release: "a set with Commander decks comes out",
+       "new-set": "a new set comes out",
+       "new-precon": "a precon drops",
+       "secret-lair": "a Secret Lair drop is announced",
+@@ -159,6 +161,7 @@
+      * Settings name, which would print "secret lair". The three Wizards kinds keep their capitals; every other entry is what lowercasing gave.
+      */
+     quietName: {
++      release: "releases",
+       "new-set": "new sets",
+       "new-precon": "new precons",
+       "secret-lair": "Secret Lair drops",
+@@ -202,6 +205,7 @@
+     },
+     /** The mono kicker naming each kind. */
+     kicker: {
++      release: "Release",
+       "new-set": "New set",
+       "new-precon": "New precon",
+       "secret-lair": "Secret Lair",
+--- a/src/lib/copy/release.ts
++++ b/src/lib/copy/release.ts
+@@ -0,0 +1,68 @@
++// Set release (R1 canvas, 2026-12-18): the release page, Home's release card, the Releases notification. DRAFT, for
++// `/copy-review`. A release is a main set and its Commander set as one (call R4); "In your colours" is the release-day
++// fit (call R1), EDHREC's "For {deck}" picks replace it once the commander index rebuilds, about 14 days on.
++
++export const releaseCopy = {
++  /** The page's mono kicker and the Settings / What's new name. */
++  kicker: "Release",
++  stage: {
++    out: "Out now",
++    outSince: (days: number) => (days <= 1 ? "Out since yesterday" : `Out ${days} days`),
++    /** The countdown's line, last 7 days before release (Home arrivals banner, call R9). */
++    inDays: (days: number) => (days === 1 ? "Out tomorrow" : `Out in ${days} days`),
++  },
++  /** The hero's one line under the set name. */
++  heroLine: (cards: number, decks: number) =>
++    decks > 0 ? `${cards} new cards, and some in the colours of ${decks} of your decks.` : `${cards} new cards.`,
++  heroDate: (date: string) => `Released ${date}`,
++  sections: {
++    forDecks: "For your decks",
++    commanders: "New commanders",
++    precons: "The Commander decks",
++    story: "The story",
++    yourSet: "Your set",
++    friends: "Friends",
++  },
++  decks: {
++    /** Release day: the deck's colours only, until EDHREC has the set. */
++    colours: "In this deck’s colours",
++    coloursWait: (date: string) => `EDHREC picks from about ${date}`,
++    /** From the index rebuild: EDHREC's new-cards list for the commander, in its order. */
++    edhrec: (commander: string) => `EDHREC picks for ${commander}`,
++    consider: "Open in Consider",
++    more: (n: number) => `${n} more in the set ›`,
++    count: (decks: number) => (decks === 1 ? "1 deck" : `${decks} decks`),
++  },
++  commanders: {
++    wait: (date: string) => `Build around them from about ${date}, once their EDHREC pages are in.`,
++    build: "Build around ›",
++    cost: "1–2 credits",
++    wishlist: "Add to Wishlist",
++  },
++  precons: {
++    line: "Four decks, each with a Premium edition. Commanders fill in as they are revealed.",
++      },
++  story: {
++    wizards: "Read the story on Wizards ›",
++    wizardsLine: "Wizards’ Magic Story, free on their site.",
++    piece: (n: number, of: number) => `Into Nauctis · ${n} of ${of}`,
++    nextOn: (date: string) => `Next piece ${date}`,
++  },
++  yourSet: {
++    own: (n: number, of: number) => `You own ${n} of ${of}`,
++    checklist: "Open the checklist ›",
++  },
++  friends: {
++    spares: (n: number) => (n === 1 ? "1 spare from this set" : `${n} spares from this set`),
++    trade: "Trade ›",
++  },
++  home: {
++    title: (set: string) => `${set} is out`,
++    line: (decks: number) => (decks === 1 ? "New cards in the colours of one of your decks, four Commander decks and the story." : `New cards in the colours of ${decks} of your decks, four Commander decks and the story.`),
++    press: "See the release",
++  },
++  push: {
++    title: (set: string) => `${set} is out`,
++    body: (decks: number) => `New cards in the colours of ${decks} of your decks, and four Commander decks.`,
++  },
++};
+--- a/src/lib/copy/store.ts
++++ b/src/lib/copy/store.ts
+@@ -28,6 +28,10 @@
+     line: "Prices and buy links come from this store. Change it any time in Settings.",
+   },
+ 
++  // ── Buy a precon (set release R2): the store's sealed search, an ExternalLink ─
++  buyDeck: (s: StoreInfo) => `Buy the deck at ${s.name}`,
++  buyDecks: (set: string, s: StoreInfo) => `Buy the ${set} decks at ${s.name}`,
++
+   // ── Change store (call 2): trails the strip's and the cart's provenance line ─
+   change: "Change store",
+   changeAria: (s: StoreInfo) => `Change store, now ${s.name}`,
+--- a/src/lib/feed/home.ts
++++ b/src/lib/feed/home.ts
+@@ -139,6 +139,11 @@
+    * fits, or before EDHREC has the set: the shipped row.
+    */
+   fits?: { cards: FeedCard[]; decks: string[] };
++  /**
++   * A release (Set release R1, call R9): the hero's three cards and how many of the reader's decks have new cards in
++   * their colours. Present on the `release` kind alone, which leads Home for its first 7 days and draws Home's release card.
++   */
++  release?: { name: string; cards: FeedCard[]; decks: number; href: string };
+   /** Home only (`withAnswerDetails`): what the answer's line says. Absent on a push. */
+   answerDetail?: AnswerDetail;
+ };
+--- a/src/lib/feed/kinds.ts
++++ b/src/lib/feed/kinds.ts
+@@ -20,11 +20,11 @@
+ export type AnnouncementFeedKind = (typeof ANNOUNCEMENT_KINDS)[number];
+ 
+ /** In Settings' order: the three Announcements kinds sit after New precons (handoff README, call 7). */
+-export const FEED_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo"] as const;
++export const FEED_KINDS = ["release", "new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo"] as const;
+ 
+ export type FeedKind = (typeof FEED_KINDS)[number];
+ 
+-export const CATALOG_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
++export const CATALOG_KINDS = ["release", "new-set", "new-precon", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
+ export type CatalogKind = (typeof CATALOG_KINDS)[number];
+ 
+ export const STORED_KINDS = ["price-drop", "trade-match", "spare-request", "trade", "combo", "spare-share"] as const satisfies readonly FeedKind[];
+@@ -61,7 +61,7 @@
+  * answer, so it is heard of by default, and Wizards' own announcements start on (handoff README, call 7). A default-on kind is on while it is stamped in `feed_kinds` or absent from both
+  * `feed_kinds` and `feed_kinds_declined`; turned off, it moves to `feed_kinds_declined`. Every other kind starts off.
+  */
+-export const DEFAULT_ON_KINDS = ["spare-request", "trade", "spare-share", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
++export const DEFAULT_ON_KINDS = ["release", "spare-request", "trade", "spare-share", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
+ export const isDefaultOn = (k: FeedKind): boolean => (DEFAULT_ON_KINDS as readonly FeedKind[]).includes(k);
+ 
+ const KIND_SET = new Set<string>(FEED_KINDS);
+@@ -75,7 +75,7 @@
+  * Home, waiting on you first. Every kind appears exactly once here or in `NEVER_LEADS`.
+  */
+ export const LEAD_PRIORITY: readonly FeedKind[] = [
+-  "spare-request", "trade", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair",
++  "spare-request", "trade", "release", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair",
+ ];
+ 
+ /**
+--- a/src/lib/stores/links.ts
++++ b/src/lib/stores/links.ts
+@@ -36,3 +36,20 @@
+       return `https://www.cardkingdom.com/catalog/search?search=header&filter%5Bname%5D=${q}`;
+   }
+ }
++
++/**
++ * Set release R2 (precon buy link, DRAFT): a sealed product at each store, by the store's own product search. A deck
++ * search finds the plain and the Premium/Collector's box together; a set search (`{Set} Commander Deck`) finds them all.
++ * Draft URLs: the build checks each store's sealed search answers for a fresh and a five-year-old deck. No affiliate tags.
++ */
++export function storeProductUrl(store: Store, query: string): string {
++  const q = encodeURIComponent(query);
++  switch (store) {
++    case "manapool":
++      return `https://manapool.com/sealed?q=${q}`;
++    case "tcgplayer":
++      return `https://www.tcgplayer.com/search/magic/product?productLineName=magic&productTypeName=Sealed+Products&q=${q}`;
++    case "cardkingdom":
++      return `https://www.cardkingdom.com/catalog/search?search=header&filter%5Btab%5D=mtg_sealed&filter%5Bname%5D=${q}`;
++  }
++}
