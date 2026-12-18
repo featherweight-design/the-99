@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>About refresh</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:2760px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">About refresh, R1: copy and structure</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">About is still six pages built from the app, but most pictures date from Nov 11 and a few features have arrived since. This round settles the words and the shape: a new Play page, the labels that change on Home, Collection, Friends and Shopping, and the Decks copy to release later. Every frame here is a real screen from current main (92558d4) rendered in the Amonkhet theme, with numbered pins where a label points. The final pictures are taken by <i>pnpm capture:about</i> after you approve, on your machine.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A seventh page, Play,</b> for the life tracker: <i>Track life at the table, then log the game to your deck.</i> It comes last on the index, so the six pages people know keep their places. Three screens (the table, Who’s playing, After the game) and one Good to know.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Everything else folds into the page it lives on.</b> Trades go on Friends, tokens and Export on Collection, the Home tracker card on Home, the Maybeboard on Decks. No other new pages, so About stays as short as it is today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Friends gets a second screen, A friend’s page,</b> because trading happens there: its three tabs, the Your spares call-out with Trade, and the trade itself. The existing <i>A friend’s page</i> label moves to it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Collection’s labels follow the head as it is now:</b> <i>The +</i> becomes <i>Add cards</i>, a new label covers Update and Export (under File on a phone), and two cover tokens (the Tokens chip and the TOKEN tag). The Upload a file screen is renamed <i>Update collection</i>, the name it has in the app.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Small fixes on pages that stay:</b> Shopping says you can offer a trade as well as ask; the credits Good to know says <i>1–2 credits</i>; Home’s sub-line mentions the game card.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Decks is written now and released later.</b> Its copy is on the Changed board (Maybeboard label, Track a game, the new Stats page, the new bracket names), but it ships and gets reshot only after brackets (#3893) and the card ⋮ menu (#3895) are built, so its pictures are right the first time.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Every new or changed label is announced once</b> through the usual New in the app banner (their <i>since</i> moves to the next About version). Labels that only moved, or whose picture changed but words didn’t, aren’t announced.</p>
+</div>
+</section>
+<section style="width:480px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Seven tiles leave Play alone on the last row</b> (two across on a phone, three on desktop; see the index frames). <b>My recommendation:</b> keep it. It reads as the newest page, and squeezing it into another row means shrinking every tile.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Where Play sits.</b> <b>My recommendation:</b> last, as drawn. The alternative is right after Decks, since games log to decks, but that moves Shopping and Friends from where readers have learned them.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The About index with Play</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">The other six tiles still show today's pictures; they are replaced in the reshoot.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">A1 Q1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390</p></div>
+<img src="../art/a1-ix-390.webp" alt="Phone 390" style="width:390px;height:1500px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Play last, alone on its row.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1000px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">A1 Q1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop 1300</p></div>
+<img src="../art/a1-ix-1300.webp" alt="Desktop 1300" style="width:1000px;height:1154px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">What the reshoot needs (after approval)</h2></div><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px">1. Copy and regions: the new <i>play</i> area and sections in <i>about-pages.ts</i>, regions in <i>about-locators.mjs</i>, frames <i>p-play-*</i> / <i>d-play-*</i> and <i>p-friend</i> / <i>d-friend</i> in <i>about-page-frames.mjs</i>. 2. Fixture: the about fixture gains a trade with Colin, tokens, a Maybeboard and a saved tracker game, so every frame has something to show. 3. Reshoot Home, Collection, Commanders, Shopping, Friends and Play now (needs your computer: a scratch Neon branch and a local <i>next start</i>). 4. Decks after #3893 and #3895 are built.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":2760}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

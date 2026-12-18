@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Play page</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1500px;min-height:5700px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">The Play page (new)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Three screens, in the order a game happens. Pins are the labels; the desktop frames are the tablet-size table the same game draws on a wide screen.</p>
+</div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1. The table</h2></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">A1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390</p></div>
+<img src="../art/a1-play-game-390.webp" alt="Phone 390" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The table</h2>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD">One phone or tablet in the middle of the table keeps everyone’s life, damage and counters.</p><div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">1</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">Life</b>: tap − or + for 1, hold for 10 at a time. It settles after 2 seconds.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+<div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">2</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">The middle strip</b> counts rounds, and holds the monarch, the initiative, day and night, and the dice.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+<div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">3</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">The arrow on a seat</b> opens that player’s sheet: commander damage, counters, tax and mana.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+<div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">4</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">Undo</b> takes back the last change, one at a time.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+<div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">5</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">The ⋯ menu</b> holds What’s what, which names every button and badge on screen, and turns on turn tracking.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+<div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">6</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">End turn</b> sits on the player whose turn it is and passes play on.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+</section></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1000px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop 1300</p></div>
+<img src="../art/a1-play-game-1300.webp" alt="Desktop 1300" style="width:1000px;height:692px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">2. Who’s playing</h2></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390</p></div>
+<img src="../art/a1-play-who-390.webp" alt="Phone 390" style="width:390px;height:744px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Opened from Home’s Play a game, or Track a game on a deck.</figcaption>
+</figure>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Who’s playing</h2>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD">Seat your friends and anyone else at the table, 2 to 6 players, then pick decks.</p><div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">1</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">A friend’s tile</b> seats them. You pick your deck next, and the game logs to it.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+<div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">2</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">Play as a pod</b> seats the whole pod and plays at its Rule 0 table, so the pod picks decks there.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+<div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">3</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">Playing with someone not on The 99?</b> Seat them by name. Guests play without a deck.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+</section></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1000px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop 1300</p></div>
+<img src="../art/a1-play-who-1300.webp" alt="Desktop 1300" style="width:1000px;height:692px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">3. After the game</h2></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390</p></div>
+<img src="../art/a1-play-over-390.webp" alt="Phone 390" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">After the game</h2>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD">Who went out when, and the game ready to log.</p><div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">1</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">Undo the last change</b> if the game ended by mistake, and play picks up where it was.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+<div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">2</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">Log this game</b> opens your deck’s Games tab with the game filled in. Everyone seated finds your win filled in when they log.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+<div style="display:flex;gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:13px;background:#E8A25C;color:#14110E;font:700 13px 'IBM Plex Sans',sans-serif;display:flex;align-items:center;justify-content:center">3</span>
+<p style="margin:0;font-size:14.5px;line-height:1.6;color:#C9CDDA;flex:1"><b style="color:#E6E8F0">Rematch, same seats</b> starts again with the same players and decks.</p>
+<span style="flex:none;font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#E8A25C;border:1px solid #E8A25C;border-radius:5px;padding:2px 6px">NEW</span></div>
+</section></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1000px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop 1300</p></div>
+<img src="../art/a1-play-over-1300.webp" alt="Desktop 1300" style="width:1000px;height:692px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Good to know (one rule)</h2></div><section style="width:900px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A game stays on its device</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px">A game lives on the phone or tablet it started on. Leave it and <b>Back to the game</b> picks it up; a game you haven’t logged waits on Home under <b>Game to log</b>.</p><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><span style="color:#959AAD">Diagram: two rows in the rules’ row style, <i>Game in progress · this phone</i> and <i>Game to log · Home</i>.</span></p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":5700}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
