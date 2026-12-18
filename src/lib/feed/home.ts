@@ -414,7 +414,8 @@ export async function lookups(userId: string, items: readonly FeedItem[], q: Exe
 }
 
 /**
- * Each new-set row's fits (`loadNewSetFits`), by its set code. A set no deck fits keeps the shipped row. Pure.
+ * Each new-set row's fits (`loadNewSetFits`), by its set code, the first fitting card as its picture. A set no deck fits
+ * keeps the shipped row. Pure.
  */
 export function withSetFits(views: FeedView[], items: readonly FeedItem[], fits: ReadonlyMap<string, NewSetFits>): FeedView[] {
   if (fits.size === 0) return views;
@@ -422,7 +423,8 @@ export function withSetFits(views: FeedView[], items: readonly FeedItem[], fits:
   return views.map((v) => {
     const code = v.kind === "new-set" ? codeByKey.get(v.key) : undefined;
     const f = code ? fits.get(code) : undefined;
-    return f && f.cards.length > 0 ? { ...v, fits: f } : v;
+    // The row's picture is the first fitting card, and the fan the next two (H1): the set's own showcase card gives way.
+    return f && f.cards.length > 0 ? { ...v, card: f.cards[0], fits: f } : v;
   });
 }
 

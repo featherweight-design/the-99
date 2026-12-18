@@ -120,6 +120,8 @@ describe("loadHomeFeed", () => {
       if (!feed?.chosen) throw new Error("expected a chosen feed");
       const view = feed.lead?.key === "set:tla" ? feed.lead : feed.items.find((i) => i.key === "set:tla");
       expect(view?.fits).toEqual({ cards: [{ oracleId: "f1", name: "Appa", image: "appa.jpg", art: null, colorIdentity: ["W"] }], decks: ["Ashen Banner Parade"] });
+      // The first fitting card is the row's picture, in place of the set's showcase card.
+      expect(view?.card).toMatchObject({ oracleId: "f1", image: "appa.jpg" });
       const none = fake({ "price-drop": "2026-10-01T00:00:00Z" }, { feed: [row({ kind: "price-drop", key: "item:1", created_at: "2026-10-22T10:00:00Z", oracle_id: "c1", data: { fromCents: 640, toCents: 310 } })] });
       await loadHomeFeed("u1", ON, NOW, none);
       const texts = (none as unknown as { execute: ReturnType<typeof vi.fn> }).execute.mock.calls.map(([q]) => text(q as SQL));
