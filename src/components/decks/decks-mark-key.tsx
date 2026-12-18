@@ -4,6 +4,8 @@ import { KEY_BOX, MarkKey, type MarkKeyEntry } from "./mark-key";
 import { NoticeMark } from "./notice-tag";
 import { HiddenFromFriendsGlyph } from "./hidden-from-friends-mark";
 import { socialCopy } from "../../lib/copy/social";
+import { PublicLinkGlyph } from "./public-link-mark";
+import { publicDeckCopy } from "../../lib/copy/public-deck";
 
 /**
  * The /decks key for the tile's notice mark (tile marker addendum §3): how a phone player, with no
@@ -16,10 +18,12 @@ import { socialCopy } from "../../lib/copy/social";
  * The sample is the real mark, re-grounded: the key sits on the page, so its tint mixes into `--bg`
  * (the canvas) rather than the tile's `--surface-inset`.
  */
-export function DecksMarkKey({ decks, friends = false }: {
-  decks: readonly Pick<DeckListItem, "notice" | "hiddenFromFriends">[];
+export function DecksMarkKey({ decks, friends = false, publicLinks = false }: {
+  decks: readonly Pick<DeckListItem, "notice" | "hiddenFromFriends" | "publicToken">[];
   /** `SOCIAL_FRIENDS_ENABLED` for the reader: the tile draws its hidden glyph only then, so the key explains it only then. */
   friends?: boolean;
+  /** `PUBLIC_DECK_LINKS_ENABLED` for the reader: the tile draws its link glyph only then. */
+  publicLinks?: boolean;
 }) {
   const copy = deckNoticesCopy.mark.key;
   const marks: MarkKeyEntry[] = [];
@@ -36,6 +40,10 @@ export function DecksMarkKey({ decks, friends = false }: {
       sample: <span className="inline-flex text-[color:var(--fg-muted)]"><HiddenFromFriendsGlyph size={16} /></span>,
       word: socialCopy.hideDeck.key,
     });
+  }
+  // Public deck link R2: the glyph a tile draws for a deck with a live link.
+  if (publicLinks && decks.some((d) => Boolean(d.publicToken))) {
+    marks.push({ id: "publicLink", sample: <span className="inline-flex text-[color:var(--fg-muted)]"><PublicLinkGlyph size={16} /></span>, word: publicDeckCopy.menu.key });
   }
   if (marks.length === 0) return null;
   return (

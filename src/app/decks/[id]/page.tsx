@@ -102,6 +102,7 @@ import { readShoppingLimit } from "../../../lib/swaps/read";
 import { BODY_PARAM, initialBuilderView, readBuilderView, readDeckBody, readHubTool, TAB_PARAM } from "../../../lib/decks/builder-view";
 import { isUuid } from "../../../lib/uuid";
 import { requestFlags } from "../../../lib/flags/request";
+import { publicDeckLinksEnabled } from "../../../lib/decks/public-link-flag";
 import { readerStoreForPage } from "../../../lib/stores/preference";
 import { storePreferenceEnabled } from "../../../lib/stores/flag";
 import { StoreProvider } from "../../../components/stores/store-provider";
@@ -719,6 +720,7 @@ async function DeckBuilderBody({
   const toursSeen = await pageToursRead;
   const wishlistKeep = (await wishlistOnRead) && thisDeck ? { kept: thisDeck.offWishlist === true } : undefined;
   const friendHide = friendPrefs && thisDeck ? { hidden: thisDeck.hiddenFromFriends === true, prefs: friendPrefs } : undefined;
+  const publicLink = publicDeckLinksEnabled(env) && thisDeck ? { token: thisDeck.publicToken ?? null } : undefined;
   const shelf = folders && thisDeck
     ? {
         folders: folders.map(({ id: folderId, name }) => ({ id: folderId, name })),
@@ -740,6 +742,7 @@ async function DeckBuilderBody({
       flipDecks={allDecks.map((d) => ({ id: d.id, name: d.name, createdAt: d.createdAt.getTime(), lastPlayedAt: d.lastPlayedAt?.getTime() ?? null, sortPosition: d.sortPosition ?? null }))}
       flipFacts={Object.fromEntries(allDecks.map((d) => [d.id, openFactsOf(d)]))}
       friendHide={friendHide}
+      publicLink={publicLink}
       wishlistKeep={wishlistKeep}
       suggestions={pricedSuggestions}
       newestAsOf={priced?.newestAsOf ?? null}

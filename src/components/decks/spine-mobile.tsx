@@ -31,6 +31,7 @@ import { TRUNCATES } from "./truncates";
 import { StatusPillBadge } from "./status-pill";
 import { SpineBracketChip } from "./bracket-chip";
 import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
+import { PublicLinkMark } from "./public-link-mark";
 import { HeaderNoticeTag } from "./notice-tag";
 import { verdictHead } from "../../lib/bracket/verdict-head";
 
@@ -74,6 +75,7 @@ export function SpineMobile({
   onOpenNotices,
   move,
   friendHide,
+  publicLink,
   wishlistKeep,
   flipStrip,
 }: SpineBandProps) {
@@ -156,6 +158,7 @@ export function SpineMobile({
         <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
       )}
       {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
+            {publicLink?.token ? <PublicLinkMark /> : null}
       {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
     </div>
   );
@@ -697,6 +700,7 @@ export function SpineMobile({
             move={move}
             friends={friendHide ? { hidden: friendHide.hidden, statusPill: status, prefs: friendHide.prefs, built, size: bodySize, canCommit: Boolean(offerFirstCommit) } : undefined}
             wishlist={wishlistKeep}
+            share={publicLink}
           />
         </div>
       )}

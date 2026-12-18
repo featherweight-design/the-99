@@ -133,6 +133,8 @@ export type DecksViewProps = {
   precons?: { summary: PreconSummary | null } | null;
   /** The reader's own friend deck rules with `SOCIAL_FRIENDS_ENABLED` on for them, else null: the tiles' Hidden from friends. */
   friendPrefs?: FriendDeckPrefs | null;
+  /** `PUBLIC_DECK_LINKS_ENABLED` for the reader (public deck link): Share a link on each tile's menu and the link mark. */
+  publicLinks?: boolean;
   /** Settings › Wishlist's switch is on: each tile's ⋯ menu carries Keep off my wishlist (cart on your wishlist, M1). */
   wishlistOn?: boolean;
   /** Commanders in the ready-to-build set. Only the zero state prints it. */
@@ -230,6 +232,7 @@ export function DecksView({
   shopping,
   precons = null,
   friendPrefs = null,
+  publicLinks = false,
   wishlistOn = false,
   buildable,
   cards,
@@ -1453,7 +1456,7 @@ export function DecksView({
               }}
               className="m-0 flex min-h-0 min-w-0 flex-auto list-none flex-col gap-[12px] px-[16px] pt-[14px] pb-[14px] sm:grid sm:grid-cols-3 sm:content-start sm:gap-[14px] sm:p-[18px_22px]"
             >
-              <DecksMarkKey decks={shown} friends={friendPrefs !== null} />
+              <DecksMarkKey decks={shown} friends={friendPrefs !== null} publicLinks={publicLinks} />
               {shown.map((deck, i) => (
                 // `sm:h-full` so the tile fills the GRID row rather than
                 // sitting at its own content height: a tile with no detail line
@@ -1491,6 +1494,7 @@ export function DecksView({
                     }}
                     keepsFocus={state.shelf === ALL_DECKS}
                     friendPrefs={friendPrefs}
+                    publicLinks={publicLinks}
                     wishlistOn={wishlistOn}
                     onAmong={lineup ? () => { setAmongDeck(deck.id); onView("stats"); } : undefined}
                     closeAfterCreate={

@@ -20,6 +20,7 @@ import { readLineupCached } from "../../lib/lineup/cached";
 import { readerStoreForPage } from "../../lib/stores/preference";
 import { StoreProvider } from "../../components/stores/store-provider";
 import { requestFlags } from "../../lib/flags/request";
+import { publicDeckLinksEnabled } from "../../lib/decks/public-link-flag";
 import { pageLanding } from "../../lib/discovery/page-landing";
 import { TOOL_PARAM } from "../../lib/discovery/tool-param";
 import { ToolLandingMount } from "../../components/discovery/tool-landing-mount";
@@ -168,6 +169,7 @@ export default async function DecksPage({
         shopping={data.shopping}
         precons={preconSummary ? { summary: await preconSummary } : null}
         friendPrefs={friendPrefs}
+        publicLinks={publicDeckLinksEnabled(env)}
         // A payload stored before the field existed has none: no row until the stamp moves.
         wishlistOn={data.wishlistOn === true}
         buildable={data.buildable}
