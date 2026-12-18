@@ -6,6 +6,7 @@ import { PublicCardPage } from "../../../components/public/card-page";
 import { cardPagePath } from "../../../components/public/links";
 import { readPublicCard } from "../../../lib/public/cached-card";
 import { readCardStory } from "../../../lib/public/card-story";
+import { captureServerError } from "../../../lib/sentry/capture";
 import { loreEnabled } from "../../../lib/lore/flag";
 import { publicPagesEnabled } from "../../../lib/public/flag";
 import { cardDescription } from "../../../lib/public/preview";
@@ -62,7 +63,11 @@ export default async function PublicCardRoute({ params }: Params) {
   if (slug !== result.canonicalSlug) permanentRedirect(cardPagePath(result.canonicalSlug));
   const { card } = result;
   const setCode = card.printings.find((p) => p.scryfallId === card.scryfallId)?.setCode ?? null;
-  const story = await readCardStory({ oracleId: card.oracleId, setCode, loreOn: loreEnabled(env), now: new Date() });
+  // The box is optional: a failed read draws the card without it rather than failing the page.
+  const story = await readCardStory({ oracleId: card.oracleId, setCode, loreOn: loreEnabled(env), now: new Date() }).catch((error: unknown) => {
+    captureServerError("card-story", error);
+    return null;
+  });
   await observeAnonymousHit(await headers());
   return <PublicCardPage card={card} commanderLinks story={story} />;
 }
