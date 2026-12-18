@@ -1,6 +1,8 @@
 @import "tailwindcss";
 /* The bracket marks' art, inline, so a mark is drawn with the first paint (BracketMark). */
 @import "./bracket-marks.css";
+/* Each release's look on the release hero and Home's release card (Set release R12). */
+@import "./release-fx.css";
 
 /* Tailwind reads every file under the project for class candidates. scripts/ draws no UI, but its
    tests hold class STRINGS as fixtures (border-collision.test.mts quotes `[&[data-x="a"]]:border-r`

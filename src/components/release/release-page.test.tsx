@@ -22,7 +22,7 @@ const cell = (id: string, over: Partial<Cell> = {}): Cell => ({
 });
 
 const view = (over: Partial<ReleaseView> = {}): ReleaseView => ({
-  code: "nau", name: "Nauctis: The Sunken Realm", decksName: "Nauctis", iconSvgUri: null, fit: "colours", stage: c.stage.outToday,
+  code: "nau", name: "Nauctis: The Sunken Realm", decksName: "Nauctis", theme: "nauctis", iconSvgUri: null, fit: "colours", stage: c.stage.outToday,
   line: "271 new cards.", date: "Released Feb 5, 2027", edhrecOn: "Feb 19",
   hero: [
     { oracleId: "a", name: "A", image: "a.jpg", art: "a-art.jpg" },

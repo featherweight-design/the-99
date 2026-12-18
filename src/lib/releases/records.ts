@@ -8,6 +8,8 @@
  * take over from the colour rule (about two weeks later, `RELEASE_DELAY_DAYS` and the index rebuild).
  */
 
+import type { ReleaseThemeId } from "./themes";
+
 /** One printing, by its set code and collector number (lower-case code, as Scryfall writes it). */
 export type ReleasePrinting = { set: string; number: string };
 
@@ -34,6 +36,8 @@ export type ReleaseRecord = {
   storyUrl: string;
   /** The Card of the week arc that tells this set's story, by `LORE_ARCS` id, or null. */
   loreArc: string | null;
+  /** The release's look (R12, C25): its ambient layer, border light and takeover moment. `plain` is the border light alone (G6). */
+  theme: ReleaseThemeId;
 };
 
 export const RELEASES: readonly ReleaseRecord[] = [
@@ -50,6 +54,7 @@ export const RELEASES: readonly ReleaseRecord[] = [
     },
     storyUrl: "https://magic.wizards.com/en/story",
     loreArc: "into-nauctis",
+    theme: "nauctis",
   },
 ];
 
