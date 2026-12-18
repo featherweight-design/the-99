@@ -16,7 +16,10 @@ export type AboutLaunch = {
   text: string;
   /** Show me: the unit's page, lit, scrolled to its section. */
   href: string;
-  /** Show me leaves About (the unit names its own destination): no About page visit will answer it, so the press does. */
+  /**
+   * No page visit answers it, so the Show me press does: a unit that names its own destination outside About, or the
+   * rules launch, which only Home answers though it opens `/about/rules`.
+   */
   leavesAbout: boolean;
   /** The nav glyph of the page Show me opens (Shopping uses Decks'), or null for a rule, which keeps the diamond mark. */
   icon: NavHref | null;
