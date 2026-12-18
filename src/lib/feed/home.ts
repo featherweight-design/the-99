@@ -33,6 +33,7 @@ import { loadFriendShareBox, loadFriendSpareList, loadFriendSpares, type FriendS
 import { noticeTradeMatches } from "../social/trade-match";
 import { SHARE_ROW_HASH } from "../social/client-rules";
 import { captureServerError } from "../sentry/capture";
+import { loadNewSetFits, type NewSetFits } from "./new-set-fits";
 import { loadTradeFeedSides, tradeFeedKey, type TradeFeedSides } from "../social/trade-feed";
 import { availableFeedKinds } from "./flag";
 import type { FeedFriend } from "../social/feed-items";
@@ -131,6 +132,13 @@ export type FeedView = {
    * picture fans them, the line names them). Absent on a single match, which stays the shipped row, and on every other kind.
    */
   rollup?: { keys: string[]; cards: FeedCard[] };
+  /**
+   * New cards for your decks (design round 2026-12-17): on a new set, the set's cards that suit the reader's decks (new
+   * in the set, on the commander's EDHREC page, in the deck's colours, not already in it), best EDHREC rank first, and
+   * the decks they suit, most cards first. The picture fans the first three; the line counts them. Absent while no deck
+   * fits, or before EDHREC has the set: the shipped row.
+   */
+  fits?: { cards: FeedCard[]; decks: string[] };
   /** Home only (`withAnswerDetails`): what the answer's line says. Absent on a push. */
   answerDetail?: AnswerDetail;
 };
@@ -405,6 +413,21 @@ export async function lookups(userId: string, items: readonly FeedItem[], q: Exe
   };
 }
 
+/**
+ * Each new-set row's fits (`loadNewSetFits`), by its set code, the first fitting card as its picture. A set no deck fits
+ * keeps the shipped row. Pure.
+ */
+export function withSetFits(views: FeedView[], items: readonly FeedItem[], fits: ReadonlyMap<string, NewSetFits>): FeedView[] {
+  if (fits.size === 0) return views;
+  const codeByKey = new Map(items.flatMap((i) => (i.kind === "new-set" ? [[i.key, i.code] as const] : [])));
+  return views.map((v) => {
+    const code = v.kind === "new-set" ? codeByKey.get(v.key) : undefined;
+    const f = code ? fits.get(code) : undefined;
+    // The row's picture is the first fitting card, and the fan the next two (H1): the set's own showcase card gives way.
+    return f && f.cards.length > 0 ? { ...v, card: f.cards[0], fits: f } : v;
+  });
+}
+
 /** The kinds the offer holds: while the reader has never chosen, every available kind not already on; else none. */
 function offerKinds(prefs: Awaited<ReturnType<typeof readFeedPrefs>>, available: FeedKind[], on: FeedKind[]): FeedKind[] {
   return neverChose(prefs) ? available.filter((k) => !on.includes(k)) : [];
@@ -458,14 +481,20 @@ export async function loadHomeFeed(
   const waiting = items.some((i) => i.kind === "spare-request" && !("answer" in i && i.answer));
   // The trade-match roll-up's day is the reader's (Q1), judged as the push cap judges it: read only when a match is here.
   const matches = items.some((i) => i.kind === "trade-match");
-  const [found, targets, asks, offers, zone] = await Promise.all([
+  // New cards for your decks (H1/H2): read only when a new set is in What's new. Its own failure leaves the shipped row.
+  const newSets = items.flatMap((i) => (i.kind === "new-set" ? [i.code] : []));
+  const [found, targets, asks, offers, zone, setFits] = await Promise.all([
     lookups(userId, items, q, env, store),
     loadPostListTargets(posts, now, q),
     waiting ? loadIncomingAsks(userId, env, now, q) : Promise.resolve([] as IncomingAsk[]),
     waiting ? loadIncomingOffers(userId, now, q) : Promise.resolve([] as IncomingOffer[]),
     matches ? readerZone(userId, q) : Promise.resolve(null),
+    loadNewSetFits(userId, newSets, q).catch((error: unknown) => {
+      captureServerError("feed.new-set-fits", error);
+      return new Map<string, NewSetFits>();
+    }),
   ]);
-  const views = rollTradeMatches(withTradeSides(withListTargets(toViews(items, found, store), targets)), rollZone(zone));
+  const views = rollTradeMatches(withTradeSides(withListTargets(withSetFits(toViews(items, found, store), items, setFits), targets)), rollZone(zone));
   const incoming = [...asks, ...offers.map(offerAsLeadAsk)];
   const open = answerableKeys(views, asks, offers.map(offerAsLeadAsk));
   const feed = offer.length > 0 ? { ...splitLead(views, on, open), offer } : splitLead(views, on, open);

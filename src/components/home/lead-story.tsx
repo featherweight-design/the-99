@@ -100,6 +100,7 @@ export function LeadStory({
   const postHero = usePostHero(item);
   const lists = listsText(item);
   const two = seesLists(item);
+  const setFits = item.kind === "new-set" && !!item.fits && item.fits.cards.length > 0;
   const friend = item.friend?.displayName ?? "";
   const cardName = item.card?.name ?? "";
   const offer = ask?.offer !== undefined;
@@ -180,7 +181,7 @@ export function LeadStory({
           </div>
         )}
         {(text.press || (ask && !receipt)) && (
-          <div data-lead-actions className="mt-[6px] flex min-w-0 flex-nowrap items-start gap-[8px] md:items-center">
+          <div data-lead-actions className={`mt-[6px] flex min-w-0 ${setFits ? "flex-wrap gap-y-[4px]" : "flex-nowrap"} items-start gap-[8px] md:items-center`}>
             {two && text.press ? (
               // Board `.ld .la .yg2`: the filled See the lists, then the ghost Read the post, 8px 16px apart.
               <span data-lead-two className="flex min-w-0 flex-wrap items-center gap-x-[16px] gap-y-[8px]">
@@ -199,12 +200,19 @@ export function LeadStory({
               </span>
             ) : text.press && (
               <FeedPress
-                item={item}
+                item={setFits ? { ...item, href: `${item.href}?for=decks` } : item}
                 label={text.press}
                 stretch=""
                 filled
-                className={`inline-flex max-w-full min-w-0 items-center justify-center rounded-[8px] bg-[color:var(--accent)] px-[16px] text-center font-sans text-[13.5px] font-semibold text-[color:var(--bg)] md:text-[13px] ${pressWraps(item) ? "min-h-[40px] py-[6px] [overflow-wrap:anywhere] md:min-h-[36px]" : "min-h-[40px] py-[6px] [overflow-wrap:anywhere] min-[390px]:h-[40px] min-[390px]:py-0 min-[390px]:whitespace-nowrap md:h-[36px] md:min-h-[36px]"}`}
+                className={`${setFits ? "shrink-0 " : ""}inline-flex max-w-full min-w-0 items-center justify-center rounded-[8px] bg-[color:var(--accent)] px-[16px] text-center font-sans text-[13.5px] font-semibold text-[color:var(--bg)] md:text-[13px] ${pressWraps(item) ? "min-h-[40px] py-[6px] [overflow-wrap:anywhere] md:min-h-[36px]" : "min-h-[40px] py-[6px] [overflow-wrap:anywhere] min-[390px]:h-[40px] min-[390px]:py-0 min-[390px]:whitespace-nowrap md:h-[36px] md:min-h-[36px]"}`}
               />
+            )}
+            {/* New cards for your decks: the shipped See the set beside the filled Cards for your decks, the ghost press's look. */}
+            {setFits && item.href && (
+              <Link href={item.href} data-feed-set-view className="inline-flex h-[40px] items-center px-[4px] font-sans text-[13.5px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] md:h-[36px] md:text-[13px]">
+                {`${feedCopy.home.press.newSet} ›`}
+                <PendingReporter href={item.href} />
+              </Link>
             )}
             {/* A new-combo lead: the Collection's combos view beside the filled See the combo, the ghost press's look. */}
             {item.kind === "combo" && item.combo && (
