@@ -89,6 +89,11 @@ export const cards = pgTable("cards", {
    */
   gameChanger: boolean("game_changer").notNull().default(false),
   /**
+   * Scryfall's `edhrec_rank`: the card's rank by how many EDHREC decks play it, 1 the most played. Null for a card
+   * EDHREC has not ranked (every card of a set not out yet). Read by a set release's release-day order (readiness C11).
+   */
+  edhrecRank: integer("edhrec_rank"),
+  /**
    * WotC's category for a Game Changer, as Scryfall republishes it (`game_changer_category`):
    * `fastmana`, `combo`, `disruption`, `advantage` or `tutor`. Null on every other card. The
    * Dec 14, 2026 brackets cap `fastmana` (Permanent Fast Mana) on its own, so it is read from
@@ -2668,6 +2673,11 @@ export const userPrefs = pgTable(
      */
     feedKindsDeclined: text("feed_kinds_declined").array().notNull().default(sql`'{}'::text[]`),
     /**
+     * The releases whose release-day takeover this reader has seen, by main set code (Set release T1, readiness C28):
+     * written once when it opens, on any device, so it never opens again. Append-only.
+     */
+    releasesSeen: text("releases_seen").array().notNull().default(sql`'{}'::text[]`),
+    /**
      * When this reader closed What's new's offer with its ✕ (announcements call 3): an empty choice, which sticks while any kind is on. The
      * offer line stands while the reader has never chosen, which is nothing in `feed_kinds`, nothing in
      * `feed_kinds_declined` and this null (`neverChose`). Closing it turns nothing on or off: the default-on kinds stay
@@ -4863,7 +4873,7 @@ export const feedDismissals = pgTable("feed_dismissals", {
   dismissedAt: timestamp("dismissed_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   primaryKey({ columns: [t.userId, t.key] }),
-  check("feed_dismissals_key_check", sql`${t.key} ~ '^((item|ask):[0-9a-f-]{36}|set:.+|precon:.+|post:.+|drop:.+|lore:.+)$'`),
+  check("feed_dismissals_key_check", sql`${t.key} ~ '^((item|ask):[0-9a-f-]{36}|set:.+|precon:.+|post:.+|drop:.+|lore:.+|release:.+)$'`),
 ]);
 
 /**

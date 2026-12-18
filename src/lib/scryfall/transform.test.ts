@@ -24,6 +24,7 @@ describe("toCardRow", () => {
       layout: "normal", backImageUri: null,
       gameChanger: false,
       gameChangerCategory: null,
+      edhrecRank: null,
     });
   });
 

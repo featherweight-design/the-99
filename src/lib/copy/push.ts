@@ -3,6 +3,7 @@
 // it: a price drop spells was and now, a combo names its kind, a spare request says where to answer. Money arrives
 // formatted (`formatCents`); this module formats nothing but counts.
 import { feedCopy } from "./feed";
+import { releaseCopy } from "./release";
 import { spareCopy } from "./social";
 import { tradeCopy } from "./trades";
 import { friendShareCopy } from "./friend-share";
@@ -22,6 +23,8 @@ export const pushCopy = {
     // A set whose printings have no art yet has no card count on Home: the push still goes, without the figure.
     newSet: { title: t.newSet, body: (cards: number | null) => (cards === null ? "See the set." : `${feedCopy.home.line.newSet(cards)} See the set.`) },
     newPrecon: { title: t.newPrecon, body: feedCopy.home.line.newPrecon },
+    /** Set release (R11): one per release, its body the reader's fitting decks and the Commander decks. Draft for `/copy-review`. */
+    release: releaseCopy.push,
     /** Card of the week (Lore handoff S1). Draft for `/copy-review`. */
     lore: { title: (title: string) => `Card of the week: ${title}`, body: (hook: string) => hook || "Read the story." },
     priceDrop: { title: t.priceDrop, body: (was: string, now: string, printing?: string | null) => `Was ${was}, now ${now} ${printing ? `at ${printing}` : "at the cheapest printing"}.` },

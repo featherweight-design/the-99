@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { named } from "../person-name/mint";
 import { FEED_KINDS } from "./kinds";
-import { LORE_FEED_DAYS, catalogBranch, feedQuery, feedUnion, loadFeed, markSeenQuery, toFeedItem, toPost, toSale, unseenCount, unseenCountQuery, unseenFriendsCount } from "./read";
+import { LORE_FEED_DAYS, catalogBranch, releaseHide, feedQuery, feedUnion, loadFeed, markSeenQuery, toFeedItem, toPost, toSale, unseenCount, unseenCountQuery, unseenFriendsCount } from "./read";
 
 /** A resolved env for a test. */
 const env = (e: Record<string, string> = {}): NodeJS.ProcessEnv => e as unknown as NodeJS.ProcessEnv;
@@ -52,7 +52,7 @@ describe("feedUnion", () => {
     expect(params).toContain("new-precon");
     // Stored kinds go through `kindEnabledAt`: the stamp, else always for a default-on kind not declined (G4).
     expect(flatQ).toMatch(/fi\.created_at > coalesce\(\(fup\.feed_kinds ->> fi\.kind\)::timestamptz, case when fi\.kind = any\(\$\d+::text\[\]\) and not \(fi\.kind = any\(coalesce\(fup\.feed_kinds_declined, '\{\}'::text\[\]\)\)\) then '-infinity'::timestamptz end\)/);
-    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore"]);
+    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore", "release"]);
   });
 
   it("left joins the reader's prefs in the stored branch, so a reader with no row still reads a default-on kind", () => {
@@ -133,7 +133,7 @@ describe("the Announcements branch", () => {
 
   it("gates on kindEnabledAt with the kind default on, so a reader who never chose (or has no prefs row) reads a post", () => {
     expect(q).toMatch(/and wa\.first_seen_at > coalesce\(\(aup\.feed_kinds ->> \$\d+::text\)::timestamptz, case when \$\d+::text = any\(\$\d+::text\[\]\)/);
-    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore"]);
+    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore", "release"]);
   });
 
   it("carries the row's words in data, the lists' count an aliased, qualified correlated subquery", () => {
@@ -211,6 +211,21 @@ describe("toFeedItem", () => {
     expect(toFeedItem({ ...row, kind: "new-precon", key: "precon:A B", created_at: NOW, code: "soc", name: "Ashling", file_name: "A B" })).toMatchObject({
       href: "/decks/precons/A%20B", setCode: "soc",
     });
+  });
+
+  it("reads a release from its data, its hero cards defensively, and links its page (Set release R9)", () => {
+    const item = toFeedItem({
+      ...row, kind: "release", key: "release:nau", created_at: NOW, code: "nau", name: "Nauctis: The Sunken Realm",
+      data: { decks: 4, cards: [
+        { oracle: "o-a", name: "Salinae, the Ocean Mother", image: "i-a", art: "a-a", identity: ["U"] },
+        { oracle: "o-h", name: "Abyssal Lotus", image: "i-h", art: null, identity: [] },
+        // A side printing the catalog lacks yet: left out, never a blank card.
+        { oracle: null, name: null, image: null, art: null, identity: null },
+      ] },
+    });
+    expect(item).toMatchObject({ kind: "release", href: "/release/nau", release: { code: "nau", name: "Nauctis: The Sunken Realm", decks: 4 } });
+    expect(item.kind === "release" && item.release.cards.map((c) => c.name)).toEqual(["Salinae, the Ocean Mother", "Abyssal Lotus"]);
+    expect(toFeedItem({ ...row, kind: "release", key: "release:nau", created_at: NOW, data: null })).toMatchObject({ release: { code: "nau", decks: 0, cards: [] } });
   });
 
   it("reads a Card of the week piece from its data, its arc from arcs.ts, and links its page", () => {
@@ -352,5 +367,38 @@ describe("a post's sale, read from its jsonb", () => {
   it("is in the announcement branch's data, over the alias", () => {
     const sql = flat(new PgDialect().sqlToQuery(catalogBranch("secret-lair", "u1", new Date("2026-11-10T00:00:00Z"), ({ id }) => id)).sql);
     expect(sql).toContain("'sale', case when wa.on_sale_date is not null then jsonb_build_object('date', wa.on_sale_date::text, 'at', wa.on_sale_at,");
+  });
+});
+
+describe("the release branch (Set release R9, readiness C1–C3)", () => {
+  const OUT = new Date("2027-02-06T12:00:00Z");
+
+  it("reads a release from the records inside its window, keyed by its main code, gated on the reader's stamp", () => {
+    const { sql, params } = render(feedUnion("user_1", ["release"], OUT));
+    const q = flat(sql);
+    expect(q).toContain(`select 'release'::text as kind, 'release:' || r.code as key, r.at as created_at`);
+    expect(q).toMatch(/not exists \(select 1 from "feed_dismissals" rfd where rfd\.user_id = \$\d+ and rfd\.key = 'release:' \|\| r\.code\)/);
+    expect(q).toContain("left join printings hp on hp.set_code = r.hl_set and hp.collector_number = r.hl_num");
+    expect(params).toContain("nau");
+    expect(params).toContain("2027-02-05T07:00:00.000Z");
+    expect(params).toContain("release");
+  });
+
+  it("reads nothing before the street date's moment or past its window, keeping the union's shape", () => {
+    for (const at of [new Date("2027-02-05T06:59:00Z"), new Date("2027-03-06T08:00:00Z")]) {
+      const q = flat(render(feedUnion("user_1", ["release"], at)).sql);
+      expect(q).toContain("where false");
+    }
+  });
+
+  it("leaves a release's sets and decks out of New sets and New precons only for a reader who reads Releases (C3)", () => {
+    expect(releaseHide(["release", "new-set"])).toEqual(["nau", "nac"]);
+    expect(releaseHide(["new-set"])).toEqual([]);
+    const withRelease = render(feedUnion("user_1", ["release", "new-set", "new-precon"], OUT));
+    expect(flat(withRelease.sql)).toContain("and not (s.code = any(");
+    expect(flat(withRelease.sql)).toContain("and not (lower(p.set_code) = any(");
+    expect(withRelease.params).toContainEqual(["nau", "nac"]);
+    const without = flat(render(feedUnion("user_1", ["new-set", "new-precon"], OUT)).sql);
+    expect(without).not.toContain("and not (s.code = any(");
   });
 });

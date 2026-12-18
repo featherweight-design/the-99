@@ -29,7 +29,7 @@ vi.mock("../sentry/capture", async (importOriginal) => ({ ...(await importOrigin
 vi.mock("../cards/chain-art", () => ({ chainArt: async () => new Map([["c1", "sai-owned.jpg"]]) }));
 
 import { loadTradeFeedSides, tradeFeedSidesQuery } from "../social/trade-feed";
-import { comboPieces, feedCardsQuery, homeFeedAfter, loadFeedOffer, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, splitLead, toViews, withAnswerDetails, spareShareDetails, withSpareShareDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
+import { comboPieces, feedCardsQuery, homeFeedAfter, loadFeedOffer, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, releaseLeadKeys, splitLead, toViews, withReleaseFits, withAnswerDetails, spareShareDetails, withSpareShareDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
 import type { IncomingAsk } from "../social/spare-requests";
 import type { FeedItem } from "./read";
 import { named } from "../person-name/mint";
@@ -233,6 +233,30 @@ describe("loadFeedOffer (first-run Choose your news)", () => {
     expect(await loadFeedOffer("u1", ON, fake({ "new-set": "2026-10-01T00:00:00Z" }, {}))).toBeNull();
     expect(await loadFeedOffer("u1", { ...ON, ANNOUNCEMENTS_ENABLED: "true" } as NodeJS.ProcessEnv, fake({}, {}, { declined: ["secret-lair"] }))).toBeNull();
     expect(await loadFeedOffer("u1", ON, fake({}, {}, { offerClosedAt: new Date("2026-10-20T00:00:00Z") }))).toBeNull();
+  });
+});
+
+describe("a release on Home (Set release R9, readiness C4)", () => {
+  const NOW = new Date("2027-02-08T12:00:00Z");
+  const rel = (at: string, unseen = false) => view({ key: "release:nau", kind: "release", at, unseen, release: { code: "nau", name: "Nauctis", decks: 4, cards: [] } });
+
+  it("leads for its first seven days whether or not it was seen, behind an ask that waits on you", () => {
+    const views = [rel("2027-02-05T07:00:00Z"), view({ key: "drop", kind: "price-drop", at: "2027-02-08T10:00:00Z" })];
+    const open = new Set(releaseLeadKeys(views, NOW));
+    expect([...open]).toEqual(["release:nau"]);
+    const feed = splitLead(views, ["release", "price-drop"], open);
+    if (!feed.chosen) throw new Error("chosen");
+    expect(feed.lead?.key).toBe("release:nau");
+  });
+
+  it("is a row like any other after its lead window", () => {
+    expect(releaseLeadKeys([rel("2027-01-31T07:00:00Z")], NOW)).toEqual([]);
+  });
+
+  it("carries the reader's fitting decks' count onto its row", () => {
+    const [v] = withReleaseFits([rel("2027-02-05T07:00:00Z")], new Map([["nau", 3]]));
+    expect(v.release?.fitDecks).toBe(3);
+    expect(withReleaseFits([rel("2027-02-05T07:00:00Z")], new Map())[0].release?.fitDecks).toBeUndefined();
   });
 });
 

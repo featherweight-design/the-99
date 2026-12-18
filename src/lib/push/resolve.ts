@@ -6,8 +6,8 @@
  * longer lists is dropped the same way.
  */
 import { db } from "../../db";
-import { lookups, toViews } from "../feed/home";
-import { toFeedItem, type FeedRow } from "../feed/read";
+import { loadReleaseDeckCounts, lookups, toViews, withReleaseFits } from "../feed/home";
+import { releaseHide, toFeedItem, type FeedRow } from "../feed/read";
 import { isStoredKind, LOG_PUSH_KIND, SEAT_PUSH_KIND, type CatalogKind, type FeedKind, type StoredKind } from "../feed/kinds";
 import { storedItemsByKeyQuery } from "../social/feed-items";
 import { storePreferenceEnabled } from "../stores/flag";
@@ -16,6 +16,7 @@ import { loadLogGames } from "../social/rule-zero-log-home";
 import { unseenSeatNotices } from "../social/rule-zero-notice";
 import { isUuid } from "../social/rules";
 import { catalogItemsByKeyQuery } from "./catalog";
+import { availableFeedKinds } from "../feed/flag";
 import { wizardsOutRoute } from "./wizards-out";
 import { validTimeZone } from "../time/zoned";
 import { parseSaleKey, saleItemsQuery } from "./sale";
@@ -43,13 +44,16 @@ export async function resolvePushItems(
   const feedRefs = refs.filter((r) => r.kind !== SEAT_PUSH_KIND && r.kind !== LOG_PUSH_KIND && !isSale(r));
   const stored = feedRefs.flatMap((r) => (isStoredKind(r.kind) ? [{ kind: r.kind as StoredKind, key: r.key }] : []));
   const catalog = feedRefs.flatMap((r) => (isStoredKind(r.kind) ? [] : [{ kind: r.kind as CatalogKind, key: r.key }]));
-  const queries = [storedItemsByKeyQuery(userId, stored, now, storePreferenceEnabled(env)), catalogItemsByKeyQuery(userId, catalog, now)].filter((x) => x !== null);
+  const queries = [storedItemsByKeyQuery(userId, stored, now, storePreferenceEnabled(env)), catalogItemsByKeyQuery(userId, catalog, now, releaseHide(availableFeedKinds(env)))].filter((x) => x !== null);
   // The reader's store: a card's art opens on the printing their store carries (`chainArt`). The store only builds a price
   // drop's press out to the store, which a push never draws (it opens the card on Home). Started beside the item reads so
   // it adds no round trip; fail-soft (Mana Pool on a failed read).
   const storeRead = queries.length === 0 ? null : readerStoreForPage(userId, env);
   const found = (await Promise.all(queries.map((query) => q.execute<FeedRow>(query)))).flatMap(({ rows }) => (rows as FeedRow[]).map(toFeedItem));
-  const views = storeRead === null ? [] : toViews(found, await lookups(userId, found, q, env, await storeRead), "manapool");
+  const releaseCodes = found.flatMap((i) => (i.kind === "release" ? [i.release.code] : []));
+  // A release's push counts the reader's fitting decks (R11); its read failing sends the push without the count.
+  const releaseFits = releaseCodes.length === 0 ? new Map<string, number>() : await loadReleaseDeckCounts(userId, releaseCodes, q).catch(() => new Map<string, number>());
+  const views = storeRead === null ? [] : withReleaseFits(toViews(found, await lookups(userId, found, q, env, await storeRead), "manapool"), releaseFits);
   const byKey = new Map(views.map((v) => [`${v.kind}\u0000${v.key}`, v]));
   const tableIds = seats.flatMap((r) => { const id = tableIdOfSeatKey(r.key); return isUuid(id) ? [id] : []; });
   const notices = new Map((await unseenSeatNotices(userId, tableIds, q)).map((n) => [n.tableId, n]));

@@ -69,7 +69,9 @@ export const feedCopy = {
     inAppAria: (name: string) => `In app: ${name}`,
     /** Each kind's checkbox: its name, bold, and the line under it. In `FEED_KINDS` order. */
     kinds: {
-      "new-set": { name: "New sets", line: "When a set comes out." },
+      // Set release (R10): first, on by default. Drafts for `/copy-review`.
+      release: { name: "Releases", line: "When a set with Commander decks comes out: its page, what fits your decks, one push." },
+      "new-set": { name: "New sets", line: "When any other set comes out." },
       "new-precon": { name: "New precons", line: "When a Commander precon comes out." },
       // Wizards' announcements (announcements handoff, call 7): drafts for `/copy-review`. Default on, so `defaultOn` follows each line.
       "secret-lair": { name: "Secret Lair drops", line: "When Wizards announces a Secret Lair drop, and again before it goes on sale." },
@@ -144,6 +146,7 @@ export const feedCopy = {
     quietTease: (phrases: readonly string[]) => `We’ll tell you here when ${phrases.join(" or ")}.`,
     /** Each kind as the quiet line teases it, after "when". Drafts for `/copy-review`. */
     tease: {
+      release: "a set with Commander decks comes out",
       "new-set": "a new set comes out",
       "new-precon": "a precon drops",
       "secret-lair": "a Secret Lair drop is announced",
@@ -162,6 +165,7 @@ export const feedCopy = {
      * Settings name, which would print "secret lair". The three Wizards kinds keep their capitals; every other entry is what lowercasing gave.
      */
     quietName: {
+      release: "releases",
       "new-set": "new sets",
       "new-precon": "new precons",
       "secret-lair": "Secret Lair drops",
@@ -206,6 +210,7 @@ export const feedCopy = {
     },
     /** The mono kicker naming each kind. */
     kicker: {
+      release: "Release",
       "new-set": "New set",
       "new-precon": "New precon",
       "secret-lair": "Secret Lair",
@@ -279,6 +284,8 @@ export const feedCopy = {
       newPrecon: "Open in Precons",
       /** Card of the week (Lore handoff H1). */
       lore: "Read the story",
+      /** Set release (R9). */
+      release: "See the release",
       /** The card on Mana Pool, in a new tab (Hugh, 2026-10-27). Its own words, shorter than card details' link out; the
        *  link-out icon and the spoken new-tab suffix are `FeedPress`'s, as `ExternalLink` draws them. */
       priceDrop: storeCopy.feedBuy(STORE_INFO.manapool),

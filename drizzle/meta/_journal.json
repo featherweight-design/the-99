@@ -2136,6 +2136,13 @@
       "when": 1797623341710,
       "tag": "0307_lore_feed",
       "breakpoints": true
+    },
+    {
+      "idx": 308,
+      "version": "7",
+      "when": 1797628713048,
+      "tag": "0308_release_feed",
+      "breakpoints": true
     }
   ]
 }

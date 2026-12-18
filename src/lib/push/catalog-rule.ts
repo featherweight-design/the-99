@@ -18,6 +18,7 @@ const PREFIX: Record<CatalogKind, string> = {
   "commander-decklists": "post:",
   "wizards-news": "post:",
   lore: "lore:",
+  release: "release:",
 };
 
 /**

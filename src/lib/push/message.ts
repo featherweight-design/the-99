@@ -22,6 +22,8 @@ import { SHARE_ROW_HASH } from "../social/client-rules";
 export type PushItem =
   | { kind: "new-set"; key: string; batch: string; name: string; cards: number | null; href: string }
   | { kind: "new-precon"; key: string; batch: string; name: string; owned: number; of: number; href: string }
+  /** A set release (R11): its name, the reader's fitting decks, its Commander decks, the headliner's image, its page. */
+  | { kind: "release"; key: string; batch: string; name: string; fitDecks?: number; decks: number; image: string | null; href: string }
   /** A Card of the week piece (Lore handoff S1): its title and hook, the card's image, and its page. */
   | { kind: "lore"; key: string; batch: string; title: string; hook: string; image: string | null; href: string }
   | { kind: "price-drop"; key: string; batch: string; oracleId: string; card: string; wasCents: number; nowCents: number; image: string | null; printing?: string | null }
@@ -119,6 +121,11 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
       const precons = group as (typeof first)[];
       if (n === 1) return home("new-precon", keys, c.one.newPrecon.title(first.name), c.one.newPrecon.body(first.owned, first.of), { route: first.href });
       return home("new-precon", keys, c.many.newPrecon.title(n), c.many.newPrecon.body(c.names(precons.map((p) => p.name))), { route: "/decks/precons" });
+    }
+    case "release": {
+      // One per release (R11): a group of more (two releases in one run) names the newest, the last in the outbox's order.
+      const r = (group as (typeof first)[]).at(-1) ?? first;
+      return home("release", keys, c.one.release.title(r.name), c.one.release.body(r.fitDecks, r.decks), { route: r.href, image: r.image });
     }
     case "lore": {
       // One piece a week: a group of more (a run that waited) names the newest, the last in the outbox's order.
