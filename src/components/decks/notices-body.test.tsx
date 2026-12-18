@@ -132,6 +132,30 @@ describe("the Notices body", () => {
     expect(container.querySelector("[data-notices-foot='reanalyze']")?.textContent).toContain(deckNoticesCopy.sheet.foot.applied);
   });
 
+  it("says the same on the dirty foot, beside the Analysis tab link", () => {
+    const applied = notices({
+      groups: [{ group: "rules", items: [{ kind: "data", seq: 5, group: "rules", direction: "moved", cards: [], detail: { rule: "A rule", reads: "r", rulesVersion: 2 }, publishedAt: at, applied: true }] }],
+      dataCount: 1, dataUnread: 1, violationCount: 0, violationsUnread: false,
+    });
+    const { container } = draw({ kind: "toTab", onPress: () => {} }, applied);
+    expect(container.querySelector("[data-notices-foot='toTab']")?.textContent).toContain(deckNoticesCopy.sheet.foot.appliedDirty);
+  });
+
+  it("keeps the holds sentence beside an applied rules change while a legality notice stands", () => {
+    const withLegal = notices({
+      groups: [
+        { group: "notLegal", items: [{ kind: "violation", group: "notLegal", card: { oracleId: "ban", name: "Banned Card", imageUri: null }, colors: [] }] },
+        { group: "rules", items: [{ kind: "data", seq: 5, group: "rules", direction: "moved", cards: [], detail: { rule: "A rule", reads: "r", rulesVersion: 2 }, publishedAt: at, applied: true }] },
+      ],
+      dataCount: 1, dataUnread: 1, violationCount: 1, violationsUnread: true,
+    });
+    const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} }, withLegal);
+    const foot = container.querySelector("[data-notices-foot='reanalyze']")?.textContent ?? "";
+    expect(foot).toContain(deckNoticesCopy.sheet.foot.holds);
+    expect(foot).not.toContain(deckNoticesCopy.sheet.foot.applied);
+    expect(container.querySelector("[data-notice-rule-applied]")).not.toBeNull();
+  });
+
   it("keeps the holds sentence when anything besides an applied rules change stands", () => {
     const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} });
     expect(container.querySelector("[data-notices-foot='reanalyze']")?.textContent).toContain(deckNoticesCopy.sheet.foot.holds);

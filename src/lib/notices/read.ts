@@ -231,7 +231,7 @@ export async function pendingEntries(marks: ReadingMarks): Promise<DataNotice[]>
           produces: Array.isArray(detail.produces) ? (detail.produces as string[]) : undefined,
           rule: typeof detail.rule === "string" ? detail.rule : undefined,
           reads: typeof detail.reads === "string" ? detail.reads : undefined,
-          rulesVersion: r.kind === "rules" && (typeof detail.rulesVersion === "string" || typeof detail.rulesVersion === "number") ? Number(detail.rulesVersion) : undefined,
+          rulesVersion: r.kind === "rules" && Number.isInteger(Number(detail.rulesVersion)) && detail.rulesVersion !== null && detail.rulesVersion !== "" ? Number(detail.rulesVersion) : undefined,
         },
         publishedAt: r.publishedAt,
       }];

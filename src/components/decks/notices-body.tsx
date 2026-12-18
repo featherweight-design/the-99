@@ -71,9 +71,10 @@ export function NoticesBody({
   const siblings = notices.groups.flatMap((g) =>
     g.items.flatMap((i) => (i.kind === "data" ? i.cards.map((c) => c.oracleId) : [i.card.oracleId])),
   );
-  // Every data notice is a rules change this reading already follows: the foot says re-analyzing only clears it.
-  const dataItems = notices.groups.flatMap((g) => g.items.filter((i): i is DataNotice => i.kind === "data"));
-  const allApplied = dataItems.length > 0 && dataItems.every((i) => i.group === "rules" && i.applied === true);
+  // Every notice is a rules change this reading already follows: the foot says re-analyzing only clears it. A legality
+  // notice, which a re-analyze never clears, keeps the holds sentence (copy review, PR #3920).
+  const items = notices.groups.flatMap((g) => g.items);
+  const allApplied = items.length > 0 && items.every((i) => i.kind === "data" && i.group === "rules" && i.applied === true);
   const lastLegal = notices.groups.filter((g) => LEGAL_GROUPS.has(g.group)).at(-1)?.group ?? null;
   return (
     // Each name previews its card like a decklist row, raised above the sheet since it sits in a dialog.

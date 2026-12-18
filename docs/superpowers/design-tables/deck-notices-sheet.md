@@ -257,7 +257,7 @@ absent in the design. A blank cell = the source gives no value at that width. `s
 | 161 | Foot sentence (holds) | text | `sheet.foot.holds` | same | CP:35 | |
 | 162 | Foot sentence (holds) | flex | 1 1 220px, min-width 0 | same | NS:69 | |
 | 163 | Foot sentence (dirty) | text | `sheet.foot.dirty` | same | CP:36-37 | |
-| 163a | Foot sentence (applied) | text | `sheet.foot.applied` (Re-analyze foot) / `sheet.foot.appliedDirty` (to-tab foot) when every data notice is an applied rules change | same | notice_copy N3 | Legality entries don't count; their `check.note` keeps the note slot |
+| 163a | Foot sentence (applied) | text | `sheet.foot.applied` (Re-analyze foot) / `sheet.foot.appliedDirty` (to-tab foot) when every notice on the sheet is an applied rules change | same | notice_copy N3 | A legality entry (never cleared by a re-analyze) keeps `holds` (copy review, PR #3920) |
 | 163b | Rules row, re-read line | text / type / colour | `sheet.ruleApplied` / 12.5px · 1.5 / `var(--fg-muted)`, under `reads`, when `applied` | same | notice_copy N2 | `applied` = reading `profileVersion >= RULES_CHANGES[v].rereadAt` |
 | 163c | Emptied sheet line | text / type / colour | `sheet.empty` / 13.5px · 1.55 / `var(--fg-body)`, `role="status"`, padding 14/16 (16 / 18px sides) | same | notice_copy N4 | Only when analyzed and not stale; no foot drawn while `groups` is empty |
 | 164 | Foot sentence (dirty) | flex | 1 1 260px, min-width 0 | same | NS:75 | |
@@ -318,7 +318,7 @@ absent in the design. A blank cell = the source gives no value at that width. `s
 | Analyzed, legality + data (`legalChip`, `all`) | analysis + legality + data entries | since-aside; legality groups first with legality foot line; data groups; Re-analyze foot + note slot with `check.note` (F3) | NS:116,118; RA F3 |
 | Data only, not dirty (`data`) | analysis, clean list, data entries | since-aside; data groups; foot `holds` + Re-analyze; no credit note when overview current | NS:114; ST:33 |
 | Data, dirty (`dirty`) | analysis, `dirty` set, data entries | foot `dirty` + *Analysis tab →*, no button | NS:115; ST:34; CV:211 |
-| Rules change already re-read (`applied`) | every data notice is a rules entry whose `rereadAt` the reading has reached | `ruleApplied` line on the row; foot `applied` (or `appliedDirty`) | notice_copy N2, N3 |
+| Rules change already re-read (`applied`) | every notice is a rules entry whose `rereadAt` the reading has reached | `ruleApplied` line on the row; foot `applied` (or `appliedDirty`) | notice_copy N2, N3 |
 | Unread | entries newer than `notices_read_seq` | same body; opening sets read seq to the latest entry | H§3:97; H§7:139-141 |
 | Read | reopened after reading | same body, unchanged (the sheet draws no read/unread distinction) | H§3; ST:39 |
 | Foot: none | never analyzed | no foot element | H§2:90 |
