@@ -1,0 +1,920 @@
+diff --git a/src/components/decks/builder-shell.tsx b/src/components/decks/builder-shell.tsx
+index cb230eb..674816c 100644
+--- a/src/components/decks/builder-shell.tsx
++++ b/src/components/decks/builder-shell.tsx
+@@ -314,6 +314,8 @@ interface BuilderShellProps {
+   initialView?: BuilderView;
+   /** The Tuning tool the arrival opens on: Consider for a retired `?tab=consider` or a Consider landing (tool discovery B2). */
+   initialHubTool?: "consider" | null;
++  /** R2: the name of a set released in the last 30 days, for Suggested changes' New in chip on any deck. */
++  recentSet?: string | null;
+   /** The body Your deck opens on (`?panel=`, the ?'s way back): applied only when the builder opens on the deck tab. */
+   initialBody?: DeckBody | null;
+   notesData?: DeckNotesView | null;
+@@ -418,6 +420,7 @@ export function BuilderShell({
+   versions = [],
+   initialView = "deck",
+   initialHubTool = null,
++  recentSet = null,
+   initialBody = null,
+   notesData = null,
+   statsData = null,
+@@ -1736,6 +1739,7 @@ export function BuilderShell({
+   // (`runFiguresOf`, shared with the landing demo's exporter.)
+   const { roleFigures, runFigures } = useMemo(() => runFiguresOf(cards, labelRows, mix), [labelRows, cards, mix]);
+   let suggestedV2: TuningV2 | null = null;
++  const newInCards = suggestions.filter((s) => s.newIn && !deckOracleIds.includes(s.oracleId));
+   if (suggestedChangesV2) {
+     // Newest first (the page's order): the first game whose note says anything.
+     const noted = games.find((g) => g.note !== null && plainText(g.note).trim() !== "");
+@@ -1746,6 +1750,9 @@ export function BuilderShell({
+         roles: roleFigures,
+         focus: strategyFocus.settled ? strategyName(strategyFocus.settled) : null,
+         game: noted ? { note: plainText(noted.note!), date: localDay(noted.playedAt) } : null,
++        // New cards for your decks: the same cards Consider's New in shelf holds, not yet in the deck, EDHREC's order.
++        newSet: newInCards.length > 0 ? { name: newInCards[0].newIn!, cards: newInCards.map((s) => ({ oracleId: s.oracleId, name: s.name })) }
++          : recentSet ? { name: recentSet, cards: [] } : null,
+       },
+       // The overview the run reads (`readTuningContext`): the shown synopsis, with a strategy or Key cards in it.
+       hasOverview: synopsis.view.kind === "ready" && hasOverviewContent(synopsis.view.state.synopsis?.content ?? null),
+@@ -2256,6 +2263,7 @@ export function BuilderShell({
+                       newestAsOf={newestAsOf}
+                       provenance={provenance}
+                       onSeeCards={setRoleSheet}
++                      onAskNewSet={() => { setView("tuning"); setHubRequest({ tool: "suggested", nonce: (hubNonce.current += 1) }); }}
+                     />
+                         ),
+                         toolbar: suggestions.length > 0 ? (
+diff --git a/src/components/decks/consider-panel.tsx b/src/components/decks/consider-panel.tsx
+index 1c25a03..00c99b2 100644
+--- a/src/components/decks/consider-panel.tsx
++++ b/src/components/decks/consider-panel.tsx
+@@ -42,7 +42,7 @@ type ShelfRole = MixRole | "other";
+ const SHELF_ROLES: ShelfRole[] = ["ramp", "draw", "removal", "wipes", "land", "other"];
+ 
+ /** The card roles, plus the synergy shelf and the unowned append. */
+-type ShelfKey = ShelfRole | "synergy" | "unowned";
++type ShelfKey = ShelfRole | "synergy" | "unowned" | "newset";
+ 
+ export type Shelf = {
+   key: ShelfKey;
+@@ -54,6 +54,10 @@ export type Shelf = {
+ function buildShelves(suggestions: DeckSuggestionWithFacts[], counts: Record<MixRole, number>, mix: RecommendedMix): Shelf[] {
+   // A coverage shelf says "you have 2 of 10", which is a claim about cards you
+   // can play tonight — so the unowned staples never mix into one.
++  // New cards for your decks: a set's new cards EDHREC lists for this commander, owned or not, take a shelf of their
++  // own, first, and leave the others (a card sits on one shelf).
++  const newIn = suggestions.filter((s) => s.newIn);
++  suggestions = suggestions.filter((s) => !s.newIn);
+   const owned = suggestions.filter((s) => s.owned);
+   const shelves = SHELF_ROLES.map((role): Shelf => ({
+     key: role,
+@@ -88,6 +92,7 @@ function buildShelves(suggestions: DeckSuggestionWithFacts[], counts: Record<Mix
+   // same cap as every other one and never overflows it.
+   const unowned = suggestions.filter((s) => !s.owned);
+   if (unowned.length > 0) shelves.push({ key: "unowned" as const, suggestions: unowned, coverage: null });
++  if (newIn.length > 0) shelves.push({ key: "newset" as const, suggestions: newIn, coverage: null });
+   return orderShelves(shelves);
+ }
+ 
+@@ -115,7 +120,7 @@ export function orderShelves(shelves: Shelf[]): Shelf[] {
+     switch (shelfStanding(s)) {
+       case "short": return 0;
+       case "at": case "over": return 3;
+-      default: return s.key === "synergy" ? 1 : s.key === "unowned" ? 4 : 2;
++      default: return s.key === "newset" ? -1 : s.key === "synergy" ? 1 : s.key === "unowned" ? 4 : 2;
+     }
+   };
+   const within = (s: Shelf): number => {
+@@ -175,7 +180,7 @@ function sortWithin<T extends DeckSuggestion>(
+   shelfKey: ShelfKey,
+ ): T[] {
+   if (sort === "gaps") {
+-    if (shelfKey === "synergy" || shelfKey === "unowned") return suggestions;
++    if (shelfKey === "synergy" || shelfKey === "unowned" || shelfKey === "newset") return suggestions;
+     // `preferByTypeGap` from `fill-shape.ts`, never a second copy — one definition of "which
+     // of these two cards closes more of the deck's shape".
+     //
+@@ -236,8 +241,9 @@ function CardFan() {
+ 
+ function ShelfSection({
+   shelf, deckId, declaredBracket, noteCounts, inDeckIds, selfClaimedIds, commanderShortName,
+-  first, newestAsOf, provenance, folded, onToggleFold, onSeeCards,
++  first, newestAsOf, provenance, folded, onToggleFold, onSeeCards, onAskNewSet,
+ }: {
++  onAskNewSet?: () => void;
+   shelf: Shelf;
+   deckId: string;
+   /** Straight through to each tile's card note. See `ConsiderPanelProps`. */
+@@ -291,7 +297,9 @@ function ShelfSection({
+   // target and test keys off the plain label.
+   const labelId = `${headingId}-label`;
+   const isSynergyShelf = shelf.key === "synergy";
+-  const label = shelf.key === "unowned"
++  const label = shelf.key === "newset"
++    ? addPanelCopy.shelf.labels.newIn(shelf.suggestions[0]?.newIn ?? "")
++    : shelf.key === "unowned"
+     ? addPanelCopy.shelf.labels.edhrec(commanderShortName)
+     : isSynergyShelf
+       ? synergyCopy.shelf.label(commanderShortName)
+@@ -311,7 +319,9 @@ function ShelfSection({
+   );
+ 
+   // The coverage clause; the band carries the count ("N to consider") on its own.
+-  const clauseText = shelf.key === "unowned"
++  const clauseText = shelf.key === "newset"
++    ? addPanelCopy.shelf.newInClause(commanderShortName, (globalThis as { __NEWDAYS?: number }).__NEWDAYS ?? 26)
++    : shelf.key === "unowned"
+     ? addPanelCopy.unowned.shelfCoverage
+     : isSynergyShelf
+       ? synergyCopy.shelf.clause
+@@ -421,6 +431,14 @@ function ShelfSection({
+         ))}
+       </ul>
+       )}
++      {!folded && onAskNewSet ? (
++        <DeckBoxFoot className="!min-h-[44px] !flex-row !flex-wrap !items-center !gap-x-[10px] !py-[6px] bg-[color:var(--surface-rail)]">
++          <button type="button" onClick={onAskNewSet} className="min-h-[44px] cursor-pointer border-0 bg-transparent p-0 font-sans text-[13.5px] font-medium text-[color:var(--accent-text)]">
++            {`${addPanelCopy.shelf.askNewSet} ›`}
++          </button>
++          <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{addPanelCopy.shelf.askNewSetCost}</span>
++        </DeckBoxFoot>
++      ) : null}
+       {!desktop && showAllButton ? (
+         <DeckBoxFoot className="!min-h-[44px] !flex-row !items-center !py-0 bg-[color:var(--surface-rail)]">{showAllButton}</DeckBoxFoot>
+       ) : null}
+@@ -429,6 +447,8 @@ function ShelfSection({
+ }
+ 
+ interface ConsiderPanelProps {
++  /** The New in shelf's foot (R2): open Suggested changes with the new-set chip applied. */
++  onAskNewSet?: () => void;
+   /** What this deck is compared to, resolved once per request by the route. A PROP rather than
+    *  an import: the targets are per-commander now, and a component reaching for a module
+    *  constant would draw one deck's recommendation on every deck. */
+@@ -488,7 +508,7 @@ export function ConsiderPanel({
+   mix,
+   deckId, declaredBracket, noteCounts, suggestions, deckCards, deckOracleIds,
+   commanderOracleId, commanderShortName, degraded,
+-  sort, onSortChange, newestAsOf, provenance = null, onSeeCards,
++  sort, onSortChange, newestAsOf, provenance = null, onSeeCards, onAskNewSet,
+ }: ConsiderPanelProps) {
+   const router = useRouter();
+   const inDeckIds = useMemo(() => new Set(deckOracleIds), [deckOracleIds]);
+@@ -669,6 +689,7 @@ export function ConsiderPanel({
+               // resets every bit of this component's local state at once
+               // rather than tracking one more "did this prop change" case.
+               key={`${deckId}-${shelf.key}`}
++              onAskNewSet={shelf.key === "newset" ? onAskNewSet : undefined}
+               first={i === 0}
+               shelf={shelf}
+               deckId={deckId}
+diff --git a/src/components/feed/feed-item.tsx b/src/components/feed/feed-item.tsx
+index 690a5f8..487cea4 100644
+--- a/src/components/feed/feed-item.tsx
++++ b/src/components/feed/feed-item.tsx
+@@ -61,6 +61,9 @@ export function feedText(item: FeedView): { title: string | PersonParts; line: R
+   const friend = item.friend?.displayName ?? "";
+   switch (item.kind) {
+     case "new-set":
++      if (item.fits && item.fits.cards.length > 0) {
++        return { title: c.title.newSet(item.name ?? ""), line: c.line.newSetFits(item.setSize, item.fits.cards.length, item.fits.decks), press: c.press.newSetFits };
++      }
+       return { title: c.title.newSet(item.name ?? ""), line: item.setSize ? c.line.newSet(item.setSize) : null, press: c.press.newSet };
+     case "new-precon":
+       return {
+@@ -386,7 +389,7 @@ function Picture({ item, face, compact }: { item: FeedView; face: Pick<ProfileCo
+       ) : null}
+       {/* A rolled trade match (Cart on your wishlist Q1, board N1): up to two more cards fanned behind the first, each
+           further left, higher and darker; a card with no image is passed over, as the trade fan does. */}
+-      {(item.rollup?.cards.slice(1).filter((b) => b.image).slice(0, 2) ?? []).map((b, i) => (
++      {((item.rollup ?? item.fits)?.cards.slice(1).filter((b) => b.image).slice(0, 2) ?? []).map((b, i) => (
+         // eslint-disable-next-line @next/next/no-img-element
+         <img key={b.oracleId} src={b.image!} alt="" data-feed-rolled-card
+           className={`absolute block h-[60px] w-[43px] rounded-[3px] object-cover shadow-[0_2px_6px_rgba(0,0,0,.45)] bg-[color:var(--surface-raised)] ${ROLLED_FAN[i]}`} />
+@@ -398,7 +401,7 @@ function Picture({ item, face, compact }: { item: FeedView; face: Pick<ProfileCo
+           <span className="absolute left-[17px] top-[26px] box-border h-[10px] w-[10px] rotate-45 [border:1.5px_solid_var(--accent-dim)]" />
+         </span>
+       ) : (
+-        <span className={`block rounded-[3px] shadow-[0_2px_6px_rgba(0,0,0,.45)] ${item.trade ? "relative rotate-[3deg]" : item.rollup ? "relative" : ""}`}>
++        <span className={`block rounded-[3px] shadow-[0_2px_6px_rgba(0,0,0,.45)] ${item.trade ? "relative rotate-[3deg]" : item.rollup || item.fits ? "relative" : ""}`}>
+           <CommanderThumb imageUri={item.card?.image ?? null} colorIdentity={item.card?.colorIdentity ?? null} size="feed" />
+         </span>
+       )}
+@@ -467,6 +470,9 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
+   const two = seesLists(item);
+   // A new-combo item: See the combo (the row's stretched press) beside See your combos, the Collection's combos view.
+   const comboView = item.kind === "combo" && item.combo ? comboViewHref(item.combo.variantId) : null;
++  // New cards for your decks: Cards for your decks (the set filtered to them, the row's stretched press) beside the shipped
++  // See the set, quieter, as See your combos sits beside See the combo.
++  const setFits = item.kind === "new-set" && item.fits && item.fits.cards.length > 0 && item.href ? { fits: { ...item, href: `${item.href}?for=decks` }, set: item.href } : null;
+   // A spare request waits until answered; a trade waits per event (`TRADE_WAITING_EVENTS`: an offer or a counter).
+   const waiting = (item.kind === "spare-request" && !item.answer) || (item.kind === "trade" && !!item.trade && TRADE_WAITING_EVENTS.includes(item.trade.event));
+   // Q18 A: a waiting ask or offer answers in its own row, and the receipt lands in place of its lines.
+@@ -612,6 +618,24 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
+                 className={`relative z-[1] flex min-h-[32px] items-center font-sans text-[13px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] ${rowMd(compact, "md:min-h-[28px]", "md:max-[1179px]:min-h-[28px]")}`}
+               />
+             </span>
++          ) : setFits && text.press ? (
++            <span data-feed-two className={`flex min-w-0 flex-wrap items-center gap-x-[16px] gap-y-0 ${rowMd(compact, "md:flex-col md:flex-nowrap md:items-end", "md:max-[1179px]:flex-col md:max-[1179px]:flex-nowrap md:max-[1179px]:items-end")}`}>
++              <FeedPress
++                item={setFits.fits}
++                label={withChevron(text.press)}
++                describedBy={titleId}
++                stretch="after:absolute after:inset-0 after:content-['']"
++                className={`flex min-h-[32px] items-center font-sans text-[13px] font-medium whitespace-nowrap text-[color:var(--accent-text)] ${rowMd(compact, "md:min-h-[28px]", "md:max-[1179px]:min-h-[28px]")}`}
++              />
++              <Link
++                href={setFits.set}
++                data-feed-set-view
++                aria-describedby={titleId}
++                className={`relative z-[1] flex min-h-[32px] items-center font-sans text-[13px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] ${rowMd(compact, "md:min-h-[28px]", "md:max-[1179px]:min-h-[28px]")}`}
++              >
++                {`${c.press.newSet} ›`}
++              </Link>
++            </span>
+           ) : comboView && text.press ? (
+             <span data-feed-two className={`flex min-w-0 flex-wrap items-center gap-x-[16px] gap-y-0 ${rowMd(compact, "md:flex-col md:flex-nowrap md:items-end", "md:max-[1179px]:flex-col md:max-[1179px]:flex-nowrap md:max-[1179px]:items-end")}`}>
+               <FeedPress
+diff --git a/src/components/home/lead-story.tsx b/src/components/home/lead-story.tsx
+index 1f775ff..978bcbc 100644
+--- a/src/components/home/lead-story.tsx
++++ b/src/components/home/lead-story.tsx
+@@ -100,6 +100,7 @@ export function LeadStory({
+   const postHero = usePostHero(item);
+   const lists = listsText(item);
+   const two = seesLists(item);
++  const setFits = item.kind === "new-set" && !!item.fits && item.fits.cards.length > 0;
+   const friend = item.friend?.displayName ?? "";
+   const cardName = item.card?.name ?? "";
+   const offer = ask?.offer !== undefined;
+@@ -180,7 +181,7 @@ export function LeadStory({
+           </div>
+         )}
+         {(text.press || (ask && !receipt)) && (
+-          <div data-lead-actions className="mt-[6px] flex min-w-0 flex-nowrap items-start gap-[8px] md:items-center">
++          <div data-lead-actions className={`mt-[6px] flex min-w-0 ${setFits ? "flex-wrap gap-y-[4px]" : "flex-nowrap"} items-start gap-[8px] md:items-center`}>
+             {two && text.press ? (
+               // Board `.ld .la .yg2`: the filled See the lists, then the ghost Read the post, 8px 16px apart.
+               <span data-lead-two className="flex min-w-0 flex-wrap items-center gap-x-[16px] gap-y-[8px]">
+@@ -199,13 +200,19 @@ export function LeadStory({
+               </span>
+             ) : text.press && (
+               <FeedPress
+-                item={item}
++                item={setFits ? { ...item, href: `${item.href}?for=decks` } : item}
+                 label={text.press}
+                 stretch=""
+                 filled
+-                className={`inline-flex max-w-full min-w-0 items-center justify-center rounded-[8px] bg-[color:var(--accent)] px-[16px] text-center font-sans text-[13.5px] font-semibold text-[color:var(--bg)] md:text-[13px] ${pressWraps(item) ? "min-h-[40px] py-[6px] [overflow-wrap:anywhere] md:min-h-[36px]" : "min-h-[40px] py-[6px] [overflow-wrap:anywhere] min-[390px]:h-[40px] min-[390px]:py-0 min-[390px]:whitespace-nowrap md:h-[36px] md:min-h-[36px]"}`}
++                className={`${setFits ? "shrink-0 " : ""}inline-flex max-w-full min-w-0 items-center justify-center rounded-[8px] bg-[color:var(--accent)] px-[16px] text-center font-sans text-[13.5px] font-semibold text-[color:var(--bg)] md:text-[13px] ${pressWraps(item) ? "min-h-[40px] py-[6px] [overflow-wrap:anywhere] md:min-h-[36px]" : "min-h-[40px] py-[6px] [overflow-wrap:anywhere] min-[390px]:h-[40px] min-[390px]:py-0 min-[390px]:whitespace-nowrap md:h-[36px] md:min-h-[36px]"}`}
+               />
+             )}
++            {/* New cards for your decks: the shipped See the set beside the filled Cards for your decks, the ghost press's look. */}
++            {setFits && item.href && (
++              <Link href={item.href} data-feed-set-view className="inline-flex h-[40px] items-center px-[4px] font-sans text-[13.5px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] md:h-[36px] md:text-[13px]">
++                {`${feedCopy.home.press.newSet} ›`}
++              </Link>
++            )}
+             {/* A new-combo lead: the Collection's combos view beside the filled See the combo, the ghost press's look. */}
+             {item.kind === "combo" && item.combo && (
+               <Link href={comboViewHref(item.combo.variantId)} data-feed-combos-view className="inline-flex h-[40px] items-center px-[4px] font-sans text-[13.5px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] md:h-[36px] md:text-[13px]">
+diff --git a/src/components/sets/set-grid-view.tsx b/src/components/sets/set-grid-view.tsx
+index f6d3aef..14cf6f6 100644
+--- a/src/components/sets/set-grid-view.tsx
++++ b/src/components/sets/set-grid-view.tsx
+@@ -1,4 +1,8 @@
+ "use client";
++import Link from "next/link";
++import { DeckBox } from "../decks/deck-box";
++import { SetListSheet, type SetListSheetCopy } from "../ui/set-list-sheet";
++import { WishlistBoxBand } from "../wishlist/wishlist-groups";
+ 
+ // /collection/sets/[code] — the grid.
+ //
+@@ -93,6 +97,27 @@ export type SetGridViewProps = {
+    * returns, and nothing else in this tab would notice.
+    */
+   artGeneration: number;
++  /**
++   * Deck ▾ (new cards for your decks R2): every deck of the reader's, with the cards of THIS set that fit it (`oracleIds`:
++   * on the commander's EDHREC page, in the deck's colours, not in it) and those it already plays (`inDeck`). Empty or
++   * absent (no decks): no Deck control at all.
++   */
++  deckFits?: readonly { id: string; name: string; oracleIds: readonly string[]; inDeck?: readonly string[] }[];
++};
++
++/** Deck ▾'s list panel over the phone sheet: Collection's set list, in deck words. */
++const DECK_LIST_COPY: SetListSheetCopy = {
++  panelAriaLabel: setFilterCopy.decks.panel.panelAriaLabel,
++  sheetTitle: setFilterCopy.decks.panel.sheetTitle,
++  footerSelected: setFilterCopy.decks.panel.footerSelected,
++  searchPlaceholder: setFilterCopy.decks.panel.searchPlaceholder,
++  searchAriaLabel: setFilterCopy.decks.panel.searchAriaLabel,
++  none: "No decks yet.",
++  empty: (q: string) => `No deck matches “${q}”.`,
++  optionAriaUnavailable: setFilterCopy.decks.panel.optionAriaUnavailable,
++  announceMatches: setFilterCopy.decks.panel.announceMatches,
++  announceResult: (shown: number, total: number) => `${shown} of ${total} cards`,
++  done: "Done",
+ };
+ 
+ /** The collapsed head's hide for Any / Exactly below 1000px, unless it holds keyboard focus. */
+@@ -101,8 +126,10 @@ export const NARROW_HIDE = "max-[999px]:[&_[data-set-shy-hides-narrow]:not(:has(
+ export function SetGridView(props: SetGridViewProps) {
+   const {
+     code, name, iconSvgUri, releasedAt, cells, prices, newestAsOf, baseSetSize, staleAsOf,
+-    ownedFingerprint, artGeneration,
++    ownedFingerprint, artGeneration, deckFits = [],
+   } = props;
++  // Every card a deck of the reader's suits, for the For your decks filter; the sections below split it by deck.
++  const fits = useMemo(() => new Map(deckFits.map((d) => [d.id, new Set([...d.oracleIds, ...(d.inDeck ?? [])])] as const)), [deckFits]);
+   const params = useSearchParams();
+   // The store the page's prices are from (store preference); Mana Pool outside a provider.
+   const store = useStoreInfo();
+@@ -136,7 +163,7 @@ export function SetGridView(props: SetGridViewProps) {
+     setSeenUrlKey(urlKey);
+     if (local !== null) setLocal(null);
+   }
+-  const [sheetOpen, setSheetOpen] = useState(false);
++  const [sheetOpen, setSheetOpen] = useState(() => !!(globalThis as { __SHEET?: boolean }).__SHEET);
+   // A refused Copy the list raises the page toast (error placement W4): nothing is left on screen to hold the line.
+   const [copyToast, setCopyToast] = useState<SocialToastState | null>(null);
+   const copyToastSeq = useRef(0);
+@@ -373,8 +400,8 @@ export function SetGridView(props: SetGridViewProps) {
+   // apart for the cost strip alone: `Send N` caps at 99 cards and takes them in the order it
+   // is handed, so feeding it the price order would make what the buy button sends depend on
+   // how the grid happens to be sorted.
+-  const matchedBase = applyFilters(sections.base, effective);
+-  const matchedExtras = applyFilters(sections.extras, effective);
++  const matchedBase = applyFilters(sections.base, effective, fits);
++  const matchedExtras = applyFilters(sections.extras, effective, fits);
+   const shownBase = sortCells(matchedBase, effective.sort, effective.dir, centsOf);
+   const shownExtras = sortCells(matchedExtras, effective.sort, effective.dir, centsOf);
+   const shown = [...shownBase, ...shownExtras];
+@@ -479,7 +506,22 @@ export function SetGridView(props: SetGridViewProps) {
+   const matchedIgnoringOwn = applyFilters(
+     [...sections.base, ...sections.extras],
+     { ...effective, own: "all" },
++    fits,
+   );
++  // Deck ▾'s rows: each deck's count under every other filter, zero-count rows unavailable (the rarity rule).
++  const deckOptions = deckFits.map((d) => {
++    const count = applyFilters([...sections.base, ...sections.extras], { ...effective, decks: [d.id] }, fits).length;
++    return { code: d.id, label: d.name, count, disabled: count === 0 };
++  });
++  // `*` (the New set row's press) is every deck with fits; the panel and chips show them by name.
++  const pickedDecks = effective.decks.includes("*") ? deckFits.filter((d) => d.oracleIds.length > 0).map((d) => d.id) : effective.decks;
++  // Folded deck boxes (Wishlist's fold); kept per visit here, the build stores them as Wishlist does.
++  const [foldedDecks, setFoldedDecks] = useState<ReadonlySet<string>>(() => new Set());
++  const [decksOpen, setDecksOpen] = useState(() => !!(globalThis as { __DECKLIST?: boolean }).__DECKLIST);
++  const decksTrigger = useRef<HTMLButtonElement>(null);
++  // The list panel's order: decks with cards here first, most first; then the rest A to Z (dimmed).
++  const deckListOptions = [...deckOptions].sort((x, y) => (y.count - x.count) || x.label.localeCompare(y.label));
++  const pickDecks = (ids: string[]) => setFilters({ ...filters, decks: ids });
+ 
+   // DIMENSIONS, not values. `c=W,U` is one colour filter, and counting its values put a `2`
+   // on `Filters` for a single control. Ownership counts since H13 moved it into the sheet:
+@@ -491,20 +533,20 @@ export function SetGridView(props: SetGridViewProps) {
+   // neither applied nor reachable.
+   const filtersOn =
+     (effective.colors.length > 0 ? 1 : 0) + (effective.rarities.length > 0 ? 1 : 0)
+-    + (effective.own !== "all" ? 1 : 0);
++    + (effective.own !== "all" ? 1 : 0) + (effective.decks.length > 0 ? 1 : 0);
+   // The BADGE's count, on the open row and on the collapsed bar alike. The RAW ownership,
+   // not `effective`: at 100% `effective` forces missing off while `own=missing` (or a legacy
+   // `m=1`) can still be in the URL — the stale-filter case Clear exists for — and reading
+   // `effective` there left the badge with nothing for a parameter that is set.
+   const badgeCount =
+     (effective.colors.length > 0 ? 1 : 0) + (effective.rarities.length > 0 ? 1 : 0)
+-    + (filters.own !== "all" ? 1 : 0);
++    + (filters.own !== "all" ? 1 : 0) + (filters.decks.length > 0 ? 1 : 0);
+   // Clear reads the RAW filters, not `effective`. At 100% missing is dropped from what is
+   // applied, but the parameter can still be in the URL — a reader completes a set with it
+   // set — and gating Clear on `effective` left that parameter with no way out of the UI,
+   // ready to reactivate the moment the set stopped being complete.
+   const anyFilterOn =
+-    filters.colors.length > 0 || filters.rarities.length > 0 || filters.own !== "all"
++    filters.colors.length > 0 || filters.rarities.length > 0 || filters.own !== "all" || filters.decks.length > 0
+     || isQueryActive(filters.query);
+ 
+   // What the RESULT LINE reads, which is not what the badge reads. The badge counts the
+@@ -574,6 +616,12 @@ export function SetGridView(props: SetGridViewProps) {
+       onRemove: () => setFilters({ ...filters, own: "all" }),
+     });
+   }
++  // One chip per deck, as rarity draws one per value.
++  for (const id of pickedDecks) {
++    const d = deckFits.find((x) => x.id === id);
++    if (!d) continue;
++    chips.push({ key: `deck-${id}`, label: d.name, onRemove: () => pickDecks(pickedDecks.filter((x) => x !== id)) });
++  }
+   // `EMPTY_FILTERS` clears the query too, so every non-dialog route to it owes the same
+   // focus return the field's own × does — without it, the chip-line Clear and the empty
+   // state's second button both unmount themselves and drop focus to the body. The phone
+@@ -610,6 +658,7 @@ export function SetGridView(props: SetGridViewProps) {
+     const pool = applyFilters(
+       [...sections.base, ...sections.extras],
+       { ...effective, rarities: [] },
++      fits,
+     );
+     const counts = new Map<string, number>();
+     for (const c of pool) {
+@@ -649,6 +698,7 @@ export function SetGridView(props: SetGridViewProps) {
+     return !applyFilters(
+       [...sections.base, ...sections.extras],
+       { ...effective, colors: c === "C" ? ["C"] : toggleIn(effective.colors.filter((x) => x !== "C"), c) },
++      fits,
+     ).length;
+   });
+ 
+@@ -1124,7 +1174,7 @@ export function SetGridView(props: SetGridViewProps) {
+               // the text, so the long placeholder truncates there. The ACCESSIBLE NAME is
+               // the full one at both widths — it is what carries the set.
+               placeholder={
+-                isDesktop ? setFilterCopy.search.placeholder : setFilterCopy.search.placeholderShort
++                isDesktop && deckFits.length === 0 ? setFilterCopy.search.placeholder : setFilterCopy.search.placeholderShort
+               }
+               aria-label={setFilterCopy.search.ariaLabel(name)}
+               autoComplete="off"
+@@ -1248,6 +1298,24 @@ export function SetGridView(props: SetGridViewProps) {
+             </div>
+           ) : null}
+ 
++          {/* Deck ▾ (new cards for your decks R2): the rarity panel's twin, one row per deck with its count. */}
++          {isDesktop && deckFits.length > 0 ? (
++            <div data-set-deck className="shrink-0">
++              <FilterPanel
++                copy={setFilterCopy.decks.panel}
++                searchable={deckFits.length > 8}
++                selectionMode="multi"
++                widthPx={300}
++                desktopRowMinPx={44}
++                footerStatus
++                options={deckListOptions}
++                selected={pickedDecks}
++                onToggle={(id) => pickDecks(pickedDecks.includes(id) ? pickedDecks.filter((x) => x !== id) : [...pickedDecks, id])}
++                onClear={() => pickDecks([])}
++              />
++            </div>
++          ) : null}
++
+           {/* CSS-gated like the colour control, as `MissingOnlyToggle` was: no open state to
+               strand across a resize, so nothing to gain from a remount and a hydration jump to
+               lose on desktop. Hidden, it is out of the accessibility tree, and the phone's
+@@ -1416,6 +1484,18 @@ export function SetGridView(props: SetGridViewProps) {
+ 
+         {/* The phone sheet. Same URL-backed state as the rack above it, and the same
+             controls at a 44px target. */}
++        {sheetOpen && !isDesktop && decksOpen ? (
++          <SetListSheet
++            copy={DECK_LIST_COPY}
++            onDismiss={() => setDecksOpen(false)}
++            options={deckListOptions}
++            selected={pickedDecks}
++            onToggle={(id) => pickDecks(pickedDecks.includes(id) ? pickedDecks.filter((x) => x !== id) : [...pickedDecks, id])}
++            shown={shown.length}
++            total={sections.base.length + sections.extras.length}
++            returnFocusTo={decksTrigger}
++          />
++        ) : null}
+         {sheetOpen && !isDesktop ? (
+           <FilterSheet onClose={() => setSheetOpen(false)}>
+             {/* Colour leads every sheet in the app, and it is the commander rack's control
+@@ -1432,7 +1512,7 @@ export function SetGridView(props: SetGridViewProps) {
+               />
+             </div>
+ 
+-            <p className="font-mono text-[10px] mb-[10px]" style={{ color: "var(--fg-faint)" }}>
++            <p className="font-mono text-[10px] uppercase tracking-[0.12em] mb-[10px]" style={{ color: "var(--fg-faint)" }}>
+               {setFilterCopy.rarity.label}
+             </p>
+             {/* `/collection`'s Type group, exactly (H13): `SheetChip` pills with their
+@@ -1467,7 +1547,7 @@ export function SetGridView(props: SetGridViewProps) {
+                 row keeps the field, `Filters` and the order. The same chips as rarity, with
+                 the counts the options carry; the two are mutually exclusive, so pressing
+                 one clears the other. */}
+-            <p className="font-mono text-[10px] mb-[10px]" style={{ color: "var(--fg-faint)" }}>
++            <p className="font-mono text-[10px] uppercase tracking-[0.12em] mb-[10px]" style={{ color: "var(--fg-faint)" }}>
+               {setFilterCopy.ownership.heading}
+             </p>
+             <div
+@@ -1492,6 +1572,31 @@ export function SetGridView(props: SetGridViewProps) {
+               ))}
+             </div>
+ 
++            {deckFits.length > 0 ? (
++              <>
++                <p className="font-mono text-[10px] uppercase tracking-[0.12em] mb-[10px]" style={{ color: "var(--fg-faint)" }}>
++                  {setFilterCopy.decks.heading}
++                </p>
++                {/* Collection's Set row (filter chassis decision 23): a deck list runs long, so the sheet nests it as
++                    a 44px row opening the shared list panel, with search, rather than a chip per deck. */}
++                <button
++                  ref={decksTrigger}
++                  type="button"
++                  onClick={() => setDecksOpen(true)}
++                  aria-haspopup="dialog"
++                  aria-expanded={decksOpen}
++                  className="mb-[16px] flex h-[44px] w-full cursor-pointer items-center justify-between gap-[10px] rounded-lg border border-solid border-[color:var(--border-strong)] bg-transparent px-[13px] text-left font-sans text-[13px] text-[color:var(--fg-body)]"
++                >
++                  <span className="truncate">
++                    {pickedDecks.length === 0 ? setFilterCopy.decks.any
++                      : pickedDecks.length === 1 ? (deckFits.find((d) => d.id === pickedDecks[0])?.name ?? "")
++                      : setFilterCopy.decks.many(pickedDecks.length)}
++                  </span>
++                  <span aria-hidden className="shrink-0 text-[color:var(--fg-faint)]">›</span>
++                </button>
++              </>
++            ) : null}
++
+             <div className="flex items-center gap-[10px]">
+               {/* The same search-aware name the chip line's Clear carries. This one clears
+                   the query too, and the field is OUTSIDE the `aria-modal` sheet — so
+@@ -1695,6 +1800,52 @@ export function SetGridView(props: SetGridViewProps) {
+           onClearAll={() => clearAll()}
+         />
+       ) : (
++        pickedDecks.length > 0 ? (
++          // Deck ▾: one box per picked deck, Wishlist's by-deck box (band, count, fold, aside): what could join it, then
++          // under a caption what it already plays from the set.
++          <div className="mt-[24px] flex flex-col gap-[28px] md:gap-[40px]">
++            {deckFits.filter((d) => pickedDecks.includes(d.id)).map((d) => {
++              const could = new Set(d.oracleIds);
++              const plays = new Set(d.inDeck ?? []);
++              const join = shown.filter((c) => could.has(c.oracleId));
++              const inIt = shown.filter((c) => plays.has(c.oracleId));
++              if (join.length + inIt.length === 0) return null;
++              const common = { title: "", boxed: true, priceFor, newest, siblings: siblingIds, setCode: code.toUpperCase(), onOpenCard: open };
++              const folded = foldedDecks.has(d.id);
++              const bodyId = `set-deck-box-${d.id}`;
++              return (
++                <DeckBox key={d.id} aria-labelledby={`set-deck-${d.id}`} className="!mt-0">
++                  <WishlistBoxBand
++                    id={`set-deck-${d.id}`}
++                    title={setFilterCopy.decks.section(d.name)}
++                    count={join.length}
++                    folded={folded}
++                    onToggle={() => setFoldedDecks((f) => { const n = new Set(f); if (n.has(d.id)) n.delete(d.id); else n.add(d.id); return n; })}
++                    bodyId={bodyId}
++                    aside={
++                      <Link href={`/decks/${d.id}?tab=consider`} className="flex min-h-[44px] flex-none items-center whitespace-nowrap font-sans text-[13px] font-medium text-[color:var(--fg-muted)] md:min-h-0 md:hover:text-[color:var(--accent-text)]">
++                        {`${setFilterCopy.decks.consider} ›`}
++                      </Link>
++                    }
++                  />
++                  {folded ? null : (
++                    <div id={bodyId}>
++                      {join.length > 0 ? <Section cells={join} {...common} /> : null}
++                      {inIt.length > 0 ? (
++                        <>
++                          <p className={`m-0 px-[12px] pt-[12px] font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)] md:px-[16px] ${join.length > 0 ? "border-t border-solid border-x-0 border-b-0 border-[color:var(--border)]" : ""}`}>
++                            {setFilterCopy.decks.inDeck(inIt.length)}
++                          </p>
++                          <Section cells={inIt} {...common} />
++                        </>
++                      ) : null}
++                    </div>
++                  )}
++                </DeckBox>
++              );
++            })}
++          </div>
++        ) : (
+         <>
+           <Section
+             title={setPageCopy.sections.base}
+@@ -1721,6 +1872,7 @@ export function SetGridView(props: SetGridViewProps) {
+             />
+           ) : null}
+         </>
++        )
+       )}
+       <SocialToast toast={copyToast} onDone={() => setCopyToast(null)} />
+     </div>
+@@ -1815,11 +1967,15 @@ function OwnershipToggles({
+ }
+ 
+ function Section({
+-  id, title, ratio, cells, priceFor, newest, siblings, setCode, onOpenCard,
++  id, title, ratio, aside, boxed = false, cells, priceFor, newest, siblings, setCode, onOpenCard,
+ }: {
+   id?: string;
++  /** Inside a deck box (Deck ▾): the box's band is the heading, so no h2 and the box's own padding. */
++  boxed?: boolean;
+   title: string;
+   ratio?: string;
++  /** The head's right end (For your decks: the deck's Consider). */
++  aside?: React.ReactNode;
+   cells: Cell[];
+   priceFor: Map<string, PriceFact>;
+   newest: Date | null;
+@@ -1836,13 +1992,14 @@ function Section({
+   ) => void;
+ }) {
+   return (
+-    <section id={id} className="mt-[20px]">
+-      <h2 className="flex items-baseline gap-[8px] font-display text-[16px]" style={{ color: "var(--fg)" }}>
++    <section id={id} className={boxed ? "p-[12px] md:p-[16px]" : "mt-[20px]"}>
++      {boxed ? null : <h2 className="flex flex-wrap items-baseline gap-x-[8px] gap-y-[2px] font-display text-[16px]" style={{ color: "var(--fg)" }}>
+         {title}
+         {ratio ? (
+           <span className="font-mono text-[11px]" style={{ color: "var(--fg-muted)" }}>{ratio}</span>
+         ) : null}
+-      </h2>
++        {aside}
++      </h2>}
+       {/* One declaration, and the same one `/collection`'s grid draws (`CARD_GRID_TRACKS`):
+           three columns on a phone, a 178px floor from `md` (Hugh, 2026-10-13, bug batch C,
+           replacing addendum R2 §27's 146px floor, which gave two on a phone). `auto-fill`,
+@@ -1850,7 +2007,7 @@ function Section({
+           would stretch those three across the whole width — the reflow the brief forbids. */}
+       <div
+         data-set-grid
+-        className={`mt-[10px] grid ${CARD_GRID_TRACKS} gap-x-[8px] gap-y-[18px] md:gap-x-[20px]`}
++        className={`${boxed ? "" : "mt-[10px] "}grid ${CARD_GRID_TRACKS} gap-x-[8px] gap-y-[18px] md:gap-x-[20px]`}
+       >
+         {cells.map((c) => (
+           <SetCell
+diff --git a/src/lib/copy/decks-builder.ts b/src/lib/copy/decks-builder.ts
+index 52359fe..1d70869 100644
+--- a/src/lib/copy/decks-builder.ts
++++ b/src/lib/copy/decks-builder.ts
+@@ -155,7 +155,14 @@ export const addPanelCopy = {
+       // The EDHREC-sourced shelf, when suggestions are not coverage-driven.
+       edhrec: (commanderShortName: string) =>
+         `Top picks for ${commanderShortName}`,
++      // New cards for your decks (design round 2026-12-17): the first shelf for 30 days after a set comes out. DRAFT.
++      newIn: (setName: string) => `New in ${setName}`,
+     },
++    // Its clause: where the cards come from, and that the shelf leaves on its own. DRAFT for `/copy-review`.
++    newInClause: (commanderShortName: string, days: number) => `EDHREC picks for ${commanderShortName} · here ${days} more days`,
++    /** The New in shelf's foot (R2): Suggested changes with the new-set chip already applied. */
++    askNewSet: "Ask Suggested changes about these",
++    askNewSetCost: "1–2 credits",
+   },
+ 
+   // ── Suggestion tile ───────────────────────────────────────────────────
+diff --git a/src/lib/copy/feed.ts b/src/lib/copy/feed.ts
+index db48e5e..177c7ba 100644
+--- a/src/lib/copy/feed.ts
++++ b/src/lib/copy/feed.ts
+@@ -231,6 +231,14 @@ export const feedCopy = {
+     /** Each kind's one line. */
+     line: {
+       newSet: (cardCount: number) => `${cardCount} cards.`,
++      /**
++       * New cards for your decks: the set's size, then how many suit the reader's decks. One deck is named; past one,
++       * counted. DRAFT for `/copy-review`. `286 cards, 4 for Ashen Banner Parade.` / `286 cards, 8 for 2 of your decks.`
++       */
++      newSetFits: (setSize: number | null, fitCount: number, decks: readonly string[]) => {
++        const who = decks.length === 1 ? decks[0] : `${decks.length} of your decks`;
++        return setSize ? `${setSize} cards, ${fitCount} for ${who}.` : `${fitCount} cards for ${who}.`;
++      },
+       newPrecon: (owned: number, cardCount: number) => `You own ${owned} of its ${cardCount} cards.`,
+       /** Follows the struck old price and the new one, both formatted. */
+       priceDrop: "at the cheapest printing.",
+@@ -261,6 +269,8 @@ export const feedCopy = {
+     /** The press, ending `›` where drawn as a link. */
+     press: {
+       newSet: "See the set",
++      /** New cards for your decks: the row's main press, to the set filtered to them; See the set becomes the quiet one. */
++      newSetFits: "Cards for your decks",
+       newPrecon: "Open in Precons",
+       /** The card on Mana Pool, in a new tab (Hugh, 2026-10-27). Its own words, shorter than card details' link out; the
+        *  link-out icon and the spoken new-tab suffix are `FeedPress`'s, as `ExternalLink` draws them. */
+diff --git a/src/lib/copy/set-collections.ts b/src/lib/copy/set-collections.ts
+index ac76aab..a7374b0 100644
+--- a/src/lib/copy/set-collections.ts
++++ b/src/lib/copy/set-collections.ts
+@@ -34,6 +34,49 @@ const setFilterCopyOwnership = {
+   unavailable: (name: string) => `${name}, no cards match your other filters`,
+ } as const;
+ 
++/** Deck ▾ (new cards for your decks R2): one of your decks, or several, on any set. DRAFT for `/copy-review`. */
++const setFilterCopyDecks = {
++  heading: "Decks",
++  /** The phone sheet's Decks row: what is chosen, as Collection's Set row reads. */
++  any: "Any deck",
++  many: (n: number) => `${n} decks`,
++  unavailable: (deck: string) => `${deck}, no cards match your other filters`,
++  /** A picked deck's two sections: what could join it, then what it already plays from the set. */
++  section: (deck: string) => `For ${deck}`,
++  inDeck: (cardCount: number) => `Already in the deck · ${cardCount}`,
++  count: (cardCount: number) => (cardCount === 1 ? "1 card" : `${cardCount} cards`),
++  /** The For section's press: that deck's Consider. */
++  /** Wishlist's by-deck aside, word for word; it lands on the deck's Consider. */
++  consider: "Open deck",
++  panel: {
++    triggerLabel: "Deck",
++    triggerCount: (n: number) => (n <= 1 ? `Deck ${n}` : `Decks ${n}`),
++    triggerAriaCollapsed: "Filter by deck, collapsed",
++    triggerAriaWithSelection: (n: number) => `Filter by deck, ${n} selected, collapsed`,
++    panelAriaLabel: "Filter by deck",
++    sheetTitle: "Decks",
++    searchPlaceholder: "Search your decks",
++    searchAriaLabel: "Search your decks",
++    clearSearch: "Clear search",
++    groupDefault: "Your decks",
++    groupSelected: (n: number) => `Selected · ${n}`,
++    groupMatches: (n: number) => (n === 1 ? "1 match" : `${n} matches`),
++    optionAria: (deck: string, n: number) => `${deck}, ${n === 1 ? "1 card" : `${n} cards`}`,
++    optionAriaUnavailable: (deck: string) => `${deck}, no cards match your other filters`,
++    footerTotal: (n: number) => `${n} decks`,
++    footerSelected: (n: number, total: number) => `${n} of ${total} on`,
++    clear: "Clear decks",
++    done: "Done",
++    closeLabel: "Close",
++    emptyTitle: "No decks to show",
++    emptyBody: (query: string) => ({ before: "No deck matches ", query: `“${query}”`, after: "." }),
++    announceMatches: (n: number, query: string) => (n === 0 ? `No decks match ${query}` : `${n} ${n === 1 ? "deck matches" : "decks match"} ${query}`),
++    announceAdded: (deck: string, n: number, shown: number, total: number) => `${deck} added. ${n} ${n === 1 ? "deck" : "decks"}, ${shown} of ${total} cards shown.`,
++    announceRemoved: (deck: string, n: number, shown: number, total: number) => `${deck} removed. ${n} ${n === 1 ? "deck" : "decks"}, ${shown} of ${total} cards shown.`,
++    announceCleared: (shown: number) => `Deck filter cleared. ${shown} cards shown.`,
++  },
++} as const;
++
+ const setFilterCopyRarity = {
+   label: "Rarity",
+   options: setFilterCopyRarityOptions,
+@@ -57,6 +100,7 @@ export const setFilterCopy = {
+     clear: "Clear the search",
+   },
+   ownership: setFilterCopyOwnership,
++  decks: setFilterCopyDecks,
+   // Sort (H16). The PANEL's strings are `/collection`'s, taken whole rather than restated: it
+   // is the same control in the same mode, sorting the same noun, and a second copy of
+   // `Sort cards` is a second thing to keep in step. Only the two orders are this page's.
+diff --git a/src/lib/copy/suggested-changes-v2.ts b/src/lib/copy/suggested-changes-v2.ts
+index 3b8201c..bb3dbc3 100644
+--- a/src/lib/copy/suggested-changes-v2.ts
++++ b/src/lib/copy/suggested-changes-v2.ts
+@@ -39,7 +39,7 @@ export const suggestedChangesV2Copy = {
+     noticed: {
+       head: "What we noticed",
+       help: "Tap one to add its words to your request. Change them as you like.",
+-      kinds: { role: "role", focus: "focus", game: "game" },
++      kinds: { role: "role", focus: "focus", game: "game", new: "new" },
+       // The sentence a tap appends.
+       roleShort: (role: string, have: number, target: number) => `More ${role}: the deck runs ${have} of a target ${target}.`,
+       focus: (focus: string) => `Lean into ${focus}, the deck’s focus.`,
+@@ -53,6 +53,19 @@ export const suggestedChangesV2Copy = {
+       gameChip: (note: string) => `“${note}”`,
+       // PLACEHOLDER for /copy-review: the sentence a game note's chip appends (the board draws the chip, not its words).
+       gameSentence: (note: string, date: string) => `In my ${date} game: “${note}”.`,
++      // New cards for your decks (design round 2026-12-17), DRAFT for /copy-review: the chip, its count, and the sentence
++      // a tap appends (the first three cards by name, EDHREC's order).
++      newChip: (setName: string) => `New in ${setName}`,
++      newMeta: (cardCount: number) => (cardCount === 1 ? "1 card" : `${cardCount} cards`),
++      // `tags`: the first three cards as the box's own tags (`formatTag`), so the run reads exactly those cards.
++      newSentence: (setName: string, tags: readonly string[], cardCount: number) => {
++        const more = cardCount - tags.length;
++        const list = more > 0 ? `${tags.join(", ")} and ${more} more` : tags.length > 1 ? `${tags.slice(0, -1).join(", ")} and ${tags.at(-1)}` : tags[0];
++        return `Consider the new ${setName} cards: ${list}.`;
++      },
++      // R2: a deck EDHREC lists no new cards for still gets the chip while the set is new; the run reads the set itself.
++      newMetaOpen: "the set",
++      newSentenceOpen: (setName: string) => `Look through the new ${setName} cards for any that suit this deck.`,
+     },
+     bracket: {
+       head: "Bracket",
+diff --git a/src/lib/decks/suggest.ts b/src/lib/decks/suggest.ts
+index 18e3217..0424ccd 100644
+--- a/src/lib/decks/suggest.ts
++++ b/src/lib/decks/suggest.ts
+@@ -22,6 +22,11 @@ export type DeckSuggestion = {
+   reason: "edhrec" | "ramp" | "draw" | "removal" | "wipes" | "land";
+   reasonType: ReasonType;
+   reasonLabel: string;
++  /**
++   * New cards for your decks (design round 2026-12-17): the set's name while this card is new in a set out in the last
++   * 30 days and EDHREC lists it for the commander. Consider shelves it first, under "New in {set}". Null otherwise.
++   */
++  newIn?: string | null;
+   owned: boolean;
+   inDeck: boolean;
+   // Carried so a click can draw the decklist row before the server answers.
+diff --git a/src/lib/feed/home.ts b/src/lib/feed/home.ts
+index 5acce62..ef6f9ae 100644
+--- a/src/lib/feed/home.ts
++++ b/src/lib/feed/home.ts
+@@ -131,6 +131,13 @@ export type FeedView = {
+    * picture fans them, the line names them). Absent on a single match, which stays the shipped row, and on every other kind.
+    */
+   rollup?: { keys: string[]; cards: FeedCard[] };
++  /**
++   * New cards for your decks (design round 2026-12-17): on a new set, the set's cards that suit the reader's decks (new
++   * in the set, on the commander's EDHREC page, in the deck's colours, not already in it), best EDHREC rank first, and
++   * the decks they suit, most cards first. The picture fans the first three; the line counts them. Absent while no deck
++   * fits, or before EDHREC has the set: the shipped row.
++   */
++  fits?: { cards: FeedCard[]; decks: string[] };
+   /** Home only (`withAnswerDetails`): what the answer's line says. Absent on a push. */
+   answerDetail?: AnswerDetail;
+ };
+diff --git a/src/lib/sets/filters.ts b/src/lib/sets/filters.ts
+index 63c749a..c7a3315 100644
+--- a/src/lib/sets/filters.ts
++++ b/src/lib/sets/filters.ts
+@@ -48,6 +48,11 @@ export type SetGridFilters = {
+   /** Multi-select since H13, as `/collection`'s Type is: `r=rare,mythic` is rare OR mythic. */
+   rarities: string[];
+   own: Ownership;
++  /**
++   * Deck ▾ (new cards for your decks R2): the reader's deck ids, multi-select like rarity. Keeps the cells that are in a
++   * picked deck or fit it (`deckFits`). `*` is "every deck with fits", what the New set row's press asks for.
++   */
++  decks: string[];
+   /** The name search. A filter by any reading a player would give it, so it lives here. */
+   query: string;
+   /**
+@@ -60,7 +65,7 @@ export type SetGridFilters = {
+ };
+ 
+ export const EMPTY_FILTERS: SetGridFilters = {
+-  colors: [], match: "contains", rarities: [], own: "all", query: "",
++  colors: [], match: "contains", rarities: [], own: "all", decks: [], query: "",
+   sort: "number", dir: DEFAULT_SET_SORT_DIRECTION.number,
+ };
+ 
+@@ -118,8 +123,10 @@ export function isQueryActive(query: string): boolean {
+  * not one. `exactly` keeps the identity that IS the selection. Both modes leave an empty
+  * selection alone, and `filterByColors` never re-sorts, so collector order survives it.
+  */
+-export function applyFilters(cells: Cell[], f: SetGridFilters): Cell[] {
++export function applyFilters(cells: Cell[], f: SetGridFilters, byDeck?: ReadonlyMap<string, ReadonlySet<string>>): Cell[] {
++  const picked = byDeck && f.decks.length > 0 ? [...byDeck].filter(([id]) => f.decks.includes(id) || f.decks.includes("*")).map(([, ids]) => ids) : null;
+   return filterByColors(cells, f.colors, f.match).filter((c) => {
++    if (picked && !picked.some((ids) => ids.has(c.oracleId))) return false;
+     if (f.own === "missing" && c.owned) return false;
+     if (f.own === "owned" && !c.owned) return false;
+     if (!matchesQuery(c.name, f.query)) return false;
+@@ -148,6 +155,9 @@ export function serialiseFilters(f: SetGridFilters): URLSearchParams {
+   // modifier; it is still READ as missing below, so an old link keeps working, and never
+   // written, so it retires as links are rewritten.
+   if (f.own !== "all") params.set("own", f.own);
++  // `deck=id,id`; `for=decks` is the New set row's press (every deck with fits).
++  if (f.decks.includes("*")) params.set("for", "decks");
++  else if (f.decks.length > 0) params.set("deck", f.decks.join(","));
+   // `q`, matching the index's own field. R2's decision 15 read literally bans a shared key
+   // name with /collection, but the shipped surface already shares `c` for colour and no bug
+   // came of it. The rule it was written about is that no VALUE carries and no one name means
+@@ -187,6 +197,7 @@ export function parseFilters(params: URLSearchParams): SetGridFilters {
+     // `own` first; the LEGACY `m=1` is missing-only from before `m` meant the colour
+     // modifier. The two cannot collide: `m` is `1` or `exact`, never both.
+     own: own === "missing" || own === "owned" ? own : params.get("m") === "1" ? "missing" : "all",
++    decks: params.get("for") === "decks" ? ["*"] : (params.get("deck") ?? "").split(",").filter(Boolean),
+     // Canonicalised on the way in, because `serialiseFilters` omits an inactive one on the
+     // way out: untrimmed, `?q=%20` would sit in the field looking empty and in a shared URL
+     // looking like a filter, until some other control happened to rewrite the string.
+diff --git a/src/lib/tuning/v2/intake.ts b/src/lib/tuning/v2/intake.ts
+index c3483e8..69a118e 100644
+--- a/src/lib/tuning/v2/intake.ts
++++ b/src/lib/tuning/v2/intake.ts
+@@ -3,6 +3,7 @@ import { suggestedChangesV2Copy } from "../../copy/suggested-changes-v2";
+ import type { Bracket } from "../../profile/types";
+ import type { CheckedSynopsis } from "../../synopsis/types";
+ import type { BracketChoice } from "./bracket-aim";
++import { formatTag } from "../../decks/notes-body";
+ 
+ /**
+  * Suggested changes v2's intake (plan 2026-10-27, UI PR 5; the handoff's Intake board), the parts that are arithmetic.
+@@ -20,12 +21,15 @@ export type NoticedFacts = {
+   focus: string | null;
+   /** The newest dated game note, in plain text; null when no game carries one. */
+   game: { note: string; date: string } | null;
++  /** New cards for your decks: a set out in the last 30 days, with the cards EDHREC lists for this commander not in the
++   *  deck (R2: none still offers the chip, and the run reads the set). */
++  newSet?: { name: string; cards: readonly { oracleId: string; name: string }[] } | null;
+ };
+ 
+ export type NoticedChip = {
+   /** Stable per source, so React keeps a chip's identity as the facts move. */
+   id: string;
+-  kind: "role" | "focus" | "game";
++  kind: "role" | "focus" | "game" | "new";
+   /** The chip's words, and its quieter figure after the `·` when it has one. */
+   text: string;
+   meta: string | null;
+@@ -62,6 +66,12 @@ export function noticedChips(facts: NoticedFacts): NoticedChip[] {
+       meta: copy.noticed.roleOf(worst.have, worst.target), sentence: sentenceOf(worst),
+     });
+   }
++  // New cards for your decks: after the worst gap, while the set is new (its sentence names up to three cards).
++  if (facts.newSet && facts.newSet.cards.length === 0) {
++    chips.push({ id: "new", kind: "new", text: copy.noticed.newChip(facts.newSet.name), meta: copy.noticed.newMetaOpen, sentence: copy.noticed.newSentenceOpen(facts.newSet.name) });
++  } else if (facts.newSet && facts.newSet.cards.length > 0) {
++    chips.push({ id: "new", kind: "new", text: copy.noticed.newChip(facts.newSet.name), meta: copy.noticed.newMeta(facts.newSet.cards.length), sentence: copy.noticed.newSentence(facts.newSet.name, facts.newSet.cards.slice(0, 3).map((c) => formatTag(c.oracleId, c.name)), facts.newSet.cards.length) });
++  }
+   if (facts.focus) {
+     chips.push({ id: "focus", kind: "focus", text: copy.noticed.focusChip(facts.focus), meta: copy.noticed.focusMeta, sentence: copy.noticed.focus(facts.focus) });
+   }
+@@ -69,7 +79,7 @@ export function noticedChips(facts: NoticedFacts): NoticedChip[] {
+     const note = clip(facts.game.note, GAME_NOTE_MAX);
+     chips.push({ id: "game", kind: "game", text: copy.noticed.gameChip(note), meta: facts.game.date, sentence: copy.noticed.gameSentence(note, facts.game.date) });
+   }
+-  if (second) {
++  if (second && chips.length < 4) {
+     chips.push({ id: `role:${second.role}`, kind: "role", text: copy.noticed.roleIsChip(second.label, second.have, second.target), meta: null, sentence: sentenceOf(second) });
+   }
+   return chips;
