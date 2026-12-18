@@ -7,7 +7,7 @@
 // EDHREC rank (Scryfall's `edhrec_rank`, `cards.edhrec_rank`; null last), then Mana Pool's cheapest non-foil price (dearer
 // first; Q2 as drawn), then name. Basics never count, and a card with no image yet waits, as the new-set row's rule.
 
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import type { db } from "../../db";
 
 type Reader = Pick<typeof db, "execute">;
@@ -39,6 +39,37 @@ export type ReleaseDeckFits = { deckId: string; deckName: string; commander: str
 /** Set types whose printings never make a card a reprint: promos and side products can come out ahead of their set. */
 export const NOT_FIRST_PRINTING_TYPES = ["promo", "token", "memorabilia", "alchemy", "minigame"] as const;
 
+/**
+ * The card on alias `c` is NEW in the release: no printing outside `codes` in a set dated before the release's earliest
+ * set. A prerelease, store or bundle promo of a new card can be dated before the release: not a first printing.
+ */
+export function firstPrintedIn(codes: readonly string[]): SQL {
+  return sql`not exists (
+          select 1 from printings op join sets os on os.code = op.set_code
+          where op.oracle_id = c.oracle_id and not (op.set_code = any(${sql.param([...codes])}::text[]))
+            and os.digital = false and not (os.set_type = any(${sql.param([...NOT_FIRST_PRINTING_TYPES])}::text[]))
+            and os.released_at < (select min(rs.released_at) from sets rs where rs.code = any(${sql.param([...codes])}::text[])))`;
+}
+
+/** A new card that might lead a deck, with what `canLeadADeck` reads; the release's own printing (main before variant). */
+export type ReleaseLegendRow = {
+  scryfall_id: string; oracle_id: string; name: string; commander_legal: boolean; type_line: string;
+  oracle_text: string | null; mana_cost: string | null; layout: string | null;
+};
+
+/** The release's new legendary cards (New commanders, R5/C14); `canLeadADeck` makes the final call. */
+export function releaseLegendsQuery(codes: readonly string[]) {
+  return sql`
+    select distinct on (c.oracle_id)
+           pr.scryfall_id, c.oracle_id, c.name, c.commander_legal, c.type_line, c.oracle_text, c.mana_cost, c.layout
+    from printings pr
+    join cards c on c.oracle_id = pr.oracle_id
+    where pr.set_code = any(${sql.param([...codes])}::text[])
+      and c.type_line like '%Legendary%'
+      and ${firstPrintedIn(codes)}
+    order by c.oracle_id, pr.is_variant, (pr.set_code <> ${codes[0] ?? ""}), pr.collector_number`;
+}
+
 /** The SQL, apart so a test can pin it. `codes` are the release's set codes (lower case). Decks by name. */
 
 export function releaseColourFitsQuery(userId: string, codes: readonly string[]) {
@@ -65,12 +96,7 @@ export function releaseColourFitsQuery(userId: string, codes: readonly string[])
       where pr.set_code = any(${sql.param([...codes])}::text[])
         and c.type_line not like 'Basic %'
         and coalesce(pr.image_uri, c.image_uri) is not null
-        and not exists (
-          select 1 from printings op join sets os on os.code = op.set_code
-          where op.oracle_id = c.oracle_id and not (op.set_code = any(${sql.param([...codes])}::text[]))
-            -- A prerelease, store or bundle promo of a new card can be dated before the release: not a first printing.
-            and os.digital = false and not (os.set_type = any(${sql.param([...NOT_FIRST_PRINTING_TYPES])}::text[]))
-            and os.released_at < (select min(rs.released_at) from sets rs where rs.code = any(${sql.param([...codes])}::text[])))
+        and ${firstPrintedIn(codes)}
       order by c.oracle_id, pr.is_variant, (pr.set_code <> ${codes[0] ?? ""}), pr.collector_number
     ),
     in_deck as (

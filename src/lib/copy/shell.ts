@@ -66,6 +66,11 @@ export const shellCopy = {
       heading: "Dealing the set",
       status: "matching your copies to the checklist…",
     },
+    // The release page (/release/{code}): the wait is the read of the new cards against your decks.
+    release: {
+      heading: "Opening the release",
+      status: "matching the new cards to your decks…",
+    },
     // Not in the App Shell handoff: /discover did not exist when it was drawn.
     // Written to the same shape as `commanders` above — a table phrase, then a
     // participle — because the two lanes ask the same question of opposite

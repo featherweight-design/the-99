@@ -20,6 +20,62 @@ export const releaseCopy = {
   heroLine: (cards: number, decks: number) =>
     decks > 0 ? `${cards} new cards, and some in the colours of ${smallNumber(decks)} of your decks.` : `${cards} new cards.`,
   heroDate: (date: string) => `Released ${date}`,
+  /** The page's blocks (R3–R8). A block with nothing for this reader is left out, never drawn empty. */
+  sections: {
+    forDecks: "For your decks",
+    commanders: "New commanders",
+    precons: "The Commander decks",
+    story: "The story",
+    yourSet: "Your set",
+    friends: "Friends",
+  },
+  decks: {
+    /** Release day: the deck's colours only, until EDHREC has the set (R3). */
+    colours: "In this deck’s colours",
+    coloursWait: (date: string) => `EDHREC picks from about ${date}`,
+    /** From day 14: EDHREC's new-cards list for the commander, in its order (R4). */
+    edhrec: (commander: string) => `EDHREC picks for ${commander}`,
+    consider: "Open in Consider",
+    more: (n: number) => `${n} more in the set ›`,
+    count: (decks: number) => (decks === 1 ? "1 deck" : `${decks} decks`),
+  },
+  commanders: {
+    wait: (date: string) => `Build around them from about ${date}, once their EDHREC pages are in.`,
+    build: "Build around ›",
+    cost: "1–2 credits",
+  },
+  precons: {
+    /** `premium`: how many of the decks also come as a Premium edition. */
+    line: (decks: number, premium: number) => {
+      const lead = `${cap(smallNumber(decks))} ${decks === 1 ? "deck" : "decks"}`;
+      if (premium === 0) return `${lead}.`;
+      if (premium === decks) return decks === 1 ? `${lead}, with a Premium edition.` : `${lead}, each with a Premium edition.`;
+      return `${lead}, ${smallNumber(premium)} with a Premium edition.`;
+    },
+  },
+  story: {
+    wizards: "Read the story on Wizards ›",
+    wizardsLine: "Wizards’ Magic Story, free on their site.",
+    /** A Card of the week piece of the release's arc; the arc's name comes from `LORE_ARCS` (G3). */
+    piece: (arc: string, n: number, of: number) => `${arc} · ${n} of ${of}`,
+    nextOn: (date: string) => `Next piece ${date}`,
+  },
+  yourSet: {
+    own: (n: number, of: number) => `You own ${n} of ${of}`,
+    checklist: "Open the checklist ›",
+  },
+  friends: {
+    spares: (n: number) => (n === 1 ? "1 spare from this set" : `${n} spares from this set`),
+    trade: "Trade ›",
+  },
+  /** The admin preview bar (R17): never shown to readers. */
+  preview: {
+    kicker: "Preview · admins only",
+    asOf: (date: string) => `As of ${date} · readers don’t see this page yet`,
+    stageAria: "Preview stage",
+    stages: { day0: "Release day", day14: "Day 14" },
+    takeover: "Play the takeover",
+  },
   /** Home's release card and the push (R9, R11). */
   home: {
     title: (set: string) => `${set} is out`,

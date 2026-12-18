@@ -44,7 +44,14 @@ export function SetCell({
   price = null,
   newestAsOf,
   onOpen,
+  showcase = false,
 }: {
+  /**
+   * Set release R16: the release page shows a new set's art at full strength, owned or not (Hugh 2026-12-18: seeing the
+   * art is the fun of a release). Missing keeps its other two carriers, the dashed edge and the price tag; only the dim
+   * goes. The set page and its checklist never pass it.
+   */
+  showcase?: boolean;
   cell: Cell;
   price?: PriceFact | null;
   /**
@@ -134,7 +141,7 @@ export function SetCell({
             alt=""
             loading="lazy"
             className="art-lift h-full w-full object-cover"
-            style={cell.owned
+            style={cell.owned || showcase
               ? { opacity: 1 }
               : { opacity: 0.5, "--art-base": "saturate(.7)" } as CSSProperties /* 3.6: from .28 / .55, so a missing card reads as the card it is */}
           />

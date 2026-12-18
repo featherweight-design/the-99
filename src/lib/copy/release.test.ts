@@ -18,4 +18,11 @@ describe("release copy (Set release R9, R11)", () => {
     expect(releaseCopy.push.body(0, 4)).toBe("Four new Commander decks, and the story.");
     expect(releaseCopy.push.title("Nauctis: The Sunken Realm")).toBe("Nauctis: The Sunken Realm is out");
   });
+
+  it("names the precons and how many come as a Premium edition", () => {
+    expect(releaseCopy.precons.line(4, 4)).toBe("Four decks, each with a Premium edition.");
+    expect(releaseCopy.precons.line(4, 1)).toBe("Four decks, one with a Premium edition.");
+    expect(releaseCopy.precons.line(4, 0)).toBe("Four decks.");
+    expect(releaseCopy.precons.line(1, 1)).toBe("One deck, with a Premium edition.");
+  });
 });

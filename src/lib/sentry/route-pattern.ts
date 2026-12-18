@@ -115,6 +115,8 @@ export const ROUTE_PATTERNS: readonly string[] = [
   "/play",
   "/preview/landing",
   "/privacy",
+  "/release/[code]",
+  "/release/[code]/preview",
   "/report",
   "/settings",
   "/sign-in",
