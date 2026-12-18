@@ -1,0 +1,303 @@
+diff --git a/src/components/decks/findings-block.tsx b/src/components/decks/findings-block.tsx
+index 3e623a35..7d8408bd 100644
+--- a/src/components/decks/findings-block.tsx
++++ b/src/components/decks/findings-block.tsx
+@@ -72,8 +72,12 @@ function FindingItem({
+   onOpen: () => void;
+ }) {
+   const empty = finding.state === "empty";
++  // NOT LIVE (combo needs R1): a held combo this deck can't make go off. It never moves the figure,
++  // but a tile holding one is not empty: it names the pair and opens onto why it doesn't count.
++  const notLive = finding.notLive ?? [];
++  const quiet = empty && notLive.length === 0;
+   const label = copy.labels[finding.id];
+-  const names = namesOf(finding, art);
++  const names = namesOf(finding.count === 0 && notLive.length > 0 ? { ...finding, combos: notLive } : finding, art);
+   // FAST MANA RIDES THE GAME CHANGERS TILE (Dec 2026 rules). Wizards' Permanent Fast Mana is a
+   // category inside the Game Changers list, so it is a line on this tile, never a sixth tile.
+ 
+@@ -90,7 +94,7 @@ function FindingItem({
+         // come back at `md`, bring only the WIDTH (`border-b-[1px]`), never the bare utility.
+         "flex flex-col border-b border-b-[color:var(--border)] last:border-b-0 "
+         + "md:rounded-[9px] md:border md:border-[color:var(--border-strong)] md:last:border-b-[1px] md:bg-[color:var(--surface)] md:gap-[7px] md:px-[14px] md:py-[12px] "
+-        + (empty
++        + (quiet
+           ? "px-[13px] py-[11px] max-md:opacity-50 "
+           : "px-[13px] pt-[11px] ")
+       }
+@@ -109,8 +113,8 @@ function FindingItem({
+         {/* On its own line on desktop, beside the figure on the phone. */}
+         <span className="flex flex-wrap items-center gap-[7px] md:basis-full">
+           <span
+-            className={"text-[12.5px] md:text-[12px] " + (empty ? "font-medium" : "font-semibold")}
+-            style={{ color: empty ? "var(--fg-muted)" : "var(--fg)" }}
++            className={"text-[12.5px] md:text-[12px] " + (quiet ? "font-medium" : "font-semibold")}
++            style={{ color: quiet ? "var(--fg-muted)" : "var(--fg)" }}
+           >
+             {label}
+           </span>
+@@ -125,7 +129,7 @@ function FindingItem({
+         </span>
+       </div>
+ 
+-      {empty ? (
++      {quiet ? (
+         // Desktop only. The phone's empty row is one line, and the zero already says it.
+         <span className="hidden md:block text-[10.5px]" style={{ color: "var(--fg-disabled)" }}>
+           {copy.empty}
+@@ -139,6 +143,15 @@ function FindingItem({
+             <span className="md:hidden">{names.phone}</span>
+             <span className="hidden md:inline">{names.desktop}</span>
+           </span>
++          {notLive.length > 0 ? (
++            <span
++              data-testid="finding-not-live"
++              className="mt-[2px] pl-[26px] text-[11.5px] font-medium leading-[1.5] md:mt-0 md:pl-0 md:text-[10.5px] md:leading-normal"
++              style={{ color: "var(--fg-body)" }}
++            >
++              {copy.notLive(notLive.length)}
++            </span>
++          ) : null}
+           {fast > 0 ? (
+             <span
+               data-testid="finding-fast-mana"
+@@ -157,7 +170,7 @@ function FindingItem({
+               className="inline-flex min-h-[44px] md:min-h-0 items-center bg-transparent border-0 p-0 font-mono text-[10px] md:text-[9.5px] cursor-pointer text-[color:var(--accent-text)]"
+             >
+               <span className="border-b border-b-[color:var(--accent)] border-dotted border-[color:var(--accent)]">
+-                {finding.combos ? copy.openCombo(finding.count) : copy.open(finding.count)}
++                {finding.combos ? (finding.count === 0 ? copy.openNotLive : copy.openCombo(finding.count)) : copy.open(finding.count)}
+                 <span aria-hidden className={`${ARROW_CLASS} md:hidden`}>{"\u00a0→"}</span>
+               </span>
+             </button>
+diff --git a/src/components/decks/receipt-modal.tsx b/src/components/decks/receipt-modal.tsx
+index 81fc1e55..958b1f49 100644
+--- a/src/components/decks/receipt-modal.tsx
++++ b/src/components/decks/receipt-modal.tsx
+@@ -8,7 +8,7 @@ import { SPELLBOOK_SOURCE } from "../../lib/bracket/sources";
+ import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
+ import { useDialogA11y } from "../../lib/a11y/dialog";
+ import { inertExemptProps, useInertWhileOpen } from "../../lib/a11y/inert-page";
+-import type { CardRef } from "../../lib/profile/types";
++import type { CardRef, ComboLive } from "../../lib/profile/types";
+ import { CardDetailTrigger, useCardDetailIfAny, type SheetFooter, type Sibling } from "../cards/card-detail-context";
+ import { CostPips } from "../ui/cost-pips";
+ import { useMinWidth } from "../ui/use-min-width";
+@@ -78,9 +78,27 @@ export function ReceiptModal({
+     >
+       {/* One reading order for the whole receipt, every combo and tile (`ArrivalOrder`). */}
+       <ArrivalOrder>{finding.combos ? (
+-        finding.combos.map((combo) => (
+-          <ComboBody key={combo.variantId} combo={comboModal(combo)} art={art} />
+-        ))
++        <>
++          {finding.combos.map((combo) => (
++            <ComboBody key={combo.variantId} combo={comboModal(combo)} art={art} live={combo.live} />
++          ))}
++          {/* NOT LIVE (combo needs R1): after the combos that count, under their own heading, so the
++              sheet's count and its first pairs agree. */}
++          {finding.notLive.length > 0 ? (
++            <>
++              <div data-testid="receipt-not-live" className="flex flex-col gap-[4px] border-b border-b-[color:var(--border)] px-[16px] pt-[16px] pb-[12px] md:px-[18px]" style={{ backgroundColor: "var(--surface-rail)" }}>
++                <h3 className="m-0 flex items-baseline gap-[8px] font-mono text-[10px] font-normal uppercase tracking-[0.14em]" style={{ color: "var(--fg-muted)" }}>
++                  {copy.receipt.notLiveHeading}
++                  <span style={{ color: "var(--fg-faint)" }}>{finding.notLive.length}</span>
++                </h3>
++                <p className="m-0 text-[12.5px] leading-[1.5]" style={{ color: "var(--fg-body)" }}>{copy.receipt.notLiveNote}</p>
++              </div>
++              {finding.notLive.map((combo) => (
++                <ComboBody key={combo.variantId} combo={comboModal(combo)} art={art} live={combo.live} notLive />
++              ))}
++            </>
++          ) : null}
++        </>
+       ) : (
+         <ul
+           // `content-start`: the sheet's body grows its only child to the phone sheet's height, and a grid's auto rows
+@@ -691,8 +709,14 @@ export function ComboBody({
+   siblings: allSiblings,
+   oneAway,
+   untitled = false,
++  live,
++  notLive = false,
+ }: {
+   combo: ComboModal;
++  /** What this deck has for the combo's Needs line (combo needs R1). Absent: drawn as today. */
++  live?: ComboLive;
++  /** A held combo this deck can't make go off: its foot says it isn't counted. */
++  notLive?: boolean;
+   art: FindingArt;
+   /** The sheet's head already names the pair (the feed's `.hd2`, small items 12 PR 3b): the body drops its own title. */
+   untitled?: boolean;
+@@ -822,6 +846,7 @@ export function ComboBody({
+                 <FactLabel>{copy.receipt.prerequisites}</FactLabel>
+                 <dd className="m-0 min-w-0 text-[13px] leading-[1.5]" style={{ color: "var(--fg-body)" }} data-combo-needs>
+                   <ManaText text={combo.prerequisites} />
++                  {live && live.state !== "sure" ? <LiveLine live={live} art={art} /> : null}
+                 </dd>
+               </>
+             ) : null}
+@@ -878,7 +903,7 @@ export function ComboBody({
+       ) : (
+       <div className="flex flex-wrap items-center gap-[12px] border-t border-[color:var(--border)] px-[16px] pt-[12px] pb-[14px] md:px-[18px]">
+         <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
+-          {copy.receipt.assembled}
++          {notLive ? copy.receipt.notLiveFoot : copy.receipt.assembled}
+         </span>
+         <a
+           href={SPELLBOOK_SOURCE.variantUrl(combo.variantId)}
+@@ -894,6 +919,38 @@ export function ComboBody({
+   );
+ }
+ 
++/**
++ * The line under a combo's Needs (combo needs R1): what in this deck meets the need, or that
++ * nothing does, or that The 99 can't check it. A rule above it separates it from Spellbook's words,
++ * which stay as quoted; this line is The 99's own reading of the deck.
++ */
++function LiveLine({ live, art }: { live: ComboLive; art: FindingArt }) {
++  const t = copy.receipt.live;
++  const rule = "mt-[8px] block border-t border-[color:var(--border)] pt-[8px] text-[12.5px] leading-[1.5]";
++  if (live.state === "met") {
++    return (
++      <span data-combo-live="met" className={rule} style={{ color: "var(--fg-muted)" }}>
++        <span aria-hidden style={{ color: "var(--accent-text)" }}>✓ </span>
++        {t.met[live.need]}{" "}
++        <span style={{ color: "var(--fg)" }}>{live.cards.map((c) => art.get(c.oracleId)?.name ?? c.name).join(", ")}</span>
++      </span>
++    );
++  }
++  if (live.state === "missing") {
++    const text = live.need === "lifelink" ? t.missing.lifelink(live.subject) : t.missing[live.need];
++    return (
++      <span data-combo-live="missing" className={rule + " font-medium"} style={{ color: "var(--fg)" }}>
++        {text}
++      </span>
++    );
++  }
++  return (
++    <span data-combo-live="unchecked" className={rule} style={{ color: "var(--fg-muted)" }}>
++      {t.unchecked}
++    </span>
++  );
++}
++
+ /** A run of mana symbols in prose: `{X}`, `{2}{U}`, hybrids. Other braces (`{T}`) stay text. */
+ const MANA_RUN = /((?:\{(?:\d+|[XYZWUBRGCS]|[WUBRG2](?:\/[WUBRGP])+)\})+)/;
+ 
+diff --git a/src/lib/bracket/findings.ts b/src/lib/bracket/findings.ts
+index e2218a67..e53324e6 100644
+--- a/src/lib/bracket/findings.ts
++++ b/src/lib/bracket/findings.ts
+@@ -27,6 +27,8 @@ export type Finding = {
+   cards: CardRef[];
+   /** Set on the combo finding alone: its receipt draws pairs, not a grid. */
+   combos: ComboRef[] | null;
++  /** The combo finding alone: held combos that cannot go off in this deck. Never in `count`. */
++  notLive: ComboRef[];
+ };
+ 
+ /**
+@@ -47,6 +49,7 @@ export function findings(profile: DeckProfile): Finding[] {
+     count: number,
+     cards: CardRef[],
+     combos: ComboRef[] | null = null,
++    notLive: ComboRef[] = [],
+   ): Finding => ({
+     id,
+     count,
+@@ -54,13 +57,14 @@ export function findings(profile: DeckProfile): Finding[] {
+     state: findingState(count, id !== "tutors"),
+     cards,
+     combos,
++    notLive,
+   });
+ 
+   return [
+     entry("gameChangers", b.gameChangers.length, b.gameChangers),
+     entry("massLandDenial", b.massLandDenial.length, b.massLandDenial),
+     entry("extraTurns", b.extraTurns.length, b.extraTurns),
+-    entry("twoCardCombos", b.twoCardCombos.length, pieces(b.twoCardCombos), b.twoCardCombos),
++    entry("twoCardCombos", b.twoCardCombos.length, pieces([...b.twoCardCombos, ...(b.notLiveCombos ?? [])]), b.twoCardCombos, b.notLiveCombos ?? []),
+     entry("tutors", b.comboReach.tutors.length, b.comboReach.tutors),
+   ];
+ }
+diff --git a/src/lib/copy/deck-analysis.ts b/src/lib/copy/deck-analysis.ts
+index f1a64f09..0f4f6b36 100644
+--- a/src/lib/copy/deck-analysis.ts
++++ b/src/lib/copy/deck-analysis.ts
+@@ -408,6 +408,10 @@ export const deckAnalysisCopy = {
+     /** An arrow, not a caret: it opens a modal, and a caret promises an expand in place. */
+     open: (cardCount: number) => (cardCount === 1 ? "see the card" : "see the cards"),
+     openCombo: (comboCount: number) => (comboCount === 1 ? "see the combo" : "see the combos"),
++    /** Under the combo names: held combos that cannot go off here, and so set no bracket. */
++    notLive: (n: number) => (n === 1 ? "1 not live in this deck" : `${n} not live in this deck`),
++    /** Only not-live combos held: the tile still opens, onto why they don't count. */
++    openNotLive: "see why",
+     openAria: (itemCount: number, label: string) => `Show the ${itemCount} ${label.toLowerCase()} in this deck`,
+   },
+ 
+@@ -429,6 +433,20 @@ export const deckAnalysisCopy = {
+     /** Spellbook's `notablePrerequisites`, drawn under the steps. Absent on 36% of combos. */
+     prerequisites: "Needs",
+     assembled: "assembled in this list",
++    /** The not-live group's heading in the receipt, and the foot of each of its combos. */
++    notLiveHeading: "Not live in this deck",
++    notLiveNote: "Both cards are here, but this deck can’t make it go off, so it doesn’t set your bracket.",
++    notLiveFoot: "not counted toward your bracket",
++    /** The line under Needs: what the deck has, or that it has nothing for it. */
++    live: {
++      met: { mana: "Your mana creatures:", lifelink: "Gives it lifelink:", gainLife: "Gains you life:" },
++      missing: {
++        mana: "This deck has no creatures that tap for mana.",
++        lifelink: (card: string | null) => card ? `Nothing in this deck gives ${card} lifelink.` : "Nothing in this deck gives it lifelink.",
++        gainLife: "Nothing in this deck gains you life.",
++      },
++      unchecked: "The 99 can’t check this against your cards, so it counts.",
++    },
+     spellbook: "Commander Spellbook",
+     /** Two distinct names, because on a phone both sheets are on screen at once. */
+     closeAria: (label: string) => `Close ${label.toLowerCase()}`,
+diff --git a/src/lib/profile/types.ts b/src/lib/profile/types.ts
+index 6bb2ca6b..d3ff5332 100644
+--- a/src/lib/profile/types.ts
++++ b/src/lib/profile/types.ts
+@@ -74,8 +74,29 @@ export type ComboRef = {
+    * different powers"). Set on 64%, and the line that answers "does this work in MY deck".
+    */
+   notablePrerequisites: string | null;
++  /**
++   * Whether the combo can go off in THIS deck, read from its Needs line (combo needs R1). Absent
++   * on a profile built before the reading existed, which draws as today.
++   */
++  live?: ComboLive;
+ };
+ 
++/** The three Needs shapes The 99 checks against a deck's cards. */
++export type ComboNeedKind = "mana" | "lifelink" | "gainLife";
++
++/**
++ * - sure: no Needs line beyond the two pieces themselves. Counts.
++ * - met: a checked need, and the deck has it (`cards` are what meet it). Counts.
++ * - missing: a checked need the deck has nothing for. Does NOT count: the combo moves to
++ *   `brackets.notLiveCombos` and sets no bracket.
++ * - unchecked: a Needs line The 99 cannot check. Counts, as before.
++ */
++export type ComboLive =
++  | { state: "sure" }
++  | { state: "met"; need: ComboNeedKind; cards: CardRef[] }
++  | { state: "missing"; need: ComboNeedKind; subject: string | null }
++  | { state: "unchecked" };
++
+ export type ProfileCounts = {
+   /** Every card the deck holds, commanders included. */
+   total: number;
+@@ -272,6 +293,8 @@ export type ProfileBrackets = {
+   massLandDenial: FlaggedCardRef[];
+   extraTurns: FlaggedCardRef[];
+   twoCardCombos: ComboRef[];
++  /** Held combos whose checked need the deck cannot meet. Shown, never counted. */
++  notLiveCombos?: ComboRef[];
+   comboReach: ComboReach;
+   /** Absent, not zero, for the 27 commanders EDHREC has no counts for. */
+   population: BracketPopulation | null;

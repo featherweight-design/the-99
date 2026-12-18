@@ -1,0 +1,97 @@
+[
+ {
+  "variantId": "847-2059",
+  "cards": [
+   {
+    "oracleId": "27e83bae-0ffe-4cc7-a6c0-cbca25f2ba4e",
+    "name": "Gilraen, Dúnedain Protector"
+   },
+   {
+    "oracleId": "d7b50175-b473-452a-bb30-19a71c42e649",
+    "name": "Village Bell-Ringer"
+   }
+  ],
+  "produces": [
+   "Infinite creature ETB",
+   "Infinite creature LTB",
+   "Infinite mana creatures you control can produce",
+   "Infinite untap of creatures you control"
+  ],
+  "bracketTag": "S",
+  "manaNeeded": null,
+  "manaValueNeeded": 0,
+  "steps": "Activate all mana-producing creatures you control by tapping them, adding at least {2}.\nActivate Gilraen by paying {2} and tapping it, blinking Village Bell-Ringer.\nWhen Village Bell-Ringer enters the battlefield, it triggers, untapping all creatures you control.\nRepeat.\nIf creatures you control can tap to produce at least {3}, this combo nets infinite mana.",
+  "notablePrerequisites": "Gilraen does not have summoning sickness.\nCreatures you control can tap to produce at least {2}."
+ },
+ {
+  "variantId": "2919-3693",
+  "cards": [
+   {
+    "oracleId": "4f2d4538-dc1d-4c09-964b-b0d7c240fb7d",
+    "name": "Archangel of Thune"
+   },
+   {
+    "oracleId": "4b515bb0-f275-4400-8032-3173b799ab40",
+    "name": "Walking Ballista"
+   }
+  ],
+  "produces": [
+   "Infinite damage",
+   "Infinite lifegain",
+   "Infinite lifegain triggers",
+   "Infinite +1/+1 counters on creatures you control"
+  ],
+  "bracketTag": "S",
+  "manaNeeded": null,
+  "manaValueNeeded": 0,
+  "steps": "Give Walking Ballista lifelink.\nActivate Walking Ballista's second ability by removing a +1/+1 counter from it, dealing 1 damage to any target and causing you to gain 1 life.\nArchangel of Thune triggers, putting a +1/+1 counter on each creature you control.\nRepeat from step 2.",
+  "notablePrerequisites": "Walking Ballista has at least two +1/+1 counters on it.\nYou have a way to give Walking Ballista lifelink."
+ },
+ {
+  "variantId": "690-3966",
+  "cards": [
+   {
+    "oracleId": "8f933fae-6c0c-42d7-a817-14760d8285cd",
+    "name": "Exquisite Blood"
+   },
+   {
+    "oracleId": "73089a39-a2f6-4aa2-a058-e6551475153d",
+    "name": "Sanguine Bond"
+   }
+  ],
+  "produces": [
+   "Infinite lifegain triggers",
+   "Infinite lifeloss",
+   "Infinite lifegain"
+  ],
+  "bracketTag": "S",
+  "manaNeeded": null,
+  "manaValueNeeded": 0,
+  "steps": "Gain life.\nSanguine Bond triggers, causing an opponent to lose 1 life.\nExquisite Blood triggers, causing you to gain 1 life.\nRepeat from step 2.",
+  "notablePrerequisites": "You have a way to gain life."
+ },
+ {
+  "variantId": "936-1290",
+  "cards": [
+   {
+    "oracleId": "d5ea905b-4bb6-48d0-9082-c472703db550",
+    "name": "Bloodchief Ascension"
+   },
+   {
+    "oracleId": "c73c1d91-0163-49c6-832a-b9327e7a2c9b",
+    "name": "Mindcrank"
+   }
+  ],
+  "produces": [
+   "Infinite mill",
+   "Near-infinite lifegain",
+   "Near-infinite lifegain triggers",
+   "Near-infinite lifeloss"
+  ],
+  "bracketTag": "S",
+  "manaNeeded": null,
+  "manaValueNeeded": 0,
+  "steps": "Cause one or more opponents to lose life.\nMindcrank triggers once for each life loss event, causing that player to mill cards equal to the amount of life lost.\nBloodchief Ascension triggers once for each card milled, causing that player to lose 2 life and you to gain 2 life for each trigger.\nRepeat from step 2.",
+  "notablePrerequisites": "Three or more quest counters on Bloodchief Ascension.\nYou have a way to make an opponent lose life."
+ }
+]
