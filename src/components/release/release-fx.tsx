@@ -174,14 +174,20 @@ function Dial() {
  * The back layers. Put it right after the box's backdrop art. It marks its box `data-rfx` (the cards' float reads it),
  * measures it, and pauses it off screen or in a hidden tab.
  */
-export function ReleaseFxBack({ theme, code, size }: { theme: ReleaseThemeId | null; code: string; size: "hero" | "card" }) {
+export function ReleaseFxBack({ theme, code, size, box: boxEl = null }: {
+  theme: ReleaseThemeId | null;
+  code: string;
+  size: "hero" | "card";
+  /** The box the look belongs to, when it is not this layer's parent (the takeover fades E in inside a wrapper). */
+  box?: HTMLElement | null;
+}) {
   const t = releaseTheme(theme);
   const ref = useRef<HTMLDivElement>(null);
   const layers = useMemo(() => backLayers(t, seedOf(code), size), [t, code, size]);
 
   useEffect(() => {
     const back = ref.current;
-    const box = back?.parentElement;
+    const box = boxEl ?? back?.parentElement;
     if (!back || !box) return;
     box.setAttribute("data-rfx", t.id);
     if (t.ambient === "caustics") {
@@ -222,7 +228,7 @@ export function ReleaseFxBack({ theme, code, size }: { theme: ReleaseThemeId | n
       box.removeAttribute("data-rfx");
       box.removeAttribute("data-rfx-paused");
     };
-  }, [t]);
+  }, [t, boxEl]);
 
   return (
     <div ref={ref} aria-hidden data-rfx-back={t.id} className="rfx-l rfx-back">

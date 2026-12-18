@@ -26,6 +26,7 @@ vi.mock("../../lib/social/friends", () => ({ ownHeaderFace: async () => null }))
 vi.mock("../../lib/social/trade-match", () => ({ noticeTradeMatches: async () => 0 }));
 // The seat toast reads the reader's notices through a server action; these suites draw the shell only.
 vi.mock("../rule-zero/seat-notice-host", () => ({ SeatNoticeHost: () => null }));
+vi.mock("../release/release-takeover-host", () => ({ ReleaseTakeoverHost: () => null }));
 vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), after: () => {} }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => state.env }));
 const seen = vi.hoisted(() => ({ rail: undefined as unknown, tab: undefined as unknown }));

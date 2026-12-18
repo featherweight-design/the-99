@@ -70,6 +70,12 @@ export const releaseCopy = {
   },
   /** The set page's door to the release (C19), under the set head. */
   setDoor: "See the release ›",
+  /** The release-day takeover (R13): once per release, over whatever page the reader opened. */
+  takeover: {
+    kicker: "Release · Out today",
+    see: "See the release ›",
+    close: "Close",
+  },
   /** The admin preview bar (R17): never shown to readers. */
   preview: {
     kicker: "Preview · admins only",

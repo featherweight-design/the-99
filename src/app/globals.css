@@ -616,6 +616,10 @@ html {
   --motion-exit-quick: 140ms;
   /* One lap of a running read's border (`.ai-sweep`; Hugh, 2026-10-13: option 1, the conic sweep). */
   --motion-loop: 3200ms;
+  /* The release-day takeover (Set release R13): its one big moment, and the fade of E's layers in as it settles (T4).
+     The takeover runs them with the Web Animations API from `RELEASE_SWEEP_MS` / `RELEASE_SETTLE_MS`, pinned equal here. */
+  --motion-release-sweep: 1500ms;
+  --motion-release-settle: 1100ms;
 }
 
 /* The desktop rail's width (desktop nav labels handoff, R2): 62px beside a

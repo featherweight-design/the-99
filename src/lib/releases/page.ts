@@ -178,7 +178,7 @@ export async function loadReleaseFriends(userId: string, oracleIds: readonly str
 }
 
 type DeckRow = { id: string; name: string; commander: string | null };
-type HeroRow = { set_code: string; collector_number: string; oracle_id: string; name: string; image: string | null; art: string | null };
+export type HeroRow = { set_code: string; collector_number: string; oracle_id: string; name: string; image: string | null; art: string | null };
 
 /** The reader's decks with each commander's name, in Last played order (the Decks page's default sort), then name. */
 function decksQuery(userId: string) {
@@ -188,7 +188,8 @@ function decksQuery(userId: string) {
     order by (select max(dg.played_at) from deck_games dg where dg.deck_id = d.id) desc nulls last, lower(d.name), d.id`;
 }
 
-function heroQuery(record: ReleaseRecord) {
+/** The hero's three printings (left side, headliner, right side), as the catalog has them. */
+export function heroQuery(record: ReleaseRecord) {
   const picks = [record.hero.sides[0], record.hero.headliner, record.hero.sides[1]];
   const rows = sql.join(picks.map((p) => sql`(${p.set}::text, ${p.number}::text)`), sql`, `);
   return sql`select pr.set_code, pr.collector_number, c.oracle_id, c.name, coalesce(pr.image_uri, c.image_uri) as image,
@@ -196,6 +197,15 @@ function heroQuery(record: ReleaseRecord) {
     from (values ${rows}) as h(set_code, num)
     join printings pr on pr.set_code = h.set_code and pr.collector_number = h.num
     join cards c on c.oracle_id = pr.oracle_id`;
+}
+
+/** Left side, headliner, right side; null when any is missing from the catalog or has no picture. */
+export function heroCards(record: ReleaseRecord, rows: readonly HeroRow[]): [HeroCard, HeroCard, HeroCard] | null {
+  const hero = [record.hero.sides[0], record.hero.headliner, record.hero.sides[1]].map((pick) => {
+    const row = rows.find((h) => h.set_code === pick.set && h.collector_number === pick.number);
+    return row?.image ? { oracleId: row.oracle_id, name: row.name, image: row.image, art: row.art } : null;
+  });
+  return hero.every((h) => h !== null) ? (hero as [HeroCard, HeroCard, HeroCard]) : null;
 }
 
 const rowsOf = async <T,>(q: Reader, query: ReturnType<typeof sql>) => (await q.execute(query) as unknown as { rows: T[] }).rows;
@@ -241,11 +251,7 @@ export async function loadReleasePage(
   const setPrecons = precons.filter((p) => codes.has(p.setCode.toLowerCase()));
   const mainCells = cells.all.filter((x) => cells.codeOf.get(x.scryfallId) === main.set.code);
   const figures = indexFiguresOf(mainCells, main.set.baseSetSize);
-  const hero = (["0", "1", "2"] as const).map((_, i) => {
-    const pick = [record.hero.sides[0], record.hero.headliner, record.hero.sides[1]][i];
-    const row = heroRows.find((h) => h.set_code === pick.set && h.collector_number === pick.number);
-    return row?.image ? { oracleId: row.oracle_id, name: row.name, image: row.image, art: row.art } : null;
-  });
+  const hero = heroCards(record, heroRows);
   const newest = present.map((g) => g.newestAsOf).filter((x): x is string => x !== null).sort().at(-1) ?? null;
   return {
     code: record.code,
@@ -258,7 +264,7 @@ export async function loadReleasePage(
     line: c.heroLine(figures.baseSetSize ?? mainCells.length, decks.length),
     date: c.heroDate(longDate(record.streetDate)),
     edhrecOn: shortDate(record.edhrecOn),
-    hero: hero.every((h) => h !== null) ? (hero as [HeroCard, HeroCard, HeroCard]) : null,
+    hero,
     decks,
     commanders,
     precons: setPrecons,

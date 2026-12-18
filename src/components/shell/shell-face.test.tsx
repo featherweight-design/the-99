@@ -23,6 +23,7 @@ vi.mock("../../lib/social/trade-match", () => ({ noticeTradeMatches: async () =>
 const face = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/social/friends", () => ({ ownHeaderFace: face }));
 vi.mock("../rule-zero/seat-notice-host", () => ({ SeatNoticeHost: () => null }));
+vi.mock("../release/release-takeover-host", () => ({ ReleaseTakeoverHost: () => null }));
 vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), after: () => {} }));
 const seen = vi.hoisted(() => ({ rail: undefined as unknown, header: undefined as unknown }));
 vi.mock("./nav", () => ({
