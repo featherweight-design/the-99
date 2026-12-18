@@ -106,7 +106,7 @@ function Tab({
   );
 }
 
-/** Within this many px of the top the phone bar is always shown. */
+/** Within this many px of the top the phone bar is always shown, once the cards have reached it (see `beforeCards`). */
 const ALWAYS_SHOWN_PX = 120;
 
 /** Tailwind's `max-md`: the widths where the bar steps away at all (`md:translate-y-0` pins it above). */
@@ -132,19 +132,68 @@ function endZoneShift(el: HTMLElement | null): number | null {
 }
 
 /**
+ * The top of the deck, on a phone: true while the cards have not yet risen past the line the bar's top sticks to, so
+ * the bar would stand over the deck's head and, at the top of the page, behind the deck tab bar still in flow at the
+ * window's foot. Hugh, 2026-12-18: the search bar doesn't show until cards are in view. `start` is where the cards
+ * begin; with none (or a desktop) the bar is never held back.
+ */
+function beforeCards(el: HTMLElement | null, start: Element | null): boolean {
+  if (!el || !start || !window.matchMedia?.(PHONE_QUERY).matches) return false;
+  const stuckTop = window.innerHeight - (parseFloat(getComputedStyle(el).bottom) || 0) - el.offsetHeight;
+  return start.getBoundingClientRect().top >= stuckTop;
+}
+
+/**
  * On a phone the bar steps out of the way while the reader scrolls down the list and comes back on the first scroll up
  * (or near the top). At the end of the deck, where its slot shows, nothing slides: a shown bar stays, and one that had
  * stepped away is drawn in its slot, riding with the page into place and back out behind the tab bar on the way up.
+ * Above the cards (`cardsStart`, where they begin) it stays away: it shows only once cards are in view.
  * Used by the Add a card dock; the deck tab bar stays pinned and does not use it.
+ *
+ * Returns the hidden state, `reveal` (focus: shown whatever the scroll) and `settle` (a bar that mounts again: shown,
+ * unless the cards are not in view yet, when it starts away without sliding there).
  */
-export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
-  const [hidden, setHidden] = useState(false);
+export function useHiddenOnScrollDown(
+  bar: RefObject<HTMLElement | null>,
+  cardsStart?: () => Element | null,
+): [boolean, () => void, () => void] {
+  // A deck page is server-rendered: with the cards to wait for, the bar starts away (a phone only: `md:translate-y-0`),
+  // so the first paint at the top of a deck never draws it over the deck's head. `settle` shows it once cards are in view.
+  const [hidden, setHidden] = useState(cardsStart !== undefined);
+  const startRef = useRef(cardsStart);
+  useLayoutEffect(() => {
+    startRef.current = cardsStart;
+  });
   // `pinned`: the end of the deck has set the bar's `translate` inline, over the classes. `handBack` clears that.
-  const state = useRef<{ hidden: boolean; pinned: boolean; handBack: () => void }>({
-    hidden: false,
+  // `settle`: see below.
+  const state = useRef<{ hidden: boolean; pinned: boolean; handBack: () => void; settle: () => void }>({
+    hidden: cardsStart !== undefined,
     pinned: false,
     handBack: () => {},
+    settle: () => {},
   });
+  // On arrival (or a remount) the bar takes its place with no transition: away above the cards, shown once they are in
+  // view, never seen sliding to either. The transition comes back two frames on: one frame would run before the style
+  // pass that draws the new place, and the browser would still slide it there.
+  useLayoutEffect(() => {
+    const s = state.current;
+    s.settle = () => {
+      const el = bar.current;
+      const away = beforeCards(el, startRef.current?.() ?? null);
+      if (el && away !== s.hidden && !s.pinned) {
+        el.style.transition = "none";
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (!s.pinned) el.style.transition = "";
+          }),
+        );
+      }
+      s.hidden = away;
+      setHidden(away);
+    };
+    s.settle();
+  }, [bar]);
+  const settle = useCallback(() => state.current.settle(), []);
   useEffect(() => {
     const s = state.current;
     let last = window.scrollY;
@@ -195,7 +244,32 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
     const onScroll = () => {
       const y = window.scrollY;
       // Focus inside the bar keeps it: Tabbing down the page scrolls down to each control, and must not hide the one just reached.
-      if (y < ALWAYS_SHOWN_PX || bar.current?.contains(document.activeElement)) {
+      if (bar.current?.contains(document.activeElement)) {
+        setAway(false);
+        last = y;
+        return;
+      }
+      // Above the cards it stays away. The reference follows, so crossing into the cards on the way down keeps it away
+      // (the way down sends it away anyway) and the first scroll up from there brings it back.
+      if (beforeCards(bar.current, startRef.current?.() ?? null)) {
+        // From the end of the deck in one jump (Home, a short deck): its inline place goes, and the class draws it away.
+        if (s.pinned) {
+          s.pinned = false;
+          const el = bar.current;
+          if (el) {
+            el.style.translate = "";
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                if (!s.pinned) el.style.transition = "";
+              }),
+            );
+          }
+        }
+        setAway(true);
+        last = y;
+        return;
+      }
+      if (y < ALWAYS_SHOWN_PX) {
         setAway(false);
         last = y;
         return;
@@ -228,9 +302,14 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
     // A rotation or a resized window moves the line the bar sticks to without a scroll, which can bring its slot into
     // view (or take it out) while the bar is away: the same check runs then too.
     window.addEventListener("resize", onScroll, { passive: true });
+    // A tab, a switch or a fold moves where the cards begin without a scroll: the page's height changes, and the same
+    // check runs.
+    const grew = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => onScroll());
+    grew?.observe(document.body);
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      grew?.disconnect();
     };
   }, [bar]);
   // Runs once the classes have dropped the stepped-away `max-md:translate-y-full`, before the frame is drawn.
@@ -242,7 +321,7 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
     state.current.hidden = false;
     setHidden(false);
   }, []);
-  return [hidden, reveal];
+  return [hidden, reveal, settle];
 }
 
 export function BuilderTabs({ tabs, view, onViewChange, children, anchor, targets, pinned }: BuilderTabsProps) {

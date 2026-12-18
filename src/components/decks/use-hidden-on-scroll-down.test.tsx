@@ -164,6 +164,124 @@ describe("useHiddenOnScrollDown", () => {
     box.remove();
   });
 
+  // The top of the deck: the cards begin at `cards.top` in the viewport; the bar's top sticks at 726 - 66 = 660.
+  function topOfDeck(top: number) {
+    const { box, el, at, bar } = endOfDeck();
+    const start = document.createElement("div");
+    const cards = { top };
+    start.getBoundingClientRect = () => ({ top: cards.top }) as DOMRect;
+    return { box, el, at, bar, cards, start: () => start };
+  }
+
+  it("opened above the cards it starts away, as the server drew it: nothing to slide", () => {
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    const { box, el, bar, start } = topOfDeck(900);
+    const { result } = renderHook(() => useHiddenOnScrollDown(bar, start));
+    expect(result.current[0]).toBe(true);
+    expect(el.style.transition).toBe("");
+    box.remove();
+  });
+
+  it("stays away until the cards are in view, near the top of the page too, then follows the scroll", () => {
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    const { box, bar, cards, start } = topOfDeck(900);
+    const { result } = renderHook(() => useHiddenOnScrollDown(bar, start));
+    // Still under the bar's line, inside the always-shown stretch at the top: away.
+    cards.top = 661;
+    scrollTo(60);
+    expect(result.current[0]).toBe(true);
+    // Into the cards on the way down: the way down keeps it away.
+    cards.top = 600;
+    scrollTo(300);
+    expect(result.current[0]).toBe(true);
+    // The first scroll up brings it back.
+    cards.top = 600 + BACK_AFTER_PX;
+    scrollTo(300 - BACK_AFTER_PX);
+    expect(result.current[0]).toBe(false);
+    // Up past where the cards begin: away again.
+    cards.top = 660;
+    scrollTo(200);
+    expect(result.current[0]).toBe(true);
+    box.remove();
+  });
+
+  it("opened with the cards in view it shows at once, the transition back two frames on", () => {
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    const { box, el, bar, start } = topOfDeck(659);
+    const { result } = renderHook(() => useHiddenOnScrollDown(bar, start));
+    expect(result.current[0]).toBe(false);
+    expect(el.style.transition).toBe("none");
+    act(() => {
+      frames.splice(0).forEach((f) => f(0));
+    });
+    expect(el.style.transition).toBe("none");
+    act(() => {
+      frames.splice(0).forEach((f) => f(0));
+    });
+    expect(el.style.transition).toBe("");
+    box.remove();
+  });
+
+  it("settle (a remount) puts it where the cards say, with no scroll", () => {
+    const { box, bar, cards, start } = topOfDeck(300);
+    const { result } = renderHook(() => useHiddenOnScrollDown(bar, start));
+    expect(result.current[0]).toBe(false);
+    cards.top = 660;
+    act(() => result.current[2]());
+    expect(result.current[0]).toBe(true);
+    cards.top = 300;
+    act(() => result.current[2]());
+    expect(result.current[0]).toBe(false);
+    box.remove();
+  });
+
+  it("a layout change that moves the cards, with no scroll, is checked again", () => {
+    const observers: (() => void)[] = [];
+    const real = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(cb: () => void) {
+        observers.push(cb);
+      }
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    } as unknown as typeof ResizeObserver;
+    const { box, bar, cards, start } = topOfDeck(300);
+    const { result } = renderHook(() => useHiddenOnScrollDown(bar, start));
+    expect(result.current[0]).toBe(false);
+    cards.top = 900;
+    act(() => observers.forEach((f) => f()));
+    expect(result.current[0]).toBe(true);
+    globalThis.ResizeObserver = real;
+    box.remove();
+  });
+
+  it("a jump from the end of the deck to above the cards drops its inline place", () => {
+    const { box, el, at, bar, cards, start } = topOfDeck(-2000);
+    renderHook(() => useHiddenOnScrollDown(bar, start));
+    scrollTo(400 + AWAY_AFTER_PX);
+    at.bottom = 760;
+    scrollTo(400 + AWAY_AFTER_PX * 2);
+    expect(el.style.translate).toBe("0 34px");
+    cards.top = 900;
+    at.bottom = 3000;
+    scrollTo(0);
+    expect(el.style.translate).toBe("");
+    box.remove();
+  });
+
+  it("focus keeps it above the cards", () => {
+    const { box, el, bar, cards, start } = topOfDeck(300);
+    const input = document.createElement("input");
+    el.appendChild(input);
+    const { result } = renderHook(() => useHiddenOnScrollDown(bar, start));
+    input.focus();
+    cards.top = 900;
+    scrollTo(100);
+    expect(result.current[0]).toBe(false);
+    box.remove();
+  });
+
   it("is always shown near the top of the page", () => {
     const { result } = renderHook(() => useHiddenOnScrollDown(BAR));
     scrollTo(400 + AWAY_AFTER_PX);

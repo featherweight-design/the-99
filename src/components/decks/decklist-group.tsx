@@ -63,6 +63,9 @@ interface DecklistGroupProps {
   headMenu?: ReactNode;
 }
 
+/** Marks a group of the deck's cards: the Add a card dock shows only once the first one is in view (builder-shell). */
+export const DECK_CARDS_ATTR = "data-deck-cards";
+
 export function DecklistGroup({
   deckId,
   label,
@@ -97,7 +100,7 @@ export function DecklistGroup({
   );
 
   return (
-    <div className="mb-[16px] md:mb-[20px]">
+    <div {...{ [DECK_CARDS_ATTR]: "" }} className="mb-[16px] md:mb-[20px]">
       <DecklistGroupHeader
         label={label}
         count={count}
