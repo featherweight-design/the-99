@@ -84,6 +84,7 @@ import { firstCommitReady } from "../../lib/decks/first-commit";
 import { useMomentHold } from "../../lib/moments/hold";
 import { landOnTabPanel, landOnTabSwitch, revealTabPanel } from "./reveal-tab";
 import { BuilderTabs, useHiddenOnScrollDown, type BuilderView } from "./builder-tabs";
+import { DECK_CARDS_ATTR } from "./decklist-group";
 import type { TargetId } from "../../lib/discovery/targets";
 import { builderTabSpecs } from "../../lib/decks/builder-tab-specs";
 import { deckViewSearch, initialBuilderView, type DeckBody } from "../../lib/decks/builder-view";
@@ -550,17 +551,23 @@ export function BuilderShell({
   const [quickAddDock, setQuickAddDock] = useState<HTMLDivElement | null>(null);
   useDeckFootClearance(quickAddDock);
   // R4: on a phone the dock steps down behind the app tab bar while the reader scrolls down the list and returns on the
-  // first scroll up, with the deck tab bar (the same hook and slack). Focus inside it keeps it.
+  // first scroll up, with the deck tab bar (the same hook and slack). Focus inside it keeps it. Above the cards it stays
+  // away (Hugh, 2026-12-18): at the top of the deck it stood behind the deck tab bar, still in flow at the window's foot.
   const quickAddRef = useRef<HTMLDivElement | null>(null);
-  const [quickAddAway, revealQuickAdd] = useHiddenOnScrollDown(quickAddRef);
-  // A stable ref callback. A dock that mounts again (a resolution closed on a phone) starts shown: no scroll event follows.
+  const [quickAddAway, revealQuickAdd, settleQuickAdd] = useHiddenOnScrollDown(quickAddRef, () => {
+    // Where the cards begin: the deck's first group (its heading and cards), else the open tab's panel.
+    const panel = document.querySelector(`[role="tabpanel"][aria-labelledby="tab-${view}"]`);
+    return panel?.querySelector(`[${DECK_CARDS_ATTR}]`) ?? panel;
+  });
+  // A stable ref callback. A dock that mounts again (a resolution closed on a phone) starts shown, unless the cards are
+  // not in view yet: no scroll event follows.
   const dockRef = useCallback(
     (el: HTMLDivElement | null) => {
       setQuickAddDock(el);
       quickAddRef.current = el;
-      if (el) revealQuickAdd();
+      if (el) settleQuickAdd();
     },
-    [revealQuickAdd],
+    [settleQuickAdd],
   );
   const isDesktop = useIsDesktop();
 
