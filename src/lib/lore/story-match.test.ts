@@ -15,7 +15,8 @@ describe("guessSet", () => {
     expect(guessSet("Planeswalker’s Guide to Secrets of Strixhaven", SETS)).toBe("sos");
   });
   it("prefers the longest name the title holds, ignoring case", () => {
-    expect(guessSet("SECRETS OF STRIXHAVEN: SCHOOL OF MAGES?", [...SETS, { code: "x", name: "Secrets" }])).toBe("sos");
+    expect(guessSet("SECRETS OF STRIXHAVEN: THE LEGENDS", [...SETS, { code: "x", name: "Secrets" }])).toBe("sos");
+    expect(guessSet("Strixhaven: School of Mages, revisited", [...SETS, { code: "y", name: "Strixhaven" }])).toBe("stx");
   });
   it("guesses nothing when no set fits, and ignores names under four letters", () => {
     expect(guessSet("Tales of the Multiverse", SETS)).toBeNull();
