@@ -12,6 +12,14 @@ const cell = (over: Partial<Cell>): Cell => ({
 });
 
 describe("applyFilters", () => {
+  it("keeps the cells any picked deck holds or fits, and every cell with no deck picked", () => {
+    const cells = [cell({ oracleId: "a" }), cell({ oracleId: "b", collectorNumber: "2" }), cell({ oracleId: "c", collectorNumber: "3" })];
+    const byDeck = new Map([["d1", new Set(["a"])], ["d2", new Set(["b"])]]);
+    expect(applyFilters(cells, { ...EMPTY_FILTERS, decks: ["d1"] }, byDeck).map((c) => c.oracleId)).toEqual(["a"]);
+    expect(applyFilters(cells, { ...EMPTY_FILTERS, decks: ["d1", "d2"] }, byDeck).map((c) => c.oracleId)).toEqual(["a", "b"]);
+    expect(applyFilters(cells, EMPTY_FILTERS, byDeck)).toHaveLength(3);
+  });
+
   it("keeps only missing cells under own=missing", () => {
     const cells = [cell({ owned: true }), cell({ collectorNumber: "2" })];
     const kept = applyFilters(cells, { ...EMPTY_FILTERS, own: "missing" });
@@ -124,10 +132,19 @@ describe("filter URL round trip", () => {
 
   it("round trips", () => {
     const f: SetGridFilters = {
-      colors: ["W", "U"], match: "exactly", rarities: ["rare", "mythic"], own: "owned",
+      colors: ["W", "U"], match: "exactly", rarities: ["rare", "mythic"], own: "owned", decks: ["d1", "d2"],
       query: "plains", sort: "price", dir: "asc",
     };
     expect(parseFilters(serialiseFilters(f))).toEqual(f);
+  });
+
+  it("writes picked decks as deck=, and every deck with fits as for=decks", () => {
+    expect(serialiseFilters({ ...EMPTY_FILTERS, decks: ["a", "b"] }).get("deck")).toBe("a,b");
+    const all = serialiseFilters({ ...EMPTY_FILTERS, decks: ["*"] });
+    expect(all.get("for")).toBe("decks");
+    expect(all.has("deck")).toBe(false);
+    expect(parseFilters(new URLSearchParams("for=decks")).decks).toEqual(["*"]);
+    expect(parseFilters(new URLSearchParams("deck=")).decks).toEqual([]);
   });
 
   it("round trips own=missing", () => {

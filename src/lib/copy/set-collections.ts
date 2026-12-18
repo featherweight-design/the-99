@@ -34,6 +34,62 @@ const setFilterCopyOwnership = {
   unavailable: (name: string) => `${name}, no cards match your other filters`,
 } as const;
 
+/** Deck ▾ (new cards for your decks R2): one of your decks, or several, on any set. DRAFT for `/copy-review`. */
+const setFilterCopyDecks = {
+  heading: "Decks",
+  /** The phone sheet's Decks row: what is chosen, as Collection's Set row reads. */
+  any: "Any deck",
+  many: (n: number) => `${n} decks`,
+  unavailable: (deck: string) => `${deck}, no cards match your other filters`,
+  /** A picked deck's box (Wishlist's by-deck box): its band, then the caption over the set's cards it already plays. */
+  section: (deck: string) => `For ${deck}`,
+  inDeck: (cardCount: number) => `Already in the deck · ${cardCount}`,
+  /** Wishlist's by-deck aside, word for word; it lands on the deck's Consider. */
+  consider: "Open deck",
+  considerAria: (deck: string) => `Open deck, ${deck}`,
+  panel: {
+    triggerLabel: "Deck",
+    triggerCount: (n: number) => (n <= 1 ? `Deck ${n}` : `Decks ${n}`),
+    triggerAriaCollapsed: "Filter by deck, collapsed",
+    triggerAriaWithSelection: (n: number) => `Filter by deck, ${n} selected, collapsed`,
+    panelAriaLabel: "Filter by deck",
+    sheetTitle: "Decks",
+    searchPlaceholder: "Search your decks",
+    searchAriaLabel: "Search your decks",
+    clearSearch: "Clear search",
+    groupDefault: "Your decks",
+    groupSelected: (n: number) => `Selected · ${n}`,
+    groupMatches: (n: number) => (n === 1 ? "1 match" : `${n} matches`),
+    optionAria: (deck: string, n: number) => `${deck}, ${n === 1 ? "1 card" : `${n} cards`}`,
+    optionAriaUnavailable: (deck: string) => `${deck}, no cards match your other filters`,
+    footerTotal: (n: number) => `${n} decks`,
+    footerSelected: (n: number, total: number) => `${n} of ${total} on`,
+    clear: "Clear decks",
+    done: "Done",
+    closeLabel: "Close",
+    emptyTitle: "No decks to show",
+    emptyBody: (query: string) => ({ before: "No deck matches ", query: `“${query}”`, after: "." }),
+    announceMatches: (n: number, query: string) => (n === 0 ? `No decks match ${query}` : `${n} ${n === 1 ? "deck matches" : "decks match"} ${query}`),
+    announceAdded: (deck: string, n: number, shown: number, total: number) => `${deck} added. ${n} ${n === 1 ? "deck" : "decks"}, ${shown} of ${total} cards shown.`,
+    announceRemoved: (deck: string, n: number, shown: number, total: number) => `${deck} removed. ${n} ${n === 1 ? "deck" : "decks"}, ${shown} of ${total} cards shown.`,
+    announceCleared: (shown: number) => `Deck filter cleared. ${shown} cards shown.`,
+  },
+  /** The phone sheet's list panel (`SetListSheet`), Collection's set list in deck words. */
+  list: {
+    panelAriaLabel: "Filter by deck",
+    sheetTitle: "Decks",
+    footerSelected: (n: number, total: number) => `${n} of ${total} on`,
+    searchPlaceholder: "Search your decks",
+    searchAriaLabel: "Search your decks",
+    none: "No decks yet.",
+    empty: (query: string) => `No deck matches “${query}”.`,
+    optionAriaUnavailable: (deck: string) => `${deck}, no cards match your other filters`,
+    announceMatches: (n: number, query: string) => (n === 0 ? `No decks match ${query}` : `${n} ${n === 1 ? "deck matches" : "decks match"} ${query}`),
+    announceResult: (shown: number, total: number) => `${shown} of ${total} cards`,
+    done: "Done",
+  },
+} as const;
+
 const setFilterCopyRarity = {
   label: "Rarity",
   options: setFilterCopyRarityOptions,
@@ -57,6 +113,7 @@ export const setFilterCopy = {
     clear: "Clear the search",
   },
   ownership: setFilterCopyOwnership,
+  decks: setFilterCopyDecks,
   // Sort (H16). The PANEL's strings are `/collection`'s, taken whole rather than restated: it
   // is the same control in the same mode, sorting the same noun, and a second copy of
   // `Sort cards` is a second thing to keep in step. Only the two orders are this page's.
