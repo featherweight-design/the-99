@@ -98,7 +98,7 @@ type ButtonProps = SharedProps &
         React.ComponentPropsWithoutRef<typeof Link>,
         "href" | "className" | "style"
       >)
-    | ({ href?: undefined } & Omit<
+    | ({ href?: undefined; ref?: React.Ref<HTMLButtonElement> } & Omit<
         React.ButtonHTMLAttributes<HTMLButtonElement>,
         "className" | "style"
       >)

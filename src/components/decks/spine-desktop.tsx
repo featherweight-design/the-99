@@ -46,6 +46,10 @@ import { DeckIntentLine } from "./deck-intent-line";
 import { deckDescriptionCopy } from "../../lib/copy/deck-description";
 import { TRUNCATES } from "./truncates";
 import { SteadyLabel } from "../ui/steady-label";
+import { useMomentAnchor } from "../moments/moments-context";
+import { momentsCopy } from "../../lib/copy/moments";
+import { sampleHandCopy } from "../../lib/copy/sample-hand";
+import { HAND_BUTTON, HAND_LABEL, SampleHandGlyph, UPDATE_FULL, UPDATE_SHORT } from "./sample-hand-header";
 
 /** The slice of the deck both widths of the header read. Narrower than
     `DeckDetail` on purpose: nothing in this band knows about the decklist. */
@@ -94,6 +98,8 @@ export interface SpineBandProps {
   };
   status: StatusPill;
   onExport: () => void;
+  /** Opens Your deck › Stats at the sample hand with a fresh deal. Absent: no button. */
+  onSampleHand?: () => void;
   /** True on a deck with no version whose list has reached a full body — the
    *  one condition under which `Commit as v1` is offered. Computed by the shell,
    *  which owns `deckBodySize`, so neither spine reads the body count itself. */
@@ -135,6 +141,7 @@ export function SpineDesktop({
   counts,
   status,
   onExport,
+  onSampleHand,
   offerFirstCommit,
   bracket = null,
   onOpenBracket,
@@ -690,11 +697,24 @@ export function SpineDesktop({
               {built > 0 && (
                 <GhostButton
                   href={`/decks/${deck.id}/import`}
+                  aria-label={onSampleHand ? deckImportCopy.update.entryAria(deck.name) : undefined}
                   className="flex h-[32px] items-center px-[14px] font-sans text-[12.5px]"
                 >
-                  {deckImportCopy.update.entryLabel}
+                  {onSampleHand ? (
+                    // With Sample hand in the row, Update takes the phone's short label wherever the full one would
+                    // wrap the row (`sample-hand-header.tsx`, handoff F2).
+                    <>
+                      <span className={UPDATE_FULL}>{deckImportCopy.update.entryLabel}</span>
+                      <span className={UPDATE_SHORT}>{deckImportCopy.update.entryLabelShort}</span>
+                    </>
+                  ) : (
+                    deckImportCopy.update.entryLabel
+                  )}
                 </GhostButton>
               )}
+              {/* Before Export so Export stays the row's one filled button at its end. Its Moment
+                  (M17) points here once; the box itself lives first in Your deck › Stats. */}
+              {built > 0 && onSampleHand && <SampleHandButton onPress={onSampleHand} built={built} />}
               {built === 0 ? (
                 <button
                   type="button"
@@ -745,5 +765,17 @@ export function SpineDesktop({
           and the announcement has to outlive that unmount to be heard (round 5). */}
       <span role="status" className="sr-only">{rename.announced}</span>
     </header>
+  );
+}
+
+/** The header's Sample hand press (desktop): ghost, one step below Export. Instant: it switches the view, no server. */
+function SampleHandButton({ onPress, built }: { onPress: () => void; built: number }) {
+  const moment = useMomentAnchor("sample-hand", { eligible: built >= 7, copy: momentsCopy.sampleHand });
+  return (
+    <GhostButton onClick={onPress} {...moment} className={HAND_BUTTON} data-sample-hand-button>
+      <SampleHandGlyph />
+      {/* Worded wherever the row holds one line (`sample-hand-header.tsx`); the label stays the accessible name. */}
+      <span className={HAND_LABEL}>{sampleHandCopy.headerButton}</span>
+    </GhostButton>
   );
 }

@@ -12,6 +12,9 @@ import { deckHeaderCopy } from "../../lib/copy/decks-builder";
 import { changeCommanderCopy } from "../../lib/copy/change-commander";
 import { renameCopy } from "../../lib/copy/decks-builder";
 import { TO_BUY_STATUS } from "../../lib/decks/status";
+import { sampleHandCopy } from "../../lib/copy/sample-hand";
+import { deckImportCopy } from "../../lib/copy/deck-import";
+import { HAND_LABEL, UPDATE_FULL, UPDATE_SHORT } from "./sample-hand-header";
 
 const saveDeckHeader = vi.hoisted(() => vi.fn(async () => ({ ok: true as const })));
 vi.mock("../../app/decks/tuning-actions", () => ({ saveDeckHeader }));
@@ -551,5 +554,38 @@ describe("SpineDesktop — the description's tag-a-card box", () => {
     const key = screen.getByRole("button", { name: deckDescriptionCopy.notes.tagHelp.insertAria });
     fireEvent.blur(description, { relatedTarget: key });
     expect(saveDeckHeader).not.toHaveBeenCalled();
+  });
+});
+
+describe("SpineDesktop Sample hand (handoff F2–F4)", () => {
+  it("draws the button before Export and calls back on press", () => {
+    const onSampleHand = vi.fn();
+    renderSpine(<SpineDesktop {...props} onSampleHand={onSampleHand} />);
+    const hand = screen.getByRole("button", { name: sampleHandCopy.headerButton });
+    const exp = screen.getByRole("button", { name: deckHeaderCopy.export });
+    expect(hand.compareDocumentPosition(exp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(hand);
+    expect(onSampleHand).toHaveBeenCalledOnce();
+  });
+
+  it("names Update in full for screen readers when its short label shows", () => {
+    renderSpine(<SpineDesktop {...props} onSampleHand={() => {}} />);
+    expect(screen.getByRole("link", { name: deckImportCopy.update.entryAria(props.deck.name) })).toBeTruthy();
+  });
+
+  it("pins the measured container tiers to the label and the Update spans", () => {
+    renderSpine(<SpineDesktop {...props} onSampleHand={() => {}} />);
+    const label = screen.getByText(sampleHandCopy.headerButton);
+    expect(label.className).toBe(HAND_LABEL);
+    expect(screen.getByText(deckImportCopy.update.entryLabelShort).className).toBe(UPDATE_SHORT);
+    expect(HAND_LABEL).toContain("@max-[1010px]:sr-only");
+    expect(HAND_LABEL).toContain("@min-[1200px]:@max-[1238px]:sr-only");
+    expect(UPDATE_FULL).toContain("@max-[1074px]:hidden");
+    expect(UPDATE_FULL).toContain("@min-[1200px]:@max-[1302px]:hidden");
+  });
+
+  it("has no button without a callback", () => {
+    renderSpine(<SpineDesktop {...props} />);
+    expect(screen.queryByRole("button", { name: sampleHandCopy.headerButton })).toBeNull();
   });
 });

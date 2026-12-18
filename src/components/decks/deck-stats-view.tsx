@@ -17,6 +17,7 @@ import { colorRows } from "../../lib/mana/color-rows";
 import { PIP_STYLE, SourceBar } from "./mana-color-parts";
 import { CARD_TYPES, CURVE_MAX, type CardType, type DeckStatsSlice } from "../../lib/decks/stats";
 import { Chevron } from "../ui/chevron";
+import { SampleHand, type HandCard } from "./sample-hand";
 
 const CARDS = [
   { key: "curve", title: deckStatsCopy.cards.curve },
@@ -293,8 +294,14 @@ export function DeckStatsView({
   onShop,
   overLimit = null,
   onLogGame,
+  hand = null,
+  handDeal = 0,
 }: {
   data?: DeckStatsSlice | null;
+  /** Sample hand (design R1): the deck's cards without the commanders, as the page holds them. */
+  hand?: readonly HandCard[] | null;
+  /** Moves on each header Sample hand press; see `SampleHand`. */
+  handDeal?: number;
   onShop?: () => void;
   /** N3 (discovery R3): the to-buy rows over the stand-in limit, for the Money card's Shopping line. */
   overLimit?: MoneyOverLimit | null;
@@ -321,6 +328,7 @@ export function DeckStatsView({
       data-deck-stats
       className="grid grid-cols-1 gap-[14px] px-[16px] pb-[24px] pt-[14px] md:grid-cols-2 md:items-start md:px-[26px]"
     >
+      {hand ? <SampleHand cards={hand} dealKey={handDeal} /> : null}
       <div className="flex flex-col gap-[14px]">{LEFT.map(card)}</div>
       <div className="flex flex-col gap-[14px]">{RIGHT.map(card)}</div>
     </div>

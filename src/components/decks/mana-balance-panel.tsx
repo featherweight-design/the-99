@@ -13,6 +13,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { SampleHandDoor } from "./sample-hand";
 import { readManaBalance } from "../../app/decks/mana-actions";
 import { manaBalanceCopy as copy } from "../../lib/copy/mana-balance";
 import type { ManaPanelData } from "../../lib/tuning/mana-view";
@@ -35,7 +36,10 @@ export function ManaBalancePanel({
   help,
   revision,
   onSettled,
+  onSampleHand,
 }: {
+  /** Sample hand R2: opens Your deck › Stats on the hand. Without it the door is not drawn. */
+  onSampleHand?: () => void;
   deckId: string;
   /** The server action; injectable so every state is testable without a request. */
   read?: (deckId: string) => Promise<ManaPanelData | null>;
@@ -120,6 +124,7 @@ export function ManaBalancePanel({
       isOpen={(id) => sections.has(id)}
       onToggle={(id) => sections.toggle(id)}
       headingRef={target}
+      sampleHand={onSampleHand ? <SampleHandDoor lands={data.balance.lands.count} library={data.cards - data.commanders} onOpen={onSampleHand} /> : undefined}
       improve={<ImproveDoor deckId={deckId} balance={data.balance} commander={data.commander} revision={revision} read={help} />}
       renderCard={(c) => (
         <CardDetailTrigger oracleId={c.oracleId} name={c.name} siblings={c.siblings} imageUri={c.imageUri} preview className={c.className}>

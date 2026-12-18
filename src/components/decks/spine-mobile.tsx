@@ -28,6 +28,10 @@ import { STATUS_TOKEN, statusBarStyle } from "../../lib/decks/status-style";
 import { FirstCommitOffer } from "./first-commit-offer";
 import { type SpineBandProps } from "./spine-desktop";
 import { TRUNCATES } from "./truncates";
+import { useMomentAnchor } from "../moments/moments-context";
+import { momentsCopy } from "../../lib/copy/moments";
+import { sampleHandCopy } from "../../lib/copy/sample-hand";
+import { SampleHandGlyph } from "./sample-hand-header";
 import { StatusPillBadge } from "./status-pill";
 import { SpineBracketChip } from "./bracket-chip";
 import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
@@ -68,6 +72,7 @@ export function SpineMobile({
   counts,
   status,
   onExport,
+  onSampleHand,
   offerFirstCommit,
   bracket = null,
   onOpenBracket,
@@ -662,6 +667,10 @@ export function SpineMobile({
               <span className="hidden max-[390px]:inline">{deckImportCopy.update.entryLabelShort}</span>
             </GhostButton>
           )}
+          {/* Not while Commit as v1 is offered: measured at 320–390, a fifth control clips or wraps Update (readiness
+              clarification 6). The offer is the row's one call to action until v1, as it steps Export down on desktop;
+              Stats and Mana Balance's door still reach the hand. */}
+          {built > 0 && onSampleHand && !offerFirstCommit && <SampleHandButton onPress={onSampleHand} built={built} />}
           {built > 0 && (
             <button
               type="button"
@@ -708,5 +717,21 @@ export function SpineMobile({
           and the announcement has to outlive that unmount to be heard (round 5). */}
       <span role="status" className="sr-only">{rename.announced}</span>
     </header>
+  );
+}
+
+/** The header's Sample hand press (phone): Export's look, icon-only under 480px so the row holds one line. */
+function SampleHandButton({ onPress, built }: { onPress: () => void; built: number }) {
+  const moment = useMomentAnchor("sample-hand", { eligible: built >= 7, copy: momentsCopy.sampleHand });
+  return (
+    <button
+      type="button"
+      onClick={onPress}
+      {...moment}
+      className="flex min-h-[44px] items-center gap-[5px] rounded-[7px] border border-[color:var(--border-strong)] bg-transparent px-[9px] py-[6px] font-mono text-[11px] text-[color:var(--accent-text)]"
+    >
+      <SampleHandGlyph size={16} />
+      <span className="max-[479px]:sr-only">{sampleHandCopy.headerButton}</span>
+    </button>
   );
 }

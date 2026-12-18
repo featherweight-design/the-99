@@ -34,7 +34,10 @@ export function ManaBalanceView({
   headingRef,
   improve,
   renderCard,
+  sampleHand,
 }: {
+  /** Sample hand R2: the door under Lands, the caller's (it moves the page). */
+  sampleHand?: ReactNode;
   data: ManaPanelData;
   /** Whether a section is open (the signed-in panel remembers this per deck). */
   isOpen: (id: ManaSectionId) => boolean;
@@ -103,6 +106,7 @@ export function ManaBalanceView({
       >
         <LandFacts lands={balance.lands} cards={cards} commander={commander} commanders={commanders} />
       </ManaSection>
+      {sampleHand}
 
       <div className="mt-[14px] flex flex-col gap-[14px] md:mt-[18px]">
         {improve}
