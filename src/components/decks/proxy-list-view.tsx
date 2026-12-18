@@ -231,7 +231,8 @@ export function ProxyListView({
                       >
                         {row.name}
                       </CardDetailTrigger>
-                      {row.notLegal ? <span className="self-center"><NotLegalMark ground="--surface" /></span> : null}
+                      {/* Above the name's stretched press, so the mark's own tooltip takes the hover (as the deck chips do). */}
+                      {row.notLegal ? <span className="relative z-[1] self-center"><NotLegalMark ground="--surface" /></span> : null}
                       {(row.setCode || row.rarity) && (
                         <span className="hidden flex-none font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:inline">
                           {[row.setCode, row.rarity].filter(Boolean).join(" · ")}

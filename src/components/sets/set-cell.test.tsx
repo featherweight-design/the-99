@@ -305,7 +305,12 @@ describe("SetCell — not legal in Commander (banned mark handoff, C3)", () => {
   it("draws the ! after the name, at full strength on a missing cell, and says it in the label after the card", () => {
     render(<SetCell cell={cell({ notLegal: true })} newestAsOf={null} />);
     const mark = screen.getByTestId("not-legal-mark");
-    expect(mark.closest("[style*='opacity']")).toBeNull();
+    // Not inside the dimmed art: it sits in the name's line, which the dim never reaches.
+    expect(mark.parentElement!.contains(screen.getByText("Faller's Faithful"))).toBe(true);
+    for (let el: HTMLElement | null = mark; el && el.tagName !== "BUTTON"; el = el.parentElement) {
+      expect(el.style.opacity === "" || el.style.opacity === "1").toBe(true);
+      expect(el.className).not.toMatch(/opacity-/);
+    }
     const label = screen.getByRole("button").getAttribute("aria-label")!;
     expect(label.split(". ")[1]).toBe(deckNoticesCopy.card.line);
   });

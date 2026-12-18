@@ -389,7 +389,10 @@ export async function previewUploadChange(
             // answered App. Merged before the cap, so an App answer past the conflicts' 500 still reaches it.
             kept: await (async () => {
               const all = keptForReview(s);
-              return { rows: await namedRows(all.slice(0, SYNC_REVIEW_CAP)), total: all.length };
+              const rows = await namedRows(all.slice(0, SYNC_REVIEW_CAP));
+              // The red "!" as on the Leaving, Down and Up lists beside it (banned mark handoff, C1).
+              const notLegal = await readNotLegalIds(rows.map((r) => r.oracleId));
+              return { rows: rows.map((r) => (notLegal.has(r.oracleId) ? { ...r, notLegal: true as const } : r)), total: all.length };
             })(),
             stale: s.stale,
             anchorConfirmedAt: s.anchorConfirmedAt.toISOString(),

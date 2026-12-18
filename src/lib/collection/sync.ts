@@ -205,6 +205,8 @@ export type SyncReviewRow = CollectionItemIdentity & {
   file: number;
   /** A conflict's answer, when one decides it. */
   answer?: SyncSide;
+  /** Not legal in Commander (banned mark handoff, C1): set on the Kept list's rows for the review's red "!". */
+  notLegal?: true;
 };
 
 export type SyncPlan = {

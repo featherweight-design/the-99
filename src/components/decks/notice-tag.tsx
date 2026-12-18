@@ -4,10 +4,10 @@ import { deckNoticesCopy } from "../../lib/copy/notices";
 /**
  * The grounds a `!` mark is drawn on, the token its tint mixes into: the /decks tile's `--surface-inset`, the page's
  * `--bg` (a key's sample), a card tile's caption or a Collection row (`--surface`), a list row
- * and card details (`--surface-rail`), a Proposed cuts card (`--surface-sunken`). Each is in the glyph's 3:1
+ * and card details (`--surface-rail`), a Proposed cuts card or a trade's side list (`--surface-sunken`), and a modal (`--surface-raised`). Each is in the glyph's 3:1
  * check in `status-style.test.ts`.
  */
-export type NoticeGround = "--surface-inset" | "--bg" | "--surface" | "--surface-rail" | "--surface-sunken";
+export type NoticeGround = "--surface-inset" | "--bg" | "--surface" | "--surface-rail" | "--surface-sunken" | "--surface-raised";
 
 /**
  * The deck's notice on its /decks tile (the tile marker addendum, #953, amending HANDOFF §1 and §1a

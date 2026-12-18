@@ -11,6 +11,7 @@
 // parameter is stripped either way.
 
 import { NotLegalMark } from "../cards/not-legal-mark";
+import { notLegalSpoken } from "../../lib/cards/not-legal";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 import { FriendBackFrom } from "./friend-back";
 import type { FriendBack } from "../../lib/social/trade-back";
@@ -169,7 +170,7 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckName
                   name={line.name}
                   siblings={siblings}
                   imageUri={line.imageUri}
-                  ariaLabel={`${cardDetailCopy.triggerAria(line.name)}, ${count}${line.onWishlist ? `, ${p.spares.onWishlist}` : ""}`}
+                  ariaLabel={`${cardDetailCopy.triggerAria(line.name)}${notLegalSpoken(line.notLegal)}, ${count}${line.onWishlist ? `, ${p.spares.onWishlist}` : ""}`}
                   className="relative block w-full cursor-pointer overflow-hidden p-0 [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-sunken)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]"
                 >
                   {line.imageUri ? (
@@ -188,6 +189,8 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckName
                   )}
                 </CardDetailTrigger>
                 <span className="flex flex-col gap-[3px] font-mono text-[10.5px] text-[color:var(--fg-muted)]">
+                  {/* Not legal in Commander (banned mark handoff, C4): first, as on the asks tile; the press says it. */}
+                  {line.notLegal ? <span aria-hidden className="flex"><NotLegalMark /></span> : null}
                   <span>{count}</span>
                   {line.onWishlist && (
                     <span data-testid="spare-on-wishlist" className="inline-flex items-center gap-[4px] text-[color:var(--accent-text)]">
@@ -318,7 +321,7 @@ function AskTile({ line, price, eager, friend, tileRef }: {
       >
         <TileArt line={line} eager={eager} />
       </button>
-      {/* Two chips at most, aria-hidden (the press's label says it): the count or this friend's ask, then why you want it.
+      {/* The `!` when the card is not legal, then two chips at most, aria-hidden (the press's label says it): the count or this friend's ask, then why you want it.
           A card not legal in Commander leads with the `!` (banned mark handoff, C4). */}
       <span aria-hidden className="flex min-w-0 items-center gap-[4px]">
         {line.notLegal ? <NotLegalMark /> : null}

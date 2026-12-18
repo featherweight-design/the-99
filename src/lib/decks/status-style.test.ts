@@ -171,7 +171,7 @@ describe("H5 contrast, over all six themes", () => {
   // Each ink on its own 14% tint of the tile's ground, which is what `NoticeMark` paints.
   it.each(["--danger", "--fact"])("the tile mark's %s glyph clears 3:1 on its own tint", (ink) => {
     // Every `NoticeGround` (notice-tag.tsx).
-    const ratios = [...THEMES.values()].flatMap((t) => ["--surface-inset", "--bg", "--surface", "--surface-rail", "--surface-sunken"].map((g) => contrast(hex(t, ink), mixOklab(hex(t, ink), hex(t, g), 0.14))));
+    const ratios = [...THEMES.values()].flatMap((t) => ["--surface-inset", "--bg", "--surface", "--surface-rail", "--surface-sunken", "--surface-raised"].map((g) => contrast(hex(t, ink), mixOklab(hex(t, ink), hex(t, g), 0.14))));
     expect(minimum(ratios)).toBeGreaterThanOrEqual(3);
   });
 

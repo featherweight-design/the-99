@@ -474,7 +474,7 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                   // C3: Asked or Accepted left; beside it the wanted chip hugs (its glyph alone below md). Alone, a chip fills.
                   // Not legal in Commander (banned mark handoff, C4): first in the chip row, as on the Spares tile; this tile
                   // draws no name for it to follow. The press's label says it.
-                  const notLegal = line.notLegal ? <NotLegalMark key="nl" /> : null;
+                  const notLegal = line.notLegal ? <NotLegalMark key="nl" ground="--surface-raised" /> : null;
                   const theirChips = [
                     notLegal,
                     ask ? <AskChip key="a" ask={ask} size="picker" /> : null,

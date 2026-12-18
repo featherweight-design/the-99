@@ -123,7 +123,7 @@ function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
       </span>
       {/* Not legal in Commander (banned mark handoff, C4): under the card, where this art-only tile puts what it says about
           it; the press's label says it. */}
-      {card.notLegal ? <span aria-hidden className="flex"><NotLegalMark /></span> : null}
+      {card.notLegal ? <span aria-hidden className="flex"><NotLegalMark ground="--surface-inset" /></span> : null}
       {note ? <span aria-hidden className={`font-mono text-[9.5px] uppercase leading-[1.3] tracking-[.08em] ${ink}`}>{note}</span>
         // The caption's row stays while the box composes a counter, so a card's mark arriving moves nothing (addendum Q4).
         : reserve ? <span aria-hidden className="block h-[12.35px]" /> : null}
@@ -214,7 +214,7 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
                 <span className="flex min-w-0 items-center gap-[6px]">
                   <span className="truncate text-[13.5px] leading-[1.35] text-[color:var(--fg)]">{c.name}</span>
                   {/* Not legal in Commander (banned mark handoff, C4), after the name; the press's label says it. */}
-                  {c.notLegal ? <span aria-hidden className="flex"><NotLegalMark /></span> : null}
+                  {c.notLegal ? <span aria-hidden className="flex"><NotLegalMark ground="--surface-sunken" /></span> : null}
                 </span>
                 {c.typeLine ? <span className="truncate text-[11px] leading-[1.35] text-[color:var(--fg-faint)]">{c.typeLine}</span> : null}
               </span>
