@@ -13,7 +13,8 @@ import { publicSlug } from "./slug";
  * reason: a publish instant moves nothing a cache key could follow.
  */
 
-export type LoreOut = { card: string; art: string | null; slug: string | null };
+/** An out week: its card's name and art (null when the printing left the catalog) and its page. */
+export type LoreOut = { card: string | null; art: string | null; slug: string | null };
 
 export type PublicLorePiece = {
   slug: string;
@@ -51,11 +52,12 @@ export async function readLoreCard(scryfallId: string): Promise<LoreCard | null>
 
 /** Every arc's out weeks, for the strips: each week's card name, art crop and page. */
 export async function readOutWeeks(now: Date): Promise<Map<string, Map<number, LoreOut>>> {
+  // LEFT joins, as the piece read: a piece whose printing left the catalog is still out, drawn by its label.
   const rows = await db
     .select({ arcId: lorePieces.arcId, week: lorePieces.week, slug: lorePieces.slug, card: cards.name, art: printings.artCropUri })
     .from(lorePieces)
-    .innerJoin(printings, eq(printings.scryfallId, lorePieces.scryfallId))
-    .innerJoin(cards, eq(cards.oracleId, printings.oracleId))
+    .leftJoin(printings, eq(printings.scryfallId, lorePieces.scryfallId))
+    .leftJoin(cards, eq(cards.oracleId, printings.oracleId))
     .where(loreOutWhere(now));
   const byArc = new Map<string, Map<number, LoreOut>>();
   for (const r of rows) {

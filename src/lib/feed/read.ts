@@ -23,7 +23,7 @@ import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "../../db";
 import { cards, catalogFirstSeen, feedDismissals, lorePieces, precons, printings, sets, userPrefs, wizardsAnnouncementDecklists, wizardsAnnouncements } from "../../db/schema";
-import { arcById } from "../lore/arcs";
+import { LORE_ARCS, arcById } from "../lore/arcs";
 import { RELEASE_SET_TYPES } from "../catalog/index-due";
 import { answerOpened, feedFriend, storedFeedBranch, type FeedFriend } from "../social/feed-items";
 import { storePreferenceEnabled } from "../stores/flag";
@@ -104,8 +104,17 @@ export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, ga
  * Central). Out is read here, at read time (`isOut`, `lib/lore/schedule.ts`): nothing is written when a Monday comes.
  * `data` carries what the row draws (title, hook, writer, the card and its art, the arc and week), so Home needs no lookup.
  */
+/**
+ * How long a piece stays on Home: two Mondays. Older pieces live on `/lore`; this keeps a switch turned on after weeks
+ * of scheduled pieces (or a returning reader) from filling Home with a back catalogue.
+ */
+export const LORE_FEED_DAYS = 14;
+
 function loreBranch(viewerId: string, now: Date, gate: CatalogGate): SQL {
   const moment = sql`lp.publish_at`;
+  const since = new Date(now.getTime() - LORE_FEED_DAYS * 24 * 60 * 60 * 1000);
+  // Only pieces of an arc the page can draw: a piece whose arc left `arcs.ts` 404s on `/lore/<slug>`.
+  const arcs = LORE_ARCS.map((a) => a.id);
   return sql`select 'lore'::text as kind, 'lore:' || lp.slug as key,
       ${moment} as created_at,
       null::text as code, lp.title as name, null::text as file_name,
@@ -117,6 +126,7 @@ function loreBranch(viewerId: string, now: Date, gate: CatalogGate): SQL {
     left join ${cards} lc on lc.oracle_id = lpr.oracle_id
     left join ${userPrefs} lup on lup.user_id = ${viewerId}
     where lp.state = 'scheduled' and lp.slug is not null and lp.publish_at <= ${now}
+      and lp.publish_at > ${since} and lp.arc_id = any(${arcs})
       and not exists (select 1 from ${feedDismissals} lfd where lfd.user_id = ${viewerId} and lfd.key = 'lore:' || lp.slug)
       and ${gate({ moment, prefs: sql`lup`, id: sql`lp.slug` })}`;
 }

@@ -30,6 +30,8 @@ export type LoreArcPart = {
   date: string;
   card: string | null;
   art: string | null;
+  /** Whether the week is out (its card can be missing, when the printing left the catalog). */
+  out: boolean;
   /** The week's page, when it is out and the read knows it (the reader's pages; Admin Preview passes none). */
   slug: string | null;
 };
@@ -38,7 +40,7 @@ export type LoreArcPart = {
 export type LoreArcView = { id: string; name: string; line: string; weeks: number; parts: LoreArcPart[] };
 
 /** An out week as the strip reads it. */
-export type LoreOutWeek = { card: string; art: string | null; slug?: string | null };
+export type LoreOutWeek = { card: string | null; art: string | null; slug?: string | null };
 
 export type LorePieceData = {
   title: string;
@@ -70,7 +72,7 @@ export function arcParts(arc: LoreArc, out: ReadonlyMap<number, LoreOutWeek>): L
     const o = out.get(week);
     return {
       week, label: w.label, colors: w.colors, date: shortDay(mondayOf(arc, week)),
-      card: o?.card ?? null, art: o?.art ?? null, slug: o?.slug ?? null,
+      out: !!o, card: o?.card ?? null, art: o?.art ?? null, slug: o?.slug ?? null,
     };
   });
 }

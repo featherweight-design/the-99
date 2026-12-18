@@ -96,7 +96,7 @@ export function ArcStrip({ arc, current, thisWeek, here }: { arc: LoreArcView; c
       <ol className={`m-0 grid list-none grid-cols-1 gap-[8px] p-[12px_14px_14px] md:p-[12px_16px_16px] ${six ? "md:grid-cols-6" : "md:grid-cols-5"}`}>
         {arc.parts.map((p) => {
           const now = p.week === current;
-          const href = !now && p.card && p.slug ? `/lore/${p.slug}` : null;
+          const href = !now && p.out && p.slug ? `/lore/${p.slug}` : null;
           const body = (
             <>
               {p.art ? (
@@ -110,7 +110,7 @@ export function ArcStrip({ arc, current, thisWeek, here }: { arc: LoreArcView; c
               <span className="flex min-w-0 flex-col gap-[2px]">
                 <span className={`${MONO} text-[9.5px] ${now ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-muted)]"}`}>{now && thisWeek ? copy.partNow(p.week) : copy.partWhen(p.week, p.date)}</span>
                 <span className="text-[13px] leading-[1.35] font-medium text-[color:var(--fg)]">{p.card ? p.card.split(",")[0] : p.label}</span>
-                {p.card ? <span className="text-[12px] text-[color:var(--fg-muted)]">{p.label}</span> : <span className="text-[12px] text-[color:var(--fg-faint)]">{copy.notOut}</span>}
+                {p.card ? <span className="text-[12px] text-[color:var(--fg-muted)]">{p.label}</span> : !p.out && <span className="text-[12px] text-[color:var(--fg-faint)]">{copy.notOut}</span>}
               </span>
             </>
           );

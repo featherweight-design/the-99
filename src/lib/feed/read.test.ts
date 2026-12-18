@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { named } from "../person-name/mint";
 import { FEED_KINDS } from "./kinds";
-import { catalogBranch, feedQuery, feedUnion, loadFeed, markSeenQuery, toFeedItem, toPost, toSale, unseenCount, unseenCountQuery, unseenFriendsCount } from "./read";
+import { LORE_FEED_DAYS, catalogBranch, feedQuery, feedUnion, loadFeed, markSeenQuery, toFeedItem, toPost, toSale, unseenCount, unseenCountQuery, unseenFriendsCount } from "./read";
 
 /** A resolved env for a test. */
 const env = (e: Record<string, string> = {}): NodeJS.ProcessEnv => e as unknown as NodeJS.ProcessEnv;
@@ -94,6 +94,12 @@ describe("the Card of the week branch (Lore handoff H1–H3)", () => {
   it("reads each piece that is out, at the instant it went out, keyed by its slug", () => {
     expect(q).toContain(`select 'lore'::text as kind, 'lore:' || lp.slug as key, lp.publish_at as created_at`);
     expect(q).toMatch(/where lp\.state = 'scheduled' and lp\.slug is not null and lp\.publish_at <= \$\d+/);
+  });
+
+  it("keeps a piece on Home for two Mondays, and only pieces of a known arc", () => {
+    expect(q).toMatch(/and lp\.publish_at > \$\d+ and lp\.arc_id = any\(\$\d+\)/);
+    expect(params).toContainEqual(new Date(NOW.getTime() - LORE_FEED_DAYS * 24 * 60 * 60 * 1000));
+    expect(params).toContainEqual(expect.arrayContaining(["into-nauctis", "back-to-strixhaven"]));
   });
 
   it("joins the piece's printing and card for the row's picture, and leaves out a dismissed piece", () => {
