@@ -12,7 +12,7 @@
  * Not a content hash any more: `about.version.json` holds this number for the probe scripts that read it (about 30 of
  * them raise `about_version_seen` to it), and the pages' seen-state keys on it. Keep the two equal and keep the file.
  */
-export const ABOUT_VERSION = 16;
+export const ABOUT_VERSION = 17;
 
 /**
  * The screens the "?" reads against the page a reader stands on, in the order a reader meets them (discovery plan
@@ -21,7 +21,7 @@ export const ABOUT_VERSION = 16;
  */
 export const ABOUT_SCREENS = [
   'home', 'collection', 'card-details', 'sets', 'proxies', 'history', 'wishlist', 'upload', 'commanders', 'discover',
-  'new-deck', 'decks', 'deck', 'cart', 'friends', 'account', 'settings', 'credits',
+  'new-deck', 'decks', 'deck', 'cart', 'friends', 'play', 'account', 'settings', 'credits',
 ] as const;
 export type AboutScreen = (typeof ABOUT_SCREENS)[number];
 

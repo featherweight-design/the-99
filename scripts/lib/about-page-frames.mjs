@@ -15,7 +15,12 @@
 
 // `reveal` scrolls the page the least that brings that element fully above the frame's bottom chrome (Friends: the pod's
 // Rule 0 check row, which otherwise sits half behind the phone's tab bar).
-/** @typedef {{ width: "phone" | "desktop", path?: string, deck?: "played" | "fresh", view?: string, scroll?: string, reveal?: string, rearm?: true }} PageFrame */
+// `path` may name `:friend`, Torin's public id (the cart stage's friend, `fixture().wishlistFriend`): those frames are shot
+// with the cart frames, after `pnpm fixtures:about:cart`.
+// `play` sets the life tracker's held game on the device before /play opens (`PLAY_GAMES` in `capture-about.mjs`):
+// `who` holds none (Who's playing opens), `game` a game in its second round, `over` the same game won.
+// `press` clicks that element (resolved from the page) once the frame is in place: the ⋯ menu, a call-out's Trade.
+/** @typedef {{ width: "phone" | "desktop", path?: string, deck?: "played" | "fresh", view?: string, scroll?: string, reveal?: string, rearm?: true, play?: "who" | "game" | "over", press?: string }} PageFrame */
 
 /** @type {Record<string, PageFrame>} */
 export const PAGE_FRAMES = {
@@ -23,13 +28,17 @@ export const PAGE_FRAMES = {
   "p-home": { width: "phone", path: "/" },
   "p-home-in-use": { width: "phone", path: "/", scroll: "[data-commitments]" },
   "p-home-feed": { width: "phone", path: "/", rearm: true },
+  "p-home-tracker": { width: "phone", path: "/", scroll: "[data-testid='home-tracker-idle']" },
   "p-collection": { width: "phone", path: "/collection" },
+  "p-collection-tokens": { width: "phone", path: "/collection?quick=token" },
+  "p-history": { width: "phone", path: "/collection/history", scroll: "#value" },
   "p-upload": { width: "phone", path: "/collection/replace" },
   "p-commanders": { width: "phone", path: "/commanders" },
   "p-discover": { width: "phone", path: "/discover" },
   "p-decks": { width: "phone", path: "/decks" },
   "p-deck-top": { width: "phone", deck: "played", view: "your-deck", scroll: "[data-todo-card]" },
   "p-deck-your-deck": { width: "phone", deck: "played", view: "your-deck", scroll: "[data-decklist-row]:has([data-testid^='card-fact-'])" },
+  "p-deck-maybe": { width: "phone", deck: "played", view: "your-deck", scroll: "[data-maybe-box]" },
   "p-deck-analysis": { width: "phone", deck: "fresh", view: "analysis", scroll: "#deck-description-field" },
   // The findings lead: the bracket card sits above them on an analyzed deck.
   "p-deck-analysis-read": { width: "phone", deck: "played", view: "analysis", scroll: "[data-testid='findings-block']" },
@@ -44,16 +53,27 @@ export const PAGE_FRAMES = {
   // buy tag above it keeps the total in frame, so all five labels share the one shot as the board draws them.
   "p-cart": { width: "phone", path: "/decks/shopping?view=friend", reveal: "[data-friend-line] button[aria-label^='Bought ']" },
   "p-friends": { width: "phone", path: "/friends", reveal: "[data-testid='pod-rule-zero']" },
+  "p-friend": { width: "phone", path: "/friends/:friend/wishlist", reveal: "[data-testid='have-callout']" },
+  "p-friend-trade": { width: "phone", path: "/friends/:friend/wishlist", press: "main [data-testid='have-callout'] button:has-text('Trade')" },
+  // The life tracker last: a game held on the device turns Home's Start card into Resume.
+  "p-play-who": { width: "phone", path: "/play", play: "who" },
+  "p-play-table": { width: "phone", path: "/play", play: "game" },
+  "p-play-turn": { width: "phone", path: "/play", play: "game", press: "[data-testid='strip-menu']" },
+  "p-play-after": { width: "phone", path: "/play", play: "over" },
 
   // ---- 1300x900 ----------------------------------------------------------------------------------------------------
   "d-home": { width: "desktop", path: "/" },
   "d-home-feed": { width: "desktop", path: "/", rearm: true },
+  "d-home-tracker": { width: "desktop", path: "/", reveal: "[data-testid='home-tracker-idle']" },
   "d-collection2": { width: "desktop", path: "/collection" },
+  "d-collection-tokens": { width: "desktop", path: "/collection?quick=token" },
+  "d-history": { width: "desktop", path: "/collection/history" },
   "d-upload": { width: "desktop", path: "/collection/replace" },
   "d-commanders": { width: "desktop", path: "/commanders" },
   "d-discover": { width: "desktop", path: "/discover" },
   "d-decks2": { width: "desktop", path: "/decks" },
   "d-deck-top": { width: "desktop", deck: "played", view: "your-deck" },
+  "d-deck-maybe": { width: "desktop", deck: "played", view: "your-deck", scroll: "[data-maybe-box]" },
   "d-deck-list": { width: "desktop", deck: "played", view: "your-deck", scroll: "tabs", reveal: "[data-decklist-row]:has([data-testid^='card-fact-'])" },
   "d-analysis": { width: "desktop", deck: "played", view: "analysis", scroll: "tabs" },
   "d-analysis-tuning": { width: "desktop", deck: "played", view: "tuning", scroll: "[data-tuning-hub]" },
@@ -65,6 +85,12 @@ export const PAGE_FRAMES = {
   "d-shopping": { width: "desktop", deck: "played", view: "shopping", scroll: "tabs" },
   "d-cart": { width: "desktop", path: "/decks/shopping?view=friend" },
   "d-friends": { width: "desktop", path: "/friends" },
+  "d-friend": { width: "desktop", path: "/friends/:friend/wishlist" },
+  "d-friend-trade": { width: "desktop", path: "/friends/:friend/wishlist", press: "main [data-testid='have-callout'] button:has-text('Trade')" },
+  "d-play-who": { width: "desktop", path: "/play", play: "who" },
+  "d-play-table": { width: "desktop", path: "/play", play: "game" },
+  "d-play-turn": { width: "desktop", path: "/play", play: "game", press: "[data-testid='strip-menu']" },
+  "d-play-after": { width: "desktop", path: "/play", play: "over" },
 };
 
 /** The two widths' viewports, and the device scale each is shot at. */

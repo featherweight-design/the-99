@@ -50,6 +50,8 @@ export function screenForPath(pathname: string, search: string | URLSearchParams
     return null;
   }
   if (path === "/friends") return "friends";
+  // The life tracker started from Home (/play): its Who's playing sheet and the game. A Rule 0 table's game stays Friends'.
+  if (path === "/play") return "play";
   if (path === "/credits") return "credits";
   // Settings (push close-out): the push column and the device row the `push` entry lives on.
   if (path === "/settings") return "settings";
