@@ -31,9 +31,6 @@ import { NotLegalKeySample } from "../cards/not-legal-mark";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 
 const ENTRIES = [
-  // The card's `!` (banned mark handoff, B4): unconditional like the facts, since an entry that defines a glyph claims
-  // nothing about any row. First, in the order a row draws it (ahead of the facts), as on the deck's key.
-  { id: "notLegal", sample: <NotLegalKeySample />, word: deckNoticesCopy.card.key },
   ...CARD_FACTS.map((fact) => ({
     id: fact,
     sample: <CardFactMark fact={fact} silent />,
@@ -93,6 +90,11 @@ const ENTRIES = [
     sample: <AvailabilityGlyphBox state="over" seam="var(--bg)" size="key" />,
     word: availabilityCopy.collection.filterOver,
   },
+  // The card's `!` (banned mark handoff, B4; moved last by Hugh, 2026-12-18): unconditional like the facts, since an
+  // entry that defines a glyph claims nothing about any row. LAST, after the nine the 3-column phone grid fills
+  // in three whole rows: first, it pushed every entry one cell along and split the three availability states across two
+  // rows. A row still draws the `!` ahead of the facts; a key's order is its own.
+  { id: "notLegal", sample: <NotLegalKeySample />, word: deckNoticesCopy.card.key },
 ];
 
 /** `boxed` (keys addendum K0): the key sits in the house key box. Settings' spares section passes false: its own panel is the box. */
