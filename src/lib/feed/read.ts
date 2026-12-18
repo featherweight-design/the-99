@@ -126,7 +126,7 @@ function loreBranch(viewerId: string, now: Date, gate: CatalogGate): SQL {
     left join ${cards} lc on lc.oracle_id = lpr.oracle_id
     left join ${userPrefs} lup on lup.user_id = ${viewerId}
     where lp.state = 'scheduled' and lp.slug is not null and lp.publish_at <= ${now}
-      and lp.publish_at > ${since} and lp.arc_id = any(${arcs})
+      and lp.publish_at > ${since} and lp.arc_id = any(${sql.param(arcs)}::text[])
       and not exists (select 1 from ${feedDismissals} lfd where lfd.user_id = ${viewerId} and lfd.key = 'lore:' || lp.slug)
       and ${gate({ moment, prefs: sql`lup`, id: sql`lp.slug` })}`;
 }

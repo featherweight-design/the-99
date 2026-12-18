@@ -97,7 +97,7 @@ describe("the Card of the week branch (Lore handoff H1–H3)", () => {
   });
 
   it("keeps a piece on Home for two Mondays, and only pieces of a known arc", () => {
-    expect(q).toMatch(/and lp\.publish_at > \$\d+ and lp\.arc_id = any\(\$\d+\)/);
+    expect(q).toMatch(/and lp\.publish_at > \$\d+ and lp\.arc_id = any\(\$\d+::text\[\]\)/);
     expect(params).toContainEqual(new Date(NOW.getTime() - LORE_FEED_DAYS * 24 * 60 * 60 * 1000));
     expect(params).toContainEqual(expect.arrayContaining(["into-nauctis", "back-to-strixhaven"]));
   });
