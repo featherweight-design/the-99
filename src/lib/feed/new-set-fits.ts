@@ -35,7 +35,13 @@ export type NewSetFitRow = {
 /** Each set's fits, by set code (lowercase, as `sets.code`). A set no deck fits is absent. */
 export async function loadNewSetFits(userId: string, codes: readonly string[], q: Reader): Promise<Map<string, NewSetFits>> {
   if (codes.length === 0) return new Map();
-  const result = await q.execute(sql`
+  const result = await q.execute(newSetFitsQuery(userId, codes));
+  return foldNewSetFits((result as unknown as { rows: NewSetFitRow[] }).rows);
+}
+
+/** One row per set, deck and card EDHREC's `newcards` list names for the deck's commander, with its rank on that list. */
+export function newSetFitsQuery(userId: string, codes: readonly string[]) {
+  return sql`
     with my_decks as (
       select d.id, d.name, d.commander_oracle_id, d.partner_oracle_id
       from decks d
@@ -94,8 +100,7 @@ export async function loadNewSetFits(userId: string, codes: readonly string[], q
     from fits f
     join my_decks md on md.id = f.deck_id
     join set_cards sc on sc.set_code = f.set_code and sc.oracle_id = f.oracle_id
-  `);
-  return foldNewSetFits((result as unknown as { rows: NewSetFitRow[] }).rows);
+  `;
 }
 
 /**

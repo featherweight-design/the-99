@@ -1,0 +1,103 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+import { ReleasePage } from "./release-page";
+import { ReleasePreviewBar } from "./release-preview-bar";
+import { releaseCopy as c } from "../../lib/copy/release";
+import type { ReleaseView } from "../../lib/releases/page";
+import type { Cell } from "../../lib/sets/completion";
+import { named } from "../../lib/person-name/mint";
+
+afterEach(cleanup);
+
+const cell = (id: string, over: Partial<Cell> = {}): Cell => ({
+  scryfallId: id, oracleId: `o-${id}`, collectorNumber: id, name: `Card ${id}`, imageUriSmall: `${id}.jpg`, colorIdentity: ["U"],
+  rarity: "rare", booster: true, isVariant: false, owned: false, byName: false, foilOnly: false, finishes: [], ...over,
+});
+
+const view = (over: Partial<ReleaseView> = {}): ReleaseView => ({
+  code: "nau", name: "Nauctis: The Sunken Realm", decksName: "Nauctis", iconSvgUri: null, fit: "colours", stage: "Out today",
+  line: "271 new cards.", date: "Released Feb 5, 2027", edhrecOn: "Feb 19",
+  hero: [
+    { oracleId: "a", name: "A", image: "a.jpg", art: "a-art.jpg" },
+    { oracleId: "h", name: "Abyssal Lotus", image: "h.jpg", art: "h-art.jpg" },
+    { oracleId: "b", name: "B", image: "b.jpg", art: null },
+  ],
+  decks: [], commanders: [], precons: [],
+  story: { url: "https://magic.wizards.com/en/story", pieces: [], next: null },
+  yourSet: { owned: 14, of: 271 }, friends: [], prices: [], newestAsOf: null,
+  ...over,
+});
+
+describe("ReleasePage", () => {
+  it("draws the hero and leaves out every block with nothing for this reader", () => {
+    const { container } = render(<ReleasePage view={view()} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Nauctis: The Sunken Realm" })).toBeInTheDocument();
+    expect(container.querySelectorAll("[data-hero-card]")).toHaveLength(3);
+    const blocks = [...container.querySelectorAll("[data-release-block]")].map((b) => b.getAttribute("data-release-block"));
+    expect(blocks).toEqual(["release-story", "release-set"]);
+    expect(screen.getByText("You own 14 of 271")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: c.yourSet.checklist })).toHaveAttribute("href", "/collection/sets/nau");
+    expect(screen.getByRole("link", { name: new RegExp(c.story.wizards) })).toHaveAttribute("target", "_blank");
+  });
+
+  it("draws no fan when a hero printing is missing", () => {
+    const { container } = render(<ReleasePage view={view({ hero: null })} />);
+    expect(container.querySelector("[data-release-fan]")).toBeNull();
+  });
+
+  it("on release day: each deck's colour fits at full art, three on a phone, the rest on the set page filtered to the deck", () => {
+    const cells = ["1", "2", "3", "4"].map((id) => cell(id));
+    const { container } = render(<ReleasePage view={view({ decks: [{ id: "d1", name: "Merfolk", commander: "Tishana", cells, more: 5 }] })} />);
+    const box = container.querySelector("[data-release-block='release-decks']") as HTMLElement;
+    expect(within(box).getByText(c.decks.colours)).toBeInTheDocument();
+    expect(within(box).getByText(c.decks.coloursWait("Feb 19"))).toBeInTheDocument();
+    expect(within(box).getByRole("link", { name: "Open in Consider ›" })).toHaveAttribute("href", "/decks/d1?tab=consider");
+    expect(within(box).getByRole("link", { name: c.decks.more(5) })).toHaveAttribute("href", "/collection/sets/nau?deck=d1");
+    const drawn = [...box.querySelectorAll("[data-release-cell]")];
+    expect(drawn.map((d) => d.className.includes("max-md:hidden"))).toEqual([false, false, false, true]);
+    // R16: a missing card's art at full strength on this page.
+    expect((box.querySelector("img") as HTMLImageElement).style.opacity).toBe("1");
+  });
+
+  it("from day 14: EDHREC's picks for the commander, and Build around on each new commander with its cost", () => {
+    render(<ReleasePage view={view({ fit: "edhrec", decks: [{ id: "d1", name: "Merfolk", commander: "Tishana", cells: [cell("1")], more: 0 }], commanders: [cell("9")] })} />);
+    expect(screen.getByText(c.decks.edhrec("Tishana"))).toBeInTheDocument();
+    expect(screen.queryByText(c.commanders.wait("Feb 19"))).toBeNull();
+    expect(screen.getByRole("link", { name: c.commanders.build })).toHaveAttribute("href", "/decks/new?commander=o-9");
+    expect(screen.getByText(c.commanders.cost)).toBeInTheDocument();
+  });
+
+  it("before day 14 the new commanders wait for their EDHREC pages, with no Build around", () => {
+    render(<ReleasePage view={view({ commanders: [cell("9")] })} />);
+    expect(screen.getByText(c.commanders.wait("Feb 19"))).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: c.commanders.build })).toBeNull();
+  });
+
+  it("lists friends with spares, each with Trade into their Spares tab", () => {
+    render(<ReleasePage view={view({ friends: [{ publicId: "p1", name: named("Colin"), art: null, spares: 3 }] })} />);
+    expect(screen.getByText(c.friends.spares(3))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: c.friends.trade })).toHaveAttribute("href", "/friends/p1/spares");
+  });
+
+  it("lists the arc's out pieces and the next date", () => {
+    render(<ReleasePage view={view({ story: { url: "https://x", pieces: [{ n: 1, of: 5, href: "/lore/tide", title: "The tide", arc: "Into Nauctis" }], next: "Feb 22" } })} />);
+    expect(screen.getByRole("link", { name: /The tide/ })).toHaveAttribute("href", "/lore/tide");
+    expect(screen.getByText("Into Nauctis · 1 of 5")).toBeInTheDocument();
+    expect(screen.getByText(c.story.nextOn("Feb 22"))).toBeInTheDocument();
+  });
+});
+
+describe("ReleasePreviewBar (R17)", () => {
+  it("says it is admins only and the day, and navigates to the stage picked", () => {
+    render(<ReleasePreviewBar code="nau" stage="day0" asOf="Feb 5, 2027" />);
+    expect(screen.getByText(c.preview.kicker)).toBeInTheDocument();
+    expect(screen.getByText(c.preview.asOf("Feb 5, 2027"))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: c.preview.stages.day14 }));
+    expect(push).toHaveBeenCalledWith("/release/nau/preview?stage=day14");
+    expect(screen.queryByRole("button", { name: c.preview.takeover })).toBeNull();
+  });
+});

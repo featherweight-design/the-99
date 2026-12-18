@@ -33,6 +33,13 @@ describe("SetCell — the dim", () => {
     expect(plate(container).style.border).toContain("dashed");
   });
 
+  it("keeps a missing cell's art at full strength on a release page (showcase, R16), its dashed edge kept", () => {
+    const { container } = render(<SetCell showcase cell={cell({})} newestAsOf={null} />);
+    expect(art(container).style.opacity).toBe("1");
+    expect(art(container).style.getPropertyValue("--art-base")).toBe("");
+    expect(plate(container).style.border).toContain("dashed");
+  });
+
   it("uses --fg-locked for the dashed edge, never --border-dashed", () => {
     // --border-dashed measures 1.46:1 to 1.97:1 against --surface-sunken and fails the
     // 3:1 non-text floor in all six themes.
