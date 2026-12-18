@@ -111,6 +111,12 @@ describe("FeedItemRow", () => {
     expect(screen.getByRole("link", { name: `${feedCopy.home.press.newSet} ›` })).toHaveAttribute("href", "/collection/sets/tla");
     // The fan: the first card is the row's own picture, the next two fanned behind it.
     expect(container.querySelectorAll("[data-feed-rolled-card]")).toHaveLength(2);
+    // The picture goes where the main press goes.
+    expect(container.querySelector("[data-feed-picture]")).toHaveAttribute("href", "/collection/sets/tla?for=decks");
+  });
+
+  it("counts fits alone when the set's size is not known", () => {
+    expect(feedCopy.home.line.newSetFits(null, 4, ["Ashen Banner Parade"])).toBe("4 cards for Ashen Banner Parade.");
   });
 
   it("names the one deck a new set's cards suit", () => {

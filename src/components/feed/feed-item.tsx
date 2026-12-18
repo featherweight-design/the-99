@@ -387,8 +387,9 @@ function Picture({ item, face, compact }: { item: FeedView; face: Pick<ProfileCo
         // eslint-disable-next-line @next/next/no-img-element
         <img src={item.trade.yours[0].image} alt="" data-feed-trade-yours className="absolute -left-[5px] top-[1px] block h-[60px] w-[43px] -rotate-[9deg] rounded-[3px] object-cover opacity-90 shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
       ) : null}
-      {/* A rolled trade match (Cart on your wishlist Q1, board N1): up to two more cards fanned behind the first, each
-          further left, higher and darker; a card with no image is passed over, as the trade fan does. */}
+      {/* A rolled trade match (Cart on your wishlist Q1, board N1), or a new set's fitting cards (new cards for your decks
+          H1): up to two more cards fanned behind the first, each further left, higher and darker; a card with no image is
+          passed over, as the trade fan does. */}
       {((item.rollup ?? item.fits)?.cards.slice(1).filter((b) => b.image).slice(0, 2) ?? []).map((b, i) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img key={b.oracleId} src={b.image!} alt="" data-feed-rolled-card
@@ -531,7 +532,8 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
       data-unseen={item.unseen || undefined}
       className={`relative grid grid-cols-[46px_minmax(0,1fr)] gap-x-[12px] px-[14px] py-[12px] ${rowMd(compact, "md:grid-cols-[46px_minmax(0,1fr)_auto] md:items-center md:gap-x-[14px] md:px-[16px]", "md:max-[1179px]:grid-cols-[46px_minmax(0,1fr)_auto] md:max-[1179px]:items-center md:max-[1179px]:gap-x-[14px] md:max-[1179px]:px-[16px]")}`}
     >
-      <Picture item={item} face={face} compact={compact} />
+      {/* A new set some decks fit: the picture (the first fitting card) goes where the row's main press goes. */}
+      <Picture item={setFits ? setFits.fits : item} face={face} compact={compact} />
       {/* An ask's ✕ sits in the row's corner (below), so the text column keeps clear of it at every width: a compact or rail
           row keeps the phone layout past `md`. The 44px box at 4px from the edge reaches 34px past the row's padding. */}
       <div data-feed-text className={`flex min-w-0 flex-col gap-[3px] ${corner && dismiss ? "pr-[34px]" : ""}`}>

@@ -180,6 +180,8 @@ describe("LeadStory, a new set some decks fit (new cards for your decks H2)", ()
     expect(screen.getByRole("link", { name: feedCopy.home.press.newSetFits })).toHaveAttribute("href", "/collection/sets/tla?for=decks");
     expect(screen.getByRole("link", { name: `${feedCopy.home.press.newSet} ›` })).toHaveAttribute("href", "/collection/sets/tla");
     expect(container.querySelector("[data-lead-actions]")!.className).toMatch(/(^|\s)flex-wrap(\s|$)/);
+    // The filled press keeps its width when See the set wraps beside it.
+    expect(screen.getByRole("link", { name: feedCopy.home.press.newSetFits }).className).toMatch(/(^|\s)shrink-0(\s|$)/);
   });
 });
 
