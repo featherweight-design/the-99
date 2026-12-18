@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { named } from "../person-name/mint";
 import { FEED_KINDS } from "./kinds";
-import { LORE_FEED_DAYS, catalogBranch, feedQuery, feedUnion, loadFeed, markSeenQuery, toFeedItem, toPost, toSale, unseenCount, unseenCountQuery, unseenFriendsCount } from "./read";
+import { LORE_FEED_DAYS, catalogBranch, releaseHide, feedQuery, feedUnion, loadFeed, markSeenQuery, toFeedItem, toPost, toSale, unseenCount, unseenCountQuery, unseenFriendsCount } from "./read";
 
 /** A resolved env for a test. */
 const env = (e: Record<string, string> = {}): NodeJS.ProcessEnv => e as unknown as NodeJS.ProcessEnv;
@@ -52,7 +52,7 @@ describe("feedUnion", () => {
     expect(params).toContain("new-precon");
     // Stored kinds go through `kindEnabledAt`: the stamp, else always for a default-on kind not declined (G4).
     expect(flatQ).toMatch(/fi\.created_at > coalesce\(\(fup\.feed_kinds ->> fi\.kind\)::timestamptz, case when fi\.kind = any\(\$\d+::text\[\]\) and not \(fi\.kind = any\(coalesce\(fup\.feed_kinds_declined, '\{\}'::text\[\]\)\)\) then '-infinity'::timestamptz end\)/);
-    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore"]);
+    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore", "release"]);
   });
 
   it("left joins the reader's prefs in the stored branch, so a reader with no row still reads a default-on kind", () => {
@@ -65,8 +65,9 @@ describe("feedUnion", () => {
     expect(q).toMatch(/left join "user_prefs" pup on pup\.user_id = \$\d+/);
     expect(q).toMatch(/left join "user_prefs" aup on aup\.user_id = \$\d+/);
     expect(q).toMatch(/where fi\.user_id = \$\d+ and fi\.kind = any\(\$\d+::text\[\]\)/);
-    // Six catalog branches' prefs joins and dismissals (✕), and the stored branch's reader: all the same reader.
-    expect(params.filter((p) => p === "user_1")).toHaveLength(13);
+    // Six catalog branches' prefs joins and dismissals (✕), the stored branch's reader, and the release hide's dismissal in
+    // New sets and New precons (C3): all the same reader.
+    expect(params.filter((p) => p === "user_1")).toHaveLength(15);
     expect(q).toMatch(/left join "user_prefs" lup on lup\.user_id = \$\d+/);
     expect(q).toMatch(/not exists \(select 1 from "feed_dismissals" sfd where sfd\.user_id = \$\d+ and sfd\.key = 'set:' \|\| s\.code\)/);
     expect(q).toMatch(/not exists \(select 1 from "feed_dismissals" pfd where pfd\.user_id = \$\d+ and pfd\.key = 'precon:' \|\| p\.file_name\)/);
@@ -133,7 +134,7 @@ describe("the Announcements branch", () => {
 
   it("gates on kindEnabledAt with the kind default on, so a reader who never chose (or has no prefs row) reads a post", () => {
     expect(q).toMatch(/and wa\.first_seen_at > coalesce\(\(aup\.feed_kinds ->> \$\d+::text\)::timestamptz, case when \$\d+::text = any\(\$\d+::text\[\]\)/);
-    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore"]);
+    expect(params).toContainEqual(["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore", "release"]);
   });
 
   it("carries the row's words in data, the lists' count an aliased, qualified correlated subquery", () => {
@@ -151,7 +152,7 @@ describe("feedQuery", () => {
   const q = flat(sql);
 
   it("keeps fourteen days, never after now, newest first", () => {
-    expect(q).toMatch(/where f\.created_at > \$\d+::timestamptz and f\.created_at <= \$\d+::timestamptz order by f\.created_at desc, f\.key$/);
+    expect(q).toMatch(/where \(f\.created_at > \$\d+::timestamptz or \(f\.kind = 'release' and f\.created_at > \$\d+::timestamptz\)\) and f\.created_at <= \$\d+::timestamptz order by f\.created_at desc, f\.key$/);
     expect(params).toContain("2026-10-08T12:00:00.000Z");
     expect(params).toContain(NOW.toISOString());
   });
@@ -189,7 +190,7 @@ describe("markSeenQuery", () => {
 
   it("writes ONLY while an unseen item exists in the window (the stamp trigger moves on any UPDATE)", () => {
     expect(q).toMatch(/^insert into "user_prefs" as up \(user_id, feed_seen_at\) select \$1, \$2::timestamptz where exists \( select 1 from \(/);
-    expect(q).toMatch(/\) f where f\.created_at > \$\d+::timestamptz and f\.created_at <= \$\d+::timestamptz and f\.created_at > coalesce\(\(select cup\.feed_seen_at from "user_prefs" cup where cup\.user_id = \$\d+\), '-infinity'::timestamptz\)\) on conflict/);
+    expect(q).toMatch(/\) f where \(f\.created_at > \$\d+::timestamptz or \(f\.kind = 'release' and f\.created_at > \$\d+::timestamptz\)\) and f\.created_at <= \$\d+::timestamptz and f\.created_at > coalesce\(\(select cup\.feed_seen_at from "user_prefs" cup where cup\.user_id = \$\d+\), '-infinity'::timestamptz\)\) on conflict/);
   });
 
   it("an upsert, so a reader with no prefs row (a default-on kind) is marked too, and never moves the cursor backwards", () => {
@@ -211,6 +212,29 @@ describe("toFeedItem", () => {
     expect(toFeedItem({ ...row, kind: "new-precon", key: "precon:A B", created_at: NOW, code: "soc", name: "Ashling", file_name: "A B" })).toMatchObject({
       href: "/decks/precons/A%20B", setCode: "soc",
     });
+  });
+
+  it("reads a release from its data, its hero cards defensively, and links its page (Set release R9)", () => {
+    const item = toFeedItem({
+      ...row, kind: "release", key: "release:nau", created_at: NOW, code: "nau", name: "Nauctis: The Sunken Realm",
+      data: { decks: 4, cards: [
+        { oracle: "o-a", name: "Salinae, the Ocean Mother", image: "i-a", art: "a-a", identity: ["U"] },
+        { oracle: "o-h", name: "Abyssal Lotus", image: "i-h", art: null, identity: [] },
+        // A side printing the catalog lacks yet: left out, never a blank card.
+        { oracle: null, name: null, image: null, art: null, identity: null },
+      ] },
+    });
+    expect(item).toMatchObject({ kind: "release", href: "/release/nau", release: { code: "nau", name: "Nauctis: The Sunken Realm", decks: 4 } });
+    expect(item.kind === "release" && item.release.cards.map((c) => c.name)).toEqual(["Salinae, the Ocean Mother", "Abyssal Lotus"]);
+    expect(item.kind === "release" && item.release.headliner?.name).toBe("Abyssal Lotus");
+    // The left side missing: the headliner is still read by position, never the right side commander.
+    const shifted = toFeedItem({
+      ...row, kind: "release", key: "release:nau", created_at: NOW, code: "nau", name: "Nauctis",
+      data: { decks: 4, cards: [{ oracle: null, name: null }, { oracle: "o-h", name: "Abyssal Lotus" }, { oracle: "o-b", name: "Right Side" }] },
+    });
+    expect(shifted.kind === "release" && shifted.release.headliner?.name).toBe("Abyssal Lotus");
+    expect(shifted.kind === "release" && shifted.release.cards.map((c) => c.name)).toEqual(["Abyssal Lotus", "Right Side"]);
+    expect(toFeedItem({ ...row, kind: "release", key: "release:nau", created_at: NOW, data: null })).toMatchObject({ release: { code: "nau", decks: 0, cards: [] } });
   });
 
   it("reads a Card of the week piece from its data, its arc from arcs.ts, and links its page", () => {
@@ -352,5 +376,50 @@ describe("a post's sale, read from its jsonb", () => {
   it("is in the announcement branch's data, over the alias", () => {
     const sql = flat(new PgDialect().sqlToQuery(catalogBranch("secret-lair", "u1", new Date("2026-11-10T00:00:00Z"), ({ id }) => id)).sql);
     expect(sql).toContain("'sale', case when wa.on_sale_date is not null then jsonb_build_object('date', wa.on_sale_date::text, 'at', wa.on_sale_at,");
+  });
+});
+
+describe("the release branch (Set release R9, readiness C1–C3)", () => {
+  const OUT = new Date("2027-02-06T12:00:00Z");
+
+  it("reads a release from the records inside its window, keyed by its main code, gated on the reader's stamp", () => {
+    const { sql, params } = render(feedUnion("user_1", ["release"], OUT));
+    const q = flat(sql);
+    expect(q).toContain(`select 'release'::text as kind, 'release:' || r.code as key, r.at as created_at`);
+    expect(q).toMatch(/not exists \(select 1 from "feed_dismissals" rfd where rfd\.user_id = \$\d+ and rfd\.key = 'release:' \|\| r\.code\)/);
+    expect(q).toContain("left join printings hp on hp.set_code = r.hl_set and hp.collector_number = r.hl_num");
+    expect(params).toContain("nau");
+    expect(params).toContain("2027-02-05T07:00:00.000Z");
+    expect(params).toContain("release");
+  });
+
+  it("reads nothing before the street date's moment or past its window, keeping the union's shape", () => {
+    for (const at of [new Date("2027-02-05T06:59:00Z"), new Date("2027-03-06T08:00:00Z")]) {
+      const q = flat(render(feedUnion("user_1", ["release"], at)).sql);
+      expect(q).toContain("where false");
+    }
+  });
+
+  it("leaves a release's sets and decks out of New sets and New precons only for a reader who reads Releases (C3)", () => {
+    expect(releaseHide(["release", "new-set"])?.releases.map((r) => r.codes)).toEqual([["nau", "nac"]]);
+    expect(releaseHide(["new-set"])).toBeNull();
+    const withRelease = render(feedUnion("user_1", ["release", "new-set", "new-precon"], OUT));
+    // The hide holds only where THIS reader gets the release's item: their Releases gate passes at its moment (their own
+    // prefs row) and they have not dismissed it. Not for every reader.
+    expect(flat(withRelease.sql)).toMatch(/and not \(\(s\.code = any\(\$\d+::text\[\]\) and \$\d+::timestamptz > coalesce\(\(sup\.feed_kinds ->> 'release'::text\)/);
+    expect(flat(withRelease.sql)).toMatch(/and not \(\(lower\(p\.set_code\) = any\(\$\d+::text\[\]\) and \$\d+::timestamptz > coalesce\(\(pup\.feed_kinds ->> 'release'::text\)/);
+    expect(flat(withRelease.sql)).toMatch(/not exists \(select 1 from "feed_dismissals" hfd where hfd\.user_id = \$\d+ and hfd\.key = \$\d+\)\)\)/);
+    expect(withRelease.params).toContain("release:nau");
+    expect(withRelease.params).toContainEqual(["nau", "nac"]);
+    const without = flat(render(feedUnion("user_1", ["new-set", "new-precon"], OUT)).sql);
+    expect(without).not.toContain("and not (s.code = any(");
+  });
+
+  it("keeps a release in What's new for its own window, past the 14-day floor every other item has", () => {
+    const at = new Date("2027-02-20T08:00:00Z");
+    const { sql, params } = render(feedQuery("user_1", ["release", "new-set"], at));
+    expect(flat(sql)).toMatch(/\(f\.created_at > \$\d+::timestamptz or \(f\.kind = 'release' and f\.created_at > \$\d+::timestamptz\)\)/);
+    expect(params).toContain(new Date(at.getTime() - 14 * 86_400_000).toISOString());
+    expect(params).toContain(new Date(at.getTime() - 28 * 86_400_000).toISOString());
   });
 });

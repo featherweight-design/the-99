@@ -34,6 +34,8 @@ import { noticeTradeMatches } from "../social/trade-match";
 import { SHARE_ROW_HASH } from "../social/client-rules";
 import { captureServerError } from "../sentry/capture";
 import { loadNewSetFits, type NewSetFits } from "./new-set-fits";
+import { loadReleaseColourFits } from "../releases/fits";
+import { RELEASE_LEAD_DAYS, releaseByCode } from "../releases/records";
 import { loadTradeFeedSides, tradeFeedKey, type TradeFeedSides } from "../social/trade-feed";
 import { availableFeedKinds } from "./flag";
 import type { FeedFriend } from "../social/feed-items";
@@ -81,6 +83,11 @@ export type FeedView = {
   store?: Store;
   /** A Wizards post (Secret Lair, Commander decklists, Wizards news): what its row and its lead draw. Null or absent on every other item. */
   post?: PostView | null;
+  /**
+   * A set release (Set release R9): its name, its Commander decks' count and its hero's three cards (left, headliner,
+   * right), what Home's release card and its row draw. Absent on every other item.
+   */
+  release?: { code: string; name: string; decks: number; cards: FeedCard[]; /** The reader's decks some new card suits by colour (R3), once read; absent before. */ fitDecks?: number };
   /** A Card of the week piece (Lore handoff H1): what its row and its lead draw. Absent on every other item. */
   lore?: { title: string; hook: string; writer: string; arc: string | null; week: number; weeks: number | null };
   /** A new set's or precon's name. */
@@ -319,6 +326,14 @@ export function toViews(
     if (item.kind === "new-precon") {
       return { ...base, card: found.precons.get(item.fileName) ?? null, href: item.href, name: item.name, owned: found.owned.get(item.fileName) ?? null };
     }
+    if (item.kind === "release") {
+      const r = item.release;
+      const toCard = (x: (typeof r.cards)[number]) => ({ oracleId: x.oracleId, name: x.name, image: x.image, art: x.art, colorIdentity: x.identity });
+      const cards = r.cards.map(toCard);
+      // The row's card is the headliner (by its position, `toRelease`), else the first hero card the catalog has.
+      const lead = r.headliner ?? r.cards[0] ?? null;
+      return { ...base, card: lead && toCard(lead), href: item.href, name: r.name, release: { code: r.code, name: r.name, decks: r.decks, cards } };
+    }
     if (item.kind === "lore") {
       const l = item.lore;
       const card = l.card && l.oracleId ? { oracleId: l.oracleId, name: l.card, image: l.image, art: l.art, colorIdentity: null } : null;
@@ -390,7 +405,7 @@ export async function lookups(userId: string, items: readonly FeedItem[], q: Exe
   const ids = [
     ...new Set(
       items.flatMap((i) => {
-        if (i.kind === "new-set" || i.kind === "new-precon" || i.kind === "lore" || "post" in i) return [];
+        if (i.kind === "new-set" || i.kind === "new-precon" || i.kind === "lore" || i.kind === "release" || "post" in i) return [];
         // A combo's row draws its mark, but as the lead story it is drawn with the piece the reader's write added.
         return i.oracleId ? [i.oracleId] : [];
       }),
@@ -433,6 +448,29 @@ export function withSetFits(views: FeedView[], items: readonly FeedItem[], fits:
     // The row's picture is the first fitting card, and the fan the next two (H1): the set's own showcase card gives way.
     return f && f.cards.length > 0 ? { ...v, card: f.cards[0], fits: f } : v;
   });
+}
+
+/** Each release's count of the reader's decks its new cards suit by colour, by main code. */
+export async function loadReleaseDeckCounts(userId: string, codes: readonly string[], q: Executor): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  for (const code of codes) {
+    const record = releaseByCode(code);
+    if (!record) continue;
+    out.set(code, (await loadReleaseColourFits(userId, record.codes, q)).length);
+  }
+  return out;
+}
+
+/** The release rows with the reader's fitting decks' count (`fitDecks`). Pure. */
+export function withReleaseFits(views: FeedView[], counts: ReadonlyMap<string, number>): FeedView[] {
+  if (counts.size === 0) return views;
+  return views.map((v) => (v.release && counts.has(v.release.code) ? { ...v, release: { ...v.release, fitDecks: counts.get(v.release.code) } } : v));
+}
+
+/** The release items inside their lead window (`RELEASE_LEAD_DAYS` from the item's moment), which lead seen or not. Pure. */
+export function releaseLeadKeys(views: readonly FeedView[], now: Date): string[] {
+  const window = RELEASE_LEAD_DAYS * 24 * 60 * 60 * 1000;
+  return views.flatMap((v) => (v.kind === "release" && now.getTime() - new Date(v.at).getTime() < window ? [v.key] : []));
 }
 
 /** The kinds the offer holds: while the reader has never chosen, every available kind not already on; else none. */
@@ -490,7 +528,9 @@ export async function loadHomeFeed(
   const matches = items.some((i) => i.kind === "trade-match");
   // New cards for your decks (H1/H2): read only when a new set is in What's new. Its own failure leaves the shipped row.
   const newSets = items.flatMap((i) => (i.kind === "new-set" ? [i.code] : []));
-  const [found, targets, asks, offers, zone, setFits] = await Promise.all([
+  // A release's line counts the reader's decks its new cards suit by colour (R9, C22). Its own failure drops the count.
+  const releases = items.flatMap((i) => (i.kind === "release" ? [i.release.code] : []));
+  const [found, targets, asks, offers, zone, setFits, releaseFits] = await Promise.all([
     lookups(userId, items, q, env, store),
     loadPostListTargets(posts, now, q),
     waiting ? loadIncomingAsks(userId, env, now, q) : Promise.resolve([] as IncomingAsk[]),
@@ -500,10 +540,15 @@ export async function loadHomeFeed(
       captureServerError("feed.new-set-fits", error);
       return new Map<string, NewSetFits>();
     }),
+    loadReleaseDeckCounts(userId, releases, q).catch((error: unknown) => {
+      captureServerError("feed.release-fits", error);
+      return new Map<string, number>();
+    }),
   ]);
-  const views = rollTradeMatches(withTradeSides(withListTargets(withSetFits(toViews(items, found, store), items, setFits), targets)), rollZone(zone));
+  const views = withReleaseFits(rollTradeMatches(withTradeSides(withListTargets(withSetFits(toViews(items, found, store), items, setFits), targets)), rollZone(zone)), releaseFits);
   const incoming = [...asks, ...offers.map(offerAsLeadAsk)];
-  const open = answerableKeys(views, asks, offers.map(offerAsLeadAsk));
+  // A release leads Home for its first days whether or not it was seen (R9, C4), as a waiting ask does.
+  const open = new Set([...answerableKeys(views, asks, offers.map(offerAsLeadAsk)), ...releaseLeadKeys(views, now)]);
   const feed = offer.length > 0 ? { ...splitLead(views, on, open), offer } : splitLead(views, on, open);
   const standalone = new Set(items.flatMap((i) => ("answer" in i && i.answer && answerStandalone(i.data) ? [i.key] : [])));
   const [answered, shareDetails] = await Promise.all([answerDetails(userId, feed, standalone), spareShareDetails(userId, feed)]);

@@ -306,3 +306,21 @@ describe("a Card of the week push (Lore handoff, push is the reader's pick)", ()
     expect(m).toMatchObject({ route: "/lore/killian", title: pushCopy.one.lore.title("Week two"), keys: ["lore:rootha", "lore:killian"] });
   });
 });
+
+const release = (code: string, name: string, fitDecks?: number): PushItem => ({ kind: "release", key: `release:${code}`, batch: `release-${code}`, name, fitDecks, decks: 4, image: `art-${code}`, href: `/release/${code}` });
+
+describe("a release push (Set release R11)", () => {
+  it("names the set, the reader's fitting decks and the Commander decks, and opens the release page", () => {
+    expect(toMessage([release("nau", "Nauctis: The Sunken Realm", 4)])).toMatchObject({
+      title: pushCopy.one.release.title("Nauctis: The Sunken Realm"),
+      body: pushCopy.one.release.body(4, 4),
+      route: "/release/nau",
+      image: "art-nau",
+      keys: ["release:nau"],
+    });
+  });
+
+  it("names the newest release when a run that waited holds two", () => {
+    expect(toMessage([release("nau", "Nauctis"), release("kmt", "Kamigawa")])).toMatchObject({ route: "/release/kmt", keys: ["release:nau", "release:kmt"] });
+  });
+});

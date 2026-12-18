@@ -1,13 +1,26 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
-import { catalogItemsByKeyQuery, catalogReadersQuery, enqueueCatalogArrivals, enqueueCatalogQuery } from "./catalog";
+import { releaseHide } from "../feed/read";
+import { catalogItemsByKeyQuery, catalogReadersQuery, enqueueCatalogArrivals, enqueueCatalogQuery, pushReadsRelease } from "./catalog";
 
 const dialect = new PgDialect();
 const render = (q: Parameters<PgDialect["sqlToQuery"]>[0]) => dialect.sqlToQuery(q);
 const flat = (s: string) => s.replace(/\s+/g, " ").trim();
 const NOW = new Date("2026-10-22T16:00:00.000Z");
 const DAY_MS = 24 * 60 * 60_000;
+
+describe("a release's sets and decks in push (Set release C3)", () => {
+  it("leaves them out of New set / New precon pushes only where the reader gets the release's push", () => {
+    const hide = releaseHide(["release", "new-set"], pushReadsRelease);
+    const q = render(enqueueCatalogQuery("u1", "new-set", NOW, DAY_MS, hide));
+    expect(flat(q.sql)).toMatch(/and not \(\(s\.code = any\(\$\d+::text\[\]\) and \$\d+::timestamptz > coalesce\(\(sup\.push_kinds ->> 'release'::text\)/);
+    expect(q.params).toContainEqual(["nau", "nac"]);
+    expect(flat(render(enqueueCatalogQuery("u1", "new-set", NOW, DAY_MS)).sql)).not.toContain("and not ((s.code");
+    const byKey = catalogItemsByKeyQuery("u1", [{ kind: "new-precon", key: "precon:X" }], NOW, hide);
+    expect(flat(render(byKey!).sql)).toMatch(/and not \(\(lower\(p\.set_code\) = any\(/);
+  });
+});
 
 describe("queueing one reader's catalog arrivals", () => {
   const set = render(enqueueCatalogQuery("u1", "new-set", NOW, DAY_MS));
@@ -83,11 +96,11 @@ describe("the readers the cron looks at", () => {
   it("have a device and a catalog kind's push on, the prefs row LEFT joined", () => {
     const r = render(catalogReadersQuery());
     expect(flat(r.sql)).toBe(
-      `select distinct cps.user_id as user_id from "push_subscriptions" cps left join "user_prefs" cup on cup.user_id = cps.user_id where ${[1, 5, 9, 13, 17, 21].map(gate).join(" or ")}`,
+      `select distinct cps.user_id as user_id from "push_subscriptions" cps left join "user_prefs" cup on cup.user_id = cps.user_id where ${[1, 5, 9, 13, 17, 21, 25].map(gate).join(" or ")}`,
     );
-    const defaults = ["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore"];
-    // Every catalog kind, Wizards' three posts' kinds and Card of the week included (Announcements UI 3b, Lore S1).
-    expect(r.params).toEqual(["new-set", "new-precon", "secret-lair", "commander-decklists", "wizards-news", "lore"].flatMap((k) => [k, k, defaults, k]));
+    const defaults = ["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news", "lore", "release"];
+    // Every catalog kind, Releases, Wizards' three posts' kinds and Card of the week included (Set release R10, Announcements UI 3b, Lore S1).
+    expect(r.params).toEqual(["release", "new-set", "new-precon", "secret-lair", "commander-decklists", "wizards-news", "lore"].flatMap((k) => [k, k, defaults, k]));
   });
 
   it("for a default-on kind, passes the kind as default on to the gate", () => {

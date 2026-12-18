@@ -36,6 +36,9 @@ export function toPushItem(view: FeedView, batch: string): PushItem | null {
     case "new-precon":
       if (!view.name || !view.href || !view.owned) return null;
       return { ...base, kind: "new-precon", name: view.name, owned: view.owned.owned, of: view.owned.of, href: view.href };
+    case "release":
+      if (!view.release || !view.href) return null;
+      return { ...base, kind: "release", name: view.release.name, fitDecks: view.release.fitDecks, decks: view.release.decks, image: card?.image ?? null, href: view.href };
     case "lore":
       if (!view.lore || !view.href) return null;
       return { ...base, kind: "lore", title: view.lore.title, hook: view.lore.hook, image: card?.image ?? null, href: view.href };

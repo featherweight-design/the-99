@@ -16,7 +16,7 @@
  *   kind that is not the BASELINE, at its `first_seen_at`, keyed `post:<contentful id>`.
  * - The stored kinds, from the stored items, with the live friend grant re-joined (`lib/social/feed-items.ts`).
  *
- * Every item is inside the window (`FEED_WINDOW_DAYS`) and at or before `now`. Unseen is created after the cursor:
+ * Every item is inside the window (`FEED_WINDOW_DAYS`; a release inside its own `RELEASE_FEED_DAYS`) and at or before `now`. Unseen is created after the cursor:
  * `feed_seen_at` for Home, `friends_seen_at` for the Friends badge (trade matches only). Null is never seen.
  */
 import { sql, type SQL } from "drizzle-orm";
@@ -24,6 +24,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, catalogFirstSeen, feedDismissals, lorePieces, precons, printings, sets, userPrefs, wizardsAnnouncementDecklists, wizardsAnnouncements } from "../../db/schema";
 import { LORE_ARCS, arcById } from "../lore/arcs";
+import { RELEASES, RELEASE_FEED_DAYS, releaseMoment, type ReleaseRecord } from "../releases/records";
 import { RELEASE_SET_TYPES } from "../catalog/index-due";
 import { answerOpened, feedFriend, storedFeedBranch, type FeedFriend } from "../social/feed-items";
 import { storePreferenceEnabled } from "../stores/flag";
@@ -64,10 +65,20 @@ const feedGate = (kind: CatalogKind): CatalogGate => ({ moment, prefs }) => sql`
  * type and not digital, a precon with no twin), under `gate`. The feed's columns. Shared by the feed and by push
  * (`lib/push/catalog.ts`), so a push names exactly what Home lists.
  */
-export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, gate: CatalogGate): SQL {
+export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, gate: CatalogGate, hide: CatalogHide | null = null): SQL {
   if (isAnnouncementKind(kind)) return announcementBranch(kind, viewerId, gate);
   if (kind === "lore") return loreBranch(viewerId, now, gate);
+  if (kind === "release") return releaseBranch(viewerId, now, gate);
   const today = utcDay(now);
+  // A set a release reads (Set release C3): where THIS reader gets the release's item (their Releases kind on at its
+  // moment, the item not dismissed), it stands for its sets and decks. Anyone else keeps New sets / New precons for them.
+  const hidden = (col: SQL, prefs: SQL) => {
+    if (!hide || hide.releases.length === 0) return sql``;
+    const covers = sql.join(hide.releases.map((r) => sql`(${col} = any(${sql.param([...r.codes])}::text[])
+      and ${hide.on(prefs, sql`${releaseMoment(r).toISOString()}::timestamptz`)}
+      and not exists (select 1 from ${feedDismissals} hfd where hfd.user_id = ${viewerId} and hfd.key = ${`release:${r.code}`}))`), sql` or `);
+    return sql`and not (${covers})`;
+  };
   if (kind === "new-set") {
     const moment = sql`greatest(sf.first_seen_at at time zone 'UTC', s.released_at::timestamp at time zone 'UTC')`;
     return sql`select 'new-set'::text as kind, 'set:' || s.code as key,
@@ -81,6 +92,7 @@ export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, ga
       where sf.baseline = false and s.digital = false
         and s.set_type = any(${sql.param([...RELEASE_SET_TYPES])}::text[])
         and s.released_at <= ${today}::date
+        ${hidden(sql`s.code`, sql`sup`)}
         and not exists (select 1 from ${feedDismissals} sfd where sfd.user_id = ${viewerId} and sfd.key = 'set:' || s.code)
         and ${gate({ moment, prefs: sql`sup`, id: sql`s.code` })}`;
   }
@@ -95,6 +107,7 @@ export function catalogBranch(kind: CatalogKind, viewerId: string, now: Date, ga
     left join ${userPrefs} pup on pup.user_id = ${viewerId}
     where pf.baseline = false and p.twin_of is null
       and p.release_date <= ${today}::date
+      ${hidden(sql`lower(p.set_code)`, sql`pup`)}
       and not exists (select 1 from ${feedDismissals} pfd where pfd.user_id = ${viewerId} and pfd.key = 'precon:' || p.file_name)
       and ${gate({ moment, prefs: sql`pup`, id: sql`p.file_name` })}`;
 }
@@ -132,6 +145,54 @@ function loreBranch(viewerId: string, now: Date, gate: CatalogGate): SQL {
 }
 
 /**
+ * Set release (handoff R9, readiness C1–C2): one item per release in `lib/releases/records.ts`, from its street date at
+ * 07:00 UTC for `RELEASE_FEED_DAYS`. Read from the records at read time: nothing is written when a release comes out.
+ * `data` carries what the card draws (the hero's three printings, the Commander decks' count), so Home needs no lookup.
+ */
+function releaseBranch(viewerId: string, now: Date, gate: CatalogGate): SQL {
+  const since = new Date(now.getTime() - RELEASE_FEED_DAYS * 24 * 60 * 60 * 1000);
+  const live = RELEASES.filter((r) => { const at = releaseMoment(r); return at <= now && at > since; });
+  if (live.length === 0) {
+    // No release in its window: a branch with the feed's columns and no rows, so the union keeps its shape.
+    return sql`select 'release'::text as kind, null::text as key, null::timestamptz as created_at, null::text as code,
+        null::text as name, null::text as file_name, null::uuid as oracle_id, null::text as variant_id,
+        null::text as friend_public_id, null::text as friend_name, null::jsonb as data where false`;
+  }
+  const rows = sql.join(live.map((r) => sql`(${r.code}::text, ${r.name}::text, ${releaseMoment(r).toISOString()}::timestamptz,
+      ${sql.param([...r.codes])}::text[], ${r.hero.headliner.set}::text, ${r.hero.headliner.number}::text,
+      ${r.hero.sides[0].set}::text, ${r.hero.sides[0].number}::text, ${r.hero.sides[1].set}::text, ${r.hero.sides[1].number}::text)`), sql`, `);
+  const card = (alias: string) => sql.raw(`jsonb_build_object('oracle', ${alias}c.oracle_id, 'name', ${alias}c.name, 'image', ${alias}p.image_uri, 'art', ${alias}p.art_crop_uri, 'identity', ${alias}c.color_identity)`);
+  const join = (alias: string, set: string, num: string) => sql.raw(`left join printings ${alias}p on ${alias}p.set_code = r.${set} and ${alias}p.collector_number = r.${num}
+    left join cards ${alias}c on ${alias}c.oracle_id = ${alias}p.oracle_id`);
+  return sql`select 'release'::text as kind, 'release:' || r.code as key,
+      r.at as created_at,
+      r.code as code, r.name as name, null::text as file_name,
+      null::uuid as oracle_id, null::text as variant_id, null::text as friend_public_id, null::text as friend_name,
+      jsonb_build_object('decks', (select count(*)::int from ${precons} rp where lower(rp.set_code) = any(r.codes) and rp.twin_of is null),
+        'cards', jsonb_build_array(${card("a")}, ${card("h")}, ${card("b")})) as data
+    from (values ${rows}) as r(code, name, at, codes, hl_set, hl_num, a_set, a_num, b_set, b_num)
+    ${join("h", "hl_set", "hl_num")}
+    ${join("a", "a_set", "a_num")}
+    ${join("b", "b_set", "b_num")}
+    left join ${userPrefs} rup on rup.user_id = ${viewerId}
+    where not exists (select 1 from ${feedDismissals} rfd where rfd.user_id = ${viewerId} and rfd.key = 'release:' || r.code)
+      and ${gate({ moment: sql`r.at`, prefs: sql`rup`, id: sql`r.code` })}`;
+}
+
+/**
+ * What the new-set and new-precon branches leave to a release (C3): each release's set codes, for a reader for whom
+ * `on(prefs, moment)` holds, i.e. whose Releases gate passes at the release's moment (on the branch's `user_prefs` alias,
+ * which may be a missing row). Null when the kind is not available (flag off).
+ */
+export type CatalogHide = { releases: readonly ReleaseRecord[]; on: (prefs: SQL, moment: SQL) => SQL };
+
+/** The reader's feed lists the release: the moment is after their Releases stamp (or Releases is default on for them). */
+export const feedReadsRelease = (prefs: SQL, moment: SQL): SQL => sql`${moment} > ${kindEnabledAt(prefs, sql`'release'::text`)}`;
+
+export const releaseHide = (kinds: readonly FeedKind[], on: (prefs: SQL, moment: SQL) => SQL = feedReadsRelease): CatalogHide | null =>
+  kinds.includes("release") ? { releases: RELEASES, on } : null;
+
+/**
  * One Announcements kind's posts: not the baseline (the back catalogue the first run found), at the moment the ingest
  * first saw the post. `data` carries what the row draws (title, excerpt, hero, the post's address, the lists promised and
  * the lists stored), so Home needs no lookup of its own. The lists' count is a correlated subquery: aliased and qualified.
@@ -161,15 +222,23 @@ function announcementBranch(kind: AnnouncementFeedKind, viewerId: string, gate: 
  */
 export function feedUnion(viewerId: string, kinds: readonly FeedKind[], now: Date, storeOn = false): SQL | null {
   const branches: SQL[] = [];
-  for (const kind of CATALOG_KINDS) if (kinds.includes(kind)) branches.push(catalogBranch(kind, viewerId, now, feedGate(kind)));
+  const hide = releaseHide(kinds);
+  for (const kind of CATALOG_KINDS) if (kinds.includes(kind)) branches.push(catalogBranch(kind, viewerId, now, feedGate(kind), hide));
   const stored = kinds.filter(isStoredKind);
   if (stored.length > 0) branches.push(storedFeedBranch(viewerId, stored, now, storeOn));
   if (branches.length === 0) return null;
   return sql.join(branches, sql` union all `);
 }
 
-/** The window both reads share: inside `FEED_WINDOW_DAYS`, never after `now`. On the union's alias `f`. */
-const inWindow = (now: Date) => sql`f.created_at > ${windowFloor(now).toISOString()}::timestamptz and f.created_at <= ${now.toISOString()}::timestamptz`;
+/**
+ * The window both reads share: inside `FEED_WINDOW_DAYS` (a release inside its own `RELEASE_FEED_DAYS`, so it stays
+ * through Settling in), never after `now`. On the union's alias `f`.
+ */
+const inWindow = (now: Date) => {
+  const releaseFloor = new Date(now.getTime() - RELEASE_FEED_DAYS * 86_400_000);
+  return sql`(f.created_at > ${windowFloor(now).toISOString()}::timestamptz or (f.kind = 'release' and f.created_at > ${releaseFloor.toISOString()}::timestamptz))
+    and f.created_at <= ${now.toISOString()}::timestamptz`;
+};
 
 /** The cursor column on the reader's prefs row `up`. A closed pair, never a caller's string. */
 const cursorOf = (cursor: FeedCursor) => (cursor === "feed_seen_at" ? sql`up.feed_seen_at` : sql`up.friends_seen_at`);
@@ -241,7 +310,15 @@ export type FeedLore = {
   arc: string | null; week: number; weeks: number | null;
 };
 
+/** One of a release's three hero cards as the feed carries it (Set release R2): left side, headliner, right side. */
+export type FeedReleaseCard = { oracleId: string; name: string; image: string | null; art: string | null; identity: string[] };
+
+/** A release as the feed carries it: its main code, its name, its Commander decks' count and its hero's cards. */
+/** `cards`: the hero printings the catalog has, left side, headliner, right side, in that order; `headliner` by position. */
+export type FeedRelease = { code: string; name: string; decks: number; cards: FeedReleaseCard[]; headliner: FeedReleaseCard | null };
+
 export type FeedItem =
+  | (FeedBase & { kind: "release"; release: FeedRelease; href: string })
   | (FeedBase & { kind: "new-set"; code: string; name: string; href: string })
   | (FeedBase & { kind: "lore"; lore: FeedLore; href: string })
   | (FeedBase & { kind: "new-precon"; fileName: string; name: string; setCode: string; href: string })
@@ -282,6 +359,10 @@ export function toFeedItem(r: FeedRow): FeedItem {
     return { ...base, kind: r.kind, fileName: r.file_name!, name: r.name!, setCode: r.code!, href: `/decks/precons/${encodeURIComponent(r.file_name!)}` };
   }
   if (isAnnouncementKind(r.kind)) return { ...base, kind: r.kind, post: toPost(r.data ?? {}, r.name ?? "") };
+  if (r.kind === "release") {
+    const release = toRelease(r.data ?? {}, r.code ?? r.key.replace(/^release:/, ""), r.name ?? "");
+    return { ...base, kind: r.kind, release, href: `/release/${encodeURIComponent(release.code)}` };
+  }
   if (r.kind === "lore") {
     const lore = toLore(r.data ?? {}, r.name ?? "", r.key);
     return { ...base, kind: r.kind, lore, href: `/lore/${encodeURIComponent(lore.slug)}` };
@@ -300,6 +381,23 @@ export function toFeedItem(r: FeedRow): FeedItem {
 
 const text = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
 const count = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/**
+ * A release's `data`, read defensively (it is jsonb): a hero printing the catalog lacks yet is left out of `cards`. The
+ * headliner is read by its position (the middle of the three) BEFORE that, so a missing side never puts a side commander
+ * in its place.
+ */
+export function toRelease(d: Record<string, unknown>, code: string, name: string): FeedRelease {
+  const slots = (Array.isArray(d.cards) ? d.cards : []).map((x): FeedReleaseCard | null => {
+    if (!x || typeof x !== "object") return null;
+    const c = x as Record<string, unknown>;
+    const oracleId = text(c.oracle);
+    const cardName = text(c.name);
+    if (!oracleId || !cardName) return null;
+    return { oracleId, name: cardName, image: text(c.image), art: text(c.art), identity: Array.isArray(c.identity) ? c.identity.filter((v): v is string => typeof v === "string") : [] };
+  });
+  return { code, name, decks: count(d.decks) ?? 0, cards: slots.filter((c): c is FeedReleaseCard => c !== null), headliner: slots[1] ?? null };
+}
 
 /** A piece's `data`, read defensively (it is jsonb); the slug falls back to the key's own. */
 export function toLore(d: Record<string, unknown>, name: string, key: string): FeedLore {

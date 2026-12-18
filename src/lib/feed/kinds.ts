@@ -23,11 +23,11 @@ export type AnnouncementFeedKind = (typeof ANNOUNCEMENT_KINDS)[number];
  * In Settings' order: the three Announcements kinds sit after New precons (handoff README, call 7), and Card of the week
  * is the last row (Lore handoff S1).
  */
-export const FEED_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo", "lore"] as const;
+export const FEED_KINDS = ["release", "new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo", "lore"] as const;
 
 export type FeedKind = (typeof FEED_KINDS)[number];
 
-export const CATALOG_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "lore"] as const satisfies readonly FeedKind[];
+export const CATALOG_KINDS = ["release", "new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "lore"] as const satisfies readonly FeedKind[];
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 
 export const STORED_KINDS = ["price-drop", "trade-match", "spare-request", "trade", "combo", "spare-share"] as const satisfies readonly FeedKind[];
@@ -38,9 +38,9 @@ export const isAnnouncementKind = (k: unknown): k is AnnouncementFeedKind => typ
 
 /**
  * Every kind a `push_outbox` row may carry (its `push_outbox_kind_check`): every feed kind. Spelled in the order the
- * constraint was generated in (migration 0193, then `trade` after `spare-request` in 0277, then `spare-share` after `combo` in 0281, then `lore` last in 0307), so the schema renders the same check as the migration.
+ * constraint was generated in (migration 0193, then `trade` after `spare-request` in 0277, then `spare-share` after `combo` in 0281, then `lore` in 0307, then `release` last in 0308), so the schema renders the same check as the migration.
  */
-export const PUSH_OUTBOX_KINDS = ["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "trade", "combo", "spare-share", ...ANNOUNCEMENT_KINDS, "lore"] as const satisfies readonly FeedKind[];
+export const PUSH_OUTBOX_KINDS = ["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "trade", "combo", "spare-share", ...ANNOUNCEMENT_KINDS, "lore", "release"] as const satisfies readonly FeedKind[];
 
 /**
  * The seat notice's push kind (Rule 0 revisions, item 6): a `push_outbox` kind that is NOT a feed kind. It is a toast plus a
@@ -64,7 +64,7 @@ export const PUSH_OUTBOX_ALL_KINDS = [...PUSH_OUTBOX_KINDS, SEAT_PUSH_KIND, LOG_
  * answer, so it is heard of by default, and Wizards' own announcements start on (handoff README, call 7). A default-on kind is on while it is stamped in `feed_kinds` or absent from both
  * `feed_kinds` and `feed_kinds_declined`; turned off, it moves to `feed_kinds_declined`. Every other kind starts off.
  */
-export const DEFAULT_ON_KINDS = ["spare-request", "trade", "spare-share", ...ANNOUNCEMENT_KINDS, "lore"] as const satisfies readonly FeedKind[];
+export const DEFAULT_ON_KINDS = ["spare-request", "trade", "spare-share", ...ANNOUNCEMENT_KINDS, "lore", "release"] as const satisfies readonly FeedKind[];
 export const isDefaultOn = (k: FeedKind): boolean => (DEFAULT_ON_KINDS as readonly FeedKind[]).includes(k);
 
 const KIND_SET = new Set<string>(FEED_KINDS);
@@ -78,7 +78,7 @@ export const isStoredKind = (k: unknown): k is StoredKind => typeof k === "strin
  * Home, waiting on you first. Every kind appears exactly once here or in `NEVER_LEADS`.
  */
 export const LEAD_PRIORITY: readonly FeedKind[] = [
-  "spare-request", "trade", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair", "lore",
+  "spare-request", "trade", "release", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair", "lore",
 ];
 
 /**
@@ -147,8 +147,9 @@ const waits = (i: { kind: FeedKind } & MaybeAnswer): boolean => {
 export function leadStory<T extends { kind: FeedKind; unseen: boolean; createdAt: Date; key?: string } & MaybeAnswer>(items: readonly T[], answerable: ReadonlySet<string> = new Set()): T | null {
   let best: T | null = null;
   for (const item of items) {
-    // An ask that still waits on the reader leads seen or not (Q16 A): unseen is the rule for news only.
-    const open = item.key !== undefined && answerable.has(item.key) && waits(item);
+    // An ask that still waits on the reader leads seen or not (Q16 A): unseen is the rule for news only. A release in its
+    // lead window (`releaseLeadKeys`, Set release R9) leads seen or not too, and is never "waiting" in the feed's order.
+    const open = item.key !== undefined && answerable.has(item.key) && (waits(item) || item.kind === "release");
     if ((!item.unseen && !open) || item.answer || NEVER_LEADS.includes(item.kind)) continue;
     if (!best) {
       best = item;

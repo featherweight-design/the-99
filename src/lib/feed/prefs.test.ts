@@ -10,8 +10,8 @@ import {
 import { DEFAULT_ON_KINDS, FEED_KINDS, isAnnouncementKind, type FeedKind } from "./kinds";
 
 /** The scope of a form drawn with ANNOUNCEMENTS_ENABLED off: every kind but Wizards' three, so they are never touched. */
-// The form with the Announcements and Card of the week switches off: none of the four is offered.
-const noPosts = FEED_KINDS.filter((k) => !isAnnouncementKind(k) && k !== "lore");
+// The form with the Announcements, Card of the week and Release switches off: none of the five is offered.
+const noPosts = FEED_KINDS.filter((k) => !isAnnouncementKind(k) && k !== "lore" && k !== "release");
 const POSTS = ["secret-lair", "commander-decklists", "wizards-news"] as const;
 
 /** A resolved env for a test. */
@@ -73,23 +73,24 @@ describe("nextFeedPrefs (the map after a save)", () => {
 describe("a default-on kind (spare-request, G4; Wizards' three)", () => {
   const none = { map: {}, declined: [] as FeedKind[] };
   it("is on for a reader who never chose, and only those", () => {
-    expect(effectiveKinds(none)).toEqual([...POSTS, "spare-request", "spare-share", "trade", "lore"]);
-    expect(effectiveKinds({ map: { combo: EARLIER }, declined: [] })).toEqual([...POSTS, "spare-request", "spare-share", "trade", "combo", "lore"]);
-    expect(effectiveKinds({ map: {}, declined: ["spare-request"] })).toEqual([...POSTS, "spare-share", "trade", "lore"]);
+    // Releases is first in FEED_KINDS order (Set release R10).
+    expect(effectiveKinds(none)).toEqual(["release", ...POSTS, "spare-request", "spare-share", "trade", "lore"]);
+    expect(effectiveKinds({ map: { combo: EARLIER }, declined: [] })).toEqual(["release", ...POSTS, "spare-request", "spare-share", "trade", "combo", "lore"]);
+    expect(effectiveKinds({ map: {}, declined: ["spare-request"] })).toEqual(["release", ...POSTS, "spare-share", "trade", "lore"]);
     expect(effectiveKinds({ map: {}, declined: [...DEFAULT_ON_KINDS] })).toEqual([]);
   });
 
   it("left alone by a save, writes nothing for it", () => {
     expect(nextFeedPrefs(none, ["spare-request", "spare-share", "trade"], NOW, noPosts)).toBeNull();
     expect(nextFeedPrefs(none, ["spare-request", "spare-share", "trade", "combo"], NOW, noPosts)).toEqual({ map: { combo: NOW.toISOString() }, declined: [] });
-    expect(nextFeedPrefs(none, [...POSTS, "spare-request", "spare-share", "trade", "lore"], NOW)).toBeNull();
+    expect(nextFeedPrefs(none, ["release", ...POSTS, "spare-request", "spare-share", "trade", "lore"], NOW)).toBeNull();
   });
 
   it("turned off: off the map and onto the declined list", () => {
     expect(nextFeedPrefs(none, [], NOW, noPosts)).toEqual({ map: {}, declined: ["spare-request", "spare-share", "trade"] });
     expect(nextFeedPrefs({ map: { "spare-request": EARLIER }, declined: [] }, ["spare-share", "trade"], NOW, noPosts)).toEqual({ map: {}, declined: ["spare-request"] });
-    // A form that offers them (the switches on) and leaves them unselected declines Wizards' three and Card of the week too, in FEED_KINDS order.
-    expect(nextFeedPrefs(none, ["spare-request", "spare-share", "trade"], NOW)).toEqual({ map: {}, declined: [...POSTS, "lore"] });
+    // A form that offers them (the switches on) and leaves them unselected declines Releases, Wizards' three and Card of the week too, in FEED_KINDS order.
+    expect(nextFeedPrefs(none, ["spare-request", "spare-share", "trade"], NOW)).toEqual({ map: {}, declined: ["release", ...POSTS, "lore"] });
   });
 
   it("turned on again: off the declined list and stamped NOW, so what arrived while off never comes back", () => {
@@ -164,8 +165,8 @@ describe("setFeedKinds", () => {
   it("inserts the reader's row when there is none", async () => {
     const { q, writes } = fake(undefined);
     expect(await setFeedKinds("u", ["new-set", "spare-request", "spare-share", "trade"], NOW, undefined, q)).toBe(true);
-    // The whole set offered, Wizards' three and Card of the week unselected: declined.
-    expect(writes).toEqual([{ userId: "u", feedKinds: { "new-set": NOW.toISOString() }, feedKindsDeclined: [...POSTS, "lore"] }]);
+    // The whole set offered, Releases, Wizards' three and Card of the week unselected: declined.
+    expect(writes).toEqual([{ userId: "u", feedKinds: { "new-set": NOW.toISOString() }, feedKindsDeclined: ["release", ...POSTS, "lore"] }]);
   });
 
   it("re-reads and decides again when another save landed first", async () => {

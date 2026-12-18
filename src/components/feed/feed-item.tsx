@@ -46,6 +46,7 @@ import { AnswerPresses, receiptText, useSpareAnswer, type Answer } from "../soci
 import { TradeAskLabel, tradeAskAria, useTradeAsk } from "../social/trade-ask";
 import { useAnswerSheet } from "../home/answer-sheet";
 import { feedAge } from "../../lib/feed/age";
+import { releaseCopy } from "../../lib/copy/release";
 import { friendShareCopy } from "../../lib/copy/friend-share";
 import { shortName } from "../../lib/cards/short-name";
 import { dropLines, saleAhead } from "../../lib/feed/drop-lines";
@@ -71,6 +72,9 @@ export function feedText(item: FeedView): { title: string | PersonParts; line: R
         line: item.owned ? c.line.newPrecon(item.owned.owned, item.owned.of) : null,
         press: c.press.newPrecon,
       };
+    case "release":
+      // Set release (R9): the set is out, the reader's fitting decks and the Commander decks, See the release.
+      return { title: releaseCopy.home.title(item.release?.name ?? item.name ?? ""), line: releaseCopy.home.line(item.release?.fitDecks, item.release?.decks ?? 0), press: c.press.release };
     case "lore":
       // Card of the week (Lore handoff H1): the card, the piece's title and hook, and Read the story.
       return { title: item.lore?.title ?? item.name ?? "", line: item.lore?.hook || null, press: c.press.lore };

@@ -52,6 +52,9 @@ export const FLAGS = [
   { name: "PUBLIC_DECK_LINKS_ENABLED", kind: "feature" },
   { name: "PUBLIC_LANDING_ENABLED", kind: "plumbing" },
   { name: "PUBLIC_PAGES_ENABLED", kind: "plumbing" },
+  // Set release (handoff G4, readiness C6): the release page, the `release` What's new kind, the takeover and the precon
+  // buy links. A feature, so a staging tester can have it per account; the admin preview route works either way (R17).
+  { name: "RELEASE_ENABLED", kind: "feature" },
   { name: "SCAN_LAB_ENABLED", kind: "plumbing" },
   { name: "STORE_PREFERENCE_ENABLED", kind: "feature" },
   { name: "SUGGESTED_CHANGES_V2_ENABLED", kind: "model" },

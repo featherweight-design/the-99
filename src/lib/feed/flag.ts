@@ -5,6 +5,7 @@
  */
 import { announcementsEnabled } from "../announcements/flag";
 import { loreEnabled } from "../lore/flag";
+import { releaseEnabled } from "../releases/flag";
 import { FEED_KINDS, type FeedKind } from "./kinds";
 
 /**
@@ -30,6 +31,8 @@ export function feedKindAvailable(kind: FeedKind, env: NodeJS.ProcessEnv): boole
       return announcementsEnabled(env);
     case "lore":
       return loreEnabled(env);
+    case "release":
+      return releaseEnabled(env);
   }
 }
 

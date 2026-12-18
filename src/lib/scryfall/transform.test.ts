@@ -24,7 +24,15 @@ describe("toCardRow", () => {
       layout: "normal", backImageUri: null,
       gameChanger: false,
       gameChangerCategory: null,
+      edhrecRank: null,
     });
+  });
+
+  it("keeps Scryfall's edhrec_rank as a positive whole number, else null", () => {
+    expect(toCardRow({ ...solRing, edhrec_rank: 1 })?.edhrecRank).toBe(1);
+    expect(toCardRow({ ...solRing, edhrec_rank: 0 })?.edhrecRank).toBeNull();
+    expect(toCardRow({ ...solRing, edhrec_rank: 2.5 })?.edhrecRank).toBeNull();
+    expect(toCardRow({ ...solRing, edhrec_rank: "12" } as never)?.edhrecRank).toBeNull();
   });
 
   it("reads game_changer as a strict true", () => {

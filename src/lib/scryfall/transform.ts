@@ -12,6 +12,8 @@ export type CardRow = {
   /** Scryfall's `game_changer_category` (Dec 14, 2026): "fastmana", "combo", "disruption",
    *  "advantage" or "tutor". Null off the Game Changers list. */
   gameChangerCategory: string | null;
+  /** Scryfall's `edhrec_rank`, null when EDHREC has not ranked the card. */
+  edhrecRank: number | null;
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw Scryfall bulk JSON is untyped by design; toCardRow narrows it.
 export type ScryfallCard = Record<string, any>;
@@ -73,6 +75,8 @@ export function toCardRow(raw: ScryfallCard): CardRow | null {
     // WotC's category within that list (`fastmana`, `combo`, ...). A string or null, never
     // guessed: a value Scryfall adds later is stored as given and only `fastmana` is read.
     gameChangerCategory: typeof raw.game_changer_category === "string" ? raw.game_changer_category : null,
+    // A positive whole number or null: anything else in the untyped bulk reads as unranked.
+    edhrecRank: Number.isInteger(raw.edhrec_rank) && raw.edhrec_rank > 0 ? raw.edhrec_rank : null,
   };
 }
 

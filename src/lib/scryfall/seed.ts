@@ -27,6 +27,7 @@ const upsert = (exec: Pick<typeof db, "insert">, rows: CardRow[]) =>
       layout: sql`excluded.layout`,
       backImageUri: sql`excluded.back_image_uri`,
       gameChanger: sql`excluded.game_changer`,
+      edhrecRank: sql`excluded.edhrec_rank`,
       // A Game Changer keeps its stored category when a bulk entry comes without one (the bracket_rules_dec26 migration seeds the 59, and
       // a file missing the field must not wipe them, or no deck counts fast mana); a card that is no longer a Game
       // Changer has none.
