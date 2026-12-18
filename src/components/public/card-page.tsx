@@ -39,6 +39,36 @@ function identityDot(identity: string[]): string | null {
 const rarityLabel = (rarity: string) => c.rarity[rarity] ?? rarity.charAt(0).toUpperCase() + rarity.slice(1);
 
 /**
+ * Card of the week C1: the pictured printing's flavor text in italics, then its art credit (every face's artist). Plain text: the artist
+ * search *Art by* will open is not built yet (READINESS gap 2). Draws nothing when the printing has neither.
+ */
+function PrintingLore({ card }: { card: PublicCard }) {
+  // A two-faced printing's flavor text is joined like its rules text: each face's words draw under that face's name,
+  // a face with none draws nothing, and the back's carries the same `// <name>` mark the rules use.
+  // A printing can have more faces than its oracle row (a reversible card): a part with no oracle face to name draws
+  // with no mark, and words repeated on both faces draw once.
+  const flavorParts = (card.flavorText ?? "").split(FACE_BREAK)
+    .map((text, face) => ({ face, text, label: face > 0 && card.faces[face] ? `// ${card.faces[face].name}` : null }))
+    .filter((part, i, all) => part.text.trim() !== "" && all.findIndex((p) => p.text === part.text) === i);
+  if (flavorParts.length === 0 && !card.artist) return null;
+  return (
+    <div data-testid="public-printing-lore" className="mt-[14px] flex flex-col gap-[10px]">
+      {flavorParts.map((part) => (
+        <p key={part.face} className="m-0 whitespace-pre-line text-[15px] md:text-[16px] leading-[1.6] italic text-[color:var(--fg-muted)]">
+          {part.label ? <span className="mr-[8px] font-mono text-[11px] not-italic text-[color:var(--fg-faint)]">{part.label}</span> : null}
+          {part.text}
+        </p>
+      ))}
+      {card.artist ? (
+        <p className="m-0 font-mono text-[11.5px] text-[color:var(--fg-muted)]">
+          {c.artBy} <span className="text-[color:var(--fg)]">{card.artist}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * The rules text, both faces of a two-faced card split by a `// <back name>` rule (A2). The catalog joins the faces with a
  * `//` line; a card whose text holds one face (a `transform` with no back text) draws that face alone, with no rule.
  */
@@ -234,6 +264,7 @@ export function PublicCardPage({
               </p>
             </div>
             {card.oracleText ? <RulesText text={card.oracleText} keywords={card.keywords} faces={card.faces} /> : null}
+            <PrintingLore card={card} />
             <BracketFacts card={card} />
             <FactsRow card={card} />
             <PublicPrintings

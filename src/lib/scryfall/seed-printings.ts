@@ -245,6 +245,10 @@ export async function seedPrintings(): Promise<SeedPrintingsResult> {
         booster: sql`excluded.booster`,
         rarity: sql`excluded.rarity`,
         illustrationId: sql`excluded.illustration_id`,
+        flavorText: sql`excluded.flavor_text`,
+        artist: sql`excluded.artist`,
+        artistIds: sql`excluded.artist_ids`,
+        storySpotlight: sql`excluded.story_spotlight`,
       },
     });
     upserted += batch.length;

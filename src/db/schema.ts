@@ -164,6 +164,23 @@ export const printings = pgTable("printings", {
    * has not assigned one; a reader leaves a null row ungrouped, which is where it stood before.
    */
   illustrationId: uuid("illustration_id"),
+  /**
+   * The flavor text printed on THIS printing (Card of the week, C1). Printing-level: a reprint
+   * often carries different flavor text, or none. Top level, else every face's joined by `\n//\n` the way
+   * `cards.oracle_text` joins rules text (an empty part for a face with none).
+   * Null when the printing has none, and on every row written before this column existed
+   * until the next catalog refresh fills it.
+   */
+  flavorText: text("flavor_text"),
+  /** The artist credited on THIS printing ("Lie Setiawan"); a two-faced one names every face's artist, "A & B". */
+  artist: text("artist"),
+  /** Scryfall's artist ids for THIS printing, for an artist search that survives a renamed credit. */
+  artistIds: uuid("artist_ids").array(),
+  /**
+   * Scryfall's Story Spotlight flag: this card illustrates a Magic Story moment. Nullable for the
+   * same reason as `booster`: an unwritten row has no answer, and false would claim one.
+   */
+  storySpotlight: boolean("story_spotlight"),
 }, (t) => [
   index("printings_oracle_set_idx").on(t.oracleId, t.setCode),
   // Set-first, because every set-collection read filters on set_code alone and the

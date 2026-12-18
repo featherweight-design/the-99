@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const resolve = vi.hoisted(() => vi.fn());
 vi.mock("./resolve", async (orig) => ({ ...(await orig<typeof import("./resolve")>()), resolvePublicSlug: resolve }));
 
-import { PRINTINGS_LIMIT, commanderPageQuery, loadPublicCard, printingsQuery, splitFaces } from "./card";
+import { PRINTINGS_LIMIT, commanderPageQuery, loadPublicCard, picturedLoreQuery, printingsQuery, splitFaces } from "./card";
 import { loadPublicCommander, signatureQuery, SIGNATURE_LIMIT } from "./commander";
 import { cardsByPrefixQuery } from "./resolve";
 
@@ -36,6 +36,13 @@ describe("the card loader", () => {
     expect(q.sql).toMatch(/from "printings" where "printings"\."oracle_id" = \$1 order by "printings"\."scryfall_id" = \$2 desc, "printings"\."set_code" asc, nullif\(regexp_replace\("printings"\."collector_number", '\[\^0-9\]\.\*\$', ''\), ''\)::int nulls last, "printings"\."collector_number" asc limit \$3/);
     expect(q.params).toEqual([ID, PICTURED, PRINTINGS_LIMIT + 1]);
     expect(q.sql).not.toMatch(/printing_prices/);
+  });
+
+  it("reads the pictured printing's flavor text and artist by its primary key, one row at most", () => {
+    const PICTURED = "9a1b2c3d-0000-4000-8000-000000000001";
+    const q = picturedLoreQuery(PICTURED).toSQL();
+    expect(q.sql).toMatch(/^select "flavor_text", "artist" from "printings" where "printings"\."scryfall_id" = \$1 limit \$2$/);
+    expect(q.params).toEqual([PICTURED, 1]);
   });
 
   it("asks whether a commander page exists by the support table's key alone, one row at most", () => {

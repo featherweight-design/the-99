@@ -36,6 +36,12 @@ export type PublicCard = {
    */
   scryfallId: string;
   artCropUri: string | null;
+  /**
+   * The PICTURED printing's flavor text and artist credit (Card of the week C1), so the words under the rules belong to the
+   * printing pictured. A two-faced printing's flavor text is each face's, joined like `oracleText`; its artist names every face's. Null when that printing has none, or before the catalog refresh fills the columns.
+   */
+  flavorText: string | null;
+  artist: string | null;
   /** Null for every layout with one face or one image. The catalog holds no separate back-face text. */
   backImageUri: string | null;
   layout: string;
@@ -77,6 +83,12 @@ export function printingsQuery(oracleId: string, pictured: string) {
     .limit(PRINTINGS_LIMIT + 1);
 }
 
+/** The pictured printing's flavor text and artist (C1). No row (a card whose printing is not ingested) reads as none. */
+export function picturedLoreQuery(scryfallId: string) {
+  return db.select({ flavorText: printings.flavorText, artist: printings.artist })
+    .from(printings).where(eq(printings.scryfallId, scryfallId)).limit(1);
+}
+
 /** Whether the card has a commander page: one indexed lookup on `commander_support`'s key, nothing read from the row. */
 export function commanderPageQuery(oracleId: string) {
   return db.select({ oracleId: commanderSupport.commanderOracleId }).from(commanderSupport)
@@ -95,8 +107,9 @@ export async function loadPublicCard(slug: string): Promise<PublicCardResult> {
   if (hit.kind !== "ok") return hit;
   const [row] = await db.select().from(cards).where(eq(cards.oracleId, hit.oracleId));
   if (!row) return { kind: "not-found" };
-  const [flags, rows, commander] = await Promise.all([
+  const [flags, rows, commander, lore] = await Promise.all([
     loadBracketFlags([row.oracleId]), printingsQuery(row.oracleId, row.scryfallId), commanderPageQuery(row.oracleId),
+    picturedLoreQuery(row.scryfallId),
   ]);
   const canonical = publicSlug(row.name, row.oracleId);
   const card: PublicCard = {
@@ -104,6 +117,7 @@ export async function loadPublicCard(slug: string): Promise<PublicCardResult> {
     manaCost: row.manaCost, cmc: row.cmc, colorIdentity: row.colorIdentity, typeLine: row.typeLine,
     oracleText: row.oracleText, keywords: row.keywords, commanderLegal: row.commanderLegal, rarity: row.rarity,
     gameChanger: row.gameChanger, imageUri: row.imageUri, scryfallId: row.scryfallId, artCropUri: row.artCropUri, backImageUri: row.backImageUri,
+    flavorText: lore[0]?.flavorText ?? null, artist: lore[0]?.artist ?? null,
     layout: row.layout, faces: splitFaces(row.name, row.typeLine),
     bracket: flags.get(row.oracleId) ?? NO_BRACKET_FLAGS,
     // One row past the limit is read so a card with exactly the limit is not called capped.

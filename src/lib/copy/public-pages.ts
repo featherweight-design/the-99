@@ -34,6 +34,8 @@ export const publicPagesCopy = {
     /** Shipped (card details' heading). */
     bracketFacts: "Bracket facts",
     printings: "Printings",
+    /** Card of the week C1: the pictured printing's artist credit, plain text until the artist search lands. */
+    artBy: "Art by",
     printingsCapped: "first 40",
     printingsNote: "Each opens that printing on Scryfall. ◇ is the one pictured.",
     printingsNoteNoImage: "Each opens that printing on Scryfall. ◇ is the catalog’s main printing.",

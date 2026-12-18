@@ -32,7 +32,8 @@ const printing = (over: Partial<PrintingRow>): PrintingRow => ({
   scryfallId: "id", oracleId: "o", setCode: "ecl", collectorNumber: "1",
   imageUri: null, imageUriSmall: null, artCropUri: null, backImageUri: null,
   finishes: ["nonfoil"], isVariant: false,
-  flavorName: null, booster: false, rarity: "common", illustrationId: null, ...over,
+  flavorName: null, booster: false, rarity: "common", illustrationId: null,
+  flavorText: null, artist: null, artistIds: null, storySpotlight: null, ...over,
 });
 
 describe("classifyPrinting", () => {
@@ -54,8 +55,46 @@ describe("classifyPrinting", () => {
       booster: null,
       rarity: null,
       illustrationId: null,
+      flavorText: null,
+      artist: null,
+      artistIds: null,
+      storySpotlight: null,
     });
   });
+
+  it("carries the printing's flavor text, artist, artist ids and Story Spotlight flag (Card of the week C2)", () => {
+    const id = "dddddddd-0000-4000-8000-000000000001";
+    const row = asPrinting({
+      ...plains, flavor_text: "The great thrill of perfection is that we'll always be chasing it.",
+      artist: "Lie Setiawan", artist_ids: [id, "not-a-uuid"], story_spotlight: true,
+    });
+    expect(row.flavorText).toBe("The great thrill of perfection is that we'll always be chasing it.");
+    expect(row.artist).toBe("Lie Setiawan");
+    expect(row.artistIds).toEqual([id]);
+    expect(row.storySpotlight).toBe(true);
+    // Absent keys stay unknown, never false or empty.
+    expect(asPrinting({ ...plains, story_spotlight: undefined }).storySpotlight).toBeNull();
+    expect(asPrinting({ ...plains, artist_ids: ["not-a-uuid"] }).artistIds).toBeNull();
+  });
+
+  it("reads a two-faced printing's flavor text and artist from every face, so the back's words and artist are kept", () => {
+    const front = "dddddddd-0000-4000-8000-000000000002";
+    const back = "dddddddd-0000-4000-8000-000000000003";
+    const dfc = { ...plains, layout: "transform", image_uris: undefined, card_faces: [
+      { name: "Front", flavor_text: "Front words.", artist: "Front Artist", artist_id: front, image_uris: plains.image_uris },
+      { name: "Back", flavor_text: "Back words.", artist: "Back Artist", artist_id: back, image_uris: plains.image_uris },
+    ] };
+    // Scryfall's top-level credit on a two-faced entry can name the front's artist alone: the faces win.
+    const row = asPrinting({ ...dfc, artist: "Front Artist", artist_ids: [front] });
+    expect(row.flavorText).toBe("Front words.\n//\nBack words.");
+    expect(row.artist).toBe("Front Artist & Back Artist");
+    expect(row.artistIds).toEqual([front, back]);
+    // One artist for both faces is credited once; a face with no flavor text keeps its (empty) place.
+    const same = { ...dfc, card_faces: [{ ...dfc.card_faces[0], flavor_text: undefined }, { ...dfc.card_faces[1], artist: "Front Artist" }] };
+    expect(asPrinting(same).artist).toBe("Front Artist");
+    expect(asPrinting(same).flavorText).toBe("\n//\nBack words.");
+  });
+
 
   it("carries the artwork's illustration id, from face 0 when the top level has none", () => {
     const art = "cccccccc-0000-4000-8000-000000000001";

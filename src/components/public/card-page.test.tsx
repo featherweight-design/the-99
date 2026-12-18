@@ -17,6 +17,7 @@ const rootha: PublicCard = {
   manaCost: "{2}{U}{R}", cmc: 4, colorIdentity: ["U", "R"], typeLine: "Legendary Creature — Orc Sorcerer",
   oracleText: "At the beginning of combat on your turn, create a token.", keywords: [], commanderLegal: true, rarity: "mythic",
   gameChanger: false, imageUri: "https://cards.example/rootha.jpg", scryfallId: "soc-8", artCropUri: null, backImageUri: null, layout: "normal",
+  flavorText: null, artist: null,
   faces: [{ name: "Rootha, Mastering the Moment", typeLine: "Legendary Creature — Orc Sorcerer" }],
   bracket: NO_BRACKET_FLAGS, printings: [printing("soc", "8")], printingsCapped: false, commanderSlug: "rootha-mastering-the-moment-0b3f2c9e6a41",
 };
@@ -51,6 +52,34 @@ describe("the public card page", () => {
     expect(screen.queryByTestId("public-bracket-facts")).toBeNull();
     expect(screen.queryByTestId("public-rules-face-rule")).toBeNull();
     expect(screen.queryByRole("button", { name: /Turn over/ })).toBeNull();
+  });
+
+  it("draws the pictured printing's flavor text and art credit under the rules, and nothing when it has neither", () => {
+    const { unmount } = draw({ ...rootha, flavorText: "The great thrill of perfection is that we’ll always be chasing it.", artist: "Lie Setiawan" });
+    const lore = within(screen.getByTestId("public-printing-lore"));
+    expect(lore.getByText("The great thrill of perfection is that we’ll always be chasing it.")).toBeTruthy();
+    expect(screen.getByTestId("public-printing-lore").textContent).toContain(`${publicPagesCopy.card.artBy} Lie Setiawan`);
+    // Plain text until the artist search lands: no link to nowhere.
+    expect(lore.queryByRole("link")).toBeNull();
+    unmount();
+    draw({ ...rootha, flavorText: null, artist: "Lie Setiawan" });
+    expect(screen.getByTestId("public-printing-lore").textContent).toBe(`${publicPagesCopy.card.artBy} Lie Setiawan`);
+  });
+
+  it("draws a two-faced printing's flavor text under each face's name, and skips a face with none", () => {
+    const { unmount } = draw({ ...valki, flavorText: "Lies first.\n//\nThen the truth.", artist: "Yongjae Choi & Another Artist" });
+    const lore = screen.getByTestId("public-printing-lore");
+    expect(lore.textContent).toContain("Lies first.");
+    expect(lore.textContent).toContain("// Tibalt, Cosmic ImpostorThen the truth.");
+    expect(lore.textContent).toContain(`${publicPagesCopy.card.artBy} Yongjae Choi & Another Artist`);
+    unmount();
+    draw({ ...valki, flavorText: "\n//\nThen the truth.", artist: null });
+    expect(screen.getByTestId("public-printing-lore").textContent).toBe("// Tibalt, Cosmic ImpostorThen the truth.");
+  });
+
+  it("draws no lore block for a printing with no flavor text or artist", () => {
+    draw(rootha);
+    expect(screen.queryByTestId("public-printing-lore")).toBeNull();
   });
 
   it("links the card to its commander page only when it has one", () => {

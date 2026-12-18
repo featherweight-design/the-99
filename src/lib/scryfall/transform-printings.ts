@@ -53,6 +53,14 @@ export type PrintingRow = {
    * top level carries none. Null when Scryfall has not assigned one.
    */
   illustrationId: string | null;
+  /** This printing's flavor text: every face's joined by `\n//\n` (empty part for a face with none), else the top level's. */
+  flavorText: string | null;
+  /** The artist credit: every face's distinct artist joined by " & ", else the top level's. */
+  artist: string | null;
+  /** Scryfall's artist ids (each face's `artist_id`, else the top level's `artist_ids`). Null when none are valid. */
+  artistIds: string[] | null;
+  /** Story Spotlight flag. Null, not false, when the key is absent. */
+  storySpotlight: boolean | null;
 };
 
 export type SkippedPrintingRow = { scryfallId: string; layout: string; name: string };
@@ -260,6 +268,15 @@ export function classifyPrinting(raw: Raw): PrintingClassification {
       // Checked as a uuid before it reaches a uuid column: one malformed value would fail
       // its whole upsert batch, and a picker that cannot group a printing loses nothing.
       illustrationId: uuidOrNull(raw.illustration_id) ?? uuidOrNull(faces?.[0]?.illustration_id),
+      // Card of the week (C1, C2). A two-faced layout carries these per face and none at the top
+      // level, so every face answers: the flavor text joined like the rules text, so the page can
+      // draw each face's words under its own name, and every face's artist credited, so the line
+      // stays true whichever face is turned up.
+      // The faces answer first: a two-faced entry's top-level credit may name only the front's artist.
+      flavorText: facesFlavorText(faces) ?? firstString(raw.flavor_text),
+      artist: facesArtist(faces) ?? firstString(raw.artist),
+      artistIds: artistIdsOf(faces?.map((f) => f.artist_id)) ?? artistIdsOf(raw.artist_ids),
+      storySpotlight: typeof raw.story_spotlight === "boolean" ? raw.story_spotlight : null,
     },
   };
 }
@@ -269,6 +286,29 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A uuid string, or null. */
 function uuidOrNull(value: unknown): string | null {
   return typeof value === "string" && UUID.test(value) ? value : null;
+}
+
+/**
+ * Each face's flavor text joined with the catalog's face break (`\n//\n`, as `cards.oracle_text` joins rules text), a
+ * face with none as an empty part so the parts stay aligned with the faces. Null when no face has any.
+ */
+function facesFlavorText(faces: Raw[] | undefined): string | null {
+  if (!faces || faces.length === 0) return null;
+  const parts = faces.map((f) => firstString(f.flavor_text) ?? "");
+  return parts.some((p) => p !== "") ? parts.join("\n//\n") : null;
+}
+
+/** Every face's artist, distinct, joined the way Scryfall credits two artists ("A & B"). Null when no face names one. */
+function facesArtist(faces: Raw[] | undefined): string | null {
+  const names = [...new Set((faces ?? []).map((f) => firstString(f.artist)).filter((n): n is string => n !== null))];
+  return names.length > 0 ? names.join(" & ") : null;
+}
+
+/** The valid uuids in an artist id list, or null when there are none. One bad id drops only itself. */
+function artistIdsOf(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const ids = value.map(uuidOrNull).filter((id): id is string => id !== null);
+  return ids.length > 0 ? ids : null;
 }
 
 /** A non-empty string, or null — the shape every optional Scryfall text field wants. */
