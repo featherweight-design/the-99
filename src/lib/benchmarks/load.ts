@@ -16,23 +16,26 @@ import type { BenchCard, BenchLine } from "./types";
 
 export type TextRow = { oracleId: string; oracleText: string | null; keywords: string[]; manaCost: string | null; colorIdentity: string[] };
 
+/** Where the reads run: the app's `db`, or a script's own read-only transaction (`spike:kill-turn`). */
+export type BenchmarkReader = Pick<typeof db, "select" | "execute">;
+
 /**
  * What the benchmarks read for one reading, from the list stored WITH it (`DeckProfile.cards`), so a
  * held or stale reading is graded on its own list (brief lock 2). Three reads, each on the list's ids:
  * the cards' text columns, their fresh labels, and the any-size combo rows. Null when a read fails:
  * the block then draws nothing, and the reading draws as it always has.
  */
-export async function loadBenchmarkInput(profile: DeckProfile): Promise<BenchmarkInput | null> {
+export async function loadBenchmarkInput(profile: DeckProfile, exec: BenchmarkReader = db): Promise<BenchmarkInput | null> {
   const ids = [...new Set([...profile.cards.map((c) => c.oracleId), ...profile.commanderOracleIds])];
   if (ids.length === 0) return null;
   try {
     const [text, labels, combos] = await Promise.all([
-      db.select({
+      exec.select({
         oracleId: cardsTable.oracleId, oracleText: cardsTable.oracleText, keywords: cardsTable.keywords,
         manaCost: cardsTable.manaCost, colorIdentity: cardsTable.colorIdentity,
       }).from(cardsTable).where(inArray(cardsTable.oracleId, ids)),
-      readLabels(ids),
-      db.execute(anySizeComboQuery(ids, profile.commanderOracleIds)),
+      readLabels(ids, exec),
+      exec.execute(anySizeComboQuery(ids, profile.commanderOracleIds)),
     ]);
     return benchmarkInput(profile, text, labels, combos.rows as ComboPieceRow[]);
   } catch (error) {

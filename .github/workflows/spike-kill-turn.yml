@@ -1,0 +1,74 @@
+name: Kill turn spike
+
+# Dispatch only, READ ONLY: the 2026-12-18 speed spike (`pnpm spike:kill-turn`), on PRODUCTION's stored readings, so it can
+# run without a local machine (the owner approved a read-only run). Every read runs in a read-only transaction; no write,
+# no model call. Fails closed: it refuses any database whose own `neon.branch_id` is not production's, before it reads.
+#
+# THIS REPOSITORY IS PUBLIC, and so are its Actions logs and artifacts. The log carries counts by bracket only. The owner's
+# own decks, by name, go to a file that is encrypted to `recipient_key` (an RSA public key, base64 of its PEM) before it is
+# uploaded; only the holder of the private key can read it. With no key, no names are written at all.
+#
+# Secret: `CATALOG_DATABASE_URL` in the `catalog-production` environment (as `Rules moves backfill`).
+on:
+  workflow_dispatch:
+    inputs:
+      recipient_key:
+        description: base64 of an RSA public key PEM; the owner's decks by name are encrypted to it (blank = no names)
+        type: string
+        default: ""
+
+concurrency:
+  group: spike-kill-turn
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Dispatch from main only: a branch dispatch would run that branch's code with production's secrets.
+    if: github.ref == 'refs/heads/main'
+    environment: catalog-production
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    env:
+      SPIKE_TARGET_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+      # Production's branch (`PRODUCTION_BRANCH`, scripts/lib/scratch-branch.mjs): the script checks the database is it.
+      SPIKE_TARGET_BRANCH: br-noisy-violet-a6vw4ess
+      RECIPIENT_KEY: ${{ github.event.inputs.recipient_key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Goldfish every stored reading
+        run: |
+          if [ -n "$RECIPIENT_KEY" ]; then
+            # The owner's account, fixed here by the SHA-256 of its user id (no id in this public file or its log), so a
+            # dispatch can never name anyone else's decks.
+            export SPIKE_NAMED_USER_SHA256=364814013158ec6d9c566d7f670e2e49d7c9b229cdf61ff697a14f8f33deaeb9
+            export SPIKE_NAMED_OUT="$RUNNER_TEMP/named.txt"
+          fi
+          pnpm --silent spike:kill-turn
+      - name: Encrypt the named file
+        if: env.RECIPIENT_KEY != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          printf '%s' "$RECIPIENT_KEY" | base64 -d > "$RUNNER_TEMP/recipient.pem"
+          # Hex text, not raw bytes: `-pass file:` reads the first line as a C string, so a raw key could stop at a 0x00 or 0x0a.
+          openssl rand -hex 32 > "$RUNNER_TEMP/k"
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -in "$RUNNER_TEMP/named.txt" -out "$RUNNER_TEMP/out/named.enc"
+          openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/recipient.pem" -pkeyopt rsa_padding_mode:oaep -in "$RUNNER_TEMP/k" -out "$RUNNER_TEMP/out/key.enc"
+          rm -f "$RUNNER_TEMP/named.txt" "$RUNNER_TEMP/k"
+      - if: env.RECIPIENT_KEY != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: kill-turn-named
+          path: ${{ runner.temp }}/out/
+          retention-days: 1

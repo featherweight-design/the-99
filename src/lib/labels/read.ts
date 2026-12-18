@@ -36,8 +36,8 @@ type Row = {
  *
  * Absent means the text path compares that card's pairs (the run plan's Task 5, Q1).
  */
-export async function readLabels(oracleIds: readonly string[]): Promise<Map<string, Job[]>> {
-  return freshLabels(await readLabelRows(oracleIds));
+export async function readLabels(oracleIds: readonly string[], exec: Executor = db): Promise<Map<string, Job[]>> {
+  return freshLabels(await readLabelRows(oracleIds, exec));
 }
 
 /** Anything that can run a raw query on this schema: the app's `db`, or a transaction on another
