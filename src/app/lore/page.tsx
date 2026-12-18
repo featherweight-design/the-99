@@ -14,7 +14,10 @@ import { observeAnonymousHit } from "../../lib/rate/anon";
  * nothing here reads a session or a per-reader switch. `LORE_ENABLED` is plumbing, decided with no account: off, a 404,
  * never a sign-in redirect. Not cached: a piece is out from its Monday 8 AM Central, read against the request's clock.
  */
-export const metadata: Metadata = { title: loreCopy.indexTitle, description: loreCopy.indexLead, alternates: { canonical: "/lore" } };
+export async function generateMetadata(): Promise<Metadata> {
+  if (!loreEnabled(await resolveFlags(null))) return {};
+  return { title: loreCopy.indexTitle, description: loreCopy.indexLead, alternates: { canonical: "/lore" } };
+}
 
 export default async function LoreIndexRoute() {
   if (!loreEnabled(await resolveFlags(null))) notFound();

@@ -50,7 +50,7 @@ export function LoreIndexView({ latest, arcs }: { latest: LoreIndexLatest | null
         <p className="m-0 max-w-[640px] rounded-[12px] [border:1px_solid_var(--border)] p-[16px] text-[14px] leading-[1.55] text-[color:var(--fg-muted)]">{copy.empty}</p>
       )}
 
-      {first && <ArcStrip arc={first} current={lead && lead.arc.id === first.id ? lead.week : null} />}
+      {first && <ArcStrip arc={first} current={lead && lead.arc.id === first.id ? lead.week : null} thisWeek={!!latest?.thisWeek} here={false} />}
 
       <section aria-labelledby="lore-how" className="flex max-w-[680px] flex-col gap-[8px]">
         <h2 id="lore-how" className="m-0 flex items-center gap-[9px] font-display text-[17px] font-semibold text-[color:var(--fg)]">
@@ -66,7 +66,7 @@ export function LoreIndexView({ latest, arcs }: { latest: LoreIndexLatest | null
             <span aria-hidden className="h-[7px] w-[7px] flex-none rotate-45 bg-[color:var(--accent)]" />
             {copy.earlierHead}
           </h2>
-          {earlier.map((arc) => <ArcStrip key={arc.id} arc={arc} current={null} />)}
+          {earlier.map((arc) => <ArcStrip key={arc.id} arc={arc} current={null} thisWeek={false} here={false} />)}
         </section>
       )}
     </main>

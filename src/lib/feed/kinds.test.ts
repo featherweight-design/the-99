@@ -47,7 +47,7 @@ describe("the feed's kinds", () => {
   it("makes Card of the week catalog family, default on, after the Announcements kinds, and last to lead", () => {
     expect(CATALOG_KINDS).toContain("lore");
     expect(isDefaultOn("lore")).toBe(true);
-    expect(FEED_KINDS[5]).toBe("lore");
+    expect(FEED_KINDS.at(-1)).toBe("lore");
     expect(LEAD_PRIORITY.at(-1)).toBe("lore");
   });
 });

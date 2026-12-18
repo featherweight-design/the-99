@@ -19,9 +19,11 @@
 export const ANNOUNCEMENT_KINDS = ["secret-lair", "commander-decklists", "wizards-news"] as const;
 export type AnnouncementFeedKind = (typeof ANNOUNCEMENT_KINDS)[number];
 
-/** In Settings' order: the three Announcements kinds sit after New precons (handoff README, call 7). */
-/** Card of the week (Lore handoff S1) follows the Announcements kinds. */
-export const FEED_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "lore", "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo"] as const;
+/**
+ * In Settings' order: the three Announcements kinds sit after New precons (handoff README, call 7), and Card of the week
+ * is the last row (Lore handoff S1).
+ */
+export const FEED_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo", "lore"] as const;
 
 export type FeedKind = (typeof FEED_KINDS)[number];
 

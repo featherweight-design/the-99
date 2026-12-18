@@ -48,7 +48,7 @@ export type FeedCursor = "feed_seen_at" | "friends_seen_at";
 /**
  * What a catalog branch is filtered by, beyond the arrival rules every reader shares: `moment` is the item's time (the
  * later of the stamp and the release day), `prefs` the reader's `user_prefs` row (LEFT joined: a reader with no row
- * reads every column null, so the gate decides), `id` the set's code, the precon's file name or the post's Contentful id.
+ * reads every column null, so the gate decides), `id` the set's code, the precon's file name, the post's Contentful id or the lore piece's slug.
  */
 export type CatalogGate = (at: { moment: SQL; prefs: SQL; id: SQL }) => SQL;
 

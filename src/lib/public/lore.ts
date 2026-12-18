@@ -29,7 +29,8 @@ export type PublicLorePiece = {
   card: LoreCard | null;
 };
 
-const out = (now: Date) => and(eq(lorePieces.state, "scheduled"), isNotNull(lorePieces.slug), lte(lorePieces.publishAt, now));
+/** Out: scheduled, with an address, and its publish moment passed. The only gate keeping drafts off the public pages. */
+export const loreOutWhere = (now: Date) => and(eq(lorePieces.state, "scheduled"), isNotNull(lorePieces.slug), lte(lorePieces.publishAt, now));
 
 /** The card lines a piece draws, from its printing. Null when the printing is not in the catalog. */
 export async function readLoreCard(scryfallId: string): Promise<LoreCard | null> {
@@ -55,7 +56,7 @@ export async function readOutWeeks(now: Date): Promise<Map<string, Map<number, L
     .from(lorePieces)
     .innerJoin(printings, eq(printings.scryfallId, lorePieces.scryfallId))
     .innerJoin(cards, eq(cards.oracleId, printings.oracleId))
-    .where(out(now));
+    .where(loreOutWhere(now));
   const byArc = new Map<string, Map<number, LoreOut>>();
   for (const r of rows) {
     const weeks = byArc.get(r.arcId) ?? new Map<number, LoreOut>();
@@ -80,41 +81,49 @@ async function finish(row: { slug: string | null; arcId: string; week: number; t
 
 /** One piece by its address, if it is out. Null for a draft, a piece not out yet, or an unknown slug: the page 404s. */
 export async function readOutPiece(slug: string, now: Date): Promise<PublicLorePiece | null> {
-  const [row] = await db.select(PIECE).from(lorePieces).where(and(eq(lorePieces.slug, slug), out(now))).limit(1);
+  const [row] = await db.select(PIECE).from(lorePieces).where(and(eq(lorePieces.slug, slug), loreOutWhere(now))).limit(1);
   return row ? finish(row) : null;
 }
 
 /** The newest piece out, for `/lore`'s This week. */
 export async function readLatestOut(now: Date): Promise<PublicLorePiece | null> {
-  const [row] = await db.select(PIECE).from(lorePieces).where(out(now)).orderBy(desc(lorePieces.publishAt)).limit(1);
+  const [row] = await db.select(PIECE).from(lorePieces).where(loreOutWhere(now)).orderBy(desc(lorePieces.publishAt)).limit(1);
   return row ? finish(row) : null;
 }
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** This week's piece: out under a week (pieces go out Mondays, so the next one replaces it). */
+export const isThisWeek = (publishAt: Date, now: Date) => now.getTime() - publishAt.getTime() < WEEK_MS;
 
 /** `/lore/[slug]`: the piece as the page draws it, with its arc's out weeks linked. Null: the page 404s. */
 export async function loadLorePiece(slug: string, now: Date): Promise<LorePieceData | null> {
   const piece = await readOutPiece(slug, now);
   if (!piece) return null;
   const weeks = await readOutWeeks(now);
-  return pieceData(piece, piece.card, weeks.get(piece.arcId) ?? new Map());
+  const data = pieceData(piece, piece.card, weeks.get(piece.arcId) ?? new Map());
+  return data && { ...data, thisWeek: isThisWeek(piece.publishAt, now) };
 }
 
 export type LoreIndexPage = { latest: { piece: LorePieceData; slug: string; thisWeek: boolean } | null; arcs: LoreArcView[] };
 
 /**
- * `/lore` (L1): the newest piece out, and every arc with a week out, newest arc first. "This week" while the newest piece
- * is under a week old; in an off week (Y3) it is the latest.
+ * `/lore` (L1) from its reads: the newest piece out, and every arc with a week out. The newest piece's arc leads, then
+ * newest start first (an arc can run past the next one's planned start). "This week" while the newest piece is under a
+ * week old; in an off week (Y3) it is the latest.
  */
-export async function loadLoreIndex(now: Date): Promise<LoreIndexPage> {
-  const [piece, weeks] = await Promise.all([readLatestOut(now), readOutWeeks(now)]);
+export function loreIndexPage(piece: PublicLorePiece | null, weeks: ReadonlyMap<string, ReadonlyMap<number, LoreOut>>, now: Date): LoreIndexPage {
   const lead = piece?.arcId;
-  // The newest piece's arc leads, then newest start first (an arc can run past the next one's planned start).
   const arcs = LORE_ARCS.filter((a) => weeks.has(a.id))
     .slice()
     .sort((a, b) => Number(b.id === lead) - Number(a.id === lead) || b.startsOn.localeCompare(a.startsOn))
     .map((a) => arcView(a, weeks.get(a.id) ?? new Map()));
   const data = piece && arcById(piece.arcId) ? pieceData(piece, piece.card, weeks.get(piece.arcId) ?? new Map()) : null;
-  const latest = piece && data ? { piece: data, slug: piece.slug, thisWeek: now.getTime() - piece.publishAt.getTime() < WEEK_MS } : null;
-  return { latest, arcs };
+  const thisWeek = !!piece && isThisWeek(piece.publishAt, now);
+  return { latest: piece && data ? { piece: { ...data, thisWeek }, slug: piece.slug, thisWeek } : null, arcs };
+}
+
+export async function loadLoreIndex(now: Date): Promise<LoreIndexPage> {
+  const [piece, weeks] = await Promise.all([readLatestOut(now), readOutWeeks(now)]);
+  return loreIndexPage(piece, weeks, now);
 }

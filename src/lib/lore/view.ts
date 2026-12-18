@@ -50,6 +50,8 @@ export type LorePieceData = {
   week: number;
   arc: LoreArcView;
   card: LoreCard | null;
+  /** Whether this is this week's piece (under a week out). Absent in Admin Preview, which reads as this week. */
+  thisWeek?: boolean;
   body: string[];
   artNote: string;
   sources: LoreSource[];

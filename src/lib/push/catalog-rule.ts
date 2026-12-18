@@ -1,9 +1,10 @@
 /**
  * The catalog kinds' push rules (plan `2026-10-22-push.md`, D2 as amended; PR 3c). Pure: no database.
  *
- * A new set, precon or Wizards post has no per-reader row (`catalog_first_seen`, `wizards_announcements`), so the cron flush
+ * A new set, precon, Wizards post or Card of the week piece has no per-reader row (`catalog_first_seen`,
+ * `wizards_announcements`, `lore_pieces`), so the cron flush
  * queues its outbox rows itself (`catalog.ts`). The row's `item_key` is the FEED's own key for the item (`set:<code>`,
- * `precon:<file name>`, `post:<contentful id>`, built by
+ * `precon:<file name>`, `post:<contentful id>`, `lore:<slug>`, built by
  * `catalogBranch` in `lib/feed/read.ts`), so a push names exactly what Home lists and the landing's keys match Home's.
  */
 import { availableFeedKinds } from "../feed/flag";
@@ -30,10 +31,10 @@ export function pushableFeedKinds(env: NodeJS.ProcessEnv): FeedKind[] {
   return availableFeedKinds(env);
 }
 
-/** The feed's key for a set (by code), a precon (by file name) or a Wizards post (by Contentful id). The SQL twin is `catalogBranch`'s `key` column. */
+/** The feed's key for a set (by code), a precon (by file name), a Wizards post (by Contentful id) or a lore piece (by slug). The SQL twin is `catalogBranch`'s `key` column. */
 export const catalogKey = (kind: CatalogKind, id: string): string => `${PREFIX[kind]}${id}`;
 
-/** The set code, precon file name or Wizards post (Contentful) id a key of this kind names, or null when it is not a key of this kind (or names nothing). */
+/** The set code, precon file name, Wizards post (Contentful) id or lore slug a key of this kind names, or null when it is not a key of this kind (or names nothing). */
 export function parseCatalogKey(kind: CatalogKind, key: string): string | null {
   const prefix = PREFIX[kind];
   if (!key.startsWith(prefix)) return null;
