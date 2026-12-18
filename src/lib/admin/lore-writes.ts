@@ -26,9 +26,12 @@ class Refused extends Error {
 }
 
 const UNIQUE_VIOLATION = "23505";
-function isUniqueViolation(error: unknown): boolean {
-  const e = error as { code?: string; cause?: { code?: string } } | null;
-  return e?.code === UNIQUE_VIOLATION || e?.cause?.code === UNIQUE_VIOLATION;
+/** The unique constraint a write broke, or null. */
+function uniqueViolated(error: unknown): string | null {
+  const e = error as { code?: string; constraint?: string; cause?: { code?: string; constraint?: string } } | null;
+  if (e?.code === UNIQUE_VIOLATION) return e.constraint ?? "";
+  if (e?.cause?.code === UNIQUE_VIOLATION) return e.cause.constraint ?? "";
+  return null;
 }
 
 async function run(deps: LoreWriteDeps, fn: (tx: Tx) => Promise<string>): Promise<LoreWriteResult> {
@@ -36,8 +39,12 @@ async function run(deps: LoreWriteDeps, fn: (tx: Tx) => Promise<string>): Promis
     return { ok: true, id: await deps.transaction(fn) };
   } catch (error) {
     if (error instanceof Refused) return { ok: false, error: error.error };
+    const constraint = uniqueViolated(error);
     // The (arc, week) unique: another piece already holds that week.
-    if (isUniqueViolation(error)) return { ok: false, error: "taken" };
+    if (constraint === "lore_pieces_arc_week_unique") return { ok: false, error: "taken" };
+    // The slug unique: another schedule took the same slug between our read and our write. Nothing was written; the
+    // admin presses again and the next free slug is found.
+    if (constraint === "lore_pieces_slug_idx") return { ok: false, error: "failed" };
     throw error;
   }
 }

@@ -446,15 +446,23 @@ export async function runAnnouncementsIngest(deps: IngestDeps): Promise<IngestRe
         }
         collectingFetched++;
         const page = await deps.fetchText(entry.url, { headers }).catch(() => null);
+        // A post that cannot be read is kept under its slug and its sitemap date, so it is not fetched (and alerted) again
+        // every hour, and ten stuck posts never hold newer ones out of the run; an admin can still match or dismiss it.
+        const keep = () => deps.story!.save({
+          url: entry.url, slug: entry.slug, title: entry.slug.replace(/[-_]+/g, " "), publishedAt: entry.lastmod ?? now().toISOString(),
+          lastmod: entry.lastmod, lastFetchedAt: now().toISOString(),
+        });
         if (page?.status !== 200) {
           failed++;
           if (!isGone(page?.status ?? null)) alert({ kind: "fetch-failed", url: entry.url, status: page?.status ?? null });
+          await keep();
           continue;
         }
         const parsed = parsePost(page.text, entry.url);
         if (!parsed.ok) {
           failed++;
           alert({ kind: "parse-failed", url: entry.url, reason: parsed.reason === "missing-fields" ? `missing ${parsed.missing.join(",")}` : parsed.reason });
+          await keep();
           continue;
         }
         await deps.story.save({

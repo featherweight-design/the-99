@@ -92,6 +92,16 @@ describe("lore writes", () => {
     expect(await deletePiece("u", "p1", scheduled.deps)).toEqual({ ok: false, error: "state" });
   });
 
+  it("tells a week clash from a slug clash", async () => {
+    const clash = (constraint: string) => {
+      const { deps } = fakeTx([[READY], []]);
+      const failing = { ...deps, transaction: (async () => { throw Object.assign(new Error("dup"), { code: "23505", constraint }); }) as unknown as LoreWriteDeps["transaction"] };
+      return schedulePiece("u", "p1", failing);
+    };
+    expect(await clash("lore_pieces_arc_week_unique")).toEqual({ ok: false, error: "taken" });
+    expect(await clash("lore_pieces_slug_idx")).toEqual({ ok: false, error: "failed" });
+  });
+
   it("matches a story post to a known set, or to none", async () => {
     const unknown = fakeTx([[]]);
     expect(await matchStoryPost("u", "u", "zzz", unknown.deps)).toEqual({ ok: false, error: "set" });
