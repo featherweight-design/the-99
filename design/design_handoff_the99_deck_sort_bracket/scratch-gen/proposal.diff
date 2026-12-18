@@ -1,0 +1,164 @@
+--- a/src/lib/decks/sort.ts	2026-12-18 17:41:18.471287137 +0000
++++ b/src/lib/decks/sort.ts	2026-12-18 17:49:31.036483049 +0000
+@@ -4,7 +4,7 @@
+ 
+ import { refreshCopy } from "../copy/refresh";
+ 
+-export type DeckSort = "lastPlayed" | "name" | "newest" | "custom";
++export type DeckSort = "lastPlayed" | "name" | "newest" | "bracket" | "bracketAsc" | "custom";
+ 
+ export const DEFAULT_DECK_SORT: DeckSort = "lastPlayed";
+ 
+@@ -20,6 +20,8 @@
+   lastPlayed: refreshCopy.decks.sortLastPlayed,
+   name: "Name",
+   newest: "Newest",
++  bracket: "Bracket · Highest first",
++  bracketAsc: "Bracket · Lowest first",
+   custom: "Custom",
+ };
+ 
+@@ -32,7 +34,7 @@
+ }
+ 
+ /** Render order for the phone sheet's sort chips. Default first. */
+-export const DECK_SORT_ORDER: readonly DeckSort[] = ["lastPlayed", "name", "newest", "custom"];
++export const DECK_SORT_ORDER: readonly DeckSort[] = ["lastPlayed", "name", "newest", "bracket", "custom"];
+ 
+ /**
+  * Both absences are accepted because this parameter arrives by two routes: the
+@@ -76,6 +78,8 @@
+   lastPlayedAt: Date | null;
+   /** The Custom order's place; null or absent is unarranged. */
+   sortPosition?: number | null;
++  /** The tile chip's bracket; null or absent is unread. */
++  bracket?: { permits: number[]; answered: number | null } | null;
+ };
+ 
+ /**
+@@ -106,8 +110,41 @@
+   const byNewest = (a: T, b: T) =>
+     b.createdAt.getTime() - a.createdAt.getTime() || byCodePoint(a.id, b.id);
+ 
++  const byLastPlayed = (a: T, b: T) => {
++    const at = a.lastPlayedAt?.getTime();
++    const bt = b.lastPlayedAt?.getTime();
++    if (at == null || bt == null) {
++      if (at === bt) return byName(a, b);
++      return at == null ? 1 : -1;
++    }
++    return bt - at || byName(a, b);
++  };
++  // Bracket: the chip's bracket low to high (the answered one, else the range's low end); a deck
++  // that is its bracket outright before an open range starting there; unread decks last; then last played.
++  const bracketKey = (d: T): [number, number] => {
++    const b = d.bracket;
++    if (!b || b.permits.length === 0) return [99, 0];
++    if (b.answered != null) return [b.answered, 0];
++    return [b.permits[0], b.permits.length > 1 ? 1 : 0];
++  };
++  const byBracket = (a: T, b: T) => {
++    const [ak, ar] = bracketKey(a);
++    const [bk, br] = bracketKey(b);
++    return ak - bk || ar - br || byLastPlayed(a, b);
++  };
++
+   const compare =
+-    sort === "name"
++    sort === "bracket"
++      ? (a: T, b: T) => {
++          // Highest first: the bracket groups reversed, unread still last, last played still first inside one.
++          const [ak, ar] = bracketKey(a);
++          const [bk, br] = bracketKey(b);
++          if (ak === 99 || bk === 99) return ak - bk || byLastPlayed(a, b);
++          return bk - ak || br - ar || byLastPlayed(a, b);
++        }
++      : sort === "bracketAsc"
++      ? byBracket
++      : sort === "name"
+       ? byName
+       : sort === "newest"
+         ? byNewest
+--- a/src/components/decks/deck-sort-menu.tsx	2026-12-18 17:41:18.366803590 +0000
++++ b/src/components/decks/deck-sort-menu.tsx	2026-12-18 17:50:01.837296525 +0000
+@@ -35,6 +35,10 @@
+       value={sort}
+       order={DECK_SORT_ORDER}
+       labels={DECK_SORT_LABELS}
++      rowLabels={{ bracket: "Bracket", bracketAsc: "Bracket" }}
++      rowOf={(v) => (v === "bracketAsc" ? "bracket" : v)}
++      hintOf={(v) => (v === "bracket" ? "Highest first" : v === "bracketAsc" ? "Lowest first" : undefined)}
++      reverse={(v) => (v === "bracket" ? "bracketAsc" : v === "bracketAsc" ? "bracket" : null)}
+       triggerLabel={refreshCopy.decks.sort}
+       heading={refreshCopy.filters.sortHeading}
+       onChange={onChange}
+@@ -65,7 +69,15 @@
+   wideFrom = "chassis",
+   action,
+   pill,
++  rowLabels,
++  rowOf = (v) => v,
++  hintOf = () => undefined,
++  reverse = () => null,
+ }: {
++  rowLabels?: Partial<Record<T, string>>;
++  rowOf?: (v: T) => T;
++  hintOf?: (v: T) => string | undefined;
++  reverse?: (v: T) => T | null;
+   value: T;
+   order: readonly T[];
+   labels: Readonly<Record<T, string>>;
+@@ -116,7 +128,7 @@
+   // Opening lands on the order already in force rather than the first row, so
+   // ↓ moves to the one the reader would choose next. `active` follows from the
+   // option's own `onFocus`, which fires on this programmatic focus too.
+-  const selectedIndex = order.indexOf(sort);
++  const selectedIndex = order.indexOf(rowOf(sort));
+   useEffect(() => {
+     if (!open) return;
+     items.current[selectedIndex]?.focus();
+@@ -184,7 +196,7 @@
+           id={menuId}
+           role="menu"
+           aria-label={heading}
+-          className={`absolute top-full z-20 mt-[6px] w-[186px] ${pill ? pill.menu : "right-0"} overflow-hidden rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] shadow-[0_22px_50px_rgba(0,0,0,0.6)]`}
++          className={`absolute top-full z-20 mt-[6px] w-[208px] ${pill ? pill.menu : "right-0"} overflow-hidden rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] shadow-[0_22px_50px_rgba(0,0,0,0.6)]`}
+         >
+           {order.map((option, i) => (
+             <button
+@@ -194,26 +206,30 @@
+               }}
+               type="button"
+               role="menuitemradio"
+-              aria-checked={sort === option}
++              aria-checked={rowOf(sort) === option}
+               tabIndex={active === i ? 0 : -1}
+               onFocus={() => setActive(i)}
+               onKeyDown={onKeyDown}
+               onClick={() => {
+-                onChange(option);
++                const flip = rowOf(sort) === option ? reverse(sort) : null;
++                onChange(flip ?? option);
+                 setOpen(false);
+                 trigger.current?.focus();
+               }}
+               className={`flex h-[38px] pointer-coarse:h-auto pointer-coarse:min-h-[44px] pointer-coarse:text-[14px] w-full cursor-pointer items-center border-x-0 border-b-0 border-solid px-[13px] text-left font-sans text-[13px] ${
+                 i === 0 ? "border-t-0" : "border-t border-t-[color:var(--elevated)]"
+               } ${
+-                sort === option
++                rowOf(sort) === option
+                   ? "bg-[color:var(--elevated)] text-[color:var(--fg)]"
+                   : "bg-transparent text-[color:var(--fg)]"
+               }`}
+             >
+-              <span className="flex-auto">{labels[option]}</span>
++              <span className="flex-auto">{rowLabels?.[option] ?? labels[option]}</span>
++              {rowOf(sort) === option && hintOf(sort) && (
++                <span className="mr-[8px] flex-none font-mono text-[11px] text-[color:var(--fg-muted)]">{hintOf(sort)}</span>
++              )}
+               {/* Drawn from CSS content so no caller's option text (or test) reads a stray glyph. */}
+-              {sort === option && (
++              {rowOf(sort) === option && (
+                 <span aria-hidden className="flex-none text-[13px] text-[color:var(--accent-text)] after:content-['✓']" />
+               )}
+             </button>

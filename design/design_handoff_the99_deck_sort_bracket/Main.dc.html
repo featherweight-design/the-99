@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sort decks by bracket</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1500px;min-height:1420px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Sort decks by bracket, R2</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">R2 adds both directions, Highest first by default, as you asked. Every frame is the real Decks page from current main with 18 decks; <b>Today</b> = main, <b>R2</b> = proposal.diff. It uses the Sort menu that is already there.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Bracket joins the Sort menu</b>, between <i>Newest</i> and <i>Custom</i>, on phone and desktop. Like the other orders it goes in the URL and is remembered for your next visit. No new control.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Both directions, Highest first by default</b> (your call). Picking Bracket sorts Unlimited down to Exhibition. Picking Bracket again flips it to Lowest first, the way Collection's Sort flips a direction. The chosen row says which way in small type beside its check, and the trigger reads <i>Sort · Bracket · Highest first</i>. The menu widens 186 → 208px so that fits on a phone.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A range sorts where its chip says.</b> If you answered the range (Prismari, 1–2, you said 2), the deck sits with that bracket. An open range (Atraxa, <i>High-Power or Unlimited</i>) sits between the two: above High-Power decks and below Unlimited ones, in both directions.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Decks with no chip go last in both directions</b>: never analyzed, or edited since. Here that is Funny Test and Killian.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Inside a bracket, the default order:</b> last played first, then never played by name. Flipping the direction does not flip this.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No group headings.</b> No other sort draws them, and the chips already show where one bracket ends.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Only Bracket gains a direction.</b> Last played, Name, Newest and Custom stay as they are.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Engineering:</b> two sort values (<code>bracket</code> = highest first, <code>bracketAsc</code>) behind one menu row; <code>OrderMenu</code> learns a row hint and a flip. <code>sortDecks</code> and the server's ORDER BY in <code>listDecksWithStats</code> both learn the order, from the stored range and declared bracket the chip already reads. No migration. Frames are current main ea1d35e6 + <i>proposal.diff</i>.</p>
+</div>
+</section><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The Sort menu</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300.</p></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:440px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/b2-base-menu-close.webp" alt="Today" style="width:440px;height:242px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:440px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">B1 B2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R2, Bracket picked</p></div>
+<img src="art/b2-menu-close.webp" alt="R2, Bracket picked" style="width:440px;height:242px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Highest first, the default.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:440px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">B2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R2, Bracket picked again</p></div>
+<img src="art/b2-menu-asc-close.webp" alt="R2, Bracket picked again" style="width:440px;height:242px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Lowest first.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":1420}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
