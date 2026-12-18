@@ -1,0 +1,9 @@
+[
+ {"id":"n-applied","w":390,"h":844,"jsx":"n","fix":{"path":"/decks/1","view":"notices","state":"applied"}},
+ {"id":"n-pending","w":390,"h":844,"jsx":"n","fix":{"path":"/decks/1","view":"notices","state":"pending"}},
+ {"id":"n-mixed","w":390,"h":844,"jsx":"n","fix":{"path":"/decks/1","view":"notices","state":"mixed"}},
+ {"id":"n-empty","w":390,"h":844,"jsx":"n","fix":{"path":"/decks/1","view":"notices","state":"empty"}},
+ {"id":"p-390","w":390,"h":700,"jsx":"n","fix":{"path":"/decks/precons/x","view":"precon"},"full":true},
+ {"id":"p-1300","w":1300,"h":560,"jsx":"n","fix":{"path":"/decks/precons/x","view":"precon"}},
+ {"id":"g-390","w":390,"h":844,"jsx":"n","fix":{"path":"/decks/new","view":"guided"},"click":["button:has-text('Next · Bracket')"]}
+]
