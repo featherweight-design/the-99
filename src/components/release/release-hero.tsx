@@ -1,12 +1,15 @@
 // The release page's hero (Set release R2): the set's symbol, the stage, the set's name, one line, the date, and a fan of
-// three real cards (the headliner in front and centre, a precon face commander either side). Drawn at rest: the set's
-// animated look (R12) and the release-day takeover (R13) come with the theme layer, and the card-deal reveal is dropped
-// (readiness C27). No fan when a hero printing is missing from the catalog: the text stands alone.
+// three real cards (the headliner in front and centre, a precon face commander either side), in the set's look, E (R12):
+// its ambient layer behind, its border light round the edge, the cards floating (`ReleaseFx*`; still with reduced
+// motion). The card-deal reveal is dropped (readiness C27). No fan when a hero printing is missing from the catalog:
+// the text stands alone.
 
 import type { CSSProperties } from "react";
 import { SetIcon } from "../sets/set-icon";
 import { ArtLayer } from "../ui/art-layer";
 import { releaseCopy } from "../../lib/copy/release";
+import type { ReleaseThemeId } from "../../lib/releases/themes";
+import { ReleaseFxBack, ReleaseFxRing } from "./release-fx";
 import type { HeroCard } from "../../lib/releases/page";
 
 // Left side, headliner, right side; the headliner sits on top.
@@ -17,7 +20,9 @@ const REST = [
 ];
 const PAINT_ORDER = [0, 2, 1];
 
-export function ReleaseHero({ name, iconSvgUri, stage, line, date, cards }: {
+export function ReleaseHero({ code, theme, name, iconSvgUri, stage, line, date, cards }: {
+  code: string;
+  theme: ReleaseThemeId;
   name: string;
   iconSvgUri: string | null;
   stage: string;
@@ -37,6 +42,7 @@ export function ReleaseHero({ name, iconSvgUri, stage, line, date, cards }: {
           <ArtLayer src={backdrop} />
         </div>
       ) : null}
+      <ReleaseFxBack theme={theme} code={code} size="hero" />
       <div className="relative flex min-w-0 flex-col gap-[10px] md:max-w-[520px]">
         <p className="m-0 flex items-center gap-[10px] font-mono text-[10.5px] font-medium tracking-[.14em] text-[color:var(--accent-text)] uppercase">
           <SetIcon uri={iconSvgUri} size={22} />
@@ -51,7 +57,7 @@ export function ReleaseHero({ name, iconSvgUri, stage, line, date, cards }: {
         <div aria-hidden data-release-fan="" className="relative mx-auto h-[214px] w-[260px] flex-none md:mx-0 md:mr-[30px] md:h-[262px] md:w-[300px]">
           {PAINT_ORDER.map((i) => {
             const p = REST[i];
-            const style = { "--x": `${p.x}px`, "--y": `${p.y}px`, "--r": `${p.r}deg` } as CSSProperties;
+            const style = { "--x": `${p.x}px`, "--y": `${p.y}px`, "--r": `${p.r}deg`, "--rfx-i": i } as CSSProperties;
             return (
               <span
                 key={`${i}-${cards[i].oracleId}`}
@@ -66,6 +72,7 @@ export function ReleaseHero({ name, iconSvgUri, stage, line, date, cards }: {
           })}
         </div>
       ) : null}
+      <ReleaseFxRing theme={theme} />
     </section>
   );
 }

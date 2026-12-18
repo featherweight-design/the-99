@@ -22,6 +22,7 @@ import { indexFiguresOf, placeCells, type Cell } from "../sets/completion";
 import { loadFriendSpares, type FriendSpare } from "../social/spares";
 import type { Store } from "../stores/rows";
 import type { ThirdPartyName } from "../person-name/brand";
+import type { ReleaseThemeId } from "./themes";
 import { compareNames } from "../person-name";
 import { loadReleaseColourFits, releaseLegendsQuery, type ReleaseDeckFits, type ReleaseLegendRow } from "./fits";
 import type { ReleaseRecord } from "./records";
@@ -42,6 +43,8 @@ export type ReleaseView = {
   code: string;
   name: string;
   decksName: string;
+  /** The release's look (R12): the hero wears it. */
+  theme: ReleaseThemeId;
   iconSvgUri: string | null;
   /** Release day ("colours") or from `edhrecOn` ("edhrec"): C13, by date. */
   fit: "colours" | "edhrec";
@@ -248,6 +251,7 @@ export async function loadReleasePage(
     code: record.code,
     name: record.name,
     decksName: record.decksName,
+    theme: record.theme,
     iconSvgUri: main.set.iconSvgUri,
     fit,
     stage: stageLine(record, asOf),

@@ -307,6 +307,16 @@ describe("LeadSlot, a release", () => {
     expect(none.querySelector("[data-release-lead-fan]")).toBeNull();
   });
 
+  it("wears the release's look, and the plain border light for a release no longer on file", () => {
+    const { container, unmount } = render(<LeadSlot lead={RELEASE} now={NOW} />);
+    expect(container.querySelector("[data-lead-story='release']")?.getAttribute("data-rfx")).toBe("nauctis");
+    expect(container.querySelector("[data-lead-story='release'] [data-rfx-ring]")).not.toBeNull();
+    unmount();
+    const gone = { ...RELEASE, release: { ...RELEASE.release!, code: "zzz" } };
+    const { container: plain } = render(<LeadSlot lead={gone} now={NOW} />);
+    expect(plain.querySelector("[data-lead-story='release']")?.getAttribute("data-rfx")).toBe("plain");
+  });
+
   it("draws the release card: fan of three, the title, the line with both counts, and See the release", () => {
     const { container } = render(<LeadSlot lead={RELEASE} now={NOW} />);
     const story = container.querySelector("[data-lead-story='release']") as HTMLElement;

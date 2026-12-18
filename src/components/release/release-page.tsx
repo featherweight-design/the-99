@@ -84,7 +84,7 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
   return (
     <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-[36px] px-[16px] pt-[16px] pb-[48px] md:gap-[44px] md:px-[34px] md:pt-[28px]">
       {preview}
-      <ReleaseHero name={view.name} iconSvgUri={view.iconSvgUri} stage={view.stage} line={view.line} date={view.date} cards={view.hero} />
+      <ReleaseHero code={view.code} theme={view.theme} name={view.name} iconSvgUri={view.iconSvgUri} stage={view.stage} line={view.line} date={view.date} cards={view.hero} />
 
       {view.decks.length > 0 ? (
         <Block id="release-decks" title={c.sections.forDecks} count={c.decks.count(view.decks.length)}>

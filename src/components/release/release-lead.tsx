@@ -5,12 +5,15 @@
 // the card when two overlap. A fan needs all three hero cards; with fewer the headliner stands alone.
 
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { PendingReporter } from "../shell/pending-reporter";
 import type { FeedView } from "../../lib/feed/home";
 import { releaseCopy } from "../../lib/copy/release";
 import { feedAge } from "../../lib/feed/age";
 import { ArtLayer } from "../ui/art-layer";
 import { DismissButton } from "../feed/dismiss";
+import { releaseByCode } from "../../lib/releases/records";
+import { ReleaseFxBack, ReleaseFxRing } from "./release-fx";
 
 const FAN = [
   "left-[2px] top-[14px] -rotate-[9deg]",
@@ -24,6 +27,8 @@ export function ReleaseLead({ item, now, onDismiss }: { item: FeedView; now: str
   // A fan only when all three cards have a picture; otherwise the headliner alone, and nothing without its picture.
   const fan = r.cards.length === 3 && r.cards.every((c) => c.image) ? r.cards : item.card?.image ? [item.card] : [];
   const art = item.card?.art ?? null;
+  // The set's look (R12): Home's card wears the same E as the release page's hero. A release no longer on file wears the plain border light.
+  const theme = releaseByCode(r.code)?.theme ?? "plain";
   return (
     <section data-lead-story="release" data-feed-lead aria-labelledby="home-lead-title"
       className="relative flex flex-col gap-[16px] overflow-hidden rounded-[14px] [border:1px_solid_var(--accent)] bg-[color:var(--surface-rail)] p-[18px_16px_18px_16px] md:flex-row md:items-center md:gap-[30px] md:p-[22px_26px_22px_24px]">
@@ -32,10 +37,11 @@ export function ReleaseLead({ item, now, onDismiss }: { item: FeedView; now: str
           <ArtLayer src={art} />
         </div>
       ) : null}
+      <ReleaseFxBack theme={theme} code={r.code} size="card" />
       {fan.length > 0 ? (
         <div aria-hidden data-release-lead-fan={fan.length} className="relative mx-auto h-[128px] w-[196px] flex-none md:mx-0 md:h-[160px] md:w-[236px]">
           {fan.map((card, i) => (
-            <span key={`${i}-${card.oracleId}`} className={`${CARD} ${fan.length === 3 ? FAN[i] : FAN[1]}`}>
+            <span key={`${i}-${card.oracleId}`} style={{ "--rfx-i": i } as CSSProperties} className={`${CARD} ${fan.length === 3 ? FAN[i] : FAN[1]}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a card at card size */}
               <img src={card.image ?? undefined} alt="" className="block h-full w-full object-cover" />
             </span>
@@ -56,6 +62,7 @@ export function ReleaseLead({ item, now, onDismiss }: { item: FeedView; now: str
           </Link>
         </div>
       </div>
+      <ReleaseFxRing theme={theme} />
       {onDismiss ? <span data-lead-x className="absolute right-[6px] top-[6px] z-[2] md:right-[10px] md:top-[10px]"><DismissButton title={releaseCopy.home.title(r.name)} onPress={onDismiss} /></span> : null}
     </section>
   );

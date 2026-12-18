@@ -20,7 +20,7 @@ import type { ReleaseView } from "../../lib/releases/page";
 afterEach(cleanup);
 
 const view: ReleaseView = {
-  code: "nau", name: "Nauctis", decksName: "Nauctis", iconSvgUri: null, fit: "colours", stage: releaseCopy.stage.outToday, line: "", date: "", edhrecOn: "Feb 19",
+  code: "nau", name: "Nauctis", decksName: "Nauctis", theme: "nauctis", iconSvgUri: null, fit: "colours", stage: releaseCopy.stage.outToday, line: "", date: "", edhrecOn: "Feb 19",
   hero: null, decks: [], precons: [], story: { url: "https://x", pieces: [], next: null }, yourSet: { owned: 0, of: 1 }, oracleIds: [], prices: [], newestAsOf: null,
   commanders: [{ scryfallId: "s9", oracleId: "o-9", collectorNumber: "9", name: "Nine", imageUriSmall: "9.jpg", colorIdentity: [], rarity: "rare", booster: true, isVariant: false, owned: false, byName: false, foilOnly: false, finishes: [] }],
 };

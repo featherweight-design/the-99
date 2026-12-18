@@ -18,6 +18,9 @@ const ALLOWED = new Set([
   // The same email palette, drawn once into the invite email's hand PNG by `next/og`, which reads no stylesheet.
   "components/email/invite-hand-image.tsx",
   "lib/cards/gradients.ts",
+  // Each release's look (Set release R12, C25): the set's own light, smoke and neon, drawn only inside the release
+  // layers; the kicker, text, CTA and ✕ keep the theme's tokens.
+  "lib/releases/themes.ts",
   "lib/cards/gradients.test.ts",
   // The web app manifest is JSON a launcher reads, so its colours must be literals. `manifest.test.ts`
   // pins the value to the default theme's `--bg` read out of globals.css, so it cannot drift.

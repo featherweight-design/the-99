@@ -1,0 +1,91 @@
+/* Set release: each release's look, E (handoff R12, readiness C25–C26, G7), drawn by `components/release/release-fx.tsx`
+   over the release page's hero and Home's release card. Ported from the approved prototype (prototype/fx.css).
+
+   Outside the media block every layer is the STILL frame: what a reader who asked for reduced motion sees, and what
+   every reader sees before the motion starts. All motion is in the `no-preference` block, and every moving layer moves
+   by transform or opacity only (G7): the border light is a static conic layer turning under a ring mask, the caustics
+   are one tile drawn once and translated, nothing blurs or blends while it moves. A box scrolled off screen or in a
+   hidden tab carries `data-rfx-paused`, and everything in it holds still. */
+
+.rfx-l { position: absolute; pointer-events: none; }
+.rfx-back { inset: 0; border-radius: inherit; overflow: hidden; }
+
+/* The border light (A's frame): a conic layer under a 3px ring mask, and a fainter 1px one turning the other way. */
+.rfx-ring {
+  inset: 0; z-index: 3; border-radius: inherit; padding: 3px; overflow: hidden;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.rfx-ring::before {
+  /* Centred by translate, so the size can fall back to a width-relative 200% before the box is measured and stay centred. */
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: var(--rfx-d, 200%); aspect-ratio: 1;
+  background: conic-gradient(var(--rfx-r0) 0deg 200deg, var(--rfx-r1) 292deg, var(--rfx-r2) 306deg, var(--rfx-r3) 320deg, var(--rfx-r0) 355deg);
+  transform: translate(-50%, -50%) rotate(300deg);
+}
+.rfx-ring-b { opacity: .45; padding: 1px; display: none; }
+
+/* Ambient layers. */
+.rfx-caus { left: 0; top: 0; width: calc(100% + var(--rfx-t)); height: calc(100% + var(--rfx-t)); background-image: var(--rfx-caustic, none); background-size: var(--rfx-t) var(--rfx-t); }
+.rfx-ray { top: -30%; height: 160%; width: 120px; transform-origin: top center; transform: rotate(20deg); opacity: .6;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 35% 65%, transparent); mask: linear-gradient(90deg, transparent, #000 35% 65%, transparent); }
+.rfx-smoke { border-radius: 50%; }
+.rfx-scan { inset: 0; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.035) 0 1px, transparent 1px 3px); }
+.rfx-neon { inset: 0; opacity: .8; background: radial-gradient(60% 80% at 80% 100%, rgba(255,50,210,.28), transparent 70%), radial-gradient(50% 70% at 15% 0%, rgba(40,220,255,.22), transparent 70%); }
+.rfx-drop { top: -50px; width: 1.5px; display: none; }
+.rfx-dial { left: calc(var(--rfx-cx, 50%) - var(--rfx-r, 120px)); top: calc(var(--rfx-cy, 50%) - var(--rfx-r, 120px)); width: calc(var(--rfx-r, 120px) * 2); height: calc(var(--rfx-r, 120px) * 2); opacity: .8; }
+.rfx-tring { left: calc(var(--rfx-cx, 50%) - 60px); top: calc(var(--rfx-cy, 50%) - 60px); width: 120px; height: 120px; border-radius: 50%; border: 1px solid rgba(255,215,130,.6); opacity: 0; }
+.rfx-foot { left: 0; right: 0; bottom: 0; height: 46px; opacity: .75; }
+
+/* Particles rise through the card; the still frame draws none. */
+.rfx-p { bottom: -10px; opacity: 0; }
+.rfx-bubble { border-radius: 50%; border: 1px solid rgba(200,245,255,.55); background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55) 0 18%, transparent 30%); }
+.rfx-ember, .rfx-spark, .rfx-mote { border-radius: 50%; }
+.rfx-ember { background: #ff4a5e; box-shadow: 0 0 8px #ff2040; }
+.rfx-spark { background: #ff5adc; box-shadow: 0 0 8px #5ae8ff; border-radius: 1px; }
+.rfx-mote { background: #ffe09a; box-shadow: 0 0 8px #ffc860; }
+.rfx-rune { bottom: -30px; opacity: 0; color: rgba(255,70,95,.7); text-shadow: 0 0 10px rgba(255,30,60,.9); font-family: serif; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rfx-ring::before { animation: rfx-rot 9s linear infinite; will-change: transform; }
+  .rfx-ring-b { display: block; }
+  .rfx-ring-b::before { animation-duration: 14s; animation-direction: reverse; }
+  .rfx-flicker { animation: rfx-flicker 3.1s linear infinite; }
+  .rfx-caus { will-change: transform; animation: rfx-caus var(--rfx-cd) linear infinite; }
+  .rfx-ray { will-change: transform, opacity; animation: rfx-ray var(--rfx-pd) ease-in-out var(--rfx-pw) infinite alternate; }
+  .rfx-smoke { will-change: transform; animation: rfx-smoke var(--rfx-pd) ease-in-out var(--rfx-pw) infinite alternate; }
+  .rfx-neon { will-change: opacity; animation: rfx-neon 5.2s linear infinite; }
+  .rfx-drop { display: block; will-change: transform; animation: rfx-fall var(--rfx-pd) linear var(--rfx-pw) infinite; }
+  .rfx-dial { will-change: transform; animation: rfx-turn 60s linear infinite; }
+  .rfx-tring { animation: rfx-time 7.2s cubic-bezier(.2,.6,.4,1) var(--rfx-pw) infinite; }
+  .rfx-foot { will-change: opacity; animation: rfx-foot var(--rfx-fd, 4.2s) ease-in-out infinite; }
+  .rfx-p, .rfx-rune { will-change: transform, opacity; animation: rfx-rise var(--rfx-pd) linear var(--rfx-pw) infinite; }
+  .rfx-bubble { animation-timing-function: ease-in; }
+  /* The cards float from rest: positive delays, so nothing jumps when the layer starts. A plain release's cards stay still (G6). */
+  [data-rfx]:not([data-rfx="plain"]) [data-hero-card], [data-rfx]:not([data-rfx="plain"]) [data-release-lead-fan] > span {
+    will-change: transform; animation: rfx-bob 6s ease-in-out calc(.5s + var(--rfx-i, 0) * .4s) infinite;
+  }
+  [data-rfx-paused] .rfx-l, [data-rfx-paused] .rfx-l::before, [data-rfx-paused] [data-hero-card], [data-rfx-paused] [data-release-lead-fan] > span {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes rfx-rot { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes rfx-flicker { 0%, 90% { opacity: 1; } 92% { opacity: .35; } 94% { opacity: 1; } 96% { opacity: .5; } 100% { opacity: 1; } }
+@keyframes rfx-caus { from { transform: translate(0, 0); } to { transform: translate(calc(var(--rfx-t) * -1), calc(var(--rfx-t) * -1)); } }
+@keyframes rfx-ray { from { transform: rotate(18deg) translateX(-14px); opacity: .35; } to { transform: rotate(22deg) translateX(18px); opacity: 1; } }
+@keyframes rfx-smoke { from { transform: translate(0, 0) scale(1); } to { transform: translate(var(--rfx-dx), var(--rfx-dy)) scale(1.35); } }
+@keyframes rfx-neon { 0%, 100% { opacity: .5; } 25% { opacity: 1; } 50% { opacity: .65; } 75% { opacity: 1; } }
+@keyframes rfx-fall { from { transform: translate(0, 0); } to { transform: translate(-30px, var(--rfx-h, 400px)); } }
+@keyframes rfx-turn { to { transform: rotate(360deg); } }
+@keyframes rfx-time { 0% { transform: scale(.3); opacity: .6; } 100% { transform: scale(4.2); opacity: 0; } }
+@keyframes rfx-foot { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes rfx-rise {
+  0% { opacity: 0; transform: translate(0, 0); }
+  12% { opacity: .9; }
+  50% { transform: translate(var(--rfx-sx, 0px), calc(var(--rfx-h, 400px) * -.5)); }
+  85% { opacity: .7; }
+  100% { opacity: 0; transform: translate(0, calc(var(--rfx-h, 400px) * -1)); }
+}
+@keyframes rfx-bob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(.7deg); } }
