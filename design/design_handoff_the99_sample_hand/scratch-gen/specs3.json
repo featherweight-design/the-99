@@ -1,0 +1,150 @@
+[
+ {
+  "id": "d-head",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "moment": true,
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,1800))"
+ },
+ {
+  "id": "d-press",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "seed": 1
+  },
+  "click": [
+   "button:visible:has-text('Sample hand')"
+  ],
+  "post": "new Promise(r=>setTimeout(r,2600))"
+ },
+ {
+  "id": "t-head",
+  "w": 768,
+  "h": 1024,
+  "fix": {
+   "moment": true,
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,1800))"
+ },
+ {
+  "id": "t-press",
+  "w": 768,
+  "h": 1024,
+  "fix": {
+   "seed": 1
+  },
+  "click": [
+   "button:visible:has-text('Sample hand')"
+  ],
+  "post": "new Promise(r=>setTimeout(r,2600))"
+ },
+ {
+  "id": "p-head",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "moment": true,
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,1800))"
+ },
+ {
+  "id": "p-press",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "seed": 1
+  },
+  "click": [
+   "button:visible:has-text('Sample hand')"
+  ],
+  "post": "new Promise(r=>setTimeout(r,2600))"
+ },
+ {
+  "id": "d-plain",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,800))"
+ },
+ {
+  "id": "t-plain",
+  "w": 768,
+  "h": 1024,
+  "fix": {
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,800))"
+ },
+ {
+  "id": "p-plain",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,800))"
+ },
+ {
+  "id": "w-plain",
+  "w": 1440,
+  "h": 900,
+  "fix": {
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,800))"
+ },
+ {
+  "id": "w-head",
+  "w": 1440,
+  "h": 900,
+  "fix": {
+   "moment": true,
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,1800))"
+ },
+ {
+  "id": "x1024-plain",
+  "w": 1024,
+  "h": 700,
+  "fix": {
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,800))"
+ },
+ {
+  "id": "x1100-plain",
+  "w": 1100,
+  "h": 700,
+  "fix": {
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,800))"
+ },
+ {
+  "id": "x1280-plain",
+  "w": 1280,
+  "h": 700,
+  "fix": {
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,800))"
+ },
+ {
+  "id": "x1264-plain",
+  "w": 1264,
+  "h": 700,
+  "fix": {
+   "seed": 1
+  },
+  "post": "new Promise(r=>setTimeout(r,800))"
+ }
+]

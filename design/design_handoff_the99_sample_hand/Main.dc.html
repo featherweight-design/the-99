@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sample hand</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:3060px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Sample hand with land odds, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Draw a sample opening hand from a deck, mulligan it, draw a few turns, and see how often the deck finds its lands. Every frame is the real deck page from current main (92558d45) with <i>proposal.diff</i> on top: live shell, the Zimone deck (39 lands in 99), real card images, phone 390 and desktop 1300.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Where: the first box on Your deck › Stats, full width over the two columns.</b> A hand is a read of the deck, like the curve, and Stats is already where the deck is read rather than edited. The All · Shopping · Stats · Notes switch keeps its four segments.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A hand is dealt when Stats opens,</b> from the list as the page holds it (unsaved draft changes included). The commander stays in the command zone and the Maybeboard is left out. Pressing a card opens the shipped card details, paging through the hand.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Whole cards, 7 across on desktop, 4 + 3 on a phone.</b> Under them one mono line of facts: <i>3 lands · 4 spells</i>. No keep or mulligan verdict, the same rule as Mana Balance's evidence.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Three presses: New hand, Mulligan, Draw.</b> Hairline pills (32px desktop, equal thirds at 44px on a phone). All Instant and in the browser: nothing is saved and nothing reaches the server.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Mulligan is Commander's London mulligan, the first one free.</b> The first deals a new 7 (<i>free mulligan</i>). From the second: a new 7, then <i>Choose 1 card to put on the bottom.</i> A press marks a card BOTTOM, and <i>Put on the bottom</i> stays dimmed until the right number is marked. The band counts the cards you keep (6 cards).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Draw adds the next card under DRAWS, labelled Turn 1, Turn 2…</b> In a multiplayer game nobody skips the first draw. New hand or Mulligan clears the draws; Draw dims when the library is empty.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Land odds: four rows in the Jobs card's row pattern</b> (label, a bar in the land colour, a mono percent): 2 to 4 lands in your 7; the same with the free mulligan; 3 lands by turn 3 (10 cards seen); 4 lands by turn 4 (11). Exact odds from the deck's own land count. They describe the deck, so they don't move with the hand; the foot says what they're counted from.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Under 7 cards</b> the box is its band and one line: <i>A hand needs 7 cards. This deck has 5 besides the commander.</i></p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H9</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No data work:</b> no table, no migration, no server read. A land is a card whose front face is a Land, the same test as the curve's Land chip.</p>
+</div>
+</section>
+<section style="width:480px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Lands on the back of a card</b> (Sink Into Stupor, the Zendikar Rising spell lands) count as spells here, as they do on the curve. <b>My recommendation:</b> keep that for R1 and revisit with the MDFC fix in #3899, since that issue decides how the app reads back faces everywhere.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Should the hand be remembered between visits?</b> <b>My recommendation:</b> no. A fresh hand each time is the point of a sample, and saving one would need a table for little use.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Phone card size.</b> At 390 the cards are 78px wide, so names read but rules text doesn't; a press opens the full card. <b>My recommendation:</b> keep 4 + 3 rather than a sideways scroll, so the whole hand is seen at once.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today and with the hand</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Your deck › Stats.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today, 390</p></div>
+<img src="art/h1-base-p-today.webp" alt="Today, 390" style="width:390px;height:1000px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Stats opens on the curve.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">H1 H2 H3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Sample hand, 390</p></div>
+<img src="art/h1-p-rest.webp" alt="Sample hand, 390" style="width:390px;height:1000px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Dealt on open.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today, 1300</p></div>
+<img src="art/h1-base-d-today.webp" alt="Today, 1300" style="width:620px;height:429px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">H1 H3 H7</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Sample hand, 1300</p></div>
+<img src="art/h1-d-rest.webp" alt="Sample hand, 1300" style="width:1300px;height:900px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":3060}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

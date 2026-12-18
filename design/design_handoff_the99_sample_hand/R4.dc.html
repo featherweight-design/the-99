@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R4: icon + words</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1450px;min-height:4030px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">R4: the icon, and words on desktop</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Hugh: the icon's lines overlap; the desktop button should say what it is, measured so narrower windows don't suffer. Replaces R3's E1 and E2; E3 to E5 stand.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A new mark: two cards, the back one drawn only where it shows</b> and stopping short of the front card, so no line crosses another. A diamond pip on the front card makes it read as a playing card rather than Copy. Same 2px stroke and --fg-faint as Export's mark; 14px on desktop, 16px on the phone.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Desktop says <i>Sample hand</i> wherever the row holds one line.</b> To make room, <i>Update from a list</i> takes its existing short label, <i>Update</i> (the one phones use under 390px), only at widths where the full label would wrap the row. Its accessible name stays "Update {deck} from a list".</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The glyph square remains only in two narrow bands</b> where even <i>Update · Sample hand</i> would wrap: windows under 1072px, and 1264–1299px (the header's text column jumps from 364px to 592px at a 1200px band). The first-visit Moment names it there.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Nothing gets worse at narrow widths.</b> Measured every 4px from 768 to 1600 (deck header with the Zimone deck): main already wraps the row under 1000px; with this change it wraps under 980px, because the short Update label frees room.</p>
+</div>
+</section><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The mark</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">200px, then 28, 16 and 14px on the page ground.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:800px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">F1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Two cards, no crossings</p></div>
+<img src="art/h4-icon.webp" alt="Two cards, no crossings" style="width:800px;height:480px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Measured, every 4px</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Deck header, rig at current main plus proposal.diff.</p></div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">What the header row shows</h2>
+<table style='width:100%;border-collapse:collapse;font:13px/1.5 var(--mono, monospace);color:#e8e1d6'>
+<tr style='color:#a89f91;text-align:left'><th style='padding:6px 10px'>Window</th><th style='padding:6px 10px'>Update</th><th style='padding:6px 10px'>Sample hand</th><th style='padding:6px 10px'>Row</th><th style='padding:6px 10px'>Main today</th></tr>
+<tr><td style='padding:6px 10px'>768–979</td><td style='padding:6px 10px'>Update</td><td style='padding:6px 10px'>glyph</td><td style='padding:6px 10px'>two lines</td><td style='padding:6px 10px'>two lines (to 999)</td></tr>
+<tr><td style='padding:6px 10px'>980–1071</td><td style='padding:6px 10px'>Update</td><td style='padding:6px 10px'>glyph</td><td style='padding:6px 10px'>one line</td><td style='padding:6px 10px'>one line from 1000</td></tr>
+<tr><td style='padding:6px 10px'>1072–1135</td><td style='padding:6px 10px'>Update</td><td style='padding:6px 10px'><b>Sample hand</b></td><td style='padding:6px 10px'>one line</td><td style='padding:6px 10px'>one line</td></tr>
+<tr><td style='padding:6px 10px'>1136–1263</td><td style='padding:6px 10px'>Update from a list</td><td style='padding:6px 10px'><b>Sample hand</b></td><td style='padding:6px 10px'>one line</td><td style='padding:6px 10px'>one line</td></tr>
+<tr><td style='padding:6px 10px'>1264–1299</td><td style='padding:6px 10px'>Update</td><td style='padding:6px 10px'>glyph</td><td style='padding:6px 10px'>one line</td><td style='padding:6px 10px'>one line</td></tr>
+<tr><td style='padding:6px 10px'>1300–1363</td><td style='padding:6px 10px'>Update</td><td style='padding:6px 10px'><b>Sample hand</b></td><td style='padding:6px 10px'>one line</td><td style='padding:6px 10px'>one line</td></tr>
+<tr><td style='padding:6px 10px'>1364 and up</td><td style='padding:6px 10px'>Update from a list</td><td style='padding:6px 10px'><b>Sample hand</b></td><td style='padding:6px 10px'>one line</td><td style='padding:6px 10px'>one line</td></tr>
+</table>
+</section><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The header row at five widths</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Cropped to the header's right side.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Main today, 1300</p></div>
+<img src="art/h4-hd-base1300.webp" alt="Main today, 1300" style="width:640px;height:183px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">F2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1300</p></div>
+<img src="art/h4-hd-x1300.webp" alt="1300" style="width:640px;height:183px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Update · Sample hand</figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">F3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1024</p></div>
+<img src="art/h4-hd-x1024.webp" alt="1024" style="width:640px;height:183px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Update · glyph</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">F2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1100</p></div>
+<img src="art/h4-hd-x1100.webp" alt="1100" style="width:640px;height:183px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Update · Sample hand</figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">F3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1264</p></div>
+<img src="art/h4-hd-x1264.webp" alt="1264" style="width:640px;height:183px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Update · glyph</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">F2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1440</p></div>
+<img src="art/h4-hd-w.webp" alt="1440" style="width:640px;height:183px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Update from a list · Sample hand</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">First visit, with the new mark</h2></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">F1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390, at rest</p></div>
+<img src="art/h4-p-plain.webp" alt="Phone 390, at rest" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">F1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390, first visit</p></div>
+<img src="art/h4-p-head.webp" alt="Phone 390, first visit" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:700px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">F2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1300, first visit</p></div>
+<img src="art/h4-hd-dhead.webp" alt="1300, first visit" style="width:700px;height:280px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The Moment on the worded button.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1450,"height":4030}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
