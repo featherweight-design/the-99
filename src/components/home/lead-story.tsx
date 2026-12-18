@@ -211,6 +211,7 @@ export function LeadStory({
             {setFits && item.href && (
               <Link href={item.href} data-feed-set-view className="inline-flex h-[40px] items-center px-[4px] font-sans text-[13.5px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] md:h-[36px] md:text-[13px]">
                 {`${feedCopy.home.press.newSet} ›`}
+                <PendingReporter href={item.href} />
               </Link>
             )}
             {/* A new-combo lead: the Collection's combos view beside the filled See the combo, the ghost press's look. */}

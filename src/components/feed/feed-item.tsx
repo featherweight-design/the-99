@@ -634,6 +634,7 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
                 className={`relative z-[1] flex min-h-[32px] items-center font-sans text-[13px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] ${rowMd(compact, "md:min-h-[28px]", "md:max-[1179px]:min-h-[28px]")}`}
               >
                 {`${c.press.newSet} ›`}
+                <PendingReporter href={setFits.set} />
               </Link>
             </span>
           ) : comboView && text.press ? (

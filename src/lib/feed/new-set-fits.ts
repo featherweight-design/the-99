@@ -59,6 +59,8 @@ export async function loadNewSetFits(userId: string, codes: readonly string[], q
       where pr.set_code = any(${sql.param([...codes])}::text[])
         -- Basics (snow ones too) say nothing about a deck (the set page's rule).
         and c.type_line not like 'Basic %'
+        -- Drawn as the row's picture and fan, so a card with no image yet waits, as the set's showcase card does.
+        and coalesce(pr.image_uri, c.image_uri) is not null
       order by pr.set_code, c.oracle_id, pr.is_variant, pr.collector_number
     ),
     page_names as (
