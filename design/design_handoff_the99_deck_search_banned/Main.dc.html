@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Banned cards in deck search</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:1850px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Banned cards in deck search, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">A tester's Green deck search for <i>Primeval titan</i> said nothing matched, though they own it (as Astral Titan, FCA #48). Primeval Titan is banned in Commander, so search hid it. You asked: if someone owns it and types <i>Primeval</i>, show the row and mark it banned. Every frame is the real deck page, phone 390 and desktop 1300. <b>Today</b> = current main, including PR #3917's line; <b>R1</b> = proposal.diff. The mark matches the deck notices and the card details round.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A card not legal in Commander is listed</b> when its name matches, after every legal row. The deck's colours and <i>Owned only</i> still apply, so an owned Primeval Titan shows for <i>Primeval</i> or <i>titan</i> with the filter on. An unowned one shows once the filter is off.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>It is drawn like an <i>In deck</i> row:</b> greyed thumbnail and no Maybeboard square. Where Add would be, it shows the deck notices' red <b>!</b> and their tag word <i>Not legal</i>, taking the room of both cells so the pips and owned column stay in line. The name still opens card details, which gets its own <i>Not legal in Commander</i> line from the card details round.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>It can never be added.</b> A press or ↵ on it does nothing, as on an In deck row. Banned rows sort last, so typing a name and pressing ↵ still adds the top legal match. A screen reader hears <i>…, not legal in Commander</i>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Its other names find it too.</b> <i>astral</i> finds Primeval Titan by its Final Fantasy name, with <i>printed as Astral Titan</i>, as Secret Lair names already work.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>It counts as a match</b> in the line under the field (<i>1 match · Simic only</i>). The <i>Add a card to your collection</i> offer never appears for a search whose only hits are not legal.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>PR #3917's empty-state line stays for the one case left:</b> the only card with that name is not legal and is outside the deck's colours, such as Primeval Titan typed into a mono-blue deck.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Engineering:</b> <code>searchCards</code> drops its <code>commander_legal</code> filter, orders legal rows first and marks the rest <code>notLegal</code>. No migration. The frames are current main (1355a818) with <i>proposal.diff</i> on top.</p>
+</div>
+</section>
+<section style="width:480px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The keyboard hint</b> still reads <i>↵ to add</i> while a not-legal row is active, as it does on an In deck row today. <b>My recommendation:</b> leave it so both held rows behave the same.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Unowned banned cards with the filter off.</b> <b>My recommendation:</b> list them, as S1 does. A player searching every card for a name should see why it never appears.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Your example: Primeval, Owned only</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/s1-base-primeval-close.webp" alt="Today" style="width:640px;height:191px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Nothing listed, only PR #3917's line.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">S1 S2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R1</p></div>
+<img src="art/s1-primeval-close.webp" alt="R1" style="width:640px;height:124px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The owned card is listed, held, and marked Not legal.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Next to In deck rows</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300, titan, filter off.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/s1-base-close.webp" alt="Today" style="width:640px;height:225px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Primeval Titan is missing.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">S1 S2 S3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R1</p></div>
+<img src="art/s1-close.webp" alt="R1" style="width:640px;height:225px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Last row, columns in line with the rows above.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1850}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
