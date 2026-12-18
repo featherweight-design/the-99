@@ -25,6 +25,7 @@ import { secondLineRole, type CommanderFacts } from "./pairing";
 import { parseOnSale } from "./on-sale";
 import { parsePost, type AnnouncementPost } from "./post";
 import { announcementPostsOf, parseSitemap, SITEMAP_URL, type SitemapEntry } from "./sitemap";
+import { storyDue, type StoryPostRecord } from "./story";
 import { collectingPosts, collectingSlugs, parseCommanderDeckNames, type CollectingSet } from "./collecting";
 
 export const USER_AGENT = "The99/1.0 (Commander companion; announcements ingest)";
@@ -128,8 +129,18 @@ export type CollectingStore = {
   save(post: CollectingRecord): Promise<void>;
 };
 
+/**
+ * The database half of the Magic Story pass (Lore handoff C2): the posts already read, and a new one's title and date.
+ * Optional on `IngestDeps`, like the collecting pass.
+ */
+export type StoryStore = {
+  readKnown(urls: string[]): Promise<string[]>;
+  save(post: StoryPostRecord): Promise<void>;
+};
+
 export type IngestAlert =
   | { kind: "sitemap-unreadable"; status: number | null }
+  | { kind: "story-failed" }
   | { kind: "fetch-failed"; url: string; status: number | null }
   | { kind: "parse-failed"; url: string; reason: string }
   | { kind: "unknown-sections"; url: string; sections: string[] }
@@ -141,6 +152,8 @@ export type IngestDeps = {
   store: IngestStore;
   /** Reads the deck names of an upcoming set's collecting post; absent, the pass is skipped. */
   collecting?: CollectingStore;
+  /** Records new Magic Story posts' titles and dates; absent, the pass is skipped. */
+  story?: StoryStore;
   alert(alert: IngestAlert): void;
   now(): Date;
   sleep(ms: number): Promise<void>;
@@ -153,6 +166,8 @@ export type IngestReport = {
   posts: number; due: number; saved: number; failed: number; deferred: number;
   /** Stored lists the re-match pass changed (null when the pass did not run). */
   rematched: number | null;
+  /** New Magic Story posts read this run (absent when the pass did not run); one that could not be read counts in `failed`. */
+  stories?: number;
   alerts: number;
 };
 
@@ -375,8 +390,9 @@ export async function runAnnouncementsIngest(deps: IngestDeps): Promise<IngestRe
   let saved = 0;
   let failed = 0;
   let fetched = 0;
-  // Apart from `fetched`, which `deferred` counts against `due`; a politeness delay still follows either kind of fetch.
-  let collectingFetched = 0;
+  // The collecting and story passes' fetches, apart from `fetched`, which `deferred` counts against `due`; a politeness
+  // delay still follows every kind of fetch.
+  let extraFetched = 0;
   let collected = 0;
 
   // The collecting posts of upcoming sets lead the run: a handful of fetches at most, and the back catalogue below can
@@ -387,11 +403,11 @@ export async function runAnnouncementsIngest(deps: IngestDeps): Promise<IngestRe
       const wanted = await collectingDue(deps.collecting, sitemapEntries, started);
       for (const entry of wanted) {
         if (now().getTime() - started.getTime() >= budgetMs) break;
-        if (collectingFetched > 0) {
+        if (extraFetched > 0) {
           await sleep(delayMs);
           if (now().getTime() - started.getTime() >= budgetMs) break;
         }
-        collectingFetched++;
+        extraFetched++;
         const page = await deps.fetchText(entry.url, { headers }).catch(() => null);
         if (page?.status !== 200) {
           failed++;
@@ -417,9 +433,55 @@ export async function runAnnouncementsIngest(deps: IngestDeps): Promise<IngestRe
     }
   }
 
+  // New Magic Story posts next: their title and date only, a few a run (`storyDue`), fenced like the collecting pass.
+  let stories: number | undefined;
+  if (deps.story) {
+    stories = 0;
+    try {
+      const wanted = await storyDue(deps.story, sitemapEntries, started);
+      for (const entry of wanted) {
+        if (now().getTime() - started.getTime() >= budgetMs) break;
+        if (extraFetched > 0) {
+          await sleep(delayMs);
+          if (now().getTime() - started.getTime() >= budgetMs) break;
+        }
+        extraFetched++;
+        const page = await deps.fetchText(entry.url, { headers }).catch(() => null);
+        // A post that will not read is stored, so it is not fetched (and alerted) again every hour and ten stuck posts never
+        // hold newer ones out of the run: a page that parses wrong under its slug for an admin to match or dismiss, a page
+        // that is gone as dismissed. Its sitemap `lastmod` stands in for the date it does not give. A transient failure
+        // (5xx, timeout) stores nothing and is tried next run.
+        const keep = (match: "pending" | "none") => deps.story!.save({
+          url: entry.url, slug: entry.slug, title: entry.slug.replace(/[-_]+/g, " "), publishedAt: entry.lastmod ?? now().toISOString(),
+          lastmod: entry.lastmod, lastFetchedAt: now().toISOString(), match,
+        });
+        if (page?.status !== 200) {
+          failed++;
+          if (isGone(page?.status ?? null)) await keep("none");
+          else alert({ kind: "fetch-failed", url: entry.url, status: page?.status ?? null });
+          continue;
+        }
+        const parsed = parsePost(page.text, entry.url);
+        if (!parsed.ok) {
+          failed++;
+          alert({ kind: "parse-failed", url: entry.url, reason: parsed.reason === "missing-fields" ? `missing ${parsed.missing.join(",")}` : parsed.reason });
+          await keep("pending");
+          continue;
+        }
+        await deps.story.save({
+          url: entry.url, slug: entry.slug, title: parsed.post.title, publishedAt: parsed.post.publishedDate,
+          lastmod: entry.lastmod, lastFetchedAt: now().toISOString(),
+        });
+        stories++;
+      }
+    } catch {
+      alert({ kind: "story-failed" });
+    }
+  }
+
   for (const entry of due) {
     if (now().getTime() - started.getTime() >= budgetMs) break;
-    if (fetched + collectingFetched > 0) {
+    if (fetched + extraFetched > 0) {
       await sleep(delayMs);
       // The budget bounds when a fetch STARTS, so the politeness delay can spend the rest of it.
       if (now().getTime() - started.getTime() >= budgetMs) break;
@@ -475,5 +537,5 @@ export async function runAnnouncementsIngest(deps: IngestDeps): Promise<IngestRe
       alert({ kind: "decklists-missing", url: post.url, title: post.title, status: post.parseStatus });
     }
   }
-  return report({ posts: entries.length, due: due.length, saved, failed, deferred: due.length - fetched, rematched });
+  return report({ posts: entries.length, due: due.length, saved, failed, deferred: due.length - fetched, rematched, ...(stories === undefined ? {} : { stories }) });
 }
