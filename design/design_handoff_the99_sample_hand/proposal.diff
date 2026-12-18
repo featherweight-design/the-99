@@ -1,0 +1,657 @@
+diff --git a/src/components/decks/builder-shell.tsx b/src/components/decks/builder-shell.tsx
+index cb230eb8..260ca6cc 100644
+--- a/src/components/decks/builder-shell.tsx
++++ b/src/components/decks/builder-shell.tsx
+@@ -509,9 +509,9 @@ export function BuilderShell({
+   if (view === "versions" && versions.length === 0 && !originApart) setView("deck");
+   // The ? in the shell reads which of the deck's screens this is from here, never the URL (discovery R2·8).
+   usePublishBuilderScreen(deckViewOf(view, filter, deckPanel[0]), view);
+-  const [statsFocus, setStatsFocus] = useState<{ card: "curve" | "jobs"; n: number } | null>(null);
++  const [statsFocus, setStatsFocus] = useState<{ card: "curve" | "jobs" | "hand"; n: number } | null>(null);
+   const clearStatsFocus = useCallback(() => setStatsFocus(null), []);
+-  const openStatsAt = useCallback((card: "curve" | "jobs") => {
++  const openStatsAt = useCallback((card: "curve" | "jobs" | "hand") => {
+     setView("deck");
+     setStatsFocus((f) => ({ card, n: (f?.n ?? 0) + 1 }));
+   }, []);
+@@ -1689,6 +1689,8 @@ export function BuilderShell({
+       deckId={deck.id}
+       // The commanders count too: their pips, their identity and the cards figure.
+       revision={`${deck.commander.oracleId}|${deck.partner?.oracleId ?? ""}|${listKey}|${[...lockedIds].sort().join(",")}`}
++      // Sample hand R2: the door under Lands opens Your deck › Stats on the hand.
++      onSampleHand={() => openStatsAt("hand")}
+       // Mounts inside the hub's tile, which always draws with the tab: the tab's opening waits on the hub's landing, not on this read.
+     />
+   );
+@@ -1853,6 +1855,7 @@ export function BuilderShell({
+               flip={flipDecks ? { decks: flipDecks, search: deckViewSearch("", deckViewOf(view, filter, deckPanel[0]), view), facts: flipFacts } : undefined}
+               counts={counts}
+               onExport={openExport}
++              onSampleHand={() => openStatsAt("hand")}
+               // The server status, the same one the tab strip names. Passed
+               // rather than recomputed inside the spine, which holds the
+               // optimistic counts and would otherwise disagree with the page
+diff --git a/src/components/decks/builder-spine.tsx b/src/components/decks/builder-spine.tsx
+index f978f1a4..f97c21ad 100644
+--- a/src/components/decks/builder-spine.tsx
++++ b/src/components/decks/builder-spine.tsx
+@@ -28,6 +28,7 @@ interface BuilderSpineProps {
+     built: number; ownedCount: number; toBuyCount: number;
+   };
+   onExport: () => void;
++  onSampleHand?: () => void;
+   /**
+    * The server status, computed once in builder-shell. A prop rather than a
+    * second `statusPill()` call here: the shell's is keyed off the server counts
+@@ -56,6 +57,7 @@ export function BuilderSpine({
+   deck,
+   counts,
+   onExport,
++  onSampleHand,
+   status,
+   offerFirstCommit,
+   bracket = null,
+@@ -78,6 +80,7 @@ export function BuilderSpine({
+         counts={counts}
+         status={status}
+         onExport={onExport}
++        onSampleHand={onSampleHand}
+         offerFirstCommit={offerFirstCommit}
+         bracket={bracket}
+         onOpenBracket={onOpenBracket}
+@@ -98,6 +101,7 @@ export function BuilderSpine({
+         counts={counts}
+         status={status}
+         onExport={onExport}
++        onSampleHand={onSampleHand}
+         offerFirstCommit={offerFirstCommit}
+         bracket={bracket}
+         onOpenBracket={onOpenBracket}
+diff --git a/src/components/decks/deck-stats-view.tsx b/src/components/decks/deck-stats-view.tsx
+index 5eb16849..da699c34 100644
+--- a/src/components/decks/deck-stats-view.tsx
++++ b/src/components/decks/deck-stats-view.tsx
+@@ -17,6 +17,7 @@ import { colorRows } from "../../lib/mana/color-rows";
+ import { PIP_STYLE, SourceBar } from "./mana-color-parts";
+ import { CARD_TYPES, CURVE_MAX, type CardType, type DeckStatsSlice } from "../../lib/decks/stats";
+ import { Chevron } from "../ui/chevron";
++import { SampleHand, type HandCard } from "./sample-hand";
+ 
+ const CARDS = [
+   { key: "curve", title: deckStatsCopy.cards.curve },
+@@ -293,8 +294,14 @@ export function DeckStatsView({
+   onShop,
+   overLimit = null,
+   onLogGame,
++  hand = null,
++  handDeal = 0,
+ }: {
+   data?: DeckStatsSlice | null;
++  /** Sample hand (design R1): the deck's cards without the commanders, as the page holds them. */
++  hand?: readonly HandCard[] | null;
++  /** Moves on each header Sample hand press; see `SampleHand`. */
++  handDeal?: number;
+   onShop?: () => void;
+   /** N3 (discovery R3): the to-buy rows over the stand-in limit, for the Money card's Shopping line. */
+   overLimit?: MoneyOverLimit | null;
+@@ -321,6 +328,7 @@ export function DeckStatsView({
+       data-deck-stats
+       className="grid grid-cols-1 gap-[14px] px-[16px] pb-[24px] pt-[14px] md:grid-cols-2 md:items-start md:px-[26px]"
+     >
++      {hand ? <SampleHand cards={hand} dealKey={handDeal} /> : null}
+       <div className="flex flex-col gap-[14px]">{LEFT.map(card)}</div>
+       <div className="flex flex-col gap-[14px]">{RIGHT.map(card)}</div>
+     </div>
+diff --git a/src/components/decks/decklist.tsx b/src/components/decks/decklist.tsx
+index 6911a24c..e1d9376b 100644
+--- a/src/components/decks/decklist.tsx
++++ b/src/components/decks/decklist.tsx
+@@ -168,7 +168,7 @@ type DecklistProps = {
+    * A request to open Deck stats at one card, from the benchmark ledger's Stats link (audit build
+    * rule 6). `n` moves on every request, so the same card asked for twice scrolls twice.
+    */
+-  statsFocus?: { card: "curve" | "jobs"; n: number } | null;
++  statsFocus?: { card: "curve" | "jobs" | "hand"; n: number } | null;
+   /** Called once the Stats link's request is answered, so the shell drops it: Decklist remounts on
+    *  every tab switch, and a request it still held would reopen Stats the reader had since closed. */
+   onStatsFocused?: () => void;
+@@ -779,6 +779,8 @@ export function Decklist({
+           onShop={moneyOver && onLandTool ? () => onLandTool("stand-ins") : () => onFilterChange("shopping")}
+           overLimit={onLandTool ? moneyOver : null}
+           onLogGame={onLogGame}
++          hand={cards}
++          handDeal={statsFocus?.card === "hand" ? statsFocus.n : 0}
+         />
+         </DeckBarPanel>
+       </div>
+diff --git a/src/components/decks/mana-balance-panel.tsx b/src/components/decks/mana-balance-panel.tsx
+index 13effa09..119c7717 100644
+--- a/src/components/decks/mana-balance-panel.tsx
++++ b/src/components/decks/mana-balance-panel.tsx
+@@ -13,6 +13,7 @@
+ import { captureClientError } from "../../lib/sentry/capture-client";
+ import { useCallback, useEffect, useRef, useState } from "react";
+ 
++import { SampleHandDoor } from "./sample-hand";
+ import { readManaBalance } from "../../app/decks/mana-actions";
+ import { manaBalanceCopy as copy } from "../../lib/copy/mana-balance";
+ import type { ManaPanelData } from "../../lib/tuning/mana-view";
+@@ -35,7 +36,10 @@ export function ManaBalancePanel({
+   help,
+   revision,
+   onSettled,
++  onSampleHand,
+ }: {
++  /** Sample hand R2: opens Your deck › Stats on the hand. Without it the door is not drawn. */
++  onSampleHand?: () => void;
+   deckId: string;
+   /** The server action; injectable so every state is testable without a request. */
+   read?: (deckId: string) => Promise<ManaPanelData | null>;
+@@ -120,6 +124,7 @@ export function ManaBalancePanel({
+       isOpen={(id) => sections.has(id)}
+       onToggle={(id) => sections.toggle(id)}
+       headingRef={target}
++      sampleHand={onSampleHand ? <SampleHandDoor lands={data.balance.lands.count} library={data.cards - data.commanders} onOpen={onSampleHand} /> : undefined}
+       improve={<ImproveDoor deckId={deckId} balance={data.balance} commander={data.commander} revision={revision} read={help} />}
+       renderCard={(c) => (
+         <CardDetailTrigger oracleId={c.oracleId} name={c.name} siblings={c.siblings} imageUri={c.imageUri} preview className={c.className}>
+diff --git a/src/components/decks/mana-balance-view.tsx b/src/components/decks/mana-balance-view.tsx
+index 9eac807b..8b9fd6a3 100644
+--- a/src/components/decks/mana-balance-view.tsx
++++ b/src/components/decks/mana-balance-view.tsx
+@@ -34,7 +34,10 @@ export function ManaBalanceView({
+   headingRef,
+   improve,
+   renderCard,
++  sampleHand,
+ }: {
++  /** Sample hand R2: the door under Lands, the caller's (it moves the page). */
++  sampleHand?: ReactNode;
+   data: ManaPanelData;
+   /** Whether a section is open (the signed-in panel remembers this per deck). */
+   isOpen: (id: ManaSectionId) => boolean;
+@@ -103,6 +106,7 @@ export function ManaBalanceView({
+       >
+         <LandFacts lands={balance.lands} cards={cards} commander={commander} commanders={commanders} />
+       </ManaSection>
++      {sampleHand}
+ 
+       <div className="mt-[14px] flex flex-col gap-[14px] md:mt-[18px]">
+         {improve}
+diff --git a/src/components/decks/sample-hand.tsx b/src/components/decks/sample-hand.tsx
+new file mode 100644
+index 00000000..42995a77
+--- /dev/null
++++ b/src/components/decks/sample-hand.tsx
+@@ -0,0 +1,222 @@
++"use client";
++// Sample hand (design R1, 2026-12-17): the first box on Your deck > Stats, full width. Draws 7 from the deck as the
++// page holds it (draft changes included, commander and Maybeboard out), with Commander's London mulligan (the first
++// free) and turn-by-turn draws. Land odds under it are the deck's, not the hand's: exact hypergeometric figures from
++// its land count, shown as evidence and never a keep/mull verdict. Every press is Instant and client-only.
++import { useMemo, useState } from "react";
++
++import { useCardDetailIfAny } from "../cards/card-detail-context";
++import { BAND_GROUND, BAND_HEIGHT, BandTitle, DeckBox, DeckBoxBand, DeckBoxFoot } from "./deck-box";
++import { GhostButton, PrimaryButton, HAIRLINE } from "../ui/button";
++import { sampleHandCopy as copy } from "../../lib/copy/sample-hand";
++import { handOdds } from "../../lib/decks/hand-odds";
++import { isLandFace } from "../../lib/cards/facet";
++import { TILE_ART_RATIO } from "../ui/card-tile-caption";
++
++export interface HandCard { oracleId: string; name: string; typeLine: string; imageUri: string | null; quantity: number }
++
++type Copy = { key: string; card: HandCard };
++
++function shuffled(list: readonly Copy[]): Copy[] {
++  const a = [...list];
++  for (let i = a.length - 1; i > 0; i--) {
++    const j = Math.floor(Math.random() * (i + 1));
++    [a[i], a[j]] = [a[j]!, a[i]!];
++  }
++  return a;
++}
++
++interface Deal { library: Copy[]; hand: Copy[]; mulligans: number; toBottom: number; picked: string[]; draws: Copy[] }
++
++function deal(copies: readonly Copy[], mulligans: number): Deal {
++  const library = shuffled(copies);
++  const hand = library.splice(0, 7);
++  return { library, hand, mulligans, toBottom: Math.max(0, mulligans - 1), picked: [], draws: [] };
++}
++
++function Face({ card, picked, onPress, label }: { card: HandCard; picked?: boolean; onPress: (el: HTMLElement) => void; label?: string }) {
++  return (
++    <li className="flex min-w-0 flex-col items-center gap-[6px]">
++      <button
++        type="button"
++        aria-pressed={picked}
++        aria-label={card.name}
++        onClick={(e) => onPress(e.currentTarget)}
++        className={`relative block w-full overflow-hidden rounded-[4.75%/3.4%] bg-[color:var(--surface-raised)] [container-type:inline-size] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] ${
++          picked ? "ring-2 ring-[color:var(--accent)] ring-offset-2 ring-offset-[color:var(--surface)]" : ""
++        }`}
++        style={{ aspectRatio: TILE_ART_RATIO }}
++        data-hand-card={card.name}
++      >
++        {card.imageUri ? (
++          <img src={card.imageUri} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
++        ) : (
++          <span className="absolute inset-0 flex items-start p-[8cqw] text-left text-[11cqw] leading-[1.2] text-[color:var(--fg-body)]">{card.name}</span>
++        )}
++        {picked ? (
++          <span className="absolute inset-x-0 bottom-0 bg-[color:var(--accent)] py-[3px] text-center font-mono text-[max(9px,8cqw)] font-semibold tracking-[0.08em] text-[color:var(--bg)]">
++            {copy.picked}
++          </span>
++        ) : null}
++      </button>
++      {label ? <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{label}</span> : null}
++    </li>
++  );
++}
++
++const GRID = "m-0 grid list-none grid-cols-4 gap-[8px] p-0 md:grid-cols-7 md:gap-[12px]";
++
++/** `dealKey` changes on each header Sample hand press: a press always lands on a fresh 7, even with Stats open. */
++export function SampleHand({ cards, dealKey = 0 }: { cards: readonly HandCard[]; dealKey?: number }) {
++  const detail = useCardDetailIfAny();
++  const copies = useMemo(
++    () => cards.flatMap((c) => Array.from({ length: c.quantity }, (_, i) => ({ key: `${c.oracleId}-${i}`, card: c }))),
++    [cards],
++  );
++  const lands = copies.filter((c) => isLandFace(c.card.typeLine)).length;
++  const odds = handOdds(lands, copies.length);
++  const [state, setState] = useState<Deal | null>(() => (copies.length >= 7 ? deal(copies, 0) : null));
++  // Re-deal in render when the key moves (React's "adjust state on a prop change"), not in an effect.
++  const [dealt, setDealt] = useState(dealKey);
++  // Only a rise deals: the key falls to 0 when Stats is opened at another card, and that keeps the hand.
++  if (dealKey > dealt) {
++    setDealt(dealKey);
++    setState(copies.length >= 7 ? deal(copies, 0) : null);
++  }
++
++  if (!odds || !state) {
++    return (
++      <DeckBox data-sample-hand className="mt-0! md:col-span-2">
++        <DeckBoxBand as="h3" title={copy.title} />
++        <p className="px-[14px] py-[16px] text-[12.5px] leading-[1.55] text-[color:var(--fg-body)] md:px-[16px]">{copy.tooFew(copies.length)}</p>
++      </DeckBox>
++    );
++  }
++
++  const picking = state.toBottom > 0;
++  const shown = state.hand;
++  const handLands = shown.filter((c) => isLandFace(c.card.typeLine)).length;
++  const kept = picking ? 7 - state.toBottom : shown.length;
++  const open = (from: Copy[], c: Copy, el: HTMLElement) =>
++    detail?.open(c.card.oracleId, from.map((x) => ({ oracleId: x.card.oracleId, name: x.card.name, imageUri: x.card.imageUri })), undefined, { opener: el, art: c.card.imageUri });
++
++  const press = (c: Copy, el: HTMLElement) => {
++    if (!picking) return open(shown, c, el);
++    setState((s) => {
++      if (!s) return s;
++      const has = s.picked.includes(c.key);
++      const picked = has ? s.picked.filter((k) => k !== c.key) : s.picked.length < s.toBottom ? [...s.picked, c.key] : [...s.picked.slice(1), c.key];
++      return { ...s, picked };
++    });
++  };
++  const putBottom = () =>
++    setState((s) => {
++      if (!s) return s;
++      const out = s.hand.filter((c) => s.picked.includes(c.key));
++      return { ...s, hand: s.hand.filter((c) => !s.picked.includes(c.key)), library: [...s.library, ...out], toBottom: 0, picked: [] };
++    });
++  const draw = () => setState((s) => (s && s.library.length ? { ...s, draws: [...s.draws, s.library[0]!], library: s.library.slice(1) } : s));
++  const btn = `${HAIRLINE} min-h-[44px] flex-1 px-[14px] text-[13px] sm:min-h-[32px] sm:flex-none`;
++
++  return (
++    <DeckBox data-sample-hand data-stats-card="hand" role="group" aria-label={copy.handAria(kept, handLands)} className="mt-0! scroll-mt-[128px] md:col-span-2 md:scroll-mt-[60px]">
++      <DeckBoxBand as="h3" title={copy.title} count={<span className="whitespace-nowrap">{copy.count(kept)}</span>} />
++      <div className="flex flex-col gap-[14px] px-[14px] py-[16px] md:px-[16px]">
++        <ul className={GRID} data-hand>
++          {shown.map((c) => (
++            <Face key={c.key} card={c.card} picked={picking ? state.picked.includes(c.key) : undefined} onPress={(el) => press(c, el)} />
++          ))}
++        </ul>
++        <p aria-live="polite" className="font-mono text-[10.5px] leading-[1.6] text-[color:var(--fg-faint)]" data-hand-caption>
++          {picking ? (
++            <span className="font-sans text-[12.5px] text-[color:var(--fg-body)]">{copy.pick(state.toBottom)}</span>
++          ) : (
++            <>
++              {copy.caption(handLands, shown.length - handLands)}
++              {state.mulligans > 0 ? ` · ${copy.mulligan(state.mulligans)}` : null}
++            </>
++          )}
++        </p>
++        {state.draws.length > 0 ? (
++          <div className="flex flex-col gap-[10px] border-t border-[color:var(--border)] pt-[14px]" data-hand-draws>
++            <span className="font-mono text-[10.5px] tracking-[0.06em] text-[color:var(--fg-faint)]">{copy.draws}</span>
++            <ul className={GRID}>
++              {state.draws.map((c, i) => (
++                <Face key={c.key} card={c.card} label={copy.turn(i + 1)} onPress={(el) => open(state.draws, c, el)} />
++              ))}
++            </ul>
++          </div>
++        ) : null}
++        <div className="flex flex-wrap items-center gap-[8px]" data-hand-actions>
++          {picking ? (
++            <PrimaryButton className={btn} disabled={state.picked.length !== state.toBottom} onClick={putBottom}>
++              {copy.putBottom}
++            </PrimaryButton>
++          ) : (
++            <>
++              <GhostButton className={btn} onClick={() => setState(deal(copies, 0))}>{copy.newHand}</GhostButton>
++              <GhostButton className={btn} disabled={state.mulligans >= 6} onClick={() => setState((s) => deal(copies, (s?.mulligans ?? 0) + 1))}>
++                {copy.mulliganButton}
++              </GhostButton>
++              <GhostButton className={btn} disabled={state.library.length === 0} onClick={draw}>{copy.draw}</GhostButton>
++            </>
++          )}
++        </div>
++      </div>
++      <div className="flex flex-col gap-[10px] px-[14px] pb-[16px] md:px-[16px] [border-top:1px_solid_var(--border)] pt-[14px]" data-hand-odds>
++        <span className="font-mono text-[10.5px] tracking-[0.06em] text-[color:var(--fg-faint)]">{copy.odds}</span>
++        <ul className="m-0 grid list-none grid-cols-1 gap-x-[28px] gap-y-[10px] p-0 md:grid-cols-2">
++          {odds.map((r) => (
++            <li key={r.key} className="flex min-h-[24px] items-center gap-[10px]" aria-label={copy.rowAria(copy.rows[r.key], r.pct)} data-odds-row={r.key}>
++              <span className="w-[190px] shrink-0 text-[12.5px] text-[color:var(--fg-body)] md:w-[210px]">{copy.rows[r.key]}</span>
++              <span aria-hidden="true" className="relative h-[8px] flex-1 overflow-hidden rounded-[2px] bg-[color:var(--surface-raised)]">
++                <span className="anim-grow-x absolute inset-y-0 left-0 origin-left rounded-[2px] bg-[color:var(--type-land)]" style={{ width: `${r.pct}%` }} />
++              </span>
++              <span aria-hidden="true" className="w-[36px] shrink-0 text-right font-mono text-[12px] tabular-nums text-[color:var(--fg)]">{r.pct}%</span>
++            </li>
++          ))}
++        </ul>
++      </div>
++      <DeckBoxFoot>
++        <p className="font-mono text-[10.5px] leading-[1.6] text-[color:var(--fg-faint)]">{copy.foot(lands, copies.length)}</p>
++      </DeckBoxFoot>
++    </DeckBox>
++  );
++}
++
++/**
++ * Sample hand R2: the door under Mana Balance's Lands, in a folded Mana section's shape: the band, the opening-7 figure as
++ * its clause, and "Draw a hand ›" where the chevron sits. The whole band is the press; it opens Your deck › Stats on the hand.
++ */
++export function SampleHandDoor({ lands, library, onOpen }: { lands: number; library: number; onOpen: () => void }) {
++  const odds = handOdds(lands, library);
++  if (!odds) return null;
++  return (
++    <DeckBox data-sample-hand-door aria-label={copy.title} className="!mt-[14px] md:!mt-[18px]">
++      <button
++        type="button"
++        onClick={onOpen}
++        className={`flex ${BAND_HEIGHT} w-full cursor-pointer items-center justify-between gap-[12px] border-none py-[8px] pl-[14px] pr-[14px] text-left md:pl-[16px] md:pr-[16px] ${BAND_GROUND}`}
++      >
++        <span className="min-w-0">
++          <BandTitle title={copy.title} />
++          <span className="block font-mono text-[10.5px] font-normal text-[color:var(--fg-faint)] md:ml-[12px] md:inline md:text-[11.5px]">{copy.doorClause(odds[0]!.pct, lands)}</span>
++        </span>
++        <span className="flex-none whitespace-nowrap text-[12.5px] font-medium text-[color:var(--accent-text)]">{copy.doorPress}</span>
++      </button>
++    </DeckBox>
++  );
++}
++
++/** The header button's mark: two cards, one behind the other. The back card is drawn only where it shows, ending
++ *  2px short of the front card, so no stroke crosses another. Stroke follows the Export glyph (2px, --fg-faint). */
++export function SampleHandGlyph({ size = 14 }: { size?: number }) {
++  return (
++    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="var(--fg-faint)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
++      <path d="M7 17H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2" />
++      <rect x="11" y="8" width="10" height="14" rx="2" />
++      {/* A pip on the front card, so the pair reads as cards rather than as Copy. */}
++      <path d="M16 12.5l2 2.5-2 2.5-2-2.5z" />
++    </svg>
++  );
++}
+diff --git a/src/components/decks/spine-desktop.tsx b/src/components/decks/spine-desktop.tsx
+index 9af5c8a0..4bb90ad2 100644
+--- a/src/components/decks/spine-desktop.tsx
++++ b/src/components/decks/spine-desktop.tsx
+@@ -45,6 +45,10 @@ import { DeckIntentLine } from "./deck-intent-line";
+ import { deckDescriptionCopy } from "../../lib/copy/deck-description";
+ import { TRUNCATES } from "./truncates";
+ import { SteadyLabel } from "../ui/steady-label";
++import { useMomentAnchor } from "../moments/moments-context";
++import { momentsCopy } from "../../lib/copy/moments";
++import { sampleHandCopy } from "../../lib/copy/sample-hand";
++import { SampleHandGlyph } from "./sample-hand";
+ 
+ /** The slice of the deck both widths of the header read. Narrower than
+     `DeckDetail` on purpose: nothing in this band knows about the decklist. */
+@@ -93,6 +97,8 @@ export interface SpineBandProps {
+   };
+   status: StatusPill;
+   onExport: () => void;
++  /** Opens Your deck › Stats at the sample hand with a fresh deal. Absent: no button. */
++  onSampleHand?: () => void;
+   /** True on a deck with no version whose list has reached a full body — the
+    *  one condition under which `Commit as v1` is offered. Computed by the shell,
+    *  which owns `deckBodySize`, so neither spine reads the body count itself. */
+@@ -132,6 +138,7 @@ export function SpineDesktop({
+   counts,
+   status,
+   onExport,
++  onSampleHand,
+   offerFirstCommit,
+   bracket = null,
+   onOpenBracket,
+@@ -685,11 +692,24 @@ export function SpineDesktop({
+               {built > 0 && (
+                 <GhostButton
+                   href={`/decks/${deck.id}/import`}
++                  aria-label={onSampleHand ? deckImportCopy.update.entryAria(deck.name) : undefined}
+                   className="flex h-[32px] items-center px-[14px] font-sans text-[12.5px]"
+                 >
+-                  {deckImportCopy.update.entryLabel}
++                  {onSampleHand ? (
++                    // With Sample hand in the row, Update takes the phone's short label wherever the full one would
++                    // wrap the row (header 1074–1199px and from 1302px hold it). Measured header widths, design R4.
++                    <>
++                      <span className="@max-[1073px]:hidden @min-[1200px]:@max-[1301px]:hidden">{deckImportCopy.update.entryLabel}</span>
++                      <span className="hidden @max-[1073px]:inline @min-[1200px]:@max-[1301px]:inline">{deckImportCopy.update.entryLabelShort}</span>
++                    </>
++                  ) : (
++                    deckImportCopy.update.entryLabel
++                  )}
+                 </GhostButton>
+               )}
++              {/* Before Export so Export stays the row's one filled button at its end. Its Moment
++                  (M17) points here once; the box itself lives first in Your deck › Stats. */}
++              {built > 0 && onSampleHand && <SampleHandButton onPress={onSampleHand} built={built} />}
+               {built === 0 ? (
+                 <button
+                   type="button"
+@@ -741,3 +761,20 @@ export function SpineDesktop({
+     </header>
+   );
+ }
++
++/** The header's Sample hand press (desktop): ghost, one step below Export. Instant: it switches the view, no server. */
++function SampleHandButton({ onPress, built }: { onPress: () => void; built: number }) {
++  const moment = useMomentAnchor("sample-hand", { eligible: built >= 7, copy: momentsCopy.sampleHand });
++  return (
++    // GhostButton takes no ref, so the Moment anchors on a wrapper drawn to the button's own box.
++    <span ref={moment.ref} className="inline-flex">
++      <GhostButton onClick={onPress} aria-describedby={moment["aria-describedby"]} className="flex h-[32px] items-center justify-center gap-[6px] px-[14px] text-[12.5px] @max-[1009px]:w-[32px] @max-[1009px]:px-0 @min-[1200px]:@max-[1237px]:w-[32px] @min-[1200px]:@max-[1237px]:px-0">
++        <SampleHandGlyph />
++        {/* Worded wherever the row still holds one line with Update at its short label; the glyph square only in the
++            two tight bands (header under 1010px, and 1200–1237px where the text column jumps to 592px). Measured in
++            design R4 at every 4px from 1024 to 1600. The label stays the accessible name. */}
++        <span className="whitespace-nowrap @max-[1009px]:sr-only @min-[1200px]:@max-[1237px]:sr-only">{sampleHandCopy.headerButton}</span>
++      </GhostButton>
++    </span>
++  );
++}
+diff --git a/src/components/decks/spine-mobile.tsx b/src/components/decks/spine-mobile.tsx
+index 19511c4d..b869a46f 100644
+--- a/src/components/decks/spine-mobile.tsx
++++ b/src/components/decks/spine-mobile.tsx
+@@ -28,6 +28,10 @@ import { STATUS_TOKEN, statusBarStyle } from "../../lib/decks/status-style";
+ import { FirstCommitOffer } from "./first-commit-offer";
+ import { type SpineBandProps } from "./spine-desktop";
+ import { TRUNCATES } from "./truncates";
++import { useMomentAnchor } from "../moments/moments-context";
++import { momentsCopy } from "../../lib/copy/moments";
++import { sampleHandCopy } from "../../lib/copy/sample-hand";
++import { SampleHandGlyph } from "./sample-hand";
+ import { StatusPillBadge } from "./status-pill";
+ import { SpineBracketChip } from "./bracket-chip";
+ import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
+@@ -67,6 +71,7 @@ export function SpineMobile({
+   counts,
+   status,
+   onExport,
++  onSampleHand,
+   offerFirstCommit,
+   bracket = null,
+   onOpenBracket,
+@@ -659,6 +664,7 @@ export function SpineMobile({
+               <span className="hidden max-[390px]:inline">{deckImportCopy.update.entryLabelShort}</span>
+             </GhostButton>
+           )}
++          {built > 0 && onSampleHand && <SampleHandButton onPress={onSampleHand} built={built} />}
+           {built > 0 && (
+             <button
+               type="button"
+@@ -706,3 +712,19 @@ export function SpineMobile({
+     </header>
+   );
+ }
++
++/** The header's Sample hand press (phone): Export's look, icon-only under 480px so the row holds one line. */
++function SampleHandButton({ onPress, built }: { onPress: () => void; built: number }) {
++  const moment = useMomentAnchor("sample-hand", { eligible: built >= 7, copy: momentsCopy.sampleHand });
++  return (
++    <button
++      type="button"
++      onClick={onPress}
++      {...moment}
++      className="flex min-h-[44px] items-center gap-[5px] rounded-[7px] border border-[color:var(--border-strong)] bg-transparent px-[9px] py-[6px] font-mono text-[11px] text-[color:var(--accent-text)]"
++    >
++      <SampleHandGlyph size={16} />
++      <span className="max-[479px]:sr-only">{sampleHandCopy.headerButton}</span>
++    </button>
++  );
++}
+diff --git a/src/lib/copy/moments.ts b/src/lib/copy/moments.ts
+index fa5482c2..3a2ccc39 100644
+--- a/src/lib/copy/moments.ts
++++ b/src/lib/copy/moments.ts
+@@ -28,6 +28,10 @@ export const momentsCopy = {
+     tool: "Proposed cuts",
+     line: `counts where this deck runs long, free. Name the cuts to see the ${numberWord(over)}.`,
+   }),
++  sampleHand: {
++    tool: "Sample hand",
++    line: "deals 7 from this deck: mulligan, draw a few turns, and see how often it finds its lands. Free.",
++  },
+   manaBalance: {
+     tool: "Mana Balance",
+     line: "counts every source of each color against what your spells ask for. Free.",
+diff --git a/src/lib/copy/sample-hand.ts b/src/lib/copy/sample-hand.ts
+new file mode 100644
+index 00000000..5efe128f
+--- /dev/null
++++ b/src/lib/copy/sample-hand.ts
+@@ -0,0 +1,33 @@
++// Sample hand copy (design R1, 2026-12-17). US English. No em dashes.
++
++export const sampleHandCopy = {
++  title: "Sample hand",
++  count: (n: number) => `${n} ${n === 1 ? "card" : "cards"}`,
++  caption: (lands: number, spells: number) => `${lands} ${lands === 1 ? "land" : "lands"} · ${spells} ${spells === 1 ? "spell" : "spells"}`,
++  mulligan: (n: number) => (n === 1 ? "free mulligan" : `mulligan ${n}`),
++  newHand: "New hand",
++  mulliganButton: "Mulligan",
++  draw: "Draw",
++  draws: "DRAWS",
++  turn: (t: number) => `Turn ${t}`,
++  libraryEmpty: "No cards left to draw.",
++  pick: (n: number) => `Choose ${n} ${n === 1 ? "card" : "cards"} to put on the bottom.`,
++  picked: "BOTTOM",
++  putBottom: "Put on the bottom",
++  tooFew: (n: number) => `A hand needs 7 cards. This deck has ${n} besides the commander.`,
++  odds: "LAND ODDS",
++  rows: {
++    opening: "2 to 4 lands in your 7",
++    freeMulligan: "Same, with the free mulligan",
++    turn3: "3 lands by turn 3",
++    turn4: "4 lands by turn 4",
++  },
++  rowAria: (label: string, pct: number) => `${label}: ${pct}%`,
++  foot: (lands: number, library: number) =>
++    `Odds from ${lands} ${lands === 1 ? "land" : "lands"} in ${library} cards, drawing on turn 1. Ramp spells aren't counted as lands.`,
++  doorClause: (pct: number, lands: number) => `${pct}% of opening 7s hold 2 to 4 of your ${lands} lands`,
++  doorPress: "Draw a hand ›",
++  /** The deck header button (both widths); icon-only under 480px on a phone, this stays its name. */
++  headerButton: "Sample hand",
++  handAria: (n: number, lands: number) => `Sample hand, ${n} cards, ${lands} ${lands === 1 ? "land" : "lands"}`,
++};
+diff --git a/src/lib/decks/hand-odds.ts b/src/lib/decks/hand-odds.ts
+new file mode 100644
+index 00000000..83ffcd0d
+--- /dev/null
++++ b/src/lib/decks/hand-odds.ts
+@@ -0,0 +1,46 @@
++// Sample hand land odds (design R1, 2026-12-17). Exact hypergeometric odds from the deck's own land count, never a
++// verdict: the figures sit beside the hand as evidence, the way Mana Balance shows Karsten's numbers (Hugh,
++// 2026-10-10). Commander: the commander starts in the command zone, so the library is the rest of the deck; in a
++// multiplayer game nobody skips the first draw (rule 103.8a), so by turn T a player has seen 7 + T cards.
++
++/** C(n, k) as a float; exact enough for a 100-card deck. */
++function choose(n: number, k: number): number {
++  if (k < 0 || k > n) return 0;
++  let r = 1;
++  for (let i = 1; i <= Math.min(k, n - k); i++) r = (r * (n - Math.min(k, n - k) + i)) / i;
++  return r;
++}
++
++/** P(exactly k lands) drawing `drawn` cards from `library` cards holding `lands` lands. */
++export function exactly(k: number, lands: number, library: number, drawn: number): number {
++  const all = choose(library, drawn);
++  return all === 0 ? 0 : (choose(lands, k) * choose(library - lands, drawn - k)) / all;
++}
++
++export function between(lo: number, hi: number, lands: number, library: number, drawn: number): number {
++  let p = 0;
++  for (let k = lo; k <= hi; k++) p += exactly(k, lands, library, drawn);
++  return p;
++}
++
++export function atLeast(k: number, lands: number, library: number, drawn: number): number {
++  return between(k, Math.min(drawn, lands), lands, library, drawn);
++}
++
++export type OddsKey = "opening" | "freeMulligan" | "turn3" | "turn4";
++export interface OddsRow { key: OddsKey; pct: number }
++
++/** The four figures the Sample hand box draws, as whole percents. Null when the deck holds fewer than 7 cards. */
++export function handOdds(lands: number, library: number): OddsRow[] | null {
++  if (library < 7) return null;
++  const opening = between(2, 4, lands, library, 7);
++  // The free mulligan (Commander's first is free): a second, independent 7 when the first misses.
++  const freeMulligan = 1 - (1 - opening) * (1 - opening);
++  const pct = (p: number) => Math.round(p * 100);
++  return [
++    { key: "opening", pct: pct(opening) },
++    { key: "freeMulligan", pct: pct(freeMulligan) },
++    { key: "turn3", pct: pct(atLeast(3, lands, library, Math.min(library, 10))) },
++    { key: "turn4", pct: pct(atLeast(4, lands, library, Math.min(library, 11))) },
++  ];
++}
+diff --git a/src/lib/moments/registry.ts b/src/lib/moments/registry.ts
+index 4932ddd9..993364f4 100644
+--- a/src/lib/moments/registry.ts
++++ b/src/lib/moments/registry.ts
+@@ -19,6 +19,8 @@ export const MOMENTS = [
+   { id: "proposed-cuts", m: "M3", tool: null },
+   { id: "suggested-changes", m: "M2", tool: null },
+   { id: "mana-balance", m: "M4", tool: null, after: "suggested-changes" },
++  // Sample hand (design R2, 2026-12-17): on the Stats segment of the deck switch, for a deck of 7 or more cards.
++  { id: "sample-hand", m: "M17", tool: null },
+   { id: "card-assignments", m: "M7", tool: null },
+   { id: "stand-ins", m: "M5", tool: null },
+   { id: "friend-spares", m: "M6", tool: null },

@@ -1,0 +1,224 @@
+[
+{
+"id": "d-rest",
+"w": 1300,
+"h": 900,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)})()"
+},
+{
+"id": "p-rest",
+"w": 390,
+"h": 1000,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-150)})()"
+},
+{
+"id": "d-draws",
+"w": 1300,
+"h": 1100,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [
+"button:text-is('Draw')",
+"button:text-is('Draw')",
+"button:text-is('Draw')"
+],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)})()"
+},
+{
+"id": "p-draws",
+"w": 390,
+"h": 1300,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [
+"button:text-is('Draw')",
+"button:text-is('Draw')",
+"button:text-is('Draw')"
+],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-150)})()"
+},
+{
+"id": "d-mull1",
+"w": 1300,
+"h": 900,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [
+"button:text-is('Mulligan')"
+],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)})()"
+},
+{
+"id": "p-mull1",
+"w": 390,
+"h": 1000,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [
+"button:text-is('Mulligan')"
+],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-150)})()"
+},
+{
+"id": "d-mull2",
+"w": 1300,
+"h": 900,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [
+"button:text-is('Mulligan')",
+"button:text-is('Mulligan')"
+],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)})()"
+},
+{
+"id": "p-mull2",
+"w": 390,
+"h": 1000,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [
+"button:text-is('Mulligan')",
+"button:text-is('Mulligan')"
+],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-150)})()"
+},
+{
+"id": "d-pick",
+"w": 1300,
+"h": 900,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [
+"button:text-is('Mulligan')",
+"button:text-is('Mulligan')",
+"[data-hand] li:nth-child(6) button"
+],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)})()"
+},
+{
+"id": "p-pick",
+"w": 390,
+"h": 1000,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [
+"button:text-is('Mulligan')",
+"button:text-is('Mulligan')",
+"[data-hand] li:nth-child(6) button"
+],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-150)})()"
+},
+{
+"id": "d-kept6",
+"w": 1300,
+"h": 900,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [
+"button:text-is('Mulligan')",
+"button:text-is('Mulligan')",
+"[data-hand] li:nth-child(6) button",
+"button:text-is('Put on the bottom')"
+],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)})()"
+},
+{
+"id": "p-kept6",
+"w": 390,
+"h": 1000,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"click": [
+"button:text-is('Mulligan')",
+"button:text-is('Mulligan')",
+"[data-hand] li:nth-child(6) button",
+"button:text-is('Put on the bottom')"
+],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-150)})()"
+},
+{
+"id": "d-few",
+"w": 1300,
+"h": 700,
+"fix": {
+"body": "stats",
+"seed": 1,
+"few": 5
+},
+"click": [],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)})()"
+},
+{
+"id": "p-few",
+"w": 390,
+"h": 700,
+"fix": {
+"body": "stats",
+"seed": 1,
+"few": 5
+},
+"click": [],
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-150)})()"
+},
+{
+"id": "t-rest",
+"w": 768,
+"h": 1000,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)})()"
+},
+{
+"id": "d-today",
+"w": 1300,
+"h": 900,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-110)})()"
+},
+{
+"id": "p-today",
+"w": 390,
+"h": 1000,
+"fix": {
+"body": "stats",
+"seed": 1
+},
+"pre": "(()=>{const e=document.querySelector('[data-sample-hand]')||document.querySelector('[data-deck-stats]');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-150)})()"
+}
+]

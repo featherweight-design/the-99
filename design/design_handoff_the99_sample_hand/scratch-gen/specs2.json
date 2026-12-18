@@ -1,0 +1,91 @@
+[
+{
+"id": "d-moment",
+"w": 1300,
+"h": 900,
+"fix": {
+"moment": true,
+"seed": 1
+},
+"post": "new Promise(r=>setTimeout(r,1800))"
+},
+{
+"id": "p-moment",
+"w": 390,
+"h": 844,
+"fix": {
+"moment": true,
+"seed": 1
+},
+"pre": "window.scrollTo(0,560)",
+"post": "new Promise(r=>setTimeout(r,1800))"
+},
+{
+"id": "d-mana",
+"w": 1300,
+"h": 900,
+"fix": {
+"view": "tuning",
+"seed": 1,
+"hang": [
+"fetchDeckProfile",
+"fetchStoredDeckProfile"
+]
+},
+"click": [
+"button:has-text('Mana Balance')"
+],
+"post": "(async()=>{await new Promise(r=>setTimeout(r,900));const e=document.querySelector('[data-sample-hand-door]');if(e){window.scrollTo(0,e.getBoundingClientRect().bottom+scrollY-innerHeight+140)}})()"
+},
+{
+"id": "d-landed",
+"w": 1300,
+"h": 900,
+"fix": {
+"view": "tuning",
+"seed": 1,
+"hang": [
+"fetchDeckProfile",
+"fetchStoredDeckProfile"
+]
+},
+"click": [
+"button:has-text('Mana Balance')"
+],
+"post": "(async()=>{await new Promise(r=>setTimeout(r,900));document.querySelector('[data-sample-hand-door] button').click();await new Promise(r=>setTimeout(r,1200));})()"
+},
+{
+"id": "p-mana",
+"w": 390,
+"h": 844,
+"fix": {
+"view": "tuning",
+"seed": 1,
+"hang": [
+"fetchDeckProfile",
+"fetchStoredDeckProfile"
+]
+},
+"click": [
+"button:has-text('Mana Balance')"
+],
+"post": "(async()=>{await new Promise(r=>setTimeout(r,900));const e=document.querySelector('[data-sample-hand-door]');if(e){window.scrollTo(0,e.getBoundingClientRect().bottom+scrollY-innerHeight+170)}})()"
+},
+{
+"id": "p-landed",
+"w": 390,
+"h": 844,
+"fix": {
+"view": "tuning",
+"seed": 1,
+"hang": [
+"fetchDeckProfile",
+"fetchStoredDeckProfile"
+]
+},
+"click": [
+"button:has-text('Mana Balance')"
+],
+"post": "(async()=>{await new Promise(r=>setTimeout(r,900));document.querySelector('[data-sample-hand-door] button').click();await new Promise(r=>setTimeout(r,1200));})()"
+}
+]
