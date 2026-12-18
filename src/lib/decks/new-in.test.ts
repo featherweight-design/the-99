@@ -52,7 +52,9 @@ describe("loadNewIn", () => {
     await loadNewIn(["c1", "c2"], new Set(), "2026-12-18", { execute } as never);
     const sql = new PgDialect().sqlToQuery((execute.mock.calls[0] as unknown as [SQL])[0]).sql;
     expect(sql).toContain("sf.baseline = false and s.digital = false");
-    expect(sql).toMatch(/s\.released_at > \$\d+::date - \$\d+/);
+    // Cast, or Postgres resolves no operator for an untyped bind parameter beside a date.
+    expect(sql).toMatch(/s\.released_at > \$\d+::date - \$\d+::int/);
+    expect(sql).toMatch(/s\.released_at \+ \$\d+::int/);
     expect(sql).toContain("l.list ->> 'tag' = 'newcards'");
     expect(sql).toContain("c.color_identity <@ ci.ci");
     expect(sql).toContain("c.type_line not like 'Basic %'");

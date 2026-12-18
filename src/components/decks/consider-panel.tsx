@@ -110,7 +110,8 @@ const metOrOver = (shelf: Shelf): boolean => {
 };
 
 /**
- * The Consider order (small items 11, item 2): shelves short of target first, most short first; then
+ * The Consider order (small items 11, item 2): the New in {set} shelf while there is one (new cards for your
+ * decks C1: a set's new cards lead for 30 days); then shelves short of target first, most short first; then
  * the synergy shelf; then the targetless "Threats & synergy" shelf; then roles at target, then roles
  * over it, least over first; the unowned append last. A deck with nothing short therefore leads with
  * synergy, and a met role can never sit above a short one ("you have 5 of 3" first). Stable, so equal
@@ -146,7 +147,8 @@ export function orderShelves(shelves: Shelf[]): Shelf[] {
 export function rolesWithShelves(suggestions: DeckSuggestion[]): ReadonlySet<MixRole> {
   const roles = new Set<MixRole>();
   for (const s of suggestions) {
-    if (!s.owned) continue;
+    // A new card sits on the New in shelf, never its role's (`buildShelves`).
+    if (!s.owned || s.newIn) continue;
     const role = shelfRoleOf(s);
     if (role !== "other") roles.add(role);
   }
@@ -165,7 +167,8 @@ export function rolesWithShelves(suggestions: DeckSuggestion[]): ReadonlySet<Mix
  * is a promise about EDHREC's figure; neither is "the deck's shape", and re-ordering them by
  * type would quietly break a control the player is using to ask a different question.
  *
- * AND TWO SHELVES ARE EXEMPT FROM `gaps` ENTIRELY, because their order is their claim. The
+ * AND THREE SHELVES ARE EXEMPT FROM `gaps` ENTIRELY, because their order is their claim (the New in shelf is
+ * EDHREC's newcards order, below). The
  * synergy shelf is built by sorting on `synergyFigure` and says so on its face (`ranked by
  * synergy` in the band's clause) — and the unowned append is EDHREC's own top picks. `gaps` is
  * the DEFAULT sort (`builder-shell.tsx`), so re-ordering them here would have shipped a

@@ -160,6 +160,8 @@ export type DeckSuggestionsPayload = {
   /** The chosen build's read failed and the commander page ranked Top picks instead: a fallback the
       deck page's cache must not store as the focused shelf (`readChosenBuild`). */
   buildFellBack?: boolean;
+  /** The New in read failed and the payload has no New in shelf: served, never stored, as `buildFellBack`. */
+  newInFellBack?: boolean;
   degraded: boolean;
   shoppingFigures: Record<string, number> | null;
   /** What this deck is compared to. Carried on the payload rather than resolved again by the
@@ -266,12 +268,12 @@ export async function loadDeckSuggestions(
   const inDeck = new Set(inDeckRows.map((r) => r.oracleId));
   const available = pool.filter((c) => !inDeck.has(c.oracleId));
   // New in {set} (new cards for your decks C1): its own pass, read beside the EDHREC work below. A failure costs the
-  // shelf, never the panel; its cards then sit where the shipped shelves put them.
-  const newInRead: Promise<NewInRead> = loadNewIn(
+  // shelf, never the panel (its cards then sit where the shipped shelves put them), and the payload is not stored.
+  const newInRead: Promise<NewInRead | "failed"> = loadNewIn(
     commanders.map((c) => c.oracleId), inDeck, new Date().toISOString().slice(0, 10),
   ).catch((error: unknown) => {
     captureServerError("deck-suggestions.new-in", error);
-    return null;
+    return "failed" as const;
   });
 
   // `unreachable` reflects real service outage (5xx/network/timeout with no
@@ -328,7 +330,17 @@ export async function loadDeckSuggestions(
   // measured ramp is not ten.
   const { mix, roleSets } = await resolveSuggestionBasis(commander, partner ?? null, hasPartner, available);
 
-  const raw = suggestDeck({ commander, ownedPool: available, edhrecTopCards: topCards, hasPartner, mix, roleSets });
+  // The New in shelf's cards leave every other shelf BEFORE the shelves are cut to their caps, so a shelf a new card
+  // would have sat on still fills (a card sits on one shelf).
+  const newInSettled = await newInRead;
+  const newInFellBack = newInSettled === "failed";
+  const newIn = newInSettled === "failed" ? null : newInSettled;
+  const newInIds = newIn ? newIn.oracleIds.slice(0, SHELF_CAP) : [];
+  const newInSet = new Set(newInIds);
+
+  const raw = suggestDeck({
+    commander, ownedPool: available.filter((c) => !newInSet.has(c.oracleId)), edhrecTopCards: topCards, hasPartner, mix, roleSets,
+  });
 
   // Enrich owned suggestions. Each draws the copy the reader owns, the one its card details will
   // (Hugh, 2026-10-05); fail-soft through `resolveOwnedPrintings`, which keeps the oracle-level art.
@@ -360,7 +372,7 @@ export async function loadDeckSuggestions(
   if (topCards && topCards.length > 0) {
     // unownedTopCards returns the full ranked list; this loader trims it to the
     // Top picks shelf, which draws SHELF_CAP like every other shelf (#391).
-    const excludeIds = new Set([...commanders.map((c) => c.oracleId), ...inDeck]);
+    const excludeIds = new Set([...commanders.map((c) => c.oracleId), ...inDeck, ...newInSet]);
     // With a strategy focus, the shelf ranks the commander's stored theme page for it in place of the
     // commander page. Order and selection only: each tile's figure stays the commander page's, which
     // is what its copy says it is. Single commanders only (pairs are not themed); no focus or no stored
@@ -396,12 +408,9 @@ export async function loadDeckSuggestions(
 
   // New in {set}: the set's new cards first, owned and to-buy together, in EDHREC's newcards order, one shelf's worth.
   // Each leaves the shelves above (a card sits on one shelf).
-  const newIn = await newInRead;
-  const newInIds = newIn ? newIn.oracleIds.slice(0, SHELF_CAP) : [];
   const newInSuggestions = newIn && newInIds.length > 0
     ? await newInPayload(userId, newIn.set, newInIds, ownedByOracleId, inclusionByName, synergyByName, mix)
     : [];
-  const newInSet = new Set(newInSuggestions.map((s) => s.oracleId));
 
   // Combine and truncate to the deck's body — 99, or 98 for a pair.
   const combined = [
@@ -442,7 +451,7 @@ export async function loadDeckSuggestions(
     if (figure !== null) shoppingFigures[row.oracleId] = figure;
   }
 
-  return { suggestions, degraded, shoppingFigures: degraded ? null : shoppingFigures, mix, buildFellBack };
+  return { suggestions, degraded, shoppingFigures: degraded ? null : shoppingFigures, mix, buildFellBack, newInFellBack };
 }
 
 /**

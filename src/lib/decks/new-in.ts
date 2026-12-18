@@ -34,15 +34,16 @@ export async function loadNewIn(
 ): Promise<NewInRead> {
   if (commanderIds.length === 0) return null;
   const result = await q.execute(sql`
+    -- Day counts are cast: an untyped bind parameter beside a date resolves no operator (early-list-read's rule).
     with window_sets as (
       select s.code, s.name, s.released_at,
-             (s.released_at + ${NEW_IN_WINDOW_DAYS - 1})::text as last_day
+             (s.released_at + ${NEW_IN_WINDOW_DAYS - 1}::int)::text as last_day
       from sets s
       join catalog_first_seen sf on sf.kind = 'set' and sf.key = s.code
       where sf.baseline = false and s.digital = false
         and s.set_type = any(${sql.param([...RELEASE_SET_TYPES])}::text[])
         and s.released_at <= ${today}::date
-        and s.released_at > ${today}::date - ${NEW_IN_WINDOW_DAYS}
+        and s.released_at > ${today}::date - ${NEW_IN_WINDOW_DAYS}::int
     ),
     ci as (
       -- A pair's identity is the union of both commanders'.

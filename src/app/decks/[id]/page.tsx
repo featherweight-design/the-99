@@ -282,8 +282,9 @@ async function DeckBuilderBody({
     // The mix is always counted by label, so no switch decides it and none rides in the key.
     perf.timed("suggestions", () => cacheForUser(userId, [...SUGGESTIONS_KEY, id, indexGen], () =>
       loadDeckSuggestions(id, userId),
-    // A shelf whose chosen-build read failed is a fallback, served but never stored (engine plan A4).
-    { store: (v) => !v.buildFellBack },
+    // A shelf whose chosen-build read failed is a fallback, served but never stored (engine plan A4); so is a payload
+    // whose New in read failed (new cards for your decks C1).
+    { store: (v) => !v.buildFellBack && !v.newInFellBack },
     ))));
   // The move-card picker lists every other deck by name, as it always has.
   // The notes read is its own, uncached read, outside the two cached ones above (a write revalidates the
