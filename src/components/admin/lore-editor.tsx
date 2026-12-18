@@ -248,7 +248,7 @@ function CardPicker({ card, error, onPick }: { card: Draft["card"]; error: strin
           <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
             <span className="text-[14px] font-medium text-[color:var(--fg)] [overflow-wrap:anywhere]">{card.name}</span>
             <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{`${card.setName} · #${card.collectorNumber}`}</span>
-            {card.artist && <span className="text-[12px] text-[color:var(--fg-muted)]">{`Art by ${card.artist}`}</span>}
+            {card.artist && <span className="text-[12px] text-[color:var(--fg-muted)]">{copy.artBy(card.artist)}</span>}
           </span>
           {!open && (
             <button type="button" onClick={() => setOpen(true)} className={`${LINK} min-h-[32px] flex-none`}>

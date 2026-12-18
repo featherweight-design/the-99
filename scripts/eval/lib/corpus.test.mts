@@ -71,13 +71,13 @@ describe("claim grades", () => {
     const neg = base({ wrong: [{ id: "shard", cards: ["Shard", "Ayara"], why: "Shard makes opponents sacrifice" }] }).gold;
     expect(gradeClaim({ section: "tip", text: "[[Shard]] does not trigger [[Ayara]].", cards: ["Shard", "Ayara"] }, neg).grade).toBe("ungraded");
     expect(gradeClaim({ section: "tip", text: "[[Shard]] triggers [[Ayara]].", cards: ["Shard", "Ayara"] }, neg).grade).toBe("wrong");
-    const rt = base({ right: [{ id: "r", cards: ["A card", "B card"], note: "n" }] }).gold;
-    expect(gradeClaim({ section: "overview", text: "[[A card]] with [[B card]].", cards: ["A card", "B card"] }, rt).grade).toBe("ungraded");
-    expect(gradeClaim({ section: "tip", text: "[[A card]] with [[B card]].", cards: ["A card", "B card"] }, rt).grade).toBe("correct");
+    const rt = base({ right: [{ id: "r", cards: ["Alpha card", "B card"], note: "n" }] }).gold;
+    expect(gradeClaim({ section: "overview", text: "[[Alpha card]] with [[B card]].", cards: ["Alpha card", "B card"] }, rt).grade).toBe("ungraded");
+    expect(gradeClaim({ section: "tip", text: "[[Alpha card]] with [[B card]].", cards: ["Alpha card", "B card"] }, rt).grade).toBe("correct");
   });
   it("lets a wrong rule beat a right one on the same sentence", () => {
-    const both = base({ wrong: [{ id: "w", cards: ["A card"], pattern: "mill", why: "does not mill, ever" }], right: [{ id: "r", cards: ["A card", "B card"], note: "n" }] }).gold;
-    expect(gradeClaim({ section: "tip", text: "[[A card]] mills with [[B card]].", cards: ["A card", "B card"] }, both).grade).toBe("wrong");
+    const both = base({ wrong: [{ id: "w", cards: ["Alpha card"], pattern: "mill", why: "does not mill, ever" }], right: [{ id: "r", cards: ["Alpha card", "B card"], note: "n" }] }).gold;
+    expect(gradeClaim({ section: "tip", text: "[[Alpha card]] mills with [[B card]].", cards: ["Alpha card", "B card"] }, both).grade).toBe("wrong");
   });
   it("marks a lost good claim as an anchor missed, and never grades the ungraded", () => {
     const s = scoreCase(base({ right: [{ id: "tyrant", cards: ["Trapjaw Tyrant", "Wrathful Raptors"], note: "n" }] }), reply({ overview: "One. Two." }));
@@ -85,13 +85,13 @@ describe("claim grades", () => {
     expect(s.claims).toEqual({ total: 2, correct: 0, wrong: 0, ungraded: 2 });
   });
   it("loses an anchor whose tip is negated or hit by a wrong rule, not only one that is absent", () => {
-    const c = base({ wrong: [{ id: "w", cards: ["A card"], pattern: "mill", why: "does not mill, ever" }], right: [{ id: "r", cards: ["A card", "B card"], note: "n" }] });
+    const c = base({ wrong: [{ id: "w", cards: ["Alpha card"], pattern: "mill", why: "does not mill, ever" }], right: [{ id: "r", cards: ["Alpha card", "B card"], note: "n" }] });
     const lost = (text: string, section: "tip" | "overview" = "tip") =>
-      scoreCase(c, reply(section === "tip" ? { primer: { tips: [{ cards: ["A card", "B card"], text }] } } : { overview: text })).missed.anchors;
-    expect(lost("[[A card]] with [[B card]].")).toEqual([]);
-    expect(lost("[[A card]] does not work with [[B card]].")).toEqual(["r"]);
-    expect(lost("[[A card]] mills with [[B card]].")).toEqual(["r"]);
-    expect(lost("[[A card]] with [[B card]].", "overview")).toEqual(["r"]);
+      scoreCase(c, reply(section === "tip" ? { primer: { tips: [{ cards: ["Alpha card", "B card"], text }] } } : { overview: text })).missed.anchors;
+    expect(lost("[[Alpha card]] with [[B card]].")).toEqual([]);
+    expect(lost("[[Alpha card]] does not work with [[B card]].")).toEqual(["r"]);
+    expect(lost("[[Alpha card]] mills with [[B card]].")).toEqual(["r"]);
+    expect(lost("[[Alpha card]] with [[B card]].", "overview")).toEqual(["r"]);
   });
   it("splits an overview into sentences and reads marks off every section", () => {
     const cl = claimsOf(reply({ overview: "A [[X]]. B [[Y]]!", keyCards: [{ card: "Z", job: "j" }], weaknesses: ["w [[W]]"] }));

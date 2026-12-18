@@ -140,4 +140,5 @@ export const loreAdminCopy = {
     failed: "Didn’t save. Nothing changed.",
     unknown: "The page lost touch with the server, so it may have saved. Reload before saving again.",
   },
+  artBy: (artist: string) => `Art by ${artist}`,
 } as const;

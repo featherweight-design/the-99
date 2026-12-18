@@ -87,6 +87,10 @@ export const COLLECTION_ROUTES: CollectionRoute[] = [
   { path: "/admin/payments", dynamic: false },
   // The Feedback tab (flyer trial admin Feedback) reads the feedback table and the account list, for the same schema import.
   { path: "/admin/feedback", dynamic: false },
+  // The Lore tab (Card of the week, Admin › Lore) reads the lore tables and the catalog, for the same schema import.
+  { path: "/admin/lore", dynamic: false },
+  { path: "/admin/lore/new", dynamic: false },
+  { path: "/admin/lore/[id]", dynamic: true },
   { path: "/collection", dynamic: false },
   // Reads `getCollectionStats` for the current card count the replace flow quotes back.
   { path: "/collection/replace", dynamic: false },
