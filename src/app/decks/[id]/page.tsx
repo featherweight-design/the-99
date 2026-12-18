@@ -111,6 +111,7 @@ import { GuidedRunLine } from "../../../components/decks/guided/guided-run-line"
 import { GUIDED_REFUSED_PARAM, GUIDED_REFUSED_VALUE } from "../../../lib/guided/sheet";
 import { SWITCH_FLAGS } from "../../../lib/flags/flags";
 import { TOOL_PARAM, deckToolLanding } from "../../../lib/discovery/tools";
+import { loadRecentSet } from "../../../lib/decks/new-in";
 
 // The two reads below are the builder's expensive half — measured against the
 // largest deck in the database, `loadDeckSuggestions` took 543ms and
@@ -288,6 +289,12 @@ async function DeckBuilderBody({
     // whose New in read failed (new cards for your decks C1).
     { store: (v) => !v.buildFellBack && !v.newInFellBack },
     ))));
+  // New cards for your decks (G2): the newest set in its window, for Suggested changes' New in chip on any deck. One small
+  // catalog read beside the others; a failure offers no chip rather than failing the page.
+  const recentSetRead = early(perf.timed("recentSet", () => loadRecentSet(new Date().toISOString().slice(0, 10))).catch(() => {
+    recordSoftFailure();
+    return null;
+  }));
   // The move-card picker lists every other deck by name, as it always has.
   // The notes read is its own, uncached read, outside the two cached ones above (a write revalidates the
   // route, and nothing cached holds a note).
@@ -731,6 +738,7 @@ async function DeckBuilderBody({
         folderName: thisDeck.folderName,
       }
     : undefined;
+  const recentSet = await recentSetRead;
   const shell = (
     <BuilderShell
       // One builder per deck: a client navigation to another deck reuses this element, and its
@@ -811,6 +819,7 @@ async function DeckBuilderBody({
       // A game from /play's result (`?tab=games&players=N&result=...`): validated here, filled in by the Games tab.
       gameQuick={quickLogPrefill(query)}
       suggestedChangesV2={suggestedChangesV2Enabled(env)}
+      recentSet={recentSet ? { name: recentSet.name, lastDay: recentSet.lastDay } : null}
       initialNotices={notices}
       // The tile's `!` asks for the sheet (`noticesHref`). The shell opens it on arrival and strips
       // the parameter, so a refresh lands on the deck alone.

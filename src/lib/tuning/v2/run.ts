@@ -31,6 +31,8 @@ import { isCount } from "./count";
 import { runV2, type V2CallModel, type V2Side } from "./engine";
 import { readListCardIds } from "./read-list";
 import { v2Outcome, v2StartReport } from "./report";
+import { captureServerError } from "../../sentry/capture";
+import { readNewSetPack } from "./new-set-pack";
 import { requestHash } from "./request-hash";
 import { lineStream } from "./stream-lines";
 import { readerStoreForPage } from "../../stores/preference";
@@ -222,6 +224,15 @@ async function workV2(args: {
       ownedOffIndexComplete: offIndexRead?.complete ?? false,
     });
     if (focusRun && focusPlan) pack.focus = focusPack(focusRun, focusPlan.candidates);
+    // New cards for your decks (G1, G2): a request that asks about a set in its window carries that set's cards, which the
+    // model cannot know. Optional evidence: a failed read leaves the run as it would have been without it.
+    pack.newSet = await readNewSetPack({
+      commanderIds: profile.commanderOracleIds, inDeck: inDeckIds, request, today: new Date().toISOString().slice(0, 10),
+      owned: limits.ownedOnly ? (ids) => readOwnedOracleIds(userId, ids) : undefined,
+    }).catch((err: unknown) => {
+      captureServerError("tuning.v2.new-set", err);
+      return null;
+    });
 
     // The validator's name lookup is synchronous, and a line's names are known only once it streams in: each line's
     // card is read (`readResolvedRows`, v10's own read) before its last delta reaches the engine. The READ is what is

@@ -250,7 +250,7 @@ function CardFan() {
 
 function ShelfSection({
   shelf, deckId, declaredBracket, noteCounts, inDeckIds, selfClaimedIds, commanderShortName,
-  first, newestAsOf, provenance, folded, onToggleFold, onSeeCards,
+  first, newestAsOf, provenance, folded, onToggleFold, onSeeCards, onAskNewSet,
 }: {
   shelf: Shelf;
   deckId: string;
@@ -272,6 +272,8 @@ function ShelfSection({
   onToggleFold: () => void;
   /** Item 1's list for a role; absent where no sheet is mounted. */
   onSeeCards?: (role: MixRole) => void;
+  /** The New in shelf's foot (handoff C2): Suggested changes with the New in chip applied. Absent draws no foot. */
+  onAskNewSet?: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   // The tiles' arrival plays when the reader unfolds the shelf, not on every visit to Consider, where
@@ -439,7 +441,20 @@ function ShelfSection({
         ))}
       </ul>
       )}
-      {!desktop && showAllButton ? (
+      {!folded && onAskNewSet ? (
+        // C2: a client view switch, nothing spent until Suggest changes; the cost beside it is the run's own.
+        <DeckBoxFoot className="!min-h-[44px] !flex-row !flex-wrap !items-center !gap-x-[10px] !py-0 bg-[color:var(--surface-rail)]">
+          <button
+            type="button"
+            onClick={onAskNewSet}
+            className="inline-flex min-h-[44px] cursor-pointer items-center border-none bg-transparent p-0 font-sans text-[13.5px] font-medium text-accent-text"
+          >
+            {`${addPanelCopy.shelf.askNewSet} ›`}
+          </button>
+          <span className="font-mono text-[11px]" style={{ color: "var(--fg-muted)" }}>{addPanelCopy.shelf.askNewSetCost}</span>
+          {!desktop && showAllButton ? <span className="ml-auto">{showAllButton}</span> : null}
+        </DeckBoxFoot>
+      ) : !desktop && showAllButton ? (
         <DeckBoxFoot className="!min-h-[44px] !flex-row !items-center !py-0 bg-[color:var(--surface-rail)]">{showAllButton}</DeckBoxFoot>
       ) : null}
     </DeckBox>
@@ -497,6 +512,9 @@ interface ConsiderPanelProps {
   provenance?: ProvenanceForm | null;
   /** Opens item 1's list of a role's cards; the shell passes the setter the strip's `onSeeCards` uses. */
   onSeeCards?: (role: MixRole) => void;
+  /** The New in shelf's foot (handoff C2): Suggested changes with the New in chip applied. Absent (Suggested changes v2
+   *  off) draws no foot. */
+  onAskNewSet?: () => void;
 }
 
 /** A suggestion the refresh dropped because it is now in the deck, with the place it held on each shelf. */
@@ -506,7 +524,7 @@ export function ConsiderPanel({
   mix,
   deckId, declaredBracket, noteCounts, suggestions, deckCards, deckOracleIds,
   commanderOracleId, commanderShortName, degraded,
-  sort, onSortChange, newestAsOf, provenance = null, onSeeCards,
+  sort, onSortChange, newestAsOf, provenance = null, onSeeCards, onAskNewSet,
 }: ConsiderPanelProps) {
   const router = useRouter();
   const inDeckIds = useMemo(() => new Set(deckOracleIds), [deckOracleIds]);
@@ -711,6 +729,7 @@ export function ConsiderPanel({
                 }
               }}
               onSeeCards={onSeeCards}
+              onAskNewSet={shelf.key === "newset" ? onAskNewSet : undefined}
             />
           ))}
         </>

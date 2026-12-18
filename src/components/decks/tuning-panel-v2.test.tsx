@@ -203,6 +203,16 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     expect(opts.runId).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it("applies a chip asked for from Consider once, as a tap would, and reports it (new cards for your decks C2)", async () => {
+    const d = deps();
+    const onApplied = vi.fn();
+    const noticed = { ...v2At().noticed, newSet: { name: "Fixture Set", cards: [] } };
+    await draw(d, v2At(0, { noticed, apply: { chipId: "new", nonce: 7 }, onApplied }));
+    expect(onApplied).toHaveBeenCalledWith(7);
+    await act(async () => { fireEvent.click(send()); });
+    expect(d.run.mock.calls[0][1].request).toBe(sc.intake.noticed.newSentenceOpen("Fixture Set"));
+  });
+
   it("sends Keep at the deck's bracket and no request when the box is empty", async () => {
     const d = deps();
     await draw(d, v2At());

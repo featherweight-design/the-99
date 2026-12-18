@@ -3,6 +3,8 @@ import { suggestedChangesV2Copy } from "../../copy/suggested-changes-v2";
 import type { Bracket } from "../../profile/types";
 import type { CheckedSynopsis } from "../../synopsis/types";
 import type { BracketChoice } from "./bracket-aim";
+import { newInDaysLeft } from "../../decks/new-in-days";
+import { formatTag } from "../../decks/notes-body";
 
 /**
  * Suggested changes v2's intake (plan 2026-10-27, UI PR 5; the handoff's Intake board), the parts that are arithmetic.
@@ -20,12 +22,15 @@ export type NoticedFacts = {
   focus: string | null;
   /** The newest dated game note, in plain text; null when no game carries one. */
   game: { note: string; date: string } | null;
+  /** New cards for your decks (G1, G2): the newest set in its 30-day window, with the cards Consider's New in shelf holds
+   *  for this deck that the deck does not (EDHREC's order). Empty cards still offer the chip: the run reads the set. */
+  newSet?: { name: string; cards: readonly { oracleId: string; name: string }[] } | null;
 };
 
 export type NoticedChip = {
   /** Stable per source, so React keeps a chip's identity as the facts move. */
   id: string;
-  kind: "role" | "focus" | "game";
+  kind: "role" | "focus" | "game" | "new";
   /** The chip's words, and its quieter figure after the `·` when it has one. */
   text: string;
   meta: string | null;
@@ -41,9 +46,13 @@ function clip(text: string, max: number): string {
   return chars.length <= max ? chars.join("") : `${chars.slice(0, max - 1).join("").trimEnd()}…`;
 }
 
+/** How many cards the New in chip's sentence names by tag; the rest are counted ("and 5 more"). */
+export const NEW_SET_TAGS = 3;
+
 /**
- * Up to four chips, in the handoff's order: the worst role gap, the focus, the newest game note, the second role gap
- * (README item 2; plan H5). A role gap is a role whose target is above what the deck holds; the land cell is advisory
+ * Up to four chips, in the handoff's order: the worst role gap, the new set while it is new (New cards for your decks
+ * G1), the focus, the newest game note, the second role gap (README item 2; plan H5); the second gap is the one left out
+ * when all five have something to say. A role gap is a role whose target is above what the deck holds; the land cell is advisory
  * (a range, not a finish line, `MixCell.advisory`), so it is never called short. Ties keep the mix's own order. None of
  * them is drawn when there is nothing to say.
  */
@@ -62,6 +71,15 @@ export function noticedChips(facts: NoticedFacts): NoticedChip[] {
       meta: copy.noticed.roleOf(worst.have, worst.target), sentence: sentenceOf(worst),
     });
   }
+  if (facts.newSet) {
+    const { name, cards } = facts.newSet;
+    chips.push(cards.length === 0
+      ? { id: "new", kind: "new", text: copy.noticed.newChip(name), meta: copy.noticed.newMetaOpen, sentence: copy.noticed.newSentenceOpen(name) }
+      : {
+        id: "new", kind: "new", text: copy.noticed.newChip(name), meta: copy.noticed.newMeta(cards.length),
+        sentence: copy.noticed.newSentence(name, cards.slice(0, NEW_SET_TAGS).map((c) => formatTag(c.oracleId, c.name)), cards.length),
+      });
+  }
   if (facts.focus) {
     chips.push({ id: "focus", kind: "focus", text: copy.noticed.focusChip(facts.focus), meta: copy.noticed.focusMeta, sentence: copy.noticed.focus(facts.focus) });
   }
@@ -69,7 +87,7 @@ export function noticedChips(facts: NoticedFacts): NoticedChip[] {
     const note = clip(facts.game.note, GAME_NOTE_MAX);
     chips.push({ id: "game", kind: "game", text: copy.noticed.gameChip(note), meta: facts.game.date, sentence: copy.noticed.gameSentence(note, facts.game.date) });
   }
-  if (second) {
+  if (second && chips.length < 4) {
     chips.push({ id: `role:${second.role}`, kind: "role", text: copy.noticed.roleIsChip(second.label, second.have, second.target), meta: null, sentence: sentenceOf(second) });
   }
   return chips;
@@ -164,4 +182,21 @@ export function hasOverviewContent(content: Pick<CheckedSynopsis, "primer" | "ke
  *  (6 is nearer 3 than 10; 15, halfway, takes the 10). */
 export function usualFor(n: number): string {
   return n <= 6 ? copy.usual[3] : n <= 15 ? copy.usual[10] : copy.usual[20];
+}
+
+/**
+ * The New in chip's facts (G1, G2): the set Consider's New in shelf is for, with its cards the deck does not hold (the
+ * shelf's own order), while the shelf is live; else the newest set in its window with no cards (`· the set`); else none.
+ * `today` and each `lastDay` are UTC `YYYY-MM-DD`, as the shelf counts them.
+ */
+export function newSetFacts(
+  suggestions: readonly { oracleId: string; name: string; newIn?: { name: string; lastDay: string } | null }[],
+  inDeck: readonly string[],
+  recentSet: { name: string; lastDay: string } | null,
+  today: string,
+): NoticedFacts["newSet"] {
+  const held = new Set(inDeck);
+  const cards = suggestions.filter((s) => s.newIn && newInDaysLeft(s.newIn.lastDay, today) > 0 && !held.has(s.oracleId));
+  if (cards.length > 0) return { name: cards[0].newIn!.name, cards: cards.map((s) => ({ oracleId: s.oracleId, name: s.name })) };
+  return recentSet && newInDaysLeft(recentSet.lastDay, today) > 0 ? { name: recentSet.name, cards: [] } : null;
 }

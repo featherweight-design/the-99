@@ -39,7 +39,12 @@ export function buildPrompt(pack: EvidencePack, listText = false): { system: str
   const system = [base, ...strategyRules(universalNames, !!pack.strategy), ...focusRules(pack.focus, pack.targets.roles), ...limitsRules(pack), ...RATIONALE_RULES].join("\n");
   // Strategy focus: absent for a deck with none, so its prompt stays byte for byte today's (no PROMPT_VERSION bump; a
   // focus change reopens the gate through the fingerprint, as locks and limits do).
-  const blocks = [renderPack(pack, listText), pack.strategy ? strategyBlock(pack.strategy) : null, pack.focus ? focusBlock(pack.focus, listText) : null];
+  // New cards for your decks: absent unless the request asks about a set in its window, so every other prompt is byte
+  // for byte as it was (no PROMPT_VERSION bump, as the focus block).
+  const blocks = [
+    renderPack(pack, listText), pack.strategy ? strategyBlock(pack.strategy) : null, pack.focus ? focusBlock(pack.focus, listText) : null,
+    pack.newSet ? newSetBlock(pack.newSet) : null,
+  ];
   return { system, user: blocks.filter((b): b is string => b !== null).join("\n\n") };
 }
 
@@ -329,6 +334,17 @@ function focusBlock(focus: NonNullable<EvidencePack["focus"]>, text = false): st
     ...(focus.candidates.length > 0
       ? [`${CANDIDATES_HEADING}:`, ...focus.candidates.map((c) => `- ${c.name} (${c.typeLine}${c.roles.length > 0 ? `; ${c.roles.join(", ")}` : ""})${text && c.text ? `: ${c.text}` : ""}`)]
       : []),
+  ].join("\n");
+}
+
+/**
+ * The new set the request asks about (new cards for your decks G1, G2). Its cards came out after the model's training,
+ * so their rules text is the only thing it can know of them: stated in full, and the model told to read them from here.
+ */
+export function newSetBlock(newSet: NonNullable<EvidencePack["newSet"]>): string {
+  return [
+    `New cards from ${newSet.name}, a set released after your training data. They are real, legal cards; their rules text below is all you know of them, so judge each one from it and do not guess at anything it does not say. Weigh them as the player's request asks:`,
+    ...newSet.cards.map((c) => listed(c, true)),
   ].join("\n");
 }
 

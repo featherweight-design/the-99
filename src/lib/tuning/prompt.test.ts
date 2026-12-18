@@ -464,6 +464,18 @@ describe("buildPromptV2", () => {
     expect(buildPrompt(withText).user).not.toContain("shroud");
   });
 
+  it("states a new set's cards with their rules text in the cached prefix, and nothing without one (new cards for your decks)", () => {
+    const newSet = { name: "Fixture Set", cards: [{ name: "Fixture Dragon", typeLine: "Creature — Dragon", text: "Flying" }] };
+    for (const list of ["additions", "cuts"] as const) {
+      const { cachedUser, user } = buildPromptV2({ ...pack, newSet }, { ...stage, list });
+      expect(cachedUser).toContain("New cards from Fixture Set, a set released after your training data.");
+      expect(cachedUser).toContain("- Fixture Dragon (Creature — Dragon): Flying");
+      expect(user).not.toContain("Fixture Dragon");
+    }
+    expect(buildPromptV2({ ...pack, newSet: null }, { ...stage, list: "additions" })).toEqual(buildPromptV2(pack, { ...stage, list: "additions" }));
+    expect(buildPromptV2(pack, { ...stage, list: "additions" }).cachedUser).not.toContain("New cards from");
+  });
+
   it("lists a focus candidate's rules text in the cached prefix of a v2 call, never in v10's message", () => {
     const focused = { ...pack, focus: { name: "Tokens", copies: 1, nonland: 62, on: [], top: [], offTop: [], candidates: [{ name: "Anointed Procession", typeLine: "Enchantment", roles: [], text: "If an effect would create one or more tokens under your control, it creates twice that many instead." }] } };
     expect(buildPromptV2(focused, { ...stage, list: "additions" }).cachedUser).toContain("- Anointed Procession (Enchantment): If an effect would create");

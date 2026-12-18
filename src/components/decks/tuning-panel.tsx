@@ -46,7 +46,7 @@ import { useOpenHistory, useOpenLanding, useOpenRun, useReviewRun } from "./revi
 import { clampCount, DriftLine, IntakeFocusLine, IntakeReads, SameRequestConfirm, SuggestedChangesIntake } from "./suggested-changes-intake";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { localDay } from "../../lib/copy/credits";
-import { bracketCard, noticedChips, pickIndex, usualFor, type BracketPick, type NoticedFacts } from "../../lib/tuning/v2/intake";
+import { appendSentence, bracketCard, noticedChips, pickIndex, usualFor, type BracketPick, type NoticedFacts } from "../../lib/tuning/v2/intake";
 import { useVerdictOverrides, VerdictOverridesProvider } from "./use-optimistic-verdict";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
 import { historyDay } from "./tuning-history";
@@ -126,6 +126,11 @@ export type TuningV2 = {
   onTopOff?: () => void;
   /** The drift line's link over 99: Proposed cuts. */
   onProposedCuts?: () => void;
+  /** A chip to apply on arrival (new cards for your decks C2: Consider's `Ask Suggested changes about these`): its
+   *  sentence joins the request as a tap would, and the intake opens over a stored run. `nonce` makes a second press
+   *  count; the panel reports it through `onApplied` so the owner can drop it and a remount never applies it again. */
+  apply?: { chipId: string; nonce: number } | null;
+  onApplied?: (nonce: number) => void;
 };
 
 /** The count a fresh intake opens on (Intake board A). */
@@ -329,6 +334,20 @@ export function TuningPanel({
     // The inputs moved, so the request is no longer the one the confirm named.
     setSame(null);
   }
+  // A chip applied from elsewhere (C2): its sentence at the end of the request, once per nonce, the intake open. A chip
+  // the facts no longer offer, or a sentence already there, still opens the intake and is reported done.
+  const applyNonce = v2?.apply?.nonce ?? null;
+  useEffect(() => {
+    if (applyNonce === null || !v2?.apply) return;
+    const chip = noticedChips(v2.noticed).find((c) => c.id === v2.apply!.chipId);
+    const now = intakeRef.current.request;
+    const appended = chip ? appendSentence(now, chip.sentence, deckDescriptionCopy.notes.maxLength - countCharacters(plainText(now))) : null;
+    if (appended) changeIntake({ request: appended.next });
+    setNewRun(true);
+    v2.onApplied?.(applyNonce);
+    // Keyed on the nonce alone: the facts and callbacks move every render, and a nonce applies once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applyNonce]);
   // `New run` from the results (its head, or a short run's link): a fresh intake, the request box empty as always.
   function openNewRun() {
     changeIntake({ request: "" });

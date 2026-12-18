@@ -71,6 +71,12 @@ export type EvidencePack = {
    * none of them nor the focus. Absent with no focus, and the prompt then says nothing about one.
    */
   focus?: FocusPack | null;
+  /**
+   * New cards for your decks (G1, G2): a set out after the model's training that the player's request asks about, with
+   * the cards this deck could take from it and their rules text (`readNewSetPack`), set by a v2 run after the pack is
+   * built. Catalog words only. Absent otherwise, and the prompt then says nothing about one.
+   */
+  newSet?: { name: string; cards: { name: string; typeLine: string; text?: string }[] } | null;
   /** Every universal staple (`src/lib/staples/universal.ts`), one per oracle card, sorted by name
    *  as round 4 of the eval named them. None is cut just to fix a role count. Absent is none. */
   universal?: { oracleId: string; name: string }[];

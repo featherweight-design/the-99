@@ -30,7 +30,7 @@ import { TuningPanel, type TuningV2 } from "./tuning-panel";
 import { strategyName } from "../../lib/copy/strategy-focus";
 import { localDay } from "../../lib/copy/credits";
 import { plainText } from "../../lib/decks/notes-body";
-import { hasOverviewContent } from "../../lib/tuning/v2/intake";
+import { hasOverviewContent, newSetFacts } from "../../lib/tuning/v2/intake";
 import { TuningHub, type HubRequest } from "./tuning-hub";
 import { pressNote } from "./synopsis-note";
 import { SynopsisOverview } from "./synopsis-overview";
@@ -318,6 +318,9 @@ interface BuilderShellProps {
   initialView?: BuilderView;
   /** The Tuning tool the arrival opens on: Consider for a retired `?tab=consider` or a Consider landing (tool discovery B2). */
   initialHubTool?: "consider" | null;
+  /** New cards for your decks (G2): the newest set still in its 30-day window, fits or not, so Suggested changes offers
+   *  its New in chip on every deck while it is new. Null outside every window. */
+  recentSet?: { name: string; lastDay: string } | null;
   /** The body Your deck opens on (`?panel=`, the ?'s way back): applied only when the builder opens on the deck tab. */
   initialBody?: DeckBody | null;
   notesData?: DeckNotesView | null;
@@ -423,6 +426,7 @@ export function BuilderShell({
   versions = [],
   initialView = "deck",
   initialHubTool = null,
+  recentSet = null,
   initialBody = null,
   notesData = null,
   statsData = null,
@@ -1761,6 +1765,15 @@ export function BuilderShell({
   // Memoized on its inputs so the panel gets one identity per deck state, not one per render.
   // (`runFiguresOf`, shared with the landing demo's exporter.)
   const { roleFigures, runFigures } = useMemo(() => runFiguresOf(cards, labelRows, mix), [labelRows, cards, mix]);
+  // C2: Consider's New in foot opens Suggested changes with the New in chip applied, by nonce like `hubRequest`.
+  const [askNewSet, setAskNewSet] = useState<{ chipId: string; nonce: number } | null>(null);
+  const onNewSetApplied = useCallback((nonce: number) => setAskNewSet((a) => (a?.nonce === nonce ? null : a)), []);
+  const askNewSetPress = () => {
+    const nonce = (hubNonce.current += 1);
+    setAskNewSet({ chipId: "new", nonce });
+    setView("tuning");
+    setHubRequest({ tool: "suggested", nonce });
+  };
   let suggestedV2: TuningV2 | null = null;
   if (suggestedChangesV2) {
     // Newest first (the page's order): the first game whose note says anything.
@@ -1772,6 +1785,7 @@ export function BuilderShell({
         roles: roleFigures,
         focus: strategyFocus.settled ? strategyName(strategyFocus.settled) : null,
         game: noted ? { note: plainText(noted.note!), date: localDay(noted.playedAt) } : null,
+        newSet: newSetFacts(suggestions, deckOracleIds, recentSet, new Date().toISOString().slice(0, 10)),
       },
       // The overview the run reads (`readTuningContext`): the shown synopsis, with a strategy or Key cards in it.
       hasOverview: synopsis.view.kind === "ready" && hasOverviewContent(synopsis.view.state.synopsis?.content ?? null),
@@ -1779,6 +1793,8 @@ export function BuilderShell({
       // fill has no row to open, so the count is named with no link rather than promising one.
       onTopOff: bodySize - counts.total > 0 ? topOffPress : undefined,
       onProposedCuts: proposedCutsPress,
+      apply: askNewSet,
+      onApplied: onNewSetApplied,
     };
   }
   // The Tuning tab's reading (tool discovery B2): the permits the Analysis tab would hand on, and none while a first
@@ -2284,6 +2300,7 @@ export function BuilderShell({
                       newestAsOf={newestAsOf}
                       provenance={provenance}
                       onSeeCards={setRoleSheet}
+                      onAskNewSet={suggestedChangesV2 ? askNewSetPress : undefined}
                     />
                         ),
                         toolbar: suggestions.length > 0 ? (
