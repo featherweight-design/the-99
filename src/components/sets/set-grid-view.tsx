@@ -540,10 +540,11 @@ export function SetGridView(props: SetGridViewProps) {
     { ...effective, own: "all" },
     fits,
   );
-  // Deck ▾'s rows: each deck's count under every other filter, zero-count rows unavailable (the rarity rule).
+  // Deck ▾'s rows: each deck's count under every other filter, zero-count rows unavailable (the rarity rule),
+  // except a picked one, which stays pressable so the panel can still turn it off.
   const deckOptions = deckFits.map((d) => {
     const count = applyFilters([...sections.base, ...sections.extras], { ...effective, decks: [d.id] }, fits).length;
-    return { code: d.id, label: d.name, count, disabled: count === 0 };
+    return { code: d.id, label: d.name, count, disabled: count === 0 && !pickedDecks.includes(d.id) };
   });
   const decksTrigger = useRef<HTMLButtonElement>(null);
   // The list panel's order: decks with cards here first, most first; then the rest A to Z (dimmed).

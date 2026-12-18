@@ -57,8 +57,11 @@ export default async function SetGridPage({
   const [grid, deckFits] = await Promise.all([
     cacheForUser(userId, ["set-grid-3", code.toLowerCase(), store], () => loadSetGrid(userId, code, store)),
     // Deck ▾ (new cards for your decks): cached apart from the grid, under the same reader tag, which a deck edit clears.
-    // A failed read draws the page without the control rather than failing it.
-    cacheForUser(userId, ["set-deck-fits-1", code.toLowerCase()], () => loadSetDeckFits(userId, code)).catch((error) => {
+    // A failed read draws the page without the control rather than failing it. Ten minutes, not the hour: fits also
+    // read `edhrec_cache`, whose writes (a commander's page fetched for the first time, or refreshed) clear no tag.
+    cacheForUser(userId, ["set-deck-fits-1", code.toLowerCase()], () => loadSetDeckFits(userId, code), {
+      ceilingSeconds: 600,
+    }).catch((error) => {
       captureServerError("set-deck-fits", error);
       return [];
     }),
