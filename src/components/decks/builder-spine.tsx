@@ -28,6 +28,7 @@ interface BuilderSpineProps {
     built: number; ownedCount: number; toBuyCount: number;
   };
   onExport: () => void;
+  onSampleHand?: () => void;
   /**
    * The server status, computed once in builder-shell. A prop rather than a
    * second `statusPill()` call here: the shell's is keyed off the server counts
@@ -57,6 +58,7 @@ export function BuilderSpine({
   deck,
   counts,
   onExport,
+  onSampleHand,
   status,
   offerFirstCommit,
   bracket = null,
@@ -80,6 +82,7 @@ export function BuilderSpine({
         counts={counts}
         status={status}
         onExport={onExport}
+        onSampleHand={onSampleHand}
         offerFirstCommit={offerFirstCommit}
         bracket={bracket}
         onOpenBracket={onOpenBracket}
@@ -101,6 +104,7 @@ export function BuilderSpine({
         counts={counts}
         status={status}
         onExport={onExport}
+        onSampleHand={onSampleHand}
         offerFirstCommit={offerFirstCommit}
         bracket={bracket}
         onOpenBracket={onOpenBracket}

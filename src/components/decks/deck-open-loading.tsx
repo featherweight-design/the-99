@@ -5,6 +5,8 @@
 // `‹ All decks` link, the tab row is real words with the kept tab underlined, and everything else is a shape. It carries
 // `StallWatch` and `data-loading-screen` as `LoadingScreen` does, so a deck stuck here is reported like any other loading screen.
 
+import { HAND_BUTTON, HAND_LABEL, SampleHandGlyph, UPDATE_FULL, UPDATE_SHORT } from "./sample-hand-header";
+import { sampleHandCopy } from "../../lib/copy/sample-hand";
 import { useState, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { addPanelCopy, deckHeaderCopy, overCopy } from "../../lib/copy/decks-builder";
@@ -224,7 +226,17 @@ function FactsHeader({ wide, facts, strip }: { wide: boolean; facts: HeaderFacts
     <div className="min-w-0 shrink-[4] grow-0 basis-auto" aria-hidden="true" data-inert-actions>
       <div className="flex flex-wrap items-center justify-end" style={{ gap: 9 }}>
         {facts.built !== null && facts.built > 0 ? (
-          <GhostButton disabled tabIndex={-1} className="flex h-[32px] items-center px-[14px] font-sans text-[12.5px]">{deckImportCopy.update.entryLabel}</GhostButton>
+          <>
+            <GhostButton disabled tabIndex={-1} className="flex h-[32px] items-center px-[14px] font-sans text-[12.5px]">
+              <span className={UPDATE_FULL}>{deckImportCopy.update.entryLabel}</span>
+              <span className={UPDATE_SHORT}>{deckImportCopy.update.entryLabelShort}</span>
+            </GhostButton>
+            {/* Sample hand's place, in the loaded row's tiers, so the row doesn't shift on landing. */}
+            <GhostButton disabled tabIndex={-1} className={HAND_BUTTON}>
+              <SampleHandGlyph />
+              <span className={HAND_LABEL}>{sampleHandCopy.headerButton}</span>
+            </GhostButton>
+          </>
         ) : null}
         {facts.built === null ? (
           <span aria-hidden className={`anim-skeleton ${BAR} h-[32px] w-[68.5px]`} />

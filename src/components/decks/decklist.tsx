@@ -184,10 +184,12 @@ type DecklistProps = {
    * A request to open Deck stats at one card, from the benchmark ledger's Stats link (audit build
    * rule 6). `n` moves on every request, so the same card asked for twice scrolls twice.
    */
-  statsFocus?: { card: "curve" | "jobs"; n: number } | null;
+  statsFocus?: { card: "curve" | "jobs" | "hand"; n: number } | null;
   /** Called once the Stats link's request is answered, so the shell drops it: Decklist remounts on
    *  every tab switch, and a request it still held would reopen Stats the reader had since closed. */
   onStatsFocused?: () => void;
+  /** Rises on each Sample hand press (header button, Mana Balance door): the box deals a fresh 7. */
+  handDeal?: number;
   /** The logged games (newest first, as `listDeckGames` returns them) and the deck's versions (newest
    *  first) for the Results card. A brew has no versions, so the card's by-version section is absent. */
   games?: readonly { result: "win" | "loss" | "draw"; playedAt: Date; versionNumber: number | null }[];
@@ -292,6 +294,7 @@ export function Decklist({
   statsData = null,
   notesData = null,
   statsFocus = null,
+  handDeal = 0,
   onStatsFocused,
   games = NO_GAMES,
   versions = NO_VERSIONS,
@@ -809,6 +812,8 @@ export function Decklist({
           onShop={moneyOver && onLandTool ? () => onLandTool("stand-ins") : () => onFilterChange("shopping")}
           overLimit={onLandTool ? moneyOver : null}
           onLogGame={onLogGame}
+          hand={cards}
+          handDeal={handDeal}
         />
         </DeckBarPanel>
       </div>

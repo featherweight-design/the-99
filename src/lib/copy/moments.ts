@@ -28,6 +28,10 @@ export const momentsCopy = {
     tool: "Proposed cuts",
     line: `counts where this deck runs long, free. Name the cuts to see the ${numberWord(over)}.`,
   }),
+  sampleHand: {
+    tool: "Sample hand",
+    line: "deals 7 from this deck: mulligan, draw a few turns, and see how often it finds its lands. Free.",
+  },
   manaBalance: {
     tool: "Mana Balance",
     line: "counts every source of each color against what your spells ask for. Free.",

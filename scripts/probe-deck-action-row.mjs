@@ -43,7 +43,7 @@ async function signIn(page) {
 }
 
 
-// Gate for the phone deck header's action row (Update from a list, Export, Commit as vN, the
+// Gate for the phone deck header's action row (Update from a list, Sample hand, Export, Commit as vN, the
 // deck's ⋯): ONE line at 360, 375, 390 and 430. JSDOM applies no CSS, so only a browser can say
 // whether the row wrapped. The row is measured on every deck that draws it; the commit control's
 // label is also stretched to "Commit as v12" in the page, since the header itself only ever

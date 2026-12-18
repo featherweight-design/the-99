@@ -7,7 +7,7 @@ describe("liveMoments", () => {
   // ANALYSIS_TAB_ENABLED did (2026-11-01).
   it("is every moment, in the registry's order, with nothing set", () => {
     const live = liveMoments({} as unknown as NodeJS.ProcessEnv);
-    expect(live).toEqual(["precons", "help-me-choose", "top-off", "proposed-cuts", "suggested-changes", "mana-balance", "card-assignments", "stand-ins", "friend-spares", "find-a-deck", "wishlist", "collection-sync", "lineup", "matchups", "friends-after-game"]);
+    expect(live).toEqual(["precons", "help-me-choose", "top-off", "proposed-cuts", "suggested-changes", "mana-balance", "sample-hand", "card-assignments", "stand-ins", "friend-spares", "find-a-deck", "wishlist", "collection-sync", "lineup", "matchups", "friends-after-game"]);
   });
 
   it("keeps Help me choose's moment with its retired switch off", () => {

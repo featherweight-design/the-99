@@ -6,6 +6,7 @@ await (await import("../cards/card-detail-provider")).warmCardModal();
 import { PHONE_DESCRIPTION_MAX_HEIGHT, SpineMobile } from "./spine-mobile";
 import { deckHeaderCopy, renameCopy } from "../../lib/copy/decks-builder";
 import { deckImportCopy } from "../../lib/copy/deck-import";
+import { sampleHandCopy } from "../../lib/copy/sample-hand";
 import { deckDescriptionCopy } from "../../lib/copy/deck-description";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
 import { pairDeck, props } from "./spine-fixtures";
@@ -672,5 +673,26 @@ describe("SpineMobile — the description's tag-a-card box", () => {
     const key = screen.getByRole("button", { name: deckDescriptionCopy.notes.tagHelp.insertAria });
     fireEvent.blur(description, { relatedTarget: key });
     expect(saveDeckHeader).not.toHaveBeenCalled();
+  });
+});
+
+describe("SpineMobile Sample hand (handoff, phone)", () => {
+  it("draws the button between Update and Export, named in full, and calls back on press", () => {
+    const onSampleHand = vi.fn();
+    renderSpine(<SpineMobile {...props} onSampleHand={onSampleHand} />);
+    const hand = screen.getByRole("button", { name: sampleHandCopy.headerButton });
+    const update = screen.getByRole("link", { name: deckImportCopy.update.entryAria(props.deck.name) });
+    const exp = screen.getByRole("button", { name: deckHeaderCopy.export });
+    expect(update.compareDocumentPosition(hand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(hand.compareDocumentPosition(exp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(hand);
+    expect(onSampleHand).toHaveBeenCalledOnce();
+  });
+});
+
+describe("SpineMobile Sample hand with Commit as v1 offered", () => {
+  it("steps out of the row so Update, Export, Commit and ⋯ keep one line", () => {
+    renderSpine(<SpineMobile {...props} offerFirstCommit onSampleHand={() => {}} />);
+    expect(screen.queryByRole("button", { name: sampleHandCopy.headerButton })).toBeNull();
   });
 });

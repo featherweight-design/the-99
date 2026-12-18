@@ -514,12 +514,19 @@ export function BuilderShell({
   if (view === "versions" && versions.length === 0 && !originApart) setView("deck");
   // The ? in the shell reads which of the deck's screens this is from here, never the URL (discovery R2·8).
   usePublishBuilderScreen(deckViewOf(view, filter, deckPanel[0]), view);
-  const [statsFocus, setStatsFocus] = useState<{ card: "curve" | "jobs"; n: number } | null>(null);
+  const [statsFocus, setStatsFocus] = useState<{ card: "curve" | "jobs" | "hand"; n: number } | null>(null);
   const clearStatsFocus = useCallback(() => setStatsFocus(null), []);
-  const openStatsAt = useCallback((card: "curve" | "jobs") => {
+  const openStatsAt = useCallback((card: "curve" | "jobs" | "hand") => {
     setView("deck");
     setStatsFocus((f) => ({ card, n: (f?.n ?? 0) + 1 }));
   }, []);
+  // Sample hand (handoff E3): every header or door press deals a fresh 7. Its own counter, because `statsFocus` is
+  // cleared once answered and its `n` restarts at 1, which would read as no change with Stats already open.
+  const [handDeal, setHandDeal] = useState(0);
+  const openSampleHand = useCallback(() => {
+    setHandDeal((n) => n + 1);
+    openStatsAt("hand");
+  }, [openStatsAt]);
 
   // IN THE SHELL, not the panel. One tab panel renders at a time, so the Analysis panel unmounts
   // on every tab switch — a hook owned by the panel would lose its answer each time, and a
@@ -1706,6 +1713,8 @@ export function BuilderShell({
       deckId={deck.id}
       // The commanders count too: their pips, their identity and the cards figure.
       revision={`${deck.commander.oracleId}|${deck.partner?.oracleId ?? ""}|${listKey}|${[...lockedIds].sort().join(",")}`}
+      // Sample hand R2: the door under Lands opens Your deck › Stats on the hand.
+      onSampleHand={openSampleHand}
       // Mounts inside the hub's tile, which always draws with the tab: the tab's opening waits on the hub's landing, not on this read.
     />
   );
@@ -1871,6 +1880,7 @@ export function BuilderShell({
               flip={flipDecks ? { decks: flipDecks, search: deckViewSearch("", deckViewOf(view, filter, deckPanel[0]), view), facts: flipFacts } : undefined}
               counts={counts}
               onExport={openExport}
+              onSampleHand={openSampleHand}
               // The server status, the same one the tab strip names. Passed
               // rather than recomputed inside the spine, which holds the
               // optimistic counts and would otherwise disagree with the page
@@ -2510,6 +2520,7 @@ export function BuilderShell({
               notesData={notesData}
               statsData={statsData}
               statsFocus={statsFocus}
+              handDeal={handDeal}
               onStatsFocused={clearStatsFocus}
               games={games}
               versions={versions}
