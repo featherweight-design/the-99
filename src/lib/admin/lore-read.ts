@@ -24,7 +24,14 @@ export type LoreSlot =
 export type LoreOutRow = { id: string; date: string; title: string; arc: string; week: number; weeks: number; writer: string };
 export type LoreArcRow = { id: string; name: string; kind: ArcKind; span: string; out: number; weeks: number };
 export type StoryPostRow = { url: string; title: string; date: string; guess: string | null };
-export type LoreListPage = { slots: LoreSlot[]; out: LoreOutRow[]; outTotal: number; arcs: LoreArcRow[]; posts: StoryPostRow[]; sets: SetName[] };
+export type LoreListPage = {
+  slots: LoreSlot[];
+  out: LoreOutRow[];
+  outTotal: number;
+  /** Out lists every piece (Show all), and more went out than the short list shows. */
+  allOut: boolean;
+  outMore: boolean;
+  arcs: LoreArcRow[]; posts: StoryPostRow[]; sets: SetName[] };
 
 /** A piece as its list rows need it: state, place and the card's name. */
 async function readPieceRows() {
@@ -53,7 +60,8 @@ export async function readMatchableSets(now: Date): Promise<SetName[]> {
 
 const stateOf = (p: { state: string; publishAt: Date }, now: Date): LoreState => (isOut(p, now) ? "out" : p.state === "scheduled" ? "scheduled" : "draft");
 
-export async function loadLoreList(now: Date): Promise<LoreListPage> {
+/** `allOut` lists every piece that went out (Out's Show all); otherwise the last `OUT_SHOWN`. */
+export async function loadLoreList(now: Date, allOut = false): Promise<LoreListPage> {
   const [pieces, posts, setNames] = await Promise.all([
     readPieceRows(),
     db
@@ -79,7 +87,7 @@ export async function loadLoreList(now: Date): Promise<LoreListPage> {
   });
 
   const outPieces = pieces.filter((p) => isOut(p, now)).sort((a, b) => b.publishAt.getTime() - a.publishAt.getTime());
-  const out = outPieces.slice(0, OUT_SHOWN).map((p) => {
+  const out = (allOut ? outPieces : outPieces.slice(0, OUT_SHOWN)).map((p) => {
     const arc = arcById(p.arcId);
     return { id: p.id, date: arc ? shortDay(mondayOf(arc, p.week)) : "", title: p.title, arc: arc?.name ?? p.arcId, week: p.week, weeks: arc?.weeks.length ?? p.week, writer: p.writer };
   });
@@ -90,7 +98,7 @@ export async function loadLoreList(now: Date): Promise<LoreListPage> {
   }));
 
   return {
-    slots, out, outTotal: outPieces.length, arcs, sets: setNames,
+    slots, out, outTotal: outPieces.length, allOut, outMore: outPieces.length > OUT_SHOWN, arcs, sets: setNames,
     posts: posts.map((p) => ({ url: p.url, title: p.title, date: p.publishedAt.toISOString().slice(0, 10), guess: guessSet(p.title, setNames) })),
   };
 }

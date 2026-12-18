@@ -26,6 +26,8 @@ export const loreAdminCopy = {
   published: "Out",
   publishedMeta: (n: number) => `${n} so far`,
   noneOut: "Nothing has gone out yet.",
+  showAll: (n: number) => `Show all ${n}`,
+  showFewer: "Show fewer",
   arcs: "Arcs",
   arcsMeta: (n: number) => plural(n, "arc", "arcs"),
   arcKind: { set: "Set story", artist: "Artist", character: "Character", theme: "Theme" },

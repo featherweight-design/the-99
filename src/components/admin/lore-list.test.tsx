@@ -21,6 +21,8 @@ const PAGE: LoreListPage = {
   ],
   out: [],
   outTotal: 0,
+  allOut: false,
+  outMore: false,
   arcs: [{ id: "back-to-strixhaven", name: "Back to Strixhaven", kind: "set", span: "Mar 29 – Apr 26", out: 0, weeks: 5 }],
   posts: [{ url: URL, title: "Nauctis | Episode 1", date: "Jan 4", guess: "nau" }],
   sets: [{ code: "nau", name: "Nauctis" }],
@@ -39,6 +41,15 @@ describe("LoreList", () => {
     expect(rows[2]).toHaveTextContent(copy.offLine);
     expect(screen.getByText(copy.noneOut)).toBeInTheDocument();
     expect(within(screen.getByTestId("lore-arcs")).queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Show/ })).toBeNull();
+  });
+
+  it("offers Show all when more went out than the short list, and Show fewer once all are listed", () => {
+    const row = { id: ID, date: "Apr 5", title: "Killian has a lesson plan", arc: "Back to Strixhaven", week: 2, weeks: 5, writer: "Robin Hale" };
+    const { rerender } = render(<LoreList page={{ ...PAGE, out: [row], outTotal: 7, outMore: true }} />);
+    expect(screen.getByRole("link", { name: copy.showAll(7) })).toHaveAttribute("href", "/admin/lore?out=all");
+    rerender(<LoreList page={{ ...PAGE, out: [row], outTotal: 7, outMore: true, allOut: true }} />);
+    expect(screen.getByRole("link", { name: copy.showFewer })).toHaveAttribute("href", "/admin/lore");
   });
 
   it("prefills the guessed set, and a pick saves as a Waits press", async () => {

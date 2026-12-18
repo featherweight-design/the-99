@@ -173,6 +173,11 @@ export function LoreList({ page }: { page: LoreListPage }) {
           ) : (
             <p className={MUTED}>{copy.noneOut}</p>
           )}
+          {page.outMore && (
+            <Link href={page.allOut ? "/admin/lore" : "/admin/lore?out=all"} scroll={false} className={`${LINK} inline-flex min-h-[32px] items-center self-start`}>
+              {page.allOut ? copy.showFewer : copy.showAll(page.outTotal)}
+            </Link>
+          )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-[12px]">
