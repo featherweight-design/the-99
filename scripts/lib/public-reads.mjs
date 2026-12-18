@@ -297,6 +297,7 @@ export const PURE_MODULES = new Map([
   ["src/lib/intake/vocabulary.ts", "the theme rules and picker vocabulary; stated pure in its header"],
   ["src/lib/profile/fit.ts", "fit arithmetic over profiles it is handed"],
   // Proposed cuts and Mana Balance (split 5f):
+  ["src/lib/decks/new-in-days.ts", "the New in shelf's 30-day window and its days-left arithmetic over dates it is handed; no imports, reads no table"],
   ["src/lib/decks/deck-size.ts", "the deck-size constants (DECK_TOTAL and kin); numbers, and a type import"],
   ["src/lib/decks/job-tally.ts", "counts job rows it is handed by card; reads nothing"],
   ["src/lib/decks/label-role-counts.ts", "counts role labels over the rows it is handed; reads nothing"],
