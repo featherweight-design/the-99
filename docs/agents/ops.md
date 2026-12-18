@@ -230,6 +230,10 @@ The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbat
 - **The admin Costs page reads Anthropic's Admin API** (`src/lib/admin/anthropic-cost.ts`: the workspace and org cost report and The 99's key list) with `ANTHROPIC_ADMIN_KEY`, set on BOTH Vercel projects, **Production scope**, **Sensitive**. Without it the page degrades to this environment's ledger and says why; nothing fails. Never put it in `.env`. The caps it is drawn against are typed in from the console.
 - **Error monitoring** (Sentry, errors only; dormant until `SENTRY_DSN` and `SENTRY_ENVIRONMENT` are set, `NEXT_PUBLIC_*` twins for the browser; Hugh sets them, see the variable table in the background file). Every event passes `scrubEvent` (`src/lib/sentry/scrub.ts`): no user, header, cookie, body or query string, and an exception message only as its skeleton in a closed vocabulary of error words (`message-skeleton.ts`). A route that answers 500 itself reports through `captureServerError(tag, error)` (fixed tag and SQLSTATE only), never with the error's message. `src/instrumentation.ts` holds `onRequestError`.
 
+## Build heap (2026-12-18)
+
+`vercel-build` and `build` both run `next build` with `--max-old-space-size=6144`. The type check inside `next build` outgrew a 4096 heap when Admin › Lore merged (3d3b9810): every production deploy failed with "JavaScript heap out of memory" / "Failed to type check" until it was raised. Vercel's standard build machine has 8 GB. Keep the two scripts on the same value; reproduce a deploy failure with `NODE_OPTIONS=--max-old-space-size=<n> npx next build` on a stub `DATABASE_URL`.
+
 ## Cron heartbeats
 
 Each Vercel cron pings an uptime-monitor heartbeat after its handler succeeds (`src/lib/cron/heartbeat.ts`; never on an error, never when paused on staging). The URL sits in `BETTERSTACK_HEARTBEAT_ACCOUNT_SWEEP`, `_INVITE_SWEEP`, `_PUSH_FLUSH` or `_ANNOUNCEMENTS` (Production scope, Sensitive); an unset variable is a no-op. The app pool in `src/db/index.ts` is capped at 5 per instance and relies on the `-pooler` host in `DATABASE_URL`.
