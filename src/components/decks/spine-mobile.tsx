@@ -728,6 +728,7 @@ function SampleHandButton({ onPress, built }: { onPress: () => void; built: numb
       type="button"
       onClick={onPress}
       {...moment}
+      data-sample-hand-button
       className="flex min-h-[44px] items-center gap-[5px] rounded-[7px] border border-[color:var(--border-strong)] bg-transparent px-[9px] py-[6px] font-mono text-[11px] text-[color:var(--accent-text)]"
     >
       <SampleHandGlyph size={16} />
