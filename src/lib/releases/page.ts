@@ -22,6 +22,7 @@ import { indexFiguresOf, placeCells, type Cell } from "../sets/completion";
 import { loadFriendSpares, type FriendSpare } from "../social/spares";
 import type { Store } from "../stores/rows";
 import type { ThirdPartyName } from "../person-name/brand";
+import { compareNames } from "../person-name";
 import { loadReleaseColourFits, releaseLegendsQuery, type ReleaseDeckFits, type ReleaseLegendRow } from "./fits";
 import type { ReleaseRecord } from "./records";
 import { captureServerError } from "../sentry/capture";
@@ -144,8 +145,7 @@ export function friendRows(spares: readonly FriendSpare[]): ReleaseFriend[] {
     f.spares += s.spare;
     by.set(s.friend.publicId, f);
   }
-  const plain = (n: ThirdPartyName) => String(n);
-  return [...by.values()].sort((a, b) => b.spares - a.spares || (plain(a.name) < plain(b.name) ? -1 : 1));
+  return [...by.values()].sort((a, b) => b.spares - a.spares || compareNames(a.name, b.name));
 }
 
 /** The arc's out pieces and the next one's date (C16), only with Lore on. */
