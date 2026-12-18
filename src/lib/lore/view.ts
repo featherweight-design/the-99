@@ -43,6 +43,8 @@ export type LorePieceData = {
 const fmt = (day: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 export const longMonday = (day: string) => fmt(day, { weekday: "long", month: "long", day: "numeric" });
 export const shortDay = (day: string) => fmt(day, { month: "short", day: "numeric" });
+/** `Apr 6, 2027`: a story post's date. */
+export const fullDay = (day: string) => fmt(day, { month: "short", day: "numeric", year: "numeric" });
 
 /** The arc strip: each week's label and date, with the card and art of the weeks that are out. */
 export function arcParts(arc: LoreArc, out: ReadonlyMap<number, { card: string; art: string | null }>): LoreArcPart[] {

@@ -13,7 +13,8 @@ import { ToastFrame, useToastClock } from "../collection/edit-toast";
 const copy = adminCopy.groups.delete;
 export const DELETED_PARAM = "deleted";
 
-export function DeletedGroupToast({ name }: { name: string | null }) {
+/** `title` and `kind` default to the Groups toast; Admin › Lore passes its own for a deleted draft. */
+export function DeletedGroupToast({ name, title = copy.toast, kind = "group-deleted" }: { name: string | null; title?: (name: string) => string; kind?: string }) {
   const [shown, setShown] = useState(name);
   // A later delete on a Groups page that stayed mounted brings a new name: show that one (React's
   // adjust-state-while-rendering pattern, no effect round trip).
@@ -30,10 +31,10 @@ export function DeletedGroupToast({ name }: { name: string | null }) {
     mirrorUrl(url);
   }, [name]);
   if (shown === null) return null;
-  return <Toast key={shown} name={shown} onDone={() => setShown(null)} />;
+  return <Toast key={shown} name={shown} title={title} kind={kind} onDone={() => setShown(null)} />;
 }
 
-function Toast({ name, onDone }: { name: string; onDone: () => void }) {
+function Toast({ name, title, kind, onDone }: { name: string; title: (name: string) => string; kind: string; onDone: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
@@ -44,9 +45,9 @@ function Toast({ name, onDone }: { name: string; onDone: () => void }) {
       frameRef={ref}
       role="status"
       placement="center"
-      kind="group-deleted"
+      kind={kind}
       onHold={(k, on) => (k === "hover" ? setHover : setFocus)(on)}
-      title={copy.toast(name)}
+      title={title(name)}
     />
   );
 }

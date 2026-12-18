@@ -8,7 +8,7 @@ import { LORE_ARCS, arcById, type ArcKind } from "../lore/arcs";
 import { wordCount } from "../lore/piece-rule";
 import { arcWeekOn, isOut, mondayOf, upcomingMondays } from "../lore/schedule";
 import { guessSet, type SetName } from "../lore/story-match";
-import { shortDay, type LoreCard } from "../lore/view";
+import { fullDay, shortDay, type LoreCard } from "../lore/view";
 import { publicSlug } from "../public/slug";
 
 export const COMING_UP_WEEKS = 5;
@@ -99,7 +99,7 @@ export async function loadLoreList(now: Date, allOut = false): Promise<LoreListP
 
   return {
     slots, out, outTotal: outPieces.length, allOut, outMore: outPieces.length > OUT_SHOWN, arcs, sets: setNames,
-    posts: posts.map((p) => ({ url: p.url, title: p.title, date: p.publishedAt.toISOString().slice(0, 10), guess: guessSet(p.title, setNames) })),
+    posts: posts.map((p) => ({ url: p.url, title: p.title, date: fullDay(p.publishedAt.toISOString().slice(0, 10)), guess: guessSet(p.title, setNames) })),
   };
 }
 
@@ -173,7 +173,7 @@ async function readSourcePosts(now: Date) {
     .where(and(gte(magicStoryPosts.publishedAt, since), sql`${magicStoryPosts.match} <> 'none'`))
     .orderBy(desc(magicStoryPosts.publishedAt))
     .limit(30);
-  return rows.map((r) => ({ url: r.url, title: r.title, date: r.publishedAt.toISOString().slice(0, 10) }));
+  return rows.map((r) => ({ url: r.url, title: r.title, date: fullDay(r.publishedAt.toISOString().slice(0, 10)) }));
 }
 
 /** A piece's editor; `id` null is a new piece, placed at `place` (Write it) or the next empty week. */
@@ -198,8 +198,10 @@ export async function loadLoreEditor(id: string | null, now: Date, place?: { arc
 }
 
 /** The head's detail mode on a piece's page: its title and place (M4). */
-export async function loadLoreHeads(): Promise<{ id: string; title: string; arcId: string; week: number }[]> {
-  return db.select({ id: lorePieces.id, title: lorePieces.title, arcId: lorePieces.arcId, week: lorePieces.week }).from(lorePieces);
+export async function loadLoreHeads(): Promise<{ id: string; title: string; arcId: string; week: number; state: string; publishAt: Date }[]> {
+  return db
+    .select({ id: lorePieces.id, title: lorePieces.title, arcId: lorePieces.arcId, week: lorePieces.week, state: lorePieces.state, publishAt: lorePieces.publishAt })
+    .from(lorePieces);
 }
 
 export type LorePrinting = { scryfallId: string; setName: string; collectorNumber: string; image: string | null; year: string | null };

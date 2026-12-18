@@ -4,7 +4,7 @@ import { adminMetadata, requireAdmin } from "../../lib/admin/access";
 import { loadGroupHeads } from "../../lib/admin/groups";
 import { loadLoreHeads } from "../../lib/admin/lore-read";
 import { arcById } from "../../lib/lore/arcs";
-import { mondayOf } from "../../lib/lore/schedule";
+import { isOut, mondayOf } from "../../lib/lore/schedule";
 import { shortDay } from "../../lib/lore/view";
 import { loreAdminCopy } from "../../lib/copy/admin-lore";
 
@@ -27,13 +27,16 @@ export const generateMetadata = (): Promise<Metadata> => adminMetadata<Metadata>
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { env } = await requireAdmin();
   const [groups, lore] = await Promise.all([loadGroupHeads(), loadLoreHeads()]);
-  // A Lore piece's page titles itself with the piece (addendum M4): its title and `arc · Week n of m · Mon {date}`.
+  // A Lore piece's page titles itself with the piece (addendum M4): its title and `arc · Week n of m · Mon {date}` (`out
+  // {date}` once it has gone out, as the drawn frame shows).
+  const now = new Date();
   const pieces = lore.map((p) => {
     const arc = arcById(p.arcId);
+    const day = arc ? shortDay(mondayOf(arc, p.week)) : "";
     return {
       id: p.id,
       title: p.title || loreAdminCopy.untitled,
-      meta: arc ? loreAdminCopy.meta(arc.name, p.week, arc.weeks.length, `Mon ${shortDay(mondayOf(arc, p.week))}`) : null,
+      meta: arc ? loreAdminCopy.meta(arc.name, p.week, arc.weeks.length, isOut(p, now) ? loreAdminCopy.outOn(day) : `Mon ${day}`) : null,
     };
   });
   return (

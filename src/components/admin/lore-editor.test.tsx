@@ -12,12 +12,12 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
 const save = vi.fn<(id: string | null, input: object) => Promise<LoreWriteResult>>();
 const schedule = vi.fn<(id: string) => Promise<LoreWriteResult>>();
 const unschedule = vi.fn<(id: string) => Promise<LoreWriteResult>>();
-const remove = vi.fn<(id: string) => Promise<LoreWriteResult>>();
+const remove = vi.fn<(id: string, title: string) => Promise<LoreWriteResult>>();
 vi.mock("../../app/admin/lore/actions", () => ({
   saveLorePiece: (id: string | null, i: object) => save(id, i),
   scheduleLorePiece: (id: string) => schedule(id),
   unscheduleLorePiece: (id: string) => unschedule(id),
-  deleteLorePiece: (id: string) => remove(id),
+  deleteLorePiece: (id: string, title: string) => remove(id, title),
   findLoreCards: vi.fn(),
   findLorePrintings: vi.fn(),
   readLorePick: vi.fn(),
@@ -178,6 +178,13 @@ describe("LoreEditor", () => {
     expect(unschedule).toHaveBeenCalledWith(ID);
   });
 
+  it("Unschedule is held while edits are unsaved", () => {
+    render(<LoreEditor page={page({ state: "scheduled" })} />);
+    fireEvent.change(screen.getByRole("textbox", { name: copy.hook }), { target: { value: "Changed" } });
+    expect(scheduleButton()).toBeDisabled();
+    expect(within(screen.getByTestId("lore-schedule")).getByText(copy.scheduleSaveFirst)).toBeInTheDocument();
+  });
+
   it("an out piece keeps its arc and week, and says a save changes it straight away", () => {
     render(<LoreEditor page={page({ state: "out" })} />);
     expect(screen.getByRole("combobox", { name: copy.arc })).toBeDisabled();
@@ -192,7 +199,7 @@ describe("LoreEditor", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: copy.deleteConfirm }));
     });
-    expect(remove).toHaveBeenCalledWith(ID);
+    expect(remove).toHaveBeenCalledWith(ID, READY.title);
     expect(push).toHaveBeenCalledWith("/admin/lore");
   });
 

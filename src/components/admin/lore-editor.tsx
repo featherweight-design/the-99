@@ -5,7 +5,7 @@
 // it on Save; the server re-checks every rule (`lib/admin/lore-writes.ts`). Write | Preview swaps the fields for the
 // real reader page drawn from the draft (`LorePieceView`).
 
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useId, useMemo, useState, useTransition } from "react";
 import {
   deleteLorePiece,
@@ -36,7 +36,7 @@ import { mondayOf, publishAt } from "../../lib/lore/schedule";
 import { pieceData, shortDay } from "../../lib/lore/view";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { LorePieceView } from "../lore/lore-piece";
-import { UNAVAILABLE_FILLED } from "../ui/button";
+import { UNAVAILABLE_FILLED, UNAVAILABLE_OUTLINED } from "../ui/button";
 import { ExternalLink } from "../ui/external-link";
 import { BUSY_HOST, BusyEdge, held, waiting } from "../ui/pending-mark";
 import { SegmentedSwitch } from "../ui/segmented-switch";
@@ -47,11 +47,12 @@ const LINK = "cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[color
 const FIELD =
   "h-[44px] w-full min-w-0 rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[12px] text-[16px] text-[color:var(--fg)] md:h-[38px] [@media(pointer:fine)]:md:text-[13.5px]";
 const AREA =
-  "block w-full min-w-0 resize-y rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[12px] py-[10px] text-[16px] leading-[1.6] text-[color:var(--fg)] [@media(pointer:fine)]:md:text-[13.5px]";
+  "block w-full min-w-0 resize-y rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[12px] py-[10px] text-[16px] leading-[1.6] text-[color:var(--fg)] [@media(pointer:fine)]:md:text-[14px]";
 const BOX = "overflow-hidden rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]";
 const ROW = "flex items-start gap-[12px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] py-[12px] first:border-t-0 md:px-[16px]";
 const TAG = "whitespace-nowrap rounded-[4px] border border-solid px-[6px] py-[2px] font-mono text-[9.5px] uppercase tracking-[0.08em]";
-const ERROR = "m-0 text-[12.5px] leading-[1.5] text-[color:var(--danger)]";
+// One line look for a refusal (error-placement.md): MutationError's --warning ink.
+const ERROR = "m-0 text-[12.5px] leading-[1.5] text-[color:var(--warning)]";
 const MUTED = "m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]";
 const PRIMARY = "h-[46px] whitespace-nowrap rounded-[10px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] md:h-[40px] md:rounded-[8px]";
 const SECONDARY = "h-[46px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] md:h-[40px]";
@@ -510,6 +511,7 @@ export function LoreEditor({ page }: { page: LoreEditorPage }) {
   const weeks = arc?.weeks.length ?? 0;
   const monday = arc ? mondayOf(arc, draft.week) : null;
   const mondayLabel = monday ? `Mon ${shortDay(monday)}` : "";
+  const dateLabel = monday && saved.state === "out" ? copy.outOn(shortDay(monday)) : mondayLabel;
   const changed = changedFields(savedDraft, draft);
   const dirty = saved.id === null || changed.length > 0;
   const checks = readiness(inputOf(draft));
@@ -594,13 +596,15 @@ export function LoreEditor({ page }: { page: LoreEditorPage }) {
     setDeleteError(null);
     startTransition(async () => {
       try {
-        const result = await deleteLorePiece(id);
+        // A delete that lands redirects to the list (it throws); only a refusal returns.
+        const result = await deleteLorePiece(id, saved.title || copy.untitled);
         if (result.ok) {
           router.push("/admin/lore");
           return;
         }
         setDeleteError(errorText(result.error));
       } catch (e) {
+        unstable_rethrow(e);
         captureClientError("admin.lore-delete", e);
         setDeleteError(copy.errors.unknown);
       }
@@ -661,11 +665,24 @@ export function LoreEditor({ page }: { page: LoreEditorPage }) {
           <>
             <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-body)]">{copy.scheduled(mondayLabel)}</p>
             <span className={`${BUSY_HOST} flex rounded-[8px]`}>
-              <button type="button" onClick={() => flip(unscheduleLorePiece, "admin.lore-unschedule")} {...waiting(stateBusy)} className={`${SECONDARY} w-full`}>
+              {/* Held while edits are unsaved: unscheduling remounts the editor on the stored piece (keyed on its state). */}
+              <button
+                type="button"
+                disabled={changed.length > 0}
+                aria-describedby={changed.length > 0 ? reasonId : undefined}
+                onClick={() => flip(unscheduleLorePiece, "admin.lore-unschedule")}
+                {...waiting(stateBusy)}
+                className={`${SECONDARY} w-full ${UNAVAILABLE_OUTLINED}`}
+              >
                 {copy.unschedule}
               </button>
               <BusyEdge busy={stateBusy} />
             </span>
+            {changed.length > 0 && (
+              <p id={reasonId} className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">
+                {copy.scheduleSaveFirst}
+              </p>
+            )}
           </>
         ) : (
           <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-body)]">{copy.out(mondayLabel)}</p>
@@ -735,6 +752,7 @@ export function LoreEditor({ page }: { page: LoreEditorPage }) {
         <SegmentedSwitch
           kind="tabs"
           size="compact"
+          fill
           ariaLabel={copy.tabs.label}
           segments={[
             { value: "write", label: copy.tabs.write },
@@ -745,7 +763,7 @@ export function LoreEditor({ page }: { page: LoreEditorPage }) {
         />
         <span className="flex items-center gap-[8px]">
           <StateTag state={saved.state} />
-          <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{mondayLabel}</span>
+          <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{dateLabel}</span>
         </span>
       </div>
 
@@ -834,7 +852,7 @@ export function LoreEditor({ page }: { page: LoreEditorPage }) {
             {pending}
             {del && <div className="hidden min-[1100px]:flex">{del}</div>}
           </div>
-          <div className="min-[1100px]:sticky min-[1100px]:top-[16px] min-[1100px]:self-start">{side}</div>
+          <div className="min-[1100px]:sticky min-[1100px]:top-[calc(var(--header-offset,0px)+var(--admin-head-h,0px)+16px)] min-[1100px]:self-start">{side}</div>
           {del && <div className="flex min-[1100px]:hidden">{del}</div>}
         </div>
       )}
@@ -856,7 +874,7 @@ export function LoreEditor({ page }: { page: LoreEditorPage }) {
           onConfirm={remove}
         >
           {deleteError && (
-            <p role="alert" className="m-0 text-[13px] text-[color:var(--danger)]">
+            <p role="alert" className="m-0 text-[13px] text-[color:var(--warning)]">
               {deleteError}
             </p>
           )}

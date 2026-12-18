@@ -52,19 +52,31 @@ describe("LoreList", () => {
     expect(screen.getByRole("link", { name: copy.showFewer })).toHaveAttribute("href", "/admin/lore");
   });
 
-  it("prefills the guessed set, and a pick saves as a Waits press", async () => {
+  it("prefills the guessed set, and Save sends the picked set as a Waits press", async () => {
     let answer!: (r: LoreWriteResult) => void;
     match.mockReturnValue(new Promise((r) => (answer = r)));
     render(<LoreList page={PAGE} />);
     const picker = screen.getByRole("combobox", { name: copy.matchTo(PAGE.posts[0].title) });
     expect(picker).toHaveValue("nau");
+    fireEvent.change(picker, { target: { value: "none" } });
+    expect(match).not.toHaveBeenCalled();
+    const save = screen.getByRole("button", { name: `${copy.matchSave}: ${copy.matchTo(PAGE.posts[0].title)}` });
     await act(async () => {
-      fireEvent.change(picker, { target: { value: "none" } });
+      fireEvent.click(save);
     });
     expect(match).toHaveBeenCalledWith(URL, null);
-    expect(picker).toHaveAttribute("aria-busy", "true");
-    expect(picker).not.toBeDisabled();
+    expect(save).toHaveAttribute("aria-busy", "true");
+    expect(save).not.toBeDisabled();
     await act(async () => answer({ ok: false, error: "failed" }));
     expect(screen.getByText(copy.matchFailed)).toBeInTheDocument();
+  });
+
+  it("saves the guess as it stands, with no change first", async () => {
+    match.mockResolvedValue({ ok: true, id: URL });
+    render(<LoreList page={PAGE} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: `${copy.matchSave}: ${copy.matchTo(PAGE.posts[0].title)}` }));
+    });
+    expect(match).toHaveBeenCalledWith(URL, "nau");
   });
 });

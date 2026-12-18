@@ -14,7 +14,8 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { MutationError } from "../decks/mutation-error";
 import { PendingReporter } from "../shell/pending-reporter";
 import { ExternalLink } from "../ui/external-link";
-import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
+import { UNAVAILABLE_OUTLINED } from "../ui/button";
+import { BUSY_HOST, BusyEdge, held, waiting } from "../ui/pending-mark";
 import { SectionHead } from "./costs-detail";
 
 const LINK = "text-[13px] text-[color:var(--accent-text)]";
@@ -55,8 +56,10 @@ function SlotRow({ slot }: { slot: LoreSlot }) {
     return (
       <li className={ROW}>
         <Day d={day} />
-        <span className="flex min-w-0 flex-1 flex-col items-start gap-[4px]">
-          <StateTag state="off" />
+        <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+          <span>
+            <StateTag state="off" />
+          </span>
           <span className="text-[12.5px] text-[color:var(--fg-muted)]">{copy.offLine}</span>
         </span>
       </li>
@@ -66,8 +69,10 @@ function SlotRow({ slot }: { slot: LoreSlot }) {
     return (
       <li className={ROW}>
         <Day d={day} />
-        <span className="flex min-w-0 flex-1 flex-col items-start gap-[4px]">
-          <StateTag state="empty" />
+        <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+          <span>
+            <StateTag state="empty" />
+          </span>
           <span className="text-[12.5px] text-[color:var(--fg-muted)]">{copy.emptyLine(slot.arc, slot.week, slot.weeks)}</span>
         </span>
         <EditLink href={href} label={copy.write} name={`${slot.arc}, ${copy.weekOf(slot.week, slot.weeks)}`} />
@@ -93,18 +98,20 @@ function SlotRow({ slot }: { slot: LoreSlot }) {
   );
 }
 
-/** One story post: its link and date, and the set picker. A pick saves at once (Waits); the post then leaves the list. */
+/**
+ * One story post: its link and date, the set picker (prefilled with the guess) and Save, a Waits press; the post then
+ * leaves the list. Save is its own press, not a change event, so the prefilled guess itself can be saved.
+ */
 function PostRow({ post, sets }: { post: StoryPostRow; sets: LoreListPage["sets"] }) {
   const [value, setValue] = useState(post.guess ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const pick = (next: string) => {
-    if (pending || next === "") return;
-    setValue(next);
+  const save = () => {
+    if (pending || value === "") return;
     setError(null);
     startTransition(async () => {
       try {
-        const result = await matchLoreStoryPost(post.url, next === "none" ? null : next);
+        const result = await matchLoreStoryPost(post.url, value === "none" ? null : value);
         if (!result.ok) setError(result.error === "set" || result.error === "post" ? copy.errors[result.error] : copy.matchFailed);
       } catch (e) {
         captureClientError("admin.lore-match", e);
@@ -118,20 +125,38 @@ function PostRow({ post, sets }: { post: StoryPostRow; sets: LoreListPage["sets"
         <ExternalLink href={post.url} label={post.title} className="text-[13.5px] text-[color:var(--fg)]" />
         <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{post.date}</span>
       </span>
-      <span className={`${BUSY_HOST} flex min-w-0 rounded-[8px]`}>
-        <select
-          aria-label={copy.matchTo(post.title)}
-          value={value}
-          onChange={(e) => pick(e.target.value)}
-          {...waiting(pending)}
-          className={`${FIELD} appearance-none pr-[32px] ${value ? "" : "text-[color:var(--fg-muted)]"}`}
-        >
-          <option value="" disabled>{copy.matchPick}</option>
-          {sets.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
-          <option value="none">{copy.matchNone}</option>
-        </select>
-        <span aria-hidden className="pointer-events-none absolute right-[12px] top-1/2 -translate-y-1/2 text-[12px] text-[color:var(--fg-muted)]">▾</span>
-        <BusyEdge busy={pending} />
+      <span className="flex min-w-0 gap-[8px]">
+        <span className="relative flex min-w-0 flex-1">
+          <select
+            aria-label={copy.matchTo(post.title)}
+            value={value}
+            onChange={(e) => {
+              if (pending) return;
+              setValue(e.target.value);
+              setError(null);
+            }}
+            {...held(pending)}
+            className={`${FIELD} appearance-none pr-[32px] ${value ? "" : "text-[color:var(--fg-muted)]"}`}
+          >
+            <option value="" disabled>{copy.matchPick}</option>
+            {sets.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
+            <option value="none">{copy.matchNone}</option>
+          </select>
+          <span aria-hidden className="pointer-events-none absolute right-[12px] top-1/2 -translate-y-1/2 text-[12px] text-[color:var(--fg-muted)]">▾</span>
+        </span>
+        <span className={`${BUSY_HOST} flex flex-none rounded-[8px]`}>
+          <button
+            type="button"
+            disabled={value === ""}
+            onClick={save}
+            {...waiting(pending)}
+            aria-label={`${copy.matchSave}: ${copy.matchTo(post.title)}`}
+            className={`h-[44px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] text-[14px] text-[color:var(--fg)] md:h-[38px] ${UNAVAILABLE_OUTLINED}`}
+          >
+            {copy.matchSave}
+          </button>
+          <BusyEdge busy={pending} />
+        </span>
       </span>
       {error && <MutationError message={error} />}
     </li>

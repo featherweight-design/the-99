@@ -39,9 +39,12 @@ export const loreAdminCopy = {
   matchTo: (title: string) => `Set for ${title}`,
   matchNone: "Not a set’s story",
   matchPick: "Pick a set",
-  matchFailed: "Didn’t save. Pick the set again.",
+  matchFailed: "Didn’t save. Press Save again.",
+  matchSave: "Save",
 
   // Editor (M4–M8)
+  /** The date beside an out piece, in the head and the editor: `out Mar 29`. */
+  outOn: (day: string) => `out ${day}`,
   meta: (arc: string, week: number, weeks: number, monday: string) => `${arc} · Week ${week} of ${weeks} · ${monday}`,
   tabs: { label: "Write or preview", write: "Write", preview: "Preview" },
   arc: "Arc",

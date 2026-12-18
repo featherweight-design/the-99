@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "../../../lib/admin/access";
 import { readLoreCard, readLorePrintings, type LorePrinting } from "../../../lib/admin/lore-read";
 import { deletePiece, matchStoryPost, savePiece, schedulePiece, unschedulePiece, type LoreWriteResult } from "../../../lib/admin/lore-writes";
@@ -41,10 +42,17 @@ export async function unscheduleLorePiece(pieceId: string): Promise<LoreWriteRes
   return landed(await unschedulePiece(userId, id(pieceId)));
 }
 
-/** Delete a draft (M8). The page leaves for the list on a result that landed. */
-export async function deleteLorePiece(pieceId: string): Promise<LoreWriteResult> {
+/**
+ * Delete a draft (M8). A delete that lands redirects to the list with the title for its toast (readiness clarification
+ * 9, as `deleteGroup` does), so the response carries the list rather than a re-render of the deleted piece's page (a
+ * 404). `title` only names the toast; `redirect` throws, so it runs after the write. A refusal returns for the confirm.
+ */
+export async function deleteLorePiece(pieceId: string, title: string): Promise<LoreWriteResult> {
   const { userId } = await requireAdmin();
-  return landed(await deletePiece(userId, id(pieceId)));
+  const result = landed(await deletePiece(userId, id(pieceId)));
+  if (!result.ok) return result;
+  const name = typeof title === "string" ? title.trim().slice(0, 80) : "";
+  redirect(name ? `/admin/lore?deleted=${encodeURIComponent(name)}` : "/admin/lore");
 }
 
 /** Match a Magic Story post to a set, or (`setCode` null) mark it not a set's story (M3). */
