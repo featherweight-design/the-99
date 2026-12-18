@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notice wording and bracket blurbs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1800px;min-height:3950px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Notice wording and bracket blurbs, PR #3920</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Follow-ups to the Dec 14 brackets release, from your Scrappy Survivors and Yuriko questions. Every frame is the real component from current main (<b>Today</b>) and from the PR branch (<b>#3920</b>), phone 390, Yuriko as the deck.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The Bracket rules row's label says <i>changed</i>, not <i>moved</i>.</b> It labels the rules. On Scrappy Survivors, <i>moved</i> read as the deck's own bracket moving, whether it had or not. Game Changer, combo and other rows keep added / removed / moved.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>When the deck was already re-read under the new rules, the row says so:</b> a muted line, <i>This deck's bracket already follows these rules.</i> The Dec 17 release quietly rebuilt every reading under the Dec 14 rules but kept the notice, so <i>holds until you re-analyze</i> was no longer true. Decks not re-read yet keep today's words, which are still true for them.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The foot tells the truth when the rules change is all that's left:</b> <i>Your bracket already follows these rules. Re-analyze to clear this notice.</i> If any other notice stands (a Game Changer added, say), the foot keeps <i>Your bracket holds until you re-analyze.</i>, which is true for that one.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>After Re-analyze clears everything, the sheet says so</b> and drops the button: <i>Nothing new since this analysis. Your bracket reads the deck as it is now.</i> Today it stays open, empty, with Re-analyze still offered, which is what made the Yuriko press look like it did nothing.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Bracket blurbs restate the Dec 14 limits</b> on the two pickers that still described the old ones: guided build (Build a deck) and Upgrade this precon. Battlecruiser: no two-card combos (was <i>no fast combos</i>). Clash: no fast mana and no two-card combos (was <i>Combos only late in the game</i>). High-Power: up to six Game Changers (was <i>no Game Changer limit</i>).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A CI check keeps old bracket names out of the app's words</b>: Core, Upgraded and Optimized fail the build in any string or screen text, except on the Commander rules page, which describes the change on purpose. It found no old names, but it led to the stale limits in N5.</p>
+</div>
+</section>
+<section style="width:440px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open question</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The re-read line (N2) on every applied row, or only in the foot?</b> <b>My recommendation:</b> both, as drawn. The row says what this rule did to this deck; the foot says what the button does.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Notices: a deck the release already re-read</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Analyzed Oct 10, rebuilt under the new rules on Dec 17. This is your Yuriko and Scrappy Survivors.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/c-base-n-applied.webp" alt="Today" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N1 N2 N3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">#3920</p></div>
+<img src="art/c-n-applied.webp" alt="#3920" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">changed, the re-read line, and a foot that says what Re-analyze does.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Notices: after Re-analyze</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">The press re-reads the bracket for free and clears the notice.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/c-base-n-empty.webp" alt="Today" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Empty sheet, Re-analyze still offered.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">#3920</p></div>
+<img src="art/c-n-empty.webp" alt="#3920" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Says nothing is left; no button.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Notices: other cases</h2></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today, not re-read yet</p></div>
+<img src="art/c-base-n-pending.webp" alt="Today, not re-read yet" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">#3920, not re-read yet</p></div>
+<img src="art/c-n-pending.webp" alt="#3920, not re-read yet" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Only the label changes; the foot's words are still true.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today, with a Game Changer notice</p></div>
+<img src="art/c-base-n-mixed.webp" alt="Today, with a Game Changer notice" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N2 N3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">#3920, with a Game Changer notice</p></div>
+<img src="art/c-n-mixed.webp" alt="#3920, with a Game Changer notice" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The foot keeps holds, true for Entomb.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1800,"height":3950}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

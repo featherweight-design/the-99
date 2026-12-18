@@ -1,0 +1,343 @@
+diff --git a/src/components/decks/notices-body.test.tsx b/src/components/decks/notices-body.test.tsx
+index 85b822ec..5404dd48 100644
+--- a/src/components/decks/notices-body.test.tsx
++++ b/src/components/decks/notices-body.test.tsx
+@@ -115,6 +115,35 @@ describe("the Notices body", () => {
+     expect(within(foot).queryByRole("button", { name: /See which/ })).toBeNull();
+   });
+ 
++  it("labels a rules row as the rules changing, not the deck moving", () => {
++    const { container } = draw({ kind: "none" });
++    const row = container.querySelector("[data-notice-group='rules'] li")!;
++    expect(row.textContent?.startsWith(deckNoticesCopy.sheet.ruleDir)).toBe(true);
++    expect(row.querySelector("[data-notice-rule-applied]")).toBeNull();
++  });
++
++  it("says a rules change the reading already follows, and the foot says re-analyzing only clears it", () => {
++    const applied = notices({
++      groups: [{ group: "rules", items: [{ kind: "data", seq: 5, group: "rules", direction: "moved", cards: [], detail: { rule: "A rule", reads: "What it reads now", rulesVersion: 2 }, publishedAt: at, applied: true }] }],
++      dataCount: 1, dataUnread: 1, violationCount: 0, violationsUnread: false,
++    });
++    const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} }, applied);
++    expect(container.querySelector("[data-notice-rule-applied]")?.textContent).toBe(deckNoticesCopy.sheet.ruleApplied);
++    expect(container.querySelector("[data-notices-foot='reanalyze']")?.textContent).toContain(deckNoticesCopy.sheet.foot.applied);
++  });
++
++  it("keeps the holds sentence when anything besides an applied rules change stands", () => {
++    const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} });
++    expect(container.querySelector("[data-notices-foot='reanalyze']")?.textContent).toContain(deckNoticesCopy.sheet.foot.holds);
++  });
++
++  it("says nothing is left, with no foot, once a Re-analyze absorbs every entry", () => {
++    const empty = notices({ groups: [], dataCount: 0, dataUnread: 0, violationCount: 0, violationsUnread: false });
++    const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} }, empty);
++    expect(screen.getByRole("status").textContent).toBe(deckNoticesCopy.sheet.empty);
++    expect(container.querySelector("[data-notices-foot]")).toBeNull();
++  });
++
+   it("offers the Analysis tab and no second Re-analyze when dirty", () => {
+     const { container } = draw({ kind: "toTab", onPress: () => {} });
+     const foot = container.querySelector<HTMLElement>("[data-notices-foot='toTab']")!;
+diff --git a/src/components/decks/notices-body.tsx b/src/components/decks/notices-body.tsx
+index 354bf84c..c667a13e 100644
+--- a/src/components/decks/notices-body.tsx
++++ b/src/components/decks/notices-body.tsx
+@@ -71,6 +71,9 @@ export function NoticesBody({
+   const siblings = notices.groups.flatMap((g) =>
+     g.items.flatMap((i) => (i.kind === "data" ? i.cards.map((c) => c.oracleId) : [i.card.oracleId])),
+   );
++  // Every data notice is a rules change this reading already follows: the foot says re-analyzing only clears it.
++  const dataItems = notices.groups.flatMap((g) => g.items.filter((i): i is DataNotice => i.kind === "data"));
++  const allApplied = dataItems.length > 0 && dataItems.every((i) => i.group === "rules" && i.applied === true);
+   const lastLegal = notices.groups.filter((g) => LEGAL_GROUPS.has(g.group)).at(-1)?.group ?? null;
+   return (
+     // Each name previews its card like a decklist row, raised above the sheet since it sits in a dialog.
+@@ -83,6 +86,13 @@ export function NoticesBody({
+       onClose={onClose}
+     >
+       <div data-testid="notices-body">
++        {/* Nothing left, as after the foot's Re-analyze absorbs every entry: the sheet says so rather than drawing an
++            empty body under a Re-analyze that has nothing to do. */}
++        {notices.groups.length === 0 && (
++          <p data-notice-empty role="status" className="m-0 px-[16px] pt-[14px] pb-[16px] text-[13.5px] leading-[1.55] text-pretty md:px-[18px]" style={{ color: "var(--fg-body)" }}>
++            {copy.sheet.empty}
++          </p>
++        )}
+         {notices.groups.map((g) => (
+           <section
+             key={g.group}
+@@ -120,7 +130,7 @@ export function NoticesBody({
+           </section>
+         ))}
+       </div>
+-      {foot.kind !== "none" && <Foot foot={foot} />}
++      {foot.kind !== "none" && notices.groups.length > 0 && <Foot foot={foot} applied={allApplied} />}
+     </ModalChrome>
+     </HoverPreviewProvider>
+   );
+@@ -147,13 +157,16 @@ function DataRow({ item, siblings }: { item: DataNotice; siblings: string[] }) {
+   return (
+     <li data-notice-row className="flex min-h-[36px] items-start gap-[10px] py-[7px] md:gap-[12px]">
+       <span className="w-[56px] flex-none font-mono text-[10.5px] leading-[20px] md:w-[64px]" style={{ color: "var(--fg-muted)" }}>
+-        {copy.sheet.dir[item.direction]}
++        {rule ? copy.sheet.ruleDir : copy.sheet.dir[item.direction]}
+       </span>
+       <span className="flex min-w-0 flex-1 flex-col gap-[2px] text-[13.5px]">
+         {rule ? (
+           <>
+             <span className="font-semibold leading-[20px]" style={{ color: "var(--fg)" }}>{item.detail.rule}</span>
+             {item.detail.reads && <span className="text-[13px] leading-[1.5] text-pretty" style={{ color: "var(--fg-body)" }}>{item.detail.reads}</span>}
++            {item.applied && (
++              <span data-notice-rule-applied className="text-[12.5px] leading-[1.5]" style={{ color: "var(--fg-muted)" }}>{copy.sheet.ruleApplied}</span>
++            )}
+           </>
+         ) : (
+           <>
+@@ -218,7 +231,7 @@ function ViolationRow({
+   );
+ }
+ 
+-function Foot({ foot }: { foot: Exclude<NoticesFoot, { kind: "none" }> }) {
++function Foot({ foot, applied }: { foot: Exclude<NoticesFoot, { kind: "none" }>; applied: boolean }) {
+   const failed = foot.kind === "reanalyze" ? foot.failed : null;
+   const noteId = useId();
+   return (
+@@ -233,7 +246,10 @@ function Foot({ foot }: { foot: Exclude<NoticesFoot, { kind: "none" }> }) {
+         className={`m-0 min-w-0 text-[13px] leading-[1.55] text-pretty ${foot.kind === "reanalyze" ? "flex-[1_1_220px]" : "flex-[1_1_260px]"}`}
+         style={{ color: failed ? "var(--danger)" : "var(--fg-muted)" }}
+       >
+-        {failed ?? (foot.kind === "reanalyze" ? copy.sheet.foot.holds : copy.sheet.foot.dirty)}
++        {failed ??
++          (foot.kind === "reanalyze"
++            ? applied ? copy.sheet.foot.applied : copy.sheet.foot.holds
++            : applied ? copy.sheet.foot.appliedDirty : copy.sheet.foot.dirty)}
+       </p>
+       {/* The note slot, in CREDITS' banner placement: sentence, note, button at 1300 (the note
+           right-aligned beside the press); centered under the button at 390. */}
+diff --git a/src/lib/bracket/old-bracket-names.test.ts b/src/lib/bracket/old-bracket-names.test.ts
+new file mode 100644
+index 00000000..b3e275e9
+--- /dev/null
++++ b/src/lib/bracket/old-bracket-names.test.ts
+@@ -0,0 +1,60 @@
++// The app names the brackets only by Wizards' Dec 14, 2026 names (Exhibition, Battlecruiser, Clash, High-Power,
++// Unlimited). The old ones (Core, Upgraded, Optimized) may appear only where a page is ABOUT the change: the rules
++// history (`src/lib/rules-history/`). Every string and JSX text in `src` is read, so a comment may still name an old
++// bracket, and card or set names that happen to hold "Core" ("Core Set 2019", "Mendicant Core") pass: only "Core" in a
++// bracket's shape fails ("Core", "2 · Core", "Exhibition or Core", "Core (2)").
++import { readdirSync, readFileSync, statSync } from "node:fs";
++import { join, relative, sep } from "node:path";
++import ts from "typescript";
++import { describe, expect, it } from "vitest";
++
++const SRC = join(__dirname, "..", "..");
++/** Where the old names belong: the record of the change itself. */
++const ALLOWED = [join("lib", "rules-history") + sep];
++
++const OLD = /\b(?:Upgraded|Optimized)\b|^\s*Core\s*$|(?:·|\bor|\band|\bbracket\s+\d)\s+Core\b|\bCore\s+(?:or\b|\(\d|·)/;
++
++function files(dir: string): string[] {
++  return readdirSync(dir).flatMap((name) => {
++    const path = join(dir, name);
++    if (statSync(path).isDirectory()) return name === "__fixtures__" || name === "node_modules" ? [] : files(path);
++    return /\.tsx?$/.test(name) && !/\.(?:test|generated)\.tsx?$/.test(name) && !name.endsWith(".d.ts") ? [path] : [];
++  });
++}
++
++/** Each string, template piece and JSX text in `source` that names an old bracket, as `line: text`. */
++export function oldBracketNames(source: string, fileName = "x.tsx"): string[] {
++  const sf = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, fileName.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
++  const hits: string[] = [];
++  const visit = (n: ts.Node) => {
++    if (
++      ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) ||
++      ts.isTemplateTail(n) || ts.isJsxText(n)
++    ) {
++      const text = n.text;
++      if (OLD.test(text)) hits.push(`${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}: ${text.trim().slice(0, 80)}`);
++    }
++    ts.forEachChild(n, visit);
++  };
++  visit(sf);
++  return hits;
++}
++
++describe("old bracket names", () => {
++  it("finds an old name in a string, a template or JSX text, and leaves comments and card names alone", () => {
++    expect(oldBracketNames('const a = "Bracket 3 · Upgraded";')).toHaveLength(1);
++    expect(oldBracketNames("const a = `Declared ${x} Optimized`;")).toHaveLength(1);
++    expect(oldBracketNames("const a = <p>Exhibition or Core</p>;")).toHaveLength(1);
++    expect(oldBracketNames('const a = "Core";')).toHaveLength(1);
++    expect(oldBracketNames('const a = "2 · Core";')).toHaveLength(1);
++    expect(oldBracketNames('// at Upgraded\nconst a = "Clash";')).toEqual([]);
++    expect(oldBracketNames('const a = ["Core Set 2019", "Mendicant Core, Guidelight", "Core strategy"];')).toEqual([]);
++  });
++
++  it("has no old bracket name in the app's strings outside the rules history", () => {
++    const bad = files(SRC)
++      .filter((f) => !ALLOWED.some((a) => relative(SRC, f).startsWith(a)))
++      .flatMap((f) => oldBracketNames(readFileSync(f, "utf8"), f).map((hit) => `${relative(SRC, f)}:${hit}`));
++    expect(bad).toEqual([]);
++  });
++});
+diff --git a/src/lib/bracket/rules-version.test.ts b/src/lib/bracket/rules-version.test.ts
+index 27a10367..f794a964 100644
+--- a/src/lib/bracket/rules-version.test.ts
++++ b/src/lib/bracket/rules-version.test.ts
+@@ -1,5 +1,6 @@
+ import { describe, expect, it } from "vitest";
+ 
++import { PROFILE_VERSION } from "../profile/version";
+ import { BRACKET_RULES_VERSION, RULES_CHANGES } from "./rules-version";
+ 
+ // A bump without its words would ship a rules notice with nothing to say, so the deploy refuses it
+@@ -11,4 +12,11 @@ describe("the bracket rules version", () => {
+       expect(RULES_CHANGES[v]?.reads, `RULES_CHANGES[${v}].reads`).toBeTruthy();
+     }
+   });
++
++  it("names a reread profile version only one that has shipped", () => {
++    for (let v = 2; v <= BRACKET_RULES_VERSION; v++) {
++      const at = RULES_CHANGES[v]?.rereadAt;
++      if (at !== undefined) expect(at, `RULES_CHANGES[${v}].rereadAt`).toBeLessThanOrEqual(PROFILE_VERSION);
++    }
++  });
+ });
+diff --git a/src/lib/bracket/rules-version.ts b/src/lib/bracket/rules-version.ts
+index e77a89d4..8be99402 100644
+--- a/src/lib/bracket/rules-version.ts
++++ b/src/lib/bracket/rules-version.ts
+@@ -23,12 +23,18 @@ export const BRACKET_RULES_VERSION = 2;
+  * name and what it now reads. Every version above 1 needs its row, in the same commit as the bump:
+  * `rules-version.test.ts` fails without one, and a deploy that got past it writes no entry and
+  * warns. Version 1 has none: it is where the log began.
++ *
++ * `rereadAt`: the `PROFILE_VERSION` that shipped with the bump, when the bump came with one. Its quiet rebuild re-reads
++ * every deck under the new rules while keeping the reading's notice marks, so a reading at or past it already follows
++ * the rules its notice names, and the Notices sheet says so rather than "holds until you re-analyze". Leave it out for
++ * a bump with no rebuild: those readings do hold the old verdict until a re-analyze.
+  */
+-export const RULES_CHANGES: Readonly<Record<number, { rule: string; reads: string }>> = {
++export const RULES_CHANGES: Readonly<Record<number, { rule: string; reads: string; rereadAt?: number }>> = {
+   // Wizards' Dec 14, 2026 brackets post (rules history; `src/lib/rules-history/entries.ts`).
+   2: {
+     rule: "Brackets, Dec 14, 2026",
+     reads:
+       "The brackets are now Exhibition, Battlecruiser, Clash, High-Power and Unlimited. High-Power allows up to 6 Game Changers, 3 fast mana cards and no mass land denial. Clash allows no fast mana and no two-card combos. Brackets 1 to 3 allow one extra-turn card.",
++    rereadAt: 6,
+   },
+ };
+diff --git a/src/lib/copy/guided-build.ts b/src/lib/copy/guided-build.ts
+index a4ce43be..26a3e704 100644
+--- a/src/lib/copy/guided-build.ts
++++ b/src/lib/copy/guided-build.ts
+@@ -70,9 +70,9 @@ export const guidedBuildCopy = {
+       q: "How strong should it play?",
+       sub: "Pick the table you’ll bring it to.",
+       blurbs: {
+-        2: "Smooth and focused, with no Game Changers and no fast combos.",
+-        3: "Stronger cards, and up to three Game Changers. Combos only late in the game.",
+-        4: "The strongest cards that fit, with no Game Changer limit and fast combos allowed.",
++        2: "Smooth and focused, with no Game Changers and no two-card combos.",
++        3: "Stronger cards, and up to three Game Changers. No fast mana and no two-card combos.",
++        4: "The strongest cards that fit, with up to six Game Changers and two-card combos allowed.",
+       },
+     },
+     cards: {
+diff --git a/src/lib/copy/notices.ts b/src/lib/copy/notices.ts
+index 3126c526..e86d1e28 100644
+--- a/src/lib/copy/notices.ts
++++ b/src/lib/copy/notices.ts
+@@ -48,6 +48,8 @@ export const deckNoticesCopy = {
+   },
+   sheet: {
+     title: "Notices",
++    /** The sheet with nothing left in it, as after the foot's Re-analyze absorbs every entry. */
++    empty: "Nothing new since this analysis. Your bracket reads the deck as it is now.",
+     since: (date: string) => `since analyzed ${date}`,
+     closeAria: "Close notices",
+     groups: {
+@@ -57,6 +59,10 @@ export const deckNoticesCopy = {
+       rules: "Bracket rules",
+     },
+     dir: { added: "added", removed: "removed", moved: "moved" },
++    /** A Bracket rules row's label: the rules changed, which says nothing about whether this deck's bracket did. */
++    ruleDir: "changed",
++    /** Under a rules row the deck's reading already follows (`DataNotice.applied`). */
++    ruleApplied: "This deck’s bracket already follows these rules.",
+     combo: (result: string) => `Spellbook: ${result}.`,
+     legal: {
+       notLegal: "Not legal in Commander.",
+@@ -68,6 +74,10 @@ export const deckNoticesCopy = {
+       holds: "Your bracket holds until you re-analyze. Nothing here moves it on its own.",
+       dirty:
+         "Your bracket holds until you re-analyze. Your own edits are waiting too: the Re-analyze on the Analysis tab reads both.",
++      /** Every notice is a rules change the reading already follows: re-analyzing only clears the notice. */
++      applied: "Your bracket already follows these rules. Re-analyze to clear this notice.",
++      appliedDirty:
++        "Your bracket already follows these rules. Your own edits are waiting: the Re-analyze on the Analysis tab reads them.",
+       toTab: "Analysis tab",
+       /** Undrawn in the handoff: the foot's own press failing. Queued for /copy-review. */
+       failed: "We couldn’t re-analyze. Your bracket holds as it was.",
+diff --git a/src/lib/copy/precon-upgrade.ts b/src/lib/copy/precon-upgrade.ts
+index cec3cbea..56d433e7 100644
+--- a/src/lib/copy/precon-upgrade.ts
++++ b/src/lib/copy/precon-upgrade.ts
+@@ -76,9 +76,9 @@ export const preconUpgradeCopy = {
+     sub: (bracket: number) => `The box plays at bracket ${bracket}. Stay there and tighten it, or move up.`,
+     boxOwn: "where the box plays",
+     blurbs: {
+-      2: "Stay where the box plays. The swaps make it smoother and more focused, with no Game Changers and no fast combos.",
++      2: "Stay where the box plays. The swaps make it smoother and more focused, with no Game Changers and no two-card combos.",
+       3: "Stronger cards, and up to three Game Changers. The step most tables mean by an upgraded precon.",
+-      4: "The strongest cards that fit under $12, with no Game Changer limit. For tables that play to win fast.",
++      4: "The strongest cards that fit under $12, with up to six Game Changers. For tables that play to win fast.",
+     },
+     none: "Choose a bracket.",
+   },
+diff --git a/src/lib/notices/read.ts b/src/lib/notices/read.ts
+index 72ea9449..19cec0a4 100644
+--- a/src/lib/notices/read.ts
++++ b/src/lib/notices/read.ts
+@@ -13,6 +13,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
+ 
+ import { db } from "../../db";
+ import { cards, deckCards, deckDataChanges, deckProfiles, decks } from "../../db/schema";
++import { RULES_CHANGES } from "../bracket/rules-version";
+ import { chainArt } from "../cards/chain-art";
+ import { dataGroup, inGroupOrder, type NoticeGroup } from "./group";
+ import type { ChangeDirection, ChangeKind } from "./log";
+@@ -32,8 +33,10 @@ export type DataNotice = {
+   direction: ChangeDirection;
+   cards: NoticeCard[];
+   /** A combo's result; a rules entry's rule name and what it now reads. */
+-  detail: { produces?: string[]; rule?: string; reads?: string };
++  detail: { produces?: string[]; rule?: string; reads?: string; rulesVersion?: number };
+   publishedAt: Date;
++  /** A rules entry only: the reading was already rebuilt under these rules (`RULES_CHANGES[v].rereadAt`). */
++  applied?: boolean;
+ };
+ 
+ export type ViolationNotice = {
+@@ -139,6 +142,13 @@ export async function loadDeckNotices(
+       commanderOracleIds: commanderIds,
+     };
+     data = await pendingEntries(marks);
++    // A rules entry the quiet rebuild already followed: the verdict on screen reads the new rules, and only the
++    // notice's mark waits for a re-analyze (`rereadAt`, rules-version.ts).
++    for (const d of data) {
++      if (d.group !== "rules") continue;
++      const rereadAt = d.detail.rulesVersion === undefined ? undefined : RULES_CHANGES[d.detail.rulesVersion]?.rereadAt;
++      d.applied = rereadAt !== undefined && reading.profileVersion >= rereadAt;
++    }
+   }
+ 
+   // VIOLATIONS: live, from the current cards and the commanders' identity.
+@@ -222,6 +232,7 @@ export async function pendingEntries(marks: ReadingMarks): Promise<DataNotice[]>
+           produces: Array.isArray(detail.produces) ? (detail.produces as string[]) : undefined,
+           rule: typeof detail.rule === "string" ? detail.rule : undefined,
+           reads: typeof detail.reads === "string" ? detail.reads : undefined,
++          rulesVersion: r.kind === "rules" && Number.isInteger(Number(detail.rulesVersion)) ? Number(detail.rulesVersion) : undefined,
+         },
+         publishedAt: r.publishedAt,
+       }];
