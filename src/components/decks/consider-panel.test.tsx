@@ -1142,7 +1142,7 @@ describe("ConsiderPanel — New in {set} shelf (new cards for your decks C1)", (
     const shelf = document.querySelector('[data-shelf-key="newset"]') as HTMLElement;
     fireEvent.click(within(shelf).getByRole("button", { name: `${addPanelCopy.shelf.askNewSet} ›` }));
     expect(onAskNewSet).toHaveBeenCalledTimes(1);
-    expect(within(shelf).getByText("1–2 credits")).toBeInTheDocument();
+    expect(within(shelf).getByText(addPanelCopy.shelf.askNewSetCost)).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: `${addPanelCopy.shelf.askNewSet} ›` })).toHaveLength(1);
   });
 
