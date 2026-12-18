@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { PendingReporter } from "../shell/pending-reporter";
 import type { AdminEnv } from "../../lib/admin/environment";
 import { adminCopy, feedbackAdminCopy, flagCopy } from "../../lib/copy/admin";
+import { loreAdminCopy } from "../../lib/copy/admin-lore";
 import { isSwitchName, switchKind, switchParent, type SwitchName } from "../../lib/flags/registry";
 import { SwitchTags } from "./flags-list";
 import { RIDES_HEADER } from "../ui/under-header";
@@ -13,7 +14,7 @@ import { RIDES_HEADER } from "../ui/under-header";
 /**
  * The page head every admin page shares (design table, Page head): eyebrow and environment chip,
  * the page's title and sub, and the tab strip. The tabs run Costs, Switches, Groups, Accounts, Models,
- * Invites, Payments, Feedback; a tab is listed once its page ships, so no tab leads to a 404.
+ * Invites, Payments, Feedback, Lore; a tab is listed once its page ships, so no tab leads to a 404.
  */
 export const ADMIN_TABS = [
   { key: "costs", href: "/admin", title: adminCopy.tabs.costs, sub: adminCopy.costs.sub },
@@ -26,7 +27,20 @@ export const ADMIN_TABS = [
   { key: "invites", href: "/admin/invites", title: adminCopy.tabs.invites, sub: adminCopy.invites.tree.sub },
   { key: "payments", href: "/admin/payments", title: adminCopy.tabs.payments, sub: adminCopy.payments.sub },
   { key: "feedback", href: "/admin/feedback", title: adminCopy.tabs.feedback, sub: feedbackAdminCopy.sub },
+  { key: "lore", href: "/admin/lore", title: loreAdminCopy.tab, sub: loreAdminCopy.sub },
 ] as const;
+
+/** A Lore piece's title and place, for the head's detail mode on its editor (Admin › Lore addendum M4). */
+export type LoreHeadName = { id: string; title: string; meta: string | null };
+
+/** The piece a `/admin/lore/<id>` path names, or the new-piece page; null off those paths or for an unknown id. */
+function loreOf(pathname: string, pieces: readonly LoreHeadName[]): { title: string; sub: string | null } | null {
+  const m = /^\/admin\/lore\/([^/]+)\/?$/.exec(pathname);
+  if (!m) return null;
+  if (m[1] === "new") return { title: loreAdminCopy.newTitle, sub: null };
+  const p = pieces.find((x) => x.id === m[1]);
+  return p ? { title: p.title, sub: p.meta } : null;
+}
 
 /** A group's name and description, for the head's detail mode on its page. */
 export type GroupHeadName = { id: string; name: string; description: string | null };
@@ -148,18 +162,22 @@ function useCurrentTabInView(tabsRef: RefObject<HTMLElement | null>, key: string
   }, [tabsRef, key]);
 }
 
-export function AdminHead({ env, groups = [] }: { env: AdminEnv; groups?: readonly GroupHeadName[] }) {
+export function AdminHead({ env, groups = [], pieces = [] }: { env: AdminEnv; groups?: readonly GroupHeadName[]; pieces?: readonly LoreHeadName[] }) {
   const pathname = usePathname() ?? "/admin";
   const current = tabFor(pathname);
   // A switch's page keeps the tab strip, with Switches selected, and titles itself with the switch.
   const detail = switchOf(pathname);
   // A group's page, and the new-group page, title themselves likewise with Groups selected.
-  const group = detail ? null : groupOf(pathname, groups);
+  // A Lore piece's page (and the new-piece page) title themselves the same way, with Lore selected.
+  const lore = detail ? null : loreOf(pathname, pieces);
+  const group = detail ? null : (groupOf(pathname, groups) ?? lore);
   const account = !detail && !group && isAccountPage(pathname);
   const back = detail
     ? { href: "/admin/flags", text: adminCopy.flag.back }
-    : group
-      ? { href: "/admin/groups", text: adminCopy.groups.back }
+    : lore
+      ? { href: "/admin/lore", text: loreAdminCopy.back }
+      : group
+        ? { href: "/admin/groups", text: adminCopy.groups.back }
       : account
         ? { href: "/admin/accounts", text: adminCopy.accounts.back }
         : null;
