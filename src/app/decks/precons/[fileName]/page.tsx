@@ -9,6 +9,9 @@ import { captureServerError } from "../../../../lib/sentry/capture";
 import { cachePageForUser } from "../../../../lib/cache/page-cache";
 import { preconsCopy } from "../../../../lib/copy/precons";
 import { requestFlags } from "../../../../lib/flags/request";
+import { readerStoreForPage } from "../../../../lib/stores/preference";
+import { storePreferenceEnabled } from "../../../../lib/stores/flag";
+import { StoreProvider } from "../../../../components/stores/store-provider";
 import { loadOpenPrecon } from "../../../../lib/precons/open-read";
 import { OpenPreconView } from "../../../../components/decks/precons/open-precon-view";
 import { parseEdition } from "../../../../lib/precons/edition";
@@ -61,5 +64,11 @@ export default async function OpenPreconPage({ params, searchParams }: Props) {
   // Shown only beside the list it was written for: an ingest can move the list without touching `current`.
   const overview = overviewForList(await overviewRead, renderedPreconList(precon));
   const upgrade = await upgradeRead;
-  return <OpenPreconView precon={precon} fromNew={from === "new"} edition={parseEdition(edition)} overview={overview} upgrade={upgradeOffered(upgrade) ? upgrade : null} />;
+  // Set release R14 / C24: the buy line reads the reader's store and draws Change store, so the view sits in a provider.
+  const store = await readerStoreForPage(userId, env);
+  return (
+    <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
+      <OpenPreconView precon={precon} fromNew={from === "new"} edition={parseEdition(edition)} overview={overview} upgrade={upgradeOffered(upgrade) ? upgrade : null} />
+    </StoreProvider>
+  );
 }

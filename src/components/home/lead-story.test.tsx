@@ -287,3 +287,30 @@ describe("LeadStory, a Wizards post (announcements board Lead-Story)", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", URL_OK);
   });
 });
+
+// Set release R9 / C20: a release in the lead slot draws its own card, the fan and one press into the release page.
+describe("LeadSlot, a release", () => {
+  const card = (id: string) => ({ oracleId: id, name: id, image: `${id}.jpg`, art: `${id}-art.jpg`, colorIdentity: ["U"] });
+  const RELEASE: FeedView = {
+    ...LEAD, key: "release:nau", kind: "release", friend: null, ask: undefined, href: "/release/nau", name: "Nauctis: The Sunken Realm",
+    card: card("lotus"), release: { code: "nau", name: "Nauctis: The Sunken Realm", decks: 4, cards: [card("left"), card("lotus"), card("right")], fitDecks: 3 },
+  };
+
+  it("draws the release card: fan of three, the title, the line with both counts, and See the release", () => {
+    const { container } = render(<LeadSlot lead={RELEASE} now={NOW} />);
+    const story = container.querySelector("[data-lead-story='release']") as HTMLElement;
+    expect(story).not.toBeNull();
+    expect(story.querySelector("[data-release-lead-fan='3']")?.querySelectorAll("img")).toHaveLength(3);
+    expect(within(story).getByRole("heading", { level: 3 }).textContent).toBe("Nauctis: The Sunken Realm is out");
+    expect(within(story).getByText("New cards in the colours of three of your decks, four Commander decks and the story.")).toBeTruthy();
+    expect(within(story).getByRole("link", { name: "See the release ›" })).toHaveAttribute("href", "/release/nau");
+    expect(container.querySelector("[data-lead-x]")).not.toBeNull();
+  });
+
+  it("with a hero card missing, the headliner stands alone", () => {
+    const { container } = render(<LeadSlot lead={{ ...RELEASE, release: { ...RELEASE.release!, cards: [card("lotus"), card("right")] } }} now={NOW} />);
+    const fan = container.querySelector("[data-release-lead-fan]")!;
+    expect(fan.getAttribute("data-release-lead-fan")).toBe("1");
+    expect(fan.querySelector("img")?.getAttribute("src")).toBe("lotus.jpg");
+  });
+});

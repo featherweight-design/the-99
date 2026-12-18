@@ -20,7 +20,7 @@ export const CREDITS_BOUGHT_KIND = ["plan", "pack"] as const;
 export const CHECKOUT_STARTED_KIND = ["plan", "pack"] as const;
 /** Which store a shopping link-out went to, and which control sent it: the store's registry id, never a link, a card or a deck. */
 export const SHOPPING_LINKOUT_STORE = ["manapool", "tcgplayer", "cardkingdom"] as const;
-export const SHOPPING_LINKOUT_VIA = ["cart", "deck_strip", "paste"] as const;
+export const SHOPPING_LINKOUT_VIA = ["cart", "deck_strip", "paste", "precon"] as const;
 /** How the install ask was shown: the browser's own prompt, or an iPhone browser's how-to sheet. */
 export const PWA_INSTALL_SHOWN_HOW = ["native", "ios_sheet"] as const;
 /** How an install was seen to land: the browser's accept (or `appinstalled`), or the first launch of the installed app (the only signal an iPhone gives). */

@@ -1,0 +1,59 @@
+"use client";
+// Home's release card (Set release R9, readiness C20): the lead story's frame (accent edge, rail ground, the headliner's
+// art blurred behind) with the release hero's fan in place of the one card, for the release's first 7 days. One filled
+// press into the release page, and the lead's ✕. Afterwards the release is a What's new row; the newest release holds
+// the card when two overlap. A fan needs all three hero cards; with fewer the headliner stands alone.
+
+import Link from "next/link";
+import type { FeedView } from "../../lib/feed/home";
+import { releaseCopy } from "../../lib/copy/release";
+import { feedAge } from "../../lib/feed/age";
+import { ArtLayer } from "../ui/art-layer";
+import { DismissButton } from "../feed/dismiss";
+
+const FAN = [
+  "left-[2px] top-[14px] -rotate-[9deg]",
+  "left-1/2 -ml-[40px] top-[2px] z-[1] md:-ml-[50px]",
+  "right-[2px] top-[14px] rotate-[9deg]",
+];
+const CARD = "absolute h-[112px] w-[80px] overflow-hidden rounded-[5px] shadow-[0_10px_24px_rgba(0,0,0,.6)] md:h-[140px] md:w-[100px]";
+
+export function ReleaseLead({ item, now, onDismiss }: { item: FeedView; now: string; onDismiss?: (from: HTMLElement) => void }) {
+  const r = item.release!;
+  const fan = r.cards.length === 3 ? r.cards : item.card ? [item.card] : [];
+  const art = item.card?.art ?? null;
+  return (
+    <section data-lead-story="release" data-feed-lead aria-labelledby="home-lead-title"
+      className="relative flex flex-col gap-[16px] overflow-hidden rounded-[14px] [border:1px_solid_var(--accent)] bg-[color:var(--surface-rail)] p-[18px_16px_18px_16px] md:flex-row md:items-center md:gap-[30px] md:p-[22px_26px_22px_24px]">
+      {art ? (
+        <div aria-hidden className="pointer-events-none absolute inset-[-40px] opacity-[.3] [filter:blur(34px)_saturate(1.25)]">
+          <ArtLayer src={art} />
+        </div>
+      ) : null}
+      {fan.length > 0 ? (
+        <div aria-hidden data-release-lead-fan={fan.length} className="relative mx-auto h-[128px] w-[196px] flex-none md:mx-0 md:h-[160px] md:w-[236px]">
+          {fan.map((card, i) => card.image ? (
+            <span key={`${i}-${card.oracleId}`} className={`${CARD} ${fan.length === 3 ? FAN[i] : FAN[1]}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a card at card size */}
+              <img src={card.image} alt="" className="block h-full w-full object-cover" />
+            </span>
+          ) : null)}
+        </div>
+      ) : null}
+      <div className={`relative flex min-w-0 flex-1 flex-col gap-[6px] ${onDismiss ? "pr-[26px] md:pr-[30px]" : ""}`}>
+        <p className="m-0 flex items-center gap-[8px] font-mono text-[10px] font-medium tracking-[.14em] uppercase text-[color:var(--accent-text)]">
+          <span>{releaseCopy.kicker}</span>
+          <small className="text-[10.5px] tracking-normal text-[color:var(--fg-muted)] normal-case before:mr-[7px] before:content-['·']">{feedAge(item.at, now)}</small>
+        </p>
+        <h3 id="home-lead-title" className="m-0 font-display text-[19px] leading-[1.25] font-bold text-[color:var(--fg)] md:text-[24px]">{releaseCopy.home.title(r.name)}</h3>
+        <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-body)] md:max-w-[560px] md:text-[13.5px]">{releaseCopy.home.line(r.fitDecks, r.decks)}</p>
+        <div className="mt-[8px] flex">
+          <Link href={item.href ?? `/release/${r.code}`} className="inline-flex h-[40px] items-center justify-center rounded-[8px] bg-[color:var(--accent)] px-[16px] font-sans text-[13.5px] font-semibold whitespace-nowrap text-[color:var(--bg)] no-underline md:h-[36px] md:text-[13px]">
+            {`${releaseCopy.home.press} ›`}
+          </Link>
+        </div>
+      </div>
+      {onDismiss ? <span data-lead-x className="absolute right-[6px] top-[6px] z-[2] md:right-[10px] md:top-[10px]"><DismissButton title={releaseCopy.home.title(r.name)} onPress={onDismiss} /></span> : null}
+    </section>
+  );
+}

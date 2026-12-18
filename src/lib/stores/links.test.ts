@@ -28,3 +28,12 @@ describe("storeCardUrl", () => {
       .toBe(manapoolCardUrl("Delver of Secrets // Insectile Aberration"));
   });
 });
+
+describe("storeProductUrl (Set release R14, draft sealed searches)", () => {
+  it("searches each store's sealed products by name, encoded, with no affiliate tag", async () => {
+    const { storeProductUrl } = await import("./links");
+    expect(storeProductUrl("manapool", "Seal the Deal")).toBe("https://manapool.com/sealed?q=Seal%20the%20Deal");
+    expect(storeProductUrl("tcgplayer", "Seal the Deal")).toBe("https://www.tcgplayer.com/search/magic/product?productLineName=magic&productTypeName=Sealed+Products&q=Seal%20the%20Deal");
+    expect(storeProductUrl("cardkingdom", "Seal & Deal")).toBe("https://www.cardkingdom.com/catalog/search?search=header&filter%5Btab%5D=mtg_sealed&filter%5Bname%5D=Seal%20%26%20Deal");
+  });
+});

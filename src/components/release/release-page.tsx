@@ -15,6 +15,7 @@ import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { SetCell } from "../sets/set-cell";
 import { PreconTile } from "../decks/precons/precon-tile";
 import { Face } from "../social/face";
+import { BuyPrecon } from "../stores/buy-precon";
 import { PANEL } from "../social/section-panel";
 import { CARD_GRID_TRACKS } from "../ui/card-grid";
 import { CardDetailProvider, useCardDetailIfAny } from "../cards/card-detail-provider";
@@ -139,6 +140,7 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
               <PreconTile key={row.fileName} row={row} href={`/decks/precons/${encodeURIComponent(row.fileName)}`} eager />
             ))}
           </ul>
+          <BuyPrecon query={`${view.decksName} Commander Deck`} set={view.decksName} />
         </Block>
       ) : null}
 

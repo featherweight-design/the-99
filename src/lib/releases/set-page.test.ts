@@ -41,3 +41,14 @@ describe("loadSetPageDeckFits", () => {
     expect(m.loadSetGrid).toHaveBeenCalledWith("u1", "nau", "manapool");
   });
 });
+
+describe("the set page's door to the release (C19)", () => {
+  it("links either of the release's codes to its page once out, with the switch on", async () => {
+    const { setPageRelease } = await import("./set-page");
+    const on = { RELEASE_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
+    expect(setPageRelease("NAC", on, new Date("2027-02-05T08:00:00Z"))).toEqual({ href: "/release/nau" });
+    expect(setPageRelease("nau", on, new Date("2027-02-05T06:00:00Z"))).toBeNull();
+    expect(setPageRelease("nau", {} as NodeJS.ProcessEnv, new Date("2027-03-01T00:00:00Z"))).toBeNull();
+    expect(setPageRelease("sos", on, new Date("2027-03-01T00:00:00Z"))).toBeNull();
+  });
+});

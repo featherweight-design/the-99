@@ -7,6 +7,7 @@
 // well, stored per browser apart from the deck page's choice.
 
 import Link from "next/link";
+import { BuyPrecon } from "../../stores/buy-precon";
 import { preconsCopy, preconDate } from "../../../lib/copy/precons";
 import { cardTypeGroup, groupByCardType, type DeckDetailCard } from "../../../lib/decks/grouping";
 import { notLegalFlag } from "../../../lib/cards/not-legal";
@@ -241,6 +242,8 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
                 )}
                 {copy.open.meta(ident, row.setCode, precon.setName, row.releaseDate ? preconDate(row.releaseDate) : "")}
               </span>
+              {/* Set release R14: the store's sealed search for this deck. Not on an early list (not on sale yet). */}
+              {!early && <span className="pt-[2px]"><BuyPrecon query={row.name} /></span>}
             </div>
             {/* R3 K7: a ghost beside Start at 900; docked beside it at 390, inside Start's dock. An early list has neither. */}
             {!early && linkDeck("hidden h-[40px] flex-none rounded-[8px] px-[16px] text-[13px] md:inline-flex md:items-center")}
