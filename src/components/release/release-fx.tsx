@@ -34,9 +34,11 @@ export function ReleaseFxRing({ theme }: { theme: ReleaseThemeId | null }) {
 
 // Nauctis' caustics: one tileable texture, drawn once per page into a data URL, then two copies drift across each other
 // on the compositor. No per-frame drawing.
-let causticUrl: string | null = null;
+const causticUrls = new Map<string, string>();
 function causticTile(light: readonly [number, number, number]): string | null {
-  if (causticUrl) return causticUrl;
+  const key = light.join(",");
+  const known = causticUrls.get(key);
+  if (known) return known;
   const N = 220;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = N;
@@ -71,8 +73,9 @@ function causticTile(light: readonly [number, number, number]): string | null {
     }
   }
   g.putImageData(img, 0, 0);
-  causticUrl = canvas.toDataURL();
-  return causticUrl;
+  const url = canvas.toDataURL();
+  causticUrls.set(key, url);
+  return url;
 }
 
 const RUNES = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ";
@@ -136,7 +139,8 @@ export function backLayers(t: ReleaseTheme, seed: number, size: "hero" | "card")
   if (t.particle) {
     const n = size === "hero" ? 10 : 6;
     for (let i = 0; i < n; i++) {
-      const s = r(3, 8);
+      // Bubbles vary from 3 to 8px; embers, sparks and motes are points of light, 2 to 4px.
+      const s = t.particle === "bubble" ? r(3, 8) : r(2, 4);
       out.push({
         key: `p-${i}`,
         className: `rfx-p rfx-${t.particle}`,
@@ -207,7 +211,7 @@ export function ReleaseFxBack({ theme, code, size }: { theme: ReleaseThemeId | n
     const pause = () => box.toggleAttribute("data-rfx-paused", !onScreen || document.hidden);
     const seen = typeof IntersectionObserver === "undefined"
       ? null
-      : new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; pause(); });
+      : new IntersectionObserver((entries) => { onScreen = entries[entries.length - 1].isIntersecting; pause(); });
     seen?.observe(box);
     document.addEventListener("visibilitychange", pause);
     pause();

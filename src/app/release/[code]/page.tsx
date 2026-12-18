@@ -31,7 +31,7 @@ export default async function ReleaseRoute({ params }: { params: Promise<{ code:
   const day = now.toISOString().slice(0, 10);
   // Ten minutes, not the hour: from day 14 the read takes EDHREC's picks from `edhrec_cache`, whose writes clear no tag
   // (the set page's deck fits, same reason).
-  const view = await cacheForUser(userId, ["release-1", record.code, store, day], () => loadReleasePage(userId, record, now, store, env), {
+  const view = await cacheForUser(userId, ["release-2", record.code, store, day], () => loadReleasePage(userId, record, now, store, env), {
     ceilingSeconds: 600,
   });
   if (!view) notFound();

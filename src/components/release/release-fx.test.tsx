@@ -1,18 +1,34 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, render } from "@testing-library/react";
 import { ReleaseFxBack, ReleaseFxRing, backLayers } from "./release-fx";
 import { RELEASE_THEMES, RELEASE_THEME_IDS, releaseTheme, seedOf } from "../../lib/releases/themes";
 import { RELEASES } from "../../lib/releases/records";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const CSS = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../app/release-fx.css"), "utf8");
 const MOTION_AT = CSS.indexOf("@media (prefers-reduced-motion: no-preference)");
 // The block ends at the first closing brace in column 0 after it opens.
 const MOTION_END = CSS.indexOf("\n}\n", MOTION_AT);
+
+/** Each keyframes block's body, by counting braces, so a block over several lines is read whole. */
+function keyframes(css: string): string[] {
+  const out: string[] = [];
+  for (const m of css.matchAll(/@keyframes [\w-]+ \{/g)) {
+    let depth = 1;
+    let i = m.index! + m[0].length;
+    const start = i;
+    for (; i < css.length && depth > 0; i++) depth += css[i] === "{" ? 1 : css[i] === "}" ? -1 : 0;
+    out.push(css.slice(start, i - 1));
+  }
+  return out;
+}
 
 describe("a release's look, E (Set release R12, readiness C25–C26)", () => {
   it("gives every theme id a theme, and every release a theme on file", () => {
@@ -62,9 +78,37 @@ describe("a release's look, E (Set release R12, readiness C25–C26)", () => {
 
   it("moves only by transform and opacity, with no blur or blend on any layer (G7)", () => {
     expect(CSS).not.toMatch(/\bfilter\s*:|mix-blend-mode|@property/);
-    for (const [, body] of CSS.matchAll(/@keyframes [\w-]+ \{([\s\S]*?)\n?\}\n/g)) {
-      const props = [...body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
-      for (const p of props) expect(["transform", "opacity"]).toContain(p);
+    const blocks = keyframes(CSS);
+    expect(blocks.length).toBeGreaterThanOrEqual(12);
+    for (const body of blocks) {
+      for (const [, prop] of body.matchAll(/([a-z-]+)\s*:/g)) expect(["transform", "opacity"]).toContain(prop);
     }
+  });
+
+  it("reads every frame of a keyframes block, one line or many", () => {
+    const sample = "@keyframes a { from { opacity: 0; } to { opacity: 1; } }\n@keyframes b {\n  0% { opacity: 0; }\n  50% { left: 2px; }\n}\n";
+    expect(keyframes(sample)).toHaveLength(2);
+    expect(keyframes(sample)[1]).toContain("left: 2px");
+  });
+
+  it("pauses its box off screen and in a hidden tab (C25)", () => {
+    let report: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    vi.stubGlobal("IntersectionObserver", class { constructor(cb: typeof report) { report = cb; } observe() {} disconnect() {} });
+    const { container } = render(<section><ReleaseFxBack theme="nauctis" code="nau" size="hero" /></section>);
+    const box = container.querySelector("section")!;
+    expect(box.hasAttribute("data-rfx-paused")).toBe(false);
+    act(() => report([{ isIntersecting: true }, { isIntersecting: false }]));
+    expect(box.hasAttribute("data-rfx-paused")).toBe(true);
+    act(() => report([{ isIntersecting: true }]));
+    expect(box.hasAttribute("data-rfx-paused")).toBe(false);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(box.hasAttribute("data-rfx-paused")).toBe(true);
+    hidden.mockRestore();
+    expect(CSS.slice(MOTION_AT, MOTION_END)).toMatch(/\[data-rfx-paused\] \.rfx-l::before[^{]*\{\s*animation-play-state: paused/);
+  });
+
+  it("keeps a plain release's cards still: only a themed box floats them", () => {
+    expect(CSS.slice(MOTION_AT, MOTION_END)).toContain('[data-rfx]:not([data-rfx="plain"]) [data-hero-card]');
   });
 });

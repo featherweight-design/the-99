@@ -40,6 +40,10 @@ describe("ReleasePage", () => {
     const { container } = render(<ReleasePage view={view()} />);
     expect(screen.getByRole("heading", { level: 1, name: "Nauctis: The Sunken Realm" })).toBeInTheDocument();
     expect(container.querySelectorAll("[data-hero-card]")).toHaveLength(3);
+    // The hero wears the release's look (R12): its ambient layer and its border light.
+    const hero = container.querySelector("[data-release-hero]")!;
+    expect(hero.getAttribute("data-rfx")).toBe("nauctis");
+    expect(hero.querySelector("[data-rfx-ring]")).not.toBeNull();
     const blocks = [...container.querySelectorAll("[data-release-block]")].map((b) => b.getAttribute("data-release-block"));
     expect(blocks).toEqual(["release-story", "release-set"]);
     expect(screen.getByText("You own 14 of 271")).toBeInTheDocument();

@@ -4,8 +4,9 @@
  * the approved prototype (`design/design_handoff_the99_set_release/prototype/fx.js`) under the compositor-only rule
  * (G7): every moving layer moves by transform or opacity, nothing blurs or blends while it moves.
  *
- * The set colours live here and reach the page only as custom properties on the release layers; the kicker, text, CTA
- * and ✕ keep the app's theme tokens. A release with no theme of its own wears `plain`: the border light alone.
+ * The set colours stay inside the release layers (these entries, the layers' inline styles and `app/release-fx.css`'s
+ * particle and glow colours); the kicker, text, CTA and ✕ keep the app's theme tokens. A release with no theme of its
+ * own wears `plain`: the border light alone, with still cards.
  */
 
 export const RELEASE_THEME_IDS = ["nauctis", "darkhold", "kamigawa", "zhalfir", "plain"] as const;

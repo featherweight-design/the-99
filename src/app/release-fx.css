@@ -18,10 +18,11 @@
   mask-composite: exclude;
 }
 .rfx-ring::before {
+  /* Centred by translate, so the size can fall back to a width-relative 200% before the box is measured and stay centred. */
   content: ""; position: absolute; left: 50%; top: 50%;
-  width: var(--rfx-d, 200%); height: var(--rfx-d, 200%); margin: calc(var(--rfx-d, 200%) / -2) 0 0 calc(var(--rfx-d, 200%) / -2);
+  width: var(--rfx-d, 200%); aspect-ratio: 1;
   background: conic-gradient(var(--rfx-r0) 0deg 200deg, var(--rfx-r1) 292deg, var(--rfx-r2) 306deg, var(--rfx-r3) 320deg, var(--rfx-r0) 355deg);
-  transform: rotate(300deg);
+  transform: translate(-50%, -50%) rotate(300deg);
 }
 .rfx-ring-b { opacity: .45; padding: 1px; display: none; }
 
@@ -40,7 +41,7 @@
 /* Particles rise through the card; the still frame draws none. */
 .rfx-p { bottom: -10px; opacity: 0; }
 .rfx-bubble { border-radius: 50%; border: 1px solid rgba(200,245,255,.55); background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55) 0 18%, transparent 30%); }
-.rfx-ember, .rfx-spark, .rfx-mote { width: 3px !important; height: 3px !important; border-radius: 50%; }
+.rfx-ember, .rfx-spark, .rfx-mote { border-radius: 50%; }
 .rfx-ember { background: #ff4a5e; box-shadow: 0 0 8px #ff2040; }
 .rfx-spark { background: #ff5adc; box-shadow: 0 0 8px #5ae8ff; border-radius: 1px; }
 .rfx-mote { background: #ffe09a; box-shadow: 0 0 8px #ffc860; }
@@ -61,8 +62,8 @@
   .rfx-foot { will-change: opacity; animation: rfx-foot var(--rfx-fd, 4.2s) ease-in-out infinite; }
   .rfx-p, .rfx-rune { will-change: transform, opacity; animation: rfx-rise var(--rfx-pd) linear var(--rfx-pw) infinite; }
   .rfx-bubble { animation-timing-function: ease-in; }
-  /* The cards float from rest: positive delays, so nothing jumps when the layer starts. */
-  [data-rfx] [data-hero-card], [data-rfx] [data-release-lead-fan] > span {
+  /* The cards float from rest: positive delays, so nothing jumps when the layer starts. A plain release's cards stay still (G6). */
+  [data-rfx]:not([data-rfx="plain"]) [data-hero-card], [data-rfx]:not([data-rfx="plain"]) [data-release-lead-fan] > span {
     will-change: transform; animation: rfx-bob 6s ease-in-out calc(.5s + var(--rfx-i, 0) * .4s) infinite;
   }
   [data-rfx-paused] .rfx-l, [data-rfx-paused] .rfx-l::before, [data-rfx-paused] [data-hero-card], [data-rfx-paused] [data-release-lead-fan] > span {
@@ -70,7 +71,7 @@
   }
 }
 
-@keyframes rfx-rot { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes rfx-rot { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
 @keyframes rfx-flicker { 0%, 90% { opacity: 1; } 92% { opacity: .35; } 94% { opacity: 1; } 96% { opacity: .5; } 100% { opacity: 1; } }
 @keyframes rfx-caus { from { transform: translate(0, 0); } to { transform: translate(calc(var(--rfx-t) * -1), calc(var(--rfx-t) * -1)); } }
 @keyframes rfx-ray { from { transform: rotate(18deg) translateX(-14px); opacity: .35; } to { transform: rotate(22deg) translateX(18px); opacity: 1; } }
