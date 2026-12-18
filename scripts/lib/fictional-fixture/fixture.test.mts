@@ -3,7 +3,7 @@ import { ARCHETYPES, assembleOwned, assignPrintings, collectionFingerprint, TARG
 import { DECK_SIZES, planDecks, planTotal } from "./decks";
 import { ALEX_SPARE, MUSTS, OVERCOMMITTED, PLAYED_BUYS, TAKEN_CARD, UNDER_ISLANDS, type Cast } from "./cast";
 import { FACE_COUNT, readFaces, type FixtureSql } from "./context";
-import { PROXY_DECK_ROLE, pickProxyCards } from "./extras";
+import { PLAYED_TAGS, PROXY_DECK_ROLE, pickProxyCards, pickTagCards } from "./extras";
 import { DECK_NAMES, FRIEND_NAMES, PLAYER_NAME } from "./names";
 import { ABOUT_DECK_IDS, DECK_ROLES, mulberry32, streamFor, uuidV5 } from "./rng";
 
@@ -226,7 +226,7 @@ describe("the fictional decks", () => {
   });
 });
 
-describe("the extras (history and proxies) leave the five decks alone", () => {
+describe("the extras (history, proxies, tokens, Played's Maybeboard and tags) leave the five decks alone", () => {
   it("keeps the five deck ids, role sizes and card totals a paid demo was generated from", () => {
     const { plan } = build();
     expect(Object.fromEntries(DECK_ROLES.map((r) => [r, ABOUT_DECK_IDS[r]]))).toEqual({
@@ -251,6 +251,19 @@ describe("the extras (history and proxies) leave the five decks alone", () => {
       expect(id).not.toBe(deck.commander.oracleId);
     }
     expect(pickProxyCards(deck.rows, deck.commander.oracleId, basics)).toEqual(picks);
+  });
+  it("tags four of Played's own cards, two per tag, never a basic or the commander", () => {
+    const { plan, catalog } = build();
+    const played = plan.decks.find((d) => d.role === "played")!;
+    const basics = new Set(Object.values(catalog.basics));
+    const tagged = pickTagCards(played.rows, played.commander.oracleId, basics);
+    expect(tagged).toHaveLength(PLAYED_TAGS.length * 2);
+    for (const tag of PLAYED_TAGS) expect(tagged.filter(([, t]) => t === tag)).toHaveLength(2);
+    for (const [id] of tagged) {
+      expect(played.rows.has(id)).toBe(true);
+      expect(basics.has(id)).toBe(false);
+      expect(id).not.toBe(played.commander.oracleId);
+    }
   });
 });
 

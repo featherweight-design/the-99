@@ -16,7 +16,7 @@ import type { AboutLineSwitch, AboutScreen, AboutSwitch, DeckView } from "./abou
 /** History keeps what its retention keeps, so its sentence says how far back, as the legacy entry did. */
 const HISTORY_LINE = ` History lists your changes from the last ${HISTORY_RETENTION_DAYS} days.`;
 
-export const ABOUT_AREA_IDS = ["home", "collection", "commanders", "decks", "shopping", "friends"] as const;
+export const ABOUT_AREA_IDS = ["home", "collection", "commanders", "decks", "shopping", "friends", "play"] as const;
 export type AboutArea = (typeof ABOUT_AREA_IDS)[number];
 
 export interface AboutAreaCopy { id: AboutArea; name: string; line: string }
@@ -156,7 +156,8 @@ export const ABOUT_AREAS: readonly AboutAreaCopy[] = [
   { id: "commanders", name: "Commanders", line: "Who to build next, from what you own or what’s worth buying." },
   { id: "decks", name: "Decks", line: "Building a deck, reading it, and keeping its versions." },
   { id: "shopping", name: "Shopping", line: "What your decks still need, and the cheaper ways to get it." },
-  { id: "friends", name: "Friends", line: "The people you play with, your pods, and what they can see." },
+  { id: "friends", name: "Friends", line: "The people you play with, your pods, your trades, and what they can see." },
+  { id: "play", name: "Play", line: "Track life at the table, then log the game to your deck." },
 ];
 
 export const ABOUT_RULE_IDS = [
@@ -176,6 +177,7 @@ export const ABOUT_RULE_IDS = [
   "friends-see",
   "hidden-deck",
   "invites",
+  "this-device",
 ] as const;
 export type AboutRuleId = (typeof ABOUT_RULE_IDS)[number];
 
@@ -190,9 +192,9 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
     area: "home",
     id: "home",
     name: "Home",
-    sub: "Where every visit starts: your latest decks, and how far along each one is.",
+    sub: "Where every visit starts: your latest decks, how far along each one is, and a game to start.",
     screens: [{ screen: "home" }],
-    captures: { phone: ["p-home", "p-home-in-use"], desktop: ["d-home"] },
+    captures: { phone: ["p-home", "p-home-in-use", "p-home-tracker"], desktop: ["d-home", "d-home-tracker"] },
     labels: [
       {
         id: "help",
@@ -202,6 +204,15 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         flag: "HELP_PANEL_ENABLED",
         since: 16,
         legacy: ["getting-help", "about-rebuilt"],
+      },
+      {
+        id: "tracker",
+        region: "home/home/tracker",
+        lead: "Play a game",
+        rest: " starts the life tracker. A game you haven’t logged yet waits on Home until you do.",
+        flag: null,
+        since: 17,
+        legacy: [],
       },
       {
         id: "in-use",
@@ -249,7 +260,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
     sub: "Everything you own, card by card, and which copies your decks are holding. Add cards by name or scan them in.",
     subSentences: { " Add cards by name or scan them in.": ["COLLECTION_EDIT_ENABLED"] },
     screens: [{ screen: "collection" }],
-    captures: { phone: ["p-collection"], desktop: ["d-collection2"] },
+    captures: { phone: ["p-collection", "p-collection-tokens", "p-history"], desktop: ["d-collection2", "d-collection-tokens", "d-history"] },
     labels: [
       {
         id: "tabs",
@@ -267,14 +278,50 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
       {
         id: "add",
         region: "collection/cards/add",
-        lead: "The +",
+        lead: "Add cards",
         rest: " adds cards by name. You can scan them in too.",
         flag: "COLLECTION_EDIT_ENABLED",
         sentences: {
           " You can scan them in too.": "CARD_SCAN_ENABLED",
         },
-        since: 16,
+        since: 17,
         legacy: ["collection-add", "card-scan", "card-search"],
+      },
+      {
+        id: "file",
+        region: "collection/cards/file",
+        lead: "Update and Export",
+        rest: " bring a fresh export in from another app, or save your cards and tokens as one CSV. On a phone both are under File.",
+        flag: "COLLECTION_EDIT_ENABLED",
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "tokens",
+        region: "collection/cards/tokens",
+        lead: "Tokens",
+        rest: " shows only your tokens. They live with your cards, in every count.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "token-tag",
+        region: "collection/cards/token-tag",
+        lead: "TOKEN",
+        rest: " marks a token wherever it’s listed.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "value",
+        region: "collection/cards/value",
+        lead: "Value",
+        rest: " on History shows what your collection is worth at your store’s prices, and how that moved.",
+        flag: null,
+        since: 17,
+        legacy: [],
       },
       {
         id: "key",
@@ -301,8 +348,8 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
   {
     area: "collection",
     id: "upload",
-    name: "Upload a file",
-    sub: "Bring in an export from another app or paste a list, and look over the import before you confirm it.",
+    name: "Update collection",
+    sub: "Bring in a fresh export from another app or paste a list, and look over the changes before you confirm.",
     screens: [{ screen: "upload" }],
     captures: { phone: ["p-upload"], desktop: ["d-upload"] },
     labels: [
@@ -412,9 +459,9 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         id: "decks-stats",
         region: "decks/your-decks/decks-stats",
         lead: "Stats",
-        rest: " puts every deck side by side: when each was last played, and how it went.",
+        rest: " puts every deck side by side: its bracket, how its games went, and the ones you haven’t played longest first.",
         flag: "LINEUP_ENABLED",
-        since: 16,
+        since: 17,
         legacy: ["decks-stats"],
       },
       {
@@ -436,7 +483,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
     name: "Your deck",
     sub: "The list itself. Each row says whether you own the card and whether you’ve changed it, and your changes wait here until you commit.",
     screens: [{ screen: "deck", view: "your-deck" }],
-    captures: { phone: ["p-deck-top", "p-deck-your-deck"], desktop: ["d-deck-top", "d-deck-list"] },
+    captures: { phone: ["p-deck-top", "p-deck-your-deck", "p-deck-maybe"], desktop: ["d-deck-top", "d-deck-list", "d-deck-maybe"] },
     labels: [
       {
         id: "row",
@@ -473,6 +520,24 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         flag: null,
         since: 8,
         legacy: ["roles", "informed-build"],
+      },
+      {
+        id: "by-tag",
+        region: "decks/your-deck/by-tag",
+        lead: "By tag",
+        rest: " groups the list by your own tags. Tag a card from its ⋮. Tags never change a count or a grade.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "maybe",
+        region: "decks/your-deck/maybe",
+        lead: "Maybeboard",
+        rest: " at the foot of the list holds cards you’re weighing: not in the 99, not counted. Send a card there from its ⋮, from search, card details or Tuning.",
+        flag: null,
+        since: 17,
+        legacy: [],
       },
       {
         id: "commit",
@@ -629,12 +694,12 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         id: "log",
         region: "decks/games/log",
         lead: "Log a game",
-        rest: " after you play. It takes about fifteen seconds. Suggested changes reads your games.",
+        rest: " after you play. It takes about fifteen seconds. Track a game starts the life tracker with this deck in your seat. Suggested changes reads your games.",
         flag: null,
         sentences: {
           " Suggested changes reads your games.": "TUNING_ENABLED",
         },
-        since: 1,
+        since: 17,
         legacy: ["log-a-game", "log-findings"],
       },
       {
@@ -744,9 +809,9 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         id: "spare",
         region: "shopping/deck-shopping/spare",
         lead: "The friends mark",
-        rest: " means a friend can spare that card. Press it to see who. Ask them for one, and an ask with no answer lapses after 14 days.",
+        rest: " means a friend can spare that card. Press it to see who. Ask them for one or offer a trade, and an ask with no answer lapses after 14 days.",
         flag: "SOCIAL_FRIENDS_ENABLED",
-        sentences: { " Ask them for one, and an ask with no answer lapses after 14 days.": "SPARE_REQUESTS_ENABLED" },
+        sentences: { " Ask them for one or offer a trade, and an ask with no answer lapses after 14 days.": "SPARE_REQUESTS_ENABLED" },
         since: 16,
         legacy: ["friend-spares", "friend-spares@SPARE_REQUESTS_ENABLED"],
       },
@@ -817,9 +882,9 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         id: "ask",
         region: "shopping/all-decks/ask",
         lead: "Ask",
-        rest: " sends that friend a request for their spare.",
+        rest: " sends that friend a request for their spare. Trade offers one of yours for it.",
         flag: ["ALL_DECKS_CART_ENABLED", "SPARE_REQUESTS_ENABLED"],
-        since: 16,
+        since: 17,
         legacy: [],
       },
       {
@@ -839,10 +904,10 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
     area: "friends",
     id: "friends",
     name: "Friends",
-    sub: `The people you play with, and your pods. See their spares, and pick which pods see yours.${ABOUT_SCREEN_OFF}`,
+    sub: `The people you play with, and your pods. See their spares, trade, and pick which pods see yours.${ABOUT_SCREEN_OFF}`,
     subSentences: {
       "The people you play with, and your pods.": "SOCIAL_FRIENDS_ENABLED",
-      " See their spares, and pick which pods see yours.": "SOCIAL_FRIENDS_ENABLED",
+      " See their spares, trade, and pick which pods see yours.": "SOCIAL_FRIENDS_ENABLED",
       [ABOUT_SCREEN_OFF]: "!SOCIAL_FRIENDS_ENABLED",
     },
     screens: [{ screen: "friends" }],
@@ -867,19 +932,6 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         legacy: ["friends", "invites"],
       },
       {
-        id: "friend",
-        region: "friends/friends/friend",
-        lead: "A friend’s page",
-        rest: " shows what they share. It lists the decks they let you open. It shows their spares. It also shows their wishlist.",
-        flag: "SOCIAL_FRIENDS_ENABLED",
-        sentences: {
-          " It lists the decks they let you open.": "FRIEND_DECKS_ENABLED",
-          " It also shows their wishlist.": "SOCIAL_WISHLIST_ENABLED",
-        },
-        since: 16,
-        legacy: ["friends", "friend-decks", "wishlist"],
-      },
-      {
         id: "pod",
         region: "friends/friends/pod",
         lead: "A pod",
@@ -900,6 +952,199 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
     ],
     rules: ["friends-see", "hidden-deck", "invites"],
     tools: ["friends"],
+  },
+  {
+    area: "friends",
+    id: "friend",
+    name: "A friend’s page",
+    sub: `What a friend shares, and the trades you make with them.${ABOUT_SCREEN_OFF}`,
+    subSentences: {
+      "What a friend shares, and the trades you make with them.": "SOCIAL_FRIENDS_ENABLED",
+      [ABOUT_SCREEN_OFF]: "!SOCIAL_FRIENDS_ENABLED",
+    },
+    // A friend's page is Friends' screen to the ?, which lands on the Friends section, so this one lists none.
+    screens: [],
+    captures: { phone: ["p-friend", "p-friend-trade"], desktop: ["d-friend", "d-friend-trade"] },
+    labels: [
+      {
+        id: "tabs",
+        region: "friends/friend/tabs",
+        lead: "A friend’s page",
+        rest: " shows what they share. It lists the decks they let you open. It shows their spares. It also shows their wishlist.",
+        flag: "SOCIAL_FRIENDS_ENABLED",
+        sentences: {
+          " It lists the decks they let you open.": "FRIEND_DECKS_ENABLED",
+          " It also shows their wishlist.": "SOCIAL_WISHLIST_ENABLED",
+        },
+        since: 16,
+        legacy: ["friends", "friend-decks", "wishlist"],
+      },
+      {
+        id: "spares",
+        region: "friends/friend/spares",
+        lead: "Your spares",
+        rest: " on their Wishlist counts the cards they want that you can spare. Offer one from its tile, or Trade.",
+        flag: ["SOCIAL_FRIENDS_ENABLED", "SOCIAL_WISHLIST_ENABLED"],
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "trade",
+        region: "friends/friend/trade",
+        lead: "A trade",
+        rest: " puts their cards and yours side by side. They have 14 days to answer, on their Spares tab and in Friends › Trades. Once you’ve swapped, mark it traded and your collection updates.",
+        flag: ["SOCIAL_FRIENDS_ENABLED", "SOCIAL_WISHLIST_ENABLED"],
+        since: 17,
+        legacy: [],
+      },
+    ],
+    rules: [],
+    tools: [],
+  },
+  {
+    area: "play",
+    id: "table",
+    name: "The table",
+    sub: "One phone or tablet in the middle of the table keeps everyone’s life, damage and counters.",
+    screens: [{ screen: "play" }],
+    captures: { phone: ["p-play-table", "p-play-turn"], desktop: ["d-play-table", "d-play-turn"] },
+    labels: [
+      {
+        id: "life",
+        region: "play/table/life",
+        lead: "Life",
+        rest: ": tap − or + for 1, hold for 10 at a time. It settles after 2 seconds.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "strip",
+        region: "play/table/strip",
+        lead: "The middle strip",
+        rest: " counts rounds, and holds the monarch, the initiative, day and night, and the dice.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "sheet",
+        region: "play/table/sheet",
+        lead: "The arrow on a seat",
+        rest: " opens that player’s sheet: commander damage, counters, tax and mana.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "undo",
+        region: "play/table/undo",
+        lead: "Undo",
+        rest: " takes back the last change, one at a time.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "menu",
+        region: "play/table/menu",
+        lead: "The ⋯ menu",
+        rest: " holds What’s what, which names every button and badge on screen, and turns on turn tracking.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "end-turn",
+        region: "play/table/end-turn",
+        lead: "End turn",
+        rest: " sits on the player whose turn it is and passes play on.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+    ],
+    rules: ["this-device"],
+    tools: [],
+  },
+  {
+    area: "play",
+    id: "who",
+    name: "Who’s playing",
+    sub: "Seat your friends and anyone else at the table, 2 to 6 players, then pick decks.",
+    // The same screen as the table: /play opens on Who's playing until a game starts.
+    screens: [],
+    captures: { phone: ["p-play-who"], desktop: ["d-play-who"] },
+    labels: [
+      {
+        id: "friend",
+        region: "play/who/friend",
+        lead: "A friend’s tile",
+        rest: " seats them. You pick your deck next, and the game logs to it.",
+        flag: "SOCIAL_FRIENDS_ENABLED",
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "pod",
+        region: "play/who/pod",
+        lead: "Play as a pod",
+        rest: " seats the whole pod and plays at its Rule 0 table, so the pod picks decks there.",
+        flag: ["SOCIAL_FRIENDS_ENABLED", "RULE_ZERO_ENABLED"],
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "guest",
+        region: "play/who/guest",
+        lead: "Playing with someone not on The 99?",
+        rest: " Seat them by name. Guests play without a deck.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+    ],
+    rules: [],
+    tools: [],
+  },
+  {
+    area: "play",
+    id: "after",
+    name: "After the game",
+    sub: "Who went out when, and the game ready to log.",
+    screens: [],
+    captures: { phone: ["p-play-after"], desktop: ["d-play-after"] },
+    labels: [
+      {
+        id: "undo",
+        region: "play/after/undo",
+        lead: "Undo the last change",
+        rest: " if the game ended by mistake, and play picks up where it was.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "log",
+        region: "play/after/log",
+        lead: "Log this game",
+        rest: " opens your deck’s Games tab with the game filled in. Everyone seated finds your win filled in when they log.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "rematch",
+        region: "play/after/rematch",
+        lead: "Rematch, same seats",
+        rest: " starts again with the same players and decks.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+    ],
+    rules: [],
+    tools: [],
   },
 ];
 
@@ -1021,13 +1266,13 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
       columns: [{ w: 250, gap: 7, parts: [
         { part: "row", name: "Read the bracket", tag: { text: "free", tone: "success" }, flag: "ANALYSIS_TAB_ENABLED" },
         { part: "row", name: "Suggested changes run", tag: { text: "1 credit", tone: "accent" }, flag: ["TUNING_ENABLED", "!SUGGESTED_CHANGES_V2_ENABLED"] },
-        { part: "row", name: "Suggested changes run", tag: { text: "1 or 2 credits", tone: "accent" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
+        { part: "row", name: "Suggested changes run", tag: { text: "1–2 credits", tone: "accent" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
         { part: "row", name: "Proposed cuts", tag: { text: "1 credit", tone: "accent" }, flag: "PROPOSED_CUTS_ENABLED" },
         // Small items 6, item 3 (call b): with v2 on, the empty-handed row gives way to two dashed rows (drafts for
         // /copy-review); with it off the shipped row stays.
         { part: "row", name: "Came back empty-handed", dim: true, tag: { text: "credit back", tone: "success" }, flag: "!SUGGESTED_CHANGES_V2_ENABLED" },
         { part: "row", name: "Came back short or empty", dim: true, tag: { text: "credit back", tone: "success" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
-        { part: "row", name: "Short by your price cap", dim: true, tag: { text: "1 or 2 credits", tone: "accent" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
+        { part: "row", name: "Short by your price cap", dim: true, tag: { text: "1–2 credits", tone: "accent" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
       ] }],
     },
   },
@@ -1200,6 +1445,19 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
         { part: "row", name: "Sol Ring", tag: { text: "in use", tone: "muted" } },
         { part: "caption", text: "not spares", muted: true },
       ] },
+    },
+  },
+  "this-device": {
+    text: "A game lives on the phone or tablet it started on. Leave it and Back to the game picks it up; a game you haven’t logged waits on Home under Game to log.",
+    flag: null,
+    since: 17,
+    legacy: [],
+    diagram: {
+      kind: "card-row",
+      columns: [{ w: 250, gap: 9, parts: [
+        { part: "row", name: "Game in progress", tag: { text: "this phone", tone: "muted" } },
+        { part: "row", name: "Game to log", tag: { text: "Home", tone: "accent" } },
+      ] }],
     },
   },
   invites: {

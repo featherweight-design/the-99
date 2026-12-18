@@ -21,7 +21,7 @@ import { screenForPath } from "./screen-for-path";
 const LIT = "lit";
 const FROM = "from";
 
-type AreaId = "home" | "collection" | "commanders" | "decks" | "shopping" | "friends";
+type AreaId = "home" | "collection" | "commanders" | "decks" | "shopping" | "friends" | "play";
 type SectionRef = `${AreaId}/${string}`;
 
 /** The section a sectioned screen lands on, the first in page order that lists it; a deck by its view. */
@@ -41,6 +41,7 @@ export const SCREEN_SECTIONS: Readonly<Partial<Record<AboutScreen | `deck:${Deck
   "deck:notes": "decks/notes",
   "deck:shopping": "shopping/deck-shopping",
   friends: "friends/friends",
+  play: "play/table",
 };
 
 /** The ? on a screen with no section: the section it lands on and the one unit lit there. */

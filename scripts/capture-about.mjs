@@ -5,7 +5,7 @@
 //
 // THE ACCOUNT: `E2E_AUDIT_USER_EMAIL`, built by `pnpm fixtures:about` first (`scripts/fictional-fixtures.mts`) (its decks, Alex, and the
 // cart's four friends with their spares and asks, in a SECOND stage, `pnpm fixtures:about:cart`, run only after every
-// other frame, Friends among them, is shot: then `CAPTURE_IDS=p-cart,d-cart,tour-requests,tour-wishlist`, the requests picture being Torin's open ask to the player and the wishlist picture Torin's wishlist). THE SERVER: `next start` of a build whose `.env` names the same scratch branch, started with EVERY
+// other frame, Friends among them, is shot: then `CAPTURE_IDS=p-cart,d-cart,p-friend,d-friend,p-friend-trade,d-friend-trade,tour-requests,tour-wishlist`, the requests picture being Torin's open ask to the player, the wishlist picture and the friend page frames Torin's wishlist). THE SERVER: `next start` of a build whose `.env` names the same scratch branch, started with EVERY
 // reader-facing switch on (the registry's, less the plumbing ones and the payments line but for `PAYMENTS_ENABLED` itself;
 // the all-decks cart and the Shopping buy tag each have their own; a deck's Stats and Notes tabs are always on, as are friends, Rule 0 and invites) and
 // `PAYMENTS_ENABLED` ON, so the page captures show the ?, the pod's `Rule 0 check` row and the invite count line.
@@ -42,6 +42,7 @@
 //
 //   PROBE_BASE=http://localhost:3417 pnpm capture:about
 //   CAPTURE_THEMES=amonkhet CAPTURE_IDS=tool-top-off,tour-decks pnpm capture:about     (a partial run merges into the set)
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { neon } from "@neondatabase/serverless";
@@ -175,9 +176,83 @@ async function fixture(userId) {
     fresh: await byRoleChecked("fresh"),
     versioned: await byRoleChecked("versioned"),
     freeCard: free.oracle_id,
+    // The player's seat at the life tracker's held game (`PLAY_GAMES`): Played, with its commander's art as /play draws it.
+    playSeat: await playSeat(userId, await byRoleChecked("played")),
     // Torin, the cart stage's friend, whose wishlist is the friend page tour's picture: null before the cart stage runs.
     wishlistFriend: (await sql`select public_id::text from social_profiles where user_id = ${fixtureFriendId(userId, 2)}`)[0]?.public_id ?? null,
   };
+}
+
+/** Played as /play seats it (`seatsFrom`, the player's own seat): the deck's name and id, its commanders and their art. */
+async function playSeat(userId, deckId) {
+  const [d] = await sql`select d.name, c.name "commander", c.art_crop_uri "art", p.name "partner", p.art_crop_uri "partnerArt",
+      coalesce(p.type_line like '%Background%', false) "background"
+    from decks d join cards c on c.oracle_id = d.commander_oracle_id left join cards p on p.oracle_id = d.partner_oracle_id
+    where d.id = ${deckId} and d.user_id = ${userId}`;
+  if (!d) throw new Error("Played has no commander to seat at the tracker");
+  return {
+    seat: 1, you: true, name: "You", art: d.art, partnerArt: d.partnerArt ?? null, commander: d.commander,
+    partner: d.partner ?? null, partnerIsBackground: d.background, deck: d.name, deckId,
+  };
+}
+
+// ── the life tracker's held game ───────────────────────────────────────────────────────────────────────────────────
+//
+// /play keeps its game on the device under the account's marker (`playMarker`, `src/lib/tracker/play-marker.ts`: the
+// first 16 hex of sha256("play:" + account id)), in `the99.tracker.play.<marker>` (`src/lib/tracker/storage.ts`). The
+// frames write that entry before /play opens rather than driving Who's playing and Setup: the player and three guests
+// (guests keep the game on the device, so nothing reaches the server and no Rule 0 table opens), a game in its second
+// round with the turn back on the player, and the same game won. The engine replays the log, so a wrong shape is
+// refused by /play (it discards a game whose layout does not fit its seats) and the frame then misses its labels.
+
+const TRACKER_KEY = (userId) => `the99.tracker.play.${createHash("sha256").update(`play:${userId}`).digest("hex").slice(0, 16)}`;
+const GUESTS = ["Peter", "Colin", "Max"];
+/** A game in its second round: a few hits, poison, commander damage, the monarch, and four End turns back to the player. */
+const GAME_LOG = [
+  { t: "life", seat: 2, delta: -7 },
+  { t: "damage", seat: 3, from: 1, cmdr: 0, delta: 6 },
+  { t: "counter", seat: 4, key: "poison", delta: 2 },
+  { t: "monarch", seat: 1 },
+  { t: "endTurn" },
+  { t: "life", seat: 1, delta: -4 },
+  { t: "endTurn" },
+  { t: "life", seat: 4, delta: -3 },
+  { t: "endTurn" },
+  { t: "endTurn" },
+  { t: "life", seat: 2, delta: -5 },
+];
+/** The same game won: each guest's life to zero, the last change the one the result's Undo names. */
+const OVER_LOG = [...GAME_LOG, { t: "life", seat: 4, delta: -37 }, { t: "life", seat: 2, delta: -28 }, { t: "life", seat: 3, delta: -34 }];
+
+/** The stored entry for `kind` at `width`, or null for `who` (no game held, so Who's playing opens). */
+function playEntry(userId, f, kind, width) {
+  if (kind === "who") return null;
+  const players = [f.playSeat, ...GUESTS.map((name, i) => ({ seat: i + 2, you: false, name, art: null, partnerArt: null, commander: "", partner: null, deck: null, guest: true }))];
+  const now = Date.now();
+  const game = {
+    config: {
+      tableId: TRACKER_KEY(userId).slice("the99.tracker.".length),
+      startingLife: 40,
+      seats: players.map((p) => ({ seat: p.seat, commanders: p.partner && !p.partnerIsBackground ? 2 : 1 })),
+      first: 1,
+      // One on each side at 390 (the player across the foot), Two and two on the 1300 frame, which /play draws as a tablet.
+      layout: width === "phone" ? "phone-4-around" : "tablet-4",
+      startedAt: now - 38 * 60_000,
+      snapshot: { players, roster: "" },
+      turns: true,
+    },
+    log: kind === "over" ? OVER_LOG : GAME_LOG,
+  };
+  return JSON.stringify({ v: 1, game, expiresAt: now + 6 * 3_600_000 });
+}
+
+/** Sets (or clears) the held game on the device, with What's what marked seen so it does not open over the table. */
+async function holdGame(page, key, entry) {
+  await page.evaluate(([k, v]) => {
+    localStorage.setItem("the99.trackerGuide.seen", "1");
+    if (v === null) localStorage.removeItem(k);
+    else localStorage.setItem(k, v);
+  }, [key, entry]);
 }
 
 // ── the page ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -780,7 +855,8 @@ async function deckView(page, view) {
 /** What the switch set must draw on a page frame: the ? on a frame shot from the top, and each surface's own rows. */
 async function requirePage(page, capture, frame, view) {
   const keys = [];
-  if (!frame.deck && !frame.scroll && !frame.reveal) keys.push("*");
+  // The tracker is full screen (no ? in its frame) and a pressed frame draws a sheet or a menu over the page.
+  if (!frame.deck && !frame.scroll && !frame.reveal && !frame.play && !frame.press) keys.push("*");
   if (frame.path === "/friends") keys.push("friends");
   if (frame.rearm) keys.push("home-feed");
   for (const key of keys) {
@@ -844,13 +920,23 @@ async function shootPages(page, theme, width, f) {
     if (frame.width !== width || !wantPage(capture, frame)) continue;
     await attempt(page, theme, `${width}/${capture}`, async () => {
       if (frame.rearm) await rearmFeed();
-      await open(page, frame.path ?? `/decks/${f[frame.deck]}`);
+      if (frame.path?.includes(":friend") && !f.wishlistFriend) throw new Error(`${capture} is Torin's page: run the cart stage (pnpm fixtures:about:cart) first`);
+      if (frame.play) {
+        // The page is on the app's origin (the context opened at /), so its storage is the one /play reads.
+        if (!page.url().startsWith(BASE)) await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+        await holdGame(page, TRACKER_KEY(USER_ID), playEntry(USER_ID, f, frame.play, width));
+      }
+      await open(page, frame.path ? frame.path.replace(":friend", f.wishlistFriend ?? "") : `/decks/${f[frame.deck]}`);
       if (frame.deck) await deckView(page, frame.view);
       if (frame.scroll === "tabs") await scrollToTabs(page);
       else if (frame.scroll) await scrollToElement(page, frame.scroll);
       if (frame.reveal) await revealBottom(page, frame.reveal);
+      if (frame.press) {
+        await page.locator(frame.press).first().click();
+        await settle(page);
+      }
       // A scroll slides a row under the pointer where the last press left it, and the desktop's hover card then covers it.
-      await page.mouse.move(view.width - 4, 2);
+      if (!frame.press) await page.mouse.move(view.width - 4, 2);
       await settle(page);
       await requirePage(page, capture, frame, view);
       const png = await shot(page);
@@ -882,6 +968,8 @@ async function shootPages(page, theme, width, f) {
       for (const [tool, rect] of crops) await saveToolCrop(theme, tool, capture, png, rect, view);
     });
   }
+  // The held game goes with the frames that wrote it: nothing after them reads a tracker on this device.
+  if (page.url().startsWith(BASE)) await holdGame(page, TRACKER_KEY(USER_ID), null).catch(() => {});
 }
 
 await clerkSetup();
