@@ -62,6 +62,8 @@ export const deckNoticesCopy = {
   },
   sheet: {
     title: "Notices",
+    /** The sheet with nothing left in it, as after the foot's Re-analyze absorbs every entry. */
+    empty: "Nothing new since this analysis. Your bracket reads the deck as it is now.",
     since: (date: string) => `since analyzed ${date}`,
     closeAria: "Close notices",
     groups: {

@@ -137,6 +137,13 @@ describe("the Notices body", () => {
     expect(container.querySelector("[data-notices-foot='reanalyze']")?.textContent).toContain(deckNoticesCopy.sheet.foot.holds);
   });
 
+  it("says nothing is left, with no foot, once a Re-analyze absorbs every entry", () => {
+    const empty = notices({ groups: [], dataCount: 0, dataUnread: 0, violationCount: 0, violationsUnread: false });
+    const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} }, empty);
+    expect(screen.getByRole("status").textContent).toBe(deckNoticesCopy.sheet.empty);
+    expect(container.querySelector("[data-notices-foot]")).toBeNull();
+  });
+
   it("offers the Analysis tab and no second Re-analyze when dirty", () => {
     const { container } = draw({ kind: "toTab", onPress: () => {} });
     const foot = container.querySelector<HTMLElement>("[data-notices-foot='toTab']")!;

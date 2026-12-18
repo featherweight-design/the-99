@@ -86,6 +86,13 @@ export function NoticesBody({
       onClose={onClose}
     >
       <div data-testid="notices-body">
+        {/* Nothing left, as after the foot's Re-analyze absorbs every entry: the sheet says so rather than drawing an
+            empty body under a Re-analyze that has nothing to do. */}
+        {notices.groups.length === 0 && (
+          <p data-notice-empty role="status" className="m-0 px-[16px] pt-[14px] pb-[16px] text-[13.5px] leading-[1.55] text-pretty md:px-[18px]" style={{ color: "var(--fg-body)" }}>
+            {copy.sheet.empty}
+          </p>
+        )}
         {notices.groups.map((g) => (
           <section
             key={g.group}
@@ -123,7 +130,7 @@ export function NoticesBody({
           </section>
         ))}
       </div>
-      {foot.kind !== "none" && <Foot foot={foot} applied={allApplied} />}
+      {foot.kind !== "none" && notices.groups.length > 0 && <Foot foot={foot} applied={allApplied} />}
     </ModalChrome>
     </HoverPreviewProvider>
   );
