@@ -2,8 +2,9 @@
 
 // The signed-in reader's own lines on a Card of the week piece (Lore handoff A3, readiness clarification 7). The page is
 // public and the same for every visitor, so these come from the reader's browser: one GET to `/api/lore-yours` per
-// printing, shared by both lines. Signed out the proxy refuses it (a 404 to a fetch), and nothing draws (A1). Only an
-// answer is kept for the tab; a refusal or failure is asked again next time (after signing in, say).
+// printing, shared by both lines while it is out. Signed out the proxy refuses it (a 404 to a fetch), and nothing draws
+// (A1). Nothing is kept once it answers: each visit asks again, so a sign-in, another account or a changed collection
+// shows straight away.
 
 import { useEffect, useState } from "react";
 import { loreCopy as copy } from "../../lib/copy/lore";
@@ -11,6 +12,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 
 type Yours = { copies: number; decks: string[]; artistCards: number };
 
+/** Requests in flight, by printing: the two lines mount together and share one. Dropped as soon as it answers. */
 const asked = new Map<string, Promise<Yours | null>>();
 
 function ask(printing: string): Promise<Yours | null> {
@@ -22,16 +24,13 @@ function ask(printing: string): Promise<Yours | null> {
         captureClientError("lore-yours", error);
         return null;
       })
-      .then((y) => {
-        if (!y) asked.delete(printing);
-        return y;
-      });
+      .finally(() => asked.delete(printing));
     asked.set(printing, p);
   }
   return p;
 }
 
-/** For tests: forget every answer. */
+/** For tests: forget every request in flight. */
 export function forgetLoreYours() {
   asked.clear();
 }
@@ -48,14 +47,23 @@ function useYours(printing: string): Yours | null {
   return yours;
 }
 
-/** "You own 2 · in Spellslinger Showcase", under the card's set line. Nothing when the reader has none and no deck runs it. */
+/**
+ * "You own 2 · in Spellslinger Showcase" under the card's set line; "In Izzet" when a deck runs it but the reader owns no
+ * copy (a proxy or wishlist build). Nothing when neither.
+ */
 export function LoreOwned({ printing }: { printing: string }) {
   const y = useYours(printing);
   if (!y || (y.copies === 0 && y.decks.length === 0)) return null;
   return (
     <p data-testid="lore-owned" className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">
-      <span className="text-[color:var(--accent-text)]">{copy.youOwn(y.copies)}</span>
-      {y.decks.length > 0 ? copy.inDecks(y.decks.join(", ")) : null}
+      {y.copies > 0 ? (
+        <>
+          <span className="text-[color:var(--accent-text)]">{copy.youOwn(y.copies)}</span>
+          {y.decks.length > 0 ? copy.inDecks(y.decks.join(", ")) : null}
+        </>
+      ) : (
+        copy.inDecksOnly(y.decks.join(", "))
+      )}
     </p>
   );
 }

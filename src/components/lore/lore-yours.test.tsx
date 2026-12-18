@@ -36,7 +36,7 @@ describe("the reader's own lines on a piece", () => {
     expect(screen.queryByTestId("lore-artist-count")).toBeNull();
   });
 
-  it("asks again after a refusal (signed out, then signed in), and keeps an answer", async () => {
+  it("asks again on the next visit (signed out, then signed in), one request for both lines", async () => {
     vi.stubGlobal("fetch", answer(null, false));
     const { unmount } = render(<LoreOwned printing="p-5" />);
     await waitFor(() => expect(fetch).toHaveBeenCalled());
@@ -47,6 +47,13 @@ describe("the reader's own lines on a piece", () => {
     render(<><LoreOwned printing="p-5" /><LoreOwned printing="p-5" /></>);
     await waitFor(() => expect(screen.getAllByTestId("lore-owned")).toHaveLength(2));
     expect(ok).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the decks alone when the reader owns no copy", async () => {
+    vi.stubGlobal("fetch", answer({ copies: 0, decks: ["Izzet"], artistCards: 0 }));
+    render(<LoreOwned printing="p-6" />);
+    await waitFor(() => expect(screen.getByTestId("lore-owned")).toHaveTextContent(copy.inDecksOnly("Izzet")));
+    expect(screen.getByTestId("lore-owned")).not.toHaveTextContent(copy.youOwn(0));
   });
 
   it("says one card in the singular", async () => {

@@ -41,6 +41,7 @@ export const loreCopy = {
   // The signed-in reader's own lines (A3), from the page's island; signed out they draw nothing (A1).
   youOwn: (copies: number) => `You own ${copies}`,
   inDecks: (names: string) => ` · in ${names}`,
+  inDecksOnly: (names: string) => `In ${names}`,
   artistCardsOne: "1 of their cards is in your collection.",
   artistCards: (n: number) => `${n} of their cards are in your collection.`,
 } as const;
