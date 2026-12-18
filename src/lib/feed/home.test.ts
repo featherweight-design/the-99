@@ -42,12 +42,16 @@ const text = (q: SQL) => new PgDialect().sqlToQuery(q).sql;
  * An executor answering the prefs read with `kinds` (and `prefs`: the declined list, the offer's ✕ stamp) and each
  * execute by the table its statement reads.
  */
-function fake(kinds: Record<string, string>, rows: { feed?: unknown[]; sets?: unknown[]; cards?: unknown[]; lists?: unknown[] }, prefs: { declined?: string[]; offerClosedAt?: Date | null } = {}) {
+function fake(kinds: Record<string, string>, rows: { feed?: unknown[]; sets?: unknown[]; cards?: unknown[]; lists?: unknown[]; fits?: unknown[] | Error }, prefs: { declined?: string[]; offerClosedAt?: Date | null } = {}) {
   return {
     select: () => ({ from: () => ({ where: async () => [{ feedKinds: kinds, ...prefs }] }) }),
     execute: vi.fn(async (q: SQL) => {
       const s = text(q);
       if (s.includes("as unseen")) return { rows: rows.feed ?? [] };
+      if (s.includes("'newcards'")) {
+        if (rows.fits instanceof Error) throw rows.fits;
+        return { rows: rows.fits ?? [] };
+      }
       if (s.includes('from "printings" sp')) return { rows: rows.sets ?? [] };
       if (s.includes('from "cards" fc')) return { rows: rows.cards ?? [] };
       if (s.includes('from "wizards_announcements" pwa')) return { rows: rows.lists ?? [] };
@@ -102,6 +106,35 @@ describe("loadHomeFeed", () => {
       expect(feed?.chosen && feed.lead?.key).toBe("item:s");
       const empty = await loadHomeFeed("u1", SPARE, NOW, fake({}, {}, { offerClosedAt: new Date("2026-10-20T00:00:00Z") }));
       expect(empty).toEqual({ chosen: true, on: ["spare-request", "spare-share", "trade"], items: [], unseen: 0, lead: null });
+    });
+  });
+
+  describe("new cards for your decks (H1)", () => {
+    const setRow = () => row({ kind: "new-set", key: "set:tla", created_at: "2026-10-20T10:00:00Z", code: "tla", name: "Avatar", unseen: false });
+    const sets = [{ code: "tla", size: 286, oracle_id: "c9", name: "Aang", image: "set.jpg", art: null }];
+    const fit = { set_code: "tla", deck_id: "d1", deck_name: "Ashen Banner Parade", oracle_id: "f1", rank: 2, name: "Appa", identity: ["W"], image: "appa.jpg", art: null, layout: null };
+
+    it("puts the set's fits on its row, and reads none on a feed with no new set", async () => {
+      const q = fake({ "new-set": "2026-10-01T00:00:00Z" }, { feed: [setRow()], sets, fits: [fit] });
+      const feed = await loadHomeFeed("u1", ON, NOW, q);
+      if (!feed?.chosen) throw new Error("expected a chosen feed");
+      const view = feed.lead?.key === "set:tla" ? feed.lead : feed.items.find((i) => i.key === "set:tla");
+      expect(view?.fits).toEqual({ cards: [{ oracleId: "f1", name: "Appa", image: "appa.jpg", art: null, colorIdentity: ["W"] }], decks: ["Ashen Banner Parade"] });
+      const none = fake({ "price-drop": "2026-10-01T00:00:00Z" }, { feed: [row({ kind: "price-drop", key: "item:1", created_at: "2026-10-22T10:00:00Z", oracle_id: "c1", data: { fromCents: 640, toCents: 310 } })] });
+      await loadHomeFeed("u1", ON, NOW, none);
+      const texts = (none as unknown as { execute: ReturnType<typeof vi.fn> }).execute.mock.calls.map(([q]) => text(q as SQL));
+      expect(texts.some((t) => t.includes("'newcards'"))).toBe(false);
+    });
+
+    it("keeps the shipped row when the fits read fails, and reports it", async () => {
+      share.capture.mockClear();
+      const q = fake({ "new-set": "2026-10-01T00:00:00Z" }, { feed: [setRow()], sets, fits: new Error("down") });
+      const feed = await loadHomeFeed("u1", ON, NOW, q);
+      if (!feed?.chosen) throw new Error("expected a chosen feed");
+      const view = feed.lead?.key === "set:tla" ? feed.lead : feed.items.find((i) => i.key === "set:tla");
+      expect(view).toBeDefined();
+      expect(view?.fits).toBeUndefined();
+      expect(share.capture).toHaveBeenCalledWith("feed.new-set-fits", expect.any(Error));
     });
   });
 

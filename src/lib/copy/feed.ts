@@ -231,6 +231,14 @@ export const feedCopy = {
     /** Each kind's one line. */
     line: {
       newSet: (cardCount: number) => `${cardCount} cards.`,
+      /**
+       * New cards for your decks: the set's size, then how many suit the reader's decks. One deck is named; past one,
+       * counted. DRAFT for `/copy-review`. `286 cards, 4 for Ashen Banner Parade.` / `286 cards, 8 for 2 of your decks.`
+       */
+      newSetFits: (setSize: number | null, fitCount: number, decks: readonly string[]) => {
+        const who = decks.length === 1 ? decks[0] : `${decks.length} of your decks`;
+        return setSize ? `${setSize} cards, ${fitCount} for ${who}.` : `${fitCount} cards for ${who}.`;
+      },
       newPrecon: (owned: number, cardCount: number) => `You own ${owned} of its ${cardCount} cards.`,
       /** Follows the struck old price and the new one, both formatted. */
       priceDrop: "at the cheapest printing.",
@@ -261,6 +269,8 @@ export const feedCopy = {
     /** The press, ending `›` where drawn as a link. */
     press: {
       newSet: "See the set",
+      /** New cards for your decks: the row's main press, to the set filtered to them; See the set becomes the quiet one. */
+      newSetFits: "Cards for your decks",
       newPrecon: "Open in Precons",
       /** The card on Mana Pool, in a new tab (Hugh, 2026-10-27). Its own words, shorter than card details' link out; the
        *  link-out icon and the spoken new-tab suffix are `FeedPress`'s, as `ExternalLink` draws them. */

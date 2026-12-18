@@ -61,6 +61,9 @@ export function feedText(item: FeedView): { title: string | PersonParts; line: R
   const friend = item.friend?.displayName ?? "";
   switch (item.kind) {
     case "new-set":
+      if (item.fits && item.fits.cards.length > 0) {
+        return { title: c.title.newSet(item.name ?? ""), line: c.line.newSetFits(item.setSize, item.fits.cards.length, item.fits.decks), press: c.press.newSetFits };
+      }
       return { title: c.title.newSet(item.name ?? ""), line: item.setSize ? c.line.newSet(item.setSize) : null, press: c.press.newSet };
     case "new-precon":
       return {
@@ -386,7 +389,7 @@ function Picture({ item, face, compact }: { item: FeedView; face: Pick<ProfileCo
       ) : null}
       {/* A rolled trade match (Cart on your wishlist Q1, board N1): up to two more cards fanned behind the first, each
           further left, higher and darker; a card with no image is passed over, as the trade fan does. */}
-      {(item.rollup?.cards.slice(1).filter((b) => b.image).slice(0, 2) ?? []).map((b, i) => (
+      {((item.rollup ?? item.fits)?.cards.slice(1).filter((b) => b.image).slice(0, 2) ?? []).map((b, i) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img key={b.oracleId} src={b.image!} alt="" data-feed-rolled-card
           className={`absolute block h-[60px] w-[43px] rounded-[3px] object-cover shadow-[0_2px_6px_rgba(0,0,0,.45)] bg-[color:var(--surface-raised)] ${ROLLED_FAN[i]}`} />
@@ -398,7 +401,7 @@ function Picture({ item, face, compact }: { item: FeedView; face: Pick<ProfileCo
           <span className="absolute left-[17px] top-[26px] box-border h-[10px] w-[10px] rotate-45 [border:1.5px_solid_var(--accent-dim)]" />
         </span>
       ) : (
-        <span className={`block rounded-[3px] shadow-[0_2px_6px_rgba(0,0,0,.45)] ${item.trade ? "relative rotate-[3deg]" : item.rollup ? "relative" : ""}`}>
+        <span className={`block rounded-[3px] shadow-[0_2px_6px_rgba(0,0,0,.45)] ${item.trade ? "relative rotate-[3deg]" : item.rollup || item.fits ? "relative" : ""}`}>
           <CommanderThumb imageUri={item.card?.image ?? null} colorIdentity={item.card?.colorIdentity ?? null} size="feed" />
         </span>
       )}
@@ -467,6 +470,9 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
   const two = seesLists(item);
   // A new-combo item: See the combo (the row's stretched press) beside See your combos, the Collection's combos view.
   const comboView = item.kind === "combo" && item.combo ? comboViewHref(item.combo.variantId) : null;
+  // New cards for your decks: Cards for your decks (the set filtered to them, the row's stretched press) beside the shipped
+  // See the set, quieter, as See your combos sits beside See the combo.
+  const setFits = item.kind === "new-set" && item.fits && item.fits.cards.length > 0 && item.href ? { fits: { ...item, href: `${item.href}?for=decks` }, set: item.href } : null;
   // A spare request waits until answered; a trade waits per event (`TRADE_WAITING_EVENTS`: an offer or a counter).
   const waiting = (item.kind === "spare-request" && !item.answer) || (item.kind === "trade" && !!item.trade && TRADE_WAITING_EVENTS.includes(item.trade.event));
   // Q18 A: a waiting ask or offer answers in its own row, and the receipt lands in place of its lines.
@@ -611,6 +617,24 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
                 stretch=""
                 className={`relative z-[1] flex min-h-[32px] items-center font-sans text-[13px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] ${rowMd(compact, "md:min-h-[28px]", "md:max-[1179px]:min-h-[28px]")}`}
               />
+            </span>
+          ) : setFits && text.press ? (
+            <span data-feed-two className={`flex min-w-0 flex-wrap items-center gap-x-[16px] gap-y-0 ${rowMd(compact, "md:flex-col md:flex-nowrap md:items-end", "md:max-[1179px]:flex-col md:max-[1179px]:flex-nowrap md:max-[1179px]:items-end")}`}>
+              <FeedPress
+                item={setFits.fits}
+                label={withChevron(text.press)}
+                describedBy={titleId}
+                stretch="after:absolute after:inset-0 after:content-['']"
+                className={`flex min-h-[32px] items-center font-sans text-[13px] font-medium whitespace-nowrap text-[color:var(--accent-text)] ${rowMd(compact, "md:min-h-[28px]", "md:max-[1179px]:min-h-[28px]")}`}
+              />
+              <Link
+                href={setFits.set}
+                data-feed-set-view
+                aria-describedby={titleId}
+                className={`relative z-[1] flex min-h-[32px] items-center font-sans text-[13px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] ${rowMd(compact, "md:min-h-[28px]", "md:max-[1179px]:min-h-[28px]")}`}
+              >
+                {`${c.press.newSet} ›`}
+              </Link>
             </span>
           ) : comboView && text.press ? (
             <span data-feed-two className={`flex min-w-0 flex-wrap items-center gap-x-[16px] gap-y-0 ${rowMd(compact, "md:flex-col md:flex-nowrap md:items-end", "md:max-[1179px]:flex-col md:max-[1179px]:flex-nowrap md:max-[1179px]:items-end")}`}>

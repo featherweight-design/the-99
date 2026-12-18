@@ -170,6 +170,19 @@ describe("LeadSlot", () => {
   });
 });
 
+describe("LeadStory, a new set some decks fit (new cards for your decks H2)", () => {
+  it("fills Cards for your decks to the filtered set and puts See the set beside it, wrapping at 390", () => {
+    const set: FeedView = {
+      ...LEAD, key: "set:tla", kind: "new-set", card: null, friend: null, ask: undefined, href: "/collection/sets/tla", name: "Avatar", setSize: 286,
+      fits: { cards: [{ oracleId: "a", name: "a", image: null, art: null, colorIdentity: null }], decks: ["Ashen Banner Parade"] },
+    };
+    const { container } = render(<LeadStory item={set} now={NOW} />);
+    expect(screen.getByRole("link", { name: feedCopy.home.press.newSetFits })).toHaveAttribute("href", "/collection/sets/tla?for=decks");
+    expect(screen.getByRole("link", { name: `${feedCopy.home.press.newSet} ›` })).toHaveAttribute("href", "/collection/sets/tla");
+    expect(container.querySelector("[data-lead-actions]")!.className).toMatch(/(^|\s)flex-wrap(\s|$)/);
+  });
+});
+
 describe("LeadStory, a Wizards post (announcements board Lead-Story)", () => {
   const URL_OK = "https://magic.wizards.com/en/news/announcements/jaws";
   const POST: FeedView = {

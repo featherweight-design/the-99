@@ -100,6 +100,25 @@ describe("FeedItemRow", () => {
     expect(other.container.querySelector("[data-feed-combos-view]")).toBeNull();
   });
 
+  it("on a new set some decks fit, leads with Cards for your decks to the filtered set, See the set beside it", () => {
+    const fan = ["a", "b", "c"].map((id) => ({ oracleId: id, name: id, image: `${id}.jpg`, art: null, colorIdentity: ["W"] }));
+    const { container } = list(
+      <FeedItemRow item={view({ name: "Avatar", setSize: 286, href: "/collection/sets/tla", fits: { cards: fan, decks: ["Ashen Banner Parade", "Giada's Choir"] } })} now={NOW} />,
+    );
+    expect(screen.getByText(feedCopy.home.line.newSetFits(286, 3, ["Ashen Banner Parade", "Giada's Choir"]))).toBeInTheDocument();
+    expect(screen.getByText("286 cards, 3 for 2 of your decks.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: `${feedCopy.home.press.newSetFits} ›` })).toHaveAttribute("href", "/collection/sets/tla?for=decks");
+    expect(screen.getByRole("link", { name: `${feedCopy.home.press.newSet} ›` })).toHaveAttribute("href", "/collection/sets/tla");
+    // The fan: the first card is the row's own picture, the next two fanned behind it.
+    expect(container.querySelectorAll("[data-feed-rolled-card]")).toHaveLength(2);
+  });
+
+  it("names the one deck a new set's cards suit", () => {
+    const one = [{ oracleId: "a", name: "a", image: null, art: null, colorIdentity: null }];
+    list(<FeedItemRow item={view({ name: "Avatar", setSize: 286, href: "/collection/sets/tla", fits: { cards: one, decks: ["Ashen Banner Parade"] } })} now={NOW} />);
+    expect(screen.getByText("286 cards, 1 for Ashen Banner Parade.")).toBeInTheDocument();
+  });
+
   it("puts the friend's face on a trade match's card and links to their spares", () => {
     const { container } = list(
       <FeedItemRow
