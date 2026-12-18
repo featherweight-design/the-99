@@ -40,6 +40,22 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   self-recurring single card is NOT detected, and the detection copy says so rather than
   letting the absence read as a clean deck.
 
+- **Combos not live in the deck (2026-12-18, handoff `design_handoff_the99_combo_needs`).** Testers'
+  decks read High-Power off Gilraen + Village Bell-Ringer (needs creatures that tap for {2}) and
+  Walking Ballista + Heroic Feast (needs a lifelink grant) with nothing in the deck to start
+  them. `src/lib/bracket/combo-needs.ts` reads each held combo's Spellbook Needs line
+  (`notablePrerequisites`) and checks three shapes against the deck: creatures (or nonland
+  permanents) that tap for mana, a way to give a piece lifelink, a way to gain life. Met means ONE
+  card of the kind; amount and colour are not checked. Only `missing` stops a combo counting: it
+  moves to `brackets.notLiveCombos` (tile line + "Not live in this deck" sheet group), and every
+  other line, about the pieces themselves or free text, leaves it counting, as Spellbook's own
+  estimator would call it arguable. Measured on the 2026-12-18 bulk: of 3,337 counted combos 265
+  carry a checkable line. Shipped as `PROFILE_VERSION` 7 with NO `BRACKET_RULES_VERSION` bump (that
+  writes a Home banner and a notice not designed for this). Not yet need-aware: `bracketDelta` and
+  candidate facts (a card that completes a combo), Help me choose's `permitsOf`/`bracketReach`,
+  precon `holdOffenders`, the weekly combo refresh's deck notices, and the card details combo sheet
+  (drawn from near combos, so it shows no reading).
+
 - **Bracket reach (2026-10-21).** Help me choose built "HD - Horrors Test" for bracket 3 and the
   analysis read it 1-2. The two already shared every classifier; the defect was that the answer was
   only a ceiling (`bracketGate`, `rank.withinBracket`), so nothing placed a card to reach it, while

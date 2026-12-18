@@ -8,7 +8,7 @@ import { SPELLBOOK_SOURCE } from "../../lib/bracket/sources";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { inertExemptProps, useInertWhileOpen } from "../../lib/a11y/inert-page";
-import type { CardRef } from "../../lib/profile/types";
+import type { CardRef, ComboLive } from "../../lib/profile/types";
 import { CardDetailTrigger, useCardDetailIfAny, type SheetFooter, type Sibling } from "../cards/card-detail-context";
 import { CostPips } from "../ui/cost-pips";
 import { useMinWidth } from "../ui/use-min-width";
@@ -78,9 +78,27 @@ export function ReceiptModal({
     >
       {/* One reading order for the whole receipt, every combo and tile (`ArrivalOrder`). */}
       <ArrivalOrder>{finding.combos ? (
-        finding.combos.map((combo) => (
-          <ComboBody key={combo.variantId} combo={comboModal(combo)} art={art} />
-        ))
+        <>
+          {finding.combos.map((combo) => (
+            <ComboBody key={combo.variantId} combo={comboModal(combo)} art={art} live={combo.live} />
+          ))}
+          {/* NOT LIVE (combo needs R1): after the combos that count, under their own heading, so the
+              sheet's count and its first pairs agree. */}
+          {finding.notLive.length > 0 ? (
+            <>
+              <div data-testid="receipt-not-live" className="flex flex-col gap-[4px] border-b border-b-[color:var(--border)] px-[16px] pt-[16px] pb-[12px] md:px-[18px]" style={{ backgroundColor: "var(--surface-rail)" }}>
+                <h3 className="m-0 flex items-baseline gap-[8px] font-mono text-[10px] font-normal uppercase tracking-[0.14em]" style={{ color: "var(--fg-muted)" }}>
+                  {copy.receipt.notLiveHeading}
+                  <span style={{ color: "var(--fg-faint)" }}>{finding.notLive.length}</span>
+                </h3>
+                <p className="m-0 text-[12.5px] leading-[1.5]" style={{ color: "var(--fg-body)" }}>{copy.receipt.notLiveNote}</p>
+              </div>
+              {finding.notLive.map((combo) => (
+                <ComboBody key={combo.variantId} combo={comboModal(combo)} art={art} live={combo.live} notLive />
+              ))}
+            </>
+          ) : null}
+        </>
       ) : (
         <ul
           // `content-start`: the sheet's body grows its only child to the phone sheet's height, and a grid's auto rows
@@ -691,8 +709,14 @@ export function ComboBody({
   siblings: allSiblings,
   oneAway,
   untitled = false,
+  live,
+  notLive = false,
 }: {
   combo: ComboModal;
+  /** What this deck has for the combo's Needs line (combo needs R1). Absent: drawn as today. */
+  live?: ComboLive;
+  /** A held combo this deck can't make go off: its foot says it isn't counted. */
+  notLive?: boolean;
   art: FindingArt;
   /** The sheet's head already names the pair (the feed's `.hd2`, small items 12 PR 3b): the body drops its own title. */
   untitled?: boolean;
@@ -822,6 +846,7 @@ export function ComboBody({
                 <FactLabel>{copy.receipt.prerequisites}</FactLabel>
                 <dd className="m-0 min-w-0 text-[13px] leading-[1.5]" style={{ color: "var(--fg-body)" }} data-combo-needs>
                   <ManaText text={combo.prerequisites} />
+                  {live && live.state !== "sure" ? <LiveLine live={live} art={art} /> : null}
                 </dd>
               </>
             ) : null}
@@ -878,7 +903,7 @@ export function ComboBody({
       ) : (
       <div className="flex flex-wrap items-center gap-[12px] border-t border-[color:var(--border)] px-[16px] pt-[12px] pb-[14px] md:px-[18px]">
         <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
-          {copy.receipt.assembled}
+          {notLive ? copy.receipt.notLiveFoot : copy.receipt.assembled}
         </span>
         <a
           href={SPELLBOOK_SOURCE.variantUrl(combo.variantId)}
@@ -891,6 +916,40 @@ export function ComboBody({
       </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The line under a combo's Needs (combo needs R1): what in this deck meets the need, or that
+ * nothing does, or that The 99 can't check it. A rule above it separates it from Spellbook's words,
+ * which stay as quoted; this line is The 99's own reading of the deck.
+ */
+function LiveLine({ live, art }: { live: ComboLive; art: FindingArt }) {
+  const t = copy.receipt.live;
+  const rule = "mt-[8px] block border-t border-[color:var(--border)] pt-[8px] text-[12.5px] leading-[1.5]";
+  if (live.state === "met") {
+    return (
+      <span data-combo-live="met" className={rule} style={{ color: "var(--fg-muted)" }}>
+        <span aria-hidden style={{ color: "var(--accent-text)" }}>✓ </span>
+        {t.met[live.need]}{" "}
+        {/* Three names at most: a deck with fifteen mana creatures needs only to show it has some. */}
+        <span style={{ color: "var(--fg)" }}>{live.cards.slice(0, 3).map((c) => art.get(c.oracleId)?.name ?? c.name).join(", ")}</span>
+        {live.cards.length > 3 ? ` ${t.metMore(live.cards.length - 3)}` : null}
+      </span>
+    );
+  }
+  if (live.state === "missing") {
+    const text = live.need === "lifelink" ? t.missing.lifelink(live.subject) : t.missing[live.need];
+    return (
+      <span data-combo-live="missing" className={rule + " font-medium"} style={{ color: "var(--fg)" }}>
+        {text}
+      </span>
+    );
+  }
+  return (
+    <span data-combo-live="unchecked" className={rule} style={{ color: "var(--fg-muted)" }}>
+      {t.unchecked}
+    </span>
   );
 }
 

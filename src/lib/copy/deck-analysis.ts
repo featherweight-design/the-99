@@ -408,6 +408,12 @@ export const deckAnalysisCopy = {
     /** An arrow, not a caret: it opens a modal, and a caret promises an expand in place. */
     open: (cardCount: number) => (cardCount === 1 ? "see the card" : "see the cards"),
     openCombo: (comboCount: number) => (comboCount === 1 ? "see the combo" : "see the combos"),
+    /** Under the combo names: held combos that cannot go off here, and so set no bracket. */
+    notLive: (n: number) => (n === 1 ? "1 not live in this deck" : `${n} not live in this deck`),
+    /** Only not-live combos held: the tile still opens, onto why they don't count. */
+    openNotLive: "see why",
+    /** Never "Show the 0 two-card combos": the tile holds combos, none of them counted. */
+    openNotLiveAria: "Show why the combos in this deck don’t count",
     openAria: (itemCount: number, label: string) => `Show the ${itemCount} ${label.toLowerCase()} in this deck`,
   },
 
@@ -429,6 +435,22 @@ export const deckAnalysisCopy = {
     /** Spellbook's `notablePrerequisites`, drawn under the steps. Absent on 36% of combos. */
     prerequisites: "Needs",
     assembled: "assembled in this list",
+    /** The not-live group's heading in the receipt, and the foot of each of its combos. */
+    notLiveHeading: "Not live in this deck",
+    notLiveNote: "Both cards are here, but this deck can’t make it go off, so it doesn’t set your bracket.",
+    notLiveFoot: "not counted toward your bracket",
+    /** The line under Needs: what the deck has, or that it has nothing for it. */
+    live: {
+      met: { mana: "Your mana creatures:", lifelink: "Gives it lifelink:", gainLife: "Gains you life:" },
+      missing: {
+        mana: "This deck has no creatures that tap for mana.",
+        lifelink: (card: string | null) => card ? `Nothing in this deck gives ${card} lifelink.` : "Nothing in this deck gives it lifelink.",
+        gainLife: "Nothing in this deck gains you life.",
+      },
+      unchecked: "The 99 can’t check this against your cards, so it counts.",
+      /** After the first three names, when more cards meet the need. */
+      metMore: (n: number) => `and ${n} more`,
+    },
     spellbook: "Commander Spellbook",
     /** Two distinct names, because on a phone both sheets are on screen at once. */
     closeAria: (label: string) => `Close ${label.toLowerCase()}`,

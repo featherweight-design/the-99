@@ -74,7 +74,28 @@ export type ComboRef = {
    * different powers"). Set on 64%, and the line that answers "does this work in MY deck".
    */
   notablePrerequisites: string | null;
+  /**
+   * Whether the combo can go off in THIS deck, read from its Needs line (combo needs R1). Absent
+   * on a profile built before the reading existed, which draws as today.
+   */
+  live?: ComboLive;
 };
+
+/** The three Needs shapes The 99 checks against a deck's cards. */
+export type ComboNeedKind = "mana" | "lifelink" | "gainLife";
+
+/**
+ * - sure: no Needs line beyond the two pieces themselves. Counts.
+ * - met: a checked need, and the deck has it (`cards` are what meet it). Counts.
+ * - missing: a checked need the deck has nothing for. Does NOT count: the combo moves to
+ *   `brackets.notLiveCombos` and sets no bracket.
+ * - unchecked: a Needs line The 99 cannot check. Counts, as before.
+ */
+export type ComboLive =
+  | { state: "sure" }
+  | { state: "met"; need: ComboNeedKind; cards: CardRef[] }
+  | { state: "missing"; need: ComboNeedKind; subject: string | null }
+  | { state: "unchecked" };
 
 export type ProfileCounts = {
   /** Every card the deck holds, commanders included. */
@@ -272,6 +293,8 @@ export type ProfileBrackets = {
   massLandDenial: FlaggedCardRef[];
   extraTurns: FlaggedCardRef[];
   twoCardCombos: ComboRef[];
+  /** Held combos whose checked need the deck cannot meet. Shown, never counted. */
+  notLiveCombos?: ComboRef[];
   comboReach: ComboReach;
   /** Absent, not zero, for the 27 commanders EDHREC has no counts for. */
   population: BracketPopulation | null;

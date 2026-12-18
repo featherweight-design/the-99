@@ -78,7 +78,7 @@ export const COMBO_DETECTION = {
   /** One method, and unlike the other two it is entirely external. Named for the reason on
    *  `MLD_DETECTION.methods`. */
   methods: ["Commander Spellbook's combo index"],
-  basis: "Spellbook's index, excluding template-gated variants",
+  basis: "Spellbook's index, excluding template-gated variants and combos this deck can't make go off",
 } as const;
 
 /**

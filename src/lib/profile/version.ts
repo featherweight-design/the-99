@@ -9,9 +9,17 @@
  * differently, and a reader cannot tell the two apart from the outside. `prompt-version.ts`
  * in the tuning plan is the precedent.
  */
-export const PROFILE_VERSION = 6;
+export const PROFILE_VERSION = 7;
 
 /*
+ * 7 (2026-12-18) — a held two-card combo whose Spellbook Needs line this deck cannot meet (no
+ *   creature that taps for mana, nothing that gives the piece lifelink, nothing that gains life)
+ *   no longer counts: it moves from `brackets.twoCardCombos` to `brackets.notLiveCombos`, and
+ *   every counted combo carries its `live` reading (`src/lib/bracket/combo-needs.ts`, handoff
+ *   `design_handoff_the99_combo_needs`). A cached v6 profile counted those combos and would hold
+ *   the deck at High-Power. No `BRACKET_RULES_VERSION` bump: its deploy writes a Home banner and a
+ *   notice in words not yet designed for this change, so the quiet rebuild carries it alone.
+ *
  * 6 (2026-12-17) — the brackets gained `fastMana`, the Game Changers Scryfall files under
  *   `game_changer_category: "fastmana"` (WotC's Permanent Fast Mana), which the Dec 14, 2026
  *   brackets cap on their own (none at Clash, three at High-Power). A cached v5 profile has no
