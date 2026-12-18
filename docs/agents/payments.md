@@ -29,7 +29,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   types took the type check past Node's default heap in CI (about 2GB, where `main` already sat), so `typecheck`,
   `build` and `vercel-build` run with `NODE_OPTIONS=--max-old-space-size=4096`. On 2026-12-18 CI's `next build` type
   check outgrew 4096 too (heap out of memory on main), so `typecheck` and `build` now take 6144 (the GitHub runner has
-  16GB); `vercel-build` stays at 4096 until a Vercel build shows the same failure.
+  16GB). The same day every Vercel production deploy failed the same way, so `vercel-build` takes 6144 too (Build heap
+  in `ops.md`).
   **Test mode everywhere but production**: `stripeClient()` refuses a live key unless `ADMIN_ENV_LABEL=production`
   and a test key when it is (`key-mode.ts`), and is then null, so a misconfigured deployment does nothing.
   `STRIPE_SECRET_KEY` must be a RESTRICTED key (`rk_`): an account secret key (`sk_`) is refused in either mode.
