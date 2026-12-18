@@ -229,7 +229,7 @@ describe("/about/[area]", () => {
     const drawn = decks.props.sections.flatMap((s) => s.tools.map((t) => t.card.id)).sort();
     expect(m.asked).toHaveLength(1);
     expect([...(m.asked[0] ?? [])].sort()).toEqual(drawn);
-    for (const area of ["home", "collection", "commanders", "shopping", "friends"]) {
+    for (const area of ["home", "collection", "commanders", "shopping", "friends", "play"]) {
       m.asked.length = 0;
       const page = await draw(area);
       const ids = page.props.sections.flatMap((s) => s.tools.map((t) => t.card.id));

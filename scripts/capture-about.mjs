@@ -176,7 +176,7 @@ async function fixture(userId) {
     fresh: await byRoleChecked("fresh"),
     versioned: await byRoleChecked("versioned"),
     freeCard: free.oracle_id,
-    // The player's seat at the life tracker's held game (`PLAY_GAMES`): Played, with its commander's art as /play draws it.
+    // The player's seat at the life tracker's held game (`playEntry`): Played, with its commander's art as /play draws it.
     playSeat: await playSeat(userId, await byRoleChecked("played")),
     // Torin, the cart stage's friend, whose wishlist is the friend page tour's picture: null before the cart stage runs.
     wishlistFriend: (await sql`select public_id::text from social_profiles where user_id = ${fixtureFriendId(userId, 2)}`)[0]?.public_id ?? null,

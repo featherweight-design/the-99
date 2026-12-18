@@ -17,7 +17,7 @@
 // Rule 0 check row, which otherwise sits half behind the phone's tab bar).
 // `path` may name `:friend`, Torin's public id (the cart stage's friend, `fixture().wishlistFriend`): those frames are shot
 // with the cart frames, after `pnpm fixtures:about:cart`.
-// `play` sets the life tracker's held game on the device before /play opens (`PLAY_GAMES` in `capture-about.mjs`):
+// `play` sets the life tracker's held game on the device before /play opens (`playEntry` in `capture-about.mjs`):
 // `who` holds none (Who's playing opens), `game` a game in its second round, `over` the same game won.
 // `press` clicks that element (resolved from the page) once the frame is in place: the ⋯ menu, a call-out's Trade.
 /** @typedef {{ width: "phone" | "desktop", path?: string, deck?: "played" | "fresh", view?: string, scroll?: string, reveal?: string, rearm?: true, play?: "who" | "game" | "over", press?: string }} PageFrame */
