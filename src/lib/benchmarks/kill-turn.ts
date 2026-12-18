@@ -97,11 +97,14 @@ function simOf(c: BenchCard, landBackIds: ReadonlySet<string>): Sim {
   const taps = land ? manaOf(c.oracleText) : permanent && (ramp.includes("tapsForMana") || tapsText) ? manaOf(c.oracleText) : 0;
   const oneShot = !permanent || /\bsacrifice\b/i.test(c.oracleText ?? "");
   const burstSource = ramp.includes("burstMana") || ramp.includes("makesTreasure");
+  // Spent once, whatever its label: a ritual or Treasure maker, or a permanent that sacrifices itself
+  // for its mana (Lotus Petal, Jeweled Lotus).
+  const once = !land && ((burstSource && oneShot) || (permanent && /\bSacrifice\b[^:]*:\s*Add\b/i.test(c.oracleText ?? "")));
   return {
     id: c.oracleId, card: c, land,
     landBack: !land && landBackIds.has(c.oracleId),
-    taps: burstSource && oneShot && !land ? 0 : taps,
-    burst: burstSource && oneShot && !land ? Math.max(0, (ramp.includes("makesTreasure") ? 1 : manaOf(c.oracleText)) - c.manaValue) : 0,
+    taps: once ? 0 : taps,
+    burst: once ? Math.max(0, (ramp.includes("makesTreasure") ? 1 : manaOf(c.oracleText)) - c.manaValue) : 0,
     fetch: ramp.includes("fetchesLand") && /onto the battlefield/i.test(c.oracleText ?? ""),
     creature: /\bcreature\b/.test(type),
     permanent,
@@ -231,7 +234,8 @@ function playLand(hand: string[], out: string[], sims: Map<string, Sim>, pieceId
     const s = sims.get(id)!;
     if (s.land && (at < 0 || rank(id) > rank(hand[at]))) at = i;
   });
-  if (at < 0) at = hand.findIndex((id) => sims.get(id)!.landBack);
+  // A spell//land that is a line's piece stays a spell.
+  if (at < 0) at = hand.findIndex((id) => sims.get(id)!.landBack && !pieceIds.has(id));
   if (at < 0) return;
   const [id] = hand.splice(at, 1);
   // A spell//land back always adds one.
@@ -243,7 +247,7 @@ function playLand(hand: string[], out: string[], sims: Map<string, Sim>, pieceId
 function lineCost(
   line: BenchLine, hand: readonly string[], out: readonly string[], zone: ReadonlySet<string>, library: readonly string[],
   sims: Map<string, Sim>, byId: Map<string, BenchCard>, reaches: (t: string, p: string) => boolean,
-): { cost: number; pieces: string[] } | null {
+): { cost: number; pieces: string[]; handLeft: string[] } | null {
   let cost = 0;
   const toCast: string[] = [];
   const usedTutors = new Set<number>();
@@ -273,14 +277,15 @@ function lineCost(
       if (!t || usedTutors.has(i) || !reaches(t, id) || TO_TOP.test(sims.get(t)!.card.oracleText ?? "")) return;
       if (best < 0 || sims.get(t)!.card.manaValue < sims.get(handLeft[best])!.card.manaValue) best = i;
     });
-    if (best < 0) return null;
+    // A land piece found by a search still waits for a land drop, which is spent.
+    if (best < 0 || isLand(card)) return null;
     usedTutors.add(best);
     cost += sims.get(handLeft[best])!.card.manaValue + card.manaValue;
     handLeft[best] = "";
     toCast.push(id);
   }
   cost += line.mana.kind === "costs" ? line.mana.value : 0;
-  return { cost, pieces: toCast };
+  return { cost, pieces: toCast, handLeft };
 }
 
 function canWin(
@@ -288,11 +293,13 @@ function canWin(
   pool: number, sims: Map<string, Sim>, byId: Map<string, BenchCard>, reaches: (t: string, p: string) => boolean,
 ): boolean {
   if (lines.length === 0) return false;
-  // Rituals and Treasure in hand, for what they net, on the winning turn only.
-  const burst = hand.reduce((n, id) => n + sims.get(id)!.burst, 0);
   return lines.some((l) => {
     const c = lineCost(l, hand, out, zone, library, sims, byId, reaches);
-    return c !== null && c.cost <= pool + burst;
+    if (c === null) return false;
+    // Rituals and Treasure left in hand, for what they net, on the winning turn only: never a card the
+    // line already spends as a piece or a search.
+    const burst = c.handLeft.reduce((n, id) => n + (id ? sims.get(id)!.burst : 0), 0);
+    return c.cost <= pool + burst;
   });
 }
 

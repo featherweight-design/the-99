@@ -2,7 +2,7 @@
 // turn expectations (Dec 14: High-Power about 5 turns of setup before losing, Clash 7, Battlecruiser 8, Exhibition 9)?
 // Goldfishes every stored reading with `killTurn` (src/lib/benchmarks/kill-turn.ts) and prints the spread by bracket.
 //
-//   SPIKE_TARGET_URL=<url> SPIKE_TARGET_BRANCH=br-... [SPIKE_NAMED_USER=user_... SPIKE_NAMED_OUT=<file>] pnpm spike:kill-turn
+//   SPIKE_TARGET_URL=<url> SPIKE_TARGET_BRANCH=br-... [SPIKE_NAMED_USER_SHA256=<hex> SPIKE_NAMED_OUT=<file>] pnpm spike:kill-turn
 //
 // READ ONLY. Every read, the benchmark loader's included, runs on one connection inside a `read only` transaction
 // (one per deck), so the database itself refuses a write. No model is called, no credit is spent. Fails closed like
@@ -10,22 +10,23 @@
 // `neon.branch_id`, or the run exits 2 having read nothing.
 //
 // WHAT IT PRINTS. Counts and percentiles by bracket, to stdout: the repository is public, so its Actions logs are too,
-// and they carry no deck name, deck id or user id. The decks of the one account named in SPIKE_NAMED_USER (the owner
-// asked to see his own) are written by name to SPIKE_NAMED_OUT, a file the workflow encrypts before it leaves the job.
+// and they carry no deck name, deck id or user id. The decks of the one account whose user id hashes to SPIKE_NAMED_USER_SHA256
+// (the owner asked to see his own; a hash, so the id is in neither the workflow nor its log) are written by name to SPIKE_NAMED_OUT, a file the workflow encrypts before it leaves the job.
+import { createHash } from "node:crypto";
 import "./lib/env.mjs";
 
 if (process.env.SPIKE_TARGET_URL) process.env.DATABASE_URL = process.env.SPIKE_TARGET_URL;
 
 const url = process.env.SPIKE_TARGET_URL;
 const named = process.env.SPIKE_TARGET_BRANCH;
-const namedUser = process.env.SPIKE_NAMED_USER?.trim() || null;
+const namedUser = process.env.SPIKE_NAMED_USER_SHA256?.trim().toLowerCase() || null;
 const namedOut = process.env.SPIKE_NAMED_OUT?.trim() || null;
 if (!url || !named) {
   console.error("SPIKE_TARGET_URL and SPIKE_TARGET_BRANCH are both required and never defaulted.");
   process.exit(2);
 }
 if (namedUser && !namedOut) {
-  console.error("SPIKE_NAMED_USER needs SPIKE_NAMED_OUT: deck names never go to stdout.");
+  console.error("SPIKE_NAMED_USER_SHA256 needs SPIKE_NAMED_OUT: deck names never go to stdout.");
   process.exit(2);
 }
 
@@ -124,7 +125,7 @@ async function main() {
     }
 
     if (namedUser && namedOut) {
-      const mine = out.filter((o) => o.row.user_id === namedUser);
+      const mine = out.filter((o) => createHash("sha256").update(o.row.user_id).digest("hex") === namedUser);
       const lines = ["deck                                   bracket  lines  win turn  by T5  by T7  mana T4"];
       for (const o of mine.sort((a, b) => (a.median ?? 99) - (b.median ?? 99) || a.row.name.localeCompare(b.row.name))) {
         lines.push(

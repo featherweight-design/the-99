@@ -50,8 +50,9 @@ jobs:
       - name: Goldfish every stored reading
         run: |
           if [ -n "$RECIPIENT_KEY" ]; then
-            # The owner's account (Hugh), fixed here so a dispatch can never name anyone else's decks.
-            export SPIKE_NAMED_USER=user_3GkZrrTwOJBdqUpq6GambP0BC8w
+            # The owner's account, fixed here by the SHA-256 of its user id (no id in this public file or its log), so a
+            # dispatch can never name anyone else's decks.
+            export SPIKE_NAMED_USER_SHA256=364814013158ec6d9c566d7f670e2e49d7c9b229cdf61ff697a14f8f33deaeb9
             export SPIKE_NAMED_OUT="$RUNNER_TEMP/named.txt"
           fi
           pnpm --silent spike:kill-turn
@@ -60,7 +61,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           printf '%s' "$RECIPIENT_KEY" | base64 -d > "$RUNNER_TEMP/recipient.pem"
-          openssl rand -out "$RUNNER_TEMP/k" 32
+          # Hex text, not raw bytes: `-pass file:` reads the first line as a C string, so a raw key could stop at a 0x00 or 0x0a.
+          openssl rand -hex 32 > "$RUNNER_TEMP/k"
           openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -in "$RUNNER_TEMP/named.txt" -out "$RUNNER_TEMP/out/named.enc"
           openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/recipient.pem" -pkeyopt rsa_padding_mode:oaep -in "$RUNNER_TEMP/k" -out "$RUNNER_TEMP/out/key.enc"
           rm -f "$RUNNER_TEMP/named.txt" "$RUNNER_TEMP/k"

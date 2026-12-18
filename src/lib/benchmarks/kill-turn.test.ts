@@ -117,4 +117,14 @@ describe("killTurn", () => {
     expect(k.byTurn[0]).toBe(0);
     expect(k.byTurn[1]).toBeGreaterThan(0);
   });
+
+  it("spends a mana source that sacrifices itself once, never every turn", () => {
+    const lotus = card("Jeweled Lotus", {
+      typeLine: "Artifact", manaValue: 0, quantity: 30, oracleText: "{T}, Sacrifice Jeweled Lotus: Add three mana of any one color.",
+      jobs: [job({ kind: "ramp", rampKind: "tapsForMana" })],
+    });
+    const plain = killTurn(deck([]), []);
+    const withLotus = killTurn(deck([lotus]), []);
+    expect(withLotus.manaByTurn[4]).toBe(plain.manaByTurn[4]);
+  });
 });
