@@ -18,6 +18,8 @@ export type LoreCard = {
   art: string | null;
   artist: string | null;
   flavorText: string | null;
+  /** The printing, for the signed-in reader's own lines. */
+  scryfallId?: string;
   /** The public card page's slug, when the card has one. */
   slug: string | null;
 };

@@ -37,7 +37,7 @@ export const loreOutWhere = (now: Date) => and(eq(lorePieces.state, "scheduled")
 export async function readLoreCard(scryfallId: string): Promise<LoreCard | null> {
   const [row] = await db
     .select({
-      oracleId: cards.oracleId, name: cards.name, setName: sets.name, collectorNumber: printings.collectorNumber,
+      scryfallId: printings.scryfallId, oracleId: cards.oracleId, name: cards.name, setName: sets.name, collectorNumber: printings.collectorNumber,
       image: printings.imageUri, art: printings.artCropUri, artist: printings.artist, flavorText: printings.flavorText,
     })
     .from(printings)

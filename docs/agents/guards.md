@@ -330,6 +330,10 @@ The landing's two seams, because the walk forbids what they need: its launch pan
 `page.tsx`'s imports through `src/lib` (it does not follow `src/app`). The synopsis contract versions live in
 `src/lib/precons/synopsis-contract.ts` (re-exported by `synopsis/limits.ts`) so the featured Overview's loader does not reach `model/`.
 
+Card of the week's `/lore/[slug]` keeps its page the same for every visitor too: the signed-in reader's own lines (You own,
+cards by this artist) are a client island (`components/lore/lore-yours.tsx`) that GETs `/api/lore-yours` from the browser.
+It imports no action and no session; signed out the proxy turns the request away and the island draws nothing.
+
 A page file imports two modules unwalked (`PAGE_ONLY_MODULES`: the anonymous counter and the switch resolver); a link-preview
 image route (`opengraph-image.tsx`) imports only the switch resolver unwalked (`IMAGE_ROUTE_MODULES`), and may not call
 `headers()`.
