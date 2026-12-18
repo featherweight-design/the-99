@@ -216,3 +216,160 @@ Everything else is a 🟡 eng-side decision for the plan PR. The proposal diff i
 - Y0: Release 1 (C1, C2) in early January needs no writer. Release 2 (`/lore`, Admin › Lore, feed kind) ships dark behind a switch in late January. The first piece goes out Mon Feb 15 2027 with *Into Nauctis*.
 - Non-goals: the in-app card details lines and the set-page story row (Q5, next round, one addendum); a browse-by-artist page.
 - Repo rules that apply: no UI without this verdict; phone and desktop in the same PR; the design-review skill before each UI PR; `design/` is never imported or copied (`proposal.diff` and `sample.ts` are reference only); an About label only if Hugh picks one.
+
+## Addendum: Admin › Lore (2026-12-18)
+
+**Verdict:** 🟠 Orange overall, for one undrawn screen and one missing field. The list and the piece editor are 🟡 and can start now. Only the arc editor waits.
+**Audited:** 2026-12-18, a cold read of README "Addendum: Admin › Lore" (M1–M8, Q6–Q8), `Admin.dc.html`, `art/la-*` (list, draft, scheduled, preview, each at 390 and 1300) and `admin-proposal.diff`, against the worktree at `048d2b71` + `480e38b5`.
+**Supersedes:** row "R2 Admin › Lore" (🟠, not drawn) and Gap 1 above, for every surface the addendum draws.
+
+### Summary
+
+The addendum closes Gap 1 for the list (`/admin/lore`) and the piece editor (`/admin/lore/new`, `/admin/lore/[id]`) in all three states (draft, scheduled, out), with Preview. Every one is drawn on phone and desktop, and they follow the shipped Groups list, group editor and `AdminHead` detail mode closely. `admin-proposal.diff` applies cleanly (`git apply --check`) to this tree.
+
+Two things are not covered:
+
+- **Arcs have no editor.** The list links to `/admin/lore/arcs`, `/admin/lore/arcs/new` and `/admin/lore/arcs/[id]` (`admin-proposal.diff` lines 136, 148, 152), but none is drawn. An arc carries more than any drawn field: per-week college or theme, colour pips, the public line, kind and start Monday. The Arc select, the empty and off-week rows and the reader's arc strip all depend on that data.
+- **The piece's then-and-now printings have no input.** Preview draws *The art* with dated printings ("2021 Rootha, Mercurial Artist · by Chris Rahn", `la-preview-1300`; `then[]` in `proposal.diff` lines 402 and 451). The editor's *The art* field is a single textarea (diff line 348).
+
+Both fit in one small Design addendum. Neither blocks the backend. Launch arcs can be seeded from a reviewed data file, so the piece UI does not wait.
+
+| Part | Calls | Verdict | Can start now? |
+| --- | --- | --- | --- |
+| Tab and head (strip, sub, piece detail mode, ‹ Lore) | M1, M4 head | ✅ Green | Yes |
+| List: Coming up, gap line, Out, Arcs rows, *Show all* | M2, M3 | 🟡 (empty states; clarifications 3, 4) | Yes |
+| Wizards story posts, with set match | M3, C2 | 🟡 (the reader and its tables are not built: clarification 5) | Backend yes; the UI once the reader lands |
+| Piece editor: fields, checklist, pending bar, Schedule box, Delete | M5–M8 | 🟡 (sub-flows not drawn but settled by pattern: clarifications 6–10) | Yes |
+| Preview | M4 | 🟡 (needs R2's `LorePieceView`, which is not on main) | After the `/lore/[slug]` view ships |
+| `/admin/lore/out` (Show all) | M3 | 🟡 (repeat the drawn Out rows) | Yes |
+| Arc list and arc editor (`/admin/lore/arcs*`) | M3 links, P1, P2 | 🟠 not drawn | Backend and seed file yes; UI waits for Gap A1 |
+| Then-and-now printings input | A2 (*The art*) | 🟠 no field | Waits for Gap A2; the block hides until then |
+
+### Per-dimension findings
+
+#### 🗺️ Scope clarity
+
+- ✅ The calls are numbered (M1–M8), and the boundary is the list plus the piece editor. Q6 settles who schedules: admins only, no writer accounts. That keeps the build inside `requireAdmin` (`src/lib/admin/access.ts:36`).
+- ✅ It states that it follows `groups-list.tsx` and `group-editor.tsx`, and the diff bears that out. It reuses the pending-bar classes (`group-editor.tsx:325-362`), `SectionHead` (`costs-detail.tsx:20`) and `ExternalLink` (`ui/external-link.tsx:29`).
+- 🟠 The arc screens are linked but neither drawn nor listed as a non-goal (Gap A1).
+- 🟡 Release 1 shipped the printings columns (`drizzle/0305_printings_lore_fields.sql`) but **not** the Magic Story reader. `src/lib/announcements/sitemap.ts:20` still matches only `/en/news/announcements/`, and no table exists for story posts. M3's posts list therefore needs that backend first. The parent review's clarifications 3 and 4 still apply.
+
+#### 🎭 State coverage
+
+- ✅ Drawn: the list (phone and desktop); a draft with an unsaved change and a missing source (Schedule unavailable, with a reason line); scheduled; preview of a piece that is out (phone and desktop). The gap warning, the *Nothing yet* and *Week off* rows, and *No sources yet* are drawn too.
+- 🟡 These empty states are not drawn: no arcs (first run), nothing out yet, no story posts to match, and no future arc at all. With no future arc, every Coming up row is *Week off* and no gap line shows, because the line fires only on an arc's empty week (diff line 105). Pattern: the box is absent and a muted `copy.none` line stands in its place (`groups-list.tsx:76`). Clarification 4.
+- 🟡 The editor's sub-flows are not drawn:
+  - *Change* (card picker);
+  - *Add a link* (title, by line, date line, URL, Read or Listen);
+  - *Add from story posts*;
+  - *Remove* on a source;
+  - the *Delete draft* confirm.
+
+  Patterns: `ConfirmFrame` with danger tone for Delete (`group-delete.tsx`, as Groups does); a sheet-style picker with W1 errors inside it. Clarifications 6 and 7.
+- 🟡 Errors are drawn only as M7's "errors in the bar" (`group-editor.tsx:337-341` `role="alert"`). Not drawn:
+  - a Schedule or Unschedule refusal;
+  - a week already taken by another piece;
+  - a title over 70 characters pasted in;
+  - a failed post match.
+
+  Per `docs/agents/error-placement.md`: a typed field's line goes under the field (W2), the Schedule box's under its button (W3), and the match row's under its select (W3). Clarification 9.
+- 🟡 An unknown id, a non-uuid id or a deleted piece is the app's 404, as on `src/app/admin/groups/[id]/page.tsx:19-24`.
+- 🟡 Loading is not drawn. The admin pages are server-rendered with no `loading.tsx`, so follow the existing tabs.
+
+#### 🔌 Data contract
+
+- 🟡 None of these tables exist (no `lore` in `src/db/schema.ts`):
+  - `lore_arcs`: id, name, kind (`set|artist|character|theme`), line, start Monday, weeks;
+  - `lore_arc_parts`: arc_id, week, label (college or theme), colours;
+  - `lore_pieces`: id, arc_id, week, unique(arc_id, week), slug, printing `scryfall_id`, title ≤ 70, hook, writer, body, art_note, state, publish_at, published_at, timestamps;
+  - `lore_piece_sources`: piece_id, position, title, by_line, date_line, url, kind `read|listen`, optional story_post_id;
+  - `lore_piece_then`: piece_id, position, printing `scryfall_id` (Gap A2);
+  - `magic_story_posts` and `magic_story_set_matches`, or a nullable `set_code` on the post, where "Not a set's story" is an explicit value, kept apart from null meaning not yet matched.
+- 🟡 **Publish.** Q8 fixes one time for everyone: Mondays at 8 AM Central. That is 14:00 UTC in winter and 13:00 UTC under daylight time, so compute `publish_at` in `America/Chicago` and never as a fixed UTC hour. This replaces the parent review's suggested 06:00 UTC. Vercel crons already exist (`vercel.json`: `/api/cron/push-flush` every 15 minutes, `/api/cron/announcements` at :23). Clarification 1 picks a cron that stamps `published_at`, as parent clarification 6 assumed. A purely read-time `publish_at <= now()` would leave the public card page's cache (`cached-card.ts`, parent clarification 5) with nothing to invalidate it.
+- 🟡 **The Monday follows from arc and week** (M5). This needs the arc's start Monday, and a week off between arcs is any Monday no arc covers. `Write it` links to `/admin/lore/new` with no arc or week (diff line 74), so it needs `?arc=&week=` prefill. Clarification 3.
+- 🟡 **Body format.** M5 settles it as plain text, with a blank line starting a paragraph. That closes parent clarification 6's open choice, but it leaves no way to write the "credited, linked line" P5 allows, and no rule for where the flavor-text pull quote goes. The sample puts it after paragraph 2. Clarification 8.
+- 🟡 Source rows from story posts carry no author, since C2 keeps title, link and date only. The preview's "Lauren Bond and Laurel Pratt" by-line must be typed in. Clarification 7.
+- 🟡 Writes should leave an audit trail like every admin write. `admin_events_kind_check` (`src/db/schema.ts:3275`) is a closed list, so `lore_*` kinds need a migration. Clarification 11.
+- 🟡 Admin is per database (`ADMIN_ENV_LABEL`, `src/lib/admin/environment.ts`). Pieces are authored on production. Staging's admin and `/lore` stay empty unless seeded, and the lore tables must stay out of the staging→production catalog copy (`docs/agents/catalog-copy.md`).
+
+#### 🧱 Codebase fit
+
+- ✅ Every token the diff uses exists in `src/app/globals.css`, including `--success` (84), `--warning` (85), `--danger` (106), `--surface-raised` (37) and `--border-strong` (44). Schedule's dim uses `UNAVAILABLE_FILLED` (`ui/button.tsx:34`) with native `disabled` and a reason line that does not dim, which is exactly the pending-pattern rule.
+- ✅ The `AdminHead` change is small. `loreOf` mirrors `groupOf` (`admin-head.tsx:52`), and the layout (`src/app/admin/layout.tsx`) must also load piece heads, as `loadGroupHeads` does.
+- 🟡 **Pending bar wiring.** The diff's Save and Undo carry no `waiting()` or `held()` and no failure line. The shipped bar does (`group-editor.tsx:28, 337-358`), so copy that.
+- 🟡 **The title field.** Its `maxLength={70}` silently truncates a paste. Prefer the counter plus a W2 line.
+- 🟡 **Card picker.** No reusable one exists. Card search is a global overlay (`CardSearchRoot`, `card-search/card-search.tsx:129`), signed-in, oracle-level and capped at 20 (`lib/card-search/search.ts:15`), with no "return a pick" callback, and the editor needs a printing (set · #). Clarification 6.
+- 🟡 **Press registry.** No Groups-editor row exists in `docs/agents/press-registry.md` to cite; the nearest is the Admin row (line 74). The Lore UI PR adds rows for Save draft and Save, Undo, Schedule, Unschedule, Delete (with its confirm), the post-match select, Add and Remove source, and the Write and Preview switch. Clarification 10.
+- 🟡 **Copy.** `src/lib/copy/admin-lore.ts` holds all the copy. It is owed to `/copy-review` as its header says, and it needs a `check:copy-drift` registration.
+- 🟡 **Gates.** Every new page and action falls under `src/app/admin/pages.test.ts` (`await requireAdmin()` first, `adminMetadata`) and `actions.test.ts`. Piece ids are uuids, so the static `new`, `out` and `arcs` segments never collide with `[id]`.
+
+#### ♿ Cross-cutting
+
+- 🟡 **Accessibility.**
+  - The native selects have `aria-label`s.
+  - The Write and Preview `SegmentedSwitch` takes `ariaLabel={copy.tabs.write}` ("Write"), which names the group after one tab. Give it a group name such as "Editor view".
+  - The checklist's ✓ is `aria-hidden`, so each item needs a done or not-done state in text or `aria-checked`.
+  - The gap line's `role="status"` is fine.
+- 🟡 **Performance.** The layout gains one small query (piece heads) on every admin page, and the list is about four small reads. Both are negligible.
+- 🟡 **Analytics.** Nothing is stated. Admin pages are not instrumented today, so record "none" in the plan.
+- ✅ **Policy.** The post rows store title, date and link, never text (M3). The story hint repeats P5's quoting limit.
+
+#### ⏰ Drift from reality
+
+- ✅ `admin-proposal.diff` applies cleanly to this tree, and `ADMIN_TABS` (`admin-head.tsx:18-28`) still ends at Feedback, as M1 assumes.
+- 🟡 The diff imports `../lore/lore-piece` and `lib/lore/sample`, which exist only in R4's `proposal.diff`, not on main. Preview therefore depends on the R2 piece view landing first, with a props-only `LorePieceView` (clarification 2).
+- 🟡 The board's README note for Q6–Q8 still reads "open (drawn with the recommendation)" (`Admin.dc.html`), while the README says they are answered. Take the README.
+
+#### 📝 Decision log
+
+- ✅ Approved by Hugh on 2026-12-18 ("This LGTM"). Q6, Q7 and Q8 are answered as recommended. The stand-ins are named: titles, Robin Hale, the story text and the three posts.
+- 🟡 Small mismatches:
+  - The head sub is "Mon {date}" in M4 but "out Mar 29" on a piece that is out (`la-preview-1300`). Take the drawn frame.
+  - `admin-head.tsx` cites "Lore addendum L4"; the call is M4.
+
+### Gaps requiring a Design round-trip
+
+- **Gap A1: the arc list and arc editor** (`/admin/lore/arcs`, `/arcs/new`, `/arcs/[id]`).
+  - Fields needed: name, kind, public line, start Monday, weeks (4–6), and per week a college or theme label and colours.
+  - Questions for Design:
+    - Can an arc's dates move once pieces exist?
+    - Can an arc with pieces be deleted?
+  - Recommendation: one board laid out like the piece editor, with a per-week row list. Until it lands, seed arcs from a reviewed data file through a script. That covers Into Nauctis for Feb 15 and keeps M2, M3 and the piece editor buildable.
+- **Gap A2: then-and-now printings** (A2's *The art* list in Preview, with no editor input).
+  - Recommendation: a repeatable "Then and now" row under *The art*, each row a printing pick from the same picker as *Card* and ordered by year.
+  - Until then, the reader block hides when the list is empty.
+
+### Eng-side clarifications
+
+1. **Publishing.** `publish_at` = the arc's start Monday + (week − 1) × 7 days, at 08:00 `America/Chicago`, stored as timestamptz. Schedule sets `state='scheduled'`. A new `/api/cron/lore-publish`, hourly at :01, stamps `published_at` on due rows and moves the lore stamp, so the public caches and the `lore:<id>` feed branch see the piece. "Out" means `published_at is not null`. Unschedule is refused once the piece is out.
+2. **Preview** renders the props-only `LorePieceView` from the editor's unsaved state, client-side, with the admin's own per-reader island (the preview note says so). It ships after R2's view.
+3. **Coming up rows** are the next five Mondays from today in Central. A row is a piece, an arc's empty week, or off (no arc covers it). `Write it` → `/admin/lore/new?arc=<id>&week=<n>`, prefilled. The gap line names the first empty arc week.
+4. **Empty states**: each box is absent and a muted line stands in its place (`groups-list.tsx:76`). With no arcs, Coming up still lists five *Week off* rows, under a line that says no arc is planned.
+5. **Story posts**: the reader and tables follow parent clarification 3. *Prefilled when the title names a set*: match the title against set names, longest first. The select saves on change as a Waits press, with its error under the select (W3). A matched post leaves the list. "Not a set's story" is stored, so the post does not come back.
+6. **Card picker**: an admin-local sheet. A name field calls an admin action wrapping `searchAllCards` (`lib/card-search/search.ts:44`), then the chosen card's printings render through `PrintingStrip` (`cards/printing-strip.tsx:39`). Errors stay in the sheet (W1). The same picker serves Gap A2.
+7. **Sources**: *Add a link* is an inline row form (title, by line, date line, URL, Read or Listen) with W2 lines. *Add from story posts* lists matched and recent posts, and picking one fills title, date and URL, leaving the by line to type. Remove is local until Save. Order is the order added.
+8. **Story body**: plain paragraphs, rendered as text with no links and no HTML. Credit goes through the sources box. The pull quote is the card's `printings.flavor_text`, placed after paragraph 2 (or last, if fewer), and absent when null.
+9. **Validation and errors**: one piece per (arc, week), refused as a W2 line under Week. Over 70 characters → a W2 line under Title, never a silent `maxLength` cut. Save and Undo errors go in the bar (as drawn); Schedule and Unschedule errors go under their button in the Schedule box (W3). Delete uses `ConfirmFrame` danger and redirects to `/admin/lore` with a toast naming the title, as `GroupDelete` does.
+10. **Press classes**: every Lore write is **Waits**, with `waiting()` on the pressed control and `held()` on its sibling (`ui/pending-mark`): Save draft, Save, Schedule, Unschedule, Delete, post match, Add and Remove source. The Write and Preview switch and Undo are Instant: local state, no server call. Add a registry row for each.
+11. **Audit and actions**: `src/app/admin/lore/actions.ts`, where every export awaits `requireAdmin()` first. Writes live in `src/lib/admin/lore-writes.ts` and take the whole desired state, re-checked, as group writes do. Add `lore_*` kinds to `admin_events` (migration). A save of an out piece moves the lore stamp.
+12. **No feature switch** on Admin › Lore (parent clarification 9 holds): `requireAdmin` is the gate. The tab ships with its page (ADMIN_TABS rule, `admin-head.tsx:15-16`).
+13. **Accessibility**: the switch gets a group label; checklist items expose their done state; the date column is text, not a heading.
+
+### Decisions inherited (addendum)
+
+- Q6 admins only, no writer accounts.
+- Q7 no length limit; the count is shown.
+- Q8 one send time, Mondays at 8 AM Central.
+- Delete applies to drafts only.
+- Schedule is native `disabled` at 0.5, with a reason line, until all six checks pass and nothing is unsaved.
+- Saves follow the group editor's pending bar.
+- Preview is the real reader page.
+- Story posts keep title, date and link, never text.
+
+### Decisions taken for the build (thread, 2026-12-18)
+
+Hugh asked for the build to go ahead on its own, so the two Orange items take the recommended defaults. Neither one changes what readers see.
+
+- **A1.** Arcs are seeded from a reviewed data file in the repo, not edited in the admin. The Arcs rows show the arcs read-only: no *Edit* and no *New arc*, until an arc editor is drawn.
+- **A2.** There is no then-and-now input yet. The reader's then-and-now block hides when its list is empty.
+- Clarifications 1–13 take the recommended defaults written above.
