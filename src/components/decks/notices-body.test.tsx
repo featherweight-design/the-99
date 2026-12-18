@@ -115,6 +115,69 @@ describe("the Notices body", () => {
     expect(within(foot).queryByRole("button", { name: /See which/ })).toBeNull();
   });
 
+  it("labels a rules row as the rules changing, not the deck moving", () => {
+    const { container } = draw({ kind: "none" });
+    const row = container.querySelector("[data-notice-group='rules'] li")!;
+    expect(row.textContent?.startsWith(deckNoticesCopy.sheet.ruleDir)).toBe(true);
+    expect(row.querySelector("[data-notice-rule-applied]")).toBeNull();
+  });
+
+  it("says a rules change the reading already follows, and the foot says re-analyzing only clears it", () => {
+    const applied = notices({
+      groups: [{ group: "rules", items: [{ kind: "data", seq: 5, group: "rules", direction: "moved", cards: [], detail: { rule: "A rule", reads: "What it reads now", rulesVersion: 2 }, publishedAt: at, applied: true }] }],
+      dataCount: 1, dataUnread: 1, violationCount: 0, violationsUnread: false,
+    });
+    const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} }, applied);
+    expect(container.querySelector("[data-notice-rule-applied]")?.textContent).toBe(deckNoticesCopy.sheet.ruleApplied);
+    expect(container.querySelector("[data-notices-foot='reanalyze']")?.textContent).toContain(deckNoticesCopy.sheet.foot.applied);
+  });
+
+  it("says the same on the dirty foot, beside the Analysis tab link", () => {
+    const applied = notices({
+      groups: [{ group: "rules", items: [{ kind: "data", seq: 5, group: "rules", direction: "moved", cards: [], detail: { rule: "A rule", reads: "r", rulesVersion: 2 }, publishedAt: at, applied: true }] }],
+      dataCount: 1, dataUnread: 1, violationCount: 0, violationsUnread: false,
+    });
+    const { container } = draw({ kind: "toTab", onPress: () => {} }, applied);
+    expect(container.querySelector("[data-notices-foot='toTab']")?.textContent).toContain(deckNoticesCopy.sheet.foot.appliedDirty);
+  });
+
+  it("keeps the holds sentence beside an applied rules change while a legality notice stands", () => {
+    const withLegal = notices({
+      groups: [
+        { group: "notLegal", items: [{ kind: "violation", group: "notLegal", card: { oracleId: "ban", name: "Banned Card", imageUri: null }, colors: [] }] },
+        { group: "rules", items: [{ kind: "data", seq: 5, group: "rules", direction: "moved", cards: [], detail: { rule: "A rule", reads: "r", rulesVersion: 2 }, publishedAt: at, applied: true }] },
+      ],
+      dataCount: 1, dataUnread: 1, violationCount: 1, violationsUnread: true,
+    });
+    const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} }, withLegal);
+    const foot = container.querySelector("[data-notices-foot='reanalyze']")?.textContent ?? "";
+    expect(foot).toContain(deckNoticesCopy.sheet.foot.holds);
+    expect(foot).not.toContain(deckNoticesCopy.sheet.foot.applied);
+    expect(container.querySelector("[data-notice-rule-applied]")).not.toBeNull();
+  });
+
+  it("keeps the holds sentence when anything besides an applied rules change stands", () => {
+    const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} });
+    expect(container.querySelector("[data-notices-foot='reanalyze']")?.textContent).toContain(deckNoticesCopy.sheet.foot.holds);
+  });
+
+  it("says nothing is left, with no foot, once a Re-analyze absorbs every entry", () => {
+    const empty = notices({ groups: [], dataCount: 0, dataUnread: 0, violationCount: 0, violationsUnread: false });
+    const { container } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} }, empty);
+    expect(screen.getByRole("status").textContent).toBe(deckNoticesCopy.sheet.empty);
+    expect(container.querySelector("[data-notices-foot]")).toBeNull();
+  });
+
+  it("draws no up-to-date line on an empty sheet whose reading is stale or missing", () => {
+    for (const over of [{ readingStale: true }, { analyzedAt: null }]) {
+      const empty = notices({ groups: [], dataCount: 0, dataUnread: 0, violationCount: 0, violationsUnread: false, ...over });
+      const { container, unmount } = draw({ kind: "reanalyze", busy: false, failed: null, onPress: () => {} }, empty);
+      expect(container.querySelector("[data-notice-empty]")).toBeNull();
+      expect(container.querySelector("[data-notices-foot]")).toBeNull();
+      unmount();
+    }
+  });
+
   it("offers the Analysis tab and no second Re-analyze when dirty", () => {
     const { container } = draw({ kind: "toTab", onPress: () => {} });
     const foot = container.querySelector<HTMLElement>("[data-notices-foot='toTab']")!;

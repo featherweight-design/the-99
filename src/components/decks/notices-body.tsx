@@ -71,6 +71,10 @@ export function NoticesBody({
   const siblings = notices.groups.flatMap((g) =>
     g.items.flatMap((i) => (i.kind === "data" ? i.cards.map((c) => c.oracleId) : [i.card.oracleId])),
   );
+  // Every notice is a rules change this reading already follows: the foot says re-analyzing only clears it. A legality
+  // notice, which a re-analyze never clears, keeps the holds sentence (copy review, PR #3920).
+  const items = notices.groups.flatMap((g) => g.items);
+  const allApplied = items.length > 0 && items.every((i) => i.kind === "data" && i.group === "rules" && i.applied === true);
   const lastLegal = notices.groups.filter((g) => LEGAL_GROUPS.has(g.group)).at(-1)?.group ?? null;
   return (
     // Each name previews its card like a decklist row, raised above the sheet since it sits in a dialog.
@@ -83,6 +87,13 @@ export function NoticesBody({
       onClose={onClose}
     >
       <div data-testid="notices-body">
+        {/* Nothing left, as after the foot's Re-analyze absorbs every entry: the sheet says so rather than drawing an
+            empty body under a Re-analyze that has nothing to do. */}
+        {notices.groups.length === 0 && notices.analyzedAt && !notices.readingStale && (
+          <p data-notice-empty role="status" className="m-0 px-[16px] pt-[14px] pb-[16px] text-[13.5px] leading-[1.55] text-pretty md:px-[18px]" style={{ color: "var(--fg-body)" }}>
+            {copy.sheet.empty}
+          </p>
+        )}
         {notices.groups.map((g) => (
           <section
             key={g.group}
@@ -120,7 +131,7 @@ export function NoticesBody({
           </section>
         ))}
       </div>
-      {foot.kind !== "none" && <Foot foot={foot} />}
+      {foot.kind !== "none" && notices.groups.length > 0 && <Foot foot={foot} applied={allApplied} />}
     </ModalChrome>
     </HoverPreviewProvider>
   );
@@ -147,13 +158,16 @@ function DataRow({ item, siblings }: { item: DataNotice; siblings: string[] }) {
   return (
     <li data-notice-row className="flex min-h-[36px] items-start gap-[10px] py-[7px] md:gap-[12px]">
       <span className="w-[56px] flex-none font-mono text-[10.5px] leading-[20px] md:w-[64px]" style={{ color: "var(--fg-muted)" }}>
-        {copy.sheet.dir[item.direction]}
+        {rule ? copy.sheet.ruleDir : copy.sheet.dir[item.direction]}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-[2px] text-[13.5px]">
         {rule ? (
           <>
             <span className="font-semibold leading-[20px]" style={{ color: "var(--fg)" }}>{item.detail.rule}</span>
             {item.detail.reads && <span className="text-[13px] leading-[1.5] text-pretty" style={{ color: "var(--fg-body)" }}>{item.detail.reads}</span>}
+            {item.applied && (
+              <span data-notice-rule-applied className="text-[12.5px] leading-[1.5]" style={{ color: "var(--fg-muted)" }}>{copy.sheet.ruleApplied}</span>
+            )}
           </>
         ) : (
           <>
@@ -218,7 +232,7 @@ function ViolationRow({
   );
 }
 
-function Foot({ foot }: { foot: Exclude<NoticesFoot, { kind: "none" }> }) {
+function Foot({ foot, applied }: { foot: Exclude<NoticesFoot, { kind: "none" }>; applied: boolean }) {
   const failed = foot.kind === "reanalyze" ? foot.failed : null;
   const noteId = useId();
   return (
@@ -233,7 +247,10 @@ function Foot({ foot }: { foot: Exclude<NoticesFoot, { kind: "none" }> }) {
         className={`m-0 min-w-0 text-[13px] leading-[1.55] text-pretty ${foot.kind === "reanalyze" ? "flex-[1_1_220px]" : "flex-[1_1_260px]"}`}
         style={{ color: failed ? "var(--danger)" : "var(--fg-muted)" }}
       >
-        {failed ?? (foot.kind === "reanalyze" ? copy.sheet.foot.holds : copy.sheet.foot.dirty)}
+        {failed ??
+          (foot.kind === "reanalyze"
+            ? applied ? copy.sheet.foot.applied : copy.sheet.foot.holds
+            : applied ? copy.sheet.foot.appliedDirty : copy.sheet.foot.dirty)}
       </p>
       {/* The note slot, in CREDITS' banner placement: sentence, note, button at 1300 (the note
           right-aligned beside the press); centered under the button at 390. */}

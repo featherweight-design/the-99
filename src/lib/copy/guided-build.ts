@@ -70,9 +70,9 @@ export const guidedBuildCopy = {
       q: "How strong should it play?",
       sub: "Pick the table you’ll bring it to.",
       blurbs: {
-        2: "Smooth and focused, with no Game Changers and no fast combos.",
-        3: "Stronger cards, and up to three Game Changers. Combos only late in the game.",
-        4: "The strongest cards that fit, with no Game Changer limit and fast combos allowed.",
+        2: "Smooth and focused, with no Game Changers and no two-card combos.",
+        3: "Stronger cards, and up to three Game Changers. No fast mana and no two-card combos.",
+        4: "The strongest cards that fit, with up to six Game Changers and two-card combos allowed.",
       },
     },
     cards: {

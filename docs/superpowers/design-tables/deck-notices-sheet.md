@@ -196,7 +196,7 @@ absent in the design. A blank cell = the source gives no value at that width. `s
 | 115 | Row | gap | 10px | 12px | NS:121 | |
 | 116 | Row | padding | 7px 0 | 7px 0 | NS:121, H§2:73 | |
 | 117 | Row | min-height | 36px | 36px | NS:121, H§2:73 | NS:139 returns an unused grid `rowStyle` (8px 0, min-height 44); the drawn rows use :121 |
-| 118 | Direction | text | `sheet.dir.added` / `.removed` (card kinds), `.moved` (rules) | same | CP:25, H§2:74-75 | |
+| 118 | Direction | text | `sheet.dir.added` / `.removed` / `.moved` (card kinds), `sheet.ruleDir` (rules) | same | CP:25, H§2:74-75; notice_copy N1 | Rules rows read `changed` (2026-12-18) |
 | 119 | Direction | presence | — on legality rows (display none) | same | NS:122, H§2:75, H§4:109 | |
 | 120 | Direction | width / flex | 56px / none | 64px / none | NS:122, H§2:74 | |
 | 121 | Direction | font / size / line-height | mono / 10.5px / 20px | same | NS:122 | |
@@ -257,6 +257,9 @@ absent in the design. A blank cell = the source gives no value at that width. `s
 | 161 | Foot sentence (holds) | text | `sheet.foot.holds` | same | CP:35 | |
 | 162 | Foot sentence (holds) | flex | 1 1 220px, min-width 0 | same | NS:69 | |
 | 163 | Foot sentence (dirty) | text | `sheet.foot.dirty` | same | CP:36-37 | |
+| 163a | Foot sentence (applied) | text | `sheet.foot.applied` (Re-analyze foot) / `sheet.foot.appliedDirty` (to-tab foot) when every notice on the sheet is an applied rules change | same | notice_copy N3 | A legality entry (never cleared by a re-analyze) keeps `holds` (copy review, PR #3920) |
+| 163b | Rules row, re-read line | text / type / colour | `sheet.ruleApplied` / 12.5px · 1.5 / `var(--fg-muted)`, under `reads`, when `applied` | same | notice_copy N2 | `applied` = reading `profileVersion >= RULES_CHANGES[v].rereadAt` |
+| 163c | Emptied sheet line | text / type / colour | `sheet.empty` / 13.5px · 1.55 / `var(--fg-body)`, `role="status"`, padding 14/16 (16 / 18px sides) | same | notice_copy N4 | Only when analyzed and not stale; no foot drawn while `groups` is empty |
 | 164 | Foot sentence (dirty) | flex | 1 1 260px, min-width 0 | same | NS:75 | |
 | 165 | Foot sentence | font-size / line-height | 13px / 1.55 | same | NS:69,75 | |
 | 166 | Foot sentence | color / wrap / margin | `var(--fg-muted)` / pretty / 0 | same | NS:69,75 | |
@@ -310,11 +313,12 @@ absent in the design. A blank cell = the source gives no value at that width. `s
 | State | Trigger | What renders | Key props |
 |---|---|---|---|
 | Groups: any subset of seven | entries of that kind exist | only non-empty groups, in B4 order; first group no border-top | NS `groups`; H§2:63 |
-| Groups: none | no entries (all cleared) | — sheet not reachable: the tag is gone | ST:9-10 |
+| Groups: none | no entries (all cleared), e.g. the foot's Re-analyze absorbed them while the sheet is open | analyzed and fresh: `sheet.empty` status line, no foot; otherwise an empty body, no foot | ST:9-10; notice_copy N4 |
 | Never analyzed, legality only (`legalNoChip`) | no analysis + ≥1 legality entry | aside = deck name; legality groups + legality foot line; **no foot** | NS:117; H§2:90; ST:35 |
 | Analyzed, legality + data (`legalChip`, `all`) | analysis + legality + data entries | since-aside; legality groups first with legality foot line; data groups; Re-analyze foot + note slot with `check.note` (F3) | NS:116,118; RA F3 |
 | Data only, not dirty (`data`) | analysis, clean list, data entries | since-aside; data groups; foot `holds` + Re-analyze; no credit note when overview current | NS:114; ST:33 |
 | Data, dirty (`dirty`) | analysis, `dirty` set, data entries | foot `dirty` + *Analysis tab →*, no button | NS:115; ST:34; CV:211 |
+| Rules change already re-read (`applied`) | every notice is a rules entry whose `rereadAt` the reading has reached | `ruleApplied` line on the row; foot `applied` (or `appliedDirty`) | notice_copy N2, N3 |
 | Unread | entries newer than `notices_read_seq` | same body; opening sets read seq to the latest entry | H§3:97; H§7:139-141 |
 | Read | reopened after reading | same body, unchanged (the sheet draws no read/unread distinction) | H§3; ST:39 |
 | Foot: none | never analyzed | no foot element | H§2:90 |
