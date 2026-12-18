@@ -8,7 +8,7 @@ import { PublicDeckList } from "./deck-list";
 
 const card = (name: string, typeLine: string, group: PublicDeckCard["cardTypeGroup"], extra: Partial<PublicDeckCard> = {}): PublicDeckCard => ({
   oracleId: `${name}-id`, name, typeLine, cardTypeGroup: group, role: "other", cmc: 1, quantity: 1, manaCost: "{1}", imageUri: null,
-  layout: "normal", slug: `${name.toLowerCase().replace(/\W+/g, "-")}-000000000000`, printing: null, ...extra,
+  layout: "normal", slug: `${name.toLowerCase().replace(/\W+/g, "-")}-000000000000`, printing: null, printedName: null, ...extra,
 });
 
 const commanders = [card("Zimone, Infinite Analyst", "Legendary Creature", "Creatures", { commander: true })];

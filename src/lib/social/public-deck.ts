@@ -12,9 +12,9 @@
  * The public page (`/d/<token>`) draws it. That page is a public surface, and `check:public-reads` keeps every public
  * surface out of `src/lib/social/`, so the guard names this one file as its exception (`TOKEN_GRANTED_READS`).
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, commanderSupport, decks } from "../../db/schema";
+import { commanderSupport, decks } from "../../db/schema";
 import { deckBodySize } from "../decks/deck-size";
 import { deckIdentity } from "../decks/format";
 import { getDeckDetail } from "../decks/read";
@@ -27,13 +27,15 @@ import { publicSlug } from "../public/slug";
 /**
  * One card as a stranger sees it. Spelled out field by field (`publicCard`), never spread. The art and the film are the
  * deck's own printing (Hugh, 2026-12-18: showing the deck as built is the point of the link, as Moxfield's and
- * Archidekt's public decks do): the copy the owner holds, else the deck's pin, else the catalog's image. Nothing else
- * about the owner's collection: no part-foil count, no ownership, no price.
+ * Archidekt's public decks do): the copy the owner holds, else the deck's pin, else the catalog's image, as the deck read
+ * resolves it, with the name that printing carries (`printedName`, so a renamed printing is never captioned with the
+ * oracle name). Which cards carry a printing line says which the owner holds or pinned: Hugh accepted that ("showing what
+ * you own is sort of the point"). Nothing else about the collection: no part-foil count, no price, no ownership mark.
  */
 export type PublicDeckCard = Pick<
   DeckDetailCard,
   "oracleId" | "name" | "typeLine" | "cardTypeGroup" | "role" | "cmc" | "quantity" | "manaCost" | "imageUri" | "layout" | "commander"
-  | "notLegal" | "foil"
+  | "notLegal" | "foil" | "printedName"
 > & {
   /** The card's public page (`/card/<slug>`, L8). */
   slug: string;
@@ -54,7 +56,7 @@ export type PublicDeck = {
   /** The list, commanders excluded, in the owner's order. */
   cards: PublicDeckCard[];
   colorIdentity: string[];
-  /** The commander's catalog art crop, for the link preview. */
+  /** The commander's crop, of the printing the deck draws, for the link preview. */
   artCropUri: string | null;
   built: number;
   bodySize: number;
@@ -87,11 +89,8 @@ export async function loadPublicDeck(token: unknown): Promise<PublicDeck | null>
   if (!detail) return null;
   const [still] = await db.select({ id: decks.id }).from(decks).where(and(eq(decks.id, row.id), eq(decks.publicToken, token)));
   if (!still) return null;
-  const all = [detail.commander, ...(detail.partner ? [detail.partner] : []), ...detail.cards];
-  const [art, [support]] = await Promise.all([
-    catalogArt([...new Set(all.map((c) => c.oracleId))]),
-    db.select({ commanderOracleId: commanderSupport.commanderOracleId }).from(commanderSupport).where(eq(commanderSupport.commanderOracleId, detail.commander.oracleId)),
-  ]);
+  const [support] = await db.select({ commanderOracleId: commanderSupport.commanderOracleId }).from(commanderSupport)
+    .where(eq(commanderSupport.commanderOracleId, detail.commander.oracleId));
   const commanders = [detail.commander, ...(detail.partner ? [detail.partner] : [])].map((c): PublicDeckCard => ({
     oracleId: c.oracleId,
     name: c.name,
@@ -101,7 +100,8 @@ export async function loadPublicDeck(token: unknown): Promise<PublicDeck | null>
     cmc: c.cmc ?? 0,
     quantity: 1,
     manaCost: c.manaCost,
-    imageUri: c.imageUri ?? art.get(c.oracleId)?.imageUri ?? null,
+    imageUri: c.imageUri,
+    printedName: c.printedName ?? null,
     ...(c.imageUri && c.foil ? { foil: c.foil } : {}),
     printing: c.imageUri ? printingLabel(c.printedSetCode, c.printedCollectorNumber) : null,
     layout: c.layout ?? null,
@@ -113,27 +113,17 @@ export async function loadPublicDeck(token: unknown): Promise<PublicDeck | null>
   return {
     name: detail.name,
     commanders,
-    cards: detail.cards.map((c) => publicCard(c, art)),
+    cards: detail.cards.map((c) => publicCard(c)),
     colorIdentity: deckIdentity(detail.commander.colorIdentity, detail.partner?.colorIdentity ?? null),
-    artCropUri: detail.commander.artCropUri ?? art.get(detail.commander.oracleId)?.artCropUri ?? null,
+    artCropUri: detail.commander.artCropUri,
     built: detail.built,
     bodySize: deckBodySize(detail.partner !== null),
     commanderPage: support !== undefined,
   };
 }
 
-type CatalogArt = ReadonlyMap<string, { imageUri: string | null; artCropUri: string | null }>;
-
-/** The catalog's own image and crop for each card, in one read: the fallback for a card the deck draws no art for. */
-async function catalogArt(oracleIds: string[]): Promise<CatalogArt> {
-  if (oracleIds.length === 0) return new Map();
-  const rows = await db.select({ oracleId: cards.oracleId, imageUri: cards.imageUri, artCropUri: cards.artCropUri })
-    .from(cards).where(inArray(cards.oracleId, oracleIds));
-  return new Map(rows.map((r) => [r.oracleId, { imageUri: r.imageUri, artCropUri: r.artCropUri }]));
-}
-
 /** The stranger-safe cut of one card: a field added to `DeckDetailCard` later (a price, a plan) cannot reach a stranger by default. */
-export function publicCard(c: DeckDetailCard, art: CatalogArt): PublicDeckCard {
+export function publicCard(c: DeckDetailCard): PublicDeckCard {
   return {
     oracleId: c.oracleId,
     name: c.name,
@@ -143,7 +133,8 @@ export function publicCard(c: DeckDetailCard, art: CatalogArt): PublicDeckCard {
     cmc: c.cmc,
     quantity: c.quantity,
     manaCost: c.manaCost,
-    imageUri: c.imageUri ?? art.get(c.oracleId)?.imageUri ?? null,
+    imageUri: c.imageUri,
+    printedName: c.printedName,
     // The film only over the deck's own art, as every tile draws it.
     ...(c.imageUri && c.foil ? { foil: c.foil } : {}),
     printing: c.imageUri ? printingLabel(c.printedSetCode, c.printedCollectorNumber) : null,

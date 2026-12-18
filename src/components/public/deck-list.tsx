@@ -20,6 +20,8 @@ import { COST_PIP_CAP, COST_PIP_SIZE, COST_TRACK, CostPips } from "../ui/cost-pi
 import { ROW_SHELL } from "../ui/row-shell";
 import { useStoredView } from "../ui/use-stored-view";
 import { ViewToggle, type ViewToggleOption } from "../ui/view-toggle";
+import { printedNameOf } from "../../lib/cards/printed-name";
+import { FadingImg } from "../ui/hydrated-art";
 import { cardPagePath } from "./links";
 import { NotLegalMark } from "../cards/not-legal-mark";
 import { deckNoticesCopy } from "../../lib/copy/notices";
@@ -41,9 +43,9 @@ const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visib
 /** A card's name, linked to its public page while the public pages answer. */
 function CardName({ card, links, className }: { card: PublicDeckCard; links: boolean; className: string }) {
   return links ? (
-    <a href={cardPagePath(card.slug)} className={`${className} text-[color:var(--fg)] no-underline hover:underline ${RING}`}>{card.name}</a>
+    <a href={cardPagePath(card.slug)} className={`${className} text-[color:var(--fg)] no-underline hover:underline ${RING}`}>{printedNameOf(card)}</a>
   ) : (
-    <span className={`${className} text-[color:var(--fg)]`}>{card.name}</span>
+    <span className={`${className} text-[color:var(--fg)]`}>{printedNameOf(card)}</span>
   );
 }
 
@@ -79,8 +81,8 @@ function Tile({ card, links, basic = false }: { card: PublicDeckCard; links: boo
   const art = (
     <>
       {card.imageUri ? (
-        // eslint-disable-next-line @next/next/no-img-element -- the deck's printing from Scryfall, sized by the tile
-        <img src={card.imageUri} alt="" decoding="async" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-center" />
+        // `FadingImg` marks the art's arrival, which the foil film waits on (globals.css holds a film beside an unmarked img).
+        <FadingImg src={card.imageUri} alt="" decoding="async" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-center" />
       ) : (
         <span className="flex h-full items-center justify-center text-center font-mono text-[9px] leading-[1.4] text-[color:var(--fg-locked)]">{addPanelCopy.tile.noArt}</span>
       )}
@@ -94,7 +96,7 @@ function Tile({ card, links, basic = false }: { card: PublicDeckCard; links: boo
     <li data-public-deck-tile className={`flex flex-col ${TILE_FIELD}`}>
       <div className={`${TILE_SHELL_SCALED} relative ${basic ? "[border:1px_dashed_var(--border-dashed)] bg-transparent" : "bg-[color:var(--surface)] [border:1px_solid_var(--border)] transition-colors md:hover:[border:1px_solid_var(--border-strong)]"}`}>
         {links ? (
-          <a href={cardPagePath(card.slug)} aria-label={`${card.name}${card.quantity > 1 ? `, ${addPanelCopy.row.quantitySpoken(card.quantity)}` : ""}${card.notLegal ? `, ${deckNoticesCopy.card.spoken}` : ""}`} className={`${artClass} ${RING}`} style={artStyle}>{art}</a>
+          <a href={cardPagePath(card.slug)} aria-label={`${printedNameOf(card)}${card.quantity > 1 ? `, ${addPanelCopy.row.quantitySpoken(card.quantity)}` : ""}${card.notLegal ? `, ${deckNoticesCopy.card.spoken}` : ""}`} className={`${artClass} ${RING}`} style={artStyle}>{art}</a>
         ) : (
           <span className={artClass} style={artStyle}>{art}</span>
         )}
@@ -108,7 +110,7 @@ function Tile({ card, links, basic = false }: { card: PublicDeckCard; links: boo
               </>
             ) : null
           }
-          name={card.name}
+          name={printedNameOf(card)}
           nameHidden={links}
         />
       </div>
@@ -144,7 +146,7 @@ function Group({ label, cards, view, links, basics = [] }: { label: string; card
 function BasicsLine({ basics }: { basics: PublicDeckCard[] }) {
   return (
     <p className="m-0 mt-[4px] flex flex-wrap items-baseline gap-x-[8px] rounded-[7px] border border-dashed border-[color:var(--border-dashed)] p-[8px_9px]">
-      <span className="text-[13px] text-[color:var(--fg-muted)]">{basics.map((b) => `${b.name} ${addPanelCopy.row.quantity(b.quantity)}`).join(" · ")}</span>
+      <span className="text-[13px] text-[color:var(--fg-muted)]">{basics.map((b) => `${printedNameOf(b)} ${addPanelCopy.row.quantity(b.quantity)}`).join(" · ")}</span>
     </p>
   );
 }
