@@ -1,0 +1,320 @@
+diff -ruN base/src/components/decks/builder-shell.tsx prop/src/components/decks/builder-shell.tsx
+--- base/src/components/decks/builder-shell.tsx	2026-12-19 03:27:26.349667508 +0000
++++ prop/src/components/decks/builder-shell.tsx	2026-12-19 04:03:52.284523642 +0000
+@@ -63,7 +63,8 @@
+ import { LinkPreconRow } from "./precons/precon-link-dialogs";
+ import { UpdateStrip } from "./update-strip";
+ import type { ArrivalPrintings, UpdateArrivalState } from "../../lib/decks/arrival";
+-import { FillFailedRow, OverRow, PendingRow, SpokenForTwiceRow, TodoCard, UnresolvedRow } from "./todo-card";
++import { FillFailedRow, HeldInDeckRow, OverRow, PendingRow, SpokenForTwiceRow, TodoCard, UnresolvedRow } from "./todo-card";
++import { dollars } from "../../lib/copy/dollars";
+ import { deckTodo } from "../../lib/decks/todo";
+ import { CardFan } from "../marks";
+ import { Crown } from "../ui/crown";
+@@ -1232,6 +1233,27 @@
+       overCommittedCard: overCommitted === 1 ? lone : null,
+     };
+   }, [deck.cards, deck.built, deck.ownedCount, bodySize]);
++  // PROPOSAL (held copies R1): the decks holding 3 or more of this list's spoken-for cards, most first. Each gets a
++  // row with one press that pulls them all (H3), and the rest stay on the spoken-for row.
++  const HELD_ROW_MIN = 3;
++  const heldRows = useMemo(() => {
++    const by = new Map<string, { deck: string; cards: { name: string; cents: number | null; locked: boolean }[] }>();
++    for (const card of deck.cards) {
++      const a = card.availability;
++      if (!a || availabilityState(a, { selfExcluded: true }) !== "over") continue;
++      const named = hardDecks(a);
++      if (named.length !== 1) continue;
++      const claim = a.claims.find((c) => c.id === named[0].id);
++      const g = by.get(named[0].id) ?? { deck: named[0].name, cards: [] };
++      g.cards.push({ name: card.name, cents: card.price?.cents ?? null, locked: claim?.locked === true });
++      by.set(named[0].id, g);
++    }
++    // R2: ONE row at most, for the deck holding the most (ties: the dearer set); every other holder stays on the spoken-for row.
++    const cents = (g: { cards: { cents: number | null }[] }) => g.cards.reduce((n, c) => n + (c.cents ?? 0), 0);
++    return [...by.values()].filter((g) => g.cards.length >= HELD_ROW_MIN).sort((a, b) => b.cards.length - a.cards.length || cents(b) - cents(a)).slice(0, 1);
++  }, [deck.cards]);
++  const heldInRows = heldRows.reduce((n, g) => n + g.cards.length, 0);
++  const [pullBusy, setPullBusy] = useState<string | null>(((globalThis as any).FIX?.pullBusy as string) ?? null);
+   // The other-drafts sheet leaves with its claims: a later refresh that claims again must not
+   // reopen a sheet nobody pressed. Adjusted during render, like the `pass` case above.
+   if (passSheet?.kind === "drafts" && commitments.softClaimed === 0) setPassSheet(null);
+@@ -2018,6 +2040,7 @@
+                 deck two over the moment those lines were resolved. On a first run the guided step
+                 heads the card and this is its one row. */}
+             <TodoCard
++              extraRows={heldRows.length - (heldRows.length > 0 && commitments.overCommitted - heldInRows === 0 ? 1 : 0)}
+               todo={deckTodo({
+                 firstRun,
+                 filled: deck.filled,
+@@ -2103,8 +2126,20 @@
+                     onProposedCuts={proposedCutsPress}
+                   />
+                 ) : row.kind === "spokenForTwice" ? (
++                  <>
++                  {heldRows.map((g) => {
++                    const kept = g.cards.filter((c) => c.locked);
++                    return (
++                      <HeldInDeckRow key={g.deck} count={g.cards.length} deck={g.deck} pullCount={g.cards.length - kept.length}
++                        kept={kept.length ? kept.map((c) => c.name).join(", ") : null}
++                        buy={dollars(g.cards.reduce((n, c) => n + (c.cents ?? 0), 0))}
++                        busy={pullBusy === g.deck} onPull={() => setPullBusy(g.deck)} />
++                    );
++                  })}
++                  {commitments.overCommitted - heldInRows > 0 && (
+                   <SpokenForTwiceRow
+-                    count={commitments.overCommitted}
++                    more={heldInRows > 0}
++                    count={commitments.overCommitted - heldInRows}
+                     card={commitments.overCommittedCard}
+                     // No press while the Shopping list is what the player is looking at: it would point at the
+                     // screen they are already on. From Consider it makes two switches, like `seeUnresolved`.
+@@ -2117,6 +2152,8 @@
+                           }
+                     }
+                   />
++                  )}
++                  </>
+                 ) : row.kind === "pending" && draft ? (
+                   <PendingRow state={draft} deckId={deck.id} next={row.next} />
+                 ) : null
+diff -ruN base/src/components/decks/decklist-row.tsx prop/src/components/decks/decklist-row.tsx
+--- base/src/components/decks/decklist-row.tsx	2026-12-19 03:27:26.362194990 +0000
++++ prop/src/components/decks/decklist-row.tsx	2026-12-19 03:31:50.711151940 +0000
+@@ -443,7 +443,7 @@
+   const ringFade = useRingFade(ownedRing);
+   // The marker's own spoken sentence, count-only as the row draws it: a glyph-only marker's tooltip says it.
+   const markerSentence = card.availability
+-    ? markerAria(card.availability, { selfExcluded: true, nameless: true, bareOne: true })
++    ? markerAria(card.availability, { selfExcluded: true, nameless: !inShopping, bareOne: true })
+     : null;
+   // Where the glint takes the dot's place from `md` (L5): the dot would be filled, and the row is not a stepper or a read-only list.
+   // A part tally sits after the dot rather than in its place: the count needs room the 8px slot does not have. It draws on a
+diff -ruN base/src/components/decks/decklist.tsx prop/src/components/decks/decklist.tsx
+--- base/src/components/decks/decklist.tsx	2026-12-19 03:27:26.362811093 +0000
++++ prop/src/components/decks/decklist.tsx	2026-12-19 03:31:50.710390577 +0000
+@@ -60,6 +60,7 @@
+ import { summarisePrices, type ProvenanceForm } from "../../lib/decks/price";
+ import { DecklistGroup } from "./decklist-group";
+ import { DecklistGroupHeader } from "./decklist-group-header";
++import { hardDecks } from "../../lib/cards/availability";
+ import { MaybeBox } from "./maybe-box";
+ import { useDeckMaybe } from "./deck-maybe-handle";
+ import { TokensGroup } from "./tokens-group";
+@@ -972,14 +973,25 @@
+             ...(otherShoppingCards.length > 0
+               ? [{ key: "other", label: "Other", cards: otherShoppingCards }]
+               : []),
+-            ...(spokenForCards.length > 0
+-              ? [{
+-                  key: "spoken-for",
+-                  label: recommendationsCopy.shopping.spokenForGroupLabel,
+-                  cards: spokenForCards,
+-                  gapClause: recommendationsCopy.shopping.spokenForGroupClause(String(spokenForGroupN)),
+-                }]
+-              : []),
++            // PROPOSAL (held copies R1, H6): one Spoken for group per deck holding the cards, most cards first;
++            // a card held by 2+ decks goes last, counted.
++            ...(() => {
++              const by = new Map<string, { label: string; many: number; cards: DeckDetailCard[] }>();
++              for (const c of spokenForCards) {
++                const named = c.availability ? hardDecks(c.availability) : [];
++                const k = named.length === 1 ? named[0].id : `many:${named.length}`;
++                const g = by.get(k) ?? { label: named.length === 1 ? named[0].name : "", many: named.length === 1 ? 0 : named.length, cards: [] };
++                g.cards.push(c); by.set(k, g);
++              }
++              return [...by.entries()].sort((a, b) => (a[1].many ? 1 : 0) - (b[1].many ? 1 : 0) || b[1].cards.length - a[1].cards.length).map(([k, g]) => ({
++                key: `spoken-for:${k}`,
++                label: recommendationsCopy.shopping.spokenForGroupLabel,
++                cards: g.cards,
++                gapClause: g.many
++                  ? recommendationsCopy.shopping.spokenForAcrossClause(String(cardCopies(g.cards.filter(notSpent))), g.many)
++                  : recommendationsCopy.shopping.spokenForInClause(String(cardCopies(g.cards.filter(notSpent))), g.label),
++              }));
++            })(),
+           ]),
+     // Dearest first, inside whichever grouping is open. A shopping list is read
+     // to decide what to buy, and the decision is made on the figures — so the
+diff -ruN base/src/components/decks/guided/guided-run-view.tsx prop/src/components/decks/guided/guided-run-view.tsx
+--- base/src/components/decks/guided/guided-run-view.tsx	2026-12-19 03:27:26.367468663 +0000
++++ prop/src/components/decks/guided/guided-run-view.tsx	2026-12-19 03:33:17.625788261 +0000
+@@ -167,6 +167,8 @@
+         {words && <YouWrote text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
+       </div>
+       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
++      {/* PROPOSAL (held copies R1, H6): the run's buys that another deck holds, named (`heldBuys` on the run, ENG). */}
++      {(() => { const h = (globalThis as any).FIX?.held as [number, string | number] | undefined; return h ? <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{typeof h[1] === "string" ? copy.result.heldIn(h[0], h[1]) : copy.result.heldAcross(h[0], h[1])}</p> : null; })()}
+     </div>
+   );
+ }
+diff -ruN base/src/components/decks/held-pull-toast.tsx prop/src/components/decks/held-pull-toast.tsx
+--- base/src/components/decks/held-pull-toast.tsx	2026-12-19 03:34:32.811967051 +0000
++++ prop/src/components/decks/held-pull-toast.tsx	2026-12-19 04:04:43.468419810 +0000
+@@ -5,7 +5,7 @@
+ import { SteadyLabel } from "../ui/steady-label";
+ import { availabilityCopy } from "../../lib/copy/availability";
+ 
+-const h: any = (availabilityCopy.deckSummary as any).heldIn;
++const h = availabilityCopy.deckSummary.heldIn;
+ 
+ export function HeldPullToast({ count, deck, phase }: { count: number; deck: string; phase: "shown" | "undoing" | "undone" }) {
+   const ref = useRef<HTMLDivElement>(null);
+@@ -17,7 +17,7 @@
+       placement="deck"
+       kind="receipt"
+       title={phase === "undone" ? h.undone(count, deck) : h.toast(count, deck)}
+-      detail={phase === "undone" ? undefined : h.toastDetail(deck)}
++
+       actions={phase !== "undone" ? (
+         <button type="button" disabled={phase === "undoing"}
+           className="min-h-[44px] cursor-pointer border-0 bg-transparent px-[12px] text-[13.5px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2">
+diff -ruN base/src/components/decks/todo-card.tsx prop/src/components/decks/todo-card.tsx
+--- base/src/components/decks/todo-card.tsx	2026-12-19 03:27:26.388387449 +0000
++++ prop/src/components/decks/todo-card.tsx	2026-12-19 04:03:52.227840683 +0000
+@@ -23,6 +23,7 @@
+ import { changeCount, type DraftState } from "../../lib/decks/draft-shape";
+ import { useChangeCommander } from "./change-commander-context";
+ import { AvailabilityGlyph } from "../ui/availability-marker";
++import { BusyEdge } from "../ui/pending-mark";
+ import { useMomentAnchor } from "../moments/moments-provider";
+ import { footHasSegments, TodoFoot, type TodoFootFacts } from "./todo-foot";
+ import { TargetBox } from "../discovery/targets-provider";
+@@ -43,7 +44,7 @@
+ 
+ const NO_FOOT: TodoFootFacts = { version: null, proxies: 0, provenance: null, otherDrafts: null, nearCombos: null, tokens: null };
+ 
+-export function TodoCard({ todo, deckName, renderRow, foot = NO_FOOT, target }: TodoCardProps) {
++export function TodoCard({ todo, deckName, renderRow, foot = NO_FOOT, target, extraRows = 0 }: TodoCardProps & { extraRows?: number }) {
+   const quiet = todo.rows.length === 0;
+   if (quiet && !footHasSegments(foot, true)) return null;
+   const eyebrow = todo.firstRun ? guidedBannerCopy.head : copy.head(deckName, todo.word);
+@@ -67,7 +68,7 @@
+             {eyebrow}
+           </span>
+           <span className="ml-auto flex-none font-mono leading-normal text-[11px] text-[color:var(--fg-muted)]">
+-            {copy.count(todo.rows.length)}
++            {copy.count(todo.rows.length + extraRows)}
+           </span>
+         </div>
+       )}
+@@ -103,6 +104,8 @@
+     expanded?: boolean;
+     controls?: string;
+     describedBy?: string;
++    /** PROPOSAL: the press is waiting on its write (pending pattern: busy edge, look kept). */
++    busy?: boolean;
+   };
+   /** The press's element, for a caller that moves focus to it or anchors a moment on it. A prop of its
+    *  own rather than a field of `press`, so reading `press` during render never reads a ref. */
+@@ -201,9 +204,11 @@
+           aria-expanded={press.expanded}
+           aria-controls={press.controls}
+           aria-describedby={press.describedBy}
+-          className={pressClass}
++          aria-busy={press.busy || undefined}
++          className={press.busy ? pressClass + " relative after:hidden disabled:opacity-100" : pressClass}
+         >
+           {face}
++          <BusyEdge busy={press.busy === true} />
+         </button>
+       )}
+     </div>
+@@ -348,7 +353,8 @@
+  * it is fixed by buying, or by changing another deck. `Shopping` is absent while the Shopping list
+  * is what the player is looking at.
+  */
+-export function SpokenForTwiceRow({ count, card, onShowShopping }: {
++export function SpokenForTwiceRow({ count, card, onShowShopping, more = false }: {
++  more?: boolean;
+   count: number;
+   card: { name: string; deckCount: number; ownedQty: number } | null;
+   onShowShopping?: () => void;
+@@ -359,10 +365,38 @@
+     <TodoRow
+       tone="warning"
+       mark={<AvailabilityGlyph state="over" seam={WARNING_TINT} />}
+-      title={named ? s.headingOne(card.name) : s.heading(count)}
++      title={more ? s.headingMore(count) : named ? s.headingOne(card.name) : s.heading(count)}
+       body={named ? s.bodyOne(card.deckCount, card.ownedQty) : count === 1 ? null : s.bodyManyShort}
+       next={false}
+       press={onShowShopping && { label: s.press, name: s.pressAria(count), onPress: onShowShopping }}
+     />
+   );
+ }
++
++/**
++ * PROPOSAL (held copies R1, H3 + H6): one deck holds 3 or more of this deck's cards (the Thranduil-from-Elves case).
++ * The spoken-for row's family, named; its one press pulls every card on this list that deck can give up
++ * (`pullSources`), each as `Pull it` would, in one write with one undo. Locked cards and that deck's commander are
++ * passed by, and the body says which.
++ */
++export function HeldInDeckRow({ count, deck, pullCount, kept, buy, busy, onPull }: {
++  count: number;
++  deck: string;
++  pullCount: number;
++  kept: string | null;
++  buy: string;
++  busy: boolean;
++  onPull: () => void;
++}) {
++  const h = availabilityCopy.deckSummary.heldIn;
++  return (
++    <TodoRow
++      tone="warning"
++      mark={<AvailabilityGlyph state="over" seam={WARNING_TINT} />}
++      title={h.title(count, deck)}
++      body={h.body(buy)}
++      next={false}
++      press={{ label: h.press, name: h.pressAria(pullCount, deck), onPress: onPull, busy, disabled: busy }}
++    />
++  );
++}
+diff -ruN base/src/lib/copy/availability.ts prop/src/lib/copy/availability.ts
+--- base/src/lib/copy/availability.ts	2026-12-19 03:27:26.516904436 +0000
++++ prop/src/lib/copy/availability.ts	2026-12-19 04:04:43.470904735 +0000
+@@ -211,6 +211,19 @@
+     /** The row's press: the visible verb, and its full name (row 8). */
+     press: "Shopping",
+     pressAria: (cardCount: number) => (cardCount === 1 ? "See it in Shopping" : "See them in Shopping"),
++    /** PROPOSAL (held copies R2): the rest, beside the one pull row. */
++    headingMore: (cardCount: number) => (cardCount === 1 ? "1 more card is spoken for twice" : `${cardCount} more cards are spoken for twice`),
++    /** PROPOSAL (held copies R2, H3 + H6): the one deck holding the most of this list (3 or more). */
++    heldIn: {
++      title: (cardCount: number, deck: string) => `${cardCount} cards are in ${deck}`,
++      body: (buy: string) => `Pull them, or buy copies for ${buy}.`,
++      press: "Pull these",
++      pressAria: (cardCount: number, deck: string) => `Pull ${cardCount} cards from ${deck}`,
++      toast: (cardCount: number, deck: string) => `${cardCount} pulled from ${deck}`,
++      undo: "Undo",
++      undoing: "Undoing…",
++      undone: (cardCount: number, deck: string) => `${cardCount} back in ${deck}`,
++    },
+   },
+ 
+   // The quick-add row's accessible name lives on the shipped signature in
+diff -ruN base/src/lib/copy/guided-build.ts prop/src/lib/copy/guided-build.ts
+--- base/src/lib/copy/guided-build.ts	2026-12-19 03:27:26.524605336 +0000
++++ prop/src/lib/copy/guided-build.ts	2026-12-19 04:04:05.812810731 +0000
+@@ -137,6 +137,9 @@
+       ? `No cards could be sharpened at bracket ${bracket}, so both credits are back.`
+       : `Only ${cardCount} ${cardCount === 1 ? "card" : "cards"} could be sharpened at bracket ${bracket}, so both credits are back. ${cardCount === 1 ? "It is" : `The ${cardCount} are`} in the deck.`),
+       open: (deck: string) => `Open ${deck}`,
++      /** PROPOSAL (held copies R1, H6): buys that are second copies of cards another deck holds. */
++      heldIn: (cardCount: number, deck: string) => `${cardCount} cards to buy are in ${deck}. Pull them from the deck instead.`,
++      heldAcross: (cardCount: number, deckCount: number) => `${cardCount} cards to buy are in ${deckCount} of your decks. Pull them from the deck instead.`,
+     },
+   },
+   /** On the deck's page while the run is going, and after it came up short or failed (G6). */
+diff -ruN base/src/lib/copy/recommendations.ts prop/src/lib/copy/recommendations.ts
+--- base/src/lib/copy/recommendations.ts	2026-12-19 03:27:26.527899805 +0000
++++ prop/src/lib/copy/recommendations.ts	2026-12-19 03:31:42.743532104 +0000
+@@ -271,6 +271,9 @@
+     // type section. It carries no clause: a commander closes no role's gap.
+     commanderGroupLabel: (commanderCount: number) => (commanderCount > 1 ? 'Commanders' : 'Commander'),
+     spokenForGroupClause: (cardCountText: string) => `${cardCountText} · already in the deck`,
++    /** PROPOSAL (held copies R1, H6): Spoken for splits by the deck holding the card. */
++    spokenForInClause: (cardCountText: string, deck: string) => `${cardCountText} · in ${deck}`,
++    spokenForAcrossClause: (cardCountText: string, deckCount: number) => `${cardCountText} · across ${deckCount} decks`,
+ 
+     // "can’t cover" rather than "does not have": the collection does have these
+     // cards. What it cannot do is cover two lists with one copy.
