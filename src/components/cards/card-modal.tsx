@@ -536,6 +536,11 @@ export function CardModal({
   // The printing the card's wishlist line names. The box moves it on a press; a re-read card that says otherwise wins.
   const [wantedId, setWantedId] = useState<string | null>(card.wishlist?.printingId ?? null);
   const [footFailed, setFootFailed] = useState(false);
+  // Read when a foot pick settles: a refusal answered after the panel closed has no line on screen, so it is said instead.
+  const panelOpenNow = useRef(panelOpen);
+  useEffect(() => {
+    panelOpenNow.current = panelOpen;
+  }, [panelOpen]);
   // The box moved the line's printing (or the line went): the strip's mark and the link follow, and the move is said.
   const onWantedChange = (id: string | null, chosen = false) => {
     setWantedId(id);
@@ -567,10 +572,12 @@ export function CardModal({
       }
       footQueued.current -= 1;
       if (!out?.ok) {
-        // The newest press draws the line under the foot (role alert, so it is heard); a superseded one is only said.
+        // The newest press draws the line under the foot (role alert, so it is heard); a superseded one, or one that
+        // answers after the panel closed (no foot on screen to hold the line), is said.
         if (press === footPress.current) {
           onWantedChange(footConfirmed.current);
           setFootFailed(true);
+          if (!panelOpenNow.current) setAnnouncement(wishlistPrintingCopy.failed);
         } else {
           setAnnouncement(wishlistPrintingCopy.failed);
         }
