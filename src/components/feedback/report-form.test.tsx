@@ -57,7 +57,7 @@ describe("ReportForm", () => {
     fireEvent.click(sendButton());
     // Pending K1/K2: Send swaps to its waiting word beside the busy edge.
     await waitFor(() => expect(sendButton().getAttribute("aria-busy")).toBe("true"));
-    expect(sendButton().textContent).toBe(copy.sending);
+    expect(sendButton()).toHaveAccessibleName(copy.sending);
     expect(sendButton().getAttribute("aria-busy")).toBe("true");
     expect(sendButton().getAttribute("aria-disabled")).toBe("true");
     expect(sendButton().disabled).toBe(false);

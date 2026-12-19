@@ -68,7 +68,7 @@ export function PodAddFriends({
           {!hasFriends && friendInvite ? (
             <button
               // Pending K1/K2: the busy edge (the global aria-busy strip) beside the waiting word, at a held width.
-              aria-busy={making || undefined}
+              aria-busy={friendInvite.pending || undefined}
               type="button"
               onClick={() => {
                 if (friendInvite.pending || friendInvite.held) return;

@@ -160,7 +160,7 @@ export function FriendsSection({ you, friends, links, now, invites = null, frien
 
       <button
         // Pending K1/K2: the busy edge (the global aria-busy strip) beside the waiting word, at a held width.
-        aria-busy={friendInvite.pending || undefined}
+        aria-busy={making || undefined}
         ref={returnRef}
         type="button"
         onClick={add}
