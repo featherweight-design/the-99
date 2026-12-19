@@ -82,7 +82,7 @@ const grantedFriends = (viewerId: string) => sql`select fl.friend_user_id from $
 
 /** Apart so a test can render its SQL. */
 export function friendWishlistQuery(viewerId: string, friendPublicId: string): SQL {
-  return sql`select fu.oracle_id, fu.quantity, fc.name, fc.image_uri, fc.layout, fc.back_image_uri, fc.type_line, fc.commander_legal
+  return sql`select fu.oracle_id, fu.quantity, fc.name, fc.image_uri, fc.layout, fc.back_image_uri, fc.type_line, fc.commander_legal, fc.unreleased
     from (${friendLines(grantedFriend(viewerId, friendPublicId))}) fu
     join ${cards} fc on fc.oracle_id = fu.oracle_id
     order by fu.added_at desc, fu.oracle_id`;
@@ -92,11 +92,11 @@ export async function loadFriendWishlist(viewerId: string, friendPublicId: unkno
   if (!isUuid(friendPublicId)) return [];
   const { rows } = await db.execute<{
     oracle_id: string; quantity: number; name: string; image_uri: string | null; layout: string; back_image_uri: string | null;
-    type_line: string; commander_legal: boolean;
+    type_line: string; commander_legal: boolean; unreleased: boolean;
   }>(friendWishlistQuery(viewerId, friendPublicId));
   return rows.map((r) => ({
     oracleId: r.oracle_id, quantity: Number(r.quantity), name: r.name, imageUri: r.image_uri, layout: r.layout, backImageUri: r.back_image_uri,
-    ...notLegalFlag({ commanderLegal: r.commander_legal, layout: r.layout, typeLine: r.type_line }),
+    ...notLegalFlag({ commanderLegal: r.commander_legal, unreleased: r.unreleased, layout: r.layout, typeLine: r.type_line }),
   }));
 }
 

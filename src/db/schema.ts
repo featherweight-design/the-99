@@ -59,6 +59,13 @@ export const cards = pgTable("cards", {
   oracleText: text("oracle_text"),
   keywords: text("keywords").array().notNull(),
   commanderLegal: boolean("commander_legal").notNull(),
+  /**
+   * A previewed card whose set is not out yet. Scryfall reads every such card `not_legal` in Commander until its
+   * street date, so `commander_legal` alone drew an announced precon's new commander with the red "!" as if it were
+   * banned. `isNotLegal` skips a card marked here; `commander_legal` stays false, so nothing suggests or builds with
+   * a card nobody can own yet. Written by the card ingest (`toCardRow`), cleared by the first ingest after release.
+   */
+  unreleased: boolean("unreleased").notNull().default(false),
   imageUri: text("image_uri"),
   // The frame-free 626×457 crop. `imageUri` carries Magic's own printed name and
   // type line, which collide with our labels wherever art sits behind text.

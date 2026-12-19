@@ -78,7 +78,7 @@ function toDetail(c: OpenPreconCard): DeckDetailCard {
     // `preconArt`: the precon's printing where the catalog has it, as the thumbs and card details.
     imageUri: c.imageUri,
     // A card banned since the box shipped draws the `!` (banned mark handoff, C1), by the one rule.
-    ...notLegalFlag({ commanderLegal: c.legal, layout: c.layout, typeLine: c.typeLine }),
+    ...notLegalFlag({ commanderLegal: c.legal, unreleased: c.unreleased, layout: c.layout, typeLine: c.typeLine }),
   };
 }
 
@@ -190,7 +190,7 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
     : [...commanders, ...groups.flatMap(([, g]) => g)].some(allFoil);
   // A card banned since the box shipped draws the `!` on its row and tile, so the key glosses it while one is listed.
   const notLegalInView = [...commanders, ...groups.flatMap(([, g]) => g)].some(
-    (c) => notLegalFlag({ commanderLegal: c.legal, layout: c.layout, typeLine: c.typeLine }).notLegal,
+    (c) => notLegalFlag({ commanderLegal: c.legal, unreleased: c.unreleased, layout: c.layout, typeLine: c.typeLine }).notLegal,
   );
   const ident = !identityKnown ? "" : row.identity.length > 0 ? row.identity.join("") : "C";
   const linked = row.built.filter((b) => b.linked);

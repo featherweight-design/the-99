@@ -79,6 +79,8 @@ export type EarlyCardFacts = {
   colorIdentity: string[];
   imageUri: string | null;
   legal: boolean;
+  /** `cards.unreleased`: an announced list's new card, `not_legal` only until its street date, so never marked. */
+  unreleased: boolean;
 };
 
 /** A line the catalog could not match, by the post's words (G3). */

@@ -32,6 +32,8 @@ export type OpenPreconCard = {
   owned: boolean;
   /** Legal in Commander today. A precon can hold a card banned since it shipped; the start keeps it and says so. */
   legal: boolean;
+  /** Not out yet (`cards.unreleased`): an announced box's new card, `not_legal` only until its street date. */
+  unreleased: boolean;
   /** The precon's printing, `SET number`, or null when the catalog lacks it. */
   printing: { scryfallId: string; setCode: string; collectorNumber: string; label: string; imageUri: string | null; backImageUri: string | null } | null;
 };
@@ -162,6 +164,7 @@ function toCards(lines: readonly PreconLine[], owned: ReadonlySet<string>): Open
     basic: isBasicType(l.typeLine),
     owned: owned.has(l.oracleId),
     legal: l.legal,
+    unreleased: l.unreleased,
     printing: l.scryfallId && l.setCode && l.collectorNumber
       ? { scryfallId: l.scryfallId, setCode: l.setCode, collectorNumber: l.collectorNumber, label: `${l.setCode.toUpperCase()} ${l.collectorNumber}`, imageUri: l.printingImage, backImageUri: l.printingBack }
       : null,
@@ -227,6 +230,7 @@ export function openPreconLines(db: Reader, fileName: string) {
       imageUri: preconArt,
       artCropUri: preconArtCrop,
       legal: cards.commanderLegal,
+      unreleased: cards.unreleased,
       scryfallId: printings.scryfallId,
       setCode: printings.setCode,
       collectorNumber: printings.collectorNumber,

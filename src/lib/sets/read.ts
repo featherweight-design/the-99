@@ -115,6 +115,7 @@ function catalogFor(code: string) {
       isVariant: printings.isVariant,
       // Read into `notLegal` (banned mark handoff, C3).
       commanderLegal: cards.commanderLegal,
+      unreleased: cards.unreleased,
       layout: cards.layout,
       typeLine: cards.typeLine,
     })
@@ -482,7 +483,7 @@ export async function loadSetGrid(userId: string, code: string, store: Store = "
     // exactly the pairing this join exists to prevent. An empty catalog has no denominator
     // to report, and null is the honest answer.
     set: { ...meta, baseSetSize: catalog[0]?.baseSetSize ?? null },
-    printings: catalog.map(({ commanderLegal, layout, typeLine, ...p }) => ({ ...p, ...notLegalFlag({ commanderLegal, layout, typeLine }) })) as SetPrinting[],
+    printings: catalog.map(({ commanderLegal, unreleased, layout, typeLine, ...p }) => ({ ...p, ...notLegalFlag({ commanderLegal, unreleased, layout, typeLine }) })) as SetPrinting[],
     holdings: holdings as Holding[],
     picks: picks as ArtPick[],
     prices: priced.prices,

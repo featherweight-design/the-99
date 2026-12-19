@@ -13,7 +13,7 @@ export async function readNotLegalIds(oracleIds: readonly string[]): Promise<Set
   const ids = [...new Set(oracleIds)];
   if (ids.length === 0) return new Set();
   const rows = await db
-    .select({ oracleId: cards.oracleId, commanderLegal: cards.commanderLegal, layout: cards.layout, typeLine: cards.typeLine })
+    .select({ oracleId: cards.oracleId, commanderLegal: cards.commanderLegal, unreleased: cards.unreleased, layout: cards.layout, typeLine: cards.typeLine })
     .from(cards)
     .where(inArray(cards.oracleId, ids))
     .catch(() => {

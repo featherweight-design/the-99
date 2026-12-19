@@ -28,7 +28,7 @@ export async function loadMaybeCards(userId: string, deckId: string): Promise<Ma
   const [meta, owned] = await Promise.all([
     db.select({
       oracleId: cards.oracleId, name: cards.name, manaCost: cards.manaCost, typeLine: cards.typeLine, imageUri: cards.imageUri,
-      layout: cards.layout, commanderLegal: cards.commanderLegal,
+      layout: cards.layout, commanderLegal: cards.commanderLegal, unreleased: cards.unreleased,
     })
       .from(cards)
       .where(inArray(cards.oracleId, ids)),

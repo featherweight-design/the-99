@@ -741,7 +741,7 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
   const [info, wanted] = await Promise.all([
     db.select({
       oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, typeLine: cards.typeLine, colorIdentity: cards.colorIdentity,
-      layout: cards.layout, commanderLegal: cards.commanderLegal,
+      layout: cards.layout, commanderLegal: cards.commanderLegal, unreleased: cards.unreleased,
     }).from(cards).where(inArray(cards.oracleId, ids)),
     wishlist
       // The viewer's own still-wanted lines, both sides (cart on your wishlist): a card a deck put there counts too.

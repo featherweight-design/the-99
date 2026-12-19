@@ -21,6 +21,7 @@ const upsert = (exec: Pick<typeof db, "insert">, rows: CardRow[]) =>
       oracleText: sql`excluded.oracle_text`,
       keywords: sql`excluded.keywords`,
       commanderLegal: sql`excluded.commander_legal`,
+      unreleased: sql`excluded.unreleased`,
       imageUri: sql`excluded.image_uri`,
       artCropUri: sql`excluded.art_crop_uri`,
       rarity: sql`excluded.rarity`,

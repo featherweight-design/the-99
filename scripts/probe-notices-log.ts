@@ -68,7 +68,7 @@ const cardRow = async (oracleId: string): Promise<CardRow> => {
   return {
     oracleId: r.oracleId, scryfallId: r.scryfallId, name: r.name, manaCost: r.manaCost, cmc: r.cmc,
     colorIdentity: r.colorIdentity, typeLine: r.typeLine, oracleText: r.oracleText, keywords: r.keywords,
-    commanderLegal: r.commanderLegal, imageUri: r.imageUri, artCropUri: r.artCropUri, rarity: r.rarity,
+    commanderLegal: r.commanderLegal, unreleased: r.unreleased, imageUri: r.imageUri, artCropUri: r.artCropUri, rarity: r.rarity,
     layout: r.layout, backImageUri: r.backImageUri, gameChanger: r.gameChanger, gameChangerCategory: r.gameChangerCategory, edhrecRank: r.edhrecRank,
   };
 };

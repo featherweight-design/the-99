@@ -342,6 +342,7 @@ export function deckDetailReads(deckId: string, userId: string) {
         gameChanger: cards.gameChanger,
         // Read into `notLegal` (banned mark handoff): a banned commander's Shopping row draws the `!`.
         commanderLegal: cards.commanderLegal,
+        unreleased: cards.unreleased,
         // The pair THIS statement matched against. The deck row is a separate statement in the
         // same wave, so a commander change committing between the two would hand them different
         // pairs; the page names its commanders from these columns, never from the deck row's.
@@ -373,6 +374,7 @@ export function deckDetailReads(deckId: string, userId: string) {
         gameChanger: cards.gameChanger,
         // Read into `notLegal` (banned mark handoff, C2).
         commanderLegal: cards.commanderLegal,
+        unreleased: cards.unreleased,
         owned: ownedSql,
         quantity: deckCards.quantity,
         auto: deckCards.auto,
@@ -553,12 +555,12 @@ export async function getDeckDetail(
   const pinFor = (oracleId: string) => pinArt.get(unownedPinKey(deckId, oracleId));
 
   /** A commander drawn from the player's own copy where they have one. */
-  const asCommander = ({ commanderLegal, ...row }: typeof commanderRow): DeckCommander => {
+  const asCommander = ({ commanderLegal, unreleased, ...row }: typeof commanderRow): DeckCommander => {
     const own = resolved.get(row.oracleId);
     const pin = row.owned ? undefined : pinFor(row.oracleId);
     return {
       ...row,
-      ...notLegalFlag({ commanderLegal, layout: row.layout, typeLine: row.typeLine }),
+      ...notLegalFlag({ commanderLegal, unreleased, layout: row.layout, typeLine: row.typeLine }),
       proxied: proxiedIds.has(row.oracleId),
       owned: row.owned,
       availability: row.owned ? (availability?.get(row.oracleId) ?? null) : null,

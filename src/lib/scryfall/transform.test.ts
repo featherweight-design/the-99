@@ -18,7 +18,7 @@ describe("toCardRow", () => {
       scryfallId: "83f43730-1c1f-4150-8771-d901c54bedd4",
       name: "Sol Ring", manaCost: "{1}", cmc: 1, colorIdentity: [],
       typeLine: "Artifact", oracleText: "{T}: Add {C}{C}.", keywords: [],
-      commanderLegal: true, rarity: "uncommon",
+      commanderLegal: true, unreleased: false, rarity: "uncommon",
       imageUri: "https://cards.scryfall.io/normal/x.jpg",
       artCropUri: null,
       layout: "normal", backImageUri: null,
@@ -89,6 +89,21 @@ describe("toCardRow", () => {
   it("marks banned cards commanderLegal=false", () => {
     const row = toCardRow({ ...solRing, legalities: { commander: "banned" } });
     expect(row?.commanderLegal).toBe(false);
+    expect(row?.unreleased).toBe(false);
+  });
+
+  // Scryfall reads a previewed card `not_legal` until its street date (Gargantos, the Endbringer, MDC, out Apr 9 2027).
+  it("marks a not_legal card dated after today unreleased, and leaves it not legal", () => {
+    const row = toCardRow({ ...solRing, legalities: { commander: "not_legal" }, released_at: "2027-04-09" }, "2026-12-19");
+    expect(row?.commanderLegal).toBe(false);
+    expect(row?.unreleased).toBe(true);
+  });
+
+  it("never marks a released, banned or legal card unreleased", () => {
+    expect(toCardRow({ ...solRing, legalities: { commander: "not_legal" }, released_at: "2026-12-19" }, "2026-12-19")?.unreleased).toBe(false);
+    expect(toCardRow({ ...solRing, legalities: { commander: "banned" }, released_at: "2027-04-09" }, "2026-12-19")?.unreleased).toBe(false);
+    expect(toCardRow({ ...solRing, legalities: { commander: "legal" }, released_at: "2027-04-09" }, "2026-12-19")?.unreleased).toBe(false);
+    expect(toCardRow({ ...solRing, legalities: { commander: "not_legal" } }, "2026-12-19")?.unreleased).toBe(false);
   });
 
   it("uses card_faces for oracle text and image on double-faced cards", () => {

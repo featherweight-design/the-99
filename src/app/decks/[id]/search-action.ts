@@ -141,6 +141,8 @@ export async function searchCards(
         match.where,
         colorIdentity === null ? undefined : withinColorIdentity(colorIdentity),
         eq(cards.commanderLegal, legal),
+        // A card not out yet is `not_legal` only until its street date: never listed as a held "! Not legal" row.
+        legal ? undefined : eq(cards.unreleased, false),
         // Sticker sheets are commander-legal on Scryfall and are never one of the 99 (isGameCard).
         isGameCardWhere(),
         ownedOnly ? sql`${ownedQtySql} > 0` : undefined,
@@ -227,7 +229,7 @@ export async function notLegalMatch(
       .select({ name: cards.name, inIdentity })
       .from(cards)
       .leftJoin(match.flavorHits, eq(match.flavorHits.oracleId, cards.oracleId))
-      .where(and(match.where, eq(cards.commanderLegal, legal), isGameCardWhere()))
+      .where(and(match.where, eq(cards.commanderLegal, legal), legal ? undefined : eq(cards.unreleased, false), isGameCardWhere()))
       .orderBy(desc(inIdentity), match.rank, cards.name)
       .limit(1);
   const [[legal], [notLegal]] = await Promise.all([firstWith(true), firstWith(false)]);

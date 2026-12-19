@@ -68,6 +68,7 @@ const raw = (over: Partial<RawCollectionRow> = {}): RawCollectionRow => ({
   name: "Sol Ring", typeLine: "Artifact", manaCost: "{1}", cmc: 2, oracleText: null,
   gameChanger: false,
   commanderLegal: true,
+  unreleased: false,
   keywords: [], rarity: "uncommon", colorIdentity: [],
   layout: "normal", backImageUri: null,
   scryfallId: null,
@@ -1178,6 +1179,11 @@ describe("not legal in Commander on the browse payload (banned mark handoff, B3)
   it("never flags cardboard that is not a game card", () => {
     const [plane] = aggregateCollection([raw({ commanderLegal: false, layout: "planar", typeLine: "Plane — Dominaria" })]);
     expect(plane.notLegal).toBeUndefined();
+  });
+
+  it("never flags a card that is not out yet (Scryfall reads it not_legal until its street date)", () => {
+    const [preview] = aggregateCollection([raw({ commanderLegal: false, unreleased: true })]);
+    expect(preview.notLegal).toBeUndefined();
   });
 
   it("keeps the flag on the list card the wire carries", () => {

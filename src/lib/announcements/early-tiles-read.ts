@@ -135,7 +135,7 @@ export async function loadEarlyListsBySet(userId: string, sets: readonly Upcomin
     cardIds.length === 0 ? [] : db
       .select({
         oracleId: cards.oracleId, name: cards.name, typeLine: cards.typeLine, manaCost: cards.manaCost, layout: cards.layout,
-        colorIdentity: cards.colorIdentity, imageUri: cards.imageUri, legal: cards.commanderLegal,
+        colorIdentity: cards.colorIdentity, imageUri: cards.imageUri, legal: cards.commanderLegal, unreleased: cards.unreleased,
       })
       .from(cards)
       .where(inArray(cards.oracleId, cardIds)),

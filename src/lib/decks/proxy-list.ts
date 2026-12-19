@@ -65,7 +65,7 @@ export async function loadProxyList(userId: string, store: Store = "manapool"): 
     decks: { id: string; name: string }[];
     commander: boolean;
     layout: string | null;
-    commander_legal: boolean;
+    commander_legal: boolean; unreleased: boolean;
   }>(sql`
     with held as (
       -- Every LIVE proxy: a mark whose card the deck still holds, by the same
@@ -128,7 +128,7 @@ export async function loadProxyList(userId: string, store: Store = "manapool"): 
       c.cmc,
       c.image_uri,
       c.layout,
-      c.commander_legal,
+      c.commander_legal, c.unreleased,
       printing.set_code,
       printing.rarity,
       b.decks,
@@ -176,7 +176,7 @@ export async function loadProxyList(userId: string, store: Store = "manapool"): 
     rarity: ownedArt.has(r.oracle_id) ? null : openingFor(r.oracle_id) ? openingFor(r.oracle_id)!.rarity : r.rarity,
     decks: r.decks ?? [],
     commander: r.commander,
-    ...notLegalFlag({ commanderLegal: r.commander_legal, layout: r.layout, typeLine: r.type_line }),
+    ...notLegalFlag({ commanderLegal: r.commander_legal, unreleased: r.unreleased, layout: r.layout, typeLine: r.type_line }),
     price: prices.prices.get(r.oracle_id) ?? null,
   })),
   };
