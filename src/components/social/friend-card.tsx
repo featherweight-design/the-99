@@ -59,7 +59,7 @@ export function FriendCard({
   up: boolean;
   /** The arrival turn waits its 200ms beat; a decline's turn back starts at once. */
   arrival?: boolean;
-  /** The expired card: the back at .42, in grayscale (L3). */
+  /** The expired card (K8 O2): the back in grayscale inside a dashed edge, its word in the muted ink; never translucent. */
   dim?: boolean;
   /** The newcomer's 150×210 card, tilted -3° (`/join`, `/sign-up`). */
   compact?: boolean;
@@ -148,10 +148,11 @@ export function MiniCardBack() {
 }
 
 // An expired card is out (K8 O2): never translucent. Its colour goes (grayscale) and its solid inset edge becomes a dashed
-// one in the same width and ink; the drop shadow stays, so it still sits on the page. Its word drops to the muted ink.
+// outline in the same width, in the dashed ink (`--border-dashed`, as O1 and the expired QR); an outline takes no layout, so
+// nothing inside moves. The drop shadow stays, so it still sits on the page. Its word drops to the muted ink.
 const BACK_EDGE = {
-  compact: { in: "shadow-[0_40px_88px_rgba(0,0,0,.6),inset_0_0_0_2px_var(--border-strong)]", out: "shadow-[0_40px_88px_rgba(0,0,0,.6)] [border:2px_dashed_var(--border-strong)]" },
-  full: { in: "shadow-[0_34px_70px_rgba(0,0,0,.6),inset_0_0_0_1px_var(--border-strong)]", out: "shadow-[0_34px_70px_rgba(0,0,0,.6)] [border:1px_dashed_var(--border-strong)]" },
+  compact: { in: "shadow-[0_40px_88px_rgba(0,0,0,.6),inset_0_0_0_2px_var(--border-strong)]", out: "shadow-[0_40px_88px_rgba(0,0,0,.6)] outline-2 outline-dashed -outline-offset-2 outline-[color:var(--border-dashed)]" },
+  full: { in: "shadow-[0_34px_70px_rgba(0,0,0,.6),inset_0_0_0_1px_var(--border-strong)]", out: "shadow-[0_34px_70px_rgba(0,0,0,.6)] outline-1 outline-dashed -outline-offset-1 outline-[color:var(--border-dashed)]" },
 } as const;
 
 // The compact back is the 300×419 box at .5, so the board's 150×210 values are doubled here (pr5 table, Card back and

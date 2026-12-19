@@ -64,6 +64,9 @@ describe("WelcomeStrip, by state", () => {
     expect(s.textContent).toContain("You’ve used all 15 welcome credits.");
     expect(within(s).getByRole("link", { name: welcomeCreditsCopy.strip.more }).getAttribute("href")).toBe("/credits");
     expect(within(s).queryByRole("button", { name: welcomeCreditsCopy.strip.where })).toBeNull();
+    // K8 O3: the used-up mark draws in the muted ink, never translucent.
+    expect(s.innerHTML).toContain("border-[color:var(--fg-muted)]");
+    expect(s.innerHTML).not.toMatch(/opacity-50|saturate-/);
   });
 
   it("used up, teaser off: the free credit line and no link", () => {

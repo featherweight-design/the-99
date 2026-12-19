@@ -144,7 +144,7 @@ export function InviteQr({
             </div>
           </div>
         ) : (
-          // An expired code is out (K8 O2): no code is drawn, only the empty slot at the code's size (About si3), dashed,
+          // An expired code is out (K8 O2): no code is drawn, only the empty slot at the live ring's size (About si3), dashed,
           // holding the expired word in the muted ink. Nothing in it can be scanned.
           <div
             data-qr-slot=""
