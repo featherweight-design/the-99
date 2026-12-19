@@ -2,6 +2,8 @@
 // press brings the player to (HANDOFF §6), whose every way back leads to those results and whose
 // create carries the answers to the fill.
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { avail, heldBy } from "../commanders/availability-fixture";
+import { availabilityCopy } from "../../lib/copy/availability";
 import { describe, expect, it, vi } from "vitest";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
 import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
@@ -94,8 +96,8 @@ describe("CreatePreFilled", () => {
 
   it("draws the picks the commander page carried, says each option keeps them, and links back", () => {
     const picks = [
-      { oracleId: "0000aaaa-0000-4000-8000-0000000000a1", name: "Sol Ring", imageUri: null, owned: true },
-      { oracleId: "0000aaaa-0000-4000-8000-0000000000a2", name: "Arcane Signet", imageUri: null, owned: false },
+      { oracleId: "0000aaaa-0000-4000-8000-0000000000a1", name: "Sol Ring", imageUri: null, owned: true, availability: null },
+      { oracleId: "0000aaaa-0000-4000-8000-0000000000a2", name: "Arcane Signet", imageUri: null, owned: false, availability: null },
     ];
     render(<CreatePreFilled {...base} selectedOracleIds={picks.map((p) => p.oracleId)} picks={picks} commanderHref="/commanders/gishath" />);
     const block = screen.getByTestId("build-picks");
@@ -105,6 +107,19 @@ describe("CreatePreFilled", () => {
     expect(block.textContent).toContain(guidedBuildCopy.choice.picks.kept);
     expect(screen.getByRole("link", { name: "Change on Gishath’s page" }).getAttribute("href")).toBe("/commanders/gishath");
     expect(screen.getByRole("radio", { name: /Just the commander/ }).closest("label")!.textContent).toContain("your 2 picks and 97 empty slots");
+  });
+
+  it("draws a held pick's capacity chip without naming the deck (commander page R2, C4)", () => {
+    const picks = [
+      { oracleId: "0000aaaa-0000-4000-8000-0000000000a1", name: "Sol Ring", imageUri: null, owned: true, availability: heldBy("Elves") },
+      { oracleId: "0000aaaa-0000-4000-8000-0000000000a2", name: "Arcane Signet", imageUri: null, owned: true, availability: avail("free") },
+    ];
+    render(<CreatePreFilled {...base} selectedOracleIds={picks.map((p) => p.oracleId)} picks={picks} commanderHref="/commanders/gishath" />);
+    const block = screen.getByTestId("build-picks");
+    const items = block.querySelectorAll("li");
+    expect(items[0].textContent).toContain(availabilityCopy.marker.hard);
+    expect(items[0].textContent).not.toContain("Elves");
+    expect(items[1].textContent).not.toContain(availabilityCopy.marker.hard);
   });
 
   it("draws no picks block without picks", () => {

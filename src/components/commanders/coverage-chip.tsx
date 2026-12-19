@@ -23,6 +23,7 @@ import { OwnershipDot } from "../ui/ownership-dot";
 import { AvailabilityMarker, markerAria } from "../ui/availability-marker";
 import { availabilityState, drawsMarker } from "../../lib/decks/availability";
 import type { JSX } from "react";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 
 export const COVERAGE_CAP = { desktop: 12, phone: 6 } as const;
 export const COVERAGE_EXPANDED_CAP = 40;
@@ -292,9 +293,8 @@ export function CoverageDisclosure({
   onToggle,
 }: {
   width: "desktop" | "phone";
-  /** The role's whole card count — not the overflow. Both widths announce the
-      same number, so it has to be the role's total; only the desktop chip's
-      visible label counts the remainder. */
+  /** The role's whole card count — not the overflow. Both widths draw and announce
+      the same number (commander page R1, K6), so it has to be the role's total. */
   total: number;
   role: string;
   expanded: boolean;
@@ -312,7 +312,7 @@ export function CoverageDisclosure({
       : recommendationsCopy.coverage.showAllAria(n, role);
 
   if (width === "phone") {
-    // Full-width 44px dashed row. Text is "Show all N" or "Show fewer".
+    // The accent underline link (commander page R1, K6). Text is "Show all N" or "Show fewer".
     return (
       <button
         type="button"
@@ -324,10 +324,9 @@ export function CoverageDisclosure({
             ? recommendationsCopy.coverage.showFewerAria(role)
             : collapsedAria
         }
-        className="flex w-full items-center justify-center rounded-[8px] border border-dashed border-border-strong"
-        style={{ minHeight: "44px" }}
+        className={`${TOUCH_HIT_INLINE} self-start my-[13px] cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:my-[6px]`}
       >
-        <span className="font-mono text-[12px] text-accent-text">
+        <span>
           {expanded
             ? recommendationsCopy.coverage.showFewer
             : recommendationsCopy.coverage.showAll(n)}
@@ -348,13 +347,12 @@ export function CoverageDisclosure({
           ? recommendationsCopy.coverage.showFewerAria(role)
           : collapsedAria
       }
-      className="inline-flex items-center rounded-full border border-dashed border-border-strong"
-      style={{ padding: "0 12px", height: 28 }}
+      className={`${TOUCH_HIT_INLINE} self-start my-[13px] cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:my-[6px]`}
     >
-      <span className={`font-mono text-[11px] ${expanded ? "text-fg-faint" : "text-accent-text"}`}>
+      <span>
         {expanded
           ? recommendationsCopy.coverage.showFewer
-          : recommendationsCopy.coverage.moreChips(String(total - COVERAGE_CAP.desktop))}
+          : recommendationsCopy.coverage.showAll(n)}
       </span>
     </button>
   );

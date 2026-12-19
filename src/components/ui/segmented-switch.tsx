@@ -31,6 +31,8 @@ export type Segment<T extends string> = {
   data?: Record<`data-${string}`, string>;
   /** Being read: the segment says so (`aria-busy`) and draws the busy edge along its bottom. */
   busy?: boolean;
+  /** Nothing to show (a filter value with no cards): native `disabled`, dimmed to the one 0.5 (pending pattern K5). */
+  disabled?: boolean;
 };
 
 /** One segment's box (handoff 2a): a 44px target at phone, content height from `md:`. */
@@ -116,7 +118,7 @@ export function SegmentedSwitch<T extends string>({
     <div
       role={kind === "tabs" ? "tablist" : "radiogroup"}
       aria-label={ariaLabel}
-      onKeyDown={(e) => onSegmentKeys(e, values, idOf, pick)}
+      onKeyDown={(e) => onSegmentKeys(e, values, idOf, pick, (v) => v !== value && segments.some((seg) => seg.value === v && seg.disabled === true))}
       {...data}
       className={`flex items-stretch gap-[2px] rounded-[9px] border border-solid border-[color:var(--border-strong)] ${sized.well} ${
         fill ? "w-full md:inline-flex md:w-auto" : "inline-flex w-auto"
@@ -149,11 +151,12 @@ export function SegmentedSwitch<T extends string>({
             aria-checked={kind === "radio" ? chosen : undefined}
             aria-label={s.ariaLabel}
             aria-busy={s.busy ? true : undefined}
+            disabled={s.disabled && !chosen ? true : undefined}
             tabIndex={s.value === stop ? 0 : -1}
             onClick={() => pick(s.value)}
             {...s.data}
             style={own ? ({ "--seg-ink": own } as CSSProperties) : undefined}
-            className={`${BUSY_HOST} ${segment} ${share} ${ink} ${filled ? "font-semibold bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] [box-shadow:inset_0_0_0_1px_var(--accent)]" : rest}`}
+            className={`${BUSY_HOST} ${segment} ${share} ${ink} ${filled ? "font-semibold bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] [box-shadow:inset_0_0_0_1px_var(--accent)]" : rest} disabled:cursor-default disabled:opacity-50 disabled:hover:brightness-100`}
           >
             {s.label}
             {s.count !== undefined && s.count !== null ? <>{" "}{s.count}</> : null}

@@ -63,6 +63,8 @@ export function FacetStrip({
         return {
           value: facet,
           ariaLabel: synergyCopy.facet.itemAria(label, countStr),
+          // A type with no cards here is unavailable: it dims and takes no press (commander page R1, K5).
+          disabled: counts[facet] === 0,
           label:
             facet === "spell" ? (
               <>

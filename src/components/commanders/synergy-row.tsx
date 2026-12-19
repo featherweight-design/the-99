@@ -287,35 +287,6 @@ export function SynergyRow({
             >
               {inclusionMobileDisplay}
             </span>
-            {/* The slot's third home. No second line and no new row: 52px stays
-                52px, and the clause joins the figures it belongs beside. */}
-            {!card.owned ? (
-              <>
-                <span aria-hidden="true" style={{ color: "var(--fg-locked)" }}>·</span>
-                {/* FULL density, not `collapsed`. Collapsed draws a bare `$`
-                    and moves the figure to `sr-only` — which is right on a list
-                    being scanned, and wrong here: the whole point of this slot on
-                    the phone is that a card you would have to buy says what it
-                    costs before you plan around it. Hiding the amount from the
-                    reader who can see would leave the About entry's own key line
-                    false at the width most people read on. */}
-                <BuyTag variant="row" price={card.price} newestAsOf={newestAsOf} />
-              </>
-            ) : drawsMarker(card) ? (
-              <>
-                <span aria-hidden="true" style={{ color: "var(--fg-locked)" }}>·</span>
-                <AvailabilityMarker
-                  availability={card.availability}
-                  nameless
-                  spoken={false}
-                  seam={selected ? "var(--elevated-hover)" : "var(--surface)"}
-                  // The meta line's own 10px. It inherited before, which happened
-                  // to be right and was not stated — and the probe could not
-                  // measure a size nothing declared.
-                  className="flex-none font-mono text-[10px]"
-                />
-              </>
-            ) : null}
           </div>
         )}
       </div>
@@ -379,11 +350,10 @@ export function SynergyRow({
         </span>
       )}
 
-      {/* Slot 5b: availability — desktop only. On the phone it rides the meta
-          line under the name, where a 52px row has no second column to give. */}
-      {!isPhone && (
-        <AvailabilitySlot card={card} newestAsOf={newestAsOf} selected={selected} />
-      )}
+      {/* Slot 5b: availability, at every width (commander page R2, C2). On the phone it is the row's right-hand column
+          before the press, as Shopping's buy tag column is, so the meta line under the name holds the two figures alone
+          and never wraps. One chip: the buy tag for a card you don't own, the capacity marker for one you do. */}
+      <AvailabilitySlot card={card} newestAsOf={newestAsOf} selected={selected} />
 
       {/* Slot 6: toggle button */}
       {/* Toggle: background/border/color are state-driven — genuinely dynamic,

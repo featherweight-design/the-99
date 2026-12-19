@@ -4,7 +4,6 @@
 
 import { drawsMarker } from "../../lib/decks/availability";
 import { commanderGradient } from "../../lib/cards/gradients";
-import { WUBRG_COLOR } from "../../lib/collection/browse";
 import { fitSegments } from "../../lib/recs/format";
 import { colorLabel } from "../../lib/decks/format";
 import { POOL_WEIGHT, ROLES_WEIGHT, SYNERGY_WEIGHT } from "../../lib/recs/score";
@@ -31,6 +30,7 @@ import {
 } from "./synergy-selection";
 import type { SynergyCard } from "../../lib/commanders/synergy-cards";
 import { PRIMARY } from "../ui/button";
+import { DeckBox, DeckBoxBand } from "../decks/deck-box";
 import { ArtLayer } from "../ui/art-layer";
 import { BandKicker, CommanderHideProvider, HeroRankClause, HiddenNote, HideLine } from "./hide-commander";
 
@@ -80,22 +80,9 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps) 
   const rankClause = <HeroRankClause rank={rank} isBestFit={isBestFit} isPhone={isPhone} />;
 
   return (
-    <div
-      className="rounded-[14px]"
-      style={{
-        background: "var(--surface-rail)",
-        border: "1px solid var(--border)",
-        padding: "22px 24px",
-      }}
-    >
-      {/* "FIT FOR YOUR COLLECTION" label */}
-      <p
-        className="m-0 font-mono uppercase"
-        style={{ fontSize: 11, letterSpacing: "0.14em", color: "var(--fg-faint)" }}
-      >
-        {explainedCopy.score.label}
-      </p>
-
+    <DeckBox className="!mt-0">
+      <DeckBoxBand title={explainedCopy.score.label} aside={rankClause} />
+      <div className="px-[14px] pb-[16px] pt-[14px] md:px-[16px]">
       {/* Which pool the figure below was scored against. Only the free mode says
           so: the canonical one is what "your collection" in the label already
           means, and a page that names its scope only when the scope is unusual
@@ -111,7 +98,7 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps) 
 
       {/* Score row. On phone the figure and its denominator take the full content box,
           so the rank clause drops to its own line rather than shrinking. */}
-      <div className="mt-[8px]">
+      <div>
         <div className="flex items-baseline gap-[8px]">
           <span className="sr-only">
             {explainedCopy.score.scoreAria(c.score, c.measurableTotal)}
@@ -132,9 +119,7 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps) 
               ? explainedCopy.score.denominator
               : explainedCopy.score.denominatorMeasurable(c.measurableTotal)}
           </span>
-          {!isPhone && rankClause}
         </div>
-        {isPhone && <div style={{ marginTop: 6 }}>{rankClause}</div>}
       </div>
 
       {/* Fit bar — 12px height for detail hero */}
@@ -194,7 +179,8 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps) 
           </span>
         </div>
       )}
-    </div>
+      </div>
+    </DeckBox>
   );
 }
 
@@ -434,37 +420,8 @@ export function CommanderDetail({
           roleTargets={c.roleTargets}
           committedSupport={c.committedSupport}
           width="phone"
+          foot={commandersCopy.pool.foot(c.colorPoolSize, colorLabel(c.colorIdentity))}
         />
-
-        {/* The Pool section */}
-        <div>
-          <div className="mb-[12px]">
-            <h2
-              className="font-display font-[600] m-0"
-              style={{ fontSize: 20, color: "var(--fg)" }}
-            >
-              {commandersCopy.pool.heading}
-            </h2>
-            <p
-              className="m-0 font-mono"
-              style={{ fontSize: 12, color: "var(--fg-faint)" }}
-            >
-              {commandersCopy.pool.size(c.colorPoolSize)}
-            </p>
-            <p
-              className="m-0"
-              style={{
-                fontSize: 13.5,
-                color: "var(--fg-body)",
-                lineHeight: 1.6,
-                margin: "8px 0 0",
-                maxWidth: 640,
-              }}
-            >
-              {commandersCopy.pool.caption(commanderDisplayName(c))}
-            </p>
-          </div>
-        </div>
 
         {/* Role Coverage section */}
         <CoverageSection
@@ -482,24 +439,9 @@ export function CommanderDetail({
 
         {/* EDHREC Synergy section (mobile) */}
         {c.fitSynergy !== null && c.edhrecTotal !== null && synergyCards.length > 0 ? (
-          <div
-            style={{
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-              borderRadius: 16,
-              padding: "16px 14px",
-            }}
-          >
-            <div className="mb-[12px]">
-              <h2
-                className="font-display font-[600] m-0"
-                style={{ fontSize: 20, color: "var(--fg)" }}
-              >
-                {commandersCopy.synergy.heading}
-              </h2>
-              {/* The sub-caption belongs to the panel (brief §panel structure);
-                  printing it here as well drew it twice. */}
-            </div>
+          <DeckBox className="!mt-0">
+            <DeckBoxBand title={commandersCopy.synergy.heading} count={commandersCopy.synergy.count(synergyCards.length)} />
+            <div className="px-[14px] py-[14px]">
             <SelectableSynergyPanel
               width="phone"
               cards={synergyCards}
@@ -507,27 +449,20 @@ export function CommanderDetail({
               ownedCount={c.edhrecOwnedCount ?? 0}
               edhrecTotal={c.edhrecTotal}
             />
-          </div>
+            </div>
+          </DeckBox>
         ) : c.synergyState === "degraded" ? (
           /* Only an outage gets the outage sentence. The panel also stays down
              for a commander EDHREC does not index and for one whose rows are
              all excluded, and neither is EDHREC being unreachable — the
              FitHero note above already names those states correctly. */
-          <div
-            className="flex items-center gap-[8px] rounded-[7px]"
-            style={{
-              background: "var(--elevated-hover)",
-              border: "1px solid var(--border-strong)",
-              padding: "7px 11px",
-            }}
-          >
-            <span
-              className="font-mono"
-              style={{ fontSize: 10, color: "var(--fg-locked)" }}
-            >
+          /* The outage keeps the section's box (commander page R1, K1): its head, and the sentence as its body. */
+          <DeckBox className="!mt-0">
+            <DeckBoxBand title={commandersCopy.synergy.heading} />
+            <p className="m-0 px-[14px] py-[14px] font-mono text-[11.5px] text-[color:var(--fg-faint)] md:px-[16px]">
               {commandersCopy.synergy.hidden}
-            </span>
-          </div>
+            </p>
+          </DeckBox>
         ) : null}
       </div>
 
@@ -610,26 +545,15 @@ export function CommanderDetail({
 
           {/* Identity pip row (below card) */}
           {c.colorIdentity.length > 0 && (
-            <div className="flex items-center gap-[5px]">
-              {c.colorIdentity.map((color) => (
-                <span
-                  key={color}
-                  className="block rounded-full shrink-0"
-                  style={{
-                    width: 16,
-                    height: 16,
-                    background: WUBRG_COLOR[color] ?? "var(--fg-faint)",
-                    boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.4)",
-                  }}
-                />
-              ))}
+            <div className="flex items-center gap-[8px]">
+              <IdentityPips colorIdentity={c.colorIdentity} size={12} />
               {/* The identity's NAME, not its letters. `GRU` is the pips again
                   in a second alphabet — the swatches beside it already carry the
                   colours — where `Temur` is the word a player uses for the
                   combination. `colorLabel` is the same namer every deck surface
                   uses, so a commander and the deck it leads cannot disagree. */}
               <span
-                className="font-mono ml-[4px]"
+                className="font-mono"
                 style={{ fontSize: 12, color: "var(--fg-faint)" }}
               >
                 {colorLabel(c.colorIdentity)}
@@ -652,7 +576,7 @@ export function CommanderDetail({
         </div>
 
         {/* Right column — scrolling */}
-        <div className="flex flex-col gap-[32px]">
+        <div className="flex flex-col gap-[16px]">
           {/* Hidden: the note leads the right column. */}
           <HiddenNote />
 
@@ -667,35 +591,8 @@ export function CommanderDetail({
             roleTargets={c.roleTargets}
             committedSupport={c.committedSupport}
             width="desktop"
+            foot={commandersCopy.pool.foot(c.colorPoolSize, colorLabel(c.colorIdentity))}
           />
-
-          {/* The Pool section */}
-          <div>
-            <h2
-              className="font-display font-[600] m-0"
-              style={{ fontSize: 20, color: "var(--fg)" }}
-            >
-              {commandersCopy.pool.heading}
-            </h2>
-            <p
-              className="m-0 font-mono"
-              style={{ fontSize: 12, color: "var(--fg-faint)" }}
-            >
-              {commandersCopy.pool.size(c.colorPoolSize)}
-            </p>
-            <p
-              className="m-0"
-              style={{
-                fontSize: 13.5,
-                color: "var(--fg-body)",
-                lineHeight: 1.6,
-                margin: "8px 0 0",
-                maxWidth: 640,
-              }}
-            >
-              {commandersCopy.pool.caption(commanderDisplayName(c))}
-            </p>
-          </div>
 
           {/* Role Coverage section */}
           <CoverageSection
@@ -713,22 +610,9 @@ export function CommanderDetail({
 
           {/* EDHREC Synergy section */}
           {c.fitSynergy !== null && c.edhrecTotal !== null && synergyCards.length > 0 ? (
-            <div
-              style={{
-                background: "var(--surface)",
-                border: "1px solid var(--border)",
-                borderRadius: 16,
-                padding: "26px 28px",
-              }}
-            >
-              <h2
-                className="font-display font-[600] m-0"
-                style={{ fontSize: 20, color: "var(--fg)" }}
-              >
-                {commandersCopy.synergy.heading}
-              </h2>
-              {/* The sub-caption belongs to the panel (brief §panel structure);
-                  printing it here as well drew it twice. */}
+            <DeckBox className="!mt-0">
+              <DeckBoxBand title={commandersCopy.synergy.heading} count={commandersCopy.synergy.count(synergyCards.length)} />
+              <div className="px-[16px] pb-[16px] pt-[2px]">
               <SelectableSynergyPanel
                 width="desktop"
                 cards={synergyCards}
@@ -736,26 +620,18 @@ export function CommanderDetail({
                 ownedCount={c.edhrecOwnedCount ?? 0}
                 edhrecTotal={c.edhrecTotal}
               />
-            </div>
+              </div>
+            </DeckBox>
           ) : c.synergyState === "degraded" ? (
             /* Same gate as the phone column: the outage sentence is for an
                outage, not for every reason the panel might not mount. */
-            <div
-              className="flex items-center gap-[9px] rounded-[7px]"
-              style={{
-                background: "var(--elevated-hover)",
-                border: "1px solid var(--border-strong)",
-                padding: "7px 11px",
-                width: "fit-content",
-              }}
-            >
-              <span
-                className="font-mono"
-                style={{ fontSize: 11, color: "var(--fg-faint)" }}
-              >
-                {commandersCopy.synergy.hidden}
-              </span>
-            </div>
+            /* The outage keeps the section's box (commander page R1, K1): its head, and the sentence as its body. */
+          <DeckBox className="!mt-0">
+            <DeckBoxBand title={commandersCopy.synergy.heading} />
+            <p className="m-0 px-[14px] py-[14px] font-mono text-[11.5px] text-[color:var(--fg-faint)] md:px-[16px]">
+              {commandersCopy.synergy.hidden}
+            </p>
+          </DeckBox>
           ) : null}
         </div>
       </div>

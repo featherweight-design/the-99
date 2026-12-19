@@ -306,14 +306,14 @@ describe("CoverageDisclosure", () => {
         onToggle={vi.fn()}
       />,
     );
-    // The visible label stays "+5 more"; the accessible name spells the role out.
-    expect(screen.getByText(/\+5 more/)).toBeInTheDocument();
+    // The visible label is the app's "Show all N" link (commander page R1, K6); the accessible name spells the role out.
+    expect(screen.getByText("Show all 17")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Show all 17 ramp cards/i }),
     ).toBeInTheDocument();
   });
 
-  it("paints the desktop label accent while it can still expand, faint once it cannot", () => {
+  it("draws the desktop disclosure as the accent underline link, open or closed (commander page R1, K6)", () => {
     const { rerender } = render(
       <CoverageDisclosure
         width="desktop"
@@ -324,7 +324,9 @@ describe("CoverageDisclosure", () => {
         onToggle={vi.fn()}
       />,
     );
-    expect(screen.getByText(/\+5 more/)).toHaveClass("text-accent-text");
+    const link = screen.getByRole("button", { name: /Show all 17 ramp cards/i });
+    expect(link.className).toContain("underline");
+    expect(link.className).not.toContain("dashed");
 
     rerender(
       <CoverageDisclosure
@@ -336,7 +338,7 @@ describe("CoverageDisclosure", () => {
         onToggle={vi.fn()}
       />,
     );
-    expect(screen.getByText(/Show fewer/)).toHaveClass("text-fg-faint");
+    expect(screen.getByText(/Show fewer/)).toBeInTheDocument();
   });
 
   it("phone reads 'Show all N' with the count", () => {
