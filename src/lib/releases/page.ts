@@ -11,11 +11,10 @@ import { db } from "../../db";
 import { releaseCopy as c } from "../copy/release";
 import { canLeadADeck } from "../decks/commander-picker";
 import { newSetFitsQuery, type NewSetFitRow } from "../feed/new-set-fits";
-import { LORE_ARCS } from "../lore/arcs";
-import { publishAt } from "../lore/schedule";
+import { loreEnabled } from "../lore/flag";
 import { loadPreconList } from "../precons/list-read";
 import type { PreconRow } from "../precons/list";
-import { readOutWeeks } from "../public/lore";
+import { readLatestOutOfArc, readOutWeeks } from "../public/lore";
 import { loadSetGrid, type PrintingPriceRow, type SetGrid } from "../sets/read";
 import { loadSetDeckFits } from "../sets/deck-fits";
 import { indexFiguresOf, placeCells, type Cell } from "../sets/completion";
@@ -25,7 +24,8 @@ import type { ThirdPartyName } from "../person-name/brand";
 import type { ReleaseThemeId } from "./themes";
 import { compareNames } from "../person-name";
 import { loadReleaseColourFits, releaseLegendsQuery, type ReleaseDeckFits, type ReleaseLegendRow } from "./fits";
-import type { ReleaseRecord } from "./records";
+import type { ReleasePrinting, ReleaseRecord } from "./records";
+import { releaseStory, type ReleaseStoryView } from "./story";
 import { captureServerError } from "../sentry/capture";
 
 type Reader = Pick<typeof db, "execute">;
@@ -38,7 +38,6 @@ export type HeroCard = { oracleId: string; name: string; image: string; art: str
 /** `more`: the main set's fits past the six cells drawn from md; `morePhone`: past the three a phone draws. */
 export type ReleaseDeck = { id: string; name: string; commander: string; cells: Cell[]; more: number; morePhone: number };
 export type ReleaseFriend = { publicId: string; name: ThirdPartyName; art: string | null; spares: number };
-export type ReleaseStoryPiece = { n: number; of: number; href: string; title: string; arc: string };
 export type ReleaseView = {
   code: string;
   name: string;
@@ -58,7 +57,8 @@ export type ReleaseView = {
   decks: ReleaseDeck[];
   commanders: Cell[];
   precons: PreconRow[];
-  story: { url: string; pieces: ReleaseStoryPiece[]; next: string | null };
+  /** The story block (Lore boost B1–B6): the release's arc and its lead, or no arc with Lore off. */
+  story: ReleaseStoryView;
   yourSet: { owned: number; of: number };
   /** Every card of the release, for the friends' spares read the route makes outside the cache (`loadReleaseFriends`). */
   oracleIds: string[];
@@ -151,19 +151,6 @@ export function friendRows(spares: readonly FriendSpare[]): ReleaseFriend[] {
   return [...by.values()].sort((a, b) => b.spares - a.spares || compareNames(a.name, b.name));
 }
 
-/** The arc's out pieces and the next one's date (C16), only with Lore on. */
-export function storyPieces(arcId: string | null, out: ReadonlyMap<string, ReadonlyMap<number, { slug: string | null }>>, asOf: Date): { pieces: ReleaseStoryPiece[]; next: string | null } {
-  const arc = arcId ? LORE_ARCS.find((a) => a.id === arcId) : undefined;
-  if (!arc) return { pieces: [], next: null };
-  const weeks = out.get(arc.id) ?? new Map();
-  const pieces = arc.weeks.flatMap((w, i): ReleaseStoryPiece[] => {
-    const slug = weeks.get(i + 1)?.slug;
-    return slug ? [{ n: i + 1, of: arc.weeks.length, href: `/lore/${slug}`, title: w.label, arc: arc.name }] : [];
-  });
-  const upcoming = arc.weeks.map((_, i) => publishAt(arc, i + 1)).find((at) => at > asOf);
-  return { pieces, next: pieces.length > 0 && upcoming ? shortDate(utcDay(upcoming)) : null };
-}
-
 /**
  * Friends with spares from the release (R8). Read on every request, apart from the cached page: a friend's spares change
  * without touching this reader's cache tag. A failed read leaves the block out and is reported.
@@ -186,6 +173,14 @@ function decksQuery(userId: string) {
     from decks d left join cards c on c.oracle_id = d.commander_oracle_id
     where d.user_id = ${userId}
     order by (select max(dg.played_at) from deck_games dg where dg.deck_id = d.id) desc nulls last, lower(d.name), d.id`;
+}
+
+/** The story art printing's art crop (Lore boost Q3). */
+export function storyArtQuery(pick: ReleasePrinting) {
+  return sql`select coalesce(pr.art_crop_uri, c.art_crop_uri) as art
+    from printings pr join cards c on c.oracle_id = pr.oracle_id
+    where pr.set_code = ${pick.set} and pr.collector_number = ${pick.number}
+    limit 1`;
 }
 
 /** The hero's three printings (left side, headliner, right side), as the catalog has them. */
@@ -218,7 +213,7 @@ export async function loadReleasePage(
   userId: string, record: ReleaseRecord, asOf: Date, store: Store, env: NodeJS.ProcessEnv, q: Reader = db,
 ): Promise<ReleaseView | null> {
   const fit = fitModeOn(record, asOf);
-  const [grids, deckRows, heroRows, legendRows, fitIds, setFits, precons, out] = await Promise.all([
+  const [grids, deckRows, heroRows, legendRows, fitIds, setFits, precons, out, latest, artRows] = await Promise.all([
     Promise.all(record.codes.map((code) => loadSetGrid(userId, code, store))),
     rowsOf<DeckRow>(q, decksQuery(userId)),
     rowsOf<HeroRow>(q, heroQuery(record)),
@@ -229,7 +224,9 @@ export async function loadReleasePage(
     // What the main set's page shows under `?deck=` from day 14 (EDHREC's rule); before, the colour fits (C12).
     fit === "edhrec" ? loadSetDeckFits(userId, record.code, q) : Promise.resolve(null),
     loadPreconList(userId).then((l) => l.rows),
-    env.LORE_ENABLED === "true" ? readOutWeeks(asOf) : Promise.resolve(new Map()),
+    loreEnabled(env) && record.loreArc ? readOutWeeks(asOf) : Promise.resolve(null),
+    loreEnabled(env) && record.loreArc ? readLatestOutOfArc(record.loreArc, asOf) : Promise.resolve(null),
+    record.storyArt ? rowsOf<{ art: string | null }>(q, storyArtQuery(record.storyArt)) : Promise.resolve([]),
   ]);
   const main = grids[0];
   if (!main) return null;
@@ -268,7 +265,7 @@ export async function loadReleasePage(
     decks,
     commanders,
     precons: setPrecons,
-    story: { url: record.storyUrl, ...storyPieces(record.loreArc, out, asOf) },
+    story: releaseStory(record, out && record.loreArc ? out.get(record.loreArc) ?? new Map() : null, latest, artRows[0]?.art ?? null, asOf),
     yourSet: { owned: figures.owned, of: figures.baseSetSize ?? mainCells.length },
     oracleIds: [...new Set(cells.all.map((x) => x.oracleId))],
     prices: present.flatMap((g) => g.prices),

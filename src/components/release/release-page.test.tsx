@@ -15,6 +15,9 @@ import { named } from "../../lib/person-name/mint";
 import { StoreProvider } from "../stores/store-provider";
 import { storeCopy } from "../../lib/copy/store";
 import { STORE_INFO } from "../../lib/stores/info";
+import { releaseStory } from "../../lib/releases/story";
+import { RELEASES } from "../../lib/releases/records";
+import { NEWS_SETTINGS_HREF } from "../../lib/feed/kinds";
 
 afterEach(() => {
   cleanup();
@@ -35,7 +38,7 @@ const view = (over: Partial<ReleaseView> = {}): ReleaseView => ({
     { oracleId: "b", name: "B", image: "b.jpg", art: null },
   ],
   decks: [], commanders: [], precons: [],
-  story: { url: "https://magic.wizards.com/en/story", pieces: [], next: null },
+  story: { url: "https://magic.wizards.com/en/story", plane: "Nauctis", arc: null, lead: null, next: null },
   yourSet: { owned: 14, of: 271 }, oracleIds: [], prices: [], newestAsOf: null,
   ...over,
 });
@@ -108,11 +111,44 @@ describe("ReleasePage", () => {
     expect(screen.getByRole("link", { name: c.friends.trade })).toHaveAttribute("href", "/friends/p1/spares");
   });
 
-  it("lists the arc's out pieces and the next date", () => {
-    render(<ReleasePage view={view({ story: { url: "https://x", pieces: [{ n: 1, of: 5, href: "/lore/tide", title: "The tide", arc: "Into Nauctis" }], next: "Feb 22" } })} />);
-    expect(screen.getByRole("link", { name: /The tide/ })).toHaveAttribute("href", "/lore/tide");
-    expect(screen.getByText("Into Nauctis · 1 of 5")).toBeInTheDocument();
-    expect(screen.getByText(c.story.nextOn("Feb 22"))).toBeInTheDocument();
+  describe("the story (Lore boost B1–B6)", () => {
+    const NAU = RELEASES[0];
+    const soon = releaseStory(NAU, new Map(), null, "citadel.jpg", new Date("2027-02-05T12:00:00Z"));
+    const piece = releaseStory(NAU, new Map([[1, { card: null, art: null, slug: "the-ocean-mother" }]]), {
+      slug: "the-ocean-mother", arcId: "into-nauctis", week: 1, title: "The Ocean Mother", hook: "Salinae keeps the tide.", writer: "Colin Griffith",
+      body: "One two three.", artNote: "", sources: [], publishAt: new Date("2027-02-15T14:00:00Z"), card: null,
+    }, null, new Date("2027-02-16T12:00:00Z"));
+
+    it("sits second, under the hero, led by the arc before its first Monday, out to Wizards, with the push line (B1, B2, B5)", () => {
+      const { container } = render(<ReleasePage view={view({ story: soon, commanders: [cell("9")] })} push />);
+      const blocks = [...container.querySelectorAll("[data-release-block]")].map((b) => b.getAttribute("data-release-block"));
+      expect(blocks.indexOf("release-story")).toBe(0);
+      expect(blocks.indexOf("release-story")).toBeLessThan(blocks.indexOf("release-commanders"));
+      expect(screen.getByRole("heading", { name: c.story.soonTitle("Nauctis") })).toBeInTheDocument();
+      expect(screen.getByText(c.story.soonKicker("Monday, Feb 15"))).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: c.story.wizardsPress })).toHaveAttribute("target", "_blank");
+      expect(screen.getByText(c.story.pushOn("Monday, Feb 15"))).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: c.story.pushOffDoor })).toBeNull();
+      expect(screen.queryByRole("link", { name: new RegExp(c.story.wizards) })).toBeNull();
+    });
+
+    it("offers the push in Settings when it is off, and no door where push cannot work (B5)", () => {
+      render(<ReleasePage view={view({ story: soon })} push={false} />);
+      expect(screen.getByRole("link", { name: c.story.pushOffDoor })).toHaveAttribute("href", NEWS_SETTINGS_HREF);
+      cleanup();
+      render(<ReleasePage view={view({ story: soon })} push={null} />);
+      expect(screen.getByText(c.story.pushOffLead("Monday, Feb 15"))).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: c.story.pushOffDoor })).toBeNull();
+    });
+
+    it("leads with the newest piece once out, with its byline and the Wizards link beside (B3)", () => {
+      render(<ReleasePage view={view({ story: piece })} push />);
+      expect(screen.getByRole("heading", { name: "The Ocean Mother" })).toBeInTheDocument();
+      expect(screen.getByText(c.story.pieceKicker(true, "Into Nauctis", 1, 5))).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: c.story.readPiece })).toHaveAttribute("href", "/lore/the-ocean-mother");
+      expect(screen.getByRole("link", { name: c.story.wizardsShort })).toHaveAttribute("target", "_blank");
+      expect(screen.getByText(/Colin Griffith/)).toBeInTheDocument();
+    });
   });
 });
 

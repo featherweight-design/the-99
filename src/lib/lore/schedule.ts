@@ -74,3 +74,8 @@ export function arcWeekOn(monday: string, arcs: readonly LoreArc[] = LORE_ARCS):
   }
   return null;
 }
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** This week's piece: out under a week (pieces go out Mondays, so the next one replaces it). `/lore` and the release page. */
+export const isThisWeek = (publishAt: Date, now: Date) => now.getTime() - publishAt.getTime() < WEEK_MS;

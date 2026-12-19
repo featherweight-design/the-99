@@ -12,6 +12,7 @@ import { storePreferenceEnabled } from "../../../lib/stores/flag";
 import { releaseEnabled } from "../../../lib/releases/flag";
 import { releaseByCode, releaseMoment } from "../../../lib/releases/records";
 import { loadReleaseFriends, loadReleasePage } from "../../../lib/releases/page";
+import { loadLorePush } from "../../../lib/releases/story-push";
 import { StoreProvider } from "../../../components/stores/store-provider";
 import { ReleasePage } from "../../../components/release/release-page";
 
@@ -35,11 +36,15 @@ export default async function ReleaseRoute({ params }: { params: Promise<{ code:
     ceilingSeconds: 600,
   });
   if (!view) notFound();
-  const friends = await loadReleaseFriends(userId, view.oracleIds);
+  // Read per request, apart from the cached page (Lore boost B5): Settings' push writes clear no list tag.
+  const [friends, push] = await Promise.all([
+    loadReleaseFriends(userId, view.oracleIds),
+    view.story.lead ? loadLorePush(userId, env) : Promise.resolve(null),
+  ]);
   return (
     <main>
       <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
-        <ReleasePage view={view} friends={friends} />
+        <ReleasePage view={view} friends={friends} push={push} />
       </StoreProvider>
     </main>
   );
