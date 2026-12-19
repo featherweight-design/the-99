@@ -1129,7 +1129,7 @@ describe("CommandersView · hiding a row", () => {
     expect(within(cards()[2]).getAllByText("3").length).toBeGreaterThan(0);
   });
 
-  it("brings a refused hide's row back where it was, with the shared toast", async () => {
+  it("brings a refused hide's row back where it was, with the line under it and Try again (W3)", async () => {
     hideCommanderAction.mockResolvedValue(false);
     view(results(3));
 
@@ -1140,13 +1140,15 @@ describe("CommandersView · hiding a row", () => {
     expect(undoRow("General 1")).toBeNull();
     expect(cards()[1]).toHaveTextContent("General 1");
     expect(glyph("General 1")).toHaveFocus();
-    const toast = screen.getByRole("alert");
-    expect(toast).toHaveTextContent("We couldn’t hide General 1.");
+    const line = screen.getByRole("alert");
+    expect(line).toHaveTextContent("We couldn’t hide General 1.");
+    // Under the row that came back, inside its item.
+    expect(line.closest("li")).toHaveTextContent("General 1");
 
     // Try again asks the same hide again.
     hideCommanderAction.mockResolvedValue(true);
     await act(async () => {
-      fireEvent.click(within(toast).getByRole("button", { name: hideCommanderCopy.retry }));
+      fireEvent.click(within(line.closest("[data-refusal-line]") as HTMLElement).getByRole("button", { name: hideCommanderCopy.retry }));
     });
     expect(hideCommanderAction).toHaveBeenCalledTimes(2);
     expect(undoRow("General 1")).toBeInTheDocument();

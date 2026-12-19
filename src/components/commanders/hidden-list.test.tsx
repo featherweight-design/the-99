@@ -145,7 +145,7 @@ describe("the Hidden list", () => {
       expect(undoLabel("Zada, Hedron Grinder unhidden")).toBeInTheDocument();
     });
 
-    it("keeps the row when the unhide is refused, with the shared toast and Try again", async () => {
+    it("keeps the row when the unhide is refused, with the line under it and Try again (W3)", async () => {
       unhideCommanderAction.mockResolvedValue(false);
       render(<HiddenList rows={[GHALTA]} />);
       await act(async () => {
@@ -153,20 +153,20 @@ describe("the Hidden list", () => {
       });
       expect(undoButton("Fixture Commander")).toBeNull();
       expect(unhideButton("Fixture Commander")).toHaveFocus();
-      const toast = screen.getByRole("alert");
-      expect(toast).toHaveTextContent("We couldn’t unhide Fixture Commander.");
+      const line = screen.getByRole("alert");
+      expect(line).toHaveTextContent("We couldn’t unhide Fixture Commander.");
       expect(stale).toBe(0);
 
       unhideCommanderAction.mockResolvedValue(true);
       await act(async () => {
-        fireEvent.click(within(toast).getByRole("button", { name: hideCommanderCopy.retry }));
+        fireEvent.click(within(line.closest("[data-refusal-line]") as HTMLElement).getByRole("button", { name: hideCommanderCopy.retry }));
       });
       expect(unhideCommanderAction).toHaveBeenCalledTimes(2);
       expect(undoLabel("Fixture Commander back in For you")).toBeInTheDocument();
     });
 
-    // The toast belongs to the row it names: pressing Unhide on another row leaves it, and its Try again, standing.
-    it("keeps another row's refusal toast when a different row is unhidden", async () => {
+    // The line belongs to the row it names: pressing Unhide on another row leaves it, and its Try again, standing.
+    it("keeps another row's refusal line when a different row is unhidden", async () => {
       unhideCommanderAction.mockResolvedValueOnce(false);
       render(<HiddenList rows={[GHALTA, ASHLING]} />);
       await act(async () => {

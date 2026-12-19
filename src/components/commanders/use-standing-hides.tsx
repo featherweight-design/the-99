@@ -9,8 +9,8 @@
 // the row and where it stood in every list it was pressed against, and `restore` puts it back into any payload that
 // lacks it. A row is keyed by its slug, which a hide never moves (the filter sits after slug assignment).
 //
-// Refusals, as the board draws them. Hide refused: the row comes back where it was and the shared toast says so,
-// with Try again. Undo refused: the button goes and one line under the row says the Hidden tab is the way back.
+// Refusals. Hide refused: the row comes back where it was and a line under it says so, with Try again (error
+// placement W3); each row keeps its own line until its own next press. Undo refused: the button goes and one line under the row says the Hidden tab is the way back.
 // Only the newest press on a row may put anything back: an Undo racing the Hide it undoes lands on what the reader
 // last asked for. Server actions run one at a time per client, so the writes themselves land in order.
 
@@ -18,7 +18,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { unhideCommanderAction } from "../../app/commanders/actions";
 import { hideCommanderCopy } from "../../lib/copy/commander-explained";
 import { announceCommanderCountsStale } from "./counts-event";
-import { MutationError } from "../ui/mutation-error";
+import { RefusalLine } from "./refusal-line";
 
 /** `hidden`: the Undo row stands. `refused`: it stands with no button, its undo refused. `back`: undone, drawn as a row. */
 export type StandingState = "hidden" | "refused" | "back";
@@ -38,7 +38,7 @@ type Entry<T> = {
 
 export type HidePress<T> = {
   slug: string;
-  /** The name the row draws, for the Undo row, the toast and the labels. */
+  /** The name the row draws, for the Undo row, the refusal line and the labels. */
   name: string;
   /**
    * Every list the row stands in now, keyed as `restore` will be asked for them. Read when the press is made, and
@@ -68,7 +68,8 @@ const isLatest = (tickets: Map<string, number>, slug: string, ticket: number) =>
 
 export function useStandingHides<T extends { slug: string }>() {
   const [entries, setEntries] = useState<ReadonlyMap<string, Entry<T>>>(() => new Map());
-  const [refusal, setRefusal] = useState<{ press: HidePress<T>; text: string } | null>(null);
+  // Per row: a refusal line stays until that row's own next press (error placement R4), whatever else is pressed.
+  const [refusals, setRefusals] = useState<ReadonlyMap<string, { press: HidePress<T>; text: string }>>(() => new Map());
   const tickets = useRef(new Map<string, number>());
   // Where focus goes once the press has drawn what it reveals. State, set beside the change it follows, so it is
   // applied by the render that draws the control and by no later one: a fresh object each time, so a press whose
@@ -132,14 +133,19 @@ export function useStandingHides<T extends { slug: string }>() {
         () => null,
       );
       setEntries((m) => new Map(m).set(slug, { slug, name, state: "hidden", placed, settled, onUndone: press.onUndone }));
-      setRefusal(null);
+      setRefusals((m) => {
+        if (!m.has(slug)) return m;
+        const next = new Map(m);
+        next.delete(slug);
+        return next;
+      });
       setFocusTo({ slug, kind: "undo" });
       void settled.then((id) => {
         if (!isLatest(tickets.current, slug, ticket)) return;
         if (id === null) {
           drop(slug);
           setFocusTo({ slug, kind: "hide" });
-          setRefusal({ press, text: hideCommanderCopy.rowHideRefused(name) });
+          setRefusals((m) => new Map(m).set(slug, { press, text: hideCommanderCopy.rowHideRefused(name) }));
           return;
         }
         announceCommanderCountsStale();
@@ -219,22 +225,12 @@ export function useStandingHides<T extends { slug: string }>() {
 
   // A refused hide: the row is back where it was, so the line goes under it (error placement W3), with Try again.
   const refusedLine = useCallback(
-    (slug: string): ReactNode =>
-      refusal && refusal.press.slug === slug ? (
-        <div className="flex flex-wrap items-baseline gap-x-[10px] px-[2px]">
-          <MutationError message={refusal.text} />
-          <button
-            type="button"
-            onClick={() => hide(refusal.press)}
-            className="min-h-[32px] cursor-pointer border-0 bg-transparent p-0 text-[12px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2"
-          >
-            {hideCommanderCopy.retry}
-          </button>
-        </div>
-      ) : null,
-    [refusal, hide],
+    (slug: string): ReactNode => {
+      const refusal = refusals.get(slug);
+      return refusal ? <RefusalLine message={refusal.text} onRetry={() => hide(refusal.press)} /> : null;
+    },
+    [refusals, hide],
   );
-  const toast: ReactNode = null;
 
-  return { hide, undo, restore, standing, register, toast, refusedLine };
+  return { hide, undo, restore, standing, register, refusedLine };
 }

@@ -535,10 +535,13 @@ export function CardModal({
   const [previewId, setPreviewId] = useState<string | null>(browsePrintings ? card.wishlist?.printingId ?? null : null);
   // The printing the card's wishlist line names. The box moves it on a press; a re-read card that says otherwise wins.
   const [wantedId, setWantedId] = useState<string | null>(card.wishlist?.printingId ?? null);
+  const [footFailed, setFootFailed] = useState(false);
   // The box moved the line's printing (or the line went): the strip's mark and the link follow, and the move is said.
   const onWantedChange = (id: string | null, chosen = false) => {
     setWantedId(id);
     if (!chosen) return;
+    // A pick the reader made (box or foot) answers any earlier refused foot pick: its line goes.
+    setFootFailed(false);
     const p = id === null ? undefined : [...card.printings, ...(card.otherPrintings ?? [])].find((x) => x.scryfallId === id);
     setAnnouncement(p ? wishlistPrintingCopy.announce(p.setCode.toUpperCase(), p.collectorNumber) : wishlistPrintingCopy.announceAny);
   };
@@ -549,7 +552,6 @@ export function CardModal({
   const footQueued = useRef(0);
   const footPress = useRef(0);
   const footConfirmed = useRef<string | null>(null);
-  const [footFailed, setFootFailed] = useState(false);
   const chooseFromFoot = (id: string | null) => {
     setFootFailed(false);
     if (footQueued.current === 0) footConfirmed.current = wantedId;
@@ -565,9 +567,13 @@ export function CardModal({
       }
       footQueued.current -= 1;
       if (!out?.ok) {
-        if (press === footPress.current) onWantedChange(footConfirmed.current);
-        setAnnouncement(wishlistPrintingCopy.failed);
-        if (press === footPress.current) setFootFailed(true);
+        // The newest press draws the line under the foot (role alert, so it is heard); a superseded one is only said.
+        if (press === footPress.current) {
+          onWantedChange(footConfirmed.current);
+          setFootFailed(true);
+        } else {
+          setAnnouncement(wishlistPrintingCopy.failed);
+        }
         return;
       }
       // The line is gone when the collection already holds the want: no printing stands.

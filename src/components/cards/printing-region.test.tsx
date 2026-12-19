@@ -255,9 +255,9 @@ describe("PrintingRegion", () => {
       expect(onAnnounce).toHaveBeenCalledWith(deckCopy.announcePicked("Limited Edition Alpha", "270"));
     });
 
-    it("draws a refused save as a status line", () => {
+    it("draws a refused save as the error line (W1)", () => {
       renderRegion({ ...deck, notice: deckCopy.failed });
-      expect(screen.getByRole("status")).toHaveTextContent(deckCopy.failed);
+      expect(screen.getByRole("alert")).toHaveTextContent(deckCopy.failed);
     });
   });
 

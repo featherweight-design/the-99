@@ -1138,7 +1138,6 @@ export function DiscoveryView({
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </span>
-      {hides.toast}
     </>
   );
 }

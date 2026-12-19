@@ -2,8 +2,9 @@
 // Per-printing art selection (#105) per the R3 handoff §Component notes.
 //
 // Renders INSIDE the card modal's scrolling content column: no dialog, no focus
-// trap, no live region of its own. The modal owns the single live region and
-// receives strings through `onAnnounce`.
+// trap. The modal owns the polite live region and receives strings through
+// `onAnnounce`; the one exception is a refused deck save, drawn here as the
+// MutationError line (role alert, error placement W1).
 
 import { MutationError } from "../ui/mutation-error";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";

@@ -125,7 +125,7 @@ export function ComboPartnersDetail({
                 competing for it; above that they sit on one line. */}
             <span className="flex flex-auto min-w-0 flex-col gap-[3px] sm:flex-row sm:items-center sm:gap-[10px]">
               <span
-                className="font-mono text-[10px] uppercase tracking-[0.1em]"
+                className="font-mono text-[10px] uppercase tracking-[0.14em]"
                 style={{ color: "var(--fg-faint)" }}
               >
                 {comboAwarenessCopy.modal.heading}
