@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CLERK_OTP, clerkEmailParts } from "./clerk-mail";
-import { BRASS, INK } from "./shell";
+import { ACCENT, INK } from "./shell";
 import { emailShellCopy } from "../copy/emails";
 
 describe("clerkEmailParts", () => {
@@ -30,10 +30,10 @@ describe("clerkEmailParts", () => {
       expect(m.html).toContain(`background-color="${INK}"`);
     });
 
-    it(`${kind}: matches the drawn code email: the hosted mark centred, a brass rule, the brass-bordered code box, the diamonds and the flavor line`, () => {
+    it(`${kind}: matches the drawn code email: the hosted mark centred, an accent rule, the accent-bordered code box, the diamonds and the flavor line`, () => {
       expect(m.html).toContain('<re-image src="https://the-99.dev/email/mark-112@2x.png"');
-      expect(m.html).toContain(`<re-divider background-color="${BRASS}" height="3px">`);
-      expect(m.html).toContain(`border="1px solid ${BRASS}" border-radius="10px"`);
+      expect(m.html).toContain(`<re-divider background-color="${ACCENT}" height="3px">`);
+      expect(m.html).toContain(`border="1px solid ${ACCENT}" border-radius="10px"`);
       expect(m.html).toContain("&#9670;&#9670;&#9670;");
       expect(m.html).toContain(emailShellCopy.flavor);
       expect(m.html).not.toContain("app_logo");

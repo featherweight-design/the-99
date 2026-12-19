@@ -122,10 +122,10 @@ export const launchEmailCopy = {
     {
       image: "feature-credits",
       title: "Try the writing tools free",
-      body: "Your welcome credits cover every writing tool at least twice (Suggested changes, up to 10 changes) before you pay anything.",
+      body: "Your welcome credits cover nearly every writing tool at least twice before you pay anything.",
       /** The text twin has no image, so it says what the picture shows. */
       textBody:
-        "You start with 15 welcome credits, enough for every writing tool at least twice (Suggested changes, up to 10 changes) before you pay anything, and get 1 free credit every day.",
+        "You start with 15 welcome credits, enough for nearly every writing tool at least twice before you pay anything, and get 1 free credit every day.",
       alt: "15 welcome credits when you join, plus 1 free credit every day",
     },
   ],

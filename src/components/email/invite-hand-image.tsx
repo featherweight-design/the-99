@@ -4,7 +4,7 @@ import type { ThirdPartyName } from "../../lib/person-name";
 
 /**
  * The hand of cards at the top of the invite email (branded emails R2, G1): the sender's card face up, tilted -5 degrees over two
- * of The 99's card backs, in a soft brass glow, on a TRANSPARENT ground. 560x540, the board's 280x270 at 2x, so every figure here
+ * of The 99's card backs, in a soft accent glow, on a TRANSPARENT ground. 560x540, the board's 280x270 at 2x, so every figure here
  * is the board's doubled (`design/design_handoff_the99_emails/scratch-gen/invite-hero.html` is the reference; nothing is copied
  * from it). With no `face` the top card is one more back (the 99's crown over INVITATION): the plain hand, which is also what
  * `scripts/gen-email-images.mts` writes to `public/email/`.
@@ -19,14 +19,14 @@ const INK = "#14110E";
 const PANEL = "#1E1A15";
 const BOX = "#2A241D";
 const LINE = "#3A3229";
-const BRASS = "#C9A24B";
+const ACCENT = "#CF8745";
 const TEXT = "#EDE6D8";
 const MUTED = "#C6B79A";
 const FAINT = "#8E8269";
 
-/** A brass diamond drawn as a rotated square: the renderer's fonts have no ◆, and it would fetch one from the network for it. */
+/** An accent diamond drawn as a rotated square: the renderer's fonts have no ◆, and it would fetch one from the network for it. */
 function Diamond({ size }: { size: number }) {
-  return <div style={{ display: "flex", width: size, height: size, background: BRASS, transform: "rotate(45deg)" }} />;
+  return <div style={{ display: "flex", width: size, height: size, background: ACCENT, transform: "rotate(45deg)" }} />;
 }
 
 export type HandFace = { name: ThirdPartyName; commanderName: string; art: string };
@@ -35,7 +35,7 @@ export type HandFace = { name: ThirdPartyName; commanderName: string; art: strin
 function Back({ word, transform }: { word: boolean; transform: string }) {
   return (
     <div style={{ position: "absolute", left: 130, top: 56, width: 300, height: 420, borderRadius: 18, background: INK, padding: 12, display: "flex", transform, boxShadow: "0 12px 24px rgba(0,0,0,.4), inset 0 0 0 2px " + LINE }}>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", borderRadius: 12, border: "2px solid #4A4035", background: `radial-gradient(circle at 50% 46%, rgba(201,162,75,.25), rgba(30,26,21,0) 72%), ${PANEL}` }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", borderRadius: 12, border: "2px solid #4A4035", background: `radial-gradient(circle at 50% 46%, rgba(207,135,69,.25), rgba(30,26,21,0) 72%), ${PANEL}` }}>
         {word ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", color: TEXT, fontFamily: "Display", fontWeight: 700, fontSize: 72, lineHeight: 1 }}>
@@ -46,7 +46,7 @@ function Back({ word, transform }: { word: boolean; transform: string }) {
               </div>
               <div style={{ display: "flex" }}>99</div>
             </div>
-            <div style={{ display: "flex", fontFamily: "Mono", fontSize: 15, letterSpacing: "0.35em", color: BRASS }}>{inviteHandCopy.backWord}</div>
+            <div style={{ display: "flex", fontFamily: "Mono", fontSize: 15, letterSpacing: "0.35em", color: ACCENT }}>{inviteHandCopy.backWord}</div>
           </div>
         ) : null}
       </div>
@@ -84,7 +84,7 @@ function Face({ face }: { face: HandFace }) {
 export function InviteHand({ face }: { face: HandFace | null }) {
   return (
     <div style={{ position: "relative", display: "flex", width: HAND_SIZE.width, height: HAND_SIZE.height }}>
-      <div style={{ position: "absolute", left: 20, top: 10, width: 520, height: 520, background: "radial-gradient(circle closest-side at 50% 50%, rgba(201,162,75,.42), rgba(201,162,75,.12) 60%, rgba(201,162,75,0) 100%)" }} />
+      <div style={{ position: "absolute", left: 20, top: 10, width: 520, height: 520, background: "radial-gradient(circle closest-side at 50% 50%, rgba(207,135,69,.42), rgba(207,135,69,.12) 60%, rgba(207,135,69,0) 100%)" }} />
       <Back word={false} transform="translate(68px, 12px) rotate(11deg)" />
       <Back word={false} transform="translate(34px, 4px) rotate(4deg)" />
       {face ? <Face face={face} /> : <Back word transform="translate(-28px, 0px) rotate(-5deg)" />}

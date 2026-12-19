@@ -1,23 +1,25 @@
 /**
  * The one dark shell every email The 99 sends sits on (handoff `design_handoff_the99_emails`, R2): the crowned 99 tile alone on top,
- * a panel with a brass top rule, a brass kicker over a Georgia heading, the message, and a footer that closes on a flavor line.
- * Email-safe tables with inline styles and an MSO wrapper, one fixed palette (Table Candlelight), system fonts only. PURE and
+ * a panel with an accent top rule, an accent kicker over a Georgia heading, the message, and a footer that closes on a flavor line.
+ * Email-safe tables with inline styles and an MSO wrapper, one fixed palette, system fonts only. PURE and
  * SERVER-ONLY by use: strings in, strings out, no read, no fetch. Every dynamic value goes through `escapeHtml`; every URL is built
  * from the `origin` the caller hands in (`appOrigin(APP_ORIGIN)`, validated in `mailConfig`), never a hard-coded host.
  *
  * This file is the markup; the words live in `src/lib/copy/emails.ts`. The email palette is its own (an email client has no theme
- * system), so these hexes are the handoff's and nothing here reads the app's tokens.
+ * system), so nothing here reads the app's tokens: the hexes are copied from Low Sun's (`[data-theme="amonkhet"]` in globals.css),
+ * INK --bg, BOX --elevated, LINE --border-strong, ACCENT --accent, TEXT --fg, MUTED --fg-body, FINE --fg-muted. Georgia stands in
+ * for the app's display face, which a mail client cannot load.
  */
 import { emailShellCopy } from "../copy/emails";
 
 export const INK = "#14110E";
 export const PANEL = "#1E1A15";
-export const BOX = "#2A241D";
+export const BOX = "#29241F";
 export const LINE = "#3A3229";
-export const BRASS = "#C9A24B";
+export const ACCENT = "#CF8745";
 export const TEXT = "#EDE6D8";
-export const MUTED = "#C6B79A";
-export const FINE = "#A89B84";
+export const MUTED = "#C0B8A6";
+export const FINE = "#A59C89";
 export const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 export const SERIF = "Georgia,'Times New Roman',Times,serif";
 export const MONO = "'SFMono-Regular',Menlo,Consolas,'Liberation Mono','Courier New',monospace";
@@ -38,9 +40,9 @@ function preheaderRow(text: string): string {
   return `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${INK};opacity:0;">${escapeHtml(text)}${pad}</div>`;
 }
 
-/** The brass kicker over the heading: ◆ label ◆. */
+/** The accent kicker over the heading: ◆ label ◆. */
 export function kickerHtml(label: string): string {
-  return `<p style="margin:0 0 14px;font:600 12px/1.4 ${SANS};letter-spacing:.22em;text-transform:uppercase;color:${BRASS};text-align:center;">&#9670;&nbsp;&nbsp;${escapeHtml(label)}&nbsp;&nbsp;&#9670;</p>`;
+  return `<p style="margin:0 0 14px;font:600 12px/1.4 ${SANS};letter-spacing:.06em;text-transform:uppercase;color:${ACCENT};text-align:center;">&#9670;&nbsp;&nbsp;${escapeHtml(label)}&nbsp;&nbsp;&#9670;</p>`;
 }
 
 export function headingHtml(text: string): string {
@@ -51,10 +53,10 @@ export function leadHtml(text: string): string {
   return `<p style="margin:0 0 22px;font:16px/1.6 ${SANS};color:${MUTED};text-align:center;">${escapeHtml(text)}</p>`;
 }
 
-/** The code in a brass-bordered box: live text with no spaces, so copy and autofill get the digits clean. */
+/** The code in an accent-bordered box: live text with no spaces, so copy and autofill get the digits clean. */
 export function codeBoxHtml(code: string): string {
   return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 24px;">
-<tr><td align="center" bgcolor="${BOX}" style="background:${BOX};border:1px solid ${BRASS};border-radius:10px;padding:18px 30px;">
+<tr><td align="center" bgcolor="${BOX}" style="background:${BOX};border:1px solid ${ACCENT};border-radius:10px;padding:18px 30px;">
 <p style="margin:0;font:600 38px/1.15 ${MONO};letter-spacing:.28em;color:${TEXT};padding-left:.28em;">${escapeHtml(code)}</p>
 </td></tr></table>`;
 }
@@ -69,21 +71,21 @@ export function heroHtml(src: string, alt: string): string {
   return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 18px;"><tr><td align="center"><img src="${escapeHtml(src)}" width="280" height="270" alt="${escapeHtml(alt)}" style="display:block;width:280px;height:270px;border:0;font:italic 14px/1.5 ${SANS};color:${FINE};"></td></tr></table>`;
 }
 
-/** The three points in an elevated box, each behind a brass diamond. */
+/** The three points in an elevated box, each behind an accent diamond. */
 export function pointsHtml(points: readonly string[]): string {
   const rows = points
-    .map((text) => `<tr><td valign="top" style="padding:0 12px 10px 0;font:12px/24px ${SANS};color:${BRASS};">&#9670;</td><td valign="top" style="padding:0 0 10px;font:15px/24px ${SANS};color:${TEXT};">${escapeHtml(text)}</td></tr>`)
+    .map((text) => `<tr><td valign="top" style="padding:0 12px 10px 0;font:12px/24px ${SANS};color:${ACCENT};">&#9670;</td><td valign="top" style="padding:0 0 10px;font:15px/24px ${SANS};color:${TEXT};">${escapeHtml(text)}</td></tr>`)
     .join("");
   return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" bgcolor="${BOX}" style="margin:0 auto 28px;background:${BOX};border:1px solid ${LINE};border-radius:10px;"><tr><td style="padding:16px 22px 6px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0">${rows}</table></td></tr></table>`;
 }
 
-/** The one button style: brass fill, dark bold label, 52 tall, with a VML twin for Outlook. */
+/** The one button style: the app's primary, bone fill (`--fg`) with the ground (`--bg`) as its bold label, 52 tall, with a VML twin for Outlook. */
 export function buttonHtml(url: string, label: string): string {
   const href = escapeHtml(url);
   const text = escapeHtml(label);
   return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 18px;">
-<tr><td align="center" bgcolor="${BRASS}" style="background:${BRASS};border:1px solid ${BRASS};border-radius:8px;">
-<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${href}" style="height:52px;v-text-anchor:middle;width:260px;" arcsize="16%" stroke="f" fillcolor="${BRASS}"><center style="color:${INK};font:bold 17px Arial,sans-serif;">${text}</center></v:roundrect><![endif]-->
+<tr><td align="center" bgcolor="${TEXT}" style="background:${TEXT};border:1px solid ${TEXT};border-radius:8px;">
+<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${href}" style="height:52px;v-text-anchor:middle;width:260px;" arcsize="16%" stroke="f" fillcolor="${TEXT}"><center style="color:${INK};font:bold 17px Arial,sans-serif;">${text}</center></v:roundrect><![endif]-->
 <!--[if !mso]><!-- --><a href="${href}" style="display:inline-block;padding:16px 44px;min-width:180px;font:bold 17px/20px ${SANS};color:${INK};text-decoration:none;border-radius:8px;">${text}</a><!--<![endif]-->
 </td></tr></table>`;
 }
@@ -132,7 +134,7 @@ export function renderShell({ origin, title, preheader, panel, reason, unsubscri
 <style>
   :root { color-scheme: dark; supported-color-schemes: dark; }
   body { margin:0; padding:0; background:${INK}; }
-  a { color:${BRASS}; }
+  a { color:${ACCENT}; }
   @media (max-width:620px) {
     .pad { padding-left:24px !important; padding-right:24px !important; }
     .gut { padding-left:12px !important; padding-right:12px !important; }
@@ -149,13 +151,13 @@ ${preheaderRow(preheader)}
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
 <tr><td align="center" style="padding:0 0 24px;">
-  <a href="${site}" style="text-decoration:none;"><img src="${site}/email/mark-112@2x.png" width="56" height="56" alt="${escapeHtml(emailShellCopy.markAlt)}" style="display:block;width:56px;height:56px;border:0;border-radius:13px;font:bold 13px/56px ${SERIF};color:${BRASS};text-align:center;"></a>
+  <a href="${site}" style="text-decoration:none;"><img src="${site}/email/mark-112@2x.png" width="56" height="56" alt="${escapeHtml(emailShellCopy.markAlt)}" style="display:block;width:56px;height:56px;border:0;border-radius:13px;font:bold 13px/56px ${SERIF};color:${ACCENT};text-align:center;"></a>
 </td></tr>
-<tr><td bgcolor="${PANEL}" class="pad" style="background:${PANEL};border:1px solid ${LINE};border-top:3px solid ${BRASS};border-radius:12px;padding:36px 40px 32px;">
+<tr><td bgcolor="${PANEL}" class="pad" style="background:${PANEL};border:1px solid ${LINE};border-top:3px solid ${ACCENT};border-radius:12px;padding:36px 40px 32px;">
 ${panel}
 </td></tr>
 <tr><td align="center" class="pad" style="padding:28px 40px 0;">
-  <p aria-hidden="true" style="margin:0 0 10px;font:10px/1 ${SANS};letter-spacing:8px;color:${BRASS};">&#9670;&#9670;&#9670;</p>
+  <p aria-hidden="true" style="margin:0 0 10px;font:10px/1 ${SANS};letter-spacing:8px;color:${ACCENT};">&#9670;&#9670;&#9670;</p>
   <p style="margin:0 0 14px;font:italic 15px/1.5 ${SERIF};color:${MUTED};">${escapeHtml(emailShellCopy.flavor)}</p>
   <p style="margin:0;font:13px/1.6 ${SANS};color:${FINE};">${holdName(escapeHtml(reason))}<br>${unsubscribe ? unsubscribeHtml(unsubscribe) : ""}${escapeHtml(emailShellCopy.noReplies)}<br><a href="${site}" style="color:${FINE};text-decoration:underline;">${host}</a></p>
 </td></tr>
