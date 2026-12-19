@@ -240,7 +240,7 @@ const EMPTY_MEMORY: FitsViewMemory = { acts: {} };
 const VIEW_LEAVE_MS = 160;
 type TrailEntry = { card: BrowseCard; siblings: SiblingCard[]; openAt: OpenAt; door: boolean; label?: string };
 /** A card lifted under a sheet, with its own partner trail for when it comes back. */
-type Held = TrailEntry & { opener: HTMLElement | null; trail: TrailEntry[] };
+type Held = TrailEntry & { opener: HTMLElement | null; trail: TrailEntry[]; /** Its list position when lifted (`slot`). */ at: number };
 
 export function CardDetailProvider({
   children,
@@ -1138,7 +1138,7 @@ export function CardDetailProvider({
     if (lifting?.card) {
       const held: Held = {
         card: lifting.card, siblings: lifting.siblings, openAt: lifting.openAt, door: lifting.door, opener: openerRef.current,
-        trail: trailRef.current,
+        trail: trailRef.current, at: slotRef.current,
       };
       trailRef.current = [];
       setTrail([]);
@@ -1427,6 +1427,13 @@ export function CardDetailProvider({
   );
 
   const index = card ? (siblings[slot]?.oracleId === card.oracleId ? slot : siblingIds.indexOf(card.oracleId)) : -1;
+  // The live card's mount key. A card listed ONCE keys on its oracle id, so a list that reorders under it (a filter
+  // change) keeps it mounted. A card listed more than once (a set's printings of one card: Nemata at #209, #308, #349)
+  // keys on its position too: a page between two of its printings lands on the same oracle id, and under that one key
+  // the modal never remounted, so the swipe's band stayed where the release left it and the carousel froze (#3964).
+  const liveKey = card && index >= 0 && siblingIds.indexOf(card.oracleId) !== siblingIds.lastIndexOf(card.oracleId)
+    ? `${card.oracleId}#${index}`
+    : card?.oracleId ?? "";
 
   // READ AHEAD BOTH WAYS once a card has arrived (carousel handoff note 2: "Today nothing reads
   // ahead"). The next card first, since paging forward is the common press, then the previous one
@@ -1468,7 +1475,11 @@ export function CardDetailProvider({
   // the one that was asked for.
   const openAtPrinting = card && openAt?.oracleId === card.oracleId ? openAt.printing : null;
   const paging = index >= 0 && siblings.length > 1;
-  const heldIndex = held ? held.siblings.findIndex((s) => s.oracleId === held.card.oracleId) : -1;
+  const heldIndex = !held ? -1 : held.siblings[held.at]?.oracleId === held.card.oracleId ? held.at : held.siblings.findIndex((s) => s.oracleId === held.card.oracleId);
+  // The live card's key as it was when lifted (`liveKey`), so a card listed twice stays mounted under the sheet too.
+  const heldKey = held && held.siblings.filter((s) => s.oracleId === held.card.oracleId).length > 1 && heldIndex >= 0
+    ? `${held.card.oracleId}#${heldIndex}`
+    : held?.card.oracleId ?? "";
   const liveDoor = Boolean(card && door && doorRender && doorRender(card.oracleId, "art") !== null);
   // I got it's link for the live card, when a Shopping row opened it and the list bills it (`GotItDoorRegistration`
   // answers null for a card it does not): it takes the receipt's one link slot, ahead of Add to collection (O2).
@@ -1625,7 +1636,7 @@ export function CardDetailProvider({
         <CardModal
           // The same slot and key the card was open in, so lifting it under the sheet keeps it
           // mounted: its scroll and its expanded state are where the reader left them.
-          key={held.card.oracleId}
+          key={heldKey}
           card={held.card}
           deckId={deckId}
           deckPage={deckPage}
@@ -1653,7 +1664,7 @@ export function CardDetailProvider({
         <CardModal
           // Paging must not carry the previous card's expanded printing region or its
           // optimistic art pick across — same reason the collection browser remounts.
-          key={card.oracleId}
+          key={liveKey}
           card={card}
           deckId={deckId}
           deckPage={deckPage}
@@ -1765,7 +1776,7 @@ export function CardDetailProvider({
         <CardModal
           // Paging must not carry the previous card's expanded printing region or its
           // optimistic art pick across — same reason the collection browser remounts.
-          key={`top:${card.oracleId}`}
+          key={`top:${liveKey}`}
           card={card}
           deckId={deckId}
           deckPage={deckPage}
