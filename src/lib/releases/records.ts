@@ -36,6 +36,11 @@ export type ReleaseRecord = {
   storyUrl: string;
   /** The Card of the week arc that tells this set's story, by `LORE_ARCS` id, or null. */
   loreArc: string | null;
+  /**
+   * The printing whose art leads the story before the arc's first piece (Lore boost Q3): the plane, not the headliner the
+   * hero already shows. Null, or missing from the catalog, draws the lead and Home's teaser without art.
+   */
+  storyArt: ReleasePrinting | null;
   /** The release's look (R12, C25): its ambient layer, border light and takeover moment. `plain` is the border light alone (G6). */
   theme: ReleaseThemeId;
 };
@@ -54,6 +59,8 @@ export const RELEASES: readonly ReleaseRecord[] = [
     },
     storyUrl: "https://magic.wizards.com/en/story",
     loreArc: "into-nauctis",
+    // Shimmering Citadel, the sunken city.
+    storyArt: { set: "nau", number: "260" },
     theme: "nauctis",
   },
 ];

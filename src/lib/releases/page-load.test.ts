@@ -3,11 +3,11 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 
 const m = vi.hoisted(() => ({
-  loadSetGrid: vi.fn(), loadPreconList: vi.fn(), readOutWeeks: vi.fn(), loadReleaseColourFits: vi.fn(), loadSetDeckFits: vi.fn(),
+  loadSetGrid: vi.fn(), loadPreconList: vi.fn(), readOutWeeks: vi.fn(), readLatestOutOfArc: vi.fn(), loadReleaseColourFits: vi.fn(), loadSetDeckFits: vi.fn(),
 }));
 vi.mock("../sets/read", () => ({ loadSetGrid: m.loadSetGrid }));
 vi.mock("../precons/list-read", () => ({ loadPreconList: m.loadPreconList }));
-vi.mock("../public/lore", () => ({ readOutWeeks: m.readOutWeeks }));
+vi.mock("../public/lore", () => ({ readOutWeeks: m.readOutWeeks, readLatestOutOfArc: m.readLatestOutOfArc }));
 vi.mock("../sets/deck-fits", () => ({ loadSetDeckFits: m.loadSetDeckFits }));
 vi.mock("./fits", async (real) => ({ ...(await real<typeof import("./fits")>()), loadReleaseColourFits: m.loadReleaseColourFits }));
 
@@ -38,6 +38,7 @@ const q = {
       { set_code: "nau", collector_number: "121", oracle_id: "tecton", name: "Tecton", image: "t.jpg", art: null },
     ] };
     if (s.includes("like '%Legendary%'")) return { rows: [legend("n70", "salinae", "Legendary Creature — Whale God"), legend("n9", "banned", "Legendary Creature", false), legend("n10", "land", "Legendary Land")] };
+    if (s.includes("coalesce(pr.art_crop_uri, c.art_crop_uri) as art")) return { rows: [{ art: "citadel.jpg" }] };
     if (s.includes("'newcards'")) return { rows: [{ set_code: "nau", deck_id: "d2", deck_name: "Played", oracle_id: "salinae", rank: 1, name: "Salinae", identity: [], image: null, art: null, layout: null }] };
     return { rows: [] };
   }),
@@ -50,6 +51,7 @@ beforeEach(() => {
     { fileName: "A_NAC", setCode: "NAC", twinName: "A Premium" }, { fileName: "Old", setCode: "CMM", twinName: null },
   ] });
   m.readOutWeeks.mockResolvedValue(new Map());
+  m.readLatestOutOfArc.mockResolvedValue(null);
   m.loadReleaseColourFits.mockResolvedValue([{ deckId: "d1", deckName: "Never", commander: "", cards: [{ oracleId: "lotus" }, { oracleId: "deckonly" }] }]);
   m.loadSetDeckFits.mockResolvedValue([{ id: "d2", name: "Played", fits: ["salinae", "tecton"], inDeck: [] }]);
 });
@@ -68,8 +70,10 @@ describe("loadReleasePage", () => {
     expect(v.line).toBe("3 new cards, and some in the colours of one of your decks.");
     expect(v.oracleIds.sort()).toEqual(["deckonly", "lotus", "salinae", "tecton"]);
     expect(v.prices).toHaveLength(2);
-    expect(v.story.pieces).toEqual([]);
+    // Lore off: no arc, so the page keeps the Wizards row at its foot (B6).
+    expect(v.story.arc).toBeNull();
     expect(m.readOutWeeks).not.toHaveBeenCalled();
+    expect(m.readLatestOutOfArc).not.toHaveBeenCalled();
   });
 
   it("from day 14: EDHREC's picks, with the rest counted as the set page will show them", async () => {
@@ -78,6 +82,10 @@ describe("loadReleasePage", () => {
     expect(m.loadSetDeckFits).toHaveBeenCalledWith("u1", "nau", q);
     expect(v?.decks.map((d) => [d.id, d.cells.map((c) => c.oracleId), d.more])).toEqual([["d2", ["salinae"], 1]]);
     expect(m.readOutWeeks).toHaveBeenCalled();
+    expect(m.readLatestOutOfArc).toHaveBeenCalledWith("into-nauctis", expect.any(Date));
+    // Lore on, a Monday passed with nothing out: the arc leads from the next Monday, with the story art (B2, Q3).
+    expect(v?.story.arc?.id).toBe("into-nauctis");
+    expect(v?.story.lead).toEqual({ kind: "soon", startsOn: "Monday, Feb 22", art: "citadel.jpg" });
   });
 
   it("is null when the main set is not in the catalog yet, and has no fan when a hero printing is missing", async () => {

@@ -29,7 +29,7 @@ vi.mock("../sentry/capture", async (importOriginal) => ({ ...(await importOrigin
 vi.mock("../cards/chain-art", () => ({ chainArt: async () => new Map([["c1", "sai-owned.jpg"]]) }));
 
 import { loadTradeFeedSides, tradeFeedSidesQuery } from "../social/trade-feed";
-import { comboPieces, feedCardsQuery, homeFeedAfter, loadFeedOffer, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, releaseLeadKeys, splitLead, toViews, withReleaseFits, withAnswerDetails, spareShareDetails, withSpareShareDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
+import { comboPieces, feedCardsQuery, homeFeedAfter, loadFeedOffer, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, releaseLeadKeys, splitLead, toViews, withReleaseFits, withReleaseStory, withAnswerDetails, spareShareDetails, withSpareShareDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
 import type { IncomingAsk } from "../social/spare-requests";
 import type { FeedItem } from "./read";
 import { named } from "../person-name/mint";
@@ -261,6 +261,22 @@ describe("a release on Home (Set release R9, readiness C4)", () => {
 
   it("is a row like any other after its lead window", () => {
     expect(releaseLeadKeys([rel("2027-01-31T07:00:00Z")], NOW)).toEqual([]);
+  });
+
+  it("carries the story teaser while the release's arc is still ahead, with Lore on (Lore boost H4–H6)", () => {
+    const [v] = withReleaseStory([rel("2027-02-05T07:00:00Z")], [], NOW, true);
+    expect(v.release?.story).toEqual({ arc: "Into Nauctis", weeks: 5, startsOn: "Mon, Feb 15", art: null });
+    expect(withReleaseStory([rel("2027-02-05T07:00:00Z")], [], NOW, false)[0].release?.story).toBeUndefined();
+    expect(withReleaseStory([rel("2027-02-05T07:00:00Z")], [], new Date("2027-02-15T15:00:00Z"), true)[0].release?.story).toBeUndefined();
+  });
+
+  it("draws the teaser's art from the release's story printing as the feed read it", async () => {
+    const q = fake({ "price-drop": "2026-10-01T00:00:00Z" }, { feed: [
+      row({ kind: "release", key: "release:nau", created_at: "2027-02-05T07:00:00Z", code: "nau", name: "Nauctis: The Sunken Realm", unseen: false, data: { decks: 4, cards: [], storyArt: "citadel.jpg" } }),
+    ] });
+    const feed = await loadHomeFeed("u1", { RELEASE_ENABLED: "true", LORE_ENABLED: "true" } as unknown as NodeJS.ProcessEnv, NOW, q);
+    if (!feed?.chosen) throw new Error("expected a chosen feed");
+    expect(feed.lead?.release?.story?.art).toBe("citadel.jpg");
   });
 
   it("carries the reader's fitting decks' count onto its row", () => {

@@ -36,6 +36,10 @@ import { captureServerError } from "../sentry/capture";
 import { loadNewSetFits, type NewSetFits } from "./new-set-fits";
 import { loadReleaseColourFits } from "../releases/fits";
 import { RELEASE_LEAD_DAYS, releaseByCode } from "../releases/records";
+import { arcAhead, teaserMonday } from "../releases/story";
+import { arcById } from "../lore/arcs";
+import { mondayOf } from "../lore/schedule";
+import { loreEnabled } from "../lore/flag";
 import { loadTradeFeedSides, tradeFeedKey, type TradeFeedSides } from "../social/trade-feed";
 import { availableFeedKinds } from "./flag";
 import type { FeedFriend } from "../social/feed-items";
@@ -87,7 +91,7 @@ export type FeedView = {
    * A set release (Set release R9): its name, its Commander decks' count and its hero's three cards (left, headliner,
    * right), what Home's release card and its row draw. Absent on every other item.
    */
-  release?: { code: string; name: string; decks: number; cards: FeedCard[]; /** The reader's decks some new card suits by colour (R3), once read; absent before. */ fitDecks?: number };
+  release?: { code: string; name: string; decks: number; cards: FeedCard[]; /** The reader's decks some new card suits by colour (R3), once read; absent before. */ fitDecks?: number; /** Lore boost H4–H6: the release's arc while its first Monday is still ahead, with Lore on; absent otherwise. */ story?: { arc: string; weeks: number; startsOn: string; art: string | null } };
   /** A Card of the week piece (Lore handoff H1): what its row and its lead draw. Absent on every other item. */
   lore?: { title: string; hook: string; writer: string; arc: string | null; week: number; weeks: number | null };
   /** A new set's or precon's name. */
@@ -467,6 +471,21 @@ export function withReleaseFits(views: FeedView[], counts: ReadonlyMap<string, n
   return views.map((v) => (v.release && counts.has(v.release.code) ? { ...v, release: { ...v.release, fitDecks: counts.get(v.release.code) } } : v));
 }
 
+/**
+ * The release rows' story teaser (Lore boost H4–H6): the record's arc, while its first piece is still ahead and Lore is
+ * on for the reader. The art is the record's story printing as the feed read it. Pure.
+ */
+export function withReleaseStory(views: FeedView[], items: readonly FeedItem[], now: Date, lore: boolean): FeedView[] {
+  if (!lore) return views;
+  const art = new Map(items.flatMap((i) => (i.kind === "release" ? [[i.release.code, i.release.storyArt] as const] : [])));
+  return views.map((v) => {
+    const record = v.release ? releaseByCode(v.release.code) : null;
+    const arc = record?.loreArc ? arcById(record.loreArc) : null;
+    if (!v.release || !arc || !arcAhead(arc, now)) return v;
+    return { ...v, release: { ...v.release, story: { arc: arc.name, weeks: arc.weeks.length, startsOn: teaserMonday(mondayOf(arc, 1)), art: art.get(v.release.code) ?? null } } };
+  });
+}
+
 /** The release items inside their lead window (`RELEASE_LEAD_DAYS` from the item's moment), which lead seen or not. Pure. */
 export function releaseLeadKeys(views: readonly FeedView[], now: Date): string[] {
   const window = RELEASE_LEAD_DAYS * 24 * 60 * 60 * 1000;
@@ -545,7 +564,7 @@ export async function loadHomeFeed(
       return new Map<string, number>();
     }),
   ]);
-  const views = withReleaseFits(rollTradeMatches(withTradeSides(withListTargets(withSetFits(toViews(items, found, store), items, setFits), targets)), rollZone(zone)), releaseFits);
+  const views = withReleaseStory(withReleaseFits(rollTradeMatches(withTradeSides(withListTargets(withSetFits(toViews(items, found, store), items, setFits), targets)), rollZone(zone)), releaseFits), items, now, loreEnabled(env));
   const incoming = [...asks, ...offers.map(offerAsLeadAsk)];
   // A release leads Home for its first days whether or not it was seen (R9, C4), as a waiting ask does.
   const open = new Set([...answerableKeys(views, asks, offers.map(offerAsLeadAsk)), ...releaseLeadKeys(views, now)]);

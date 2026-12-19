@@ -56,9 +56,22 @@ export const releaseCopy = {
   story: {
     wizards: "Read the story on Wizards ›",
     wizardsLine: "Wizards’ Magic Story, free on their site.",
-    /** A Card of the week piece of the release's arc; the arc's name comes from `LORE_ARCS` (G3). */
-    piece: (arc: string, n: number, of: number) => `${arc} · ${n} of ${of}`,
-    nextOn: (date: string) => `Next piece ${date}`,
+    // Lore boost (B2–B5). Drafts for `/copy-review`.
+    soonKicker: (date: string) => `Card of the week · from ${date}`,
+    soonTitle: (plane: string) => `The story of ${plane}, every Monday`,
+    soonLine: (arc: string, weeks: number) => `${arc} ${cap(smallNumber(weeks))} Mondays, each a card, its artist and its part of the story, retold short with links to the rest on Wizards.`,
+    pieceKicker: (thisWeek: boolean, arc: string, week: number, weeks: number) => (thisWeek ? `This week · ${arc}, week ${week} of ${weeks}` : `Latest · ${arc}, week ${week} of ${weeks}`),
+    readPiece: "Read the story",
+    wizardsShort: "The full story on Wizards ↗",
+    wizardsPress: "Read the story so far on Wizards ↗",
+    pushOn: (next: string | null) => (next ? `Push is on, so the next piece comes to your phone on ${next}.` : "Push is on for Card of the week."),
+    pushOffLead: (next: string | null) => (next ? `Next piece ${next}` : "A new piece every Monday"),
+    pushOffDoor: "Get it as a push",
+  },
+  /** Home's release card: the story's teaser under the line (Lore boost H4–H6). Drafts for `/copy-review`. */
+  teaser: {
+    kicker: (date: string) => `The story · from ${date}`,
+    line: (arc: string, weeks: number) => `${arc}: ${smallNumber(weeks)} Mondays of Card of the week.`,
   },
   yourSet: {
     own: (n: number, of: number) => `You own ${n} of ${of}`,
@@ -97,8 +110,13 @@ export const releaseCopy = {
   /** Home's release card and the push (R9, R11). */
   home: {
     title: (set: string) => `${set} is out`,
-    line: (fitDecks: number | undefined, decks: number) => {
+    /** `teased`: the story's teaser row follows (Lore boost H5), so the line stops naming the story. */
+    line: (fitDecks: number | undefined, decks: number, teased = false) => {
       const precons = decks > 0 ? decksWord(decks) : null;
+      if (teased) {
+        if (fitDecks && fitDecks > 0) return `New cards in the colours of ${smallNumber(fitDecks)} of your decks${precons ? `, and ${precons}` : ""}.`;
+        return precons ? `${cap(precons)}, and new cards.` : "New cards.";
+      }
       if (fitDecks && fitDecks > 0) {
         const who = `${smallNumber(fitDecks)} of your decks`;
         return precons ? `New cards in the colours of ${who}, ${precons} and the story.` : `New cards in the colours of ${who}, and the story.`;

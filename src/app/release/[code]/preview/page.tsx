@@ -13,6 +13,7 @@ import { readerStoreForPage } from "../../../../lib/stores/preference";
 import { storePreferenceEnabled } from "../../../../lib/stores/flag";
 import { releaseByCode } from "../../../../lib/releases/records";
 import { longDate, loadReleaseFriends, loadReleasePage } from "../../../../lib/releases/page";
+import { loadLorePush } from "../../../../lib/releases/story-push";
 import { parsePreviewStage, previewAsOf } from "../../../../lib/releases/preview";
 import { loadTakeoverView } from "../../../../lib/releases/takeover";
 import { StoreProvider } from "../../../../components/stores/store-provider";
@@ -52,13 +53,16 @@ export default async function ReleasePreviewRoute({ params, searchParams }: {
   }
   const view = await loadReleasePage(userId, record, asOf, store, env);
   if (!view) notFound();
-  const [friends, takeover] = await Promise.all([loadReleaseFriends(userId, view.oracleIds), loadTakeoverView(userId, record)]);
+  const [friends, takeover, push] = await Promise.all([
+    loadReleaseFriends(userId, view.oracleIds), loadTakeoverView(userId, record), view.story.lead ? loadLorePush(userId, env) : Promise.resolve(null),
+  ]);
   return (
     <main>
       <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
         <ReleasePage
           view={view}
           friends={friends}
+          push={push}
           preview={<ReleasePreviewBar code={record.code} stage={stage} asOf={longDate(asOfDay)} takeover={takeover} />}
         />
       </StoreProvider>
