@@ -432,7 +432,7 @@ async function DeckBuilderBody({
     : ({ status: "absent" } as const))));
   // The Maybeboard's cards: the owner's own deck only (no detail, no box). A failed read draws no box rather than a failed deck.
   const maybeRead = early(detailRead.then((d) => (d
-    ? perf.timed("deckMaybe", () => loadMaybeCards(userId, id)).catch((error) => {
+    ? perf.timed("deckMaybe", () => loadMaybeCards(userId, id, storeRead)).catch((error) => {
       console.error("maybeboard: the box could not be read", error);
       return null;
     })
