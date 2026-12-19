@@ -55,7 +55,10 @@ describe("ReportForm", () => {
     render(<ReportForm source="about" onClose={onClose} />);
     type("report-what", "Blank page");
     fireEvent.click(sendButton());
-    await waitFor(() => expect(sendButton().textContent).toBe(copy.sending));
+    // Pending K2: Send keeps its word; "Sending…" is only its spoken name, after the word.
+    await waitFor(() => expect(sendButton().getAttribute("aria-busy")).toBe("true"));
+    expect(sendButton().textContent).toBe(copy.send);
+    expect(sendButton()).toHaveAccessibleName(`${copy.send}, ${copy.sending}`);
     expect(sendButton().getAttribute("aria-busy")).toBe("true");
     expect(sendButton().getAttribute("aria-disabled")).toBe("true");
     expect(sendButton().disabled).toBe(false);

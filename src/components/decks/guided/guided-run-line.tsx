@@ -25,7 +25,7 @@ export function lineShows(run: GuidedState, now: number): boolean {
 export function RefusedLine() {
   return (
     <div data-testid="guided-refused-line" className="mx-auto flex w-full max-w-[1400px] items-center gap-[12px] border-b border-solid border-b-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[16px] py-[8px] md:px-[24px]">
-      <p role="alert" className="m-0 min-w-0 flex-1 font-mono text-[11.5px] leading-[1.5]" style={{ color: "var(--danger)" }}>{copy.refused}</p>
+      <p role="alert" className="m-0 min-w-0 flex-1 font-mono text-[11.5px] leading-[1.5]" style={{ color: "var(--warning)" }}>{copy.refused}</p>
     </div>
   );
 }
@@ -71,7 +71,7 @@ function LineRow({ run, onOpen }: { run: GuidedState; onOpen: () => void }) {
   const failed = run.state === "failed";
   return (
     <div data-testid="guided-run-line" className="mx-auto flex w-full max-w-[1400px] items-center gap-[12px] border-b border-solid border-b-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[16px] py-[8px] md:px-[24px]">
-      <p role={run.state === "running" ? undefined : failed ? "alert" : "status"} className="m-0 min-w-0 flex-1 font-mono text-[11.5px] leading-[1.5]" style={failed ? { color: "var(--danger)" } : { color: "var(--fg-body)" }}>
+      <p role={run.state === "running" ? undefined : failed ? "alert" : "status"} className="m-0 min-w-0 flex-1 font-mono text-[11.5px] leading-[1.5]" style={failed ? { color: "var(--warning)" } : { color: "var(--fg-body)" }}>
         {run.state === "running" ? <RunningText run={run} /> : failed ? copy.failed(run.strategyLabel) : copy.short(run.strategyLabel)}
       </p>
       <button type="button" onClick={onOpen} className="flex min-h-[44px] flex-none cursor-pointer items-center border-0 bg-transparent px-[2px] font-sans text-[12.5px] font-medium text-[color:var(--accent-text)] md:min-h-0">{copy.open}</button>

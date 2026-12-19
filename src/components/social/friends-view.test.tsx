@@ -545,7 +545,7 @@ describe("friend links", () => {
     a.createInviteAction.mockReturnValue(new Promise((r) => (answer = r)));
     draw();
     fireEvent.click(screen.getByRole("button", { name: socialCopy.page.invite }));
-    const pending = screen.getByRole("button", { name: socialCopy.page.invitePending });
+    const pending = screen.getByRole("button", { name: `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` });
     fireEvent.click(pending);
     expect(a.createInviteAction).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog")).toBeNull();

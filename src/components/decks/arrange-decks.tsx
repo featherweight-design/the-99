@@ -420,7 +420,7 @@ export function ArrangeDecks({
         )}
       </ol>
 
-      {failed && <p role="alert" className="m-0 mb-[10px] text-[13px] text-[color:var(--danger)]">{copy.failed}</p>}
+      {failed && <p role="alert" className="m-0 mb-[10px] text-[13px] text-[color:var(--warning)]">{copy.failed}</p>}
 
       <div className="sticky bottom-[var(--tabbar-h,0px)] z-10 -mx-[16px] flex gap-[12px] bg-[color:var(--bg)] px-[16px] pb-[12px] pt-[12px] [border-top:1px_solid_var(--border)] md:hidden">
         <Actions saving={saving} settling={dragging?.settling === true} onCancel={cancel} onDone={done} phone />
