@@ -481,8 +481,8 @@ describe("SetGridView — the cell is the target", () => {
     expect(openCard).toHaveBeenCalledWith(
       "o-1",
       [
-        { oracleId: "o-1", name: "Card 1", imageUri: undefined, colorIdentity: ["W"] },
-        { oracleId: "o-2", name: "Card 2", imageUri: undefined, colorIdentity: ["W"] },
+        { oracleId: "o-1", name: "Card 1", imageUri: undefined, colorIdentity: ["W"], printing: { setCode: "DSK", collectorNumber: "1", imageUri: null, backImageUri: null, scryfallId: "s-1" } },
+        { oracleId: "o-2", name: "Card 2", imageUri: undefined, colorIdentity: ["W"], printing: { setCode: "DSK", collectorNumber: "2", imageUri: null, backImageUri: null, scryfallId: "s-2" } },
       ],
       { setCode: "DSK", collectorNumber: "1", imageUri: null, backImageUri: null, scryfallId: "s-1" },
     );
@@ -496,11 +496,26 @@ describe("SetGridView — the cell is the target", () => {
     expect(openCard).toHaveBeenCalledWith(
       "o-1",
       [
-        { oracleId: "o-1", name: "Card 1", imageUri: undefined, colorIdentity: ["W"] },
-        { oracleId: "o-3", name: "Card 3", imageUri: undefined, colorIdentity: ["W"] },
+        { oracleId: "o-1", name: "Card 1", imageUri: undefined, colorIdentity: ["W"], printing: { setCode: "DSK", collectorNumber: "1", imageUri: null, backImageUri: null, scryfallId: "s-1" } },
+        { oracleId: "o-3", name: "Card 3", imageUri: undefined, colorIdentity: ["W"], printing: { setCode: "DSK", collectorNumber: "3", imageUri: null, backImageUri: null, scryfallId: "s-3" } },
       ],
       { setCode: "DSK", collectorNumber: "1", imageUri: null, backImageUri: null, scryfallId: "s-1" },
     );
+  });
+});
+
+// DMU's Squee at #146 in the base run and its showcase at #291 in the extras: one oracle, two
+// cells. The list keeps both, each naming its own printing, so the showcase opened from the
+// extras counts and pages from its own place rather than its base-run twin's.
+describe("SetGridView — one card drawn twice", () => {
+  it("lists both cells, each with its own printing, and opens the one pressed", () => {
+    view([p("146", { oracleId: "o-squee", name: "Squee" }), p("291", { oracleId: "o-squee", name: "Squee", booster: false, isVariant: true })], []);
+    const buttons = screen.getAllByRole("button", { name: /not in your collection/ });
+    fireEvent.click(buttons[buttons.length - 1]);
+    const [oracleId, list, at] = openCard.mock.calls[0];
+    expect(oracleId).toBe("o-squee");
+    expect(list.map((s: { printing: { collectorNumber: string } }) => s.printing.collectorNumber)).toEqual(["146", "291"]);
+    expect(at).toMatchObject({ collectorNumber: "291", scryfallId: "s-291" });
   });
 });
 
@@ -668,8 +683,8 @@ describe("SetGridView — the open modal follows the grid", () => {
     search = "m=1";
     view([p("1"), p("2")], []);
     expect(setSiblings).toHaveBeenCalledWith([
-      { oracleId: "o-1", name: "Card 1", imageUri: undefined, colorIdentity: ["W"] },
-      { oracleId: "o-2", name: "Card 2", imageUri: undefined, colorIdentity: ["W"] },
+      { oracleId: "o-1", name: "Card 1", imageUri: undefined, colorIdentity: ["W"], printing: { setCode: "DSK", collectorNumber: "1", imageUri: null, backImageUri: null, scryfallId: "s-1" } },
+      { oracleId: "o-2", name: "Card 2", imageUri: undefined, colorIdentity: ["W"], printing: { setCode: "DSK", collectorNumber: "2", imageUri: null, backImageUri: null, scryfallId: "s-2" } },
     ]);
   });
 
@@ -758,7 +773,7 @@ describe("SetGridView — a cell opens its own printing", () => {
     fireEvent.click(screen.getByRole("button", { name: /not in your collection/ }));
     expect(openCard).toHaveBeenCalledWith(
       "o-239",
-      [{ oracleId: "o-239", name: "Card 239", imageUri: undefined, colorIdentity: ["W"] }],
+      [{ oracleId: "o-239", name: "Card 239", imageUri: undefined, colorIdentity: ["W"], printing: { setCode: "DSK", collectorNumber: "239", imageUri: null, backImageUri: null, scryfallId: "s-239" } }],
       { setCode: "DSK", collectorNumber: "239", imageUri: null, backImageUri: null, scryfallId: "s-239" },
     );
   });
@@ -796,7 +811,7 @@ describe("SetGridView — the cell forwards its full-size art", () => {
     fireEvent.click(screen.getByRole("button", { name: /not in your collection/ }));
     expect(openCard).toHaveBeenCalledWith(
       "o-1",
-      [{ oracleId: "o-1", name: "Card 1", imageUri: "https://cards.scryfall.io/normal/dsk-1.jpg", colorIdentity: ["W"] }],
+      [{ oracleId: "o-1", name: "Card 1", imageUri: "https://cards.scryfall.io/normal/dsk-1.jpg", colorIdentity: ["W"], printing: { setCode: "DSK", collectorNumber: "1", imageUri: "https://cards.scryfall.io/normal/dsk-1.jpg", backImageUri: null, scryfallId: "s-1" } }],
       {
         setCode: "DSK",
         collectorNumber: "1",
@@ -3456,8 +3471,8 @@ describe("SetGridView — Deck ▾ (new cards for your decks)", () => {
     expect(openCard).toHaveBeenCalledWith(
       "o-5",
       [
-        { oracleId: "o-5", name: "Card 5", imageUri: undefined, colorIdentity: ["W"] },
-        { oracleId: "o-2", name: "Card 2", imageUri: undefined, colorIdentity: ["W"] },
+        { oracleId: "o-5", name: "Card 5", imageUri: undefined, colorIdentity: ["W"], printing: { setCode: "DSK", collectorNumber: "5", imageUri: null, backImageUri: null, scryfallId: "s-5" } },
+        { oracleId: "o-2", name: "Card 2", imageUri: undefined, colorIdentity: ["W"], printing: { setCode: "DSK", collectorNumber: "2", imageUri: null, backImageUri: null, scryfallId: "s-2" } },
       ],
       expect.objectContaining({ setCode: "DSK", collectorNumber: "5" }),
     );
