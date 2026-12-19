@@ -10,8 +10,7 @@ import { ARROW_CLASS } from "../ui/chevron";
 import { PublicTopBar } from "./top-bar";
 import { SignedOutBlock } from "./signed-out-block";
 
-export const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]";
-/** The same ring on a drawn part inside a link (`group`) whose hit area is larger than what is drawn. */
+/** The keyboard ring on a drawn part inside a link (`group`) whose hit area is larger than what is drawn. */
 export const GROUP_RING = "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[color:var(--accent)] group-focus-visible:[outline-style:solid]";
 
 /** S1: one frame for every public page, the deck link's: 1320px, a 384px left column, 56px apart from `lg`. */
@@ -118,7 +117,7 @@ export function PublicHeadLink({ href, label, testId }: { href: string; label: s
 export function PublicSectionHead({ id, title, count = null, sub }: { id: string; title: string; count?: number | null; sub?: string }) {
   return (
     <div className="mb-[10px]">
-      <DecklistGroupHeader label={title} count={count} diamond headingId={id} />
+      <DecklistGroupHeader label={title} count={count} diamond headingId={id} headingLevel={2} />
       {sub ? <p className="m-0 -mt-[6px] pl-[17px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{sub}</p> : null}
     </div>
   );

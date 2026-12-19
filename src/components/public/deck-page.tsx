@@ -36,7 +36,7 @@ export function PublicDeckPage({ deck, links }: {
       left={
         <>
           <PublicCardBand imageUri={head?.imageUri ?? null} identity={deck.colorIdentity}>
-            {head ? <PublicCardArt name={printedNameOf(head)} faces={faces} imageUri={head.imageUri ?? null} backImageUri={null} colorIdentity={deck.colorIdentity} printing={head.printing} foil={head.foil} size="commander" /> : null}
+            {head ? <PublicCardArt name={printedNameOf(head)} faces={faces} imageUri={head.imageUri ?? null} backImageUri={null} colorIdentity={deck.colorIdentity} printing={head.printing} foil={head.foil} /> : null}
           </PublicCardBand>
           <PublicHead kicker={c.kicker} title={deck.name} titleNoCapture line={commanderLine}
             identity={<IdentityLine identity={deck.colorIdentity} text={`${deck.colorIdentity.length === 0 ? c.colorless : guildLabel(deck.colorIdentity.map((x) => x.toUpperCase()))} · ${cardsCount(count)}`} testId="public-deck-identity" />} />

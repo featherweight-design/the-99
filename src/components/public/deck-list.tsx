@@ -26,6 +26,8 @@ import { cardPagePath } from "./links";
 import { NotLegalMark } from "../cards/not-legal-mark";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 
+const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]";
+
 /** The type group the basics join (a group key from `groupByCardType`, drawn as its own header). */
 const LANDS: CardTypeGroup = "Lands";
 
@@ -38,7 +40,6 @@ const isView = (v: string): v is View => v === "list" || v === "card";
 const VIEW_KEY = "the99:public:deckView";
 const c = publicDeckCopy.page;
 
-const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]";
 
 /** A card's name, linked to its public page while the public pages answer. */
 function CardName({ card, links, className }: { card: PublicDeckCard; links: boolean; className: string }) {

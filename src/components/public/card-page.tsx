@@ -152,8 +152,9 @@ function LinksOut({ card }: { card: PublicCard }) {
 }
 
 /**
- * Card of the week C1: *The story*, under the art credit. The card's Card of the week piece (when one is out) opens its
- * page; the set's story opens on Wizards in a new tab. Drawn only when there is a row.
+ * Card of the week C1: *The story*. On the card page it follows the printing's lore; on the commander page it follows the
+ * prose, or the absent or degraded note (public pages alignment Q1). The card's Card of the week piece (when one is out)
+ * opens its page; the set's story opens on Wizards in a new tab. Drawn only when there is a row.
  */
 export function StoryBox({ story }: { story: CardStory }) {
   return (
@@ -212,7 +213,7 @@ export function PublicCardPage({
       left={
         <>
           <PublicCardBand imageUri={card.imageUri} identity={card.colorIdentity} testId="public-card-wash">
-            <PublicCardArt name={card.name} faces={card.faces} imageUri={card.imageUri} backImageUri={card.backImageUri} colorIdentity={card.colorIdentity} printing={printing} size="commander" />
+            <PublicCardArt name={card.name} faces={card.faces} imageUri={card.imageUri} backImageUri={card.backImageUri} colorIdentity={card.colorIdentity} printing={printing} />
           </PublicCardBand>
           <PublicHead
             kicker={c.kicker}

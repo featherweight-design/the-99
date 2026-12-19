@@ -36,7 +36,7 @@ function identityName(identity: string[]): string {
 /** `Why this commander`: the stored sentence, the column's lead (README call 3). Unmounted, heading too, when there is none. */
 function Why({ prose }: { prose: string }) {
   return (
-    <section aria-labelledby="public-commander-why" data-testid="public-commander-why" className="">
+    <section aria-labelledby="public-commander-why" data-testid="public-commander-why">
       <PublicSectionHead id="public-commander-why" title={c.why} />
       <p className="m-0 max-w-[720px] text-[16px] md:text-[17.5px] leading-[1.6] text-[color:var(--fg-body)] [text-wrap:pretty]">{prose}</p>
     </section>
@@ -68,7 +68,7 @@ function OnEdhrec({ rank, deckCount }: { rank: number | null; deckCount: number 
 function Themes({ tags }: { tags: PublicCommander["tags"] }) {
   const shown = [...tags].sort((a, b) => b.count - a.count).slice(0, THEMES_SHOWN);
   return (
-    <section aria-labelledby="public-commander-themes" data-testid="public-commander-themes" className="">
+    <section aria-labelledby="public-commander-themes" data-testid="public-commander-themes">
       <PublicSectionHead id="public-commander-themes" title={c.themes} sub={c.themesSub} />
       <ul className="m-0 flex list-none flex-wrap gap-[8px] p-0">
         {shown.map((t) => (
@@ -91,7 +91,7 @@ function Brackets({ counts }: { counts: Record<string, number> }) {
   const total = rows.reduce((sum, r) => sum + r.count, 0);
   const max = Math.max(...rows.map((r) => r.count));
   return (
-    <section aria-labelledby="public-commander-brackets" data-testid="public-commander-brackets" className="">
+    <section aria-labelledby="public-commander-brackets" data-testid="public-commander-brackets">
       <PublicSectionHead id="public-commander-brackets" title={c.brackets} sub={c.bracketsSub(number(total))} />
       <ul className="m-0 flex list-none flex-col gap-[4px] rounded-[10px] border border-[color:var(--border)] bg-[color:var(--surface-rail)] px-[14px] py-[8px] md:px-[18px]">
         {rows.map((r) => (
@@ -204,7 +204,7 @@ export function PublicCommanderPage({ commander, story = null }: { commander: Pu
       left={
         <>
           <PublicCardBand imageUri={commander.imageUri} identity={commander.colorIdentity} testId="public-commander-wash">
-            <PublicCardArt name={commander.name} faces={faces} imageUri={commander.imageUri} backImageUri={commander.backImageUri} colorIdentity={commander.colorIdentity} printing={commander.printing} size="commander" />
+            <PublicCardArt name={commander.name} faces={faces} imageUri={commander.imageUri} backImageUri={commander.backImageUri} colorIdentity={commander.colorIdentity} printing={commander.imageUri ? commander.printing : null} />
           </PublicCardBand>
           <PublicHead
             kicker={c.kicker}

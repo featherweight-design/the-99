@@ -16,15 +16,11 @@ const cssUrl = (uri: string) => `url("${encodeURI(uri).replaceAll('"', "%22")}")
 const art = (uri: string): CSSProperties => ({ backgroundImage: cssUrl(uri), backgroundSize: "cover", backgroundPosition: "center" });
 
 /**
- * The card box, always 63/88. Since the public pages alignment (2026-12-19, S1) every public page draws the `commander`
- * box: 248 by 346 at 13px on the phone, then 344 by 481 at 14px from `md`. The `card` box (272 by 380, 336 by 469, the
- * card page's before the alignment) has no caller on these pages now.
+ * The card box, always 63/88, the same on every public page since the alignment (2026-12-19, S1; the commander page's
+ * B1 to B4 box): 248 by 346 at 13px on the phone, then 344 by 481 at 14px from `md`.
  */
-const BOXES = {
-  card: "relative w-[272px] h-[380px] md:w-[336px] md:h-[469px] flex-none rounded-[14px]",
-  commander: "relative w-[248px] h-[346px] md:w-[344px] md:h-[481px] flex-none rounded-[13px] md:rounded-[14px]",
-} as const;
-const RADII = { card: "rounded-[14px]", commander: "rounded-[13px] md:rounded-[14px]" } as const;
+const BOX = "relative w-[248px] h-[346px] md:w-[344px] md:h-[481px] flex-none rounded-[13px] md:rounded-[14px]";
+const RADIUS = "rounded-[13px] md:rounded-[14px]";
 
 /**
  * The public card page's card (A1 to A4, README call 2): the image with card details' hover tilt, the identity gradient
@@ -42,7 +38,6 @@ export function PublicCardArt({
   colorIdentity,
   printing,
   foil,
-  size = "card",
 }: {
   name: string;
   faces: { name: string }[];
@@ -53,10 +48,7 @@ export function PublicCardArt({
   printing: string | null;
   /** The pictured printing's film (a public deck's commander, drawn foil): over a one-faced card's art only. */
   foil?: FoilFinish;
-  /** Which page's box (`BOXES`). */
-  size?: keyof typeof BOXES;
 }) {
-  const BOX = BOXES[size];
   const [flipped, setFlipped] = useState(false);
   const [turning, setTurning] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -121,7 +113,7 @@ export function PublicCardArt({
             aria-hidden
             data-testid="public-card-turn"
             data-face={flipped ? "back" : "front"}
-            className={`absolute inset-0 ${RADII[size]} anim-card-turn`}
+            className={`absolute inset-0 ${RADIUS} anim-card-turn`}
             onTransitionEnd={(e) => {
               if (e.target !== e.currentTarget || e.propertyName !== "transform") return;
               setTurning(false);
@@ -132,7 +124,7 @@ export function PublicCardArt({
             <CardFaces
               front={art(imageUri)}
               back={art(backImageUri)}
-              radius={RADII[size]}
+              radius={RADIUS}
               seam="inset 0 0 0 1px rgba(0,0,0,0.3)"
               testIdPrefix="public-card"
             />

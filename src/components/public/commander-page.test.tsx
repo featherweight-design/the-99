@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { PublicCommander } from "../../lib/public/commander";
 import { MOST_PLAYED_SHOWN, PublicCommanderPage, SIMILAR_SHOWN, THEMES_SHOWN } from "./commander-page";
 import { costWraps } from "./page-shell";
+import { spokenFullManaCost } from "../../lib/copy/card-surfaces";
 import { publicPagesCopy } from "../../lib/copy/public-pages";
 
 const link = (i: number) => ({ oracleId: `o-${i}`, name: `Card ${i}`, slug: `card-${i}-0000000000${String(i).padStart(2, "0")}`, imageUri: null });
@@ -124,13 +125,22 @@ describe("the public commander page", () => {
   it("heads the page as the deck link does: kicker, name, the real mana symbols, type line", () => {
     draw();
     expect(screen.getByText(publicPagesCopy.commander.kicker)).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1 }).parentElement?.querySelector("span[aria-hidden]")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).parentElement?.textContent).toContain(spokenFullManaCost("{1}{G}{U}"));
     expect(screen.getByText("Legendary Creature — Human Wizard")).toBeTruthy();
   });
 
-  it("names the pictured printing under the card", () => {
+  it("names the pictured printing under the card, and none when nothing is pictured", () => {
+    const { unmount } = draw();
+    expect(screen.getByTestId("public-card-printing").textContent).toBe("FDN · 112");
+    unmount();
+    draw({ imageUri: null });
+    expect(screen.queryByTestId("public-card-printing")).toBeNull();
+  });
+
+  it("heads each section at level 2, under the page's h1", () => {
     draw();
-    expect(screen.getByTestId("public-commander-page").textContent).toContain("FDN · 112");
+    expect(screen.getByRole("heading", { level: 2, name: publicPagesCopy.commander.why })).toBeTruthy();
+    expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
   });
 
   it("adds the street date to the identity line of a commander not out yet", () => {
