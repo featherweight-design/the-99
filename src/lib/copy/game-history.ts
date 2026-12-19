@@ -72,6 +72,8 @@ export const gameHistoryCopy = {
     formerFriend: "Former friend",
     /** Small items 9, A1: the list's place when the filters match nothing, in the shipped Decks empty's words. */
     noMatch: "No games match",
+    /** DRAFT (cohesion pass): ZeroState's one sentence under the heading. */
+    noMatchBody: "None of your logged games fit these filters.",
     clearFilters: "Clear filters",
   },
   /** The games tabs' boxes (design handoff `design_handoff_the99_games_tabs`, PR 1). DRAFT: `/copy-review` owns the wording. */

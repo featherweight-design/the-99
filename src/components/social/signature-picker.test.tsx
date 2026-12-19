@@ -74,7 +74,7 @@ describe("SignaturePicker", () => {
     expect(screen.getByText(s.saving)).toBeTruthy();
     expect(screen.getByRole("listbox").getAttribute("aria-busy")).toBe("true");
     for (const b of within(screen.getByRole("listbox")).getAllByRole("button")) expect(b.getAttribute("aria-disabled")).toBe("true");
-    // A failure gives the rows back; the caller toasts.
+    // A failure gives the rows back, with the refusal line under the press (W1).
     await act(async () => land(false));
     expect(screen.queryByText(s.saving)).toBeNull();
     for (const b of within(screen.getByRole("listbox")).getAllByRole("button")) expect(b.getAttribute("aria-disabled")).toBeNull();

@@ -24,9 +24,12 @@ import { inviteCopy } from "../../lib/copy/invites";
 import { waitPhrase } from "../../lib/copy/wait-phrase";
 import { sendEmailInviteAction } from "../../app/friends/invite-actions";
 import { TextField } from "../ui/text-field";
+import { SteadyLabel } from "../ui/steady-label";
 import { InviteCountLine } from "./invite-count-line";
 import type { SocialToastState } from "./social-toast";
 import { usePressWait } from "./press-wait";
+import { MutationError } from "../ui/mutation-error";
+import { SheetLine } from "./sheet-line";
 
 const t = inviteCopy.path;
 
@@ -45,7 +48,8 @@ export const KICKER = "m-0 mb-[6px] mt-[4px] font-mono text-[10.5px] font-medium
 /** The QR screen's and path 2's filled press: full width at phone, its own width at desktop. */
 export const FILLED_PRESS =
   "flex h-[48px] w-full cursor-pointer items-center justify-center gap-[8px] rounded-[8px] border-0 bg-[color:var(--accent)] px-[16px] font-sans text-[15px] font-semibold text-[color:var(--bg)] md:h-[44px] md:w-auto md:rounded-[6px] md:text-[13px]";
-const HELD_PRESS = "!cursor-default !bg-[color:var(--elevated)] !text-[color:var(--fg-locked)]";
+// Unavailable (K5): the filled press dims to the one 0.5, accent to bone first; the count line naming why stays at full ink.
+const HELD_PRESS = "!cursor-default !bg-[color:var(--fg)] opacity-50";
 
 type Stage = { kind: "form" } | { kind: "sending" } | { kind: "sent"; last: boolean };
 
@@ -57,6 +61,7 @@ export function InviteNew({
   onRefresh,
   clearToast,
   emailOnly = false,
+  line = null,
 }: {
   count: InviteCount;
   /** Show an invite QR: the action and the QR screen are the sheet's. */
@@ -70,11 +75,15 @@ export function InviteNew({
   clearToast?: () => void;
   /** Friend links R1 (G7): the invite QR is retired, so the screen is the email half alone. */
   emailOnly?: boolean;
+  /** A refusal raised on this screen (W2): drawn under Send. */
+  line?: SocialToastState | null;
 }) {
   const id = useId();
   const [email, setEmail] = useState("");
   const [bad, setBad] = useState(false);
   const [stage, setStage] = useState<Stage>({ kind: "form" });
+  // Which press a refusal answers, so its line goes under that press (W1).
+  const [pressed, setPressed] = useState<"qr" | "send">("send");
   const sending = stage.kind === "sending";
   const emailHeld = count.out;
   const qrHeld = (count.out && !count.liveQr) || sending;
@@ -103,8 +112,11 @@ export function InviteNew({
   const request = useRef<{ email: string; id: string } | null>(null);
   const wait = usePressWait();
   async function send() {
-    // One invite action at a time: a QR still being made holds Send too.
+    // One invite action at a time: a QR still being made holds Send too, and its line stays where it is.
     if (inFlight.current || sending || emailHeld || qrPending) return;
+    // A new press answers the old line, under whichever press it stood (R4: the next press of the sheet's write).
+    if (pressed !== "send") clearToast?.();
+    setPressed("send");
     if (!shaped) {
       setBad(true);
       return;
@@ -167,17 +179,25 @@ export function InviteNew({
         <button
           type="button"
           onClick={() => {
-            if (!qrHeld && !qrPending) onShowQr();
+            if (!qrHeld && !qrPending) {
+              // The QR press answers a Send line before it: the line moves with the press, never stays stale.
+              clearToast?.();
+              setPressed("qr");
+              onShowQr();
+            }
           }}
           aria-disabled={qrHeld || qrPending || undefined}
+          aria-busy={(qrPending && !qrHeld) || undefined}
           aria-describedby={count.out && !count.liveQr ? `${id}-count` : undefined}
-          className={`${FILLED_PRESS} ${qrHeld ? HELD_PRESS : ""}`}
+          // Out of invites is unavailable (dims); held by a send in flight keeps its look (K4).
+          className={`${FILLED_PRESS} ${count.out && !count.liveQr ? HELD_PRESS : ""}`}
         >
           <span className="md:hidden"><QrIcon size={18} /></span>
           <span className="max-md:hidden"><QrIcon size={16} /></span>
           {t.showQr}
         </button>
       </div>
+      {pressed === "qr" ? <SheetLine line={line} /> : null}
       </>)}
 
       {/* Out of invites: no email half (see the header). The sent box stays, as E5 keeps it after the last invite. */}
@@ -238,27 +258,26 @@ export function InviteNew({
                 setEmail(e.target.value);
                 if (bad) setBad(!isEmailShape(e.target.value));
               }}
-              className={`h-[48px] min-w-0 px-[12px] text-[16px] md:h-[40px] md:flex-1 md:rounded-[6px] [@media(pointer:fine)]:md:text-[14px] focus:border-[color:var(--accent)] ${bad ? "!border-[color:var(--danger)]" : ""}`}
+              className={`h-[48px] min-w-0 px-[12px] text-[16px] md:h-[40px] md:flex-1 md:rounded-[6px] [@media(pointer:fine)]:md:text-[14px] focus:border-[color:var(--accent)]`}
             />
             <button
               type="submit"
-              // Pending K1/K2: Send keeps its label and its pressed fill; the global `aria-busy` strip is the loader, and
-              // "Sending…" is its spoken name. The field it reads stays at full ink, read-only (K7).
+              // Pending K1/K2: Send keeps its pressed fill and swaps to "Sending…" (a write: its waiting word, Hugh 2026-12-19)
+              // at a held width; the global `aria-busy` strip is the edge. The field it reads stays at full ink, read-only (K7).
               aria-disabled={sending || qrPending || undefined}
               aria-busy={sending || undefined}
-              // The visible word stays in the name (label-in-name), the waiting after it.
-              aria-label={sending ? `${t.send}, ${t.sending}` : undefined}
               className={`order-2 h-[48px] w-full flex-none cursor-pointer rounded-[8px] px-[16px] font-sans text-[15px] md:order-1 md:mt-0 md:h-[40px] md:w-auto md:rounded-[6px] md:text-[13px] ${
-                sending ? "mt-[12px] border-0 bg-[color:var(--accent-strong)] font-semibold text-[color:var(--bg)]"
-                  : shaped ? "mt-[12px] border-0 bg-[color:var(--accent)] font-semibold text-[color:var(--bg)]"
+                sending || shaped ? "mt-[12px] border-0 bg-[color:var(--accent)] font-semibold text-[color:var(--bg)]"
                   : "mt-[8px] bg-transparent font-medium text-[color:var(--fg-muted)] [border:1px_solid_var(--border-strong)] md:font-semibold"
               }`}
             >
-              {t.send}
+              <SteadyLabel hold={[t.send, t.sending]}>{sending ? t.sending : t.send}</SteadyLabel>
             </button>
             {/* Phone: under the field, above Send. Desktop: under the field+Send row, above the hint. */}
-            {bad ? <p id={`${id}-err`} role="alert" className="order-1 m-0 mt-[8px] text-[12.5px] leading-[1.45] text-[color:var(--danger)] md:order-2 md:basis-full">{t.notAnEmail}</p> : null}
+            {bad ? <div id={`${id}-err`} className="order-1 md:order-2 md:basis-full"><MutationError message={t.notAnEmail} /></div> : null}
           </div>
+          {/* W2: a send that failed says so under Send, with its Try again; the address stays typed. */}
+          {pressed === "send" ? <SheetLine line={line} /> : null}
           <p id={`${id}-hint`} className="m-0 mt-[8px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{t.emailHint}</p>
         </form>
       )}

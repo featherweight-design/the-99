@@ -20,7 +20,6 @@ import type { OwnCommander } from "../../lib/social/friends";
 import { Face, faceInitials } from "../social/face";
 import { HOME_HEADING_ID } from "./home-heading";
 import { SignaturePicker, type SignaturePick } from "../social/signature-picker";
-import { SocialToast, type SocialToastState } from "../social/social-toast";
 
 const s = socialCopy.signature;
 const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]";
@@ -28,11 +27,9 @@ const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visib
 /** Home's heading takes focus when the control holding it leaves, as the welcome strip's ✕ does. */
 const focusHomeHeading = () => document.getElementById(HOME_HEADING_ID)?.focus();
 
-/** The picker as Home opens it, with its save and its toast. Returns the opener's props and the overlay to draw. */
+/** The picker as Home opens it, with its save (a refusal is the picker's own line). Returns the opener's props and the overlay to draw. */
 function useHomePicker(face: OwnCommander | null, returnFocusRef: React.RefObject<HTMLElement | null>) {
   const [open, setOpen] = useState(false);
-  const [toast, setToast] = useState<SocialToastState | null>(null);
-  const seq = useRef(0);
 
   async function save(pick: SignaturePick | null): Promise<boolean> {
     // Home offers no "Use initials instead" (the picker draws it only with a face, and clearing is /friends' to do),
@@ -41,10 +38,8 @@ function useHomePicker(face: OwnCommander | null, returnFocusRef: React.RefObjec
       captureClientError("home.signature-save", e);
       return null;
     });
-    if (!out?.ok) {
-      setToast({ id: ++seq.current, text: s.failed });
-      return false;
-    }
+    // Refused: the picker stays open and draws the line under the press (W1).
+    if (!out?.ok) return false;
     setOpen(false);
     // The pick's redraw can take the opener away (the strip leaves; the row's press is a new element once done): once
     // the dialog has put focus back, a focus with no opener left goes to Home's heading rather than the body.
@@ -54,12 +49,9 @@ function useHomePicker(face: OwnCommander | null, returnFocusRef: React.RefObjec
     return true;
   }
 
-  const toastEl = <SocialToast toast={toast} onDone={() => setToast(null)} />;
   const overlay = open ? (
-    <SignaturePicker current={face} onSave={save} onClose={() => setOpen(false)} returnFocusRef={returnFocusRef} toast={toastEl} clearable={false} />
-  ) : (
-    toastEl
-  );
+    <SignaturePicker current={face} onSave={save} onClose={() => setOpen(false)} returnFocusRef={returnFocusRef} clearable={false} />
+  ) : null;
   return { open: () => setOpen(true), overlay };
 }
 

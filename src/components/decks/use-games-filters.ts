@@ -76,6 +76,5 @@ export function useGamesFilters(data: GamesPayload, onData: (next: GamesPayload)
     failed: failed !== null,
     change,
     retry: () => { if (failed) change(failed); },
-    dismissFailed: () => setFailed(null),
   };
 }

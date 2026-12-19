@@ -293,13 +293,14 @@ describe("JoinFlow", () => {
     expect(send.className).not.toContain("md:");
   });
 
-  it("N2: while sending, the press is --accent-strong", async () => {
+  it("N2: while sending, the press keeps its fill and swaps to Sending code… (pending K2)", async () => {
     m.claim.mockReturnValue(new Promise(() => {}));
     start({ kind: "email", sender });
     fireEvent.change(screen.getByLabelText(joinCopy.emailLabel), { target: { value: "new@x.dev" } });
     fireEvent.click(screen.getByRole("button", { name: joinCopy.sendCode }));
     const sending = await screen.findByRole("button", { name: joinCopy.sendingCode });
-    expect(sending.className).toContain("var(--accent-strong)");
+    expect(sending.className).not.toContain("var(--accent-strong)");
+    expect(sending.getAttribute("aria-busy")).toBe("true");
   });
 
   it("N3: a labelled group of six 44x54 boxes; empty slots draw a dot, filled ones the accent border", () => {

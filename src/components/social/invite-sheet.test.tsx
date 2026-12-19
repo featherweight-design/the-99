@@ -118,7 +118,8 @@ describe("the chooser", () => {
 
 describe("path 2, by email", () => {
   const field = () => screen.getByLabelText(t.emailLabel) as HTMLInputElement;
-  const send = () => screen.getByRole("button", { name: /Send invitation/ });
+  // Send swaps to its waiting word while it sends (K2), so it is found by either.
+  const send = () => screen.getByRole("button", { name: new RegExp(`^(${t.send}|${t.sending})$`) });
 
   it("refuses a bad address on Send with no call (E1), and checks it again as they type", () => {
     render(<Harness start="new" />);
@@ -126,7 +127,8 @@ describe("path 2, by email", () => {
     fireEvent.click(send());
     expect(a.sendEmailInviteAction).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toBe(t.notAnEmail);
-    expect(field().className).toContain("--danger");
+    // The amber line says it; the field takes no red border (I2).
+    expect(field().className).not.toContain("--danger");
     fireEvent.change(field(), { target: { value: "hugh@example.com" } });
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -146,10 +148,10 @@ describe("path 2, by email", () => {
     fireEvent.keyDown(field(), { key: "Enter" });
     fireEvent.submit(field().closest("form")!);
     expect(a.sendEmailInviteAction).toHaveBeenCalledWith("jo@example.com", expect.stringMatching(/^[0-9a-f-]{36}$/));
-    expect(send()).toHaveAccessibleName(`${t.send}, ${t.sending}`);
-    // Pending K1/K2: the drawn word stays Send invitation (so the width holds) and the busy edge is the loader;
-    // "Sending…" is only its spoken name.
-    expect(send().textContent).toBe(t.send);
+    // Pending K1/K2: Send keeps its fill, swaps to Sending… at a held width and draws the busy edge.
+    expect(send()).toHaveAccessibleName(t.sending);
+    expect(send().textContent).toBe(t.sending);
+    expect(send().className).not.toContain("accent-strong");
     expect(send().getAttribute("aria-busy")).toBe("true");
     expect(field().readOnly).toBe(true);
     expect(screen.getByRole("button", { name: t.showQr }).getAttribute("aria-disabled")).toBe("true");
@@ -227,7 +229,7 @@ describe("path 2, by email", () => {
     a.sendEmailInviteAction.mockReturnValue(new Promise(() => {}));
     render(<Harness start="new" />);
     await typeAndSend();
-    expect(send()).toHaveAccessibleName(`${t.send}, ${t.sending}`);
+    expect(send()).toHaveAccessibleName(t.sending);
     await act(async () => { vi.advanceTimersByTime(PRESS_WAIT_MS); });
     expect(send()).toHaveAccessibleName(t.send);
     expect(field().readOnly).toBe(false);
@@ -253,7 +255,7 @@ describe("path 2, by email", () => {
     vi.setSystemTime(Date.now() + PRESS_WAIT_MS - 1000);
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
     await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
-    expect(send()).toHaveAccessibleName(`${t.send}, ${t.sending}`);
+    expect(send()).toHaveAccessibleName(t.sending);
     expect(say).not.toHaveBeenCalled();
   });
 
