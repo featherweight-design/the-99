@@ -31,9 +31,11 @@ export function HeldPullToast({ sourceDeckId, askingDeckId, deckName, pulled, on
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   useToastClock(ref, !hover && !focus && phase !== "undoing" && typeof phase === "string", onDone);
+  // From the page's body, or from the pressed row: it is still mounted when this toast mounts, and leaves with the pull
+  // once the refresh lands (K6).
   useEffect(() => {
     const at = document.activeElement;
-    if (at === null || at === document.body) undoRef.current?.focus({ preventScroll: true });
+    if (at === null || at === document.body || at.closest("[data-held-row]")) undoRef.current?.focus({ preventScroll: true });
   }, []);
 
   async function undo() {

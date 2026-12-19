@@ -416,15 +416,19 @@ export function HeldInDeckRow({ count, deck, buy, sourceDeckId, askingDeckId, or
       setBusy(false);
     }
   }
+  // The receipt's Undo takes focus from anything inside this wrapper (`HeldPullToast`): the row leaves with the pull.
   return (
-    <TodoRow
-      tone="warning"
-      mark={<AvailabilityGlyph state="over" seam={WARNING_TINT} />}
-      title={h.title(count, deck.name)}
-      body={buy === null ? null : h.body(buy)}
-      next={false}
-      error={error}
-      press={{ label: h.press, name: h.pressAria(count, deck.name), onPress: () => void pull(), busy }}
-    />
+    <div data-held-row="" className="contents">
+      <TodoRow
+        tone="warning"
+        mark={<AvailabilityGlyph state="over" seam={WARNING_TINT} />}
+        title={h.title(count, deck.name)}
+        body={buy === null ? null : h.body(buy)}
+        next={false}
+        error={error}
+        // The name counts what the press asks to move: a locked card or that deck's commander is counted in the title only.
+        press={{ label: h.press, name: h.pressAria(oracleIds.length, deck.name), onPress: () => void pull(), busy }}
+      />
+    </div>
   );
 }

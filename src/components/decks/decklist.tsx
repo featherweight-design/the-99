@@ -988,18 +988,21 @@ export function Decklist({
             // Held copies L1 (H6): one Spoken for group per deck holding its cards, most first; the plain group (no
             // holder named) after them, and the cards more than one deck holds last, counted.
             ...(() => {
-              const by = new Map<string, { home: ReturnType<typeof spokenForHome>; cards: DeckDetailCard[] }>();
+              const by = new Map<string, { home: ReturnType<typeof spokenForHome>; cards: DeckDetailCard[]; holders: Set<string> }>();
               for (const c of spokenForCards) {
                 const home = spokenForHome(c);
-                const g = by.get(home.key) ?? { home, cards: [] };
+                const g = by.get(home.key) ?? { home, cards: [], holders: new Set<string>() };
                 g.cards.push(c);
+                // The last group counts its decks across every card in it, not the first card's.
+                if (c.availability) for (const d of hardDecks(c.availability)) g.holders.add(d.id);
                 by.set(home.key, g);
               }
               const rank = (g: { home: ReturnType<typeof spokenForHome> }) => (g.home.deck !== null ? 0 : g.home.many === 0 ? 1 : 2);
+              const copies = (g: { cards: DeckDetailCard[] }) => cardCopies(g.cards.filter(notSpent));
               return [...by.values()]
-                .sort((a, b) => rank(a) - rank(b) || b.cards.length - a.cards.length)
+                .sort((a, b) => rank(a) - rank(b) || copies(b) - copies(a))
                 .map((g) => {
-                  const n = String(cardCopies(g.cards.filter(notSpent)));
+                  const n = String(copies(g));
                   return {
                     key: g.home.key,
                     label: recommendationsCopy.shopping.spokenForGroupLabel,
@@ -1007,7 +1010,7 @@ export function Decklist({
                     gapClause: g.home.deck !== null
                       ? recommendationsCopy.shopping.spokenForInClause(n, g.home.deck)
                       : g.home.many > 0
-                        ? recommendationsCopy.shopping.spokenForAcrossClause(n, g.home.many)
+                        ? recommendationsCopy.shopping.spokenForAcrossClause(n, g.holders.size)
                         : recommendationsCopy.shopping.spokenForGroupClause(n),
                   };
                 });
@@ -1141,6 +1144,14 @@ export function Decklist({
     const receiptsDrawn = new Set<string>();
     const detached = receipts.filter((r) => !onList.has(r.cutOracleId));
     const receiptsInSection = (key: string) => detached.filter((r) => receiptHome(r.cutCard, grouping, tagsOf).key === key);
+    const orphanClause = (key: string): string | undefined => {
+      if (!key.startsWith("spoken-for:")) return undefined;
+      const home = detached.map((r) => spokenForHome(r.cutCard)).find((h) => h.key === key);
+      if (!home) return undefined;
+      return home.deck !== null
+        ? recommendationsCopy.shopping.spokenForInClause("0", home.deck)
+        : recommendationsCopy.shopping.spokenForAcrossClause("0", home.many);
+    };
     const orphanSections = [
       ...new Map(
         detached
@@ -1148,7 +1159,11 @@ export function Decklist({
           .filter((home) => !shoppingSections.some((s) => s.key === home.key))
           .map((home) => [home.key, home.label] as const),
       ),
-    ].map(([key, label]) => ({ key, label, cards: [] as DeckDetailCard[], gapClause: undefined }));
+    ].map(([key, label]) => ({
+      key, label, cards: [] as DeckDetailCard[],
+      // A held copy's section names its deck even with its last row gone (held copies L1), so two never read alike.
+      gapClause: orphanClause(key),
+    }));
     const shoppingOrderedIds = shoppingSections
       .flatMap((section) => section.cards)
       .filter((c, i, all) => !spentOracleIds.has(c.oracleId) && !heldOracleIds.has(c.oracleId) && all.findIndex((x) => x.oracleId === c.oracleId) === i)

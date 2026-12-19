@@ -273,7 +273,7 @@ describe("HeldInDeckRow (held copies P1-P3)", () => {
     expect(screen.getByText(h.title(12, "Elves"))).toBeInTheDocument();
     expect(screen.getByText(h.body("$61.42"))).toBeInTheDocument();
     expect(screen.queryByText(copy.nextStep)).toBeNull();
-    expect(screen.getByRole("button", { name: h.pressAria(12, "Elves") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: h.pressAria(3, "Elves") })).toBeInTheDocument();
   });
 
   it("waits with its look kept and the busy edge, then hands the pull to the caller", async () => {
@@ -281,7 +281,7 @@ describe("HeldInDeckRow (held copies P1-P3)", () => {
     pullCardsFromDeck.mockReturnValueOnce(new Promise((r) => { answer = r; }));
     const onPulled = vi.fn();
     row(onPulled);
-    const press = screen.getByRole("button", { name: h.pressAria(12, "Elves") });
+    const press = screen.getByRole("button", { name: h.pressAria(3, "Elves") });
     fireEvent.click(press);
     expect(press).toHaveAttribute("aria-busy", "true");
     expect(press).toHaveAttribute("aria-disabled", "true");
@@ -295,7 +295,7 @@ describe("HeldInDeckRow (held copies P1-P3)", () => {
   it("puts a refusal under the row (W3), the press back at rest", async () => {
     pullCardsFromDeck.mockResolvedValueOnce({ ok: false, message: "That card is locked." });
     row();
-    const press = screen.getByRole("button", { name: h.pressAria(12, "Elves") });
+    const press = screen.getByRole("button", { name: h.pressAria(3, "Elves") });
     fireEvent.click(press);
     expect(await screen.findByRole("alert")).toHaveTextContent("That card is locked.");
     expect(press).not.toHaveAttribute("aria-busy");
@@ -304,7 +304,7 @@ describe("HeldInDeckRow (held copies P1-P3)", () => {
   it("says nothing moved when the press throws", async () => {
     pullCardsFromDeck.mockRejectedValueOnce(new Error("network"));
     row();
-    fireEvent.click(screen.getByRole("button", { name: h.pressAria(12, "Elves") }));
+    fireEvent.click(screen.getByRole("button", { name: h.pressAria(3, "Elves") }));
     expect(await screen.findByRole("alert")).toHaveTextContent(h.failed);
   });
 });

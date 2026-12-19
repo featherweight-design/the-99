@@ -9,9 +9,9 @@
  * rest. A refusal writes nothing, so the transaction carries on past it. The press is refused only when nothing moved.
  *
  * The Undo puts every pull back or none (`undoPullInTx` per card, all in one transaction), the way Suggested changes
- * v2's Undo all does. Its tokens are the client's, held by the toast: safe, because `undoPullInTx` re-reads the source's
- * version, the release's exact `created_at` and the draft row's shape under the locks, and only the reader's own decks
- * are ever locked or written.
+ * v2's Undo all does. Its tokens are the client's, held by the toast: safe, because only the card fields are read from a
+ * token (the decks and the reader are the ids checked here), and `undoPullInTx` re-reads the source's version, the
+ * release's exact `created_at` and the draft row's shape under the locks.
  *
  * SERVER-ONLY.
  */
@@ -120,12 +120,19 @@ export async function undoPullMany(args: {
   const pulled = args.pulled as readonly PulledCard[];
   const deckName = await ownedName(userId, sourceDeckId, askingDeckId);
   if (deckName === null) return { ok: false, deckName: null };
+  // The same party set the pull locked: putting a copy back moves every claimant's figure too.
+  const claimants = await claimantsOf(userId, pulled.map((p) => p.oracleId), askingDeckId);
+  const lockIds = [...new Set([sourceDeckId, askingDeckId, ...claimants])].sort();
   class Moved extends Error {}
   try {
     await db.transaction(async (tx) => {
-      await lockDecksInOrder(tx, [sourceDeckId, askingDeckId]);
+      await lockDecksInOrder(tx, lockIds);
       for (const p of [...pulled].reverse()) {
-        const back = await undoPullInTx(tx, { userId, askingDeckId, sourceDeckId, ...p });
+        // Field by field: the token is the client's, and only the ids checked above may name a deck or a reader.
+        const back = await undoPullInTx(tx, {
+          userId, askingDeckId, sourceDeckId,
+          oracleId: p.oracleId, draft: p.draft, versionId: p.versionId, release: p.release, printing: p.printing,
+        });
         if (!back.ok) throw new Moved();
       }
     });
@@ -133,5 +140,5 @@ export async function undoPullMany(args: {
     if (error instanceof Moved) return { ok: false, deckName };
     throw error;
   }
-  return { ok: true, deckName, claimants: [sourceDeckId, askingDeckId] };
+  return { ok: true, deckName, claimants: lockIds };
 }

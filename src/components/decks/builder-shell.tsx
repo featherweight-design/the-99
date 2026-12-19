@@ -147,7 +147,8 @@ import { roleCounterFor, roleNamedFor } from "../../lib/decks/label-role-counts"
 import { findingArtOf, ledgerAvailabilityOf, runFiguresOf } from "../../lib/decks/builder-figures";
 import { LabelRowsProvider } from "./label-rows-context";
 import { useIsDesktop } from "../ui/use-is-desktop";
-import { formatCents, summarisePrices, type ProvenanceForm } from "../../lib/decks/price";
+import type { ProvenanceForm } from "../../lib/decks/price";
+import { heldRow } from "../../lib/decks/held-row";
 import type { TopOffCandidateWithFacts } from "../../lib/decks/last-slots";
 import { proxiedCardCount } from "../../lib/decks/proxy-count";
 import { NoticesBody } from "./notices-body";
@@ -166,9 +167,6 @@ import { TOOL_PARAM, toolLanding, type ToolId, type ToolLanding } from "../../li
 import { useMergedRef } from "../ui/use-merged-ref";
 import type { PrintedInSet } from "../../lib/sets/printed-in";
 import type { QuickLog } from "../../lib/games/landing";
-
-/** Held copies Q1 (Hugh, R2): one deck must hold this many of the list's spoken-for cards for a Pull these row. */
-const HELD_ROW_MIN = 3;
 
 // Shared by both shelf paths — the one that is already on Consider and the one
 // that has to switch views first — so they land identically.
@@ -1237,54 +1235,9 @@ export function BuilderShell({
       overCommittedCard: overCommitted === 1 ? lone : null,
     };
   }, [deck.cards, deck.built, deck.ownedCount, bodySize]);
-  // Held copies P1 (R2): the ONE other deck holding 3 or more of this list's spoken-for cards, its Pull these row. A card
-  // counts when that deck is its only holder and the pull could take it from there (a senior sleeved claim on a card this
-  // draft adds), or when that deck keeps it as locked or as its commander: counted, never pulled (P2). Ties go to the
-  // dearer set. The rest stay on the spoken-for row, named when one card is left. Off the server list, like `commitments`.
-  const heldRow = useMemo(() => {
-    const adds = draft === null || draft.version === null ? null : new Set(draft.adds.map((a) => a.oracleId));
-    const by = new Map<string, { deck: { id: string; name: string }; cards: typeof deck.cards; pull: string[] }>();
-    for (const card of deck.cards) {
-      const a = card.availability;
-      if (!a || availabilityState(a, { selfExcluded: true }) !== "over") continue;
-      const named = hardDecks(a);
-      if (named.length !== 1) continue;
-      const claim = a.claims.find((c) => c.id === named[0].id);
-      if (!claim) continue;
-      const kept = claim.locked === true || claim.commander;
-      const pullable = claim.mature && claim.senior && (adds === null || adds.has(card.oracleId));
-      if (!kept && !pullable) continue;
-      const g = by.get(claim.id) ?? { deck: named[0], cards: [], pull: [] };
-      g.cards.push(card);
-      if (!kept) g.pull.push(card.oracleId);
-      by.set(claim.id, g);
-    }
-    const cents = (g: { cards: typeof deck.cards }) => summarisePrices(g.cards, newestAsOf).totalCents;
-    const top = [...by.values()]
-      .filter((g) => g.cards.length >= HELD_ROW_MIN && g.pull.length > 0)
-      .sort((x, y) => y.cards.length - x.cards.length || cents(y) - cents(x))[0];
-    if (!top) return null;
-    const priced = summarisePrices(top.cards, newestAsOf);
-    const inRow = new Set(top.cards.map((c) => c.oracleId));
-    // The spoken-for row's rest, and its one card named the way `commitments` names a lone one.
-    let restCard: { name: string; deckCount: number; ownedQty: number } | null = null;
-    let rest = 0;
-    for (const card of deck.cards) {
-      const a = card.availability;
-      if (!a || inRow.has(card.oracleId) || availabilityState(a, { selfExcluded: true }) !== "over") continue;
-      rest++;
-      const named = hardDecks(a);
-      restCard = named.length > 0 ? { name: card.name, deckCount: named.length, ownedQty: a.owned } : null;
-    }
-    return {
-      deck: top.deck,
-      count: top.cards.length,
-      pull: top.pull,
-      buy: priced.pricedCopies > 0 ? formatCents(priced.totalCents) : null,
-      rest,
-      restCard: rest === 1 ? restCard : null,
-    };
-  }, [deck.cards, draft, newestAsOf]);
+  // Held copies P1 (R2): the ONE other deck holding 3 or more of this list's spoken-for cards, its Pull these row
+  // (`heldRow`). Off the server list, like `commitments`.
+  const heldInRow = useMemo(() => heldRow(deck.cards, draft, newestAsOf), [deck.cards, draft, newestAsOf]);
   const [heldPulled, setHeldPulled] = useState<{ n: number; deckId: string; deckName: string; pulled: PulledCard[] } | null>(null);
   // The other-drafts sheet leaves with its claims: a later refresh that claims again must not
   // reopen a sheet nobody pressed. Adjusted during render, like the `pass` case above.
@@ -2097,8 +2050,8 @@ export function BuilderShell({
                 over: built - bodySize,
                 // The server list, as the band read it: a just-added card has no availability yet. A pull row
                 // takes its cards off the spoken-for row (held copies P1).
-                heldIn: heldRow !== null,
-                spokenForTwice: heldRow ? heldRow.rest : commitments.overCommitted,
+                heldIn: heldInRow !== null,
+                spokenForTwice: heldInRow ? heldInRow.rest : commitments.overCommitted,
               })}
               deckName={deck.name}
               target="tour:deck-next"
@@ -2169,21 +2122,22 @@ export function BuilderShell({
                     // N2b (discovery R3): opens Proposed cuts in the Tuning tab (tool discovery B2).
                     onProposedCuts={proposedCutsPress}
                   />
-                ) : row.kind === "heldIn" && heldRow ? (
+                ) : row.kind === "heldIn" && heldInRow ? (
                   <HeldInDeckRow
-                    count={heldRow.count}
-                    deck={heldRow.deck}
-                    buy={heldRow.buy}
-                    sourceDeckId={heldRow.deck.id}
+                    key={heldInRow.deck.id}
+                    count={heldInRow.count}
+                    deck={heldInRow.deck}
+                    buy={heldInRow.buy}
+                    sourceDeckId={heldInRow.deck.id}
                     askingDeckId={deck.id}
-                    oracleIds={heldRow.pull}
-                    onPulled={(r) => setHeldPulled((prev) => ({ n: (prev?.n ?? 0) + 1, deckId: heldRow.deck.id, ...r }))}
+                    oracleIds={heldInRow.pull}
+                    onPulled={(r) => setHeldPulled((prev) => ({ n: (prev?.n ?? 0) + 1, deckId: heldInRow.deck.id, ...r }))}
                   />
                 ) : row.kind === "spokenForTwice" ? (
                   <SpokenForTwiceRow
-                    count={heldRow ? heldRow.rest : commitments.overCommitted}
-                    card={heldRow ? heldRow.restCard : commitments.overCommittedCard}
-                    more={heldRow !== null}
+                    count={heldInRow ? heldInRow.rest : commitments.overCommitted}
+                    card={heldInRow ? heldInRow.restCard : commitments.overCommittedCard}
+                    more={heldInRow !== null}
                     // No press while the Shopping list is what the player is looking at: it would point at the
                     // screen they are already on. From Consider it makes two switches, like `seeUnresolved`.
                     onShowShopping={

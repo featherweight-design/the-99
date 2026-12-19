@@ -13,6 +13,7 @@ const fx = vi.hoisted(() => ({
   pulls: new Map<string, { ok: true } | { ok: false; message: string; skip?: string }>(),
   undos: new Map<string, boolean>(),
   undone: [] as string[],
+  undoArgs: [] as Record<string, unknown>[],
   claims: new Map<string, { id: string; name: string }[]>(),
   claimsThrow: false,
 }));
@@ -43,6 +44,7 @@ vi.mock("./pull", () => ({
 }));
 vi.mock("./pull-undo", () => ({
   undoPullInTx: vi.fn(async (_tx: unknown, p: { oracleId: string }) => {
+    fx.undoArgs.push(p);
     if (fx.undos.get(p.oracleId) === false) return { ok: false, deckName: "Elves" };
     fx.undone.push(p.oracleId);
     return { ok: true };
@@ -63,6 +65,7 @@ beforeEach(() => {
   fx.pulls = new Map();
   fx.undos = new Map();
   fx.undone = [];
+  fx.undoArgs = [];
   fx.claims = new Map();
   fx.claimsThrow = false;
 });
@@ -120,6 +123,15 @@ describe("undoPullMany", () => {
     expect(r.ok).toBe(true);
     expect(fx.undone).toEqual(["b", "a"]);
     expect(fx.locked).toEqual([[SOURCE, ASKING].sort()]);
+  });
+
+  it("locks every claimant the pull locked, and reads no deck or reader from the token", async () => {
+    fx.claims.set("a", [{ id: SOURCE, name: "Elves" }, { id: OTHER, name: "Other" }]);
+    const forged = { ...card("a"), sourceDeckId: "z-foreign", userId: "u2", askingDeckId: "z-foreign" };
+    const r = await undoPullMany({ userId: USER, sourceDeckId: SOURCE, askingDeckId: ASKING, pulled: [forged] });
+    expect(r.ok && r.claimants).toEqual([SOURCE, ASKING, OTHER].sort());
+    expect(fx.locked).toEqual([[SOURCE, ASKING, OTHER].sort()]);
+    expect(fx.undoArgs[0]).toMatchObject({ userId: USER, sourceDeckId: SOURCE, askingDeckId: ASKING });
   });
 
   it("refuses, naming the deck, when any card cannot go back", async () => {
