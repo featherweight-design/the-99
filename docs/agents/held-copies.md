@@ -51,29 +51,30 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 - A list the player picks from by hand (the top-off list, deck search, Consider) may offer a held copy above the ceiling, with its deck named (H6).
 - It never arrives already selected (`canSeed`, `src/lib/decks/last-slots.ts`).
 - Picking it is the player's call, the same as Pull it.
+- The same goes for an offer the player presses with its price shown: Help me choose's *Hit bracket N* may include a held copy over the ceiling in the set it buys.
 
 ## Code home
 
-- One module, `src/lib/cards/held-copy.ts` (to create with the first surface fixed), holds:
-  - `HELD_COPY_CEILING_CENTS`, which re-exports `CARD_CAP_CENTS`;
-  - the one predicate deciding spare, held-under-ceiling (a buy) or held-over-ceiling (left out).
-- Every builder decides it there, as `ownedCopyOffered` does for Tuning's owned-only reads today.
+- `src/lib/decks/held-copy.ts` holds `HELD_COPY_CEILING_CENTS` (re-exports `CARD_CAP_CENTS`), `isHeldCopy` (H1), `heldCopyOffered` (H2) and `isSpareCopy` (H7). Every builder decides them there, as `ownedCopyOffered` does for Tuning's owned-only reads.
+- `buildFillPlan` applies H1 and H2 on every fill: the owned pool drops held copies, which come back only through the buy pools (EDHREC top cards, the staples step) at or under the ceiling.
 - Once three surfaces use it, a guard should fail on any other `free > 0` / `free <= 0` test in a builder's code.
 
 ## Surfaces (2026-12-19, main `4e5105e`)
 
 | Surface | Today | Against the rules |
 |---|---|---|
-| Start the deck, plain create (`buildFillPlan`, no answers) | Every owned copy is a candidate in the owned tier, held ones included | Breaks H1, H2, H7. A held Smothering Tithe can be placed. |
-| Help me choose, Any cards | Same pool; owned and played (10% or more) leads | Breaks H1, H2 |
+| Start the deck, plain create (`buildFillPlan`, no answers) | Held copies leave the owned pool; back as buys at or under $12 | Follows H1, H2 (fixed 2026-12-19; placed a held Smothering Tithe as owned before) |
+| Help me choose, Any cards | Same fill; owned and played (10% or more) leads among spare copies | Follows H1, H2 (fixed 2026-12-19) |
 | Help me choose, Only cards I own | Sleeveable pool, fails closed | Follows H4 |
-| Guided build, Only cards I own | Start fill sleeveable; run pool narrowed to `free > 0` | Follows H4 |
-| Guided build, Buy some / Budget | Start fill `spareOnly`; run pool is the index ≤ $12 with ownership not read | Follows H1, H2. Breaks H6 (no deck named) and H7 (a spare copy is priced as a buy and counts toward the budget and To buy) |
+| Guided build, Only cards I own | Start fill sleeveable; run pool narrowed to spare copies, priced $0 | Follows H4, H7 |
+| Guided build, Buy some / Budget | Start fill as every fill (H1, H2); run pool is the index ≤ $12, spare copies priced $0, held copies at a new copy's price | Follows H1, H2, H7 (a spare copy is $0 in every mode, fixed 2026-12-19). Breaks H6 (no deck named) |
 | Top-off list (`listLastSlotsCandidates`, `canSeed`) | Held copies offered, never selected | Follows H8 |
 | Select N from my collection (bulk) | `canSeed` | Follows H8 |
 | Tuning owned-only (Suggested changes, strategy focus) | `ownedCopyOffered`; Include my other decks opt-in; `spareBeforeHeld` | Follows H3, H4, H5 |
 | Near combos | `whereIs`: spare / elsewhere (named) / buy | Follows H6 |
-| Swaps, stand-ins, mana staples | Read `free`; not yet audited against H1/H2 | Audit |
+| Stand-ins (swaps) | Hand-picked sheet; a held copy reads not free (`freeAfterTake`), so taking it is a buy | Follows H1, H8. H6: holding deck not named |
+| Mana staples (Mana Balance) | Hand-picked; spare copies first (`rankStaples`), price shown | Follows H1, H5, H8. H6: holding deck not named |
+| Help me choose *Hit bracket N* | Priced offer the player presses; may include a held copy over $12 | Follows H8 |
 
 ## Open
 

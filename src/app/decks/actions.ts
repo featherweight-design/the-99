@@ -264,11 +264,9 @@ export async function createDeck(
             typeLine: c.typeLine, oracleText: c.oracleText, keywords: c.keywords,
             layout: c.layout, manaCost: c.manaCost,
           })),
-        // Before the asked spread, so a Help me choose own-only answer still wins. A guided build's start fill places only spare copies (a copy another deck holds is never this deck's):
-        // Only cards I own fails closed to the sleeveable pool, Buy some and Budget skip the committed cards and leave them to the run as buys.
-        ...(build === "guided" && guided !== null
-          ? guided.poolMode === "owned" ? { pool: "sleeveable" as const, failClosed: true } : { spareOnly: true }
-          : {}),
+        // Before the asked spread, so a Help me choose own-only answer still wins. Every fill places only spare copies as owned (a copy
+        // another deck holds is a buy, `docs/agents/held-copies.md`); a guided build's Only cards I own fails closed to the sleeveable pool.
+        ...(build === "guided" && guided?.poolMode === "owned" ? { pool: "sleeveable" as const, failClosed: true } : {}),
         ...(asked === null ? {} : {
           answers: {
             budgetCents: answerColumns.answerBudgetCents ?? null, bracket: asked.bracket,
@@ -621,8 +619,10 @@ export async function fillDeck(deckId: string): Promise<void> {
       // the create this retries did.
       selected: await placedCardsOf(buildAround ? [buildAround] : []),
       ...(answers === null ? {} : { answers }),
+      // The deck's own claims never count against it when the pool narrows to spare copies (every fill).
+      excludeDeckId: deck.id,
       // The retry fills the way the create was asked to: from the player's own cards.
-      ...(deck.answerOwnedOnly ? { pool: "sleeveable" as const, failClosed: true, excludeDeckId: deck.id } : {}),
+      ...(deck.answerOwnedOnly ? { pool: "sleeveable" as const, failClosed: true } : {}),
       env,
       store,
     },

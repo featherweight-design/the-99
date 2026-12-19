@@ -2,17 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // loadGuidedPool's owned mode counts SPARE copies only: a card whose every copy another deck holds is
 // out of the pool, and the availability read excludes the deck being built. Buy some and Budget keep the index's rows.
+// Every mode prices a spare copy at $0 (held-copy rule H7); a held copy keeps its price, a second copy bought (H1).
 const m = vi.hoisted(() => ({ availability: vi.fn(), readPool: vi.fn(), readTheme: vi.fn() }));
 
 vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../decks/availability-query", () => ({ loadAvailability: m.availability }));
 vi.mock("../decks/tuning-read", () => ({ readOwnedOracleIds: vi.fn(async () => new Set(["spare", "taken", "unowned-never"])) }));
-vi.mock("../decks/price-query", () => ({ loadPrices: vi.fn(async () => new Map()), cheapestNow: () => null }));
+vi.mock("../decks/price-query", () => ({ loadPrices: vi.fn(async () => new Map()), cheapestNow: () => 500 }));
 vi.mock("../edhrec/support-read", () => ({ loadSupportMeta: vi.fn(async () => new Map()) }));
 vi.mock("../precons/upgrade/load", () => ({ readPool: m.readPool, readGameChangers: vi.fn(async () => []), readThemeCards: m.readTheme }));
 vi.mock("../precons/upgrade/inputs", () => ({
   assembleDeck: () => ({ prompt: [], entries: [] }),
-  assemblePool: (rows: { oracleId: string }[]) => ({ prompt: [], entries: rows.map((r) => ({ oracleId: r.oracleId })) }),
+  assemblePool: (rows: { oracleId: string }[], cents: Map<string, number | null>) => ({ prompt: [], entries: rows.map((r) => ({ oracleId: r.oracleId, cents: cents.get(r.oracleId) })) }),
   mergeLines: vi.fn(),
 }));
 
@@ -21,6 +22,7 @@ import { loadGuidedPool } from "./inputs";
 const deck = { deckName: "D", commanderIds: ["cmd"], lines: [] };
 const row = (oracleId: string) => ({ oracleId });
 const ids = (pool: { entries: { oracleId: string }[] }) => pool.entries.map((e) => e.oracleId);
+const cents = (pool: { entries: { cents?: number | null }[] }) => pool.entries.map((e) => e.cents);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -39,12 +41,26 @@ describe("loadGuidedPool", () => {
     expect(m.availability).toHaveBeenCalledWith("u", { oracleIds: ["spare", "taken", "unowned"], excludeDeckId: "deck-1" });
   });
 
-  it("cap and budget modes keep every row and read no claims", async () => {
+  it("cap and budget modes keep every row, read claims excluding this deck, and price only a spare copy at $0", async () => {
     for (const mode of ["cap", "budget"] as const) {
       const { pool } = await loadGuidedPool("u", "deck-1", deck, 2, mode, "manapool");
       expect(ids(pool)).toEqual(["spare", "taken", "unowned"]);
+      expect(cents(pool)).toEqual([0, 500, 500]);
     }
-    expect(m.availability).not.toHaveBeenCalled();
+    expect(m.availability).toHaveBeenCalledWith("u", { oracleIds: ["spare", "taken", "unowned"], excludeDeckId: "deck-1" });
+  });
+
+  it("owned mode prices its spare copies at $0", async () => {
+    const { pool } = await loadGuidedPool("u", "deck-1", deck, 2, "owned", "manapool");
+    expect(cents(pool)).toEqual([0]);
+  });
+
+  it("cap and budget modes price every card as a buy when the claim read fails; owned mode fails with it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    m.availability.mockRejectedValue(new Error("down"));
+    const { pool } = await loadGuidedPool("u", "deck-1", deck, 2, "cap", "manapool");
+    expect(cents(pool)).toEqual([500, 500, 500]);
+    await expect(loadGuidedPool("u", "deck-1", deck, 2, "owned", "manapool")).rejects.toThrow("down");
   });
 
   it("a named theme adds the catalog's cards of that type, marks the support list's own, and owned mode still keeps spare copies only", async () => {

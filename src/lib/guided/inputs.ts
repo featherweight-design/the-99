@@ -4,6 +4,7 @@ import { db } from "../../db";
 import { cards, deckCards, decks } from "../../db/schema";
 import { readOwnedOracleIds } from "../decks/tuning-read";
 import { loadAvailability } from "../decks/availability-query";
+import { isSpareCopy } from "../decks/held-copy";
 import { cheapestNow, loadPrices } from "../decks/price-query";
 import type { Store } from "../stores/rows";
 import { loadSupportMeta } from "../edhrec/support-read";
@@ -89,14 +90,21 @@ export async function loadGuidedPool(userId: string, deckId: string, deck: Guide
     rows = rows.map((r) => (isOfTypes(r, themeTypes) ? { ...r, theme: true } : r));
     rows.push(...(await readThemeCards(deck.commanderIds, [...deckIds], identity, themeTypes, bracket < 3, rows, mode === "owned" ? userId : null)));
   }
-  if (mode === "owned") {
-    // Only SPARE copies: the availability read lists owned cards alone, and `free` leaves out copies another
-    // deck holds (this deck excluded, so its own placements do not count against it).
-    const seen = await loadAvailability(userId, { oracleIds: rows.map((r) => r.oracleId), excludeDeckId: deckId });
-    rows = rows.filter((r) => (seen.get(r.oracleId)?.free ?? 0) > 0);
-  }
+  // The availability read lists owned cards alone, and `free` leaves out copies another deck holds (this deck
+  // excluded, so its own placements do not count against it). Owned mode needs it and fails with it; Buy some and
+  // Budget only price by it, so a failed read prices every card as a buy, as before the held-copy rule.
+  const read = loadAvailability(userId, { oracleIds: rows.map((r) => r.oracleId), excludeDeckId: deckId });
+  const seen = mode === "owned" ? await read : await read.catch((err) => {
+    console.warn("loadGuidedPool: no claims — every pool card is priced as a buy", err);
+    return null;
+  });
+  // Only SPARE copies in owned mode; a held copy is a buy (H1), which owned mode never makes.
+  if (mode === "owned") rows = rows.filter((r) => isSpareCopy(seen?.get(r.oracleId)));
+  // H7 (`docs/agents/held-copies.md`): a spare copy costs $0 in every mode, so it never counts toward the budget,
+  // the per-card cap or To buy. A held copy keeps its price: a second copy is bought (H1).
+  const spare = new Set(rows.filter((r) => isSpareCopy(seen?.get(r.oracleId))).map((r) => r.oracleId));
   const ids = [...deckIds, ...rows.map((r) => r.oracleId)];
-  const read = await loadPrices(ids, [], [], store);
-  const cents = new Map(ids.map((id) => [id, cheapestNow(read, id)] as const));
+  const prices = await loadPrices(ids, [], [], store);
+  const cents = new Map(ids.map((id) => [id, !deckIds.has(id) && spare.has(id) ? 0 : cheapestNow(prices, id)] as const));
   return { deck: assembleDeck(deck.lines, cents), pool: assemblePool(rows, cents, deckIds) };
 }
