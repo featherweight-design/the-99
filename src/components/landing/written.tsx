@@ -39,7 +39,7 @@ function CommanderCard({ commander, link, n }: { commander: LandingCommander; li
         </h3>
       </div>
       <div className="flex flex-1 flex-col gap-[10px] px-[16px] pb-[16px] pt-[14px]">
-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.commanderKicker}</span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.commanderKicker}</span>
         <p className={BODY}>{commander.prose}</p>
         {link && (
           <a

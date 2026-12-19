@@ -37,7 +37,7 @@ export function numbersOf(stats: LandingStats): { key: (typeof NUMBER_KEYS)[numb
 
 function TopBar() {
   return (
-    <header className="flex flex-none items-center justify-between border-b border-solid border-b-[color:var(--border)] px-[20px] py-[16px] md:px-[40px]">
+    <header className="flex flex-none items-center justify-between border-b border-solid border-b-[color:var(--border)] px-[16px] py-[16px] md:px-[40px]">
       <span className="flex items-center gap-[10px] md:gap-[12px]">
         <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center">
           <Crowned99 variant="rail-62" className="max-h-[34px] w-auto" />
@@ -62,7 +62,7 @@ function Hero({ commanders }: { commanders: readonly LandingCommander[] }) {
   return (
     <section
       aria-labelledby="landing-title"
-      className={`grid px-[20px] pb-[36px] pt-[34px] md:max-xl:overflow-x-clip md:px-[90px] md:max-lg:grid-cols-[minmax(0,1fr)] lg:max-xl:gap-x-[40px] lg:max-xl:pr-[40px] md:pb-[56px] md:pt-[64px] ${
+      className={`grid px-[16px] pb-[36px] pt-[34px] md:max-xl:overflow-x-clip md:px-[90px] md:max-lg:grid-cols-[minmax(0,1fr)] lg:max-xl:gap-x-[40px] lg:max-xl:pr-[40px] md:pb-[56px] md:pt-[64px] ${
         shot ? "md:grid-cols-[minmax(0,500px)_minmax(0,1fr)] md:gap-x-[56px]" : "md:grid-cols-[minmax(0,500px)]"
       } bg-[radial-gradient(600px_360px_at_50%_22%,color-mix(in_oklab,var(--accent)_12%,transparent),transparent_70%)] md:bg-[radial-gradient(1000px_520px_at_30%_8%,color-mix(in_oklab,var(--accent)_10%,transparent),transparent_70%)]`}
     >
@@ -97,7 +97,7 @@ function Numbers({ figures }: { figures: NonNullable<ReturnType<typeof numbersOf
     <section
       aria-label={c.numbers.regionLabel}
       data-testid="landing-numbers"
-      className="grid grid-cols-2 gap-x-[14px] gap-y-[18px] border-t border-solid border-t-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[20px] py-[26px] md:max-lg:grid-cols-3 lg:grid-cols-5 md:gap-[20px] md:px-[90px] md:py-[30px]"
+      className="grid grid-cols-2 gap-x-[14px] gap-y-[18px] border-t border-solid border-t-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[16px] py-[26px] md:max-lg:grid-cols-3 lg:grid-cols-5 md:gap-[20px] md:px-[90px] md:py-[30px]"
     >
       {figures.map(({ key, value }, i) => (
         <div key={key} className={`anim-gentle-in flex flex-col gap-[4px] ${i === figures.length - 1 ? "max-md:col-span-2" : ""}`} style={rise(i)}>
@@ -113,7 +113,7 @@ function Close() {
   return (
     <section
       aria-labelledby="landing-close"
-      className="border-y border-solid border-y-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[20px] pb-[40px] pt-[44px] text-center md:px-[90px] md:pb-[64px] md:pt-[70px]"
+      className="border-y border-solid border-y-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[16px] pb-[40px] pt-[44px] text-center md:px-[90px] md:pb-[64px] md:pt-[70px]"
     >
       <h2 id="landing-close" className="m-0 mx-auto max-w-[560px] font-display text-[24px] font-bold leading-[1.2] text-[color:var(--fg)] md:text-[32px]">{c.close.title}</h2>
       <div className="mx-auto max-w-[560px]">

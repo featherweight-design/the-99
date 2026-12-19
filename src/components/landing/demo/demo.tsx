@@ -88,7 +88,7 @@ function Bar({ lit, steps }: { lit: number; steps: readonly DemoStep[] }) {
   );
 }
 
-const LABEL = "whitespace-nowrap font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[color:var(--fg-muted)]";
+const LABEL = "whitespace-nowrap font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[color:var(--fg-muted)]";
 
 /** Three cards of the player's own binder, fanned (-8, -1 and 7 degrees): the start and the end cards' picture. */
 function Fan({ images }: { images: readonly DemoArtCard[] }) {
@@ -529,7 +529,7 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
           <div ref={appScroll} className="min-w-0 border-t border-solid border-t-[color:var(--border)] bg-[color:var(--bg)] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:border-l-[color:var(--border)]">
             <div className="mx-auto w-full max-w-[680px] lg:max-w-[1080px]">
               <div ref={panel} className="relative p-[16px] lg:px-[28px] lg:py-[24px]">
-                <span className="absolute right-[12px] top-[8px] font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.stage(DEMO_PLAYER)}</span>
+                <span className="absolute right-[12px] top-[8px] font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.stage(DEMO_PLAYER)}</span>
                 <div data-testid="demo-app" className="pt-[10px]">
                   <DemoProviders onOpen={openCard} onClose={closeCard} openOracleId={opened?.oracleId ?? null}>
                     <Body index={at} data={data} publicPages={publicPages} onOpenCard={openPlain} />

@@ -22,16 +22,14 @@ export function LoadingScreen({ copy, still = false, watch = true }: { copy: Loa
     <div
       role="status"
       data-loading-screen={watch ? "" : undefined}
-      className="flex flex-1 flex-col items-center justify-center text-center p-[40px] min-h-[420px] md:min-h-[520px] bg-[color:var(--bg)] bg-[radial-gradient(560px_320px_at_50%_68%,color-mix(in_oklab,var(--accent)_8%,transparent),transparent_70%)]"
+      className="flex flex-1 flex-col items-center justify-center text-center px-[16px] py-[40px] min-h-[420px] md:min-h-[520px] bg-[color:var(--bg)] bg-[radial-gradient(560px_320px_at_50%_68%,color-mix(in_oklab,var(--accent)_8%,transparent),transparent_70%)]"
     >
       <Crown tone="page" pulse={!still} />
-      <h1
-        className="font-display font-bold text-[19px] md:text-[22px] mt-[24px] mb-0"
-        style={{ color: "var(--fg)" }}
-      >
+      {/* The notice heading (not-found, offline): 21/24. */}
+      <h1 className="font-display font-bold text-[21px] md:text-[24px] mt-[24px] mb-0 text-[color:var(--fg)]">
         {copy.heading}
       </h1>
-      <p className="font-mono text-[12px] md:text-[13px] mt-[8px] mb-0" style={{ color: "var(--fg-faint)" }}>
+      <p className="font-mono text-[12px] md:text-[13px] mt-[8px] mb-0 text-[color:var(--fg-faint)]">
         {copy.status}
       </p>
       {watch ? <StallWatch /> : null}

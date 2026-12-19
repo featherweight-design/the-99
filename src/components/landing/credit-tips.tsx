@@ -17,8 +17,8 @@ const LEAD_INK: Record<string, string> = { "+": "text-[color:var(--success)]", "
 function Preview({ tool }: { tool: Tool }) {
   return (
     <div className="relative flex flex-col gap-[7px] border-t border-solid border-t-[color:var(--border)] bg-[color:var(--surface-inset)] px-[12px] pb-[12px] pt-[10px]">
-      <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.tip.youGet}</span>
-      <span className="absolute right-[10px] top-[9px] font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.tip.example}</span>
+      <span className="font-mono text-[9.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.tip.youGet}</span>
+      <span className="absolute right-[10px] top-[9px] font-mono text-[9.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.tip.example}</span>
       {tool.example.ask && <span className="text-[11.5px] leading-[1.45] text-[color:var(--fg-muted)]">{tool.example.ask}</span>}
       <div className="flex flex-col text-[11.5px] leading-[1.45] text-[color:var(--fg-body)]">
         {tool.example.rows.map(([lead, name, note]) => (

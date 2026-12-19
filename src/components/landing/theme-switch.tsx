@@ -47,7 +47,7 @@ export function ThemeSwitch() {
 
   return (
     <div data-testid="landing-theme-switch" className="mt-[22px] flex flex-wrap items-center justify-center gap-[10px] md:mt-[20px] md:justify-start">
-      <span className="w-full text-center font-mono text-[10.5px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)] md:mr-[4px] md:w-auto md:text-left">
+      <span className="w-full text-center font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:mr-[4px] md:w-auto md:text-left">
         {landingCopy.theme.label}
       </span>
       <div role="radiogroup" aria-label={themeCopy.groupLabel} className="flex items-center">

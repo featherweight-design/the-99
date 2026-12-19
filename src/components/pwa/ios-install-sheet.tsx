@@ -54,8 +54,8 @@ export function IosInstallSheet({
   return createPortal(
     <div {...inertExemptProps} className="contents">
     <Sheet open onDismiss={onClose} ariaLabel={copy.ariaLabel} panelRef={panelRef}>
-      <div className="flex flex-col gap-[14px] overflow-y-auto px-[20px] pt-[10px] pb-[24px]">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">
+      <div className="flex flex-col gap-[14px] overflow-y-auto px-[16px] pt-[10px] pb-[24px]">
+        <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">
           {own.eyebrow}
         </span>
         <h2 className="m-0 font-display text-[19px] font-bold text-[color:var(--fg)]">{copy.title}</h2>

@@ -15,7 +15,9 @@ import { createContext, useContext, useId, useState, type FormEvent, type ReactN
 import { landingCopy } from "../../lib/copy/landing";
 import { AFFIX_FOCUS, AFFIX_INPUT } from "../ui/text-field";
 import { isEmailShape } from "../../lib/email-shape";
-import { waiting } from "../ui/pending-mark";
+import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
+import { PRIMARY } from "../ui/button";
+import { MutationError } from "../ui/mutation-error";
 
 const c = landingCopy.launch;
 
@@ -104,13 +106,13 @@ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolea
       <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{c.body}</p>
       <form onSubmit={submit} noValidate className="mt-[14px] flex flex-col gap-[10px] md:flex-row md:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
-          <label htmlFor={`${id}-email`} className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)] md:sr-only">
+          <label htmlFor={`${id}-email`} className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:sr-only">
             {c.emailLabel}
           </label>
           {/* The frame takes the border and the focus (`AFFIX_FOCUS`); the input inside wears only `AFFIX_INPUT`. */}
           <div
             className={`box-border flex h-[48px] w-full items-center rounded-[8px] bg-[color:var(--surface-inset)] px-[14px] ${AFFIX_FOCUS} ${
-              line === c.notAnEmail ? "[border:1px_solid_var(--danger)]" : "[border:1px_solid_var(--border-strong)]"
+              line === c.notAnEmail ? "[border:1px_solid_var(--warning)]" : "[border:1px_solid_var(--border-strong)]"
             }`}
           >
             <input
@@ -130,19 +132,22 @@ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolea
               className={`ph-no-capture min-w-0 flex-1 ${AFFIX_INPUT} font-sans text-[16px] text-[color:var(--fg)] placeholder:text-[color:var(--fg-placeholder)]`}
             />
           </div>
+          {/* The shared refusal line (error-placement R1, R3): `--warning` ink under the field. The column's gap is the space, so the line's own top margin is taken back. */}
           {line && (
-            <span id={`${id}-msg`} role="alert" className="text-[13px] leading-[1.5] text-[color:var(--danger)]">
-              {line}
-            </span>
+            <div id={`${id}-msg`} className="-mt-[6px]">
+              <MutationError message={line} />
+            </div>
           )}
         </div>
+        {/* The app's bone primary (`PRIMARY`), never an accent fill. Waiting keeps the label and the full look (pending K1): `aria-busy` + `aria-disabled` and the busy edge. */}
         <button
           type="submit"
           {...waiting(busy)}
           aria-label={busy ? `${c.press}, ${c.sending}` : undefined}
-          className="box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 bg-[color:var(--accent)] px-[22px] font-sans text-[15px] font-semibold text-[color:var(--bg)] hover:bg-[color:var(--accent-hover)] aria-disabled:cursor-default md:w-auto"
+          className={`${PRIMARY} ${BUSY_HOST} box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 px-[22px] font-sans text-[15px] font-semibold aria-disabled:cursor-default md:w-auto`}
         >
           {c.press}
+          <BusyEdge busy={busy} />
         </button>
       </form>
       {invitationLine ? (
