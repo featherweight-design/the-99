@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Public pages aligned</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:1900px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Public pages aligned, R1b</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">The public card and commander pages were last drawn on Oct 18. This round brings them in line with the Dec 17 public deck link, which already reuses their shell, and fits in the Out date and The story box added since. Every frame is the real app from current main (86d3a404) with <i>proposal.diff</i> on top, phone 390 and desktop 1300, with real Scryfall art. The EDHREC figures, the prose sentence, the most-played shares and the Card of the week title are samples.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One frame for all three pages, the deck link's:</b> 1320px wide, a 384px left column, 56px between the columns. The card page was 1104px and the commander page 1120px, each with its own gaps.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One head, in the left column under the card:</b> a kicker (<i>CARD</i>, <i>COMMANDER</i>, <i>COMMANDER DECK</i>), the name, the cost at its right (the same mana symbols as today), one line under it (the type line, or the deck's commanders), then the identity line (dots and name; the deck adds <i>· 100 cards</i>). The card page's big title in the right column moves here, and Identity leaves its facts row.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Each page's cross-link sits in the same slot,</b> under the head with a hairline above it: <i>Zimone as a commander →</i> on the card and deck pages, <i>The card, its text and printings →</i> on the commander page. The card page's two-line link row at the foot goes. The Scryfall link-out stays last in the right column.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Every section head is the deck list's group head:</b> the ◆, the display face and an accent count where there is one, with its gloss in mono under it. That covers Why this commander, The story, On EDHREC, Themes, Brackets, Most played, Similar commanders, Bracket facts, Printings, and the facts row, now headed <i>In Commander</i> (Rarity, Commander). Figures sit in the rail box at 10px corners: On EDHREC drops its 14px box and inner label, and Brackets gets the box.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The commander page's lists look like the deck list.</b> Most played uses the deck list's rows (two columns on desktop, the art on hover) with the share of decks at the row's end. Similar commanders uses the Cards view tiles, with art. Each still opens its public page.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Out {date} stays where it was approved, and joins the commander page.</b> The card page keeps O3, <i>Commander: Out Apr 9, 2027</i>, in the In Commander box. A commander that isn't out yet says it on its identity line: <i>Golgari · Out Apr 9, 2027</i>. That needs <i>outOn</i> on the commander read, the same field the card read has.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The commander page also shows The story and names its printing.</b> The story box (Card of the week piece, then the set's story on Wizards) goes second, under Why this commander, from the card page's own per-request read. The pictured printing (<i>SOC · 10</i>) goes under the card, as on the card and deck pages, so all three heads start at the same height.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Every link on the three pages gets the keyboard ring</b> (focus rule: 2px accent, only on :focus-visible). The card page's links had none. This isn't drawn, since a pointer press draws nothing.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S9</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Unchanged:</b> the top bar, the signed-out block and its slot, the phone order (art band, head, link, content, block last), the flip control, the printing chips, and no price anywhere. The deck page is drawn through the same shared parts and looks as it does today.</p>
+</div>
+</section>
+<section style="width:480px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The story on the commander page (S7)?</b> I recommend yes: someone arriving from a Card of the week piece about a legend lands on its commander page as often as its card page.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The printing line under the commander card (S7)?</b> I recommend yes, so the three heads line up. It needs the pictured printing on the commander read.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The signed-out block still says invite-only.</b> It's unchanged here. If sign-up opens for the soft launch, its copy and button change in that work, not this round.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Three heads, one shape</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300, left column under the card: the deck link, the card page and the commander page.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:420px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">S2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Deck link</p></div>
+<img src="art/a1-deck-head.webp" alt="Deck link" style="width:420px;height:270px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Unchanged.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:420px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">S2 S3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Card page</p></div>
+<img src="art/a1-card-head.webp" alt="Card page" style="width:420px;height:270px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Moved from the right column.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:420px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">S2 S7</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Commander page</p></div>
+<img src="art/a1-cmd-head.webp" alt="Commander page" style="width:420px;height:270px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Gains cost and printing.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[
+{"id":"deck-1300","w":1300,"h":900,"fix":{"scene":"deck"},"full":true},
+{"id":"deck-390","w":390,"h":844,"fix":{"scene":"deck"},"full":true},
+{"id":"card-1300","w":1300,"h":900,"fix":{"scene":"card"},"full":true},
+{"id":"card-390","w":390,"h":844,"fix":{"scene":"card"},"full":true},
+{"id":"cardout-1300","w":1300,"h":900,"fix":{"scene":"cardOut"},"full":true},
+{"id":"cardout-390","w":390,"h":844,"fix":{"scene":"cardOut"},"full":true},
+{"id":"cmd-1300","w":1300,"h":900,"fix":{"scene":"cmd"},"full":true},
+{"id":"cmd-390","w":390,"h":844,"fix":{"scene":"cmd"},"full":true},
+{"id":"cmdout-1300","w":1300,"h":900,"fix":{"scene":"cmdOut"},"full":true},
+{"id":"cmdout-390","w":390,"h":844,"fix":{"scene":"cmdOut"},"full":true}
+]
