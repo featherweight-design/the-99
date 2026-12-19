@@ -9,7 +9,7 @@
  * link. The text twin carries the link at both places too.
  */
 import { inviteEmailCopy, launchEmailCopy } from "../copy/emails";
-import { buttonHtml, escapeHtml, FINE, LINE, BOX, BRASS, MUTED, SANS, SERIF, TEXT, headingHtml, kickerHtml, renderShell, renderText } from "./shell";
+import { buttonHtml, escapeHtml, FINE, LINE, BOX, ACCENT, MUTED, SANS, SERIF, TEXT, headingHtml, kickerHtml, renderShell, renderText } from "./shell";
 
 export type LaunchSource = "landing" | "flyer";
 
@@ -39,14 +39,14 @@ function fanHtml(src: string, alt: string): string {
 
 /** The section label over the features: small caps in the fine grey. */
 function sectionHtml(label: string): string {
-  return `<p style="margin:0 0 22px;font:600 12px/1.4 ${SANS};letter-spacing:.22em;text-transform:uppercase;color:${FINE};text-align:center;">${escapeHtml(label)}</p>`;
+  return `<p style="margin:0 0 22px;font:600 12px/1.4 ${SANS};letter-spacing:.06em;text-transform:uppercase;color:${FINE};text-align:center;">${escapeHtml(label)}</p>`;
 }
 
 /** One feature: an elevated box with ◆ 0n, the title, one sentence and its capture. The credits card carries its own border. */
 function featureHtml(origin: string, n: number, f: (typeof launchEmailCopy.features)[number]): string {
   const framed = f.image !== "feature-credits";
   const border = framed ? `border:1px solid ${LINE};border-radius:10px;` : "border:0;";
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BOX}" style="margin:0 0 20px;background:${BOX};border:1px solid ${LINE};border-radius:12px;"><tr><td class="fbox" align="center" style="padding:26px 28px 28px;text-align:center;"><p style="margin:0 0 8px;font:600 11px/1.4 ${SANS};letter-spacing:.22em;text-transform:uppercase;color:${BRASS};">&#9670;&nbsp;&nbsp;${String(n).padStart(2, "0")}</p><p style="margin:0 0 8px;font:bold 22px/1.25 ${SERIF};color:${TEXT};">${escapeHtml(f.title)}</p><p style="margin:0 auto 20px;max-width:400px;font:15px/1.6 ${SANS};color:${MUTED};">${escapeHtml(f.body)}</p><img src="${escapeHtml(`${origin}/email/${f.image}@2x.png`)}" width="320" height="${FEATURE_HEIGHT[f.image]}" alt="${escapeHtml(f.alt)}" style="display:block;width:100%;max-width:320px;height:auto;margin:0 auto;${border}font:italic 13px/1.5 ${SANS};color:${FINE};"></td></tr></table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BOX}" style="margin:0 0 20px;background:${BOX};border:1px solid ${LINE};border-radius:12px;"><tr><td class="fbox" align="center" style="padding:26px 28px 28px;text-align:center;"><p style="margin:0 0 8px;font:600 11px/1.4 ${SANS};letter-spacing:.06em;text-transform:uppercase;color:${ACCENT};">&#9670;&nbsp;&nbsp;${String(n).padStart(2, "0")}</p><p style="margin:0 0 8px;font:bold 22px/1.25 ${SERIF};color:${TEXT};">${escapeHtml(f.title)}</p><p style="margin:0 auto 20px;max-width:400px;font:15px/1.6 ${SANS};color:${MUTED};">${escapeHtml(f.body)}</p><img src="${escapeHtml(`${origin}/email/${f.image}@2x.png`)}" width="320" height="${FEATURE_HEIGHT[f.image]}" alt="${escapeHtml(f.alt)}" style="display:block;width:100%;max-width:320px;height:auto;margin:0 auto;${border}font:italic 13px/1.5 ${SANS};color:${FINE};"></td></tr></table>`;
 }
 
 function leadHtml(text: string): string {

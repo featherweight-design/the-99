@@ -6,13 +6,13 @@
 // reads or copies from it.
 //
 //   mark-112@2x.png: the 99 tile (`public/icons/icon-512.png`) at 224 px, its three diamonds recoloured from the icon's copper to
-//   the emails' brass (#C9A24B), with the corners rounded in the PNG itself so a client that ignores `border-radius` still draws
+//   the emails' accent (#CF8745, Low Sun's --accent), with the corners rounded in the PNG itself so a client that ignores `border-radius` still draws
 //   a tile.
 //   invite-hero-plain@2x.png: the invite email's PLAIN hand (560x540, transparent): the same `next/og` component the hand route draws,
 //   with no sender's face, so the two never drift. Drawn here once and committed; the email points at it when the sender has no art.
 //   launch-fan@2x.png: the launch email's hero (1040x560, transparent, shown 520x280): Giada, Jace, Y'shtola and Tam as full
 //   cards (Scryfall `normal` images, fetched once per run) fanned at 12 and 24 degrees either side of The 99's card back reading
-//   NOW OPEN, in the brass glow. Drawn by Playwright from HTML built here, set in the app's own Cinzel and IBM Plex Mono files.
+//   NOW OPEN, in the accent glow. Drawn by Playwright from HTML built here, set in the app's own Cinzel and IBM Plex Mono files.
 //   feature-commanders@2x.png, feature-tune@2x.png, feature-written@2x.png, feature-credits@2x.png: the launch email's four
 //   feature pictures (480 wide, shown 320), shot at 2x from the public landing (https://the-99.dev/, read only, phone width) and
 //   cropped so none repeats the words beside it: the hero phone's two commander tiles (art, rank, fit), Suggested changes'
@@ -32,7 +32,7 @@ import { ogFonts } from "../src/lib/og/fonts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public/email");
-const BRASS = { r: 0xc9, g: 0xa2, b: 0x4b };
+const ACCENT = { r: 0xcf, g: 0x87, b: 0x45 };
 const SIZE = 224;
 /** The tile's corner radius as a share of its side (the app icon's, read off the drawn reference: about 23%). */
 const RADIUS = Math.round(SIZE * 0.23);
@@ -56,9 +56,9 @@ async function markAndHand() {
     const spread = px[i] - px[i + 2];
     if (spread <= 40) continue;
     const t = Math.min(1, spread / COPPER_SPREAD);
-    px[i] = Math.round(GROUND.r + t * (BRASS.r - GROUND.r));
-    px[i + 1] = Math.round(GROUND.g + t * (BRASS.g - GROUND.g));
-    px[i + 2] = Math.round(GROUND.b + t * (BRASS.b - GROUND.b));
+    px[i] = Math.round(GROUND.r + t * (ACCENT.r - GROUND.r));
+    px[i + 1] = Math.round(GROUND.g + t * (ACCENT.g - GROUND.g));
+    px[i + 2] = Math.round(GROUND.b + t * (ACCENT.b - GROUND.b));
   }
   const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}"><rect width="${SIZE}" height="${SIZE}" rx="${RADIUS}" ry="${RADIUS}"/></svg>`);
   const mark = await sharp(px, { raw: { width: SIZE, height: SIZE, channels: 4 } })
@@ -118,14 +118,14 @@ ${fontFace("Cinzel", "cinzel-variable.woff2", "400 900")}
 ${fontFace("IBM Plex Mono", "ibm-plex-mono-500.woff2", "500")}
 html,body{margin:0;background:transparent}
 .st{position:relative;width:1040px;height:560px;overflow:hidden}
-.glow{position:absolute;left:170px;top:-40px;width:700px;height:640px;background:radial-gradient(closest-side,rgba(201,162,75,.45),rgba(201,162,75,.12) 60%,rgba(201,162,75,0))}
+.glow{position:absolute;left:170px;top:-40px;width:700px;height:640px;background:radial-gradient(closest-side,rgba(207,135,69,.45),rgba(207,135,69,.12) 60%,rgba(207,135,69,0))}
 .c{position:absolute;left:405px;top:96px;width:230px;height:321px;border-radius:12px;transform-origin:50% 160%;box-shadow:0 14px 30px rgba(0,0,0,.5)}
 img.c{object-fit:cover}
 .b{background:#14110E;padding:10px;box-sizing:border-box;box-shadow:0 18px 36px rgba(0,0,0,.55),inset 0 0 0 2px #3A3229}
-.in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;height:100%;border-radius:8px;border:2px solid #4A4035;box-sizing:border-box;background:radial-gradient(circle at 50% 46%,rgba(201,162,75,.3),rgba(30,26,21,0) 72%),#1E1A15}
+.in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;height:100%;border-radius:8px;border:2px solid #4A4035;box-sizing:border-box;background:radial-gradient(circle at 50% 46%,rgba(207,135,69,.3),rgba(30,26,21,0) 72%),#1E1A15}
 .n{display:flex;flex-direction:column;align-items:center;color:#EDE6D8;font:700 64px/1 'Cinzel',serif}
-.cr{display:flex;align-items:center;gap:16px;margin-bottom:14px}.d{background:#C9A24B;transform:rotate(45deg)}
-.wd{font:500 14px 'IBM Plex Mono',monospace;letter-spacing:.35em;color:#C9A24B;padding-left:.35em}
+.cr{display:flex;align-items:center;gap:16px;margin-bottom:14px}.d{background:#CF8745;transform:rotate(45deg)}
+.wd{font:500 14px 'IBM Plex Mono',monospace;letter-spacing:.35em;color:#CF8745;padding-left:.35em}
 </style></head><body><div class="st"><div class="glow"></div>
 ${cards.join("\n")}
 <div class="c b" style="transform:translateY(-18px)"><div class="in"><div class="n"><div class="cr"><div class="d" style="width:13px;height:13px"></div><div class="d" style="width:18px;height:18px"></div><div class="d" style="width:13px;height:13px"></div></div><div>99</div></div><div class="wd">NOW OPEN</div></div></div>
