@@ -1,0 +1,6 @@
+[{"id":"base-day0-1300","out":"base-story0-1300","dev":"desk","tall":true,"clip":{"sel":"[data-release-block=release-story]","pad":20}},
+ {"id":"base-day14-1300","out":"base-story14-1300","dev":"desk","tall":true,"clip":{"sel":"[data-release-block=release-story]","pad":20}},
+ {"id":"base-day0-390","out":"base-story0-390","dev":"phone","tall":true,"clip":{"sel":"[data-release-block=release-story]","pad":16}},
+ {"id":"prop-day14-1300","out":"prop-story14-1300","dev":"desk","tall":true,"clip":{"sel":"[data-release-block=release-story]","pad":20}},
+ {"id":"prop-day0-1300","out":"prop-story0-1300","dev":"desk","tall":true,"clip":{"sel":"[data-release-block=release-story]","pad":20}},
+ {"id":"prop-settings-390","out":"prop-setrow-390","dev":"phone","tall":true,"clip":{"sel":"#settings-news","pad":12}}]
