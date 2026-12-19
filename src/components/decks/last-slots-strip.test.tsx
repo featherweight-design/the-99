@@ -58,7 +58,7 @@ function candidate(id: string, owned: boolean): TopOffCandidateWithFacts {
     // fields are required on the deck-scoped row type, because a type that lets them be
     // omitted is a type that lets the page's attachment be deleted without a compile error.
     facts: null,
-    comboPartner: null,
+    comboPartner: null, role: null,
   };
 }
 
@@ -127,65 +127,49 @@ describe("LastSlotsStrip", () => {
     expect(screen.queryByRole("button", { name: /top up/i })).toBeNull();
   });
 
-  // The deck can fill from somewhere else — the quick-add dock is live at
-  // desktop while the list is open — and that unmounts the strip without ever
-  // calling close. The flags have to come down anyway, or the phone dock stays
-  // hidden for a list that is gone.
-  it("lowers the open and in-flight flags when the deck fills under it", async () => {
-    const onOpenChange = vi.fn();
+  // The deck can fill from somewhere else (a pass, or the quick-add dock) and that unmounts the strip without ever
+  // calling close. The in-flight flag has to come down anyway, or quick-add stays held for a list that is gone.
+  it("lowers the in-flight flag when the deck fills under it", async () => {
     const onInflight = vi.fn();
-    const { rerender } = render(
-      <LastSlotsStrip {...base} onOpenChange={onOpenChange} onInflight={onInflight} />,
-    );
+    const { rerender } = render(<LastSlotsStrip {...base} onInflight={onInflight} />);
     await click(screen.getByRole("button", { name: doorName("3") }));
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    rerender(
-      <LastSlotsStrip
-        {...base}
-        openSlots={0}
-        onOpenChange={onOpenChange}
-        onInflight={onInflight}
-      />,
-    );
+    rerender(<LastSlotsStrip {...base} openSlots={0} onInflight={onInflight} />);
 
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(onInflight).toHaveBeenLastCalledWith(false);
   });
 
   // Suggested changes v2's `Top off on Your deck →` asks for the list open from another tab: the strip opens it once per
   // request, on arrival, and answers each one so the shell can drop it.
   it("opens the list once for each request from elsewhere, and answers it", async () => {
-    const onOpenChange = vi.fn();
     const answered = vi.fn();
     const { rerender } = await act(async () =>
-      render(<LastSlotsStrip {...base} onOpenChange={onOpenChange} openRequest={1} onOpenRequestAnswered={answered} />),
+      render(<LastSlotsStrip {...base} openRequest={1} onOpenRequestAnswered={answered} />),
     );
     expect(answered).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     // The same request again opens nothing more; a new one is answered too.
-    const opens = onOpenChange.mock.calls.length;
     await act(async () => {
-      rerender(<LastSlotsStrip {...base} onOpenChange={onOpenChange} openRequest={1} onOpenRequestAnswered={answered} />);
+      rerender(<LastSlotsStrip {...base} openRequest={1} onOpenRequestAnswered={answered} />);
     });
-    expect(onOpenChange.mock.calls.length).toBe(opens);
     expect(answered).toHaveBeenCalledTimes(1);
     // A new value is a new request: answered too, and the list, already open, stays open.
     await act(async () => {
-      rerender(<LastSlotsStrip {...base} onOpenChange={onOpenChange} openRequest={2} onOpenRequestAnswered={answered} />);
+      rerender(<LastSlotsStrip {...base} openRequest={2} onOpenRequestAnswered={answered} />);
     });
     expect(answered).toHaveBeenCalledTimes(2);
-    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
   it("answers a request with nothing to offer without opening", async () => {
-    const onOpenChange = vi.fn();
     const answered = vi.fn();
     await act(async () => {
-      render(<LastSlotsStrip {...base} candidates={[]} onOpenChange={onOpenChange} openRequest={2} onOpenRequestAnswered={answered} />);
+      render(<LastSlotsStrip {...base} candidates={[]} openRequest={2} onOpenRequestAnswered={answered} />);
     });
     expect(answered).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).not.toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
     // The link that asked unmounted with its tab: focus lands on the row, never on the document.
     expect(document.activeElement).not.toBe(document.body);
     expect(document.activeElement?.getAttribute("tabindex")).toBe("-1");
@@ -452,32 +436,32 @@ describe("LastSlotsStrip", () => {
 
   it("opens the list, seeds a tick per owned card, and announces the open once", async () => {
     const onAnnounce = vi.fn();
-    const onOpenChange = vi.fn();
-    render(<LastSlotsStrip {...base} onAnnounce={onAnnounce} onOpenChange={onOpenChange} />);
+    render(<LastSlotsStrip {...base} onAnnounce={onAnnounce} />);
 
     await click(screen.getByRole("button", { name: doorName("3") }));
 
-    expect(onOpenChange).toHaveBeenCalledWith(true);
+    // Top-off refresh C1: the list opens in the shipped sheet, titled for the slots.
+    expect(screen.getByRole("dialog")).toHaveTextContent(topOffCopy.strip.open("3"));
     // Two owned rows in a pool of three, so two ticks — never three.
     expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(2);
     // One live-region message per settle, and opening settles the pool size,
     // the open slots and the seed together.
     expect(onAnnounce).toHaveBeenCalledTimes(1);
-    expect(onAnnounce.mock.calls[0][0]).toContain(topOffCopy.announce.opened("3", "3", "2"));
+    // The sheet sits over the dock (C3), so the open no longer says the dock was retired.
+    expect(onAnnounce.mock.calls[0][0]).toBe(topOffCopy.announce.opened("3", "3", "2"));
   });
 
-  // One press, three faces: the door relabels to Close in place and back, so the
-  // control under the cursor never unmounts.
-  it("relabels the one press Close while the list is open, and back", async () => {
+  // Top-off refresh C3: the row is the sheet's door and only that. The sheet carries its own close, so the press keeps
+  // its face while the sheet is up and says it is expanded.
+  it("keeps the door's face while the sheet is open, marked expanded", async () => {
     render(<LastSlotsStrip {...base} />);
-    const press = screen.getByRole("button", { name: doorName("3") });
-
-    await click(press);
-    expect(press).toHaveAccessibleName(topOffCopy.strip.close);
-    expect(press).toHaveTextContent(topOffCopy.strip.closeShort);
+    const press = screen.getByRole("button", { name: doorName("3"), hidden: true });
+    expect(press).toHaveAttribute("aria-expanded", "false");
 
     await click(press);
     expect(press).toHaveAccessibleName(doorName("3"));
+    expect(press).toHaveTextContent(topOffCopy.strip.openShort);
+    expect(press).toHaveAttribute("aria-expanded", "true");
     expect(press.isConnected).toBe(true);
   });
 
@@ -519,15 +503,14 @@ describe("LastSlotsStrip", () => {
     expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(1);
   });
 
-  // A click does not focus a button in every browser, so focus is placed on the
-  // press's new face — never into the rows, which §1e rules out.
-  it("moves focus to the close control when the door opens the list", async () => {
+  // The sheet takes focus when it opens (C1), never the rows, which §1e rules out.
+  it("moves focus into the sheet when the door opens the list", async () => {
     render(<LastSlotsStrip {...base} />);
     await click(screen.getByRole("button", { name: doorName("3") }));
 
-    const close = screen.getByRole("button", { name: topOffCopy.strip.close });
-    expect(close).toHaveFocus();
-    expect(close).toHaveAttribute("aria-expanded", "true");
+    const sheet = screen.getByRole("dialog");
+    expect(sheet.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.getAttribute("role")).not.toBe("checkbox");
   });
 
   // State 17 — the pool is frozen for the duration of a pass. A quick-add can
@@ -564,30 +547,13 @@ describe("LastSlotsStrip", () => {
     expect(screen.getByRole("button", { name: doorName("3") })).toHaveFocus();
   });
 
-  // State 20 — one bottom slot, one occupant. The shell hides the quick-add
-  // dock while the list's commit bar holds that slot.
-  it("tells the shell when the list opens and when it closes", async () => {
-    const onOpenChange = vi.fn();
-    render(<LastSlotsStrip {...base} onOpenChange={onOpenChange} />);
-    await click(screen.getByRole("button", { name: doorName("3") }));
-    await click(screen.getByRole("button", { name: topOffCopy.strip.close }));
-
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
-  });
-
-  // The list opens below the row, at 390px below the fold, and the player would
-  // be handed a commit bar with no card on screen. Closing must not scroll: the
-  // press is already where the reader is looking.
-  it("brings the panel into view when the list opens, and not when it closes", async () => {
+  // The sheet opens over the page and the deck list under it never moves (C1), so neither the open nor the close
+  // scrolls the page.
+  it("scrolls nothing when the sheet opens or closes", async () => {
     const scroll = vi.mocked(reveal);
     scroll.mockClear();
-    const { container } = render(<LastSlotsStrip {...base} />);
+    render(<LastSlotsStrip {...base} />);
     await click(screen.getByRole("button", { name: doorName("3") }));
-    expect(scroll).toHaveBeenCalledTimes(1);
-    expect(scroll.mock.calls[0][1]).toBe("start");
-    expect(container.contains(scroll.mock.calls[0][0] as Node)).toBe(true);
-
-    scroll.mockClear();
     await click(screen.getByRole("button", { name: topOffCopy.strip.close }));
     expect(scroll).not.toHaveBeenCalled();
   });

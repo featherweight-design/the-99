@@ -51,6 +51,12 @@ export const topOffCopy = {
      *  none or every copy sleeved elsewhere, and the caller picks between them on the OWNED count. */
     rowBody: (candidateCountText: string, seededCountText: string) =>
       `${plural(candidateCountText, 'candidate', 'candidates')} ranked by synergy. ${seededCountText} you can sleeve.`,
+    /** Top-off refresh T4: the roles the deck is short of that the list has a card for, most short first, then the
+     *  seeded figure. Today's `rowBody` when nothing is short. */
+    rowBodyShort: (roles: readonly string[], seededCountText: string) => {
+      const list = roles.length <= 2 ? roles.join(' and ') : `${roles.slice(0, -1).join(', ')} and ${roles[roles.length - 1]}`;
+      return `Short on ${list}. ${seededCountText} from your collection fit.`;
+    },
     rowBodyNoneOwned: (candidateCountText: string) =>
       `${plural(candidateCountText, 'candidate', 'candidates')} ranked by synergy. You own none of them.`,
     rowBodyNoneFree: (candidateCountText: string) =>
@@ -100,6 +106,10 @@ export const topOffCopy = {
     colSynergy: 'Synergy',
     colDecks: 'Decks',
     ordering: 'ranked · synergy, then inclusion, then name',
+    /** Top-off refresh T2: the order line once the list is grouped. */
+    orderingGrouped: 'grouped by what the deck is short of · ranked by synergy in each',
+    /** Top-off refresh T1: the Maybeboard group's clause, where a role group states its coverage. */
+    maybeClause: 'your shortlist for this deck',
 
     /** The cap. Says what to do rather than only what is forbidden, and is the
      *  aria-describedby target of every inert tick box, so a reader who tabs

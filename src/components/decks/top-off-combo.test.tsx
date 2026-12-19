@@ -52,7 +52,6 @@ function list(over: Partial<RowCandidate> = {}) {
         onInflight={() => {}}
         onCommitted={() => {}}
         onClose={() => {}}
-        onBarHeight={() => {}}
         newestAsOf={null}
         declaredBracket={null}
         noteCounts={{ gameChanger: 0, extraTurns: 0, tutor: 0 }}

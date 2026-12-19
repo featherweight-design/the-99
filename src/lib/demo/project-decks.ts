@@ -192,6 +192,8 @@ export function projectTopOff(input: {
   completions: ReadonlyMap<string, ComboPartner> | null;
   /** `readBulkPlans` over the deck, as `bulkFillOptions` reads it. */
   bulk: { collection: BulkPlan; best: BulkPlan };
+  /** Each candidate's role (`topOffRoles`); absent, every row draws under Threats & synergy. */
+  roles?: ReadonlyMap<string, import("../decks/top-off-groups").TopOffRole> | null;
 }): DemoTopOff {
   const { cards, detail, ranked } = input;
   const inDeckOracleIds = new Set(cards.map((c) => c.oracleId));
@@ -204,6 +206,8 @@ export function projectTopOff(input: {
       availability: input.availability,
       candidateFacts: input.candidateFacts,
       completions: input.completions,
+      // The demo's export carries no role read yet: its rows draw under Threats & synergy.
+      roles: input.roles ?? null,
     }),
     allNegative: poolEmptiedByNegativeCut({ ranked, inDeckOracleIds }),
     openSlots: bodySize - deckCounts(cards, unresolvedCardCount(detail.unresolvedRows)).total,

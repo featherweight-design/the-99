@@ -260,7 +260,6 @@ describe("the fact marks on the top-off row", () => {
           onInflight={() => {}}
           onCommitted={() => {}}
           onClose={() => {}}
-          onBarHeight={() => {}}
         />
       </CardDetailProvider>,
     );

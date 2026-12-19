@@ -6,6 +6,8 @@ import type { ComboPartner } from "../combos/near-miss";
 import { priceFor, type PriceRead } from "./price-query";
 import type { DeckDetail } from "./read";
 import type { TopOffCandidate, TopOffCandidateWithFacts } from "./last-slots";
+import { isHeldCopy } from "./held-copy";
+import type { TopOffRole } from "./top-off-groups";
 
 /**
  * One card with its price attached, on the deck's rule: the deck's held pick when it is in stock, else today's figure
@@ -64,13 +66,22 @@ export function assembleTopOffCandidates(args: {
   availability: ReadonlyMap<string, Availability> | null;
   candidateFacts: ReadonlyMap<string, CandidateFacts> | null;
   completions: ReadonlyMap<string, ComboPartner> | null;
+  /** Each candidate's role (`topOffRoles`), the group the list draws it in; null when the read failed (every row then
+   *  draws under Threats & synergy, the group for a card with no role). */
+  roles: ReadonlyMap<string, TopOffRole> | null;
 }): TopOffCandidateWithFacts[] {
-  const { priced, availability, candidateFacts, completions } = args;
-  return withChainArt(args.candidateCards, args.ownedArt).map((c) => ({
-    ...c,
-    price: c.owned ? null : (priced?.prices.get(c.oracleId) ?? null),
-    availability: c.owned ? (availability?.get(c.oracleId) ?? null) : null,
-    facts: candidateFacts?.get(c.oracleId) ?? null,
-    comboPartner: comboFor(c.oracleId, completions),
-  }));
+  const { priced, availability, candidateFacts, completions, roles } = args;
+  return withChainArt(args.candidateCards, args.ownedArt).map((c) => {
+    const avail = c.owned ? (availability?.get(c.oracleId) ?? null) : null;
+    return {
+      ...c,
+      // A held copy is a buy at a new copy's price (held-copies.md H1/H2), so it is priced like an unowned card; a card
+      // with a copy free to sleeve draws no buy tag and needs none.
+      price: !c.owned || isHeldCopy(avail ?? undefined) ? (priced?.prices.get(c.oracleId) ?? null) : null,
+      availability: avail,
+      facts: candidateFacts?.get(c.oracleId) ?? null,
+      comboPartner: comboFor(c.oracleId, completions),
+      role: roles?.get(c.oracleId) ?? null,
+    };
+  });
 }

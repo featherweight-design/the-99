@@ -69,7 +69,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Help me choose, Only cards I own | Sleeveable pool, fails closed | Follows H4 |
 | Guided build, Only cards I own | Start fill sleeveable; run pool narrowed to spare copies, priced $0 | Follows H4, H7 |
 | Guided build, Buy some / Budget | Start fill as every fill (H1, H2); run pool is the index ≤ $12, spare copies priced $0, held copies at a new copy's price | Follows H1, H2, H7 (a spare copy is $0 in every mode, fixed 2026-12-19); H6 on the Ready screen ("4 cards to buy are in Elves", `heldBuysOf`, read live) |
-| Top-off list (`listLastSlotsCandidates`, `canSeed`) | Held copies offered, never selected | Follows H8 |
+| Top-off list (`listLastSlotsCandidates`, `canSeed`) | Held copies offered, never selected; a held row draws the buy tag at a new copy's price (`assembleTopOffCandidates` prices it), names its deck (`none free, in Elves` / `across 2 decks`, from `hardDecks`) and counts in `N to buy · $X`; `Select the N this deck needs` takes one only ≤ $12 as a buy (`buildFillPlan`) | Follows H1, H2, H6, H8 (top-off refresh, 2026-12-19) |
 | Select N from my collection (bulk) | `canSeed` | Follows H8 |
 | Tuning owned-only (Suggested changes, strategy focus) | `ownedCopyOffered`; Include my other decks opt-in; `spareBeforeHeld` | Follows H3, H4, H5 |
 | Near combos | `whereIs`: spare / elsewhere (named) / buy | Follows H6 |

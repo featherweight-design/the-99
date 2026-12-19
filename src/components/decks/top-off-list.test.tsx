@@ -52,7 +52,7 @@ function candidate(id: string, owned: boolean): TopOffCandidateWithFacts {
     // deck-scoped row type, so the page's attachment cannot be deleted without a compile
     // error. See `RowCandidate` in top-off-rows.tsx.
     facts: null,
-    comboPartner: null,
+    comboPartner: null, role: null,
   };
 }
 
@@ -81,7 +81,6 @@ function Harness({
   onInflight?: (v: boolean) => void;
   onCommitted?: () => void;
   onClose?: () => void;
-  onBarHeight?: (h: number) => void;
   fetchCard?: (oracleId: string) => Promise<null>;
 }) {
   const [ticked, setTicked] = useState<Set<string>>(new Set(initialTicked));
@@ -121,7 +120,6 @@ function Harness({
         })
       }
       onClose={props.onClose ?? (() => {})}
-      onBarHeight={props.onBarHeight ?? (() => {})}
     />
     </CardDetailProvider>
   );

@@ -75,7 +75,9 @@ describe("the deck page assembles its Top off candidates through assembleTopOffC
     expect(call).toBeDefined();
     expect(more).toHaveLength(0);
     const props = (call.arguments[0] as ts.ObjectLiteralExpression).properties.map((p) => p.getText(src)).sort();
-    expect(props).toEqual(["availability", "candidateCards", "candidateFacts", "completions", "ownedArt", "priced"]);
+    // The pool is the ranked candidates plus the Maybeboard cards it lacks (top-off refresh T1), and the roles come from
+    // the one card-rows read (T2).
+    expect(props).toEqual(["availability", "candidateCards: topOffPool", "candidateFacts", "completions", "ownedArt", "priced", "roles: topOffRoles(topOffRows)"]);
     expect(calls("withChainArt")).toHaveLength(0);
   });
 });

@@ -8,7 +8,7 @@
 // bar's height publishing and the hover preview's provider (handed in as `wrapRows`). A surface with none of them (the
 // public landing's demo) passes figures and presses that only tick, and draws the same frame.
 
-import type { ReactNode, Ref } from "react";
+import type { ReactNode, Ref, RefObject } from "react";
 import { topOffCopy } from "../../lib/copy/top-off";
 import { synergyCopy } from "../../lib/copy/synergy-discovery";
 import { AddSurfaceMarkKey } from "./add-surface-mark-key";
@@ -17,6 +17,7 @@ import { COST_TRACK } from "../ui/cost-pips";
 import { GhostButton } from "../ui/button";
 import { held, waiting } from "../ui/pending-mark";
 import { RefusalPlate, TYPE_COL } from "./top-off-rows";
+import { ModalChrome } from "./receipt-modal";
 
 /** One bulk control: its label, its accessible name (which carries the concession), the visible note and its press. */
 export type BulkControlSpec = {
@@ -27,6 +28,18 @@ export type BulkControlSpec = {
 };
 
 export interface TopOffFrameProps {
+  /**
+   * The signed-in list's container (top-off refresh R2, C1/C2): the shipped `ModalChrome`, a bottom sheet on a phone and
+   * a 900px modal from md, with the commit bar as its pinned foot at both widths. Absent (the landing demo), the frame
+   * draws inline with the bar at its foot, as shipped.
+   */
+  sheet?: {
+    title: string;
+    closeLabel: string;
+    onClose: () => void;
+    /** Where focus goes back when the sheet closes: the to-do row's door. */
+    returnFocusRef?: RefObject<HTMLElement | null>;
+  };
   listId: string;
   /** The id the cap line carries, wherever it is mounted (the head at desktop, the bar at phone). */
   capLineId: string;
@@ -144,6 +157,7 @@ export function TopOffFrame({
   onCommit,
   onCancel,
   errorMessage,
+  sheet,
 }: TopOffFrameProps) {
   const wrapGroup = wrapRows ?? ((group: ReactNode) => group);
   const total = bodySize - openSlots + tickedCount;
@@ -191,8 +205,8 @@ export function TopOffFrame({
   // a string without one renders whole, in the live half's ink.
   const [headLive, headStatic] = splitOnce(headDesktop, " · ");
 
-  return (
-    <div id={listId}>
+  const body = (
+    <>
       {/* ── Selection head (§2) ─────────────────────────────────────────── */}
       <div className="md:flex md:items-center md:gap-[12px] md:flex-wrap md:pt-[10px] md:pb-[11px] md:[border-bottom:1px_solid_var(--border)]">
         {/* Desktop only. At 390px the ticked count is stated once, in the pinned
@@ -307,7 +321,7 @@ export function TopOffFrame({
           className="hidden md:block font-mono text-[10px] md:ml-auto"
           style={{ color: "var(--fg-locked)" }}
         >
-          {topOffCopy.list.ordering}
+          {topOffCopy.list.orderingGrouped}
         </p>
       </div>
 
@@ -433,10 +447,20 @@ export function TopOffFrame({
         </p>
       )}
 
-      {/* ── Commit row (§9) / commit bar (§10) ─────────────────────────── */}
+    </>
+  );
+
+  const bar = (
+      /* ── Commit row (§9) / commit bar (§10) ─────────────────────────── */
       <div
         ref={barRef}
-        className={[
+        className={sheet ? [
+          // R2 (C2): the sheet's own pinned foot, at both widths, outside the scrolling body. The sheet sits over the
+          // quick-add dock, so nothing on the page is displaced and nothing reserves its height.
+          "px-[16px] md:px-[22px] pt-[11px] pb-[13px] md:pt-[13px] md:pb-[15px]",
+          "flex flex-col gap-[9px] md:flex-row md:items-center md:gap-[14px] md:flex-wrap",
+          "[border-top:1px_solid_var(--border-strong)]",
+        ].join(" ") : [
           // Phone: the one pinned element, taking the quick-add dock's slot.
           "fixed left-0 right-0 bottom-[var(--tabbar-h)] z-30 px-[12px] pt-[11px] pb-[13px]",
           "flex flex-col gap-[9px]",
@@ -533,7 +557,33 @@ export function TopOffFrame({
           />
         )}
       </div>
-    </div>
+  );
+
+  if (!sheet) {
+    return (
+      <div id={listId}>
+        {body}
+        {bar}
+      </div>
+    );
+  }
+  return (
+    <ModalChrome
+      title={sheet.title}
+      closeLabel={sheet.closeLabel}
+      onClose={sheet.onClose}
+      // The ✕, the scrim and the drag are held while the commit is in flight (C7): the pass is not torn down under it.
+      closeHeld={inflight}
+      returnFocusRef={sheet.returnFocusRef}
+      width={900}
+      cap
+      capEdge
+      foot={bar}
+    >
+      <div id={listId} className="px-[16px] md:px-[22px] pb-[14px]">
+        {body}
+      </div>
+    </ModalChrome>
   );
 }
 
