@@ -72,7 +72,9 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Select N from my collection (bulk) | `canSeed` | Follows H8 |
 | Tuning owned-only (Suggested changes, strategy focus) | `ownedCopyOffered`; Include my other decks opt-in; `spareBeforeHeld` | Follows H3, H4, H5 |
 | Near combos | `whereIs`: spare / elsewhere (named) / buy | Follows H6 |
-| Swaps, stand-ins, mana staples | Read `free`; not yet audited against H1/H2 | Audit |
+| Stand-ins (swaps) | Hand-picked sheet; a held copy reads not free (`freeAfterTake`), so taking it is a buy | Follows H1, H8. H6: holding deck not named |
+| Mana staples (Mana Balance) | Hand-picked; spare copies first (`rankStaples`), price shown | Follows H1, H5, H8. H6: holding deck not named |
+| Help me choose *Hit bracket N* | Priced offer the player presses; may include a held copy over $12 | Follows H8 |
 
 ## Open
 
