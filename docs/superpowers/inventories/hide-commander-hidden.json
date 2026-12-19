@@ -15,8 +15,8 @@
       "module": "src/components/commanders/eye-off.tsx"
     },
     {
-      "binding": "RefusalToast",
-      "module": "src/components/commanders/hide-commander.tsx"
+      "binding": "RefusalLine",
+      "module": "src/components/commanders/refusal-line.tsx"
     }
   ],
   "widths": [
@@ -196,7 +196,7 @@
     },
     {
       "id": "unhide-refused",
-      "label": "Unhide refused (offline): the row stays, the shared toast with Try again",
+      "label": "Unhide refused (offline): the row stays, the line under it with Try again",
       "view": "src/components/commanders/hidden-list.tsx",
       "steps": [
         {
@@ -214,7 +214,7 @@
           "settle": 1500
         }
       ],
-      "binding": "RefusalToast"
+      "binding": "RefusalLine"
     },
     {
       "id": "undo-refused",
