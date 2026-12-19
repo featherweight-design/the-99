@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/release/nau/preview" }));
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => null }));
+vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => null, CardDetailProvider: ({ children }: { children: React.ReactNode }) => children }));
 
 import { ReleaseAnnouncedPreview } from "./release-announced-preview";
 import { ReleasePreviewBar } from "./release-preview-bar";
@@ -23,8 +23,9 @@ const ROW = {
   set: { code: "nac", name: "Nauctis Commander", releasesOn: "2027-02-05", cardCount: 400, parentName: null, arrivedAt: null, seen: true },
   commanders: [], matched: 0, revealed: 0,
 } as unknown as AnnouncedMatch;
-const draw = (view: { post: FeedView | null; matches: AnnouncedMatch[] }) => render(
-  <ReleaseAnnouncedPreview bar={<ReleasePreviewBar code="nau" stage="announced" asOf="Jan 18, 2027" />} view={view} today="2027-01-18" now="2027-01-18T12:00:00.000Z" opens="Feb 5, 2027" />,
+const ok = { post: false, matches: false };
+const draw = (view: { post: FeedView | null; matches: AnnouncedMatch[]; failed?: { post: boolean; matches: boolean } }) => render(
+  <ReleaseAnnouncedPreview bar={<ReleasePreviewBar code="nau" stage="announced" asOf="Jan 18, 2027" />} view={{ failed: ok, ...view }} today="2027-01-18" now="2027-01-18T12:00:00.000Z" opens="Feb 5, 2027" />,
 );
 
 describe("the preview's Announced stage (addendum R2, A4)", () => {
@@ -37,9 +38,9 @@ describe("the preview's Announced stage (addendum R2, A4)", () => {
     expect(screen.getByText("Nauctis Commander")).toBeInTheDocument();
     expect(screen.getByText(preconsCopy.upcoming.until({ kind: "days", n: 18 }), { exact: false })).toBeInTheDocument();
     expect(screen.getByText(c.announced.line("Feb 5, 2027"))).toBeInTheDocument();
-    // No release page, so nothing to replay and nothing to hide.
-    expect(screen.queryByRole("button", { name: c.takeover })).toBeNull();
+    // Nothing to hide from here, and the row sits in the group's own list.
     expect(screen.queryByRole("button", { name: /Hide/ })).toBeNull();
+    expect(screen.getByText("Nauctis Commander").closest("li")?.parentElement?.tagName).toBe("UL");
   });
 
   it("says so when the post or the set isn't in yet, rather than drawing an empty frame", () => {
@@ -47,5 +48,11 @@ describe("the preview's Announced stage (addendum R2, A4)", () => {
     expect(screen.getByText(c.announced.noPost)).toBeInTheDocument();
     expect(screen.getByText(c.announced.noRow)).toBeInTheDocument();
     expect(screen.getByText(c.announced.line("Feb 5, 2027"))).toBeInTheDocument();
+  });
+
+  it("says a read failed rather than that there is nothing", () => {
+    draw({ post: null, matches: [], failed: { post: true, matches: true } });
+    expect(screen.getAllByText(c.announced.failed)).toHaveLength(2);
+    expect(screen.queryByText(c.announced.noPost)).toBeNull();
   });
 });

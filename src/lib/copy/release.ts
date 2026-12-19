@@ -86,8 +86,10 @@ export const releaseCopy = {
     announced: {
       feed: "Home · What’s new",
       precons: "Precons · Announced",
-      noPost: "No decklists post stored for this set yet.",
-      noRow: "This set isn’t in the catalog’s announced sets yet.",
+      /** No item: none stored yet, or hidden from this admin's own What's new (kind off, dismissed, lists not resolved to the set). */
+      noPost: "No decklists item for this set in your What’s new on this day.",
+      noRow: "This set isn’t in Precons’ Announced group on this day.",
+      failed: "Couldn’t read this. Reload to try again.",
       line: (date: string) => `No release page yet. It opens on ${date}.`,
     },
     takeover: "Play the takeover",
