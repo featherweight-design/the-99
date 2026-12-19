@@ -5,11 +5,14 @@ import {
   ENGAGEMENT_EVENT_VALUES,
   ENGAGEMENT_SEND_CEILING,
   IMPORT_SIZE_BUCKET,
+  RELEASE_CODE,
+  releaseCode,
   importSizeBucket,
   TRACKER_SEAT_BUCKET,
   trackerSeatBucket,
   type EngagementEvents,
 } from "./engagement-events";
+import { RELEASES } from "../releases/records";
 
 /** The events whose props admit any string: `never` while every prop is a closed set. */
 type OpenProp = {
@@ -61,5 +64,11 @@ describe("core action events", () => {
   it("buckets a tracker game's friends and guests at its edges and never sends the count", () => {
     expect([0, 1, 2, 3, 4, 5].map(trackerSeatBucket)).toEqual(["0", "1", "2", "3", "4_plus", "4_plus"]);
     for (const n of [0, 2, 5]) expect(TRACKER_SEAT_BUCKET).toContain(trackerSeatBucket(n));
+  });
+
+  it("names every release record's code in the release code set, and no other", () => {
+    expect([...RELEASE_CODE].sort()).toEqual(RELEASES.map((r) => r.code).sort());
+    for (const r of RELEASES) expect(releaseCode(r.code)).toBe(r.code);
+    expect(releaseCode("zzz")).toBeNull();
   });
 });

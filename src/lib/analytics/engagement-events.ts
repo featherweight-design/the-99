@@ -41,6 +41,21 @@ export const CARD_SCAN_MODE = ["fast", "normal"] as const;
 /** Which collection control a reader first used: the search box, or one filter. Never what they typed or picked. */
 export const COLLECTION_FILTER_CONTROL = ["search", "color", "type", "set", "availability", "quick"] as const;
 
+/**
+ * Set release (handoff C29): every release's main-set code, the route key in `RELEASES` (`lib/releases/records.ts`).
+ * A closed set kept by hand, because the records type their codes as `string`; `engagement-events.test.ts` fails the
+ * build when a record is added without its code here.
+ */
+export const RELEASE_CODE = ["nau"] as const;
+export type ReleaseCode = (typeof RELEASE_CODE)[number];
+export const releaseCode = (code: string): ReleaseCode | null => (RELEASE_CODE as readonly string[]).includes(code) ? (code as ReleaseCode) : null;
+/** Which of the release page's two days drew: release day (fits by colour) or from EDHREC's take-over (about day 14). */
+export const RELEASE_STAGE = ["day0", "day14"] as const;
+/** Which rule filled the deck box a reader left from: the colour rule, or EDHREC's new-cards picks. */
+export const RELEASE_DECK_FIT = ["colours", "edhrec"] as const;
+/** Which release surface the reader closed: Home's release card or What's new row ✕ (not Clear all), or the takeover's ✕ or Esc (never its *See the release*). */
+export const RELEASE_DISMISSED_FROM = ["home", "takeover"] as const;
+
 export type EngagementEvents = {
   deck_created: { source: (typeof DECK_CREATED_SOURCE)[number] };
   deck_card_added: { via: (typeof DECK_CARD_ADDED_VIA)[number] };
@@ -80,6 +95,15 @@ export type EngagementEvents = {
   card_manual_added: Record<never, never>;
   // Question: do players search or filter their collection at all, and with which control first?
   collection_filter_used: { control: (typeof COLLECTION_FILTER_CONTROL)[number] };
+  // Set release (C29). Question: does the release reach readers, and does it send them into their decks?
+  /** The release page drew for a reader (never on the admin preview). */
+  release_viewed: { code: ReleaseCode; stage: (typeof RELEASE_STAGE)[number] };
+  /** A deck box's Consider or *N more in the set* link was pressed. */
+  release_deck_open: { fit: (typeof RELEASE_DECK_FIT)[number] };
+  /** A new commander's Build around was pressed (from day 14). */
+  release_build_around: Record<never, never>;
+  /** The reader closed a release surface without going in. */
+  release_dismissed: { from: (typeof RELEASE_DISMISSED_FROM)[number] };
 };
 
 /** Each event's closed sets, property by property: what the guard test checks a built event against. */
@@ -107,6 +131,10 @@ export const ENGAGEMENT_EVENT_VALUES: { [E in keyof EngagementEvents]: { [P in k
   card_scan_added: { mode: CARD_SCAN_MODE },
   card_manual_added: {},
   collection_filter_used: { control: COLLECTION_FILTER_CONTROL },
+  release_viewed: { code: RELEASE_CODE, stage: RELEASE_STAGE },
+  release_deck_open: { fit: RELEASE_DECK_FIT },
+  release_build_around: {},
+  release_dismissed: { from: RELEASE_DISMISSED_FROM },
 };
 
 /**
@@ -142,4 +170,11 @@ export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } 
   card_manual_added: 1,
   // "First used in a session": the first control only.
   collection_filter_used: 1,
+  // A reader may open the release page again in a session (from Home, then the set page): a couple of sends.
+  release_viewed: 2,
+  // A reader may open a few of their decks from the page.
+  release_deck_open: 3,
+  release_build_around: 2,
+  // Home's card and the takeover are separate surfaces: one each.
+  release_dismissed: 2,
 };

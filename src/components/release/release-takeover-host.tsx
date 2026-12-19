@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { releaseTakeoverAction } from "../../app/release/actions";
 import { useYieldMoment } from "../moments/moments-provider";
+import { captureEngagement } from "../../lib/analytics/posthog";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { localDateOf, releaseOnDay } from "../../lib/releases/records";
 import type { ReleaseTakeoverView } from "../../lib/releases/takeover";
@@ -47,5 +48,8 @@ export function ReleaseTakeoverHost({ on }: { on: boolean }) {
   useEffect(() => () => held.current?.(), []);
 
   if (!view) return null;
-  return <ReleaseTakeover view={view} href={`/release/${view.code}`} onClose={() => setView(null)} />;
+  return <ReleaseTakeover view={view} href={`/release/${view.code}`} onClose={(via) => {
+    if (via === "close") captureEngagement("release_dismissed", { from: "takeover" });
+    setView(null);
+  }} />;
 }

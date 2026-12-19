@@ -85,7 +85,7 @@ export function nextDismiss(from: HTMLElement): HTMLElement | null {
 export function useFeedDismiss(fallback?: () => HTMLElement | null, onChange?: (key: string, on: boolean) => void): {
   hidden: ReadonlySet<string>;
   /** `move: false` hides the row without moving focus: a press made elsewhere, after the reader moved on (the answer sheet's late Clear). */
-  dismiss: (key: string, from: HTMLElement, move?: boolean, keys?: readonly string[]) => void;
+  dismiss: (key: string, from: HTMLElement, move?: boolean, keys?: readonly string[], onOk?: () => void) => void;
   /** Hides (or brings back) many rows at once, writing nothing: Clear all owns its write, its Undo and its focus. */
   hideMany: (keys: readonly string[], on: boolean) => void;
   toast: ReactNode;
@@ -105,8 +105,9 @@ export function useFeedDismiss(fallback?: () => HTMLElement | null, onChange?: (
   /**
    * `keys`: every stored item the row stands for, when it stands for more than its own (a rolled trade match, Cart on
    * your wishlist Q1); they go for good (in slices one write takes), and the row (`key`) comes back if it fails.
+   * `onOk` runs once the write answered ok, never for a refused one (an analytics send, `release_dismissed`).
    */
-  function dismiss(key: string, from: HTMLElement, move = true, keys: readonly string[] = [key]) {
+  function dismiss(key: string, from: HTMLElement, move = true, keys: readonly string[] = [key], onOk?: () => void) {
     const next = nextDismiss(from);
     // The ring follows focus only for a keyboard press, which leaves the pressed ✕ `:focus-visible`: after a tap or a click it
     // lands on the next row's ✕ unasked (walkthrough 4.5), so focus moves there plainly.
@@ -116,6 +117,7 @@ export function useFeedDismiss(fallback?: () => HTMLElement | null, onChange?: (
     void (keys.length > 1 ? clearInSlices(keys) : dismissFeedItemAction(key))
       .then((r) => {
         if (!r.ok) throw new Error(r.reason);
+        onOk?.();
       })
       .catch((e) => {
         // The feed going off for this reader meanwhile is a refusal, not a fault; an invalid key is a bug worth seeing.

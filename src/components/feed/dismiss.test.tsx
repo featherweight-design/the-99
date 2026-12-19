@@ -11,6 +11,8 @@ vi.mock("../../app/feed-dismiss-actions", () => ({ dismissFeedItemAction: m.dism
 vi.mock("../../app/settings/feed-actions", () => ({ saveFeedKinds: vi.fn() }));
 vi.mock("../../app/friends/spare-actions", () => ({ answerSpareAction: vi.fn() }));
 vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => null }));
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/analytics/posthog", () => ({ captureEngagement: capture }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
 
 import { WhatsNew } from "../home/whats-new";
@@ -41,6 +43,7 @@ const feed = (items: FeedView[], lead: FeedView | null = null): HomeFeed => ({
 const titleOf = (n: number) => feedCopy.home.title.newSet(`Set ${n}`);
 
 beforeEach(() => {
+  capture.mockReset();
   m.dismiss.mockReset();
   m.dismiss.mockResolvedValue({ ok: true });
   m.clear.mockReset();
@@ -152,6 +155,38 @@ describe("the lead story", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: plain(d.aria(titleOf(9))) })); });
     expect(m.dismiss).toHaveBeenCalledWith(lead.key);
     expect(screen.queryByText(titleOf(9))).toBeNull();
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  // C29: a release card's ✕ counts as a dismissal from Home once the hide is saved, and not when it is refused.
+  const card = (id: string) => ({ oracleId: id, name: id, image: `${id}.jpg`, art: `${id}-art.jpg`, colorIdentity: ["U"] });
+  const release = view(8, {
+    key: "release:nau", kind: "release", href: "/release/nau", name: "Nauctis: The Sunken Realm", card: card("lotus"),
+    release: { code: "nau", name: "Nauctis: The Sunken Realm", decks: 4, cards: [card("left"), card("lotus"), card("right")], fitDecks: 3 },
+  });
+
+  it("counts a release card's ✕ as release_dismissed from home once the write answers ok", async () => {
+    render(<LeadSlot lead={release} now={NOW} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Hide/ })); });
+    expect(m.dismiss).toHaveBeenCalledWith("release:nau");
+    expect(capture).toHaveBeenCalledWith("release_dismissed", { from: "home" });
+  });
+
+  it("counts a release's What's new row ✕ the same way, and no other row's", async () => {
+    render(<WhatsNew feed={feed([{ ...release, key: "release:nau" }, view(1)])} now={NOW} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: plain(d.aria(titleOf(1))) })); });
+    expect(capture).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /Hide/ })[0]); });
+    expect(m.dismiss).toHaveBeenCalledWith("release:nau");
+    expect(capture).toHaveBeenCalledWith("release_dismissed", { from: "home" });
+  });
+
+  it("sends nothing when the release card's hide is refused, and the card comes back", async () => {
+    m.dismiss.mockResolvedValue({ ok: false, reason: "off" });
+    const { container } = render(<LeadSlot lead={release} now={NOW} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Hide/ })); });
+    expect(capture).not.toHaveBeenCalled();
+    expect(container.querySelector("[data-lead-story='release']")).not.toBeNull();
   });
 });
 

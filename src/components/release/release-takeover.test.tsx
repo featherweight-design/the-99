@@ -5,6 +5,8 @@ const actions = vi.hoisted(() => ({ releaseTakeoverAction: vi.fn() }));
 vi.mock("../../app/release/actions", () => actions);
 const nav = vi.hoisted(() => ({ path: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.path, useRouter: () => ({ push: vi.fn() }) }));
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/analytics/posthog", () => ({ captureEngagement: capture }));
 
 import { ReleaseTakeover, RELEASE_SWEEP_MS, settleAt } from "./release-takeover";
 import { MomentsContext } from "../moments/moments-context";
@@ -25,6 +27,7 @@ beforeEach(() => {
   // jsdom has no Web Animations: a stand-in that finishes nothing.
   Element.prototype.animate = vi.fn(() => ({ onfinish: null, cancel() {} }) as unknown as Animation);
   actions.releaseTakeoverAction.mockReset();
+  capture.mockReset();
   nav.path = "/";
 });
 afterEach(() => {
@@ -74,7 +77,7 @@ describe("the release-day takeover (Set release R13, T1–T6)", () => {
     fireEvent.click(screen.getByRole("button", { name: c.close }));
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     fireEvent.click(screen.getByRole("link", { name: c.see }));
-    expect(onClose).toHaveBeenCalledTimes(3);
+    expect(onClose.mock.calls).toEqual([["close"], ["close"], ["see"]]);
   });
 
   it("settles later for Darkhold's ink, and at once for a release with no moment", () => {
@@ -93,6 +96,17 @@ describe("the takeover host (C28)", () => {
     expect(actions.releaseTakeoverAction).toHaveBeenCalledWith("2027-02-05");
     fireEvent.click(screen.getByRole("button", { name: c.close }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(capture).toHaveBeenCalledWith("release_dismissed", { from: "takeover" });
+  });
+
+  it("counts See the release as going in, not a dismissal (C29)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 1, 5, 9, 0));
+    actions.releaseTakeoverAction.mockResolvedValue(VIEW);
+    render(<ReleaseTakeoverHost on />);
+    fireEvent.click(await screen.findByRole("link", { name: c.see }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(capture).not.toHaveBeenCalled();
   });
 
   it("holds the Moments bubbles from the open for the rest of the visit, not just while it is up (C28)", async () => {
@@ -136,6 +150,9 @@ describe("Play the takeover on the admin preview (R17)", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: c.see }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: releaseCopy.preview.takeover }));
+    fireEvent.click(screen.getByRole("button", { name: c.close }));
+    expect(capture).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: releaseCopy.preview.takeover }));
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(actions.releaseTakeoverAction).not.toHaveBeenCalled();
