@@ -1,0 +1,108 @@
+[
+ {
+  "id": "v1-d",
+  "w": 1300,
+  "h": 1100,
+  "fix": {
+   "s": "v1",
+   "brewMoney": true
+  }
+ },
+ {
+  "id": "v1-p",
+  "w": 390,
+  "h": 1900,
+  "fix": {
+   "s": "v1",
+   "brewMoney": true
+  }
+ },
+ {
+  "id": "top-d",
+  "w": 1300,
+  "h": 1100,
+  "fix": {
+   "s": "top",
+   "ls": {
+    "the99:deck-grouping": "role"
+   }
+  }
+ },
+ {
+  "id": "top-p",
+  "w": 390,
+  "h": 1300,
+  "fix": {
+   "s": "top",
+   "ls": {
+    "the99:deck-grouping": "role"
+   }
+  }
+ },
+ {
+  "id": "fill-d",
+  "w": 1300,
+  "h": 1900,
+  "fix": {
+   "s": "fill",
+   "ls": {
+    "the99:deck-grouping": "role"
+   }
+  }
+ },
+ {
+  "id": "fill-p",
+  "w": 390,
+  "h": 2400,
+  "fix": {
+   "s": "fill",
+   "ls": {
+    "the99:deck-grouping": "role"
+   }
+  }
+ },
+ {
+  "id": "fillt-d",
+  "w": 1300,
+  "h": 1900,
+  "fix": {
+   "s": "fill"
+  }
+ },
+ {
+  "id": "fillc-d",
+  "w": 1300,
+  "h": 2300,
+  "fix": {
+   "s": "fill",
+   "commit": true,
+   "ls": {
+    "the99:deck-grouping": "role"
+   }
+  }
+ },
+ {
+  "id": "fillc-p",
+  "w": 390,
+  "h": 3400,
+  "fix": {
+   "s": "fill",
+   "commit": true,
+   "ls": {
+    "the99:deck-grouping": "role"
+   }
+  }
+ },
+ {
+  "id": "top-dc",
+  "w": 1300,
+  "h": 1300,
+  "fix": {
+   "s": "top",
+   "commit": true,
+   "ls": {
+    "the99:deck-grouping": "role"
+   }
+  }
+ }
+]
