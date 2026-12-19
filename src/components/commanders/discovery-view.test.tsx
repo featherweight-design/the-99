@@ -1384,7 +1384,7 @@ describe("DiscoveryView · hiding a row", () => {
     expect(cardsNow()[0]).toHaveTextContent("Bravo hidden");
   });
 
-  it("brings a refused hide's row back with the shared toast, and points to Hidden when the undo is refused", async () => {
+  it("brings a refused hide's row back with a line under it, and points to Hidden when the undo is refused", async () => {
     hide.mockResolvedValue(false);
     render(<DiscoveryView basis="classifier" encoded={shipped({ items: rows3, candidateCount: 3 })} />);
     await act(async () => {
@@ -1392,6 +1392,8 @@ describe("DiscoveryView · hiding a row", () => {
     });
     expect(rowLink("Alpha")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("We couldn’t hide Alpha.");
+    // Under the row that came back, inside its item: no toast.
+    expect(screen.getByRole("alert").closest("li")).toHaveTextContent("Alpha");
 
     hide.mockResolvedValue(true);
     unhide.mockRejectedValue(new Error("down"));

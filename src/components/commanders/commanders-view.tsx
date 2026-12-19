@@ -993,6 +993,7 @@ export function CommandersView({
           </>
         )}
       </div>
+      {hides.toast}
     </div>
   );
 }

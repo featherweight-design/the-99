@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { unhideCommanderAction } from "../../app/commanders/actions";
 import { hideCommanderCopy } from "../../lib/copy/commander-explained";
 import { announceCommanderCountsStale } from "./counts-event";
+import { RefusalToast } from "./hide-commander";
 import { RefusalLine } from "./refusal-line";
 
 /** `hidden`: the Undo row stands. `refused`: it stands with no button, its undo refused. `back`: undone, drawn as a row. */
@@ -70,6 +71,9 @@ export function useStandingHides<T extends { slug: string }>() {
   const [entries, setEntries] = useState<ReadonlyMap<string, Entry<T>>>(() => new Map());
   // Per row: a refusal line stays until that row's own next press (error placement R4), whatever else is pressed.
   const [refusals, setRefusals] = useState<ReadonlyMap<string, { press: HidePress<T>; text: string }>>(() => new Map());
+  // A refused hide whose row is no longer drawn (the search, filter or order moved it out before the answer): nothing
+  // on screen holds its line, so the page's toast says it, naming the commander (error placement W4).
+  const [offscreen, setOffscreen] = useState<{ press: HidePress<T>; text: string } | null>(null);
   const tickets = useRef(new Map<string, number>());
   // Where focus goes once the press has drawn what it reveals. State, set beside the change it follows, so it is
   // applied by the render that draws the control and by no later one: a fresh object each time, so a press whose
@@ -139,6 +143,7 @@ export function useStandingHides<T extends { slug: string }>() {
         next.delete(slug);
         return next;
       });
+      setOffscreen((o) => (o?.press.slug === slug ? null : o));
       setFocusTo({ slug, kind: "undo" });
       void settled.then((id) => {
         if (!isLatest(tickets.current, slug, ticket)) return;
@@ -227,10 +232,41 @@ export function useStandingHides<T extends { slug: string }>() {
   const refusedLine = useCallback(
     (slug: string): ReactNode => {
       const refusal = refusals.get(slug);
-      return refusal ? <RefusalLine message={refusal.text} onRetry={() => hide(refusal.press)} /> : null;
+      return refusal ? <RefusalLine slug={slug} message={refusal.text} onRetry={() => hide(refusal.press)} /> : null;
     },
     [refusals, hide],
   );
 
-  return { hide, undo, restore, standing, register, refusedLine };
+  // After each render that holds a refusal: one whose row drew no line moves to the toast (W4) and leaves the map, so
+  // it never turns up later under a row that scrolls back in.
+  useEffect(() => {
+    if (refusals.size === 0) return;
+    const drawn = new Set(Array.from(document.querySelectorAll<HTMLElement>("[data-refusal-line]"), (el) => el.dataset.refusalLine));
+    const lost = [...refusals.values()].filter((r) => !drawn.has(r.press.slug));
+    if (lost.length === 0) return;
+    // A frame later, not in the effect itself: the move is one more render, never a cascade inside this commit.
+    const frame = requestAnimationFrame(() => {
+      setOffscreen(lost[lost.length - 1]);
+      setRefusals((m) => {
+        const next = new Map(m);
+        for (const r of lost) next.delete(r.press.slug);
+        return next;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [refusals]);
+
+  const toast: ReactNode = offscreen ? (
+    <RefusalToast
+      key={offscreen.press.slug}
+      title={offscreen.text}
+      onDone={() => setOffscreen(null)}
+      onRetry={() => {
+        setOffscreen(null);
+        hide(offscreen.press);
+      }}
+    />
+  ) : null;
+
+  return { hide, undo, restore, standing, register, refusedLine, toast };
 }

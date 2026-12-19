@@ -8,9 +8,9 @@ import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
  * A refused hide or unhide, under the row that came back (error placement W3): the one error line and Try again beside
  * it. Try again is a small text button: its ring hugs the words (focus rule), its hit is the pseudo-element.
  */
-export function RefusalLine({ message, onRetry }: { message: string; onRetry: () => void }) {
+export function RefusalLine({ message, onRetry, slug }: { message: string; onRetry: () => void; slug?: string }) {
   return (
-    <div data-refusal-line className="flex flex-wrap items-baseline gap-x-[10px] px-[2px]">
+    <div data-refusal-line={slug ?? ""} className="flex flex-wrap items-baseline gap-x-[10px] px-[2px]">
       <MutationError message={message} />
       <button
         type="button"

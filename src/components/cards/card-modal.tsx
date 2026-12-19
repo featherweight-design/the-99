@@ -576,8 +576,8 @@ export function CardModal({
         // answers after the panel closed (no foot on screen to hold the line), is said.
         if (press === footPress.current) {
           onWantedChange(footConfirmed.current);
-          setFootFailed(true);
-          if (!panelOpenNow.current) setAnnouncement(wishlistPrintingCopy.failed);
+          if (panelOpenNow.current) setFootFailed(true);
+          else setAnnouncement(wishlistPrintingCopy.failed);
         } else {
           setAnnouncement(wishlistPrintingCopy.failed);
         }

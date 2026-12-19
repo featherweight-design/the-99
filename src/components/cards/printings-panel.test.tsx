@@ -3,7 +3,9 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BrowsePrinting } from "../../lib/collection/browse";
 import { PrintingStrip, type StripPrinting } from "./printing-strip";
-import { panelGroups } from "./printings-panel";
+import { PanelWishlistFoot, panelGroups } from "./printings-panel";
+import { wishlistPrintingView } from "../../lib/wishlist/printing-line";
+import { wishlistPrintingCopy } from "../../lib/copy/wishlist";
 import { printingStripCopy } from "../../lib/copy/collection";
 
 vi.mock("../../lib/ui/reveal", async (importOriginal) => ({
@@ -103,5 +105,32 @@ describe("the Search tile and panel", () => {
     const panel = screen.getByTestId("printings-panel");
     expect(panel.textContent).toContain("BBB ×2");
     expect(panel.textContent).toContain("◆ SLD");
+  });
+});
+
+// The panel's wishlist foot holds a refused pick's line (error placement W1): drawn under the foot as an alert while
+// `failed` is set, gone once the modal clears it (any later pick).
+describe("PanelWishlistFoot refusal line", () => {
+  const view = wishlistPrintingView({
+    cardName: "Sol Ring",
+    printings: [
+      { scryfallId: "a", setCode: "sld", collectorNumber: "2125", setName: "Secret Lair" },
+      { scryfallId: "b", setCode: "sta", collectorNumber: "10", setName: "Strixhaven Mystical Archive" },
+    ],
+    wantedId: "a",
+    previewId: "b",
+    prices: null,
+  });
+
+  it("draws the line inside the foot while the pick is refused", () => {
+    render(<PanelWishlistFoot view={view} onChoose={() => {}} failed={wishlistPrintingCopy.failed} />);
+    const foot = screen.getByTestId("panel-wishlist-foot");
+    expect(screen.getByRole("alert")).toHaveTextContent(wishlistPrintingCopy.failed);
+    expect(foot).toContainElement(screen.getByRole("alert"));
+  });
+
+  it("draws no line once it is cleared", () => {
+    render(<PanelWishlistFoot view={view} onChoose={() => {}} failed={null} />);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
