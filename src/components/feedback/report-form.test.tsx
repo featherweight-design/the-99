@@ -48,7 +48,7 @@ describe("ReportForm", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("says Sending… and cannot be closed mid-send", async () => {
+  it("keeps Send's word with the busy edge and cannot be closed mid-send", async () => {
     let resolve!: (v: { ok: true }) => void;
     send.mockReturnValue(new Promise((r) => (resolve = r)));
     const onClose = vi.fn();
@@ -59,7 +59,6 @@ describe("ReportForm", () => {
     await waitFor(() => expect(sendButton().getAttribute("aria-busy")).toBe("true"));
     expect(sendButton().textContent).toBe(copy.send);
     expect(sendButton()).toHaveAccessibleName(`${copy.send}, ${copy.sending}`);
-    expect(sendButton().getAttribute("aria-busy")).toBe("true");
     expect(sendButton().getAttribute("aria-disabled")).toBe("true");
     expect(sendButton().disabled).toBe(false);
     expect(sendButton().className).not.toMatch(/opacity/);

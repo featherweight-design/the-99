@@ -143,6 +143,7 @@ export function FirstRunFriendsRow({ friends, links, now, invites = null, friend
         data-friends-row="todo"
         onClick={add}
         aria-disabled={making || undefined}
+        aria-busy={making || undefined}
         className={`${BOX} cursor-pointer border-[color:var(--border-strong)] aria-disabled:cursor-default`}
       >
         <span aria-hidden className={`${SLOT} [border:1.5px_dashed_var(--border-dashed)] text-[14px] font-light leading-none text-[color:var(--fg-muted)]`}>
@@ -150,8 +151,10 @@ export function FirstRunFriendsRow({ friends, links, now, invites = null, friend
         </span>
         <span className={TEXT}>
           <span className={`${TITLE} text-[color:var(--fg)]`}>{c.title}</span>
-          {/* While the link is made the line says so, as the /friends head's press does. */}
-          <span className={BODY}>{making ? socialCopy.page.invitePending : c.body}</span>
+          {/* Pending K1/K2: while the link is made the line keeps its words and the row draws the busy edge (the global
+              aria-busy strip); "Making a link…" is spoken, as the /friends head's press does. */}
+          <span className={BODY}>{c.body}</span>
+          {making ? <span className="sr-only">{socialCopy.page.invitePending}</span> : null}
         </span>
         <span aria-hidden className={CHEV}>›</span>
       </button>

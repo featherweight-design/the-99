@@ -540,7 +540,7 @@ describe("friend links", () => {
     expect(a.createInviteAction).not.toHaveBeenCalled();
   });
 
-  it("reads Making a link… while the call is out, ignores a second press, and opens the dialog on the token", async () => {
+  it("keeps Add a friend and speaks Making a link… while the call is out, ignores a second press, and opens the dialog on the token", async () => {
     let answer!: (v: unknown) => void;
     a.createInviteAction.mockReturnValue(new Promise((r) => (answer = r)));
     draw();

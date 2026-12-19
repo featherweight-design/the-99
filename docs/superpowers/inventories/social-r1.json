@@ -244,7 +244,7 @@
     {
       "phase": "full",
       "id": "making-link",
-      "label": "Making a link… while the call is out (E15, R2 I4)",
+      "label": "Add a friend with the busy edge while the call is out, Making a link… spoken (E15, R2 I4; pending K2 2026-12-19)",
       "view": "src/components/social/friends-head.tsx",
       "steps": [
         {

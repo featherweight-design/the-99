@@ -48,7 +48,7 @@ describe("LaunchPanel states", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
-  it("sending: Sending…, disabled, and the field keeps its text", async () => {
+  it("sending: the word stays, aria-busy and aria-disabled, and the field keeps its text", async () => {
     let finish: (v: { ok: true }) => void = () => {};
     action.mockReturnValue(new Promise((r) => (finish = r)));
     draw();
