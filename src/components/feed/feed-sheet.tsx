@@ -27,7 +27,7 @@ const s = feedSheetCopy;
 const DAY_MS = 86_400_000;
 
 export const FEED_ROWS = "m-0 list-none p-0 [&>li+li]:[border-top:1px_solid_var(--border)]";
-export const FEED_DAY = "m-0 px-[14px] pt-[9px] font-mono text-[9.5px] font-medium tracking-[.14em] text-[color:var(--fg-locked)] uppercase";
+export const FEED_DAY = "m-0 px-[14px] pt-[9px] font-mono text-[9.5px] font-medium tracking-[.06em] text-[color:var(--fg-locked)] uppercase";
 
 /** The items split into Today (the last 24 hours), This week (the last seven days) and Earlier, each in the feed's order. Pure. */
 export function sheetGroups(items: readonly FeedView[], now: string): { today: FeedView[]; week: FeedView[]; earlier: FeedView[] } {
@@ -152,7 +152,7 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
             <h2 ref={headingRef} id="feed-sheet-title" tabIndex={-1} className="m-0 font-display text-[20px] leading-[1.2] font-bold text-[color:var(--fg)] outline-none">
               {s.title}
             </h2>
-            <span className="font-mono text-[10.5px] tracking-[.14em] text-[color:var(--accent-text)]">{s.count(items.length, unseen)}</span>
+            <span className="font-mono text-[10.5px] tracking-[.06em] text-[color:var(--accent-text)]">{s.count(items.length, unseen)}</span>
             <button
               type="button"
               data-feed-sheet-close

@@ -42,6 +42,7 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { dropKey } from "../../lib/feed/drop-key";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { KindBoxes, PickButton } from "./feed-offer";
+import { MutationError } from "../ui/mutation-error";
 
 const c = feedCopy.home;
 
@@ -470,9 +471,7 @@ function Offer({ offer, rule, onClosed }: { offer: FeedKind[]; rule: boolean; on
         </div>
         <KindBoxes offer={offer} />
         {failed && (
-          <p role="alert" className="m-0 mt-[6px] text-[12.5px] text-[color:var(--warning)]">
-            {feedCopy.news.failed}
-          </p>
+          <MutationError message={feedCopy.news.failed} />
         )}
       </div>
     );
@@ -494,9 +493,9 @@ function Offer({ offer, rule, onClosed }: { offer: FeedKind[]; rule: boolean; on
         <PickButton onPress={() => setOpen(true)} className="absolute right-[12px] bottom-[10px] z-[2]" />
       </div>
       {failed && (
-        <p role="alert" className="m-0 px-[14px] pb-[10px] text-[12.5px] text-[color:var(--warning)]">
-          {feedCopy.news.failed}
-        </p>
+        <div className="px-[14px] pb-[10px]">
+          <MutationError message={feedCopy.news.failed} />
+        </div>
       )}
     </div>
   );

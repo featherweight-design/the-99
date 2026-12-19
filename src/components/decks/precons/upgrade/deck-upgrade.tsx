@@ -27,6 +27,8 @@ import { leadOf } from "./result-view";
 import { UpgradeFlow } from "./upgrade-flow";
 import { runningLabel, useLinePulse, useUpgradeRun, type Picks } from "./use-upgrade-run";
 import { useClock } from "./wait-view";
+import { GhostButton } from "../../../ui/button";
+import { BusyEdge } from "../../../ui/pending-mark";
 import { captureEngagement } from "../../../../lib/analytics/posthog";
 import { captureClientError } from "../../../../lib/sentry/capture-client";
 
@@ -114,18 +116,22 @@ function DeckUpgradeBand({ deckId, upgrade, receipt, commanderArt, onApplied, on
   const button = useRef<HTMLButtonElement>(null);
   const pulse = useLinePulse(button, landed);
   const press = (
-    <button
+    // The shared secondary (bone hairline). While a run is out the label is its live status and the press still opens the
+    // wait: busy (K1's edge), never held.
+    <GhostButton
       ref={button}
       type="button"
       onClick={() => setOpen(true)}
       disabled={applied}
       aria-haspopup="dialog"
+      aria-busy={view.kind === "wait" || undefined}
       // The phone's running label truncates inside the press rather than growing the row past one line.
-      className="relative h-[44px] min-w-0 max-w-[60%] flex-none cursor-pointer self-center overflow-hidden text-ellipsis whitespace-nowrap rounded-[9px] border-[1.5px] border-solid border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] px-[14px] font-sans text-[13.5px] font-semibold text-[color:var(--accent-text)] md:h-[32px] md:max-w-none md:rounded-[8px] md:px-[16px] md:text-[13px]"
+      className="relative h-[44px] min-w-0 max-w-[60%] flex-none self-center overflow-hidden text-ellipsis whitespace-nowrap rounded-[9px] px-[14px] text-[13.5px] md:h-[32px] md:max-w-none md:rounded-[8px] md:px-[16px] md:text-[13px]"
     >
       {view.kind === "wait" ? <Running strategy={runningLabel(panel, view, pending?.id ?? null)} startedAt={view.startedAt} /> : copy.entry}
       {pulse > 0 && <span key={pulse} aria-hidden className="anim-line-pulse pointer-events-none absolute inset-0 rounded-[9px] md:rounded-[8px]" />}
-    </button>
+      <BusyEdge busy={view.kind === "wait"} />
+    </GhostButton>
   );
 
   const a = upgrade.arrival;
@@ -219,7 +225,8 @@ function AppliedToast({ deckId, applied, onDone, onFailed }: { deckId: string; a
           onClick={() => void undo()}
           aria-disabled={undoing || undefined}
           aria-busy={undoing || undefined}
-          className={`inline-flex h-[44px] items-center whitespace-nowrap border-0 bg-transparent px-[10px] text-[13.5px] font-semibold ${undoing ? "cursor-default text-[color:var(--fg-muted)] opacity-80" : "cursor-pointer text-[color:var(--accent-text)]"}`}
+          // Waiting keeps its look (K1): the accent word at full opacity, the busy edge from the global aria-busy rule.
+          className={`inline-flex h-[44px] items-center whitespace-nowrap border-0 bg-transparent px-[10px] text-[13.5px] font-semibold text-[color:var(--accent-text)] ${undoing ? "cursor-default" : "cursor-pointer"}`}
         >
           {copy.undo}
         </button>

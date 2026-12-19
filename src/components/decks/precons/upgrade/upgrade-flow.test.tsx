@@ -148,11 +148,15 @@ describe("UpgradeFlow", () => {
     const twelve = [0, 1].map((n) => ({ cutId: `c${n}`, cut: `Cut ${n}`, addId: `a${n}`, add: `Add ${n}`, addCents: 100, reason: "r", cutReason: null, position: n }));
     const done = { ...run, pairs: twelve, themes: {} };
 
-    it("draws the wait, with the press off and the credits held", () => {
+    it("draws the wait, with the press waiting (look kept, busy, never disabled) and the credits held", () => {
       open(panel(), { view: { kind: "wait", picks: strategyPicks, startedAt: Date.now() }, onConfirm: vi.fn() });
       expect(screen.getByText("Finding swaps toward Spells")).toBeInTheDocument();
       expect(screen.getByText(preconUpgradeCopy.wait.held)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Upgrade toward Spells" })).toBeDisabled();
+      const press = screen.getByRole("button", { name: "Upgrade toward Spells" });
+      expect(press).not.toBeDisabled();
+      expect(press).toHaveAttribute("aria-busy", "true");
+      expect(press).toHaveAttribute("aria-disabled", "true");
+      expect(press.className).not.toMatch(/opacity|elevated/);
     });
 
     it("a failed run keeps the picks and offers Try again", () => {

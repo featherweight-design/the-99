@@ -32,12 +32,15 @@ import { ResultView, leadOf, runDay } from "./result-view";
 import { HistoryView } from "./history-view";
 import { LastRun, lastRun } from "./run-row";
 import { FailedView, WaitView } from "./wait-view";
+import { GhostButton, PRIMARY } from "../../../ui/button";
+import { waiting } from "../../../ui/pending-mark";
 
 const copy = preconUpgradeCopy;
-// The foot's press is the accent fill (R2d boards), dimmed and still when off; Back is the hairline. Nothing in the foot only closes:
-// the title row's bare ✕ is the one way out, on every step and at both widths (addendum A3, call 3).
-const ACCENT_PRESS = "h-[46px] cursor-pointer rounded-[8px] border-0 bg-[color:var(--accent)] px-[16px] font-sans text-[13px] font-semibold text-[color:var(--bg)] transition-colors hover:bg-[color:var(--accent-hover)] disabled:cursor-default disabled:bg-[color:var(--elevated)] disabled:text-[color:var(--fg-faint)] disabled:hover:bg-[color:var(--elevated)] md:h-[40px]";
-const GHOST_PRESS = "h-[46px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] font-sans text-[13px] font-semibold text-[color:var(--fg)] disabled:cursor-default disabled:opacity-50 md:h-[40px]";
+// The foot's press is the shared primary (bone, `PRIMARY`; unavailable is its 0.5 dim), Back the shared secondary
+// (`GhostButton`). Their size is the flow's own. Nothing in the foot only closes: the title row's bare ✕ is the one way out,
+// on every step and at both widths (addendum A3, call 3).
+const PRESS_SIZE = "h-[46px] rounded-[8px] px-[16px] text-[13px] md:h-[40px]";
+const PRIMARY_PRESS = `${PRESS_SIZE} cursor-pointer border-0 font-sans font-semibold disabled:cursor-default ${PRIMARY}`;
 const bracketName = (b: 2 | 3 | 4) => BRACKET_NAMES[b];
 
 /** The deck page's Apply (addendum A2c): the version the swaps' commit makes, the press, and whether one is in flight. */
@@ -237,7 +240,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
   } : null;
   // Try another strategy, after the lists (call 6): Strategy with the run's commander and bracket, as shipped.
   const another = shown ? (
-    <button
+    <GhostButton
       type="button"
       onClick={() => {
         if (shownLead) setPicks({ commander: shownLead.key, bracket: shown.bracketTarget as Picks["bracket"], strategy: null });
@@ -247,16 +250,16 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
         setStep("strategy");
         setLeft(true);
       }}
-      className={`${GHOST_PRESS} flex w-full flex-none items-center justify-center gap-[10px] md:w-fit md:self-end`}
+      className={`${PRESS_SIZE} flex w-full flex-none items-center justify-center gap-[10px] md:w-fit md:self-end`}
     >
       {copy.results.another}
       <span className="border-y-0 border-r-0 border-l border-solid border-l-[color:var(--border-strong)] pl-[10px] font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">{copy.results.anotherCost}</span>
-    </button>
+    </GhostButton>
   ) : null;
 
   return (
     <div ref={inertRef} className={`fixed inset-0 ${VV_FRAME} z-50 flex flex-col justify-end md:justify-center md:px-[16px]`} style={visible}>
-      <div aria-hidden="true" onClick={leave} className="absolute inset-0 bg-[rgba(16,13,10,0.74)]" />
+      <div aria-hidden="true" onClick={leave} className="absolute inset-0 bg-[color-mix(in_oklab,var(--bg)_72%,transparent)]" />
       <div
         ref={dialog}
         role="dialog"
@@ -264,7 +267,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
         aria-labelledby={titleId}
         tabIndex={-1}
         style={drag.style}
-        className="anim-sheet-in-phone relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]"
+        className="anim-sheet-in-phone relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_16px_16px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]"
       >
         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
         <div className="flex flex-none items-start justify-between gap-[12px]">
@@ -272,7 +275,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
             {stage === "history" && <button type="button" onClick={() => setHistory(false)} className="min-h-[44px] w-fit cursor-pointer border-0 bg-transparent p-0 text-left font-sans text-[12.5px] font-medium text-[color:var(--accent-text)] md:min-h-0">{copy.history.backLink}</button>}
             {stage === "results" && fromHistory && <button type="button" onClick={() => { setOpened(null); setFromHistory(false); setHistory(true); }} className="min-h-[44px] w-fit cursor-pointer border-0 bg-transparent p-0 text-left font-sans text-[12.5px] font-medium text-[color:var(--accent-text)] md:min-h-0">{copy.history.back}</button>}
             {stage === "results" && fromStart && <button type="button" onClick={() => { setOpened(null); setFromStart(false); }} className="min-h-[44px] w-fit cursor-pointer border-0 bg-transparent p-0 text-left font-sans text-[12.5px] font-medium text-[color:var(--accent-text)] md:min-h-0">{copy.history.backLink}</button>}
-            <h2 id={titleId} className="m-0 font-display text-[20px] font-normal text-[color:var(--fg)]">{stage === "results" ? copy.flow.resultTitle : copy.flow.title(precon)}</h2>
+            <h2 id={titleId} className="m-0 font-display text-[18px] leading-tight font-bold text-[color:var(--fg)] md:text-[19px]">{stage === "results" ? copy.flow.resultTitle : copy.flow.title(precon)}</h2>
           </div>
           {hasRuns && ((stage === "pick" && step === "intro") || (stage === "results" && !fromList)) && (
             <button type="button" onClick={() => setHistory(true)} className="flex min-h-[44px] flex-none cursor-pointer items-center gap-[6px] border-0 bg-transparent px-[2px] font-sans text-[12.5px] font-medium text-[color:var(--accent-text)] md:min-h-0">
@@ -330,7 +333,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
           )}
         </div>
         {scrolls && stage !== "results" && (
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-[36px] items-end justify-center bg-gradient-to-t from-[color:var(--surface)] to-transparent pb-[2px] font-mono text-[9.5px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)]">
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-[36px] items-end justify-center bg-gradient-to-t from-[color:var(--surface)] to-transparent pb-[2px] font-mono text-[9.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">
             {copy.flow.scrolls}
           </span>
         )}
@@ -338,22 +341,23 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
         {stage === "history" ? (
           <div className="flex flex-none flex-col gap-[8px] md:flex-row md:items-center md:justify-between md:gap-[16px]">
             <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
-              <button type="button" onClick={() => { setHistory(false); setOpened(null); setFromHistory(false); setFromStart(false); setPicks(impliedPicks(panel)); setLeft(true); setStep("intro"); }} className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.history.newUpgrade}</button>
+              <button type="button" onClick={() => { setHistory(false); setOpened(null); setFromHistory(false); setFromStart(false); setPicks(impliedPicks(panel)); setLeft(true); setStep("intro"); }} className={`${PRIMARY_PRESS} flex-1 md:flex-none`}>{copy.history.newUpgrade}</button>
             </div>
             <p className="m-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:order-1 md:flex-1"><CreditsText text={copy.history.cost(creditCount(panel.allowance))} /></p>
           </div>
         ) : stage === "wait" ? (
           <div className="flex flex-none flex-col gap-[8px] md:flex-row md:items-center md:justify-between md:gap-[16px]">
             <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
-              <button type="button" disabled className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.strategy.press(runStrategy)}</button>
+              {/* The run is out: the press waits (K1), its look kept and the busy edge drawn, rather than going unavailable. */}
+              <button type="button" {...waiting(true)} className={`${PRESS_SIZE} flex-1 cursor-default border-0 bg-[color:var(--fg)] font-sans font-semibold text-[color:var(--bg)] md:flex-none`}>{copy.strategy.press(runStrategy)}</button>
             </div>
             <p className="m-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:order-1 md:flex-1">{copy.wait.held}</p>
           </div>
         ) : stage === "failed" ? (
           <div className="flex flex-none flex-col gap-[8px] md:flex-row md:items-center md:justify-between md:gap-[16px]">
             <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
-              <button type="button" onClick={onRetry} disabled={!onRetry} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{copy.failed.retry}</button>
-              <button type="button" onClick={() => { if (view.kind === "failed") setPicks({ commander: view.picks.commander, bracket: view.picks.bracket, strategy: view.picks.strategy }); setStep("strategy"); setLeft(true); }} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.flow.back}</button>
+              <button type="button" onClick={onRetry} disabled={!onRetry} className={`${PRIMARY_PRESS} flex-[2] md:flex-none`}>{copy.failed.retry}</button>
+              <GhostButton type="button" onClick={() => { if (view.kind === "failed") setPicks({ commander: view.picks.commander, bracket: view.picks.bracket, strategy: view.picks.strategy }); setStep("strategy"); setLeft(true); }} className={`${PRESS_SIZE} flex-1 md:flex-none`}>{copy.flow.back}</GhostButton>
             </div>
             <p className="m-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:order-1 md:flex-1">{copy.failed.retryLine}</p>
           </div>
@@ -366,8 +370,8 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
               {copy.same.body(same.strategyLabel, leadName ?? "", picks.bracket, runDay(same.createdAt))}
             </p>
             <div className="flex gap-[8px] md:justify-end">
-              <button type="button" disabled={!onConfirm} onClick={() => { if (complete(picks)) run(picks); }} className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.same.run}</button>
-              <button type="button" onClick={() => setOpened(same.id)} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.same.open(runDay(same.createdAt))}</button>
+              <button type="button" disabled={!onConfirm} onClick={() => { if (complete(picks)) run(picks); }} className={`${PRIMARY_PRESS} flex-1 md:flex-none`}>{copy.same.run}</button>
+              <GhostButton type="button" onClick={() => setOpened(same.id)} className={`${PRESS_SIZE} flex-1 md:flex-none`}>{copy.same.open(runDay(same.createdAt))}</GhostButton>
             </div>
           </div>
         ) : (
@@ -376,11 +380,11 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
           <div className="flex flex-none flex-col gap-[8px] md:flex-row md:items-center md:justify-between md:gap-[16px]">
             {/* `md:ml-auto`: a foot with no line (the intro in the shortfall) keeps its presses at the right on desktop. */}
             <div className="flex gap-[8px] md:order-2 md:ml-auto md:flex-row-reverse">
-              <button type="button" disabled={foot.off} onClick={foot.onPress} className={`${ACCENT_PRESS} ${step === "intro" ? "flex-1" : "flex-[2]"} md:flex-none`}>{foot.press}</button>
+              <button type="button" disabled={foot.off} onClick={foot.onPress} className={`${PRIMARY_PRESS} ${step === "intro" ? "flex-1" : "flex-[2]"} md:flex-none`}>{foot.press}</button>
               {step !== "intro" && (
-                <button type="button" onClick={prevStep ? () => setStep(prevStep) : () => setStep("intro")} className={`${GHOST_PRESS} flex-1 md:flex-none`}>
+                <GhostButton type="button" onClick={prevStep ? () => setStep(prevStep) : () => setStep("intro")} className={`${PRESS_SIZE} flex-1 md:flex-none`}>
                   {copy.flow.back}
-                </button>
+                </GhostButton>
               )}
             </div>
             {foot.line && <p className="m-0 font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-faint)] md:order-1 md:min-w-0 md:flex-1"><CreditsText text={foot.line} onMore={toCredits} /></p>}
