@@ -452,15 +452,23 @@ export function SetGridView(props: SetGridViewProps) {
   // at #291, EOE's Plains at #262 and #268), and deduping kept the first, so a showcase opened
   // from Extras counted and paged from its base-run twin while its neighbors fell back to the
   // oracle-level printing (another set's). The provider keeps the entry's position, so a
-  // repeated oracle no longer confuses the count (`slotOf`).
+  // repeated oracle no longer confuses the count (`slotOf`). Deduped by PRINTING only: in deck
+  // mode one cell can sit in two decks' boxes, and paging it twice adds nothing; such a cell
+  // counts from its first box wherever it was opened.
   // Not memoised: `shown` is rebuilt each render, so a memo keyed on it can never hold,
   // and the compiler rejects the dead memoisation rather than keeping it.
   const setUpper = code.toUpperCase();
-  const siblingIds = onScreen.map((c) => ({
+  const seenPrintings = new Set<string>();
+  const siblingCells = onScreen.filter((c) => {
+    if (seenPrintings.has(c.scryfallId)) return false;
+    seenPrintings.add(c.scryfallId);
+    return true;
+  });
+  const siblingIds = siblingCells.map((c) => ({
     oracleId: c.oracleId, name: c.name, imageUri: c.imageUri, colorIdentity: c.colorIdentity,
     printing: { setCode: setUpper, collectorNumber: c.collectorNumber, imageUri: c.imageUri ?? null, backImageUri: c.backImageUri ?? null, scryfallId: c.scryfallId },
   }));
-  const bareSiblingIds = onScreen.map((c) => c.oracleId);
+  const bareSiblingIds = siblingCells.map((c) => c.oracleId);
 
   // The provider keeps whatever sibling list it was handed at open, so a filter change or
   // a Back while the modal is up would leave Prev/Next paging through cells the grid no
