@@ -13,7 +13,7 @@ const ALLOWED = new Set([
   // Card-art placeholder gradients, sampled from card art rather than chrome.
   // These are art, not theme surface, and do not move between themes.
   // An email has no stylesheet and no theme system: a mail client reads inline literals, and the dark shell is one fixed palette
-  // (Table Candlelight, the branded-emails handoff) in every client. The hexes are the handoff's, not the app's chrome.
+  // in every client. Its hexes are copied from Low Sun's tokens (cohesion pass E1), not read from them.
   "lib/email/shell.ts",
   // The same email palette, drawn once into the invite email's hand PNG by `next/og`, which reads no stylesheet.
   "components/email/invite-hand-image.tsx",

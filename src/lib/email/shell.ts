@@ -7,7 +7,7 @@
  *
  * This file is the markup; the words live in `src/lib/copy/emails.ts`. The email palette is its own (an email client has no theme
  * system), so nothing here reads the app's tokens: the hexes are copied from Low Sun's (`[data-theme="amonkhet"]` in globals.css),
- * INK --bg, BOX --elevated, LINE --border-strong, ACCENT --accent, TEXT --fg, MUTED --fg-body, FINE --fg-muted. Georgia stands in
+ * INK --bg, PANEL --surface, BOX --elevated, LINE --border-strong, ACCENT --accent, TEXT --fg, MUTED --fg-body, FINE --fg-muted. Georgia stands in
  * for the app's display face, which a mail client cannot load.
  */
 import { emailShellCopy } from "../copy/emails";

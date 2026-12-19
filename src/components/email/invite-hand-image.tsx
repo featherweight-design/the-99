@@ -17,12 +17,12 @@ export const HAND_SIZE = { width: 560, height: 540 } as const;
 
 const INK = "#14110E";
 const PANEL = "#1E1A15";
-const BOX = "#2A241D";
+const BOX = "#29241F";
 const LINE = "#3A3229";
 const ACCENT = "#CF8745";
 const TEXT = "#EDE6D8";
-const MUTED = "#C6B79A";
-const FAINT = "#8E8269";
+const MUTED = "#C0B8A6";
+const FAINT = "#A59C89";
 
 /** An accent diamond drawn as a rotated square: the renderer's fonts have no ◆, and it would fetch one from the network for it. */
 function Diamond({ size }: { size: number }) {
