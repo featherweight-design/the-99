@@ -5,12 +5,14 @@
  * notification's `tag` is its kind, so the second replaces the first on the device), but it never loses another run's
  * progress, because `payload.done` is merged in the database and a row is settled only when the merged set covers every device.
  *
- * Fair across devices (`PER_DEVICE`, round by round): each device's oldest rows still waiting for IT, so a device that is
- * held or failing cannot keep an awake one from its news. Per reader: the switch again (an off switch abandons the row); rows older
+ * Fair across devices and kinds (`PER_DEVICE`, round by round): each device's oldest rows of each kind still waiting for IT, so a
+ * device that is held or failing cannot keep an awake one from its news, and news waiting for its morning slot cannot keep a
+ * friend's ask from going. Per reader: the switch again (an off switch abandons the row); rows older
  * than a day are no longer news and are abandoned; a row whose kind the reader has since unticked, re-stamped after the event or
  * lost the feature for is abandoned (`stillWanted`); the words come from the feed's own read (`resolvePushItems`), and a row that no longer stands is abandoned
- * too. Per device (`planDevice`): nothing inside its held hours (but the seat notice, which is exempt from the hold and goes out live), a live push for what arrived while it was not held, the
- * morning release for what arrived while it was. A device the push service answers 404 or 410 is deleted. A transient failure
+ * too. Per device (`planDevice`): nothing inside its held hours (but the seat notice, which is exempt from the hold and goes out live),
+ * nor an item before its morning slot (09:00, 10:00 or 12:00, `slotOf`), a live push for what arrived while it was not held, and
+ * that slot's release for what arrived while it was. A device the push service answers 404 or 410 is deleted. A transient failure
  * leaves the rows for the next run. A row is SENT once every device the reader has is done with it (`payload.done`).
  * Every outcome is a count; no endpoint, key or word is logged.
  *
@@ -39,8 +41,9 @@ import { payloadFor, type PushSender } from "./send";
 export const STALE_MS = 24 * 60 * 60_000;
 export const RETAIN_MS = 7 * 24 * 60 * 60_000;
 export const MAX_ROWS = 1000;
-/** One device's share of a run (a reader with no device counts as one): rows held or failing for one device cannot crowd
- * out another device's, the reader's own included. */
+/** One device's share of a run PER KIND (a reader with no device counts as one): rows held or failing for one device cannot crowd
+ * out another device's, the reader's own included, and rows of one kind waiting for a later morning slot (a night's price drops
+ * before 12:00) cannot crowd out a friend's ask that is due now. */
 export const PER_DEVICE = 50;
 
 export type FlushReport = {
@@ -86,13 +89,13 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
     }
   }
 
-  // Fair across devices: each device's oldest PER_DEVICE rows that it has NOT had yet (a reader with no device: its oldest
-  // rows, to be abandoned), then the whole batch round by round, so rows held overnight or failing on one device never starve
+  // Fair across devices and kinds: each device's oldest PER_DEVICE rows of each kind that it has NOT had yet (a reader with no
+  // device: its oldest rows, to be abandoned), then the whole batch round by round, so rows held overnight or failing on one device never starve
   // another. A row a device already has does not count against that device's share.
   const picked = (await q.execute<{ id: string }>(sql`
     select w.id as id from (
       select po.id as id, po.created_at as created_at,
-        row_number() over (partition by coalesce(ps.id::text, po.user_id) order by po.created_at, po.id) as rn
+        row_number() over (partition by coalesce(ps.id::text, po.user_id), po.kind order by po.created_at, po.id) as rn
       from ${pushOutbox} po
       left join ${pushSubscriptions} ps on ps.user_id = po.user_id
       where po.sent_at is null${deps.onlyUser === undefined ? sql`` : sql` and po.user_id = ${deps.onlyUser}`}
@@ -171,7 +174,8 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
         const waiting: OutboxRow[] = live.filter((r) => !done.get(r.id)!.has(device.id)).map((r) => ({ id: r.id, itemKey: r.itemKey, createdAt: r.createdAt }));
         if (waiting.length === 0) continue;
         const plan = planDevice(waiting, items, device, now);
-        if (plan.held && plan.sends.length === 0 && plan.covered.length === 0) { report.held += waiting.length; continue; }
+        // Nothing to do: inside the held hours, or every row waiting for a later morning slot. Either way the rows are held.
+        if (plan.sends.length === 0 && plan.covered.length === 0) { report.held += waiting.length; continue; }
         let allOk = true;
         for (const s of plan.sends) {
           const result = await send({ endpoint: device.endpoint, p256dh: device.p256dh, auth: device.auth }, payloadFor(s.message), config);

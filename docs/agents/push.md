@@ -228,10 +228,10 @@ six buzzes in a second). Held items now go out by slot, in the device's zone (`S
 - **09:00, waiting on you**: spare request or offer, trade, spare share, a game to log, trade match, combo, and a Wizards post that
   changes the rules (`postRank` = `RULES_RANK`).
 - **10:00, the week's story**: Card of the week and a set release. Card of the week goes up at 08:00 Central (09:00 Eastern); its
-  slot holds it to 10:00 there too, so it lands at 10:00 across the Americas.
+  slot holds it to 10:00 there too, so it lands at 10:00 in every zone at or west of UTC-4; further east it is already past 10:00 and goes live.
 - **12:00, news**: price drop, new set, new precon, and every other Wizards post.
 
 A kind's hold runs from 21:00 to ITS slot's hour, so news that arrives at 10:30 also waits for noon, while a friend's ask after
-09:00 goes at once. Until its slot an item's row is untouched (neither sent nor covered); at the slot, what waited is one message per
-kind, oldest first, posts last by rank, as before. Exempt kinds (seat notice, sale-time push) are unchanged. The longest wait is
+09:00 goes at once (`PER_DEVICE` is a share per kind, so a night's waiting news cannot crowd it out of a run). Until its slot an item's row is untouched (neither sent nor covered); at the slot, what waited is one message per
+kind, oldest first, posts last by rank, as before. Exempt kinds (seat notice, sale-time push) are unchanged; a sale-time push would take the 09:00 slot if it were ever held. "Release" collapse mode (one per kind) now means "held for its slot", which includes news that arrived after 09:00 and waited for noon. Rows waiting for a slot count as `held` in the flush report. The longest wait is
 21:00 to 12:00, inside the flush's 24-hour stale window. Audit: Claude Doc "Push notification timing audit".

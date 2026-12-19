@@ -165,6 +165,8 @@ describe("planDevice, the three morning slots (Hugh, 2026-12-19)", () => {
     expect(slotOf(drop("1"))).toBe("news");
     expect(slotOf(post("1", "Holiday Promo Card"))).toBe("news");
     expect(slotOf(post("1", "Secret Lair: Doomsdrop", "secret-lair"))).toBe("news");
+    const sale: PushItem = { kind: "secret-lair", sale: true, key: "item:s1", batch: "item:s1", title: "Drop", onSaleAt: at("2026-11-09T17:00:00Z"), preQueueAt: null, zone: "America/Los_Angeles", image: null, href: "/out/wizards/s1" };
+    expect(slotOf(sale)).toBe("waiting");
   });
 
   it("releases a night's pushes at 09:00, 10:00 and 12:00 by slot, never all at once", () => {

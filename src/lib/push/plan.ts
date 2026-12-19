@@ -26,12 +26,14 @@ export const exemptFromHold = (item: PushItem, ignoresHold: boolean = SALE_PUSH_
  * - `waiting` (09:00): a friend is waiting on the reader (spare request or offer, trade, spare share), a game to log, what the
  *   reader's own use of the app found (trade match, combo), and a Wizards post that changes the rules (`RULES_RANK`).
  * - `story` (10:00): Card of the week and a set release, so the week's story has the screen to itself. Card of the week goes up
- *   at 08:00 Central, which is 09:00 Eastern: its 10:00 slot holds it there too, so it lands at 10:00 across the Americas.
+ *   at 08:00 Central, which is 09:00 Eastern: its 10:00 slot holds it there too, so it lands at 10:00 in every zone at or west of
+ *   UTC-4 (all of North America but Newfoundland); further east 08:00 Central is already past 10:00 and it goes live.
  * - `news` (12:00): price drops, new sets and precons, and every other Wizards post.
  * A kind the hold does not apply to (seat notice, sale-time push) never reaches here as held.
  */
 export function slotOf(item: PushItem): Slot {
-  if (postRank(item) === RULES_RANK) return "waiting";
+  // A sale-time push is due at its hour: were it ever held (`SALE_PUSH_IGNORES_HOLD` off), it must not wait for noon.
+  if (isSaleItem(item) || postRank(item) === RULES_RANK) return "waiting";
   switch (item.kind) {
     case "lore":
     case "release":
