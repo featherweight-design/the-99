@@ -9,7 +9,8 @@ import { ExternalLink } from "../ui/external-link";
 import { StoreDoor } from "./store-door";
 import { useStoreInfo } from "./store-provider";
 
-export function BuyPrecon({ query, set }: { query: string; set?: string }) {
+/** `track` off (the release page's admin preview) sends no link-out event. */
+export function BuyPrecon({ query, set, track = true }: { query: string; set?: string; track?: boolean }) {
   const store = useStoreInfo();
   return (
     <p data-buy-precon="" className="m-0 font-mono text-[10px] text-[color:var(--fg-locked)]">
@@ -17,7 +18,7 @@ export function BuyPrecon({ query, set }: { query: string; set?: string }) {
         href={storeProductUrl(store.id, query)}
         label={set ? storeCopy.buyDecks(set, store) : storeCopy.buyDeck(store)}
         className="font-sans text-[13px]"
-        onOpen={() => captureEngagement("shopping_linkout", { store: store.id, via: "precon" })}
+        onOpen={track ? () => captureEngagement("shopping_linkout", { store: store.id, via: "precon" }) : undefined}
       />
       <span className="whitespace-nowrap"><StoreDoor /></span>
     </p>

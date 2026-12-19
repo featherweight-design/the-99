@@ -9,12 +9,15 @@ import { feedCopy } from "../../lib/copy/feed";
 import { releaseCopy } from "../../lib/copy/release";
 import { spareCopy } from "../../lib/copy/social";
 import { LeadSlot, LeadStory } from "./lead-story";
+import { ReleaseLead } from "../release/release-lead";
 import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
 
 const actions = vi.hoisted(() => ({ answerSpareAction: vi.fn() }));
 vi.mock("../../app/friends/spare-actions", () => actions);
 vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => null }));
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/analytics/posthog", () => ({ captureEngagement: capture }));
 
 const r = spareCopy.request;
 const NOW = "2026-10-22T12:00:00.000Z";
@@ -326,6 +329,17 @@ describe("LeadSlot, a release", () => {
     expect(within(story).getByText("New cards in the colours of three of your decks, four Commander decks and the story.")).toBeTruthy();
     expect(within(story).getByRole("link", { name: `${releaseCopy.home.press} ›` })).toHaveAttribute("href", "/release/nau");
     expect(container.querySelector("[data-lead-x]")).not.toBeNull();
+  });
+
+  it("counts its ✕ as a dismissal from Home (C29), and its press as none", () => {
+    capture.mockReset();
+    const onDismiss = vi.fn();
+    render(<ReleaseLead item={RELEASE} now={NOW} onDismiss={onDismiss} />);
+    fireEvent.click(screen.getByRole("link", { name: `${releaseCopy.home.press} ›` }));
+    expect(capture).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Hide/ }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledWith("release_dismissed", { from: "home" });
   });
 
   it("with a hero card missing, the headliner stands alone", () => {

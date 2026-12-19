@@ -12,7 +12,7 @@
 
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { leaveDialogsForNavigation, useDialogA11y } from "../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../lib/a11y/inert-page";
 import { releaseCopy } from "../../lib/copy/release";
@@ -151,9 +151,10 @@ function playBig(box: HTMLElement, t: ReleaseTheme, code: string): () => void {
 
 /**
  * The takeover. `href` is where *See the release ›* goes (the release page); without one (the admin preview's replay)
- * the press only closes it. `onClose` runs for ✕, Esc and the press alike.
+ * the press only closes it. `onClose` runs for ✕, Esc (and a phone's back) with `close`, and for the press with `see`, so
+ * the host counts only a close as a dismissal (C29).
  */
-export function ReleaseTakeover({ view, href, onClose }: { view: ReleaseTakeoverView; href: string | null; onClose: () => void }) {
+export function ReleaseTakeover({ view, href, onClose }: { view: ReleaseTakeoverView; href: string | null; onClose: (via: "see" | "close") => void }) {
   const t = releaseTheme(view.theme);
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const dialog = useRef<HTMLDivElement | null>(null);
@@ -164,7 +165,9 @@ export function ReleaseTakeover({ view, href, onClose }: { view: ReleaseTakeover
   const [still] = useState(() => reducedMotion() || t.big === null);
   const [settled, setSettled] = useState(still);
   const inertHost = useInertWhileOpen(true);
-  useDialogA11y(dialog, onClose, { initialFocusRef: cta });
+  const close = useCallback(() => onClose("close"), [onClose]);
+  const see = useCallback(() => onClose("see"), [onClose]);
+  useDialogA11y(dialog, close, { initialFocusRef: cta });
 
   // The moment, then the settle.
   useLayoutEffect(() => {
@@ -188,9 +191,9 @@ export function ReleaseTakeover({ view, href, onClose }: { view: ReleaseTakeover
   }, [settled, still]);
 
   const press: ReactNode = href ? (
-    <Link ref={(el) => { cta.current = el; }} href={href} onClickCapture={() => leaveDialogsForNavigation()} onClick={onClose} data-rtk-cta="" className={CTA}>{c.see}<PendingReporter href={href} /></Link>
+    <Link ref={(el) => { cta.current = el; }} href={href} onClickCapture={() => leaveDialogsForNavigation()} onClick={see} data-rtk-cta="" className={CTA}>{c.see}<PendingReporter href={href} /></Link>
   ) : (
-    <button ref={(el) => { cta.current = el; }} type="button" onClick={onClose} data-rtk-cta="" className={CTA}>{c.see}</button>
+    <button ref={(el) => { cta.current = el; }} type="button" onClick={see} data-rtk-cta="" className={CTA}>{c.see}</button>
   );
 
   // Mounted only in the browser (after the host's read, or on the preview's press), so the body is there to portal into.
@@ -241,7 +244,7 @@ export function ReleaseTakeover({ view, href, onClose }: { view: ReleaseTakeover
             </div>
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label={c.close} data-rtk-close="" className="absolute top-[14px] right-[14px] z-[7] h-[44px] w-[44px] rounded-full border border-solid border-[rgba(255,255,255,.25)] bg-[rgba(0,0,0,.35)] font-sans text-[18px] text-[color:var(--fg)]">
+        <button type="button" onClick={close} aria-label={c.close} data-rtk-close="" className="absolute top-[14px] right-[14px] z-[7] h-[44px] w-[44px] rounded-full border border-solid border-[rgba(255,255,255,.25)] bg-[rgba(0,0,0,.35)] font-sans text-[18px] text-[color:var(--fg)]">
           ✕
         </button>
       </div>

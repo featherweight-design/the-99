@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/analytics/posthog", () => ({ captureEngagement: capture }));
 
 import { ReleasePage } from "./release-page";
 import { ReleasePreviewBar } from "./release-preview-bar";
@@ -14,7 +16,10 @@ import { StoreProvider } from "../stores/store-provider";
 import { storeCopy } from "../../lib/copy/store";
 import { STORE_INFO } from "../../lib/stores/info";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  capture.mockReset();
+});
 
 const cell = (id: string, over: Partial<Cell> = {}): Cell => ({
   scryfallId: id, oracleId: `o-${id}`, collectorNumber: id, name: `Card ${id}`, imageUriSmall: `${id}.jpg`, colorIdentity: ["U"],
@@ -119,5 +124,36 @@ describe("ReleasePreviewBar (R17)", () => {
     fireEvent.click(screen.getByRole("radio", { name: c.preview.stages.day14 }));
     expect(push).toHaveBeenCalledWith("/release/nau/preview?stage=day14");
     expect(screen.queryByRole("button", { name: c.preview.takeover })).toBeNull();
+  });
+});
+
+// C29: what a reader does on the page, in closed sets. The admin preview is an admin checking a stage: it sends nothing.
+describe("ReleasePage analytics", () => {
+  const deck = { id: "d1", name: "Merfolk", commander: "Tishana", cells: [cell("1")], more: 2, morePhone: 0 };
+
+  it("counts a view with its day, and a deck opened with the rule that filled its box", () => {
+    render(<ReleasePage view={view({ decks: [deck] })} />);
+    expect(capture).toHaveBeenCalledWith("release_viewed", { code: "nau", stage: "day0" });
+    fireEvent.click(screen.getByRole("link", { name: "Open in Consider ›" }));
+    fireEvent.click(screen.getByRole("link", { name: c.decks.more(2) }));
+    expect(capture.mock.calls.filter(([n]) => n === "release_deck_open")).toEqual([
+      ["release_deck_open", { fit: "colours" }], ["release_deck_open", { fit: "colours" }],
+    ]);
+  });
+
+  it("from day 14 counts the view as day14 and Build around as its own event", () => {
+    render(<ReleasePage view={view({ fit: "edhrec", commanders: [cell("9")] })} />);
+    expect(capture).toHaveBeenCalledWith("release_viewed", { code: "nau", stage: "day14" });
+    fireEvent.click(screen.getByRole("link", { name: c.commanders.build }));
+    expect(capture).toHaveBeenCalledWith("release_build_around", {});
+  });
+
+  it("sends nothing on the admin preview, nor for a code outside the release set", () => {
+    render(<ReleasePage view={view({ fit: "edhrec", decks: [deck], commanders: [cell("9")] })} preview={<div />} />);
+    fireEvent.click(screen.getByRole("link", { name: "Open in Consider ›" }));
+    fireEvent.click(screen.getByRole("link", { name: c.commanders.build }));
+    cleanup();
+    render(<ReleasePage view={view({ code: "zzz" })} />);
+    expect(capture).not.toHaveBeenCalled();
   });
 });

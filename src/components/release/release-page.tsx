@@ -9,7 +9,7 @@
 // gain Build around.
 
 import Link from "next/link";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { HomeSectionHead } from "../home/home-section-head";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { SetCell } from "../sets/set-cell";
@@ -26,6 +26,8 @@ import type { Cell } from "../../lib/sets/completion";
 import type { ReleaseFriend, ReleaseView } from "../../lib/releases/page";
 import { PersonText } from "../../lib/person-name";
 import { PendingReporter } from "../shell/pending-reporter";
+import { captureEngagement } from "../../lib/analytics/posthog";
+import { releaseCode } from "../../lib/analytics/engagement-events";
 
 const LINK = "font-sans text-[13px] font-medium whitespace-nowrap text-[color:var(--fg-muted)] md:hover:text-[color:var(--accent-text)]";
 const ACCENT_LINK = "font-sans text-[13.5px] font-semibold whitespace-nowrap text-[color:var(--accent-text)]";
@@ -71,6 +73,13 @@ export function ReleasePage(props: { view: ReleaseView; friends?: ReleaseFriend[
 
 function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; friends?: ReleaseFriend[]; preview?: ReactNode }) {
   const edhrec = view.fit === "edhrec";
+  // The admin preview (its bar in `preview`) captures nothing (C29): it is the admin checking a stage, not a reader.
+  const live = !preview;
+  const code = releaseCode(view.code);
+  useEffect(() => {
+    if (live && code) captureEngagement("release_viewed", { code, stage: view.fit === "edhrec" ? "day14" : "day0" });
+  }, [live, code, view.fit]);
+  const deckOpen = live ? () => captureEngagement("release_deck_open", { fit: view.fit }) : undefined;
   const detail = useCardDetailIfAny();
   const prices = useMemo(() => {
     const byId = new Map<string, PriceFact>();
@@ -95,7 +104,7 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
                   id={`release-deck-${d.id}`}
                   title={d.name}
                   truncate
-                  aside={<Link href={`/decks/${d.id}?tab=consider`} className={`flex min-h-[44px] flex-none items-center ${LINK} md:min-h-0`}>{`${c.decks.consider} ›`}<PendingReporter href={`/decks/${d.id}?tab=consider`} /></Link>}
+                  aside={<Link href={`/decks/${d.id}?tab=consider`} onClick={deckOpen} className={`flex min-h-[44px] flex-none items-center ${LINK} md:min-h-0`}>{`${c.decks.consider} ›`}<PendingReporter href={`/decks/${d.id}?tab=consider`} /></Link>}
                 />
                 <div className="flex flex-col gap-[12px] p-[12px] md:p-[16px]">
                   <p className={CAPTION}>
@@ -106,8 +115,8 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
                 {/* The rest on the set page filtered to this deck: past three on a phone, past six from md. */}
                 {d.morePhone > 0 || d.more > 0 ? (
                   <DeckBoxFoot className={d.more > 0 ? "" : "md:hidden"}>
-                    {d.morePhone > 0 ? <Link href={`/collection/sets/${view.code}?deck=${d.id}`} className={`${LINK} self-start md:hidden`}>{c.decks.more(d.morePhone)}<PendingReporter href={`/collection/sets/${view.code}?deck=${d.id}`} /></Link> : null}
-                    {d.more > 0 ? <Link href={`/collection/sets/${view.code}?deck=${d.id}`} className={`${LINK} self-start max-md:hidden`}>{c.decks.more(d.more)}<PendingReporter href={`/collection/sets/${view.code}?deck=${d.id}`} /></Link> : null}
+                    {d.morePhone > 0 ? <Link href={`/collection/sets/${view.code}?deck=${d.id}`} onClick={deckOpen} className={`${LINK} self-start md:hidden`}>{c.decks.more(d.morePhone)}<PendingReporter href={`/collection/sets/${view.code}?deck=${d.id}`} /></Link> : null}
+                    {d.more > 0 ? <Link href={`/collection/sets/${view.code}?deck=${d.id}`} onClick={deckOpen} className={`${LINK} self-start max-md:hidden`}>{c.decks.more(d.more)}<PendingReporter href={`/collection/sets/${view.code}?deck=${d.id}`} /></Link> : null}
                   </DeckBoxFoot>
                 ) : null}
               </DeckBox>
@@ -124,7 +133,7 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
             {...g}
             foot={edhrec ? (cell) => (
               <span className="flex min-w-0 flex-wrap items-baseline gap-x-[8px] gap-y-[2px] px-[2px]">
-                <Link href={`/decks/new?commander=${cell.oracleId}`} className={ACCENT_LINK}>{c.commanders.build}<PendingReporter href={`/decks/new?commander=${cell.oracleId}`} /></Link>
+                <Link href={`/decks/new?commander=${cell.oracleId}`} onClick={live ? () => captureEngagement("release_build_around", {}) : undefined} className={ACCENT_LINK}>{c.commanders.build}<PendingReporter href={`/decks/new?commander=${cell.oracleId}`} /></Link>
                 <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{c.commanders.cost}</span>
               </span>
             ) : undefined}
@@ -140,7 +149,7 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
               <PreconTile key={row.fileName} row={row} href={`/decks/precons/${encodeURIComponent(row.fileName)}`} eager />
             ))}
           </ul>
-          <BuyPrecon query={`${view.decksName} Commander Deck`} set={view.decksName} />
+          <BuyPrecon query={`${view.decksName} Commander Deck`} set={view.decksName} track={live} />
         </Block>
       ) : null}
 

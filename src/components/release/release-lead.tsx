@@ -14,6 +14,7 @@ import { ArtLayer } from "../ui/art-layer";
 import { DismissButton } from "../feed/dismiss";
 import { releaseByCode } from "../../lib/releases/records";
 import { ReleaseFxBack, ReleaseFxRing } from "./release-fx";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 const FAN = [
   "left-[2px] top-[14px] -rotate-[9deg]",
@@ -63,7 +64,7 @@ export function ReleaseLead({ item, now, onDismiss }: { item: FeedView; now: str
         </div>
       </div>
       <ReleaseFxRing theme={theme} />
-      {onDismiss ? <span data-lead-x className="absolute right-[6px] top-[6px] z-[2] md:right-[10px] md:top-[10px]"><DismissButton title={releaseCopy.home.title(r.name)} onPress={onDismiss} /></span> : null}
+      {onDismiss ? <span data-lead-x className="absolute right-[6px] top-[6px] z-[2] md:right-[10px] md:top-[10px]"><DismissButton title={releaseCopy.home.title(r.name)} onPress={(from) => { captureEngagement("release_dismissed", { from: "home" }); onDismiss(from); }} /></span> : null}
     </section>
   );
 }
