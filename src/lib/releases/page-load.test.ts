@@ -38,7 +38,7 @@ const q = {
       { set_code: "nau", collector_number: "121", oracle_id: "tecton", name: "Tecton", image: "t.jpg", art: null },
     ] };
     if (s.includes("like '%Legendary%'")) return { rows: [legend("n70", "salinae", "Legendary Creature — Whale God"), legend("n9", "banned", "Legendary Creature", false), legend("n10", "land", "Legendary Land")] };
-    if (s.includes("coalesce(pr.art_crop_uri, c.art_crop_uri) as art")) return { rows: [{ art: "citadel.jpg" }] };
+    if (s.startsWith("select coalesce(pr.art_crop_uri, c.art_crop_uri) as art\n    from printings pr")) return { rows: [{ art: "citadel.jpg" }] };
     if (s.includes("'newcards'")) return { rows: [{ set_code: "nau", deck_id: "d2", deck_name: "Played", oracle_id: "salinae", rank: 1, name: "Salinae", identity: [], image: null, art: null, layout: null }] };
     return { rows: [] };
   }),
