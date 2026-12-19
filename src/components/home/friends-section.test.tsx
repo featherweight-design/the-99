@@ -153,7 +153,7 @@ describe("FriendsSection", () => {
     fireEvent.click(screen.getByRole("button", { name: socialCopy.page.invite }));
     fireEvent.click(screen.getByRole("button", { name: "friend link" }));
     fireEvent.click(screen.getByRole("button", { name: "close chooser" }));
-    fireEvent.click(screen.getByRole("button", { name: `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` }));
+    fireEvent.click(screen.getByRole("button", { name: socialCopy.page.invitePending }));
     expect(screen.queryByRole("dialog", { name: "Invite chooser" })).toBeNull();
     await act(async () => { answer({ ok: true, token: "t9", url: "https://x/friend/t9", expiresAt: inDays(7) }); });
     expect(screen.queryByRole("dialog", { name: "Invite chooser" })).toBeNull();
@@ -178,7 +178,7 @@ describe("FriendsSection", () => {
       actions.createInviteAction.mockReturnValueOnce(new Promise(() => {}));
       render(<FriendsSection {...props({ invites: null })} />);
       await act(async () => fireEvent.click(screen.getByRole("button", { name: socialCopy.page.invite })));
-      expect(screen.getByRole("button", { name: `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` })).toBeTruthy();
+      expect(screen.getByRole("button", { name: socialCopy.page.invitePending })).toBeTruthy();
       await act(async () => { vi.advanceTimersByTime(PRESS_WAIT_MS); });
       expect(screen.getByRole("button", { name: socialCopy.page.invite }).getAttribute("aria-disabled")).toBeNull();
       expect(screen.getByRole("button", { name: socialCopy.invites.retry })).toBeTruthy();

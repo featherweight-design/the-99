@@ -151,10 +151,9 @@ export function FirstRunFriendsRow({ friends, links, now, invites = null, friend
         </span>
         <span className={TEXT}>
           <span className={`${TITLE} text-[color:var(--fg)]`}>{c.title}</span>
-          {/* Pending K1/K2: while the link is made the line keeps its words and the row draws the busy edge (the global
-              aria-busy strip); "Making a link…" is spoken, as the /friends head's press does. */}
-          <span className={BODY}>{c.body}</span>
-          {making ? <span className="sr-only">{socialCopy.page.invitePending}</span> : null}
+          {/* Pending K1/K2: while the link is made the row draws the busy edge (the global aria-busy strip) and its line
+              says Making a link…, as the /friends head's press does. */}
+          <span className={BODY}>{making ? socialCopy.page.invitePending : c.body}</span>
         </span>
         <span aria-hidden className={CHEV}>›</span>
       </button>

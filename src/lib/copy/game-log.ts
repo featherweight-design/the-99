@@ -281,6 +281,8 @@ export const gameLogCopy = {
     confirm: 'Delete this game?',
     confirmBody: 'Its result, its marks and its note go with it. The deck is unchanged.',
     confirmYes: 'Delete game',
+    /** The confirm's waiting word while the delete runs (pending K2). */
+    deleting: 'Deleting…',
     confirmNo: 'Keep it',
     deleteRefused: 'We couldn\u2019t delete that. The game is unchanged.',
   },

@@ -208,7 +208,7 @@ describe("Add a friend, invites on, answers that land after the reader moved on"
     fireEvent.click(press());
     fireEvent.click(screen.getByRole("button", { name: new RegExp(inviteCopy.chooser.onTitle) }));
     close();
-    const pending = screen.getByRole("button", { name: `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` });
+    const pending = screen.getByRole("button", { name: socialCopy.page.invitePending });
     expect(pending.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(pending);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -332,7 +332,7 @@ describe("Add a friend's link, given up when it never answers", () => {
     a.createInviteAction.mockReturnValueOnce(new Promise(() => {}));
     draw();
     await act(async () => fireEvent.click(press()));
-    expect(screen.getByRole("button", { name: `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: socialCopy.page.invitePending })).toBeTruthy();
     await act(async () => { vi.advanceTimersByTime(PRESS_WAIT_MS); });
     expect(press().getAttribute("aria-disabled")).toBeNull();
     expect(screen.getByRole("alert").textContent).toContain(socialCopy.invites.createFailed);

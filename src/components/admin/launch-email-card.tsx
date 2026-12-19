@@ -6,6 +6,7 @@ import { useState } from "react";
 import { launchEmailDryRun, sendLaunchEmailBatch, type LaunchEmailActionResult } from "../../app/admin/invites/launch-email-actions";
 import { launchEmailAdminCopy as copy } from "../../lib/copy/admin";
 import { LAUNCH_BATCH_MAX } from "../../lib/flyer/launch-rule";
+import { SteadyLabel } from "../ui/steady-label";
 import { held, waiting as waitingProps } from "../ui/pending-mark";
 
 // The launch email's card on /admin/invites (launch email R2c G3). Eng-drawn admin tooling (orchestrator ruling
@@ -65,8 +66,8 @@ export function LaunchEmailCard() {
           <span className={MONO_FAINT}>{copy.meta}</span>
         </span>
         <span className="-ml-[6px] flex justify-start md:m-0 md:justify-end">
-          <button type="button" data-testid="launch-email-dry-run" {...(pending && !confirming ? waitingProps(true) : held(pending))} aria-label={pending && !confirming ? `${copy.check}, ${copy.checking}` : undefined} onClick={() => run(launchEmailDryRun)} className={TEXT_BUTTON}>
-            {copy.check}
+          <button type="button" data-testid="launch-email-dry-run" {...(pending && !confirming ? waitingProps(true) : held(pending))} onClick={() => run(launchEmailDryRun)} className={TEXT_BUTTON}>
+            <SteadyLabel hold={[copy.checking, copy.check]}>{pending && !confirming ? copy.checking : copy.check}</SteadyLabel>
           </button>
         </span>
       </div>
@@ -98,8 +99,8 @@ export function LaunchEmailCard() {
       {canSend && confirming && (
         <div role="alertdialog" aria-label={copy.confirm(count)} className="flex flex-wrap items-center gap-[10px] px-[14px] pb-[12px] md:px-[16px]">
           <span className="text-[12.5px] text-[color:var(--fg)]">{copy.confirm(count)}</span>
-          <button type="button" data-testid="launch-email-confirm" {...waitingProps(pending)} aria-label={pending ? `${copy.confirmYes(count)}, ${copy.sending}` : undefined} onClick={() => run(() => sendLaunchEmailBatch(count))} className={TEXT_BUTTON}>
-            {copy.confirmYes(count)}
+          <button type="button" data-testid="launch-email-confirm" {...waitingProps(pending)} onClick={() => run(() => sendLaunchEmailBatch(count))} className={TEXT_BUTTON}>
+            <SteadyLabel hold={[copy.sending, copy.confirmYes(count)]}>{pending ? copy.sending : copy.confirmYes(count)}</SteadyLabel>
           </button>
           <button type="button" {...held(pending)} onClick={() => {
             if (!pending) setConfirming(false);
