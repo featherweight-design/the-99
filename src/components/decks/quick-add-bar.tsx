@@ -50,7 +50,6 @@ import { useCollectionEditScope } from "../cards/collection-edit-scope";
 import { noteJustOwned } from "../../lib/decks/just-owned";
 import { OWNED_RING_EDGE } from "./use-owned-ring";
 import { captureEngagement } from "../../lib/analytics/posthog";
-import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
 import { ZERO_PRIMARY, ZERO_SECONDARY, ZeroState } from "../ui/zero-state";
 import { GhostButton, PrimaryButton } from "../ui/button";
 
@@ -718,7 +717,7 @@ function QuickAddRow({
   const active = activeColumn !== null;
   // Hovering the name reads the card ahead of the press, as a decklist name's trigger does.
   const intent = useCardIntentIfAny(result.oracleId);
-  const { applied, isPending, error, run } = useDeckMutation(inDeck, DECK_ADD_FALLBACK_MESSAGE);
+  const { applied, error, run } = useDeckMutation(inDeck, DECK_ADD_FALLBACK_MESSAGE);
   const held = applied || notLegal;
   // In deck wins where both apply (a deck imported before a ban holds the card): the row says what it is to this deck.
   const showNotLegal = notLegal && !applied;
@@ -951,8 +950,7 @@ function QuickAddRow({
             aria-describedby={rowId}
             aria-label={applied ? addPanelCopy.quickAdd.rowInDeck : showNotLegal ? deckNoticesCopy.card.spoken : addPanelCopy.quickAdd.rowAdd}
             // An in-deck or not-legal row's Add is not actionable; its name still opens the card.
-            aria-disabled={held || isPending || undefined}
-            aria-busy={isPending || undefined}
+            aria-disabled={held || undefined}
             // The phone's second target (A3): 56 x 44, whatever the slot draws.
             // A not-legal row's slot spans the Maybeboard cell's room as well (the zero-width cell and the gap before it):
             // 44 + 10 + 56 on a phone, 36 + 12 + 56 on a desktop, less that gap.
@@ -996,10 +994,9 @@ function QuickAddRow({
                     cell. Border and fill are classes so active: can show the press. */}
                 <span
                   aria-hidden
-                  className={`flex-none font-sans text-[13px] md:text-[12.5px] font-semibold flex items-center justify-center w-[56px] h-[44px] md:h-[36px] rounded-[7px] bg-transparent text-[color:var(--accent-text)] [border:1px_solid_var(--border-strong)] active:bg-[color:var(--elevated)] active:[border-color:var(--accent)] transition-colors ${BUSY_HOST}${activeColumn === "add" ? " [@media(pointer:fine)]:md:hidden" : ""}`}
+                  className={`flex-none font-sans text-[13px] md:text-[12.5px] font-semibold flex items-center justify-center w-[56px] h-[44px] md:h-[36px] rounded-[7px] bg-transparent text-[color:var(--accent-text)] [border:1px_solid_var(--border-strong)] active:bg-[color:var(--elevated)] active:[border-color:var(--accent)] transition-colors${activeColumn === "add" ? " [@media(pointer:fine)]:md:hidden" : ""}`}
                 >
                   {addPanelCopy.quickAdd.rowAdd}
-                  <BusyEdge busy={isPending} />
                 </span>
               </>
             )}

@@ -277,7 +277,7 @@ export function ResolutionExpander({
                     aria-label={copy.ownedToggleLabel}
                   />
                   <span
-                    className="relative inline-block rounded-[999px] peer-focus-visible:ring-2 peer-focus-visible:ring-[color:var(--accent)]"
+                    className="relative inline-block rounded-[999px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[color:var(--accent)]"
                     style={{ width: 30, height: 17 }}
                     aria-hidden
                   >

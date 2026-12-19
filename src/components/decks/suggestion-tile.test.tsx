@@ -270,3 +270,19 @@ describe("SuggestionTile — fact marks and the lemniscate, document order", () 
     expect(gameChanger.compareDocumentPosition(glyph) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+// K8 O1: an applied tile is out of the list. Grey art at full strength inside a dashed edge drawn by a child span
+// (never an outline: the art is a button and its keyboard ring is the outline), the name struck, nothing translucent.
+describe("SuggestionTile — applied is out (K8 O1)", () => {
+  it("draws the out look and never an opacity", () => {
+    mountTile({ name: "Out Card", imageUri: "https://cards.example/x.jpg" }, { inDeck: true });
+    const tile = screen.getByTestId("suggestion-tile");
+    const art = tile.querySelector("[data-out-edge]")?.parentElement as HTMLElement;
+    expect(art).toBeTruthy();
+    expect(art.style.filter).toBe("grayscale(1)");
+    expect(art.style.opacity).toBe("");
+    expect(art.style.outline).toBe("");
+    const name = screen.getAllByRole("button", { name: /Out Card/ }).find((b) => b.textContent?.includes("Out Card"))!;
+    expect(name.style.textDecorationLine).toBe("line-through");
+  });
+});

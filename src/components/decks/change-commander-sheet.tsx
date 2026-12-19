@@ -22,6 +22,9 @@ import { changeCommander, readChangeCandidates } from "../../lib/commander-chang
 import type { Candidate, CandidateHalf, ChangeCandidates } from "../../lib/commander-change/candidates";
 import { isLive, type PriceFact } from "../../lib/decks/price";
 import { tradeShape, type TradeShape } from "../../lib/commander-change/pending";
+import { waiting } from "../ui/pending-mark";
+import { MutationError } from "../ui/mutation-error";
+import { SteadyLabel } from "../ui/steady-label";
 import { useChangeCommander } from "./change-commander-context";
 import { AddPartnerSection, SectionHead, isKeptPartner } from "./partner-add-section";
 import { PartnerAddConfirm } from "./partner-add-confirm";
@@ -769,6 +772,7 @@ function Confirm({
   const joining = nus.find((h) => h.oracleId !== arriving.oracleId) ?? nus[0];
   const oldShort = joinShort(olds.map((c) => c.name));
   const nuShort = joinShort(nus.map((c) => c.name));
+  const confirmCta = nuPair ? copy.confirm.ctaPair(shortName(nus[0].name), shortName(nus[1].name)) : copy.confirm.cta(nuShort);
   const toBuy = nus.filter((h) => !h.inDeck && !h.owned);
   const summed = summedPrice(toBuy, data.newestAsOf);
 
@@ -869,18 +873,17 @@ function Confirm({
       </div>
       <div className="mt-auto flex flex-col gap-[8px] md:mt-0 md:flex-row md:items-center md:gap-[10px] md:pt-[4px]">
         <PrimaryButton
-          // Waiting while it writes: full ink and the busy edge, never disabled and never dimmed (K1, K2).
-          className={"min-h-[44px] rounded-[8px] px-[20px] text-[14px]"}
-          onClick={make}
-          aria-busy={writing}
+          // A write: full ink and the busy edge, never disabled and never dimmed (K1), and the label swaps to its waiting
+          // word at a held width (K2, Hugh 2026-12-19).
+          className={"min-h-[44px] rounded-[8px] px-[20px] text-[14px] aria-disabled:cursor-default"}
+          onClick={() => {
+            if (!writing) make();
+          }}
+          {...waiting(writing)}
         >
-          {writing
-            ? copy.confirm.pending
-            : failed
-              ? copy.confirm.failedRetry
-              : nuPair
-                ? copy.confirm.ctaPair(shortName(nus[0].name), shortName(nus[1].name))
-                : copy.confirm.cta(nuShort)}
+          <SteadyLabel hold={[copy.confirm.pending, copy.confirm.failedRetry, confirmCta]}>
+            {writing ? copy.confirm.pending : failed ? copy.confirm.failedRetry : confirmCta}
+          </SteadyLabel>
         </PrimaryButton>
         <GhostButton
           className="min-h-[44px] rounded-[8px] px-[18px] text-[13.5px] font-medium text-[color:var(--fg-muted)]"
@@ -889,11 +892,8 @@ function Confirm({
           {copy.confirm.backList}
         </GhostButton>
       </div>
-      {failed ? (
-        <p role="alert" className="font-mono text-[11px] leading-[1.55]" style={{ color: "var(--danger)" }}>
-          {(pair ? copy.confirm.failedPair : copy.confirm.failed)(oldShort)}
-        </p>
-      ) : null}
+      {/* Pressed in the sheet, so the reason shows in it, in the one error look (W1). */}
+      {failed ? <MutationError message={(pair ? copy.confirm.failedPair : copy.confirm.failed)(oldShort)} /> : null}
     </div>
   );
 }

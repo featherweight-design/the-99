@@ -202,8 +202,8 @@ export function CardSearchRowBody({
             data-testid="search-row-name"
             // Underlined while a `group/name` cell around it is hovered: quick-add's name cell, which opens card
             // details, underlines like a decklist name (small items 2 item 6b). No other host draws that group.
-            className="min-w-0 text-[14px] font-semibold truncate group-hover/name:underline group-hover/name:decoration-[color:var(--fg-faint)] group-hover/name:underline-offset-[3px]"
-            style={{ color: dim ? "var(--fg-muted)" : "var(--fg)", textDecoration: out ? "line-through" : undefined }}
+            className={`min-w-0 text-[14px] font-semibold truncate ${out ? "line-through " : ""}group-hover/name:underline group-hover/name:decoration-[color:var(--fg-faint)] group-hover/name:underline-offset-[3px]`}
+            style={{ color: dim ? "var(--fg-muted)" : "var(--fg)" }}
           >
             <HighlightedName name={result.name} query={query} dim={dim} />
           </span>

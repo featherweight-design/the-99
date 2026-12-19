@@ -15,7 +15,8 @@ export type ListboxGroup = {
 };
 
 /** `busy`: a tool's page is loading (R12 Q20), so the list is announced as busy. Nothing else locks (pending K4): the
- *  pressed row draws the busy edge, and the card search's own guard ignores a second press while it opens. */
+ *  pressed row draws the busy edge, and the card search's guards (`opening`) ignore any other press, tool, deck or card,
+ *  until the page commits; the rows keep their full look. */
 export function SearchListbox({ id, label, groups, busy = false }: { id: string; label: string; groups: ListboxGroup[]; busy?: boolean }) {
   return (
     <div role="listbox" id={id} aria-label={label} aria-busy={busy || undefined}>

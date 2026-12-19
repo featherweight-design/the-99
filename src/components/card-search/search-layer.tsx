@@ -83,7 +83,7 @@ export type SearchLayerProps = {
     starters: string[];
     onStarter: (q: string) => void;
     onPressTool: (tool: ToolCardModel, index: number) => void;
-    /** The tool whose page is loading (R12 Q20): its row rings and every other answer is inert until the page commits. */
+    /** The tool whose page is loading (R12 Q20): its row rings and draws the busy edge; the list stays at full ink and the card search ignores other presses until the page commits. */
     opening: ToolId | null;
     /** The answer whose decks are being chosen between (R12 Q21): the picker takes the box, the answers wait behind it. */
     picking: ToolCardModel | null;

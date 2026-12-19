@@ -87,7 +87,7 @@ export function ChooseResultsView({
     () => ({ theme: (slug: string) => themeLabels[slug] ?? slug, card: cardName }),
     [themeLabels, cardName],
   );
-  // While the read runs, the results stay at full ink and say they are busy (K8 O4); the press that started the read draws the edge. `data-dim` marks them for tests.
+  // While the read runs, the results stay at full ink and say they are busy (K8 O4). `data-dim` (a legacy name) marks them for tests.
   const dim = read === "reading";
 
   const narrow = page.tooNarrow;

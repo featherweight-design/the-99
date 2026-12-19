@@ -365,6 +365,8 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
       // Under a navigation's screen the results' host is inert with <main> (`COVERED_WITH_MAIN`), but the field above
       // it is live: its ↵ (and the phone's ↓ then ↵) must not open a card the reader cannot see. Typing and Close stay.
       if (bodyRef.current?.closest("[inert]")) return;
+      // While a tool's page opens the list stays at full ink and pressable (S4), so a card press waits for it.
+      if (opening) return;
       setRecents(pushRecent(userId, card));
       // The card joins the recents with the signals its row already holds, so it is not drawn as not owned later.
       setRecentSignals((s) => (s ? { ...s, [card.oracleId]: { owned: card.owned, decks: card.decks, wishlist: card.wishlist } } : s));
@@ -382,7 +384,7 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
       setVeiled(true);
       setOpen(false);
     },
-    [userId],
+    [userId, opening],
   );
 
   // The handover: the card opens only once the search's own entry has left the history, so it pushes its own in
@@ -429,6 +431,7 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
     if (!addCards) return;
     // As a pick: under a navigation's screen the results' host is inert, and nothing in it opens.
     if (bodyRef.current?.closest("[inert]")) return;
+    if (opening) return;
     savedScroll.current = bodyRef.current?.scrollTop ?? 0;
     setReturned(null);
     // As a pick and a +: a count lit by an earlier + does not outlive the press that leaves it.
@@ -445,7 +448,7 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
         setOpen(true);
       },
     });
-  }, [addCards, rereadAfterSave]);
+  }, [addCards, rereadAfterSave, opening]);
 
   // A row's + (add a card from anywhere C3 to C6, C-D2, C-D3; READINESS O4, O6): the search closes under the shell's
   // Add cards sheet, opened with that card on the list and its printing step open, and comes back as it was once the
@@ -456,6 +459,7 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
       const card = from[index];
       if (!card || !addCards) return;
       if (bodyRef.current?.closest("[inert]")) return;
+      if (opening) return;
       savedScroll.current = bodyRef.current?.scrollTop ?? 0;
       setReturned(card.oracleId);
       setAddedTo(null);
@@ -475,7 +479,7 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
         },
       });
     },
-    [addCards, rereadAfterSave],
+    [addCards, rereadAfterSave, opening],
   );
   const canAdd = addCards !== null && addInScope;
   useLayoutEffect(() => {
