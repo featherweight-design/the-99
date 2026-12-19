@@ -9,8 +9,8 @@
 // the row and where it stood in every list it was pressed against, and `restore` puts it back into any payload that
 // lacks it. A row is keyed by its slug, which a hide never moves (the filter sits after slug assignment).
 //
-// Refusals, as the board draws them. Hide refused: the row comes back where it was and the shared toast says so,
-// with Try again. Undo refused: the button goes and one line under the row says the Hidden tab is the way back.
+// Refusals. Hide refused: the row comes back where it was and a line under it says so, with Try again (error
+// placement W3); each row keeps its own line until its own next press. Undo refused: the button goes and one line under the row says the Hidden tab is the way back.
 // Only the newest press on a row may put anything back: an Undo racing the Hide it undoes lands on what the reader
 // last asked for. Server actions run one at a time per client, so the writes themselves land in order.
 
@@ -19,6 +19,7 @@ import { unhideCommanderAction } from "../../app/commanders/actions";
 import { hideCommanderCopy } from "../../lib/copy/commander-explained";
 import { announceCommanderCountsStale } from "./counts-event";
 import { RefusalToast } from "./hide-commander";
+import { RefusalLine } from "./refusal-line";
 
 /** `hidden`: the Undo row stands. `refused`: it stands with no button, its undo refused. `back`: undone, drawn as a row. */
 export type StandingState = "hidden" | "refused" | "back";
@@ -38,7 +39,7 @@ type Entry<T> = {
 
 export type HidePress<T> = {
   slug: string;
-  /** The name the row draws, for the Undo row, the toast and the labels. */
+  /** The name the row draws, for the Undo row, the refusal line and the labels. */
   name: string;
   /**
    * Every list the row stands in now, keyed as `restore` will be asked for them. Read when the press is made, and
@@ -68,7 +69,11 @@ const isLatest = (tickets: Map<string, number>, slug: string, ticket: number) =>
 
 export function useStandingHides<T extends { slug: string }>() {
   const [entries, setEntries] = useState<ReadonlyMap<string, Entry<T>>>(() => new Map());
-  const [refusal, setRefusal] = useState<{ press: HidePress<T>; text: string } | null>(null);
+  // Per row: a refusal line stays until that row's own next press (error placement R4), whatever else is pressed.
+  const [refusals, setRefusals] = useState<ReadonlyMap<string, { press: HidePress<T>; text: string }>>(() => new Map());
+  // A refused hide whose row is no longer drawn (the search, filter or order moved it out before the answer): nothing
+  // on screen holds its line, so the page's toast says it, naming the commander (error placement W4).
+  const [offscreen, setOffscreen] = useState<{ press: HidePress<T>; text: string } | null>(null);
   const tickets = useRef(new Map<string, number>());
   // Where focus goes once the press has drawn what it reveals. State, set beside the change it follows, so it is
   // applied by the render that draws the control and by no later one: a fresh object each time, so a press whose
@@ -132,14 +137,20 @@ export function useStandingHides<T extends { slug: string }>() {
         () => null,
       );
       setEntries((m) => new Map(m).set(slug, { slug, name, state: "hidden", placed, settled, onUndone: press.onUndone }));
-      setRefusal(null);
+      setRefusals((m) => {
+        if (!m.has(slug)) return m;
+        const next = new Map(m);
+        next.delete(slug);
+        return next;
+      });
+      setOffscreen((o) => (o?.press.slug === slug ? null : o));
       setFocusTo({ slug, kind: "undo" });
       void settled.then((id) => {
         if (!isLatest(tickets.current, slug, ticket)) return;
         if (id === null) {
           drop(slug);
           setFocusTo({ slug, kind: "hide" });
-          setRefusal({ press, text: hideCommanderCopy.rowHideRefused(name) });
+          setRefusals((m) => new Map(m).set(slug, { press, text: hideCommanderCopy.rowHideRefused(name) }));
           return;
         }
         announceCommanderCountsStale();
@@ -217,14 +228,45 @@ export function useStandingHides<T extends { slug: string }>() {
     [entries],
   );
 
-  const toast: ReactNode = refusal ? (
+  // A refused hide: the row is back where it was, so the line goes under it (error placement W3), with Try again.
+  const refusedLine = useCallback(
+    (slug: string): ReactNode => {
+      const refusal = refusals.get(slug);
+      return refusal ? <RefusalLine slug={slug} message={refusal.text} onRetry={() => hide(refusal.press)} /> : null;
+    },
+    [refusals, hide],
+  );
+
+  // After each render that holds a refusal: one whose row drew no line moves to the toast (W4) and leaves the map, so
+  // it never turns up later under a row that scrolls back in.
+  useEffect(() => {
+    if (refusals.size === 0) return;
+    const drawn = new Set(Array.from(document.querySelectorAll<HTMLElement>("[data-refusal-line]"), (el) => el.dataset.refusalLine));
+    const lost = [...refusals.values()].filter((r) => !drawn.has(r.press.slug));
+    if (lost.length === 0) return;
+    // A frame later, not in the effect itself: the move is one more render, never a cascade inside this commit.
+    const frame = requestAnimationFrame(() => {
+      setOffscreen(lost[lost.length - 1]);
+      setRefusals((m) => {
+        const next = new Map(m);
+        for (const r of lost) next.delete(r.press.slug);
+        return next;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [refusals]);
+
+  const toast: ReactNode = offscreen ? (
     <RefusalToast
-      key={refusal.text}
-      title={refusal.text}
-      onDone={() => setRefusal(null)}
-      onRetry={() => hide(refusal.press)}
+      key={offscreen.press.slug}
+      title={offscreen.text}
+      onDone={() => setOffscreen(null)}
+      onRetry={() => {
+        setOffscreen(null);
+        hide(offscreen.press);
+      }}
     />
   ) : null;
 
-  return { hide, undo, restore, standing, register, toast };
+  return { hide, undo, restore, standing, register, refusedLine, toast };
 }

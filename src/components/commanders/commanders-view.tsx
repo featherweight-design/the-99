@@ -841,7 +841,7 @@ export function CommandersView({
           `both` variant with one Retry, because `retryRecs` re-runs the whole
           page and the player is making one decision, not two. */}
       {(degraded || !availOk) && (
-        <div className="px-[14px] pt-[12px] sm:px-0 sm:pt-0">
+        <div className="px-[16px] pt-[12px] sm:px-0 sm:pt-0">
           <DegradedBanner
             variant={
               degraded && !availOk ? "both" : availOk ? "synergy" : "availability"
@@ -855,7 +855,7 @@ export function CommandersView({
       {/* Not over the all-hidden state: its line counts the commanders that can lead, and "0 can
           lead. I ranked them." would contradict the sentence below it. */}
       {firstRun && !allHidden && (
-        <div className="px-[14px] pt-[12px] sm:px-0 sm:pt-0">
+        <div className="px-[16px] pt-[12px] sm:px-0 sm:pt-0">
           <GuidedBanner
             uniqueCardsRead={uniqueCardsRead}
             candidateCount={candidateCount}
@@ -881,7 +881,7 @@ export function CommandersView({
       />
 
       {/* ── Main content: list (or filtered-empty) ── */}
-      <div className="flex flex-1 flex-col p-[12px_14px] sm:px-[34px] sm:pb-[34px] sm:pt-[14px]">
+      <div className="flex flex-1 flex-col p-[12px_16px] sm:px-[34px] sm:pb-[34px] sm:pt-[14px]">
         {/* Result list, or whichever zero state explains the emptiness. The
             colour state names a pip to drop, the search state names the other
             lane and the free state names the other segment, so which one renders
@@ -982,6 +982,7 @@ export function CommandersView({
                 hideRef: hides.register("hide", r.slug),
               })}
               pickedThemes={(r) => pickedThemesOf(r.oracleId)}
+              afterRow={(r) => hides.refusedLine(r.slug)}
               trailing={remaining > 0 ? <RevealControl remaining={remaining} onReveal={handleReveal} /> : null}
             />
             {/* Mobile: clear the bottom tab bar so the control isn't half-covered. */}

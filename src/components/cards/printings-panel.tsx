@@ -2,6 +2,7 @@
 // Alternate printings R3: the printings panel. Opened from the strip's Search tile (desktop) or the Set line's
 // printings button (phone). Searches the card's printings by set name, set code or collector number; selecting one
 // shows it in place through the parent's preview (`onSelect`), and the panel stays open. Nothing is stored here.
+import { MutationError } from "../ui/mutation-error";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { identityGradient } from "../../lib/cards/gradients";
 import { printingStripCopy } from "../../lib/copy/collection";
@@ -149,14 +150,14 @@ export function PrintingsPanel({
  * screen. Drawn only for a card on the wishlist. `Wanted: any printing` or `Wanted: SLD 2125`; another printing on screen
  * offers `Want STA 10`, and the wanted one on screen offers `Any printing` back.
  */
-export function PanelWishlistFoot({ view, onChoose }: { view: WishlistPrintingView; onChoose: (printingId: string | null) => void }) {
+export function PanelWishlistFoot({ view, onChoose, failed = null }: { view: WishlistPrintingView; onChoose: (printingId: string | null) => void; failed?: string | null }) {
   const copy = wishlistPrintingCopy;
   const { wanted, preview } = view;
   const press = "flex h-[44px] flex-none cursor-pointer items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[12px] text-[12.5px] font-medium text-[color:var(--fg)]";
   return (
     <div
       data-testid="panel-wishlist-foot"
-      className="flex flex-none items-center justify-between gap-[10px] border-0 border-t border-solid px-[16px] pt-[10px] md:px-[18px]"
+      className="flex flex-none flex-wrap items-center justify-between gap-x-[10px] border-0 border-t border-solid px-[16px] pt-[10px] md:px-[18px]"
       style={{ borderColor: "var(--border)" }}
     >
       <span className="min-w-0 font-mono text-[12px]" style={{ color: "var(--fg-body)" }}>
@@ -177,6 +178,8 @@ export function PanelWishlistFoot({ view, onChoose }: { view: WishlistPrintingVi
           {copy.box.any}
         </button>
       ) : null}
+      {/* A refused pick, back on the printing it had: the line under the foot (error placement W1). */}
+      {failed ? <div className="basis-full"><MutationError message={failed} /></div> : null}
     </div>
   );
 }

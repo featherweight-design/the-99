@@ -535,10 +535,18 @@ export function CardModal({
   const [previewId, setPreviewId] = useState<string | null>(browsePrintings ? card.wishlist?.printingId ?? null : null);
   // The printing the card's wishlist line names. The box moves it on a press; a re-read card that says otherwise wins.
   const [wantedId, setWantedId] = useState<string | null>(card.wishlist?.printingId ?? null);
+  const [footFailed, setFootFailed] = useState(false);
+  // Read when a foot pick settles: a refusal answered after the panel closed has no line on screen, so it is said instead.
+  const panelOpenNow = useRef(panelOpen);
+  useEffect(() => {
+    panelOpenNow.current = panelOpen;
+  }, [panelOpen]);
   // The box moved the line's printing (or the line went): the strip's mark and the link follow, and the move is said.
   const onWantedChange = (id: string | null, chosen = false) => {
     setWantedId(id);
     if (!chosen) return;
+    // A pick the reader made (box or foot) answers any earlier refused foot pick: its line goes.
+    setFootFailed(false);
     const p = id === null ? undefined : [...card.printings, ...(card.otherPrintings ?? [])].find((x) => x.scryfallId === id);
     setAnnouncement(p ? wishlistPrintingCopy.announce(p.setCode.toUpperCase(), p.collectorNumber) : wishlistPrintingCopy.announceAny);
   };
@@ -550,6 +558,7 @@ export function CardModal({
   const footPress = useRef(0);
   const footConfirmed = useRef<string | null>(null);
   const chooseFromFoot = (id: string | null) => {
+    setFootFailed(false);
     if (footQueued.current === 0) footConfirmed.current = wantedId;
     footQueued.current += 1;
     const press = ++footPress.current;
@@ -563,8 +572,15 @@ export function CardModal({
       }
       footQueued.current -= 1;
       if (!out?.ok) {
-        if (press === footPress.current) onWantedChange(footConfirmed.current);
-        setAnnouncement(wishlistPrintingCopy.failed);
+        // The newest press draws the line under the foot (role alert, so it is heard); a superseded one, or one that
+        // answers after the panel closed (no foot on screen to hold the line), is said.
+        if (press === footPress.current) {
+          onWantedChange(footConfirmed.current);
+          if (panelOpenNow.current) setFootFailed(true);
+          else setAnnouncement(wishlistPrintingCopy.failed);
+        } else {
+          setAnnouncement(wishlistPrintingCopy.failed);
+        }
         return;
       }
       // The line is gone when the collection already holds the want: no printing stands.
@@ -1118,7 +1134,7 @@ export function CardModal({
     ? wishlistPrintingView({ cardName: card.name, printings: [...card.printings, ...others], wantedId, previewId, prices: card.prices })
     : null;
   const panelFoot = footView && footView.count >= 2
-    ? <PanelWishlistFoot view={footView} onChoose={chooseFromFoot} />
+    ? <PanelWishlistFoot view={footView} onChoose={chooseFromFoot} failed={footFailed ? wishlistPrintingCopy.failed : null} />
     : null;
   const strip = hasStrip
     ? (paddles: boolean) => (

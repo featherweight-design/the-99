@@ -14,7 +14,7 @@
 // carries is taken from it, and a row this list has pressed that it lacks is kept, so an Undo row stands until the
 // reader leaves the tab (the board's "gone when the reader leaves") and a re-hide in flight is not dropped.
 //
-// Refusals, as the board draws them. Unhide refused: the row stays as it was, with the shared toast and Try again.
+// Refusals. Unhide refused: the row stays as it was, with a line under it and Try again (error placement W3).
 // The Undo of an unhide refused: the button goes and one line under the row says where to hide it from instead.
 // Only the newest press on a row may put anything back; server actions run one at a time per client, so the writes
 // themselves land in the order they were pressed.
@@ -34,7 +34,7 @@ import { IdentityPips } from "./commander-art";
 import { CommanderUndoRow } from "./commander-undo-row";
 import { announceCommanderCountsStale } from "./counts-event";
 import { EyeOff } from "./eye-off";
-import { RefusalToast } from "./hide-commander";
+import { RefusalLine } from "./refusal-line";
 
 /** `hidden`: drawn as the row. `back`: unhidden, the Undo row stands. `refused`: unhidden, its Undo refused. */
 export type HiddenRowState = "hidden" | "back" | "refused";
@@ -79,7 +79,8 @@ export function HiddenList({ rows: served }: { rows: HiddenRow[] }) {
     setSeed(served);
     setRows(mergeServed(served, rows, states));
   }
-  const [refusal, setRefusal] = useState<{ row: HiddenRow; text: string } | null>(null);
+  // Per row: each refusal line stays until that row's own next press (error placement R4).
+  const [refusals, setRefusals] = useState<ReadonlyMap<string, { row: HiddenRow; text: string }>>(() => new Map());
   const tickets = useRef(new Map<string, number>());
   // Each unhide's answer, by row: the original `hidden_at` its Undo hands back so the server restores it. Null where the
   // unhide was refused or threw: the server row was never removed, so the Undo's hide changes nothing there.
@@ -111,14 +112,19 @@ export function HiddenList({ rows: served }: { rows: HiddenRow[] }) {
     (row: HiddenRow) => {
       const latest = bump(tickets.current, row.oracleId);
       set(row.oracleId, "back");
-      // Only this row's own refusal: another row's toast, and its Try again, stay.
-      setRefusal((r) => (r && r.row.oracleId === row.oracleId ? null : r));
+      // Only this row's own refusal: another row's line, and its Try again, stay.
+      setRefusals((m) => {
+        if (!m.has(row.oracleId)) return m;
+        const next = new Map(m);
+        next.delete(row.oracleId);
+        return next;
+      });
       setFocusTo({ id: row.oracleId, kind: "undo" });
       const refuse = () => {
         if (!latest()) return;
         set(row.oracleId, "hidden");
         setFocusTo({ id: row.oracleId, kind: "unhide" });
-        setRefusal({ row, text: copy.unhideRefused(row.name) });
+        setRefusals((m) => new Map(m).set(row.oracleId, { row, text: copy.unhideRefused(row.name) }));
       };
       // A write that landed moved the counts, whether or not a later press has superseded this one.
       const answered = unhideCommanderForUndoAction(row.oracleId);
@@ -179,7 +185,7 @@ export function HiddenList({ rows: served }: { rows: HiddenRow[] }) {
           {copy.count(standing)}
         </p>
       ) : null}
-      <ul className="m-0 list-none flex flex-col gap-[8px] p-[12px_14px] sm:p-[16px_34px_34px] sm:max-w-[788px]">
+      <ul className="m-0 list-none flex flex-col gap-[8px] p-[12px_16px] sm:p-[16px_34px_34px] sm:max-w-[788px]">
         {rows.map((row) => {
           const state = states.get(row.oracleId) ?? "hidden";
           return (
@@ -205,18 +211,14 @@ export function HiddenList({ rows: served }: { rows: HiddenRow[] }) {
                   }}
                 />
               )}
+              {/* A refused unhide: the row is as it was, so the line goes under it (error placement W3). */}
+              {refusals.get(row.oracleId) ? (
+                <RefusalLine message={refusals.get(row.oracleId)!.text} onRetry={() => unhide(refusals.get(row.oracleId)!.row)} />
+              ) : null}
             </li>
           );
         })}
       </ul>
-      {refusal ? (
-        <RefusalToast
-          key={refusal.text}
-          title={refusal.text}
-          onDone={() => setRefusal(null)}
-          onRetry={() => unhide(refusal.row)}
-        />
-      ) : null}
     </>
   );
 }

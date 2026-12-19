@@ -108,7 +108,7 @@ describe("the picker in deck scope", () => {
     mount({ held: { setCode: "LEA", collectorNumber: "270" } });
     await openPicker("held");
     await pickTile(/C21/);
-    const notices = screen.getAllByRole("status").filter((n) => n.textContent?.includes(deckPrintingsCopy.picker.failed));
+    const notices = screen.getAllByRole("alert").filter((n) => n.textContent?.includes(deckPrintingsCopy.picker.failed));
     expect(notices.length).toBeGreaterThan(0);
     expect(screen.getAllByRole("radio", { name: /LEA/ })[0].getAttribute("aria-checked")).toBe("true");
   });

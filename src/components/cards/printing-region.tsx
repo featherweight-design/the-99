@@ -2,9 +2,11 @@
 // Per-printing art selection (#105) per the R3 handoff §Component notes.
 //
 // Renders INSIDE the card modal's scrolling content column: no dialog, no focus
-// trap, no live region of its own. The modal owns the single live region and
-// receives strings through `onAnnounce`.
+// trap. The modal owns the polite live region and receives strings through
+// `onAnnounce`; the one exception is a refused deck save, drawn here as the
+// MutationError line (role alert, error placement W1).
 
+import { MutationError } from "../ui/mutation-error";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reveal } from "../../lib/ui/reveal";
 import type { PrintingChoice } from "../../lib/collection/catalog-read";
@@ -578,7 +580,7 @@ export function PrintingRegion(props: ArtRegionProps | ChooseRegionProps) {
             <div key={g.key} className={g.key === "" ? "" : "mt-[16px] first:mt-0"}>
               {grouped && (
                 <div
-                  className="mb-[8px] font-mono uppercase text-[9.5px] md:text-[10px] tracking-[0.16em]"
+                  className="mb-[8px] font-mono uppercase text-[10px] tracking-[0.14em]"
                   style={{ color: "var(--fg-faint)" }}
                 >
                   {copy.groupSet(g.label, g.code, g.items.length)}
@@ -641,14 +643,8 @@ export function PrintingRegion(props: ArtRegionProps | ChooseRegionProps) {
           {chooseCopy.showAll}
         </button>
       ) : null}
-      {/* A refused deck save, below the tiles it reverted: a warning glyph and body text, never
-          red and with no retry button (deck printings STATES, "Save failed"). */}
-      {props.role !== "choose" && props.notice ? (
-        <p role="status" className="m-0 mt-[12px] flex items-center gap-[8px] text-[12.5px]" style={{ color: "var(--fg-body)" }}>
-          <span aria-hidden className="font-mono font-semibold" style={{ color: "var(--warning)" }}>!</span>
-          {props.notice}
-        </p>
-      ) : null}
+      {/* A refused deck save, below the tiles it reverted: the app's one error line (error placement W1). */}
+      {props.role !== "choose" && props.notice ? <MutationError message={props.notice} /> : null}
     </div>
   );
 }
