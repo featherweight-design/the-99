@@ -4,11 +4,11 @@ import { HELD_COPY_CEILING_CENTS, heldCopyOffered, isHeldCopy, isSpareCopy } fro
 
 describe("isHeldCopy (H1)", () => {
   it("is an owned card with no free copy", () => {
-    expect(isHeldCopy({ owned: 1, free: 0 })).toBe(true);
-    expect(isHeldCopy({ owned: 2, free: -1 })).toBe(true);
+    expect(isHeldCopy({ free: 0 })).toBe(true);
+    expect(isHeldCopy({ free: -1 })).toBe(true);
   });
   it("is not a spare copy or a card with no claim row (unowned, or nothing known)", () => {
-    expect(isHeldCopy({ owned: 2, free: 1 })).toBe(false);
+    expect(isHeldCopy({ free: 1 })).toBe(false);
     expect(isHeldCopy(undefined)).toBe(false);
   });
 });
