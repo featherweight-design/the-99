@@ -1,0 +1,2126 @@
+diff -ruN a/src/components/admin/email-preview-card.tsx b/src/components/admin/email-preview-card.tsx
+--- a/src/components/admin/email-preview-card.tsx	2026-12-19 13:39:29.083178909 +0000
++++ b/src/components/admin/email-preview-card.tsx	2026-12-19 13:41:38.052924939 +0000
+@@ -7,6 +7,7 @@
+ import { emailPreviewAdminCopy as copy } from "../../lib/copy/admin";
+ import { CopyLines } from "../copy-lines";
+ import { lineFor } from "../../lib/admin/email-preview-line";
++import { SteadyLabel } from "../ui/steady-label";
+ import { waiting } from "../ui/pending-mark";
+ 
+ // The "send every email template to me" card on /admin/invites. Eng-drawn admin tooling, styled as the launch email card
+@@ -42,8 +43,8 @@
+           <span className={MONO_FAINT}>{copy.meta}</span>
+         </span>
+         <span className="-ml-[6px] flex justify-start md:m-0 md:justify-end">
+-          <button type="button" data-testid="email-preview-send" {...waiting(pending)} aria-label={pending ? `${copy.send}, ${copy.sending}` : undefined} onClick={send} className={TEXT_BUTTON}>
+-            {copy.send}
++          <button type="button" data-testid="email-preview-send" {...waiting(pending)} onClick={send} className={TEXT_BUTTON}>
++            <SteadyLabel hold={[copy.sending, copy.send]}>{pending ? copy.sending : copy.send}</SteadyLabel>
+           </button>
+         </span>
+       </div>
+diff -ruN a/src/components/admin/launch-email-card.tsx b/src/components/admin/launch-email-card.tsx
+--- a/src/components/admin/launch-email-card.tsx	2026-12-19 13:39:29.085141856 +0000
++++ b/src/components/admin/launch-email-card.tsx	2026-12-19 13:41:38.053068759 +0000
+@@ -6,6 +6,7 @@
+ import { launchEmailDryRun, sendLaunchEmailBatch, type LaunchEmailActionResult } from "../../app/admin/invites/launch-email-actions";
+ import { launchEmailAdminCopy as copy } from "../../lib/copy/admin";
+ import { LAUNCH_BATCH_MAX } from "../../lib/flyer/launch-rule";
++import { SteadyLabel } from "../ui/steady-label";
+ import { held, waiting as waitingProps } from "../ui/pending-mark";
+ 
+ // The launch email's card on /admin/invites (launch email R2c G3). Eng-drawn admin tooling (orchestrator ruling
+@@ -65,8 +66,8 @@
+           <span className={MONO_FAINT}>{copy.meta}</span>
+         </span>
+         <span className="-ml-[6px] flex justify-start md:m-0 md:justify-end">
+-          <button type="button" data-testid="launch-email-dry-run" {...(pending && !confirming ? waitingProps(true) : held(pending))} aria-label={pending && !confirming ? `${copy.check}, ${copy.checking}` : undefined} onClick={() => run(launchEmailDryRun)} className={TEXT_BUTTON}>
+-            {copy.check}
++          <button type="button" data-testid="launch-email-dry-run" {...(pending && !confirming ? waitingProps(true) : held(pending))} onClick={() => run(launchEmailDryRun)} className={TEXT_BUTTON}>
++            <SteadyLabel hold={[copy.checking, copy.check]}>{pending && !confirming ? copy.checking : copy.check}</SteadyLabel>
+           </button>
+         </span>
+       </div>
+@@ -98,8 +99,8 @@
+       {canSend && confirming && (
+         <div role="alertdialog" aria-label={copy.confirm(count)} className="flex flex-wrap items-center gap-[10px] px-[14px] pb-[12px] md:px-[16px]">
+           <span className="text-[12.5px] text-[color:var(--fg)]">{copy.confirm(count)}</span>
+-          <button type="button" data-testid="launch-email-confirm" {...waitingProps(pending)} aria-label={pending ? `${copy.confirmYes(count)}, ${copy.sending}` : undefined} onClick={() => run(() => sendLaunchEmailBatch(count))} className={TEXT_BUTTON}>
+-            {copy.confirmYes(count)}
++          <button type="button" data-testid="launch-email-confirm" {...waitingProps(pending)} onClick={() => run(() => sendLaunchEmailBatch(count))} className={TEXT_BUTTON}>
++            <SteadyLabel hold={[copy.sending, copy.confirmYes(count)]}>{pending ? copy.sending : copy.confirmYes(count)}</SteadyLabel>
+           </button>
+           <button type="button" {...held(pending)} onClick={() => {
+             if (!pending) setConfirming(false);
+diff -ruN a/src/components/card-search/search-layer.tsx b/src/components/card-search/search-layer.tsx
+--- a/src/components/card-search/search-layer.tsx	2026-12-19 13:39:29.087208072 +0000
++++ b/src/components/card-search/search-layer.tsx	2026-12-19 13:39:29.734964701 +0000
+@@ -238,14 +238,13 @@
+   if (p.phase === "failed") return <Failed onRetry={p.onRetry} />;
+ 
+   if (stale) {
+-    // A later search keeps the rows it is replacing, at half strength under the bar; the first one draws skeletons.
++    // A later search keeps the rows it is replacing at full ink under the bar (a list re-reading never dims, pending
++    // K7): the Searching line and the bar say it is working. The first one draws skeletons.
+     if (p.rows.length > 0) {
+       return (
+         <>
+           <p className={META}>{cardSearchCopy.searching}</p>
+-          <div className="opacity-50">
+-            <Rows {...p} from={p.rows} matchQuery={p.rowsFor} />
+-          </div>
++          <Rows {...p} from={p.rows} matchQuery={p.rowsFor} />
+         </>
+       );
+     }
+diff -ruN a/src/components/card-search/search-listbox.tsx b/src/components/card-search/search-listbox.tsx
+--- a/src/components/card-search/search-listbox.tsx	2026-12-19 13:39:29.087248728 +0000
++++ b/src/components/card-search/search-listbox.tsx	2026-12-19 13:39:29.735107547 +0000
+@@ -14,10 +14,11 @@
+   children: ReactNode;
+ };
+ 
+-/** `busy`: a tool's page is loading (R12 Q20), so the options are announced as busy and take no press. */
++/** `busy`: a tool's page is loading (R12 Q20), so the list is announced as busy. Nothing else locks (pending K4): the
++ *  pressed row draws the busy edge, and the card search's own guard ignores a second press while it opens. */
+ export function SearchListbox({ id, label, groups, busy = false }: { id: string; label: string; groups: ListboxGroup[]; busy?: boolean }) {
+   return (
+-    <div role="listbox" id={id} aria-label={label} aria-busy={busy || undefined} inert={busy || undefined}>
++    <div role="listbox" id={id} aria-label={label} aria-busy={busy || undefined}>
+       {groups.map((g) => (
+         <div key={g.key} role="group" aria-label={g.label}>
+           {g.heading ? <div aria-hidden>{g.heading}</div> : null}
+diff -ruN a/src/components/cards/card-detail-blocks.tsx b/src/components/cards/card-detail-blocks.tsx
+--- a/src/components/cards/card-detail-blocks.tsx	2026-12-19 13:39:29.087860786 +0000
++++ b/src/components/cards/card-detail-blocks.tsx	2026-12-19 13:39:29.871975961 +0000
+@@ -61,7 +61,7 @@
+     >
+       <div
+         id="proxy-decks-heading"
+-        className="font-mono text-[10px] tracking-[0.1em] uppercase"
++        className="font-mono text-[10px] tracking-[0.14em] uppercase"
+         style={{ color: "var(--fg-faint)" }}
+       >
+         {c.heading}
+@@ -111,7 +111,7 @@
+       style={{ background: "var(--bg)", border: "1px solid var(--border)" }}
+     >
+       <h3
+-        className="font-mono text-[9.5px] md:text-[10px] uppercase tracking-[0.14em] mb-[10px]"
++        className="font-mono text-[10px] uppercase tracking-[0.14em] mb-[10px]"
+         style={{ color: "var(--fg-faint)" }}
+       >
+         {cardMarkCopy.modalHeading}
+@@ -209,7 +209,7 @@
+   const c = availabilityCopy.collection;
+   const heading = (
+     <div
+-      className="font-mono text-[10px] tracking-[0.1em] uppercase"
++      className="font-mono text-[10px] tracking-[0.14em] uppercase"
+       style={{ color: "var(--fg-faint)" }}
+     >
+       {c.detailHeading}
+@@ -362,7 +362,7 @@
+           <div className="mt-[14px] flex items-center justify-between gap-[12px]">
+             <div
+               id="availability-claims-heading"
+-              className="font-mono text-[10px] tracking-[0.1em] uppercase"
++              className="font-mono text-[10px] tracking-[0.14em] uppercase"
+               style={{ color: "var(--fg-faint)" }}
+             >
+               {c.detailClaimsHeading}
+diff -ruN a/src/components/cards/card-modal-sheet.tsx b/src/components/cards/card-modal-sheet.tsx
+--- a/src/components/cards/card-modal-sheet.tsx	2026-12-19 13:39:29.090875008 +0000
++++ b/src/components/cards/card-modal-sheet.tsx	2026-12-19 13:39:29.871864007 +0000
+@@ -601,7 +601,7 @@
+             aria-disabled={!onPrev}
+             aria-label={cardCarouselCopy.prevAria}
+             className={
+-              "cursor-pointer text-[15px] text-[color:var(--fg-faint)]"
++              "cursor-pointer aria-disabled:cursor-default text-[15px] text-[color:var(--fg-faint)]"
+               + (onPrev ? "" : " opacity-50")
+             }
+           >
+@@ -617,7 +617,7 @@
+             aria-disabled={!onNext}
+             aria-label={cardCarouselCopy.nextAria}
+             className={
+-              "cursor-pointer text-[15px] text-[color:var(--accent-text)]"
++              "cursor-pointer aria-disabled:cursor-default text-[15px] text-[color:var(--accent-text)]"
+               + (onNext ? "" : " opacity-50")
+             }
+           >
+@@ -646,7 +646,7 @@
+       style={{ background: "var(--surface)" }}
+     >
+       <div
+-        className="font-mono uppercase text-[9.5px] tracking-[0.12em]"
++        className="font-mono uppercase text-[10px] tracking-[0.14em]"
+         style={{ color: "var(--fg-faint)" }}
+       >
+         {label}
+@@ -833,7 +833,7 @@
+       </span>
+       <span className="min-w-0 flex-1">
+         <span
+-          className="block font-mono uppercase text-[9.5px] tracking-[0.12em]"
++          className="block font-mono uppercase text-[10px] tracking-[0.14em]"
+           style={{ color: "var(--fg-faint)" }}
+         >
+           {pickerCopy.triggerLabel}
+diff -ruN a/src/components/cards/card-modal.tsx b/src/components/cards/card-modal.tsx
+--- a/src/components/cards/card-modal.tsx	2026-12-19 13:39:29.091376068 +0000
++++ b/src/components/cards/card-modal.tsx	2026-12-19 13:39:29.871679323 +0000
+@@ -549,7 +549,9 @@
+   const footQueued = useRef(0);
+   const footPress = useRef(0);
+   const footConfirmed = useRef<string | null>(null);
++  const [footFailed, setFootFailed] = useState(false);
+   const chooseFromFoot = (id: string | null) => {
++    setFootFailed(false);
+     if (footQueued.current === 0) footConfirmed.current = wantedId;
+     footQueued.current += 1;
+     const press = ++footPress.current;
+@@ -565,6 +567,7 @@
+       if (!out?.ok) {
+         if (press === footPress.current) onWantedChange(footConfirmed.current);
+         setAnnouncement(wishlistPrintingCopy.failed);
++        if (press === footPress.current) setFootFailed(true);
+         return;
+       }
+       // The line is gone when the collection already holds the want: no printing stands.
+@@ -1118,7 +1121,7 @@
+     ? wishlistPrintingView({ cardName: card.name, printings: [...card.printings, ...others], wantedId, previewId, prices: card.prices })
+     : null;
+   const panelFoot = footView && footView.count >= 2
+-    ? <PanelWishlistFoot view={footView} onChoose={chooseFromFoot} />
++    ? <PanelWishlistFoot view={footView} onChoose={chooseFromFoot} failed={footFailed ? wishlistPrintingCopy.failed : null} />
+     : null;
+   const strip = hasStrip
+     ? (paddles: boolean) => (
+diff -ruN a/src/components/cards/printing-region.tsx b/src/components/cards/printing-region.tsx
+--- a/src/components/cards/printing-region.tsx	2026-12-19 13:39:29.093944483 +0000
++++ b/src/components/cards/printing-region.tsx	2026-12-19 13:39:49.661145202 +0000
+@@ -5,6 +5,7 @@
+ // trap, no live region of its own. The modal owns the single live region and
+ // receives strings through `onAnnounce`.
+ 
++import { MutationError } from "../ui/mutation-error";
+ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+ import { reveal } from "../../lib/ui/reveal";
+ import type { PrintingChoice } from "../../lib/collection/catalog-read";
+@@ -578,7 +579,7 @@
+             <div key={g.key} className={g.key === "" ? "" : "mt-[16px] first:mt-0"}>
+               {grouped && (
+                 <div
+-                  className="mb-[8px] font-mono uppercase text-[9.5px] md:text-[10px] tracking-[0.16em]"
++                  className="mb-[8px] font-mono uppercase text-[10px] tracking-[0.14em]"
+                   style={{ color: "var(--fg-faint)" }}
+                 >
+                   {copy.groupSet(g.label, g.code, g.items.length)}
+@@ -641,14 +642,8 @@
+           {chooseCopy.showAll}
+         </button>
+       ) : null}
+-      {/* A refused deck save, below the tiles it reverted: a warning glyph and body text, never
+-          red and with no retry button (deck printings STATES, "Save failed"). */}
+-      {props.role !== "choose" && props.notice ? (
+-        <p role="status" className="m-0 mt-[12px] flex items-center gap-[8px] text-[12.5px]" style={{ color: "var(--fg-body)" }}>
+-          <span aria-hidden className="font-mono font-semibold" style={{ color: "var(--warning)" }}>!</span>
+-          {props.notice}
+-        </p>
+-      ) : null}
++      {/* A refused deck save, below the tiles it reverted: the app's one error line (error placement W1). */}
++      {props.role !== "choose" && props.notice ? <MutationError message={props.notice} /> : null}
+     </div>
+   );
+ }
+diff -ruN a/src/components/cards/printings-panel.tsx b/src/components/cards/printings-panel.tsx
+--- a/src/components/cards/printings-panel.tsx	2026-12-19 13:39:29.094138840 +0000
++++ b/src/components/cards/printings-panel.tsx	2026-12-19 13:39:49.664220234 +0000
+@@ -2,6 +2,7 @@
+ // Alternate printings R3: the printings panel. Opened from the strip's Search tile (desktop) or the Set line's
+ // printings button (phone). Searches the card's printings by set name, set code or collector number; selecting one
+ // shows it in place through the parent's preview (`onSelect`), and the panel stays open. Nothing is stored here.
++import { MutationError } from "../ui/mutation-error";
+ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+ import { identityGradient } from "../../lib/cards/gradients";
+ import { printingStripCopy } from "../../lib/copy/collection";
+@@ -149,14 +150,14 @@
+  * screen. Drawn only for a card on the wishlist. `Wanted: any printing` or `Wanted: SLD 2125`; another printing on screen
+  * offers `Want STA 10`, and the wanted one on screen offers `Any printing` back.
+  */
+-export function PanelWishlistFoot({ view, onChoose }: { view: WishlistPrintingView; onChoose: (printingId: string | null) => void }) {
++export function PanelWishlistFoot({ view, onChoose, failed = null }: { view: WishlistPrintingView; onChoose: (printingId: string | null) => void; failed?: string | null }) {
+   const copy = wishlistPrintingCopy;
+   const { wanted, preview } = view;
+   const press = "flex h-[44px] flex-none cursor-pointer items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[12px] text-[12.5px] font-medium text-[color:var(--fg)]";
+   return (
+     <div
+       data-testid="panel-wishlist-foot"
+-      className="flex flex-none items-center justify-between gap-[10px] border-0 border-t border-solid px-[16px] pt-[10px] md:px-[18px]"
++      className="flex flex-none flex-wrap items-center justify-between gap-x-[10px] border-0 border-t border-solid px-[16px] pt-[10px] md:px-[18px]"
+       style={{ borderColor: "var(--border)" }}
+     >
+       <span className="min-w-0 font-mono text-[12px]" style={{ color: "var(--fg-body)" }}>
+@@ -177,6 +178,8 @@
+           {copy.box.any}
+         </button>
+       ) : null}
++      {/* A refused pick, back on the printing it had: the line under the foot (error placement W1). */}
++      {failed ? <div className="basis-full"><MutationError message={failed} /></div> : null}
+     </div>
+   );
+ }
+diff -ruN a/src/components/commanders/commander-undo-row.tsx b/src/components/commanders/commander-undo-row.tsx
+--- a/src/components/commanders/commander-undo-row.tsx	2026-12-19 13:39:29.103311321 +0000
++++ b/src/components/commanders/commander-undo-row.tsx	2026-12-19 13:39:49.665487290 +0000
+@@ -6,18 +6,14 @@
+ 
+ import type { Ref } from "react";
+ import { UndoShell } from "../ui/undo-row";
++import { MutationError } from "../ui/mutation-error";
+ import { hideCommanderCopy } from "../../lib/copy/commander-explained";
+ import { addPanelCopy } from "../../lib/copy/decks-builder";
+ 
+-// The Undo board's `.merr`: one line under the row in `--danger`, 12px on 1.5, 6px above and 2px in. The board draws
+-// it so, not as the deck builder's amber `MutationError`; README §2's "as the builder's" is the behavior (the
+-// button goes, one line stands under the row), not its tone. The Hidden list's Undo row draws the same line.
++// A refused undo: the app's one error line under the row (error placement W3, MutationError's --warning), the Hidden
++// list's Undo row too. README §2 drew it in --danger before the Dec 5 error-placement ruling.
+ function commanderUndoRefusedLine(message: string) {
+-  return (
+-    <p role="alert" className="pt-[6px] px-[2px] text-[12px] leading-[1.5] text-[color:var(--danger)]">
+-      {message}
+-    </p>
+-  );
++  return <MutationError message={message} />;
+ }
+ 
+ /** The commander Undo row's shell, the Hidden list's too (the board draws both as `.urow`). */
+diff -ruN a/src/components/commanders/commanders-list.tsx b/src/components/commanders/commanders-list.tsx
+--- a/src/components/commanders/commanders-list.tsx	2026-12-19 13:39:29.103379054 +0000
++++ b/src/components/commanders/commanders-list.tsx	2026-12-19 13:39:29.870891668 +0000
+@@ -21,6 +21,7 @@
+   hideSlot,
+   hideProps,
+   trailing,
++  afterRow,
+   hrefFor,
+   pickedThemes,
+   dateFor,
+@@ -40,6 +41,8 @@
+   hideProps?: (r: CommanderRowItem, i: number) => Hide;
+   /** One last item after the rows (the reveal control). */
+   trailing?: ReactNode;
++  /** Drawn under a row, inside its item: a refused hide's line (error placement W3). */
++  afterRow?: (r: CommanderRowItem) => ReactNode;
+   /** The picked `Themes ▾` labels a row carries, which its sentence leads with. Absent, the shipped sentence. */
+   pickedThemes?: (r: CommanderRowItem) => string[] | undefined;
+   /** The Date added figure a row draws while the owned lane is ordered by it. Absent, or null for a commander nothing could date, the row draws none. */
+@@ -105,6 +108,7 @@
+                 }}
+               />
+             )}
++            {afterRow?.(r)}
+           </li>
+         ))}
+         {trailing ? <li>{trailing}</li> : null}
+diff -ruN a/src/components/commanders/commanders-view.tsx b/src/components/commanders/commanders-view.tsx
+--- a/src/components/commanders/commanders-view.tsx	2026-12-19 13:39:29.103779082 +0000
++++ b/src/components/commanders/commanders-view.tsx	2026-12-19 13:39:29.871020477 +0000
+@@ -841,7 +841,7 @@
+           `both` variant with one Retry, because `retryRecs` re-runs the whole
+           page and the player is making one decision, not two. */}
+       {(degraded || !availOk) && (
+-        <div className="px-[14px] pt-[12px] sm:px-0 sm:pt-0">
++        <div className="px-[16px] pt-[12px] sm:px-0 sm:pt-0">
+           <DegradedBanner
+             variant={
+               degraded && !availOk ? "both" : availOk ? "synergy" : "availability"
+@@ -855,7 +855,7 @@
+       {/* Not over the all-hidden state: its line counts the commanders that can lead, and "0 can
+           lead. I ranked them." would contradict the sentence below it. */}
+       {firstRun && !allHidden && (
+-        <div className="px-[14px] pt-[12px] sm:px-0 sm:pt-0">
++        <div className="px-[16px] pt-[12px] sm:px-0 sm:pt-0">
+           <GuidedBanner
+             uniqueCardsRead={uniqueCardsRead}
+             candidateCount={candidateCount}
+@@ -881,7 +881,7 @@
+       />
+ 
+       {/* ── Main content: list (or filtered-empty) ── */}
+-      <div className="flex flex-1 flex-col p-[12px_14px] sm:px-[34px] sm:pb-[34px] sm:pt-[14px]">
++      <div className="flex flex-1 flex-col p-[12px_16px] sm:px-[34px] sm:pb-[34px] sm:pt-[14px]">
+         {/* Result list, or whichever zero state explains the emptiness. The
+             colour state names a pip to drop, the search state names the other
+             lane and the free state names the other segment, so which one renders
+@@ -982,6 +982,7 @@
+                 hideRef: hides.register("hide", r.slug),
+               })}
+               pickedThemes={(r) => pickedThemesOf(r.oracleId)}
++              afterRow={(r) => hides.refusedLine(r.slug)}
+               trailing={remaining > 0 ? <RevealControl remaining={remaining} onReveal={handleReveal} /> : null}
+             />
+             {/* Mobile: clear the bottom tab bar so the control isn't half-covered. */}
+diff -ruN a/src/components/commanders/discovery-empty.tsx b/src/components/commanders/discovery-empty.tsx
+--- a/src/components/commanders/discovery-empty.tsx	2026-12-19 13:39:29.104945726 +0000
++++ b/src/components/commanders/discovery-empty.tsx	2026-12-19 13:39:29.871340439 +0000
+@@ -166,7 +166,7 @@
+         <Hairline />
+       </div>
+ 
+-      <h2 className="font-display m-0 mb-[10px] text-[18px] font-semibold text-[color:var(--fg)]">
++      <h2 className="font-display m-0 mb-[10px] text-[19px] font-semibold text-[color:var(--fg)]">
+         {heading}
+       </h2>
+ 
+diff -ruN a/src/components/commanders/discovery-view.tsx b/src/components/commanders/discovery-view.tsx
+--- a/src/components/commanders/discovery-view.tsx	2026-12-19 13:39:29.105199628 +0000
++++ b/src/components/commanders/discovery-view.tsx	2026-12-19 13:39:29.871154619 +0000
+@@ -802,7 +802,7 @@
+           the rows run to the page edge without it, which clipped the right of
+           every desktop row. `flex-1` so a zero state can centre in what the
+           rack left. */}
+-      <div className="flex flex-1 flex-col p-[12px_14px] sm:px-[34px] sm:pb-[34px] sm:pt-[14px]">
++      <div className="flex flex-1 flex-col p-[12px_16px] sm:px-[34px] sm:pb-[34px] sm:pt-[14px]">
+         {/* State 1 sits ABOVE a full list, not in place of one: with no decks
+             built the fit ranking is complete and only `Something new` is off. */}
+         {!discovery.hasDecks ? <NoDecksBanner /> : null}
+@@ -1086,6 +1086,7 @@
+                     }}
+                   />
+                   ) : null}
++                  {hides.refusedLine(item.slug)}
+                 </li>
+               ))}
+ 
+diff -ruN a/src/components/commanders/hidden-list.tsx b/src/components/commanders/hidden-list.tsx
+--- a/src/components/commanders/hidden-list.tsx	2026-12-19 13:39:29.105905645 +0000
++++ b/src/components/commanders/hidden-list.tsx	2026-12-19 13:39:49.666640896 +0000
+@@ -34,7 +34,7 @@
+ import { CommanderUndoRow } from "./commander-undo-row";
+ import { announceCommanderCountsStale } from "./counts-event";
+ import { EyeOff } from "./eye-off";
+-import { RefusalToast } from "./hide-commander";
++import { MutationError } from "../ui/mutation-error";
+ 
+ /** `hidden`: drawn as the row. `back`: unhidden, the Undo row stands. `refused`: unhidden, its Undo refused. */
+ export type HiddenRowState = "hidden" | "back" | "refused";
+@@ -179,7 +179,7 @@
+           {copy.count(standing)}
+         </p>
+       ) : null}
+-      <ul className="m-0 list-none flex flex-col gap-[8px] p-[12px_14px] sm:p-[16px_34px_34px] sm:max-w-[788px]">
++      <ul className="m-0 list-none flex flex-col gap-[8px] p-[12px_16px] sm:p-[16px_34px_34px] sm:max-w-[788px]">
+         {rows.map((row) => {
+           const state = states.get(row.oracleId) ?? "hidden";
+           return (
+@@ -205,18 +205,23 @@
+                   }}
+                 />
+               )}
++              {/* A refused unhide: the row is as it was, so the line goes under it (error placement W3). */}
++              {refusal && refusal.row.oracleId === row.oracleId ? (
++                <div className="flex flex-wrap items-baseline gap-x-[10px] px-[2px]">
++                  <MutationError message={refusal.text} />
++                  <button
++                    type="button"
++                    onClick={() => unhide(refusal.row)}
++                    className="min-h-[32px] cursor-pointer border-0 bg-transparent p-0 text-[12px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2"
++                  >
++                    {hideCommanderCopy.retry}
++                  </button>
++                </div>
++              ) : null}
+             </li>
+           );
+         })}
+       </ul>
+-      {refusal ? (
+-        <RefusalToast
+-          key={refusal.text}
+-          title={refusal.text}
+-          onDone={() => setRefusal(null)}
+-          onRetry={() => unhide(refusal.row)}
+-        />
+-      ) : null}
+     </>
+   );
+ }
+diff -ruN a/src/components/commanders/use-standing-hides.tsx b/src/components/commanders/use-standing-hides.tsx
+--- a/src/components/commanders/use-standing-hides.tsx	2026-12-19 13:39:29.108173117 +0000
++++ b/src/components/commanders/use-standing-hides.tsx	2026-12-19 13:39:49.662915092 +0000
+@@ -18,7 +18,7 @@
+ import { unhideCommanderAction } from "../../app/commanders/actions";
+ import { hideCommanderCopy } from "../../lib/copy/commander-explained";
+ import { announceCommanderCountsStale } from "./counts-event";
+-import { RefusalToast } from "./hide-commander";
++import { MutationError } from "../ui/mutation-error";
+ 
+ /** `hidden`: the Undo row stands. `refused`: it stands with no button, its undo refused. `back`: undone, drawn as a row. */
+ export type StandingState = "hidden" | "refused" | "back";
+@@ -217,14 +217,24 @@
+     [entries],
+   );
+ 
+-  const toast: ReactNode = refusal ? (
+-    <RefusalToast
+-      key={refusal.text}
+-      title={refusal.text}
+-      onDone={() => setRefusal(null)}
+-      onRetry={() => hide(refusal.press)}
+-    />
+-  ) : null;
++  // A refused hide: the row is back where it was, so the line goes under it (error placement W3), with Try again.
++  const refusedLine = useCallback(
++    (slug: string): ReactNode =>
++      refusal && refusal.press.slug === slug ? (
++        <div className="flex flex-wrap items-baseline gap-x-[10px] px-[2px]">
++          <MutationError message={refusal.text} />
++          <button
++            type="button"
++            onClick={() => hide(refusal.press)}
++            className="min-h-[32px] cursor-pointer border-0 bg-transparent p-0 text-[12px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2"
++          >
++            {hideCommanderCopy.retry}
++          </button>
++        </div>
++      ) : null,
++    [refusal, hide],
++  );
++  const toast: ReactNode = null;
+ 
+-  return { hide, undo, restore, standing, register, toast };
++  return { hide, undo, restore, standing, register, toast, refusedLine };
+ }
+diff -ruN a/src/components/decks/game-log-form.tsx b/src/components/decks/game-log-form.tsx
+--- a/src/components/decks/game-log-form.tsx	2026-12-19 13:39:29.125037683 +0000
++++ b/src/components/decks/game-log-form.tsx	2026-12-19 13:40:24.827733427 +0000
+@@ -229,6 +229,7 @@
+   const movedTimer = useRef<number | null>(null);
+   // Leaving Lost clears who won before anything is sent: the server refuses a winner on any other result.
+   function chooseResult(next: GameResult) {
++    if (busy) return;
+     setResult(next);
+     setSeats((held) => seatsForResult(held, next));
+   }
+@@ -443,7 +444,7 @@
+             type="date"
+             value={playedAt}
+             max={todayKey}
+-            disabled={busy}
++            readOnly={busy}
+             // The same sentence the button shows, so the field's name follows
+             // the value rather than claiming every date is today's.
+             aria-label={dateLabel}
+@@ -453,8 +454,8 @@
+         ) : (
+           <button
+             type="button"
+-            disabled={busy}
+-            onClick={() => setDateOpen(true)}
++            {...heldMark(busy)}
++            onClick={() => { if (!busy) setDateOpen(true); }}
+             className="font-mono text-[10px] md:text-[11px] text-fg-faint border-b border-b-border-dashed border-dashed border-border-dashed cursor-pointer"
+           >
+             {/* The prefix is a bare text node: wrapping it too would strip the
+@@ -490,7 +491,7 @@
+                   // stop, because a group where every option is skipped would
+                   // have none.
+                   tabIndex={on || (result === null && i === 0) ? 0 : -1}
+-                  disabled={busy}
++                  {...heldMark(busy)}
+                   onKeyDown={resultRoving.onKeyDown(i)}
+                   onClick={() => chooseResult(r.value)}
+                   className={
+@@ -642,7 +643,7 @@
+           type="text"
+           value={noteTags.field.text}
+           {...noteTags.picker.fieldProps}
+-          disabled={busy}
++          readOnly={busy}
+           onChange={(e) => noteTags.picker.typed(e.target.value, e.target.selectionStart)}
+           // The picker owns its keys while its list is open (Enter and Tab pick, Escape closes it).
+           onKeyDown={(e) => { noteTags.picker.onKeyDown(e); }}
+@@ -763,13 +764,14 @@
+                 type="checkbox"
+                 className="sr-only"
+                 checked={on}
+-                disabled={disabled}
++                // K7: held while a save reads it, at full ink; the change is swallowed, not refused by the browser.
++                aria-disabled={disabled || undefined}
+                 // The wrapping label is the hit area, so without this the
+                 // gloss would land inside the accessible name as well as in
+                 // the description.
+                 aria-labelledby={labelId}
+                 aria-describedby={glossId}
+-                onChange={() => onToggle(key, column)}
++                onChange={() => { if (!disabled) onToggle(key, column); }}
+               />
+               <span
+                 aria-hidden
+diff -ruN a/src/components/decks/games-view.tsx b/src/components/decks/games-view.tsx
+--- a/src/components/decks/games-view.tsx	2026-12-19 13:39:29.126777626 +0000
++++ b/src/components/decks/games-view.tsx	2026-12-19 13:39:55.415525823 +0000
+@@ -38,7 +38,9 @@
+ import { ArtLayer } from "../ui/art-layer";
+ import { ART_CROP_TRIM } from "../ui/art-crop-trim";
+ import { IdentityPips } from "../commanders/commander-art";
+-import { GamesFailedToast } from "./games-failed-toast";
++import { MutationError } from "../ui/mutation-error";
++import { FieldsFailed } from "../ui/fields-failed";
++import { ZERO_PRIMARY, ZeroState } from "../ui/zero-state";
+ import { useZone } from "../zone-context";
+ 
+ export { groupByMonth, monthKey };
+@@ -210,13 +212,15 @@
+         id={viewPanelId("games")}
+         aria-labelledby={viewTabId("games")}
+         aria-busy={gf.pending || undefined}
+-        className={`flex flex-col pb-[22px] ${pad} ${filtersOn ? "" : "md:border-t md:border-t-[color:var(--border)]"} ${gf.pending ? "opacity-50" : ""}`}
++        className={`flex flex-col pb-[22px] ${pad} ${filtersOn ? "" : "md:border-t md:border-t-[color:var(--border)]"}`}
+       >
+         {filtersOn ? null : (
+           <p data-games-count className="m-0 -mx-[16px] border-0 border-b border-solid border-b-[color:var(--border)] px-[16px] pt-[2px] pb-[14px] font-mono text-[12.5px] leading-[normal] text-fg-faint md:-mx-[22px] md:px-[22px] md:pt-[12px]">
+             {copy.count(summary.games)}
+           </p>
+         )}
++        {/* W3: a filter read that failed says so in the list's own surface, the controls back on what is drawn. */}
++        {gf.failed ? <FieldsFailed message={copy.failed} retryLabel={copy.retry} onRetry={gf.retry} className="pt-[14px]" /> : null}
+         {total === 0 ? (
+           <Empty decks={decks} />
+         ) : summary.games === 0 ? (
+@@ -231,12 +235,10 @@
+                 </ul>
+               </MonthBox>
+             ))}
+-            <Foot shown={games.length} total={summary.games} more={next !== null} loading={loading} onMore={more} />
++            <Foot shown={games.length} total={summary.games} more={next !== null} loading={loading} failed={moreFailed} onMore={more} />
+           </>
+         )}
+       </div>
+-      {moreFailed ? <GamesFailedToast kind="games-more-failed" title={copy.moreFailed} onRetry={more} onDone={() => setStored((prev) => (prev && prev.seen === data ? { ...prev, moreFailed: false } : prev))} /> : null}
+-      {gf.failed ? <GamesFailedToast kind="games-failed" title={copy.failed} onRetry={gf.retry} onDone={gf.dismissFailed} /> : null}
+     </div>
+   );
+ }
+@@ -296,20 +298,18 @@
+ /** Filters that match nothing (Small items 9, A1): one line and one way out, where the headline and the months were. Z2: Clear filters takes off ALL of them, the deck included, so it can never be inert (a deck with no games is a choice the picker offers). */
+ function NoMatch({ onClear }: { onClear: () => void }) {
+   return (
+-    <div data-games-no-match className="flex flex-col items-start gap-[12px] pb-[8px] pt-[26px]">
+-      <h2 className="m-0 font-sans text-[15px] font-semibold leading-[1.3] text-fg">{copy.filter.noMatch}</h2>
+-      <GhostButton
+-        onClick={onClear}
+-        className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] px-[14px] text-[14px] font-normal md:min-h-[36px] md:rounded-[8px] md:text-[13px]"
+-      >
+-        {copy.filter.clearFilters}
+-      </GhostButton>
++    <div data-games-no-match className="flex flex-col">
++      <ZeroState
++        heading={copy.filter.noMatch}
++        body={copy.filter.noMatchBody}
++        primary={<GhostButton onClick={onClear} className={ZERO_PRIMARY}>{copy.filter.clearFilters}</GhostButton>}
++      />
+     </div>
+   );
+ }
+ 
+ /** What is drawn of the whole, and fifty more. Nothing under one window: a history that fits has no foot to say. */
+-function Foot({ shown, total, more, loading, onMore }: { shown: number; total: number; more: boolean; loading: boolean; onMore: () => void }) {
++function Foot({ shown, total, more, loading, failed, onMore }: { shown: number; total: number; more: boolean; loading: boolean; failed: boolean; onMore: () => void }) {
+   if (!more && shown <= GAME_HISTORY_WINDOW) return null;
+   return (
+     <div data-games-foot className="flex flex-col items-center gap-[10px] pt-[18px] pb-[22px]">
+@@ -330,6 +330,8 @@
+           {copy.more}
+         </GhostButton>
+       ) : null}
++      {/* W3: the button is still on screen, so the line goes under it; the button itself is the Try again. */}
++      {failed && !loading ? <MutationError message={copy.moreFailed} /> : null}
+     </div>
+   );
+ }
+diff -ruN a/src/components/decks/partner-add-confirm.tsx b/src/components/decks/partner-add-confirm.tsx
+--- a/src/components/decks/partner-add-confirm.tsx	2026-12-19 13:39:29.132395176 +0000
++++ b/src/components/decks/partner-add-confirm.tsx	2026-12-19 13:40:16.910403580 +0000
+@@ -12,6 +12,8 @@
+ import { MatchedPlate, pipsOf, widenedIdentity } from "./partner-add-section";
+ import { useChangeCommander } from "./change-commander-context";
+ import { SteadyLabel } from "../ui/steady-label";
++import { waiting } from "../ui/pending-mark";
++import { MutationError } from "../ui/mutation-error";
+ import { CostPips } from "../ui/cost-pips";
+ import { Chevron } from "../ui/chevron";
+ import { GhostButton, PrimaryButton } from "../ui/button";
+@@ -218,8 +220,9 @@
+         <PrimaryButton
+           className={"min-h-[44px] rounded-[8px] px-[20px] text-[14px]"}
+           onClick={make}
+-          aria-busy={writing}
++          {...waiting(writing)}
+         >
++          {/* A write: the label swaps to its waiting word at a held width, beside the busy edge (K2, Hugh 2026-12-19). */}
+           <SteadyLabel hold={[cc.confirm.pending, cc.confirm.failedRetry, cc.confirm.ctaPair(commanderShort, partnerShort)]}>
+             {writing ? cc.confirm.pending : failed ? cc.confirm.failedRetry : cc.confirm.ctaPair(commanderShort, partnerShort)}
+           </SteadyLabel>
+@@ -231,11 +234,8 @@
+           {cc.confirm.backList}
+         </GhostButton>
+       </div>
+-      {failed ? (
+-        <p role="alert" className="font-mono text-[11px] leading-[1.55]" style={{ color: "var(--danger)" }}>
+-          {cc.confirm.failed(commanderShort)}
+-        </p>
+-      ) : null}
++      {/* Pressed in the sheet, so the reason shows in it, in the one error look (W1). */}
++      {failed ? <MutationError message={cc.confirm.failed(commanderShort)} /> : null}
+     </div>
+   );
+ }
+diff -ruN a/src/components/decks/quick-add-bar.tsx b/src/components/decks/quick-add-bar.tsx
+--- a/src/components/decks/quick-add-bar.tsx	2026-12-19 13:39:29.137036246 +0000
++++ b/src/components/decks/quick-add-bar.tsx	2026-12-19 13:39:29.735280465 +0000
+@@ -50,6 +50,9 @@
+ import { noteJustOwned } from "../../lib/decks/just-owned";
+ import { OWNED_RING_EDGE } from "./use-owned-ring";
+ import { captureEngagement } from "../../lib/analytics/posthog";
++import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
++import { ZERO_PRIMARY, ZERO_SECONDARY, ZeroState } from "../ui/zero-state";
++import { GhostButton, PrimaryButton } from "../ui/button";
+ 
+ interface QuickAddBarProps {
+   deckId: string;
+@@ -443,7 +446,7 @@
+             aria-label={addPanelCopy.quickAdd.ownedToggleAria}
+           />
+           <span
+-            className="relative inline-block rounded-[999px] peer-focus-visible:ring-2 peer-focus-visible:ring-[color:var(--accent)]"
++            className="relative inline-block rounded-[999px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[color:var(--accent)]"
+             style={{ width: 30, height: 17 }}
+             aria-hidden
+           >
+@@ -591,60 +594,47 @@
+       )}
+ 
+       {noResults && (
+-        // Centred, and the same shape as the app's other empty states: this is
+-        // a dead end rather than a row of the list, so it is not left-aligned
+-        // against results that are not there.
+-        <div className="flex flex-col items-center text-center py-[26px] px-[30px]">
+-          <p className="font-display font-bold text-[17px] m-0" style={{ color: "var(--fg)" }}>
+-            {addPanelCopy.quickAddEmpty.heading}
+-          </p>
+-          <p
+-            className="text-[13.5px] leading-[1.55] mt-[8px] max-w-[420px]"
+-            style={{ color: "var(--fg-muted)" }}
+-          >
+-            {notLegalName !== null
++        // The app's one filtered-empty shape (ZeroState): a dead end rather than a row of the list. The bridge (Dock
++        // K2, K-D1) leads while the filter is on and the card may be one the reader holds but has not logged; the
++        // filter's escape follows, and only while the filter is what is standing in the way. Under the not-legal line
++        // only for a card in the commander's colours: the dock lists it, held, once the filter is off (banned in deck
++        // search R1, S6).
++        <ZeroState
++          heading={addPanelCopy.quickAddEmpty.heading}
++          body={
++            notLegalName !== null
+               ? addPanelCopy.quickAddEmpty.notLegal(notLegalName)
+               : ownedOnly
+                 ? addPanelCopy.quickAddEmpty.body(trimmed, commanderShortName)
+-                : addPanelCopy.quickAddEmpty.bodyAllCards(trimmed, identity)}
+-          </p>
+-          {/* The bridge (Dock K2, K-D1): the card may be one the reader holds but has not logged, hidden by the
+-              filter, so it is offered only while the filter is on, above the escape that drops it. */}
+-          {ownedOnly && canBridge && notLegalName === null && (
+-            <button
+-              type="button"
+-              onClick={bridge}
+-              className="mt-[14px] min-h-[44px] rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] inline-flex items-center gap-[8px] font-sans text-[14px] font-medium text-[color:var(--fg)] cursor-pointer hover:bg-[color:var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]"
+-            >
+-              {/* --accent-text, not the board's --accent: the glyph is drawn in currentColor, and an accent drawn as
+-                  text reads --accent-text (text inks addendum R1; the Phyrexia theme's --accent fails AA here). */}
+-              <span aria-hidden className="flex text-[color:var(--accent-text)]">
+-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+-                  <path d="M10 3.6v12.8M3.6 10h12.8" />
+-                </svg>
+-              </span>
+-              {addPanelCopy.quickAddEmpty.addToCollection}
+-            </button>
+-          )}
+-          {/* The one honest escape, and only while the filter is what is
+-              standing in the way. With it already off, this really is a miss.
+-              Under the bridge it sits 8px below, in a 36px box (K2). Under the not-legal line only for a card in the
+-              commander's colours: the dock lists it, held, once the filter is off (banned in deck search R1, S6). An
+-              off-colour one is never listed, so dropping the filter would find nothing. */}
+-          {ownedOnly && (notLegalHit === null || notLegalHit.inIdentity) && (
+-            <button
+-              type="button"
+-              onClick={() => {
+-                bumpInput();
+-                setOwnedOnly(false);
+-              }}
+-              className={`${canBridge ? "mt-[8px] min-h-[36px] inline-flex items-center" : "mt-[12px]"} text-[12.5px] font-semibold underline cursor-pointer text-[color:var(--accent-text)] bg-transparent border-none`}
+-              style={{ padding: 0 }}
+-            >
+-              {addPanelCopy.quickAddEmpty.dropFilter}
+-            </button>
+-          )}
+-        </div>
++                : addPanelCopy.quickAddEmpty.bodyAllCards(trimmed, identity)
++          }
++          primary={
++            ownedOnly && canBridge && notLegalName === null ? (
++              <PrimaryButton type="button" onClick={bridge} className={`${ZERO_PRIMARY} gap-[8px]`}>
++                <span aria-hidden className="flex">
++                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
++                    <path d="M10 3.6v12.8M3.6 10h12.8" />
++                  </svg>
++                </span>
++                {addPanelCopy.quickAddEmpty.addToCollection}
++              </PrimaryButton>
++            ) : undefined
++          }
++          secondary={
++            ownedOnly && (notLegalHit === null || notLegalHit.inIdentity) ? (
++              <GhostButton
++                type="button"
++                onClick={() => {
++                  bumpInput();
++                  setOwnedOnly(false);
++                }}
++                className={ZERO_SECONDARY}
++              >
++                {addPanelCopy.quickAddEmpty.dropFilter}
++              </GhostButton>
++            ) : undefined
++          }
++        />
+       )}
+         </div>
+       )}
+@@ -960,7 +950,8 @@
+             aria-describedby={rowId}
+             aria-label={applied ? addPanelCopy.quickAdd.rowInDeck : showNotLegal ? deckNoticesCopy.card.spoken : addPanelCopy.quickAdd.rowAdd}
+             // An in-deck or not-legal row's Add is not actionable; its name still opens the card.
+-            aria-disabled={held || undefined}
++            aria-disabled={held || isPending || undefined}
++            aria-busy={isPending || undefined}
+             // The phone's second target (A3): 56 x 44, whatever the slot draws.
+             // A not-legal row's slot spans the Maybeboard cell's room as well (the zero-width cell and the gap before it):
+             // 44 + 10 + 56 on a phone, 36 + 12 + 56 on a desktop, less that gap.
+@@ -993,7 +984,7 @@
+                   <span
+                     aria-hidden
+                     className="hidden [@media(pointer:fine)]:md:inline flex-none font-mono text-[11px] text-right md:w-[56px]"
+-                    style={{ opacity: isPending ? 0.5 : undefined, color: "var(--accent-text)" }}
++                    style={{ color: "var(--accent-text)" }}
+                   >
+                     {addPanelCopy.quickAdd.rowAddActive}
+                   </span>
+@@ -1004,10 +995,10 @@
+                     cell. Border and fill are classes so active: can show the press. */}
+                 <span
+                   aria-hidden
+-                  className={`flex-none font-sans text-[13px] md:text-[12.5px] font-semibold flex items-center justify-center w-[56px] h-[44px] md:h-[36px] rounded-[7px] bg-transparent text-[color:var(--accent-text)] [border:1px_solid_var(--border-strong)] active:bg-[color:var(--elevated)] active:[border-color:var(--accent)] transition-colors${activeColumn === "add" ? " [@media(pointer:fine)]:md:hidden" : ""}`}
+-                  style={{ opacity: isPending ? 0.5 : undefined }}
++                  className={`flex-none font-sans text-[13px] md:text-[12.5px] font-semibold flex items-center justify-center w-[56px] h-[44px] md:h-[36px] rounded-[7px] bg-transparent text-[color:var(--accent-text)] [border:1px_solid_var(--border-strong)] active:bg-[color:var(--elevated)] active:[border-color:var(--accent)] transition-colors ${BUSY_HOST}${activeColumn === "add" ? " [@media(pointer:fine)]:md:hidden" : ""}`}
+                 >
+                   {addPanelCopy.quickAdd.rowAdd}
++                  <BusyEdge busy={isPending} />
+                 </span>
+               </>
+             )}
+diff -ruN a/src/components/feedback/check-in-form.test.tsx b/src/components/feedback/check-in-form.test.tsx
+--- a/src/components/feedback/check-in-form.test.tsx	2026-12-19 13:39:29.150728959 +0000
++++ b/src/components/feedback/check-in-form.test.tsx	2026-12-19 13:41:48.262227251 +0000
+@@ -163,16 +163,15 @@
+     await waitFor(() => expect(screen.getByTestId("check-in-sent")).toBeTruthy());
+   });
+ 
+-  it("keeps Send's word and draws the busy edge, with the answers held at full ink, while the send is out", async () => {
++  it("swaps Send to its waiting word and draws the busy edge, with the answers held at full ink, while the send is out", async () => {
+     let resolve!: (v: { ok: true }) => void;
+     send.mockReturnValue(new Promise((r) => (resolve = r)));
+     render(<CheckInForm onClose={() => {}} />);
+     fireEvent.click(screen.getByTestId("check-in-rating-4"));
+     fireEvent.click(sendButton());
+-    // Pending K1/K2: no Sending… swap; the word stays and "Sending…" is the spoken name.
++    // Pending K2 (Hugh, 2026-12-19): a send swaps to its waiting word at a held width.
+     await waitFor(() => expect(sendButton().getAttribute("aria-busy")).toBe("true"));
+-    expect(sendButton().textContent).toBe(copy.send);
+-    expect(sendButton()).toHaveAccessibleName(`${copy.send}, ${reportCopy.sending}`);
++    expect(sendButton()).toHaveTextContent(reportCopy.sending);
+     expect(document.querySelector("[data-check-in-hand]")!.className).not.toMatch(/opacity/);
+     expect(screen.getByTestId("check-in-note").className).not.toMatch(/opacity/);
+     expect(sendButton().className).not.toMatch(/opacity/);
+diff -ruN a/src/components/feedback/check-in-form.tsx b/src/components/feedback/check-in-form.tsx
+--- a/src/components/feedback/check-in-form.tsx	2026-12-19 13:39:29.150745406 +0000
++++ b/src/components/feedback/check-in-form.tsx	2026-12-19 13:41:44.729587675 +0000
+@@ -15,6 +15,7 @@
+ import { FriendCard, MiniCardBack } from "../social/friend-card";
+ import { SocialToast, type SocialToastState } from "../social/social-toast";
+ import { held, waiting } from "../ui/pending-mark";
++import { SteadyLabel } from "../ui/steady-label";
+ 
+ // The check-in sheet (flyer trial PR 6; handoff Survey-Phone S1 to S4, Survey-Desktop S5 and S6): `ModalChrome` at 560
+ // on desktop, its sheet on the phone. A 1 to 5 rating (Send needs it), pick-any uses, one answer for the pod, a free
+@@ -24,8 +25,8 @@
+ // Check-in R2 (addendum `addendum-checkin-r2`, Hugh 2026-11-15): the rating is a hand of five cards with a word each,
+ // the picked one lifted and crowned; chips pop as they turn on; a small card back sits by the intro and, on send, the
+ // compact `FriendCard` rises and turns face up as the thanks. Rated 3 to 5 it bursts six crown diamonds; 1 or 2 it is
+-// told straight, no burst. Sending keeps Send's word and the answers' ink; the busy edge is the loader (pending K1, K2,
+-// K7) and "Sending…" is Send's spoken name. Every animation is a named class in
++// told straight, no burst. Sending swaps Send to "Sending…" at a held width and keeps the answers' ink; the busy edge
++// draws beside the word (pending K1, K2, K7; Hugh, 2026-12-19). Every animation is a named class in
+ // `globals.css` with its reduced-motion entry.
+ 
+ const BOX =
+@@ -220,13 +221,12 @@
+                 type="submit"
+                 disabled={!ready}
+                 {...waiting(phase === "sending")}
+-                aria-label={phase === "sending" ? `${copy.send}, ${reportCopy.sending}` : undefined}
+                 data-testid="check-in-send"
+                 className={`${BUTTON} flex-1 border-transparent bg-[color:var(--fg)] font-medium text-[color:var(--bg)] md:min-w-[110px] md:flex-none ${
+                   !ready ? "opacity-50" : ""
+                 }`}
+               >
+-                {copy.send}
++                <SteadyLabel hold={[reportCopy.sending, copy.send]}>{phase === "sending" ? reportCopy.sending : copy.send}</SteadyLabel>
+               </button>
+             </div>
+           </form>
+diff -ruN a/src/components/feedback/report-body.tsx b/src/components/feedback/report-body.tsx
+--- a/src/components/feedback/report-body.tsx	2026-12-19 13:39:29.151343327 +0000
++++ b/src/components/feedback/report-body.tsx	2026-12-19 13:41:38.053565240 +0000
+@@ -7,6 +7,7 @@
+ import { DOING_MAX, WHAT_MAX, type ReportSource } from "../../lib/feedback/report-rule";
+ import type { SocialToastState } from "../social/social-toast";
+ import { held, waiting } from "../ui/pending-mark";
++import { SteadyLabel } from "../ui/steady-label";
+ 
+ // The Report a problem form's body, ONE implementation for both homes: the sheet / `ModalChrome` of the app (`ReportForm`,
+ // flyer trial `Report-Phone` R3 to R6, `Report-Desktop` D3 and D4) and the page of its own (`/report`, `ReportPage`, small
+@@ -204,13 +205,12 @@
+             type="submit"
+             disabled={!ready}
+             {...waiting(phase === "sending")}
+-            aria-label={phase === "sending" ? `${copy.send}, ${copy.sending}` : undefined}
+             data-testid="report-send"
+             className={`${BUTTON} flex-1 border-transparent bg-[color:var(--fg)] font-medium text-[color:var(--bg)] ${page ? "min-w-[110px] md:flex-none" : "md:min-w-[110px] md:flex-none"} ${
+               !ready ? "opacity-50" : ""
+             }`}
+           >
+-            {copy.send}
++            <SteadyLabel hold={[copy.sending, copy.send]}>{phase === "sending" ? copy.sending : copy.send}</SteadyLabel>
+           </button>
+         </div>
+       </form>
+diff -ruN a/src/components/feedback/report-form.test.tsx b/src/components/feedback/report-form.test.tsx
+--- a/src/components/feedback/report-form.test.tsx	2026-12-19 13:39:29.151357734 +0000
++++ b/src/components/feedback/report-form.test.tsx	2026-12-19 13:41:38.053662290 +0000
+@@ -48,17 +48,15 @@
+     expect(onClose).toHaveBeenCalledTimes(1);
+   });
+ 
+-  it("keeps Send's word with the busy edge and cannot be closed mid-send", async () => {
++  it("says Sending… and cannot be closed mid-send", async () => {
+     let resolve!: (v: { ok: true }) => void;
+     send.mockReturnValue(new Promise((r) => (resolve = r)));
+     const onClose = vi.fn();
+     render(<ReportForm source="about" onClose={onClose} />);
+     type("report-what", "Blank page");
+     fireEvent.click(sendButton());
+-    // Pending K2: Send keeps its word; "Sending…" is only its spoken name, after the word.
+-    await waitFor(() => expect(sendButton().getAttribute("aria-busy")).toBe("true"));
+-    expect(sendButton().textContent).toBe(copy.send);
+-    expect(sendButton()).toHaveAccessibleName(`${copy.send}, ${copy.sending}`);
++    await waitFor(() => expect(sendButton().textContent).toBe(copy.sending));
++    expect(sendButton().getAttribute("aria-busy")).toBe("true");
+     expect(sendButton().getAttribute("aria-disabled")).toBe("true");
+     expect(sendButton().disabled).toBe(false);
+     expect(sendButton().className).not.toMatch(/opacity/);
+diff -ruN a/src/components/home/first-run-friends.test.tsx b/src/components/home/first-run-friends.test.tsx
+--- a/src/components/home/first-run-friends.test.tsx	2026-12-19 13:39:29.152800983 +0000
++++ b/src/components/home/first-run-friends.test.tsx	2026-12-19 13:41:38.053807043 +0000
+@@ -59,10 +59,8 @@
+     const press = screen.getByRole("button", { name: new RegExp(`^${c.title}`) });
+     expect(press.textContent).toContain(c.body);
+     fireEvent.click(press);
+-    // Pending K1/K2: the line keeps its words, the row is aria-busy (the busy edge), and `Making a link…` is spoken only.
+-    expect(press.getAttribute("aria-busy")).toBe("true");
+-    expect(press.textContent).toContain(c.body);
+-    expect(press.querySelector(".sr-only")?.textContent).toBe(socialCopy.page.invitePending);
++    // Through `Making a link…`, as the /friends head's press.
++    expect(press.textContent).toContain(socialCopy.page.invitePending);
+     const dialog = await screen.findByRole("dialog", { name: socialCopy.page.invite });
+     expect(dialog.getAttribute("data-url")).toBe("https://x/friend/t9");
+     expect(actions.createInviteAction).toHaveBeenCalledTimes(1);
+diff -ruN a/src/components/home/first-run-friends.tsx b/src/components/home/first-run-friends.tsx
+--- a/src/components/home/first-run-friends.tsx	2026-12-19 13:39:29.152811852 +0000
++++ b/src/components/home/first-run-friends.tsx	2026-12-19 13:41:38.054027933 +0000
+@@ -143,7 +143,6 @@
+         data-friends-row="todo"
+         onClick={add}
+         aria-disabled={making || undefined}
+-        aria-busy={making || undefined}
+         className={`${BOX} cursor-pointer border-[color:var(--border-strong)] aria-disabled:cursor-default`}
+       >
+         <span aria-hidden className={`${SLOT} [border:1.5px_dashed_var(--border-dashed)] text-[14px] font-light leading-none text-[color:var(--fg-muted)]`}>
+@@ -151,10 +150,8 @@
+         </span>
+         <span className={TEXT}>
+           <span className={`${TITLE} text-[color:var(--fg)]`}>{c.title}</span>
+-          {/* Pending K1/K2: while the link is made the line keeps its words and the row draws the busy edge (the global
+-              aria-busy strip); "Making a link…" is spoken, as the /friends head's press does. */}
+-          <span className={BODY}>{c.body}</span>
+-          {making ? <span className="sr-only">{socialCopy.page.invitePending}</span> : null}
++          {/* While the link is made the line says so, as the /friends head's press does. */}
++          <span className={BODY}>{making ? socialCopy.page.invitePending : c.body}</span>
+         </span>
+         <span aria-hidden className={CHEV}>›</span>
+       </button>
+diff -ruN a/src/components/home/friends-section.test.tsx b/src/components/home/friends-section.test.tsx
+--- a/src/components/home/friends-section.test.tsx	2026-12-19 13:39:29.153133681 +0000
++++ b/src/components/home/friends-section.test.tsx	2026-12-19 13:41:38.054130331 +0000
+@@ -153,7 +153,7 @@
+     fireEvent.click(screen.getByRole("button", { name: socialCopy.page.invite }));
+     fireEvent.click(screen.getByRole("button", { name: "friend link" }));
+     fireEvent.click(screen.getByRole("button", { name: "close chooser" }));
+-    fireEvent.click(screen.getByRole("button", { name: `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` }));
++    fireEvent.click(screen.getByRole("button", { name: socialCopy.page.invitePending }));
+     expect(screen.queryByRole("dialog", { name: "Invite chooser" })).toBeNull();
+     await act(async () => { answer({ ok: true, token: "t9", url: "https://x/friend/t9", expiresAt: inDays(7) }); });
+     expect(screen.queryByRole("dialog", { name: "Invite chooser" })).toBeNull();
+@@ -178,7 +178,7 @@
+       actions.createInviteAction.mockReturnValueOnce(new Promise(() => {}));
+       render(<FriendsSection {...props({ invites: null })} />);
+       await act(async () => fireEvent.click(screen.getByRole("button", { name: socialCopy.page.invite })));
+-      expect(screen.getByRole("button", { name: `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` })).toBeTruthy();
++      expect(screen.getByRole("button", { name: socialCopy.page.invitePending })).toBeTruthy();
+       await act(async () => { vi.advanceTimersByTime(PRESS_WAIT_MS); });
+       expect(screen.getByRole("button", { name: socialCopy.page.invite }).getAttribute("aria-disabled")).toBeNull();
+       expect(screen.getByRole("button", { name: socialCopy.invites.retry })).toBeTruthy();
+diff -ruN a/src/components/home/friends-section.tsx b/src/components/home/friends-section.tsx
+--- a/src/components/home/friends-section.tsx	2026-12-19 13:39:29.153143903 +0000
++++ b/src/components/home/friends-section.tsx	2026-12-19 13:41:38.054229760 +0000
+@@ -21,6 +21,7 @@
+ import { PendingReporter } from "../shell/pending-reporter";
+ import { Face } from "../social/face";
+ import { useAddFriend } from "../social/use-add-friend";
++import { SteadyLabel } from "../ui/steady-label";
+ import { HomeSectionHead } from "./home-section-head";
+ 
+ const h = socialCopy.home;
+@@ -162,12 +163,9 @@
+         type="button"
+         onClick={add}
+         aria-disabled={making || undefined}
+-        // Pending K1/K2: the word stays and the global aria-busy strip is the loader; "Making a link…" is spoken.
+-        aria-busy={making || undefined}
+-        aria-label={making ? `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` : undefined}
+         className="h-[44px] cursor-pointer self-stretch rounded-[10px] [border:1px_solid_var(--border-strong)] bg-transparent px-[16px] font-sans text-[14px] text-[color:var(--fg)] aria-disabled:cursor-default min-[1180px]:h-[32px] min-[1180px]:self-start min-[1180px]:rounded-[8px] min-[1180px]:px-[14px] min-[1180px]:text-[12.5px]"
+       >
+-        {socialCopy.page.invite}
++        <SteadyLabel hold={[socialCopy.page.invitePending, socialCopy.page.invite]}>{making ? socialCopy.page.invitePending : socialCopy.page.invite}</SteadyLabel>
+       </button>
+ 
+       {overlays}
+diff -ruN a/src/components/home/signature-ask.tsx b/src/components/home/signature-ask.tsx
+--- a/src/components/home/signature-ask.tsx	2026-12-19 13:39:29.154649167 +0000
++++ b/src/components/home/signature-ask.tsx	2026-12-19 13:39:30.009773899 +0000
+@@ -20,7 +20,6 @@
+ import { Face, faceInitials } from "../social/face";
+ import { HOME_HEADING_ID } from "./home-heading";
+ import { SignaturePicker, type SignaturePick } from "../social/signature-picker";
+-import { SocialToast, type SocialToastState } from "../social/social-toast";
+ 
+ const s = socialCopy.signature;
+ const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]";
+@@ -28,11 +27,9 @@
+ /** Home's heading takes focus when the control holding it leaves, as the welcome strip's ✕ does. */
+ const focusHomeHeading = () => document.getElementById(HOME_HEADING_ID)?.focus();
+ 
+-/** The picker as Home opens it, with its save and its toast. Returns the opener's props and the overlay to draw. */
++/** The picker as Home opens it, with its save (a refusal is the picker's own line). Returns the opener's props and the overlay to draw. */
+ function useHomePicker(face: OwnCommander | null, returnFocusRef: React.RefObject<HTMLElement | null>) {
+   const [open, setOpen] = useState(false);
+-  const [toast, setToast] = useState<SocialToastState | null>(null);
+-  const seq = useRef(0);
+ 
+   async function save(pick: SignaturePick | null): Promise<boolean> {
+     // Home offers no "Use initials instead" (the picker draws it only with a face, and clearing is /friends' to do),
+@@ -41,10 +38,8 @@
+       captureClientError("home.signature-save", e);
+       return null;
+     });
+-    if (!out?.ok) {
+-      setToast({ id: ++seq.current, text: s.failed });
+-      return false;
+-    }
++    // Refused: the picker stays open and draws the line under the press (W1).
++    if (!out?.ok) return false;
+     setOpen(false);
+     // The pick's redraw can take the opener away (the strip leaves; the row's press is a new element once done): once
+     // the dialog has put focus back, a focus with no opener left goes to Home's heading rather than the body.
+@@ -54,12 +49,9 @@
+     return true;
+   }
+ 
+-  const toastEl = <SocialToast toast={toast} onDone={() => setToast(null)} />;
+   const overlay = open ? (
+-    <SignaturePicker current={face} onSave={save} onClose={() => setOpen(false)} returnFocusRef={returnFocusRef} toast={toastEl} clearable={false} />
+-  ) : (
+-    toastEl
+-  );
++    <SignaturePicker current={face} onSave={save} onClose={() => setOpen(false)} returnFocusRef={returnFocusRef} clearable={false} />
++  ) : null;
+   return { open: () => setOpen(true), overlay };
+ }
+ 
+diff -ruN a/src/components/intake/choose-header.tsx b/src/components/intake/choose-header.tsx
+--- a/src/components/intake/choose-header.tsx	2026-12-19 13:39:29.154836367 +0000
++++ b/src/components/intake/choose-header.tsx	2026-12-19 13:39:29.870435458 +0000
+@@ -1,5 +1,6 @@
+ // The choose route's header: the way back, the title and its two subs. Shared by the page and its
+ // loading screen, so the screen a reader waits on is the one the page then fills.
++import { FLOW_TITLE } from "../collection/review-parts";
+ import Link from "next/link";
+ import { PendingReporter } from "../shell/pending-reporter";
+ 
+@@ -42,7 +43,7 @@
+   return (
+     <header
+       className={[
+-        "flex flex-col gap-[3px] md:gap-[6px] p-[20px_18px_14px] border-0 border-b border-b-[color:var(--border)] border-solid border-[color:var(--border)] md:border-b-0",
++        "flex flex-col gap-[3px] md:gap-[6px] p-[20px_16px_14px] border-0 border-b border-b-[color:var(--border)] border-solid border-[color:var(--border)] md:border-b-0",
+         centered
+           ? "md:w-[680px] md:max-w-full md:mx-auto md:p-[34px_0_26px]"
+           : // The results header shares `RESULTS_COLUMN`'s box, so it centers with the results.
+@@ -65,7 +66,7 @@
+           <PendingReporter href={back.href} />
+         </Link>
+       )}
+-      <h1 id={titleId} className="m-0 font-display font-bold text-[20px] md:text-[28px] text-[color:var(--fg)] outline-none">{title}</h1>
++      <h1 id={titleId} className={`${FLOW_TITLE} outline-none`}>{title}</h1>
+       {meta}
+       <p className="m-0 md:hidden font-mono text-[10px] text-[color:var(--fg-faint)]">{subPhone}</p>
+       <p className="m-0 hidden md:block max-w-[640px] text-[14px] text-[color:var(--fg-muted)]">{sub}</p>
+diff -ruN a/src/components/intake/choose-history.tsx b/src/components/intake/choose-history.tsx
+--- a/src/components/intake/choose-history.tsx	2026-12-19 13:39:29.155021501 +0000
++++ b/src/components/intake/choose-history.tsx	2026-12-19 13:39:29.870311772 +0000
+@@ -150,7 +150,7 @@
+       className={
+         column
+           ? "flex flex-col gap-[14px] rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[20px] py-[18px]"
+-          : "flex flex-col gap-[12px] px-[18px] pb-[24px]"
++          : "flex flex-col gap-[12px] px-[16px] pb-[24px]"
+       }
+     >
+       <div className="flex flex-wrap items-baseline gap-[10px]">
+@@ -286,7 +286,7 @@
+   return (
+     <div data-testid="choose-history-failed" className="flex flex-col gap-[14px]">
+       <div className="flex items-start gap-[10px]">
+-        <span className="mt-[2px] flex-none text-[color:var(--danger)]"><FailureMark size={18} label={copy.loadFailed.tag} /></span>
++        <span className="mt-[2px] flex-none text-[color:var(--warning)]"><FailureMark size={18} label={copy.loadFailed.tag} /></span>
+         <p className="m-0 min-w-0 flex-1 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{copy.loadFailed.body}</p>
+       </div>
+       <button
+diff -ruN a/src/components/intake/choose-intro.tsx b/src/components/intake/choose-intro.tsx
+--- a/src/components/intake/choose-intro.tsx	2026-12-19 13:39:29.155122443 +0000
++++ b/src/components/intake/choose-intro.tsx	2026-12-19 13:39:29.870619711 +0000
+@@ -41,7 +41,7 @@
+ 
+   if (!open) {
+     return (
+-      <div className="mx-[18px] mt-[16px] md:mx-0 md:mt-0 md:mb-[20px]">
++      <div className="mx-[16px] mt-[16px] md:mx-0 md:mt-0 md:mb-[20px]">
+         <button
+           type="button"
+           aria-expanded={false}
+@@ -85,7 +85,7 @@
+   };
+ 
+   return (
+-    <section ref={target} aria-labelledby="choose-intro-title" data-choose-intro="open" className={`${PANEL} mx-[18px] mt-[16px] p-[16px] md:mx-0 md:mt-0 md:mb-[20px] md:p-[20px_22px]`}>
++    <section ref={target} aria-labelledby="choose-intro-title" data-choose-intro="open" className={`${PANEL} mx-[16px] mt-[16px] p-[16px] md:mx-0 md:mt-0 md:mb-[20px] md:p-[20px_22px]`}>
+       <button
+         type="button"
+         onClick={hide}
+diff -ruN a/src/components/intake/choose-results-view.tsx b/src/components/intake/choose-results-view.tsx
+--- a/src/components/intake/choose-results-view.tsx	2026-12-19 13:39:29.155230824 +0000
++++ b/src/components/intake/choose-results-view.tsx	2026-12-19 13:39:49.667907861 +0000
+@@ -23,6 +23,7 @@
+ import { HoverPreviewProvider } from "../decks/hover-preview";
+ import { ArrivalOrder } from "../ui/arrival-queue";
+ import { waiting } from "../ui/pending-mark";
++import { MutationError } from "../ui/mutation-error";
+ 
+ const BEST_FITS = 3;
+ 
+@@ -86,7 +87,7 @@
+     () => ({ theme: (slug: string) => themeLabels[slug] ?? slug, card: cardName }),
+     [themeLabels, cardName],
+   );
+-  // While the read runs, the results stay, dimmed: the rows and best fits, never the labels (T3).
++  // While the read runs, the results stay at full ink (pending pattern K7: a list re-reading never dims); `data-dim` marks them for tests.
+   const dim = read === "reading";
+ 
+   const narrow = page.tooNarrow;
+@@ -172,7 +173,7 @@
+           <h3 id="best-fits" className="m-0 font-display text-[15px] font-semibold leading-[1.3] text-[color:var(--fg)] md:text-[17px]">
+             <BandTitle title={copy.results.bestFits} />
+           </h3>
+-          <ol data-dim={dim || undefined} className={`m-0 p-0 list-none grid grid-cols-1 gap-[10px] md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-[14px] ${dim ? "opacity-50" : ""}`}>
++          <ol data-dim={dim || undefined} className={`m-0 p-0 list-none grid grid-cols-1 gap-[10px] md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-[14px]`}>
+             {best.map((r, i) => row(r, i + 1))}
+           </ol>
+           {/* The rest divider names what follows when it comes first, so the second head is not drawn over it. */}
+@@ -184,7 +185,7 @@
+         </section>
+       )}
+ 
+-      <ol data-dim={dim || undefined} className={`m-0 p-0 list-none flex flex-col gap-[10px] ${dim ? "opacity-50" : ""}`}>
++      <ol data-dim={dim || undefined} className={`m-0 p-0 list-none flex flex-col gap-[10px]`}>
+         {rest.map((r, i) => (i === restAt ? [gone ? <li key="gone-picks" className="list-none">{gone}</li> : null, <RestDivider key="rest-divider" owned={owned} />, row(r)] : row(r)))}
+         {gone && picked && restAt === -1 ? <li key="gone-picks" className="list-none">{gone}</li> : null}
+       </ol>
+@@ -200,7 +201,7 @@
+           >
+             {copy.results.more}
+           </button>
+-          {failed ? <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.results.moreFailed}</span> : null}
++          {failed ? <div className="flex-[1_1_100%] text-center"><MutationError message={copy.results.moreFailed} /></div> : null}
+         </div>
+       )}
+     </HoverPreviewProvider>
+diff -ruN a/src/components/intake/intake-form.tsx b/src/components/intake/intake-form.tsx
+--- a/src/components/intake/intake-form.tsx	2026-12-19 13:39:29.155895952 +0000
++++ b/src/components/intake/intake-form.tsx	2026-12-19 13:40:16.911573365 +0000
+@@ -10,6 +10,7 @@
+ // (STATES invariant).
+ 
+ import { captureClientError } from "../../lib/sentry/capture-client";
++import { SteadyLabel } from "../ui/steady-label";
+ import { CHOOSE_WORDS_ID } from "./choose-intro";
+ import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+ 
+@@ -254,24 +255,26 @@
+   // and a longer label would resize it. The same box either way (a 1px border in both, transparent
+   // when idle), so the press does not change size when it flips.
+   const shape = `inline-flex items-center justify-center gap-[10px] font-sans font-semibold rounded-[10px] text-[15px] whitespace-nowrap border border-solid ${pressPaid ? "pl-[7px] pr-[23px]" : "px-[23px]"}`;
+-  const submitClass = submitting
+-    ? `${shape} cursor-default bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-muted)]`
+-    : `${PRIMARY} ${shape} cursor-pointer border-transparent`;
++  // Waiting keeps the press's look (pending pattern K1): `aria-busy` draws the busy edge (globals.css). The paid read is a
++  // model call, so its words swap to "Reading…" at a held width (K2, Hugh 2026-12-19); the free search keeps its words.
++  const submitClass = `${PRIMARY} ${shape} ${submitting ? "cursor-default" : "cursor-pointer"} border-transparent`;
+   const press = (
+     <>
+       {pressPaid && (
+         <span
+           aria-hidden
+           className={`inline-flex items-center h-[32px] md:h-[30px] px-[10px] rounded-[7px] font-mono text-[11px] font-semibold ${
+-            submitting
+-              ? "bg-[color:var(--surface)] text-[color:var(--fg-muted)]"
+-              : "text-[color:var(--bg)] bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]"
++            "text-[color:var(--bg)] bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]"
+           }`}
+         >
+           {copy.read.cost}
+         </span>
+       )}
+-      {submitting && pressPaid ? copy.read.actionPending : copy.intake.submit}
++      {pressPaid ? (
++        <SteadyLabel hold={[copy.intake.submit, copy.read.actionPending]}>{submitting ? copy.read.actionPending : copy.intake.submit}</SteadyLabel>
++      ) : (
++        copy.intake.submit
++      )}
+     </>
+   );
+   // `aria-disabled`, not `disabled`: a disabled button drops the focus it was pressed with, and a
+@@ -292,7 +295,7 @@
+       }}
+     >
+       <LockedContext.Provider value={submitting}>
+-      <div className="flex flex-col gap-[20px] p-[18px] md:gap-[22px] md:w-[680px] md:max-w-full md:mx-auto md:p-[24px_26px] md:rounded-[12px] md:border md:border-solid md:border-[color:var(--border)] md:bg-[color:var(--surface-rail)]">
++      <div className="flex flex-col gap-[20px] p-[16px] md:gap-[22px] md:w-[680px] md:max-w-full md:mx-auto md:p-[24px_26px] md:rounded-[12px] md:border md:border-solid md:border-[color:var(--border)] md:bg-[color:var(--surface-rail)]">
+         <Field label={copy.intake.colors} caption={colorsCaption}>
+           <ColourControl
+             colors={colors}
+diff -ruN a/src/components/intake/narrow-note.tsx b/src/components/intake/narrow-note.tsx
+--- a/src/components/intake/narrow-note.tsx	2026-12-19 13:39:29.155973618 +0000
++++ b/src/components/intake/narrow-note.tsx	2026-12-19 13:39:29.870491595 +0000
+@@ -7,6 +7,7 @@
+ // empty state. No motion (STATES invariant).
+ 
+ import Link from "next/link";
++import { DiamondRule } from "../ui/diamond-rule";
+ 
+ import { helpMeChooseCopy as copy } from "../../lib/copy/help-me-choose";
+ import { serializeChooseParams } from "../../lib/intake/params";
+@@ -29,10 +30,12 @@
+     return (
+       <section
+         data-testid="narrow-none"
+-        className="flex flex-col items-center text-center gap-[18px] p-[36px_18px] md:p-[52px_40px] rounded-[14px] border border-dashed border-[color:var(--border-strong)]"
++        className="flex flex-col items-center text-center gap-[12px] px-[22px] pt-[40px] pb-[40px] sm:pt-[34px] sm:pb-[38px]"
+       >
+-        <h2 className="m-0 font-display font-semibold text-[16px] md:text-[19px] text-[color:var(--fg)]">{copy.narrow.none}</h2>
+-        <p className="m-0 max-w-[460px] text-[13px] md:text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{copy.narrow.noneLead}</p>
++        {/* ZeroState's shape (rule, 19px heading, one sentence), with the narrowing options under it. */}
++        <DiamondRule />
++        <h2 className="m-0 font-display font-semibold text-[19px] text-[color:var(--fg)]">{copy.narrow.none}</h2>
++        <p className="m-0 max-w-[520px] text-[13.5px] leading-[1.6] text-[color:var(--fg-muted)]">{copy.narrow.noneLead}</p>
+         {options.length > 0 && <Options options={options} column />}
+         <p className="m-0 text-[12.5px] text-[color:var(--fg-faint)]">
+           <YourselfLine changeHref={changeHref} />
+diff -ruN a/src/components/intake/past-run.tsx b/src/components/intake/past-run.tsx
+--- a/src/components/intake/past-run.tsx	2026-12-19 13:39:29.156069929 +0000
++++ b/src/components/intake/past-run.tsx	2026-12-19 13:39:29.870377929 +0000
+@@ -116,7 +116,7 @@
+   return (
+     <div data-testid="past-wont-open" className="flex flex-col gap-[14px]">
+       <div className="flex items-start gap-[10px]">
+-        <span className="mt-[2px] flex-none text-[color:var(--danger)]"><FailureMark size={18} label={helpMeChooseHistoryCopy.loadFailed.tag} /></span>
++        <span className="mt-[2px] flex-none text-[color:var(--warning)]"><FailureMark size={18} label={helpMeChooseHistoryCopy.loadFailed.tag} /></span>
+         <p className="m-0 min-w-0 flex-1 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{copy.failed}</p>
+       </div>
+       <Link
+diff -ruN a/src/components/intake/read-panel.tsx b/src/components/intake/read-panel.tsx
+--- a/src/components/intake/read-panel.tsx	2026-12-19 13:39:29.156313943 +0000
++++ b/src/components/intake/read-panel.tsx	2026-12-19 13:40:20.820820061 +0000
+@@ -30,6 +30,7 @@
+ import { bareStanding, closedBy, standingLine, type Standing } from "../../lib/intake/standing";
+ import { CreditsText } from "../ui/credits-text";
+ import { waiting } from "../ui/pending-mark";
++import { PRIMARY } from "../ui/button";
+ import { RESULTS_GAP } from "./choose-header";
+ 
+ 
+@@ -201,7 +202,7 @@
+     : copy.read.title;
+   const tag =
+     phase === "done" ? { text: copy.read.doneTag, tone: "accent" as const }
+-    : phase === "failed" ? { text: copy.read.failTag, tone: "danger" as const }
++    : phase === "failed" ? { text: copy.read.failTag, tone: "warning" as const }
+     : phase === "stopped" ? { text: copy.read.stoppedTag, tone: "muted" as const }
+     : null;
+   const exactly = params.match === "exactly" && params.colors.length > 0;
+@@ -247,7 +248,7 @@
+   const pillBase = "inline-flex items-center h-[30px] md:h-[26px] px-[10px] rounded-full font-mono text-[10.5px]";
+   const tagTone = {
+     accent: "text-[color:var(--accent-text)] bg-[color:color-mix(in_oklab,var(--accent)_12%,transparent)]",
+-    danger: "text-[color:var(--danger)] bg-[color:color-mix(in_oklab,var(--danger)_12%,transparent)]",
++    warning: "text-[color:var(--warning)] bg-[color:color-mix(in_oklab,var(--warning)_12%,transparent)]",
+     muted: "text-[color:var(--fg-muted)] bg-[color:color-mix(in_oklab,var(--fg-muted)_12%,transparent)]",
+   };
+ 
+@@ -289,14 +290,15 @@
+       <div className="flex flex-col gap-[6px] md:items-end shrink-0 md:max-w-[300px]">
+         {phase === "reading" ? (
+           <div className="flex w-full items-center gap-[8px] md:w-auto">
+-            {/* The submit's press, hairlined while the read it started runs. Named like the form's. */}
++            {/* The submit's press, waiting while the read it started runs (pending pattern K1): its own look, `aria-busy`
++                for the busy edge (globals.css), and the read's waiting word, "Reading…" (K2, Hugh 2026-12-19). */}
+             <button
+               type="button"
+-              disabled
++              {...waiting(true)}
+               aria-label={`${copy.read.cost}. ${copy.read.actionPending}`}
+-              className={`${buttonBase} flex-auto md:flex-none bg-transparent border border-solid border-[color:var(--border-strong)] text-[color:var(--fg-muted)] cursor-default`}
++              className={`${buttonBase} ${PRIMARY} flex-auto md:flex-none border-0 cursor-default`}
+             >
+-              <span className={`${pillBase} font-medium bg-[color:var(--surface)] text-[color:var(--fg-muted)]`}>{copy.read.cost}</span>
++              <span className={`${pillBase} font-semibold bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]`}>{copy.read.cost}</span>
+               {copy.read.actionPending}
+             </button>
+           </div>
+diff -ruN a/src/components/intake/search-failed.tsx b/src/components/intake/search-failed.tsx
+--- a/src/components/intake/search-failed.tsx	2026-12-19 13:39:29.156352803 +0000
++++ b/src/components/intake/search-failed.tsx	2026-12-19 13:39:29.870566806 +0000
+@@ -15,7 +15,7 @@
+     <section
+       role="alert"
+       data-testid="search-failed"
+-      className="flex flex-col items-center text-center gap-[10px] p-[36px_18px] md:p-[56px_40px] rounded-[14px] border border-dashed border-[color:var(--border-strong)]"
++      className="flex flex-col items-center text-center gap-[10px] p-[36px_18px] md:p-[56px_40px] rounded-[14px] border border-solid border-[color:var(--border-strong)]"
+     >
+       <span
+         aria-hidden
+@@ -23,7 +23,7 @@
+       >
+         !
+       </span>
+-      <h2 className="m-0 font-display font-semibold text-[16px] md:text-[19px] text-[color:var(--fg)]">{copy.searchFailed.head}</h2>
++      <h2 className="m-0 font-display font-semibold text-[19px] text-[color:var(--fg)]">{copy.searchFailed.head}</h2>
+       <p className="m-0 max-w-[460px] text-[13px] md:text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{copy.searchFailed.body}</p>
+       <div className="flex flex-col md:flex-row gap-[8px] mt-[4px] w-full md:w-auto">
+         <button type="button" onClick={() => router.refresh()} className={`${button} ${PRIMARY} font-semibold border-0 cursor-pointer`}>
+diff -ruN a/src/components/join/join-flow.test.tsx b/src/components/join/join-flow.test.tsx
+--- a/src/components/join/join-flow.test.tsx	2026-12-19 13:39:29.156845304 +0000
++++ b/src/components/join/join-flow.test.tsx	2026-12-19 13:42:17.603105858 +0000
+@@ -293,13 +293,14 @@
+     expect(send.className).not.toContain("md:");
+   });
+ 
+-  it("N2: while sending, the press is --accent-strong", async () => {
++  it("N2: while sending, the press keeps its fill and swaps to Sending code… (pending K2)", async () => {
+     m.claim.mockReturnValue(new Promise(() => {}));
+     start({ kind: "email", sender });
+     fireEvent.change(screen.getByLabelText(joinCopy.emailLabel), { target: { value: "new@x.dev" } });
+     fireEvent.click(screen.getByRole("button", { name: joinCopy.sendCode }));
+     const sending = await screen.findByRole("button", { name: joinCopy.sendingCode });
+-    expect(sending.className).toContain("var(--accent-strong)");
++    expect(sending.className).not.toContain("var(--accent-strong)");
++    expect(sending.getAttribute("aria-busy")).toBe("true");
+   });
+ 
+   it("N3: a labelled group of six 44x54 boxes; empty slots draw a dot, filled ones the accent border", () => {
+diff -ruN a/src/components/join/join-flow.tsx b/src/components/join/join-flow.tsx
+--- a/src/components/join/join-flow.tsx	2026-12-19 13:39:29.156917088 +0000
++++ b/src/components/join/join-flow.tsx	2026-12-19 13:40:32.757318617 +0000
+@@ -22,7 +22,8 @@
+ import { FORM, NewcomerColumn } from "./newcomer-column";
+ import { CodeBoxes, ERR, LINKS, PRESS_QUIET, QUIET, QUIET_LINK, field, link, mmss, press, useTicking } from "./join-parts";
+ import { PendingReporter } from "../shell/pending-reporter";
+-import { SocialToast, type SocialToastState } from "../social/social-toast";
++import type { SocialToastState } from "../social/social-toast";
++import { SheetLine } from "../social/sheet-line";
+ import { held, waiting as busyProps } from "../ui/pending-mark";
+ import { SteadyLabel } from "../ui/steady-label";
+ 
+@@ -108,6 +109,8 @@
+ 
+   const say = (retry: () => void) =>
+     setToast({ id: ++seq.current, text: copy.failed, retry: { label: copy.retry, run: retry } });
++  // W2: a request that failed says so in the form, under its press, with Try again; never a toast.
++  const banner = <SheetLine line={toast} className="mt-[10px] justify-center" />;
+   const end = (to: "ended" | "expired" = "ended") => {
+     // A flyer's claim that ended (its hold ran out, the code was revoked or the trial retired) has no card of its own
+     // to draw: the page reads again, so the reader meets whichever state is now true.
+@@ -261,13 +264,14 @@
+               <span className="mb-[6px]">{copy.emailLabel}</span>
+               <input
+                 type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+-                value={email} placeholder={copy.emailPlaceholder} className={field(email.length > 0, busy)} readOnly={busy}
++                value={email} placeholder={copy.emailPlaceholder} className={field(email.length > 0, false)} readOnly={busy}
+                 aria-invalid={line ? true : undefined} aria-describedby={line ? "join-line" : undefined}
+                 onChange={(e) => { setEmail(e.target.value); setLine(null); setToast(null); }}
+               />
+             </label>
+             {line && <p id="join-line" role="alert" className={ERR}>{line}</p>}
+-            <button type="submit" disabled={waiting && !busy} {...busyProps(busy)} className={press(busy ? "busy" : "ready")}><SteadyLabel hold={[copy.sendingCode, copy.sendCode, copy.resendIn("0:00")]}>{busy ? copy.sendingCode : waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.sendCode}</SteadyLabel></button>
++            <button type="submit" disabled={waiting && !busy} {...busyProps(busy)} className={press()}><SteadyLabel hold={[copy.sendingCode, copy.sendCode, copy.resendIn("0:00")]}>{busy ? copy.sendingCode : waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.sendCode}</SteadyLabel></button>
++            {banner}
+           </form>
+         }
+       />
+@@ -297,6 +301,7 @@
+             >
+               <SteadyLabel hold={[copy.confirming, copy.confirm]}>{busy ? copy.confirming : copy.confirm}</SteadyLabel>
+             </button>
++            {banner}
+             <div className={LINKS}>
+               <button type="button" className={link(waiting)} disabled={waiting} {...held(busy)} onClick={() => { if (!busy) sendCode(); }}>
+                 {waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.resend}
+@@ -315,7 +320,7 @@
+         body={sender ? copy.okBody(sender.displayName) : flyerCopy.okBody}
+         balance={flyer}
+         landing="go"
+-        actions={<div className={FORM}><button type="button" {...busyProps(busy || leaving)} className={press()} onClick={() => { if (!busy && !leaving) toSignUp(); }}><SteadyLabel hold={[copy.continuing, copy.toSignUp]}>{busy || leaving ? copy.continuing : copy.toSignUp}</SteadyLabel></button></div>}
++        actions={<div className={FORM}><button type="button" {...busyProps(busy || leaving)} className={press()} onClick={() => { if (!busy && !leaving) toSignUp(); }}><SteadyLabel hold={[copy.continuing, copy.toSignUp]}>{busy || leaving ? copy.continuing : copy.toSignUp}</SteadyLabel></button>{banner}</div>}
+       />
+     );
+   } else if (step === "account" && person) {
+@@ -350,13 +355,14 @@
+                 <span className="mb-[6px]">{copy.emailLabel}</span>
+                 <input
+                   type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+-                  value={email} placeholder={copy.emailPlaceholder} className={field(email.length > 0, busy)} readOnly={busy}
++                  value={email} placeholder={copy.emailPlaceholder} className={field(email.length > 0, false)} readOnly={busy}
+                   aria-invalid={line ? true : undefined} aria-describedby={line ? "join-line" : undefined}
+                   onChange={(e) => { setEmail(e.target.value); setLine(null); setToast(null); }}
+                 />
+               </label>
+               {line && <p id="join-line" role="alert" className={ERR}>{line}</p>}
+-              <button type="submit" {...busyProps(busy)} className={press(busy ? "busy" : "ready")}>{flyerCopy.listPress}</button>
++              <button type="submit" {...busyProps(busy)} className={press()}>{flyerCopy.listPress}</button>
++              {banner}
+             </form>
+             <p className={QUIET}>{copy.haveOne} {signIn}</p>
+           </>
+@@ -392,7 +398,6 @@
+     <>
+       <FriendCard face={face} up={up} arrival dim={step === "expired" || step === "launched"} compact word={copy.cardType} badge={step === "proven"} />
+       {column}
+-      <SocialToast toast={toast} onDone={() => setToast(null)} />
+     </>
+   );
+ }
+diff -ruN a/src/components/landing/launch-panel.test.tsx b/src/components/landing/launch-panel.test.tsx
+--- a/src/components/landing/launch-panel.test.tsx	2026-12-19 13:39:29.159683373 +0000
++++ b/src/components/landing/launch-panel.test.tsx	2026-12-19 13:41:38.054438847 +0000
+@@ -48,15 +48,13 @@
+     expect(action).not.toHaveBeenCalled();
+   });
+ 
+-  it("sending: the word stays, aria-busy and aria-disabled, and the field keeps its text", async () => {
++  it("sending: Sending…, disabled, and the field keeps its text", async () => {
+     let finish: (v: { ok: true }) => void = () => {};
+     action.mockReturnValue(new Promise((r) => (finish = r)));
+     draw();
+     type("sam@example.com");
+     press();
+-    // Pending K2: the word stays drawn; "Sending…" follows it in the spoken name only.
+-    const btn = await screen.findByRole("button", { name: `${c.press}, ${c.sending}` });
+-    expect(btn.textContent).toBe(c.press);
++    const btn = await screen.findByRole("button", { name: c.sending });
+     expect(btn).toHaveAttribute("aria-disabled", "true");
+     expect(btn).toHaveAttribute("aria-busy", "true");
+     expect(screen.getByPlaceholderText(c.emailPlaceholder)).toHaveValue("sam@example.com");
+diff -ruN a/src/components/landing/launch-panel.tsx b/src/components/landing/launch-panel.tsx
+--- a/src/components/landing/launch-panel.tsx	2026-12-19 13:39:29.159708562 +0000
++++ b/src/components/landing/launch-panel.tsx	2026-12-19 13:41:38.054529474 +0000
+@@ -16,6 +16,7 @@
+ import { AFFIX_FOCUS, AFFIX_INPUT } from "../ui/text-field";
+ import { isEmailShape } from "../../lib/email-shape";
+ import { waiting } from "../ui/pending-mark";
++import { SteadyLabel } from "../ui/steady-label";
+ 
+ const c = landingCopy.launch;
+ 
+@@ -139,10 +140,9 @@
+         <button
+           type="submit"
+           {...waiting(busy)}
+-          aria-label={busy ? `${c.press}, ${c.sending}` : undefined}
+           className="box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 bg-[color:var(--accent)] px-[22px] font-sans text-[15px] font-semibold text-[color:var(--bg)] hover:bg-[color:var(--accent-hover)] aria-disabled:cursor-default md:w-auto"
+         >
+-          {c.press}
++          <SteadyLabel hold={[c.sending, c.press]}>{busy ? c.sending : c.press}</SteadyLabel>
+         </button>
+       </form>
+       {invitationLine ? (
+diff -ruN a/src/components/social/friend-link-sheet.tsx b/src/components/social/friend-link-sheet.tsx
+--- a/src/components/social/friend-link-sheet.tsx	2026-12-19 13:39:29.173574464 +0000
++++ b/src/components/social/friend-link-sheet.tsx	2026-12-19 13:42:13.986387216 +0000
+@@ -302,7 +302,7 @@
+           describedBy={line ? "friend-code-line" : undefined} inputRef={boxes}
+           onChange={(e: ChangeEvent<HTMLInputElement>) => onType(codeChars(e.target.value))}
+         />
+-        <button type="submit" disabled={!ready && !busy} {...waiting(busy)} className={`${BTN} h-[48px] w-full px-[18px] text-[15px] font-semibold md:h-[44px] md:w-auto md:text-[13.5px] ${ready || busy ? "border-0 bg-[color:var(--accent)] text-[color:var(--bg)]" : "cursor-default bg-transparent text-[color:var(--fg-locked)] [border:1px_solid_var(--border)]"} ${busy ? "!bg-[color:var(--accent-strong)]" : ""}`}>
++        <button type="submit" disabled={!ready && !busy} {...waiting(busy)} className={`${BTN} h-[48px] w-full px-[18px] text-[15px] font-semibold md:h-[44px] md:w-auto md:text-[13.5px] ${ready || busy ? "border-0 bg-[color:var(--accent)] text-[color:var(--bg)]" : "cursor-default bg-transparent text-[color:var(--fg-locked)] [border:1px_solid_var(--border)]"}`}>
+           {c.code.send}
+         </button>
+       </form>
+diff -ruN a/src/components/social/friends-head.tsx b/src/components/social/friends-head.tsx
+--- a/src/components/social/friends-head.tsx	2026-12-19 13:39:29.174294357 +0000
++++ b/src/components/social/friends-head.tsx	2026-12-19 13:42:13.984146401 +0000
+@@ -17,6 +17,7 @@
+ import Link from "next/link";
+ import { PendingReporter } from "../shell/pending-reporter";
+ import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
++import { SteadyLabel } from "../ui/steady-label";
+ 
+ const p = socialCopy.page;
+ 
+@@ -189,13 +190,10 @@
+           }}
+           ref={inviteTargetRef}
+           aria-disabled={pressPending || pressHeld || undefined}
+-          // Pending K1/K2: the word stays and the global aria-busy strip is the loader; "Making a link…" is spoken.
+-          aria-busy={pressPending || undefined}
+-          aria-label={pressPending ? `${p.invite}, ${p.invitePending}` : undefined}
+           aria-describedby={pressHeld ? `${id}-held` : undefined}
+-          className={`${ACCENT_BUTTON} min-w-[132px] md:h-[44px] ${pressHeld ? "!bg-[color:var(--elevated)] !text-[color:var(--fg-locked)]" : pressPending ? "!bg-[color:var(--accent-strong)]" : ""} max-md:h-[48px] max-md:text-[15px]`}
++          className={`${ACCENT_BUTTON} min-w-[132px] md:h-[44px] ${pressHeld ? "!bg-[color:var(--elevated)] !text-[color:var(--fg-locked)]" : ""} max-md:h-[48px] max-md:text-[15px]`}
+         >
+-          {p.invite}
++          <SteadyLabel hold={[p.invitePending, p.invite]}>{pressPending ? p.invitePending : p.invite}</SteadyLabel>
+         </button>
+         {inviteCount === undefined ? heldLine : (
+           <div className="flex flex-col gap-[8px] md:items-end">
+diff -ruN a/src/components/social/friends-view-invites.test.tsx b/src/components/social/friends-view-invites.test.tsx
+--- a/src/components/social/friends-view-invites.test.tsx	2026-12-19 13:39:29.174488773 +0000
++++ b/src/components/social/friends-view-invites.test.tsx	2026-12-19 13:41:38.055217169 +0000
+@@ -208,7 +208,7 @@
+     fireEvent.click(press());
+     fireEvent.click(screen.getByRole("button", { name: new RegExp(inviteCopy.chooser.onTitle) }));
+     close();
+-    const pending = screen.getByRole("button", { name: `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` });
++    const pending = screen.getByRole("button", { name: socialCopy.page.invitePending });
+     expect(pending.getAttribute("aria-disabled")).toBe("true");
+     fireEvent.click(pending);
+     expect(screen.queryByRole("dialog")).toBeNull();
+@@ -332,7 +332,7 @@
+     a.createInviteAction.mockReturnValueOnce(new Promise(() => {}));
+     draw();
+     await act(async () => fireEvent.click(press()));
+-    expect(screen.getByRole("button", { name: `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` })).toBeTruthy();
++    expect(screen.getByRole("button", { name: socialCopy.page.invitePending })).toBeTruthy();
+     await act(async () => { vi.advanceTimersByTime(PRESS_WAIT_MS); });
+     expect(press().getAttribute("aria-disabled")).toBeNull();
+     expect(screen.getByRole("alert").textContent).toContain(socialCopy.invites.createFailed);
+diff -ruN a/src/components/social/friends-view.test.tsx b/src/components/social/friends-view.test.tsx
+--- a/src/components/social/friends-view.test.tsx	2026-12-19 13:39:29.174581193 +0000
++++ b/src/components/social/friends-view.test.tsx	2026-12-19 13:41:38.055347147 +0000
+@@ -540,12 +540,12 @@
+     expect(a.createInviteAction).not.toHaveBeenCalled();
+   });
+ 
+-  it("keeps Add a friend and speaks Making a link… while the call is out, ignores a second press, and opens the dialog on the token", async () => {
++  it("reads Making a link… while the call is out, ignores a second press, and opens the dialog on the token", async () => {
+     let answer!: (v: unknown) => void;
+     a.createInviteAction.mockReturnValue(new Promise((r) => (answer = r)));
+     draw();
+     fireEvent.click(screen.getByRole("button", { name: socialCopy.page.invite }));
+-    const pending = screen.getByRole("button", { name: `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` });
++    const pending = screen.getByRole("button", { name: socialCopy.page.invitePending });
+     fireEvent.click(pending);
+     expect(a.createInviteAction).toHaveBeenCalledTimes(1);
+     expect(screen.queryByRole("dialog")).toBeNull();
+diff -ruN a/src/components/social/friends-view.tsx b/src/components/social/friends-view.tsx
+--- a/src/components/social/friends-view.tsx	2026-12-19 13:39:29.174660958 +0000
++++ b/src/components/social/friends-view.tsx	2026-12-19 13:39:30.009323729 +0000
+@@ -361,10 +361,8 @@
+       captureClientError("friends.signature", e);
+       return null;
+     });
+-    if (!out?.ok) {
+-      say(socialCopy.signature.failed);
+-      return false;
+-    }
++    // Refused: the picker stays open and draws the line under the press (W1).
++    if (!out?.ok) return false;
+     setCommander((now) => (now === before ? next?.face ?? null : now));
+     setPicking(false);
+     return true;
+@@ -555,7 +553,7 @@
+           raised={nestedInvite}
+           say={sheetSay}
+           onRefresh={refresh}
+-          toast={toastEl}
++          line={toast}
+           clearToast={() => setToast(null)}
+           emailOnly={friendLinks}
+         />
+diff -ruN a/src/components/social/invite-new.tsx b/src/components/social/invite-new.tsx
+--- a/src/components/social/invite-new.tsx	2026-12-19 13:39:29.174814239 +0000
++++ b/src/components/social/invite-new.tsx	2026-12-19 13:39:55.448502914 +0000
+@@ -24,9 +24,12 @@
+ import { waitPhrase } from "../../lib/copy/wait-phrase";
+ import { sendEmailInviteAction } from "../../app/friends/invite-actions";
+ import { TextField } from "../ui/text-field";
++import { SteadyLabel } from "../ui/steady-label";
+ import { InviteCountLine } from "./invite-count-line";
+ import type { SocialToastState } from "./social-toast";
+ import { usePressWait } from "./press-wait";
++import { MutationError } from "../ui/mutation-error";
++import { SheetLine } from "./sheet-line";
+ 
+ const t = inviteCopy.path;
+ 
+@@ -45,7 +48,8 @@
+ /** The QR screen's and path 2's filled press: full width at phone, its own width at desktop. */
+ export const FILLED_PRESS =
+   "flex h-[48px] w-full cursor-pointer items-center justify-center gap-[8px] rounded-[8px] border-0 bg-[color:var(--accent)] px-[16px] font-sans text-[15px] font-semibold text-[color:var(--bg)] md:h-[44px] md:w-auto md:rounded-[6px] md:text-[13px]";
+-const HELD_PRESS = "!cursor-default !bg-[color:var(--elevated)] !text-[color:var(--fg-locked)]";
++// Unavailable (K5): the filled press dims to the one 0.5, accent to bone first; the count line naming why stays at full ink.
++const HELD_PRESS = "!cursor-default !bg-[color:var(--fg)] opacity-50";
+ 
+ type Stage = { kind: "form" } | { kind: "sending" } | { kind: "sent"; last: boolean };
+ 
+@@ -57,6 +61,7 @@
+   onRefresh,
+   clearToast,
+   emailOnly = false,
++  line = null,
+ }: {
+   count: InviteCount;
+   /** Show an invite QR: the action and the QR screen are the sheet's. */
+@@ -70,11 +75,15 @@
+   clearToast?: () => void;
+   /** Friend links R1 (G7): the invite QR is retired, so the screen is the email half alone. */
+   emailOnly?: boolean;
++  /** A refusal raised on this screen (W2): drawn under Send. */
++  line?: SocialToastState | null;
+ }) {
+   const id = useId();
+   const [email, setEmail] = useState("");
+   const [bad, setBad] = useState(false);
+   const [stage, setStage] = useState<Stage>({ kind: "form" });
++  // Which press a refusal answers, so its line goes under that press (W1).
++  const [pressed, setPressed] = useState<"qr" | "send">("send");
+   const sending = stage.kind === "sending";
+   const emailHeld = count.out;
+   const qrHeld = (count.out && !count.liveQr) || sending;
+@@ -103,6 +112,7 @@
+   const request = useRef<{ email: string; id: string } | null>(null);
+   const wait = usePressWait();
+   async function send() {
++    setPressed("send");
+     // One invite action at a time: a QR still being made holds Send too.
+     if (inFlight.current || sending || emailHeld || qrPending) return;
+     if (!shaped) {
+@@ -167,17 +177,23 @@
+         <button
+           type="button"
+           onClick={() => {
+-            if (!qrHeld && !qrPending) onShowQr();
++            if (!qrHeld && !qrPending) {
++              setPressed("qr");
++              onShowQr();
++            }
+           }}
+           aria-disabled={qrHeld || qrPending || undefined}
++          aria-busy={(qrPending && !qrHeld) || undefined}
+           aria-describedby={count.out && !count.liveQr ? `${id}-count` : undefined}
+-          className={`${FILLED_PRESS} ${qrHeld ? HELD_PRESS : ""}`}
++          // Out of invites is unavailable (dims); held by a send in flight keeps its look (K4).
++          className={`${FILLED_PRESS} ${count.out && !count.liveQr ? HELD_PRESS : ""}`}
+         >
+           <span className="md:hidden"><QrIcon size={18} /></span>
+           <span className="max-md:hidden"><QrIcon size={16} /></span>
+           {t.showQr}
+         </button>
+       </div>
++      {pressed === "qr" ? <SheetLine line={line} /> : null}
+       </>)}
+ 
+       {/* Out of invites: no email half (see the header). The sent box stays, as E5 keeps it after the last invite. */}
+@@ -238,27 +254,26 @@
+                 setEmail(e.target.value);
+                 if (bad) setBad(!isEmailShape(e.target.value));
+               }}
+-              className={`h-[48px] min-w-0 px-[12px] text-[16px] md:h-[40px] md:flex-1 md:rounded-[6px] [@media(pointer:fine)]:md:text-[14px] focus:border-[color:var(--accent)] ${bad ? "!border-[color:var(--danger)]" : ""}`}
++              className={`h-[48px] min-w-0 px-[12px] text-[16px] md:h-[40px] md:flex-1 md:rounded-[6px] [@media(pointer:fine)]:md:text-[14px] focus:border-[color:var(--accent)]`}
+             />
+             <button
+               type="submit"
+-              // Pending K1/K2: Send keeps its label and its pressed fill; the global `aria-busy` strip is the loader, and
+-              // "Sending…" is its spoken name. The field it reads stays at full ink, read-only (K7).
++              // Pending K1/K2: Send keeps its pressed fill and swaps to "Sending…" (a write: its waiting word, Hugh 2026-12-19)
++              // at a held width; the global `aria-busy` strip is the edge. The field it reads stays at full ink, read-only (K7).
+               aria-disabled={sending || qrPending || undefined}
+               aria-busy={sending || undefined}
+-              // The visible word stays in the name (label-in-name), the waiting after it.
+-              aria-label={sending ? `${t.send}, ${t.sending}` : undefined}
+               className={`order-2 h-[48px] w-full flex-none cursor-pointer rounded-[8px] px-[16px] font-sans text-[15px] md:order-1 md:mt-0 md:h-[40px] md:w-auto md:rounded-[6px] md:text-[13px] ${
+-                sending ? "mt-[12px] border-0 bg-[color:var(--accent-strong)] font-semibold text-[color:var(--bg)]"
+-                  : shaped ? "mt-[12px] border-0 bg-[color:var(--accent)] font-semibold text-[color:var(--bg)]"
++                sending || shaped ? "mt-[12px] border-0 bg-[color:var(--accent)] font-semibold text-[color:var(--bg)]"
+                   : "mt-[8px] bg-transparent font-medium text-[color:var(--fg-muted)] [border:1px_solid_var(--border-strong)] md:font-semibold"
+               }`}
+             >
+-              {t.send}
++              <SteadyLabel hold={[t.send, t.sending]}>{sending ? t.sending : t.send}</SteadyLabel>
+             </button>
+             {/* Phone: under the field, above Send. Desktop: under the field+Send row, above the hint. */}
+-            {bad ? <p id={`${id}-err`} role="alert" className="order-1 m-0 mt-[8px] text-[12.5px] leading-[1.45] text-[color:var(--danger)] md:order-2 md:basis-full">{t.notAnEmail}</p> : null}
++            {bad ? <div id={`${id}-err`} className="order-1 md:order-2 md:basis-full"><MutationError message={t.notAnEmail} /></div> : null}
+           </div>
++          {/* W2: a send that failed says so under Send, with its Try again; the address stays typed. */}
++          {pressed === "send" ? <SheetLine line={line} /> : null}
+           <p id={`${id}-hint`} className="m-0 mt-[8px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{t.emailHint}</p>
+         </form>
+       )}
+diff -ruN a/src/components/social/invite-qr.tsx b/src/components/social/invite-qr.tsx
+--- a/src/components/social/invite-qr.tsx	2026-12-19 13:39:29.175269434 +0000
++++ b/src/components/social/invite-qr.tsx	2026-12-19 13:39:30.009224135 +0000
+@@ -179,7 +179,8 @@
+               if (!making) onMakeNew();
+             }}
+             aria-disabled={making || undefined}
+-            className={`${FILLED_PRESS} md:h-[40px] ${making ? "!bg-[color:var(--accent-strong)]" : ""}`}
++            aria-busy={making || undefined}
++            className={`${FILLED_PRESS} md:h-[40px]`}
+           >
+             {q.makeNew}
+           </button>
+diff -ruN a/src/components/social/invite-sheet.tsx b/src/components/social/invite-sheet.tsx
+--- a/src/components/social/invite-sheet.tsx	2026-12-19 13:39:29.175360706 +0000
++++ b/src/components/social/invite-sheet.tsx	2026-12-19 13:40:28.408296895 +0000
+@@ -11,7 +11,7 @@
+ // from it to path 2 and Show an invite QR again re-shows the same live QR (the server answers the same token anyway).
+ 
+ import { captureClientError } from "../../lib/sentry/capture-client";
+-import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
++import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
+ import type { InviteCount } from "../../lib/invites/rules";
+ import { inviteCardOpen } from "../../lib/invites/rules";
+ import { inviteCopy } from "../../lib/copy/invites";
+@@ -24,6 +24,7 @@
+ import { InviteQr, type QrEnd, type ShownQr } from "./invite-qr";
+ import type { SocialToastState } from "./social-toast";
+ import { usePressWait } from "./press-wait";
++import { SheetLine } from "./sheet-line";
+ 
+ const ch = inviteCopy.chooser;
+ const d = socialCopy.dialog;
+@@ -45,7 +46,7 @@
+   say,
+   onRefresh,
+   clearToast,
+-  toast,
++  line,
+   emailOnly = false,
+ }: {
+   screen: InviteScreen;
+@@ -66,8 +67,8 @@
+   onRefresh: () => void;
+   /** Put away the toast showing, if any (a new send starts). */
+   clearToast?: () => void;
+-  /** The page's toast, drawn inside the dialog so its Try again is in the Tab trap. */
+-  toast?: ReactNode;
++  /** A refusal raised while the sheet is open (W1): drawn in the sheet as a line under the screen, never a toast over it. */
++  line?: SocialToastState | null;
+   /** Friend links R1 (G7): only the email screen is reached, and it has no invite QR half. */
+   emailOnly?: boolean;
+ }) {
+@@ -160,7 +161,6 @@
+       onBack={back}
+       backLabel={ch.back}
+       screen={screen}
+-      overlay={toast}
+     >
+       {screen === "link" && link ? (
+         <AddFriendBody {...link} />
+@@ -169,8 +169,9 @@
+       ) : screen === "choose" || screen === "link" ? (
+         <Chooser count={count} linkHeld={linkHeld} linkPending={linkPending} onFriendLink={onFriendLink} onNew={() => onScreen("new")} />
+       ) : (
+-        <InviteNew count={count} onShowQr={() => void showQr(false)} qrPending={qrPending} say={say} onRefresh={onRefresh} clearToast={clearToast} emailOnly={emailOnly} />
++        <InviteNew count={count} onShowQr={() => void showQr(false)} qrPending={qrPending} say={say} onRefresh={onRefresh} clearToast={clearToast} emailOnly={emailOnly} line={line} />
+       )}
++      {screen === "new" ? null : <SheetLine line={line} className="mt-[10px]" />}
+     </SocialModal>
+   );
+ }
+@@ -178,7 +179,10 @@
+ const CARD =
+   "grid w-full cursor-pointer grid-cols-[56px_minmax(0,1fr)_14px] items-center gap-x-[14px] rounded-[12px] bg-[color:var(--elevated)] py-[14px] pl-[12px] pr-[14px] text-left font-sans min-h-[88px] [border:1px_solid_var(--border-strong)] md:min-h-[80px] md:grid-cols-[52px_minmax(0,1fr)_14px] md:py-[12px]";
+ const CARD_LIVE = "md:hover:border-[color:var(--accent)]";
+-const CARD_OFF = "!cursor-default !bg-transparent ![border-style:dashed] !border-[color:var(--border-dashed)]";
++// Unavailable (K5 retired the dashed edge): the card keeps its ground and border, the cursor stops, and what it
++// draws dims to the one 0.5 (`OFF`); the reason line under it never dims.
++const CARD_OFF = "!cursor-default";
++const OFF = "opacity-50";
+ 
+ function Chooser({
+   count,
+@@ -195,11 +199,10 @@
+ }) {
+   const id = useId();
+   const open2 = inviteCardOpen(count);
+-  const title = (off: boolean, pending = false) =>
+-    `text-[15px] font-semibold md:text-[14.5px] ${off ? "text-[color:var(--fg-locked)]" : pending ? "text-[color:var(--accent-hover)]" : "text-[color:var(--fg)]"}`;
+-  const body = (off: boolean) => `text-[12.5px] leading-[1.45] ${off ? "text-[color:var(--fg-locked)]" : "text-[color:var(--fg-muted)]"}`;
++  const title = (off: boolean) => `text-[15px] font-semibold md:text-[14.5px] text-[color:var(--fg)] ${off ? OFF : ""}`;
++  const body = (off: boolean) => `text-[12.5px] leading-[1.45] text-[color:var(--fg-muted)] ${off ? OFF : ""}`;
+   const chevron = (off: boolean) => (
+-    <span aria-hidden className={`text-[20px] leading-none ${off ? "text-[color:var(--fg-disabled)]" : "text-[color:var(--fg-muted)]"}`}>›</span>
++    <span aria-hidden className={`text-[20px] leading-none text-[color:var(--fg-muted)] ${off ? OFF : ""}`}>›</span>
+   );
+ 
+   return (
+@@ -211,15 +214,18 @@
+           if (!linkHeld && !linkPending) onFriendLink();
+         }}
+         aria-disabled={linkHeld || linkPending || undefined}
++        aria-busy={linkPending || undefined}
+         aria-describedby={linkHeld ? `${id}-held` : undefined}
+-        className={`${CARD} ${linkHeld ? CARD_OFF : linkPending ? "!border-[color:var(--accent-dim)]" : CARD_LIVE}`}
++        // Waiting (K1): the card keeps its look and draws the busy edge; nothing in it changes words.
++        className={`${CARD} ${linkHeld ? CARD_OFF : linkPending ? "" : CARD_LIVE}`}
+       >
+-        <span aria-hidden className={`flex h-[56px] w-[56px] items-center justify-center rounded-[12px] bg-[color:var(--surface)] [border:1px_solid_var(--border-dashed)] md:h-[52px] md:w-[52px] ${linkHeld ? "text-[color:var(--fg-locked)]" : "text-[color:var(--fg)]"}`}>
++        <span aria-hidden className={`flex h-[56px] w-[56px] items-center justify-center rounded-[12px] bg-[color:var(--surface)] [border:1px_solid_var(--border-dashed)] md:h-[52px] md:w-[52px] text-[color:var(--fg)] ${linkHeld ? OFF : ""}`}>
+           <span className="md:hidden"><QrIcon size={26} /></span>
+           <span className="max-md:hidden"><QrIcon size={24} /></span>
+         </span>
+         <span className="flex min-w-0 flex-col gap-[3px]">
+-          <b className={title(linkHeld, linkPending)}>{linkPending ? ch.onPending : ch.onTitle}</b>
++          {/* Making a link is a write: the title says so in its own ink while the busy edge runs (K2, Hugh 2026-12-19). */}
++          <b className={title(linkHeld)}>{linkPending ? ch.onPending : ch.onTitle}</b>
+           <span className={body(linkHeld)}>{ch.onBody}</span>
+           {linkHeld ? (
+             <span id={`${id}-held`} className="font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{socialCopy.page.held}</span>
+@@ -238,7 +244,7 @@
+         aria-describedby={`${id}-count`}
+         className={`${CARD} ${open2 ? CARD_LIVE : CARD_OFF}`}
+       >
+-        <Fan left={open2 ? count.left : 0} />
++        <span className={`flex ${open2 ? "" : OFF}`}><Fan left={open2 ? count.left : 0} /></span>
+         <span className="flex min-w-0 flex-col gap-[3px]">
+           <b className={title(!open2)}>{ch.newTitle}</b>
+           <span className={body(!open2)}>{ch.newBody}</span>
+diff -ruN a/src/components/social/pod-add-friends.tsx b/src/components/social/pod-add-friends.tsx
+--- a/src/components/social/pod-add-friends.tsx	2026-12-19 13:39:29.175581015 +0000
++++ b/src/components/social/pod-add-friends.tsx	2026-12-19 13:41:38.055441551 +0000
+@@ -16,6 +16,7 @@
+ import { ACCENT_BUTTON } from "./friends-head";
+ import { Checkbox } from "../ui/checkbox";
+ import { PersonName, PersonText, type ThirdPartyName } from "../../lib/person-name";
++import { SteadyLabel } from "../ui/steady-label";
+ 
+ const copy = socialCopy.pods;
+ 
+@@ -73,12 +74,9 @@
+                 friendInvite.invite();
+               }}
+               aria-disabled={friendInvite.pending || friendInvite.held || undefined}
+-              // Pending K1/K2: the word stays and the global aria-busy strip is the loader; "Making a link…" is spoken.
+-              aria-busy={friendInvite.pending || undefined}
+-              aria-label={friendInvite.pending ? `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` : undefined}
+               className={`${ACCENT_BUTTON} mt-[6px] h-[44px] w-full ${friendInvite.held ? "!bg-[color:var(--elevated)] !text-[color:var(--fg-locked)]" : ""} max-md:h-[48px] max-md:text-[15px] md:w-auto md:px-[18px]`}
+             >
+-              {socialCopy.page.invite}
++              <SteadyLabel hold={[socialCopy.page.invitePending, socialCopy.page.invite]}>{friendInvite.pending ? socialCopy.page.invitePending : socialCopy.page.invite}</SteadyLabel>
+             </button>
+           ) : null}
+         </div>
+diff -ruN a/src/components/social/sheet-line.tsx b/src/components/social/sheet-line.tsx
+--- a/src/components/social/sheet-line.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/src/components/social/sheet-line.tsx	2026-12-19 13:39:30.009271723 +0000
+@@ -0,0 +1,24 @@
++"use client";
++// A refusal raised inside an open sheet (W1, error-placement.md): drawn in the sheet, under what was pressed, as the one
++// MutationError line, with its Try again beside it when the write can be asked again. Never a toast over the sheet.
++import { PersonText } from "../../lib/person-name";
++import type { SocialToastState } from "./social-toast";
++
++export function SheetLine({ line, className = "" }: { line: SocialToastState | null | undefined; className?: string }) {
++  if (!line) return null;
++  return (
++    <div data-sheet-line className={`flex flex-wrap items-baseline gap-x-[10px] ${className}`}>
++      {/* MutationError's look; the text may name someone, so it is drawn through PersonText. */}
++      <p role="alert" className="mt-[6px] text-[11px] leading-[1.45] md:text-[11.5px]" style={{ color: "var(--warning)" }}><PersonText text={line.text} /></p>
++      {line.retry ? (
++        <button
++          type="button"
++          onClick={line.retry.run}
++          className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-semibold leading-[1.45] text-[color:var(--fg)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:text-[11.5px]"
++        >
++          {line.retry.label}
++        </button>
++      ) : null}
++    </div>
++  );
++}
+diff -ruN a/src/components/social/signature-picker.tsx b/src/components/social/signature-picker.tsx
+--- a/src/components/social/signature-picker.tsx	2026-12-19 13:39:29.176338671 +0000
++++ b/src/components/social/signature-picker.tsx	2026-12-19 13:40:01.842794912 +0000
+@@ -26,6 +26,8 @@
+ import { held, PendingMark, waiting } from "../ui/pending-mark";
+ import { ART_CROP_TRIM } from "../ui/art-crop-trim";
+ import { SocialModal } from "./social-modal";
++import { MutationError } from "../ui/mutation-error";
++import { FieldsFailed } from "../ui/fields-failed";
+ 
+ const s = socialCopy.signature;
+ const c = socialCopy.commander;
+@@ -82,6 +84,10 @@
+   const [hl, setHl] = useState(0);
+   const [printings, setPrintings] = useState<Printings | null>(null);
+   const [saving, setSaving] = useState<Saving>(null);
++  // W1: a save that was refused says so in the picker, under what was pressed (the row, the tiles, the preview).
++  const [refused, setRefused] = useState<Saving>(null);
++  // A failed search's Try again asks the same query again.
++  const [again, setAgain] = useState(0);
+   const asked = useRef(0);
+   /** The printings screen's request: an answer lands only for the open asked last (‹ and the same card again ask anew). */
+   const printingsAsked = useRef(0);
+@@ -119,7 +125,7 @@
+       );
+     }, DEBOUNCE_MS);
+     return () => clearTimeout(t);
+-  }, [q, searching]);
++  }, [q, searching, again]);
+ 
+   const results = searching ? found : null;
+   const hits = results?.hits ?? [];
+@@ -143,12 +149,16 @@
+   async function save(pick: SignaturePick | null, what: Saving) {
+     if (saving) return;
+     setSaving(what);
++    setRefused(null);
+     const ok = await onSave(pick).catch((e) => {
+       captureClientError("signature.save", e);
+       return false;
+     });
+-    // Landed: the caller closes the picker. Failed: it stays, every row and tile live again.
+-    if (!ok) setSaving(null);
++    // Landed: the caller closes the picker. Failed: it stays, every row and tile live again, the refusal under the press.
++    if (!ok) {
++      setSaving(null);
++      setRefused(what);
++    }
+   }
+ 
+   const faceOf = (oracleId: string, name: string, artCropUri: string | null, printingId: string | null): OwnCommander => ({
+@@ -220,7 +230,7 @@
+       overlay={toast}
+     >
+       {printings ? (
+-        <PrintingsScreen printings={printings} current={current} saving={saving} onSave={save} />
++        <PrintingsScreen printings={printings} current={current} saving={saving} refused={refused} onSave={save} onRetry={openPrintings} />
+       ) : (
+         <>
+           <SearchField
+@@ -243,7 +253,7 @@
+ 
+           {searching ? (
+             failed ? (
+-              <p role="alert" className="m-0 mt-[16px] text-[13.5px] text-[color:var(--fg-muted)]">{s.searchFailed}</p>
++              <FieldsFailed message={s.searchFailed} retryLabel={socialCopy.invites.retry} onRetry={() => setAgain((n) => n + 1)} className="mt-[10px]" />
+             ) : fresh && hits.length === 0 && !busy ? (
+               <p role="status" className="m-0 mt-[16px] text-[13.5px] text-[color:var(--fg-muted)]">{s.noResults(q)}</p>
+             ) : (
+@@ -284,6 +294,7 @@
+                           </span>
+                         ) : null}
+                       </button>
++                      {refused?.kind === "card" && refused.oracleId === h.oracleId ? <div className="px-[4px] pb-[6px]"><MutationError message={s.failed} /></div> : null}
+                     </li>
+                   );
+                 })}
+@@ -316,6 +327,7 @@
+                   );
+                 })}
+               </ul>
++              {refused?.kind === "card" && deckTiles.some((t) => t.oracleId === refused.oracleId) ? <MutationError message={s.failed} /> : null}
+             </section>
+           ) : null}
+ 
+@@ -332,6 +344,7 @@
+               </button>
+             ) : null}
+           </div>
++          {refused?.kind === "card" && refused.oracleId === "" ? <div className="text-right"><MutationError message={s.failed} /></div> : null}
+         </>
+       )}
+     </SocialModal>
+@@ -343,12 +356,16 @@
+   printings,
+   current,
+   saving,
++  refused,
+   onSave,
++  onRetry,
+ }: {
+   printings: Printings;
+   current: OwnCommander | null;
+   saving: Saving;
++  refused: Saving;
+   onSave: (pick: SignaturePick, what: Saving) => Promise<void>;
++  onRetry: (hit: FaceCardHit) => void;
+ }) {
+   const [filter, setFilter] = useState("");
+   const [hover, setHover] = useState<string | null>(null);
+@@ -363,7 +380,8 @@
+   }, [card]);
+ 
+   if (printings.k === "failed") {
+-    return <p role="alert" className="m-0 text-[13.5px] text-[color:var(--fg-muted)]">{s.printingsFailed}</p>;
++    const hit = printings.hit;
++    return <FieldsFailed message={s.printingsFailed} retryLabel={socialCopy.invites.retry} onRetry={() => onRetry(hit)} />;
+   }
+   if (printings.k === "loading" || !card) {
+     return (
+@@ -383,6 +401,7 @@
+   const f = filter.trim().toLowerCase();
+   const shown = f === "" ? tiles : tiles.filter((t) => t.id === "" || `${t.label} ${t.code} ${numberOf(card, t.id)}`.toLowerCase().includes(f));
+   const previewTile = tiles.find((t) => t.id === (savingId ?? hover)) ?? tiles.find((t) => t.id === (shownId ?? "")) ?? tiles[0];
++  // K2 (Hugh 2026-12-19): a save is a write, so the line says Saving… while the pressed tile draws the busy edge.
+   const status = savingId !== null ? s.previewSaving : gone && previewTile.id === "" ? s.previewNow : s.previewNote;
+ 
+   return (
+@@ -399,6 +418,7 @@
+           <span aria-live="polite" className="text-[12.5px] text-[color:var(--fg-muted)]">{status}</span>
+         </span>
+       </div>
++      {refused?.kind === "printing" ? <MutationError message={s.failed} /> : null}
+ 
+       {gone ? (
+         <p className="m-0 mt-[12px] flex gap-[10px] rounded-[10px] bg-[color:var(--surface-sunken)] px-[13px] py-[11px] text-[13px] leading-[1.5] text-[color:var(--fg-body)] [border:1px_solid_var(--border)]">
+@@ -459,7 +479,7 @@
+                       : nowGone
+                         ? "1px dashed var(--fg-faint)"
+                         : hover === t.id
+-                          ? "1px dashed var(--border-dashed)"
++                          ? "1px solid var(--border-strong)"
+                           : undefined,
+                     outlineOffset: 3,
+                   }}
+diff -ruN a/src/components/social/use-add-friend.tsx b/src/components/social/use-add-friend.tsx
+--- a/src/components/social/use-add-friend.tsx	2026-12-19 13:39:29.177827884 +0000
++++ b/src/components/social/use-add-friend.tsx	2026-12-19 13:41:38.055544607 +0000
+@@ -58,7 +58,7 @@
+   /** The open link that expires first, and its time left. */
+   soonest: FriendLink | undefined;
+   msLeft: number;
+-  /** A link is being made: the press is held and busy; it keeps its word and speaks `Making a link…` (pending K2). */
++  /** A link is being made: the press reads `Making a link…` and is held. */
+   making: boolean;
+   /** Add a friend: the chooser with invites on, else make a link and open the dialog on it. */
+   add: () => void;
+@@ -262,7 +262,7 @@
+           returnFocusRef={dialogReturn}
+           say={sheetSay}
+           onRefresh={refresh}
+-          toast={toastEl}
++          line={toast}
+           clearToast={() => setToast(null)}
+           emailOnly={friendLinks}
+         />
+diff -ruN a/src/lib/copy/game-history.ts b/src/lib/copy/game-history.ts
+--- a/src/lib/copy/game-history.ts	2026-12-19 13:39:29.228952202 +0000
++++ b/src/lib/copy/game-history.ts	2026-12-19 13:39:30.008938503 +0000
+@@ -72,6 +72,8 @@
+     formerFriend: "Former friend",
+     /** Small items 9, A1: the list's place when the filters match nothing, in the shipped Decks empty's words. */
+     noMatch: "No games match",
++    /** DRAFT (cohesion pass): ZeroState's one sentence under the heading. */
++    noMatchBody: "None of your logged games fit these filters.",
+     clearFilters: "Clear filters",
+   },
+   /** The games tabs' boxes (design handoff `design_handoff_the99_games_tabs`, PR 1). DRAFT: `/copy-review` owns the wording. */
+diff -ruN a/src/lib/copy/social.ts b/src/lib/copy/social.ts
+--- a/src/lib/copy/social.ts	2026-12-19 13:39:29.232124586 +0000
++++ b/src/lib/copy/social.ts	2026-12-19 13:39:30.009854053 +0000
+@@ -268,7 +268,7 @@
+     anyNote: "Any card in the catalog, owned or not.",
+     noResults: (query: string) => `No card matches “${query}”.`,
+     // Not drawn (as E15): a search that failed, in the list's place, role alert. Typing asks again.
+-    searchFailed: "We couldn’t search cards. Try again.",
++    searchFailed: "We couldn’t search cards.",
+     /** A result with more than one printing: its trailing `N printings ›`, the chevron drawn apart. */
+     printings: (printingCount: number) => `${printingCount} printings`,
+     /** The same row, spoken: it opens a screen rather than saving. */
+@@ -292,8 +292,8 @@
+     /** P8: a pick that can no longer be drawn (its printing lost its art), on that card's printing screen only. */
+     gone: "The printing you picked can’t be shown now, so friends see the usual art. Pick another any time.",
+     // Not drawn: a card's printings that could not be read, in the grid's place, role alert. ‹ goes back.
+-    printingsFailed: "We couldn’t load its printings. Go back and try again.",
+-    failed: "We couldn’t save your signature card. Try again.", // toast, role alert
++    printingsFailed: "We couldn’t load its printings.",
++    failed: "We couldn’t save your signature card. Try again.", // the picker's line under the press (W1)
+     // Asked once (calls 4, 5): Home's first-run row and its strip. The row's title and the strip's link are `choose`.
+     rowSub: "Any card, any printing. Friends see its art beside your name.",
+     /** The row once picked: the title is `title`, the line names the card. */
+diff -ruN a/src/lib/copy/suggested-changes-v2-price.ts b/src/lib/copy/suggested-changes-v2-price.ts
+--- a/src/lib/copy/suggested-changes-v2-price.ts	2026-12-19 13:39:29.232357798 +0000
++++ b/src/lib/copy/suggested-changes-v2-price.ts	2026-12-19 13:39:29.735411938 +0000
+@@ -1,4 +1,4 @@
+ // Suggested changes v2's price, written once (Hugh 2026-10-30): the hub tile (`tuning-hub.ts`) and Where credits work
+ // (`discovery.ts`) both read it. Its own module so Home, which ships `discovery.ts`, never ships the hub's copy.
+-// The tile's cost tag as Small items 7 draws it (SC-Cost A).
+-export const suggestedChangesV2Cost = "1 credit · 2 above 10";
++// The house wording (Hugh, 2026-11-28): "1–2 credits", never the split "1 credit · 2 above 10".
++export const suggestedChangesV2Cost = "1–2 credits";

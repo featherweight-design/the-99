@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:2235px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Cohesion pass: deck, play and friends, R2</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Plan step 5: the eight areas in building a deck, playing and friends that were due a look. Every frame is the shipped component rendered from current main (56cd8f8b, after the pattern sweep) at phone 390 or desktop 1300. <b>Today</b> = main; <b>After</b> = the proposal. Only drift from today's rules is fixed: pending (keep the look, busy edge, no label swaps or dims), error placement (amber line where it happened, no toast over a sheet), the one empty shape, flow titles and 16px phone gutters. No new features.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Building a deck</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Add keeps its look while it adds.</b> The pressed Add draws the busy edge instead of dropping to half ink. (Code only: the row turns to In deck at once, so no frame.)</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No owned match uses the one empty shape</b> (diamonds, 19px head); Search all cards instead becomes its button.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Owned only takes the standard keyboard ring</b>, 2px off the switch. Pointer presses draw none, as today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Partner add</b>, next door: a refusal is the amber error line, not red mono. The confirm keeps <i>Changing…</i> while it writes (slow press).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Ask tools opening</b>: already shipped by the pattern sweep (icon kept, busy edge, Opening spoken). Edge only: it is a navigation.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A new search keeps the old rows at full ink</b> while it runs (was 50%). The progress bar and Searching… line already say it is working.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The rest of the Ask list stays pressable</b> while one tool opens; only the pressed row ignores a second press.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Suggested changes reads 1–2 credits</b>, on Ask, the Tuning tile and Where credits work (was 1 credit · 2 above 10).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Find commanders keeps its bone look while it reads</b> and says <i>Reading…</i>, with the busy edge (was a grey hairline). Same on the read panel's press.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Results stay at full ink while a new read runs</b> (were 50%).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Failure marks and the failed tag are amber</b>, the error colour, not red.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A failed Show more puts the amber line under the button.</b></p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The title takes the flow title size</b> (22 phone, 28 desktop), and phone gutters go from 18 to 16 in the header, intro, form and History.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No commander fits uses the one empty shape</b>; Search failed keeps its box (it holds Try again) with the same 19px head.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A refused hide or unhide is an amber line under the row that came back</b>, with Try again, on For you, Discover and Hidden. No toast.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A refused Undo uses the amber line</b>, not red.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Retry presses in the degraded banner keep full ink while they wait.</b></p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Phone gutters go from 14 to 16</b> on the commander lists and Hidden; the Discover empty head goes from 18 to 19px.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A refused wishlist printing pick now shows</b>: an amber line under the printings panel (today only screen readers hear it).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A refused deck printing save uses the same amber line.</b></p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One label style in the sheet</b>: mono 10px, caps, .14em (it had five). See Q2.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Prev and Next at the ends show a plain cursor</b>, not a pointer.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Playing and friends</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A filter re-read keeps the list at full ink</b> (was 50%); the pressed segment draws the busy edge.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Failures stay where they happened</b>: a failed Show more puts the amber line under the button; a failed filter read puts the line and Try again at the top of the list. No toasts.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No games match uses the one empty shape</b>, with Clear filters centred. New line: <i>None of your logged games fit these filters.</i></p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Save this game keeps Saving…</b> with its look and the edge: unchanged from today (slow press).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The form's fields stay at full ink while it saves</b>; they are held, not dimmed.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">I1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A refusal in the Add a friend sheet is a line in the sheet</b>, under the press, with Try again. No toast over the sheet. See Q4.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">I2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Not an email uses the amber line</b>, and the field loses its red border.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">I3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Send keeps its fill while sending</b> and says <i>Sending…</i>; the email keeps full ink.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">I4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>An unavailable card dims to half</b> (the dashed edge is retired); its reason line stays at full ink.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">I5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>They're on The 99 says Making a link… in its normal ink and border</b>, with the busy edge (was accent ink and an accent border).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">I6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>On /join, Send code, Confirm and Continue keep their fill</b> and say <i>Sending code…</i>, <i>Confirming…</i>, <i>Continuing…</i> with the busy edge (the fill went accent-strong).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">I7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A network failure on /join is the amber line and Try again under the button</b>, not a toast.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">I8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Make a new QR keeps its fill while it waits</b>, with the busy edge.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Saving keeps its words</b> (row <i>Saving</i>, preview <i>Saving…</i>) with the busy edge; the dark scrim over a printing tile goes.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A failed save is an amber line in the picker</b>, under what you pressed. Home's and the friends page's toasts for it go.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A failed search or printings load is the amber line with Try again.</b></p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Hovering a printing draws a solid outline</b>, not the dashed add-here edge.</p>
+</div>
+</section></div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R2: waiting words on slow presses</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">W1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Slow presses say what they are doing</b> (your pick, Dec 19). A press that writes, sends or creates (Send, Save, Confirm, Continue, Make a link, Change commanders, Find commanders, signature save) keeps the busy edge <i>and</i> swaps to its waiting word. Its width, fill and ink stay the same.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">W2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Quick presses stay edge only</b>: navigations (Ask tools, Open deck), list reads (filters, Show more, Try again) and quick adds.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">W3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Words come back on the presses the sweep took them from</b>: Invite by email, check-in and report Send, the admin email cards, the launch panel, and the four Add a friend doors (Making a link…). Two fills that went accent-strong while waiting now keep their colour. Deck and game Delete and the friend link landings come back in the build.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">W4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>K2 in the pending rule is rewritten to say this</b>, and so is the AGENTS.md line.</p>
+</div>
+</section><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Questions for you</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Answered: held rows in deck search stay nameless</b> (<i>none free</i>), as your Dec 12 ruling says; the held-copy rule gets a deck-search exception. A2 is withdrawn.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One section label style</b> in the card sheet. Drawn at mono 10px .14em, the app's most common label. <b>Recommend: yes</b>; the rest of the app is not swept in this round.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Lines that replace toasts drop their own Try again. tail</b> where a Try again press sits beside them. <b>Recommend: yes.</b></p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>In the Add a friend sheet the line sits under whichever press failed</b> (QR or Send), not one banner at the foot. <b>Recommend: under the press</b>, as error placement W1 says.</p>
+</div>
+</section><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Not in this round</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px">The 10 sweep fixes (spinners in games, signature picker and Ask; Sending… on invites; the 0.55 commander dims; MutationError moving to ui/) ship in the pattern-breaks PR. The look for cards and codes that are out (K8) is the news round's call. The Commander page, review changes page and public pages have rounds of their own. Already current and left alone: commanders colour filter, IdentityPips, focus rings, held-copy rule in Help me choose.</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":2235}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
