@@ -13,7 +13,7 @@ import { TextField } from "../ui/text-field";
 import { PrimaryButton } from "../ui/button";
 import { deckCardTagsCopy as copy } from "../../lib/copy/deck-card-tags";
 import { tagKey } from "../../lib/decks/card-tag-rules";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { useDeckCardTags, type DeckCardTagsHandle } from "./deck-card-tags-handle";
 import type { CardMenuItem } from "./card-menu";
 

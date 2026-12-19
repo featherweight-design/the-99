@@ -37,7 +37,7 @@ import { BuyTag } from "./buy-tag";
 import { ColorDisc, NeedsExplainer } from "./mana-evidence";
 import { FailureMark } from "./tuning-history";
 import { AnsweredRow, Arrow } from "./suggestion-card";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { FadingImg } from "../ui/hydrated-art";
 import { LinkOutLabel } from "../ui/link-out-icon";
 import { SteadyLabel } from "../ui/steady-label";

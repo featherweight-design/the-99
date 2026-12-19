@@ -19,7 +19,7 @@ import { undoFillPass } from "../../app/decks/actions";
 import { GhostButton } from "../ui/button";
 import { waiting } from "../ui/pending-mark";
 import { ProvenanceDisc } from "../ui/provenance-disc";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 
 const ledger = topOffCopy.ledger;
 

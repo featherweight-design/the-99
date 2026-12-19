@@ -21,7 +21,6 @@ const ALLOWED = [
   ["src/components/release/release-lead.tsx", "opacity-[.3]", "blurred headliner art behind the Home release card (decorative)"],
   ["src/components/release/release-takeover.tsx", "opacity-[.35]", "blurred headliner art behind the release-day takeover (decorative)"],
   ["src/components/intake/past-run.tsx", "opacity-[0.55]", "past-run thumbnail (content)"],
-  ["src/components/commanders/pending.ts", "PENDING_OPACITY_CLASS", "waiting placeholder dim; retires with PENDING_OPACITY once its readers draw the busy edge (pending-pattern.md)"],
   ["src/components/collection/add-cards-sheet.tsx", "grayscale", "thumbnail of a card out of the list (K8 content)"],
   ["src/components/collection/scan/scanner-view.tsx", "motion-reduce:opacity-45", "reduced-motion progress fill (decorative)"],
   ["src/components/rule-zero/home-log-card.tsx", "[&_img]:opacity-", "seat art on a log tile (content art)"],

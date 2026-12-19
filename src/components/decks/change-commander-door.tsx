@@ -9,7 +9,7 @@
 // ink. Opaque for the same reason as there: ink on `--bg` is the page's own body contrast.
 
 import { FullCardTrigger } from "../commanders/full-card-trigger";
-import { PENDING_OPACITY } from "../commanders/pending";
+import { BusyEdge } from "../ui/pending-mark";
 import { useCardDetail, useCardIntent, type Sibling } from "../cards/card-detail-provider";
 import { deckHeaderCopy } from "../../lib/copy/decks-builder";
 import { changeCommanderCopy as copy } from "../../lib/copy/change-commander";
@@ -66,7 +66,7 @@ export function ChangeCommanderDoor({
   const pending = pendingOracleId === oracleId;
   const label = door.pair ? copy.door.pair : copy.door.single;
   const detailsGlyph = (
-    <span style={{ color: "var(--fg)", fontSize: 14, lineHeight: 1, opacity: pending ? PENDING_OPACITY : undefined }}>
+    <span style={{ color: "var(--fg)", fontSize: 14, lineHeight: 1 }}>
       ⛶
     </span>
   );
@@ -91,10 +91,12 @@ export function ChangeCommanderDoor({
           className="relative flex h-[44px] items-center bg-transparent p-0 font-mono whitespace-nowrap text-[color:var(--fg)]"
           style={{ gap: 6, padding: "0 9px", fontSize: 11, cursor: "pointer" }}
         >
-          {detailsGlyph}
-          <span style={{ lineHeight: 1, opacity: pending ? PENDING_OPACITY : undefined }}>
-            {deckHeaderCopy.cardDetails}
+          {/* Pending K1: full ink while the card loads; the busy edge runs along the plate's foot under this half. */}
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 rounded-l-[7px]" style={{ top: 9, bottom: 9 }}>
+            <BusyEdge busy={pending} />
           </span>
+          {detailsGlyph}
+          <span style={{ lineHeight: 1 }}>{deckHeaderCopy.cardDetails}</span>
         </button>
         <span aria-hidden="true" className="relative" style={{ width: 1, height: 26, background: "var(--border-strong)" }} />
         </>) : null}
@@ -168,6 +170,10 @@ export function ChangeCommanderDoor({
         className="absolute flex items-center justify-center bg-transparent p-0"
         style={{ left: 0, width: 44, top: half, height: 44, paddingBottom: overhang, cursor: "pointer" }}
       >
+        {/* Pending K1: the busy edge runs along the plate's foot (this half of it), not the 44px target's. */}
+        <span aria-hidden className="pointer-events-none absolute rounded-b-[7px]" style={{ left: 9, right: 9, top: 0, height: half }}>
+          <BusyEdge busy={pending} />
+        </span>
         {detailsGlyph}
       </button>
       <Sheet width="mobile" />

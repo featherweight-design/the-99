@@ -23,7 +23,7 @@ import { DECK_ADD_FALLBACK_MESSAGE } from "../../lib/decks/mutation-result";
 import { priceOf, priceQualifier, priceState } from "../../lib/decks/price";
 import { ComboGlyph } from "./combo-glyph";
 import { MissingPieceWhereLine } from "../decks/combo-where-line";
-import { MutationError } from "../decks/mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { ComboBody, ModalChrome, type FindingArt } from "../decks/receipt-modal";
 import { useDeckMutation } from "../decks/use-deck-mutation";
 import { GhostButton } from "../ui/button";

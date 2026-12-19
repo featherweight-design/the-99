@@ -47,7 +47,7 @@ import { DeckRowWiringProvider } from "./deck-row-wiring";
 import { LIVE_ROW_WIRING } from "./deck-row-wiring-live";
 import { PullControl } from "./pull-control";
 import { PutBackControl } from "./put-back-control";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { addCardToDeck } from "../../app/decks/actions";
 import { DiffRowIn, DiffRowOut } from "./update-diff-row";

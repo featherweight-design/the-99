@@ -30,7 +30,7 @@ import { Pill, ResolvedDot } from "./flags-list";
 // switches in three groups, and spend by feature.
 
 const copy = adminCopy.accounts;
-const ERROR = "m-0 text-[12.5px] leading-[1.5] text-[color:var(--danger)]";
+const ERROR = "m-0 text-[12.5px] leading-[1.5] text-[color:var(--warning)]";
 const CARD = "overflow-hidden rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]";
 const GROUP_HEAD =
   "m-0 flex items-baseline gap-[10px] bg-[color:var(--surface-sunken)] px-[14px] py-[8px] font-mono text-[10px] font-normal uppercase tracking-[0.12em] text-[color:var(--fg-muted)]";

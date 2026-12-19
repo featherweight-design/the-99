@@ -24,7 +24,7 @@ import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { InfoTip } from "../ui/info-tip";
 import { Face } from "./face";
 import { BUSY_HOST, BusyEdge, held, waiting } from "../ui/pending-mark";
-import { MutationError } from "../decks/mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { useGotIt } from "../decks/got-it";
 import { SpareChip, SpareGlyph, isOpen, type TradeMarkLine } from "./spare-key-item";
 import { tradeHref, type TradeFrom } from "../../lib/social/trade-from";

@@ -21,7 +21,7 @@ import { frontFaceName } from "../../../lib/cards/faces";
 import { usePageSpares } from "../../social/spare-markers";
 import { MarkedSpareGlyph, OpenTradeLink, RowEnd, SpareRequestsContext, rowAsk, type RequestsCtx } from "../../social/friend-spares";
 import { Face } from "../../social/face";
-import { MutationError } from "../mutation-error";
+import { MutationError } from "../../ui/mutation-error";
 import { Chevron } from "../../ui/chevron";
 import { EmptyState, EmptyStateBody, EmptyStateTitle } from "../../ui/empty-state";
 import { BAR } from "../../ui/tile-skeleton";

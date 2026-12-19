@@ -16,7 +16,7 @@ import { collectionExportCopy as x } from "../../lib/copy/collection-export";
 import { EXPORT_HEADER } from "../../lib/collection/export-csv";
 import { downloadCollection as defaultDownload, type SavedExport } from "../../lib/collection/export-client";
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { MutationError } from "../decks/mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { PrimaryButton } from "../ui/button";
 import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
 import { TOUCH_HIT } from "../ui/touch-hit";

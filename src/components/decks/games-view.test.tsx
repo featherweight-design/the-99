@@ -225,7 +225,9 @@ describe("GamesView: the window", () => {
     draw(first);
     fireEvent.click(screen.getByRole("button", { name: `Show ${GAME_HISTORY_WINDOW} more` }));
     expect(more.load).toHaveBeenCalledWith(first.next, {});
-    const busy = screen.getByRole("button", { name: gameHistoryCopy.loading });
+    // Pending K2: the button keeps its name and its ink; the busy edge (aria-busy) is the loader.
+    const busy = screen.getByRole("button", { name: `Show ${GAME_HISTORY_WINDOW} more` });
+    expect(busy).toHaveAttribute("aria-busy", "true");
     // Held, not removed: the button stays enabled and focusable (aria-disabled), so focus is not thrown out of the page.
     expect(busy).not.toBeDisabled();
     expect(busy).toHaveAttribute("aria-disabled", "true");

@@ -15,7 +15,6 @@ import { ModalChrome } from "../decks/receipt-modal";
 import { FriendCard, MiniCardBack } from "../social/friend-card";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { held, waiting } from "../ui/pending-mark";
-import { SteadyLabel } from "../ui/steady-label";
 
 // The check-in sheet (flyer trial PR 6; handoff Survey-Phone S1 to S4, Survey-Desktop S5 and S6): `ModalChrome` at 560
 // on desktop, its sheet on the phone. A 1 to 5 rating (Send needs it), pick-any uses, one answer for the pod, a free
@@ -25,7 +24,8 @@ import { SteadyLabel } from "../ui/steady-label";
 // Check-in R2 (addendum `addendum-checkin-r2`, Hugh 2026-11-15): the rating is a hand of five cards with a word each,
 // the picked one lifted and crowned; chips pop as they turn on; a small card back sits by the intro and, on send, the
 // compact `FriendCard` rises and turns face up as the thanks. Rated 3 to 5 it bursts six crown diamonds; 1 or 2 it is
-// told straight, no burst. Sending reads Sending… with the answers dimmed. Every animation is a named class in
+// told straight, no burst. Sending keeps Send's word and the answers' ink; the busy edge is the loader (pending K1, K2,
+// K7) and "Sending…" is Send's spoken name. Every animation is a named class in
 // `globals.css` with its reduced-motion entry.
 
 const BOX =
@@ -220,12 +220,13 @@ export function CheckInForm({ onClose, preview = false }: { onClose: () => void;
                 type="submit"
                 disabled={!ready}
                 {...waiting(phase === "sending")}
+                aria-label={phase === "sending" ? `${copy.send}, ${reportCopy.sending}` : undefined}
                 data-testid="check-in-send"
                 className={`${BUTTON} flex-1 border-transparent bg-[color:var(--fg)] font-medium text-[color:var(--bg)] md:min-w-[110px] md:flex-none ${
                   !ready ? "opacity-50" : ""
                 }`}
               >
-                <SteadyLabel hold={[reportCopy.sending, copy.send]}>{phase === "sending" ? reportCopy.sending : copy.send}</SteadyLabel>
+                {copy.send}
               </button>
             </div>
           </form>

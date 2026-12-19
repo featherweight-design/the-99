@@ -4,7 +4,7 @@
 // already mounts for the role chips further down the page.
 
 import { useCardDetail, useCardIntent, type Sibling } from "../cards/card-detail-provider";
-import { PENDING_OPACITY } from "./pending";
+import { BusyEdge } from "../ui/pending-mark";
 import { changeCommanderCopy } from "../../lib/copy/change-commander";
 import { deckHeaderCopy } from "../../lib/copy/decks-builder";
 
@@ -185,14 +185,11 @@ export function FullCardTrigger({
         onClick={(e) => open(oracleId, siblings, undefined, { opener: e.currentTarget })}
         {...intent}
       >
-        {/* The pending dim lands on the GLYPH, never on the plate. Dimming the
-            plate composites `--bg` at 55% over the crop, which puts the icon back
-            on uncontrolled art for the length of a fetch — and with no top scrim
-            there is nothing underneath to catch it. The plate being opaque is the
-            argument that lets the scrim go, so it cannot be opaque only when
-            nothing is happening. */}
+        {/* Waiting draws the busy edge along the plate's foot and dims nothing
+            (pending pattern K1): the plate stays opaque, which is the argument
+            that lets the top scrim go, and the glyph stays at full ink. */}
         <span
-          className={PLATE}
+          className={`relative ${PLATE}`}
           style={
             labelled
               ? { height: 26, padding: "0 9px", gap: 6 }
@@ -204,7 +201,6 @@ export function FullCardTrigger({
               color: "var(--fg)",
               fontSize: 14,
               lineHeight: 1,
-              opacity: pending ? PENDING_OPACITY : undefined,
             }}
           >
             ⛶
@@ -216,12 +212,12 @@ export function FullCardTrigger({
                 color: "var(--fg)",
                 fontSize: 11,
                 lineHeight: 1,
-                opacity: pending ? PENDING_OPACITY : undefined,
               }}
             >
               {deckHeaderCopy.cardDetails}
             </span>
           ) : null}
+          <BusyEdge busy={pending} />
         </span>
       </button>
     </>

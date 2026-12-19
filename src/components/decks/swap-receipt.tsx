@@ -15,7 +15,7 @@ import { undoSwapAction } from "../../lib/swaps/actions";
 import { useSwapTools, type SwapReceipt } from "../../lib/swaps/context";
 import { MOTION, prefersReducedMotion } from "../../lib/ui/motion";
 import { reveal } from "../../lib/ui/reveal";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { waiting } from "../ui/pending-mark";
 
 const copy = swapToolsCopy.row;

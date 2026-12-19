@@ -8,7 +8,7 @@ import { useState, type KeyboardEvent } from "react";
 import { askCopy, cardSearchCopy } from "../../lib/copy/card-search";
 import type { DeckPick, ToolCardModel } from "../../lib/discovery/showcase";
 import { feedAge } from "../../lib/feed/age";
-import { held } from "../ui/pending-mark";
+import { BusyEdge, held } from "../ui/pending-mark";
 import { atPlace } from "../../lib/commanders/place-paths";
 
 /** About's index (its Tools tab redirects there, `legacy-href.ts`): where `Every tool, in About` goes. Here, not in `ask.ts`, so the shell does not load the tool registry for a link. */
@@ -35,9 +35,9 @@ export function toolWhere(m: ToolCardModel): string {
   return s.kind === "page" ? s.label : askCopy.newDeck;
 }
 
-/** The tool's mark: one ink on an accent wash, 28px in a 48px tile on the phone and 24px in 40px from md (R12 Q19). While the
- *  page loads (Q20) the glyph gives way to a 22px spinner, which stands still under reduced motion. */
-function Mark({ pending }: { pending: boolean }) {
+/** The tool's mark: one ink on an accent wash, 28px in a 48px tile on the phone and 24px in 40px from md (R12 Q19). It stays
+ *  as it is while the tool's page loads: the row's busy edge is the loader (pending pattern K1, which retired Q20's spinner). */
+function Mark() {
   return (
     <span
       aria-hidden
@@ -45,13 +45,9 @@ function Mark({ pending }: { pending: boolean }) {
       className="flex h-12 w-12 flex-none items-center justify-center rounded-[12px] text-[color:var(--accent-text)] md:h-10 md:w-10 md:rounded-[10px]"
       style={{ background: "color-mix(in srgb, var(--accent) 16%, var(--surface))" }}
     >
-      {pending ? (
-        <span data-ask-spin="" className="block h-[22px] w-[22px] rounded-full border-2 border-solid border-[color:var(--accent)] border-t-transparent motion-safe:animate-spin" />
-      ) : (
-        <svg className="h-7 w-7 md:h-6 md:w-6" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M11.5 3.5a3.6 3.6 0 0 0-4.2 4.8L3.5 12.1a1.6 1.6 0 0 0 2.3 2.3l3.8-3.8a3.6 3.6 0 0 0 4.8-4.2l-2.2 2.2-1.9-.5-.5-1.9z" />
-        </svg>
-      )}
+      <svg className="h-7 w-7 md:h-6 md:w-6" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M11.5 3.5a3.6 3.6 0 0 0-4.2 4.8L3.5 12.1a1.6 1.6 0 0 0 2.3 2.3l3.8-3.8a3.6 3.6 0 0 0 4.8-4.2l-2.2 2.2-1.9-.5-.5-1.9z" />
+      </svg>
     </span>
   );
 }
@@ -69,7 +65,8 @@ export function ToolRow({
   id: string;
   first: boolean;
   active: boolean;
-  /** The tool whose page is loading, if any: this row rings, the others keep their rest look. */
+  /** The tool whose page is loading, if any: this row keeps its pressed wash and draws the busy edge (K1); the others keep
+   *  their rest look. Its words stay; "Opening {name}" is spoken, not drawn (K2). */
   opening: string | null;
   onPress: () => void;
   onKey?: (e: KeyboardEvent<HTMLDivElement>) => void;
@@ -77,24 +74,26 @@ export function ToolRow({
   const none = model.state.kind === "none";
   const line = model.state.kind === "none" ? model.state.line : model.copy.line;
   const pending = opening === model.id;
-  const where = pending ? askCopy.opening(model.copy.name) : toolWhere(model);
+  const where = toolWhere(model);
   return (
     <div
       id={id}
       role="option"
       aria-selected={active}
-      aria-label={askCopy.rowAria(model.copy.name, line, model.credit ?? askCopy.free, where)}
+      aria-label={askCopy.rowAria(model.copy.name, line, model.credit ?? askCopy.free, pending ? askCopy.opening(model.copy.name) : where)}
+      aria-busy={pending || undefined}
       tabIndex={-1}
       onClick={onPress}
       onKeyDown={onKey}
       data-ask-tool={model.id}
       data-ask-none={none ? "" : undefined}
       data-ask-pending={pending ? "" : undefined}
-      className={`flex min-h-[72px] cursor-pointer items-center gap-3 rounded-[8px] py-2 pr-[14px] pl-4 outline-none md:min-h-[58px] md:py-[7px] md:pl-[14px] ${
+      className={`relative flex min-h-[72px] cursor-pointer items-center gap-3 rounded-[8px] py-2 pr-[14px] pl-4 outline-none md:min-h-[58px] md:py-[7px] md:pl-[14px] ${
         first ? "" : "border-t border-solid border-[color:var(--border)]"
-      } ${active || pending ? "bg-[color:var(--elevated)]" : ""} ${pending ? "shadow-[inset_0_0_0_1.5px_var(--accent)]" : ""}`}
+      } ${active || pending ? "bg-[color:var(--elevated)]" : ""}`}
     >
-      <Mark pending={pending} />
+      <BusyEdge busy={pending} />
+      <Mark />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate text-[15px] leading-[1.3] font-semibold text-[color:var(--fg)] md:text-[14px]">{model.copy.name}</span>
@@ -104,7 +103,7 @@ export function ToolRow({
         </span>
         <span className="line-clamp-2 text-[13px] leading-[1.4] text-[color:var(--fg-muted)] md:line-clamp-1 md:text-[12.5px]">{line}</span>
         <span className="flex min-w-0 font-mono text-[11.5px] whitespace-nowrap text-[color:var(--fg-faint)] md:text-[11px]">
-          <span className={`min-w-0 truncate ${pending ? "text-[color:var(--accent-text)]" : ""}`}>{where}</span>
+          <span className="min-w-0 truncate">{where}</span>
           <span aria-hidden className="flex-none pl-1">{"›"}</span>
         </span>
       </span>
@@ -115,7 +114,8 @@ export function ToolRow({
 /**
  * The deck picker (R12 Q21, G28): a tool several decks can use swaps the answers for the decks in the same box. The field
  * keeps focus and the keys (the card search's own `active` walks these rows), so this draws and presses and owns no key.
- * `opening` names the deck whose page is loading: its row rings and the others keep their rest look, as a tool row does.
+ * `opening` names the deck whose page is loading: its row draws the busy edge and the others keep their rest look, as a tool
+ * row does.
  */
 export function DeckPicker({
   tool,
@@ -171,14 +171,17 @@ export function DeckPicker({
               id={`${listboxId}-${i}`}
               role="option"
               aria-selected={i === active}
+              aria-busy={pending || undefined}
+              aria-label={pending ? `${d.name}, ${askCopy.opening(tool.copy.name)}` : undefined}
               tabIndex={-1}
               onClick={() => onPick(d, i)}
               data-ask-pick-deck={d.id}
               data-ask-pending={pending ? "" : undefined}
-              className={`flex min-h-[64px] cursor-pointer items-center gap-3 rounded-[8px] py-2 pr-[14px] pl-4 outline-none md:min-h-[54px] md:py-[6px] md:pl-[14px] ${
+              className={`relative flex min-h-[64px] cursor-pointer items-center gap-3 rounded-[8px] py-2 pr-[14px] pl-4 outline-none md:min-h-[54px] md:py-[6px] md:pl-[14px] ${
                 i ? "border-t border-solid border-[color:var(--border)]" : ""
-              } ${i === active || pending ? "bg-[color:var(--elevated)]" : ""} ${pending ? "shadow-[inset_0_0_0_1.5px_var(--accent)]" : ""}`}
+              } ${i === active || pending ? "bg-[color:var(--elevated)]" : ""}`}
             >
+              <BusyEdge busy={pending} />
               <span className="block h-[44px] w-[60px] flex-none overflow-hidden rounded-[6px] border border-solid border-[color:var(--border-strong)] md:h-[36px] md:w-[50px]">
                 {d.art ? (
                   // eslint-disable-next-line @next/next/no-img-element -- card art is a remote Scryfall image
@@ -187,8 +190,8 @@ export function DeckPicker({
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                 <span className="truncate font-display text-[15px] font-bold text-[color:var(--fg)] md:text-[14px]">{d.name}</span>
-                <span className={`truncate font-mono text-[11px] ${pending ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-faint)]"}`}>
-                  {pending ? askCopy.opening(tool.copy.name) : askCopy.pick.meta(d.commander, d.verb, feedAge(d.touched, now))}
+                <span className="truncate font-mono text-[11px] text-[color:var(--fg-faint)]">
+                  {askCopy.pick.meta(d.commander, d.verb, feedAge(d.touched, now))}
                 </span>
               </span>
               <span aria-hidden className="flex-none text-[16px] text-[color:var(--fg-faint)]">{"›"}</span>

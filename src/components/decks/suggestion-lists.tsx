@@ -6,7 +6,7 @@ import { useState } from "react";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
 import type { Bracket } from "../../lib/profile/types";
 import type { LineItem } from "../../lib/tuning/state";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import type { CardActions } from "./suggestion-card";
 import { SuggestionLine } from "./suggestion-line";
 import { useVerdictOverrideView } from "./use-optimistic-verdict";

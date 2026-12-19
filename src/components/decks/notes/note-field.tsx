@@ -9,7 +9,7 @@ import { CardTagList, useCardTagPicker, type DeckCardOption } from "../../cards/
 import { PRIMARY } from "../../ui/button";
 import { InfoTip } from "../../ui/info-tip";
 import { useAutoGrow } from "../../../lib/ui/use-auto-grow";
-import { MutationError } from "../mutation-error";
+import { MutationError } from "../../ui/mutation-error";
 import { BUSY_HOST, BusyEdge, waiting } from "../../ui/pending-mark";
 
 export type { DeckCardOption };

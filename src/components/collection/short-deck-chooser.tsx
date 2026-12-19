@@ -12,6 +12,7 @@ import type { ShortChoice, ShortDeck } from "../../lib/collection/write";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { formatShortDeckDate } from "../../lib/decks/format";
 import { held, waiting } from "../ui/pending-mark";
+import { MutationError } from "../ui/mutation-error";
 
 type Claimant = ShortChoice["claimants"][number];
 
@@ -154,7 +155,8 @@ export function ShortDeckChooser({
           {c.chooser.back}
         </button>
       ) : null}
-      {error ? <p role="alert" className="m-0 text-[13px] text-[color:var(--danger)]">{error}</p> : null}
+      {/* Error placement R1/R3: the shared line in --warning. */}
+      {error ? <MutationError message={error} /> : null}
       <div className="mt-auto flex flex-none flex-col-reverse gap-[10px] pt-[4px] md:flex-row md:justify-end">
         <button
           ref={cancelRef}

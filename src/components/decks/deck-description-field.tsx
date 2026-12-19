@@ -11,7 +11,7 @@ import { TagHelpRow } from "../cards/tag-help-row";
 import { TaggedBox } from "../cards/tagged-box";
 import { useTaggedField } from "../cards/use-tagged-field";
 import { useDeckRowWiring, useReportMissingWiring } from "./deck-row-wiring";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 
 const copy = deckDescriptionCopy.description;
 

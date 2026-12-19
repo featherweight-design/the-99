@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { publicDeckCopy } from "../../lib/copy/public-deck";
 import { publicDeckPath } from "../../lib/decks/public-link-token";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 
 const c = publicDeckCopy.step;
 const COPIED_MS = 2000;

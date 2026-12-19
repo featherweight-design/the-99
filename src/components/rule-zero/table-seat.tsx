@@ -27,6 +27,7 @@ import { FindingMark } from "../decks/finding-mark";
 import { FadingImg } from "../ui/hydrated-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { FLAG_INK, FlagTag, flagKind } from "./flag-tag";
+import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
 
 const copy = ruleZeroCopy.seat;
 
@@ -225,14 +226,10 @@ function SeatMore({ draw, why }: { draw: SeatDraw; why: Why | null }) {
   }
   if (state.kind === "unread") {
     return (
-      <div data-testid="seat-wait" className={`${WAIT} flex items-center gap-[10px]`}>
-        <span
-          aria-hidden
-          className="inline-block h-[14px] w-[14px] flex-none animate-spin rounded-full border-2 border-[color:var(--border-strong)] border-t-[color:var(--accent)] motion-reduce:animate-none"
-        />
-        <span>
-          <b className="font-semibold text-[color:var(--fg-body)]">{copy.readingNow}</b> {copy.readingNowBody}
-        </span>
+      // Pending K1: the busy edge along the box's foot is the loader, never a spinner.
+      <div data-testid="seat-wait" aria-busy className={`${WAIT} ${BUSY_HOST}`}>
+        <b className="font-semibold text-[color:var(--fg-body)]">{copy.readingNow}</b> {copy.readingNowBody}
+        <BusyEdge busy />
       </div>
     );
   }

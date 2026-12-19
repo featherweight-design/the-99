@@ -52,7 +52,7 @@ import { tuningHubCopy } from "../../lib/copy/tuning-hub";
 import { historyDay } from "./tuning-history";
 import { suggestedTier } from "../../lib/tuning/history";
 import { ONE_CREDIT_MAX_COUNT, unitsFor } from "../../lib/tuning/v2/charge";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { SuggestionCard, type CardActions } from "./suggestion-card";
 import { SuggestionLists } from "./suggestion-lists";
 import { TuningLimitsBox } from "./tuning-limits-box";

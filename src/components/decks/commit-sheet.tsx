@@ -29,7 +29,7 @@ import { useStoreInfo } from "../stores/store-provider";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { held, waiting } from "../ui/pending-mark";
 import { COMMIT_RECEIPT_HASH, draftAnnouncer } from "./draft-announcer";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { SteadyLabel } from "../ui/steady-label";
 
 const copy = deckVersioningCopy.commit;

@@ -29,7 +29,7 @@ export function LaunchEmailCard() {
   const [waiting, setWaiting] = useState<number | null>(null);
   const [count, setCount] = useState(MAX);
   const [confirming, setConfirming] = useState(false);
-  const [line, setLine] = useState<{ text: string; danger: boolean } | null>(null);
+  const [line, setLine] = useState<{ text: string; alert: boolean } | null>(null);
 
   async function run(work: () => Promise<LaunchEmailActionResult>) {
     if (pending) return;
@@ -37,20 +37,20 @@ export function LaunchEmailCard() {
     try {
       const r = await work();
       if (!r.ok) {
-        setLine({ text: refusalLine(r), danger: true });
+        setLine({ text: refusalLine(r), alert: true });
         return;
       }
       setWaiting(r.waiting);
       setCount((c) => Math.max(1, Math.min(c, r.waiting, MAX)));
-      if (r.dryRun) setLine({ text: r.waiting === 0 ? copy.none : copy.waiting(r.waiting), danger: false });
+      if (r.dryRun) setLine({ text: r.waiting === 0 ? copy.none : copy.waiting(r.waiting), alert: false });
       else {
         const result = copy.result(r.sent, r.released, r.uncertain, r.skipped, r.waiting);
         const stop = r.stoppedBy === "capped" ? copy.capped : r.stoppedBy === "lookup" ? copy.lookup : null;
-        setLine({ text: stop ? `${result} ${stop}` : result, danger: r.stoppedBy === "lookup" });
+        setLine({ text: stop ? `${result} ${stop}` : result, alert: r.stoppedBy === "lookup" });
       }
     } catch (e) {
       captureClientError("admin.launch-email", e);
-      setLine({ text: copy.refused.failed, danger: true });
+      setLine({ text: copy.refused.failed, alert: true });
     } finally {
       setPending(false);
       setConfirming(false);
@@ -72,7 +72,7 @@ export function LaunchEmailCard() {
         </span>
       </div>
       {line && (
-        <p role={line.danger ? "alert" : "status"} className={`${LINE} ${line.danger ? "text-[color:var(--danger)]" : "text-[color:var(--fg-muted)]"}`}>
+        <p role={line.alert ? "alert" : "status"} className={`${LINE} ${line.alert ? "text-[color:var(--warning)]" : "text-[color:var(--fg-muted)]"}`}>
           {line.text}
         </p>
       )}

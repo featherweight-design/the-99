@@ -132,7 +132,7 @@ export function GroupDelete({
           onConfirm={run}
         >
           {failure && (
-            <p role="alert" className="m-0 text-[13px] text-[color:var(--danger)]">
+            <p role="alert" className="m-0 text-[13px] text-[color:var(--warning)]">
               {failure}
             </p>
           )}

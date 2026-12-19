@@ -296,7 +296,7 @@ export function InviteTreeView({
         </>
       )}
       {failure && (
-        <p role="alert" className="m-0 mt-[10px] text-[12.5px] leading-[1.5] text-[color:var(--danger)]">
+        <p role="alert" className="m-0 mt-[10px] text-[12.5px] leading-[1.5] text-[color:var(--warning)]">
           {failure}
         </p>
       )}

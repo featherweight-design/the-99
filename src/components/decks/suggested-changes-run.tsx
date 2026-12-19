@@ -29,7 +29,7 @@ import {
 } from "../../lib/tuning/v2/results";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { useStoredView } from "../ui/use-stored-view";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { SuggestedChangesConfirm } from "./suggested-changes-confirm";
 import { DriftLine, leadSentence, LINK, NOTICE_BOX, noticeStyle } from "./suggested-changes-intake";
 import { CardName } from "./synopsis-text";

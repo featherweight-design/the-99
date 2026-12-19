@@ -35,7 +35,7 @@ import { SheetLoading } from "../ui/sheet-loading";
 import { BUSY_HOST, PendingLabel, waiting } from "../ui/pending-mark";
 import { HoverPreviewProvider, usePreviewRow } from "./hover-preview";
 import { BuyTag } from "./buy-tag";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { ModalChrome } from "./receipt-modal";
 import { FriendSpareSection, useCardSpares } from "../social/friend-spares";
 import { spareCopy } from "../../lib/copy/social";

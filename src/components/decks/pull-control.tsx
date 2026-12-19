@@ -32,7 +32,7 @@ import { ANCHORED_PANEL_CLASS, useAnchoredPanel, type AnchoredAt } from "../ui/a
 import { PANEL as SHEET_PANEL, Sheet } from "../ui/sheet";
 import { useIsDesktop } from "../ui/use-is-desktop";
 import { draftAnnouncer } from "./draft-announcer";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { Chevron } from "../ui/chevron";
 import { useMomentHold } from "../../lib/moments/hold";
 import { useZone } from "../zone-context";

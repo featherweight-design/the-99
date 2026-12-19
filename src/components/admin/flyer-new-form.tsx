@@ -113,7 +113,7 @@ export function FlyerNewForm({ groups, onClose }: { groups: readonly FlyerGroupC
         ))}
       </ul>
       {failed !== null && (
-        <p role="alert" className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--danger)]">
+        <p role="alert" className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--warning)]">
           {ERROR_LINE[failed]}
         </p>
       )}

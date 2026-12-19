@@ -63,11 +63,15 @@ describe("DeckPicker", () => {
     expect(onBack).toHaveBeenCalledOnce();
   });
 
-  it("rings the opening deck and holds Back (aria-disabled, never native disabled, no click) while a page loads", () => {
+  it("draws the busy edge on the opening deck and holds Back (aria-disabled, never native disabled, no click) while a page loads", () => {
     const { onBack } = draw({ opening: "d2" });
     const [first, second] = screen.getAllByRole("option");
     expect(second!.hasAttribute("data-ask-pending")).toBe(true);
-    expect(second!.textContent).toContain(askCopy.opening("Top off a deck"));
+    // Pending K1/K2: the busy edge is the loader, and "Opening…" is spoken, not drawn over the deck's line.
+    expect(second!.getAttribute("aria-busy")).toBe("true");
+    expect(second!.querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(second!.getAttribute("aria-label")).toContain(askCopy.opening("Top off a deck"));
+    expect(second!.textContent).not.toContain(askCopy.opening("Top off a deck"));
     expect(first!.hasAttribute("data-ask-pending")).toBe(false);
     expect(first!.className).not.toContain("opacity");
     const back = screen.getByRole("button", { name: /Answers/ }) as HTMLButtonElement;

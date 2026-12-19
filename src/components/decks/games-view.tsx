@@ -22,6 +22,7 @@ import { CHASSIS_WIDE_MIN_PX, FilterChassis, type FilterChip } from "../ui/filte
 import { FiltersBoxTrigger } from "../ui/filters-box-trigger";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { useMinWidth } from "../ui/use-min-width";
+import { waiting } from "../ui/pending-mark";
 import { DeckSelect } from "./lineup/deck-select";
 import {
   AgainstWideTrigger, againstOptions, chosenAgainst, DeckPhonePicker, DeckWideTrigger, GamesFilterSheet, OptionName, ResultSwitch,
@@ -313,27 +314,20 @@ function Foot({ shown, total, more, loading, onMore }: { shown: number; total: n
   return (
     <div data-games-foot className="flex flex-col items-center gap-[10px] pt-[18px] pb-[22px]">
       <small className="font-mono text-[11px] leading-[normal] text-fg-faint">{more ? copy.window(shown, total) : copy.all(total)}</small>
-      {/* Polite progress for a screen reader: the button's own name changes too, but a press that moves nothing else says nothing. */}
+      {/* Polite progress for a screen reader: the button keeps its name (K2), so this line is what says it is loading. */}
       <span role="status" className="sr-only">{loading ? copy.loading : ""}</span>
       {more ? (
-        // aria-disabled, not disabled: the button keeps focus while it loads, and the guard in `more` swallows a second press.
+        // Pending K1/K2: the label and ink stay, the global `button[aria-busy]` strip is the loader. aria-disabled, not
+        // disabled: the button keeps focus while it loads, and the guard in `more` swallows a second press.
         <GhostButton
           onClick={onMore}
-          aria-disabled={loading || undefined}
-          aria-busy={loading || undefined}
+          {...waiting(loading)}
           className={
-            "inline-flex min-h-[44px] min-w-[220px] items-center justify-center rounded-[10px] px-[14px] text-[14px] font-normal md:min-h-[36px] md:rounded-[8px] md:text-[13px] " +
-            (loading ? "cursor-default text-[color:var(--fg-muted)] hover:[border-color:var(--border-strong)] hover:[color:var(--fg-muted)]" : "")
+            "inline-flex min-h-[44px] min-w-[220px] items-center justify-center rounded-[10px] px-[14px] text-[14px] font-normal md:min-h-[36px] md:rounded-[8px] md:text-[13px]" +
+            (loading ? " cursor-default" : "")
           }
         >
-          {loading ? (
-            <>
-              <span aria-hidden className="mr-[8px] inline-block h-[12px] w-[12px] animate-spin rounded-full border-2 border-[color:var(--border-strong)] border-t-[color:var(--fg-muted)] motion-reduce:animate-none" />
-              {copy.loading}
-            </>
-          ) : (
-            copy.more
-          )}
+          {copy.more}
         </GhostButton>
       ) : null}
     </div>
