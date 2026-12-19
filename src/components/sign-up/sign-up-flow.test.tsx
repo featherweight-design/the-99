@@ -284,8 +284,14 @@ describe("SignUpFlow: Make my account (Q2 to Q5)", () => {
     let answer!: (v: { error: null }) => void;
     s.create.mockImplementation(() => new Promise((done) => { answer = done; }));
     await makeWith(" Sam ", "a long password");
+    // Waits (K1/K2): the waiting word, the look kept, the busy edge; never native disabled, and a second press makes nothing.
     const busy = screen.getByRole("button", { name: signUpCopy.making }) as HTMLButtonElement;
-    expect(busy.disabled).toBe(true);
+    expect(busy.disabled).toBe(false);
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy).toHaveAttribute("aria-disabled", "true");
+    const creates = s.create.mock.calls.length;
+    fireEvent.click(busy);
+    expect(s.create).toHaveBeenCalledTimes(creates);
     expect(input(signUpCopy.nameLabel).readOnly).toBe(true);
     expect(input(signInCopy.passwordLabel).readOnly).toBe(true);
     // Q5 draws the fields locked (the resting edge, the locked ink), with the password's hint and Google gone.
@@ -366,9 +372,14 @@ describe("SignUpFlow: Google (R2)", () => {
     let answer!: (v: { error: null }) => void;
     s.ticket.mockImplementationOnce(() => new Promise((done) => { answer = done; }));
     press(signInCopy.google);
+    // Waits (K1/K2): the waiting word at full strength with the busy edge, never dimmed; a second press sends nothing.
     const google = screen.getByRole("button", { name: signUpCopy.checking }) as HTMLButtonElement;
-    expect(google.disabled).toBe(true);
-    expect(google.className).toContain("disabled:opacity-50");
+    expect(google.disabled).toBe(false);
+    expect(google).toHaveAttribute("aria-busy", "true");
+    expect(google).toHaveAttribute("aria-disabled", "true");
+    const tickets = s.ticket.mock.calls.length;
+    fireEvent.click(google);
+    expect(s.ticket).toHaveBeenCalledTimes(tickets);
     // R2 keeps the fields as typed (`.jfld.on`), unlike Q5.
     expect(input(signUpCopy.nameLabel).className).toContain("[border:1px_solid_var(--accent)]");
     expect(s.sso).not.toHaveBeenCalled();
@@ -446,11 +457,12 @@ describe("SignUpFlow: Google (R2)", () => {
     s.sso.mockImplementation(() => new Promise(() => {}));
     press(signInCopy.google);
     await settle();
-    expect((screen.getByRole("button", { name: signUpCopy.checking }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: signUpCopy.checking })).toHaveAttribute("aria-busy", "true");
     act(() => {
       window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
     });
     expect((screen.getByRole("button", { name: signInCopy.google }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: signInCopy.google })).not.toHaveAttribute("aria-busy");
   });
 });
 
