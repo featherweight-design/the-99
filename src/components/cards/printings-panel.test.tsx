@@ -114,7 +114,7 @@ describe("PanelWishlistFoot refusal line", () => {
   const view = wishlistPrintingView({
     cardName: "Sol Ring",
     printings: [
-      { scryfallId: "a", setCode: "sld", collectorNumber: "2125", setName: "Secret Lair" },
+      { scryfallId: "a", setCode: "sld", collectorNumber: "2125", setName: "SLD Drop" },
       { scryfallId: "b", setCode: "sta", collectorNumber: "10", setName: "Strixhaven Mystical Archive" },
     ],
     wantedId: "a",
