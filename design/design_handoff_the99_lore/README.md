@@ -133,6 +133,45 @@ Approved by Hugh on 2026-12-18 ("This LGTM"). Board `Admin.dc.html`, frames `art
 - **Q7.** No hard limit on story length. The word count is shown, and the range is agreed with the writer.
 - **Q8.** One send time for everyone: Mondays, 8 AM Central.
 
+## Addendum: Lore boost (board Boost, 2026-12-19)
+
+Approved by Hugh on 2026-12-19 ("This LGTM"). Makes Card of the week the reason to come back after a release. Frames were rendered from main 3d2d2d1f with `boost-proposal.diff` applied, using the Nauctis release on release day (Feb 5) and day 14 (Feb 19, with week 1 out). Week 1's title, hook and card are stand-ins until Colin Griffith (the writer) sends the piece.
+
+### The Monday push
+
+- **P7.** The push is already on by default. Card of the week shipped as a default-on kind (`DEFAULT_ON_KINDS`, #3947), and that default covers both *In app* and *Push*, so nothing needs building. The Settings line now reads *Every Monday morning: a card, its artist and the story behind it.*
+- **P8.** A piece goes up Monday at 8 AM Central (`LORE_HOUR`). Its push is delivered at **10 AM in the phone's own time zone**: Hugh picked that slot for Card of the week (and set release pushes) in the notification-timing audit on 2026-12-19. That slot logic is built by the notification-timing work in the push hold and plan code, not by this addendum.
+- **P9.** The push message is the shipped one: *Card of the week: {title}*, the hook, and the card's picture. Pressing it opens the piece.
+- **P10.** Push reaches only readers who have turned on a device. For everyone else, the release page's story line is the way in (B5).
+
+### Release page (`/release/[code]`)
+
+- **B1.** *The story* moves to second place: under the hero, above *For your decks*, at full width. *Your set* and *Friends* stay as a pair at the foot of the page.
+- **B2.** The lead is the /lore index's *Latest* panel: accent edge, art on the left, kicker, title, a line, and one filled press. Before the arc's first Monday, it introduces the arc:
+  - kicker: *Card of the week · from Monday, Feb 15*
+  - title: *The story of Nauctis, every Monday*
+  - line: the arc's line, then what each Monday holds
+  - press: *Read the story so far on Wizards ↗* (the release record's `storyUrl`)
+  - art: the release record's new story art printing (Q3)
+- **B3.** From the first Monday, the lead is the newest piece that is out. The kicker reads *This week* (or *Latest*) *· {arc}, week n of m*, followed by the title, the hook, and the byline (*By {writer} · Art by … · {date} · n min read*). The press is *Read the story*, with *The full story on Wizards ↗* as a muted link beside it.
+- **B4.** Under the lead sits the shipped `ArcStrip`. It shows every Monday with its date, and weeks that are out show their card and link to it.
+- **B5.** One mono line under the press says how the next piece reaches the reader:
+  - Push on: *Push is on, so the next piece comes to your phone on {Monday}.*
+  - Push off, or no device: *Next piece {Monday} · Get it as a push*. *Get it as a push* uses the store door's underlined link look and goes to `/settings#settings-news`.
+- **B6.** With Lore off, or for a release with no arc, the block is left out and the shipped Wizards row stays at the foot, as it is today.
+
+### Home release card (`ReleaseLead`)
+
+- **H4.** A teaser row sits under the card's line. It is drawn as the arc strip's week box: the story art, *The story · from Mon Feb 15*, *Into Nauctis: five Mondays of Card of the week.*, and ›. It goes to `/release/{code}#release-story`. The filled press stays *See the release*.
+- **H5.** While the teaser shows, the card's line stops saying "and the story".
+- **H6.** The teaser shows only while the arc's first Monday is still ahead and Lore is on. For Nauctis that covers the card's whole run (Feb 5 to 12).
+
+### Questions answered (2026-12-19)
+
+- **Q1.** Colin names each upcoming week with a theme before launch, the way Strixhaven's weeks name colleges. A week is never named after its card. Until then, the arc data's week labels stay *Week n*.
+- **Q2.** Hugh answered "keep the hold" (no 8 AM Central push). The notification-timing audit then set the slot: 10 AM local (P8).
+- **Q3.** Each release record gets one printing as its story art. For Nauctis this is Shimmering Citadel (nau 260). It does not reuse the headliner, because the hero already shows that card.
+
 ## Not drawn (non-goals for this handoff)
 
 - **Admin › Lore** was not drawn in R4. It is now drawn in the addendum above.
@@ -144,5 +183,6 @@ Approved by Hugh on 2026-12-18 ("This LGTM"). Board `Admin.dc.html`, frames `art
 - `*.dc.html`, `canvas.json`, `support.js`: the canvas boards. `support.js` is the generated runtime; never import it.
 - `art/`: frames rendered from main 92558d45 with the proposal applied (`lw-*` from R1, `lw2-*` from R2 with the byline).
 - `admin-proposal.diff`: the Admin › Lore components, copy and `AdminHead` change from the addendum. Like `proposal.diff`, it is a harness reference only.
+- `Boost.dc.html`, `art/lb-*`, `boost-proposal.diff`, `scratch-gen/boost/`: the Lore boost addendum. `lb-base-*` frames show main as it is; `lb-prop-*` show it with the proposal. The diff is a harness reference only.
 - `proposal.diff`: a reference implementation run in the render harness. It was not typechecked, linted or tested in the repo. The sample piece (`src/lib/lore/sample.ts`) is stand-in text.
 - `scratch-gen/`: the render rig and board generator (see `HOW.md`).
