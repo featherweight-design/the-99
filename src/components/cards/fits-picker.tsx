@@ -246,7 +246,7 @@ export function FitsPicker({ card, onClose }: { card: BrowseCard; onClose: () =>
             busy={null}
             refused={refused}
             noteFor={noteFor}
-            onAdd={(deck) => void add(deck)}
+            onAdd={(deck) => { maybe.clearRefused(); void add(deck); }}
             maybeFor={maybe.on}
             onMaybe={(deck) => maybe.press(deck.id, "list")}
             maybeRefused={maybe.refused}

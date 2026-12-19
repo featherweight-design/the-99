@@ -21,7 +21,7 @@ import { pressFitsReadAction, readFitsReadAction } from "../../lib/swaps/fits-re
 import type { FitsReadPanel } from "../../lib/swaps/fits-read-run";
 import { fitsCandidateKey, fitsCandidates, FitsViewDrawing } from "./fits-view-drawing";
 import { useFitsList, type FitsListSnapshot } from "./fits-picker";
-import { useFitsMaybe, type FitsMaybeOverlay } from "./fits-maybe";
+import { useFitsMaybe, type FitsMaybeOverlay, type FitsMaybeRefusal } from "./fits-maybe";
 import type { RowAct } from "./read-row";
 
 const copy = swapToolsCopy.fits;
@@ -35,6 +35,8 @@ export type FitsViewMemory = {
   acts: Record<string, RowAct>;
   /** This visit's Maybeboard presses, by deck (`useFitsMaybe`), kept across a card opened over the view. */
   maybe?: FitsMaybeOverlay;
+  /** The last Maybeboard refusal, kept with the overlay so a move refused after a round trip still draws its line. */
+  maybeRefused?: FitsMaybeRefusal;
   /** A write from this view is in flight. It outlives the view (a card opened over it), so the lock does too. */
   writing?: boolean;
   /** The decks a press was refused for as too many for one read (`tooBig`), while they still are. */
@@ -239,12 +241,22 @@ export function FitsView({
 
   // The Maybeboard press (addendum-fits): one state per deck for the read rows and the free list, starting from
   // the list as last read (`onMaybe`) and overlaid by this visit's presses.
+  // Both reads name decks: the list as last read and the read's own panel (a read row's deck may be in one only).
   const maybe = useFitsMaybe({
     oracleId: card.oracleId,
-    decks: (list.read ?? panel?.fits)?.fits ?? [],
-    overlay: memory.maybe ?? {},
-    setOverlay: (update) => setMemory((m) => ({ ...m, maybe: update(m.maybe ?? {}) })),
+    decks: [...(list.read?.fits ?? []), ...(panel?.fits.fits ?? [])],
+    store: {
+      overlay: memory.maybe ?? {},
+      setOverlay: (update) => setMemory((m) => ({ ...m, maybe: update(m.maybe ?? {}) })),
+      refused: memory.maybeRefused ?? null,
+      setRefused: (r) => setMemory((m) => ({ ...m, maybeRefused: r })),
+    },
   });
+  // One refusal line at a time across the view: a Maybeboard press clears the others', and theirs clear its.
+  const pressMaybe = (deckId: string, where: "read" | "list") => {
+    setRefused(null);
+    maybe.press(deckId, where);
+  };
 
   const actKey = (deckId: string) => `${panel?.view.stored?.readId ?? ""}:${deckId}`;
   const actOf = (deckId: string) => memory.acts[actKey(deckId)] ?? null;
@@ -272,6 +284,7 @@ export function FitsView({
   const addReads = useRef(0);
   async function addFree(deck: Parameters<typeof list.add>[0]) {
     if (writing) return;
+    maybe.clearRefused();
     await list.add(deck);
     // Quick adds each re-read the panel: only the newest one asked may land.
     const n = ++addReads.current;
@@ -287,6 +300,7 @@ export function FitsView({
 
   async function onSwap(deckId: string, cut: string, cutName: string) {
     if (!startWrite()) return;
+    maybe.clearRefused();
     const act = actOf(deckId);
     setBusy(true);
     setRefused(null);
@@ -314,6 +328,7 @@ export function FitsView({
 
   async function onAdd(deckId: string, deckName: string) {
     if (!startWrite()) return;
+    maybe.clearRefused();
     const act = actOf(deckId);
     setBusy(true);
     setRefused(null);
@@ -387,7 +402,7 @@ export function FitsView({
       onSwap={(deckId, cut, cutName) => void onSwap(deckId, cut, cutName)}
       onAddRead={(deckId, deckName) => void onAdd(deckId, deckName)}
       onAddFree={(deck) => void addFree(deck)}
-      onMaybe={maybe.press}
+      onMaybe={pressMaybe}
       maybeFor={maybe.on}
       maybeRefused={maybe.refused?.where === "list" ? maybe.refused : null}
     />
