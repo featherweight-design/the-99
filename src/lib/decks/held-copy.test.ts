@@ -7,9 +7,8 @@ describe("isHeldCopy (H1)", () => {
     expect(isHeldCopy({ owned: 1, free: 0 })).toBe(true);
     expect(isHeldCopy({ owned: 2, free: -1 })).toBe(true);
   });
-  it("is not a spare copy, an unowned card or a card with no claim row", () => {
+  it("is not a spare copy or a card with no claim row (unowned, or nothing known)", () => {
     expect(isHeldCopy({ owned: 2, free: 1 })).toBe(false);
-    expect(isHeldCopy({ owned: 0, free: 0 })).toBe(false);
     expect(isHeldCopy(undefined)).toBe(false);
   });
 });

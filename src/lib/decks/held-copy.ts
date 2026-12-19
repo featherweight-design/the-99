@@ -12,11 +12,12 @@ import { CARD_CAP_CENTS } from "../precons/upgrade/constants";
 export const HELD_COPY_CEILING_CENTS = CARD_CAP_CENTS;
 
 /**
- * H1: an owned card with no copy free of every other deck. `free` is `loadAvailability`'s, read from the building
- * deck's vantage (`excludeDeckId`). No row (`undefined`) is no claim: the card is spare, as everywhere else.
+ * H1: an owned card with no copy free of every other deck. `a` is `loadAvailability`'s row, read from the building
+ * deck's vantage (`excludeDeckId`); that read lists owned cards alone, so a row is an owned card. No row
+ * (`undefined`) is no claim: the card is spare, as everywhere else.
  */
-export function isHeldCopy(a: { owned: number; free: number } | undefined): boolean {
-  return a !== undefined && a.owned > 0 && a.free <= 0;
+export function isHeldCopy(a: { free: number } | undefined): boolean {
+  return a !== undefined && a.free <= 0;
 }
 
 /** H2: whether a builder may offer a held card, as a buy, at this price for a new copy. Unpriced is never offered. */
