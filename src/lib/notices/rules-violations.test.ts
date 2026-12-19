@@ -20,6 +20,11 @@ describe("rulesViolations", () => {
   it("counts a banned commander", () => {
     expect(rulesViolations([], [card("cmd", ["G"], false)]).notLegal).toEqual(["cmd"]);
   });
+
+  it("never reports a card not out yet (not_legal only until its street date)", () => {
+    const preview = { ...card("preview", ["G"], false), unreleased: true };
+    expect(rulesViolations([preview], [card("cmd", ["G"])]).notLegal).toEqual([]);
+  });
 });
 
 describe("the group order (F8)", () => {

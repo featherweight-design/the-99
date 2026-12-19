@@ -43,6 +43,8 @@ export type ProfileCardRow = {
   manaCost: string | null;
   quantity: number;
   commanderLegal: boolean;
+  /** `cards.unreleased`: not out yet, so `commanderLegal` false is not a ban (`isNotLegal`). Absent reads as out. */
+  unreleased?: boolean;
   layout: string;
 };
 
@@ -447,7 +449,7 @@ export function buildDeckProfile(input: ProfileInput): DeckProfile {
       detection: input.detection,
     },
     legality: {
-      banned: uniqueRefs(cards.filter((c) => !c.commanderLegal)),
+      banned: uniqueRefs(cards.filter((c) => !c.commanderLegal && !c.unreleased)),
       // A commander cannot violate its own identity, and including it would report every
       // mono-colour deck as illegal the moment its commander was folded into the rows.
       identityViolations: uniqueRefs(

@@ -8,7 +8,8 @@
  * identity violation of its own deck.
  */
 
-export type ViolationCard = { oracleId: string; commanderLegal: boolean; colorIdentity: readonly string[] };
+/** `unreleased` (`cards.unreleased`): a card not out yet is `not_legal` only until its street date, never "Not legal". */
+export type ViolationCard = { oracleId: string; commanderLegal: boolean; unreleased?: boolean; colorIdentity: readonly string[] };
 
 export type RulesViolations = {
   notLegal: string[];
@@ -26,7 +27,7 @@ export function rulesViolations(
   const seen = new Set<string>();
   const unique = all.filter((c) => (seen.has(c.oracleId) ? false : (seen.add(c.oracleId), true)));
   return {
-    notLegal: unique.filter((c) => !c.commanderLegal).map((c) => c.oracleId).sort(),
+    notLegal: unique.filter((c) => !c.commanderLegal && !c.unreleased).map((c) => c.oracleId).sort(),
     outsideColors: unique
       .filter((c) => !commanderIds.has(c.oracleId))
       .map((c) => ({ oracleId: c.oracleId, colors: c.colorIdentity.map((x) => x.toUpperCase()).filter((x) => !identity.has(x)) }))

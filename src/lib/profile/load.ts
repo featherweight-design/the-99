@@ -303,7 +303,7 @@ export async function loadDeckProfileFromHead(head: ProfileHead, _env: NodeJS.Pr
           layout: cards.layout,
           oracleText: cards.oracleText, keywords: cards.keywords, cmc: cards.cmc,
           colorIdentity: cards.colorIdentity, manaCost: cards.manaCost,
-          commanderLegal: cards.commanderLegal, gameChanger: cards.gameChanger,
+          commanderLegal: cards.commanderLegal, unreleased: cards.unreleased, gameChanger: cards.gameChanger,
           gameChangerCategory: cards.gameChangerCategory,
         })
         .from(cards)
@@ -336,6 +336,7 @@ export async function loadDeckProfileFromHead(head: ProfileHead, _env: NodeJS.Pr
       manaCost: card.manaCost,
       quantity: quantities.get(oracleId) ?? 1,
       commanderLegal: card.commanderLegal ?? false,
+      unreleased: card.unreleased ?? false,
     });
   }
 

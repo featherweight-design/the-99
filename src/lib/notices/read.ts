@@ -75,7 +75,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
  */
 export async function liveOffendingIds(tx: Tx, deckId: string, commanderIds: readonly string[]): Promise<string[]> {
   const rows = await tx
-    .select({ oracleId: cards.oracleId, commanderLegal: cards.commanderLegal, colorIdentity: cards.colorIdentity })
+    .select({ oracleId: cards.oracleId, commanderLegal: cards.commanderLegal, unreleased: cards.unreleased, colorIdentity: cards.colorIdentity })
     .from(cards)
     .where(sql`${cards.oracleId} in (
       select ${deckCards.oracleId} from ${deckCards} where ${deckCards.deckId} = ${deckId}::uuid
@@ -152,7 +152,7 @@ export async function loadDeckNotices(
 
   // VIOLATIONS: live, from the current cards and the commanders' identity.
   const facts = await db
-    .select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, commanderLegal: cards.commanderLegal, colorIdentity: cards.colorIdentity })
+    .select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, commanderLegal: cards.commanderLegal, unreleased: cards.unreleased, colorIdentity: cards.colorIdentity })
     .from(cards)
     .where(inArray(cards.oracleId, [...new Set([...currentIds, ...data.flatMap((d) => d.cards.map((c) => c.oracleId))])]));
   const byId = new Map(facts.map((f) => [f.oracleId, f]));

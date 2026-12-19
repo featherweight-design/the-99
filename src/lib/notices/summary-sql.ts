@@ -43,7 +43,7 @@ export function noticeSummarySql() {
     ),
     off as (
       select c.oracle_id from ${cards} c join cur on cur.oracle_id = c.oracle_id
-      where not c.commander_legal
+      where (not c.commander_legal and not c.unreleased)
          or (c.oracle_id <> ${decks}.commander_oracle_id
              and c.oracle_id is distinct from ${decks}.partner_oracle_id
              and not (c.color_identity <@ (select colors from ident)))

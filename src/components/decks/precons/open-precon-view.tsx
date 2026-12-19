@@ -253,7 +253,7 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
               row={row}
               cards={total}
               body={bodyCount}
-              illegal={[...new Set(cards.filter((c) => !c.legal && !c.isCommander).map((c) => c.name))]}
+              illegal={[...new Set(cards.filter((c) => !c.legal && !c.unreleased && !c.isCommander).map((c) => c.name))]}
               dockSummary={linked[0] ? copy.link.linked.dock(row.name, linked[0].deckName) : undefined}
               dockBeside={linkDeck("h-[48px] min-w-0 flex-1 rounded-[10px] px-[12px] text-[13px]")}
               // The chosen edition's own box and its own added date (a Collector's Edition add is its own entry).
@@ -319,7 +319,7 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
                 row,
                 cards: total,
                 body: bodyCount,
-                illegal: [...new Set(cards.filter((c) => !c.legal && !c.isCommander).map((c) => c.name))],
+                illegal: [...new Set(cards.filter((c) => !c.legal && !c.unreleased && !c.isCommander).map((c) => c.name))],
                 addedOn: edition === "collector" && precon.collector ? precon.collector.addedOn : precon.addedOn,
                 addFileName: edition === "collector" && precon.collector ? precon.collector.fileName : row.fileName,
               }}
