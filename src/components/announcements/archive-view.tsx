@@ -62,10 +62,12 @@ export function MonthHead({ ym, n, stuck = false }: { ym: Ym; n?: number; stuck?
 }
 
 /** The foot: how many are drawn of how many there are, and Show older; or the failure and Try again; or two skeleton rows. */
-export function ArchiveFoot({ shown, total, entry, onMore }: { shown: number; total: number; entry: Entry; onMore: () => void }) {
+export function ArchiveFoot({ shown, total, entry, onMore, lone = false }: { shown: number; total: number; entry: Entry; onMore: () => void; lone?: boolean }) {
+  // `lone`: nothing is drawn above it, so the box's own edge is its top and the foot draws no hairline of its own.
+  const top = lone ? "" : "[border-top:1px_solid_var(--border)]";
   if (entry.status === "loading") {
     return (
-      <div data-archive-loading role="status" aria-label={c.loading} className="[border-top:1px_solid_var(--border)]">
+      <div data-archive-loading role="status" aria-label={c.loading} className={top}>
         {[0, 1].map((i) => (
           <div key={i} aria-hidden className="grid grid-cols-[46px_minmax(0,1fr)] gap-x-[12px] px-[14px] py-[12px] [&+div]:[border-top:1px_solid_var(--border)]">
             <i className="block h-[64px] animate-pulse rounded-[4px] bg-[color:color-mix(in_srgb,var(--fg)_7%,transparent)]" />
@@ -82,7 +84,7 @@ export function ArchiveFoot({ shown, total, entry, onMore }: { shown: number; to
   if (entry.status === "failed") {
     // W3: the read's failure in its own box, the one line look (MutationError) with Try again beside it.
     return (
-      <DeckBoxFoot className="py-[10px]!">
+      <DeckBoxFoot className={`py-[10px]! ${lone ? "[border-top:0]!" : ""}`}>
         <div data-archive-failed>
           <FieldsFailed message={entry.items.length === 0 ? c.failedFirst : c.failedOlder} retryLabel={c.retry} onRetry={onMore} />
         </div>
@@ -255,7 +257,7 @@ export function ArchiveView({ kind: servedKind, anchor: servedAnchor, page, coun
         ) : groups.length === 0 ? (
           // Nothing drawn yet (the first read loading or failed): the foot stands in a box of its own.
           <DeckBox className={MONTH_BOX}>
-            <ArchiveFoot shown={entry.items.length} total={total} entry={entry} onMore={more} />
+            <ArchiveFoot shown={entry.items.length} total={total} entry={entry} onMore={more} lone />
           </DeckBox>
         ) : (
           groups.map((g, i) => (

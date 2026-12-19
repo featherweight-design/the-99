@@ -349,7 +349,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
           <div className="flex flex-none flex-col gap-[8px] md:flex-row md:items-center md:justify-between md:gap-[16px]">
             <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
               {/* The run is out: the press waits (K1), its look kept and the busy edge drawn, rather than going unavailable. */}
-              <button type="button" {...waiting(true)} className={`${PRESS_SIZE} flex-1 cursor-default border-0 bg-[color:var(--fg)] font-sans font-semibold text-[color:var(--bg)] md:flex-none`}>{copy.strategy.press(runStrategy)}</button>
+              <button type="button" {...waiting(true)} className={`${PRIMARY_PRESS} flex-1 cursor-default! md:flex-none`}>{copy.strategy.press(runStrategy)}</button>
             </div>
             <p className="m-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:order-1 md:flex-1">{copy.wait.held}</p>
           </div>
