@@ -9,6 +9,7 @@ import type { StoredPair, UpgradeDrop } from "../precons/upgrade/validate";
 import { recordLate, RunSupersededError } from "../tuning/run-store";
 import { applyGuidedPairsIn } from "./apply";
 import { GUIDED_UNITS, type PoolMode } from "./constants";
+import type { HeldBuys } from "./held-buys";
 
 /**
  * Guided build's writes and reads. SERVER-ONLY: it imports the database. The shape is Upgrade this precon's store
@@ -161,6 +162,9 @@ export type GuidedState = {
   /** The words the run was given (tags in the wire form), what a retry sends again; null when none. */
   direction: string | null;
   errorClass: string | null;
+  /** Held copies L3: the finished run's buys another deck holds (`heldBuysOf`), read beside the run, never stored. Absent
+   *  or null: none, or the read failed. */
+  heldBuys?: HeldBuys | null;
 };
 
 /**

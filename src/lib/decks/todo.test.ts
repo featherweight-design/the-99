@@ -9,6 +9,7 @@ const MAKES: Record<TodoKind, Partial<TodoFacts>> = {
   fillFailed: { filled: false, cards: 0 },
   unresolved: { unresolved: 2 },
   over: { over: 1 },
+  heldIn: { heldIn: true },
   spokenForTwice: { spokenForTwice: 1 },
   lastN: { openSlots: 12, candidates: 151 },
   ranOut: { openSlots: 12, candidates: 0 },
@@ -53,6 +54,14 @@ describe("deckTodo", () => {
 
   it("never makes spoken for twice the next step, even alone", () => {
     expect(deckTodo(facts("spokenForTwice")).next).toBeNull();
+  });
+
+  it("never makes held in the next step, and draws it above spoken for twice (held copies P1)", () => {
+    expect(deckTodo(facts("heldIn")).rows).toEqual([{ kind: "heldIn", next: false }]);
+    expect(order(facts("pending", "spokenForTwice", "heldIn", "over"))).toEqual([
+      "over", "heldIn", "spokenForTwice", "pending",
+    ]);
+    expect(order(facts("heldIn", "spokenForTwice"))).toEqual(["heldIn", "spokenForTwice"]);
   });
 
   it("puts spoken for twice right after the next step, then warnings, then actions", () => {

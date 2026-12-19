@@ -856,8 +856,29 @@ describe("Shopping's predicate: unowned, or owned and over-committed", () => {
       screen.getByText(recommendationsCopy.shopping.spokenForGroupLabel),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(recommendationsCopy.shopping.spokenForGroupClause("1")),
+      screen.getByText(recommendationsCopy.shopping.spokenForInClause("1", "Atraxa")),
     ).toBeInTheDocument();
+  });
+
+  it("splits Spoken for by holding deck, most first, and puts cards several decks hold last (held copies L1)", () => {
+    const tatyova = { id: "d3", name: "Tatyova Lands", quantity: 1, mature: true, pending: false, commander: false, senior: true };
+    const atraxa = { id: "d2", name: "Atraxa", quantity: 1, mature: true, pending: false, commander: false, senior: true };
+    const inTatyova = spokenForCard({
+      oracleId: "growth", name: "Growth Spiral", role: "ramp",
+      availability: { owned: 1, hard: 2, soft: 0, free: -1, claims: [tatyova] },
+    });
+    const across = spokenForCard({
+      oracleId: "rhystic", name: "Rhystic Study", role: "draw",
+      availability: { owned: 1, hard: 3, soft: 0, free: -2, claims: [atraxa, tatyova] },
+    });
+    renderDecklist([rampSpokenFor, drawSpokenFor, inTatyova, across]);
+    const clauses = [
+      recommendationsCopy.shopping.spokenForInClause("2", "Atraxa"),
+      recommendationsCopy.shopping.spokenForInClause("1", "Tatyova Lands"),
+      recommendationsCopy.shopping.spokenForAcrossClause("1", 2),
+    ].map((t) => screen.getByText(t));
+    expect(clauses[0].compareDocumentPosition(clauses[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(clauses[1].compareDocumentPosition(clauses[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("speaks only of second copies when nothing on the list is unowned", () => {
@@ -901,16 +922,18 @@ describe("Shopping's predicate: unowned, or owned and over-committed", () => {
     expect(rows).toHaveLength(2);
   });
 
-  // Count-only is the list's own ruling, not a side effect of having a figure to
-  // sit beside. A claiming deck's name surfacing only during an EDHREC outage
-  // would make the ruling look like a rendering accident.
+  // Count-only is the row's own ruling (#354), not a side effect of having a figure
+  // to sit beside. Since held copies L1 the deck is named once, in its Spoken for
+  // group's clause, and never on a row, with figures or without.
   it.each([
     ["with figures", { "smothering-tithe": 42 }],
     ["with EDHREC unreachable", null],
-  ] as const)("never names the claiming deck on a row, %s", (_label, shoppingFigures) => {
+  ] as const)("never names the claiming deck on a row, only in its group, %s", (_label, shoppingFigures) => {
     renderDecklist([rampUnowned, rampSpokenFor], { shoppingFigures });
 
-    expect(screen.queryByText(/Atraxa/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Atraxa/).map((el) => el.textContent)).toEqual([
+      recommendationsCopy.shopping.spokenForInClause("1", "Atraxa"),
+    ]);
   });
 });
 
@@ -976,7 +999,7 @@ describe("Removing a card from Shopping leaves its undo row in place", () => {
       screen.getByText(recommendationsCopy.shopping.introSplit("2", "1", "1")),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(recommendationsCopy.shopping.spokenForGroupClause("1")),
+      screen.getByText(recommendationsCopy.shopping.spokenForInClause("1", "Atraxa")),
     ).toBeInTheDocument();
     expect(
       screen.getByText(recommendationsCopy.shopping.groupGap("1", "1", "2")),
@@ -1461,6 +1484,13 @@ describe("receiptHome", () => {
     expect(receiptHome(rampUnowned, "role")).toEqual({ key: "ramp", label: "Ramp" });
     const land = makeCard({ oracleId: "plateau", name: "Plateau", role: "land", owned: false, typeLine: "Land", cardTypeGroup: "Lands" });
     expect(receiptHome(land, "role")).toEqual({ key: "other", label: "Other" });
+  });
+
+  it("files a spoken-for cut in its holding deck's Spoken for group (held copies L1)", () => {
+    expect(receiptHome(rampSpokenFor, "role")).toEqual({
+      key: "spoken-for:d2",
+      label: recommendationsCopy.shopping.spokenForGroupLabel,
+    });
   });
 
   it("files a spoken-for cut in the pinned spoken-for group, never its role", () => {

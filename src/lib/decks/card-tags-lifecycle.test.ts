@@ -31,7 +31,7 @@ describe("every Undo that re-inserts a card wakes its tags before the insert", (
     ["src/app/decks/actions.ts", "restoreAutoCards", "reviveDormantTags(tx, deckId, [...byId.keys()])"],
     ["src/lib/tuning/cuts-verdicts.ts", "undoCutItem", "reviveDormantTags(tx, deckId, [oracleId])"],
     ["src/lib/swaps/draft-swap.ts", "restoreSwap", "reviveDormantTags(tx, deckId, [cutOracleId])"],
-    ["src/lib/tuning/v2/apply-set.ts", "undoPull", "reviveDormantTags(tx, p.sourceDeckId, [p.oracleId])"],
+    ["src/lib/decks/pull-undo.ts", "undoPullInTx", "reviveDormantTags(tx, p.sourceDeckId, [p.oracleId])"],
     ["src/lib/commander-change/undo-write.ts", "writeUndoPartnerAdd", "reviveDormantTags(tx, deckId, [cutOracleId])"],
     ["src/lib/decks/add-card.ts", "addCardToDeckFor", "reviveDormantTags(tx, deckId, [oracleId])"],
   ];

@@ -63,7 +63,9 @@ import { PreconSuggestion } from "./precons/precon-suggestion";
 import { LinkPreconRow } from "./precons/precon-link-dialogs";
 import { UpdateStrip } from "./update-strip";
 import type { ArrivalPrintings, UpdateArrivalState } from "../../lib/decks/arrival";
-import { FillFailedRow, OverRow, PendingRow, SpokenForTwiceRow, TodoCard, UnresolvedRow } from "./todo-card";
+import { FillFailedRow, HeldInDeckRow, OverRow, PendingRow, SpokenForTwiceRow, TodoCard, UnresolvedRow } from "./todo-card";
+import { HeldPullToast } from "./held-pull-toast";
+import type { PulledCard } from "../../lib/decks/pull-many";
 import { deckTodo } from "../../lib/decks/todo";
 import { CardFan } from "../marks";
 import { Crown } from "../ui/crown";
@@ -146,6 +148,7 @@ import { findingArtOf, ledgerAvailabilityOf, runFiguresOf } from "../../lib/deck
 import { LabelRowsProvider } from "./label-rows-context";
 import { useIsDesktop } from "../ui/use-is-desktop";
 import type { ProvenanceForm } from "../../lib/decks/price";
+import { heldRow } from "../../lib/decks/held-row";
 import type { TopOffCandidateWithFacts } from "../../lib/decks/last-slots";
 import { proxiedCardCount } from "../../lib/decks/proxy-count";
 import { NoticesBody } from "./notices-body";
@@ -1232,6 +1235,10 @@ export function BuilderShell({
       overCommittedCard: overCommitted === 1 ? lone : null,
     };
   }, [deck.cards, deck.built, deck.ownedCount, bodySize]);
+  // Held copies P1 (R2): the ONE other deck holding 3 or more of this list's spoken-for cards, its Pull these row
+  // (`heldRow`). Off the server list, like `commitments`.
+  const heldInRow = useMemo(() => heldRow(deck.cards, draft, newestAsOf), [deck.cards, draft, newestAsOf]);
+  const [heldPulled, setHeldPulled] = useState<{ n: number; deckId: string; deckName: string; pulled: PulledCard[] } | null>(null);
   // The other-drafts sheet leaves with its claims: a later refresh that claims again must not
   // reopen a sheet nobody pressed. Adjusted during render, like the `pass` case above.
   if (passSheet?.kind === "drafts" && commitments.softClaimed === 0) setPassSheet(null);
@@ -1875,6 +1882,17 @@ export function BuilderShell({
           <span className="sr-only" aria-live="polite" aria-atomic="true">
             {announcement}
           </span>
+          {/* Pull these' receipt, with its Undo (held copies P3). */}
+          {heldPulled && (
+            <HeldPullToast
+              key={heldPulled.n}
+              sourceDeckId={heldPulled.deckId}
+              askingDeckId={deck.id}
+              deckName={heldPulled.deckName}
+              pulled={heldPulled.pulled}
+              onDone={() => setHeldPulled(null)}
+            />
+          )}
           {/* A failed removal (deck messages A1) is the deck toast: one at a time, a newer replaces it, no press. */}
           {latestRemoveFailure && (
             <DeckRefusalToast
@@ -2030,8 +2048,10 @@ export function BuilderShell({
                 pending: draft !== null && draft.version !== null && draftHasChanges,
                 // The optimistic count, as the header's figure is: the row leaves the instant a cut lands.
                 over: built - bodySize,
-                // The server list, as the band read it: a just-added card has no availability yet.
-                spokenForTwice: commitments.overCommitted,
+                // The server list, as the band read it: a just-added card has no availability yet. A pull row
+                // takes its cards off the spoken-for row (held copies P1).
+                heldIn: heldInRow !== null,
+                spokenForTwice: heldInRow ? heldInRow.rest : commitments.overCommitted,
               })}
               deckName={deck.name}
               target="tour:deck-next"
@@ -2102,10 +2122,22 @@ export function BuilderShell({
                     // N2b (discovery R3): opens Proposed cuts in the Tuning tab (tool discovery B2).
                     onProposedCuts={proposedCutsPress}
                   />
+                ) : row.kind === "heldIn" && heldInRow ? (
+                  <HeldInDeckRow
+                    key={heldInRow.deck.id}
+                    count={heldInRow.count}
+                    deck={heldInRow.deck}
+                    buy={heldInRow.buy}
+                    sourceDeckId={heldInRow.deck.id}
+                    askingDeckId={deck.id}
+                    oracleIds={heldInRow.pull}
+                    onPulled={(r) => setHeldPulled((prev) => ({ n: (prev?.n ?? 0) + 1, deckId: heldInRow.deck.id, ...r }))}
+                  />
                 ) : row.kind === "spokenForTwice" ? (
                   <SpokenForTwiceRow
-                    count={commitments.overCommitted}
-                    card={commitments.overCommittedCard}
+                    count={heldInRow ? heldInRow.rest : commitments.overCommitted}
+                    card={heldInRow ? heldInRow.restCard : commitments.overCommittedCard}
+                    more={heldInRow !== null}
                     // No press while the Shopping list is what the player is looking at: it would point at the
                     // screen they are already on. From Consider it makes two switches, like `seeUnresolved`.
                     onShowShopping={

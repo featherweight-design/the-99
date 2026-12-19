@@ -24,6 +24,7 @@ import {
 import { resolveTableSeatsIn } from "../../lib/social/rule-zero-log";
 import { placedCardsOf } from "../../lib/decks/costs-of";
 import { isUuid } from "../../lib/uuid";
+import { availabilityCopy } from "../../lib/copy/availability";
 import { loadAvailability } from "../../lib/decks/availability-query";
 import { pullSources } from "../../lib/decks/availability";
 import {
@@ -70,6 +71,7 @@ import { resolveBoxText } from "../../lib/cards/tagged-text";
 import { NOTES_TAGS_MAX } from "../../lib/tuning/limits";
 import { pruneOrphanProxies } from "../../lib/decks/prune-proxies";
 import { lockDecksInOrder, pullClaimants, pullInTx } from "../../lib/decks/pull";
+import { pullManyFromDeck, undoPullMany, type PulledCard } from "../../lib/decks/pull-many";
 import { notLiveLocked, pruneOrphanLocks, reviveDormantTags } from "../../lib/decks/locks";
 import { pruneOrphanAssignments } from "../../lib/decks/prune-assignments";
 import { lockPendingClaims } from "../../lib/decks/pending-picks";
@@ -1924,6 +1926,50 @@ export async function pullCardFromDeck(
     // read. The caller draws the pull and says nothing about buying.
     return { ok: true, buy: null, total: null };
   }
+}
+
+/**
+ * Pull these (held copies P2): every card of the asking deck's list that one other deck holds, pulled in one write
+ * (`pullManyFromDeck`). Cards the pull refuses are passed by silently; refused only when nothing moved. Returns what the
+ * toast's Undo hands back to `undoPullCardsFromDeck`.
+ */
+export async function pullCardsFromDeck(
+  sourceDeckId: string,
+  askingDeckId: string,
+  oracleIds: string[],
+): Promise<
+  | { ok: true; count: number; deckName: string; pulled: PulledCard[] }
+  | { ok: false; message: string }
+> {
+  const userId = await requireUserId();
+  if (!isUuid(sourceDeckId) || !isUuid(askingDeckId) || !Array.isArray(oracleIds) || !oracleIds.every(isUuid)) {
+    return { ok: false, message: deckRefusalCopy.cardNotFound };
+  }
+  const result = await pullManyFromDeck({ userId, sourceDeckId, askingDeckId, oracleIds });
+  if (!result.ok) return result;
+  for (const id of result.claimants) revalidateClaims(id, userId);
+  return { ok: true, count: result.pulled.length, deckName: result.deckName, pulled: result.pulled };
+}
+
+/** Pull these' Undo: every card back in its deck as it was, or none (`undoPullMany`). A refusal names that deck. */
+export async function undoPullCardsFromDeck(
+  sourceDeckId: string,
+  askingDeckId: string,
+  pulled: PulledCard[],
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const userId = await requireUserId();
+  if (!isUuid(sourceDeckId) || !isUuid(askingDeckId) || !Array.isArray(pulled)) {
+    return { ok: false, message: deckRefusalCopy.deckNotFound };
+  }
+  const result = await undoPullMany({ userId, sourceDeckId, askingDeckId, pulled });
+  if (!result.ok) {
+    return {
+      ok: false,
+      message: result.deckName === null ? deckRefusalCopy.deckNotFound : availabilityCopy.deckSummary.heldIn.undoRefused(result.deckName),
+    };
+  }
+  for (const id of result.claimants) revalidateClaims(id, userId);
+  return { ok: true };
 }
 
 /**

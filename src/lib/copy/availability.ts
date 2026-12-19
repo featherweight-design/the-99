@@ -211,6 +211,28 @@ export const availabilityCopy = {
     /** The row's press: the visible verb, and its full name (row 8). */
     press: "Shopping",
     pressAria: (cardCount: number) => (cardCount === 1 ? "See it in Shopping" : "See them in Shopping"),
+    /** Held copies P1 (R2): the rest of the spoken-for cards, under the one pull row. Never "1 more cards". */
+    headingMore: (cardCount: number) =>
+      cardCount === 1 ? "1 more card is spoken for twice" : `${cardCount} more cards are spoken for twice`,
+    /** Held copies P1–P3 (R2): the one deck holding 3 or more of this list's spoken-for cards, and its Pull these. */
+    heldIn: {
+      title: (cardCount: number, deck: string) => `${cardCount} cards are in ${deck}`,
+      /** `buy`: what second copies of those cards would cost, already formatted. */
+      body: (buy: string) => `Pull them, or buy copies for ${buy}.`,
+      press: "Pull these",
+      pressAria: (cardCount: number, deck: string) =>
+        cardCount === 1 ? `Pull 1 card from ${deck}` : `Pull ${cardCount} cards from ${deck}`,
+      /** The press threw (a network or database failure): nothing moved, and the row stays. */
+      failed: "We couldn’t pull those. Nothing moved.",
+      /** The receipt counts only what moved (P2). */
+      toast: (cardCount: number, deck: string) => `${cardCount} pulled from ${deck}`,
+      undo: "Undo",
+      /** Spoken while the Undo waits (the button keeps its word and draws the busy edge). */
+      undoing: "Undoing…",
+      undone: (cardCount: number, deck: string) => `${cardCount} back in ${deck}`,
+      /** The Undo refused because that deck moved on since (its draft committed, or a pulled card's row edited). */
+      undoRefused: (deck: string) => `Couldn’t undo: ${deck} has changed since the pull. Nothing changed.`,
+    },
   },
 
   // The quick-add row's accessible name lives on the shipped signature in

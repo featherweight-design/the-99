@@ -6,6 +6,7 @@ import { requireUserId } from "../../lib/auth";
 import { requestFlags } from "../../lib/flags/request";
 import { loadGuidedOffer, type GuidedOffer } from "../../lib/guided/offer";
 import { beginGuided, type GuidedBegin, type GuidedPicks } from "../../lib/guided/run";
+import { heldBuysOf } from "../../lib/guided/held-buys";
 import { readGuidedState, reapGuided, type GuidedState } from "../../lib/guided/store";
 import { revalidateClaims } from "../../lib/decks/revalidate-claims";
 import { preconUpgradeEnabled } from "../../lib/precons/upgrade/flag";
@@ -37,7 +38,10 @@ export async function readGuidedStateAction(deckId: string): Promise<GuidedState
   const env = await requestFlags(userId);
   if (!preconUpgradeEnabled(env) || !isUuid(deckId)) return null;
   await reapGuided(userId, deckId);
-  return readGuidedState(userId, deckId);
+  const run = await readGuidedState(userId, deckId);
+  // Held copies L3: only a finished run is drawn as the Ready screen, so only it pays for the claim read.
+  if (run && (run.state === "done" || run.state === "short")) return { ...run, heldBuys: await heldBuysOf(userId, deckId, run.pairs) };
+  return run;
 }
 
 /**

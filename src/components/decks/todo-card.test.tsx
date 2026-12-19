@@ -11,7 +11,8 @@ import { COMMITTED } from "./__fixtures__/draft-state";
 import type { TargetId } from "../../lib/discovery/targets";
 import { deckTodo, type TodoFacts } from "../../lib/decks/todo";
 
-vi.mock("../../app/decks/actions", () => ({ fillDeck: vi.fn() }));
+const pullCardsFromDeck = vi.hoisted(() => vi.fn());
+vi.mock("../../app/decks/actions", () => ({ fillDeck: vi.fn(), pullCardsFromDeck }));
 // Every moment anchor a row asks for, so M3's one registration can be counted.
 const anchors = vi.hoisted(() => [] as { id: string; eligible: boolean }[]);
 vi.mock("../moments/moments-provider", () => ({
@@ -21,7 +22,7 @@ vi.mock("../moments/moments-provider", () => ({
   },
 }));
 
-const { TodoCard, FillFailedRow, UnresolvedRow, PendingRow, OverRow, SpokenForTwiceRow } = await import("./todo-card");
+const { TodoCard, FillFailedRow, UnresolvedRow, PendingRow, OverRow, SpokenForTwiceRow, HeldInDeckRow } = await import("./todo-card");
 
 const copy = deckVersioningCopy.todoCard;
 const fill = recommendationsCopy.fill;
@@ -249,5 +250,72 @@ describe("SpokenForTwiceRow", () => {
     expect(screen.queryByText(copy.nextStep)).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText(s.heading(2)).className).toContain("var(--avail-over-fg)");
+  });
+});
+
+describe("HeldInDeckRow (held copies P1-P3)", () => {
+  const h = availabilityCopy.deckSummary.heldIn;
+  const row = (onPulled = vi.fn()) =>
+    render(
+      <HeldInDeckRow
+        count={12}
+        deck={{ id: "elves", name: "Elves" }}
+        buy="$61.42"
+        sourceDeckId="elves"
+        askingDeckId="thranduil"
+        oracleIds={["a", "b", "c"]}
+        onPulled={onPulled}
+      />,
+    );
+
+  it("names the deck and the price, and is never the next step", () => {
+    row();
+    expect(screen.getByText(h.title(12, "Elves"))).toBeInTheDocument();
+    expect(screen.getByText(h.body("$61.42"))).toBeInTheDocument();
+    expect(screen.queryByText(copy.nextStep)).toBeNull();
+    expect(screen.getByRole("button", { name: h.pressAria(3, "Elves") })).toBeInTheDocument();
+  });
+
+  it("waits with its look kept and the busy edge, then hands the pull to the caller", async () => {
+    let answer: (v: unknown) => void = () => {};
+    pullCardsFromDeck.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    const onPulled = vi.fn();
+    row(onPulled);
+    const press = screen.getByRole("button", { name: h.pressAria(3, "Elves") });
+    fireEvent.click(press);
+    expect(press).toHaveAttribute("aria-busy", "true");
+    expect(press).toHaveAttribute("aria-disabled", "true");
+    expect(press).not.toBeDisabled();
+    expect(press.querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(pullCardsFromDeck).toHaveBeenCalledWith("elves", "thranduil", ["a", "b", "c"]);
+    answer({ ok: true, count: 11, deckName: "Elves", pulled: [] });
+    await waitFor(() => expect(onPulled).toHaveBeenCalledWith({ deckName: "Elves", pulled: [] }));
+  });
+
+  it("puts a refusal under the row (W3), the press back at rest", async () => {
+    pullCardsFromDeck.mockResolvedValueOnce({ ok: false, message: "That card is locked." });
+    row();
+    const press = screen.getByRole("button", { name: h.pressAria(3, "Elves") });
+    fireEvent.click(press);
+    expect(await screen.findByRole("alert")).toHaveTextContent("That card is locked.");
+    expect(press).not.toHaveAttribute("aria-busy");
+  });
+
+  it("says nothing moved when the press throws", async () => {
+    pullCardsFromDeck.mockRejectedValueOnce(new Error("network"));
+    row();
+    fireEvent.click(screen.getByRole("button", { name: h.pressAria(3, "Elves") }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(h.failed);
+  });
+});
+
+describe("SpokenForTwiceRow under a pull row", () => {
+  it("says how many more, and still names a lone card", () => {
+    const s = availabilityCopy.deckSummary;
+    const { unmount } = render(<SpokenForTwiceRow count={3} card={null} more />);
+    expect(screen.getByText(s.headingMore(3))).toBeInTheDocument();
+    unmount();
+    render(<SpokenForTwiceRow count={1} card={{ name: "Sol Ring", deckCount: 2, ownedQty: 1 }} more />);
+    expect(screen.getByText(s.headingOne("Sol Ring"))).toBeInTheDocument();
   });
 });

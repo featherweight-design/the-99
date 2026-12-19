@@ -137,6 +137,13 @@ export const guidedBuildCopy = {
       ? `No cards could be sharpened at bracket ${bracket}, so both credits are back.`
       : `Only ${cardCount} ${cardCount === 1 ? "card" : "cards"} could be sharpened at bracket ${bracket}, so both credits are back. ${cardCount === 1 ? "It is" : `The ${cardCount} are`} in the deck.`),
       open: (deck: string) => `Open ${deck}`,
+      /** Held copies L3 (H6): the run's buys that another deck holds, named. */
+      heldIn: (cardCount: number, deck: string) => (cardCount === 1
+        ? `1 card to buy is in ${deck}. Pull it from the deck instead.`
+        : `${cardCount} cards to buy are in ${deck}. Pull them from the deck instead.`),
+      heldAcross: (cardCount: number, deckCount: number) => (cardCount === 1
+        ? `1 card to buy is in ${deckCount} of your decks. Pull it from the deck instead.`
+        : `${cardCount} cards to buy are in ${deckCount} of your decks. Pull them from the deck instead.`),
     },
   },
   /** On the deck's page while the run is going, and after it came up short or failed (G6). */

@@ -10,8 +10,8 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import Link from "next/link";
-import { Fragment, type ReactNode, type Ref, useEffect, useRef, useTransition } from "react";
-import { fillDeck } from "../../app/decks/actions";
+import { Fragment, type ReactNode, type Ref, useEffect, useRef, useState, useTransition } from "react";
+import { fillDeck, pullCardsFromDeck } from "../../app/decks/actions";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
@@ -23,6 +23,9 @@ import type { Todo, TodoRow as TodoRowFact } from "../../lib/decks/todo";
 import { changeCount, type DraftState } from "../../lib/decks/draft-shape";
 import { useChangeCommander } from "./change-commander-context";
 import { AvailabilityGlyph } from "../ui/availability-marker";
+import { BusyEdge, waiting } from "../ui/pending-mark";
+import { MutationError } from "../ui/mutation-error";
+import type { PulledCard } from "../../lib/decks/pull-many";
 import { useMomentAnchor } from "../moments/moments-provider";
 import { footHasSegments, TodoFoot, type TodoFootFacts } from "./todo-foot";
 import { TargetBox } from "../discovery/targets-provider";
@@ -103,7 +106,12 @@ export interface TodoRowProps {
     expanded?: boolean;
     controls?: string;
     describedBy?: string;
+    /** The press is waiting on its write (pending pattern K2): it keeps its look, takes `aria-busy` and
+     *  `aria-disabled` (never native `disabled`) and draws the busy edge. */
+    busy?: boolean;
   };
+  /** A refusal of the row's own press, as a line under the row's words (W3). */
+  error?: string | null;
   /** The press's element, for a caller that moves focus to it or anchors a moment on it. A prop of its
    *  own rather than a field of `press`, so reading `press` during render never reads a ref. */
   pressRef?: Ref<HTMLButtonElement>;
@@ -116,7 +124,7 @@ export interface TodoRowProps {
 /** The danger tint a warning's mark sits on. Named, because the spoken-for-twice glyph's seam is drawn in it. */
 export const WARNING_TINT = "color-mix(in srgb, var(--danger) 16%, var(--bg))";
 
-export function TodoRow({ tone, markTone, mark, title, body, next, press, pressRef, titleRef }: TodoRowProps) {
+export function TodoRow({ tone, markTone, mark, title, body, next, press, pressRef, titleRef, error }: TodoRowProps) {
   const pressClass = [
     "flex-none flex items-center justify-center gap-[5px] w-[96px] md:w-[132px] h-[36px] rounded-[8px]",
     "font-sans font-semibold text-[12.5px] whitespace-nowrap no-underline cursor-pointer disabled:cursor-default disabled:opacity-50",
@@ -186,6 +194,7 @@ export function TodoRow({ tone, markTone, mark, title, body, next, press, pressR
             {body}
           </p>
         )}
+        {error ? <div className="md:basis-full"><MutationError message={error} /></div> : null}
       </div>
       {!press ? null : press.href ? (
         <Link href={press.href} aria-label={press.name} className={pressClass}>
@@ -194,16 +203,19 @@ export function TodoRow({ tone, markTone, mark, title, body, next, press, pressR
       ) : (
         <button
           type="button"
-          onClick={press.onPress}
+          onClick={press.busy ? undefined : press.onPress}
           ref={pressRef}
           disabled={press.disabled}
           aria-label={press.name}
           aria-expanded={press.expanded}
           aria-controls={press.controls}
           aria-describedby={press.describedBy}
-          className={pressClass}
+          {...waiting(press.busy === true)}
+          // Waiting, the press is its own box (`relative`) so the busy edge draws on it, not across the phone's row.
+          className={press.busy ? `${pressClass} relative after:hidden` : pressClass}
         >
           {face}
+          <BusyEdge busy={press.busy === true} />
         </button>
       )}
     </div>
@@ -348,8 +360,10 @@ export function OverRow({ over, bodySize, next, onProposedCuts }: {
  * it is fixed by buying, or by changing another deck. `Shopping` is absent while the Shopping list
  * is what the player is looking at.
  */
-export function SpokenForTwiceRow({ count, card, onShowShopping }: {
+export function SpokenForTwiceRow({ count, card, onShowShopping, more = false }: {
   count: number;
+  /** A pull row stands above it (held copies P1): these are the rest. One card is still named. */
+  more?: boolean;
   card: { name: string; deckCount: number; ownedQty: number } | null;
   onShowShopping?: () => void;
 }) {
@@ -359,10 +373,62 @@ export function SpokenForTwiceRow({ count, card, onShowShopping }: {
     <TodoRow
       tone="warning"
       mark={<AvailabilityGlyph state="over" seam={WARNING_TINT} />}
-      title={named ? s.headingOne(card.name) : s.heading(count)}
+      title={named ? s.headingOne(card.name) : more ? s.headingMore(count) : s.heading(count)}
       body={named ? s.bodyOne(card.deckCount, card.ownedQty) : count === 1 ? null : s.bodyManyShort}
       next={false}
       press={onShowShopping && { label: s.press, name: s.pressAria(count), onPress: onShowShopping }}
     />
+  );
+}
+
+/**
+ * Held copies P1–P3: one other deck holds 3 or more of this list's spoken-for cards (the Thranduil-from-Elves case). The
+ * spoken-for row's family, naming the deck; its one press pulls every card it can (`pullCardsFromDeck`: locked cards and
+ * that deck's commander are passed by silently), in one write with one Undo, which the caller's toast holds. Waits: the
+ * press keeps its look and draws the busy edge; a refusal is a line under the row (W3) with the press back at rest.
+ */
+export function HeldInDeckRow({ count, deck, buy, sourceDeckId, askingDeckId, oracleIds, onPulled }: {
+  count: number;
+  deck: { id: string; name: string };
+  /** What second copies of those cards would cost, formatted; null when none could be priced. */
+  buy: string | null;
+  sourceDeckId: string;
+  askingDeckId: string;
+  /** The cards to pull: the ones that deck can give up. */
+  oracleIds: string[];
+  onPulled: (result: { deckName: string; pulled: PulledCard[] }) => void;
+}) {
+  const h = availabilityCopy.deckSummary.heldIn;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function pull() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await pullCardsFromDeck(sourceDeckId, askingDeckId, oracleIds);
+      if (!result.ok) setError(result.message);
+      else onPulled({ deckName: result.deckName, pulled: result.pulled });
+    } catch (e) {
+      captureClientError("deck.pull-held", e);
+      setError(h.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+  // The receipt's Undo takes focus from anything inside this wrapper (`HeldPullToast`): the row leaves with the pull.
+  return (
+    <div data-held-row="" className="contents">
+      <TodoRow
+        tone="warning"
+        mark={<AvailabilityGlyph state="over" seam={WARNING_TINT} />}
+        title={h.title(count, deck.name)}
+        body={buy === null ? null : h.body(buy)}
+        next={false}
+        error={error}
+        // The name counts what the press asks to move: a locked card or that deck's commander is counted in the title only.
+        press={{ label: h.press, name: h.pressAria(oracleIds.length, deck.name), onPress: () => void pull(), busy }}
+      />
+    </div>
   );
 }
