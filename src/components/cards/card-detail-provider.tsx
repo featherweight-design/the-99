@@ -1171,6 +1171,10 @@ export function CardDetailProvider({
       shownRef.current = back.card.oracleId;
       setCard(back.card);
       setSiblingList(back.siblings);
+      // Back at the position it was lifted from, so a card listed twice keeps its key and its count.
+      slotRef.current = back.at;
+      setSlot(back.at);
+      askedSlot.current = null;
       setOpenAt(back.openAt);
       setDoor(back.door);
       // A card opened from the sheet took the opener slot; the card coming back takes its own, and

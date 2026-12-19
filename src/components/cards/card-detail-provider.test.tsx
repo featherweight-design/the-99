@@ -2419,7 +2419,7 @@ describe("a list of printings", () => {
   });
 });
 
-// One card's printings side by side (a set searched to Nemata: #209, #308, #349). Every page lands on the same oracle id,
+// One card's printings side by side, as a set searched to one card lists them (Hugh's case: Nemata at #209, #308, #349). Every page lands on the same oracle id,
 // and under one mount key the modal never remounted, so the band stayed where the swipe left it (the carousel froze).
 describe("a list of one card's printings", () => {
   const at = (n: string) => ({ setCode: "DMU", collectorNumber: n, imageUri: `https://cards.scryfall.io/dmu-${n}.jpg`, scryfallId: `s-dmu-${n}` });
