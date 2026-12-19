@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
+import { DECK_GROUPING_ARIA } from "../../lib/copy/deck-sort";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import type { BrowseCard } from "../../lib/collection/browse";
 import type { Availability } from "../../lib/decks/availability";
@@ -590,8 +591,10 @@ describe("ReviewChanges", () => {
     );
     expect(screen.getByText(deckVersioningCopy.review.chipShort)).toBeTruthy();
     expect(screen.getByText("2")).toBeTruthy();
-    expect(screen.queryAllByRole("radiogroup")).toEqual([]);
-    expect(screen.queryAllByRole("radio")).toEqual([]);
+    // The one radiogroup is the page's Group switch (review R1); no row draws a picker.
+    const groups = screen.queryAllByRole("radiogroup");
+    expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual([DECK_GROUPING_ARIA]);
+    expect(screen.queryAllByRole("radio").filter((r) => !groups[0].contains(r))).toEqual([]);
   });
 
   // The pair goes inside the row the card is already named on. A caption under
@@ -850,8 +853,11 @@ describe("ReviewChanges", () => {
         deckVersioningCopy.review.footerUnknown(CARD_COUNT, STATE.removes.length),
       ),
     ).toBeTruthy();
-    // No purchase term: a nought would read as "nothing to buy" on a read nobody made.
-    expect(document.body.textContent).not.toMatch(/\d+ to buy/);
+    // No purchase term: a nought would read as "nothing to buy" on a read nobody made. Read
+    // off the footer itself: the shared live region outlives earlier tests' announcements.
+    expect(
+      screen.getByText(deckVersioningCopy.review.footerUnknown(CARD_COUNT, STATE.removes.length)).textContent,
+    ).not.toMatch(/to buy/);
   });
 
   // Two short type groups used to share a line as ~276px sub-columns, which saved
