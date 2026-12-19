@@ -922,16 +922,18 @@ describe("Shopping's predicate: unowned, or owned and over-committed", () => {
     expect(rows).toHaveLength(2);
   });
 
-  // Count-only is the list's own ruling, not a side effect of having a figure to
-  // sit beside. A claiming deck's name surfacing only during an EDHREC outage
-  // would make the ruling look like a rendering accident.
+  // Count-only is the row's own ruling (#354), not a side effect of having a figure
+  // to sit beside. Since held copies L1 the deck is named once, in its Spoken for
+  // group's clause, and never on a row, with figures or without.
   it.each([
     ["with figures", { "smothering-tithe": 42 }],
     ["with EDHREC unreachable", null],
-  ] as const)("never names the claiming deck on a row, %s", (_label, shoppingFigures) => {
+  ] as const)("never names the claiming deck on a row, only in its group, %s", (_label, shoppingFigures) => {
     renderDecklist([rampUnowned, rampSpokenFor], { shoppingFigures });
 
-    expect(screen.queryByText(/Atraxa/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Atraxa/).map((el) => el.textContent)).toEqual([
+      recommendationsCopy.shopping.spokenForInClause("1", "Atraxa"),
+    ]);
   });
 });
 
