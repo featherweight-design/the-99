@@ -508,7 +508,8 @@ describe("ReplaceFlow · the ledger review (collection edit A2)", () => {
     await reachChoice();
     expect(screen.getByText("STEP 2 OF 4", { exact: false })).toBeTruthy();
     expect(screen.getAllByRole("radio").every((r) => r.getAttribute("aria-checked") === "false")).toBe(true);
-    expect(screen.getByText("25 → 12 cards")).toBeTruthy();
+    // The figures arrive after the choice draws (the ledger read), so wait for them rather than racing the read under CI load.
+    expect(await screen.findByText("25 → 12 cards")).toBeTruthy();
     expect(screen.getByText("25 → 31 cards")).toBeTruthy();
     expect(screen.getByText(/You already own 90% of these cards/)).toBeTruthy();
     expect(screen.getByRole("button", { name: collectionEditCopy.upload.continueReplace })).toBeDisabled();
