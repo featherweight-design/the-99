@@ -224,7 +224,7 @@ export async function loadReleasePage(
     // What the main set's page shows under `?deck=` from day 14 (EDHREC's rule); before, the colour fits (C12).
     fit === "edhrec" ? loadSetDeckFits(userId, record.code, q) : Promise.resolve(null),
     loadPreconList(userId).then((l) => l.rows),
-    loreEnabled(env) ? readOutWeeks(asOf) : Promise.resolve(null),
+    loreEnabled(env) && record.loreArc ? readOutWeeks(asOf) : Promise.resolve(null),
     loreEnabled(env) && record.loreArc ? readLatestOutOfArc(record.loreArc, asOf) : Promise.resolve(null),
     record.storyArt ? rowsOf<{ art: string | null }>(q, storyArtQuery(record.storyArt)) : Promise.resolve([]),
   ]);

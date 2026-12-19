@@ -4,7 +4,7 @@
 // `lead` null and the page keeps the shipped Wizards row at its foot (B6).
 
 import { arcById, type LoreArc } from "../lore/arcs";
-import { publishAt, mondayOf } from "../lore/schedule";
+import { isThisWeek, publishAt, mondayOf } from "../lore/schedule";
 import { arcView, pieceData, type LoreArcView, type LoreOutWeek } from "../lore/view";
 import { loreCopy } from "../copy/lore";
 import type { PublicLorePiece } from "../public/lore";
@@ -24,7 +24,6 @@ export type ReleaseStoryView = {
   next: string | null;
 };
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const fmt = (day: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 /** `Monday, Feb 15`: the lead's and the push line's Monday. */
 export const storyMonday = (day: string) => fmt(day, { weekday: "long", month: "short", day: "numeric" });
@@ -55,7 +54,7 @@ export function releaseStory(
   const view = arcView(arc, out);
   const data = latest && latest.arcId === arc.id ? pieceData(latest, latest.card, out) : null;
   if (data && latest) {
-    const thisWeek = asOf.getTime() - latest.publishAt.getTime() < WEEK_MS;
+    const thisWeek = isThisWeek(latest.publishAt, asOf);
     return {
       ...base, arc: view, next,
       lead: {

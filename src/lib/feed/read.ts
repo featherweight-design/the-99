@@ -171,12 +171,13 @@ function releaseBranch(viewerId: string, now: Date, gate: CatalogGate): SQL {
       null::uuid as oracle_id, null::text as variant_id, null::text as friend_public_id, null::text as friend_name,
       jsonb_build_object('decks', (select count(*)::int from ${precons} rp where lower(rp.set_code) = any(r.codes) and rp.twin_of is null),
         'cards', jsonb_build_array(${card("a")}, ${card("h")}, ${card("b")}),
-        'storyArt', sp.art_crop_uri) as data
+        'storyArt', coalesce(sp.art_crop_uri, sc.art_crop_uri)) as data
     from (values ${rows}) as r(code, name, at, codes, hl_set, hl_num, a_set, a_num, b_set, b_num, st_set, st_num)
     ${join("h", "hl_set", "hl_num")}
     ${join("a", "a_set", "a_num")}
     ${join("b", "b_set", "b_num")}
     left join printings sp on sp.set_code = r.st_set and sp.collector_number = r.st_num
+    left join cards sc on sc.oracle_id = sp.oracle_id
     left join ${userPrefs} rup on rup.user_id = ${viewerId}
     where not exists (select 1 from ${feedDismissals} rfd where rfd.user_id = ${viewerId} and rfd.key = 'release:' || r.code)
       and ${gate({ moment: sql`r.at`, prefs: sql`rup`, id: sql`r.code` })}`;

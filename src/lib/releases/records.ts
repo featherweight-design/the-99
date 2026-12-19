@@ -20,7 +20,7 @@ export type ReleaseRecord = {
   codes: readonly string[];
   /** The main set's name, as Scryfall writes it. */
   name: string;
-  /** What a store search and copy call the decks: `Buy the {decksName} decks`. Not the name before a colon. */
+  /** What a store search and copy call the decks: `Buy the {decksName} decks`; also the plane the story block names (`The story of {decksName}, every Monday`). Not the name before a colon. */
   decksName: string;
   /** Street date, `YYYY-MM-DD`. The release is out from this day, in the reader's own date. */
   streetDate: string;
