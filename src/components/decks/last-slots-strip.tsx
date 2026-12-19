@@ -29,6 +29,7 @@ import { canSeed, type TopOffCandidateWithFacts } from "../../lib/decks/last-slo
  */
 type RowCandidate = TopOffCandidateWithFacts;
 import { TopOffList } from "./top-off-list";
+import { useDeckMaybe } from "./deck-maybe-handle";
 import { TodoRow } from "./todo-card";
 import type { NoteCounts } from "../../lib/bracket/card-note";
 import type { Bracket } from "../../lib/bracket/types";
@@ -137,6 +138,10 @@ function LastSlotsStripInner({
   // ticks while re-offering every declined candidate would hand back a list
   // the player has to clear again.
   const { ticked, declined, restored, setTicked, setDeclined, discard } = useTopOffDraft(deckId);
+  // T3: the rows this open began with selected, which lead their group in the list. Set when the open's selection is
+  // known (a restored one at the press, the seed's answer when it lands) and never from a press inside the list, so a
+  // row the player selects stays where they found it. Empty until then, and for an open whose seed selected nothing.
+  const [openedWith, setOpenedWith] = useState<ReadonlySet<string>>(new Set());
 
   // Ticks are seeded on the FIRST open only. Reopening restores the selection
   // the player left, declines and all — and a
@@ -228,6 +233,7 @@ function LastSlotsStripInner({
       // The selection survives a close, and the deck does not stand still while the list is
       // shut: slots can close under it and a card can join the deck from the quick-add dock.
       // A reopen therefore announces what the list will actually show.
+      setOpenedWith(new Set(ticked));
       announceOpen(liveTickCount(ticked));
       return;
     }
@@ -262,7 +268,10 @@ function LastSlotsStripInner({
       }
 
       const ticks = result.ok ? result.ticks : new Set<string>();
-      if (result.ok) setTicked(ticks);
+      if (result.ok) {
+        setTicked(ticks);
+        setOpenedWith(ticks);
+      }
       // A REFUSED SEED opens with nothing ticked and says nothing about the refusal: the
       // player did not ask for a pre-tick, so its failure is not theirs to read. It leaves the
       // seed OWED, because nothing happened — a reopen may try again. A stale one does not,
@@ -333,7 +342,10 @@ function LastSlotsStripInner({
   const cand = String(candidates.length);
   // R1: the row names what the deck is short of, most short first, in place of the pool's size.
   // Only a role the list can offer a card for: a short role with no candidate is no group, so the row does not name it.
-  const offeredRoles = new Set(candidates.map((c) => c.role ?? "other"));
+  const maybeBox = useDeckMaybe();
+  const maybeIds = new Set((maybeBox?.cards ?? []).map((m) => m.oracleId));
+  // A Maybeboard card draws in the Maybeboard group whatever its role, so it gives its role no group of its own.
+  const offeredRoles = new Set(candidates.filter((c) => !maybeIds.has(c.oracleId)).map((c) => c.role ?? "other"));
   const shortRoles = [...figures].filter((f) => f.have < f.target && offeredRoles.has(f.role)).sort((a, b) => (a.have - a.target) - (b.have - b.target))
     .map((f) => addPanelCopy.shelf.labels[f.role].toLowerCase());
   const body = seedCount !== "0"
@@ -403,6 +415,7 @@ function LastSlotsStripInner({
             returnFocusRef={pressRef}
             onClose={closeList}
             figures={figures}
+            pinned={openedWith}
           />
       )}
     </div>

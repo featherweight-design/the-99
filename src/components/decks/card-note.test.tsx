@@ -275,6 +275,7 @@ describe("the note on the top-off row", () => {
           onInflight={() => {}}
           onCommitted={() => {}}
           onClose={() => {}}
+          pinned={new Set()}
         />
       </CardDetailProvider>,
     );

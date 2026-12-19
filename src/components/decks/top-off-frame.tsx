@@ -321,7 +321,7 @@ export function TopOffFrame({
           className="hidden md:block font-mono text-[10px] md:ml-auto"
           style={{ color: "var(--fg-locked)" }}
         >
-          {topOffCopy.list.orderingGrouped}
+          {sheet ? topOffCopy.list.orderingGrouped : topOffCopy.list.ordering}
         </p>
       </div>
 

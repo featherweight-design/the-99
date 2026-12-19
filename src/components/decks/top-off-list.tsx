@@ -94,6 +94,8 @@ export interface TopOffListProps {
   onClose: () => void;
   /** The to-do row's door, where focus goes back when the sheet closes (C1). */
   returnFocusRef?: RefObject<HTMLElement | null>;
+  /** The rows this open began with selected (the strip's; T3): they lead their group. */
+  pinned: ReadonlySet<string>;
   /** Each role's have and target, so the list groups by what the deck is short of (top-off refresh R1). */
   figures?: readonly { role: MixRole; have: number; target: number }[];
 }
@@ -119,6 +121,7 @@ export function TopOffList({
   onCommitted,
   onClose,
   returnFocusRef,
+  pinned,
   figures = [],
 }: TopOffListProps) {
   const [inflight, setInflight] = useState(false);
@@ -175,15 +178,11 @@ export function TopOffList({
   const tickedCount = live.size;
   const atCap = tickedCount >= openSlots;
 
-  // R1: the rows the list opened with selected lead their group. Frozen at the first render that has any, which is
-  // the seed's answer, so a row the player selects later stays where they found it.
-  // State set during render (React's "adjust state when a prop changes"), once: the list unmounts on close, so a reopen
-  // pins its own seed afresh.
-  const [pinned, setPinned] = useState<ReadonlySet<string> | null>(null);
-  if (pinned === null && live.size > 0) setPinned(new Set(live));
+  // T1–T3: the groups, in Consider's order, with the rows this open began with selected (`pinned`, the strip's) leading
+  // their group.
   const maybe = useDeckMaybe();
   const maybeIds = new Set((maybe?.cards ?? []).map((m) => m.oracleId));
-  const groups = groupTopOff({ pool, maybeIds, figures, pinned: pinned ?? new Set() });
+  const groups = groupTopOff({ pool, maybeIds, figures, pinned });
   const [openGroups, setOpenGroups] = useState<ReadonlySet<TopOffGroupKey>>(new Set());
   const byId = new Map(pool.map((c) => [c.oracleId, c]));
 

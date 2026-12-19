@@ -6,7 +6,7 @@ import { maybeExtras, topOffRoleOf, topOffRoles, type TopOffCardRow } from "./to
 import type { MaybeCard } from "./maybe-read";
 
 const row = (oracleId: string, over: Partial<TopOffCardRow> = {}): TopOffCardRow => ({
-  oracleId, typeLine: "Instant", oracleText: "Destroy target creature.", keywords: [], layout: "normal", colorIdentity: ["G"], ...over,
+  oracleId, typeLine: "Instant", oracleText: "Destroy target creature.", keywords: [], layout: "normal", colorIdentity: ["G"], commanderLegal: true, ...over,
 });
 const maybe = (oracleId: string, over: Partial<MaybeCard> = {}): MaybeCard => ({
   oracleId, name: `Card ${oracleId}`, manaCost: "{1}{G}", typeLine: "Instant", owned: true, imageUri: `art-${oracleId}`, ...over,
@@ -45,8 +45,9 @@ describe("maybeExtras", () => {
   it("leaves out a card in the pool, in the deck, not legal, outside the identity, or missing from the rows", () => {
     const out = maybeExtras({
       ...base,
-      maybe: [maybe("pooled"), maybe("held"), maybe("banned", { notLegal: true }), maybe("red"), maybe("ghost")],
-      rows: [row("pooled"), row("held"), row("banned"), row("red", { colorIdentity: ["R"] })],
+      maybe: [maybe("pooled"), maybe("held"), maybe("banned", { notLegal: true }), maybe("preview"), maybe("red"), maybe("ghost")],
+      // A previewed card carries no `notLegal` mark on the box but is not legal yet: the commit would refuse it.
+      rows: [row("pooled"), row("held"), row("banned"), row("preview", { commanderLegal: false }), row("red", { colorIdentity: ["R"] })],
     });
     expect(out).toEqual([]);
   });

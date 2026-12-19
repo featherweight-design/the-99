@@ -35,6 +35,7 @@ import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { maybeCopy } from "../../lib/copy/maybe";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { hardDecks, type HardDeck } from "../../lib/cards/availability";
+import { isHeldCopy } from "../../lib/decks/held-copy";
 import type { TopOffGroupKey } from "../../lib/decks/top-off-groups";
 
 
@@ -279,7 +280,11 @@ export function CandidateRowView({
     c.owned && c.availability !== null && availabilityState(c.availability) === "hard";
   // H6: the deck a held copy is in, by the marker's own projection (`hardDecks`: only claims that hold a copy, never a
   // draft's), one deck by name and several by count.
-  const heldIn = committed ? heldClause(hardDecks(c.availability!)) : null;
+  // A held copy is any owned card with no copy free from this deck's vantage (`isHeldCopy`, `free <= 0`), over-committed
+  // included: the same test that prices it and counts it in `N to buy` (held-copies.md H1/H2), so the row, the price and
+  // the bar's figure always agree.
+  const heldCopy = c.owned && c.availability !== null && isHeldCopy(c.availability);
+  const heldIn = heldCopy ? heldClause(hardDecks(c.availability!)) : null;
   const tickId = useId();
   // A PRESS ON THE ROW OPENS THE CARD, the way every other card row does; the box alone ticks.
   // Hugh's ruling of 2026-10-21 reverses the addendum's "the target is the row": a reader must
@@ -407,7 +412,7 @@ export function CandidateRowView({
             aria-hidden
             className="flex-none flex items-center justify-end whitespace-nowrap font-mono text-[10px] md:order-5 md:w-[84px]"
           >
-            {!c.owned || committed ? (
+            {!c.owned || heldCopy ? (
               // R1 (held-copy rule H1): a card another deck holds is a buy at a new copy's price, so it draws the buy
               // tag; the deck it is in is named in the name cell's tail (H6).
               <BuyTag
@@ -470,7 +475,7 @@ export function CandidateRowView({
         {/* The clause, in the name cell's TAIL. Desktop only — the phone draws it leading
             line 2, where there is room for a sentence. `flex-1 min-w-0` is what makes it the
             item that shrinks; the four fixed columns after it do not move. */}
-        {isDesktop && committed && heldIn && !c.comboPartner && (
+        {isDesktop && heldIn && !c.comboPartner && (
           <span aria-hidden className="md:order-2 flex-auto shrink-[999] min-w-0 truncate">
             <HeldClause text={heldIn} />
           </span>
@@ -517,7 +522,7 @@ export function CandidateRowView({
                 The other 34 keep their pips. Phone only: on desktop the clause sits in the
                 name cell's tail and the cost column is one of the four fixed slots, which do
                 not move for this. */}
-            {!isDesktop && committed && heldIn && !c.comboPartner ? (
+            {!isDesktop && heldIn && !c.comboPartner ? (
               <span aria-hidden className="flex-auto min-w-0 truncate">
                 <HeldClause text={heldIn} />
               </span>

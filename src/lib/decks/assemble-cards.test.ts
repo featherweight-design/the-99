@@ -153,6 +153,10 @@ describe("assembleTopOffCandidates", () => {
     const [, owned] = assembleTopOffCandidates(held);
     expect(owned.price).toEqual(fact(50));
     expect(owned.availability).toEqual(avail(0));
+    // Over-committed (more claims than copies) is held too.
+    expect(assembleTopOffCandidates({ ...reads, availability: new Map([["owned", avail(-1)]]) })[1].price).toEqual(fact(50));
+    // A spare copy is free to sleeve: no buy tag, so no price.
+    expect(assembleTopOffCandidates(reads)[1].price).toBeNull();
   });
 
   it("attaches each row's role, null where the read has none or failed", () => {

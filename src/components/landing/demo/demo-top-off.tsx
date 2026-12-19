@@ -14,6 +14,7 @@ import { CandidateRowView, DeclinedRow } from "../../decks/top-off-rows";
 import { useIsDesktop } from "../../ui/use-is-desktop";
 import { topOffCopy } from "../../../lib/copy/top-off";
 import { formatCents, summarisePrices } from "../../../lib/decks/price";
+import { canSeed } from "../../../lib/decks/last-slots";
 import type { DemoTopOff } from "../../../lib/demo/project-decks";
 import { declineRow, demoBulk, drawnPool, liveTicks, toggleTick } from "./demo-top-off-state";
 
@@ -33,7 +34,8 @@ export function DemoTopOffList({ topOff }: { topOff: DemoTopOff }) {
   const declinedHere = pool.filter((c) => declined.has(c.oracleId)).length;
   const allDeclined = pool.length > 0 && declinedHere === pool.length;
   const ownedCount = pool.filter((c) => c.owned && !declined.has(c.oracleId)).length;
-  const buying = pool.filter((c) => live.has(c.oracleId) && !c.owned);
+  // A held copy is a buy too (held-copies.md H1), as the shared row draws it.
+  const buying = pool.filter((c) => live.has(c.oracleId) && !canSeed(c));
   const buyMoney = summarisePrices(buying.map((c) => ({ quantity: 1, price: c.price })), newestAsOf);
   const bulkPair = demoBulk({ pool, plans, declined, tickedCount, atCap, newestAsOf });
   const siblings = pool.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri }));

@@ -29,6 +29,7 @@ export type TopOffCardRow = {
   keywords: string[];
   layout: string | null;
   colorIdentity: string[];
+  commanderLegal: boolean;
 };
 
 /** The rows both additions need, for every id in one statement. A failed read is the caller's to catch. */
@@ -41,6 +42,7 @@ export async function readTopOffCardRows(oracleIds: readonly string[]): Promise<
     keywords: cards.keywords,
     layout: cards.layout,
     colorIdentity: cards.colorIdentity,
+    commanderLegal: cards.commanderLegal,
   }).from(cards).where(inArray(cards.oracleId, [...new Set(oracleIds)]));
 }
 
@@ -57,7 +59,8 @@ export function topOffRoles(rows: readonly TopOffCardRow[] | null): ReadonlyMap<
  * The Maybeboard cards the pool lacks, as candidates. Left out: a card already in the deck or already in the pool, a card
  * not legal in Commander (the box draws its `!`; the list has nothing to offer it for), and a card outside the deck's
  * colour identity, which the commit would refuse (`validateCardForDeck`). A card the rows read did not return is left
- * out too: with no identity there is no way to know the commit would take it.
+ * out too: with no identity there is no way to know the commit would take it. So is a card the catalog does not mark
+ * legal in Commander (a preview not yet released among them).
  */
 export function maybeExtras(args: {
   maybe: readonly MaybeCard[];
@@ -72,7 +75,9 @@ export function maybeExtras(args: {
   return args.maybe.flatMap((m) => {
     if (m.notLegal || args.poolIds.has(m.oracleId) || args.inDeckOracleIds.has(m.oracleId)) return [];
     const row = byId.get(m.oracleId);
-    if (!row || !row.colorIdentity.every((c) => identity.has(c))) return [];
+    // `commander_legal` itself, not only the box's `notLegal` mark: that mark is left off a previewed card and other
+    // cardboard on purpose, and the commit (`validateCardForDeck`) refuses them all, which would fail the whole pass.
+    if (!row || !row.commanderLegal || !row.colorIdentity.every((c) => identity.has(c))) return [];
     const typeLine = m.typeLine ?? row.typeLine;
     return [{
       oracleId: m.oracleId,
