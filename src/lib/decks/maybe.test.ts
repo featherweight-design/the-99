@@ -44,8 +44,8 @@ describe("parseMaybeUndo", () => {
 });
 
 describe("isMaybeSource", () => {
-  it("is the five sources and nothing else", () => {
-    for (const s of ["search", "details", "cuts", "suggested", "list"]) expect(isMaybeSource(s)).toBe(true);
+  it("is the six sources and nothing else", () => {
+    for (const s of ["search", "details", "cuts", "suggested", "list", "fits"]) expect(isMaybeSource(s)).toBe(true);
     expect(isMaybeSource("tuning")).toBe(false);
     expect(isMaybeSource(undefined)).toBe(false);
   });
@@ -138,5 +138,21 @@ describe("the maybe source migration", () => {
   it("widens the source check to the deck row's ⋮ (list), keeping the other four", () => {
     expect(sqlText).toContain('DROP CONSTRAINT "deck_maybe_cards_source_check"');
     expect(sqlText).toContain("in ('search', 'details', 'cuts', 'suggested', 'list')");
+  });
+});
+
+describe("migration: maybe_source_fits (Maybeboard addendum-fits)", () => {
+  const journal = JSON.parse(readFileSync(join(process.cwd(), "drizzle/meta/_journal.json"), "utf8"));
+  const entry = journal.entries.find((e: { tag: string }) => /^\d{4}_maybe_source_fits$/.test(e.tag));
+  const sqlText = entry ? readFileSync(join(process.cwd(), `drizzle/${entry.tag}.sql`), "utf8") : "";
+
+  it("is journaled once", () => {
+    expect(entry).toBeTruthy();
+    expect(journal.entries.filter((e: { tag: string }) => e.tag.endsWith("_maybe_source_fits"))).toHaveLength(1);
+  });
+
+  it("widens the source check to Find a deck for it (fits), keeping the other five", () => {
+    expect(sqlText).toContain('DROP CONSTRAINT "deck_maybe_cards_source_check"');
+    expect(sqlText).toContain("in ('search', 'details', 'cuts', 'suggested', 'list', 'fits')");
   });
 });

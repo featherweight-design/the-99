@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { maybeCopy } from "../../lib/copy/maybe";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { FitsRead } from "../../lib/swaps/fits";
 import type { FitsReadPanel } from "../../lib/swaps/fits-read-run";
@@ -126,5 +127,60 @@ describe("FitsViewDrawing (props only)", () => {
     expect(fitsCandidates(panel, fitsRead({ fits: [] }))).toBe(0);
     expect(fitsCandidates(null, fitsRead())).toBe(0);
     expect(fitsCandidateKey(panel, null)).toBe("d-gob,d-kra");
+  });
+});
+
+describe("FitsViewDrawing: Send to Maybeboard (Maybeboard addendum-fits)", () => {
+  it("draws no Maybeboard press without onMaybe (the landing demo)", () => {
+    render(<FitsViewDrawing {...props({ panel: panelOf({ stored: stored() }), foldOpen: true })} />);
+    expect(screen.queryByRole("button", { name: maybeCopy.sendToDeckAria("Ajani Unrelenting", "Goblins") })).toBeNull();
+  });
+
+  it("M1: a read row's third press sends its deck, from the read", () => {
+    const onMaybe = vi.fn();
+    render(<FitsViewDrawing {...props({ panel: panelOf({ stored: stored() }), onMaybe })} />);
+    const row = screen.getByTestId("read-row");
+    const press = within(row).getByRole("button", { name: maybeCopy.sendToDeckAria("Ajani Unrelenting", "Goblins") });
+    expect(press).toHaveTextContent(maybeCopy.send);
+    expect(press).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(press);
+    expect(onMaybe).toHaveBeenCalledWith("d-gob", "read");
+  });
+
+  it("M2: sent, the press lights and Swap in and Add only go unavailable, with no line under it", () => {
+    const onMaybe = vi.fn();
+    render(<FitsViewDrawing {...props({ panel: panelOf({ stored: stored() }), onMaybe, actFor: (id) => (id === "d-gob" ? { kind: "maybe" } : null) })} />);
+    const row = screen.getByTestId("read-row");
+    const lit = within(row).getByRole("button", { name: maybeCopy.onDeckBoardAria("Ajani Unrelenting", "Goblins") });
+    expect(lit).toHaveTextContent(maybeCopy.onBoard);
+    expect(lit).toHaveAttribute("aria-pressed", "true");
+    expect(lit).not.toBeDisabled();
+    expect(within(row).getByRole("button", { name: r.swapInAria("Ajani Unrelenting", "Goblins", "Goblin Instigator") })).toBeDisabled();
+    expect(within(row).getByRole("button", { name: r.addOnlyAria("Ajani Unrelenting", "Goblins") })).toBeDisabled();
+    expect(row).not.toHaveTextContent(r.cutNote);
+    fireEvent.click(lit);
+    expect(onMaybe).toHaveBeenCalledWith("d-gob", "read");
+  });
+
+  it("M2: a row's Add only makes its Maybeboard press unavailable", () => {
+    render(<FitsViewDrawing {...props({ panel: panelOf({ stored: stored() }), onMaybe: vi.fn(), actFor: () => ({ kind: "added", toBuy: false }) })} />);
+    expect(within(screen.getByTestId("read-row")).getByRole("button", { name: maybeCopy.sendToDeckAria("Ajani Unrelenting", "Goblins") })).toBeDisabled();
+  });
+
+  it("M2: a refused move shows the action's words on its read row", () => {
+    render(<FitsViewDrawing {...props({ panel: panelOf({ stored: stored() }), onMaybe: vi.fn(), refused: { deckId: "d-gob", kind: "maybe", message: maybeCopy.error.full } })} />);
+    expect(screen.getByTestId("read-row")).toHaveTextContent(maybeCopy.error.full);
+  });
+
+  it("M3: each free-list row gets the Maybeboard square; sent, it lights and Add goes unavailable, with no note", () => {
+    const onMaybe = vi.fn();
+    render(<FitsViewDrawing {...props({ onMaybe, maybeFor: (id) => id === "d-kra", maybeRefused: { deckId: "d-gob", message: maybeCopy.error.fallback } })} />);
+    const [gob, kra] = screen.getAllByTestId("fits-row");
+    fireEvent.click(within(gob).getByRole("button", { name: maybeCopy.sendToDeckAria("Ajani Unrelenting", "Goblins") }));
+    expect(onMaybe).toHaveBeenCalledWith("d-gob", "list");
+    expect(gob).toHaveTextContent(maybeCopy.error.fallback);
+    const lit = within(kra).getByRole("button", { name: maybeCopy.onDeckBoardAria("Ajani Unrelenting", "Kratos") });
+    expect(lit).toHaveAttribute("aria-pressed", "true");
+    expect(within(kra).getByRole("button", { name: copy.addUsesFreeAria("Ajani Unrelenting", "Kratos") })).toBeDisabled();
   });
 });

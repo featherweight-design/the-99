@@ -15,6 +15,8 @@ import { PreviewButton } from "../ui/preview-button";
 import { ArtLayer } from "../ui/art-layer";
 import { CardDetailTrigger } from "./card-detail-context";
 import { ArrowLabel } from "../ui/chevron";
+import { maybeCopy } from "../../lib/copy/maybe";
+import { MaybeMark } from "../decks/maybe-mark";
 
 const copy = swapToolsCopy.fits;
 
@@ -141,7 +143,7 @@ export function FitsPlate({
 
 /** The decks that could take the card, in the order the read gave them, each with its Add. */
 export function FitsRows({
-  rows, staple, cardName, freeNow, busy, refused, noteFor, onAdd, onOpenCard, inert = false,
+  rows, staple, cardName, freeNow, busy, refused, noteFor, onAdd, maybeFor, onMaybe, maybeRefused = null, onOpenCard, inert = false,
 }: {
   rows: FitDeck[];
   staple: boolean;
@@ -153,6 +155,12 @@ export function FitsRows({
   refused: string | null;
   noteFor: (deckId: string) => string | null;
   onAdd: (deck: FitDeck) => void;
+  /** Whether this visit parked the card on the deck's Maybeboard. */
+  maybeFor?: (deckId: string) => boolean;
+  /** The row's Maybeboard square: send (or take back). Never claims a copy, so it is drawn with or without a free one. */
+  onMaybe?: (deck: FitDeck) => void;
+  /** The deck whose Maybeboard move was refused, and the action's words. */
+  maybeRefused?: { deckId: string; message: string } | null;
   /** Inside card details (Find a deck's view), a combo partner opens over the dialog through this,
    *  so the way back returns to the view; elsewhere the provider's own trigger. */
   onOpenCard?: (oracleId: string) => void;
@@ -172,10 +180,28 @@ export function FitsRows({
       </div>
       {rows.map((deck) => {
         const note = noteFor(deck.id);
+        const parked = maybeFor?.(deck.id) ?? false;
+        const square = onMaybe && !note ? (
+          <button
+            type="button"
+            data-fits-maybe
+            {...held(busy !== null)}
+            onClick={() => (busy !== null ? undefined : onMaybe(deck))}
+            aria-pressed={parked}
+            aria-label={parked ? maybeCopy.onDeckBoardAria(cardName, deck.name) : maybeCopy.sendToDeckAria(cardName, deck.name)}
+            title={parked ? maybeCopy.onBoard : maybeCopy.send}
+            className={`flex-none inline-flex items-center justify-center w-[44px] h-[44px] md:w-[32px] md:h-[32px] rounded-[8px] md:rounded-[7px] cursor-pointer border border-solid ${parked
+              ? "bg-[color-mix(in_oklab,var(--accent)_18%,transparent)] border-[color:var(--accent)] text-[color:var(--accent-text)]"
+              : "bg-transparent border-[color:var(--border)] text-[color:var(--fg-muted)]"}`}
+          >
+            <MaybeMark size={16} />
+          </button>
+        ) : null;
         return (
           <div key={deck.id} data-testid="fits-row" className="flex flex-col gap-[5px] py-[10px] border-b border-b-[color:var(--border)] border-[color:var(--border)]">
             <div className="flex items-center gap-[10px] min-w-0">
               <DeckName id={deck.id} name={deck.name} inert={inert} className="text-[13.5px] text-[color:var(--fg-body)]" />
+              {square}
               {note ? (
                 <span className="flex-none inline-flex items-center gap-[6px] min-h-[44px] md:min-h-0 font-mono text-[9.5px] tracking-[0.1em] uppercase" style={{ color: "var(--success)" }}>
                   <span aria-hidden="true" className="inline-flex items-center justify-center w-[15px] h-[15px] rounded-[4px] border border-[color:var(--success)] text-[9px]">✓</span>
@@ -185,6 +211,7 @@ export function FitsRows({
                 <button
                   type="button"
                   {...(busy === deck.id ? waiting(true) : held(busy !== null))}
+                  disabled={parked}
                   onClick={() => (busy !== null ? undefined : onAdd(deck))}
                   aria-label={copy.addUsesFreeAria(cardName, deck.name)}
                   className="flex-none inline-flex items-center justify-center h-[44px] min-w-[64px] px-[14px] rounded-[8px] text-[13px] md:h-[32px] md:min-w-0 md:px-[12px] md:rounded-[7px] md:text-[12px] leading-none font-semibold bg-transparent cursor-pointer border border-solid border-[color:var(--accent)] text-[color:var(--accent-text)] disabled:opacity-50"
@@ -195,6 +222,7 @@ export function FitsRows({
                 <button
                   type="button"
                   {...(busy === deck.id ? waiting(true) : held(busy !== null))}
+                  disabled={parked}
                   onClick={() => (busy !== null ? undefined : onAdd(deck))}
                   aria-label={copy.addToBuyAria(cardName, deck.name)}
                   className="flex-none inline-flex items-center justify-center h-[44px] px-[12px] rounded-[8px] text-[13px] md:h-[32px] md:px-[11px] md:rounded-[7px] md:text-[12px] leading-none font-medium whitespace-nowrap bg-transparent cursor-pointer border border-solid border-[color:var(--border-strong)] text-[color:var(--fg-muted)] disabled:opacity-50"
@@ -215,6 +243,7 @@ export function FitsRows({
               </p>
             ) : null}
             {refused === deck.id ? <MutationError message={copy.addRefused} /> : null}
+            {maybeRefused?.deckId === deck.id ? <MutationError message={maybeRefused.message} /> : null}
           </div>
         );
       })}

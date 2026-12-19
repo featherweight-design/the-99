@@ -1196,7 +1196,7 @@ export const deckCardTags = pgTable("deck_card_tags", {
  * `deck_cards` (migration `maybeboard`) deletes the matching row, so an add, a restore, an import and a fill all
  * clear it without knowing it exists. A basic land that is already in the 99 takes a quantity update, not an
  * insert, and so fires nothing: the reads in `src/lib/decks/maybe.ts` also leave out any card the deck holds.
- * `source` is where the card was sent from (`search`, `details`, `cuts`, `suggested`, `list`: a deck row's ⋮); it only decides which
+ * `source` is where the card was sent from (`search`, `details`, `cuts`, `suggested`, `list`: a deck row's ⋮, `fits`: Find a deck for it); it only decides which
  * receipt the move prints and what its Undo puts back.
  */
 export const deckMaybeCards = pgTable("deck_maybe_cards", {
@@ -1206,7 +1206,7 @@ export const deckMaybeCards = pgTable("deck_maybe_cards", {
   source: text("source").notNull(),
 }, (t) => [
   primaryKey({ columns: [t.deckId, t.oracleId] }),
-  check("deck_maybe_cards_source_check", sql`${t.source} in ('search', 'details', 'cuts', 'suggested', 'list')`),
+  check("deck_maybe_cards_source_check", sql`${t.source} in ('search', 'details', 'cuts', 'suggested', 'list', 'fits')`),
 ]);
 
 /**

@@ -85,7 +85,7 @@ export type FitsViewDrawingProps = {
   busy: boolean;
   /** A write from this view is in flight, across a card opened over it. */
   writing: boolean;
-  refused: { deckId: string; kind: "swap" | "add" | "undo" } | null;
+  refused: { deckId: string; kind: "swap" | "add" | "undo" | "maybe"; message?: string } | null;
   /** What the reader did on a row of the read this visit. */
   actFor: (deckId: string) => RowAct;
   /** The screen-reader line (`role=status`). */
@@ -108,6 +108,12 @@ export type FitsViewDrawingProps = {
   onAddRead: (deckId: string, deckName: string) => void;
   /** The free list's Add. */
   onAddFree: (deck: FitDeck) => void;
+  /** Send to Maybeboard on a read row or a free-list row (or its undo). */
+  onMaybe?: (deckId: string, where: "read" | "list") => void;
+  /** Whether the card is on a deck's Maybeboard as the reader sees it now (free list). */
+  maybeFor?: (deckId: string) => boolean;
+  /** The free list's Maybeboard refusal: the deck and the action's words. */
+  maybeRefused?: { deckId: string; message: string } | null;
   /** The landing demo: a deck's name is drawn as text, not a link out of the page. */
   inert?: boolean;
 };
@@ -115,7 +121,7 @@ export type FitsViewDrawingProps = {
 export function FitsViewDrawing({
   card, name, owned, freeNow, countsKnown, panel, list, running, now, runCount, pressFailed, tooBigFor, fresh, foldOpen,
   busy, writing, refused, actFor, announced, bodyReady, restored, leaving, headingRef,
-  onBack, onOpenCard, onPress, onToggleFold, onRetryList, onSwap, onAddRead, onAddFree, inert = false,
+  onBack, onOpenCard, onPress, onToggleFold, onRetryList, onSwap, onAddRead, onAddFree, onMaybe, maybeFor, maybeRefused = null, inert = false,
 }: FitsViewDrawingProps) {
   const deckOf = (deckId: string) => {
     const row = list.read?.fits.find((d) => d.id === deckId) ?? panel?.fits.fits.find((d) => d.id === deckId);
@@ -266,6 +272,9 @@ export function FitsViewDrawing({
       refused={list.refused}
       noteFor={list.noteFor}
       onAdd={onAddFree}
+      maybeFor={maybeFor}
+      onMaybe={onMaybe ? (d) => onMaybe(d.id, "list") : undefined}
+      maybeRefused={maybeRefused}
       onOpenCard={onOpenCard}
       inert={inert}
     />
@@ -346,8 +355,10 @@ export function FitsViewDrawing({
                   changed={changedOf.get(p.deckId) ?? null}
                   busy={rowsLocked}
                   refused={refused?.deckId === p.deckId ? refused.kind : null}
+                  refusedMessage={refused?.deckId === p.deckId ? refused.message ?? null : null}
                   onSwap={() => p.cut && onSwap(p.deckId, p.cut, panel?.names[p.cut] ?? "")}
                   onAdd={() => onAddRead(p.deckId, deck.name)}
+                  onMaybe={onMaybe ? () => onMaybe(p.deckId, "read") : undefined}
                   onOpenCard={onOpenCard}
                   inert={inert}
                 />

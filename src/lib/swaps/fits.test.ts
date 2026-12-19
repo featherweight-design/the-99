@@ -23,6 +23,14 @@ describe("mixKey", () => {
 });
 
 describe("shapeFits", () => {
+  it("carries the Maybeboard state onto a deck that could take it (addendum-fits M5), and leaves it off the rest", () => {
+    const rows = [deck({ id: "g", name: "Gishath", on_maybe: true }), deck({ id: "k", name: "Kinnan", on_maybe: false })];
+    const r = shapeFits(birds, rows, new Map(), mixesFor(rows), { owned: 1, free: 1 });
+    expect(r.fits.find((d) => d.id === "g")?.onMaybe).toBe(true);
+    expect(r.fits.find((d) => d.id === "k")).not.toHaveProperty("onMaybe");
+  });
+
+
   it("sorts the decks into fit, holds and ruled out by colors; with no synergy figure, each by name", () => {
     const rows = [
       deck({ id: "k", name: "Kinnan" }),
