@@ -41,6 +41,7 @@ import { useHeldLead } from "./held-lead";
 import { HOME_HEADING_ID } from "./home-heading";
 import { DismissButton, useFeedDismiss } from "../feed/dismiss";
 import { ReleaseLead } from "../release/release-lead";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 type Face = Pick<ProfileCommander, "artCropUri"> | null;
 
@@ -65,7 +66,7 @@ export function LeadSlot({ lead, now, face }: { lead: FeedView | null; now: stri
   if (shown.item.kind === "release" && shown.item.release) {
     return (
       <>
-        <ReleaseLead item={shown.item} now={now} onDismiss={held ? undefined : (from) => dismissed.dismiss(shown.item.key, from, true, shown.item.rollup?.keys)} />
+        <ReleaseLead item={shown.item} now={now} onDismiss={held ? undefined : (from) => dismissed.dismiss(shown.item.key, from, true, shown.item.rollup?.keys, () => captureEngagement("release_dismissed", { from: "home" }))} />
         {toast.node}
         {dismissed.toast}
       </>
