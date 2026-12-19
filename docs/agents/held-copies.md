@@ -1,0 +1,81 @@
+# A card another deck holds
+
+Hugh's ruling, 2026-12-19. It applies to every surface that picks, ranks or offers cards for a deck: the create's fill (Start the deck, Help me choose), the guided build, the top-off list, Tuning (Suggested changes, Proposed cuts, strategy focus), swaps and stand-ins, near combos, staples, and any builder added later. A new surface that picks cards for a deck follows these rules. If it can't, it says why in its PR and is listed under "Surfaces" below.
+
+**Held copy.** A card the player owns where every copy is listed by another deck. That means `loadAvailability` gives it `free <= 0`, read from the building deck's point of view (`excludeDeckId`). A **spare copy** is an owned card with `free > 0`. `loadAvailability` already decides who holds what: sleeved versions, brews, seniority, pulls and proxies. This file adds no second reading of it.
+
+## Why
+
+Reaching for a card the player owns isn't always cheaper. Hugh's examples:
+
+- **Smothering Tithe:** one copy, a staple in the deck it sits in, and $50 to buy another. Recommending it to a new deck makes no sense.
+- **Sol Ring:** never pulled from an existing deck either. But a second one costs about $1, so adding it to a new deck is fine.
+
+The new deck pays one of two prices: the cost of a second copy, or taking the card out of the deck that has it. The second is never ours to choose. So a held copy is priced as the first.
+
+## The rules
+
+**H1. A held copy is a second copy.**
+- It is never free, and it never ranks in the owned tier.
+- It is a buy, priced at what a new copy costs at the reader's store (`cheapestNow`).
+- It competes with other buys on the surface's own terms: inclusion, synergy and the model's pick.
+
+**H2. One ceiling: `CARD_CAP_CENTS` ($12).**
+- A held copy is offered by a builder only when a new copy costs $12 or less at the reader's store.
+- A held copy with no price is left out.
+- Where the surface has a budget, the held copy's price also counts against it.
+- Above the ceiling, the card is left out and a spare or cheaper card takes its slot.
+- It is the same $12 per-card limit the guided build's Buy some cards already promises ("each under $12"), so the player learns one number, not two.
+
+**H3. Nothing is pulled on the player's behalf.**
+- Moving a copy from one list to another is always the player's press: Pull it, Include my other decks (Tuning's Apply asks for each card), or a bulk pull from one deck (see Open).
+- A builder never writes `pull_releases` and never edits another deck's list.
+
+**H4. Only cards I own never takes a held copy.**
+- It buys nothing, and a held copy is a buy (H1).
+- The one exception is a surface that offers Include my other decks, when the player has turned it on. Its Apply then pulls each card under H3.
+
+**H5. Ties go to the spare copy.**
+- When two cards rank equally, the one with a spare copy goes first (`spareBeforeHeld`, `src/lib/tuning/limits.ts`).
+
+**H6. Name the deck that holds it.**
+- A held copy shown as a buy names the deck it is in, in the availability copy's own words (`availabilityCopy.marker.hardIn`: "none free, in Elves", or across N decks).
+- `whereIs` (`src/lib/combos/near-combos.ts`) and `holdingDecks` already give this.
+- Lists only, never boxes or sleeves (the rule in `availability.ts`).
+
+**H7. A spare copy costs $0.**
+- It never counts as a buy, never counts against a budget, and never goes into a To buy total.
+- Owned-first ordering (`byPreference`, and Any cards' 10% played rule in `byAnyCardsPreference`) applies to spare copies only.
+
+**H8. Hand-picked lists may show any held copy, but never select it by default.**
+- A list the player picks from by hand (the top-off list, deck search, Consider) may offer a held copy above the ceiling, with its deck named (H6).
+- It never arrives already selected (`canSeed`, `src/lib/decks/last-slots.ts`).
+- Picking it is the player's call, the same as Pull it.
+
+## Code home
+
+- One module, `src/lib/cards/held-copy.ts` (to create with the first surface fixed), holds:
+  - `HELD_COPY_CEILING_CENTS`, which re-exports `CARD_CAP_CENTS`;
+  - the one predicate deciding spare, held-under-ceiling (a buy) or held-over-ceiling (left out).
+- Every builder decides it there, as `ownedCopyOffered` does for Tuning's owned-only reads today.
+- Once three surfaces use it, a guard should fail on any other `free > 0` / `free <= 0` test in a builder's code.
+
+## Surfaces (2026-12-19, main `4e5105e`)
+
+| Surface | Today | Against the rules |
+|---|---|---|
+| Start the deck, plain create (`buildFillPlan`, no answers) | Every owned copy is a candidate in the owned tier, held ones included | Breaks H1, H2, H7. A held Smothering Tithe can be placed. |
+| Help me choose, Any cards | Same pool; owned and played (10% or more) leads | Breaks H1, H2 |
+| Help me choose, Only cards I own | Sleeveable pool, fails closed | Follows H4 |
+| Guided build, Only cards I own | Start fill sleeveable; run pool narrowed to `free > 0` | Follows H4 |
+| Guided build, Buy some / Budget | Start fill `spareOnly`; run pool is the index ≤ $12 with ownership not read | Follows H1, H2. Breaks H6 (no deck named) and H7 (a spare copy is priced as a buy and counts toward the budget and To buy) |
+| Top-off list (`listLastSlotsCandidates`, `canSeed`) | Held copies offered, never selected | Follows H8 |
+| Select N from my collection (bulk) | `canSeed` | Follows H8 |
+| Tuning owned-only (Suggested changes, strategy focus) | `ownedCopyOffered`; Include my other decks opt-in; `spareBeforeHeld` | Follows H3, H4, H5 |
+| Near combos | `whereIs`: spare / elsewhere (named) / buy | Follows H6 |
+| Swaps, stand-ins, mana staples | Read `free`; not yet audited against H1/H2 | Audit |
+
+## Open
+
+- **A bulk pull from one deck** (Hugh's Thranduil case: a new Elves-adjacent deck that means taking an Elves deck apart). On the new deck, one press pulls every card on its buy list that one other deck holds ("Pull these from Elves"), with one undo. It is the player's press after the build, never a setting before it (H3). Needs a design round before any UI.
+- H6 on Shopping and on the guided Ready screen needs a design round too.
