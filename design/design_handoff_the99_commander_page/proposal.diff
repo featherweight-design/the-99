@@ -1,0 +1,804 @@
+diff --git a/src/components/commanders/coverage-chip.tsx b/src/components/commanders/coverage-chip.tsx
+index f2973694..559b2323 100644
+--- a/src/components/commanders/coverage-chip.tsx
++++ b/src/components/commanders/coverage-chip.tsx
+@@ -324,10 +324,9 @@ export function CoverageDisclosure({
+             ? recommendationsCopy.coverage.showFewerAria(role)
+             : collapsedAria
+         }
+-        className="flex w-full items-center justify-center rounded-[8px] border border-dashed border-border-strong"
+-        style={{ minHeight: "44px" }}
++        className="self-start min-h-[44px] cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[30px]"
+       >
+-        <span className="font-mono text-[12px] text-accent-text">
++        <span>
+           {expanded
+             ? recommendationsCopy.coverage.showFewer
+             : recommendationsCopy.coverage.showAll(n)}
+@@ -348,13 +347,12 @@ export function CoverageDisclosure({
+           ? recommendationsCopy.coverage.showFewerAria(role)
+           : collapsedAria
+       }
+-      className="inline-flex items-center rounded-full border border-dashed border-border-strong"
+-      style={{ padding: "0 12px", height: 28 }}
++      className="self-start min-h-[44px] cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[30px]"
+     >
+-      <span className={`font-mono text-[11px] ${expanded ? "text-fg-faint" : "text-accent-text"}`}>
++      <span>
+         {expanded
+           ? recommendationsCopy.coverage.showFewer
+-          : recommendationsCopy.coverage.moreChips(String(total - COVERAGE_CAP.desktop))}
++          : recommendationsCopy.coverage.showAll(n)}
+       </span>
+     </button>
+   );
+diff --git a/src/components/commanders/coverage-section.tsx b/src/components/commanders/coverage-section.tsx
+index a1d7b044..0f2b400d 100644
+--- a/src/components/commanders/coverage-section.tsx
++++ b/src/components/commanders/coverage-section.tsx
+@@ -12,9 +12,11 @@ import { CoverageChip, CoverageRow, CoverageDisclosure, COVERAGE_CAP, COVERAGE_E
+ import { explainedCopy, ROLE_SUBJECTS } from "../../lib/copy/commander-explained";
+ import { OwnershipDot } from "../ui/ownership-dot";
+ import { KEY_BOX, MarkKey } from "../decks/mark-key";
++import { DeckBox, DeckBoxBand } from "../decks/deck-box";
++import { OrderMenu } from "../decks/deck-sort-menu";
++import { refreshCopy } from "../../lib/copy/refresh";
+ import { drawsMarker } from "../../lib/decks/availability";
+ import {
+-  CoverageSortMenu,
+   COVERAGE_SORT_LABELS,
+   sortRoleCards,
+   type CoverageSortKey,
+@@ -95,7 +97,7 @@ function DotKey({
+   // The house key box on Collection's grid (keys addendum, remaining surfaces B): the dot's one entry, and the chips'
+   // `—` once for the section while a panel's visible chips draw one (it was a line under each such panel).
+   return (
+-    <div className={KEY_BOX} style={{ marginTop: isDesktop ? 10 : 12 }}>
++    <div className={KEY_BOX}>
+       <MarkKey
+         phoneColumns={3}
+         regionAria={recommendationsCopy.coverage.keyAria}
+@@ -135,19 +137,22 @@ export function RoleGroupHeader({
+     wholeTarget(targets.targets[role]),
+     targets.of !== "flat",
+   );
++  // The Your deck group head (DecklistGroupHeader's diamond): the accent diamond, the display name, the mono count in
++  // --accent-text (commander page R1, K4). The role's count is what the reader owns.
+   const name = (
+-    <h3 id={`${listId}-name`} className="font-sans font-[600] m-0" style={{ fontSize: 15, color: "var(--fg)" }}>
++    <h3 id={`${listId}-name`} className="m-0 flex items-center gap-[9px] font-display text-[15px] font-semibold leading-[1.2] text-[color:var(--fg)] md:text-[16px]">
++      <span aria-hidden className="text-[8px] leading-none text-[color:var(--accent-text)]">◆</span>
+       {ROLE_SUBJECTS[role]}
+     </h3>
+   );
+   if (layout === "desktop") {
+     return (
+-      <div className="flex items-baseline gap-[12px]" style={{ marginBottom: 10 }}>
++      <div className="flex items-center gap-[10px]" style={{ padding: "18px 0 10px" }}>
+         {name}
+-        <span className="font-mono" style={{ fontSize: 12, color: "var(--success)" }}>
++        <span className="font-mono text-[11px] text-[color:var(--accent-text)]">
+           {recommendationsCopy.coverage.owned(count)}
+         </span>
+-        <span data-role-gap={role} data-owned={count} className="font-mono" style={{ fontSize: 12, color: "var(--fg-faint)", marginLeft: "auto" }}>
++        <span data-role-gap={role} data-owned={count} className="font-mono" style={{ fontSize: 11, color: "var(--fg-faint)", marginLeft: "auto" }}>
+           {gap}
+         </span>
+       </div>
+@@ -155,13 +160,13 @@ export function RoleGroupHeader({
+   }
+   return (
+     <>
+-      <div className="flex items-baseline gap-[10px]">
++      <div className="flex items-center gap-[9px]" style={{ paddingTop: 18 }}>
+         {name}
+-        <span className="font-mono" style={{ fontSize: 11.5, color: "var(--success)" }}>
++        <span className="font-mono text-[10.5px] text-[color:var(--accent-text)]">
+           {recommendationsCopy.coverage.owned(count)}
+         </span>
+       </div>
+-      <p data-role-gap={role} data-owned={count} className="font-mono m-0" style={{ fontSize: 10.5, color: "var(--fg-faint)", marginBottom: 9 }}>
++      <p data-role-gap={role} data-owned={count} className="font-mono m-0" style={{ fontSize: 10.5, color: "var(--fg-faint)", margin: "3px 0 10px 17px" }}>
+         {gap}
+       </p>
+     </>
+@@ -219,13 +224,8 @@ function RolePanelDesktop({
+     <section
+       id={roleAnchorId("desktop", role)}
+       aria-labelledby={`${listId}-name`}
+-      className="rounded-[10px] target:outline target:outline-1 target:outline-[color:var(--accent-dim)]"
+-      style={{
+-        background: "var(--surface-rail)",
+-        border: "1px solid var(--border)",
+-        padding: "15px 18px",
+-        scrollMarginTop: ROLE_ANCHOR_SCROLL_MARGIN,
+-      }}
++      className="border-t border-t-[color:var(--border)] first:border-t-0 target:outline target:outline-1 target:outline-[color:var(--accent-dim)]"
++      style={{ scrollMarginTop: ROLE_ANCHOR_SCROLL_MARGIN }}
+     >
+       {/* Header row */}
+       <RoleGroupHeader layout="desktop" role={role} count={count} targets={targets} listId={listId} />
+@@ -325,13 +325,8 @@ function RolePanelPhone({
+     <section
+       id={roleAnchorId("phone", role)}
+       aria-labelledby={`${listId}-name`}
+-      className="rounded-[10px] target:outline target:outline-1 target:outline-[color:var(--accent-dim)]"
+-      style={{
+-        background: "var(--surface-rail)",
+-        border: "1px solid var(--border)",
+-        padding: "13px 14px",
+-        scrollMarginTop: ROLE_ANCHOR_SCROLL_MARGIN,
+-      }}
++      className="border-t border-t-[color:var(--border)] first:border-t-0 target:outline target:outline-1 target:outline-[color:var(--accent-dim)]"
++      style={{ scrollMarginTop: ROLE_ANCHOR_SCROLL_MARGIN }}
+     >
+       {/* Header — the gap clause takes its own line here, because at phone width
+           a role name, a count and a full sentence do not fit on one. */}
+@@ -518,32 +513,38 @@ export function CoverageSection({
+   }
+ 
+   const isDesktop = width === "desktop";
++  const sortMenu = (
++          <OrderMenu<CoverageSortKey>
++            value={sort}
++            order={["played", "availability"]}
++            labels={COVERAGE_SORT_LABELS}
++            triggerLabel={refreshCopy.decks.sort}
++            heading={explainedCopy.coverageSort.triggerAria}
++            onChange={chooseSort}
++            pill={{
++              trigger:
++                "inline-flex min-h-[44px] md:min-h-[32px] cursor-pointer items-center gap-[8px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[11px] font-sans text-[13px] font-medium text-[color:var(--fg)]",
++              menu: isDesktop ? "right-0" : "left-0",
++            }}
++          />
++  );
+ 
+   return (
+     <HoverPreviewProvider>
+-    <div>
+-      {/* Heading. Desktop hangs the sort off the right of this row; at phone
+-          width it takes a full-width row of its own under the sub-caption. */}
+-      <div className="flex items-center gap-[12px]">
+-        <h2 className="font-display font-[600] m-0" style={{ fontSize: 20, color: "var(--fg)" }}>
+-          {recommendationsCopy.coverage.title}
+-        </h2>
+-        {isDesktop && (
+-          <div className="ml-auto">
+-            <CoverageSortMenu sort={sort} showFigures={showFigures} isDesktop onChange={chooseSort} />
+-          </div>
+-        )}
+-      </div>
+-      <p className="m-0 font-mono mt-[2px]" style={{ fontSize: 12, color: "var(--fg-faint)" }}>
++    <DeckBox className="!mt-0">
++      {/* The box head (commander page R1, K4): the title, the owned count, and the app's order menu as a labelled pill
++          (`Sort · Most played ▾`, Decks › Stats and Consider draw the same) at every width. */}
++      <DeckBoxBand
++        title={recommendationsCopy.coverage.title}
++        count={recommendationsCopy.coverage.count(ROLE_ORDER.reduce((n, role) => n + roleCounts[role], 0))}
++        aside={<div className="hidden md:block">{sortMenu}</div>}
++      />
++      <div className="px-[14px] pb-[16px] pt-[14px] md:px-[16px]">
++      {!isDesktop && <div className="mb-[12px]">{sortMenu}</div>}
++      <p className="m-0 font-mono" style={{ fontSize: 11.5, color: "var(--fg-faint)", marginBottom: 10 }}>
+         {subcaption}
+       </p>
+       <DotKey roleCards={roleCards} markerElsewhere={markerElsewhere} isDesktop={isDesktop} dash={showFigures && ROLE_ORDER.some((role) => visibleCards(sortRoleCards(roleCards[role], sort), expandedRoles.has(role), isDesktop).some((c) => !Number.isFinite(c.inclusionPct)))} />
+-      {!isDesktop && (
+-        <div className="mt-[10px]">
+-          <CoverageSortMenu sort={sort} showFigures={showFigures} isDesktop={false} onChange={chooseSort} />
+-        </div>
+-      )}
+-
+       {/* This section's own live region. There is no shared one on this page,
+           and the synergy panel's belongs to its pick state. */}
+       <p aria-live="polite" className="sr-only">
+@@ -665,7 +666,7 @@ export function CoverageSection({
+       )}
+ 
+       {/* Role panels */}
+-      <div className="flex flex-col gap-[12px] mt-[16px]">
++      <div className="flex flex-col mt-[2px]">
+         {ROLE_ORDER.map((role) => {
+           const expanded = expandedRoles.has(role);
+           // Sorted before the panel, so the cap slices the order on screen
+@@ -700,7 +701,8 @@ export function CoverageSection({
+           );
+         })}
+       </div>
+-    </div>
++      </div>
++    </DeckBox>
+     </HoverPreviewProvider>
+   );
+ }
+diff --git a/src/components/commanders/detail.tsx b/src/components/commanders/detail.tsx
+index ed287b89..0dde2fd1 100644
+--- a/src/components/commanders/detail.tsx
++++ b/src/components/commanders/detail.tsx
+@@ -4,7 +4,6 @@
+ 
+ import { drawsMarker } from "../../lib/decks/availability";
+ import { commanderGradient } from "../../lib/cards/gradients";
+-import { WUBRG_COLOR } from "../../lib/collection/browse";
+ import { fitSegments } from "../../lib/recs/format";
+ import { colorLabel } from "../../lib/decks/format";
+ import { POOL_WEIGHT, ROLES_WEIGHT, SYNERGY_WEIGHT } from "../../lib/recs/score";
+@@ -31,6 +30,7 @@ import {
+ } from "./synergy-selection";
+ import type { SynergyCard } from "../../lib/commanders/synergy-cards";
+ import { PRIMARY } from "../ui/button";
++import { DeckBox, DeckBoxBand } from "../decks/deck-box";
+ import { ArtLayer } from "../ui/art-layer";
+ import { BandKicker, CommanderHideProvider, HeroRankClause, HiddenNote, HideLine } from "./hide-commander";
+ 
+@@ -80,22 +80,9 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps)
+   const rankClause = <HeroRankClause rank={rank} isBestFit={isBestFit} isPhone={isPhone} />;
+ 
+   return (
+-    <div
+-      className="rounded-[14px]"
+-      style={{
+-        background: "var(--surface-rail)",
+-        border: "1px solid var(--border)",
+-        padding: "22px 24px",
+-      }}
+-    >
+-      {/* "FIT FOR YOUR COLLECTION" label */}
+-      <p
+-        className="m-0 font-mono uppercase"
+-        style={{ fontSize: 11, letterSpacing: "0.14em", color: "var(--fg-faint)" }}
+-      >
+-        {explainedCopy.score.label}
+-      </p>
+-
++    <DeckBox className="!mt-0">
++      <DeckBoxBand title={explainedCopy.score.label} aside={rankClause} />
++      <div className="px-[14px] pb-[16px] pt-[14px] md:px-[16px]">
+       {/* Which pool the figure below was scored against. Only the free mode says
+           so: the canonical one is what "your collection" in the label already
+           means, and a page that names its scope only when the scope is unusual
+@@ -111,7 +98,7 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps)
+ 
+       {/* Score row. On phone the figure and its denominator take the full content box,
+           so the rank clause drops to its own line rather than shrinking. */}
+-      <div className="mt-[8px]">
++      <div>
+         <div className="flex items-baseline gap-[8px]">
+           <span className="sr-only">
+             {explainedCopy.score.scoreAria(c.score, c.measurableTotal)}
+@@ -132,9 +119,7 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps)
+               ? explainedCopy.score.denominator
+               : explainedCopy.score.denominatorMeasurable(c.measurableTotal)}
+           </span>
+-          {!isPhone && rankClause}
+         </div>
+-        {isPhone && <div style={{ marginTop: 6 }}>{rankClause}</div>}
+       </div>
+ 
+       {/* Fit bar — 12px height for detail hero */}
+@@ -194,7 +179,8 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps)
+           </span>
+         </div>
+       )}
+-    </div>
++      </div>
++    </DeckBox>
+   );
+ }
+ 
+@@ -434,38 +420,9 @@ export function CommanderDetail({
+           roleTargets={c.roleTargets}
+           committedSupport={c.committedSupport}
+           width="phone"
++          foot={commandersCopy.pool.foot(c.colorPoolSize, colorLabel(c.colorIdentity))}
+         />
+ 
+-        {/* The Pool section */}
+-        <div>
+-          <div className="mb-[12px]">
+-            <h2
+-              className="font-display font-[600] m-0"
+-              style={{ fontSize: 20, color: "var(--fg)" }}
+-            >
+-              {commandersCopy.pool.heading}
+-            </h2>
+-            <p
+-              className="m-0 font-mono"
+-              style={{ fontSize: 12, color: "var(--fg-faint)" }}
+-            >
+-              {commandersCopy.pool.size(c.colorPoolSize)}
+-            </p>
+-            <p
+-              className="m-0"
+-              style={{
+-                fontSize: 13.5,
+-                color: "var(--fg-body)",
+-                lineHeight: 1.6,
+-                margin: "8px 0 0",
+-                maxWidth: 640,
+-              }}
+-            >
+-              {commandersCopy.pool.caption(commanderDisplayName(c))}
+-            </p>
+-          </div>
+-        </div>
+-
+         {/* Role Coverage section */}
+         <CoverageSection
+           width="phone"
+@@ -482,24 +439,9 @@ export function CommanderDetail({
+ 
+         {/* EDHREC Synergy section (mobile) */}
+         {c.fitSynergy !== null && c.edhrecTotal !== null && synergyCards.length > 0 ? (
+-          <div
+-            style={{
+-              background: "var(--surface)",
+-              border: "1px solid var(--border)",
+-              borderRadius: 16,
+-              padding: "16px 14px",
+-            }}
+-          >
+-            <div className="mb-[12px]">
+-              <h2
+-                className="font-display font-[600] m-0"
+-                style={{ fontSize: 20, color: "var(--fg)" }}
+-              >
+-                {commandersCopy.synergy.heading}
+-              </h2>
+-              {/* The sub-caption belongs to the panel (brief §panel structure);
+-                  printing it here as well drew it twice. */}
+-            </div>
++          <DeckBox className="!mt-0">
++            <DeckBoxBand title={commandersCopy.synergy.heading} count={commandersCopy.synergy.count(synergyCards.length)} />
++            <div className="px-[14px] py-[14px]">
+             <SelectableSynergyPanel
+               width="phone"
+               cards={synergyCards}
+@@ -507,7 +449,8 @@ export function CommanderDetail({
+               ownedCount={c.edhrecOwnedCount ?? 0}
+               edhrecTotal={c.edhrecTotal}
+             />
+-          </div>
++            </div>
++          </DeckBox>
+         ) : c.synergyState === "degraded" ? (
+           /* Only an outage gets the outage sentence. The panel also stays down
+              for a commander EDHREC does not index and for one whose rows are
+@@ -610,26 +553,15 @@ export function CommanderDetail({
+ 
+           {/* Identity pip row (below card) */}
+           {c.colorIdentity.length > 0 && (
+-            <div className="flex items-center gap-[5px]">
+-              {c.colorIdentity.map((color) => (
+-                <span
+-                  key={color}
+-                  className="block rounded-full shrink-0"
+-                  style={{
+-                    width: 16,
+-                    height: 16,
+-                    background: WUBRG_COLOR[color] ?? "var(--fg-faint)",
+-                    boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.4)",
+-                  }}
+-                />
+-              ))}
++            <div className="flex items-center gap-[8px]">
++              <IdentityPips colorIdentity={c.colorIdentity} size={12} />
+               {/* The identity's NAME, not its letters. `GRU` is the pips again
+                   in a second alphabet — the swatches beside it already carry the
+                   colours — where `Temur` is the word a player uses for the
+                   combination. `colorLabel` is the same namer every deck surface
+                   uses, so a commander and the deck it leads cannot disagree. */}
+               <span
+-                className="font-mono ml-[4px]"
++                className="font-mono"
+                 style={{ fontSize: 12, color: "var(--fg-faint)" }}
+               >
+                 {colorLabel(c.colorIdentity)}
+@@ -652,7 +584,7 @@ export function CommanderDetail({
+         </div>
+ 
+         {/* Right column — scrolling */}
+-        <div className="flex flex-col gap-[32px]">
++        <div className="flex flex-col gap-[16px]">
+           {/* Hidden: the note leads the right column. */}
+           <HiddenNote />
+ 
+@@ -667,36 +599,9 @@ export function CommanderDetail({
+             roleTargets={c.roleTargets}
+             committedSupport={c.committedSupport}
+             width="desktop"
++            foot={commandersCopy.pool.foot(c.colorPoolSize, colorLabel(c.colorIdentity))}
+           />
+ 
+-          {/* The Pool section */}
+-          <div>
+-            <h2
+-              className="font-display font-[600] m-0"
+-              style={{ fontSize: 20, color: "var(--fg)" }}
+-            >
+-              {commandersCopy.pool.heading}
+-            </h2>
+-            <p
+-              className="m-0 font-mono"
+-              style={{ fontSize: 12, color: "var(--fg-faint)" }}
+-            >
+-              {commandersCopy.pool.size(c.colorPoolSize)}
+-            </p>
+-            <p
+-              className="m-0"
+-              style={{
+-                fontSize: 13.5,
+-                color: "var(--fg-body)",
+-                lineHeight: 1.6,
+-                margin: "8px 0 0",
+-                maxWidth: 640,
+-              }}
+-            >
+-              {commandersCopy.pool.caption(commanderDisplayName(c))}
+-            </p>
+-          </div>
+-
+           {/* Role Coverage section */}
+           <CoverageSection
+             width="desktop"
+@@ -713,22 +618,9 @@ export function CommanderDetail({
+ 
+           {/* EDHREC Synergy section */}
+           {c.fitSynergy !== null && c.edhrecTotal !== null && synergyCards.length > 0 ? (
+-            <div
+-              style={{
+-                background: "var(--surface)",
+-                border: "1px solid var(--border)",
+-                borderRadius: 16,
+-                padding: "26px 28px",
+-              }}
+-            >
+-              <h2
+-                className="font-display font-[600] m-0"
+-                style={{ fontSize: 20, color: "var(--fg)" }}
+-              >
+-                {commandersCopy.synergy.heading}
+-              </h2>
+-              {/* The sub-caption belongs to the panel (brief §panel structure);
+-                  printing it here as well drew it twice. */}
++            <DeckBox className="!mt-0">
++              <DeckBoxBand title={commandersCopy.synergy.heading} count={commandersCopy.synergy.count(synergyCards.length)} />
++              <div className="px-[16px] pb-[16px] pt-[2px]">
+               <SelectableSynergyPanel
+                 width="desktop"
+                 cards={synergyCards}
+@@ -736,7 +628,8 @@ export function CommanderDetail({
+                 ownedCount={c.edhrecOwnedCount ?? 0}
+                 edhrecTotal={c.edhrecTotal}
+               />
+-            </div>
++              </div>
++            </DeckBox>
+           ) : c.synergyState === "degraded" ? (
+             /* Same gate as the phone column: the outage sentence is for an
+                outage, not for every reason the panel might not mount. */
+diff --git a/src/components/commanders/facet-strip.tsx b/src/components/commanders/facet-strip.tsx
+index 353e143a..a59ab3a9 100644
+--- a/src/components/commanders/facet-strip.tsx
++++ b/src/components/commanders/facet-strip.tsx
+@@ -63,6 +63,8 @@ export function FacetStrip({
+         return {
+           value: facet,
+           ariaLabel: synergyCopy.facet.itemAria(label, countStr),
++          // A type with no cards here is unavailable: it dims and takes no press (commander page R1, K5).
++          disabled: counts[facet] === 0,
+           label:
+             facet === "spell" ? (
+               <>
+diff --git a/src/components/commanders/fit-legend.tsx b/src/components/commanders/fit-legend.tsx
+index 1ae937ab..5fef37f6 100644
+--- a/src/components/commanders/fit-legend.tsx
++++ b/src/components/commanders/fit-legend.tsx
+@@ -51,20 +51,8 @@ export function FitLegend({ segments, score, width, defaultOpen = false }: FitLe
+       aria-controls={open ? panelId : undefined}
+       aria-label={open ? undefined : explainedCopy.key.openAria}
+       onClick={() => setOpen((v) => !v)}
+-      className={[
+-        "font-mono border border-dashed border-[color:var(--border-strong)]",
+-        open
+-          ? "bg-[var(--elevated-hover)] text-[var(--fg-faint)]"
+-          : "bg-transparent text-[var(--accent-text)]",
+-        isPhone
+-          ? "flex w-full items-center justify-center rounded-[8px]"
+-          : "inline-flex items-center rounded-full",
+-      ].join(" ")}
+-      style={
+-        isPhone
+-          ? { minHeight: 44, marginTop: 12, fontSize: 12 }
+-          : { height: 28, padding: "0 12px", marginLeft: "auto", fontSize: 11 }
+-      }
++      className="min-h-[44px] cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[30px]"
++      style={isPhone ? { alignSelf: "flex-start", marginTop: 8 } : { marginLeft: "auto" }}
+     >
+       {open ? explainedCopy.key.close : explainedCopy.key.open}
+     </button>
+@@ -74,7 +62,7 @@ export function FitLegend({ segments, score, width, defaultOpen = false }: FitLe
+     <>
+       <div
+         className="flex flex-wrap items-center"
+-        style={{ gap: 24, marginTop: 12 }}
++        style={{ gap: isPhone ? "8px 18px" : 24, marginTop: 12 }}
+       >
+         {segments.map((seg) => (
+           <div
+diff --git a/src/components/commanders/synergy-panel.tsx b/src/components/commanders/synergy-panel.tsx
+index a2c2d0c7..da7fae2f 100644
+--- a/src/components/commanders/synergy-panel.tsx
++++ b/src/components/commanders/synergy-panel.tsx
+@@ -24,7 +24,6 @@ import { useDiscardedScroll } from "../ui/scroll-reset";
+ import { FacetStrip } from "./facet-strip";
+ import { SynergyRow } from "./synergy-row";
+ import { HoverPreviewProvider } from "../decks/hover-preview";
+-import { ARROW_CLASS } from "../ui/chevron";
+ 
+ // Resting cap: how many rows are visible before the disclosure is opened.
+ const RESTING_CAP_DESKTOP = 10;
+@@ -133,16 +132,11 @@ export function SynergyPanel({
+   const siblings = cards.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri }));
+ 
+   return (
+-    <div>
++    <div className="flex flex-col">
+       {/* Ownership headline bar — inner card */}
+       <div
+-        className="rounded-[10px] md:rounded-[12px]"
+-        style={{
+-          background: "var(--surface-raised)",
+-          border: "1px solid var(--border)",
+-          padding: isPhone ? "13px 14px" : "18px 20px",
+-          marginTop: isPhone ? 0 : 16,
+-        }}
++        // Flat in the box (commander page R1, K5): the figure line is the box's first fact, not a card inside a card.
++        style={{ marginTop: isPhone ? 0 : 14 }}
+       >
+         {isPhone ? (
+           /* Phone: single line "{ownedCount} / {edhrecTotal} owned" — 9px bottom margin */
+@@ -372,12 +366,7 @@ export function SynergyPanel({
+           aria-expanded={expanded}
+           aria-controls={listId}
+           onClick={() => setExpanded((prev) => !prev)}
+-          className="font-mono cursor-pointer w-full flex items-center justify-center gap-[8px] bg-transparent text-[color:var(--accent-text)] [border:1px_dashed_var(--border-strong)] rounded-[8px]"
+-          style={{
+-            height: 44,
+-            fontSize: 12,
+-            marginTop: 4,
+-          }}
++          className="mt-[6px] flex min-h-[44px] cursor-pointer items-center self-start border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[30px]"
+           aria-label={expanded ? showFewerName : showAllName}
+         >
+           {expanded ? (
+@@ -386,7 +375,7 @@ export function SynergyPanel({
+             <>
+               {synergyCopy.disclosure.showAll(facetCountStr, facetLabel)}
+               {/* Desktop only: trailing arrow glyph — canvas wins over README on this divergence */}
+-              {!isPhone && <span aria-hidden="true" className={ARROW_CLASS}> →</span>}
++
+             </>
+           )}
+         </button>
+diff --git a/src/components/commanders/synergy-row.tsx b/src/components/commanders/synergy-row.tsx
+index 18bc559b..31fe2d25 100644
+--- a/src/components/commanders/synergy-row.tsx
++++ b/src/components/commanders/synergy-row.tsx
+@@ -287,35 +287,6 @@ export function SynergyRow({
+             >
+               {inclusionMobileDisplay}
+             </span>
+-            {/* The slot's third home. No second line and no new row: 52px stays
+-                52px, and the clause joins the figures it belongs beside. */}
+-            {!card.owned ? (
+-              <>
+-                <span aria-hidden="true" style={{ color: "var(--fg-locked)" }}>·</span>
+-                {/* FULL density, not `collapsed`. Collapsed draws a bare `$`
+-                    and moves the figure to `sr-only` — which is right on a list
+-                    being scanned, and wrong here: the whole point of this slot on
+-                    the phone is that a card you would have to buy says what it
+-                    costs before you plan around it. Hiding the amount from the
+-                    reader who can see would leave the About entry's own key line
+-                    false at the width most people read on. */}
+-                <BuyTag variant="row" price={card.price} newestAsOf={newestAsOf} />
+-              </>
+-            ) : drawsMarker(card) ? (
+-              <>
+-                <span aria-hidden="true" style={{ color: "var(--fg-locked)" }}>·</span>
+-                <AvailabilityMarker
+-                  availability={card.availability}
+-                  nameless
+-                  spoken={false}
+-                  seam={selected ? "var(--elevated-hover)" : "var(--surface)"}
+-                  // The meta line's own 10px. It inherited before, which happened
+-                  // to be right and was not stated — and the probe could not
+-                  // measure a size nothing declared.
+-                  className="flex-none font-mono text-[10px]"
+-                />
+-              </>
+-            ) : null}
+           </div>
+         )}
+       </div>
+@@ -379,11 +350,10 @@ export function SynergyRow({
+         </span>
+       )}
+ 
+-      {/* Slot 5b: availability — desktop only. On the phone it rides the meta
+-          line under the name, where a 52px row has no second column to give. */}
+-      {!isPhone && (
+-        <AvailabilitySlot card={card} newestAsOf={newestAsOf} selected={selected} />
+-      )}
++      {/* Slot 5b: availability, at every width (commander page R2, S1). On the phone it is the row's right-hand column
++          before the press, as Shopping's buy tag column is, so the meta line under the name holds the two figures alone
++          and never wraps. One chip: the buy tag for a card you don't own, the capacity marker for one you do. */}
++      <AvailabilitySlot card={card} newestAsOf={newestAsOf} selected={selected} />
+ 
+       {/* Slot 6: toggle button */}
+       {/* Toggle: background/border/color are state-driven — genuinely dynamic,
+diff --git a/src/components/commanders/why-section.tsx b/src/components/commanders/why-section.tsx
+index 7bb5b362..c818d457 100644
+--- a/src/components/commanders/why-section.tsx
++++ b/src/components/commanders/why-section.tsx
+@@ -5,6 +5,7 @@
+ // whole. Each sentence can be absent independently, and when all of them are the section
+ // unmounts rather than drawing a heading over nothing.
+ 
++import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
+ import type { JSX, ReactNode } from "react";
+ import { explainedCopy, ROLE_SUBJECTS, spellOut } from "../../lib/copy/commander-explained";
+ import type { RoleName } from "../../lib/recs/score";
+@@ -60,7 +61,8 @@ export function WhySection({
+   roleTargets,
+   committedSupport = { count: 0, topDeck: null },
+   width,
+-}: WhySectionProps): JSX.Element | null {
++  foot = null,
++}: WhySectionProps & { foot?: string | null }): JSX.Element | null {
+   // The deck clause needs both a deck to name and a count above zero: naming a
+   // deck that holds none of these cards is a sentence about nothing.
+   const namedDeck =
+@@ -86,16 +88,15 @@ export function WhySection({
+   if (prose === null && standing === null && weakest === null) return null;
+ 
+   return (
+-    <div>
+-      <h2 className="font-display font-[600] m-0" style={{ fontSize: 20, color: "var(--fg)" }}>
+-        {explainedCopy.prose.heading}
+-      </h2>
++    <DeckBox className="!mt-0">
++      <DeckBoxBand title={explainedCopy.prose.heading} />
++      <div className="px-[14px] py-[14px] md:px-[16px]">
+       <p
+         className="m-0"
+         style={{
+           fontSize: 13.5,
+           lineHeight: 1.6,
+-          margin: "8px 0 0",
++          margin: 0,
+           maxWidth: 640,
+           color: "var(--fg-muted)",
+         }}
+@@ -134,6 +135,12 @@ export function WhySection({
+           </>
+         )}
+       </p>
+-    </div>
++      </div>
++      {foot !== null ? (
++        <DeckBoxFoot>
++          <p className="m-0 font-mono text-[11.5px] text-[color:var(--fg-faint)]">{foot}</p>
++        </DeckBoxFoot>
++      ) : null}
++    </DeckBox>
+   );
+ }
+diff --git a/src/components/decks/build-choice.tsx b/src/components/decks/build-choice.tsx
+index 04d01c12..8dfb0f27 100644
+--- a/src/components/decks/build-choice.tsx
++++ b/src/components/decks/build-choice.tsx
+@@ -11,6 +11,8 @@ import { CreditsText } from "../ui/credits-text";
+ import { creditsCopy } from "../../lib/copy/credits";
+ import type { GuidedChoice } from "../../lib/guided/choice";
+ import type { SelectedPick } from "../../lib/decks/selected-picks";
++import { AvailabilityMarker } from "../ui/availability-marker";
++import { drawsMarker } from "../../lib/decks/availability";
+ 
+ const copy = guidedBuildCopy.choice;
+ 
+@@ -66,6 +68,10 @@ export function BuildChoice({ value, onChange, commander, picks, commanderHref,
+                   : <span aria-hidden className="block aspect-[63/88] w-[64px] rounded-[4px] bg-[color:var(--elevated)]" />}
+                 <span className="line-clamp-2 font-mono text-[9.5px] leading-[1.35] text-[color:var(--fg-muted)]">{p.name}</span>
+                 {!p.owned && <span className="font-mono text-[9.5px] text-[color:var(--warning)]">{copy.picks.buy}</span>}
++                {/* An owned pick draws its capacity chip, the one every card list draws (commander page R2, D1): none free, short N, in a draft. */}
++                {p.owned && p.availability && drawsMarker({ owned: true, availability: p.availability }) && (
++                  <AvailabilityMarker availability={p.availability} nameless spoken={false} seam="var(--surface)" className="flex-none font-mono text-[9.5px]" />
++                )}
+               </li>
+             ))}
+           </ul>
+diff --git a/src/components/ui/segmented-switch.tsx b/src/components/ui/segmented-switch.tsx
+index e83b09fc..fb9aae51 100644
+--- a/src/components/ui/segmented-switch.tsx
++++ b/src/components/ui/segmented-switch.tsx
+@@ -31,6 +31,8 @@ export type Segment<T extends string> = {
+   data?: Record<`data-${string}`, string>;
+   /** Being read: the segment says so (`aria-busy`) and draws the busy edge along its bottom. */
+   busy?: boolean;
++  /** Nothing to show (a filter value with no cards): native `disabled`, dimmed to the one 0.5 (pending pattern K5). */
++  disabled?: boolean;
+ };
+ 
+ /** One segment's box (handoff 2a): a 44px target at phone, content height from `md:`. */
+@@ -149,11 +151,12 @@ export function SegmentedSwitch<T extends string>({
+             aria-checked={kind === "radio" ? chosen : undefined}
+             aria-label={s.ariaLabel}
+             aria-busy={s.busy ? true : undefined}
++            disabled={s.disabled && !chosen ? true : undefined}
+             tabIndex={s.value === stop ? 0 : -1}
+             onClick={() => pick(s.value)}
+             {...s.data}
+             style={own ? ({ "--seg-ink": own } as CSSProperties) : undefined}
+-            className={`${BUSY_HOST} ${segment} ${share} ${ink} ${filled ? "font-semibold bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] [box-shadow:inset_0_0_0_1px_var(--accent)]" : rest}`}
++            className={`${BUSY_HOST} ${segment} ${share} ${ink} ${filled ? "font-semibold bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] [box-shadow:inset_0_0_0_1px_var(--accent)]" : rest} disabled:cursor-default disabled:opacity-50 disabled:hover:brightness-100`}
+           >
+             {s.label}
+             {s.count !== undefined && s.count !== null ? <>{" "}{s.count}</> : null}
+diff --git a/src/lib/copy/commanders.ts b/src/lib/copy/commanders.ts
+index 7adab9aa..d33043f1 100644
+--- a/src/lib/copy/commanders.ts
++++ b/src/lib/copy/commanders.ts
+@@ -36,12 +36,16 @@ export const commandersCopy = {
+   pool: {
+     heading: "The Pool",
+     size: (cardCount: number) => `${cardCount} card${cardCount === 1 ? "" : "s"} fit this identity`,
++    /** The Why box's foot (commander page R1, K3): the pool, said once, where The Pool's heading and caption were. */
++    foot: (cardCount: number, identity: string) => `${cardCount.toLocaleString("en-US")} card${cardCount === 1 ? "" : "s"} you own fit ${identity}.`,
+     caption: (name: string) =>
+       `Cards from your collection that fit within ${name}’s color identity and could slot into the 99.`,
+   },
+   /** A commander page's synergy section. */
+   synergy: {
+-    heading: "EDHREC Synergy",
++    heading: "EDHREC synergy",
++    /** The box's mono count (K5). */
++    count: (cardCount: number) => `${cardCount} card${cardCount === 1 ? "" : "s"}`,
+     hidden: "Synergy receipts hidden: EDHREC data unavailable",
+     fitBarNone: "Synergy —",
+     owned: (owned: number, total: number) => `${owned} / ${total} owned`,
+diff --git a/src/lib/copy/recommendations.ts b/src/lib/copy/recommendations.ts
+index f4f8cde6..943ca89d 100644
+--- a/src/lib/copy/recommendations.ts
++++ b/src/lib/copy/recommendations.ts
+@@ -27,7 +27,9 @@ export const recommendationsCopy = {
+   // ── Surface A · Role Coverage ─────────────────────────────────────────
+   coverage: {
+     /** The section's head. */
+-    title: 'Role Coverage',
++    title: 'Role coverage',
++    /** The box's mono count (K4): every owned card the four roles draw. */
++    count: (cardCount: number) => `${cardCount} owned`,
+     /** A role in a sentence ("No ramp cards in your pool"); the headings use `ROLE_SUBJECTS`. */
+     roleNoun: { ramp: 'ramp', draw: 'draw', removal: 'removal', wipes: 'board wipe' } as const,
+     owned: (count: number) => `${count} owned`,
+diff --git a/src/lib/decks/selected-picks.ts b/src/lib/decks/selected-picks.ts
+index 46a17fcb..d72b3028 100644
+--- a/src/lib/decks/selected-picks.ts
++++ b/src/lib/decks/selected-picks.ts
+@@ -1,11 +1,13 @@
+ // The new-deck screen's "Your picks": the synergy picks carried from the commander page in `?select=` (guided build, G9),
+ // drawn with a name, an image and whether the reader owns a copy. Read-only; `createDeck` still checks every id it is given.
++import type { AvailabilitySummary } from "./availability";
+ import { and, eq, inArray } from "drizzle-orm";
+ import { db } from "../../db";
+ import { cards, commanderScores } from "../../db/schema";
+ import { resolveOwnedPrintings } from "../collection/owned-printings";
+ 
+-export type SelectedPick = { oracleId: string; name: string; imageUri: string | null; owned: boolean };
++/** `availability`: an owned pick's claim picture, for its capacity chip (commander page R2, D1); absent reads as free. */
++export type SelectedPick = { oracleId: string; name: string; imageUri: string | null; owned: boolean; availability?: AvailabilitySummary | null };
+ 
+ /** The picks in the order asked for; an id the catalog does not hold is dropped. A failed owned read marks every pick unowned (`resolveOwnedPrintings`). */
+ export async function loadSelectedPicks(userId: string, oracleIds: string[]): Promise<SelectedPick[]> {
