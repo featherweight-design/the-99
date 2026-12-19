@@ -14,7 +14,7 @@ import { printedNameCopy } from "../../lib/copy/card-surfaces";
 import { NotLegalKeySample } from "./not-legal-mark";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 import { preconDate, preconsCopy } from "../../lib/copy/precons";
-import { countdown } from "../../lib/precons/arrivals";
+import { countdown } from "../../lib/precons/countdown";
 import { isGameCard } from "../../lib/cards/game-card";
 import { cardCarouselCopy, cardModalCopy, cardSheetCopy } from "../../lib/copy/card-carousel";
 import { deckPrintingsCopy } from "../../lib/copy/deck-printings";
