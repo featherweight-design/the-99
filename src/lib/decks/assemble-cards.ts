@@ -5,8 +5,7 @@ import { comboFor, deckComboFields } from "../combos/attach";
 import type { ComboPartner } from "../combos/near-miss";
 import { priceFor, type PriceRead } from "./price-query";
 import type { DeckDetail } from "./read";
-import type { TopOffCandidate, TopOffCandidateWithFacts } from "./last-slots";
-import { isHeldCopy } from "./held-copy";
+import { canSeed, type TopOffCandidate, type TopOffCandidateWithFacts } from "./last-slots";
 import type { TopOffRole } from "./top-off-groups";
 
 /**
@@ -77,7 +76,9 @@ export function assembleTopOffCandidates(args: {
       ...c,
       // A held copy is a buy at a new copy's price (held-copies.md H1/H2), so it is priced like an unowned card; a card
       // with a copy free to sleeve draws no buy tag and needs none.
-      price: !c.owned || isHeldCopy(avail ?? undefined) ? (priced?.prices.get(c.oracleId) ?? null) : null,
+      // `!canSeed`: unowned, or owned with no copy free (`free <= 0`, the held-copy test), the same test the row and the
+      // commit bar's `N to buy` read.
+      price: !canSeed({ owned: c.owned, availability: avail }) ? (priced?.prices.get(c.oracleId) ?? null) : null,
       availability: avail,
       facts: candidateFacts?.get(c.oracleId) ?? null,
       comboPartner: comboFor(c.oracleId, completions),

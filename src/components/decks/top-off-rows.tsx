@@ -13,7 +13,7 @@ import { useId, type HTMLAttributes, type ReactNode } from "react";
 import { topOffCopy } from "../../lib/copy/top-off";
 import { synergyCopy, synergySignedDisplay } from "../../lib/copy/synergy-discovery";
 import { spokenManaCost } from "../../lib/copy/card-surfaces";
-import type { TopOffCandidateWithFacts } from "../../lib/decks/last-slots";
+import { canSeed, type TopOffCandidateWithFacts } from "../../lib/decks/last-slots";
 import { ComboClause, comboClauseSpoken } from "../cards/combo-clause";
 import { CardNote, cardNoteSpoken } from "./card-note";
 import { CardFactMark } from "../cards/card-fact-mark";
@@ -35,7 +35,6 @@ import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { maybeCopy } from "../../lib/copy/maybe";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { hardDecks, type HardDeck } from "../../lib/cards/availability";
-import { isHeldCopy } from "../../lib/decks/held-copy";
 import type { TopOffGroupKey } from "../../lib/decks/top-off-groups";
 
 
@@ -280,10 +279,11 @@ export function CandidateRowView({
     c.owned && c.availability !== null && availabilityState(c.availability) === "hard";
   // H6: the deck a held copy is in, by the marker's own projection (`hardDecks`: only claims that hold a copy, never a
   // draft's), one deck by name and several by count.
-  // A held copy is any owned card with no copy free from this deck's vantage (`isHeldCopy`, `free <= 0`), over-committed
-  // included: the same test that prices it and counts it in `N to buy` (held-copies.md H1/H2), so the row, the price and
-  // the bar's figure always agree.
-  const heldCopy = c.owned && c.availability !== null && isHeldCopy(c.availability);
+  // A held copy is any owned card with no copy free from this deck's vantage (`free <= 0`, over-committed included):
+  // `!canSeed`, the same test that prices it and counts it in `N to buy` (held-copies.md H1/H2), so the row, the price
+  // and the bar's figure always agree. Not `held-copy.ts`: this row is drawn on the public landing demo too, which may
+  // not reach that module (`public-reads.test.mts`).
+  const heldCopy = c.owned && !canSeed(c);
   const heldIn = heldCopy ? heldClause(hardDecks(c.availability!)) : null;
   const tickId = useId();
   // A PRESS ON THE ROW OPENS THE CARD, the way every other card row does; the box alone ticks.

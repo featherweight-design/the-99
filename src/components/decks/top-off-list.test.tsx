@@ -974,7 +974,10 @@ describe("TopOffList — the bulk tick", () => {
       rowBox("free-1").click();
     });
 
-    expect(screen.getAllByText(topOffCopy.bulk.replacesOne)).toHaveLength(2);
+    // Top-off refresh T5: the collection plan is exactly the hand-made selection now (free-1), so its control is
+    // hidden rather than offering to select what is already selected; the one left still yields its note.
+    expect(screen.queryByRole("button", { name: /from your collection/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText(topOffCopy.bulk.replacesOne)).toHaveLength(1);
     expect(
       screen.queryByText(/short of recommendations/),
     ).not.toBeInTheDocument();
