@@ -340,6 +340,8 @@ export type BrowseCard = {
    * `loadCardDetail` sets them; absent reads as closed, so a specimen or a failed read draws no door.
    */
   commanderLegal?: boolean;
+  /** `cards.unreleased`, from the same gate read: a card not out yet, whose `commanderLegal` false draws no line. */
+  unreleased?: true;
   hasDecks?: boolean;
   /**
    * The red `!` (banned mark handoff, B3): `commander_legal` is false on a game card (`notLegalFlag`). Set by the list
@@ -564,6 +566,8 @@ export type RawCollectionRow = {
   gameChanger: boolean;
   /** The catalog's `commander_legal`, read into `notLegal` (banned mark handoff, B3). */
   commanderLegal: boolean;
+  /** `cards.unreleased`: not out yet, so `commander_legal` false draws no mark. */
+  unreleased: boolean;
   layout: string;
   backImageUri: string | null;
   /** From `sets`, joined on the holding's set code. Null when the catalog has no row. */

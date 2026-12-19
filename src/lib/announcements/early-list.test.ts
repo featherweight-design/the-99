@@ -82,7 +82,7 @@ describe("resolvePostSet", () => {
 
 describe("splitEarlyLines", () => {
   const facts = (oracleId: string, name: string): EarlyCardFacts => ({
-    oracleId, name, typeLine: "Creature", manaCost: null, layout: "normal", colorIdentity: [], imageUri: null, legal: true,
+    oracleId, name, typeLine: "Creature", manaCost: null, layout: "normal", colorIdentity: [], imageUri: null, legal: true, unreleased: false,
   });
 
   it("keeps the matched cards in post order and the unmatched lines by the post's words", () => {

@@ -312,8 +312,8 @@ export function CardModalSheet({
           {/* Not legal in Commander (banned mark handoff, B1): the cards' `!` and the Notices group's words, under the
               type line, so the phone sheet shows it at its first snap. From the list's own flag (a Collection specimen
               carries it, so the line is there before the detail read lands), else `loadCardDetail`'s `commanderLegal`;
-              tokens and other non-game cardboard are never marked (B2). */}
-          {(card.notLegal || card.commanderLegal === false) && !isToken && isGameCard({ layout: card.layout ?? null, typeLine: card.typeLine }) ? (
+              tokens and other non-game cardboard are never marked (B2), nor is a card not out yet (`unreleased`). */}
+          {(card.notLegal || (card.commanderLegal === false && !card.unreleased)) && !isToken && isGameCard({ layout: card.layout ?? null, typeLine: card.typeLine }) ? (
             <p
               data-testid="modal-not-legal"
               className="m-0 mt-[8px] md:mt-[10px] flex items-center gap-[8px] text-[13px] md:text-[14px]"

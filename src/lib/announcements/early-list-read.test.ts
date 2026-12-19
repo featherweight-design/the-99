@@ -246,7 +246,7 @@ describe("isBasicName", () => {
 
 describe("assembleEarlyList", () => {
   const facts = (oracleId: string, name: string, typeLine = "Creature — Angel"): EarlyCardFacts => ({
-    oracleId, name, typeLine, manaCost: "{W}", layout: "normal", colorIdentity: ["W"], imageUri: `img:${oracleId}`, legal: true,
+    oracleId, name, typeLine, manaCost: "{W}", layout: "normal", colorIdentity: ["W"], imageUri: `img:${oracleId}`, legal: true, unreleased: false,
   });
   const base = {
     contentfulId: "post1",

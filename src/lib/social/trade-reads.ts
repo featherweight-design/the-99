@@ -178,7 +178,7 @@ export function tradeViewQuery(viewerId: string, tradeId: string): SQL {
 
 /** The current and previous round's cards with name and art, read again through the party and the live friendship. */
 export function tradeViewCardsQuery(viewerId: string, tradeId: string): SQL {
-  return sql`select ctc.round, ctc.side, ctc.oracle_id, cc.name, cc.image_uri, cc.type_line, cc.layout, cc.commander_legal
+  return sql`select ctc.round, ctc.side, ctc.oracle_id, cc.name, cc.image_uri, cc.type_line, cc.layout, cc.commander_legal, cc.unreleased
     from ${tradeCards} ctc
     join ${trades} ctr on ctr.id = ctc.trade_id
     join ${cards} cc on cc.oracle_id = ctc.oracle_id
@@ -225,13 +225,13 @@ export async function loadTrade(
   const facts = factsOf(head);
   const role = sideOf(head, viewerId);
   const rows = (await db.execute<{
-    round: number; side: TradeRole; oracle_id: string; name: string; image_uri: string | null; type_line: string; layout: string; commander_legal: boolean;
+    round: number; side: TradeRole; oracle_id: string; name: string; image_uri: string | null; type_line: string; layout: string; commander_legal: boolean; unreleased: boolean;
   }>(
     tradeViewCardsQuery(viewerId, tradeId),
   )).rows;
   const card = (r: (typeof rows)[number]): TradeCard => ({
     oracleId: r.oracle_id, name: r.name, imageUri: r.image_uri, typeLine: r.type_line,
-    ...notLegalFlag({ commanderLegal: r.commander_legal, layout: r.layout, typeLine: r.type_line }),
+    ...notLegalFlag({ commanderLegal: r.commander_legal, unreleased: r.unreleased, layout: r.layout, typeLine: r.type_line }),
   });
   const inRound = (round: number) => rows.filter((r) => Number(r.round) === round);
   const split = (round: number) => {

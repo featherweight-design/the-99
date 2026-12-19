@@ -239,6 +239,7 @@ export async function readCutsState(
             cutImageUri: cards.imageUri,
             cutLayout: cards.layout,
             cutCommanderLegal: cards.commanderLegal,
+            cutUnreleased: cards.unreleased,
             reason: deckCutItems.reason,
             evidence: deckCutItems.evidence,
             position: deckCutItems.position,
@@ -259,10 +260,10 @@ export async function readCutsState(
       const inList = new Set(held.map((h) => h.oracleId));
       const copies = new Map(held.map((h) => [h.oracleId, h.quantity]));
       const commanders = new Set([deck?.commander, deck?.partner].filter((x): x is string => !!x));
-      const live = rows.map(({ undoSnapshot, cutLayout, cutCommanderLegal, ...r }) => ({
+      const live = rows.map(({ undoSnapshot, cutLayout, cutCommanderLegal, cutUnreleased, ...r }) => ({
         ...r,
         // Not legal in Commander (banned mark handoff, C2): the cut's name draws the `!`.
-        ...(isNotLegal({ commanderLegal: cutCommanderLegal, layout: cutLayout, typeLine: r.cutTypeLine }) ? { cutNotLegal: true as const } : {}),
+        ...(isNotLegal({ commanderLegal: cutCommanderLegal, unreleased: cutUnreleased, layout: cutLayout, typeLine: r.cutTypeLine }) ? { cutNotLegal: true as const } : {}),
         // Whether a cut still stands is the copies it left against the copies now (`cutStands`).
         quantityBefore: r.verdict === "accepted" ? undoSnapshot?.cut?.quantity ?? null : null,
         quantityNow: copies.get(r.cutOracleId) ?? 0,

@@ -103,7 +103,7 @@ export async function loadWishlistTiles(viewerId: string, store: Store = "manapo
   const [faces, named, read] = await Promise.all([
     db.select({
       oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, layout: cards.layout, backImageUri: cards.backImageUri,
-      typeLine: cards.typeLine, commanderLegal: cards.commanderLegal,
+      typeLine: cards.typeLine, commanderLegal: cards.commanderLegal, unreleased: cards.unreleased,
     })
       .from(cards)
       .where(inArray(cards.oracleId, ids)),

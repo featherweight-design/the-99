@@ -5,7 +5,10 @@ import { isGameCard } from "../cards/game-card";
 export type CardRow = {
   oracleId: string; scryfallId: string; name: string; manaCost: string | null;
   cmc: number; colorIdentity: string[]; typeLine: string; oracleText: string | null;
-  keywords: string[]; commanderLegal: boolean; imageUri: string | null;
+  keywords: string[]; commanderLegal: boolean;
+  /** A previewed card whose release date is still ahead: `not_legal` only because it is not out yet. */
+  unreleased: boolean;
+  imageUri: string | null;
   artCropUri: string | null; rarity: string;
   layout: string; backImageUri: string | null;
   gameChanger: boolean;
@@ -18,7 +21,7 @@ export type CardRow = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw Scryfall bulk JSON is untyped by design; toCardRow narrows it.
 export type ScryfallCard = Record<string, any>;
 
-export function toCardRow(raw: ScryfallCard): CardRow | null {
+export function toCardRow(raw: ScryfallCard, today: string = new Date().toISOString().slice(0, 10)): CardRow | null {
   // Not a card (`isGameCard`): tokens and emblems, and the theme fronts, planes, schemes, avatars,
   // `Card` objects and sticker sheets the catalog used to take in. Skipped for NEW rows only; a
   // row already in `cards` stays, because deleting it could cascade into a player's collection.
@@ -53,6 +56,10 @@ export function toCardRow(raw: ScryfallCard): CardRow | null {
     oracleText,
     keywords: raw.keywords ?? [],
     commanderLegal: raw.legalities?.commander === "legal",
+    // Scryfall reads a card `not_legal` until its street date, then `legal` (a banned card reads `banned`). The oracle
+    // entry's `released_at` is a date string, so it compares with today's as text. A card out on another printing
+    // already has its oracle legality, so only a card not out anywhere can be `not_legal` with a date still ahead.
+    unreleased: raw.legalities?.commander === "not_legal" && typeof raw.released_at === "string" && raw.released_at > today,
     imageUri,
     artCropUri,
     rarity: raw.rarity ?? "unknown",

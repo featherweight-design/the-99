@@ -48,7 +48,7 @@ export async function loadCart(
       return null;
     }),
     cartDecksQuery(userId, deckIds),
-    db.select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, layout: cards.layout, typeLine: cards.typeLine, commanderLegal: cards.commanderLegal })
+    db.select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, layout: cards.layout, typeLine: cards.typeLine, commanderLegal: cards.commanderLegal, unreleased: cards.unreleased })
       .from(cards)
       .where(inArray(cards.oracleId, oracleIds)),
     // Off any decklist: who holds each owned copy, user-wide. A card owned in no copies has no row.

@@ -66,7 +66,7 @@ import { viewToggleCopy } from "../../../lib/copy/card-surfaces";
 
 const card = (name: string, over: Partial<OpenPreconCard> = {}): OpenPreconCard => ({
   oracleId: name, name, typeLine: "Creature — Eldrazi", manaCost: null, layout: "normal", imageUri: null, artCropUri: null, quantity: 1, foil: 0,
-  isCommander: false, basic: false, owned: true, legal: true, printing: { scryfallId: `p-${name}`, setCode: "cmm", collectorNumber: "1", label: "CMM 1", imageUri: null, backImageUri: null }, ...over,
+  isCommander: false, basic: false, owned: true, legal: true, unreleased: false, printing: { scryfallId: `p-${name}`, setCode: "cmm", collectorNumber: "1", label: "CMM 1", imageUri: null, backImageUri: null }, ...over,
 });
 
 function precon(over: Partial<Extract<OpenPrecon, { kind: "precon" }>["row"]> = {}, cards = [

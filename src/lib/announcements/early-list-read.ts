@@ -287,7 +287,7 @@ export async function loadEarlyList(userId: string, contentfulId: string, positi
     ids.length === 0 ? [] : db
       .select({
         oracleId: cards.oracleId, name: cards.name, typeLine: cards.typeLine, manaCost: cards.manaCost, layout: cards.layout,
-        colorIdentity: cards.colorIdentity, imageUri: cards.imageUri, legal: cards.commanderLegal,
+        colorIdentity: cards.colorIdentity, imageUri: cards.imageUri, legal: cards.commanderLegal, unreleased: cards.unreleased,
       })
       .from(cards)
       .where(inArray(cards.oracleId, ids)),
@@ -373,6 +373,7 @@ export function assembleEarlyList(input: {
     basic: isBasicType(f.typeLine),
     owned: owned.has(f.oracleId),
     legal: f.legal,
+    unreleased: f.unreleased,
     printing: null,
   }));
   const unmatchedCopies = unmatched.reduce((n, u) => n + u.count, 0);
