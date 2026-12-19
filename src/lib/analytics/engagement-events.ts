@@ -53,7 +53,7 @@ export const releaseCode = (code: string): ReleaseCode | null => (RELEASE_CODE a
 export const RELEASE_STAGE = ["day0", "day14"] as const;
 /** Which rule filled the deck box a reader left from: the colour rule, or EDHREC's new-cards picks. */
 export const RELEASE_DECK_FIT = ["colours", "edhrec"] as const;
-/** Which release surface the reader closed: Home's release card ✕, or the takeover's ✕ or Esc (never its *See the release*). */
+/** Which release surface the reader closed: Home's release card or What's new row ✕ (not Clear all), or the takeover's ✕ or Esc (never its *See the release*). */
 export const RELEASE_DISMISSED_FROM = ["home", "takeover"] as const;
 
 export type EngagementEvents = {

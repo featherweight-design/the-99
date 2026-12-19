@@ -40,6 +40,7 @@ import { HomeSectionHead } from "./home-section-head";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { PendingReporter } from "../shell/pending-reporter";
 import { dropKey } from "../../lib/feed/drop-key";
+import { captureEngagement } from "../../lib/analytics/posthog";
 import { KindBoxes, PickButton } from "./feed-offer";
 
 const c = feedCopy.home;
@@ -145,7 +146,9 @@ export function WhatsNew({ feed: served, now, faces, zone = null, archive = fals
   // An Upcoming drops row stands for two stored keys: its news card (`post:`), so the card does not come back as news once the
   // drop leaves the group, and the drop's own (`drop:`), the only one the group's read honours.
   for (const d of displaced.chosen ? displaced.upcoming ?? [] : []) members.set(d.key, [d.key, dropKey(d.key)]);
-  const onDismiss = (key: string, from: HTMLElement) => dismissed.dismiss(key, from, true, members.get(key));
+  // A release row's ✕ counts as a dismissal from Home once saved (C29), as the release card's does; Clear all does not.
+  const onDismiss = (key: string, from: HTMLElement) => dismissed.dismiss(key, from, true, members.get(key),
+    key.startsWith("release:") ? () => captureEngagement("release_dismissed", { from: "home" }) : undefined);
   const leadKey = chosen && feed.lead && heldLead && heldLead.key === null ? feed.lead.key : null;
   const clearable = chosen ? [...(leadKey ? [leadKey] : []), ...feed.items.map((i) => i.key), ...(feed.upcoming ?? []).map((i) => i.key)] : [];
   const bring = (keys: readonly string[], on: boolean, lead: string | null) => {

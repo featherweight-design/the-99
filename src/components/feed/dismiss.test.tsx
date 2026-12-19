@@ -172,6 +172,15 @@ describe("the lead story", () => {
     expect(capture).toHaveBeenCalledWith("release_dismissed", { from: "home" });
   });
 
+  it("counts a release's What's new row ✕ the same way, and no other row's", async () => {
+    render(<WhatsNew feed={feed([{ ...release, key: "release:nau" }, view(1)])} now={NOW} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: plain(d.aria(titleOf(1))) })); });
+    expect(capture).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /Hide/ })[0]); });
+    expect(m.dismiss).toHaveBeenCalledWith("release:nau");
+    expect(capture).toHaveBeenCalledWith("release_dismissed", { from: "home" });
+  });
+
   it("sends nothing when the release card's hide is refused, and the card comes back", async () => {
     m.dismiss.mockResolvedValue({ ok: false, reason: "off" });
     const { container } = render(<LeadSlot lead={release} now={NOW} />);

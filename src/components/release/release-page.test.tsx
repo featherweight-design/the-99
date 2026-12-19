@@ -129,15 +129,16 @@ describe("ReleasePreviewBar (R17)", () => {
 
 // C29: what a reader does on the page, in closed sets. The admin preview is an admin checking a stage: it sends nothing.
 describe("ReleasePage analytics", () => {
-  const deck = { id: "d1", name: "Merfolk", commander: "Tishana", cells: [cell("1")], more: 2, morePhone: 0 };
+  const deck = { id: "d1", name: "Merfolk", commander: "Tishana", cells: [cell("1")], more: 2, morePhone: 1 };
 
   it("counts a view with its day, and a deck opened with the rule that filled its box", () => {
     render(<ReleasePage view={view({ decks: [deck] })} />);
     expect(capture).toHaveBeenCalledWith("release_viewed", { code: "nau", stage: "day0" });
     fireEvent.click(screen.getByRole("link", { name: "Open in Consider ›" }));
     fireEvent.click(screen.getByRole("link", { name: c.decks.more(2) }));
+    fireEvent.click(screen.getByRole("link", { name: c.decks.more(1) }));
     expect(capture.mock.calls.filter(([n]) => n === "release_deck_open")).toEqual([
-      ["release_deck_open", { fit: "colours" }], ["release_deck_open", { fit: "colours" }],
+      ["release_deck_open", { fit: "colours" }], ["release_deck_open", { fit: "colours" }], ["release_deck_open", { fit: "colours" }],
     ]);
   });
 
@@ -148,10 +149,13 @@ describe("ReleasePage analytics", () => {
     expect(capture).toHaveBeenCalledWith("release_build_around", {});
   });
 
-  it("sends nothing on the admin preview, nor for a code outside the release set", () => {
-    render(<ReleasePage view={view({ fit: "edhrec", decks: [deck], commanders: [cell("9")] })} preview={<div />} />);
+  it("sends nothing on the admin preview, its Buy line included, nor a view for a code outside the release set", () => {
+    const precon = { fileName: "MerfolkRegiment_NAC", name: "Merfolk Regiment", setCode: "NAC", releaseDate: "2027-02-05", twinName: null, commanders: [], identity: [], owned: 0, of: 100, unmapped: 0, built: [] };
+    render(<StoreProvider store="manapool"><ReleasePage view={view({ fit: "edhrec", decks: [deck], commanders: [cell("9")], precons: [precon] })} preview={<div />} /></StoreProvider>);
     fireEvent.click(screen.getByRole("link", { name: "Open in Consider ›" }));
+    fireEvent.click(screen.getByRole("link", { name: c.decks.more(1) }));
     fireEvent.click(screen.getByRole("link", { name: c.commanders.build }));
+    fireEvent.click(screen.getByRole("link", { name: new RegExp(storeCopy.buyDecks("Nauctis", STORE_INFO.manapool)) }));
     cleanup();
     render(<ReleasePage view={view({ code: "zzz" })} />);
     expect(capture).not.toHaveBeenCalled();
