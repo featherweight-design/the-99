@@ -24,14 +24,17 @@ export const publicPagesCopy = {
     fine: "Have an invitation? Open the link in the email we sent you.",
   },
   card: {
-    facts: { identity: "Identity", rarity: "Rarity", commander: "Commander" },
+    /** Alignment R1 S2: the head's kicker, as the commander page's and the deck link's. */
+    kicker: "Card",
+    /** The facts box head. */
+    factsHead: "In Commander",
+    facts: { rarity: "Rarity", commander: "Commander" },
     legal: "Legal",
     /** Shipped (the notices tag). A yes or no: the catalog does not say why. */
     notLegal: "Not legal",
     /** The Commander fact for a card not out yet: `Out Apr 9, 2027`. */
     out: (date: string) => `Out ${date}`,
     colorless: "Colorless",
-    colorName: { W: "White", U: "Blue", B: "Black", R: "Red", G: "Green" } as Readonly<Record<string, string>>,
     rarity: { common: "Common", uncommon: "Uncommon", rare: "Rare", mythic: "Mythic", special: "Special", bonus: "Bonus" } as Readonly<Record<string, string>>,
     /** Shipped (card details' heading). */
     bracketFacts: "Bracket facts",
@@ -54,7 +57,6 @@ export const publicPagesCopy = {
     showAll: (itemCount: number) => `Show all ${itemCount}`,
     showAllCapped: "Show all 40 here",
     asCommander: (short: string) => `${short} as a commander`,
-    asCommanderSub: "Rank, themes and the cards its decks run",
     scryfall: "Rulings, prices and every printing on Scryfall",
     /** The card box's name when the catalog has no image (A4): the box is the identity gradient, drawn with no caption. */
     noImage: "No image for this card",

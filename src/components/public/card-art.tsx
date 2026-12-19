@@ -16,9 +16,9 @@ const cssUrl = (uri: string) => `url("${encodeURI(uri).replaceAll('"', "%22")}")
 const art = (uri: string): CSSProperties => ({ backgroundImage: cssUrl(uri), backgroundSize: "cover", backgroundPosition: "center" });
 
 /**
- * The card box, always 63/88. The card page's: 272 by 380 on the phone, 336 by 469 from `md`, 14px radius (A1 to A4). The
- * commander page draws it a little smaller on the phone and larger from `md`: 248 by 346 at 13px, then 344 by 481 at 14px
- * (B1 to B4).
+ * The card box, always 63/88. Since the public pages alignment (2026-12-19, S1) every public page draws the `commander`
+ * box: 248 by 346 at 13px on the phone, then 344 by 481 at 14px from `md`. The `card` box (272 by 380, 336 by 469, the
+ * card page's before the alignment) has no caller on these pages now.
  */
 const BOXES = {
   card: "relative w-[272px] h-[380px] md:w-[336px] md:h-[469px] flex-none rounded-[14px]",

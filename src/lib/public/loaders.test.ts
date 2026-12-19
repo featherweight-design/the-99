@@ -108,4 +108,12 @@ describe("shapeCommander: the state rule", () => {
   it("an `ok` read with no accepted prose, rank or deck count shows them blank rather than failing", () => {
     expect(shapeCommander(card, support({ prose: null, rank: null, deckCount: null }), [], [])).toMatchObject({ prose: null, rank: null, deckCount: null });
   });
+
+  it("carries the street date and the pictured printing whatever the support read (alignment S6, S7)", () => {
+    expect(shapeCommander(card, support(), [], [])).toMatchObject({ outOn: null, printing: null, setCode: null });
+    for (const synergyState of ["ok", "absent", "degraded"]) {
+      const c = shapeCommander(card, support({ synergyState }), [], [], { outOn: "2027-04-09", pictured: { setCode: "fdn", collectorNumber: "112" } });
+      expect(c).toMatchObject({ outOn: "2027-04-09", printing: "FDN · 112", setCode: "fdn" });
+    }
+  });
 });

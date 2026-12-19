@@ -42,8 +42,10 @@ describe("the public card page", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Rootha, Mastering the Moment");
     expect(screen.getByText("Legendary Creature — Orc Sorcerer")).toBeTruthy();
     expect(screen.getByTestId("public-card-printing").textContent).toBe("SOC · 8");
+    expect(screen.getByText(publicPagesCopy.card.kicker)).toBeTruthy();
+    expect(screen.getByTestId("public-card-identity").textContent).toBe("Izzet");
     const facts = within(screen.getByTestId("public-facts"));
-    expect(facts.getByText("U/R")).toBeTruthy();
+    expect(screen.getByText(publicPagesCopy.card.factsHead)).toBeTruthy();
     expect(facts.getByText("Mythic")).toBeTruthy();
     expect(facts.getByText("Legal")).toBeTruthy();
     const chip = screen.getByRole("link", { name: "SOC 8, the printing shown, on Scryfall" });
@@ -173,7 +175,7 @@ describe("the public card page", () => {
     draw({ ...rootha, name: "Sol Ring", faces: [{ name: "Sol Ring", typeLine: "Artifact" }], colorIdentity: [], imageUri: null, commanderSlug: null });
     expect(screen.getByRole("img", { name: publicPagesCopy.card.noImage })).toBeTruthy();
     expect(screen.queryByTestId("public-card-printing")).toBeNull();
-    expect(within(screen.getByTestId("public-facts")).getByText("Colorless")).toBeTruthy();
+    expect(screen.getByTestId("public-card-identity").textContent).toBe("Colorless");
     expect(screen.getByText(publicPagesCopy.card.printingsNoteNoImage)).toBeTruthy();
   });
 

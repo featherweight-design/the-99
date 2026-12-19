@@ -6,6 +6,9 @@ import { PublicCommanderPage } from "../../../components/public/commander-page";
 import { commanderDescription } from "../../../components/public/commander-preview";
 import { commanderPagePath } from "../../../components/public/links";
 import { readPublicCommander } from "../../../lib/public/cached-commander";
+import { readCardStory } from "../../../lib/public/card-story";
+import { loreEnabled } from "../../../lib/lore/flag";
+import { captureServerError } from "../../../lib/sentry/capture";
 import { publicPagesCopy } from "../../../lib/copy/public-pages";
 import { publicPagesEnabled } from "../../../lib/public/flag";
 import { siteOrigin } from "../../../lib/public/site-origin";
@@ -20,6 +23,8 @@ import { resolveFlags } from "../../../lib/flags/snapshot";
  * - An unknown or ambiguous address, or a card with no `commander_support` row, is a 404; a wrong name part 308s.
  * - The read is cached on the catalog generation and the deployment (`readPublicCommander`).
  * - The link preview (C2) is `generateMetadata` below and the colocated `opengraph-image.tsx`.
+ * - *The story* box (public pages alignment Q1, 2026-12-19) is read per request beside it, as on the card page: a piece goes
+ *   out at its Monday, so it is never part of the cached read. A failed read draws the page without it.
  */
 type Params = { params: Promise<{ slug: string }> };
 
@@ -53,6 +58,11 @@ export default async function PublicCommanderRoute({ params }: Params) {
   const result = await readPublicCommander(slug);
   if (result.kind !== "ok") notFound();
   if (slug !== result.canonicalSlug) permanentRedirect(commanderPagePath(result.canonicalSlug));
+  const { commander } = result;
+  const story = await readCardStory({ oracleId: commander.oracleId, setCode: commander.setCode, loreOn: loreEnabled(env), now: new Date() }).catch((error: unknown) => {
+    captureServerError("card-story", error);
+    return null;
+  });
   await observeAnonymousHit(await headers());
-  return <PublicCommanderPage commander={result.commander} />;
+  return <PublicCommanderPage commander={commander} story={story} />;
 }
