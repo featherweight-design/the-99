@@ -83,7 +83,9 @@ export function useFitsMaybe({
         rollBack(maybeCopy.error.fallback);
       }
     };
-    const chained = (moves.get(key) ?? Promise.resolve()).then(run);
+    // The server call leaves at the press when nothing is pending; a second press waits for the first.
+    const pending = moves.get(key);
+    const chained = pending ? pending.then(run) : run();
     moves.set(key, chained);
     void chained.finally(() => { if (moves.get(key) === chained) moves.delete(key); });
     return chained;

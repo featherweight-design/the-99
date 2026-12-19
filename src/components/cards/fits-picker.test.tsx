@@ -282,7 +282,7 @@ describe("FitsPicker", () => {
     draw();
     await settle();
     await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /using your free copy/ })[0]); });
-    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /Kinnan/ })[0]); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /to the Kinnan draft/ })); });
     // Both rows are stamped while the first answer is still out: the second press never waits to draw.
     const [gishath, kinnan] = screen.getAllByTestId("fits-row");
     expect(gishath).toHaveTextContent(copy.added);
