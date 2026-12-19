@@ -122,7 +122,8 @@ export type DraftState = {
    */
   commander?: { from: CommanderPair; to: CommanderPair } | null;
   /** The moved commanders as the banner and the review page draw them; set with `commander`. */
-  commanderRows?: CommanderRows | null;  /**
+  commanderRows?: CommanderRows | null;
+  /**
    * Copies in the draft flagged `auto` — the cards a commit takes off auto (it retires the flag,
    * `versions.ts`), so the commit sheet can say it keeps them (review R1, 2026-12-19). Copies,
    * not rows, as every other count here. Optional so an older fixture still types; absent is 0.

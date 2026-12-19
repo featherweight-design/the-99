@@ -173,10 +173,10 @@ export const deckVersioningCopy = {
     groupSwitch: "Cards coming in or going out",
     groupIn: (cardCount: number) => `Coming in · ${cardCount}`,
     groupOut: (cardCount: number) => `Going out · ${cardCount}`,
-    // The fourth term is absent at zero, which is every deck that prints
-    // nothing — so this line is byte-for-byte what it was until a proxy exists.
     // Ruling 9: a breakdown that does not account for every row in its group
-    // reads as a rendering fault, and the word is the row chip's own.
+    // reads as a rendering fault, and the word is the row chip's own. The free,
+    // buy and proxied terms partition the column; the auto count leading them is
+    // a property of those same rows, not a fourth bucket (review R1, as approved).
     // Review R1 (2026-12-19): a copy another deck holds is a buy (held-copy rule H1), so the
     // column counts it with the buys, as the `to buy` chip above it already does. The auto count
     // leads, absent at zero: committing keeps every auto card (`commit.lede`).
@@ -376,7 +376,8 @@ export const deckVersioningCopy = {
       [plural(cards, "card"), buy > 0 ? `${buy} to buy` : null, released > 0 ? `${released} released` : null]
         .filter(Boolean).join(" · "),
     // The same line with the purchase term taken out, for the draft whose claim
-    // read came back null. A failed read buckets every add as `null` with no
+    // read came back null. Since review R1 drops noughts it reads as `footer` with
+    // nothing to buy; it stays its own string so the unknown read never rests on that. A failed read buckets every add as `null` with no
     // shortfall, so `buyCount` is 0 by absence rather than by fact, and "0 to
     // buy" would state the opposite of what is known.
     footerUnknown: (cards: number, released: number) =>

@@ -191,7 +191,7 @@ function rowGroup(row: DraftRow, grouping: ReviewGrouping): string {
  *
  * `decklist.tsx` flattens its groups the same way and for the same reason: the
  * modal's Prev/Next walks the list the eye does, and the payload's own order is
- * not that list once the rows are grouped by type.
+ * not that list once the rows are grouped (by type or by role).
  */
 function orderedIds(rows: DraftRow[], grouping: ReviewGrouping): Sibling[] {
   return groupRows(rows, grouping)
@@ -557,6 +557,10 @@ export function ReviewChanges({
   // Review R1: the rows group the way the deck page and Suggested changes do, by the one stored choice.
   const [storedGrouping, setGrouping] = useStoredView(DECK_GROUPING_KEY, isRunGrouping);
   const grouping: ReviewGrouping = storedGrouping ?? "type";
+  const groupingRef = useRef(grouping);
+  useEffect(() => {
+    groupingRef.current = grouping;
+  }, [grouping]);
   const descriptionId = useId();
   const router = useRouter();
   // Seeded from the URL and owned here afterwards. Cancelling UNMOUNTS the sheet
@@ -689,12 +693,14 @@ export function ReviewChanges({
     .reduce((sum, row) => sum + (row.from - row.to), 0);
   // One list across both columns, so the card modal's Prev/Next pages the whole
   // change set in the order the page draws it rather than stopping at a column.
-  // Grouped order, not the payload's: the columns group by type, and Prev/Next
+  // Grouped order, not the payload's: the columns group by the reader's choice, and Prev/Next
   // stepping to a row three groups down is a list the reader cannot follow.
   // `outRows`, not `rows.out`: a row that has optimistically left the column is
   // not somewhere Prev/Next should be able to page back to.
   const siblings = [...orderedIds(rows.in, grouping), ...orderedIds(outRows, grouping)];
 
+  // (The breakdown's auto count is the one figure taken off `rows.in`: the state carries no
+  // per-add auto flag, and the rows carry the deck's own.)
   // Counted off the state's own buckets rather than off `rows.in`, because the
   // state is what every other surface's figure is counted off: the banner, this
   // breakdown and the commit sheet's buy block are one purchase with three
@@ -770,7 +776,9 @@ export function ReviewChanges({
         return next;
       });
       const restoredRow = rows.out.find((row) => row.oracleId === card.oracleId);
-      const groupOfRow = restoredRow && rowGroup(restoredRow, grouping);
+      // Read when the write lands, from the grouping then in force: the switch is Instant and
+      // can be pressed while the restore runs.
+      const groupOfRow = () => restoredRow && rowGroup(restoredRow, groupingRef.current);
       startRestore(async () => {
         addRestoredId(card.oracleId);
         let result: Awaited<ReturnType<typeof addCardToDeck>>;
@@ -861,10 +869,11 @@ export function ReviewChanges({
           // of one empties when its row leaves — in which case any other
           // heading still in the column is the nearest true answer, and only
           // then the page heading.
+          const group = groupOfRow();
           const heading =
             outAfter > 0
-              ? (groupOfRow &&
-                  document.getElementById(groupHeadingId(descriptionId, "out", groupOfRow))) ||
+              ? (group &&
+                  document.getElementById(groupHeadingId(descriptionId, "out", group))) ||
                 document.querySelector<HTMLElement>(
                   `[id^="${CSS.escape(descriptionId)}-out-"]`,
                 )
@@ -889,7 +898,7 @@ export function ReviewChanges({
     },
     [
       addRestoredId, deckId, descriptionId, inCount, liveCardCount,
-      grouping, outCount, rows.out, router, setWrite, state.version,
+      outCount, rows.out, router, setWrite, state.version,
     ],
   );
 

@@ -149,7 +149,7 @@ describe("CommitSheet", () => {
       },
     });
     expect(screen.getByText(copy.footerUnknown(CARD_COUNT, 2))).toBeTruthy();
-    expect(screen.queryByText(copy.footer(CARD_COUNT, 0, 2))).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\d+ to buy/);
     // The money block is already absent at a nought buy count, so the footer was
     // the last place on the sheet quoting a purchase nobody read.
     expect(screen.queryByText(copy.buyHeading)).toBeNull();

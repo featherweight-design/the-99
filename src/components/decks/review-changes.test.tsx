@@ -769,8 +769,8 @@ describe("ReviewChanges", () => {
     expect(screen.queryByLabelText(deckVersioningCopy.commit.noteLabel)).toBeNull();
     expect(window.location.search).toBe("?filter=shopping");
   });
-  // A versionless deck has no predecessor to diff against, so `loadDraftState`
-  // gives it no change lists at all. Read through the committed copy this page
+  // A versionless deck has no predecessor to diff against, so it draws no change
+  // lists (on the commit arrival its state is priced as v1's adds, but no row is drawn). Read through the committed copy this page
   // would head itself "0 changes since v1" over a lede about what a draft costs —
   // both false of a list that IS v1. The route admits a brew only when it can cut
   // v1, so this pair is the whole page.
@@ -819,11 +819,16 @@ describe("ReviewChanges", () => {
         deckName="Korvold"
         rows={{ in: [row({ bucket: null })], out: [] }}
         {...SHAPE}
-        state={{ ...STATE, claimsKnown: false }}
+        state={{
+          ...STATE,
+          claimsKnown: false,
+          adds: [{ oracleId: "o1", needed: 1, shortfall: 0, bucket: "free", heldBy: [] }],
+        }}
         cardCount={CARD_COUNT}
       />,
     );
     expect(screen.getByText(deckVersioningCopy.review.groupInUnknown)).toBeTruthy();
+    // The state has a free add, so the breakdown would print "1 free" were it drawn.
     expect(screen.queryByText(/\d+ free/)).toBeNull();
   });
 
@@ -845,9 +850,8 @@ describe("ReviewChanges", () => {
         deckVersioningCopy.review.footerUnknown(CARD_COUNT, STATE.removes.length),
       ),
     ).toBeTruthy();
-    expect(
-      screen.queryByText(deckVersioningCopy.review.footer(CARD_COUNT, 0, STATE.removes.length)),
-    ).toBeNull();
+    // No purchase term: a nought would read as "nothing to buy" on a read nobody made.
+    expect(document.body.textContent).not.toMatch(/\d+ to buy/);
   });
 
   // Two short type groups used to share a line as ~276px sub-columns, which saved
@@ -1679,10 +1683,11 @@ describe("ReviewChanges — the Group switch", () => {
   it("offers no switch on a first commit", () => {
     render(
       <ReviewChanges mix={TEST_MIX}
-        deckId="d" deckName="Korvold" rows={{ in: [], out: [] }}
+        deckId="d" deckName="Korvold" rows={rows}
         {...SHAPE} state={BREW} cardCount={CARD_COUNT} commitOpen
       />,
     );
+    // Rows are passed, so the first-commit guard alone is what hides the switch.
     expect(screen.queryByRole("radio", { name: "By role" })).toBeNull();
   });
 });

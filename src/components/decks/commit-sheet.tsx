@@ -17,6 +17,8 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { PendingReporter } from "../shell/pending-reporter";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { commitDeckVersion, type CommitResult } from "../../app/decks/actions";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
@@ -175,6 +177,7 @@ export function CommitSheet({
   // A whole-list link, so only for a store with a cart (store choice, call 6): absent for any other, as it is with
   // nothing to buy.
   const shopHref = store.cart ? manapoolAddDeckUrl(buyList) : null;
+  const shoppingHref = `/decks/${deckId}?panel=shopping`;
 
   const footer = (
     <span className="font-mono text-[10px] md:text-[11px] text-[color:var(--fg-faint)]">
@@ -270,12 +273,25 @@ export function CommitSheet({
                 <div className="font-mono text-[10px] md:text-[10.5px] md:leading-[1.55] mb-[11px] md:mb-0 text-[color:var(--fg-faint)]">
                   {copy.buyBreakdown(shortfallIn("unowned"), shortfallIn("claimed"))}
                 </div>
-                <a
-                  href={state.version === null ? `/decks/${deckId}?panel=shopping` : "#review"}
-                  className={`${state.version === null ? "block" : "hidden md:block"} font-mono text-[10.5px] mb-[13px] text-[color:var(--accent-text)]`}
-                >
-                  {state.version === null ? copy.buyShoppingLink : copy.buyBackLink(state.unfreeCount)}
-                </a>
+                {state.version === null ? (
+                  // A first commit draws no rows, so its buys point at the deck's Shopping view
+                  // (review R1, 2026-12-19), at both widths: a page navigation, so it reports
+                  // pending like the app's other doors, and takes a 44px row on the phone.
+                  <Link
+                    href={shoppingHref}
+                    className="flex items-center min-h-[44px] md:block md:min-h-0 font-mono text-[10.5px] md:mb-[13px] text-[color:var(--accent-text)]"
+                  >
+                    {copy.buyShoppingLink}
+                    <PendingReporter href={shoppingHref} />
+                  </Link>
+                ) : (
+                  <a
+                    href="#review"
+                    className="hidden md:block font-mono text-[10.5px] mb-[13px] text-[color:var(--accent-text)]"
+                  >
+                    {copy.buyBackLink(state.unfreeCount)}
+                  </a>
+                )}
                 {/* Never a glyph and never a new-tab suffix: the accessible name
                     is the four words the design draws, and this feature's one
                     link-out is deliberately plainer than the app's decorated

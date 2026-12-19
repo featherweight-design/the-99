@@ -680,7 +680,7 @@ two the strip owns.
 
 | State | Triggering condition | Component rendered | Key props required |
 |---|---|---|---|
-| C21 — Opened | the reader presses `Commit as v{n}` in the banner or the apply bar | The sheet: heading, lede, empty note, one money block (`8` · `$254.10`, `3 not owned · 5 still sleeved elsewhere`, the link-out), one released block (`17`, *no action required*), the apply bar. **No card rows** | `version`, `cardCount` (server), `buyCount`, `buyTotal`, `unownedCount`, `sleevedCount`, `releasedCount`, `manaPoolUrl` |
+| C21 — Opened | the reader presses `Commit as v{n}` in the banner or the apply bar | The sheet: heading, lede, empty note, one money block (`8` · `$254.10`, `3 not owned · 5 in other decks`, the link-out), one released block (`17`, *no action required*), the apply bar. **No card rows** | `version`, `cardCount` (server), `buyCount`, `buyTotal`, `unownedCount`, `sleevedCount`, `releasedCount`, `manaPoolUrl` |
 | C22 — Nothing to buy | every add has a free copy | **The whole money block absent, link-out included**; the released block takes the full width | `buyCount === 0` |
 | C23 — Nothing released | `removes.length === 0` | The released block absent | `releasedCount === 0` |
 | C24 — Note typed | any keystroke in the note | Nothing changes — never validated, never counted, never required; nothing blocks the commit | `note` (client state only) |
@@ -828,7 +828,7 @@ two the strip owns.
 7. **The word `still` is dropped on the phone breakdown.** Phone: `3 not owned · 5 sleeved
    elsewhere`. The annotation card in the same section argues the opposite in bold — "**The
    word is _still_**: five pulls are on the table and you have not taken them" — and
-   `commit.buyBreakdown` ships `still sleeved elsewhere`.
+   `commit.buyBreakdown` ships `in other decks` (review R1, 2026-12-19; was `still sleeved elsewhere`).
 8. **The phone money block has no back link.** `commit.buyBackLink` exists and §Errata makes
    it the sheet's one gesture toward the rows ("`commit.buyBackLink` points back up at the
    rows"); the phone frame draws no link, so on the phone nothing points back at them.

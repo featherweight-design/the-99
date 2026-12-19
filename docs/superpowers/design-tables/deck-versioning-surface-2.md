@@ -302,7 +302,7 @@ same zero suppression as the other four.
 | label color | — | `#6FA368` in · `#E0913C` out |
 | label text | — | `Coming in · 19` · `Going out · 17` |
 | right slot | — | mono `10px` `#6A6152` |
-| right slot text — in | — | `11 free · 5 sleeved · 3 to buy` (`review.groupInBreakdown`) |
+| right slot text — in | — | `11 free · 8 to buy` (`review.groupInBreakdown`; review R1 2026-12-19: held copies count as buys, auto count leads, noughts dropped) |
 | right slot text — out | — | `all back in the pool on commit` — canvas; the copy module ships `review.outNote(n)`, which since **2026-09-13** is one sentence: `{it goes\|all {n} go} back in the pool when you commit.` The second sentence it used to carry explained a per-row toggle that does not exist, and crushed the heading beside it |
 
 ---
