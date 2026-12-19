@@ -78,7 +78,7 @@ export const feedCopy = {
       "commander-decklists": { name: "Commander decklists", line: "When Wizards posts a Commander set’s decklists." },
       "wizards-news": { name: "Other Wizards news", line: "Everything else Wizards announces." },
       // Card of the week (Lore handoff S1): default on. Draft for `/copy-review`.
-      lore: { name: "Card of the week", line: "Every Monday: a card, its artist and the story behind it." },
+      lore: { name: "Card of the week", line: "Every Monday morning: a card, its artist and the story behind it." },
       "price-drop": { name: "Price drops on your wishlist", line: "A card you want gets cheaper." },
       "trade-match": { name: "Trade matches", line: "A friend has a spare of a card on your wishlist." },
       "spare-request": { name: "Friends asking for your spares", line: "A friend asks for a card you have spare." },

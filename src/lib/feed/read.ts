@@ -160,7 +160,8 @@ function releaseBranch(viewerId: string, now: Date, gate: CatalogGate): SQL {
   }
   const rows = sql.join(live.map((r) => sql`(${r.code}::text, ${r.name}::text, ${releaseMoment(r).toISOString()}::timestamptz,
       ${sql.param([...r.codes])}::text[], ${r.hero.headliner.set}::text, ${r.hero.headliner.number}::text,
-      ${r.hero.sides[0].set}::text, ${r.hero.sides[0].number}::text, ${r.hero.sides[1].set}::text, ${r.hero.sides[1].number}::text)`), sql`, `);
+      ${r.hero.sides[0].set}::text, ${r.hero.sides[0].number}::text, ${r.hero.sides[1].set}::text, ${r.hero.sides[1].number}::text,
+      ${r.storyArt?.set ?? null}::text, ${r.storyArt?.number ?? null}::text)`), sql`, `);
   const card = (alias: string) => sql.raw(`jsonb_build_object('oracle', ${alias}c.oracle_id, 'name', ${alias}c.name, 'image', ${alias}p.image_uri, 'art', ${alias}p.art_crop_uri, 'identity', ${alias}c.color_identity)`);
   const join = (alias: string, set: string, num: string) => sql.raw(`left join printings ${alias}p on ${alias}p.set_code = r.${set} and ${alias}p.collector_number = r.${num}
     left join cards ${alias}c on ${alias}c.oracle_id = ${alias}p.oracle_id`);
@@ -169,11 +170,14 @@ function releaseBranch(viewerId: string, now: Date, gate: CatalogGate): SQL {
       r.code as code, r.name as name, null::text as file_name,
       null::uuid as oracle_id, null::text as variant_id, null::text as friend_public_id, null::text as friend_name,
       jsonb_build_object('decks', (select count(*)::int from ${precons} rp where lower(rp.set_code) = any(r.codes) and rp.twin_of is null),
-        'cards', jsonb_build_array(${card("a")}, ${card("h")}, ${card("b")})) as data
-    from (values ${rows}) as r(code, name, at, codes, hl_set, hl_num, a_set, a_num, b_set, b_num)
+        'cards', jsonb_build_array(${card("a")}, ${card("h")}, ${card("b")}),
+        'storyArt', coalesce(sp.art_crop_uri, sc.art_crop_uri)) as data
+    from (values ${rows}) as r(code, name, at, codes, hl_set, hl_num, a_set, a_num, b_set, b_num, st_set, st_num)
     ${join("h", "hl_set", "hl_num")}
     ${join("a", "a_set", "a_num")}
     ${join("b", "b_set", "b_num")}
+    left join printings sp on sp.set_code = r.st_set and sp.collector_number = r.st_num
+    left join cards sc on sc.oracle_id = sp.oracle_id
     left join ${userPrefs} rup on rup.user_id = ${viewerId}
     where not exists (select 1 from ${feedDismissals} rfd where rfd.user_id = ${viewerId} and rfd.key = 'release:' || r.code)
       and ${gate({ moment: sql`r.at`, prefs: sql`rup`, id: sql`r.code` })}`;
@@ -315,7 +319,8 @@ export type FeedReleaseCard = { oracleId: string; name: string; image: string | 
 
 /** A release as the feed carries it: its main code, its name, its Commander decks' count and its hero's cards. */
 /** `cards`: the hero printings the catalog has, left side, headliner, right side, in that order; `headliner` by position. */
-export type FeedRelease = { code: string; name: string; decks: number; cards: FeedReleaseCard[]; headliner: FeedReleaseCard | null };
+/** `storyArt`: the record's story art printing's crop (Lore boost Q3), for Home's teaser; null when the catalog lacks it. */
+export type FeedRelease = { code: string; name: string; decks: number; cards: FeedReleaseCard[]; headliner: FeedReleaseCard | null; storyArt: string | null };
 
 export type FeedItem =
   | (FeedBase & { kind: "release"; release: FeedRelease; href: string })
@@ -396,7 +401,7 @@ export function toRelease(d: Record<string, unknown>, code: string, name: string
     if (!oracleId || !cardName) return null;
     return { oracleId, name: cardName, image: text(c.image), art: text(c.art), identity: Array.isArray(c.identity) ? c.identity.filter((v): v is string => typeof v === "string") : [] };
   });
-  return { code, name, decks: count(d.decks) ?? 0, cards: slots.filter((c): c is FeedReleaseCard => c !== null), headliner: slots[1] ?? null };
+  return { code, name, decks: count(d.decks) ?? 0, cards: slots.filter((c): c is FeedReleaseCard => c !== null), headliner: slots[1] ?? null, storyArt: text(d.storyArt) };
 }
 
 /** A piece's `data`, read defensively (it is jsonb); the slug falls back to the key's own. */

@@ -20,6 +20,7 @@ import { PANEL } from "../social/section-panel";
 import { CARD_GRID_TRACKS } from "../ui/card-grid";
 import { CardDetailProvider, useCardDetailIfAny } from "../cards/card-detail-provider";
 import { ReleaseHero } from "./release-hero";
+import { ReleaseStory } from "./release-story";
 import { releaseCopy as c } from "../../lib/copy/release";
 import { parseAsOf, type PriceFact } from "../../lib/decks/price";
 import type { Cell } from "../../lib/sets/completion";
@@ -63,7 +64,7 @@ function Cells({ cells, foot, cap = false, prices, newest, onOpen }: Grid & { ce
  * next visit: the page's payload is cached and the pick's cache drop runs after the write returns, so an immediate
  * refresh would only redraw the old pick.
  */
-export function ReleasePage(props: { view: ReleaseView; friends?: ReleaseFriend[]; preview?: ReactNode }) {
+export function ReleasePage(props: { view: ReleaseView; friends?: ReleaseFriend[]; push?: boolean | null; preview?: ReactNode }) {
   return (
     <CardDetailProvider>
       <ReleaseBody {...props} />
@@ -71,7 +72,8 @@ export function ReleasePage(props: { view: ReleaseView; friends?: ReleaseFriend[
   );
 }
 
-function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; friends?: ReleaseFriend[]; preview?: ReactNode }) {
+function ReleaseBody({ view, friends = [], push = null, preview }: { view: ReleaseView; friends?: ReleaseFriend[]; push?: boolean | null; preview?: ReactNode }) {
+  const lead = view.story.arc !== null && view.story.lead !== null;
   const edhrec = view.fit === "edhrec";
   // The admin preview (its bar in `preview`) captures nothing (C29): it is the admin checking a stage, not a reader.
   const live = !preview;
@@ -94,6 +96,13 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
     <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-[36px] px-[16px] pt-[16px] pb-[48px] md:gap-[44px] md:px-[34px] md:pt-[28px]">
       {preview}
       <ReleaseHero code={view.code} theme={view.theme} name={view.name} iconSvgUri={view.iconSvgUri} stage={view.stage} line={view.line} date={view.date} cards={view.hero} />
+
+      {/* The story, second on the page (Lore boost B1): the arc's lead and its Mondays. */}
+      {lead ? (
+        <Block id="release-story" title={c.sections.story}>
+          <ReleaseStory story={view.story} push={push} />
+        </Block>
+      ) : null}
 
       {view.decks.length > 0 ? (
         <Block id="release-decks" title={c.sections.forDecks} count={c.decks.count(view.decks.length)}>
@@ -154,26 +163,20 @@ function ReleaseBody({ view, friends = [], preview }: { view: ReleaseView; frien
       ) : null}
 
       <div className="grid gap-[36px] md:grid-cols-2 md:gap-[28px]">
-        <Block id="release-story" title={c.sections.story}>
-          <div className={`${PANEL} !mt-0 flex flex-col`}>
-            <a href={view.story.url} target="_blank" rel="noopener" className="flex min-h-[56px] flex-col justify-center gap-[2px] px-[14px] py-[10px] no-underline md:px-[16px]">
-              <span className={ACCENT_LINK}>{c.story.wizards}</span>
-              <span className="text-[12.5px] text-[color:var(--fg-muted)]">{c.story.wizardsLine}</span>
-            </a>
-            {view.story.pieces.map((p) => (
-              <Link key={p.n} href={p.href} className="flex min-h-[56px] flex-col justify-center gap-[2px] px-[14px] py-[10px] no-underline [border-top:1px_solid_var(--border)] md:px-[16px]">
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.story.piece(p.arc, p.n, p.of)}</span>
-                <span className="text-[14px] font-semibold text-[color:var(--fg)]">{p.title}</span>
-                <PendingReporter href={p.href} />
-              </Link>
-            ))}
-            {view.story.next ? (
-              <DeckBoxFoot><span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{c.story.nextOn(view.story.next)}</span></DeckBoxFoot>
-            ) : null}
-          </div>
-        </Block>
+        {/* Lore off, or no arc (B6): the shipped Wizards row stays at the foot. */}
+        {lead ? null : (
+          <Block id="release-story" title={c.sections.story}>
+            <div className={`${PANEL} !mt-0 flex flex-col`}>
+              <a href={view.story.url} target="_blank" rel="noopener" className="flex min-h-[56px] flex-col justify-center gap-[2px] px-[14px] py-[10px] no-underline md:px-[16px]">
+                <span className={ACCENT_LINK}>{c.story.wizards}</span>
+                <span className="text-[12.5px] text-[color:var(--fg-muted)]">{c.story.wizardsLine}</span>
+              </a>
+            </div>
+          </Block>
+        )}
 
-        <div className="flex flex-col gap-[36px] md:gap-[28px]">
+        {/* With the story up top (B1), Your set and Friends are the foot's pair, side by side. */}
+        <div className={lead ? "contents" : "flex flex-col gap-[36px] md:gap-[28px]"}>
           <Block id="release-set" title={c.sections.yourSet}>
             <div className={`${PANEL} !mt-0 flex min-h-[56px] items-center justify-between gap-[12px] px-[14px] py-[10px] md:px-[16px]`}>
               <span className="text-[14px] text-[color:var(--fg)]">{c.yourSet.own(view.yourSet.owned, view.yourSet.of)}</span>

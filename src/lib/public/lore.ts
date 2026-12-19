@@ -3,6 +3,7 @@ import { db } from "../../db";
 import { cards, lorePieces, printings, sets, type LoreSource } from "../../db/schema";
 import { LORE_ARCS, arcById } from "../lore/arcs";
 import { arcView, pieceData, type LoreArcView, type LoreCard, type LorePieceData } from "../lore/view";
+import { isThisWeek } from "../lore/schedule";
 import { publicSlug } from "./slug";
 
 /**
@@ -93,10 +94,13 @@ export async function readLatestOut(now: Date): Promise<PublicLorePiece | null> 
   return row ? finish(row) : null;
 }
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+/** The newest piece out of one arc: the release page's story lead (Lore boost B3). */
+export async function readLatestOutOfArc(arcId: string, now: Date): Promise<PublicLorePiece | null> {
+  const [row] = await db.select(PIECE).from(lorePieces).where(and(eq(lorePieces.arcId, arcId), loreOutWhere(now))).orderBy(desc(lorePieces.publishAt)).limit(1);
+  return row ? finish(row) : null;
+}
 
-/** This week's piece: out under a week (pieces go out Mondays, so the next one replaces it). */
-export const isThisWeek = (publishAt: Date, now: Date) => now.getTime() - publishAt.getTime() < WEEK_MS;
+export { isThisWeek };
 
 /** `/lore/[slug]`: the piece as the page draws it, with its arc's out weeks linked. Null: the page 404s. */
 export async function loadLorePiece(slug: string, now: Date): Promise<LorePieceData | null> {

@@ -1,5 +1,5 @@
 "use client";
-// Home's release card (Set release R9, readiness C20): the lead story's frame (accent edge, rail ground, the headliner's
+// Home's release card (Set release R9, readiness C20; story teaser, Lore boost H4–H6): the lead story's frame (accent edge, rail ground, the headliner's
 // art blurred behind) with the release hero's fan in place of the one card, for the release's first 7 days. One filled
 // press into the release page, and the lead's ✕. Afterwards the release is a What's new row; the newest release holds
 // the card when two overlap. A fan needs all three hero cards; with fewer the headliner stands alone.
@@ -54,7 +54,22 @@ export function ReleaseLead({ item, now, onDismiss }: { item: FeedView; now: str
           <small className="text-[10.5px] tracking-normal text-[color:var(--fg-muted)] normal-case before:mr-[7px] before:content-['·']">{feedAge(item.at, now)}</small>
         </p>
         <h3 id="home-lead-title" className="m-0 font-display text-[19px] leading-[1.25] font-bold text-[color:var(--fg)] md:text-[24px]">{releaseCopy.home.title(r.name)}</h3>
-        <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-body)] md:max-w-[560px] md:text-[13.5px]">{releaseCopy.home.line(r.fitDecks, r.decks)}</p>
+        <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-body)] md:max-w-[560px] md:text-[13.5px]">{releaseCopy.home.line(r.fitDecks, r.decks, !!r.story)}</p>
+        {/* The story's teaser (lore boost R1, H4–H6): the arc strip's week box, one row, into the page's story block. */}
+        {r.story ? (
+          <Link href={`/release/${r.code}#release-story`} data-release-teaser className="mt-[6px] flex max-w-[460px] items-center gap-[10px] rounded-[10px] [border:1px_solid_var(--border)] bg-[color:color-mix(in_srgb,var(--bg)_55%,transparent)] p-[10px] no-underline md:hover:[border-color:var(--fg-faint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]">
+            {r.story.art ? (
+              // eslint-disable-next-line @next/next/no-img-element -- card art is a remote Scryfall image
+              <img src={r.story.art} alt="" className="block h-[40px] w-[56px] flex-none rounded-[6px] object-cover" />
+            ) : null}
+            <span className="flex min-w-0 flex-col gap-[2px]">
+              <span className="font-mono text-[9.5px] font-medium tracking-[.14em] uppercase text-[color:var(--accent-text)]">{releaseCopy.teaser.kicker(r.story.startsOn)}</span>
+              <span className="text-[13px] leading-[1.35] font-medium text-[color:var(--fg)]">{releaseCopy.teaser.line(r.story.arc, r.story.weeks)}</span>
+            </span>
+            <span aria-hidden className="ml-auto flex-none pl-[4px] text-[color:var(--fg-muted)]">›</span>
+            <PendingReporter href={`/release/${r.code}#release-story`} />
+          </Link>
+        ) : null}
         <div className="mt-[8px] flex">
           <Link href={item.href ?? `/release/${r.code}`} className="inline-flex h-[40px] items-center justify-center rounded-[8px] bg-[color:var(--accent)] px-[16px] font-sans text-[13.5px] font-semibold whitespace-nowrap text-[color:var(--bg)] no-underline md:h-[36px] md:text-[13px]">
             {`${releaseCopy.home.press} ›`}
