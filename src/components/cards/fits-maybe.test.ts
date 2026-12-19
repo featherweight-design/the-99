@@ -28,7 +28,7 @@ describe("useFitsMaybe (Maybeboard addendum-fits)", () => {
     let answer: (v: unknown) => void = () => {};
     actions.parkCard.mockReturnValue(new Promise((r) => { answer = r; }));
     const { result } = renderHook(() => useFitsMaybe({ oracleId: ORACLE, decks: [deck("b")] }));
-    act(() => result.current.press("b", "list"));
+    act(() => { void result.current.press("b", "list"); });
     expect(result.current.on("b")).toBe(true);
     expect(actions.parkCard).toHaveBeenCalledWith("b", ORACLE, "fits");
     await act(async () => answer({ ok: true, changed: true, undo: null }));
