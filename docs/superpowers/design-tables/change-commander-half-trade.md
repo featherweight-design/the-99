@@ -268,7 +268,7 @@ elements they sit inside where a value is needed to place them.
 | E3.1 | Toggle | render | segmented: `Coming in · 1` (selected: `var(--elevated)`, 600 12.5px `var(--fg)`) and `Going out · 1` (1px solid `var(--border-strong)`, 500 12.5px `var(--fg-faint)`); min-height 38; radius 999; flex 1; gap 6 | pills: `1 in` (`1` Plex Mono 13px `var(--success)`) and `1 out` (`1` `var(--warning)`); label Plex Mono 11px `var(--fg-body)`; padding 6px 14px; radius 999; `var(--surface)`; 1px solid `var(--border-strong)`; gap 8 |
 | E3.2 | Columns box | layout | flex column; gap 22; only `Coming in` column drawn | flex row; gap 22; two columns flex 1 |
 | E3.3 | Column heading | text / colour | — (not drawn at 390) | `Coming in · 1` `var(--success)`; `Going out · 1` `var(--warning)`; Plex Mono 400 11px 0.16em uppercase |
-| E3.4 | Column note | text | — | `1 free · 0 sleeved · 0 to buy`; `it moves to the command zone`; Plex Mono 10px `var(--fg-locked)` |
+| E3.4 | Column note | text | — | `1 free` (review R1 2026-12-19 drops noughts); `it moves to the command zone`; Plex Mono 10px `var(--fg-locked)` |
 | E3.5 | Group label | text / type | `Creatures · 1`; Plex Mono 10px 0.14em uppercase `var(--fg-faint)`; margin-bottom 6 | same |
 | E3.6 | Card row | style | flex; align center; gap 10; min-height 44; padding 0 10px; radius 7; `var(--surface)`; 1px solid `var(--border)`; border-left 2px solid `var(--accent)` | same |
 | E3.7 | In row | name / hint | `Thrasios, Triton Hero` / `from the command zone` | same |
@@ -280,7 +280,7 @@ elements they sit inside where a value is needed to place them.
 
 | # | Element | Property | Mobile (390) | Desktop (1300) |
 |---|---|---|---|---|
-| E4.1 | Footer text | text | `98 cards · 0 to buy · 1 back in the pool` | same |
+| E4.1 | Footer text | text | `98 cards · 1 back in the pool` (review R1 drops noughts) | same |
 | E4.2 | Footer text | type | Plex Mono 11px; `var(--fg-muted)` | same |
 | E4.3 | Footer box | layout | flex column; align stretch; gap 10; padding 12px 14px 16px | flex; align center; justify space-between; gap 16; padding 14px 26px |
 | E4.4 | Footer box | bg / border | `var(--surface-rail)`; border-top 1px solid `var(--border)` | same |
@@ -318,7 +318,7 @@ elements they sit inside where a value is needed to place them.
 | 31 | Confirm | half-trade, failed | Write fails | Primary `Try again`; `role=alert` `failedPair` line below buttons in `var(--danger)`; choice kept | 1c (390 only) |
 | 32 | Confirm | half-trade on a brew | Deck has no version | Shipped `brew` line replaces `landsHalfTrade`; nothing else changes | — |
 | 33 | Deck page | after a half-trade | Confirm succeeds | Band shows new pair; banner: +1/−1, ⇄ `{old} → {new}` `commanders`, `+ {stays}` `from the command zone`, `− {arrive}` `to the command zone`; no line for released half | 3a, 3b |
-| 34 | Review | half-trade | Open review with a pending half-trade | `was`/`now` rows as for a pair; note `noteHalfTrade`, breaking at the middot at 390; columns show the two card lines with hints; footer `98 cards · 0 to buy · 1 back in the pool` | 4a, 4b |
+| 34 | Review | half-trade | Open review with a pending half-trade | `was`/`now` rows as for a pair; note `noteHalfTrade`, breaking at the middot at 390; columns show the two card lines with hints; footer `98 cards · 1 back in the pool` | 4a, 4b |
 | 35 | Discard | after a half-trade | Discard pressed | Shipped `commanderBackPair` (`Thrasios and Tymna lead it again.`); stayed half leaves the 98, arrived half returns to it | — |
 
 ---
@@ -441,7 +441,7 @@ Copy wording differences are not scored (a separate review owns wording); `lands
 
 **E3. Columns**
 - E3.1–E3.3 ✅ shipped
-- E3.4 ❌ MISMATCH — design: `Going out` note `it moves to the command zone` / implementation: `copy.outNote(released)` (review-changes.tsx:1017) → the pool sentence (`deckVersioningCopy.review.outNote`, singular). That is false here: the only out row is Reyhan, who moves to the command zone; the released copy (Tymna) is in no column. No `it moves to the command zone` key exists. (`Coming in` note `1 free · 0 sleeved · 0 to buy` matches.)
+- E3.4 ❌ MISMATCH — design: `Going out` note `it moves to the command zone` / implementation: `copy.outNote(released)` (review-changes.tsx:1017) → the pool sentence (`deckVersioningCopy.review.outNote`, singular). That is false here: the only out row is Reyhan, who moves to the command zone; the released copy (Tymna) is in no column. No `it moves to the command zone` key exists. (`Coming in` note `1 free` matches, since review R1.)
 - E3.5–E3.6 ✅ shipped
 - E3.7 ✅ `ZoneHint side="in"` `from the command zone`
 - E3.8 ✅ `ZoneHint side="out"` `to the command zone`, Put back suppressed

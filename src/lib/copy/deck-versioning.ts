@@ -173,13 +173,21 @@ export const deckVersioningCopy = {
     groupSwitch: "Cards coming in or going out",
     groupIn: (cardCount: number) => `Coming in · ${cardCount}`,
     groupOut: (cardCount: number) => `Going out · ${cardCount}`,
-    // The fourth term is absent at zero, which is every deck that prints
-    // nothing — so this line is byte-for-byte what it was until a proxy exists.
     // Ruling 9: a breakdown that does not account for every row in its group
-    // reads as a rendering fault, and the word is the row chip's own.
-    groupInBreakdown: (free: number, sleeved: number, buyCount: number, proxied = 0) =>
-      `${free} free · ${sleeved} sleeved · ${buyCount} to buy`
-      + (proxied > 0 ? ` · ${proxied} proxied` : ""),
+    // reads as a rendering fault, and the word is the row chip's own. The free,
+    // buy and proxied terms partition the column; the auto count leading them is
+    // a property of those same rows, not a fourth bucket (review R1, as approved).
+    // Review R1 (2026-12-19): a copy another deck holds is a buy (held-copy rule H1), so the
+    // column counts it with the buys, as the `to buy` chip above it already does. The auto count
+    // leads, absent at zero: committing keeps every auto card (`commit.lede`).
+    // A nought is never drawn, as the chips above never draw one; every row is free, a buy or
+    // proxied, so a column with rows always prints a term.
+    groupInBreakdown: (auto: number, free: number, buyCount: number, proxied = 0) =>
+      [auto > 0 ? `${auto} auto` : null,
+       free > 0 ? `${free} free` : null,
+       buyCount > 0 ? `${buyCount} to buy` : null,
+       proxied > 0 ? `${proxied} proxied` : null]
+        .filter(Boolean).join(" · "),
 
     heldBy: (deck: string) => `in ${deck}`,
     // The holder's draft already cuts the card its version still lists (`DeckClaim.draftCut`): the copy is on its way
@@ -255,10 +263,12 @@ export const deckVersioningCopy = {
     // pending banner makes when `claimsKnown` is false.
     groupInUnknown: "we couldn’t read what your other decks hold",
     footerUnknown: (cards: number, released: number) =>
-      `${plural(cards, "card")} · ${released} back in the pool`,
+      [plural(cards, "card"), released > 0 ? `${released} back in the pool` : null].filter(Boolean).join(" · "),
 
+    // Review R1: a nought is never drawn, as the chips above never draw one.
     footer: (cards: number, buy: number, released: number) =>
-      `${plural(cards, "card")} · ${buy} to buy · ${released} back in the pool`,
+      [plural(cards, "card"), buy > 0 ? `${buy} to buy` : null, released > 0 ? `${released} back in the pool` : null]
+        .filter(Boolean).join(" · "),
   },
 
   /* ---- Putting a cut card back (the `Going out` row) ----
@@ -299,8 +309,10 @@ export const deckVersioningCopy = {
   /* ---- §Surfaces 3 · commit ---- */
   commit: {
     heading: (version: number) => `Commit this list as v${version}`,
-    lede: (version: number, unfree: number, removed: number) => {
-      const head = `v${version} becomes the deck’s list immediately.`;
+    lede: (version: number, unfree: number, removed: number, auto = 0) => {
+      // Review R1: a commit retires `auto` (versions.ts), and nothing said so.
+      const head = `v${version} becomes the deck’s list immediately.` +
+        (auto > 1 ? ` It keeps all ${auto} auto cards.` : auto === 1 ? " It keeps the 1 auto card." : "");
       // A first commit, an all-free draft and a basics-only draft each leave one of
       // these figures at zero, and "The 0 cards short of spare copies" explains a
       // consequence nobody is facing. Only the halves that moved are named, and a
@@ -337,8 +349,11 @@ export const deckVersioningCopy = {
     // "still" is doing work: five pulls are on the table and you have not taken them.
     buyBreakdown: (unowned: number, sleeved: number) =>
       [unowned > 0 ? `${unowned} not owned` : null,
-       sleeved > 0 ? `${sleeved} still sleeved elsewhere` : null]
+       // Review R1: the held-copy rule's own words (a copy another deck holds), as the row's "in Tatyova".
+       sleeved > 0 ? `${sleeved} in other decks` : null]
         .filter(Boolean).join(" · "),
+    // Review R1: a first commit draws no rows, so the money block points at the deck's Shopping view.
+    buyShoppingLink: "See them in Shopping →",
     buyBackLink: (rowCount: number) =>
       `the ${plural(rowCount, "row")} ${rowCount === 1 ? "is" : "are"} on the review page ↑`,
     // The only link-out in this feature. See OVERLAPS.md, call 1. A whole-list link, so drawn only for a store
@@ -356,14 +371,17 @@ export const deckVersioningCopy = {
     cta: (version: number) => `Commit v${version}`,
     ctaPending: "Committing…",
     cancel: "Cancel",
+    // Review R1: a nought is never drawn, as the chips above never draw one.
     footer: (cards: number, buy: number, released: number) =>
-      `${plural(cards, "card")} · ${buy} to buy · ${released} released`,
+      [plural(cards, "card"), buy > 0 ? `${buy} to buy` : null, released > 0 ? `${released} released` : null]
+        .filter(Boolean).join(" · "),
     // The same line with the purchase term taken out, for the draft whose claim
-    // read came back null. A failed read buckets every add as `null` with no
+    // read came back null. Since review R1 drops noughts it reads as `footer` with
+    // nothing to buy; it stays its own string so the unknown read never rests on that. A failed read buckets every add as `null` with no
     // shortfall, so `buyCount` is 0 by absence rather than by fact, and "0 to
     // buy" would state the opposite of what is known.
     footerUnknown: (cards: number, released: number) =>
-      `${plural(cards, "card")} · ${released} released`,
+      [plural(cards, "card"), released > 0 ? `${released} released` : null].filter(Boolean).join(" · "),
 
     refused: "We couldn’t commit that. The draft is unchanged.",
     // A transport failure, which is not a refusal: the write may have landed and

@@ -26,7 +26,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 const copy = deckVersioningCopy.commit;
 
 /** Three cards nobody owns and five sleeved elsewhere, one copy short each — the
- *  8 · `$254.10` the design draws, and the `3 not owned · 5 still sleeved`
+ *  8 · `$254.10` the design draws, and the `3 not owned · 5 in other decks`
  *  breakdown that has to add up to it. */
 const BUY_NAMES = [
   "Sol Ring", "Mox Diamond", "Mana Crypt",
@@ -149,7 +149,7 @@ describe("CommitSheet", () => {
       },
     });
     expect(screen.getByText(copy.footerUnknown(CARD_COUNT, 2))).toBeTruthy();
-    expect(screen.queryByText(copy.footer(CARD_COUNT, 0, 2))).toBeNull();
+    expect(screen.getByText(copy.footerUnknown(CARD_COUNT, 2)).textContent).not.toMatch(/to buy/);
     // The money block is already absent at a nought buy count, so the footer was
     // the last place on the sheet quoting a purchase nobody read.
     expect(screen.queryByText(copy.buyHeading)).toBeNull();
@@ -229,6 +229,25 @@ describe("CommitSheet", () => {
     sheet({ state: { ...STATE_36, adds: [], buyCount: 0, unfreeCount: 0, total: null } });
     expect(screen.queryByRole("link", { name: copy.linkOut(STORE_INFO.manapool) })).toBeNull();
     expect(screen.queryByText(copy.buyHeading)).toBeNull();
+  });
+
+  // Review R1 (2026-12-19): a first commit draws no rows, so the buy block's link goes to the
+  // deck's Shopping view (at both widths), and the cart link names its cards off the state.
+  it("sends a first commit's buys to Shopping and keeps the cart list whole", () => {
+    sheet({ state: { ...STATE_36, version: null, removes: [] }, rows: { in: [], out: [] } });
+    const link = screen.getByRole("link", { name: copy.buyShoppingLink });
+    expect(link.getAttribute("href")).toBe("/decks/d?panel=shopping");
+    expect(link.className).not.toContain("hidden");
+    expect(screen.queryByText(copy.buyBackLink(8))).toBeNull();
+    const cart = screen.getByRole("link", { name: copy.linkOut(STORE_INFO.manapool) }).getAttribute("href") ?? "";
+    const deckText = Buffer.from(new URL(cart).searchParams.get("deck") ?? "", "base64").toString("utf8");
+    expect(deckText).toContain("Jeweled Lotus");
+  });
+
+  // Review R1: a commit retires `auto`, so the lede says it keeps them.
+  it("says the commit keeps the deck's auto cards", () => {
+    sheet({ autoCount: 14 });
+    expect(screen.getByText(copy.lede(3, 8, 2, 14))).toBeTruthy();
   });
 
   // Store choice, call 6: a whole-list link, so a store with no cart gets none, though the buy block still draws.
