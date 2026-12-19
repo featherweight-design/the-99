@@ -198,6 +198,24 @@ describe("CardModalSheet", () => {
   });
 });
 
+describe("CardModalSheet: a card not out yet (unreleased-out-date handoff, O1)", () => {
+  it("says when it comes out under the type line, with no not-legal line or mark", () => {
+    render(<CardModalSheet {...props({ card: { ...card, commanderLegal: false, unreleased: true, outOn: "2999-04-09" } as BrowseCard })} />);
+    const out = screen.getByTestId("modal-out-date");
+    expect(out.textContent).toMatch(/^Out Apr 9, 2999 · in \d+ months$/);
+    expect(out.querySelector("[data-notice-mark]")).toBeNull();
+    expect(screen.queryByTestId("modal-not-legal")).toBeNull();
+    cleanup();
+  });
+
+  it("draws no line while its sets carry no date", () => {
+    render(<CardModalSheet {...props({ card: { ...card, commanderLegal: false, unreleased: true } as BrowseCard })} />);
+    expect(screen.queryByTestId("modal-out-date")).toBeNull();
+    expect(screen.queryByTestId("modal-not-legal")).toBeNull();
+    cleanup();
+  });
+});
+
 describe("CardModalSheet: not legal in Commander (banned mark handoff, B1)", () => {
   const line = () => screen.queryByTestId("modal-not-legal");
 

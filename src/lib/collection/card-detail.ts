@@ -190,7 +190,7 @@ export async function fitsGate(
   userId: string,
   oracleId: string,
   on: GateReader | undefined,
-): Promise<{ commanderLegal?: boolean; unreleased?: true; hasDecks?: boolean; fitsRead?: boolean }> {
+): Promise<{ commanderLegal?: boolean; unreleased?: true; outOn?: string; hasDecks?: boolean; fitsRead?: boolean }> {
   // The swap tools and Find a deck's read are retired (always on), so the door always opens the
   // in-dialog view rather than the stacked picker.
   const read = { fitsRead: true };
@@ -199,13 +199,15 @@ export async function fitsGate(
     const { sql } = await import("drizzle-orm");
     const { rows } = await reader.execute(sql`
       select c.commander_legal, c.unreleased,
+        case when c.unreleased then (select min(s.released_at)::text from printings p join sets s on s.code = p.set_code
+          where p.oracle_id = c.oracle_id) end as out_on,
         exists (select 1 from decks d where d.user_id = ${userId} and d.commander_oracle_id is not null) as has_decks
       from cards c where c.oracle_id = ${oracleId}
     `);
-    const r = rows[0] as { commander_legal: boolean; unreleased: boolean; has_decks: boolean } | undefined;
+    const r = rows[0] as { commander_legal: boolean; unreleased: boolean; out_on: string | null; has_decks: boolean } | undefined;
     // `unreleased` rides beside `commanderLegal` (still false, so the Fits door stays shut): card details draw no
     // "Not legal in Commander" line for a card that is only not out yet.
-    return r ? { commanderLegal: r.commander_legal, ...(r.unreleased ? { unreleased: true as const } : {}), hasDecks: r.has_decks, ...read } : {};
+    return r ? { commanderLegal: r.commander_legal, ...(r.unreleased ? { unreleased: true as const, ...(r.out_on && r.out_on > new Date().toISOString().slice(0, 10) ? { outOn: r.out_on } : {}) } : {}), hasDecks: r.has_decks, ...read } : {};
   } catch {
     return {};
   }

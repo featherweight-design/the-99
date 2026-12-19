@@ -493,6 +493,15 @@ describe("fitsGate", () => {
     }
   });
 
+  // Unreleased-out-date handoff O4: the street date rides beside `unreleased`, only while it is still ahead.
+  it("carries a card not out yet with its release date, and drops a date already past", async () => {
+    const { fitsGate } = await import("./card-detail");
+    const row = (out_on: string | null) => ({ execute: async () => ({ rows: [{ commander_legal: false, unreleased: true, out_on, has_decks: true }] }) });
+    expect(await fitsGate("user_1", "o-1", row("2999-04-09"))).toEqual({ commanderLegal: false, unreleased: true, outOn: "2999-04-09", hasDecks: true, fitsRead: true });
+    expect(await fitsGate("user_1", "o-1", row("2020-01-01"))).toEqual({ commanderLegal: false, unreleased: true, hasDecks: true, fitsRead: true });
+    expect(await fitsGate("user_1", "o-1", row(null))).toEqual({ commanderLegal: false, unreleased: true, hasDecks: true, fitsRead: true });
+  });
+
   it("is absent for a card it cannot find, and when the read fails", async () => {
     const { fitsGate } = await import("./card-detail");
     expect(await fitsGate("user_1", "o-1", { execute: async () => ({ rows: [] }) })).toEqual({});

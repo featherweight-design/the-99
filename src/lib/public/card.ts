@@ -26,6 +26,8 @@ export type PublicCard = {
   keywords: string[];
   /** A yes or no; the catalog does not say why a card is not legal. */
   commanderLegal: boolean;
+  /** A card not out yet (`cards.unreleased`): its street date, `2027-04-09`, which the Commander fact reads instead of "Not legal". */
+  outOn: string | null;
   rarity: string;
   gameChanger: boolean;
   imageUri: string | null;
@@ -107,15 +109,17 @@ export async function loadPublicCard(slug: string): Promise<PublicCardResult> {
   if (hit.kind !== "ok") return hit;
   const [row] = await db.select().from(cards).where(eq(cards.oracleId, hit.oracleId));
   if (!row) return { kind: "not-found" };
-  const [flags, rows, commander, lore] = await Promise.all([
+  const [flags, rows, commander, lore, outOn] = await Promise.all([
     loadBracketFlags([row.oracleId]), printingsQuery(row.oracleId, row.scryfallId), commanderPageQuery(row.oracleId),
     picturedLoreQuery(row.scryfallId),
+    // Only a card not out yet asks (unreleased-out-date handoff O4): its Commander fact reads the date in place of "Not legal".
+    row.unreleased ? outOnQuery(row.oracleId) : Promise.resolve(null),
   ]);
   const canonical = publicSlug(row.name, row.oracleId);
   const card: PublicCard = {
     oracleId: row.oracleId, name: row.name, slug: canonical,
     manaCost: row.manaCost, cmc: row.cmc, colorIdentity: row.colorIdentity, typeLine: row.typeLine,
-    oracleText: row.oracleText, keywords: row.keywords, commanderLegal: row.commanderLegal, rarity: row.rarity,
+    oracleText: row.oracleText, keywords: row.keywords, commanderLegal: row.commanderLegal, outOn, rarity: row.rarity,
     gameChanger: row.gameChanger, imageUri: row.imageUri, scryfallId: row.scryfallId, artCropUri: row.artCropUri, backImageUri: row.backImageUri,
     flavorText: lore[0]?.flavorText ?? null, artist: lore[0]?.artist ?? null,
     layout: row.layout, faces: splitFaces(row.name, row.typeLine),
@@ -125,4 +129,12 @@ export async function loadPublicCard(slug: string): Promise<PublicCardResult> {
     commanderSlug: commander.length > 0 ? canonical : null,
   };
   return { kind: "ok", card, canonicalSlug: card.slug };
+}
+
+/** A card not out yet: the earliest release date among its printings' sets, `2027-04-09`, or null while none is dated. */
+async function outOnQuery(oracleId: string): Promise<string | null> {
+  const { rows } = await db.execute(sql`
+    select min(s.released_at)::text as out_on from printings p join sets s on s.code = p.set_code where p.oracle_id = ${oracleId}`);
+  const day = (rows[0] as { out_on: string | null } | undefined)?.out_on ?? null;
+  return day && day > new Date().toISOString().slice(0, 10) ? day : null;
 }

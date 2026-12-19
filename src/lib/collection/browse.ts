@@ -342,6 +342,8 @@ export type BrowseCard = {
   commanderLegal?: boolean;
   /** `cards.unreleased`, from the same gate read: a card not out yet, whose `commanderLegal` false draws no line. */
   unreleased?: true;
+  /** With `unreleased`: the earliest set date among its printings, `2027-04-09` (card details' "Out" line). */
+  outOn?: string;
   hasDecks?: boolean;
   /**
    * The red `!` (banned mark handoff, B3): `commander_legal` is false on a game card (`notLegalFlag`). Set by the list
