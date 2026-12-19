@@ -619,8 +619,10 @@ export async function fillDeck(deckId: string): Promise<void> {
       // the create this retries did.
       selected: await placedCardsOf(buildAround ? [buildAround] : []),
       ...(answers === null ? {} : { answers }),
+      // The deck's own claims never count against it when the pool narrows to spare copies (every fill).
+      excludeDeckId: deck.id,
       // The retry fills the way the create was asked to: from the player's own cards.
-      ...(deck.answerOwnedOnly ? { pool: "sleeveable" as const, failClosed: true, excludeDeckId: deck.id } : {}),
+      ...(deck.answerOwnedOnly ? { pool: "sleeveable" as const, failClosed: true } : {}),
       env,
       store,
     },

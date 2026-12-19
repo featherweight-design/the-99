@@ -51,10 +51,11 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 - A list the player picks from by hand (the top-off list, deck search, Consider) may offer a held copy above the ceiling, with its deck named (H6).
 - It never arrives already selected (`canSeed`, `src/lib/decks/last-slots.ts`).
 - Picking it is the player's call, the same as Pull it.
+- The same goes for an offer the player presses with its price shown: Help me choose's *Hit bracket N* may include a held copy over the ceiling in the set it buys.
 
 ## Code home
 
-- `src/lib/decks/held-copy.ts` holds `HELD_COPY_CEILING_CENTS` (re-exports `CARD_CAP_CENTS`), `isHeldCopy` (H1) and `heldCopyOffered` (H2). Every builder decides them there, as `ownedCopyOffered` does for Tuning's owned-only reads.
+- `src/lib/decks/held-copy.ts` holds `HELD_COPY_CEILING_CENTS` (re-exports `CARD_CAP_CENTS`), `isHeldCopy` (H1), `heldCopyOffered` (H2) and `isSpareCopy` (H7). Every builder decides them there, as `ownedCopyOffered` does for Tuning's owned-only reads.
 - `buildFillPlan` applies H1 and H2 on every fill: the owned pool drops held copies, which come back only through the buy pools (EDHREC top cards, the staples step) at or under the ceiling.
 - Once three surfaces use it, a guard should fail on any other `free > 0` / `free <= 0` test in a builder's code.
 
@@ -66,7 +67,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Help me choose, Any cards | Same fill; owned and played (10% or more) leads among spare copies | Follows H1, H2 (fixed 2026-12-19) |
 | Help me choose, Only cards I own | Sleeveable pool, fails closed | Follows H4 |
 | Guided build, Only cards I own | Start fill sleeveable; run pool narrowed to spare copies, priced $0 | Follows H4, H7 |
-| Guided build, Buy some / Budget | Start fill as every fill (H1, H2); run pool is the index ≤ $12 with ownership not read | Follows H1, H2, H7 (a spare copy is $0 in every mode, fixed 2026-12-19). Breaks H6 (no deck named) |
+| Guided build, Buy some / Budget | Start fill as every fill (H1, H2); run pool is the index ≤ $12, spare copies priced $0, held copies at a new copy's price | Follows H1, H2, H7 (a spare copy is $0 in every mode, fixed 2026-12-19). Breaks H6 (no deck named) |
 | Top-off list (`listLastSlotsCandidates`, `canSeed`) | Held copies offered, never selected | Follows H8 |
 | Select N from my collection (bulk) | `canSeed` | Follows H8 |
 | Tuning owned-only (Suggested changes, strategy focus) | `ownedCopyOffered`; Include my other decks opt-in; `spareBeforeHeld` | Follows H3, H4, H5 |

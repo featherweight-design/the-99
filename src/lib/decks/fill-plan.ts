@@ -72,13 +72,13 @@ export async function buildFillPlan(
   // and the no-selection `createDeck` are unchanged.
   excludeOracleIds: Set<string> = new Set(),
   /** Passed straight to `planFill`. The bulk control names a slot count and a sleeveable-only
-   *  pool; every other caller fills from everything, to the whole body less any cards it places
-   *  beside the plan (`selected`). */
+   *  pool; every other caller fills from spare copies and buys, to the whole body less any cards it
+   *  places beside the plan (`selected`). */
   options: Pick<PlanFillArgs, "slots" | "pool" | "held"> & {
     /** The reader's store: the budget gate and the reach price cards at its figures. */
     store: Store;
-    /** The deck being filled, so its OWN claims are not counted against it when
-     *  `pool: "sleeveable"` narrows to cards with a free copy. */
+    /** The deck being filled, so its OWN claims are not counted against it when the owned pool
+     *  narrows to cards with a free copy (every fill: the held-copy rule, `held-copy.ts`). */
     excludeDeckId?: string;
     /** What Help me choose was asked (F1): the budget and bracket become a gate on the fill.
      *  Absent on every other path, which then fills exactly as before. */
@@ -386,6 +386,8 @@ export async function buildFillPlan(
   let raisedBudgetCents: number | undefined;
   if (answers?.bracket != null && reachOn) {
     const fixedIds = [...new Set([...commanderIds, ...excludeOracleIds])];
+    // Held copies are offered to the reach whatever they cost: its buying half is an offer the player
+    // presses (*Hit bracket N*) with the set's price shown, which the held-copy rule leaves to them (H8).
     const claimedCandidates = claimed.map(ownedCandidate).filter((c) => !onlyOracleIds || onlyOracleIds.has(c.oracleId));
     const topCandidates: FillCandidate[] = reachOnlyTop.map((c) => ({
       oracleId: c.oracleId, name: c.name, typeLine: c.typeLine,
