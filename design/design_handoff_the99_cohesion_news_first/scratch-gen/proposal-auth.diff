@@ -1,0 +1,316 @@
+diff --git a/src/components/copy-editor/tray.tsx b/src/components/copy-editor/tray.tsx
+index 4956b34..48bb2b6 100644
+--- a/src/components/copy-editor/tray.tsx
++++ b/src/components/copy-editor/tray.tsx
+@@ -144,8 +144,8 @@ export function Tray({ edits, rows, sub, modeOn, onEdit, onRemove, onClear, onSu
+                   {t.clear}
+                 </button>
+               )}
+-              <button type="button" disabled={edits.length === 0} {...waiting(submitting)} onClick={() => (submitting ? undefined : onSubmit())} className={`${primaryClass} flex items-center gap-2`}>
+-                <SteadyLabel hold={[t.submit, t.submitting, t.retry]}>{submitting ? t.submitting : failed ? t.retry : t.submit}</SteadyLabel>
++              <button type="button" disabled={edits.length === 0} {...waiting(submitting)} aria-label={submitting ? `${t.submit}, ${t.submitting}` : undefined} onClick={() => (submitting ? undefined : onSubmit())} className={`${primaryClass} flex items-center gap-2`}>
++                <SteadyLabel hold={[t.submit, t.retry]}>{failed ? t.retry : t.submit}</SteadyLabel>
+               </button>
+             </div>
+           </>
+diff --git a/src/components/join/join-flow.test.tsx b/src/components/join/join-flow.test.tsx
+index a666baa..3b4a88f 100644
+--- a/src/components/join/join-flow.test.tsx
++++ b/src/components/join/join-flow.test.tsx
+@@ -207,7 +207,10 @@ describe("JoinFlow", () => {
+     start({ kind: "proven", sender, email: "a@x.dev" });
+     fireEvent.click(screen.getByRole("button", { name: joinCopy.toSignUp }));
+     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://clerk.example/ticket"));
+-    const button = screen.getByRole("button", { name: joinCopy.continuing }) as HTMLButtonElement;
++    // Pending K2: the word stays drawn; "Continuing…" follows it in the spoken name only.
++    const button = screen.getByRole("button", { name: `${joinCopy.toSignUp}, ${joinCopy.continuing}` }) as HTMLButtonElement;
++    expect(button.textContent).toBe(joinCopy.toSignUp);
++    expect(button).toHaveAttribute("aria-busy", "true");
+     expect(button).toHaveAttribute("aria-disabled", "true");
+     expect(button.disabled).toBe(false);
+     fireEvent.click(button);
+@@ -218,7 +221,7 @@ describe("JoinFlow", () => {
+     m.hand.mockResolvedValue({ ok: true, url: "https://clerk.example/ticket" });
+     start({ kind: "proven", sender, email: "a@x.dev" });
+     fireEvent.click(screen.getByRole("button", { name: joinCopy.toSignUp }));
+-    await screen.findByRole("button", { name: joinCopy.continuing });
++    await screen.findByRole("button", { name: `${joinCopy.toSignUp}, ${joinCopy.continuing}` });
+     fireEvent(window, Object.assign(new Event("pageshow"), { persisted: true }));
+     await waitFor(() => expect(screen.getByRole("button", { name: joinCopy.toSignUp })).not.toHaveAttribute("aria-disabled"));
+   });
+@@ -298,7 +301,10 @@ describe("JoinFlow", () => {
+     start({ kind: "email", sender });
+     fireEvent.change(screen.getByLabelText(joinCopy.emailLabel), { target: { value: "new@x.dev" } });
+     fireEvent.click(screen.getByRole("button", { name: joinCopy.sendCode }));
+-    const sending = await screen.findByRole("button", { name: joinCopy.sendingCode });
++    const sending = await screen.findByRole("button", { name: `${joinCopy.sendCode}, ${joinCopy.sendingCode}` });
++    expect(sending.textContent).toBe(joinCopy.sendCode);
++    expect(sending).toHaveAttribute("aria-busy", "true");
++    expect(sending).toHaveAttribute("aria-disabled", "true");
+     expect(sending.className).toContain("var(--accent-strong)");
+   });
+ 
+diff --git a/src/components/join/join-flow.tsx b/src/components/join/join-flow.tsx
+index 7d5940e..4491b1b 100644
+--- a/src/components/join/join-flow.tsx
++++ b/src/components/join/join-flow.tsx
+@@ -267,7 +267,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
+               />
+             </label>
+             {line && <p id="join-line" role="alert" className={ERR}>{line}</p>}
+-            <button type="submit" disabled={waiting && !busy} {...busyProps(busy)} className={press(busy ? "busy" : "ready")}><SteadyLabel hold={[copy.sendingCode, copy.sendCode, copy.resendIn("0:00")]}>{busy ? copy.sendingCode : waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.sendCode}</SteadyLabel></button>
++            <button type="submit" disabled={waiting && !busy} {...busyProps(busy)} aria-label={busy ? `${copy.sendCode}, ${copy.sendingCode}` : undefined} className={press(busy ? "busy" : "ready")}><SteadyLabel hold={[copy.sendCode, copy.resendIn("0:00")]}>{!busy && waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.sendCode}</SteadyLabel></button>
+           </form>
+         }
+       />
+@@ -292,10 +292,10 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
+             />
+             {line && <p id="join-line" role="alert" className={ERR}>{line}</p>}
+             <button
+-              type="submit" disabled={!busy && digits.length < CODE_LENGTH} {...busyProps(busy)} data-quiet={expired && digits.length === 0 ? "true" : undefined}
++              type="submit" disabled={!busy && digits.length < CODE_LENGTH} {...busyProps(busy)} aria-label={busy ? `${copy.confirm}, ${copy.confirming}` : undefined} data-quiet={expired && digits.length === 0 ? "true" : undefined}
+               className={expired && digits.length === 0 ? PRESS_QUIET : press()}
+             >
+-              <SteadyLabel hold={[copy.confirming, copy.confirm]}>{busy ? copy.confirming : copy.confirm}</SteadyLabel>
++              {copy.confirm}
+             </button>
+             <div className={LINKS}>
+               <button type="button" className={link(waiting)} disabled={waiting} {...held(busy)} onClick={() => { if (!busy) sendCode(); }}>
+@@ -315,7 +315,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
+         body={sender ? copy.okBody(sender.displayName) : flyerCopy.okBody}
+         balance={flyer}
+         landing="go"
+-        actions={<div className={FORM}><button type="button" {...busyProps(busy || leaving)} className={press()} onClick={() => { if (!busy && !leaving) toSignUp(); }}><SteadyLabel hold={[copy.continuing, copy.toSignUp]}>{busy || leaving ? copy.continuing : copy.toSignUp}</SteadyLabel></button></div>}
++        actions={<div className={FORM}><button type="button" {...busyProps(busy || leaving)} aria-label={busy || leaving ? `${copy.toSignUp}, ${copy.continuing}` : undefined} className={press()} onClick={() => { if (!busy && !leaving) toSignUp(); }}>{copy.toSignUp}</button></div>}
+       />
+     );
+   } else if (step === "account" && person) {
+diff --git a/src/components/sign-in/sign-in-flow.test.tsx b/src/components/sign-in/sign-in-flow.test.tsx
+index e6bf659..9ab88df 100644
+--- a/src/components/sign-in/sign-in-flow.test.tsx
++++ b/src/components/sign-in/sign-in-flow.test.tsx
+@@ -64,6 +64,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
+ const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+ const settle = (ms = FLOOR_MS) => act(() => vi.advanceTimersByTimeAsync(ms));
+ const alert = () => screen.queryByRole("alert")?.textContent ?? null;
++const GOOGLE_BUSY = `${signInCopy.google}, ${signInCopy.signingIn}`;
+ 
+ function toPassword(email = "sam@example.com") {
+   render(<SignInFlow />);
+@@ -424,12 +425,14 @@ describe("SignInFlow: never says whether an email has an account (ruling 2)", ()
+     s.emailCode.sendCode = vi.fn(() => new Promise((done) => setTimeout(() => done({ error: null }), 600))) as never;
+     toPassword();
+     press(signInCopy.codeInstead);
+-    const link = screen.getByRole("button", { name: signInCopy.sendingCode });
++    // Pending K2: the word stays drawn; "Sending code…" follows it in the spoken name only.
++    const link = screen.getByRole("button", { name: `${signInCopy.codeInstead}, ${signInCopy.sendingCode}` });
++    expect(link.textContent).toBe(signInCopy.codeInstead);
+     expect(link.getAttribute("aria-busy")).toBe("true");
+     expect(link.getAttribute("aria-disabled")).toBe("true");
+     const signIn = screen.getByRole("button", { name: signInCopy.signIn });
+     expect(signIn.getAttribute("aria-busy")).toBeNull();
+-    expect(screen.queryByRole("button", { name: signInCopy.signingIn })).toBeNull();
++    expect(screen.queryByRole("button", { name: `${signInCopy.signIn}, ${signInCopy.signingIn}` })).toBeNull();
+     await settle();
+   });
+ });
+@@ -623,12 +626,12 @@ describe("SignInFlow: N1, N2 and K5", () => {
+ });
+ 
+ describe("SignInFlow: Google", () => {
+-  it("starts Google's sign-in, coming back through /sso-callback, and reads Signing in… on the way", async () => {
++  it("starts Google's sign-in, coming back through /sso-callback, and keeps its word and is busy on the way", async () => {
+     s.sso.mockImplementation(() => new Promise(() => {}));
+     render(<SignInFlow />);
+     press(signInCopy.google);
+     expect(s.sso).toHaveBeenCalledWith({ strategy: "oauth_google", redirectUrl: "/", redirectCallbackUrl: "/sso-callback" });
+-    expect(screen.getByRole("button", { name: signInCopy.signingIn })).toBeTruthy();
++    expect(screen.getByRole("button", { name: GOOGLE_BUSY })).toBeTruthy();
+   });
+ 
+   it.each([
+@@ -661,7 +664,7 @@ describe("SignInFlow: Google", () => {
+     expect((m.signIn as typeof s).sso).toHaveBeenCalled();
+     expect(stale.reset).toHaveBeenCalledTimes(1);
+     expect(stale.sso).not.toHaveBeenCalled();
+-    expect(screen.getByRole("button", { name: signInCopy.signingIn })).toBeTruthy();
++    expect(screen.getByRole("button", { name: GOOGLE_BUSY })).toBeTruthy();
+   });
+ 
+   it("a press the deadline gave up on never starts Google when the fresh sign-in arrives late", async () => {
+@@ -710,7 +713,7 @@ describe("SignInFlow: Google", () => {
+       render(<SignInFlow />);
+       press(signInCopy.google);
+       await act(async () => {});
+-      expect(screen.getByRole("button", { name: signInCopy.signingIn })).toHaveAttribute("aria-busy", "true");
++      expect(screen.getByRole("button", { name: GOOGLE_BUSY })).toHaveAttribute("aria-busy", "true");
+       await act(async () => vi.advanceTimersByTime(GOOGLE_LEAVE_MS));
+       expect((screen.getByRole("button", { name: signInCopy.google }) as HTMLButtonElement).disabled).toBe(false);
+       expect(alert()).toBe(joinCopy.failed);
+@@ -737,7 +740,7 @@ describe("SignInFlow: Google", () => {
+     s.sso.mockImplementation(() => new Promise(() => {}));
+     render(<SignInFlow />);
+     press(signInCopy.google);
+-    expect(screen.getByRole("button", { name: signInCopy.signingIn })).toHaveAttribute("aria-busy", "true");
++    expect(screen.getByRole("button", { name: GOOGLE_BUSY })).toHaveAttribute("aria-busy", "true");
+     act(() => {
+       window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+     });
+diff --git a/src/components/sign-in/sign-in-flow.tsx b/src/components/sign-in/sign-in-flow.tsx
+index 28de84b..eb589dc 100644
+--- a/src/components/sign-in/sign-in-flow.tsx
++++ b/src/components/sign-in/sign-in-flow.tsx
+@@ -401,9 +401,9 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
+     actions = (
+       <>
+         <form onSubmit={toPassword} noValidate className={FORM}>
+-          <button type="button" {...(google ? busyProps(true) : heldProps(locked))} className={GOOGLE} onClick={() => void withGoogle()}>
++          <button type="button" {...(google ? busyProps(true) : heldProps(locked))} aria-label={google ? `${copy.google}, ${copy.signingIn}` : undefined} className={GOOGLE} onClick={() => void withGoogle()}>
+             <GoogleMark />
+-            <SteadyLabel hold={[copy.signingIn, copy.google]}>{google ? copy.signingIn : copy.google}</SteadyLabel>
++            {copy.google}
+           </button>
+           {googleLine && <p role="alert" className={SIGN_ERR}>{googleLine}</p>}
+           <div className={OR}>{copy.or}</div>
+@@ -429,13 +429,13 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
+           onChange={(e) => { setPassword(e.target.value); setLine(cantUse ? copy.cantUse : null); }}
+         />
+         {errLine}
+-        <button type="submit" disabled={!locked && !cantUse && password.length === 0} {...busyProps(working)} {...heldProps(google)} className={press(working ? "busy" : "ready")}>
+-          <SteadyLabel hold={[copy.resetPassword, copy.signingIn, copy.signIn]}>{cantUse ? copy.resetPassword : working ? copy.signingIn : copy.signIn}</SteadyLabel>
++        <button type="submit" disabled={!locked && !cantUse && password.length === 0} {...busyProps(working)} {...heldProps(google)} aria-label={working ? `${cantUse ? copy.resetPassword : copy.signIn}, ${copy.signingIn}` : undefined} className={press(working ? "busy" : "ready")}>
++          <SteadyLabel hold={[copy.resetPassword, copy.signIn]}>{cantUse ? copy.resetPassword : copy.signIn}</SteadyLabel>
+         </button>
+         <div className={LINKS}>
+           {/* N1 offers the emailed code alone: its press is already the reset. */}
+-          {!cantUse && <button type="button" className={link(false)} {...(sending === "reset" ? busyProps(true) : heldProps(locked))} onClick={() => { if (!locked) { setSending("reset"); reset(); } }}><SteadyLabel hold={[copy.sendingCode, copy.forgot]}>{sending === "reset" ? copy.sendingCode : copy.forgot}</SteadyLabel></button>}
+-          <button type="button" className={link(false)} {...(sending === "code" ? busyProps(true) : heldProps(locked))} onClick={() => { if (!locked) { setSending("code"); emailCode(); } }}><SteadyLabel hold={[copy.sendingCode, copy.codeInstead]}>{sending === "code" ? copy.sendingCode : copy.codeInstead}</SteadyLabel></button>
++          {!cantUse && <button type="button" className={link(false)} {...(sending === "reset" ? busyProps(true) : heldProps(locked))} aria-label={sending === "reset" ? `${copy.forgot}, ${copy.sendingCode}` : undefined} onClick={() => { if (!locked) { setSending("reset"); reset(); } }}>{copy.forgot}</button>}
++          <button type="button" className={link(false)} {...(sending === "code" ? busyProps(true) : heldProps(locked))} aria-label={sending === "code" ? `${copy.codeInstead}, ${copy.sendingCode}` : undefined} onClick={() => { if (!locked) { setSending("code"); emailCode(); } }}>{copy.codeInstead}</button>
+         </div>
+       </form>
+     );
+@@ -452,8 +452,8 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
+             onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH)); setLine(null); }}
+           />
+           {errLine}
+-          <button type="submit" disabled={!locked && digits.length < CODE_LENGTH} {...busyProps(working)} {...heldProps(google)} className={press()}>
+-            <SteadyLabel hold={[joinCopy.confirming, joinCopy.confirm]}>{working ? joinCopy.confirming : joinCopy.confirm}</SteadyLabel>
++          <button type="submit" disabled={!locked && digits.length < CODE_LENGTH} {...busyProps(working)} {...heldProps(google)} aria-label={working ? `${joinCopy.confirm}, ${joinCopy.confirming}` : undefined} className={press()}>
++            {joinCopy.confirm}
+           </button>
+           <div className={LINKS}>
+             <button type="button" className={link(waiting)} disabled={waiting} {...heldProps(locked)} onClick={() => { if (!locked) resend(); }}>
+@@ -481,7 +481,7 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
+         {/* Live strength (R1c): any line takes the slot under its meter. Only Clerk's verdict empties the meter; the failed
+             line is no verdict on strength (READINESS clarification 3). */}
+         <StrengthPanel reading={strength.reading} line={line} live={strength.live} checking={strength.checking} failed={failedGuide(line)} />
+-        <button type="submit" {...busyProps(working)} {...heldProps(google)} className={press(working ? "busy" : "ready")}><SteadyLabel hold={[copy.saving, copy.save]}>{working ? copy.saving : copy.save}</SteadyLabel></button>
++        <button type="submit" {...busyProps(working)} {...heldProps(google)} aria-label={working ? `${copy.save}, ${copy.saving}` : undefined} className={press(working ? "busy" : "ready")}>{copy.save}</button>
+       </form>
+     );
+   }
+diff --git a/src/components/sign-in/sso-callback.test.tsx b/src/components/sign-in/sso-callback.test.tsx
+index a423dfd..09ac0a2 100644
+--- a/src/components/sign-in/sso-callback.test.tsx
++++ b/src/components/sign-in/sso-callback.test.tsx
+@@ -325,7 +325,8 @@ describe("SsoCallback", () => {
+     m.loaded = false;
+     const { container } = render(<SsoCallback />);
+     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(signInCopy.title);
+-    const google = screen.getByRole("button", { name: signInCopy.signingIn }) as HTMLButtonElement;
++    const google = screen.getByRole("button", { name: `${signInCopy.google}, ${signInCopy.signingIn}` }) as HTMLButtonElement;
++    expect(google.textContent).toBe(signInCopy.google);
+     expect(google).toHaveAttribute("aria-busy", "true");
+     expect(container.querySelector("#clerk-captcha")).toBeNull();
+   });
+diff --git a/src/components/sign-up/sign-up-flow.test.tsx b/src/components/sign-up/sign-up-flow.test.tsx
+index 9e98baf..47a6ab9 100644
+--- a/src/components/sign-up/sign-up-flow.test.tsx
++++ b/src/components/sign-up/sign-up-flow.test.tsx
+@@ -280,12 +280,16 @@ describe("SignUpFlow: Make my account (Q2 to Q5)", () => {
+     expect(m.push).not.toHaveBeenCalled();
+   });
+ 
+-  it("Q5: locks both fields and reads Making your account…, then makes the account with the ticket, the name and the password", async () => {
++  it("Q5: locks both fields and keeps Make my account busy, then makes the account with the ticket, the name and the password", async () => {
+     let answer!: (v: { error: null }) => void;
+     s.create.mockImplementation(() => new Promise((done) => { answer = done; }));
+     await makeWith(" Sam ", "a long password");
+-    const busy = screen.getByRole("button", { name: signUpCopy.making }) as HTMLButtonElement;
+-    expect(busy.disabled).toBe(true);
++    // Pending K2: the word stays drawn; "Making your account…" follows it in the spoken name only.
++    const busy = screen.getByRole("button", { name: `${signUpCopy.make}, ${signUpCopy.making}` }) as HTMLButtonElement;
++    expect(busy.textContent).toBe(signUpCopy.make);
++    expect(busy).toHaveAttribute("aria-busy", "true");
++    expect(busy).toHaveAttribute("aria-disabled", "true");
++    expect(busy.disabled).toBe(false);
+     expect(input(signUpCopy.nameLabel).readOnly).toBe(true);
+     expect(input(signInCopy.passwordLabel).readOnly).toBe(true);
+     // Q5 draws the fields locked (the resting edge, the locked ink), with the password's hint and Google gone.
+@@ -360,15 +364,18 @@ describe("SignUpFlow: Make my account (Q2 to Q5)", () => {
+ });
+ 
+ describe("SignUpFlow: Google (R2)", () => {
+-  it("dims and reads Checking your invitation…, sends the ticket again, then continues that sign-up into Google", async () => {
++  it("keeps Continue with Google busy, sends the ticket again, then continues that sign-up into Google", async () => {
+     await toQ1();
+     type(signUpCopy.nameLabel, "Sam");
+     let answer!: (v: { error: null }) => void;
+     s.ticket.mockImplementationOnce(() => new Promise((done) => { answer = done; }));
+     press(signInCopy.google);
+-    const google = screen.getByRole("button", { name: signUpCopy.checking }) as HTMLButtonElement;
+-    expect(google.disabled).toBe(true);
+-    expect(google.className).toContain("disabled:opacity-50");
++    // Pending K2: the word stays drawn; "Checking your invitation…" follows it in the spoken name only.
++    const google = screen.getByRole("button", { name: `${signInCopy.google}, ${signUpCopy.checking}` }) as HTMLButtonElement;
++    expect(google.textContent).toBe(signInCopy.google);
++    expect(google).toHaveAttribute("aria-busy", "true");
++    expect(google).toHaveAttribute("aria-disabled", "true");
++    expect(google.disabled).toBe(false);
+     // R2 keeps the fields as typed (`.jfld.on`), unlike Q5.
+     expect(input(signUpCopy.nameLabel).className).toContain("[border:1px_solid_var(--accent)]");
+     expect(s.sso).not.toHaveBeenCalled();
+@@ -446,7 +453,7 @@ describe("SignUpFlow: Google (R2)", () => {
+     s.sso.mockImplementation(() => new Promise(() => {}));
+     press(signInCopy.google);
+     await settle();
+-    expect((screen.getByRole("button", { name: signUpCopy.checking }) as HTMLButtonElement).disabled).toBe(true);
++    expect(screen.getByRole("button", { name: `${signInCopy.google}, ${signUpCopy.checking}` })).toHaveAttribute("aria-busy", "true");
+     act(() => {
+       window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+     });
+diff --git a/src/components/sign-up/sign-up-flow.tsx b/src/components/sign-up/sign-up-flow.tsx
+index 6539d7e..a581a8e 100644
+--- a/src/components/sign-up/sign-up-flow.tsx
++++ b/src/components/sign-up/sign-up-flow.tsx
+@@ -34,6 +34,7 @@ import { STRENGTH_ID, StrengthPanel } from "../sign-in/strength-panel";
+ import { usePasswordStrength } from "../sign-in/use-password-strength";
+ import { passwordLength } from "../../lib/auth/password";
+ import { SteadyLabel } from "../ui/steady-label";
++import { waiting } from "../ui/pending-mark";
+ 
+ /** Q1's card: the 99's own face, as a flyer's is, typed Invitation. */
+ const FACE: CardFace = {
+@@ -351,17 +352,17 @@ export function SignUpFlow({ ticket, googleMissing = false }: {
+             {showStrength && <StrengthPanel reading={strength.reading} line={passwordRefused ? line : null} live={strength.live} checking={strength.checking} failed={passwordRefused ? failedGuide(line) : null} />}
+           </>
+         )}
+-        <button type="submit" disabled={locked || !ready} className={press(making ? "busy" : "ready")}>
+-          <SteadyLabel hold={[copy.making, copy.make]}>{making ? copy.making : copy.make}</SteadyLabel>
++        <button type="submit" disabled={!making && (locked || !ready)} {...waiting(making)} aria-label={making ? `${copy.make}, ${copy.making}` : undefined} className={press(making ? "busy" : "ready")}>
++          {copy.make}
+         </button>
+         {/* J3: a failure under the press, which stays and retries. */}
+         {!passwordRefused && errLine}
+         {!googleMissing && !making && (
+           <>
+             <div className={OR}>{signInCopy.or}</div>
+-            <button type="button" disabled={locked} className={GOOGLE} onClick={() => void withGoogle()}>
++            <button type="button" disabled={locked && !google} {...waiting(google)} aria-label={google ? `${signInCopy.google}, ${copy.checking}` : undefined} className={GOOGLE} onClick={() => void withGoogle()}>
+               <GoogleMark />
+-              <SteadyLabel hold={[copy.checking, signInCopy.google]}>{google ? copy.checking : signInCopy.google}</SteadyLabel>
++              {signInCopy.google}
+             </button>
+             {googleLine && <p role="alert" className={SIGN_ERR}>{googleLine}</p>}
+             {/* R2 draws no hint under the busy press. */}

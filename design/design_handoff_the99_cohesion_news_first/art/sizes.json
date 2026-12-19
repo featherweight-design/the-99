@@ -1,0 +1,562 @@
+{
+"c1-a-N-archive-desk": [
+1300,
+1500
+],
+"c1-a-N-archive-phone": [
+780,
+3800
+],
+"c1-a-N-foot-desk": [
+1300,
+260
+],
+"c1-a-N-foot-phone": [
+780,
+520
+],
+"c1-a-N-jump-desk": [
+1300,
+640
+],
+"c1-a-N-jump-phone": [
+780,
+1400
+],
+"c1-a-N-sheet-desk": [
+1300,
+860
+],
+"c1-a-N-sheet-phone": [
+780,
+1688
+],
+"c1-a-N-whatsnew-desk": [
+1300,
+820
+],
+"c1-a-N-whatsnew-phone": [
+780,
+2200
+],
+"c1-a-P-list-desk": [
+1300,
+1300
+],
+"c1-a-P-list-phone": [
+780,
+3600
+],
+"c1-a-P-none-desk": [
+1300,
+760
+],
+"c1-a-P-none-phone": [
+780,
+1800
+],
+"c1-a-U-deck-desk": [
+1300,
+300
+],
+"c1-a-U-deck-phone": [
+780,
+640
+],
+"c1-a-U-entry-desk": [
+1300,
+200
+],
+"c1-a-U-entry-phone": [
+780,
+440
+],
+"c1-a-U-failed-desk": [
+1300,
+600
+],
+"c1-a-U-failed-phone": [
+780,
+1688
+],
+"c1-a-U-pick-desk": [
+1300,
+860
+],
+"c1-a-U-pick-phone": [
+780,
+1688
+],
+"c1-a-U-result-desk": [
+1300,
+1000
+],
+"c1-a-U-result-phone": [
+780,
+1688
+],
+"c1-a-U-wait-desk": [
+1300,
+700
+],
+"c1-a-U-wait-phone": [
+780,
+1688
+],
+"c1-b-N-archive-desk": [
+1300,
+1500
+],
+"c1-b-N-archive-phone": [
+780,
+3800
+],
+"c1-b-N-foot-desk": [
+1300,
+260
+],
+"c1-b-N-foot-phone": [
+780,
+520
+],
+"c1-b-N-jump-desk": [
+1300,
+640
+],
+"c1-b-N-jump-phone": [
+780,
+1400
+],
+"c1-b-N-sheet-desk": [
+1300,
+860
+],
+"c1-b-N-sheet-phone": [
+780,
+1688
+],
+"c1-b-N-whatsnew-desk": [
+1300,
+820
+],
+"c1-b-N-whatsnew-phone": [
+780,
+2200
+],
+"c1-b-P-list-desk": [
+1300,
+1300
+],
+"c1-b-P-list-phone": [
+780,
+3600
+],
+"c1-b-P-none-desk": [
+1300,
+760
+],
+"c1-b-P-none-phone": [
+780,
+1800
+],
+"c1-b-U-deck-desk": [
+1300,
+300
+],
+"c1-b-U-deck-phone": [
+780,
+640
+],
+"c1-b-U-entry-desk": [
+1300,
+200
+],
+"c1-b-U-entry-phone": [
+780,
+440
+],
+"c1-b-U-failed-desk": [
+1300,
+600
+],
+"c1-b-U-failed-phone": [
+780,
+1688
+],
+"c1-b-U-pick-desk": [
+1300,
+860
+],
+"c1-b-U-pick-phone": [
+780,
+1688
+],
+"c1-b-U-result-desk": [
+1300,
+1000
+],
+"c1-b-U-result-phone": [
+780,
+1688
+],
+"c1-b-U-wait-desk": [
+1300,
+700
+],
+"c1-b-U-wait-phone": [
+780,
+1688
+],
+"c1-a-EM-code-desk": [
+1300,
+680
+],
+"c1-a-EM-code-phone": [
+780,
+1480
+],
+"c1-a-EM-invite-desk": [
+1300,
+1200
+],
+"c1-a-EM-invite-phone": [
+780,
+2760
+],
+"c1-a-EM-launch-desk": [
+1300,
+2920
+],
+"c1-a-EM-launch-phone": [
+780,
+5720
+],
+"c1-a-IN-phone": [
+780,
+800
+],
+"c1-a-IS-desk": [
+1300,
+860
+],
+"c1-a-IS-phone": [
+780,
+1688
+],
+"c1-a-LE-desk": [
+1300,
+360
+],
+"c1-a-LE-phone": [
+780,
+920
+],
+"c1-a-LF-desk": [
+1300,
+4100
+],
+"c1-a-LF-phone": [
+780,
+11240
+],
+"c1-a-LL-desk": [
+1300,
+860
+],
+"c1-a-LL-phone": [
+780,
+1688
+],
+"c1-a-LW-desk": [
+1300,
+360
+],
+"c1-a-LW-phone": [
+780,
+840
+],
+"c1-a-RL-desk": [
+1300,
+700
+],
+"c1-a-RL-phone": [
+780,
+1688
+],
+"c1-b-EM-code-desk": [
+1300,
+680
+],
+"c1-b-EM-code-phone": [
+780,
+1480
+],
+"c1-b-EM-invite-desk": [
+1300,
+1200
+],
+"c1-b-EM-invite-phone": [
+780,
+2760
+],
+"c1-b-EM-launch-desk": [
+1300,
+2920
+],
+"c1-b-EM-launch-phone": [
+780,
+5720
+],
+"c1-b-IN-phone": [
+780,
+800
+],
+"c1-b-IS-desk": [
+1300,
+860
+],
+"c1-b-IS-phone": [
+780,
+1688
+],
+"c1-b-LE-desk": [
+1300,
+360
+],
+"c1-b-LE-phone": [
+780,
+920
+],
+"c1-b-LF-desk": [
+1300,
+4100
+],
+"c1-b-LF-phone": [
+780,
+11240
+],
+"c1-b-LL-desk": [
+1300,
+860
+],
+"c1-b-LL-phone": [
+780,
+1688
+],
+"c1-b-LW-desk": [
+1300,
+360
+],
+"c1-b-LW-phone": [
+780,
+840
+],
+"c1-b-RL-desk": [
+1300,
+700
+],
+"c1-b-RL-phone": [
+780,
+1688
+],
+"c1-a-choose-desk": [
+1300,
+1000
+],
+"c1-a-choose-phone": [
+780,
+2800
+],
+"c1-a-findings-desk": [
+1300,
+520
+],
+"c1-a-findings-phone": [
+780,
+1440
+],
+"c1-a-friend-desk": [
+1300,
+860
+],
+"c1-a-friend-phone": [
+780,
+1688
+],
+"c1-a-picker-desk": [
+1300,
+900
+],
+"c1-a-picker-phone": [
+780,
+2000
+],
+"c1-a-qr-desk": [
+1300,
+640
+],
+"c1-a-qr-phone": [
+780,
+1280
+],
+"c1-a-rule-desk": [
+1300,
+420
+],
+"c1-a-trade-desk": [
+1300,
+680
+],
+"c1-a-trade-phone": [
+780,
+1520
+],
+"c1-a-welcome-desk": [
+1300,
+240
+],
+"c1-a-welcome-phone": [
+780,
+660
+],
+"c1-b-choose-desk": [
+1300,
+1000
+],
+"c1-b-choose-phone": [
+780,
+2800
+],
+"c1-b-findings-desk": [
+1300,
+520
+],
+"c1-b-findings-phone": [
+780,
+1440
+],
+"c1-b-friend-desk": [
+1300,
+860
+],
+"c1-b-friend-phone": [
+780,
+1688
+],
+"c1-b-picker-desk": [
+1300,
+900
+],
+"c1-b-picker-phone": [
+780,
+2000
+],
+"c1-b-qr-desk": [
+1300,
+640
+],
+"c1-b-qr-phone": [
+780,
+1280
+],
+"c1-b-rule-desk": [
+1300,
+420
+],
+"c1-b-trade-desk": [
+1300,
+680
+],
+"c1-b-trade-phone": [
+780,
+1520
+],
+"c1-b-welcome-desk": [
+1300,
+240
+],
+"c1-b-welcome-phone": [
+780,
+660
+],
+"c1-a-CE-desk": [
+1300,
+760
+],
+"c1-a-CE-phone": [
+780,
+1520
+],
+"c1-a-JN-desk": [
+1300,
+900
+],
+"c1-a-JN-phone": [
+780,
+2000
+],
+"c1-a-SG-desk": [
+1300,
+1000
+],
+"c1-a-SG-phone": [
+780,
+2200
+],
+"c1-a-SI-desk": [
+1300,
+900
+],
+"c1-a-SI-phone": [
+780,
+1800
+],
+"c1-a-SU-desk": [
+1300,
+1000
+],
+"c1-a-SU-phone": [
+780,
+2200
+],
+"c1-b-CE-desk": [
+1300,
+760
+],
+"c1-b-CE-phone": [
+780,
+1520
+],
+"c1-b-JN-desk": [
+1300,
+900
+],
+"c1-b-JN-phone": [
+780,
+2000
+],
+"c1-b-SG-desk": [
+1300,
+1000
+],
+"c1-b-SG-phone": [
+780,
+2200
+],
+"c1-b-SI-desk": [
+1300,
+900
+],
+"c1-b-SI-phone": [
+780,
+1800
+],
+"c1-b-SU-desk": [
+1300,
+1000
+],
+"c1-b-SU-phone": [
+780,
+2200
+]
+}

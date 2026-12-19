@@ -1,0 +1,580 @@
+diff --git a/src/components/announcements/archive-view.tsx b/src/components/announcements/archive-view.tsx
+index f073d78..68c069c 100644
+--- a/src/components/announcements/archive-view.tsx
++++ b/src/components/announcements/archive-view.tsx
+@@ -29,6 +29,9 @@ import { JumpSheet } from "./jump-sheet";
+ import { noteAppScroll } from "../../lib/ui/reveal";
+ import { RIDES_HEADER } from "../ui/under-header";
+ import { PendingReporter } from "../shell/pending-reporter";
++import { FLOW_TITLE } from "../collection/review-parts";
++import { DeckBox, DeckBoxBand, DeckBoxFoot, splitBand } from "../decks/deck-box";
++import { FieldsFailed } from "../ui/fields-failed";
+ 
+ const c = feedCopy.archive;
+ 
+@@ -39,20 +42,22 @@ export const entryKey = (kind: ArchiveKind, anchor: Ym | null): string => `${kin
+ 
+ const KINDS: readonly ArchiveKind[] = ["all", "secret-lair", "commander-decklists", "wizards-news"];
+ 
+-const BOX = "flex flex-col overflow-clip rounded-[14px] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)]";
++// One deck box per month. `overflow-clip`, not the panel's `overflow-hidden`: a hidden box is a scroll container, and the
++// month's band would stop riding under the page's header.
++const MONTH_BOX = "mt-0! md:mt-0! overflow-clip!";
+ const ROWS = "m-0 list-none p-0 [&>li+li]:[border-top:1px_solid_var(--border)]";
+ 
+-/** A month's head: sticky under the page's header while its month scrolls (`.mh`). */
++/** A month's head: its deck box's band ("November 2026 · 3"), sticky under the page's header while its month scrolls (`.mh`). */
+ export function MonthHead({ ym, n, stuck = false }: { ym: Ym; n?: number; stuck?: boolean }) {
++  const band = splitBand(n === undefined ? monthLabel(ym) : `${monthLabel(ym)} ${c.monthCount(n)}`);
+   return (
+-    <h2
++    <div
+       data-archive-month={ym}
+       {...RIDES_HEADER}
+-      className={`sticky top-[var(--header-offset,0px)] z-[1] m-0 flex items-baseline gap-[8px] [border-bottom:1px_solid_var(--border)] bg-[color:var(--surface-inset)] px-[14px] pt-[10px] pb-[8px] font-mono text-[9.5px] font-medium tracking-[.14em] text-[color:var(--fg-faint)] uppercase ${stuck ? "shadow-[0_6px_12px_rgba(0,0,0,.35)]" : ""}`}
++      className={`sticky top-[var(--header-offset,0px)] z-[1] ${stuck ? "shadow-[0_6px_12px_rgba(0,0,0,.35)]" : ""}`}
+     >
+-      {monthLabel(ym)}
+-      {n !== undefined && <em className="tracking-[.06em] text-[color:var(--fg-locked)] normal-case not-italic">{c.monthCount(n)}</em>}
+-    </h2>
++      <DeckBoxBand title={band.title} count={band.count} />
++    </div>
+   );
+ }
+ 
+@@ -75,23 +80,25 @@ export function ArchiveFoot({ shown, total, entry, onMore }: { shown: number; to
+     );
+   }
+   if (entry.status === "failed") {
++    // W3: the read's failure in its own box, the one line look (MutationError) with Try again beside it.
+     return (
+-      <div data-archive-failed className="flex items-center gap-[10px] [border-top:1px_solid_var(--border)] py-[10px] pr-[6px] pl-[14px]">
+-        <p role="alert" className="m-0 flex-1 text-[12.5px] leading-[1.45] text-[color:var(--fg-body)]">{entry.items.length === 0 ? c.failedFirst : c.failedOlder}</p>
+-        <button type="button" onClick={onMore} className="flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[10px] font-sans text-[13px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2">
+-          {c.retry}
+-        </button>
+-      </div>
++      <DeckBoxFoot className="py-[10px]!">
++        <div data-archive-failed>
++          <FieldsFailed message={entry.items.length === 0 ? c.failedFirst : c.failedOlder} retryLabel={c.retry} onRetry={onMore} />
++        </div>
++      </DeckBoxFoot>
+     );
+   }
+   if (entry.next === null) return null;
+   return (
+-    <div data-archive-foot className="flex items-center justify-between gap-[10px] [border-top:1px_solid_var(--border)] py-[4px] pr-[6px] pl-[14px]">
+-      <small className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{c.shown(shown, total)}</small>
+-      <button type="button" onClick={onMore} className="flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[10px] font-sans text-[13px] font-medium text-[color:var(--fg)]">
+-        {c.older}
+-      </button>
+-    </div>
++    <DeckBoxFoot className="py-[4px]! pr-[6px]! md:pr-[6px]!">
++      <div data-archive-foot className="flex items-center justify-between gap-[10px]">
++        <small className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{c.shown(shown, total)}</small>
++        <button type="button" onClick={onMore} className="flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[10px] font-sans text-[13px] font-medium text-[color:var(--fg)]">
++          {c.older}
++        </button>
++      </div>
++    </DeckBoxFoot>
+   );
+ }
+ 
+@@ -204,7 +211,7 @@ export function ArchiveView({ kind: servedKind, anchor: servedAnchor, page, coun
+     <div className="mx-auto box-border flex w-full max-w-[860px] flex-col gap-[12px] px-[16px] pb-[40px] pt-[16px] md:px-0 md:pb-[50px] md:pt-[36px]">
+       <Link href="/" className="flex min-h-[32px] items-center self-start font-mono text-[11.5px] text-[color:var(--fg-muted)]">‹ {c.back}<PendingReporter href="/" /></Link>
+       <div>
+-        <h1 className="m-0 font-display text-[23px] leading-[1.15] font-bold text-[color:var(--fg)] md:text-[28px]">{c.title}</h1>
++        <h1 className={FLOW_TITLE}>{c.title}</h1>
+         <p data-archive-sub className="m-0 mt-[6px] font-mono text-[10px] tracking-[.06em] text-[color:var(--fg-faint)] md:text-[11px]">{c.sub(posts, firstYear(counts))}</p>
+       </div>
+       <div className="flex flex-col gap-[10px] md:flex-row md:items-center md:justify-between">
+@@ -239,25 +246,31 @@ export function ArchiveView({ kind: servedKind, anchor: servedAnchor, page, coun
+           </div>
+         )}
+       </div>
+-      <div ref={top} data-archive-list className={`${BOX} scroll-mt-[calc(var(--header-offset,0px)+8px)]`}>
++      <div ref={top} data-archive-list className="flex scroll-mt-[calc(var(--header-offset,0px)+8px)] flex-col gap-[14px]">
+         {emptyAt ? (
+-          <>
++          <DeckBox aria-label={monthLabel(emptyAt)} className={MONTH_BOX}>
+             <MonthHead ym={emptyAt} />
+             <EmptyMonth kind={kind} ym={emptyAt} near={nearestMonth(counts, kind, emptyAt)} onGo={(ym) => jumpTo(ym)} />
+-          </>
++          </DeckBox>
++        ) : groups.length === 0 ? (
++          // Nothing drawn yet (the first read loading or failed): the foot stands in a box of its own.
++          <DeckBox className={MONTH_BOX}>
++            <ArchiveFoot shown={entry.items.length} total={total} entry={entry} onMore={more} />
++          </DeckBox>
+         ) : (
+           groups.map((g, i) => (
+-            <section key={g.ym} aria-label={monthLabel(g.ym)}>
++            <DeckBox key={g.ym} aria-label={monthLabel(g.ym)} className={MONTH_BOX}>
+               <MonthHead ym={g.ym} n={countIn(counts, g.ym, kind)} stuck={i === 0} />
+               <ul className={ROWS}>
+                 {g.items.map((item) => (
+                   <FeedItemRow key={item.key} item={item} now={now} zone={zone} when={dayLabel(item.at)} />
+                 ))}
+               </ul>
+-            </section>
++              {/* The foot closes the last month's box. */}
++              {i === groups.length - 1 && <ArchiveFoot shown={entry.items.length} total={total} entry={entry} onMore={more} />}
++            </DeckBox>
+           ))
+         )}
+-        {!emptyAt && <ArchiveFoot shown={entry.items.length} total={total} entry={entry} onMore={more} />}
+       </div>
+       {jumping && (
+         <JumpSheet
+diff --git a/src/components/decks/precons/precon-list-view.tsx b/src/components/decks/precons/precon-list-view.tsx
+index d564e70..a8f5c64 100644
+--- a/src/components/decks/precons/precon-list-view.tsx
++++ b/src/components/decks/precons/precon-list-view.tsx
+@@ -40,6 +40,9 @@ import { filterAnnounced } from "../../../lib/precons/arrivals";
+ import type { AnnouncedProps } from "../../../lib/precons/announced";
+ import { ArrivalOrder } from "@/components/ui/arrival-queue";
+ import { TOUCH_HIT } from "../../ui/touch-hit";
++import { FLOW_TITLE } from "../../collection/review-parts";
++import { GhostButton } from "../../ui/button";
++import { ZERO_SECONDARY, ZeroState } from "../../ui/zero-state";
+ 
+ const copy = preconsCopy;
+ export const PRECON_ORDER_KEY = "the99:precons:order";
+@@ -238,7 +241,7 @@ export function PreconListView({
+           {fromNew ? copy.list.backNew : copy.list.back}
+           <PendingReporter href={fromNew ? "/decks/new" : "/decks"} />
+         </Link>
+-        <h1 className="m-0 font-display text-[24px] font-normal text-[color:var(--fg)]">{copy.list.title}</h1>
++        <h1 className={FLOW_TITLE}>{copy.list.title}</h1>
+         <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)] md:hidden">{copy.list.subPhone(rows.length, first, last)}</p>
+         <p className="m-0 hidden font-mono text-[11px] text-[color:var(--fg-faint)] md:block">{copy.list.sub(rows.length, first, last)}</p>
+       </header>
+@@ -279,19 +282,16 @@ export function PreconListView({
+       )}
+ 
+       {shown.length === 0 && announcedShown.length === 0 ? (
+-        <div className="flex flex-col items-center gap-[8px] px-[16px] py-[48px] text-center">
+-          <p className="m-0 font-display text-[18px] text-[color:var(--fg)]">
+-            {q.trim() ? copy.none.head(q.trim()) : copy.none.headColours}
+-          </p>
+-          <p className="m-0 max-w-[360px] text-[13px] leading-[1.5] text-[color:var(--fg-body)]">{copy.none.body}</p>
+-          <button
+-            type="button"
+-            onClick={q.trim() ? clearSearch : clearColours}
+-            className="min-h-[44px] cursor-pointer border-0 bg-transparent font-sans text-[13px] font-medium text-[color:var(--fg)] underline underline-offset-[3px]"
+-          >
+-            {q.trim() ? copy.none.clear : copy.none.clearColours}
+-          </button>
+-        </div>
++        // The app's one empty shape (ZeroState), its words as they were; the one way out is its secondary.
++        <ZeroState
++          heading={q.trim() ? copy.none.head(q.trim()) : copy.none.headColours}
++          body={copy.none.body}
++          secondary={
++            <GhostButton type="button" onClick={q.trim() ? clearSearch : clearColours} className={ZERO_SECONDARY}>
++              {q.trim() ? copy.none.clear : copy.none.clearColours}
++            </GhostButton>
++          }
++        />
+       ) : order === "owned" ? (
+         <ArrivalOrder>
+           <div className="p-[16px_16px_24px] md:p-[18px_22px_8px]">
+diff --git a/src/components/decks/precons/upgrade/deck-upgrade.tsx b/src/components/decks/precons/upgrade/deck-upgrade.tsx
+index 114ddec..d989b53 100644
+--- a/src/components/decks/precons/upgrade/deck-upgrade.tsx
++++ b/src/components/decks/precons/upgrade/deck-upgrade.tsx
+@@ -27,6 +27,8 @@ import { leadOf } from "./result-view";
+ import { UpgradeFlow } from "./upgrade-flow";
+ import { runningLabel, useLinePulse, useUpgradeRun, type Picks } from "./use-upgrade-run";
+ import { useClock } from "./wait-view";
++import { GhostButton } from "../../../ui/button";
++import { BusyEdge } from "../../../ui/pending-mark";
+ import { captureEngagement } from "../../../../lib/analytics/posthog";
+ import { captureClientError } from "../../../../lib/sentry/capture-client";
+ 
+@@ -114,18 +116,22 @@ function DeckUpgradeBand({ deckId, upgrade, receipt, commanderArt, onApplied, on
+   const button = useRef<HTMLButtonElement>(null);
+   const pulse = useLinePulse(button, landed);
+   const press = (
+-    <button
++    // The shared secondary (bone hairline). While a run is out the label is its live status and the press still opens the
++    // wait: busy (K1's edge), never held.
++    <GhostButton
+       ref={button}
+       type="button"
+       onClick={() => setOpen(true)}
+       disabled={applied}
+       aria-haspopup="dialog"
++      aria-busy={view.kind === "wait" || undefined}
+       // The phone's running label truncates inside the press rather than growing the row past one line.
+-      className="relative h-[44px] min-w-0 max-w-[60%] flex-none cursor-pointer self-center overflow-hidden text-ellipsis whitespace-nowrap rounded-[9px] border-[1.5px] border-solid border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] px-[14px] font-sans text-[13.5px] font-semibold text-[color:var(--accent-text)] md:h-[32px] md:max-w-none md:rounded-[8px] md:px-[16px] md:text-[13px]"
++      className="relative h-[44px] min-w-0 max-w-[60%] flex-none self-center overflow-hidden text-ellipsis whitespace-nowrap rounded-[9px] px-[14px] text-[13.5px] md:h-[32px] md:max-w-none md:rounded-[8px] md:px-[16px] md:text-[13px]"
+     >
+       {view.kind === "wait" ? <Running strategy={runningLabel(panel, view, pending?.id ?? null)} startedAt={view.startedAt} /> : copy.entry}
+       {pulse > 0 && <span key={pulse} aria-hidden className="anim-line-pulse pointer-events-none absolute inset-0 rounded-[9px] md:rounded-[8px]" />}
+-    </button>
++      <BusyEdge busy={view.kind === "wait"} />
++    </GhostButton>
+   );
+ 
+   const a = upgrade.arrival;
+@@ -219,7 +225,8 @@ function AppliedToast({ deckId, applied, onDone, onFailed }: { deckId: string; a
+           onClick={() => void undo()}
+           aria-disabled={undoing || undefined}
+           aria-busy={undoing || undefined}
+-          className={`inline-flex h-[44px] items-center whitespace-nowrap border-0 bg-transparent px-[10px] text-[13.5px] font-semibold ${undoing ? "cursor-default text-[color:var(--fg-muted)] opacity-80" : "cursor-pointer text-[color:var(--accent-text)]"}`}
++          // Waiting keeps its look (K1): the accent word at full opacity, the busy edge from the global aria-busy rule.
++          className={`inline-flex h-[44px] items-center whitespace-nowrap border-0 bg-transparent px-[10px] text-[13.5px] font-semibold text-[color:var(--accent-text)] ${undoing ? "cursor-default" : "cursor-pointer"}`}
+         >
+           {copy.undo}
+         </button>
+diff --git a/src/components/decks/precons/upgrade/pick-steps.tsx b/src/components/decks/precons/upgrade/pick-steps.tsx
+index 7d4ef37..c5cc7b7 100644
+--- a/src/components/decks/precons/upgrade/pick-steps.tsx
++++ b/src/components/decks/precons/upgrade/pick-steps.tsx
+@@ -107,7 +107,7 @@ export function BracketStep({ boxBracket, picked, onPick }: { boxBracket: number
+                 <span className="hidden md:inline-flex"><BracketMark bracket={b} px={on ? 36 : 26} /></span>
+                 <span className="flex flex-1 items-baseline gap-[8px] md:flex-none md:flex-col md:items-start md:gap-[2px]">
+                   <span className={on ? "text-[13px] font-semibold text-[color:var(--fg)]" : "text-[12.5px] font-semibold text-[color:var(--fg-body)]"}>{BRACKET_NAMES[b]}</span>
+-                  {b === boxBracket && <span className="ml-auto font-mono text-[8.5px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)] md:ml-0 md:text-[9px]">{copy.boxOwn}</span>}
++                  {b === boxBracket && <span className="ml-auto font-mono text-[8.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:ml-0 md:text-[9px]">{copy.boxOwn}</span>}
+                 </span>
+                 <span className="md:hidden"><Radio on={on} ink={ink} /></span>
+               </span>
+diff --git a/src/components/decks/precons/upgrade/result-view.tsx b/src/components/decks/precons/upgrade/result-view.tsx
+index 41bac38..1e974e0 100644
+--- a/src/components/decks/precons/upgrade/result-view.tsx
++++ b/src/components/decks/precons/upgrade/result-view.tsx
+@@ -26,6 +26,7 @@ import type { StrategyKey } from "@/lib/strategy/score";
+ import { SuggestedChangesRun, type SuggestedChangesPress } from "../../suggested-changes-run";
+ import { UpgradePriceLine } from "./upgrade-price-line";
+ import { figuresOf, upgradeActions, upgradeAsk, upgradeLines, upgradePermits, type UpgradeActionDeps } from "./upgrade-lines";
++import { BARE_HEAD } from "../../../collection/review-parts";
+ 
+ const copy = preconUpgradeCopy.results;
+ 
+@@ -163,7 +164,7 @@ function Swap({ cutName, cutId = null, cutCard, cutMarks, addName, addId = null,
+ function Fact({ label, children }: { label: string; children: ReactNode }) {
+   return (
+     <div className="flex min-w-0 flex-col gap-[3px] rounded-[7px] px-[12px] py-[8px]">
+-      <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{label}</span>
++      <span className="font-mono text-[9px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{label}</span>
+       <span className="flex items-baseline gap-[6px] text-[14px] font-semibold text-[color:var(--fg)]">{children}</span>
+     </div>
+   );
+@@ -232,7 +233,7 @@ export function ResultView({ panel, run, fileName = "", press = null, after = nu
+         <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--accent)] text-[color:var(--accent-text)]">
+           <StrategyIcon strategy={key as StrategyKey} size={18} />
+         </span>
+-        <h3 className="m-0 min-w-0 flex-1 font-display text-[16px] font-normal uppercase text-[color:var(--fg)]">{copy.title(run.pairs.length, run.strategyLabel)}</h3>
++        <h3 className={`${BARE_HEAD} min-w-0 flex-1`}>{copy.title(run.pairs.length, run.strategyLabel)}</h3>
+         <span className="flex-none font-mono text-[10.5px] text-[color:var(--fg-faint)]">{runDay(run.createdAt)}</span>
+       </div>
+       {/* The four facts as the run found them (call 9): the picks below move the bar's tally, not these. The store line sits 8px under them, in the same group so the sheet's 16px gap does not part them. */}
+diff --git a/src/components/decks/precons/upgrade/run-row.tsx b/src/components/decks/precons/upgrade/run-row.tsx
+index 8793f9f..faf2881 100644
+--- a/src/components/decks/precons/upgrade/run-row.tsx
++++ b/src/components/decks/precons/upgrade/run-row.tsx
+@@ -14,7 +14,7 @@ import type { StrategyKey } from "@/lib/strategy/score";
+ const copy = preconUpgradeCopy.history;
+ 
+ /** The month heads' mono kicker (History's and the start screen's). */
+-export const KICKER = "m-0 font-mono text-[9.5px] font-normal uppercase tracking-[0.1em] text-[color:var(--fg-faint)]";
++export const KICKER = "m-0 font-mono text-[9.5px] font-normal uppercase tracking-[0.06em] text-[color:var(--fg-faint)]";
+ 
+ /** `strong`: the newest kept run's stronger `--border-strong` edge, in History and on the start screen. */
+ export function RunRow({ panel, art, run, strong, onOpen }: { panel: UpgradePanel; art: UpgradeArt; run: PanelRun; strong: boolean; onOpen: () => void }) {
+diff --git a/src/components/decks/precons/upgrade/step-tracker.tsx b/src/components/decks/precons/upgrade/step-tracker.tsx
+index bf278b5..6562448 100644
+--- a/src/components/decks/precons/upgrade/step-tracker.tsx
++++ b/src/components/decks/precons/upgrade/step-tracker.tsx
+@@ -23,7 +23,7 @@ export function StepTracker({ cells, current, onGo }: { cells: TrackerCell[]; cu
+               {done ? "✓" : i + 1}
+             </span>
+             <span className="flex min-w-0 flex-col">
+-              <span className={"font-mono text-[9.5px] uppercase tracking-[0.08em] " + (here ? "font-semibold text-[color:var(--fg)]" : "")}>{copy.steps[cell.step]}</span>
++              <span className={"font-mono text-[9.5px] uppercase tracking-[0.06em] " + (here ? "font-semibold text-[color:var(--fg)]" : "")}>{copy.steps[cell.step]}</span>
+               {done && <span className="block min-w-0 truncate text-[12px] text-[color:var(--fg)]">{cell.pick}</span>}
+             </span>
+             {here && <span className="sr-only">{copy.choosing}</span>}
+diff --git a/src/components/decks/precons/upgrade/upgrade-entry.tsx b/src/components/decks/precons/upgrade/upgrade-entry.tsx
+index 0867ef4..6371da8 100644
+--- a/src/components/decks/precons/upgrade/upgrade-entry.tsx
++++ b/src/components/decks/precons/upgrade/upgrade-entry.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ 
+-// E1, the page's one press (handoff Entry.dc, Hugh picked B): a bare button under the Overview, accent outline on a 10% accent tint, full width on
++// E1, the page's one press (handoff Entry.dc, Hugh picked B): a bare button under the Overview, the shared secondary (bone hairline), full width on
+ // a phone and its own width at 1300. No icon and no line beside it, because the flow's first screen explains it. The shipped `line-pulse` plays
+ // twice when it first scrolls into view on a visit, and twice again each time a run lands while the window is closed (addendum A3, G21), then
+ // rests (the stylesheet drops it under reduced motion).
+@@ -16,6 +16,8 @@ import { leadOf } from "./result-view";
+ import type { UpgradeArt } from "./pick-steps";
+ import { useClock } from "./wait-view";
+ import { runningLabel, useLinePulse, useUpgradeRun, type Picks } from "./use-upgrade-run";
++import { GhostButton } from "../../../ui/button";
++import { BusyEdge } from "../../../ui/pending-mark";
+ 
+ 
+ /** The press's label while a run is in flight: `Upgrading toward Spells · 0:04`, the clock running from when it began. */
+@@ -53,16 +55,19 @@ export function UpgradeEntry({ fileName, precon, panel: initial, art, start }: {
+   return (
+     <>
+       <div className="flex">
+-        <button
++        {/* While a run is out the label is its live status, and the press still opens the wait: busy (K1's edge), never held. */}
++        <GhostButton
+           ref={button}
+           type="button"
+           onClick={() => setOpen(true)}
+           aria-haspopup="dialog"
+-          className="relative h-[46px] w-full cursor-pointer rounded-[10px] border border-solid border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] px-[18px] font-sans text-[14px] font-semibold text-[color:var(--accent-text)] md:h-[40px] md:w-auto md:text-[13px]"
++          aria-busy={view.kind === "wait" || undefined}
++          className="relative h-[46px] w-full rounded-[10px] px-[18px] text-[14px] md:h-[40px] md:w-auto md:text-[13px]"
+         >
+           {view.kind === "wait" ? <Running strategy={runningLabel(panel, view, pending?.id ?? null)} startedAt={view.startedAt} /> : preconUpgradeCopy.entry.press}
+           {pulse > 0 && <span key={pulse} aria-hidden className="anim-line-pulse pointer-events-none absolute inset-0 rounded-[10px]" />}
+-        </button>
++          <BusyEdge busy={view.kind === "wait"} />
++        </GhostButton>
+       </div>
+       {open && (
+         <UpgradeFlow
+diff --git a/src/components/decks/precons/upgrade/upgrade-flow.tsx b/src/components/decks/precons/upgrade/upgrade-flow.tsx
+index 8147439..793fa89 100644
+--- a/src/components/decks/precons/upgrade/upgrade-flow.tsx
++++ b/src/components/decks/precons/upgrade/upgrade-flow.tsx
+@@ -32,12 +32,15 @@ import { ResultView, leadOf, runDay } from "./result-view";
+ import { HistoryView } from "./history-view";
+ import { LastRun, lastRun } from "./run-row";
+ import { FailedView, WaitView } from "./wait-view";
++import { GhostButton, PRIMARY } from "../../../ui/button";
++import { waiting } from "../../../ui/pending-mark";
+ 
+ const copy = preconUpgradeCopy;
+-// The foot's press is the accent fill (R2d boards), dimmed and still when off; Back is the hairline. Nothing in the foot only closes:
+-// the title row's bare ✕ is the one way out, on every step and at both widths (addendum A3, call 3).
+-const ACCENT_PRESS = "h-[46px] cursor-pointer rounded-[8px] border-0 bg-[color:var(--accent)] px-[16px] font-sans text-[13px] font-semibold text-[color:var(--bg)] transition-colors hover:bg-[color:var(--accent-hover)] disabled:cursor-default disabled:bg-[color:var(--elevated)] disabled:text-[color:var(--fg-faint)] disabled:hover:bg-[color:var(--elevated)] md:h-[40px]";
+-const GHOST_PRESS = "h-[46px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] font-sans text-[13px] font-semibold text-[color:var(--fg)] disabled:cursor-default disabled:opacity-50 md:h-[40px]";
++// The foot's press is the shared primary (bone, `PRIMARY`; unavailable is its 0.5 dim), Back the shared secondary
++// (`GhostButton`). Their size is the flow's own. Nothing in the foot only closes: the title row's bare ✕ is the one way out,
++// on every step and at both widths (addendum A3, call 3).
++const PRESS_SIZE = "h-[46px] rounded-[8px] px-[16px] text-[13px] md:h-[40px]";
++const PRIMARY_PRESS = `${PRESS_SIZE} cursor-pointer border-0 font-sans font-semibold disabled:cursor-default ${PRIMARY}`;
+ const bracketName = (b: 2 | 3 | 4) => BRACKET_NAMES[b];
+ 
+ /** The deck page's Apply (addendum A2c): the version the swaps' commit makes, the press, and whether one is in flight. */
+@@ -237,7 +240,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm,
+   } : null;
+   // Try another strategy, after the lists (call 6): Strategy with the run's commander and bracket, as shipped.
+   const another = shown ? (
+-    <button
++    <GhostButton
+       type="button"
+       onClick={() => {
+         if (shownLead) setPicks({ commander: shownLead.key, bracket: shown.bracketTarget as Picks["bracket"], strategy: null });
+@@ -247,16 +250,16 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm,
+         setStep("strategy");
+         setLeft(true);
+       }}
+-      className={`${GHOST_PRESS} flex w-full flex-none items-center justify-center gap-[10px] md:w-fit md:self-end`}
++      className={`${PRESS_SIZE} flex w-full flex-none items-center justify-center gap-[10px] md:w-fit md:self-end`}
+     >
+       {copy.results.another}
+       <span className="border-y-0 border-r-0 border-l border-solid border-l-[color:var(--border-strong)] pl-[10px] font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">{copy.results.anotherCost}</span>
+-    </button>
++    </GhostButton>
+   ) : null;
+ 
+   return (
+     <div ref={inertRef} className={`fixed inset-0 ${VV_FRAME} z-50 flex flex-col justify-end md:justify-center md:px-[16px]`} style={visible}>
+-      <div aria-hidden="true" onClick={leave} className="absolute inset-0 bg-[rgba(16,13,10,0.74)]" />
++      <div aria-hidden="true" onClick={leave} className="absolute inset-0 bg-[color-mix(in_oklab,var(--bg)_72%,transparent)]" />
+       <div
+         ref={dialog}
+         role="dialog"
+@@ -264,7 +267,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm,
+         aria-labelledby={titleId}
+         tabIndex={-1}
+         style={drag.style}
+-        className="anim-sheet-in-phone relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]"
++        className="anim-sheet-in-phone relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_16px_16px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]"
+       >
+         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
+         <div className="flex flex-none items-start justify-between gap-[12px]">
+@@ -272,7 +275,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm,
+             {stage === "history" && <button type="button" onClick={() => setHistory(false)} className="min-h-[44px] w-fit cursor-pointer border-0 bg-transparent p-0 text-left font-sans text-[12.5px] font-medium text-[color:var(--accent-text)] md:min-h-0">{copy.history.backLink}</button>}
+             {stage === "results" && fromHistory && <button type="button" onClick={() => { setOpened(null); setFromHistory(false); setHistory(true); }} className="min-h-[44px] w-fit cursor-pointer border-0 bg-transparent p-0 text-left font-sans text-[12.5px] font-medium text-[color:var(--accent-text)] md:min-h-0">{copy.history.back}</button>}
+             {stage === "results" && fromStart && <button type="button" onClick={() => { setOpened(null); setFromStart(false); }} className="min-h-[44px] w-fit cursor-pointer border-0 bg-transparent p-0 text-left font-sans text-[12.5px] font-medium text-[color:var(--accent-text)] md:min-h-0">{copy.history.backLink}</button>}
+-            <h2 id={titleId} className="m-0 font-display text-[20px] font-normal text-[color:var(--fg)]">{stage === "results" ? copy.flow.resultTitle : copy.flow.title(precon)}</h2>
++            <h2 id={titleId} className="m-0 font-display text-[18px] leading-tight font-bold text-[color:var(--fg)] md:text-[19px]">{stage === "results" ? copy.flow.resultTitle : copy.flow.title(precon)}</h2>
+           </div>
+           {hasRuns && ((stage === "pick" && step === "intro") || (stage === "results" && !fromList)) && (
+             <button type="button" onClick={() => setHistory(true)} className="flex min-h-[44px] flex-none cursor-pointer items-center gap-[6px] border-0 bg-transparent px-[2px] font-sans text-[12.5px] font-medium text-[color:var(--accent-text)] md:min-h-0">
+@@ -330,7 +333,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm,
+           )}
+         </div>
+         {scrolls && stage !== "results" && (
+-          <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-[36px] items-end justify-center bg-gradient-to-t from-[color:var(--surface)] to-transparent pb-[2px] font-mono text-[9.5px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)]">
++          <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-[36px] items-end justify-center bg-gradient-to-t from-[color:var(--surface)] to-transparent pb-[2px] font-mono text-[9.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">
+             {copy.flow.scrolls}
+           </span>
+         )}
+@@ -338,22 +341,23 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm,
+         {stage === "history" ? (
+           <div className="flex flex-none flex-col gap-[8px] md:flex-row md:items-center md:justify-between md:gap-[16px]">
+             <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
+-              <button type="button" onClick={() => { setHistory(false); setOpened(null); setFromHistory(false); setFromStart(false); setPicks(impliedPicks(panel)); setLeft(true); setStep("intro"); }} className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.history.newUpgrade}</button>
++              <button type="button" onClick={() => { setHistory(false); setOpened(null); setFromHistory(false); setFromStart(false); setPicks(impliedPicks(panel)); setLeft(true); setStep("intro"); }} className={`${PRIMARY_PRESS} flex-1 md:flex-none`}>{copy.history.newUpgrade}</button>
+             </div>
+             <p className="m-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:order-1 md:flex-1"><CreditsText text={copy.history.cost(creditCount(panel.allowance))} /></p>
+           </div>
+         ) : stage === "wait" ? (
+           <div className="flex flex-none flex-col gap-[8px] md:flex-row md:items-center md:justify-between md:gap-[16px]">
+             <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
+-              <button type="button" disabled className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.strategy.press(runStrategy)}</button>
++              {/* The run is out: the press waits (K1), its look kept and the busy edge drawn, rather than going unavailable. */}
++              <button type="button" {...waiting(true)} className={`${PRESS_SIZE} flex-1 cursor-default border-0 bg-[color:var(--fg)] font-sans font-semibold text-[color:var(--bg)] md:flex-none`}>{copy.strategy.press(runStrategy)}</button>
+             </div>
+             <p className="m-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:order-1 md:flex-1">{copy.wait.held}</p>
+           </div>
+         ) : stage === "failed" ? (
+           <div className="flex flex-none flex-col gap-[8px] md:flex-row md:items-center md:justify-between md:gap-[16px]">
+             <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
+-              <button type="button" onClick={onRetry} disabled={!onRetry} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{copy.failed.retry}</button>
+-              <button type="button" onClick={() => { if (view.kind === "failed") setPicks({ commander: view.picks.commander, bracket: view.picks.bracket, strategy: view.picks.strategy }); setStep("strategy"); setLeft(true); }} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.flow.back}</button>
++              <button type="button" onClick={onRetry} disabled={!onRetry} className={`${PRIMARY_PRESS} flex-[2] md:flex-none`}>{copy.failed.retry}</button>
++              <GhostButton type="button" onClick={() => { if (view.kind === "failed") setPicks({ commander: view.picks.commander, bracket: view.picks.bracket, strategy: view.picks.strategy }); setStep("strategy"); setLeft(true); }} className={`${PRESS_SIZE} flex-1 md:flex-none`}>{copy.flow.back}</GhostButton>
+             </div>
+             <p className="m-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:order-1 md:flex-1">{copy.failed.retryLine}</p>
+           </div>
+@@ -366,8 +370,8 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm,
+               {copy.same.body(same.strategyLabel, leadName ?? "", picks.bracket, runDay(same.createdAt))}
+             </p>
+             <div className="flex gap-[8px] md:justify-end">
+-              <button type="button" disabled={!onConfirm} onClick={() => { if (complete(picks)) run(picks); }} className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.same.run}</button>
+-              <button type="button" onClick={() => setOpened(same.id)} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.same.open(runDay(same.createdAt))}</button>
++              <button type="button" disabled={!onConfirm} onClick={() => { if (complete(picks)) run(picks); }} className={`${PRIMARY_PRESS} flex-1 md:flex-none`}>{copy.same.run}</button>
++              <GhostButton type="button" onClick={() => setOpened(same.id)} className={`${PRESS_SIZE} flex-1 md:flex-none`}>{copy.same.open(runDay(same.createdAt))}</GhostButton>
+             </div>
+           </div>
+         ) : (
+@@ -376,11 +380,11 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm,
+           <div className="flex flex-none flex-col gap-[8px] md:flex-row md:items-center md:justify-between md:gap-[16px]">
+             {/* `md:ml-auto`: a foot with no line (the intro in the shortfall) keeps its presses at the right on desktop. */}
+             <div className="flex gap-[8px] md:order-2 md:ml-auto md:flex-row-reverse">
+-              <button type="button" disabled={foot.off} onClick={foot.onPress} className={`${ACCENT_PRESS} ${step === "intro" ? "flex-1" : "flex-[2]"} md:flex-none`}>{foot.press}</button>
++              <button type="button" disabled={foot.off} onClick={foot.onPress} className={`${PRIMARY_PRESS} ${step === "intro" ? "flex-1" : "flex-[2]"} md:flex-none`}>{foot.press}</button>
+               {step !== "intro" && (
+-                <button type="button" onClick={prevStep ? () => setStep(prevStep) : () => setStep("intro")} className={`${GHOST_PRESS} flex-1 md:flex-none`}>
++                <GhostButton type="button" onClick={prevStep ? () => setStep(prevStep) : () => setStep("intro")} className={`${PRESS_SIZE} flex-1 md:flex-none`}>
+                   {copy.flow.back}
+-                </button>
++                </GhostButton>
+               )}
+             </div>
+             {foot.line && <p className="m-0 font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-faint)] md:order-1 md:min-w-0 md:flex-1"><CreditsText text={foot.line} onMore={toCredits} /></p>}
+diff --git a/src/components/decks/precons/upgrade/wait-view.tsx b/src/components/decks/precons/upgrade/wait-view.tsx
+index 848929f..725a198 100644
+--- a/src/components/decks/precons/upgrade/wait-view.tsx
++++ b/src/components/decks/precons/upgrade/wait-view.tsx
+@@ -5,6 +5,7 @@
+ import { useEffect, useState } from "react";
+ import { preconUpgradeCopy } from "../../../../lib/copy/precon-upgrade";
+ import { useAiSweepRef } from "../../../ui/use-ai-sweep";
++import { MutationError } from "../../mutation-error";
+ 
+ const copy = preconUpgradeCopy;
+ 
+@@ -57,7 +58,7 @@ export function FailedView({ lead, bracket, strategy }: { lead: string; bracket:
+   return (
+     <div className="flex flex-col gap-[12px]">
+       <PicksLine lead={lead} bracket={bracket} strategy={strategy} />
+-      <p role="alert" className="m-0 font-mono text-[11.5px] leading-[1.55]" style={{ color: "var(--danger)" }}>{copy.failed.line}</p>
++      <MutationError message={copy.failed.line} />
+     </div>
+   );
+ }
+diff --git a/src/components/feed/feed-sheet.tsx b/src/components/feed/feed-sheet.tsx
+index f51e92a..64a3e4d 100644
+--- a/src/components/feed/feed-sheet.tsx
++++ b/src/components/feed/feed-sheet.tsx
+@@ -27,7 +27,7 @@ const s = feedSheetCopy;
+ const DAY_MS = 86_400_000;
+ 
+ export const FEED_ROWS = "m-0 list-none p-0 [&>li+li]:[border-top:1px_solid_var(--border)]";
+-export const FEED_DAY = "m-0 px-[14px] pt-[9px] font-mono text-[9.5px] font-medium tracking-[.14em] text-[color:var(--fg-locked)] uppercase";
++export const FEED_DAY = "m-0 px-[14px] pt-[9px] font-mono text-[9.5px] font-medium tracking-[.06em] text-[color:var(--fg-locked)] uppercase";
+ 
+ /** The items split into Today (the last 24 hours), This week (the last seven days) and Earlier, each in the feed's order. Pure. */
+ export function sheetGroups(items: readonly FeedView[], now: string): { today: FeedView[]; week: FeedView[]; earlier: FeedView[] } {
+@@ -152,7 +152,7 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
+             <h2 ref={headingRef} id="feed-sheet-title" tabIndex={-1} className="m-0 font-display text-[20px] leading-[1.2] font-bold text-[color:var(--fg)] outline-none">
+               {s.title}
+             </h2>
+-            <span className="font-mono text-[10.5px] tracking-[.14em] text-[color:var(--accent-text)]">{s.count(items.length, unseen)}</span>
++            <span className="font-mono text-[10.5px] tracking-[.06em] text-[color:var(--accent-text)]">{s.count(items.length, unseen)}</span>
+             <button
+               type="button"
+               data-feed-sheet-close
+diff --git a/src/components/home/feed-offer.tsx b/src/components/home/feed-offer.tsx
+index 8f45b15..4b49da6 100644
+--- a/src/components/home/feed-offer.tsx
++++ b/src/components/home/feed-offer.tsx
+@@ -11,6 +11,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
+ import { Checkbox } from "../ui/checkbox";
+ import { PrimaryButton } from "../ui/button";
+ import { waiting } from "../ui/pending-mark";
++import { MutationError } from "../decks/mutation-error";
+ 
+ const c = feedCopy.home;
+ 
+@@ -98,9 +99,7 @@ export function KindBoxes({ offer }: { offer: FeedKind[] }) {
+         </PrimaryButton>
+       </div>
+       {failed && (
+-        <p role="alert" className="m-0 mt-[6px] text-[12.5px] text-[color:var(--danger)]">
+-          {feedCopy.news.failed}
+-        </p>
++        <MutationError message={feedCopy.news.failed} />
+       )}
+     </>
+   );
+diff --git a/src/components/home/whats-new.tsx b/src/components/home/whats-new.tsx
+index fd3fd54..57c4fff 100644
+--- a/src/components/home/whats-new.tsx
++++ b/src/components/home/whats-new.tsx
+@@ -42,6 +42,7 @@ import { PendingReporter } from "../shell/pending-reporter";
+ import { dropKey } from "../../lib/feed/drop-key";
+ import { captureEngagement } from "../../lib/analytics/posthog";
+ import { KindBoxes, PickButton } from "./feed-offer";
++import { MutationError } from "../decks/mutation-error";
+ 
+ const c = feedCopy.home;
+ 
+@@ -470,9 +471,7 @@ function Offer({ offer, rule, onClosed }: { offer: FeedKind[]; rule: boolean; on
+         </div>
+         <KindBoxes offer={offer} />
+         {failed && (
+-          <p role="alert" className="m-0 mt-[6px] text-[12.5px] text-[color:var(--danger)]">
+-            {feedCopy.news.failed}
+-          </p>
++          <MutationError message={feedCopy.news.failed} />
+         )}
+       </div>
+     );
+@@ -494,9 +493,9 @@ function Offer({ offer, rule, onClosed }: { offer: FeedKind[]; rule: boolean; on
+         <PickButton onPress={() => setOpen(true)} className="absolute right-[12px] bottom-[10px] z-[2]" />
+       </div>
+       {failed && (
+-        <p role="alert" className="m-0 px-[14px] pb-[10px] text-[12.5px] text-[color:var(--danger)]">
+-          {feedCopy.news.failed}
+-        </p>
++        <div className="px-[14px] pb-[10px]">
++          <MutationError message={feedCopy.news.failed} />
++        </div>
+       )}
+     </div>
+   );
