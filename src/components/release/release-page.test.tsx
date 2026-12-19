@@ -124,6 +124,10 @@ describe("ReleasePreviewBar (R17)", () => {
     fireEvent.click(screen.getByRole("radio", { name: c.preview.stages.day14 }));
     expect(push).toHaveBeenCalledWith("/release/nau/preview?stage=day14");
     expect(screen.queryByRole("button", { name: c.preview.takeover })).toBeNull();
+    // Addendum R2 (A4): Announced comes first in the switch.
+    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual([c.preview.stages.announced, c.preview.stages.day0, c.preview.stages.day14]);
+    fireEvent.click(screen.getByRole("radio", { name: c.preview.stages.announced }));
+    expect(push).toHaveBeenCalledWith("/release/nau/preview?stage=announced");
   });
 });
 

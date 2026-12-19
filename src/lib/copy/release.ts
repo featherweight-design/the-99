@@ -81,7 +81,17 @@ export const releaseCopy = {
     kicker: "Preview · admins only",
     asOf: (date: string) => `As of ${date} · readers don’t see this page yet`,
     stageAria: "Preview stage",
-    stages: { day0: "Release day", day14: "Day 14" },
+    stages: { announced: "Announced", day0: "Release day", day14: "Day 14" },
+    /** The Announced stage (addendum R2, A4): what a reader meets that day, under these captions, then the line. */
+    announced: {
+      feed: "Home · What’s new",
+      precons: "Precons · Announced",
+      /** No item: none stored yet, or hidden from this admin's own What's new (kind off, dismissed, lists not resolved to the set). */
+      noPost: "No decklists item for this set in your What’s new on this day.",
+      noRow: "This set isn’t in Precons’ Announced group on this day.",
+      failed: "Couldn’t read this. Reload to try again.",
+      line: (date: string) => `No release page yet. It opens on ${date}.`,
+    },
     takeover: "Play the takeover",
   },
   /** Home's release card and the push (R9, R11). */
