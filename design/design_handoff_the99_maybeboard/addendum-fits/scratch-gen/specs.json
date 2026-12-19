@@ -1,0 +1,180 @@
+[
+{
+"id": "base-rest-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "base"
+},
+"js": null
+},
+{
+"id": "base-list-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "base",
+"fold": true
+},
+"js": "(()=>{const d=document.querySelector('[data-testid=fits-view] .overflow-y-auto'); d.scrollTop=d.scrollHeight})()"
+},
+{
+"id": "base-rest-d",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "base",
+"pw": "500px",
+"h": "620px"
+},
+"js": null,
+"clip": {
+"x": 0,
+"y": 0,
+"width": 500,
+"height": 620
+}
+},
+{
+"id": "base-list-d",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "base",
+"pw": "500px",
+"h": "620px",
+"fold": true
+},
+"js": "(()=>{const d=document.querySelector('[data-testid=fits-view] .overflow-y-auto'); d.scrollTop=d.scrollHeight})()",
+"clip": {
+"x": 0,
+"y": 0,
+"width": 500,
+"height": 620
+}
+},
+{
+"id": "prop-rest-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop"
+},
+"js": null
+},
+{
+"id": "prop-list-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"fold": true
+},
+"js": "(()=>{const d=document.querySelector('[data-testid=fits-view] .overflow-y-auto'); d.scrollTop=d.scrollHeight})()"
+},
+{
+"id": "prop-rest-d",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"pw": "500px",
+"h": "620px"
+},
+"js": null,
+"clip": {
+"x": 0,
+"y": 0,
+"width": 500,
+"height": 620
+}
+},
+{
+"id": "prop-list-d",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"pw": "500px",
+"h": "620px",
+"fold": true
+},
+"js": "(()=>{const d=document.querySelector('[data-testid=fits-view] .overflow-y-auto'); d.scrollTop=d.scrollHeight})()",
+"clip": {
+"x": 0,
+"y": 0,
+"width": 500,
+"height": 620
+}
+},
+{
+"id": "prop-parked-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"acts": {
+"d1": {
+"kind": "maybe"
+}
+}
+},
+"js": null
+},
+{
+"id": "prop-parked-d",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"pw": "500px",
+"h": "620px",
+"acts": {
+"d1": {
+"kind": "maybe"
+}
+}
+},
+"js": null,
+"clip": {
+"x": 0,
+"y": 0,
+"width": 500,
+"height": 620
+}
+},
+{
+"id": "prop-listparked-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"fold": true,
+"parked": {
+"d2": true
+}
+},
+"js": "(()=>{const d=document.querySelector('[data-testid=fits-view] .overflow-y-auto'); d.scrollTop=d.scrollHeight})()"
+},
+{
+"id": "prop-listparked-d",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"pw": "500px",
+"h": "620px",
+"fold": true,
+"parked": {
+"d2": true
+}
+},
+"js": "(()=>{const d=document.querySelector('[data-testid=fits-view] .overflow-y-auto'); d.scrollTop=d.scrollHeight})()",
+"clip": {
+"x": 0,
+"y": 0,
+"width": 500,
+"height": 620
+}
+}
+]

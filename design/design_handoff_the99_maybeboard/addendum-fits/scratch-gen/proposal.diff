@@ -1,0 +1,206 @@
+diff -ru base/src/components/cards/fits-rows.tsx prop/src/components/cards/fits-rows.tsx
+--- base/src/components/cards/fits-rows.tsx	2026-12-19 04:22:57.771846767 +0000
++++ prop/src/components/cards/fits-rows.tsx	2026-12-19 12:52:59.438083375 +0000
+@@ -15,6 +15,8 @@
+ import { ArtLayer } from "../ui/art-layer";
+ import { CardDetailTrigger } from "./card-detail-context";
+ import { ArrowLabel } from "../ui/chevron";
++import { maybeCopy } from "../../lib/copy/maybe";
++import { MaybeMark } from "../decks/maybe-mark";
+ 
+ const copy = swapToolsCopy.fits;
+ 
+@@ -141,7 +143,7 @@
+ 
+ /** The decks that could take the card, in the order the read gave them, each with its Add. */
+ export function FitsRows({
+-  rows, staple, cardName, freeNow, busy, refused, noteFor, onAdd, onOpenCard, inert = false,
++  rows, staple, cardName, freeNow, busy, refused, noteFor, onAdd, maybeFor, onMaybe, onOpenCard, inert = false,
+ }: {
+   rows: FitDeck[];
+   staple: boolean;
+@@ -153,6 +155,10 @@
+   refused: string | null;
+   noteFor: (deckId: string) => string | null;
+   onAdd: (deck: FitDeck) => void;
++  /** Whether this visit parked the card on the deck's Maybeboard. */
++  maybeFor?: (deckId: string) => boolean;
++  /** The row's Maybeboard square: send (or take back). Never claims a copy, so it is drawn with or without a free one. */
++  onMaybe?: (deck: FitDeck) => void;
+   /** Inside card details (Find a deck's view), a combo partner opens over the dialog through this,
+    *  so the way back returns to the view; elsewhere the provider's own trigger. */
+   onOpenCard?: (oracleId: string) => void;
+@@ -172,10 +178,28 @@
+       </div>
+       {rows.map((deck) => {
+         const note = noteFor(deck.id);
++        const parked = maybeFor?.(deck.id) ?? false;
++        const square = onMaybe && !note ? (
++          <button
++            type="button"
++            data-fits-maybe
++            {...held(busy !== null)}
++            onClick={() => (busy !== null ? undefined : onMaybe(deck))}
++            aria-pressed={parked}
++            aria-label={parked ? maybeCopy.onBoardAria(cardName) : maybeCopy.sendAria(cardName)}
++            title={parked ? maybeCopy.onBoard : maybeCopy.send}
++            className={`flex-none inline-flex items-center justify-center w-[44px] h-[44px] md:w-[32px] md:h-[32px] rounded-[8px] md:rounded-[7px] cursor-pointer border border-solid ${parked
++              ? "bg-[color-mix(in_oklab,var(--accent)_18%,transparent)] border-[color:var(--accent)] text-[color:var(--accent-text)]"
++              : "bg-transparent border-[color:var(--border)] text-[color:var(--fg-muted)]"}`}
++          >
++            <MaybeMark size={16} />
++          </button>
++        ) : null;
+         return (
+           <div key={deck.id} data-testid="fits-row" className="flex flex-col gap-[5px] py-[10px] border-b border-b-[color:var(--border)] border-[color:var(--border)]">
+             <div className="flex items-center gap-[10px] min-w-0">
+               <DeckName id={deck.id} name={deck.name} inert={inert} className="text-[13.5px] text-[color:var(--fg-body)]" />
++              {square}
+               {note ? (
+                 <span className="flex-none inline-flex items-center gap-[6px] min-h-[44px] md:min-h-0 font-mono text-[9.5px] tracking-[0.1em] uppercase" style={{ color: "var(--success)" }}>
+                   <span aria-hidden="true" className="inline-flex items-center justify-center w-[15px] h-[15px] rounded-[4px] border border-[color:var(--success)] text-[9px]">✓</span>
+@@ -185,6 +209,7 @@
+                 <button
+                   type="button"
+                   {...(busy === deck.id ? waiting(true) : held(busy !== null))}
++                  disabled={parked}
+                   onClick={() => (busy !== null ? undefined : onAdd(deck))}
+                   aria-label={copy.addUsesFreeAria(cardName, deck.name)}
+                   className="flex-none inline-flex items-center justify-center h-[44px] min-w-[64px] px-[14px] rounded-[8px] text-[13px] md:h-[32px] md:min-w-0 md:px-[12px] md:rounded-[7px] md:text-[12px] leading-none font-semibold bg-transparent cursor-pointer border border-solid border-[color:var(--accent)] text-[color:var(--accent-text)] disabled:opacity-50"
+@@ -195,6 +220,7 @@
+                 <button
+                   type="button"
+                   {...(busy === deck.id ? waiting(true) : held(busy !== null))}
++                  disabled={parked}
+                   onClick={() => (busy !== null ? undefined : onAdd(deck))}
+                   aria-label={copy.addToBuyAria(cardName, deck.name)}
+                   className="flex-none inline-flex items-center justify-center h-[44px] px-[12px] rounded-[8px] text-[13px] md:h-[32px] md:px-[11px] md:rounded-[7px] md:text-[12px] leading-none font-medium whitespace-nowrap bg-transparent cursor-pointer border border-solid border-[color:var(--border-strong)] text-[color:var(--fg-muted)] disabled:opacity-50"
+diff -ru base/src/components/cards/fits-view-drawing.tsx prop/src/components/cards/fits-view-drawing.tsx
+--- base/src/components/cards/fits-view-drawing.tsx	2026-12-19 04:22:57.771875322 +0000
++++ prop/src/components/cards/fits-view-drawing.tsx	2026-12-19 04:23:27.979816476 +0000
+@@ -108,6 +108,10 @@
+   onAddRead: (deckId: string, deckName: string) => void;
+   /** The free list's Add. */
+   onAddFree: (deck: FitDeck) => void;
++  /** Send to Maybeboard on a read row or a free-list row (or its undo). */
++  onMaybe?: (deckId: string) => void;
++  /** Whether this visit parked the card on a deck's Maybeboard (free list). */
++  maybeFor?: (deckId: string) => boolean;
+   /** The landing demo: a deck's name is drawn as text, not a link out of the page. */
+   inert?: boolean;
+ };
+@@ -115,7 +119,7 @@
+ export function FitsViewDrawing({
+   card, name, owned, freeNow, countsKnown, panel, list, running, now, runCount, pressFailed, tooBigFor, fresh, foldOpen,
+   busy, writing, refused, actFor, announced, bodyReady, restored, leaving, headingRef,
+-  onBack, onOpenCard, onPress, onToggleFold, onRetryList, onSwap, onAddRead, onAddFree, inert = false,
++  onBack, onOpenCard, onPress, onToggleFold, onRetryList, onSwap, onAddRead, onAddFree, onMaybe, maybeFor, inert = false,
+ }: FitsViewDrawingProps) {
+   const deckOf = (deckId: string) => {
+     const row = list.read?.fits.find((d) => d.id === deckId) ?? panel?.fits.fits.find((d) => d.id === deckId);
+@@ -266,6 +270,8 @@
+       refused={list.refused}
+       noteFor={list.noteFor}
+       onAdd={onAddFree}
++      maybeFor={maybeFor}
++      onMaybe={onMaybe ? (d) => onMaybe(d.id) : undefined}
+       onOpenCard={onOpenCard}
+       inert={inert}
+     />
+@@ -348,6 +354,7 @@
+                   refused={refused?.deckId === p.deckId ? refused.kind : null}
+                   onSwap={() => p.cut && onSwap(p.deckId, p.cut, panel?.names[p.cut] ?? "")}
+                   onAdd={() => onAddRead(p.deckId, deck.name)}
++                  onMaybe={onMaybe ? () => onMaybe(p.deckId) : undefined}
+                   onOpenCard={onOpenCard}
+                   inert={inert}
+                 />
+diff -ru base/src/components/cards/read-row.tsx prop/src/components/cards/read-row.tsx
+--- base/src/components/cards/read-row.tsx	2026-12-19 04:22:57.772365152 +0000
++++ prop/src/components/cards/read-row.tsx	2026-12-19 12:52:59.437354325 +0000
+@@ -15,11 +15,13 @@
+ import { held } from "../ui/pending-mark";
+ import { PreviewButton } from "../ui/preview-button";
+ import { ArrowLabel } from "../ui/chevron";
++import { maybeCopy } from "../../lib/copy/maybe";
++import { MaybeMark } from "../decks/maybe-mark";
+ 
+ const copy = swapToolsCopy.fits.read;
+ 
+ /** What the reader did on this row, this visit. */
+-export type RowAct = { kind: "swapped"; swapId: string } | { kind: "added"; toBuy: boolean } | null;
++export type RowAct = { kind: "swapped"; swapId: string } | { kind: "added"; toBuy: boolean } | { kind: "maybe" } | null;
+ 
+ const markClass =
+   "inline bg-transparent border-0 p-0 cursor-pointer text-left font-[inherit] text-[length:inherit] leading-[inherit] text-[color:var(--fg)] [border-bottom:1px_dotted_var(--accent)]";
+@@ -41,7 +43,7 @@
+ }
+ 
+ export function ReadRow({
+-  deckId, deckName, commanders, commanderIds = [], planSource, parts, cut, names, images = {}, readCard = null, cardName, freeNow, act, settled = false, changed = null, busy, refused, onSwap, onAdd, onOpenCard, inert = false,
++  deckId, deckName, commanders, commanderIds = [], planSource, parts, cut, names, images = {}, readCard = null, cardName, freeNow, act, settled = false, changed = null, busy, refused, onSwap, onAdd, onMaybe, onOpenCard, inert = false,
+ }: {
+   deckId: string;
+   deckName: string;
+@@ -71,12 +73,15 @@
+   refused: "swap" | "add" | "undo" | null;
+   onSwap: () => void;
+   onAdd: () => void;
++  /** Send to Maybeboard (or its undo): parks the card on this deck's Maybeboard, claims no copy. */
++  onMaybe?: () => void;
+   onOpenCard: (oracleId: string) => void;
+   /** The landing demo: the deck's name is text and the deck-page pointer is not drawn, so nothing leaves the page. */
+   inert?: boolean;
+ }) {
+   const swapped = act?.kind === "swapped";
+   const added = act?.kind === "added";
++  const parked = act?.kind === "maybe";
+   const cutName = cut ? names[cut] ?? null : null;
+   const toBuy = freeNow === 0;
+   const artOf = (id: string) => (id === readCard ? null : images[id] ?? null);
+@@ -95,8 +100,8 @@
+   ) : [commanders.join(" & "), plan].filter(Boolean).join(" · ");
+   const actionBase =
+     "inline-flex items-center justify-center h-[44px] rounded-[8px] px-[12px] text-[13px] leading-none whitespace-nowrap cursor-pointer border border-solid disabled:cursor-default aria-disabled:cursor-default md:h-[32px] md:rounded-[7px] md:text-[12.5px]";
+-  const swapOff = added || !cut || settled || changed !== null;
+-  const addOff = swapped || settled || changed !== null;
++  const swapOff = added || parked || !cut || settled || changed !== null;
++  const addOff = swapped || parked || settled || changed !== null;
+   const detail = useCardDetailIfAny();
+   // P3f: an older or missing Overview says so, and points at the deck page; a new Overview's tag says it instead.
+   const sourceNote = changed === "overview" ? null
+@@ -166,7 +171,7 @@
+             />
+           </span>
+           <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">
+-            {swapped ? copy.cutNoteSwapped : added ? copy.cutNoteAdded : changed === "deck" ? copy.cutNoteChanged : settled ? null : copy.cutNote}
++            {parked ? null : swapped ? copy.cutNoteSwapped : added ? copy.cutNoteAdded : changed === "deck" ? copy.cutNoteChanged : settled ? null : copy.cutNote}
+           </span>
+         </div>
+       ) : null}
+@@ -212,6 +217,25 @@
+         >
+           {act?.kind === "added" ? (act.toBuy ? copy.addedToBuy : copy.added) : toBuy ? copy.addOnlyToBuy : copy.addOnly}
+         </button>
++        {onMaybe ? (
++          <button
++            type="button"
++            data-read-maybe
++            onClick={() => (busy ? undefined : onMaybe())}
++            disabled={(swapped || added || settled || changed !== null) && !parked}
++            {...held(busy)}
++            aria-pressed={parked}
++            aria-label={parked ? maybeCopy.onBoardAria(cardName) : maybeCopy.sendAria(cardName)}
++            className={`${actionBase} col-span-2 gap-[8px] ${parked
++              ? "bg-[color-mix(in_oklab,var(--accent)_18%,transparent)] border-[color:var(--accent)] text-[color:var(--accent-text)] font-semibold"
++              : swapped || added || settled || changed !== null
++                ? "bg-transparent border-[color:var(--border)] text-[color:var(--fg-locked)] opacity-50 font-medium"
++                : "bg-transparent border-[color:var(--border)] text-[color:var(--fg-muted)] font-medium"}`}
++          >
++            <MaybeMark size={15} />
++            <span>{parked ? maybeCopy.onBoard : maybeCopy.send}</span>
++          </button>
++        ) : null}
+         {added ? (
+           <p className="col-span-2 m-0 text-[12px] leading-[1.45] text-[color:var(--fg-muted)] md:flex-1 md:min-w-[200px]">{copy.addedNote(deckName)}</p>
+         ) : null}
