@@ -43,6 +43,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 - `whereIs` (`src/lib/combos/near-combos.ts`) and `holdingDecks` already give this.
 - Lists only, never boxes or sleeves (the rule in `availability.ts`).
 - **Exception (Hugh, 2026-12-19): count-only surfaces.** Where a row has no room for a name, it draws the count-only capacity chip ("none free", "short 1", `nameless`), and card details says where the copy is. The Commander page (Role coverage, EDHREC synergy) and New deck's pick tiles are such surfaces (`design/design_handoff_the99_commander_page`, C1, C4). A card can sit in several decks, and these screens show the minimal state. The spoken label may still name the deck, because it takes no room.
+- **Exception: top-off rows** (Hugh, 2026-12-19, the same ruling). A held row draws the buy tag at a new copy's price and no deck name beside it, at either width; card details says where the copy is.
 - **Exception: deck search rows** (Hugh, 2026-12-19, keeping his 2026-12-12 row-width ruling). The row says *none free* and stops, because the deck name does not fit beside the Maybeboard press, above all on a phone. Its spoken sentence (`markerAria`) and card details still name the deck.
 
 **H7. A spare copy costs $0.**
@@ -50,7 +51,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 - Owned-first ordering (`byPreference`, and Any cards' 10% played rule in `byAnyCardsPreference`) applies to spare copies only.
 
 **H8. Hand-picked lists may show any held copy, but never select it by default.**
-- A list the player picks from by hand (the top-off list, deck search, Consider) may offer a held copy above the ceiling, with its deck named (H6; deck search names it only in its spoken sentence and card details).
+- A list the player picks from by hand (the top-off list, deck search, Consider) may offer a held copy above the ceiling, with its deck named where the surface has room (H6; deck search names it only in its spoken sentence and card details, the top-off row only in card details).
 - It never arrives already selected (`canSeed`, `src/lib/decks/last-slots.ts`).
 - Picking it is the player's call, the same as Pull it.
 - The same goes for an offer the player presses with its price shown: Help me choose's *Hit bracket N* may include a held copy over the ceiling in the set it buys.
@@ -70,7 +71,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Help me choose, Only cards I own | Sleeveable pool, fails closed | Follows H4 |
 | Guided build, Only cards I own | Start fill sleeveable; run pool narrowed to spare copies, priced $0 | Follows H4, H7 |
 | Guided build, Buy some / Budget | Start fill as every fill (H1, H2); run pool is the index ≤ $12, spare copies priced $0, held copies at a new copy's price | Follows H1, H2, H7 (a spare copy is $0 in every mode, fixed 2026-12-19); H6 on the Ready screen ("4 cards to buy are in Elves", `heldBuysOf`, read live) |
-| Top-off list (`listLastSlotsCandidates`, `canSeed`) | Held copies offered, never selected; a held row draws the buy tag at a new copy's price (`assembleTopOffCandidates` prices it), names its deck (`none free, in Elves` / `across 2 decks`, from `hardDecks`; a row that also completes a combo keeps the combo clause in that place, as drawn) and counts in `N to buy · $X`; `Select the N this deck needs` takes one only ≤ $12 as a buy (`buildFillPlan`) | Follows H1, H2, H6, H8 (top-off refresh, 2026-12-19) |
+| Top-off list (`listLastSlotsCandidates`, `canSeed`) | Held copies offered, never selected; a held row draws the buy tag at a new copy's price (`assembleTopOffCandidates` prices it, `!canSeed`) and counts in `N to buy · $X`; the row names no deck (Hugh, 2026-12-19: nothing beside a capacity or buy chip, card details shows where); `Select the N this deck needs` takes one only ≤ $12 as a buy (`buildFillPlan`) | Follows H1, H2, H8; H6 by card details only |
 | Select N from my collection (bulk) | `canSeed` | Follows H8 |
 | Tuning owned-only (Suggested changes, strategy focus) | `ownedCopyOffered`; Include my other decks opt-in; `spareBeforeHeld` | Follows H3, H4, H5 |
 | Near combos | `whereIs`: spare / elsewhere (named) / buy | Follows H6 |
