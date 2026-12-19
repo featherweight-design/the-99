@@ -166,11 +166,12 @@ export function useFitsList(card: BrowseCard, initial: FitsListSnapshot | null =
     return readList();
   }, [readList]);
 
-  return { load, read, name, owned, freeNow, countsKnown, busy, refused, add, noteFor, shown, opened: rows, added, heldAlready, holds, role, retry, refresh, claim, release };
+  const clearRefused = useCallback(() => setRefused(null), []);
+  return { load, read, name, owned, freeNow, countsKnown, busy, refused, clearRefused, add, noteFor, shown, opened: rows, added, heldAlready, holds, role, retry, refresh, claim, release };
 }
 
 export function FitsPicker({ card, onClose }: { card: BrowseCard; onClose: () => void }) {
-  const { load, read, name, owned, freeNow, countsKnown, refused, add, noteFor, shown, holds, role, retry } = useFitsList(card);
+  const { load, read, name, owned, freeNow, countsKnown, refused, clearRefused, add, noteFor, shown, holds, role, retry } = useFitsList(card);
   // The free list's Maybeboard square (Maybeboard addendum-fits M6): the view's, with no read rows beside it.
   const maybe = useFitsMaybe({ oracleId: card.oracleId, decks: read?.fits ?? [] });
 
@@ -248,7 +249,7 @@ export function FitsPicker({ card, onClose }: { card: BrowseCard; onClose: () =>
             noteFor={noteFor}
             onAdd={(deck) => { maybe.clearRefused(); void add(deck); }}
             maybeFor={maybe.on}
-            onMaybe={(deck) => maybe.press(deck.id, "list")}
+            onMaybe={(deck) => { clearRefused(); void maybe.press(deck.id, "list"); }}
             maybeRefused={maybe.refused}
           />
         ) : null}

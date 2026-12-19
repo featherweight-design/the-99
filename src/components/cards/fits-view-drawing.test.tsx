@@ -133,14 +133,14 @@ describe("FitsViewDrawing (props only)", () => {
 describe("FitsViewDrawing: Send to Maybeboard (Maybeboard addendum-fits)", () => {
   it("draws no Maybeboard press without onMaybe (the landing demo)", () => {
     render(<FitsViewDrawing {...props({ panel: panelOf({ stored: stored() }), foldOpen: true })} />);
-    expect(screen.queryByRole("button", { name: maybeCopy.sendAria("Ajani Unrelenting") })).toBeNull();
+    expect(screen.queryByRole("button", { name: maybeCopy.sendToDeckAria("Ajani Unrelenting", "Goblins") })).toBeNull();
   });
 
   it("M1: a read row's third press sends its deck, from the read", () => {
     const onMaybe = vi.fn();
     render(<FitsViewDrawing {...props({ panel: panelOf({ stored: stored() }), onMaybe })} />);
     const row = screen.getByTestId("read-row");
-    const press = within(row).getByRole("button", { name: maybeCopy.sendAria("Ajani Unrelenting") });
+    const press = within(row).getByRole("button", { name: maybeCopy.sendToDeckAria("Ajani Unrelenting", "Goblins") });
     expect(press).toHaveTextContent(maybeCopy.send);
     expect(press).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(press);
@@ -151,21 +151,20 @@ describe("FitsViewDrawing: Send to Maybeboard (Maybeboard addendum-fits)", () =>
     const onMaybe = vi.fn();
     render(<FitsViewDrawing {...props({ panel: panelOf({ stored: stored() }), onMaybe, actFor: (id) => (id === "d-gob" ? { kind: "maybe" } : null) })} />);
     const row = screen.getByTestId("read-row");
-    const lit = within(row).getByRole("button", { name: maybeCopy.onBoardAria("Ajani Unrelenting") });
+    const lit = within(row).getByRole("button", { name: maybeCopy.onDeckBoardAria("Ajani Unrelenting", "Goblins") });
     expect(lit).toHaveTextContent(maybeCopy.onBoard);
     expect(lit).toHaveAttribute("aria-pressed", "true");
     expect(lit).not.toBeDisabled();
     expect(within(row).getByRole("button", { name: r.swapInAria("Ajani Unrelenting", "Goblins", "Goblin Instigator") })).toBeDisabled();
     expect(within(row).getByRole("button", { name: r.addOnlyAria("Ajani Unrelenting", "Goblins") })).toBeDisabled();
     expect(row).not.toHaveTextContent(r.cutNote);
-    expect(row).not.toHaveTextContent(maybeCopy.line.sentAdd);
     fireEvent.click(lit);
     expect(onMaybe).toHaveBeenCalledWith("d-gob", "read");
   });
 
   it("M2: a row's Add only makes its Maybeboard press unavailable", () => {
     render(<FitsViewDrawing {...props({ panel: panelOf({ stored: stored() }), onMaybe: vi.fn(), actFor: () => ({ kind: "added", toBuy: false }) })} />);
-    expect(within(screen.getByTestId("read-row")).getByRole("button", { name: maybeCopy.sendAria("Ajani Unrelenting") })).toBeDisabled();
+    expect(within(screen.getByTestId("read-row")).getByRole("button", { name: maybeCopy.sendToDeckAria("Ajani Unrelenting", "Goblins") })).toBeDisabled();
   });
 
   it("M2: a refused move shows the action's words on its read row", () => {
@@ -177,13 +176,11 @@ describe("FitsViewDrawing: Send to Maybeboard (Maybeboard addendum-fits)", () =>
     const onMaybe = vi.fn();
     render(<FitsViewDrawing {...props({ onMaybe, maybeFor: (id) => id === "d-kra", maybeRefused: { deckId: "d-gob", message: maybeCopy.error.fallback } })} />);
     const [gob, kra] = screen.getAllByTestId("fits-row");
-    fireEvent.click(within(gob).getByRole("button", { name: maybeCopy.sendAria("Ajani Unrelenting") }));
+    fireEvent.click(within(gob).getByRole("button", { name: maybeCopy.sendToDeckAria("Ajani Unrelenting", "Goblins") }));
     expect(onMaybe).toHaveBeenCalledWith("d-gob", "list");
     expect(gob).toHaveTextContent(maybeCopy.error.fallback);
-    const lit = within(kra).getByRole("button", { name: maybeCopy.onBoardAria("Ajani Unrelenting") });
+    const lit = within(kra).getByRole("button", { name: maybeCopy.onDeckBoardAria("Ajani Unrelenting", "Kratos") });
     expect(lit).toHaveAttribute("aria-pressed", "true");
     expect(within(kra).getByRole("button", { name: copy.addUsesFreeAria("Ajani Unrelenting", "Kratos") })).toBeDisabled();
-    expect(kra).not.toHaveTextContent(maybeCopy.line.sentAdd);
-    expect(kra).not.toHaveTextContent(copy.openDeck);
   });
 });

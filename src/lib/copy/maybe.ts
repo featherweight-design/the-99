@@ -23,6 +23,9 @@ export const maybeCopy = {
   /** The quick-add row's lit cell (R3): its tooltip, and its name. */
   onBoard: "On the Maybeboard",
   onBoardAria: (name: string) => `${name} is on the Maybeboard`,
+  /** Find a deck for it's presses (addendum-fits): one per deck, so each names its deck. */
+  sendToDeckAria: (name: string, deck: string) => `Send ${name} to ${deck}’s Maybeboard`,
+  onDeckBoardAria: (name: string, deck: string) => `${name} is on ${deck}’s Maybeboard. Press to take it off.`,
   /** A Proposed cut's answered row, and a Suggested changes line's toggle place, once sent. */
   sent: "Sent to Maybeboard",
   /** The answered cut row's tag (mono caps, beside the list's mark), as `Cut` and `Kept` are. */

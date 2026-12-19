@@ -188,7 +188,7 @@ export function FitsRows({
             {...held(busy !== null)}
             onClick={() => (busy !== null ? undefined : onMaybe(deck))}
             aria-pressed={parked}
-            aria-label={parked ? maybeCopy.onBoardAria(cardName) : maybeCopy.sendAria(cardName)}
+            aria-label={parked ? maybeCopy.onDeckBoardAria(cardName, deck.name) : maybeCopy.sendToDeckAria(cardName, deck.name)}
             title={parked ? maybeCopy.onBoard : maybeCopy.send}
             className={`flex-none inline-flex items-center justify-center w-[44px] h-[44px] md:w-[32px] md:h-[32px] rounded-[8px] md:rounded-[7px] cursor-pointer border border-solid ${parked
               ? "bg-[color-mix(in_oklab,var(--accent)_18%,transparent)] border-[color:var(--accent)] text-[color:var(--accent-text)]"

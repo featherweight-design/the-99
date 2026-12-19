@@ -7,7 +7,7 @@
 // Instant (`docs/agents/press-registry.md`, the Maybeboard's other presses): lit within the frame of the press, the
 // action behind it. A refusal rolls back and its words show on the row (W3), never a toast. The Maybeboard claims no
 // copy, so a press is not a copy write: it never re-reads the list or the copies line, and never holds the list's claim.
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { parkCard, unparkCard } from "../../app/decks/maybe-actions";
 import { maybeCopy } from "../../lib/copy/maybe";
@@ -29,9 +29,10 @@ export type FitsMaybeStore = {
   setRefused: (r: FitsMaybeRefusal) => void;
 };
 
-// One move per deck at a time: a second press on a deck waits for the first to answer, so the two never race. Kept
-// outside the component, so a view that unmounts (a card opened over it) and comes back still knows a move is out.
-const moving = new Set<string>();
+// One move per deck at a time: a second press lights at once (Instant) and its move runs after the first answers, so
+// the two never race on the server. Kept outside the component, so a view that unmounts (a card opened over it) and
+// comes back still chains onto a move that is out.
+const moves = new Map<string, Promise<void>>();
 
 export function useFitsMaybe({
   oracleId, decks, store,
@@ -48,13 +49,24 @@ export function useFitsMaybe({
   const refused = store ? store.refused : ownRefused;
   const setRefused = store?.setRefused ?? setOwnRefused;
 
-  const base = (deckId: string) => decks.some((d) => d.id === deckId && d.onMaybe === true);
+  // A newer read is the truth: once the decks' Maybeboard state as read changes, this visit's presses give way to it,
+  // except a move still out. Not on the first draw: a view's restored overlay is newer than its restored read.
+  const readKey = decks.map((d) => `${d.id}:${d.onMaybe === true ? 1 : 0}`).join(",");
+  const firstKey = useRef(readKey);
+  useEffect(() => {
+    if (readKey === firstKey.current) return;
+    firstKey.current = readKey;
+    setOverlay((o) => Object.fromEntries(Object.entries(o).filter(([deckId]) => moves.has(`${oracleId}:${deckId}`))));
+    // `setOverlay` may be rebuilt each render; the overlay gives way only when the read changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readKey, oracleId]);
+
+  // The first read naming the deck decides: callers pass the newer read first (the list, then the read's panel).
+  const base = (deckId: string) => decks.find((d) => d.id === deckId)?.onMaybe === true;
   const on = (deckId: string) => overlay[deckId] ?? base(deckId);
 
-  const toggle = useCallback(async (deckId: string, sent: boolean, where: FitsMaybeWhere) => {
+  const toggle = useCallback((deckId: string, sent: boolean, where: FitsMaybeWhere) => {
     const key = `${oracleId}:${deckId}`;
-    if (moving.has(key)) return;
-    moving.add(key);
     const next = !sent;
     setRefused(null);
     setOverlay((o) => ({ ...o, [deckId]: next }));
@@ -62,22 +74,26 @@ export function useFitsMaybe({
       setOverlay((o) => ({ ...o, [deckId]: sent }));
       setRefused({ deckId, where, message });
     };
-    try {
-      const r = next ? await parkCard(deckId, oracleId, "fits") : await unparkCard(deckId, oracleId);
-      if (!r.ok) rollBack(r.message);
-    } catch (e) {
-      captureClientError("cards.fits-maybe", e);
-      rollBack(maybeCopy.error.fallback);
-    } finally {
-      moving.delete(key);
-    }
+    const run = async () => {
+      try {
+        const r = next ? await parkCard(deckId, oracleId, "fits") : await unparkCard(deckId, oracleId);
+        if (!r.ok) rollBack(r.message);
+      } catch (e) {
+        captureClientError("cards.fits-maybe", e);
+        rollBack(maybeCopy.error.fallback);
+      }
+    };
+    const chained = (moves.get(key) ?? Promise.resolve()).then(run);
+    moves.set(key, chained);
+    void chained.finally(() => { if (moves.get(key) === chained) moves.delete(key); });
+    return chained;
   }, [oracleId, setOverlay, setRefused]);
 
   return {
     /** Whether the card is on this deck's Maybeboard, as the reader sees it now. */
     on,
     /** The press: sends the card, or takes it back off when it is on. */
-    press: (deckId: string, where: FitsMaybeWhere) => void toggle(deckId, on(deckId), where),
+    press: (deckId: string, where: FitsMaybeWhere) => toggle(deckId, on(deckId), where),
     refused,
     /** Another press on the view clears a Maybeboard refusal, as a Maybeboard press clears theirs: one line at a time. */
     clearRefused: () => { if (refused) setRefused(null); },

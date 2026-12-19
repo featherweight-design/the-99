@@ -227,7 +227,7 @@ export function ReadRow({
             disabled={(swapped || added || settled || changed !== null) && !parked}
             {...held(busy)}
             aria-pressed={parked}
-            aria-label={parked ? maybeCopy.onBoardAria(cardName) : maybeCopy.sendAria(cardName)}
+            aria-label={parked ? maybeCopy.onDeckBoardAria(cardName, deckName) : maybeCopy.sendToDeckAria(cardName, deckName)}
             className={`${actionBase} col-span-2 gap-[8px] ${parked
               ? "bg-[color-mix(in_oklab,var(--accent)_18%,transparent)] border-[color:var(--accent)] text-[color:var(--accent-text)] font-semibold"
               : swapped || added || settled || changed !== null

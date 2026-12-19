@@ -241,7 +241,8 @@ export function FitsView({
 
   // The Maybeboard press (addendum-fits): one state per deck for the read rows and the free list, starting from
   // the list as last read (`onMaybe`) and overlaid by this visit's presses.
-  // Both reads name decks: the list as last read and the read's own panel (a read row's deck may be in one only).
+  // Both reads name decks: the list as last read first (the newer, re-read after every write), then the read's own
+  // panel (a read row's deck may be in it alone).
   const maybe = useFitsMaybe({
     oracleId: card.oracleId,
     decks: [...(list.read?.fits ?? []), ...(panel?.fits.fits ?? [])],
@@ -255,7 +256,8 @@ export function FitsView({
   // One refusal line at a time across the view: a Maybeboard press clears the others', and theirs clear its.
   const pressMaybe = (deckId: string, where: "read" | "list") => {
     setRefused(null);
-    maybe.press(deckId, where);
+    list.clearRefused();
+    void maybe.press(deckId, where);
   };
 
   const actKey = (deckId: string) => `${panel?.view.stored?.readId ?? ""}:${deckId}`;

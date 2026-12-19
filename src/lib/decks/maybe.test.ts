@@ -44,7 +44,7 @@ describe("parseMaybeUndo", () => {
 });
 
 describe("isMaybeSource", () => {
-  it("is the five sources and nothing else", () => {
+  it("is the six sources and nothing else", () => {
     for (const s of ["search", "details", "cuts", "suggested", "list", "fits"]) expect(isMaybeSource(s)).toBe(true);
     expect(isMaybeSource("tuning")).toBe(false);
     expect(isMaybeSource(undefined)).toBe(false);

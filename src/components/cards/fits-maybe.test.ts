@@ -59,4 +59,29 @@ describe("useFitsMaybe (Maybeboard addendum-fits)", () => {
     expect(result.current.on("b")).toBe(false);
     expect(result.current.refused?.message).toBe(maybeCopy.error.fallback);
   });
+
+  it("one move per deck at a time: a second press lights at once and runs after the first answers", async () => {
+    let first!: (v: unknown) => void;
+    actions.parkCard.mockReturnValue(new Promise((r) => { first = r; }));
+    actions.unparkCard.mockResolvedValue({ ok: true, changed: true, undo: null });
+    const { result } = renderHook(() => useFitsMaybe({ oracleId: ORACLE, decks: [deck("c")] }));
+    act(() => { void result.current.press("c", "list"); });
+    let second!: Promise<void>;
+    act(() => { second = result.current.press("c", "list"); });
+    expect(result.current.on("c")).toBe(false);
+    expect(actions.unparkCard).not.toHaveBeenCalled();
+    await act(async () => { first({ ok: true, changed: true, undo: null }); await second; });
+    expect(actions.unparkCard).toHaveBeenCalledWith("c", ORACLE);
+    expect(result.current.on("c")).toBe(false);
+  });
+
+  it("a newer read takes over from this visit's presses", async () => {
+    actions.parkCard.mockResolvedValue({ ok: true, changed: true, undo: null });
+    const { result, rerender } = renderHook(({ decks }) => useFitsMaybe({ oracleId: ORACLE, decks }), { initialProps: { decks: [deck("e")] } });
+    await act(async () => result.current.press("e", "list"));
+    expect(result.current.on("e")).toBe(true);
+    rerender({ decks: [deck("e", true)] });
+    rerender({ decks: [deck("e")] });
+    expect(result.current.on("e")).toBe(false);
+  });
 });

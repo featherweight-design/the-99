@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BrowseCard } from "../../lib/collection/browse";
 import { CreditUsesContext } from "../credits/credit-uses-context";
 import { creditsCopy } from "../../lib/copy/credits";
+import { maybeCopy } from "../../lib/copy/maybe";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { FitsRead } from "../../lib/swaps/fits";
 import type { FitsReadPanel } from "../../lib/swaps/fits-read-run";
@@ -22,6 +23,8 @@ const actions = vi.hoisted(() => ({
 const readActions = vi.hoisted(() => ({ readFitsReadAction: vi.fn(), pressFitsReadAction: vi.fn() }));
 vi.mock("../../lib/swaps/actions", () => actions);
 vi.mock("../../lib/swaps/fits-read-actions", () => readActions);
+const maybeActions = vi.hoisted(() => ({ parkCard: vi.fn(), unparkCard: vi.fn() }));
+vi.mock("../../app/decks/maybe-actions", () => maybeActions);
 // The preview itself is `hover-preview.test.tsx`'s: here, which art each name hands it is the rule under test.
 vi.mock("../ui/preview-button", () => ({
   PreviewButton: ({ imageUri, ...props }: { imageUri: string | null } & React.ButtonHTMLAttributes<HTMLButtonElement>) =>
@@ -96,7 +99,7 @@ async function draw(p: FitsReadPanel, l: FitsRead = list()) {
 }
 
 beforeEach(() => {
-  for (const f of [...Object.values(actions), ...Object.values(readActions)]) f.mockReset();
+  for (const f of [...Object.values(actions), ...Object.values(readActions), ...Object.values(maybeActions)]) f.mockReset();
   onBack.mockReset();
   onOpenCard.mockReset();
 });
@@ -788,5 +791,37 @@ describe("FitsView (Find a deck read, R2)", () => {
       expect(screen.queryByTestId("read-stale")).toBeNull();
       expect(within(screen.getByTestId("read-row")).queryByTestId("read-row-changed")).toBeNull();
     });
+  });
+
+  it("Send to Maybeboard (addendum-fits): lit at the press with source fits, Swap in and Add only off; a refusal rolls back with its words", async () => {
+    await draw(panel({}, { stored: stored() }));
+    let answer!: (v: unknown) => void;
+    maybeActions.parkCard.mockReturnValue(new Promise((res) => { answer = res; }));
+    const row = screen.getByTestId("read-row");
+    fireEvent.click(within(row).getByRole("button", { name: maybeCopy.sendToDeckAria(card.name, "Goblins") }));
+    expect(maybeActions.parkCard).toHaveBeenCalledWith("d-gob", "o-ajani", "fits");
+    const lit = within(row).getByRole("button", { name: maybeCopy.onDeckBoardAria(card.name, "Goblins") });
+    expect(lit).toHaveAttribute("aria-pressed", "true");
+    expect(within(row).getByRole("button", { name: r.addOnlyAria(card.name, "Goblins") })).toBeDisabled();
+    await act(async () => answer({ ok: false, message: maybeCopy.error.full }));
+    await settle();
+    expect(within(row).getByRole("button", { name: maybeCopy.sendToDeckAria(card.name, "Goblins") })).toHaveAttribute("aria-pressed", "false");
+    expect(row).toHaveTextContent(maybeCopy.error.full);
+    // A later press elsewhere on the view clears the line.
+    actions.swapFromReadAction.mockResolvedValue({ ok: true, swapId: "s1", addWasFree: true, cutLeft: 0 });
+    fireEvent.click(within(row).getByRole("button", { name: r.swapInAria(card.name, "Goblins", "Goblin Instigator") }));
+    await settle();
+    expect(row).not.toHaveTextContent(maybeCopy.error.full);
+  });
+
+  it("a deck whose Maybeboard already holds the card opens lit, and its press takes it off (addendum-fits M5)", async () => {
+    const l = list();
+    await draw(panel({}, { stored: stored() }), { ...l, fits: l.fits.map((d) => (d.id === "d-gob" ? { ...d, onMaybe: true } : d)) });
+    maybeActions.unparkCard.mockResolvedValue({ ok: true, changed: true, undo: null });
+    const row = screen.getByTestId("read-row");
+    fireEvent.click(within(row).getByRole("button", { name: maybeCopy.onDeckBoardAria(card.name, "Goblins") }));
+    await settle();
+    expect(maybeActions.unparkCard).toHaveBeenCalledWith("d-gob", "o-ajani");
+    expect(within(row).getByRole("button", { name: maybeCopy.sendToDeckAria(card.name, "Goblins") })).toHaveAttribute("aria-pressed", "false");
   });
 });
