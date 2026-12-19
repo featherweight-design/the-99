@@ -123,35 +123,38 @@ export function InviteQr({
     <>
       <InviteCountLine count={count} thisQr={live} className="mb-[14px]" />
       <figure className="m-0 flex flex-col items-center gap-[10px] md:gap-[8px]">
-        <div
-          data-qr-ring=""
-          data-warn={warn ? "" : undefined}
-          className="relative rounded-[15px] p-[5px]"
-          style={{ background: `conic-gradient(${colour} 0 ${pct}%, var(--border-strong) ${pct}% 100%)` }}
-        >
-          {/* Both plates are fixed in every theme, as the board draws them (pr4 table, Plate): #F4F5F8 live, #8E929E
-              expired. No theme token carries #8E929E, so it is written as the board's value, like the live plate. */}
-          <div className={`rounded-[10px] p-[16px] ${live ? "bg-[#F4F5F8]" : "bg-[#8E929E]"}`}>
-            <svg
-              role="img"
-              aria-label={q.aria}
-              viewBox={`0 0 ${path.size} ${path.size}`}
-              shapeRendering="crispEdges"
-              className={`block h-[203px] w-[203px] md:h-[174px] md:w-[174px] ${live ? "" : "opacity-[.28] grayscale"}`}
-            >
-              <path d={path.d} className="fill-[color:var(--bg)]" />
-            </svg>
+        {live ? (
+          <div
+            data-qr-ring=""
+            data-warn={warn ? "" : undefined}
+            className="relative rounded-[15px] p-[5px]"
+            style={{ background: `conic-gradient(${colour} 0 ${pct}%, var(--border-strong) ${pct}% 100%)` }}
+          >
+            {/* The live plate is fixed in every theme, as the board draws it (pr4 table, Plate): #F4F5F8. */}
+            <div className="rounded-[10px] bg-[#F4F5F8] p-[16px]">
+              <svg
+                role="img"
+                aria-label={q.aria}
+                viewBox={`0 0 ${path.size} ${path.size}`}
+                shapeRendering="crispEdges"
+                className="block h-[203px] w-[203px] md:h-[174px] md:w-[174px]"
+              >
+                <path d={path.d} className="fill-[color:var(--bg)]" />
+              </svg>
+            </div>
           </div>
-          {live ? null : (
-            <span
-              role="img"
-              aria-label={q.expiredAria}
-              className="absolute left-1/2 top-1/2 flex h-[34px] -translate-x-1/2 -translate-y-1/2 items-center rounded-full bg-[color:var(--bg)] px-[16px] font-mono text-[13px] font-semibold tracking-[.08em] text-[color:var(--fg)] [border:1px_solid_var(--border-dashed)] md:h-[32px] md:px-[14px] md:text-[12.5px]"
-            >
+        ) : (
+          // An expired code is out (K8 O2): no code is drawn, only the empty slot at the code's size (About si3), dashed,
+          // holding the expired word in the muted ink. Nothing in it can be scanned.
+          <div
+            data-qr-slot=""
+            className="flex h-[245px] w-[245px] items-center justify-center rounded-[15px] [border:1.5px_dashed_var(--border-dashed)] md:h-[216px] md:w-[216px]"
+          >
+            <span role="img" aria-label={q.expiredAria} className="font-mono text-[13px] font-semibold tracking-[.08em] text-[color:var(--fg-muted)] md:text-[12.5px]">
               {q.expiredChip}
             </span>
-          )}
-        </div>
+          </div>
+        )}
         {live ? <figcaption className="font-mono text-[10.5px] text-[color:var(--fg-faint)] max-md:hidden">{q.caption}</figcaption> : null}
       </figure>
 

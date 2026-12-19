@@ -46,18 +46,21 @@ export function stripLine(facts: WelcomeFacts, day: string): LeadLine | string {
   return c.partly(facts.left, facts.units, day);
 }
 
-/** The lot's mark: a 22px turned square holding what is left (the pack card's diamond, at the strip's size). */
+/** The lot's mark: a 22px turned square holding what is left (the pack card's diamond, at the strip's size). Used up
+ * (K8 O3: nothing there, not out) draws in the muted ink instead of its colour, never translucent. */
 function Mark({ n, warn, dim }: { n: number; warn: boolean; dim: boolean }) {
   return (
-    <span aria-hidden className={`flex h-[30px] w-[30px] flex-none items-center justify-center ${dim ? "opacity-50 saturate-[.3]" : ""}`}>
+    <span aria-hidden className="flex h-[30px] w-[30px] flex-none items-center justify-center">
       <i
         className={`flex h-[22px] w-[22px] rotate-45 items-center justify-center rounded-[3px] border-[1.5px] border-solid not-italic ${
-          warn
-            ? "border-[color:var(--warning)] bg-[color:color-mix(in_srgb,var(--warning)_12%,var(--surface))]"
-            : "border-[color:var(--accent)] bg-[color:color-mix(in_srgb,var(--accent)_12%,var(--surface))]"
+          dim
+            ? "border-[color:var(--fg-muted)] bg-[color:var(--surface)]"
+            : warn
+              ? "border-[color:var(--warning)] bg-[color:color-mix(in_srgb,var(--warning)_12%,var(--surface))]"
+              : "border-[color:var(--accent)] bg-[color:color-mix(in_srgb,var(--accent)_12%,var(--surface))]"
         }`}
       >
-        <b className={`-rotate-45 font-display text-[11px] font-bold leading-none [font-variant-numeric:lining-nums] [text-box:trim-both_cap_alphabetic] ${warn ? "text-[color:var(--warning)]" : "text-[color:var(--accent-text)]"}`}>{n}</b>
+        <b className={`-rotate-45 font-display text-[11px] font-bold leading-none [font-variant-numeric:lining-nums] [text-box:trim-both_cap_alphabetic] ${dim ? "text-[color:var(--fg-muted)]" : warn ? "text-[color:var(--warning)]" : "text-[color:var(--accent-text)]"}`}>{n}</b>
       </i>
     </span>
   );

@@ -147,6 +147,13 @@ export function MiniCardBack() {
   );
 }
 
+// An expired card is out (K8 O2): never translucent. Its colour goes (grayscale) and its solid inset edge becomes a dashed
+// one in the same width and ink; the drop shadow stays, so it still sits on the page. Its word drops to the muted ink.
+const BACK_EDGE = {
+  compact: { in: "shadow-[0_40px_88px_rgba(0,0,0,.6),inset_0_0_0_2px_var(--border-strong)]", out: "shadow-[0_40px_88px_rgba(0,0,0,.6)] [border:2px_dashed_var(--border-strong)]" },
+  full: { in: "shadow-[0_34px_70px_rgba(0,0,0,.6),inset_0_0_0_1px_var(--border-strong)]", out: "shadow-[0_34px_70px_rgba(0,0,0,.6)] [border:1px_dashed_var(--border-strong)]" },
+} as const;
+
 // The compact back is the 300×419 box at .5, so the board's 150×210 values are doubled here (pr5 table, Card back and
 // Back inner): radius 9px → 18, inner radius 6px → 12, inner border 1px → 2.
 function CardBack({ dim, word, compact }: { dim: boolean; word: string | null; compact: boolean }) {
@@ -154,7 +161,7 @@ function CardBack({ dim, word, compact }: { dim: boolean; word: string | null; c
     <div
       aria-hidden
       data-testid="friend-card-back"
-      className={`friend-card-face friend-card-back box-border bg-[color:var(--surface-inset)] p-[12px] ${compact ? "rounded-[18px] shadow-[0_40px_88px_rgba(0,0,0,.6),inset_0_0_0_2px_var(--border-strong)]" : "rounded-[17px] shadow-[0_34px_70px_rgba(0,0,0,.6),inset_0_0_0_1px_var(--border-strong)]"} ${dim ? "opacity-50 grayscale" : ""}`}
+      className={`friend-card-face friend-card-back box-border bg-[color:var(--surface-inset)] p-[12px] ${compact ? "rounded-[18px]" : "rounded-[17px]"} ${BACK_EDGE[compact ? "compact" : "full"][dim ? "out" : "in"]} ${dim ? "grayscale" : ""}`}
     >
       <div className={`flex h-full w-full flex-col items-center justify-center ${compact ? "gap-[12px] rounded-[12px] [border:2px_solid_var(--border-dashed)]" : "gap-[10px] rounded-[10px] [border:1px_solid_var(--border-dashed)]"} bg-[color:var(--surface-sunken)] bg-[image:radial-gradient(240px_260px_at_50%_46%,color-mix(in_oklab,var(--accent)_22%,transparent),transparent_72%),repeating-linear-gradient(45deg,rgba(255,255,255,.018)_0_6px,transparent_6px_12px)]`}>
         <div className="flex flex-col items-center">
@@ -164,7 +171,7 @@ function CardBack({ dim, word, compact }: { dim: boolean; word: string | null; c
         {word !== null && (
           <span
             data-testid="friend-card-word"
-            className={`font-mono uppercase text-[color:var(--accent-text)] ${compact ? "text-[15px] tracking-[.35em]" : "text-[10px] tracking-[.4em]"}`}
+            className={`font-mono uppercase ${dim ? "text-[color:var(--fg-muted)]" : "text-[color:var(--accent-text)]"} ${compact ? "text-[15px] tracking-[.35em]" : "text-[10px] tracking-[.4em]"}`}
           >
             {word}
           </span>

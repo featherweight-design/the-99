@@ -460,12 +460,14 @@ describe("the invite QR", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("greys the plate under EXPIRED when the watch says so (Q4), and Make a new QR runs the action again (Q5)", async () => {
+  it("draws the empty dashed slot holding EXPIRED, no code, when the watch says so (Q4, K8 O2), and Make a new QR runs the action again (Q5)", async () => {
     await openQr();
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ state: "expired" }) });
     await act(async () => { await vi.advanceTimersByTimeAsync(WATCH_MS); });
     expect(screen.getByRole("img", { name: q.expiredAria })).toBeTruthy();
     expect(screen.getByText(q.expiredBody)).toBeTruthy();
+    // K8 O2: nothing scannable is drawn while expired.
+    expect(screen.queryByRole("img", { name: q.aria })).toBeNull();
     expect(screen.queryByRole("timer")).toBeNull();
     expect(refresh).toHaveBeenCalled();
     const next = "C".repeat(43);
