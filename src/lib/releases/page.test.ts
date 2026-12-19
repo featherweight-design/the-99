@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { RELEASES } from "./records";
 import { releaseCopy } from "../copy/release";
-import { deckBoxes, edhrecFits, fitModeOn, friendRows, longDate, releaseCells, shortDate, stageLine, storyPieces } from "./page";
+import { deckBoxes, edhrecFits, fitModeOn, friendRows, longDate, releaseCells, shortDate, stageLine } from "./page";
 import { parsePreviewStage, previewAsOf } from "./preview";
 import type { SetPrinting } from "../sets/completion";
 import type { SetGrid } from "../sets/read";
@@ -111,17 +111,5 @@ describe("friends with spares from the release (R8)", () => {
   it("sums each friend's spares, most first", () => {
     const rows = friendRows([spare("p1", "Peter", "a", 1), spare("p2", "Colin", "a", 2), spare("p2", "Colin", "b", 1)]);
     expect(rows.map((r) => [r.publicId, r.spares])).toEqual([["p2", 3], ["p1", 1]]);
-  });
-});
-
-describe("the story (C16)", () => {
-  it("lists the arc's out pieces by week with the next date, and nothing without an arc", () => {
-    const out = new Map([["into-nauctis", new Map([[1, { slug: "the-tide" }], [2, { slug: null }]])]]);
-    const story = storyPieces("into-nauctis", out, new Date("2027-02-16T12:00:00Z"));
-    expect(story.pieces).toEqual([expect.objectContaining({ n: 1, href: "/lore/the-tide" })]);
-    expect(story.pieces[0].of).toBeGreaterThan(1);
-    expect(story.next).toMatch(/^Feb \d+$/);
-    expect(storyPieces(null, out, new Date())).toEqual({ pieces: [], next: null });
-    expect(storyPieces("into-nauctis", new Map(), new Date("2027-02-16T12:00:00Z"))).toEqual({ pieces: [], next: null });
   });
 });

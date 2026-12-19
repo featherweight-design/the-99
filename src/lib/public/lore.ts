@@ -93,6 +93,12 @@ export async function readLatestOut(now: Date): Promise<PublicLorePiece | null> 
   return row ? finish(row) : null;
 }
 
+/** The newest piece out of one arc: the release page's story lead (Lore boost B3). */
+export async function readLatestOutOfArc(arcId: string, now: Date): Promise<PublicLorePiece | null> {
+  const [row] = await db.select(PIECE).from(lorePieces).where(and(eq(lorePieces.arcId, arcId), loreOutWhere(now))).orderBy(desc(lorePieces.publishAt)).limit(1);
+  return row ? finish(row) : null;
+}
+
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** This week's piece: out under a week (pieces go out Mondays, so the next one replaces it). */

@@ -328,6 +328,22 @@ describe("LeadSlot, a release", () => {
     expect(container.querySelector("[data-lead-x]")).not.toBeNull();
   });
 
+  it("teases the story while the arc is ahead, into the page's story block, and its line stops naming the story (Lore boost H4–H6)", () => {
+    const story = { arc: "Into Nauctis", weeks: 5, startsOn: "Mon, Feb 15", art: "citadel.jpg" };
+    const { container } = render(<LeadSlot lead={{ ...RELEASE, release: { ...RELEASE.release!, story } }} now={NOW} />);
+    const teaser = container.querySelector("[data-release-teaser]") as HTMLElement;
+    expect(teaser).toHaveAttribute("href", "/release/nau#release-story");
+    expect(within(teaser).getByText(releaseCopy.teaser.kicker("Mon, Feb 15"))).toBeTruthy();
+    expect(within(teaser).getByText(releaseCopy.teaser.line("Into Nauctis", 5))).toBeTruthy();
+    expect(screen.getByText(releaseCopy.home.line(3, 4, true))).toBeTruthy();
+    expect(releaseCopy.home.line(3, 4, true)).not.toMatch(/story/);
+  });
+
+  it("draws no teaser without a story", () => {
+    const { container } = render(<LeadSlot lead={RELEASE} now={NOW} />);
+    expect(container.querySelector("[data-release-teaser]")).toBeNull();
+  });
+
   it("with a hero card missing, the headliner stands alone", () => {
     const { container } = render(<LeadSlot lead={{ ...RELEASE, release: { ...RELEASE.release!, cards: [card("lotus"), card("right")] } }} now={NOW} />);
     const fan = container.querySelector("[data-release-lead-fan]")!;
