@@ -21,7 +21,8 @@ describe("retry submit", () => {
     // runs along the bottom and the crown is never drawn on a button.
     const ghost = screen.getByRole("button", { name: "Retry" });
     expect(ghost.getAttribute("aria-busy")).toBe("true");
-    expect(ghost.className).not.toMatch(/opacity/);
+    // The 0.55 pending dim is gone (K1); the class may still carry the unavailable `disabled:` dim, which never applies here.
+    expect(ghost.className).not.toContain("opacity-[0.55]");
     expect(ghost.querySelector("[data-busy-edge]")).not.toBeNull();
     expect(ghost.querySelector("[data-pending-mark]")).toBeNull();
 
