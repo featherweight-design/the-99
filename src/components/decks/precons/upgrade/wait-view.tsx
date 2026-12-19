@@ -57,7 +57,7 @@ export function FailedView({ lead, bracket, strategy }: { lead: string; bracket:
   return (
     <div className="flex flex-col gap-[12px]">
       <PicksLine lead={lead} bracket={bracket} strategy={strategy} />
-      <p role="alert" className="m-0 font-mono text-[11.5px] leading-[1.55]" style={{ color: "var(--danger)" }}>{copy.failed.line}</p>
+      <p role="alert" className="m-0 font-mono text-[11.5px] leading-[1.55]" style={{ color: "var(--warning)" }}>{copy.failed.line}</p>
     </div>
   );
 }

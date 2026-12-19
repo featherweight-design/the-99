@@ -122,7 +122,7 @@ async function measure(page: Page, stop: Stop) {
       }
       return { ...read(), vw: window.innerWidth, vh: window.innerHeight };
     },
-    { stop, target: TARGET[stop], invite: stop === "add" ? ([socialCopy.page.invite, socialCopy.page.invitePending] as string[]) : null },
+    { stop, target: TARGET[stop], invite: stop === "add" ? ([socialCopy.page.invite] as string[]) : null },
   );
 }
 

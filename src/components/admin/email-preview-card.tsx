@@ -7,7 +7,6 @@ import { sendEmailPreviews } from "../../app/admin/invites/email-preview-actions
 import { emailPreviewAdminCopy as copy } from "../../lib/copy/admin";
 import { CopyLines } from "../copy-lines";
 import { lineFor } from "../../lib/admin/email-preview-line";
-import { SteadyLabel } from "../ui/steady-label";
 import { waiting } from "../ui/pending-mark";
 
 // The "send every email template to me" card on /admin/invites. Eng-drawn admin tooling, styled as the launch email card
@@ -43,8 +42,8 @@ export function EmailPreviewCard() {
           <span className={MONO_FAINT}>{copy.meta}</span>
         </span>
         <span className="-ml-[6px] flex justify-start md:m-0 md:justify-end">
-          <button type="button" data-testid="email-preview-send" {...waiting(pending)} onClick={send} className={TEXT_BUTTON}>
-            <SteadyLabel hold={[copy.sending, copy.send]}>{pending ? copy.sending : copy.send}</SteadyLabel>
+          <button type="button" data-testid="email-preview-send" {...waiting(pending)} aria-label={pending ? `${copy.send}, ${copy.sending}` : undefined} onClick={send} className={TEXT_BUTTON}>
+            {copy.send}
           </button>
         </span>
       </div>

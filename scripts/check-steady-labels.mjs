@@ -1,5 +1,5 @@
 // Fails when a button swaps to a shorter label while pending and is not drawn through `SteadyLabel`. See
-// scripts/lib/steady-labels.mjs for what counts as a swap; `pnpm probe:pending-width` proves the fix on a real button.
+// scripts/lib/steady-labels.mjs for what counts as a swap.
 import { steadyFindings } from "./lib/steady-labels.mjs";
 
 // Buttons that hold their width by their own means (stacked labels in one grid cell).

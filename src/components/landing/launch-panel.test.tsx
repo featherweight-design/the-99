@@ -48,13 +48,15 @@ describe("LaunchPanel states", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
-  it("sending: Sending…, disabled, and the field keeps its text", async () => {
+  it("sending: the word stays, aria-busy and aria-disabled, and the field keeps its text", async () => {
     let finish: (v: { ok: true }) => void = () => {};
     action.mockReturnValue(new Promise((r) => (finish = r)));
     draw();
     type("sam@example.com");
     press();
-    const btn = await screen.findByRole("button", { name: c.sending });
+    // Pending K2: the word stays drawn; "Sending…" follows it in the spoken name only.
+    const btn = await screen.findByRole("button", { name: `${c.press}, ${c.sending}` });
+    expect(btn.textContent).toBe(c.press);
     expect(btn).toHaveAttribute("aria-disabled", "true");
     expect(btn).toHaveAttribute("aria-busy", "true");
     expect(screen.getByPlaceholderText(c.emailPlaceholder)).toHaveValue("sam@example.com");
