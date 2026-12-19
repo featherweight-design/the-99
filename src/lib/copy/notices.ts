@@ -53,6 +53,8 @@ export const deckNoticesCopy = {
   card: {
     /** Card details, under the type line (B1). */
     line: "Not legal in Commander",
+    /** A card not out yet (`cards.unreleased`), in the same slot: `Out Apr 9, 2027 · in 4 months` (Announced's when). */
+    out: (when: string) => `Out ${when}`,
     /** The mark's tooltip (C1). */
     tooltip: "Not legal in Commander",
     /** A mark key's gloss (B4, C2). */

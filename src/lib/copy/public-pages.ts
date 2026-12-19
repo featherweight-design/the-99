@@ -28,6 +28,8 @@ export const publicPagesCopy = {
     legal: "Legal",
     /** Shipped (the notices tag). A yes or no: the catalog does not say why. */
     notLegal: "Not legal",
+    /** The Commander fact for a card not out yet: `Out Apr 9, 2027`. */
+    out: (date: string) => `Out ${date}`,
     colorless: "Colorless",
     colorName: { W: "White", U: "Blue", B: "Black", R: "Red", G: "Green" } as Readonly<Record<string, string>>,
     rarity: { common: "Common", uncommon: "Uncommon", rare: "Rare", mythic: "Mythic", special: "Special", bonus: "Bonus" } as Readonly<Record<string, string>>,

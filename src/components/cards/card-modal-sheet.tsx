@@ -13,6 +13,8 @@ import { printingBrowseCopy, printingPickerCopy } from "../../lib/copy/collectio
 import { printedNameCopy } from "../../lib/copy/card-surfaces";
 import { NotLegalKeySample } from "./not-legal-mark";
 import { deckNoticesCopy } from "../../lib/copy/notices";
+import { preconDate, preconsCopy } from "../../lib/copy/precons";
+import { countdown } from "../../lib/precons/countdown";
 import { isGameCard } from "../../lib/cards/game-card";
 import { cardCarouselCopy, cardModalCopy, cardSheetCopy } from "../../lib/copy/card-carousel";
 import { deckPrintingsCopy } from "../../lib/copy/deck-printings";
@@ -322,6 +324,16 @@ export function CardModalSheet({
               {/* On the phone sheet's ground and the desktop modal's, both `--surface-rail`. */}
               <NotLegalKeySample ground="--surface-rail" />
               {deckNoticesCopy.card.line}
+            </p>
+          ) : card.unreleased && card.outOn && !isToken ? (
+            /* A card not out yet (`cards.unreleased`): its street date in the same slot, muted, with Announced's
+               countdown (`preconsCopy.upcoming.when`). No mark: nothing is wrong with the card. */
+            <p
+              data-testid="modal-out-date"
+              className="m-0 mt-[8px] md:mt-[10px] text-[13px] md:text-[14px]"
+              style={{ color: "var(--fg-muted)" }}
+            >
+              {deckNoticesCopy.card.out(preconsCopy.upcoming.when(preconDate(card.outOn), preconsCopy.upcoming.until(countdown(card.outOn, new Date().toISOString().slice(0, 10)))))}
             </p>
           ) : null}
         </div>

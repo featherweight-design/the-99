@@ -6,6 +6,7 @@ import { inWubrgOrder } from "../../lib/cards/colors";
 import { shortName } from "../../lib/cards/short-name";
 import { cardFactName } from "../../lib/copy/card-mark";
 import { publicPagesCopy } from "../../lib/copy/public-pages";
+import { preconDate } from "../../lib/copy/precons";
 import { ARTIST_FACE_BREAK } from "../../lib/cards/artist-credit";
 import type { PublicCard } from "../../lib/public/card";
 import type { CardStory } from "../../lib/public/card-story";
@@ -160,7 +161,7 @@ function FactsRow({ card }: { card: PublicCard }) {
         <span className="font-mono text-[color:var(--accent-text)]">{rarityLabel(card.rarity)}</span>
       </Fact>
       <Fact label={c.facts.commander}>
-        <span className="text-[color:var(--fg)]">{card.commanderLegal ? c.legal : c.notLegal}</span>
+        <span className="text-[color:var(--fg)]">{card.commanderLegal ? c.legal : card.outOn ? c.out(preconDate(card.outOn)) : c.notLegal}</span>
       </Fact>
     </dl>
   );

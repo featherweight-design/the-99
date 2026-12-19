@@ -16,7 +16,7 @@ const printing = (setCode: string, collectorNumber: string): PublicPrinting => (
 const rootha: PublicCard = {
   oracleId: "0b3f2c9e-6a41-4d8e-9c53-1f0a7e2d4b68", name: "Rootha, Mastering the Moment", slug: "rootha-mastering-the-moment-0b3f2c9e6a41",
   manaCost: "{2}{U}{R}", cmc: 4, colorIdentity: ["U", "R"], typeLine: "Legendary Creature — Orc Sorcerer",
-  oracleText: "At the beginning of combat on your turn, create a token.", keywords: [], commanderLegal: true, rarity: "mythic",
+  oracleText: "At the beginning of combat on your turn, create a token.", keywords: [], commanderLegal: true, outOn: null, rarity: "mythic",
   gameChanger: false, imageUri: "https://cards.example/rootha.jpg", scryfallId: "soc-8", artCropUri: null, backImageUri: null, layout: "normal",
   flavorText: null, artist: null,
   faces: [{ name: "Rootha, Mastering the Moment", typeLine: "Legendary Creature — Orc Sorcerer" }],
@@ -191,6 +191,13 @@ describe("the public card page", () => {
     expect(within(facts).getByText(publicPagesCopy.card.bracketFacts)).toBeTruthy();
     expect(within(facts).getByText(cardMarkCopy.gameChanger)).toBeTruthy();
     expect(within(screen.getByTestId("public-facts")).getByText(publicPagesCopy.card.notLegal)).toBeTruthy();
+  });
+
+  it("reads Out {date} for a card not out yet in place of Not legal (unreleased-out-date handoff, O3)", () => {
+    draw({ ...rootha, commanderLegal: false, outOn: "2027-04-09" });
+    const facts = within(screen.getByTestId("public-facts"));
+    expect(facts.getByText("Out Apr 9, 2027")).toBeTruthy();
+    expect(facts.queryByText(publicPagesCopy.card.notLegal)).toBeNull();
   });
 
   it("carries the signed-out block, its Sign in to /sign-in, and no price", () => {
