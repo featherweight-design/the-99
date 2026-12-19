@@ -7,6 +7,7 @@
 // empty state. No motion (STATES invariant).
 
 import Link from "next/link";
+import { DiamondRule } from "../ui/diamond-rule";
 
 import { helpMeChooseCopy as copy } from "../../lib/copy/help-me-choose";
 import { serializeChooseParams } from "../../lib/intake/params";
@@ -29,10 +30,12 @@ export function NarrowNote({
     return (
       <section
         data-testid="narrow-none"
-        className="flex flex-col items-center text-center gap-[18px] p-[36px_18px] md:p-[52px_40px] rounded-[14px] border border-dashed border-[color:var(--border-strong)]"
+        className="flex flex-col items-center text-center gap-[12px] px-[22px] pt-[40px] pb-[40px] sm:pt-[34px] sm:pb-[38px]"
       >
-        <h2 className="m-0 font-display font-semibold text-[16px] md:text-[19px] text-[color:var(--fg)]">{copy.narrow.none}</h2>
-        <p className="m-0 max-w-[460px] text-[13px] md:text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{copy.narrow.noneLead}</p>
+        {/* ZeroState's shape (rule, 19px heading, one sentence), with the narrowing options under it. */}
+        <DiamondRule />
+        <h2 className="m-0 font-display font-semibold text-[19px] text-[color:var(--fg)]">{copy.narrow.none}</h2>
+        <p className="m-0 max-w-[520px] text-[13.5px] leading-[1.6] text-[color:var(--fg-muted)]">{copy.narrow.noneLead}</p>
         {options.length > 0 && <Options options={options} column />}
         <p className="m-0 text-[12.5px] text-[color:var(--fg-faint)]">
           <YourselfLine changeHref={changeHref} />

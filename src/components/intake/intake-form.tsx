@@ -10,6 +10,7 @@
 // (STATES invariant).
 
 import { captureClientError } from "../../lib/sentry/capture-client";
+import { SteadyLabel } from "../ui/steady-label";
 import { CHOOSE_WORDS_ID } from "./choose-intro";
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 
@@ -254,24 +255,26 @@ export function IntakeForm({
   // and a longer label would resize it. The same box either way (a 1px border in both, transparent
   // when idle), so the press does not change size when it flips.
   const shape = `inline-flex items-center justify-center gap-[10px] font-sans font-semibold rounded-[10px] text-[15px] whitespace-nowrap border border-solid ${pressPaid ? "pl-[7px] pr-[23px]" : "px-[23px]"}`;
-  const submitClass = submitting
-    ? `${shape} cursor-default bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-muted)]`
-    : `${PRIMARY} ${shape} cursor-pointer border-transparent`;
+  // Waiting keeps the press's look (pending pattern K1): `aria-busy` draws the busy edge (globals.css). The paid read is a
+  // model call, so its words swap to "Reading…" at a held width (K2, Hugh 2026-12-19); the free search keeps its words.
+  const submitClass = `${PRIMARY} ${shape} ${submitting ? "cursor-default" : "cursor-pointer"} border-transparent`;
   const press = (
     <>
       {pressPaid && (
         <span
           aria-hidden
           className={`inline-flex items-center h-[32px] md:h-[30px] px-[10px] rounded-[7px] font-mono text-[11px] font-semibold ${
-            submitting
-              ? "bg-[color:var(--surface)] text-[color:var(--fg-muted)]"
-              : "text-[color:var(--bg)] bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]"
+            "text-[color:var(--bg)] bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]"
           }`}
         >
           {copy.read.cost}
         </span>
       )}
-      {submitting && pressPaid ? copy.read.actionPending : copy.intake.submit}
+      {pressPaid ? (
+        <SteadyLabel hold={[copy.intake.submit, copy.read.actionPending]}>{submitting ? copy.read.actionPending : copy.intake.submit}</SteadyLabel>
+      ) : (
+        copy.intake.submit
+      )}
     </>
   );
   // `aria-disabled`, not `disabled`: a disabled button drops the focus it was pressed with, and a
@@ -292,7 +295,7 @@ export function IntakeForm({
       }}
     >
       <LockedContext.Provider value={submitting}>
-      <div className="flex flex-col gap-[20px] p-[18px] md:gap-[22px] md:w-[680px] md:max-w-full md:mx-auto md:p-[24px_26px] md:rounded-[12px] md:border md:border-solid md:border-[color:var(--border)] md:bg-[color:var(--surface-rail)]">
+      <div className="flex flex-col gap-[20px] p-[16px] md:gap-[22px] md:w-[680px] md:max-w-full md:mx-auto md:p-[24px_26px] md:rounded-[12px] md:border md:border-solid md:border-[color:var(--border)] md:bg-[color:var(--surface-rail)]">
         <Field label={copy.intake.colors} caption={colorsCaption}>
           <ColourControl
             colors={colors}

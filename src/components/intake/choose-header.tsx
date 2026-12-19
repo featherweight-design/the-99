@@ -1,5 +1,6 @@
 // The choose route's header: the way back, the title and its two subs. Shared by the page and its
 // loading screen, so the screen a reader waits on is the one the page then fills.
+import { FLOW_TITLE } from "../collection/review-parts";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 
@@ -42,7 +43,7 @@ export function ChooseHeader({
   return (
     <header
       className={[
-        "flex flex-col gap-[3px] md:gap-[6px] p-[20px_18px_14px] border-0 border-b border-b-[color:var(--border)] border-solid border-[color:var(--border)] md:border-b-0",
+        "flex flex-col gap-[3px] md:gap-[6px] p-[20px_16px_14px] border-0 border-b border-b-[color:var(--border)] border-solid border-[color:var(--border)] md:border-b-0",
         centered
           ? "md:w-[680px] md:max-w-full md:mx-auto md:p-[34px_0_26px]"
           : // The results header shares `RESULTS_COLUMN`'s box, so it centers with the results.
@@ -65,7 +66,7 @@ export function ChooseHeader({
           <PendingReporter href={back.href} />
         </Link>
       )}
-      <h1 id={titleId} className="m-0 font-display font-bold text-[20px] md:text-[28px] text-[color:var(--fg)] outline-none">{title}</h1>
+      <h1 id={titleId} className={`${FLOW_TITLE} outline-none`}>{title}</h1>
       {meta}
       <p className="m-0 md:hidden font-mono text-[10px] text-[color:var(--fg-faint)]">{subPhone}</p>
       <p className="m-0 hidden md:block max-w-[640px] text-[14px] text-[color:var(--fg-muted)]">{sub}</p>

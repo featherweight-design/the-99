@@ -150,7 +150,7 @@ export function ChooseHistory({
       className={
         column
           ? "flex flex-col gap-[14px] rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[20px] py-[18px]"
-          : "flex flex-col gap-[12px] px-[18px] pb-[24px]"
+          : "flex flex-col gap-[12px] px-[16px] pb-[24px]"
       }
     >
       <div className="flex flex-wrap items-baseline gap-[10px]">
@@ -286,7 +286,7 @@ function LoadFailed({ onRetry, column, busy }: { onRetry: () => void; column: bo
   return (
     <div data-testid="choose-history-failed" className="flex flex-col gap-[14px]">
       <div className="flex items-start gap-[10px]">
-        <span className="mt-[2px] flex-none text-[color:var(--danger)]"><FailureMark size={18} label={copy.loadFailed.tag} /></span>
+        <span className="mt-[2px] flex-none text-[color:var(--warning)]"><FailureMark size={18} label={copy.loadFailed.tag} /></span>
         <p className="m-0 min-w-0 flex-1 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{copy.loadFailed.body}</p>
       </div>
       <button

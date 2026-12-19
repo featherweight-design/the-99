@@ -41,7 +41,7 @@ export function ChooseIntro({
 
   if (!open) {
     return (
-      <div className="mx-[18px] mt-[16px] md:mx-0 md:mt-0 md:mb-[20px]">
+      <div className="mx-[16px] mt-[16px] md:mx-0 md:mt-0 md:mb-[20px]">
         <button
           type="button"
           aria-expanded={false}
@@ -85,7 +85,7 @@ export function ChooseIntro({
   };
 
   return (
-    <section ref={target} aria-labelledby="choose-intro-title" data-choose-intro="open" className={`${PANEL} mx-[18px] mt-[16px] p-[16px] md:mx-0 md:mt-0 md:mb-[20px] md:p-[20px_22px]`}>
+    <section ref={target} aria-labelledby="choose-intro-title" data-choose-intro="open" className={`${PANEL} mx-[16px] mt-[16px] p-[16px] md:mx-0 md:mt-0 md:mb-[20px] md:p-[20px_22px]`}>
       <button
         type="button"
         onClick={hide}

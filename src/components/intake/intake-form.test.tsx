@@ -214,7 +214,7 @@ describe("Anything else? (the read addendum, 7a to 7c and 7n)", () => {
       return () => act(async () => { release(); });
     };
 
-    it("hairlines a paid press, keeps its pill and says Reading…, on both the desktop and phone buttons", async () => {
+    it("keeps a paid press's look and pill, swaps to Reading… and draws the busy edge, on both the desktop and phone buttons", async () => {
       push.mockClear();
       const settle = slow();
       render(<IntakeForm themes={[]} initial={{ ...emptyParams(), words: "scary" }} standing={credit} />);
@@ -226,7 +226,8 @@ describe("Anything else? (the read addendum, 7a to 7c and 7n)", () => {
         expect(press.getAttribute("aria-busy")).toBe("true");
         expect(press.textContent).toBe("1 creditReading…");
         expect(press.getAttribute("aria-label")).toBe("1 credit. Reading…");
-        expect(press.className).not.toContain("bg-[color:var(--fg)]");
+        // K1: the press keeps its own fill while it waits, never the old grey hairline.
+        expect(press.className).not.toContain("text-[color:var(--fg-muted)]");
       }
       await settle();
       // A refusal returns the form to what it was.
@@ -246,7 +247,7 @@ describe("Anything else? (the read addendum, 7a to 7c and 7n)", () => {
       expect(push).toHaveBeenCalledTimes(1);
     });
 
-    it("greys an unpaid press without changing its words, so its box cannot grow", async () => {
+    it("keeps an unpaid press's words while it waits, so its box cannot grow", async () => {
       push.mockClear();
       slow();
       render(<IntakeForm themes={[]} initial={emptyParams()} standing={credit} />);
