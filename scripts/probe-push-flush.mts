@@ -1,6 +1,6 @@
 // Proves the push flush (plan 2026-10-22-push.md, PR 3b) against a real database with a FAKE sender, so nothing leaves the
 // machine: a live push goes once and its row is settled; the same flush sends nothing twice; a device inside its held hours
-// gets nothing and the row waits, then the morning release sends one push per kind; a device the push service answers 410
+// gets nothing and the row waits, then its morning slot (12:00 for a price drop) sends one push per kind; a device the push service answers 410
 // for is deleted; a transient failure leaves the row for the next run and keeps the sends that already went (recorded in the
 // database as each goes); a row whose kind was unticked, or stamped again after the event, while it waited is abandoned; one
 // reader's rows cannot crowd the others out of a run; a reader with no
@@ -97,7 +97,7 @@ async function main() {
     await flush(DAY);
     check("the next flush sends nothing twice", sent.length === 0);
 
-    // 2. Held at night, released in the morning, one per kind.
+    // 2. Held at night, released at the kind's morning slot (a price drop: 12:00), one per kind.
     const B = U("b");
     await reader(B); await device(B, "b", "America/New_York");
     await dropAt(B, "n1", new Date("2026-10-22T03:00:00.000Z"), "run-1");
@@ -106,8 +106,11 @@ async function main() {
     const night = await flush(new Date("2026-10-22T09:00:00.000Z"));
     check("inside the device's held hours nothing goes and the rows wait", sent.length === 0 && night.held >= 2 && (await outbox(B)).every((r) => r.sentAt == null));
     sent.length = 0;
-    await flush(new Date("2026-10-22T13:05:00.000Z"));
-    check("at 09:00 local what waited goes as ONE push per kind", sent.length === 1 && (sent[0]!.payload.keys as string[]).length === 2, String(sent.length));
+    const nine = await flush(new Date("2026-10-22T13:05:00.000Z"));
+    check("at 09:00 local a price drop still waits for its 12:00 slot", sent.length === 0 && nine.held >= 2 && (await outbox(B)).every((r) => r.sentAt == null));
+    sent.length = 0;
+    await flush(new Date("2026-10-22T16:05:00.000Z"));
+    check("at 12:00 local what waited goes as ONE push per kind", sent.length === 1 && (sent[0]!.payload.keys as string[]).length === 2, String(sent.length));
     check("and both rows are settled", (await outbox(B)).every((r) => r.sentAt != null));
 
     // 3. A device the push service forgot is deleted.

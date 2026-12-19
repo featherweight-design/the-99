@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PushItem } from "./message";
-import { planDevice, type Device, type OutboxRow } from "./plan";
+import { planDevice, slotOf, type Device, type OutboxRow } from "./plan";
 
 const at = (iso: string) => new Date(iso);
 // New York is UTC-4 in October: 21:00 is 01:00Z, 09:00 is 13:00Z.
@@ -32,25 +32,26 @@ describe("planDevice", () => {
     expect([...plan.covered].sort()).toEqual(["1", "2", "3"]);
   });
 
-  it("sends what arrived overnight as ONE push per kind at the release, whatever the batch", () => {
-    // Both arrived between 21:00 and 09:00 local (01:00Z to 13:00Z), in different batches.
+  it("sends what arrived overnight as ONE push per kind at its slot's release, whatever the batch", () => {
+    // Both arrived between 21:00 and 09:00 local (01:00Z to 13:00Z), in different batches; price drops go in the 12:00 slot.
     const rows = [row("1", "2026-10-22T03:00:00Z"), row("2", "2026-10-22T09:00:00Z")];
-    const plan = planDevice(rows, items(drop("1", "a"), drop("2", "b")), device, at("2026-10-22T13:05:00Z"));
+    const plan = planDevice(rows, items(drop("1", "a"), drop("2", "b")), device, at("2026-10-22T16:05:00Z"));
     expect(plan.sends).toHaveLength(1);
     expect(plan.sends[0]?.rowIds).toEqual(["1", "2"]);
   });
 
   it("keeps live and overnight arrivals of one kind as two pushes, same tag", () => {
+    // A combo takes the 09:00 slot, so one found at 09:30 is live.
     const rows = [row("1", "2026-10-22T03:00:00Z"), row("2", "2026-10-22T13:30:00Z")];
-    const plan = planDevice(rows, items(drop("1"), drop("2")), device, NOON);
+    const plan = planDevice(rows, items(combo("1"), combo("2")), device, NOON);
     expect(plan.sends).toHaveLength(2);
-    expect(new Set(plan.sends.map((s) => s.message.tag))).toEqual(new Set(["price-drop"]));
+    expect(new Set(plan.sends.map((s) => s.message.tag))).toEqual(new Set(["combo"]));
   });
 
   it("sends in the order the news happened, so the newest is last and wins the tag on the device", () => {
-    // A daytime drop from yesterday afternoon (live), the overnight one (release), a drop from this morning after 09:00 (live).
+    // A daytime combo from yesterday afternoon (live), the overnight one (release), a combo from this morning after 09:00 (live).
     const rows = [row("1", "2026-10-22T13:30:00Z"), row("2", "2026-10-22T03:00:00Z"), row("3", "2026-10-21T18:00:00Z")];
-    const plan = planDevice(rows, items(drop("1", "late"), drop("2", "night"), drop("3", "early")), device, at("2026-10-22T14:00:00Z"));
+    const plan = planDevice(rows, items(combo("1", "late"), combo("2", "night"), combo("3", "early")), device, at("2026-10-22T14:00:00Z"));
     const order = plan.sends.map((s) => s.rowIds.join());
     expect(order).toEqual(["3", "2", "1"]);
   });
@@ -137,7 +138,65 @@ describe("planDevice, a drop's sale push (drop alerts)", () => {
 
   it("orders the morning release of posts by rank too, and posts of one rank by when they happened", () => {
     const rows = [row("1", "2026-10-22T03:00:00Z"), row("2", "2026-10-22T04:00:00Z"), row("3", "2026-10-22T05:00:00Z"), row("4", "2026-10-22T13:30:00Z")];
-    const plan = planDevice(rows, items(post("1", "Commander Banned and Restricted Announcement"), post("2", "News A"), post("3", "News B"), post("4", "Commander Brackets Beta Update")), device, at("2026-10-22T14:00:00Z"));
-    expect(plan.sends.map((s) => s.rowIds.join())).toEqual(["2", "3", "1", "4"]);
+    const map = items(post("1", "Commander Banned and Restricted Announcement"), post("2", "News A"), post("3", "News B"), post("4", "Commander Brackets Beta Update"));
+    // At 10:00 only the rules posts (09:00 slot) go; the other news waits for 12:00, untouched.
+    const ten = planDevice(rows, map, device, at("2026-10-22T14:00:00Z"));
+    expect(ten.sends.map((s) => s.rowIds.join())).toEqual(["1", "4"]);
+    expect([...ten.covered].sort()).toEqual(["1", "4"]);
+    // Had nothing gone at 10:00, noon sends them all in rank order.
+    expect(planDevice(rows, map, device, NOON).sends.map((s) => s.rowIds.join())).toEqual(["2", "3", "1", "4"]);
+  });
+});
+
+describe("planDevice, the three morning slots (Hugh, 2026-12-19)", () => {
+  const lore: PushItem = { kind: "lore", key: "item:l1", batch: "lore:1", title: "The Ocean Mother", hook: "Salinae wakes.", image: null, href: "/lore/1" };
+  const release: PushItem = { kind: "release", key: "item:r1", batch: "release:nau", name: "Nauctis", decks: 4, image: null, href: "/releases/nau" };
+  const trade: PushItem = { kind: "trade", key: "item:t1", batch: "t1", friend: "Colin", publicId: "p1", trade: "t1", event: "offer", theirs: "Sol Ring", yours: "Arcane Signet", image: null };
+  const night = "2026-10-22T03:00:00Z"; // 23:00 in New York
+  const tagsAt = (iso: string, rs: OutboxRow[], map: Map<string, PushItem>) => planDevice(rs, map, device, at(iso)).sends.map((s) => s.message.tag).sort();
+
+  it("puts each kind in its slot", () => {
+    expect(slotOf(ask("1"))).toBe("waiting");
+    expect(slotOf(trade)).toBe("waiting");
+    expect(slotOf(combo("1"))).toBe("waiting");
+    expect(slotOf(post("1", "Commander Banned and Restricted Announcement"))).toBe("waiting");
+    expect(slotOf(lore)).toBe("story");
+    expect(slotOf(release)).toBe("story");
+    expect(slotOf(drop("1"))).toBe("news");
+    expect(slotOf(post("1", "Holiday Promo Card"))).toBe("news");
+    expect(slotOf(post("1", "Secret Lair: Doomsdrop", "secret-lair"))).toBe("news");
+    const sale: PushItem = { kind: "secret-lair", sale: true, key: "item:s1", batch: "item:s1", title: "Drop", onSaleAt: at("2026-11-09T17:00:00Z"), preQueueAt: null, zone: "America/Los_Angeles", image: null, href: "/out/wizards/s1" };
+    expect(slotOf(sale)).toBe("waiting");
+  });
+
+  it("releases a night's pushes at 09:00, 10:00 and 12:00 by slot, never all at once", () => {
+    const rows = [row("t1", night), row("l1", night), row("1", night)];
+    const map = items(trade, lore, drop("1"));
+    expect(tagsAt("2026-10-22T13:05:00Z", rows, map)).toEqual(["trade:item:t1"]); // 09:05
+    expect(tagsAt("2026-10-22T14:05:00Z", rows, map)).toEqual(["lore", "trade:item:t1"]); // 10:05, had 09:05 not run
+    expect(tagsAt("2026-10-22T16:05:00Z", rows, map)).toEqual(["lore", "price-drop", "trade:item:t1"]); // 12:05
+  });
+
+  it("leaves a row waiting for its slot untouched: not sent, not covered", () => {
+    const plan = planDevice([row("1", night)], items(drop("1")), device, at("2026-10-22T15:59:00Z")); // 11:59
+    expect(plan).toEqual({ sends: [], covered: [], held: false });
+  });
+
+  it("holds Card of the week to 10:00 where 08:00 Central is already 09:00 (New York)", () => {
+    const published = "2026-10-26T13:00:00Z"; // Monday 08:00 Chicago = 09:00 New York
+    expect(planDevice([row("l1", published)], items(lore), device, at("2026-10-26T13:05:00Z")).sends).toEqual([]);
+    expect(planDevice([row("l1", published)], items(lore), device, at("2026-10-26T14:00:00Z")).sends.map((s) => s.message.tag)).toEqual(["lore"]);
+  });
+
+  it("holds news that arrives during the morning until 12:00, and sends a friend's ask at once", () => {
+    const rows = [row("1", "2026-10-22T14:30:00Z"), row("a", "2026-10-22T14:30:00Z")]; // 10:30
+    const map = items(drop("1"), ask("a"));
+    expect(tagsAt("2026-10-22T14:45:00Z", rows, map)).toEqual(["spare-request:item:a"]);
+    expect(tagsAt("2026-10-22T16:00:00Z", rows, map)).toEqual(["price-drop", "spare-request:item:a"]);
+  });
+
+  it("sends afternoon news live", () => {
+    const plan = planDevice([row("1", "2026-10-22T18:00:00Z")], items(drop("1")), device, at("2026-10-22T18:05:00Z")); // 14:05
+    expect(plan.sends.map((s) => s.message.tag)).toEqual(["price-drop"]);
   });
 });

@@ -45,3 +45,19 @@ describe("the overnight hold", () => {
     expect(isHeld(at("2026-10-22T12:00:00Z"), "Not/AZone")).toBe(false);
   });
 });
+
+describe("the morning slots (Hugh, 2026-12-19)", () => {
+  it("holds a slot's kinds from 21:00 to its own hour", () => {
+    expect(isHeld(at("2026-10-22T13:59:00Z"), "America/New_York", "story")).toBe(true); // 09:59
+    expect(isHeld(at("2026-10-22T14:00:00Z"), "America/New_York", "story")).toBe(false); // 10:00
+    expect(isHeld(at("2026-10-22T15:59:00Z"), "America/New_York", "news")).toBe(true); // 11:59
+    expect(isHeld(at("2026-10-22T16:00:00Z"), "America/New_York", "news")).toBe(false); // 12:00
+    expect(isHeld(at("2026-10-22T01:00:00Z"), "America/New_York", "news")).toBe(true); // 21:00
+  });
+
+  it("releases at the slot's hour", () => {
+    expect(releaseAt(at("2026-10-22T03:00:00Z"), "America/New_York", "story")?.toISOString()).toBe("2026-10-22T14:00:00.000Z");
+    expect(releaseAt(at("2026-10-22T14:30:00Z"), "America/New_York", "news")?.toISOString()).toBe("2026-10-22T16:00:00.000Z");
+    expect(releaseAt(at("2026-10-22T14:30:00Z"), "America/New_York", "waiting")).toBeNull();
+  });
+});

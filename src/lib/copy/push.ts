@@ -119,7 +119,7 @@ export const pushCopy = {
       saleBody: (post: string) => `${post}, on the US store.`,
     },
   },
-  /** Several of one kind from one job, or what waited the night, as one notification. */
+  /** Several of one kind from one job, or what was held for its morning slot, as one notification. */
   many: {
     newSet: { title: (setCount: number) => `${setCount} new sets are out`, body: (setNames: string) => `${setNames}.` },
     newPrecon: { title: (preconCount: number) => `${preconCount} new precons are out`, body: (preconNames: string) => `${preconNames}.` },

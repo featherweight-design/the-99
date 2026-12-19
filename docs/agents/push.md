@@ -16,7 +16,7 @@ This file holds what a reader of the code needs and the plan's decisions in one 
   `push_outbox` (one row per event per reader, written in the SAME transaction as the feed item it announces, from PR 3),
   and `user_prefs.push_kinds` / `push_kinds_declined`, which have `feed_kinds`' exact shape and rule (`isKindOn`,
   `nextFeedPrefs` are reused; `spare-request` is the one default-on kind). All three are purged with the account.
-- **Rules** (`src/lib/push/`, pure): `hold.ts` (21:00 to 09:00 in the DEVICE's zone; an unknown zone is judged as UTC),
+- **Rules** (`src/lib/push/`, pure): `hold.ts` (21:00 to 09:00 in the DEVICE's zone, and on to 10:00 or 12:00 for the later morning slots; an unknown zone is judged as UTC),
   `message.ts` (an item becomes a message; `collapse` is one per (kind, batch) live and one per kind on release; a spare
   request or a Wizards post is never collapsed), words in `src/lib/copy/push.ts` over `feedCopy.home`.
 
@@ -63,8 +63,8 @@ This file holds what a reader of the code needs and the plan's decisions in one 
   are read STRICTLY (`resolveFlagsStrict`): a failed override read leaves the reader's rows for the next run.
 - **Per reader**: the switch again (off abandons the row); a row over 24 hours old is stale and abandoned; the words come from
   `resolvePushItems`, and a row that no longer stands is abandoned. **Per device** (`planDevice`, pure, `plan.ts`): nothing inside
-  its held hours (21:00 to 09:00 in ITS zone); a LIVE push (one per kind and batch) for what arrived while it was not held; the
-  morning RELEASE (one per kind) for what arrived while it was; a spare request or a Wizards post never merged; a device that subscribed after an
+  its held hours (21:00 to 09:00 in ITS zone), nor an item before its morning slot (below); a LIVE push (one per kind and batch) for what arrived while it was not held; the
+  morning RELEASE (one per kind, at the item's slot) for what arrived while it was; a spare request or a Wizards post never merged; a device that subscribed after an
   event never hears of it. A row is SENT once every device the reader still has is done with it (`payload.done` lists them); a
   send that succeeded is recorded at once, so a later failure never repeats it.
 - **Send** (`send.ts`, the only caller of `web-push`, exact pin 3.6.7): VAPID-signed, TTL one day, NO `topic` (the push service keeps
@@ -187,7 +187,7 @@ A message carries `route`, `tag` (the kind, or the item's own key where it is ne
 
 The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbatim. Where they and the text above differ in wording, both are current.
 
-- **Push notifications** (`PUSH_ENABLED`; unset in production until Hugh turns it on; its About entry is `push`). Web push, the feed's six kinds, each with its own push tick (`user_prefs.push_kinds`, `feed_kinds`' shape and rule, `spare-request` on by default). The code is DORMANT unless `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are all set and well formed (`pushConfig`; Hugh sets them in Vercel himself, Production scope on BOTH projects, the private key Sensitive; `pnpm push:keys` prints a pair and touches nothing). A device is a `push_subscriptions` row; an event is a `push_outbox` row written in the SAME transaction as its feed item, never a send from inside `recordFeedItem`. Nothing is sent 21:00 to 09:00 in the device's zone (`hold.ts`); several of one kind from one job are one message, a spare request never (`message.ts`). `/api/cron/push-flush` (every 15 minutes; a request that queued a push also kicks a flush of that reader's rows with `after()`, `kick.ts`) sends the outbox through `web-push` (`flush.ts`, `send.ts`), the cron's run first queueing each subscribed reader's new sets and precons from `catalog_first_seen` itself (`catalog.ts`, the feed's own arrival rule): per device, a 404 or 410 deletes it, a transient failure retries next run. With the switch on, Home opens a landing's `push-card`/`push-combo` through the feed's card opener, strips them through `mirrorUrl` and closes every delivered notification, and the shell puts the Home slot's count on an installed app's icon (`push-landing.tsx`, `app-badge.tsx`). Proofs: `pnpm probe:push-subscriptions`, `pnpm probe:push-flush`. Plan `2026-10-22-push.md`.
+- **Push notifications** (`PUSH_ENABLED`; unset in production until Hugh turns it on; its About entry is `push`). Web push, the feed's six kinds, each with its own push tick (`user_prefs.push_kinds`, `feed_kinds`' shape and rule, `spare-request` on by default). The code is DORMANT unless `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are all set and well formed (`pushConfig`; Hugh sets them in Vercel himself, Production scope on BOTH projects, the private key Sensitive; `pnpm push:keys` prints a pair and touches nothing). A device is a `push_subscriptions` row; an event is a `push_outbox` row written in the SAME transaction as its feed item, never a send from inside `recordFeedItem`. Nothing is sent 21:00 to 09:00 in the device's zone, and what waited goes out in three morning slots (`hold.ts`, `slotOf` in `plan.ts`); several of one kind from one job are one message, a spare request never (`message.ts`). `/api/cron/push-flush` (every 15 minutes; a request that queued a push also kicks a flush of that reader's rows with `after()`, `kick.ts`) sends the outbox through `web-push` (`flush.ts`, `send.ts`), the cron's run first queueing each subscribed reader's new sets and precons from `catalog_first_seen` itself (`catalog.ts`, the feed's own arrival rule): per device, a 404 or 410 deletes it, a transient failure retries next run. With the switch on, Home opens a landing's `push-card`/`push-combo` through the feed's card opener, strips them through `mirrorUrl` and closes every delivered notification, and the shell puts the Home slot's count on an installed app's icon (`push-landing.tsx`, `app-badge.tsx`). Proofs: `pnpm probe:push-subscriptions`, `pnpm probe:push-flush`. Plan `2026-10-22-push.md`.
 
 ## Added by the seat push (Rule 0 revisions, item 6, PR 6a)
 
@@ -219,3 +219,19 @@ A Secret Lair drop's own heads-up (`src/lib/push/sale.ts`, `sale-enqueue.ts`), s
 - **The row's `created_at` is the send instant**, so the stamp, the stale window and a device's subscribe time are judged on the event. The flush resolves the post alone (`saleItemsQuery`) into an item holding the instants and the store's zone; the words are built per device (`sale-words.ts`, called from `planDevice` with the device's `push_subscriptions.time_zone`): the title leads with the hour ("Pre-queue opens at 11 a.m." or "On sale at 12 p.m."), in the device's zone unlabelled, or in the store's zone labelled ("at 8 a.m. PT") for the default `UTC` or a zone the runtime does not know, and a time on another day than the push takes its weekday. It lands on the post through its out route.
 - **Two constants**: `SALE_PUSH_LIVE` is true (the cron queues sale pushes; set it false to stop queueing, a row already queued still sends or is dropped; the whole push still stops with `PUSH_ENABLED`, which is a switch row, no deploy); `SALE_PUSH_IGNORES_HOLD` is true (Hugh, 2026-11-10): the sale push goes THROUGH the 21:00 to 09:00 hold, since a 9 a.m. PT sale is 6 a.m. in Hawaii and a held 8 a.m. PT pre-queue push would find the sale begun at 09:00 and be dropped (`exemptFromHold` in `plan.ts`; every other kind keeps the hold). Once-per-drop holds while the outbox row survives (pruned a week after `created_at`).
 - Proof: `sale.test.ts` (keys, the due rule, an edit before sending, the query shapes, the words, never merged with an announcement, both hold arms).
+
+## The morning slots (Hugh, 2026-12-19)
+
+The overnight hold used to release everything at 09:00, so a reader's morning was one burst (a Monday after game night could be
+six buzzes in a second). Held items now go out by slot, in the device's zone (`SLOT_HOURS` in `hold.ts`, `slotOf` in `plan.ts`):
+
+- **09:00, waiting on you**: spare request or offer, trade, spare share, a game to log, trade match, combo, and a Wizards post that
+  changes the rules (`postRank` = `RULES_RANK`).
+- **10:00, the week's story**: Card of the week and a set release. Card of the week goes up at 08:00 Central (09:00 Eastern); its
+  slot holds it to 10:00 there too, so it lands at 10:00 in every zone at or west of UTC-4; further east it is already past 10:00 and goes live.
+- **12:00, news**: price drop, new set, new precon, and every other Wizards post.
+
+A kind's hold runs from 21:00 to ITS slot's hour, so news that arrives at 10:30 also waits for noon, while a friend's ask after
+09:00 goes at once (`PER_DEVICE` is a share per kind, so a night's waiting news cannot crowd it out of a run). Until its slot an item's row is untouched (neither sent nor covered); at the slot, what waited is one message per
+kind, oldest first, posts last by rank, as before. Exempt kinds (seat notice, sale-time push) are unchanged; a sale-time push would take the 09:00 slot if it were ever held. "Release" collapse mode (one per kind) now means "held for its slot", which includes news that arrived after 09:00 and waited for noon. Rows waiting for a slot count as `held` in the flush report. The longest wait is
+21:00 to 12:00, inside the flush's 24-hour stale window. Audit: Claude Doc "Push notification timing audit".

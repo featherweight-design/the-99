@@ -7,7 +7,7 @@
  * DEVICE; a spare request's or a Wizards post's own key, so two asks or two posts never replace each other),
  * the item keys it stands for, and the card image where there is one.
  *
- * Collapse: `live` sends one per (kind, batch), `release` (what waited the night) one per kind. A spare request, a trade
+ * Collapse: `live` sends one per (kind, batch), `release` (what was held for its morning slot) one per kind. A spare request, a trade
  * and a Wizards post are never collapsed in either mode (each by its key: two friends' offers never fold into one push,
  * and a later post never replaces an earlier one on the device, #3894).
  */
