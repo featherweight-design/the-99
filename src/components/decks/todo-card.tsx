@@ -24,7 +24,7 @@ import { changeCount, type DraftState } from "../../lib/decks/draft-shape";
 import { useChangeCommander } from "./change-commander-context";
 import { AvailabilityGlyph } from "../ui/availability-marker";
 import { BusyEdge, waiting } from "../ui/pending-mark";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import type { PulledCard } from "../../lib/decks/pull-many";
 import { useMomentAnchor } from "../moments/moments-provider";
 import { footHasSegments, TodoFoot, type TodoFootFacts } from "./todo-foot";
