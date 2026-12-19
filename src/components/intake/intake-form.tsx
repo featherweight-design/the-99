@@ -249,23 +249,19 @@ export function IntakeForm({
   const pressPaid = submitting && sent ? sent.paid : paid;
   // THE PRESS ANSWERS AT ONCE. The submit is a Server Action that loads the pool before it
   // redirects, which takes seconds on a slow connection; `submitting` is the transition's pending
-  // flag and flips with the press, before the round trip. The press then reads as the results
-  // panel's does while it reads (hairlined, greyed, its credit pill kept), and a paid press says
-  // Reading…, the panel's own word. An unpaid press keeps its words: they already say what it does,
-  // and a longer label would resize it. The same box either way (a 1px border in both, transparent
-  // when idle), so the press does not change size when it flips.
+  // flag and flips with the press, before the round trip. The press then waits as the results
+  // panel's press does (pending K1): its own fill and credit pill, the busy edge from `aria-busy`. A
+  // paid press says Reading…, the panel's own word, at a held width (`SteadyLabel`, K2); an unpaid
+  // press keeps its words (a free search is a list read, edge only). The box keeps its transparent
+  // 1px border either way, so the press does not change size when it flips.
   const shape = `inline-flex items-center justify-center gap-[10px] font-sans font-semibold rounded-[10px] text-[15px] whitespace-nowrap border border-solid ${pressPaid ? "pl-[7px] pr-[23px]" : "px-[23px]"}`;
-  // Waiting keeps the press's look (pending pattern K1): `aria-busy` draws the busy edge (globals.css). The paid read is a
-  // model call, so its words swap to "Reading…" at a held width (K2, Hugh 2026-12-19); the free search keeps its words.
   const submitClass = `${PRIMARY} ${shape} ${submitting ? "cursor-default" : "cursor-pointer"} border-transparent`;
   const press = (
     <>
       {pressPaid && (
         <span
           aria-hidden
-          className={`inline-flex items-center h-[32px] md:h-[30px] px-[10px] rounded-[7px] font-mono text-[11px] font-semibold ${
-            "text-[color:var(--bg)] bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]"
-          }`}
+          className="inline-flex items-center h-[32px] md:h-[30px] px-[10px] rounded-[7px] font-mono text-[11px] font-semibold text-[color:var(--bg)] bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]"
         >
           {copy.read.cost}
         </span>
@@ -279,7 +275,7 @@ export function IntakeForm({
   );
   // `aria-disabled`, not `disabled`: a disabled button drops the focus it was pressed with, and a
   // keyboard reader would land on the page body when a refusal returns the form. `submit` ignores a
-  // second press while one is in flight; `aria-busy` says why the press is greyed.
+  // second press while one is in flight; `aria-busy` draws the busy edge while it waits.
   const pressProps = { type: "submit" as const, "aria-disabled": submitting || undefined, "aria-busy": submitting || undefined };
 
   return (
@@ -400,7 +396,7 @@ export function IntakeForm({
         </Field>
 
         {/* Desktop: the submit closes the panel, its credit line beside it. Never disabled: a
-            blank submit searches. It greys only while a submit is in flight. */}
+            blank submit searches. It waits (busy edge) only while a submit is in flight. */}
         <div className="hidden md:flex items-center gap-[18px] pt-[20px] border-0 border-t border-solid border-[color:var(--border)]">
           <button {...pressProps} ref={deskPressRef} style={submitting && sent?.width ? { minWidth: sent.width } : undefined} aria-label={pressPaid ? (submitting ? `${copy.read.cost}. ${copy.read.actionPending}` : copy.read.pressAria) : undefined} aria-describedby={line ? lineDeskId : undefined} className={`${submitClass} h-[44px]`}>
             {press}

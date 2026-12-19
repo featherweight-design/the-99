@@ -17,7 +17,7 @@ export const FLOW_HEAD_TITLE = "m-0 min-w-0 truncate font-display text-[19px] fo
 /** What sits at the bar's far end (the file under review): mono 11px, faint. */
 export const FLOW_HEAD_ASIDE = "ml-auto min-w-0 truncate font-mono text-[11px] text-[color:var(--fg-faint)]";
 /** The flow's page titles at the swept scale (Settings' title): 22px, 28px from `md`. */
-export const FLOW_TITLE = "m-0 font-display text-[22px] font-bold leading-[1.2] text-[color:var(--fg)] md:text-[28px]";
+export { FLOW_TITLE } from "./flow-classes";
 /** A bare section head over tiles (no box): the deck box band's type, without its ground. */
 export const BARE_HEAD = "m-0 font-display text-[15px] font-semibold leading-[1.3] text-[color:var(--fg)] md:text-[17px]";
 

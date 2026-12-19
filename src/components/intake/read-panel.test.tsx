@@ -82,7 +82,7 @@ afterEach(() => {
 });
 
 describe("7d: reading", () => {
-  it("draws the steps and the hairlined press with its cost, offers no Stop and no line, and dims the results", () => {
+  it("draws the steps and the waiting press with its cost, and offers no Stop and no line", () => {
     draw({ kind: "pending", phase: "shortlist" }, { pool: 3445 });
     expect(panel().dataset.phase).toBe("reading");
     expect(text()).toContain(helpMeChooseCopy.read.pendingTitle);

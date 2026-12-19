@@ -3,7 +3,7 @@
 import { steadyFindings } from "./lib/steady-labels.mjs";
 
 // Buttons that hold their width by their own means (stacked labels in one grid cell).
-const OWN = new Set(["src/components/social/invite-new.tsx", "src/components/intake/intake-form.tsx"]);
+const OWN = new Set(["src/components/social/invite-new.tsx"]);
 
 const { files, findings } = await steadyFindings();
 const bare = findings.filter((f) => !OWN.has(f.path));

@@ -297,7 +297,7 @@ export function ReadPanel({
               aria-label={`${copy.read.cost}. ${copy.read.actionPending}`}
               className={`${buttonBase} ${PRIMARY} flex-auto md:flex-none border-0 cursor-default`}
             >
-              <span className={`${pillBase} font-semibold bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]`}>{copy.read.cost}</span>
+              <span className={`${pillBase} font-semibold text-[color:var(--bg)] bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]`}>{copy.read.cost}</span>
               {copy.read.actionPending}
             </button>
           </div>

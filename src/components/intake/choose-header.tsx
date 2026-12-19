@@ -1,6 +1,6 @@
 // The choose route's header: the way back, the title and its two subs. Shared by the page and its
 // loading screen, so the screen a reader waits on is the one the page then fills.
-import { FLOW_TITLE } from "../collection/review-parts";
+import { FLOW_TITLE } from "../collection/flow-classes";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 
@@ -15,7 +15,7 @@ export const RESULTS_GAP = "gap-[14px] md:gap-[18px]";
  * client module crosses as a client reference, not as the string.
  */
 export const RESULTS_COLUMN =
-  `flex flex-col ${RESULTS_GAP} w-full max-w-[1160px] mx-auto p-[16px_18px_24px] md:p-[0_40px_48px]`;
+  `flex flex-col ${RESULTS_GAP} w-full max-w-[1160px] mx-auto p-[16px_16px_24px] md:p-[0_40px_48px]`;
 
 export function ChooseHeader({
   back,
