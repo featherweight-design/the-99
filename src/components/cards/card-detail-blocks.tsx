@@ -61,7 +61,7 @@ export function ProxyDetail({ card }: { card: BrowseCard }) {
     >
       <div
         id="proxy-decks-heading"
-        className="font-mono text-[10px] tracking-[0.1em] uppercase"
+        className="font-mono text-[10px] tracking-[0.14em] uppercase"
         style={{ color: "var(--fg-faint)" }}
       >
         {c.heading}
@@ -111,7 +111,7 @@ export function BracketFactsDetail({ card }: { card: BrowseCard }) {
       style={{ background: "var(--bg)", border: "1px solid var(--border)" }}
     >
       <h3
-        className="font-mono text-[9.5px] md:text-[10px] uppercase tracking-[0.14em] mb-[10px]"
+        className="font-mono text-[10px] uppercase tracking-[0.14em] mb-[10px]"
         style={{ color: "var(--fg-faint)" }}
       >
         {cardMarkCopy.modalHeading}
@@ -209,7 +209,7 @@ export function ReceiptHeading({ owned, onEditCopies, link = null }: { owned: nu
   const c = availabilityCopy.collection;
   const heading = (
     <div
-      className="font-mono text-[10px] tracking-[0.1em] uppercase"
+      className="font-mono text-[10px] tracking-[0.14em] uppercase"
       style={{ color: "var(--fg-faint)" }}
     >
       {c.detailHeading}
@@ -362,7 +362,7 @@ export function AvailabilityDetail({
           <div className="mt-[14px] flex items-center justify-between gap-[12px]">
             <div
               id="availability-claims-heading"
-              className="font-mono text-[10px] tracking-[0.1em] uppercase"
+              className="font-mono text-[10px] tracking-[0.14em] uppercase"
               style={{ color: "var(--fg-faint)" }}
             >
               {c.detailClaimsHeading}

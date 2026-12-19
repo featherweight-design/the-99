@@ -18,7 +18,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { unhideCommanderAction } from "../../app/commanders/actions";
 import { hideCommanderCopy } from "../../lib/copy/commander-explained";
 import { announceCommanderCountsStale } from "./counts-event";
-import { RefusalToast } from "./hide-commander";
+import { MutationError } from "../ui/mutation-error";
 
 /** `hidden`: the Undo row stands. `refused`: it stands with no button, its undo refused. `back`: undone, drawn as a row. */
 export type StandingState = "hidden" | "refused" | "back";
@@ -217,14 +217,24 @@ export function useStandingHides<T extends { slug: string }>() {
     [entries],
   );
 
-  const toast: ReactNode = refusal ? (
-    <RefusalToast
-      key={refusal.text}
-      title={refusal.text}
-      onDone={() => setRefusal(null)}
-      onRetry={() => hide(refusal.press)}
-    />
-  ) : null;
+  // A refused hide: the row is back where it was, so the line goes under it (error placement W3), with Try again.
+  const refusedLine = useCallback(
+    (slug: string): ReactNode =>
+      refusal && refusal.press.slug === slug ? (
+        <div className="flex flex-wrap items-baseline gap-x-[10px] px-[2px]">
+          <MutationError message={refusal.text} />
+          <button
+            type="button"
+            onClick={() => hide(refusal.press)}
+            className="min-h-[32px] cursor-pointer border-0 bg-transparent p-0 text-[12px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2"
+          >
+            {hideCommanderCopy.retry}
+          </button>
+        </div>
+      ) : null,
+    [refusal, hide],
+  );
+  const toast: ReactNode = null;
 
-  return { hide, undo, restore, standing, register, toast };
+  return { hide, undo, restore, standing, register, toast, refusedLine };
 }

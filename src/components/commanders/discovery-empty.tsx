@@ -166,7 +166,7 @@ function FloorState({
         <Hairline />
       </div>
 
-      <h2 className="font-display m-0 mb-[10px] text-[18px] font-semibold text-[color:var(--fg)]">
+      <h2 className="font-display m-0 mb-[10px] text-[19px] font-semibold text-[color:var(--fg)]">
         {heading}
       </h2>
 

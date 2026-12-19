@@ -549,7 +549,9 @@ export function CardModal({
   const footQueued = useRef(0);
   const footPress = useRef(0);
   const footConfirmed = useRef<string | null>(null);
+  const [footFailed, setFootFailed] = useState(false);
   const chooseFromFoot = (id: string | null) => {
+    setFootFailed(false);
     if (footQueued.current === 0) footConfirmed.current = wantedId;
     footQueued.current += 1;
     const press = ++footPress.current;
@@ -565,6 +567,7 @@ export function CardModal({
       if (!out?.ok) {
         if (press === footPress.current) onWantedChange(footConfirmed.current);
         setAnnouncement(wishlistPrintingCopy.failed);
+        if (press === footPress.current) setFootFailed(true);
         return;
       }
       // The line is gone when the collection already holds the want: no printing stands.
@@ -1118,7 +1121,7 @@ export function CardModal({
     ? wishlistPrintingView({ cardName: card.name, printings: [...card.printings, ...others], wantedId, previewId, prices: card.prices })
     : null;
   const panelFoot = footView && footView.count >= 2
-    ? <PanelWishlistFoot view={footView} onChoose={chooseFromFoot} />
+    ? <PanelWishlistFoot view={footView} onChoose={chooseFromFoot} failed={footFailed ? wishlistPrintingCopy.failed : null} />
     : null;
   const strip = hasStrip
     ? (paddles: boolean) => (

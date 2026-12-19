@@ -21,6 +21,7 @@ export function CommandersList({
   hideSlot,
   hideProps,
   trailing,
+  afterRow,
   hrefFor,
   pickedThemes,
   dateFor,
@@ -40,6 +41,8 @@ export function CommandersList({
   hideProps?: (r: CommanderRowItem, i: number) => Hide;
   /** One last item after the rows (the reveal control). */
   trailing?: ReactNode;
+  /** Drawn under a row, inside its item: a refused hide's line (error placement W3). */
+  afterRow?: (r: CommanderRowItem) => ReactNode;
   /** The picked `Themes ▾` labels a row carries, which its sentence leads with. Absent, the shipped sentence. */
   pickedThemes?: (r: CommanderRowItem) => string[] | undefined;
   /** The Date added figure a row draws while the owned lane is ordered by it. Absent, or null for a commander nothing could date, the row draws none. */
@@ -105,6 +108,7 @@ export function CommandersList({
                 }}
               />
             )}
+            {afterRow?.(r)}
           </li>
         ))}
         {trailing ? <li>{trailing}</li> : null}

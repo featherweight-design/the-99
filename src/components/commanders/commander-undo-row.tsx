@@ -6,18 +6,14 @@
 
 import type { Ref } from "react";
 import { UndoShell } from "../ui/undo-row";
+import { MutationError } from "../ui/mutation-error";
 import { hideCommanderCopy } from "../../lib/copy/commander-explained";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 
-// The Undo board's `.merr`: one line under the row in `--danger`, 12px on 1.5, 6px above and 2px in. The board draws
-// it so, not as the deck builder's amber `MutationError`; README §2's "as the builder's" is the behavior (the
-// button goes, one line stands under the row), not its tone. The Hidden list's Undo row draws the same line.
+// A refused undo: the app's one error line under the row (error placement W3, MutationError's --warning), the Hidden
+// list's Undo row too. README §2 drew it in --danger before the Dec 5 error-placement ruling.
 function commanderUndoRefusedLine(message: string) {
-  return (
-    <p role="alert" className="pt-[6px] px-[2px] text-[12px] leading-[1.5] text-[color:var(--danger)]">
-      {message}
-    </p>
-  );
+  return <MutationError message={message} />;
 }
 
 /** The commander Undo row's shell, the Hidden list's too (the board draws both as `.urow`). */

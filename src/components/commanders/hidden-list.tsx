@@ -34,7 +34,7 @@ import { IdentityPips } from "./commander-art";
 import { CommanderUndoRow } from "./commander-undo-row";
 import { announceCommanderCountsStale } from "./counts-event";
 import { EyeOff } from "./eye-off";
-import { RefusalToast } from "./hide-commander";
+import { MutationError } from "../ui/mutation-error";
 
 /** `hidden`: drawn as the row. `back`: unhidden, the Undo row stands. `refused`: unhidden, its Undo refused. */
 export type HiddenRowState = "hidden" | "back" | "refused";
@@ -179,7 +179,7 @@ export function HiddenList({ rows: served }: { rows: HiddenRow[] }) {
           {copy.count(standing)}
         </p>
       ) : null}
-      <ul className="m-0 list-none flex flex-col gap-[8px] p-[12px_14px] sm:p-[16px_34px_34px] sm:max-w-[788px]">
+      <ul className="m-0 list-none flex flex-col gap-[8px] p-[12px_16px] sm:p-[16px_34px_34px] sm:max-w-[788px]">
         {rows.map((row) => {
           const state = states.get(row.oracleId) ?? "hidden";
           return (
@@ -205,18 +205,23 @@ export function HiddenList({ rows: served }: { rows: HiddenRow[] }) {
                   }}
                 />
               )}
+              {/* A refused unhide: the row is as it was, so the line goes under it (error placement W3). */}
+              {refusal && refusal.row.oracleId === row.oracleId ? (
+                <div className="flex flex-wrap items-baseline gap-x-[10px] px-[2px]">
+                  <MutationError message={refusal.text} />
+                  <button
+                    type="button"
+                    onClick={() => unhide(refusal.row)}
+                    className="min-h-[32px] cursor-pointer border-0 bg-transparent p-0 text-[12px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2"
+                  >
+                    {hideCommanderCopy.retry}
+                  </button>
+                </div>
+              ) : null}
             </li>
           );
         })}
       </ul>
-      {refusal ? (
-        <RefusalToast
-          key={refusal.text}
-          title={refusal.text}
-          onDone={() => setRefusal(null)}
-          onRetry={() => unhide(refusal.row)}
-        />
-      ) : null}
     </>
   );
 }

@@ -601,7 +601,7 @@ export function CardModalSheet({
             aria-disabled={!onPrev}
             aria-label={cardCarouselCopy.prevAria}
             className={
-              "cursor-pointer text-[15px] text-[color:var(--fg-faint)]"
+              "cursor-pointer aria-disabled:cursor-default text-[15px] text-[color:var(--fg-faint)]"
               + (onPrev ? "" : " opacity-50")
             }
           >
@@ -617,7 +617,7 @@ export function CardModalSheet({
             aria-disabled={!onNext}
             aria-label={cardCarouselCopy.nextAria}
             className={
-              "cursor-pointer text-[15px] text-[color:var(--accent-text)]"
+              "cursor-pointer aria-disabled:cursor-default text-[15px] text-[color:var(--accent-text)]"
               + (onNext ? "" : " opacity-50")
             }
           >
@@ -646,7 +646,7 @@ function MetaCell({
       style={{ background: "var(--surface)" }}
     >
       <div
-        className="font-mono uppercase text-[9.5px] tracking-[0.12em]"
+        className="font-mono uppercase text-[10px] tracking-[0.14em]"
         style={{ color: "var(--fg-faint)" }}
       >
         {label}
@@ -833,7 +833,7 @@ function MobileSetRow({
       </span>
       <span className="min-w-0 flex-1">
         <span
-          className="block font-mono uppercase text-[9.5px] tracking-[0.12em]"
+          className="block font-mono uppercase text-[10px] tracking-[0.14em]"
           style={{ color: "var(--fg-faint)" }}
         >
           {pickerCopy.triggerLabel}

@@ -802,7 +802,7 @@ export function DiscoveryView({
           the rows run to the page edge without it, which clipped the right of
           every desktop row. `flex-1` so a zero state can centre in what the
           rack left. */}
-      <div className="flex flex-1 flex-col p-[12px_14px] sm:px-[34px] sm:pb-[34px] sm:pt-[14px]">
+      <div className="flex flex-1 flex-col p-[12px_16px] sm:px-[34px] sm:pb-[34px] sm:pt-[14px]">
         {/* State 1 sits ABOVE a full list, not in place of one: with no decks
             built the fit ranking is complete and only `Something new` is off. */}
         {!discovery.hasDecks ? <NoDecksBanner /> : null}
@@ -1086,6 +1086,7 @@ export function DiscoveryView({
                     }}
                   />
                   ) : null}
+                  {hides.refusedLine(item.slug)}
                 </li>
               ))}
 
