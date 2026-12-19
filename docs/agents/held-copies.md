@@ -43,6 +43,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 - `whereIs` (`src/lib/combos/near-combos.ts`) and `holdingDecks` already give this.
 - Lists only, never boxes or sleeves (the rule in `availability.ts`).
 - **Exception (Hugh, 2026-12-19): count-only surfaces.** Where a row has no room for a name, it draws the count-only capacity chip ("none free", "short 1", `nameless`), and card details says where the copy is. The Commander page (Role coverage, EDHREC synergy) and New deck's pick tiles are such surfaces (`design/design_handoff_the99_commander_page`, C1, C4). A card can sit in several decks, and these screens show the minimal state. The spoken label may still name the deck, because it takes no room.
+- **Exception: top-off rows** (Hugh, 2026-12-19, the same ruling). A held row draws the buy tag at a new copy's price and no deck name beside it, at either width; card details says where the copy is.
 - **Exception: deck search rows** (Hugh, 2026-12-19, keeping his 2026-12-12 row-width ruling). The row says *none free* and stops, because the deck name does not fit beside the Maybeboard press, above all on a phone. Its spoken sentence (`markerAria`) and card details still name the deck.
 
 **H7. A spare copy costs $0.**
@@ -50,7 +51,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 - Owned-first ordering (`byPreference`, and Any cards' 10% played rule in `byAnyCardsPreference`) applies to spare copies only.
 
 **H8. Hand-picked lists may show any held copy, but never select it by default.**
-- A list the player picks from by hand (the top-off list, deck search, Consider) may offer a held copy above the ceiling, with its deck named (H6; deck search names it only in its spoken sentence and card details).
+- A list the player picks from by hand (the top-off list, deck search, Consider) may offer a held copy above the ceiling, with its deck named where the surface has room (H6; deck search names it only in its spoken sentence and card details, the top-off row only in card details).
 - It never arrives already selected (`canSeed`, `src/lib/decks/last-slots.ts`).
 - Picking it is the player's call, the same as Pull it.
 - The same goes for an offer the player presses with its price shown: Help me choose's *Hit bracket N* may include a held copy over the ceiling in the set it buys.

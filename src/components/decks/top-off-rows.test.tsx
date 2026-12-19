@@ -92,7 +92,7 @@ describe("the Top off rows draw from props alone", () => {
 describe("a held copy", () => {
   const held = candidate({
     price: { cents: 359, asOf: new Date("2026-12-19T00:00:00Z") } as unknown as TopOffCandidateWithFacts["price"],
-    availability: { owned: 1, hard: 1, soft: 0, free: 0, claims: [{ id: "d2", name: "Tatyova", hard: true }] } as unknown as TopOffCandidateWithFacts["availability"],
+    availability: { owned: 1, hard: 1, soft: 0, free: 0, claims: [{ id: "d2", name: "Tatyova", mature: true }] } as unknown as TopOffCandidateWithFacts["availability"],
   });
   for (const isDesktop of [true, false]) {
     it(`draws the buy tag and no deck name (${isDesktop ? "desktop" : "phone"})`, () => {
