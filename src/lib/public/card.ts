@@ -132,7 +132,7 @@ export async function loadPublicCard(slug: string): Promise<PublicCardResult> {
 }
 
 /** A card not out yet: the earliest release date among its printings' sets, `2027-04-09`, or null while none is dated. */
-async function outOnQuery(oracleId: string): Promise<string | null> {
+export async function outOnQuery(oracleId: string): Promise<string | null> {
   const { rows } = await db.execute(sql`
     select min(s.released_at)::text as out_on from printings p join sets s on s.code = p.set_code where p.oracle_id = ${oracleId}`);
   const day = (rows[0] as { out_on: string | null } | undefined)?.out_on ?? null;

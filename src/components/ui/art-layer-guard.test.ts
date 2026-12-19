@@ -16,25 +16,17 @@ const ALLOWED: Record<string, { count: number; reason: string }> = {
   "tracker/icons.tsx": { count: 1, reason: "the tracker counters' official symbols drawn as a one-colour mask, not card art" },
   "sets/set-icon.tsx": { count: 2, reason: "a set symbol drawn as a mask, not card art" },
   "public/card-art.tsx": { count: 2, reason: "the public card and commander pages' card, front and back: the art the page exists to show, left unfaded as card details' is" },
-  "public/card-page.tsx": {
+  "public/page-shell.tsx": {
     count: 1,
-    reason: "the public card page's phone wash, the card's own art blurred: ArtLayer reaches lib/collection, which `check:public-reads` keeps off a public page",
+    reason: "the public pages' phone wash (card, commander and deck link share it since the alignment), the card's own art blurred: ArtLayer reaches lib/collection, which `check:public-reads` keeps off a public page",
   },
   "landing/hero-phone.tsx": {
     count: 2,
     reason: "the landing's hero phone: the commander art in a row and on the fanned cards, drawn static on a public page, where ArtLayer (it reaches lib/collection, which `check:public-reads` keeps off a public page) cannot go, as the public pages' own",
   },
-  "public/commander-page.tsx": {
-    count: 1,
-    reason: "the public commander page's phone wash, as the card page's: ArtLayer reaches lib/collection, which `check:public-reads` keeps off a public page",
-  },
   "release/release-fx.tsx": {
     count: 1,
     reason: "the release look's caustic light (Set release R12): a texture drawn once into a canvas data URL, not card art",
-  },
-  "public/deck-page.tsx": {
-    count: 1,
-    reason: "the public deck page's phone wash, the commander page's shell: ArtLayer reaches lib/collection, which `check:public-reads` keeps off a public page",
   },
 };
 

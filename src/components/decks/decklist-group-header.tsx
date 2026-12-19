@@ -27,6 +27,8 @@ interface DecklistGroupHeaderProps {
   noteEveryWidth?: boolean;
   /** Promotes the label to an h3 so a group can be a labelled landmark. */
   headingId?: string;
+  /** The promoted heading's level: 3 under a deck list, 2 where the head is a page's own section (the public pages). */
+  headingLevel?: 2 | 3;
   /** Gives the heading a −1 tabindex so a write can hand focus to it. The review
    *  page lands here after a restore: the group the row left names where the
    *  reader is, which a bare wrapper div would not. Off everywhere else — a
@@ -70,6 +72,7 @@ export function DecklistGroupHeader({
   noteColor = "var(--fg-locked)",
   noteEveryWidth = false,
   headingId,
+  headingLevel = 3,
   focusable = false,
   gapClause,
   autoCount = 0,
@@ -88,6 +91,7 @@ export function DecklistGroupHeader({
     : "font-sans md:font-display font-semibold text-[12.5px] md:text-[15px] m-0";
   const labelColor = gapClause && !diamond ? "var(--accent-text)" : "var(--fg)";
 
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <div
       className={`flex ${diamond ? "items-center pt-[18px] pb-[10px]" : "items-baseline mb-[6px] md:mb-[8px] md:pb-[7px] md:border-b md:border-b-[color:var(--border)] md:border-[color:var(--border)]"} ${note && noteEveryWidth ? "justify-start md:justify-between" : "justify-between"}`}
@@ -98,7 +102,7 @@ export function DecklistGroupHeader({
           // Labelled rather than left to its text content, so the count is part
           // of the one announcement — "Couldn't identify · 2" — instead of
           // arriving as a bare number from the sibling span.
-          <h3
+          <Heading
             id={headingId}
             tabIndex={focusable ? -1 : undefined}
             aria-label={count === null ? label : `${label} · ${count}`}
@@ -118,7 +122,7 @@ export function DecklistGroupHeader({
                 <Chevron kind="disclosure" open={toggle.open} className="text-[color:var(--fg-muted)]" />
               </button>
             ) : label}
-          </h3>
+          </Heading>
         ) : (
           <span className={labelClass} style={{ color: labelColor }}>
             {label}

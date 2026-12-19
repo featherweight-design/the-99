@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import type { PublicCommander } from "../../lib/public/commander";
 import { MOST_PLAYED_SHOWN, PublicCommanderPage, SIMILAR_SHOWN, THEMES_SHOWN } from "./commander-page";
+import { costWraps } from "./page-shell";
+import { spokenFullManaCost } from "../../lib/copy/card-surfaces";
 import { publicPagesCopy } from "../../lib/copy/public-pages";
 
 const link = (i: number) => ({ oracleId: `o-${i}`, name: `Card ${i}`, slug: `card-${i}-0000000000${String(i).padStart(2, "0")}`, imageUri: null });
@@ -10,7 +12,7 @@ const link = (i: number) => ({ oracleId: `o-${i}`, name: `Card ${i}`, slug: `car
 const zimone: PublicCommander = {
   oracleId: "4d2e9c53-1f0a-4b68-8e7d-0b3f2c9e6a41", name: "Zimone, Infinite Analyst", slug: "zimone-infinite-analyst-4d2e9c531f0a",
   manaCost: "{1}{G}{U}", colorIdentity: ["G", "U"], typeLine: "Legendary Creature — Human Wizard", oracleText: "Text.",
-  commanderLegal: true, imageUri: "https://cards.example/zimone.jpg", artCropUri: null, backImageUri: null, layout: "normal",
+  commanderLegal: true, outOn: null, printing: "FDN · 112", setCode: "fdn", imageUri: "https://cards.example/zimone.jpg", artCropUri: null, backImageUri: null, layout: "normal",
   state: "ok", rank: 203, deckCount: 11687,
   tags: Array.from({ length: 12 }, (_, i) => ({ slug: `t${i}`, label: `Theme ${i}`, count: 100 + i })),
   bracketCounts: { "1": 8, "2": 851, "3": 1141, "4": 102, "5": 9 },
@@ -20,7 +22,10 @@ const zimone: PublicCommander = {
   signature: Array.from({ length: 12 }, (_, i) => ({ ...link(i + 20), inclusion: 96.4 - i, synergy: 0.3 })),
 };
 
-const draw = (over: Partial<PublicCommander> = {}) => render(<PublicCommanderPage commander={{ ...zimone, ...over }} />);
+const story = { lore: null, wizards: { title: "Foundations: Episode 1", href: "https://magic.wizards.com/en/news/magic-story/x" } };
+
+const draw = (over: Partial<PublicCommander> = {}, withStory: typeof story | null = null) =>
+  render(<PublicCommanderPage commander={{ ...zimone, ...over }} story={withStory} />);
 
 describe("the public commander page", () => {
   it("draws the heading, identity and card-page link", () => {
@@ -62,7 +67,7 @@ describe("the public commander page", () => {
   it("draws inclusion as a whole percent and links each card to its own page", () => {
     draw();
     const first = within(screen.getByTestId("public-commander-most-played")).getAllByRole("link")[0];
-    expect(first.textContent).toBe("Card 2096%→");
+    expect(first.textContent).toBe("Card 2096%");
     expect(first.getAttribute("href")).toBe(`/card/${link(20).slug}`);
   });
 
@@ -117,8 +122,63 @@ describe("the public commander page", () => {
     expect(screen.getByRole("button", { name: /The Prismatic Bridge/ })).toBeTruthy();
   });
 
+  it("heads the page as the deck link does: kicker, name, the real mana symbols, type line", () => {
+    draw();
+    expect(screen.getByText(publicPagesCopy.commander.kicker)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).parentElement?.textContent).toContain(spokenFullManaCost("{1}{G}{U}"));
+    expect(screen.getByText("Legendary Creature — Human Wizard")).toBeTruthy();
+  });
+
+  it("names the pictured printing under the card, and none when nothing is pictured", () => {
+    const { unmount } = draw();
+    expect(screen.getByTestId("public-card-printing").textContent).toBe("FDN · 112");
+    unmount();
+    draw({ imageUri: null });
+    expect(screen.queryByTestId("public-card-printing")).toBeNull();
+  });
+
+  it("heads each section at level 2, under the page's h1", () => {
+    draw();
+    expect(screen.getByRole("heading", { level: 2, name: publicPagesCopy.commander.why })).toBeTruthy();
+    expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
+  });
+
+  it("adds the street date to the identity line of a commander not out yet", () => {
+    draw({ outOn: "2027-04-09" });
+    expect(screen.getByTestId("public-commander-identity").textContent).toBe("Simic · Out Apr 9, 2027");
+  });
+
+  it("draws The story after the prose and before On EDHREC, and after the absent or degraded note", () => {
+    const { unmount } = draw({}, story);
+    const ids = () => [...screen.getByTestId("public-commander-sections").children].map((el) => el.getAttribute("data-testid"));
+    expect(ids().slice(0, 3)).toEqual(["public-commander-why", "public-card-story", "public-commander-edhrec"]);
+    unmount();
+    const empty = { prose: null, rank: null, deckCount: null, tags: [], bracketCounts: {}, signature: [], similar: [] };
+    const absent = draw({ state: "absent", ...empty }, story);
+    expect(ids()).toEqual(["public-commander-absent", "public-card-story"]);
+    absent.unmount();
+    draw({ state: "degraded", ...empty }, story);
+    expect(ids()).toEqual(["public-commander-degraded", "public-card-story"]);
+  });
+
+  it("heads a two-faced commander with its front face and names the back under it", () => {
+    draw({ name: "Esika, God of the Tree // The Prismatic Bridge" });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Esika, God of the Tree");
+    expect(screen.getByTestId("public-commander-back-name").textContent).toContain("The Prismatic Bridge");
+  });
+
   it("names a colorless identity with no pips", () => {
     draw({ colorIdentity: [] });
     expect(screen.getByTestId("public-commander-identity").textContent).toBe("Colorless");
+  });
+});
+
+describe("costWraps: a cost too wide to sit beside the name", () => {
+  it("keeps five symbols beside the name and moves a longer cost or a split card's two halves under it", () => {
+    expect(costWraps(null)).toBe(false);
+    expect(costWraps("{2}{G}{G}{U}{U}")).toBe(false);
+    expect(costWraps("{W}{U}{B}{R}{G}")).toBe(false);
+    expect(costWraps("{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}")).toBe(true);
+    expect(costWraps("{G/U}{G/U} // {1}{G}{U}")).toBe(true);
   });
 });

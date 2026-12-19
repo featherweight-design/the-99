@@ -26,6 +26,8 @@ import { cardPagePath } from "./links";
 import { NotLegalMark } from "../cards/not-legal-mark";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 
+const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]";
+
 /** The type group the basics join (a group key from `groupByCardType`, drawn as its own header). */
 const LANDS: CardTypeGroup = "Lands";
 
@@ -38,7 +40,6 @@ const isView = (v: string): v is View => v === "list" || v === "card";
 const VIEW_KEY = "the99:public:deckView";
 const c = publicDeckCopy.page;
 
-const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]";
 
 /** A card's name, linked to its public page while the public pages answer. */
 function CardName({ card, links, className }: { card: PublicDeckCard; links: boolean; className: string }) {
@@ -173,5 +174,55 @@ export function PublicDeckList({ commanders, cards, links }: { commanders: Publi
         {basics.length > 0 && !groups.some(([label]) => label === LANDS) ? <Group label={LANDS} cards={[]} view={view} links={links} basics={basics} /> : null}
       </HoverPreviewProvider>
     </div>
+  );
+}
+
+/**
+ * A linked catalog card for the commander page's lists (alignment S5): name, art, its page's address, and what ends its
+ * row. The address comes precomputed: this is a client module and the page that draws it is a server one, so no function
+ * crosses between them.
+ */
+export type PublicLinkCard = { oracleId: string; name: string; href: string; imageUri: string | null; end?: string | null };
+
+function LinkRow({ card }: { card: PublicLinkCard }) {
+  const preview = usePreviewRow(card.imageUri);
+  return (
+    <li {...preview} className="flex">
+      {/* The whole row is the link, so the keyboard ring goes round the row (focus rule: the drawn shape, radius 7). */}
+      <a href={card.href} className={`${ROW_SHELL} min-h-[34px] w-full min-w-0 bg-[color:var(--surface-rail)] px-[9px] py-[7px] text-[color:var(--fg)] no-underline hover:bg-[color:var(--elevated-hover)] ${RING}`}>
+        <span className="min-w-0 flex-auto overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px]">{card.name}</span>
+        {card.end ? <span className="flex-none font-mono text-[11.5px] tabular-nums text-[color:var(--fg-muted)]">{card.end}</span> : null}
+      </a>
+    </li>
+  );
+}
+
+/** S5: the deck list's rows (two columns from `md`, the art on hover), each opening the card's public page. */
+export function PublicLinkRows({ cards, testId }: { cards: PublicLinkCard[]; testId?: string }) {
+  return (
+    <HoverPreviewProvider className="flex flex-col">
+      <ul data-testid={testId} className="m-0 flex list-none flex-col gap-[3px] p-0 md:grid md:gap-x-[20px] md:gap-y-[4px]" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }}>
+        {cards.map((x) => <LinkRow key={x.oracleId} card={x} />)}
+      </ul>
+    </HoverPreviewProvider>
+  );
+}
+
+/** S5: the deck list's Cards-view tiles, each opening that commander's public page. The tile itself is the link. */
+export function PublicLinkTiles({ cards, testId }: { cards: PublicLinkCard[]; testId?: string }) {
+  return (
+    <ul data-testid={testId} className="m-0 grid list-none grid-cols-2 gap-[12px] p-0 md:grid-cols-[repeat(auto-fill,minmax(178px,1fr))] md:gap-[20px]">
+      {cards.map((card) => (
+        <li key={card.oracleId} className={`flex flex-col ${TILE_FIELD}`}>
+          <a href={card.href} aria-label={card.name} className={`${TILE_SHELL_SCALED} relative bg-[color:var(--surface)] no-underline [border:1px_solid_var(--border)] transition-colors md:hover:[border:1px_solid_var(--border-strong)] ${RING}`}>
+            <span className={`relative block w-full overflow-hidden ${TILE_ART_CLIP_SCALED}`} style={{ aspectRatio: TILE_ART_RATIO, background: "var(--surface-sunken)" }}>
+              {card.imageUri ? <FadingImg src={card.imageUri} alt="" decoding="async" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-center" /> : null}
+              <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" />
+            </span>
+            <CardTileCaption meta={null} name={card.name} nameHidden />
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
