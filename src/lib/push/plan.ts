@@ -5,19 +5,48 @@
  * - A device that subscribed AFTER an event never hears of it: such a row is covered without sending.
  * - Inside the device's held hours (21:00 to 09:00 in ITS zone) nothing goes and nothing is covered: the rows wait. Except a kind the
  *   hold does not apply to (`heldKind`: the seat notice), which is sent live at any hour; `held` still says the device is inside its hours.
- * - Outside them, rows that arrived while the device was NOT held are sent LIVE (one message per kind and batch) and rows that
- *   arrived during the held hours are sent as the morning RELEASE (one per kind). A spare request or a Wizards post is never merged.
+ * - Each item's hold ends at its morning slot (`slotOf`, Hugh 2026-12-19): 09:00 for what a friend is waiting on, 10:00 for the
+ *   week's story, 12:00 for news. Until then its row waits, untouched, even when the device is past 09:00.
+ * - From its slot, a row that arrived outside its held hours is sent LIVE (one message per kind and batch) and one that arrived
+ *   inside them goes in that slot's morning RELEASE (one per kind). A spare request or a Wizards post is never merged.
  *   Sends go oldest news first, so the newest notification of a tag is the last one the device shows; Wizards posts go last,
  *   lowest rank first, so a rules post lands on top (`postRank`, #3894).
  */
-import { heldKind, isHeld } from "./hold";
+import { heldKind, isHeld, type Slot } from "./hold";
 import { validTimeZone } from "../time/zoned";
-import { isSaleItem, messagesFor, postRank, type PushItem, type PushMessage } from "./message";
+import { isSaleItem, messagesFor, postRank, RULES_RANK, type PushItem, type PushMessage } from "./message";
 import { SALE_PUSH_IGNORES_HOLD } from "./sale";
 
 /** An item the hold does not apply to: a kind exempt from it (the seat notice), or a drop's sale push (Hugh, 2026-11-10) (`SALE_PUSH_IGNORES_HOLD`). `ignoresHold` is a parameter only so a test can pin both arms. */
 export const exemptFromHold = (item: PushItem, ignoresHold: boolean = SALE_PUSH_IGNORES_HOLD): boolean =>
   !heldKind(item.kind) || (isSaleItem(item) && ignoresHold);
+
+/**
+ * The morning slot a held item goes out in (Hugh, 2026-12-19; audit doc "Push notification timing audit"):
+ * - `waiting` (09:00): a friend is waiting on the reader (spare request or offer, trade, spare share), a game to log, what the
+ *   reader's own use of the app found (trade match, combo), and a Wizards post that changes the rules (`RULES_RANK`).
+ * - `story` (10:00): Card of the week and a set release, so the week's story has the screen to itself. Card of the week goes up
+ *   at 08:00 Central, which is 09:00 Eastern: its 10:00 slot holds it there too, so it lands at 10:00 across the Americas.
+ * - `news` (12:00): price drops, new sets and precons, and every other Wizards post.
+ * A kind the hold does not apply to (seat notice, sale-time push) never reaches here as held.
+ */
+export function slotOf(item: PushItem): Slot {
+  if (postRank(item) === RULES_RANK) return "waiting";
+  switch (item.kind) {
+    case "lore":
+    case "release":
+      return "story";
+    case "price-drop":
+    case "new-set":
+    case "new-precon":
+    case "wizards-news":
+    case "secret-lair":
+    case "commander-decklists":
+      return "news";
+    default:
+      return "waiting";
+  }
+}
 
 export type OutboxRow = { id: string; itemKey: string; createdAt: Date };
 export type Device = { id: string; createdAt: Date; timeZone: string };
@@ -33,8 +62,13 @@ export type DevicePlan = {
 
 export function planDevice(rows: readonly OutboxRow[], items: ReadonlyMap<string, PushItem>, device: Device, now: Date): DevicePlan {
   const held = isHeld(now, device.timeZone);
-  // Inside the held hours only the exempt kinds are planned; the rest wait, untouched.
-  const planned = held ? rows.filter((row) => { const item = items.get(row.id); return item !== undefined && exemptFromHold(item); }) : rows;
+  // Inside the held hours only the exempt kinds are planned; the rest wait, untouched. After 09:00 an item whose slot has
+  // not come yet (10:00, 12:00) waits the same way.
+  const planned = rows.filter((row) => {
+    const item = items.get(row.id);
+    if (held) return item !== undefined && exemptFromHold(item);
+    return item === undefined || exemptFromHold(item) || !isHeld(now, device.timeZone, slotOf(item));
+  });
   if (held && planned.length === 0) return { sends: [], covered: [], held: true };
   const covered: string[] = [];
   const live: PushItem[] = [];
@@ -48,7 +82,7 @@ export function planDevice(rows: readonly OutboxRow[], items: ReadonlyMap<string
     if (!item) continue;
     rowOf.set(item.key, row);
     itemOf.set(item.key, item);
-    (!exemptFromHold(item) && isHeld(row.createdAt, device.timeZone) ? waiting : live).push(item);
+    (!exemptFromHold(item) && isHeld(row.createdAt, device.timeZone, slotOf(item)) ? waiting : live).push(item);
   }
   // A drop's words are in the device's own zone; the default `UTC` is a device that never said, so it reads the store's.
   const zone = device.timeZone !== "UTC" && validTimeZone(device.timeZone) ? device.timeZone : null;
