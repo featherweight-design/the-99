@@ -44,6 +44,8 @@ export function HeldPullToast({ sourceDeckId, askingDeckId, deckName, pulled, on
     try {
       const result = await undoPullCardsFromDeck(sourceDeckId, askingDeckId, pulled);
       setPhase(result.ok ? "undone" : { refused: result.message });
+      // Undo leaves with the undone receipt: the reader stays on the toast, at its close button, not the page's top.
+      if (result.ok) requestAnimationFrame(() => ref.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true }));
     } catch (e) {
       captureClientError("deck.pull-held-undo", e);
       // The answer was lost: say it was refused rather than claim the cards are back.

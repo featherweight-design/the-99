@@ -220,7 +220,8 @@ export const availabilityCopy = {
       /** `buy`: what second copies of those cards would cost, already formatted. */
       body: (buy: string) => `Pull them, or buy copies for ${buy}.`,
       press: "Pull these",
-      pressAria: (cardCount: number, deck: string) => `Pull ${cardCount} cards from ${deck}`,
+      pressAria: (cardCount: number, deck: string) =>
+        cardCount === 1 ? `Pull 1 card from ${deck}` : `Pull ${cardCount} cards from ${deck}`,
       /** The press threw (a network or database failure): nothing moved, and the row stays. */
       failed: "We couldn’t pull those. Nothing moved.",
       /** The receipt counts only what moved (P2). */
