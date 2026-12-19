@@ -18,6 +18,7 @@ import type { FitDeck, FitsRead } from "../../lib/swaps/fits";
 import { fitsCounts } from "../../lib/swaps/fits-counts";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { ModalChrome } from "../decks/receipt-modal";
+import { useFitsMaybe } from "./fits-maybe";
 import { colorsOf, FitsHolds, FitsPlate, FitsRows, FitsStapleNote } from "./fits-rows";
 import { Crown } from "../ui/crown";
 import { SheetLoading } from "../ui/sheet-loading";
@@ -170,6 +171,8 @@ export function useFitsList(card: BrowseCard, initial: FitsListSnapshot | null =
 
 export function FitsPicker({ card, onClose }: { card: BrowseCard; onClose: () => void }) {
   const { load, read, name, owned, freeNow, countsKnown, refused, add, noteFor, shown, holds, role, retry } = useFitsList(card);
+  // The free list's Maybeboard square (Maybeboard addendum-fits M6): the view's, with no read rows beside it.
+  const maybe = useFitsMaybe({ oracleId: card.oracleId, decks: read?.fits ?? [] });
 
   return (
     // The combo piece previews like a decklist name, raised above the sheet; it opens under the pointer that pressed it.
@@ -244,6 +247,9 @@ export function FitsPicker({ card, onClose }: { card: BrowseCard; onClose: () =>
             refused={refused}
             noteFor={noteFor}
             onAdd={(deck) => void add(deck)}
+            maybeFor={maybe.on}
+            onMaybe={(deck) => maybe.press(deck.id, "list")}
+            maybeRefused={maybe.refused}
           />
         ) : null}
 

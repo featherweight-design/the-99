@@ -42,6 +42,8 @@ export type FitDeck = {
    * deck; else null, and the row shows its need alone (R2).
    */
   reason: FitReason | null;
+  /** The card is on this deck's Maybeboard now (Maybeboard addendum-fits M5): its Maybeboard press opens lit. */
+  onMaybe?: boolean;
 };
 
 export type FitReason =
@@ -75,6 +77,8 @@ export type DeckRow = {
   identity: string[];
   holds: number;
   leads: boolean;
+  /** The card is on this deck's Maybeboard (Maybeboard addendum-fits M5). Optional: rows read before it carry none. */
+  on_maybe?: boolean;
   /** The deck's commander (or pair) synergy for the card: the order of the picker, never drawn (Q2). */
   synergy: number | string | null;
 };
@@ -122,6 +126,7 @@ export function shapeFits(
         ? { role, have: roleCounts.get(r.id) ?? 0, target: mix.cells[role].target }
         : null,
       reason: reasons.get(r.id) ?? null,
+      ...(r.on_maybe ? { onMaybe: true } : {}),
     });
   }
   return {
@@ -165,6 +170,7 @@ export async function loadFits(userId: string, oracleId: string, store: Store | 
         array(select distinct x from unnest(coalesce(cc.color_identity, '{}') || coalesce(pc.color_identity, '{}')) x) as identity,
         coalesce((select sum(dc.quantity) from deck_cards dc where dc.deck_id = d.id and dc.oracle_id = ${oracleId}::uuid), 0)::int as holds,
         (d.commander_oracle_id = ${oracleId}::uuid or d.partner_oracle_id is not distinct from ${oracleId}::uuid) as leads,
+        exists (select 1 from deck_maybe_cards m where m.deck_id = d.id and m.oracle_id = ${oracleId}::uuid) as on_maybe,
         case when d.partner_oracle_id is null then
           (select s.synergy from commander_support_cards s
             where s.commander_oracle_id = d.commander_oracle_id and s.oracle_id = ${oracleId}::uuid)

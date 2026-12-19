@@ -28,7 +28,7 @@ import { requireDeck } from "./read";
 /** Rows one deck's box holds: a signed-in owner cannot grow the table or the deck payload without bound. */
 export const MAYBE_LIMIT = 200;
 
-export const MAYBE_SOURCES = ["search", "details", "cuts", "suggested", "list"] as const;
+export const MAYBE_SOURCES = ["search", "details", "cuts", "suggested", "list", "fits"] as const;
 export type MaybeSource = (typeof MAYBE_SOURCES)[number];
 
 /** The reverse of a move, held by the client for the receipt's Undo. `addedAt` is an ISO instant (park and sendOut). */

@@ -1206,7 +1206,7 @@ export const deckMaybeCards = pgTable("deck_maybe_cards", {
   source: text("source").notNull(),
 }, (t) => [
   primaryKey({ columns: [t.deckId, t.oracleId] }),
-  check("deck_maybe_cards_source_check", sql`${t.source} in ('search', 'details', 'cuts', 'suggested', 'list')`),
+  check("deck_maybe_cards_source_check", sql`${t.source} in ('search', 'details', 'cuts', 'suggested', 'list', 'fits')`),
 ]);
 
 /**

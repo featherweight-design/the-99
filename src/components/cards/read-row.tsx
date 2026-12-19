@@ -15,11 +15,13 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { held } from "../ui/pending-mark";
 import { PreviewButton } from "../ui/preview-button";
 import { ArrowLabel } from "../ui/chevron";
+import { maybeCopy } from "../../lib/copy/maybe";
+import { MaybeMark } from "../decks/maybe-mark";
 
 const copy = swapToolsCopy.fits.read;
 
 /** What the reader did on this row, this visit. */
-export type RowAct = { kind: "swapped"; swapId: string } | { kind: "added"; toBuy: boolean } | null;
+export type RowAct = { kind: "swapped"; swapId: string } | { kind: "added"; toBuy: boolean } | { kind: "maybe" } | null;
 
 const markClass =
   "inline bg-transparent border-0 p-0 cursor-pointer text-left font-[inherit] text-[length:inherit] leading-[inherit] text-[color:var(--fg)] [border-bottom:1px_dotted_var(--accent)]";
@@ -41,7 +43,7 @@ export function Mark({ id, name, imageUri, onOpenCard, className = markClass }: 
 }
 
 export function ReadRow({
-  deckId, deckName, commanders, commanderIds = [], planSource, parts, cut, names, images = {}, readCard = null, cardName, freeNow, act, settled = false, changed = null, busy, refused, onSwap, onAdd, onOpenCard, inert = false,
+  deckId, deckName, commanders, commanderIds = [], planSource, parts, cut, names, images = {}, readCard = null, cardName, freeNow, act, settled = false, changed = null, busy, refused, refusedMessage = null, onSwap, onAdd, onMaybe, onOpenCard, inert = false,
 }: {
   deckId: string;
   deckName: string;
@@ -68,15 +70,20 @@ export function ReadRow({
   /** An action on any row is in flight: every action waits for it. */
   busy: boolean;
   /** This row's last press was refused, and how. */
-  refused: "swap" | "add" | "undo" | null;
+  refused: "swap" | "add" | "undo" | "maybe" | null;
+  /** A Maybeboard refusal's own words (the action's message), shown as the row's line. */
+  refusedMessage?: string | null;
   onSwap: () => void;
   onAdd: () => void;
+  /** Send to Maybeboard (or its undo): parks the card on this deck's Maybeboard, claims no copy. */
+  onMaybe?: () => void;
   onOpenCard: (oracleId: string) => void;
   /** The landing demo: the deck's name is text and the deck-page pointer is not drawn, so nothing leaves the page. */
   inert?: boolean;
 }) {
   const swapped = act?.kind === "swapped";
   const added = act?.kind === "added";
+  const parked = act?.kind === "maybe";
   const cutName = cut ? names[cut] ?? null : null;
   const toBuy = freeNow === 0;
   const artOf = (id: string) => (id === readCard ? null : images[id] ?? null);
@@ -95,8 +102,8 @@ export function ReadRow({
   ) : [commanders.join(" & "), plan].filter(Boolean).join(" · ");
   const actionBase =
     "inline-flex items-center justify-center h-[44px] rounded-[8px] px-[12px] text-[13px] leading-none whitespace-nowrap cursor-pointer border border-solid disabled:cursor-default aria-disabled:cursor-default md:h-[32px] md:rounded-[7px] md:text-[12.5px]";
-  const swapOff = added || !cut || settled || changed !== null;
-  const addOff = swapped || settled || changed !== null;
+  const swapOff = added || parked || !cut || settled || changed !== null;
+  const addOff = swapped || parked || settled || changed !== null;
   const detail = useCardDetailIfAny();
   // P3f: an older or missing Overview says so, and points at the deck page; a new Overview's tag says it instead.
   const sourceNote = changed === "overview" ? null
@@ -166,7 +173,7 @@ export function ReadRow({
             />
           </span>
           <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">
-            {swapped ? copy.cutNoteSwapped : added ? copy.cutNoteAdded : changed === "deck" ? copy.cutNoteChanged : settled ? null : copy.cutNote}
+            {parked ? null : swapped ? copy.cutNoteSwapped : added ? copy.cutNoteAdded : changed === "deck" ? copy.cutNoteChanged : settled ? null : copy.cutNote}
           </span>
         </div>
       ) : null}
@@ -212,12 +219,31 @@ export function ReadRow({
         >
           {act?.kind === "added" ? (act.toBuy ? copy.addedToBuy : copy.added) : toBuy ? copy.addOnlyToBuy : copy.addOnly}
         </button>
+        {onMaybe ? (
+          <button
+            type="button"
+            data-read-maybe
+            onClick={() => (busy ? undefined : onMaybe())}
+            disabled={(swapped || added || settled || changed !== null) && !parked}
+            {...held(busy)}
+            aria-pressed={parked}
+            aria-label={parked ? maybeCopy.onBoardAria(cardName) : maybeCopy.sendAria(cardName)}
+            className={`${actionBase} col-span-2 gap-[8px] ${parked
+              ? "bg-[color-mix(in_oklab,var(--accent)_18%,transparent)] border-[color:var(--accent)] text-[color:var(--accent-text)] font-semibold"
+              : swapped || added || settled || changed !== null
+                ? "bg-transparent border-[color:var(--border)] text-[color:var(--fg-locked)] opacity-50 font-medium"
+                : "bg-transparent border-[color:var(--border)] text-[color:var(--fg-muted)] font-medium"}`}
+          >
+            <MaybeMark size={15} />
+            <span>{parked ? maybeCopy.onBoard : maybeCopy.send}</span>
+          </button>
+        ) : null}
         {added ? (
           <p className="col-span-2 m-0 text-[12px] leading-[1.45] text-[color:var(--fg-muted)] md:flex-1 md:min-w-[200px]">{copy.addedNote(deckName)}</p>
         ) : null}
       </div>
 
-      {refused ? <MutationError message={refused === "swap" ? copy.swapRefused : refused === "add" ? swapToolsCopy.fits.addRefused : copy.undoRefused} /> : null}
+      {refused ? <MutationError message={refused === "maybe" ? refusedMessage ?? maybeCopy.error.fallback : refused === "swap" ? copy.swapRefused : refused === "add" ? swapToolsCopy.fits.addRefused : copy.undoRefused} /> : null}
     </article>
   );
 }

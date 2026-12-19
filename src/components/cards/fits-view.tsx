@@ -21,6 +21,7 @@ import { pressFitsReadAction, readFitsReadAction } from "../../lib/swaps/fits-re
 import type { FitsReadPanel } from "../../lib/swaps/fits-read-run";
 import { fitsCandidateKey, fitsCandidates, FitsViewDrawing } from "./fits-view-drawing";
 import { useFitsList, type FitsListSnapshot } from "./fits-picker";
+import { useFitsMaybe, type FitsMaybeOverlay } from "./fits-maybe";
 import type { RowAct } from "./read-row";
 
 const copy = swapToolsCopy.fits;
@@ -32,6 +33,8 @@ const read = copy.read;
  */
 export type FitsViewMemory = {
   acts: Record<string, RowAct>;
+  /** This visit's Maybeboard presses, by deck (`useFitsMaybe`), kept across a card opened over the view. */
+  maybe?: FitsMaybeOverlay;
   /** A write from this view is in flight. It outlives the view (a card opened over it), so the lock does too. */
   writing?: boolean;
   /** The decks a press was refused for as too many for one read (`tooBig`), while they still are. */
@@ -234,6 +237,15 @@ export function FitsView({
     }
   }
 
+  // The Maybeboard press (addendum-fits): one state per deck for the read rows and the free list, starting from
+  // the list as last read (`onMaybe`) and overlaid by this visit's presses.
+  const maybe = useFitsMaybe({
+    oracleId: card.oracleId,
+    decks: (list.read ?? panel?.fits)?.fits ?? [],
+    overlay: memory.maybe ?? {},
+    setOverlay: (update) => setMemory((m) => ({ ...m, maybe: update(m.maybe ?? {}) })),
+  });
+
   const actKey = (deckId: string) => `${panel?.view.stored?.readId ?? ""}:${deckId}`;
   const actOf = (deckId: string) => memory.acts[actKey(deckId)] ?? null;
   const setAct = (deckId: string, act: RowAct) =>
@@ -358,8 +370,10 @@ export function FitsView({
       foldOpen={foldOpen}
       busy={busy}
       writing={writing}
-      refused={refused}
-      actFor={actOf}
+      refused={refused ?? (maybe.refused?.where === "read" ? { deckId: maybe.refused.deckId, kind: "maybe", message: maybe.refused.message } : null)}
+      // A read row's Maybeboard press is the row's third act: lit when the card is on that deck's Maybeboard and the
+      // row has no Swap in or Add only of its own.
+      actFor={(deckId) => actOf(deckId) ?? (maybe.on(deckId) ? { kind: "maybe" } : null)}
       announced={announced}
       bodyReady={bodyReady}
       restored={restored !== null}
@@ -373,6 +387,9 @@ export function FitsView({
       onSwap={(deckId, cut, cutName) => void onSwap(deckId, cut, cutName)}
       onAddRead={(deckId, deckName) => void onAdd(deckId, deckName)}
       onAddFree={(deck) => void addFree(deck)}
+      onMaybe={maybe.press}
+      maybeFor={maybe.on}
+      maybeRefused={maybe.refused?.where === "list" ? maybe.refused : null}
     />
   );
 }
