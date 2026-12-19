@@ -27,7 +27,7 @@ is scaffolding, not product, and is excluded.
 
 ## Component: ProseSection ("Why this commander")
 
-New section on `/commanders/[slug]`, between the Fit Hero and The Pool.
+New section on `/commanders/[slug]`, after the Fit Hero. Superseded in part by `design_handoff_the99_commander_page` (2026-12-19): it is a DeckBox, The Pool is gone and its fact is this box's foot (K3).
 
 ### Section container
 
@@ -577,7 +577,7 @@ anything to say.
 | 1 — full | prose present, per-user figures present | detail: heading + sentence 1 `--fg-body` + sentences 2–3 `--fg-muted`. Home card: sentence 1, clamped to 2 lines | prose string, `edhrecOwnedCount`, `edhrecTotal`, committed count + first deck, weakest role |
 | 2 — prose absent | prose `null`, figures present | detail: heading + sentences 2–3 only, **no note, no skeleton, no reserved height**. Home card: **no paragraph element** | figures only |
 | 3 — figures absent | prose present, no per-user figures | detail: heading + sentence 1 only. Home card: sentence 1, clamped | prose string |
-| 4 — nothing to say | prose `null` **and** no figures | **section unmounts** — no heading, no gap; The Pool follows the Fit Hero at the shipped 32px/16px gap | — |
+| 4 — nothing to say | prose `null` **and** no figures | the box keeps its head and draws the pool line as its body (K3); with no pool line either, it unmounts | — |
 | Loading | — | not a state (stored column, read with the commander) | — |
 | Error | — | not a state (a failed generation is `null` = state 2) | — |
 

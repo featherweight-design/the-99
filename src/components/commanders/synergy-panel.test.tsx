@@ -137,16 +137,6 @@ describe("SynergyPanel", () => {
     expect(list.scrollTop).toBe(0);
   });
 
-  // Reachable only because FacetStrip keeps a zero-count pill selectable.
-  it("says the facet is empty when its pill is selected and it holds no rows", () => {
-    wrap(<SynergyPanel {...props} cards={make(20, "land")} width="desktop" />);
-    fireEvent.click(
-      screen.getByRole("radio", { name: synergyCopy.facet.itemAria("Artifacts", "0") }),
-    );
-    expect(screen.getByText(synergyCopy.facet.empty("Artifacts"))).toBeInTheDocument();
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
-  });
-
   // The pill reads "All", but the disclosure copy puts the label in a sentence.
   // Substituting the pill's own label there produced "Show all 30 All", and the
   // aria template appends "cards" of its own, so the prose noun cannot simply

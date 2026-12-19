@@ -2,7 +2,8 @@
 // SynergyRow — one row in the commander's synergy card list.
 //
 // Desktop geometry: ownership dot 7px · name (flex:auto) · type 150px · synergy 64px · inclusion 46px · toggle 34×34
-// Phone geometry: ownership dot · name · toggle 44×44; meta line under the name (synergy pts + edhrec %)
+// Phone geometry: ownership dot · name · availability 88px · toggle 44×44; meta line under the name (synergy pts +
+// edhrec %). The availability column is the commander page R2's C2: one chip, never on the meta line.
 //
 // Single responsive tree — no md:hidden / hidden md:block pairs that duplicate the DOM.
 // The phone meta line (genuinely absent on desktop) is the one exception, marked md:hidden.

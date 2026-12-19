@@ -513,6 +513,11 @@ export function CoverageSection({
   }
 
   const isDesktop = width === "desktop";
+  // The box's count: each owned card once, however many roles it fills (a card can be ramp and draw). Summing
+  // `roleCounts` counted such a card once per role. The role lists hold every card, so their ids are the count;
+  // with no lists to read, the sum is all there is.
+  const listedIds = new Set(ROLE_ORDER.flatMap((role) => roleCards[role].map((card) => card.oracleId)));
+  const ownedInRoles = listedIds.size > 0 ? listedIds.size : ROLE_ORDER.reduce((n, role) => n + roleCounts[role], 0);
   const sortMenu = (
           <OrderMenu<CoverageSortKey>
             value={sort}
@@ -536,7 +541,7 @@ export function CoverageSection({
           (`Sort · Most played ▾`, Decks › Stats and Consider draw the same) at every width. */}
       <DeckBoxBand
         title={recommendationsCopy.coverage.title}
-        count={recommendationsCopy.coverage.count(ROLE_ORDER.reduce((n, role) => n + roleCounts[role], 0))}
+        count={recommendationsCopy.coverage.count(ownedInRoles)}
         aside={isDesktop ? sortMenu : undefined}
       />
       <div className="px-[14px] pb-[16px] pt-[14px] md:px-[16px]">

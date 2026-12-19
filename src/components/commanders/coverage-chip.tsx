@@ -13,8 +13,8 @@
 //   showFigures=false: neither plate nor dash (panel note says it once)
 //   Phone row: --surface · 1px solid --border · radius 8px · min-height 44px · 0 12px · gap 9px
 //              dot 7px · name 13.5px --fg ellipsed · figure mono 11.5px --fg right-aligned tabular
-//   Desktop disclosure: dashed --border-strong chip · mono 11px --fg-faint (+N more) → --accent
-//   Phone disclosure:   full-width 44px dashed row · mono 12px --accent (Show all N)
+//   Disclosure, both widths: the accent underline link · sans 13px --accent-text (Show all N, Show 40 of N past the cap,
+//              Show fewer), hit area TOUCH_HIT_INLINE (commander page R1, K6)
 
 import type { RoleCard } from "../../lib/recs/score";
 import { CardDetailTrigger, cardDetailCopy, type Sibling } from "../cards/card-detail-provider";
@@ -281,8 +281,7 @@ export function CoverageRow({
 }
 
 // ── Disclosure ────────────────────────────────────────────────────────────────
-// Desktop: a dashed chip reading "+N more" (→ "Show fewer" when expanded).
-// Phone: a full-width 44px dashed row reading "Show all N" (→ "Show fewer").
+// Both widths: the accent underline link reading "Show all N" ("Show 40 of N" past the cap, "Show fewer" when expanded).
 
 export function CoverageDisclosure({
   width,
@@ -306,6 +305,11 @@ export function CoverageDisclosure({
   // Expanding reveals at most COVERAGE_EXPANDED_CAP cards; the rest print as an
   // inert count. "Show all N" would be a promise the control cannot keep, so
   // past the cap the accessible name says what will actually appear.
+  // The drawn words say the same: "Show 40 of 45" past the cap, "Show all N" under it.
+  const collapsedLabel =
+    total > COVERAGE_EXPANDED_CAP
+      ? recommendationsCopy.coverage.showCapped(String(COVERAGE_EXPANDED_CAP), n)
+      : recommendationsCopy.coverage.showAll(n);
   const collapsedAria =
     total > COVERAGE_EXPANDED_CAP
       ? recommendationsCopy.coverage.showCappedAria(String(COVERAGE_EXPANDED_CAP), n, role)
@@ -329,13 +333,13 @@ export function CoverageDisclosure({
         <span>
           {expanded
             ? recommendationsCopy.coverage.showFewer
-            : recommendationsCopy.coverage.showAll(n)}
+            : collapsedLabel}
         </span>
       </button>
     );
   }
 
-  // Desktop: dashed chip.
+  // Desktop: the same link, on the desktop's 30px line.
   return (
     <button
       type="button"
@@ -352,7 +356,7 @@ export function CoverageDisclosure({
       <span>
         {expanded
           ? recommendationsCopy.coverage.showFewer
-          : recommendationsCopy.coverage.showAll(n)}
+          : collapsedLabel}
       </span>
     </button>
   );

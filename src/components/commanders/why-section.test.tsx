@@ -56,6 +56,20 @@ describe("WhySection", () => {
     expect(screen.queryByRole("heading", { name: explainedCopy.prose.heading })).toBeNull();
   });
 
+  // Commander page R1, K3: The Pool folds into this box's foot.
+  it("draws the pool line as the box's foot under the paragraph", () => {
+    renderSection({ foot: "412 cards you own fit Sultai." });
+    expect(screen.getByText("412 cards you own fit Sultai.")).toBeInTheDocument();
+    expect(screen.getByText(/Kess decks tend to cast/)).toBeInTheDocument();
+  });
+
+  // With nothing else to say, the box still draws for the pool line, which becomes its body.
+  it("keeps the box for the pool line when it has nothing else to say", () => {
+    renderSection({ prose: null, edhrecOwnedCount: null, edhrecTotal: null, foot: "412 cards you own fit Sultai." });
+    expect(screen.getByRole("heading", { name: explainedCopy.prose.heading })).toBeInTheDocument();
+    expect(screen.getByText("412 cards you own fit Sultai.")).toBeInTheDocument();
+  });
+
   it("omits the gap sentence when every role is at its baseline", () => {
     renderSection();
     expect(screen.queryByRole("link")).toBeNull();

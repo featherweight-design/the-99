@@ -20,6 +20,8 @@ Breakpoint: `sm:` = 640px.
 
 ### Panel heading ("EDHREC Synergy")
 
+> Superseded by `design/design_handoff_the99_commander_page` (2026-12-19): the panel sits in a DeckBox headed "EDHREC synergy" with a mono count; the owned figure is flat in the box (K5). The table below is history.
+
 | Property | Mobile (390px) | Desktop |
 |----------|----------------|---------|
 | font-family | `var(--font-serif)` ('Cinzel', serif) | same |

@@ -312,16 +312,6 @@ export function SynergyPanel({
         </div>
       )}
 
-      {/* Empty facet state */}
-      {facetCount === 0 && (
-        <p
-          className="font-mono"
-          style={{ fontSize: 12, color: "var(--fg-locked)", padding: "12px 0" }}
-        >
-          {synergyCopy.facet.empty(facetLabel)}
-        </p>
-      )}
-
       {/* Card list */}
       {facetCount > 0 && (
         <HoverPreviewProvider>

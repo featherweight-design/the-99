@@ -141,9 +141,14 @@ export function WhySection({
       </div>
       )}
       {foot !== null ? (
-        <DeckBoxFoot>
-          <p className="m-0 font-mono text-[11.5px] text-[color:var(--fg-faint)]">{foot}</p>
-        </DeckBoxFoot>
+        // With no paragraph above it, the pool line is the body: a foot right under the band would stack two hairlines.
+        saysNothing ? (
+          <p className="m-0 px-[14px] py-[14px] font-mono text-[11.5px] text-[color:var(--fg-faint)] md:px-[16px]">{foot}</p>
+        ) : (
+          <DeckBoxFoot>
+            <p className="m-0 font-mono text-[11.5px] text-[color:var(--fg-faint)]">{foot}</p>
+          </DeckBoxFoot>
+        )
       ) : null}
     </DeckBox>
   );

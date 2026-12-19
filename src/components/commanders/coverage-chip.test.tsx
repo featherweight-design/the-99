@@ -338,7 +338,9 @@ describe("CoverageDisclosure", () => {
         onToggle={vi.fn()}
       />,
     );
-    expect(screen.getByText(/Show fewer/)).toBeInTheDocument();
+    const open = screen.getByRole("button", { name: /Show fewer/i });
+    expect(open.className).toContain("underline");
+    expect(open.className).not.toContain("dashed");
   });
 
   it("phone reads 'Show all N' with the count", () => {
@@ -356,9 +358,8 @@ describe("CoverageDisclosure", () => {
     expect(screen.getByText(/Show all 5/)).toBeInTheDocument();
   });
 
-  // Expansion stops at 40. A sighted reader sees the "+N more not shown" line
-  // as soon as the panel opens; the accessible name has to say it up front,
-  // because "Show all 52" is a promise the control cannot keep.
+  // Expansion stops at 40. "Show all 52" is a promise the control cannot keep, so
+  // the drawn words and the accessible name both say what it will show.
   it("announces the expansion cap, not the total, past 40 cards", () => {
     render(
       <CoverageDisclosure
@@ -373,6 +374,7 @@ describe("CoverageDisclosure", () => {
     expect(
       screen.getByRole("button", { name: "Show 40 of 52 ramp cards" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Show 40 of 52")).toBeInTheDocument();
   });
 
   it("shows 'Show fewer' and aria-expanded=true when expanded", () => {

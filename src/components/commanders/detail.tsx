@@ -96,8 +96,8 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps) 
         </p>
       )}
 
-      {/* Score row. On phone the figure and its denominator take the full content box,
-          so the rank clause drops to its own line rather than shrinking. */}
+      {/* Score row. The figure and its denominator take the full content box at every width; the rank clause is
+          in the box head's aside (commander page R1, K2). */}
       <div>
         <div className="flex items-baseline gap-[8px]">
           <span className="sr-only">

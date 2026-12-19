@@ -127,7 +127,6 @@ export const synergyCopy = {
     itemAria: (facet: string, cardCountText: string) => `${facet}, ${cardCountText} cards`,
     // Every facet count is post-exclusion, so an empty facet is a real state:
     // a commander whose enchantments are all owned role cards has none left.
-    empty: (facet: string) => `No ${facet} cards for this commander`,
   },
 
   // ── Surface A · disclosure ────────────────────────────────────────────

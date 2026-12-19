@@ -260,29 +260,16 @@ export const explainedCopy = {
   // Corrected: the default option is named for what the shipped sort actually is, and its
   // no-figures case is named honestly rather than papered over.
   coverageSort: {
-    triggerPrefix: "Order:",
+    /** The order menu's heading (commander page R1, K4: the app's `OrderMenu` pill, `Sort · Most played ▾`). */
     triggerAria: "Order the role lists",
 
     /** The shipped order, named for what byInclusionThenName does. */
     mostPlayed: {
       label: "Most played",
-      sub: "Highest EDHREC inclusion first.",
-      /** Same option, no figures to sort by: the panel is in pool order and says so, rather
-          than claiming a ranking it does not have. Selectable (it is the default and the
-          shipped behaviour) — only its sub-line changes. */
-      subNoFigures: "No EDHREC figures on this commander. The list is in collection order.",
     },
 
     availability: {
       label: "Availability",
-      /** FOUR buckets, in the severity order the sort runs in, using the four nouns
-          the availability vocabulary already ships. The two-bucket sentence this
-          replaces was true of a partition on `committedTo`, which could not tell a
-          brew's want from a sleeved claim.
-
-          No counts, per the standing rule: a sub-line above four panels cannot
-          count for any one of them. */
-      sub: "Free to use first, then wanted by a draft, then in use, then over-committed.",
     },
 
     /** One live-region message per settle, on CoverageSection's OWN aria-live="polite" node.
