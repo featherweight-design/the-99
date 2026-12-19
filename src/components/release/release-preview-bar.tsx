@@ -2,22 +2,19 @@
 // Set release R17: the admin preview bar on `/release/{code}/preview` (staging and production, admins only). It pins the
 // page to a stage, and so to a date, so a release can be checked before its street date and before EDHREC has the set.
 // The stage is a search param (C7): choosing one navigates, so the page under the bar is the server's page for that day.
-// The Announced stage joins once its addendum is approved (Gap 1). *Play the takeover* runs the release-day takeover
+// The Announced stage (addendum R2, A4) comes first; it has no release page, so it draws no takeover. *Play the takeover* runs the release-day takeover
 // again over this page, as often as asked, and never touches anyone's seen state (R17): its press only closes it.
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { releaseCopy } from "../../lib/copy/release";
-import type { PreviewStage } from "../../lib/releases/preview";
+import { PREVIEW_STAGES, type PreviewStage } from "../../lib/releases/preview";
 import type { ReleaseTakeoverView } from "../../lib/releases/takeover";
 import { ReleaseTakeover } from "./release-takeover";
 
 const c = releaseCopy.preview;
-const STAGES: { value: PreviewStage; label: string }[] = [
-  { value: "day0", label: c.stages.day0 },
-  { value: "day14", label: c.stages.day14 },
-];
+const STAGES: { value: PreviewStage; label: string }[] = PREVIEW_STAGES.map((value) => ({ value, label: c.stages[value] }));
 
 export function ReleasePreviewBar({ code, stage, asOf, takeover = null }: {
   code: string;

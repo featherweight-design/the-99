@@ -44,7 +44,10 @@ describe("the release page's day (C13, R17)", () => {
     expect(fitModeOn(NAU, previewAsOf(NAU, "day14"))).toBe("edhrec");
     expect(parsePreviewStage("day14")).toBe("day14");
     expect(parsePreviewStage(["day14"])).toBe("day0");
-    expect(parsePreviewStage("announced")).toBe("day0");
+    expect(parsePreviewStage("announced")).toBe("announced");
+    expect(parsePreviewStage("nope")).toBe("day0");
+    // A4: 18 days before the street date, at noon UTC.
+    expect(previewAsOf(NAU, "announced").toISOString()).toBe("2027-01-18T12:00:00.000Z");
   });
 });
 

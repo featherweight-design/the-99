@@ -81,7 +81,15 @@ export const releaseCopy = {
     kicker: "Preview · admins only",
     asOf: (date: string) => `As of ${date} · readers don’t see this page yet`,
     stageAria: "Preview stage",
-    stages: { day0: "Release day", day14: "Day 14" },
+    stages: { announced: "Announced", day0: "Release day", day14: "Day 14" },
+    /** The Announced stage (addendum R2, A4): what a reader meets that day, under these captions, then the line. */
+    announced: {
+      feed: "Home · What’s new",
+      precons: "Precons · Announced",
+      noPost: "No decklists post stored for this set yet.",
+      noRow: "This set isn’t in the catalog’s announced sets yet.",
+      line: (date: string) => `No release page yet. It opens on ${date}.`,
+    },
     takeover: "Play the takeover",
   },
   /** Home's release card and the push (R9, R11). */
