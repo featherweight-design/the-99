@@ -24,6 +24,10 @@ export const publicPagesCopy = {
     fine: "Have an invitation? Open the link in the email we sent you.",
   },
   card: {
+    /** Alignment R1 S2: the head's kicker, as the commander page's and the deck link's. */
+    kicker: "Card",
+    /** The facts box head. */
+    factsHead: "In Commander",
     facts: { identity: "Identity", rarity: "Rarity", commander: "Commander" },
     legal: "Legal",
     /** Shipped (the notices tag). A yes or no: the catalog does not say why. */

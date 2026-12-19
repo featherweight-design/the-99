@@ -28,6 +28,10 @@ export type PublicCommander = {
   typeLine: string;
   oracleText: string | null;
   commanderLegal: boolean;
+  /** Alignment R1 S6: a commander not out yet (`cards.unreleased`): its street date, read as the card page's `outOn`. */
+  outOn?: string | null;
+  /** Alignment R1 S7: the pictured printing as `SOC · 10`, as the card page names it under the card. */
+  printing?: string | null;
   imageUri: string | null;
   artCropUri: string | null;
   backImageUri: string | null;

@@ -175,3 +175,46 @@ export function PublicDeckList({ commanders, cards, links }: { commanders: Publi
     </div>
   );
 }
+
+/** A linked catalog card for the commander page's lists (alignment R1 S5): name, art, its page, and what ends its row. */
+export type PublicLinkCard = { oracleId: string; name: string; slug: string; imageUri: string | null; end?: string | null };
+
+function LinkRow({ card, href }: { card: PublicLinkCard; href: string }) {
+  const preview = usePreviewRow(card.imageUri, null);
+  return (
+    <li {...preview} className={`${ROW_SHELL} min-h-[34px] bg-[color:var(--surface-rail)] px-[9px] py-[7px] hover:bg-[color:var(--elevated-hover)]`}>
+      <a href={href} className={`min-w-0 flex-auto overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px] text-[color:var(--fg)] no-underline hover:underline ${RING}`}>{card.name}</a>
+      {card.end ? <span className="flex-none font-mono text-[11.5px] tabular-nums text-[color:var(--fg-muted)]">{card.end}</span> : null}
+    </li>
+  );
+}
+
+/** S5: the deck list's rows (two columns from `md`, the art on hover), each opening the card's public page. */
+export function PublicLinkRows({ cards, hrefOf }: { cards: PublicLinkCard[]; hrefOf: (slug: string) => string }) {
+  return (
+    <HoverPreviewProvider className="flex flex-col">
+      <ul className="m-0 flex list-none flex-col gap-[3px] p-0 md:grid md:gap-x-[20px] md:gap-y-[4px]" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }}>
+        {cards.map((x) => <LinkRow key={x.oracleId} card={x} href={hrefOf(x.slug)} />)}
+      </ul>
+    </HoverPreviewProvider>
+  );
+}
+
+/** S5: the deck list's Cards-view tiles, each opening that commander's public page. */
+export function PublicLinkTiles({ cards, hrefOf }: { cards: PublicLinkCard[]; hrefOf: (slug: string) => string }) {
+  return (
+    <ul className="m-0 grid list-none grid-cols-2 gap-[12px] p-0 md:grid-cols-[repeat(auto-fill,minmax(178px,1fr))] md:gap-[20px]">
+      {cards.map((card) => (
+        <li key={card.oracleId} className={`flex flex-col ${TILE_FIELD}`}>
+          <div className={`${TILE_SHELL_SCALED} relative bg-[color:var(--surface)] [border:1px_solid_var(--border)] transition-colors md:hover:[border:1px_solid_var(--border-strong)]`}>
+            <a href={hrefOf(card.slug)} aria-label={card.name} className={`relative block w-full overflow-hidden ${TILE_ART_CLIP_SCALED} ${RING}`} style={{ aspectRatio: TILE_ART_RATIO, background: "var(--surface-sunken)" }}>
+              {card.imageUri ? <FadingImg src={card.imageUri} alt="" decoding="async" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-center" /> : null}
+              <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" />
+            </a>
+            <CardTileCaption meta={null} name={card.name} nameHidden />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

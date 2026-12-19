@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicSectionHead } from "./page-shell";
 import { useState } from "react";
 
 import { publicPagesCopy } from "../../lib/copy/public-pages";
@@ -48,12 +49,9 @@ export function PublicPrintings({
   if (printings.length === 0) return null;
   const folds = !open && printings.length > PHONE_PRINTINGS;
   return (
-    <section aria-label={c.printings} data-testid="public-printings" className="mt-[28px] md:mt-[32px]">
-      <div className="flex items-baseline gap-[10px]">
-        <h2 className="m-0 font-mono font-normal text-[10.5px] tracking-[0.14em] uppercase text-[color:var(--fg-faint)]">{c.printings}</h2>
-        <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{capped ? c.printingsCapped : printings.length}</span>
-      </div>
-      <div className="mt-[12px] flex flex-wrap gap-[8px]">
+    <section aria-label={c.printings} data-testid="public-printings" className="mt-[18px] md:mt-[22px]">
+      <PublicSectionHead id="public-printings-head" title={c.printings} count={capped ? null : printings.length} sub={capped ? c.printingsCapped : undefined} />
+      <div className="flex flex-wrap gap-[8px]">
         {printings.map((p, i) => {
           const shown = marked && i === 0;
           return (
