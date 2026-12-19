@@ -1,0 +1,6 @@
+[
+{"id":"det-390","w":390,"h":844,"fix":{"tree":"prop"},"click":["text=Gargantos, the Endbringer >> nth=-1"]},
+{"id":"det-1300","w":1300,"h":900,"fix":{"tree":"prop"},"click":["text=Gargantos, the Endbringer >> nth=-1"]},
+{"id":"pub-390","w":390,"h":1400,"fix":{"tree":"prop","scene":"public"}},
+{"id":"pub-1300","w":1300,"h":1000,"fix":{"tree":"prop","scene":"public"}}
+]

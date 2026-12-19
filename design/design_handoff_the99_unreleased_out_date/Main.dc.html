@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:1650px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Out date on preview cards</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Follow-up to the fix that took the red "!" off preview cards (PR 3965, merged). A card not out yet now says when it comes out. Gargantos, the Endbringer (MDC, out Apr 9, 2027) from an announced decklist. Frames are rendered from current main.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px;max-width:1300px">
+<div style="display:flex;gap:14px;align-items:baseline"><span style="font:600 12px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 8px;flex:none">O1</span><p style="margin:0;font-size:16px;line-height:1.6;color:#D5D8E3">Card details: where a banned card says "! Not legal in Commander", a card not out yet says <b>Out Apr 9, 2027 · in 4 months</b>, in the same slot under the type line. Muted text, no mark: nothing is wrong with the card.</p></div>
+<div style="display:flex;gap:14px;align-items:baseline"><span style="font:600 12px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 8px;flex:none">O2</span><p style="margin:0;font-size:16px;line-height:1.6;color:#D5D8E3">Words match the Announced row on Precons: the date as <i>Apr 9, 2027</i> and the countdown as there (<i>in 30 days</i> up to 60 days, then <i>in 4 months</i>, <i>tomorrow</i>). Phone sheet first snap and desktop modal.</p></div>
+<div style="display:flex;gap:14px;align-items:baseline"><span style="font:600 12px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 8px;flex:none">O3</span><p style="margin:0;font-size:16px;line-height:1.6;color:#D5D8E3">Public card page: the Commander fact reads <b>Out Apr 9, 2027</b> where it said "Not legal". No countdown there: the page is cached and shared, so a count would go stale.</p></div>
+<div style="display:flex;gap:14px;align-items:baseline"><span style="font:600 12px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 8px;flex:none">O4</span><p style="margin:0;font-size:16px;line-height:1.6;color:#D5D8E3">The date is the earliest release date of the card's printings, read with the legality in the one detail read card details already makes. A card whose sets carry no date yet shows no line (as today).</p></div>
+<div style="display:flex;gap:14px;align-items:baseline"><span style="font:600 12px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 8px;flex:none">O5</span><p style="margin:0;font-size:16px;line-height:1.6;color:#D5D8E3">Once the card is out, the next catalog update clears it: the line goes and the card reads legal (or "! Not legal" if it was banned on arrival).</p></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Before the fix, now, and proposed (phone)</h2></div>
+<div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap">
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Before PR 3965 (your screenshot)</p></div>
+<img src="art/before.png" alt="Before PR 3965 (your screenshot)" style="width:390px;height:867px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The banned "!" on a card that is only not out yet.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Now (main)</p></div>
+<img src="art/od-base-det-390.webp" alt="Now (main)" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">No line at all.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">O1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed</p></div>
+<img src="art/od-prop-det-390.webp" alt="Proposed" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Out Apr 9, 2027 · in 4 months.</figcaption>
+</figure>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1650}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
