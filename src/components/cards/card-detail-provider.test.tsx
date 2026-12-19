@@ -2418,3 +2418,33 @@ describe("a list of printings", () => {
     await waitFor(() => expect(screen.getAllByTestId("phone-peek-next")[0].outerHTML).toContain("dmu-291.jpg"));
   });
 });
+
+// One card's printings side by side, as a set searched to one card lists them (Hugh's case: Nemata at #209, #308, #349). Every page lands on the same oracle id,
+// and under one mount key the modal never remounted, so the band stayed where the swipe left it (the carousel froze).
+describe("a list of one card's printings", () => {
+  const at = (n: string) => ({ setCode: "DMU", collectorNumber: n, imageUri: `https://cards.scryfall.io/dmu-${n}.jpg`, scryfallId: `s-dmu-${n}` });
+  const list = ["209", "308", "349"].map((n) => ({ oracleId: "o-sol", name: "Sol Ring", printing: at(n) }));
+  function Opener() {
+    const { open } = useCardDetail();
+    return <button type="button" onClick={() => open("o-sol", list, at("209"))}>open first</button>;
+  }
+
+  it("remounts the card on each page, landing on each printing in turn", async () => {
+    render(
+      <CardDetailProvider fetchCard={async () => SOL} prefetchCard={async () => SOL}>
+        <Opener />
+      </CardDetailProvider>,
+    );
+    await click(screen.getByText("open first"));
+    const first = await screen.findByRole("dialog");
+    await waitFor(() => expect(first.outerHTML).toContain("dmu-209.jpg"));
+    await click(footer(cardCarouselCopy.nextAria));
+    await waitFor(() => expect(screen.getAllByText("2 of 3")).not.toHaveLength(0));
+    const second = screen.getByRole("dialog");
+    expect(second).not.toBe(first);
+    await waitFor(() => expect(second.outerHTML).toContain("dmu-308.jpg"));
+    await click(footer(cardCarouselCopy.nextAria));
+    await waitFor(() => expect(screen.getAllByText("3 of 3")).not.toHaveLength(0));
+    await waitFor(() => expect(screen.getByRole("dialog").outerHTML).toContain("dmu-349.jpg"));
+  });
+});
