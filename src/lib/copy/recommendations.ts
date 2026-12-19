@@ -27,7 +27,9 @@ export const recommendationsCopy = {
   // ── Surface A · Role Coverage ─────────────────────────────────────────
   coverage: {
     /** The section's head. */
-    title: 'Role Coverage',
+    title: 'Role coverage',
+    /** The box's mono count (K4): every owned card the four roles draw. */
+    count: (cardCount: number) => `${cardCount} owned`,
     /** A role in a sentence ("No ramp cards in your pool"); the headings use `ROLE_SUBJECTS`. */
     roleNoun: { ramp: 'ramp', draw: 'draw', removal: 'removal', wipes: 'board wipe' } as const,
     owned: (count: number) => `${count} owned`,

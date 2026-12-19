@@ -24,7 +24,6 @@ import { useDiscardedScroll } from "../ui/scroll-reset";
 import { FacetStrip } from "./facet-strip";
 import { SynergyRow } from "./synergy-row";
 import { HoverPreviewProvider } from "../decks/hover-preview";
-import { ARROW_CLASS } from "../ui/chevron";
 
 // Resting cap: how many rows are visible before the disclosure is opened.
 const RESTING_CAP_DESKTOP = 10;
@@ -133,16 +132,11 @@ export function SynergyPanel({
   const siblings = cards.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri }));
 
   return (
-    <div>
+    <div className="flex flex-col">
       {/* Ownership headline bar — inner card */}
       <div
-        className="rounded-[10px] md:rounded-[12px]"
-        style={{
-          background: "var(--surface-raised)",
-          border: "1px solid var(--border)",
-          padding: isPhone ? "13px 14px" : "18px 20px",
-          marginTop: isPhone ? 0 : 16,
-        }}
+        // Flat in the box (commander page R1, K5): the figure line is the box's first fact, not a card inside a card.
+        style={{ marginTop: isPhone ? 0 : 14 }}
       >
         {isPhone ? (
           /* Phone: single line "{ownedCount} / {edhrecTotal} owned" — 9px bottom margin */
@@ -372,12 +366,7 @@ export function SynergyPanel({
           aria-expanded={expanded}
           aria-controls={listId}
           onClick={() => setExpanded((prev) => !prev)}
-          className="font-mono cursor-pointer w-full flex items-center justify-center gap-[8px] bg-transparent text-[color:var(--accent-text)] [border:1px_dashed_var(--border-strong)] rounded-[8px]"
-          style={{
-            height: 44,
-            fontSize: 12,
-            marginTop: 4,
-          }}
+          className="mt-[6px] flex min-h-[44px] cursor-pointer items-center self-start border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[30px]"
           aria-label={expanded ? showFewerName : showAllName}
         >
           {expanded ? (
@@ -386,7 +375,7 @@ export function SynergyPanel({
             <>
               {synergyCopy.disclosure.showAll(facetCountStr, facetLabel)}
               {/* Desktop only: trailing arrow glyph — canvas wins over README on this divergence */}
-              {!isPhone && <span aria-hidden="true" className={ARROW_CLASS}> →</span>}
+
             </>
           )}
         </button>

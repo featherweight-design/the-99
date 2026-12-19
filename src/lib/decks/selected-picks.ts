@@ -1,11 +1,13 @@
 // The new-deck screen's "Your picks": the synergy picks carried from the commander page in `?select=` (guided build, G9),
 // drawn with a name, an image and whether the reader owns a copy. Read-only; `createDeck` still checks every id it is given.
+import type { AvailabilitySummary } from "./availability";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, commanderScores } from "../../db/schema";
 import { resolveOwnedPrintings } from "../collection/owned-printings";
 
-export type SelectedPick = { oracleId: string; name: string; imageUri: string | null; owned: boolean };
+/** `availability`: an owned pick's claim picture, for its capacity chip (commander page R2, D1); absent reads as free. */
+export type SelectedPick = { oracleId: string; name: string; imageUri: string | null; owned: boolean; availability?: AvailabilitySummary | null };
 
 /** The picks in the order asked for; an id the catalog does not hold is dropped. A failed owned read marks every pick unowned (`resolveOwnedPrintings`). */
 export async function loadSelectedPicks(userId: string, oracleIds: string[]): Promise<SelectedPick[]> {

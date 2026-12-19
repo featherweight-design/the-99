@@ -11,6 +11,8 @@ import { CreditsText } from "../ui/credits-text";
 import { creditsCopy } from "../../lib/copy/credits";
 import type { GuidedChoice } from "../../lib/guided/choice";
 import type { SelectedPick } from "../../lib/decks/selected-picks";
+import { AvailabilityMarker } from "../ui/availability-marker";
+import { drawsMarker } from "../../lib/decks/availability";
 
 const copy = guidedBuildCopy.choice;
 
@@ -66,6 +68,10 @@ export function BuildChoice({ value, onChange, commander, picks, commanderHref, 
                   : <span aria-hidden className="block aspect-[63/88] w-[64px] rounded-[4px] bg-[color:var(--elevated)]" />}
                 <span className="line-clamp-2 font-mono text-[9.5px] leading-[1.35] text-[color:var(--fg-muted)]">{p.name}</span>
                 {!p.owned && <span className="font-mono text-[9.5px] text-[color:var(--warning)]">{copy.picks.buy}</span>}
+                {/* An owned pick draws its capacity chip, the one every card list draws (commander page R2, D1): none free, short N, in a draft. */}
+                {p.owned && p.availability && drawsMarker({ owned: true, availability: p.availability }) && (
+                  <AvailabilityMarker availability={p.availability} nameless spoken={false} seam="var(--surface)" className="flex-none font-mono text-[9.5px]" />
+                )}
               </li>
             ))}
           </ul>

@@ -5,6 +5,7 @@
 // whole. Each sentence can be absent independently, and when all of them are the section
 // unmounts rather than drawing a heading over nothing.
 
+import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import type { JSX, ReactNode } from "react";
 import { explainedCopy, ROLE_SUBJECTS, spellOut } from "../../lib/copy/commander-explained";
 import type { RoleName } from "../../lib/recs/score";
@@ -60,7 +61,8 @@ export function WhySection({
   roleTargets,
   committedSupport = { count: 0, topDeck: null },
   width,
-}: WhySectionProps): JSX.Element | null {
+  foot = null,
+}: WhySectionProps & { foot?: string | null }): JSX.Element | null {
   // The deck clause needs both a deck to name and a count above zero: naming a
   // deck that holds none of these cards is a sentence about nothing.
   const namedDeck =
@@ -86,16 +88,15 @@ export function WhySection({
   if (prose === null && standing === null && weakest === null) return null;
 
   return (
-    <div>
-      <h2 className="font-display font-[600] m-0" style={{ fontSize: 20, color: "var(--fg)" }}>
-        {explainedCopy.prose.heading}
-      </h2>
+    <DeckBox className="!mt-0">
+      <DeckBoxBand title={explainedCopy.prose.heading} />
+      <div className="px-[14px] py-[14px] md:px-[16px]">
       <p
         className="m-0"
         style={{
           fontSize: 13.5,
           lineHeight: 1.6,
-          margin: "8px 0 0",
+          margin: 0,
           maxWidth: 640,
           color: "var(--fg-muted)",
         }}
@@ -134,6 +135,12 @@ export function WhySection({
           </>
         )}
       </p>
-    </div>
+      </div>
+      {foot !== null ? (
+        <DeckBoxFoot>
+          <p className="m-0 font-mono text-[11.5px] text-[color:var(--fg-faint)]">{foot}</p>
+        </DeckBoxFoot>
+      ) : null}
+    </DeckBox>
   );
 }

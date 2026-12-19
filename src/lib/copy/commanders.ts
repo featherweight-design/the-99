@@ -36,12 +36,16 @@ export const commandersCopy = {
   pool: {
     heading: "The Pool",
     size: (cardCount: number) => `${cardCount} card${cardCount === 1 ? "" : "s"} fit this identity`,
+    /** The Why box's foot (commander page R1, K3): the pool, said once, where The Pool's heading and caption were. */
+    foot: (cardCount: number, identity: string) => `${cardCount.toLocaleString("en-US")} card${cardCount === 1 ? "" : "s"} you own fit ${identity}.`,
     caption: (name: string) =>
       `Cards from your collection that fit within ${name}’s color identity and could slot into the 99.`,
   },
   /** A commander page's synergy section. */
   synergy: {
-    heading: "EDHREC Synergy",
+    heading: "EDHREC synergy",
+    /** The box's mono count (K5). */
+    count: (cardCount: number) => `${cardCount} card${cardCount === 1 ? "" : "s"}`,
     hidden: "Synergy receipts hidden: EDHREC data unavailable",
     fitBarNone: "Synergy —",
     owned: (owned: number, total: number) => `${owned} / ${total} owned`,

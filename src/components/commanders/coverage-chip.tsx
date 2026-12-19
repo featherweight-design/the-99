@@ -324,10 +324,9 @@ export function CoverageDisclosure({
             ? recommendationsCopy.coverage.showFewerAria(role)
             : collapsedAria
         }
-        className="flex w-full items-center justify-center rounded-[8px] border border-dashed border-border-strong"
-        style={{ minHeight: "44px" }}
+        className="self-start min-h-[44px] cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[30px]"
       >
-        <span className="font-mono text-[12px] text-accent-text">
+        <span>
           {expanded
             ? recommendationsCopy.coverage.showFewer
             : recommendationsCopy.coverage.showAll(n)}
@@ -348,13 +347,12 @@ export function CoverageDisclosure({
           ? recommendationsCopy.coverage.showFewerAria(role)
           : collapsedAria
       }
-      className="inline-flex items-center rounded-full border border-dashed border-border-strong"
-      style={{ padding: "0 12px", height: 28 }}
+      className="self-start min-h-[44px] cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[30px]"
     >
-      <span className={`font-mono text-[11px] ${expanded ? "text-fg-faint" : "text-accent-text"}`}>
+      <span>
         {expanded
           ? recommendationsCopy.coverage.showFewer
-          : recommendationsCopy.coverage.moreChips(String(total - COVERAGE_CAP.desktop))}
+          : recommendationsCopy.coverage.showAll(n)}
       </span>
     </button>
   );
