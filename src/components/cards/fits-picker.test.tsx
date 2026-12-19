@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BrowseCard } from "../../lib/collection/browse";
+import { maybeCopy } from "../../lib/copy/maybe";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { FitsRead } from "../../lib/swaps/fits";
 
@@ -10,6 +11,8 @@ const actions = vi.hoisted(() => ({
   addFromFits: vi.fn(),
 }));
 vi.mock("../../lib/swaps/actions", () => actions);
+const maybeActions = vi.hoisted(() => ({ parkCard: vi.fn(), unparkCard: vi.fn() }));
+vi.mock("../../app/decks/maybe-actions", () => maybeActions);
 vi.mock("../../lib/swaps/fits-read-actions", () => ({ readFitsReadAction: vi.fn(async () => null), pressFitsReadAction: vi.fn() }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
@@ -51,6 +54,37 @@ const settle = () => act(async () => { await Promise.resolve(); await Promise.re
 beforeEach(() => {
   actions.loadFitsAction.mockReset();
   actions.addFromFits.mockReset();
+  maybeActions.parkCard.mockReset();
+  maybeActions.unparkCard.mockReset();
+});
+
+// Maybeboard addendum-fits M6: the picker's list takes the same Maybeboard square.
+describe("FitsPicker Maybeboard square", () => {
+  it("sends with source fits, rolls back with its words on a refusal, and opens lit where already parked", async () => {
+    const fits = read().fits;
+    actions.loadFitsAction.mockResolvedValue(read({ fits: [fits[0], { ...fits[1], onMaybe: true }] }));
+    let answer!: (r: unknown) => void;
+    maybeActions.parkCard.mockReturnValue(new Promise((res) => { answer = res; }));
+    maybeActions.unparkCard.mockResolvedValue({ ok: true, changed: true, undo: null });
+    draw();
+    await settle();
+    const [gishath, kinnan] = screen.getAllByTestId("fits-row");
+
+    fireEvent.click(within(gishath).getByRole("button", { name: maybeCopy.sendToDeckAria("Birds of Paradise", "Gishath") }));
+    expect(maybeActions.parkCard).toHaveBeenCalledWith("d-g", "o-birds", "fits");
+    expect(within(gishath).getByRole("button", { name: maybeCopy.onDeckBoardAria("Birds of Paradise", "Gishath") })).toHaveAttribute("aria-pressed", "true");
+    await act(async () => answer({ ok: false, message: maybeCopy.error.full }));
+    expect(within(gishath).getByRole("button", { name: maybeCopy.sendToDeckAria("Birds of Paradise", "Gishath") })).toHaveAttribute("aria-pressed", "false");
+    expect(gishath).toHaveTextContent(maybeCopy.error.full);
+
+    const lit = within(kinnan).getByRole("button", { name: maybeCopy.onDeckBoardAria("Birds of Paradise", "Kinnan") });
+    expect(lit).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(lit);
+    await settle();
+    expect(maybeActions.unparkCard).toHaveBeenCalledWith("d-k", "o-birds");
+    // A new press clears the earlier refusal line.
+    expect(gishath).not.toHaveTextContent(maybeCopy.error.full);
+  });
 });
 
 describe("FitsPicker", () => {
