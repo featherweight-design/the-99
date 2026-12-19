@@ -1433,7 +1433,7 @@ try {
   await pullPage.waitForTimeout(2500);
   const pulled = await readReview(pullPage);
   console.log(`  after · url: ${pulled.url} (expect the same page, no navigation)`);
-  console.log(`  after · footer: ${pulled.footer ?? "absent"} (expect 0 to buy)`);
+  console.log(`  after · footer: ${pulled.footer ?? "absent"} (expect no "to buy" term: the footer drops a nought)`);
   console.log(`  after · Pull it: ${pulled.pulls.length} control(s) (expect 0)`);
   // The holder's NEWEST version. A pull commits nothing (Hugh, 2026-09-27): the
   // holder stays on v1, which still lists the copy, its draft no longer does, and

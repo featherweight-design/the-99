@@ -146,6 +146,10 @@ try {
   const brew = await loadDraftState(deck.id, USER, "manapool");
   check("a brew has no version", brew.version, null);
   check("a brew has nothing pending", hasChanges(brew), false);
+  // Unless the `Commit as v1` sheet asks: then the whole list is v1's adds, priced (review R1).
+  const priced = await loadDraftState(deck.id, USER, "manapool", { priceBrew: true });
+  check("a priced brew still has no version", priced.version, null);
+  check("a priced brew prices its list as v1's adds", priced.adds.map((a) => a.oracleId).join(), card.kept);
 
   // Sleeve it as v1: the kept card and the card a later edit will cut.
   await put(deck.id, card.cut, 1);

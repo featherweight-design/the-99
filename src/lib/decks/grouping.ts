@@ -323,18 +323,24 @@ export function groupByCardType<T extends Pick<DeckDetailCard, "cardTypeGroup" |
   return result;
 }
 
-/** Same `compare` contract as `groupByCardType`. */
-export function groupByRole(
-  cards: DeckDetailCard[],
-  compare?: (a: DeckDetailCard, b: DeckDetailCard) => number,
-): [string, DeckDetailCard[]][] {
-  const map = new Map<string, DeckDetailCard[]>();
+/** The By role group a card lands in, by its label — the key `groupByRole` returns. */
+export function roleGroupLabel(role: DeckDetailCard["role"]): string {
+  return ROLE_GROUP_LABELS[(role in ROLE_GROUP_LABELS ? role : "other") as keyof typeof ROLE_GROUP_LABELS];
+}
+
+/** Same `compare` contract as `groupByCardType`; generic as it is, so the review page's rows
+ *  group by role too (review R1, 2026-12-19). */
+export function groupByRole<T extends Pick<DeckDetailCard, "role" | "name">>(
+  cards: T[],
+  compare?: (a: T, b: T) => number,
+): [string, T[]][] {
+  const map = new Map<string, T[]>();
   for (const r of ROLE_GROUP_ORDER) map.set(r, []);
   for (const c of cards) {
     const key = c.role in ROLE_GROUP_LABELS ? c.role : "other";
     map.get(key)!.push(c);
   }
-  const result: [string, DeckDetailCard[]][] = [];
+  const result: [string, T[]][] = [];
   for (const r of ROLE_GROUP_ORDER) {
     const group = map.get(r)!;
     if (group.length > 0) {

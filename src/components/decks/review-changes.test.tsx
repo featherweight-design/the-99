@@ -618,11 +618,16 @@ describe("ReviewChanges", () => {
         deckId="d"
         deckName="Korvold"
         rows={{ in: [row()], out: [] }}
-        {...SHAPE} state={STATE} cardCount={CARD_COUNT}
+        {...SHAPE}
+        state={{
+          ...STATE,
+          adds: [{ oracleId: "o1", needed: 1, shortfall: 0, bucket: "free", heldBy: [] }],
+        }}
+        cardCount={CARD_COUNT}
       />,
     );
     expect(
-      screen.getByText(deckVersioningCopy.review.groupInBreakdown(0, 0, 0)),
+      screen.getByText(deckVersioningCopy.review.groupInBreakdown(0, 1, 0)),
     ).toBeTruthy();
   });
 
@@ -819,9 +824,7 @@ describe("ReviewChanges", () => {
       />,
     );
     expect(screen.getByText(deckVersioningCopy.review.groupInUnknown)).toBeTruthy();
-    expect(
-      screen.queryByText(deckVersioningCopy.review.groupInBreakdown(0, 0, 0)),
-    ).toBeNull();
+    expect(screen.queryByText(/\d+ free/)).toBeNull();
   });
 
   // The same false zero in the bar: `buyCount` is 0 both when there is nothing to
@@ -1070,7 +1073,8 @@ describe("ReviewChanges", () => {
         fireEvent.click(putBack());
       });
 
-      expect(document.body.textContent).toContain("0 back in the pool");
+      // The footer drops the term at zero rather than drawing a nought (review R1).
+      expect(document.body.textContent).not.toMatch(/\d+ back in the pool/);
       await held.release();
     });
 
@@ -1178,7 +1182,8 @@ describe("ReviewChanges", () => {
         fireEvent.click(putBack());
       });
 
-      expect(document.body.textContent).toContain("0 released");
+      // The footer drops the term at zero rather than drawing a nought (review R1).
+      expect(document.body.textContent).not.toMatch(/\d+ released/);
       await held.release();
     });
 
@@ -1636,5 +1641,48 @@ describe("ReviewChanges — the hover preview", () => {
       vi.advanceTimersByTime(240);
     });
     expect(screen.getByTestId("hover-preview").style.background).toContain("https://img/sol.jpg");
+  });
+});
+
+// Review R1 (2026-12-19): the rows group the way the deck page and Suggested changes do, by the
+// one stored choice, and a first commit (which draws no rows) offers no switch.
+describe("ReviewChanges — the Group switch", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  const rows = {
+    in: [
+      row(),
+      row({
+        oracleId: "o2", name: "Swords to Plowshares", typeLine: "Instant",
+        cardTypeGroup: "Instants", role: "removal" as const,
+      }),
+    ],
+    out: [],
+  };
+
+  it("regroups the rows by role at the press", () => {
+    const { container } = render(
+      <ReviewChanges mix={TEST_MIX}
+        deckId="d" deckName="Korvold" rows={rows}
+        {...SHAPE} state={STATE} cardCount={CARD_COUNT}
+      />,
+    );
+    expect(container.querySelector('[id$="-in-artifacts"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "By role" }));
+    expect(container.querySelector('[id$="-in-artifacts"]')).toBeNull();
+    expect(container.querySelector(`[id$="-in-${addPanelCopy.shelf.labels.ramp.toLowerCase()}"]`)).not.toBeNull();
+    expect(container.querySelector(`[id$="-in-${addPanelCopy.shelf.labels.removal.toLowerCase()}"]`)).not.toBeNull();
+  });
+
+  it("offers no switch on a first commit", () => {
+    render(
+      <ReviewChanges mix={TEST_MIX}
+        deckId="d" deckName="Korvold" rows={{ in: [], out: [] }}
+        {...SHAPE} state={BREW} cardCount={CARD_COUNT} commitOpen
+      />,
+    );
+    expect(screen.queryByRole("radio", { name: "By role" })).toBeNull();
   });
 });

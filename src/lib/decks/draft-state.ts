@@ -154,31 +154,49 @@ export const READ_SNAPSHOT = { isolationLevel: "repeatable read" } as const;
  * guarantee than re-reading the version id and retrying.
  *
  * A brew stops after the owner check and the version read: with no version there
- * is nothing to compare, so the further reads are never issued.
+ * is nothing to compare, so the further reads are never issued. The one exception
+ * is `priceBrew`, the `Commit as v1` sheet's read: it reads the brew's cards so the
+ * sheet can price the whole list as v1's adds.
  *
  * The deck's live commander columns ARE the draft's commander, so they are read
  * in the same snapshot as the draft's cards.
  */
-async function readSnapshot(deckId: string, userId: string) {
+async function readSnapshot(deckId: string, userId: string, priceBrew = false) {
   return db.transaction(async (tx) => {
     // OWNER FIRST, in the same snapshot: a deck the reader does not own reads as a deck with no
     // version, and none of its rows are asked for. The deck page starts this read beside its own
     // ownership guard rather than after it, and authorization has to come before data access.
     const [owned] = await ownerCheck(tx, deckId, userId);
     const version = owned ? await newestVersion(deckId, tx) : null;
+    // `auto` rides with the draft rows: a commit retires it (`versions.ts`), so the review page
+    // says how many auto cards the commit keeps (review R1, 2026-12-19).
+    const readDraftRows = async () => {
+      const rows = await tx.select({
+        oracleId: deckCards.oracleId, quantity: deckCards.quantity, auto: deckCards.auto,
+      }).from(deckCards).where(eq(deckCards.deckId, deckId));
+      return {
+        draft: rows.map(({ oracleId, quantity }): CardQty => ({ oracleId, quantity })),
+        autoIds: new Set(rows.filter((r) => r.auto).map((r) => r.oracleId)),
+        autoCopies: rows.reduce((n, r) => n + (r.auto ? r.quantity : 0), 0),
+      };
+    };
     if (!version) {
-      return { version, before: [] as CardQty[], draft: [] as CardQty[], live: null };
+      // A brew is priced only for the `Commit as v1` sheet (`priceBrew`), against an empty
+      // version: every card is an add. Every other reader keeps the brew's empty answer.
+      if (owned && priceBrew) return { version, before: [] as CardQty[], ...(await readDraftRows()), live: null };
+      return {
+        version, before: [] as CardQty[], draft: [] as CardQty[], live: null,
+        autoIds: new Set<string>(), autoCopies: 0,
+      };
     }
     // Sequential, not `Promise.all`: a transaction is one connection, and two
     // statements racing down it buy nothing but a queue.
     const before = await versionCards(version.id, tx);
-    const draft = await tx.select({
-      oracleId: deckCards.oracleId, quantity: deckCards.quantity,
-    }).from(deckCards).where(eq(deckCards.deckId, deckId));
+    const drafted = await readDraftRows();
     const [live = null] = await tx.select({
       commanderOracleId: decks.commanderOracleId, partnerOracleId: decks.partnerOracleId,
     }).from(decks).where(eq(decks.id, deckId));
-    return { version, before, draft, live };
+    return { version, before, ...drafted, live };
   }, READ_SNAPSHOT);
 }
 
@@ -241,6 +259,16 @@ type DraftRead = {
   /** The cards this deck prints. Empty on a failed read, which is how every
    *  rendering surface read before proxies existed. */
   proxied: ReadonlySet<string>;
+  /** The draft's cards flagged `auto`, for the rows' auto tag. */
+  autoIds: ReadonlySet<string>;
+};
+
+/** What a caller can widen the read with. */
+export type DraftReadOptions = {
+  /** Price a brew as v1's adds (the `Commit as v1` sheet). Summary only: a brew
+   *  draws no rows, so the read never widens to detail, and with no version there
+   *  is no commander to compare. Off, a brew answers the empty state. */
+  priceBrew?: boolean;
 };
 
 /**
@@ -255,30 +283,36 @@ async function readDraft(
   deckId: string,
   userId: string,
   store: Store,
-  detailed: boolean,
+  wantDetail: boolean,
+  options: DraftReadOptions = {},
 ): Promise<DraftRead> {
-  const { version, before, draft, live } = await readSnapshot(deckId, userId);
+  const { version, before, draft, live, autoIds, autoCopies } =
+    await readSnapshot(deckId, userId, options.priceBrew === true);
+  // A priced brew is the summary path whatever the caller asked: it draws no rows.
+  const detailed = wantDetail && version !== null;
 
   const empty: DraftState = {
     version, adds: [], addChanges: [], removes: [],
     names: new Map(), costs: new Map(), prices: new Map(), pullFrom: new Map(),
     claimsKnown: true,
     buyCount: 0, unfreeCount: 0, pullableCount: 0, total: null,
-    pricedCopies: 0, newestAsOf: null, commander: null,
+    pricedCopies: 0, newestAsOf: null, commander: null, autoCopies,
   };
   const bare = (state: DraftState): DraftRead => ({
     state, availability: null, prices: null, names: new Map(), detail: new Map(),
     // A brew and a clean deck have no changes to draw, so nothing reads this.
     proxied: new Set<string>(),
+    autoIds,
   });
 
   // A brew has no version to differ from, so it has no draft state at all — not
   // an empty one, and the snapshot above stopped at the one query that proved it.
-  if (!version) return bare(empty);
+  // A priced brew read its cards, and goes on as v1's adds against nothing.
+  if (!version && draft.length === 0) return bare(empty);
 
   const diff = draftDiff(draft, before);
   const changedIds = [...diff.adds, ...diff.removes].map((c) => c.oracleId);
-  const commander = live && commanderMoved(version, live)
+  const commander = version && live && commanderMoved(version, live)
     ? {
         from: { commanderOracleId: version.commanderOracleId, partnerOracleId: version.partnerOracleId },
         to: live,
@@ -428,16 +462,20 @@ async function readDraft(
       newestAsOf: prices?.newestAsOf ?? null,
       commander,
       commanderRows,
+      autoCopies,
     },
     availability,
     prices,
+    autoIds,
     names: new Map(facts.map((f) => [f.oracleId, f])),
     detail,
   };
 }
 
-export async function loadDraftState(deckId: string, userId: string, store: Store): Promise<DraftState> {
-  return (await readDraft(deckId, userId, store, false)).state;
+export async function loadDraftState(
+  deckId: string, userId: string, store: Store, options: DraftReadOptions = {},
+): Promise<DraftState> {
+  return (await readDraft(deckId, userId, store, false, options)).state;
 }
 
 /** The committed list reduced to what the mix strip and the type distribution
@@ -552,9 +590,13 @@ function returnsFromCommand(state: DraftState, oracleId: string, added: boolean)
  * it. `quantity` on each row is the DELTA, which is what the row's figure means
  * — `3 → 1` is one row that lost two copies, never a row for two copies.
  */
-export async function loadDraftRows(deckId: string, userId: string, store: Store): Promise<DraftRows> {
-  const read = await readDraft(deckId, userId, store, true);
+export async function loadDraftRows(
+  deckId: string, userId: string, store: Store, options: DraftReadOptions = {},
+): Promise<DraftRows> {
+  const read = await readDraft(deckId, userId, store, true, options);
   const { state } = read;
+  // A brew draws no rows, priced or not: the commit sheet reads its totals off `state`.
+  if (state.version === null) return { state, rows: { in: [], out: [] } };
 
   const built: DraftRow[] = [];
   // Driven by the state's own two lists, in their order, rather than by the rows
@@ -596,7 +638,8 @@ export async function loadDraftRows(deckId: string, userId: string, store: Store
       // moved — so the flag rides beside it and the row decides what to draw.
       proxied: read.proxied?.has(change.oracleId) ?? false,
       quantity: Math.abs(to - from),
-      auto: false,
+      // The deck's own flag, on an incoming row only: an outgoing card is leaving the deck.
+      auto: add !== null && read.autoIds.has(change.oracleId),
       availability: read.availability?.get(change.oracleId) ?? null,
       price: read.prices?.prices.get(change.oracleId) ?? null,
       manaCost: name.manaCost,

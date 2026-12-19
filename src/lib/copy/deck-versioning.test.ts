@@ -71,7 +71,8 @@ describe("deckVersioningCopy", () => {
     expect(copy.pending.toolbarNote(1, 3)).toBe("1 of these differs from v3");
     expect(copy.review.heading(1, 2)).toBe("1 change since v2");
     expect(copy.review.outNote(1)).toMatch(/^it goes back in the pool/);
-    expect(copy.review.footer(1, 0, 0)).toContain("1 card ·");
+    expect(copy.review.footer(1, 0, 0)).toBe("1 card");
+    expect(copy.review.footer(1, 1, 1)).toBe("1 card · 1 to buy · 1 back in the pool");
     expect(copy.commit.lede(2, 1, 1)).toContain(
       "The one card short of spare copies keeps its buy tag until you actually buy it",
     );
@@ -114,6 +115,26 @@ describe("deckVersioningCopy", () => {
         "until you actually buy them.",
     );
     expect(copy.commit.lede(1, 0, 0)).toBe("v1 becomes the deck’s list immediately.");
+  });
+
+  // Review R1 (2026-12-19): a commit retires `auto`, so the lede says it keeps them — and says
+  // nothing about auto cards a deck does not have.
+  it("says the commit keeps the deck's auto cards", () => {
+    expect(copy.commit.lede(1, 0, 0, 0)).toBe("v1 becomes the deck’s list immediately.");
+    expect(copy.commit.lede(1, 0, 0, 1)).toBe(
+      "v1 becomes the deck’s list immediately. It keeps the 1 auto card.",
+    );
+    expect(copy.commit.lede(1, 0, 0, 99)).toBe(
+      "v1 becomes the deck’s list immediately. It keeps all 99 auto cards.",
+    );
+  });
+
+  // Review R1: no footer draws a nought, as no chip does.
+  it("drops the footers' zero terms", () => {
+    expect(copy.commit.footer(99, 0, 0)).toBe("99 cards");
+    expect(copy.commit.footer(99, 4, 0)).toBe("99 cards · 4 to buy");
+    expect(copy.commit.footer(99, 0, 2)).toBe("99 cards · 2 released");
+    expect(copy.review.footer(99, 0, 2)).toBe("99 cards · 2 back in the pool");
   });
 
   // The reader returns `total: null` when no requested copy carried a price, and
@@ -167,17 +188,22 @@ describe("deckVersioningCopy", () => {
   });
 });
 
-describe("the breakdown’s fourth term", () => {
-  it("is absent at zero, so today’s line is unchanged", () => {
-    expect(copy.review.groupInBreakdown(3, 2, 1)).toBe("3 free · 2 sleeved · 1 to buy");
-    expect(copy.review.groupInBreakdown(3, 2, 1, 0)).toBe("3 free · 2 sleeved · 1 to buy");
+describe("the Coming in breakdown", () => {
+  // Review R1 (2026-12-19): a copy another deck holds is a buy (held-copy rule H1), so it is
+  // counted with the buys; the auto count leads; a nought is never drawn.
+  it("counts held copies as buys and draws no nought", () => {
+    expect(copy.review.groupInBreakdown(0, 3, 3)).toBe("3 free · 3 to buy");
+    expect(copy.review.groupInBreakdown(0, 3, 0)).toBe("3 free");
+    expect(copy.review.groupInBreakdown(0, 0, 2)).toBe("2 to buy");
+  });
+
+  it("leads with the auto count when there is one", () => {
+    expect(copy.review.groupInBreakdown(14, 10, 4)).toBe("14 auto · 10 free · 4 to buy");
   });
 
   it("accounts for printed rows when there are any", () => {
-    // Ruling 9: three terms that stop summing to the group's own count read as a
-    // rendering fault, and a printed row is in none of them.
-    expect(copy.review.groupInBreakdown(3, 2, 1, 1))
-      .toBe("3 free · 2 sleeved · 1 to buy · 1 proxied");
+    // Ruling 9: terms that stop summing to the group's own count read as a rendering fault,
+    // and a printed row is in none of them.
+    expect(copy.review.groupInBreakdown(0, 3, 1, 1)).toBe("3 free · 1 to buy · 1 proxied");
   });
 });
-

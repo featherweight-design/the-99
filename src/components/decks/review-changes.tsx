@@ -29,7 +29,10 @@ import type { DraftRow, DraftRows, ShapeCard } from "../../lib/decks/draft-state
 import type { JobRowsByCard } from "../../lib/decks/job-tally";
 import type { SourceDeckFigure } from "../../lib/decks/read";
 import type { ReleaseSource } from "../../lib/decks/pull-release";
-import { groupByCardType } from "../../lib/decks/grouping";
+import { groupByCardType, groupByRole, roleGroupLabel } from "../../lib/decks/grouping";
+import { useStoredView } from "../ui/use-stored-view";
+import { DECK_GROUPING_ARIA, DECK_GROUPING_KEY, DECK_GROUPING_LABELS, isRunGrouping } from "../../lib/copy/deck-sort";
+import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { CardDetailProvider, type Sibling } from "../cards/card-detail-provider";
 import { PrimaryButton } from "../ui/button";
 import { held } from "../ui/pending-mark";
@@ -169,6 +172,20 @@ function restorable(row: DraftRow): boolean {
 
 type TypeGroup = readonly [string, DraftRow[]];
 
+/** The deck page's and Suggested changes' grouping, one stored choice (review R1, 2026-12-19). */
+type ReviewGrouping = "type" | "role";
+
+/** A column's groups, by the chosen grouping. Prev/Next and the restore's focus both read the
+ *  same groups the column draws, so they come from here. */
+function groupRows(rows: DraftRow[], grouping: ReviewGrouping): TypeGroup[] {
+  return grouping === "role" ? groupByRole(rows) : groupByCardType(rows);
+}
+
+/** The group a row is drawn under, by the same key `groupRows` returns. */
+function rowGroup(row: DraftRow, grouping: ReviewGrouping): string {
+  return grouping === "role" ? roleGroupLabel(row.role) : row.cardTypeGroup;
+}
+
 /**
  * A column's rows in the order it draws them, across group boundaries.
  *
@@ -176,8 +193,8 @@ type TypeGroup = readonly [string, DraftRow[]];
  * modal's Prev/Next walks the list the eye does, and the payload's own order is
  * not that list once the rows are grouped by type.
  */
-function orderedIds(rows: DraftRow[]): Sibling[] {
-  return (groupByCardType(rows) as TypeGroup[])
+function orderedIds(rows: DraftRow[], grouping: ReviewGrouping): Sibling[] {
+  return groupRows(rows, grouping)
     .flatMap(([, groupRows]) => groupRows.map((r) => ({ oracleId: r.oracleId, name: r.name, imageUri: r.imageUri })));
 }
 
@@ -209,7 +226,10 @@ export function Column({
   zoneHint,
   sourceFigures,
   releaseSources,
+  grouping = "type",
 }: {
+  /** By type unless the reader chose By role; `/about`'s specimen passes nothing. */
+  grouping?: ReviewGrouping;
   deckId: string;
   heading: string;
   /** `--success` coming in, `--warning` going out. The direction is the one fact
@@ -485,7 +505,7 @@ export function Column({
           than chosen for it — a column whose group rhythm was 16px almost
           everywhere and 22px at the boundaries that happened to have been
           folded. One value, and it is the one the column already mostly had. */}
-      <div>{(groupByCardType(rows) as TypeGroup[]).map(renderGroup)}</div>
+      <div>{groupRows(rows, grouping).map(renderGroup)}</div>
     </section>
   );
 }
@@ -534,6 +554,9 @@ export function ReviewChanges({
   releaseSources,
   commitOpen,
 }: ReviewChangesProps) {
+  // Review R1: the rows group the way the deck page and Suggested changes do, by the one stored choice.
+  const [storedGrouping, setGrouping] = useStoredView(DECK_GROUPING_KEY, isRunGrouping);
+  const grouping: ReviewGrouping = storedGrouping ?? "type";
   const descriptionId = useId();
   const router = useRouter();
   // Seeded from the URL and owned here afterwards. Cancelling UNMOUNTS the sheet
@@ -670,7 +693,7 @@ export function ReviewChanges({
   // stepping to a row three groups down is a list the reader cannot follow.
   // `outRows`, not `rows.out`: a row that has optimistically left the column is
   // not somewhere Prev/Next should be able to page back to.
-  const siblings = [...orderedIds(rows.in), ...orderedIds(outRows)];
+  const siblings = [...orderedIds(rows.in, grouping), ...orderedIds(outRows, grouping)];
 
   // Counted off the state's own buckets rather than off `rows.in`, because the
   // state is what every other surface's figure is counted off: the banner, this
@@ -747,7 +770,7 @@ export function ReviewChanges({
         return next;
       });
       const restoredRow = rows.out.find((row) => row.oracleId === card.oracleId);
-      const groupOfRow = restoredRow?.cardTypeGroup;
+      const groupOfRow = restoredRow && rowGroup(restoredRow, grouping);
       startRestore(async () => {
         addRestoredId(card.oracleId);
         let result: Awaited<ReturnType<typeof addCardToDeck>>;
@@ -866,7 +889,7 @@ export function ReviewChanges({
     },
     [
       addRestoredId, deckId, descriptionId, inCount, liveCardCount,
-      outCount, rows.out, router, setWrite, state.version,
+      grouping, outCount, rows.out, router, setWrite, state.version,
     ],
   );
 
@@ -907,6 +930,8 @@ export function ReviewChanges({
   // reader is standing on the Out segment would otherwise leave a stale
   // `Going out · 1` tab selected over a hidden `Coming in` list.
   const segmented = inCount > 0 && outCount > 0;
+  // Whether there is a row to group: a commander-only draft draws none.
+  const hasRows = inCount + outCount > 0;
   // The segment a restore emptied is no longer a place to stand. Derived rather
   // than set in the write, so it cannot disagree with the counts beside it.
   const shownColumn = outCount === 0 ? "in" : inCount === 0 ? "out" : shown;
@@ -958,19 +983,48 @@ export function ReviewChanges({
           <CommanderSection state={state} />
           <ChangedStrip before={before} after={liveAfter} mix={mix} labelRows={labelRows} />
 
-          {/* Desktop only, and a nought is never drawn: an empty chip is a figure
-              standing for a purchase, a pull or a column that is not there. */}
-          {chips.length > 0 && (
-            <div className="hidden md:flex flex-wrap gap-[8px] mb-[18px]">
-              {chips.map((chip) => (
-                <CountChip
-                  key={chip.label}
-                  figure={chip.figure}
-                  tone={chip.tone}
-                  label={chip.label}
-                  total={chip.total}
-                />
-              ))}
+          {/* The chips are desktop only, and a nought is never drawn: an empty chip is a figure
+              standing for a purchase, a pull or a column that is not there. The Group switch
+              rides the same row (review R1, 2026-12-19), at both widths, wherever there are rows
+              to group: left on the phone, as Suggested changes draws it, right beside the chips
+              from `md:`. A first commit draws no rows, so neither. */}
+          {!firstCommit && (chips.length > 0 || hasRows) && (
+            <div
+              className={`${hasRows ? "flex" : "hidden md:flex"} flex-wrap items-center justify-between gap-[10px] mb-[13px] md:mb-[18px]`}
+            >
+              {chips.length > 0 && (
+                <div className="hidden md:flex flex-wrap gap-[8px]">
+                  {chips.map((chip) => (
+                    <CountChip
+                      key={chip.label}
+                      figure={chip.figure}
+                      tone={chip.tone}
+                      label={chip.label}
+                      total={chip.total}
+                    />
+                  ))}
+                </div>
+              )}
+              {hasRows && (
+                <div className="flex items-center gap-[10px] md:ml-auto">
+                  <span
+                    className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]"
+                    style={{ color: "var(--fg-faint)" }}
+                  >
+                    {suggestedChangesV2Copy.results.group}
+                  </span>
+                  <SegmentedSwitch
+                    kind="radio"
+                    ariaLabel={DECK_GROUPING_ARIA}
+                    value={grouping}
+                    onChange={setGrouping}
+                    segments={[
+                      { value: "type", label: DECK_GROUPING_LABELS.type },
+                      { value: "role", label: DECK_GROUPING_LABELS.role },
+                    ]}
+                  />
+                </div>
+              )}
             </div>
           )}
 
@@ -1014,7 +1068,7 @@ export function ReviewChanges({
               headingTone="var(--success)"
               note={
                 state.claimsKnown
-                  ? copy.groupInBreakdown(free, sleeved, buy, proxied)
+                  ? copy.groupInBreakdown(rows.in.filter((r) => r.auto).length, free, sleeved + buy, proxied)
                   : copy.groupInUnknown
               }
               rows={rows.in}
@@ -1029,6 +1083,7 @@ export function ReviewChanges({
               onRestore={null}
               restoreErrors={EMPTY_ERRORS}
               columnKey="in"
+              grouping={grouping}
               // Every figure on this page is the server's — the breakdown beside
               // the heading, the buy count, the row's own tag — so a pull that
               // moved a copy is read again rather than patched in place.
@@ -1052,6 +1107,7 @@ export function ReviewChanges({
               onRestore={restore}
               restoreErrors={restoreErrors}
               columnKey="out"
+              grouping={grouping}
               siblings={siblings}
               descriptionId={descriptionId}
               hiddenOnPhone={segmented && shownColumn !== "out"}
@@ -1081,6 +1137,9 @@ export function ReviewChanges({
               // unmounted while its own write runs, so nothing here knew.
               onWriteState={reportWrite}
               onCancel={closeCommitSheet}
+              // Every auto card in the deck, not the changed ones alone: the commit retires the
+              // flag on all of them (`versions.ts`).
+              autoCount={state.autoCopies ?? 0}
             />
           ) : (
             // The bar. A dock on the phone — its own plate, ruled off and

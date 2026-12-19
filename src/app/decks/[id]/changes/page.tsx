@@ -76,11 +76,6 @@ export default async function ChangesPage({
   const detail = await getDeckReviewHeader(id, userId);
   if (!detail) notFound();
 
-  // One read, not two: `loadDraftRows` calls the same loader `loadDraftState`
-  // does and returns its answer on `state`. Asking for both in a `Promise.all`
-  // runs the whole diff, availability and price chain twice for one page.
-  const { state, rows } = await loadDraftRows(id, userId, await storeRead);
-
   // The spine's `Commit as v1` offer, re-derived: a versionless list exactly its
   // pair-aware body size with nothing unresolved. `commitDeckVersion` enforces
   // this too, and has to — this only decides what the page is for.
@@ -105,10 +100,23 @@ export default async function ChangesPage({
   // second entry point; the pending banner's commit link retired with deck messages 1c).
   const wantsCommit = commit === "1";
 
+  // One read, not two: `loadDraftRows` calls the same loader `loadDraftState`
+  // does and returns its answer on `state`. Asking for both in a `Promise.all`
+  // runs the whole diff, availability and price chain twice for one page.
+  //
+  // A brew is priced only when this visit IS the v1 commit (review R1, 2026-12-19): the sheet's
+  // money block prices the whole list as v1's adds. Any other brew visit redirects below, so it
+  // pays for no price read.
+  const { state, rows } = await loadDraftRows(id, userId, await storeRead, {
+    priceBrew: wantsCommit && firstCommitReady,
+  });
+
   // The empty-column case is admitted ONLY as that arrival — see
   // `admitsReview`, which holds the rule and is where it is tested.
   const admitted = admitsReview({
-    changes: changeCount(state),
+    // A priced brew's adds are v1's whole list, not changes against a version: admission stays
+    // the readiness test for a brew.
+    changes: state.version ? changeCount(state) : 0,
     hasVersion: state.version !== null,
     firstCommitReady,
     wantsCommit,
