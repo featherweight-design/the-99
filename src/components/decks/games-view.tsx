@@ -38,7 +38,9 @@ import { formatPlayed } from "../../lib/decks/format";
 import { ArtLayer } from "../ui/art-layer";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { IdentityPips } from "../commanders/commander-art";
-import { GamesFailedToast } from "./games-failed-toast";
+import { MutationError } from "../ui/mutation-error";
+import { FieldsFailed } from "../ui/fields-failed";
+import { ZERO_PRIMARY, ZeroState } from "../ui/zero-state";
 import { useZone } from "../zone-context";
 
 export { groupByMonth, monthKey };
@@ -210,13 +212,15 @@ export function GamesView({ data, viewSwitch, decks, hold, onData }: {
         id={viewPanelId("games")}
         aria-labelledby={viewTabId("games")}
         aria-busy={gf.pending || undefined}
-        className={`flex flex-col pb-[22px] ${pad} ${filtersOn ? "" : "md:border-t md:border-t-[color:var(--border)]"} ${gf.pending ? "opacity-50" : ""}`}
+        className={`flex flex-col pb-[22px] ${pad} ${filtersOn ? "" : "md:border-t md:border-t-[color:var(--border)]"}`}
       >
         {filtersOn ? null : (
           <p data-games-count className="m-0 -mx-[16px] border-0 border-b border-solid border-b-[color:var(--border)] px-[16px] pt-[2px] pb-[14px] font-mono text-[12.5px] leading-[normal] text-fg-faint md:-mx-[22px] md:px-[22px] md:pt-[12px]">
             {copy.count(summary.games)}
           </p>
         )}
+        {/* W3: a filter read that failed says so in the list's own surface, the controls back on what is drawn. */}
+        {gf.failed ? <FieldsFailed message={copy.failed} retryLabel={copy.retry} onRetry={gf.retry} className="pt-[14px]" /> : null}
         {total === 0 ? (
           <Empty decks={decks} />
         ) : summary.games === 0 ? (
@@ -231,12 +235,10 @@ export function GamesView({ data, viewSwitch, decks, hold, onData }: {
                 </ul>
               </MonthBox>
             ))}
-            <Foot shown={games.length} total={summary.games} more={next !== null} loading={loading} onMore={more} />
+            <Foot shown={games.length} total={summary.games} more={next !== null} loading={loading} failed={moreFailed} onMore={more} />
           </>
         )}
       </div>
-      {moreFailed ? <GamesFailedToast kind="games-more-failed" title={copy.moreFailed} onRetry={more} onDone={() => setStored((prev) => (prev && prev.seen === data ? { ...prev, moreFailed: false } : prev))} /> : null}
-      {gf.failed ? <GamesFailedToast kind="games-failed" title={copy.failed} onRetry={gf.retry} onDone={gf.dismissFailed} /> : null}
     </div>
   );
 }
@@ -296,20 +298,18 @@ function Summary({ data, games, decks, against }: { data: GamesPayload; games: r
 /** Filters that match nothing (Small items 9, A1): one line and one way out, where the headline and the months were. Z2: Clear filters takes off ALL of them, the deck included, so it can never be inert (a deck with no games is a choice the picker offers). */
 function NoMatch({ onClear }: { onClear: () => void }) {
   return (
-    <div data-games-no-match className="flex flex-col items-start gap-[12px] pb-[8px] pt-[26px]">
-      <h2 className="m-0 font-sans text-[15px] font-semibold leading-[1.3] text-fg">{copy.filter.noMatch}</h2>
-      <GhostButton
-        onClick={onClear}
-        className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] px-[14px] text-[14px] font-normal md:min-h-[36px] md:rounded-[8px] md:text-[13px]"
-      >
-        {copy.filter.clearFilters}
-      </GhostButton>
+    <div data-games-no-match className="flex flex-col">
+      <ZeroState
+        heading={copy.filter.noMatch}
+        body={copy.filter.noMatchBody}
+        primary={<GhostButton onClick={onClear} className={ZERO_PRIMARY}>{copy.filter.clearFilters}</GhostButton>}
+      />
     </div>
   );
 }
 
 /** What is drawn of the whole, and fifty more. Nothing under one window: a history that fits has no foot to say. */
-function Foot({ shown, total, more, loading, onMore }: { shown: number; total: number; more: boolean; loading: boolean; onMore: () => void }) {
+function Foot({ shown, total, more, loading, failed, onMore }: { shown: number; total: number; more: boolean; loading: boolean; failed: boolean; onMore: () => void }) {
   if (!more && shown <= GAME_HISTORY_WINDOW) return null;
   return (
     <div data-games-foot className="flex flex-col items-center gap-[10px] pt-[18px] pb-[22px]">
@@ -330,6 +330,8 @@ function Foot({ shown, total, more, loading, onMore }: { shown: number; total: n
           {copy.more}
         </GhostButton>
       ) : null}
+      {/* W3: the button is still on screen, so the line goes under it; the button itself is the Try again. */}
+      {failed && !loading ? <MutationError message={copy.moreFailed} /> : null}
     </div>
   );
 }

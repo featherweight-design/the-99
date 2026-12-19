@@ -11,7 +11,7 @@
 // from it to path 2 and Show an invite QR again re-shows the same live QR (the server answers the same token anyway).
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import type { InviteCount } from "../../lib/invites/rules";
 import { inviteCardOpen } from "../../lib/invites/rules";
 import { inviteCopy } from "../../lib/copy/invites";
@@ -24,6 +24,7 @@ import { InviteNew, QrIcon } from "./invite-new";
 import { InviteQr, type QrEnd, type ShownQr } from "./invite-qr";
 import type { SocialToastState } from "./social-toast";
 import { usePressWait } from "./press-wait";
+import { SheetLine } from "./sheet-line";
 
 const ch = inviteCopy.chooser;
 const d = socialCopy.dialog;
@@ -45,7 +46,7 @@ export function InviteSheet({
   say,
   onRefresh,
   clearToast,
-  toast,
+  line,
   emailOnly = false,
 }: {
   screen: InviteScreen;
@@ -66,8 +67,8 @@ export function InviteSheet({
   onRefresh: () => void;
   /** Put away the toast showing, if any (a new send starts). */
   clearToast?: () => void;
-  /** The page's toast, drawn inside the dialog so its Try again is in the Tab trap. */
-  toast?: ReactNode;
+  /** A refusal raised while the sheet is open (W1): drawn in the sheet as a line under the screen, never a toast over it. */
+  line?: SocialToastState | null;
   /** Friend links R1 (G7): only the email screen is reached, and it has no invite QR half. */
   emailOnly?: boolean;
 }) {
@@ -160,7 +161,6 @@ export function InviteSheet({
       onBack={back}
       backLabel={ch.back}
       screen={screen}
-      overlay={toast}
     >
       {screen === "link" && link ? (
         <AddFriendBody {...link} />
@@ -169,8 +169,9 @@ export function InviteSheet({
       ) : screen === "choose" || screen === "link" ? (
         <Chooser count={count} linkHeld={linkHeld} linkPending={linkPending} onFriendLink={onFriendLink} onNew={() => onScreen("new")} />
       ) : (
-        <InviteNew count={count} onShowQr={() => void showQr(false)} qrPending={qrPending} say={say} onRefresh={onRefresh} clearToast={clearToast} emailOnly={emailOnly} />
+        <InviteNew count={count} onShowQr={() => void showQr(false)} qrPending={qrPending} say={say} onRefresh={onRefresh} clearToast={clearToast} emailOnly={emailOnly} line={line} />
       )}
+      {screen === "new" ? null : <SheetLine line={line} className="mt-[10px]" />}
     </SocialModal>
   );
 }
@@ -178,7 +179,10 @@ export function InviteSheet({
 const CARD =
   "grid w-full cursor-pointer grid-cols-[56px_minmax(0,1fr)_14px] items-center gap-x-[14px] rounded-[12px] bg-[color:var(--elevated)] py-[14px] pl-[12px] pr-[14px] text-left font-sans min-h-[88px] [border:1px_solid_var(--border-strong)] md:min-h-[80px] md:grid-cols-[52px_minmax(0,1fr)_14px] md:py-[12px]";
 const CARD_LIVE = "md:hover:border-[color:var(--accent)]";
-const CARD_OFF = "!cursor-default !bg-transparent ![border-style:dashed] !border-[color:var(--border-dashed)]";
+// Unavailable (K5 retired the dashed edge): the card keeps its ground and border, the cursor stops, and what it
+// draws dims to the one 0.5 (`OFF`); the reason line under it never dims.
+const CARD_OFF = "!cursor-default";
+const OFF = "opacity-50";
 
 function Chooser({
   count,
@@ -195,11 +199,10 @@ function Chooser({
 }) {
   const id = useId();
   const open2 = inviteCardOpen(count);
-  const title = (off: boolean, pending = false) =>
-    `text-[15px] font-semibold md:text-[14.5px] ${off ? "text-[color:var(--fg-locked)]" : pending ? "text-[color:var(--accent-hover)]" : "text-[color:var(--fg)]"}`;
-  const body = (off: boolean) => `text-[12.5px] leading-[1.45] ${off ? "text-[color:var(--fg-locked)]" : "text-[color:var(--fg-muted)]"}`;
+  const title = (off: boolean) => `text-[15px] font-semibold md:text-[14.5px] text-[color:var(--fg)] ${off ? OFF : ""}`;
+  const body = (off: boolean) => `text-[12.5px] leading-[1.45] text-[color:var(--fg-muted)] ${off ? OFF : ""}`;
   const chevron = (off: boolean) => (
-    <span aria-hidden className={`text-[20px] leading-none ${off ? "text-[color:var(--fg-disabled)]" : "text-[color:var(--fg-muted)]"}`}>›</span>
+    <span aria-hidden className={`text-[20px] leading-none text-[color:var(--fg-muted)] ${off ? OFF : ""}`}>›</span>
   );
 
   return (
@@ -211,15 +214,18 @@ function Chooser({
           if (!linkHeld && !linkPending) onFriendLink();
         }}
         aria-disabled={linkHeld || linkPending || undefined}
+        aria-busy={linkPending || undefined}
         aria-describedby={linkHeld ? `${id}-held` : undefined}
-        className={`${CARD} ${linkHeld ? CARD_OFF : linkPending ? "!border-[color:var(--accent-dim)]" : CARD_LIVE}`}
+        // Waiting (K1): the card keeps its look and draws the busy edge; nothing in it changes words.
+        className={`${CARD} ${linkHeld ? CARD_OFF : linkPending ? "" : CARD_LIVE}`}
       >
-        <span aria-hidden className={`flex h-[56px] w-[56px] items-center justify-center rounded-[12px] bg-[color:var(--surface)] [border:1px_solid_var(--border-dashed)] md:h-[52px] md:w-[52px] ${linkHeld ? "text-[color:var(--fg-locked)]" : "text-[color:var(--fg)]"}`}>
+        <span aria-hidden className={`flex h-[56px] w-[56px] items-center justify-center rounded-[12px] bg-[color:var(--surface)] [border:1px_solid_var(--border-dashed)] md:h-[52px] md:w-[52px] text-[color:var(--fg)] ${linkHeld ? OFF : ""}`}>
           <span className="md:hidden"><QrIcon size={26} /></span>
           <span className="max-md:hidden"><QrIcon size={24} /></span>
         </span>
         <span className="flex min-w-0 flex-col gap-[3px]">
-          <b className={title(linkHeld, linkPending)}>{linkPending ? ch.onPending : ch.onTitle}</b>
+          {/* Making a link is a write: the title says so in its own ink while the busy edge runs (K2, Hugh 2026-12-19). */}
+          <b className={title(linkHeld)}>{linkPending ? ch.onPending : ch.onTitle}</b>
           <span className={body(linkHeld)}>{ch.onBody}</span>
           {linkHeld ? (
             <span id={`${id}-held`} className="font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{socialCopy.page.held}</span>
@@ -238,7 +244,7 @@ function Chooser({
         aria-describedby={`${id}-count`}
         className={`${CARD} ${open2 ? CARD_LIVE : CARD_OFF}`}
       >
-        <Fan left={open2 ? count.left : 0} />
+        <span className={`flex ${open2 ? "" : OFF}`}><Fan left={open2 ? count.left : 0} /></span>
         <span className="flex min-w-0 flex-col gap-[3px]">
           <b className={title(!open2)}>{ch.newTitle}</b>
           <span className={body(!open2)}>{ch.newBody}</span>

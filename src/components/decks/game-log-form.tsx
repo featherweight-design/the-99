@@ -229,6 +229,7 @@ export function GameLogForm({
   const movedTimer = useRef<number | null>(null);
   // Leaving Lost clears who won before anything is sent: the server refuses a winner on any other result.
   function chooseResult(next: GameResult) {
+    if (busy) return;
     setResult(next);
     setSeats((held) => seatsForResult(held, next));
   }
@@ -443,7 +444,7 @@ export function GameLogForm({
             type="date"
             value={playedAt}
             max={todayKey}
-            disabled={busy}
+            readOnly={busy}
             // The same sentence the button shows, so the field's name follows
             // the value rather than claiming every date is today's.
             aria-label={dateLabel}
@@ -453,8 +454,8 @@ export function GameLogForm({
         ) : (
           <button
             type="button"
-            disabled={busy}
-            onClick={() => setDateOpen(true)}
+            {...heldMark(busy)}
+            onClick={() => { if (!busy) setDateOpen(true); }}
             className="font-mono text-[10px] md:text-[11px] text-fg-faint border-b border-b-border-dashed border-dashed border-border-dashed cursor-pointer"
           >
             {/* The prefix is a bare text node: wrapping it too would strip the
@@ -490,7 +491,7 @@ export function GameLogForm({
                   // stop, because a group where every option is skipped would
                   // have none.
                   tabIndex={on || (result === null && i === 0) ? 0 : -1}
-                  disabled={busy}
+                  {...heldMark(busy)}
                   onKeyDown={resultRoving.onKeyDown(i)}
                   onClick={() => chooseResult(r.value)}
                   className={
@@ -642,7 +643,7 @@ export function GameLogForm({
           type="text"
           value={noteTags.field.text}
           {...noteTags.picker.fieldProps}
-          disabled={busy}
+          readOnly={busy}
           onChange={(e) => noteTags.picker.typed(e.target.value, e.target.selectionStart)}
           // The picker owns its keys while its list is open (Enter and Tab pick, Escape closes it).
           onKeyDown={(e) => { noteTags.picker.onKeyDown(e); }}
@@ -763,13 +764,14 @@ function AxisColumn({
                 type="checkbox"
                 className="sr-only"
                 checked={on}
-                disabled={disabled}
+                // K7: held while a save reads it, at full ink; the change is swallowed, not refused by the browser.
+                aria-disabled={disabled || undefined}
                 // The wrapping label is the hit area, so without this the
                 // gloss would land inside the accessible name as well as in
                 // the description.
                 aria-labelledby={labelId}
                 aria-describedby={glossId}
-                onChange={() => onToggle(key, column)}
+                onChange={() => { if (!disabled) onToggle(key, column); }}
               />
               <span
                 aria-hidden

@@ -361,10 +361,8 @@ export function FriendsView({
       captureClientError("friends.signature", e);
       return null;
     });
-    if (!out?.ok) {
-      say(socialCopy.signature.failed);
-      return false;
-    }
+    // Refused: the picker stays open and draws the line under the press (W1).
+    if (!out?.ok) return false;
     setCommander((now) => (now === before ? next?.face ?? null : now));
     setPicking(false);
     return true;
@@ -555,7 +553,7 @@ export function FriendsView({
           raised={nestedInvite}
           say={sheetSay}
           onRefresh={refresh}
-          toast={toastEl}
+          line={toast}
           clearToast={() => setToast(null)}
           emailOnly={friendLinks}
         />

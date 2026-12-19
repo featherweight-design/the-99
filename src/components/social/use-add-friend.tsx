@@ -58,7 +58,7 @@ export type AddFriend = {
   /** The open link that expires first, and its time left. */
   soonest: FriendLink | undefined;
   msLeft: number;
-  /** A link is being made: the press is held and busy; it keeps its word and speaks `Making a link…` (pending K2). */
+  /** A link is being made: the press reads `Making a link…` and is held. */
   making: boolean;
   /** Add a friend: the chooser with invites on, else make a link and open the dialog on it. */
   add: () => void;
@@ -262,7 +262,7 @@ export function useAddFriend({ friends, links, now, invites, friendLinks = false
           returnFocusRef={dialogReturn}
           say={sheetSay}
           onRefresh={refresh}
-          toast={toastEl}
+          line={toast}
           clearToast={() => setToast(null)}
           emailOnly={friendLinks}
         />

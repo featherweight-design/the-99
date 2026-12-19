@@ -26,6 +26,8 @@ import { FadingImg } from "../ui/hydrated-art";
 import { held, PendingMark, waiting } from "../ui/pending-mark";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { SocialModal } from "./social-modal";
+import { MutationError } from "../ui/mutation-error";
+import { FieldsFailed } from "../ui/fields-failed";
 
 const s = socialCopy.signature;
 const c = socialCopy.commander;
@@ -82,6 +84,10 @@ export function SignaturePicker({
   const [hl, setHl] = useState(0);
   const [printings, setPrintings] = useState<Printings | null>(null);
   const [saving, setSaving] = useState<Saving>(null);
+  // W1: a save that was refused says so in the picker, under what was pressed (the row, the tiles, the preview).
+  const [refused, setRefused] = useState<Saving>(null);
+  // A failed search's Try again asks the same query again.
+  const [again, setAgain] = useState(0);
   const asked = useRef(0);
   /** The printings screen's request: an answer lands only for the open asked last (‹ and the same card again ask anew). */
   const printingsAsked = useRef(0);
@@ -119,7 +125,7 @@ export function SignaturePicker({
       );
     }, DEBOUNCE_MS);
     return () => clearTimeout(t);
-  }, [q, searching]);
+  }, [q, searching, again]);
 
   const results = searching ? found : null;
   const hits = results?.hits ?? [];
@@ -143,12 +149,16 @@ export function SignaturePicker({
   async function save(pick: SignaturePick | null, what: Saving) {
     if (saving) return;
     setSaving(what);
+    setRefused(null);
     const ok = await onSave(pick).catch((e) => {
       captureClientError("signature.save", e);
       return false;
     });
-    // Landed: the caller closes the picker. Failed: it stays, every row and tile live again.
-    if (!ok) setSaving(null);
+    // Landed: the caller closes the picker. Failed: it stays, every row and tile live again, the refusal under the press.
+    if (!ok) {
+      setSaving(null);
+      setRefused(what);
+    }
   }
 
   const faceOf = (oracleId: string, name: string, artCropUri: string | null, printingId: string | null): OwnCommander => ({
@@ -220,7 +230,7 @@ export function SignaturePicker({
       overlay={toast}
     >
       {printings ? (
-        <PrintingsScreen printings={printings} current={current} saving={saving} onSave={save} />
+        <PrintingsScreen printings={printings} current={current} saving={saving} refused={refused} onSave={save} onRetry={openPrintings} />
       ) : (
         <>
           <SearchField
@@ -243,7 +253,7 @@ export function SignaturePicker({
 
           {searching ? (
             failed ? (
-              <p role="alert" className="m-0 mt-[16px] text-[13.5px] text-[color:var(--fg-muted)]">{s.searchFailed}</p>
+              <FieldsFailed message={s.searchFailed} retryLabel={socialCopy.invites.retry} onRetry={() => setAgain((n) => n + 1)} className="mt-[10px]" />
             ) : fresh && hits.length === 0 && !busy ? (
               <p role="status" className="m-0 mt-[16px] text-[13.5px] text-[color:var(--fg-muted)]">{s.noResults(q)}</p>
             ) : (
@@ -284,6 +294,7 @@ export function SignaturePicker({
                           </span>
                         ) : null}
                       </button>
+                      {refused?.kind === "card" && refused.oracleId === h.oracleId ? <div className="px-[4px] pb-[6px]"><MutationError message={s.failed} /></div> : null}
                     </li>
                   );
                 })}
@@ -316,6 +327,7 @@ export function SignaturePicker({
                   );
                 })}
               </ul>
+              {refused?.kind === "card" && deckTiles.some((t) => t.oracleId === refused.oracleId) ? <MutationError message={s.failed} /> : null}
             </section>
           ) : null}
 
@@ -332,6 +344,7 @@ export function SignaturePicker({
               </button>
             ) : null}
           </div>
+          {refused?.kind === "card" && refused.oracleId === "" ? <div className="text-right"><MutationError message={s.failed} /></div> : null}
         </>
       )}
     </SocialModal>
@@ -343,12 +356,16 @@ function PrintingsScreen({
   printings,
   current,
   saving,
+  refused,
   onSave,
+  onRetry,
 }: {
   printings: Printings;
   current: OwnCommander | null;
   saving: Saving;
+  refused: Saving;
   onSave: (pick: SignaturePick, what: Saving) => Promise<void>;
+  onRetry: (hit: FaceCardHit) => void;
 }) {
   const [filter, setFilter] = useState("");
   const [hover, setHover] = useState<string | null>(null);
@@ -363,7 +380,8 @@ function PrintingsScreen({
   }, [card]);
 
   if (printings.k === "failed") {
-    return <p role="alert" className="m-0 text-[13.5px] text-[color:var(--fg-muted)]">{s.printingsFailed}</p>;
+    const hit = printings.hit;
+    return <FieldsFailed message={s.printingsFailed} retryLabel={socialCopy.invites.retry} onRetry={() => onRetry(hit)} />;
   }
   if (printings.k === "loading" || !card) {
     return (
@@ -383,6 +401,7 @@ function PrintingsScreen({
   const f = filter.trim().toLowerCase();
   const shown = f === "" ? tiles : tiles.filter((t) => t.id === "" || `${t.label} ${t.code} ${numberOf(card, t.id)}`.toLowerCase().includes(f));
   const previewTile = tiles.find((t) => t.id === (savingId ?? hover)) ?? tiles.find((t) => t.id === (shownId ?? "")) ?? tiles[0];
+  // K2 (Hugh 2026-12-19): a save is a write, so the line says Saving… while the pressed tile draws the busy edge.
   const status = savingId !== null ? s.previewSaving : gone && previewTile.id === "" ? s.previewNow : s.previewNote;
 
   return (
@@ -399,6 +418,7 @@ function PrintingsScreen({
           <span aria-live="polite" className="text-[12.5px] text-[color:var(--fg-muted)]">{status}</span>
         </span>
       </div>
+      {refused?.kind === "printing" ? <MutationError message={s.failed} /> : null}
 
       {gone ? (
         <p className="m-0 mt-[12px] flex gap-[10px] rounded-[10px] bg-[color:var(--surface-sunken)] px-[13px] py-[11px] text-[13px] leading-[1.5] text-[color:var(--fg-body)] [border:1px_solid_var(--border)]">
@@ -459,7 +479,7 @@ function PrintingsScreen({
                       : nowGone
                         ? "1px dashed var(--fg-faint)"
                         : hover === t.id
-                          ? "1px dashed var(--border-dashed)"
+                          ? "1px solid var(--border-strong)"
                           : undefined,
                     outlineOffset: 3,
                   }}

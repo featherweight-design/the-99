@@ -268,7 +268,7 @@ export const socialCopy = {
     anyNote: "Any card in the catalog, owned or not.",
     noResults: (query: string) => `No card matches “${query}”.`,
     // Not drawn (as E15): a search that failed, in the list's place, role alert. Typing asks again.
-    searchFailed: "We couldn’t search cards. Try again.",
+    searchFailed: "We couldn’t search cards.",
     /** A result with more than one printing: its trailing `N printings ›`, the chevron drawn apart. */
     printings: (printingCount: number) => `${printingCount} printings`,
     /** The same row, spoken: it opens a screen rather than saving. */
@@ -292,8 +292,8 @@ export const socialCopy = {
     /** P8: a pick that can no longer be drawn (its printing lost its art), on that card's printing screen only. */
     gone: "The printing you picked can’t be shown now, so friends see the usual art. Pick another any time.",
     // Not drawn: a card's printings that could not be read, in the grid's place, role alert. ‹ goes back.
-    printingsFailed: "We couldn’t load its printings. Go back and try again.",
-    failed: "We couldn’t save your signature card. Try again.", // toast, role alert
+    printingsFailed: "We couldn’t load its printings.",
+    failed: "We couldn’t save your signature card. Try again.", // the picker's line under the press (W1)
     // Asked once (calls 4, 5): Home's first-run row and its strip. The row's title and the strip's link are `choose`.
     rowSub: "Any card, any printing. Friends see its art beside your name.",
     /** The row once picked: the title is `title`, the line names the card. */

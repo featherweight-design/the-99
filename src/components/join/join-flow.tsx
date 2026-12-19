@@ -22,7 +22,8 @@ import { FriendCard, type CardFace } from "../social/friend-card";
 import { FORM, NewcomerColumn } from "./newcomer-column";
 import { CodeBoxes, ERR, LINKS, PRESS_QUIET, QUIET, QUIET_LINK, field, link, mmss, press, useTicking } from "./join-parts";
 import { PendingReporter } from "../shell/pending-reporter";
-import { SocialToast, type SocialToastState } from "../social/social-toast";
+import type { SocialToastState } from "../social/social-toast";
+import { SheetLine } from "../social/sheet-line";
 import { held, waiting as busyProps } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 
@@ -108,6 +109,8 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
 
   const say = (retry: () => void) =>
     setToast({ id: ++seq.current, text: copy.failed, retry: { label: copy.retry, run: retry } });
+  // W2: a request that failed says so in the form, under its press, with Try again; never a toast.
+  const banner = <SheetLine line={toast} className="mt-[10px] justify-center" />;
   const end = (to: "ended" | "expired" = "ended") => {
     // A flyer's claim that ended (its hold ran out, the code was revoked or the trial retired) has no card of its own
     // to draw: the page reads again, so the reader meets whichever state is now true.
@@ -261,13 +264,14 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
               <span className="mb-[6px]">{copy.emailLabel}</span>
               <input
                 type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
-                value={email} placeholder={copy.emailPlaceholder} className={field(email.length > 0, busy)} readOnly={busy}
+                value={email} placeholder={copy.emailPlaceholder} className={field(email.length > 0, false)} readOnly={busy}
                 aria-invalid={line ? true : undefined} aria-describedby={line ? "join-line" : undefined}
                 onChange={(e) => { setEmail(e.target.value); setLine(null); setToast(null); }}
               />
             </label>
             {line && <p id="join-line" role="alert" className={ERR}>{line}</p>}
-            <button type="submit" disabled={waiting && !busy} {...busyProps(busy)} className={press(busy ? "busy" : "ready")}><SteadyLabel hold={[copy.sendingCode, copy.sendCode, copy.resendIn("0:00")]}>{busy ? copy.sendingCode : waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.sendCode}</SteadyLabel></button>
+            <button type="submit" disabled={waiting && !busy} {...busyProps(busy)} className={press()}><SteadyLabel hold={[copy.sendingCode, copy.sendCode, copy.resendIn("0:00")]}>{busy ? copy.sendingCode : waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.sendCode}</SteadyLabel></button>
+            {banner}
           </form>
         }
       />
@@ -297,6 +301,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
             >
               <SteadyLabel hold={[copy.confirming, copy.confirm]}>{busy ? copy.confirming : copy.confirm}</SteadyLabel>
             </button>
+            {banner}
             <div className={LINKS}>
               <button type="button" className={link(waiting)} disabled={waiting} {...held(busy)} onClick={() => { if (!busy) sendCode(); }}>
                 {waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.resend}
@@ -315,7 +320,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
         body={sender ? copy.okBody(sender.displayName) : flyerCopy.okBody}
         balance={flyer}
         landing="go"
-        actions={<div className={FORM}><button type="button" {...busyProps(busy || leaving)} className={press()} onClick={() => { if (!busy && !leaving) toSignUp(); }}><SteadyLabel hold={[copy.continuing, copy.toSignUp]}>{busy || leaving ? copy.continuing : copy.toSignUp}</SteadyLabel></button></div>}
+        actions={<div className={FORM}><button type="button" {...busyProps(busy || leaving)} className={press()} onClick={() => { if (!busy && !leaving) toSignUp(); }}><SteadyLabel hold={[copy.continuing, copy.toSignUp]}>{busy || leaving ? copy.continuing : copy.toSignUp}</SteadyLabel></button>{banner}</div>}
       />
     );
   } else if (step === "account" && person) {
@@ -350,13 +355,14 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
                 <span className="mb-[6px]">{copy.emailLabel}</span>
                 <input
                   type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
-                  value={email} placeholder={copy.emailPlaceholder} className={field(email.length > 0, busy)} readOnly={busy}
+                  value={email} placeholder={copy.emailPlaceholder} className={field(email.length > 0, false)} readOnly={busy}
                   aria-invalid={line ? true : undefined} aria-describedby={line ? "join-line" : undefined}
                   onChange={(e) => { setEmail(e.target.value); setLine(null); setToast(null); }}
                 />
               </label>
               {line && <p id="join-line" role="alert" className={ERR}>{line}</p>}
-              <button type="submit" {...busyProps(busy)} className={press(busy ? "busy" : "ready")}>{flyerCopy.listPress}</button>
+              <button type="submit" {...busyProps(busy)} className={press()}>{flyerCopy.listPress}</button>
+              {banner}
             </form>
             <p className={QUIET}>{copy.haveOne} {signIn}</p>
           </>
@@ -392,7 +398,6 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
     <>
       <FriendCard face={face} up={up} arrival dim={step === "expired" || step === "launched"} compact word={copy.cardType} badge={step === "proven"} />
       {column}
-      <SocialToast toast={toast} onDone={() => setToast(null)} />
     </>
   );
 }

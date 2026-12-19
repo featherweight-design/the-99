@@ -9,8 +9,9 @@ import { CODE_LENGTH } from "../../lib/invites/rules";
 const pressAt = (top: string) =>
   `box-border ${top} inline-flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[8px] font-sans text-[15px] no-underline disabled:cursor-default aria-disabled:cursor-default`;
 export const PRESS = pressAt("mt-[14px]");
+// Waiting keeps the fill (pending K1/K2: no accent-strong); `busy` only drops the hover, so a press that waits reads at rest.
 export const press = (state: "ready" | "busy" = "ready") =>
-  `${PRESS} border-0 font-semibold text-[color:var(--bg)] ${state === "busy" ? "bg-[color:var(--accent-strong)]" : "bg-[color:var(--accent)] hover:bg-[color:var(--accent-hover)] disabled:opacity-50 disabled:hover:bg-[color:var(--accent)]"}`;
+  `${PRESS} border-0 font-semibold text-[color:var(--bg)] bg-[color:var(--accent)] ${state === "busy" ? "" : "hover:bg-[color:var(--accent-hover)] disabled:opacity-50 disabled:hover:bg-[color:var(--accent)]"}`;
 /** The outline press (`.b2`, `.jbtn.q`), 8px under what it follows unless a board gives it another `top`. */
 export const quietPress = (top = "mt-[8px]") =>
   `${pressAt(top)} bg-transparent font-medium text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] disabled:opacity-50`;
