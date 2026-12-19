@@ -12,6 +12,8 @@ import { Plate, shortName } from "./change-commander-sheet";
 import { MatchedPlate, pipsOf, widenedIdentity } from "./partner-add-section";
 import { useChangeCommander } from "./change-commander-context";
 import { SteadyLabel } from "../ui/steady-label";
+import { waiting } from "../ui/pending-mark";
+import { MutationError } from "../ui/mutation-error";
 import { CostPips } from "../ui/cost-pips";
 import { Chevron } from "../ui/chevron";
 import { GhostButton, PrimaryButton } from "../ui/button";
@@ -218,8 +220,9 @@ export function PartnerAddConfirm({
         <PrimaryButton
           className={"min-h-[44px] rounded-[8px] px-[20px] text-[14px]"}
           onClick={make}
-          aria-busy={writing}
+          {...waiting(writing)}
         >
+          {/* A write: the label swaps to its waiting word at a held width, beside the busy edge (K2, Hugh 2026-12-19). */}
           <SteadyLabel hold={[cc.confirm.pending, cc.confirm.failedRetry, cc.confirm.ctaPair(commanderShort, partnerShort)]}>
             {writing ? cc.confirm.pending : failed ? cc.confirm.failedRetry : cc.confirm.ctaPair(commanderShort, partnerShort)}
           </SteadyLabel>
@@ -231,11 +234,8 @@ export function PartnerAddConfirm({
           {cc.confirm.backList}
         </GhostButton>
       </div>
-      {failed ? (
-        <p role="alert" className="font-mono text-[11px] leading-[1.55]" style={{ color: "var(--danger)" }}>
-          {cc.confirm.failed(commanderShort)}
-        </p>
-      ) : null}
+      {/* Pressed in the sheet, so the reason shows in it, in the one error look (W1). */}
+      {failed ? <MutationError message={cc.confirm.failed(commanderShort)} /> : null}
     </div>
   );
 }

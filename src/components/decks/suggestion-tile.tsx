@@ -264,8 +264,10 @@ export function SuggestionTile({
           background: noArt
             ? "linear-gradient(158deg, var(--border-strong) 0%, var(--surface-raised) 62%, var(--surface-sunken) 100%)"
             : "var(--surface-sunken)",
-          filter: applied ? "grayscale(.6)" : undefined,
-          opacity: applied ? 0.5 : undefined,
+          // Applied: out of the list (K8 O1), grey art at full strength inside a dashed edge, never translucent.
+          filter: applied ? "grayscale(1)" : undefined,
+          outline: applied ? "1px dashed var(--border-dashed)" : undefined,
+          outlineOffset: applied ? "-1px" : undefined,
         }}
       >
         {/* AN IMG, LOADED LAZILY, as the Card view's and the /collection grid's (list payload
@@ -374,6 +376,7 @@ export function SuggestionTile({
             className="block min-w-0 max-w-full truncate text-left text-[12px] md:text-[13px] font-semibold p-0"
             style={{
               color: applied ? "var(--fg-muted)" : "var(--fg)",
+              textDecoration: applied ? "line-through" : undefined,
               background: "transparent",
               border: "none",
             }}

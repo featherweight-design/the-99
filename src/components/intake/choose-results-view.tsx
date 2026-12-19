@@ -23,6 +23,7 @@ import { NarrowNote } from "./narrow-note";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { waiting } from "../ui/pending-mark";
+import { MutationError } from "../ui/mutation-error";
 
 const BEST_FITS = 3;
 
@@ -86,7 +87,7 @@ export function ChooseResultsView({
     () => ({ theme: (slug: string) => themeLabels[slug] ?? slug, card: cardName }),
     [themeLabels, cardName],
   );
-  // While the read runs, the results stay, dimmed: the rows and best fits, never the labels (T3).
+  // While the read runs, the results stay at full ink and say they are busy (K8 O4); the press that started the read draws the edge. `data-dim` marks them for tests.
   const dim = read === "reading";
 
   const narrow = page.tooNarrow;
@@ -172,7 +173,7 @@ export function ChooseResultsView({
           <h3 id="best-fits" className="m-0 font-display text-[15px] font-semibold leading-[1.3] text-[color:var(--fg)] md:text-[17px]">
             <BandTitle title={copy.results.bestFits} />
           </h3>
-          <ol data-dim={dim || undefined} className={`m-0 p-0 list-none grid grid-cols-1 gap-[10px] md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-[14px] ${dim ? "opacity-50" : ""}`}>
+          <ol data-dim={dim || undefined} aria-busy={dim || undefined} className={`m-0 p-0 list-none grid grid-cols-1 gap-[10px] md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-[14px]`}>
             {best.map((r, i) => row(r, i + 1))}
           </ol>
           {/* The rest divider names what follows when it comes first, so the second head is not drawn over it. */}
@@ -184,7 +185,7 @@ export function ChooseResultsView({
         </section>
       )}
 
-      <ol data-dim={dim || undefined} className={`m-0 p-0 list-none flex flex-col gap-[10px] ${dim ? "opacity-50" : ""}`}>
+      <ol data-dim={dim || undefined} aria-busy={dim || undefined} className={`m-0 p-0 list-none flex flex-col gap-[10px]`}>
         {rest.map((r, i) => (i === restAt ? [gone ? <li key="gone-picks" className="list-none">{gone}</li> : null, <RestDivider key="rest-divider" owned={owned} />, row(r)] : row(r)))}
         {gone && picked && restAt === -1 ? <li key="gone-picks" className="list-none">{gone}</li> : null}
       </ol>
@@ -200,7 +201,7 @@ export function ChooseResultsView({
           >
             {copy.results.more}
           </button>
-          {failed ? <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.results.moreFailed}</span> : null}
+          {failed ? <div className="flex-[1_1_100%] text-center"><MutationError message={copy.results.moreFailed} /></div> : null}
         </div>
       )}
     </HoverPreviewProvider>

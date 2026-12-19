@@ -106,7 +106,8 @@ describe("QuickAddBar — the bridge to Add cards", () => {
     const escape = screen.getByRole("button", { name: addPanelCopy.quickAddEmpty.dropFilter });
     // Above: earlier in document order, in the same empty state.
     expect(press!.compareDocumentPosition(escape) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(press!.className).toContain("min-h-[44px]");
+    // The ZeroState primary: 48px on a phone (over the 44px touch floor), 32px from sm.
+    expect(press!.className).toContain("h-[48px]");
 
     // With the filter off the dock lists the card the press was offered for (E15), and the press goes with the filter.
     fireEvent.click(toggle());

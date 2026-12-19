@@ -50,6 +50,9 @@ import { useCollectionEditScope } from "../cards/collection-edit-scope";
 import { noteJustOwned } from "../../lib/decks/just-owned";
 import { OWNED_RING_EDGE } from "./use-owned-ring";
 import { captureEngagement } from "../../lib/analytics/posthog";
+import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
+import { ZERO_PRIMARY, ZERO_SECONDARY, ZeroState } from "../ui/zero-state";
+import { GhostButton, PrimaryButton } from "../ui/button";
 
 interface QuickAddBarProps {
   deckId: string;
@@ -443,7 +446,7 @@ export function QuickAddBar({
             aria-label={addPanelCopy.quickAdd.ownedToggleAria}
           />
           <span
-            className="relative inline-block rounded-[999px] peer-focus-visible:ring-2 peer-focus-visible:ring-[color:var(--accent)]"
+            className="relative inline-block rounded-[999px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[color:var(--accent)]"
             style={{ width: 30, height: 17 }}
             aria-hidden
           >
@@ -591,60 +594,47 @@ export function QuickAddBar({
       )}
 
       {noResults && (
-        // Centred, and the same shape as the app's other empty states: this is
-        // a dead end rather than a row of the list, so it is not left-aligned
-        // against results that are not there.
-        <div className="flex flex-col items-center text-center py-[26px] px-[30px]">
-          <p className="font-display font-bold text-[17px] m-0" style={{ color: "var(--fg)" }}>
-            {addPanelCopy.quickAddEmpty.heading}
-          </p>
-          <p
-            className="text-[13.5px] leading-[1.55] mt-[8px] max-w-[420px]"
-            style={{ color: "var(--fg-muted)" }}
-          >
-            {notLegalName !== null
+        // The app's one filtered-empty shape (ZeroState): a dead end rather than a row of the list. The bridge (Dock
+        // K2, K-D1) leads while the filter is on and the card may be one the reader holds but has not logged; the
+        // filter's escape follows, and only while the filter is what is standing in the way. Under the not-legal line
+        // only for a card in the commander's colours: the dock lists it, held, once the filter is off (banned in deck
+        // search R1, S6).
+        <ZeroState
+          heading={addPanelCopy.quickAddEmpty.heading}
+          body={
+            notLegalName !== null
               ? addPanelCopy.quickAddEmpty.notLegal(notLegalName)
               : ownedOnly
                 ? addPanelCopy.quickAddEmpty.body(trimmed, commanderShortName)
-                : addPanelCopy.quickAddEmpty.bodyAllCards(trimmed, identity)}
-          </p>
-          {/* The bridge (Dock K2, K-D1): the card may be one the reader holds but has not logged, hidden by the
-              filter, so it is offered only while the filter is on, above the escape that drops it. */}
-          {ownedOnly && canBridge && notLegalName === null && (
-            <button
-              type="button"
-              onClick={bridge}
-              className="mt-[14px] min-h-[44px] rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] inline-flex items-center gap-[8px] font-sans text-[14px] font-medium text-[color:var(--fg)] cursor-pointer hover:bg-[color:var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]"
-            >
-              {/* --accent-text, not the board's --accent: the glyph is drawn in currentColor, and an accent drawn as
-                  text reads --accent-text (text inks addendum R1; the Phyrexia theme's --accent fails AA here). */}
-              <span aria-hidden className="flex text-[color:var(--accent-text)]">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M10 3.6v12.8M3.6 10h12.8" />
-                </svg>
-              </span>
-              {addPanelCopy.quickAddEmpty.addToCollection}
-            </button>
-          )}
-          {/* The one honest escape, and only while the filter is what is
-              standing in the way. With it already off, this really is a miss.
-              Under the bridge it sits 8px below, in a 36px box (K2). Under the not-legal line only for a card in the
-              commander's colours: the dock lists it, held, once the filter is off (banned in deck search R1, S6). An
-              off-colour one is never listed, so dropping the filter would find nothing. */}
-          {ownedOnly && (notLegalHit === null || notLegalHit.inIdentity) && (
-            <button
-              type="button"
-              onClick={() => {
-                bumpInput();
-                setOwnedOnly(false);
-              }}
-              className={`${canBridge ? "mt-[8px] min-h-[36px] inline-flex items-center" : "mt-[12px]"} text-[12.5px] font-semibold underline cursor-pointer text-[color:var(--accent-text)] bg-transparent border-none`}
-              style={{ padding: 0 }}
-            >
-              {addPanelCopy.quickAddEmpty.dropFilter}
-            </button>
-          )}
-        </div>
+                : addPanelCopy.quickAddEmpty.bodyAllCards(trimmed, identity)
+          }
+          primary={
+            ownedOnly && canBridge && notLegalName === null ? (
+              <PrimaryButton type="button" onClick={bridge} className={`${ZERO_PRIMARY} gap-[8px]`}>
+                <span aria-hidden className="flex">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10 3.6v12.8M3.6 10h12.8" />
+                  </svg>
+                </span>
+                {addPanelCopy.quickAddEmpty.addToCollection}
+              </PrimaryButton>
+            ) : undefined
+          }
+          secondary={
+            ownedOnly && (notLegalHit === null || notLegalHit.inIdentity) ? (
+              <GhostButton
+                type="button"
+                onClick={() => {
+                  bumpInput();
+                  setOwnedOnly(false);
+                }}
+                className={ZERO_SECONDARY}
+              >
+                {addPanelCopy.quickAddEmpty.dropFilter}
+              </GhostButton>
+            ) : undefined
+          }
+        />
       )}
         </div>
       )}
@@ -870,6 +860,7 @@ function QuickAddRow({
         query={query}
         ownership={ownership}
         dim={held}
+        out={applied}
         selfExcluded={selfClaimed}
         seam="var(--surface)"
         comboPartner={comboPartner}
@@ -960,7 +951,8 @@ function QuickAddRow({
             aria-describedby={rowId}
             aria-label={applied ? addPanelCopy.quickAdd.rowInDeck : showNotLegal ? deckNoticesCopy.card.spoken : addPanelCopy.quickAdd.rowAdd}
             // An in-deck or not-legal row's Add is not actionable; its name still opens the card.
-            aria-disabled={held || undefined}
+            aria-disabled={held || isPending || undefined}
+            aria-busy={isPending || undefined}
             // The phone's second target (A3): 56 x 44, whatever the slot draws.
             // A not-legal row's slot spans the Maybeboard cell's room as well (the zero-width cell and the gap before it):
             // 44 + 10 + 56 on a phone, 36 + 12 + 56 on a desktop, less that gap.
@@ -993,7 +985,7 @@ function QuickAddRow({
                   <span
                     aria-hidden
                     className="hidden [@media(pointer:fine)]:md:inline flex-none font-mono text-[11px] text-right md:w-[56px]"
-                    style={{ opacity: isPending ? 0.5 : undefined, color: "var(--accent-text)" }}
+                    style={{ color: "var(--accent-text)" }}
                   >
                     {addPanelCopy.quickAdd.rowAddActive}
                   </span>
@@ -1004,10 +996,10 @@ function QuickAddRow({
                     cell. Border and fill are classes so active: can show the press. */}
                 <span
                   aria-hidden
-                  className={`flex-none font-sans text-[13px] md:text-[12.5px] font-semibold flex items-center justify-center w-[56px] h-[44px] md:h-[36px] rounded-[7px] bg-transparent text-[color:var(--accent-text)] [border:1px_solid_var(--border-strong)] active:bg-[color:var(--elevated)] active:[border-color:var(--accent)] transition-colors${activeColumn === "add" ? " [@media(pointer:fine)]:md:hidden" : ""}`}
-                  style={{ opacity: isPending ? 0.5 : undefined }}
+                  className={`flex-none font-sans text-[13px] md:text-[12.5px] font-semibold flex items-center justify-center w-[56px] h-[44px] md:h-[36px] rounded-[7px] bg-transparent text-[color:var(--accent-text)] [border:1px_solid_var(--border-strong)] active:bg-[color:var(--elevated)] active:[border-color:var(--accent)] transition-colors ${BUSY_HOST}${activeColumn === "add" ? " [@media(pointer:fine)]:md:hidden" : ""}`}
                 >
                   {addPanelCopy.quickAdd.rowAdd}
+                  <BusyEdge busy={isPending} />
                 </span>
               </>
             )}

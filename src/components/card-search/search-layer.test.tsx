@@ -66,10 +66,11 @@ describe("the sheet's body", () => {
     expect(p.onClear).toHaveBeenCalledTimes(1);
   });
 
-  it("S3: a later search keeps the previous rows at half strength under Searching…", () => {
+  it("S3: a later search keeps the previous rows at full ink under Searching…", () => {
     draw({ query: "sola", phase: "searching" });
     expect(screen.getByText(cardSearchCopy.searching)).toBeTruthy();
-    expect(screen.getByRole("listbox").parentElement?.className).toContain("opacity-50");
+    let el: HTMLElement | null = screen.getByRole("listbox");
+    for (; el; el = el.parentElement) expect(el.className).not.toContain("opacity");
   });
 
   it("speaks the count half a second after the results settle", async () => {
