@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review changes refresh</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1440px;min-height:3450px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Review changes refresh, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">The review page (<i>Review</i> on the deck's to-do row, and <i>Commit as v1</i>) was last drawn on Oct 10, before auto-fill. Now a new deck arrives with 99 auto cards, and a top-off adds more. Every frame is the live page from current main (86d3a40) with <i>proposal.diff</i> on top, on the top-off refresh's deck: Zimone, <i>Prime Time</i>. Card names, types and prices are real Scryfall data; who holds what is made up (Counterspell in Tatyova, Seedborn Muse in Elves, as in the top-off canvas).</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A first commit shows what it costs.</b> Every new deck now comes out of the create at 99 auto cards, so <i>Commit as v1</i> is the most common way onto this page. Today the commit sheet says <i>99 cards · 0 to buy · 0 released</i> and draws no money block, because a brew has no draft to price. R1 prices the whole list for v1: the sheet's shipped <i>To buy</i> block with the count, the total and the breakdown, and <i>See them in Shopping →</i> to the deck's Shopping view (at both widths), since a first commit has no rows on this page to point back up to. Data work: the route prices a brew's list the way a draft's adds are priced.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The commit says it keeps the auto cards.</b> A commit retires every auto tag (it has since Sept 28), and nothing on the page says so. The sheet's lede gains one sentence: <i>It keeps all 14 auto cards.</i> (<i>all 99</i> on v1), in the deck toolbar's own word, beside its <i>Keep all</i>. The Coming in column's note leads with the count: <i>14 auto · 10 free · 4 to buy</i>. The per-row auto tag stays, as on the deck page.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One count of what to buy.</b> Today the chip says <i>4 to buy $44.91</i> and the column note under it says <i>2 sleeved · 2 to buy</i>. Under the held-copy rule a copy another deck holds is a buy (H1), so the note counts it as one: <i>10 free · 4 to buy</i>. The <i>2 can be pulled</i> chip still counts the pulls, and each held row still names its deck and keeps <i>Pull it</i>. The sheet's breakdown says <i>2 in other decks</i> for <i>2 still sleeved elsewhere</i>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Rows group the way you read the deck.</b> The columns group by type only. R1 adds Suggested changes' own <i>Group · By type | By role</i> switch, sharing the deck page's stored grouping, so a top-off chosen by what the deck is short of (the top-off refresh's role groups) reads back here as Ramp, Draw, Removal, Land, Threats &amp; synergy. On desktop it sits right of the chips; on a phone, left-aligned above Coming in, as Suggested changes puts it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A nought is never drawn</b> in either footer: <i>99 cards · 4 to buy</i>, not <i>· 0 back in the pool</i>. The chips already follow this rule.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Unchanged:</b> the heading and lede, the what-changed strip, the chips, the In / Out tabs on a phone, the rows (Pull it, Put back, the source picker), the commit sheet's note field and its two buttons, and Discard.</p>
+</div>
+</section>
+<section style="width:460px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>v1's money block links to Shopping</b> rather than listing the buys on this page. <b>My recommendation:</b> link, since Shopping already lists them by role with stores, and 99 rows on this page would repeat the deck.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>By tag</b> isn't offered here, as Suggested changes doesn't offer it; a stored By tag reads as By type. <b>My recommendation:</b> keep it to two, matching Suggested changes.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Commit as v1, a new deck</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300. The fill placed 99 auto cards, 3 of them not owned ($29.60).</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1220px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/r1-base-v1-d.webp" alt="Today" style="width:1220px;height:615px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">0 to buy, no money block.</figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1220px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">R1 R2 R5</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R1</p></div>
+<img src="art/r1-v1-d.webp" alt="R1" style="width:1220px;height:784px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The deck's real cost, a link to Shopping, and the auto cards named.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">After a 14-card top-off</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Desktop 1300. An Only cards I own build committed at 85, then Choose the last 14. 2 not owned, 2 held by other decks.</p></div><div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:600px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today: by type</p></div>
+<img src="art/r1-base-fill-d.webp" alt="Today: by type" style="width:600px;height:767px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:600px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">R2 R3 R4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R1: By role selected</p></div>
+<img src="art/r1-fill-d.webp" alt="R1: By role selected" style="width:600px;height:747px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:600px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today: the sheet</p></div>
+<img src="art/r1-base-commit.webp" alt="Today: the sheet" style="width:600px;height:306px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:600px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">R2 R3 R5</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R1: the sheet</p></div>
+<img src="art/r1-commit.webp" alt="R1: the sheet" style="width:600px;height:318px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3450}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

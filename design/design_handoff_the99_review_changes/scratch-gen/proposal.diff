@@ -1,0 +1,237 @@
+diff --git a/src/components/decks/commit-sheet.tsx b/src/components/decks/commit-sheet.tsx
+index 6737f4f..fa13316 100644
+--- a/src/components/decks/commit-sheet.tsx
++++ b/src/components/decks/commit-sheet.tsx
+@@ -95,6 +95,8 @@ export type CommitSheetProps = {
+   /** Folds the sheet away. The sheet is unmounted rather than hidden, which is
+    *  what leaves the note empty when it is opened again. */
+   onCancel: () => void;
++  /** Review R1: auto cards this commit keeps (it retires the flag), for the lede. */
++  autoCount?: number;
+ };
+ 
+ export function CommitSheet({
+@@ -106,6 +108,7 @@ export function CommitSheet({
+   commitDisabled = false,
+   onWriteState,
+   onCancel,
++  autoCount = 0,
+ }: CommitSheetProps) {
+   const store = useStoreInfo();
+   const router = useRouter();
+@@ -193,7 +196,7 @@ export function CommitSheet({
+           {copy.heading(version)}
+         </h3>
+         <p className="mt-[8px] mb-0 text-[12.5px] leading-[1.55] md:mt-0 md:mb-[18px] md:max-w-[600px] md:text-[13.5px] md:leading-[1.6] text-[color:var(--fg-body)]">
+-          {copy.lede(version, state.unfreeCount, released)}
++          {copy.lede(version, state.unfreeCount, released, autoCount)}
+         </p>
+       </div>
+ 
+@@ -265,10 +268,10 @@ export function CommitSheet({
+                   {copy.buyBreakdown(shortfallIn("unowned"), shortfallIn("claimed"))}
+                 </div>
+                 <a
+-                  href="#review"
+-                  className="hidden md:block font-mono text-[10.5px] mb-[13px] text-[color:var(--accent-text)]"
++                  href={state.version === null ? `/decks/${deckId}?panel=shopping` : "#review"}
++                  className={`${state.version === null ? "block" : "hidden md:block"} font-mono text-[10.5px] mb-[13px] text-[color:var(--accent-text)]`}
+                 >
+-                  {copy.buyBackLink(state.unfreeCount)}
++                  {state.version === null ? copy.buyShoppingLink : copy.buyBackLink(state.unfreeCount)}
+                 </a>
+                 {/* Never a glyph and never a new-tab suffix: the accessible name
+                     is the four words the design draws, and this feature's one
+diff --git a/src/components/decks/review-changes.tsx b/src/components/decks/review-changes.tsx
+index 1407407..22980a9 100644
+--- a/src/components/decks/review-changes.tsx
++++ b/src/components/decks/review-changes.tsx
+@@ -29,7 +29,10 @@ import type { DraftRow, DraftRows, ShapeCard } from "../../lib/decks/draft-state
+ import type { JobRowsByCard } from "../../lib/decks/job-tally";
+ import type { SourceDeckFigure } from "../../lib/decks/read";
+ import type { ReleaseSource } from "../../lib/decks/pull-release";
+-import { groupByCardType } from "../../lib/decks/grouping";
++import { groupByCardType, groupByRole } from "../../lib/decks/grouping";
++import { useStoredView } from "../ui/use-stored-view";
++import { DECK_GROUPING_ARIA, DECK_GROUPING_KEY, DECK_GROUPING_LABELS, isRunGrouping } from "../../lib/copy/deck-sort";
++import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
+ import { CardDetailProvider, type Sibling } from "../cards/card-detail-provider";
+ import { PrimaryButton } from "../ui/button";
+ import { held } from "../ui/pending-mark";
+@@ -61,6 +64,8 @@ const copy = deckVersioningCopy.review;
+ const restoreCopy = deckVersioningCopy.restore;
+ 
+ type ReviewChangesProps = {
++  /** Review R1: a first commit's auto cards, which it keeps (a brew draws no rows to count them from). */
++  firstCommitAuto?: number;
+   /** Passed straight through to the strip below. The route resolves it once; this component
+    *  only carries it, which is why it is not computed here. */
+   mix: RecommendedMix;
+@@ -209,7 +214,9 @@ export function Column({
+   zoneHint,
+   sourceFigures,
+   releaseSources,
++  grouping = "type",
+ }: {
++  grouping?: "type" | "role";
+   deckId: string;
+   heading: string;
+   /** `--success` coming in, `--warning` going out. The direction is the one fact
+@@ -485,7 +492,7 @@ export function Column({
+           than chosen for it — a column whose group rhythm was 16px almost
+           everywhere and 22px at the boundaries that happened to have been
+           folded. One value, and it is the one the column already mostly had. */}
+-      <div>{(groupByCardType(rows) as TypeGroup[]).map(renderGroup)}</div>
++      <div>{((grouping === "role" ? groupByRole(rows as never) : groupByCardType(rows)) as TypeGroup[]).map(renderGroup)}</div>
+     </section>
+   );
+ }
+@@ -533,7 +540,11 @@ export function ReviewChanges({
+   sourceFigures,
+   releaseSources,
+   commitOpen,
++  firstCommitAuto = 0,
+ }: ReviewChangesProps) {
++  // Review R1: the rows group the way the deck page and Suggested changes do, by the one stored choice.
++  const [storedGrouping, setGrouping] = useStoredView(DECK_GROUPING_KEY, isRunGrouping);
++  const grouping = storedGrouping ?? "type";
+   const descriptionId = useId();
+   const router = useRouter();
+   // Seeded from the URL and owned here afterwards. Cancelling UNMOUNTS the sheet
+@@ -960,8 +971,10 @@ export function ReviewChanges({
+ 
+           {/* Desktop only, and a nought is never drawn: an empty chip is a figure
+               standing for a purchase, a pull or a column that is not there. */}
+-          {chips.length > 0 && (
+-            <div className="hidden md:flex flex-wrap gap-[8px] mb-[18px]">
++          {!firstCommit && (
++            <div className="flex flex-wrap items-center justify-between gap-[10px] mb-[13px] md:mb-[18px]">
++              {chips.length > 0 && (
++            <div className="hidden md:flex flex-wrap gap-[8px]">
+               {chips.map((chip) => (
+                 <CountChip
+                   key={chip.label}
+@@ -972,6 +985,21 @@ export function ReviewChanges({
+                 />
+               ))}
+             </div>
++              )}
++              <div className="flex items-center gap-[10px] md:ml-auto">
++                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--fg-faint)" }}>{suggestedChangesV2Copy.results.group}</span>
++                <SegmentedSwitch
++                  kind="radio"
++                  ariaLabel={DECK_GROUPING_ARIA}
++                  value={grouping}
++                  onChange={setGrouping}
++                  segments={[
++                    { value: "type", label: DECK_GROUPING_LABELS.type },
++                    { value: "role", label: DECK_GROUPING_LABELS.role },
++                  ]}
++                />
++              </div>
++            </div>
+           )}
+ 
+           {segmented && (
+@@ -1014,7 +1042,7 @@ export function ReviewChanges({
+               headingTone="var(--success)"
+               note={
+                 state.claimsKnown
+-                  ? copy.groupInBreakdown(free, sleeved, buy, proxied)
++                  ? copy.groupInBreakdown(rows.in.filter((r) => r.auto).length, free, sleeved + buy, proxied)
+                   : copy.groupInUnknown
+               }
+               rows={rows.in}
+@@ -1029,6 +1057,7 @@ export function ReviewChanges({
+               onRestore={null}
+               restoreErrors={EMPTY_ERRORS}
+               columnKey="in"
++              grouping={grouping}
+               // Every figure on this page is the server's — the breakdown beside
+               // the heading, the buy count, the row's own tag — so a pull that
+               // moved a copy is read again rather than patched in place.
+@@ -1052,6 +1081,7 @@ export function ReviewChanges({
+               onRestore={restore}
+               restoreErrors={restoreErrors}
+               columnKey="out"
++              grouping={grouping}
+               siblings={siblings}
+               descriptionId={descriptionId}
+               hiddenOnPhone={segmented && shownColumn !== "out"}
+@@ -1081,6 +1111,7 @@ export function ReviewChanges({
+               // unmounted while its own write runs, so nothing here knew.
+               onWriteState={reportWrite}
+               onCancel={closeCommitSheet}
++              autoCount={firstCommit ? firstCommitAuto : rows.in.filter((r) => r.auto).length}
+             />
+           ) : (
+             // The bar. A dock on the phone — its own plate, ruled off and
+diff --git a/src/lib/copy/deck-versioning.ts b/src/lib/copy/deck-versioning.ts
+index b20dfb6..6009d9a 100644
+--- a/src/lib/copy/deck-versioning.ts
++++ b/src/lib/copy/deck-versioning.ts
+@@ -177,8 +177,12 @@ export const deckVersioningCopy = {
+     // nothing — so this line is byte-for-byte what it was until a proxy exists.
+     // Ruling 9: a breakdown that does not account for every row in its group
+     // reads as a rendering fault, and the word is the row chip's own.
+-    groupInBreakdown: (free: number, sleeved: number, buyCount: number, proxied = 0) =>
+-      `${free} free · ${sleeved} sleeved · ${buyCount} to buy`
++    // Review R1 (2026-12-19): a copy another deck holds is a buy (held-copy rule H1), so the
++    // column counts it with the buys, as the `to buy` chip above it already does. The auto count
++    // leads, absent at zero: committing keeps every auto card (`commit.lede`).
++    groupInBreakdown: (auto: number, free: number, buyCount: number, proxied = 0) =>
++      (auto > 0 ? `${auto} auto · ` : "")
++      + `${free} free · ${buyCount} to buy`
+       + (proxied > 0 ? ` · ${proxied} proxied` : ""),
+ 
+     heldBy: (deck: string) => `in ${deck}`,
+@@ -257,8 +261,10 @@ export const deckVersioningCopy = {
+     footerUnknown: (cards: number, released: number) =>
+       `${plural(cards, "card")} · ${released} back in the pool`,
+ 
++    // Review R1: a nought is never drawn, as the chips above never draw one.
+     footer: (cards: number, buy: number, released: number) =>
+-      `${plural(cards, "card")} · ${buy} to buy · ${released} back in the pool`,
++      [plural(cards, "card"), buy > 0 ? `${buy} to buy` : null, released > 0 ? `${released} back in the pool` : null]
++        .filter(Boolean).join(" · "),
+   },
+ 
+   /* ---- Putting a cut card back (the `Going out` row) ----
+@@ -299,8 +305,10 @@ export const deckVersioningCopy = {
+   /* ---- §Surfaces 3 · commit ---- */
+   commit: {
+     heading: (version: number) => `Commit this list as v${version}`,
+-    lede: (version: number, unfree: number, removed: number) => {
+-      const head = `v${version} becomes the deck’s list immediately.`;
++    lede: (version: number, unfree: number, removed: number, auto = 0) => {
++      // Review R1: a commit retires `auto` (versions.ts), and nothing said so.
++      const head = `v${version} becomes the deck’s list immediately.` +
++        (auto > 0 ? ` It keeps all ${auto} auto cards.` : "");
+       // A first commit, an all-free draft and a basics-only draft each leave one of
+       // these figures at zero, and "The 0 cards short of spare copies" explains a
+       // consequence nobody is facing. Only the halves that moved are named, and a
+@@ -337,8 +345,11 @@ export const deckVersioningCopy = {
+     // "still" is doing work: five pulls are on the table and you have not taken them.
+     buyBreakdown: (unowned: number, sleeved: number) =>
+       [unowned > 0 ? `${unowned} not owned` : null,
+-       sleeved > 0 ? `${sleeved} still sleeved elsewhere` : null]
++       // Review R1: the held-copy rule's own words (a copy another deck holds), as the row's "in Tatyova".
++       sleeved > 0 ? `${sleeved} in other decks` : null]
+         .filter(Boolean).join(" · "),
++    // Review R1: a first commit draws no rows, so the money block points at the deck's Shopping view.
++    buyShoppingLink: "See them in Shopping →",
+     buyBackLink: (rowCount: number) =>
+       `the ${plural(rowCount, "row")} ${rowCount === 1 ? "is" : "are"} on the review page ↑`,
+     // The only link-out in this feature. See OVERLAPS.md, call 1. A whole-list link, so drawn only for a store
+@@ -356,8 +367,10 @@ export const deckVersioningCopy = {
+     cta: (version: number) => `Commit v${version}`,
+     ctaPending: "Committing…",
+     cancel: "Cancel",
++    // Review R1: a nought is never drawn, as the chips above never draw one.
+     footer: (cards: number, buy: number, released: number) =>
+-      `${plural(cards, "card")} · ${buy} to buy · ${released} released`,
++      [plural(cards, "card"), buy > 0 ? `${buy} to buy` : null, released > 0 ? `${released} released` : null]
++        .filter(Boolean).join(" · "),
+     // The same line with the purchase term taken out, for the draft whose claim
+     // read came back null. A failed read buckets every add as `null` with no
+     // shortfall, so `buyCount` is 0 by absence rather than by fact, and "0 to
