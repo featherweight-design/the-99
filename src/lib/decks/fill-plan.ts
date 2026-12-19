@@ -28,6 +28,7 @@ import { bracketReach, bringsForbidden, reachOverRows, type BracketReach, type R
 import type { Bracket } from "../intake/rank";
 import { buysCopy } from "../intake/buys-card";
 import { loadPrices } from "../discovery/price";
+import { heldCopyOffered, isHeldCopy } from "./held-copy";
 import type { Store } from "../stores/rows";
 
 /**
@@ -89,11 +90,6 @@ export async function buildFillPlan(
      *  read throws rather than widening the pool to copies another deck may hold. The create reads
      *  that throw as a failed fill and leaves its retry. Every other sleeveable caller degrades. */
     failClosed?: boolean;
-    /** Narrow the owned pool to cards with a FREE copy (not every copy committed to another deck)
-     *  without the rest of `pool: "sleeveable"`: buys, synergy and the answers stay as they were.
-     *  A guided build's Buy some and Budget modes (a card whose copies are all committed elsewhere
-     *  is a buy for the model, not a free placement). Degrades without the read, as sleeveable does. */
-    spareOnly?: boolean;
     /** The cards the CALLER will put in the deck itself, beside the plan.
      *
      * `createDeck` inserts its selection beside the plan's rows, and every selected card is in
@@ -220,13 +216,18 @@ export async function buildFillPlan(
   // builds the claims JSON for every non-basic card and every claim in the account, which is a
   // lot of work per click to answer a question about a few hundred candidates.
   //
-  // The predicate is `canSeed`'s rather than a second one written from memory: owned, and free
-  // unless nothing is known about it. Degraded rather than fatal — without the read the pool
-  // is as wide as it was before — except under own-only, where it fails closed (`failClosed`).
-  /** Owned cards the sleeveable narrowing dropped, every copy claimed: never this fill's to place,
-   *  but a card the reach's buying half can offer, since a claimed copy is bought like any other. */
+  // The predicate is `isHeldCopy`'s (`held-copy.ts`) rather than a second one written from memory:
+  // owned, and free unless nothing is known about it. Degraded rather than fatal — without the read
+  // the pool is as wide as it was before — except under own-only, where it fails closed (`failClosed`).
+  //
+  // EVERY FILL, not only own-only (held-copy rule H1, Hugh 2026-12-19, `docs/agents/held-copies.md`):
+  // a card another deck holds is a second copy, never a free one. Dropped from the owned pool here, it
+  // comes back only as a buy: `unownedTopCards` reads `ownedIds` below, which no longer names it, and
+  // the staples step reads it from the catalog. Both are held to the ceiling (H2) after they are read.
+  /** Owned cards the narrowing dropped, every copy claimed: never this fill's to place as owned,
+   *  but a card a buy pool can offer, since a claimed copy is bought like any other. */
   let claimed: typeof pool = [];
-  if ((sleeveableOnly || options.spareOnly) && pool.length > 0) {
+  if (pool.length > 0) {
     const read = loadAvailability(userId, {
       oracleIds: pool.map((c) => c.oracleId),
       excludeDeckId: options.excludeDeckId,
@@ -234,10 +235,7 @@ export async function buildFillPlan(
     const seen = options.failClosed ? await read : await read.catch(() => null);
     if (seen) {
       const whole = pool;
-      pool = pool.filter((c) => {
-        const a = seen.get(c.oracleId);
-        return a === undefined || a.free > 0;
-      });
+      pool = pool.filter((c) => !isHeldCopy(seen.get(c.oracleId)));
       claimed = whole.filter((c) => !pool.includes(c));
     }
   }
@@ -276,7 +274,20 @@ export async function buildFillPlan(
   // of every type. Every buy pool below is cut from this ranking: a plain create, Any cards, and
   // the reach's buying half alike.
   const rankedTopCards = data?.topCards ? byInclusion(data.topCards, inclusionOf) : null;
-  const unownedTop = dedupeSelectionFromPool(
+  // H2 (`docs/agents/held-copies.md`): a held card the narrowing dropped comes back only as a buy, and
+  // only when a new copy costs the ceiling or less at the reader's store. Read per buy pool, for the held
+  // cards in it alone; a failed read offers none of them (an unpriced held card is never offered).
+  const heldIds = new Set(claimed.map((c) => c.oracleId));
+  const withinCeiling = async <T extends { oracleId: string }>(rows: T[]): Promise<T[]> => {
+    const held = rows.filter((c) => heldIds.has(c.oracleId)).map((c) => c.oracleId);
+    if (held.length === 0) return rows;
+    const prices = await loadPrices(held, options.store).catch((err) => {
+      console.warn("buildFillPlan: no prices for held cards — none of them is offered", err);
+      return null;
+    });
+    return rows.filter((c) => !heldIds.has(c.oracleId) || heldCopyOffered(prices?.get(c.oracleId)?.liveCents));
+  };
+  const unownedTop = await withinCeiling(dedupeSelectionFromPool(
     rankedTopCards && !sleeveableOnly
       ? await unownedTopCards(
           commanders,
@@ -286,7 +297,7 @@ export async function buildFillPlan(
         )
       : [],
     excludeOracleIds,
-  );
+  ));
   // THE REACH'S BUYING HALF UNDER OWN-ONLY (Design R1b): *Hit bracket N* is offered there too, so the
   // reach weighs the unowned top cards the pool leaves out. They are NEVER pool candidates: only the
   // player's explicit Hit places one (`boughtRaisers`). Read only with a bracket answer (Help me choose's
@@ -300,7 +311,7 @@ export async function buildFillPlan(
       ).filter((c) => !onlyOracleIdsMiss(options.onlyOracleIds, c.oracleId))
     : [];
 
-  const { answers, selected, onlyOracleIds, store, spareOnly: _spareOnly, ...fillOptions } = options;
+  const { answers, selected, onlyOracleIds, store, ...fillOptions } = options;
   // THE ASKED SETS (Help me choose's Sets answer, or a set the words named): which owned cards,
   // claimed ones included, have a printing in them. A basic land is skipped (its printings span
   // every set and say nothing about the deck). A decoration of the order, so a failed read fills
@@ -351,10 +362,10 @@ export async function buildFillPlan(
   // staples is the fill this app shipped before H25.
   let staples: FillCandidate[] = [];
   try {
-    staples = await gatherFillStaples({
+    staples = await withinCeiling(await gatherFillStaples({
       identity, scoped, excludeOracleIds, onlyOracleIds, sleeveableOnly, inclusionOf,
       commanderIds: new Set(commanders.map((c) => c.oracleId)),
-    });
+    }));
   } catch (err) {
     console.warn("buildFillPlan: no staples — the fill runs without its staples step", err);
   }
