@@ -306,14 +306,14 @@ describe("CoverageDisclosure", () => {
         onToggle={vi.fn()}
       />,
     );
-    // The visible label stays "+5 more"; the accessible name spells the role out.
-    expect(screen.getByText(/\+5 more/)).toBeInTheDocument();
+    // The visible label is the app's "Show all N" link (commander page R1, K6); the accessible name spells the role out.
+    expect(screen.getByText("Show all 17")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Show all 17 ramp cards/i }),
     ).toBeInTheDocument();
   });
 
-  it("paints the desktop label accent while it can still expand, faint once it cannot", () => {
+  it("draws the desktop disclosure as the accent underline link, open or closed (commander page R1, K6)", () => {
     const { rerender } = render(
       <CoverageDisclosure
         width="desktop"
@@ -324,7 +324,9 @@ describe("CoverageDisclosure", () => {
         onToggle={vi.fn()}
       />,
     );
-    expect(screen.getByText(/\+5 more/)).toHaveClass("text-accent-text");
+    const link = screen.getByRole("button", { name: /Show all 17 ramp cards/i });
+    expect(link.className).toContain("underline");
+    expect(link.className).not.toContain("dashed");
 
     rerender(
       <CoverageDisclosure
@@ -336,7 +338,9 @@ describe("CoverageDisclosure", () => {
         onToggle={vi.fn()}
       />,
     );
-    expect(screen.getByText(/Show fewer/)).toHaveClass("text-fg-faint");
+    const open = screen.getByRole("button", { name: /Show fewer/i });
+    expect(open.className).toContain("underline");
+    expect(open.className).not.toContain("dashed");
   });
 
   it("phone reads 'Show all N' with the count", () => {
@@ -354,9 +358,8 @@ describe("CoverageDisclosure", () => {
     expect(screen.getByText(/Show all 5/)).toBeInTheDocument();
   });
 
-  // Expansion stops at 40. A sighted reader sees the "+N more not shown" line
-  // as soon as the panel opens; the accessible name has to say it up front,
-  // because "Show all 52" is a promise the control cannot keep.
+  // Expansion stops at 40. "Show all 52" is a promise the control cannot keep, so
+  // the drawn words and the accessible name both say what it will show.
   it("announces the expansion cap, not the total, past 40 cards", () => {
     render(
       <CoverageDisclosure
@@ -371,6 +374,7 @@ describe("CoverageDisclosure", () => {
     expect(
       screen.getByRole("button", { name: "Show 40 of 52 ramp cards" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Show 40 of 52")).toBeInTheDocument();
   });
 
   it("shows 'Show fewer' and aria-expanded=true when expanded", () => {

@@ -75,8 +75,8 @@ function report(label, ok, detail) {
  *
  * Selected by STRUCTURE — a closed `aria-expanded` button naming a list that is
  * in the document — and never by its words. The first version matched
- * `/Show all/` on the text, which is the phone's wording: Role Coverage's DESKTOP
- * disclosure reads `+N more` (`coverage-chip.tsx`), so the 1300px run pressed the
+ * `/Show all/` on the text, which was then only the phone's wording: Role Coverage's DESKTOP
+ * disclosure read `+N more` (`coverage-chip.tsx`), so the 1300px run pressed the
  * synergy panel's control alone and never measured `RolePanelDesktop` at all,
  * while the header above claimed it swept every list. A revert of that panel's
  * hook passed.

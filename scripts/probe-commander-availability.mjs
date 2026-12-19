@@ -669,16 +669,16 @@ async function run() {
       // ── 2b. the SYNERGY row's own marker type ───────────────────────────
       //
       // A separate reading because it is a separate ruling: the slot's marker is
-      // 11px on desktop and rides the meta line's 10px on the phone, neither of
-      // which is the chip's size. Measured through the row, so a coverage marker
-      // cannot stand in for it.
+      // 11px at every width (commander page R2, C2: the phone draws the slot too,
+      // no longer the meta line's 10px), which is not the chip's size. Measured through the row, so a
+      // coverage marker cannot stand in for it.
       // The marker by the SIZE CLASS the row sets on it, which is the thing
       // under test — not by `flex-none font-mono`, which `BuyTag`'s row variant
       // also carries. That first version matched the tags instead and reported
       // `9.5px against 11px`: the tag's own size, on a build where every marker
       // was correct and simply absent, because every synergy row on this fixture
       // is unowned.
-      const rowMarkerClass = name === "desktop" ? "text-[11px]" : "text-[10px]";
+      const rowMarkerClass = "text-[11px]";
       // SCOPED TO THE ROW THE FIXTURE HELD, not to every synergy row. Counting all
       // of them proves only that SOME row draws a marker — and other rows carry
       // pre-existing soft claims, so the held card could lose its marker entirely
@@ -709,7 +709,7 @@ async function run() {
           `markers: 0 on the row for "${fixture.card}", whose only copy this run sleeved`,
         );
       } else {
-        const wantRow = name === "desktop" ? 11 : 10;
+        const wantRow = 11;
         const rowSizes = await rowMarkers.evaluateAll((els) =>
           els.map((el) => Math.round(parseFloat(getComputedStyle(el).fontSize) * 100) / 100),
         );

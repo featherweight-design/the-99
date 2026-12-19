@@ -514,14 +514,14 @@ describe("edge count: 7-12 cards", () => {
 });
 
 describe("edge count: 13-40 cards (both widths capped + disclosure)", () => {
-  it("desktop: 20 ramp cards, shows 12 plus '+8 more' disclosure", () => {
+  it("desktop: 20 ramp cards, shows 12 plus 'Show all 20' disclosure", () => {
     renderSection({
       width: "desktop",
       roleCards: { ...EMPTY_ROLE_CARDS, ramp: makeCards(20) },
       roleCounts: { ...BASE_ROLE_COUNTS, ramp: 20 },
     });
-    // Visible label is "+8 more"; the accessible name spells the role out.
-    expect(screen.getByText(/\+8 more/)).toBeInTheDocument();
+    // Visible label is the "Show all N" link at both widths (commander page R1, K6); the accessible name spells the role out.
+    expect(screen.getByText("Show all 20")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Show all 20 ramp cards/i }),
     ).toBeInTheDocument();
@@ -596,13 +596,13 @@ describe("degraded state preserves pool order", () => {
 });
 
 describe("edge count: 41+ cards (beyond expansion cap)", () => {
-  it("desktop: 45 cards, collapsed shows 12 plus '+33 more' disclosure", () => {
+  it("desktop: 45 cards, collapsed shows 12 plus 'Show 40 of 45' disclosure", () => {
     renderSection({
       width: "desktop",
       roleCards: { ...EMPTY_ROLE_CARDS, ramp: makeCards(45) },
       roleCounts: { ...BASE_ROLE_COUNTS, ramp: 45 },
     });
-    expect(screen.getByText(/\+33 more/)).toBeInTheDocument();
+    expect(screen.getByText("Show 40 of 45")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Show 40 of 45 ramp cards/i }),
     ).toBeInTheDocument();
@@ -626,7 +626,7 @@ describe("edge count: 41+ cards (beyond expansion cap)", () => {
     expect(beyondEl.tagName).not.toBe("BUTTON");
   });
 
-  it("phone: 45 cards, collapsed shows Show all 45 disclosure", () => {
+  it("phone: 45 cards, collapsed shows the 'Show 40 of 45' disclosure", () => {
     renderSection({
       width: "phone",
       roleCards: { ...EMPTY_ROLE_CARDS, ramp: makeCards(45) },
@@ -743,11 +743,26 @@ describe("the dot key", () => {
   });
 });
 
+describe("the Role coverage box count", () => {
+  // A card can fill two roles (Cultivate as ramp and draw); the head counts it once (commander page R1, K4).
+  it("counts a card that fills two roles once", () => {
+    const shared = makeCard(1);
+    renderSection({
+      roleCards: { ...EMPTY_ROLE_CARDS, ramp: [shared, makeCard(2)], draw: [shared, makeCard(3)] },
+      roleCounts: { ...BASE_ROLE_COUNTS, ramp: 2, draw: 2, removal: 0, wipes: 0 },
+    });
+    // Three cards, four role slots: the head reads 3, not the sum.
+    expect(screen.getByText(recommendationsCopy.coverage.count(3))).toBeInTheDocument();
+    expect(screen.queryByText(recommendationsCopy.coverage.count(4))).toBeNull();
+  });
+});
+
 describe("the Role Coverage sort", () => {
   const committed = (n: number): RoleCard => ({ ...makeCard(n), availability: avail("hard") });
 
   const chooseAvailability = () => {
-    fireEvent.click(screen.getByRole("button", { name: explainedCopy.coverageSort.triggerAria }));
+    // The app's order pill (commander page R1, K4): its name is its label, "Sort · Most played".
+    fireEvent.click(screen.getByRole("button", { name: /^Sort · / }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: /Availability/ }));
   };
 
@@ -789,7 +804,8 @@ describe("the Role Coverage sort", () => {
       roleCounts: { ...BASE_ROLE_COUNTS, ramp: 2 },
     });
     chooseAvailability();
-    expect(screen.getByText("2 owned")).toBeInTheDocument();
+    // The box head and the ramp group head both read it, and neither moves.
+    expect(screen.getAllByText("2 owned")).toHaveLength(2);
   });
 
   it("announces the new order in the section's own live region", () => {

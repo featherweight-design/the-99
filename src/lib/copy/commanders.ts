@@ -34,14 +34,15 @@ export const commandersCopy = {
   },
   /** A commander page's Pool section. */
   pool: {
-    heading: "The Pool",
-    size: (cardCount: number) => `${cardCount} card${cardCount === 1 ? "" : "s"} fit this identity`,
-    caption: (name: string) =>
-      `Cards from your collection that fit within ${name}’s color identity and could slot into the 99.`,
+    /** The Why box's foot (commander page R1, K3): the pool, said once, where The Pool's own heading and caption were. */
+    foot: (cardCount: number, identity: string) =>
+      cardCount === 1 ? `1 card you own fits ${identity}.` : `${cardCount.toLocaleString("en-US")} cards you own fit ${identity}.`,
   },
   /** A commander page's synergy section. */
   synergy: {
-    heading: "EDHREC Synergy",
+    heading: "EDHREC synergy",
+    /** The box's mono count (K5). */
+    count: (cardCount: number) => (cardCount === 1 ? "1 card" : `${cardCount} cards`),
     hidden: "Synergy receipts hidden: EDHREC data unavailable",
     fitBarNone: "Synergy —",
     owned: (owned: number, total: number) => `${owned} / ${total} owned`,

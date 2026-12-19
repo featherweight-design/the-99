@@ -27,7 +27,9 @@ export const recommendationsCopy = {
   // ── Surface A · Role Coverage ─────────────────────────────────────────
   coverage: {
     /** The section's head. */
-    title: 'Role Coverage',
+    title: 'Role coverage',
+    /** The box's mono count (K4): every owned card the four roles draw, each counted once. */
+    count: (cardCount: number) => `${cardCount} owned`,
     /** A role in a sentence ("No ramp cards in your pool"); the headings use `ROLE_SUBJECTS`. */
     roleNoun: { ramp: 'ramp', draw: 'draw', removal: 'removal', wipes: 'board wipe' } as const,
     owned: (count: number) => `${count} owned`,
@@ -67,10 +69,10 @@ export const recommendationsCopy = {
     keyNoFigure: 'no EDHREC figure for this card',
     keyNoFigureMobile: 'no EDHREC figure',
 
-    // Disclosure. Desktop rests on the count; the phone names the action,
-    // because a 44px row with "+22 more" in it does not read as a control.
-    moreChips: (moreCountText: string) => `+${moreCountText} more`,
+    // Disclosure: the accent underline link at both widths, naming the action (commander page R1, K6).
     showAll: (cardCountText: string) => `Show all ${cardCountText}`,
+    /** Past the expansion cap the link says what it will show, never "Show all" (commander page R1, K6). */
+    showCapped: (shownCountText: string, totalCountText: string) => `Show ${shownCountText} of ${totalCountText}`,
     showAllAria: (cardCountText: string, role: string) => `Show all ${cardCountText} ${role} cards`,
     // Expansion stops at 40, so a role holding more than that cannot show all
     // of them however the visible label reads. A sighted reader sees the

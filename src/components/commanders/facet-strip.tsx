@@ -2,9 +2,9 @@
 // FacetStrip — the radiogroup of pills that filters the synergy row list.
 // Pill order: All · Creatures · Instants & sorceries · Artifacts · Enchantments · Lands.
 // Other never gets a pill — its rows are reachable through All.
-// A zero-count facet keeps an ordinary pill: selecting one is the only route to
-// the panel's empty-facet line. Only a zero-count All is dropped, and only
-// because the panel is never drawn when the full list is empty.
+// A zero-count facet is unavailable (commander page R1, K5): native `disabled` at 0.5, passed by the arrow keys,
+// never disabled while chosen. A zero-count All is dropped, because the panel is never drawn when the full list
+// is empty.
 
 import type { CardFacet } from "../../lib/cards/facet";
 import { synergyCopy } from "../../lib/copy/synergy-discovery";
@@ -63,6 +63,8 @@ export function FacetStrip({
         return {
           value: facet,
           ariaLabel: synergyCopy.facet.itemAria(label, countStr),
+          // A type with no cards here is unavailable: it dims and takes no press (commander page R1, K5).
+          disabled: counts[facet] === 0,
           label:
             facet === "spell" ? (
               <>

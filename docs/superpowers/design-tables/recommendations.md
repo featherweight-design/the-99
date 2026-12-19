@@ -126,7 +126,7 @@ from the prose files; nothing is inferred from the codebase.
 | Border radius | `999px` | `8px` |
 | Padding | `0 12px` | *(unspecified)* |
 | Typography | mono 11px, #8E8269 | mono 12px, #C9A24B |
-| Resting copy | `+{n} more` (`coverage.moreChips`) | `Show all {n}` (`coverage.showAll`) — e.g. `Show all 14`, `Show all 9`, `Show all 34` |
+| Resting copy | `Show all {n}` (`coverage.showAll`), `Show 40 of {n}` past the cap (`coverage.showCapped`); superseded by `design_handoff_the99_commander_page` K6 (was `+{n} more`) | `Show all {n}` (`coverage.showAll`) — e.g. `Show all 14`, `Show all 9`, `Show all 34`; `Show 40 of {n}` past the cap |
 | Expanded copy | `Show fewer` (`coverage.showFewer`) | `Show fewer` |
 | Long-role variant (state 6) | `background:#2A241D; border:1px solid #3A3229; color:#C9A24B` — solid, brass label, drawn as `+22 more` | same dashed 44px row, `Show all 34` |
 | Beyond-cap copy | `+{n} more not shown` (`coverage.beyondCap`) — **inert text, no hit box** | same |

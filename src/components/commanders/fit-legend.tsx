@@ -11,6 +11,7 @@ import { explainedCopy } from "../../lib/copy/commander-explained";
 // Pool's paragraph quotes the threshold at which the segment fills. It comes from the
 // scoring module rather than the copy so the sentence cannot outlive the arithmetic.
 import { POOL_FULL_AT } from "../../lib/recs/score";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 
 export type FitSegmentKey = "pool" | "roles" | "synergy";
 
@@ -51,20 +52,8 @@ export function FitLegend({ segments, score, width, defaultOpen = false }: FitLe
       aria-controls={open ? panelId : undefined}
       aria-label={open ? undefined : explainedCopy.key.openAria}
       onClick={() => setOpen((v) => !v)}
-      className={[
-        "font-mono border border-dashed border-[color:var(--border-strong)]",
-        open
-          ? "bg-[var(--elevated-hover)] text-[var(--fg-faint)]"
-          : "bg-transparent text-[var(--accent-text)]",
-        isPhone
-          ? "flex w-full items-center justify-center rounded-[8px]"
-          : "inline-flex items-center rounded-full",
-      ].join(" ")}
-      style={
-        isPhone
-          ? { minHeight: 44, marginTop: 12, fontSize: 12 }
-          : { height: 28, padding: "0 12px", marginLeft: "auto", fontSize: 11 }
-      }
+      className={`${TOUCH_HIT_INLINE} my-[13px] cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:my-[6px]`}
+      style={isPhone ? { alignSelf: "flex-start", marginTop: 21 } : { marginLeft: "auto" }}
     >
       {open ? explainedCopy.key.close : explainedCopy.key.open}
     </button>
@@ -74,7 +63,7 @@ export function FitLegend({ segments, score, width, defaultOpen = false }: FitLe
     <>
       <div
         className="flex flex-wrap items-center"
-        style={{ gap: 24, marginTop: 12 }}
+        style={{ gap: isPhone ? "8px 18px" : 24, marginTop: 12 }}
       >
         {segments.map((seg) => (
           <div

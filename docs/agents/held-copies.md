@@ -42,6 +42,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 - A held copy shown as a buy names the deck it is in, in the availability copy's own words (`availabilityCopy.marker.hardIn`: "none free, in Elves", or across N decks).
 - `whereIs` (`src/lib/combos/near-combos.ts`) and `holdingDecks` already give this.
 - Lists only, never boxes or sleeves (the rule in `availability.ts`).
+- **Exception (Hugh, 2026-12-19): count-only surfaces.** Where a row has no room for a name, it draws the count-only capacity chip ("none free", "short 1", `nameless`), and card details says where the copy is. The Commander page (Role coverage, EDHREC synergy) and New deck's pick tiles are such surfaces (`design/design_handoff_the99_commander_page`, C1, C4). A card can sit in several decks, and these screens show the minimal state. The spoken label may still name the deck, because it takes no room.
 
 **H7. A spare copy costs $0.**
 - It never counts as a buy, never counts against a budget, and never goes into a To buy total.
@@ -76,6 +77,8 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Mana staples (Mana Balance) | Hand-picked; spare copies first (`rankStaples`), price shown | Follows H1, H5, H8. H6: holding deck not named |
 | Help me choose *Hit bracket N* | Priced offer the player presses; may include a held copy over $12 | Follows H8 |
 | Shopping list | By role splits Spoken for by holding deck ("12 · in Elves", several decks last); By type / By tag name it in the row marker's tooltip | Follows H6 |
+| Commander page, Role coverage + EDHREC synergy | Hand-picked; held copies show the count-only chip, never selected; synergy + adds a pick, nothing priced as a second copy | Follows H8; H6 count-only exception (C1) |
+| New deck pick tiles | Owned pick draws its capacity chip (`loadSelectedPicks` reads availability) | H6 count-only exception (C4) |
 | To-do card *Pull these* | One row for the deck holding 3+ of the list's spoken-for cards; one press pulls them all (`pullManyFromDeck`), one Undo | Follows H3 |
 
 ## Open

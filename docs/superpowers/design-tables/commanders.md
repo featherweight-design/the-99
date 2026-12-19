@@ -1366,6 +1366,8 @@
 
 ## Component: Detail Section Headings (Pool / Role Coverage / EDHREC Synergy)
 
+> Superseded by `design/design_handoff_the99_commander_page` (2026-12-19): every section is a DeckBox with the DeckBoxBand head ("Role coverage", "EDHREC synergy"); The Pool folds into Why this commander's foot. The table below is history.
+
 ### Section heading
 | Property | Mobile | Desktop |
 |----------|--------|---------|

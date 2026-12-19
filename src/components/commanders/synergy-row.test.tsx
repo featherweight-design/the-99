@@ -202,6 +202,16 @@ describe("the availability slot (§4.6, §4.7)", () => {
     expect(sr).toBe(false);
   });
 
+  // Commander page R2, C2: on the phone the chip is the row's right-hand column, before the +, so the line under the
+  // name holds the two figures alone and never wraps.
+  it("puts the phone's capacity chip in its own column, not on the line under the name", () => {
+    mount({ width: "phone", card: { ...base, owned: true, availability: heldBy("Atraxa") } });
+    const chip = screen.getByText(availabilityCopy.marker.hard);
+    const meta = screen.getByText(/edhrec 82%/).parentElement as HTMLElement;
+    expect(meta.contains(chip)).toBe(false);
+    expect(meta.textContent).not.toContain(availabilityCopy.marker.hard);
+  });
+
   it("prices an unowned card", () => {
     mount({
       card: {

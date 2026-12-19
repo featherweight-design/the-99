@@ -13,8 +13,8 @@
 //   showFigures=false: neither plate nor dash (panel note says it once)
 //   Phone row: --surface · 1px solid --border · radius 8px · min-height 44px · 0 12px · gap 9px
 //              dot 7px · name 13.5px --fg ellipsed · figure mono 11.5px --fg right-aligned tabular
-//   Desktop disclosure: dashed --border-strong chip · mono 11px --fg-faint (+N more) → --accent
-//   Phone disclosure:   full-width 44px dashed row · mono 12px --accent (Show all N)
+//   Disclosure, both widths: the accent underline link · sans 13px --accent-text (Show all N, Show 40 of N past the cap,
+//              Show fewer), hit area TOUCH_HIT_INLINE (commander page R1, K6)
 
 import type { RoleCard } from "../../lib/recs/score";
 import { CardDetailTrigger, cardDetailCopy, type Sibling } from "../cards/card-detail-provider";
@@ -23,6 +23,7 @@ import { OwnershipDot } from "../ui/ownership-dot";
 import { AvailabilityMarker, markerAria } from "../ui/availability-marker";
 import { availabilityState, drawsMarker } from "../../lib/decks/availability";
 import type { JSX } from "react";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 
 export const COVERAGE_CAP = { desktop: 12, phone: 6 } as const;
 export const COVERAGE_EXPANDED_CAP = 40;
@@ -280,8 +281,7 @@ export function CoverageRow({
 }
 
 // ── Disclosure ────────────────────────────────────────────────────────────────
-// Desktop: a dashed chip reading "+N more" (→ "Show fewer" when expanded).
-// Phone: a full-width 44px dashed row reading "Show all N" (→ "Show fewer").
+// Both widths: the accent underline link reading "Show all N" ("Show 40 of N" past the cap, "Show fewer" when expanded).
 
 export function CoverageDisclosure({
   width,
@@ -292,9 +292,8 @@ export function CoverageDisclosure({
   onToggle,
 }: {
   width: "desktop" | "phone";
-  /** The role's whole card count — not the overflow. Both widths announce the
-      same number, so it has to be the role's total; only the desktop chip's
-      visible label counts the remainder. */
+  /** The role's whole card count — not the overflow. Both widths draw and announce
+      the same number (commander page R1, K6), so it has to be the role's total. */
   total: number;
   role: string;
   expanded: boolean;
@@ -306,13 +305,18 @@ export function CoverageDisclosure({
   // Expanding reveals at most COVERAGE_EXPANDED_CAP cards; the rest print as an
   // inert count. "Show all N" would be a promise the control cannot keep, so
   // past the cap the accessible name says what will actually appear.
+  // The drawn words say the same: "Show 40 of 45" past the cap, "Show all N" under it.
+  const collapsedLabel =
+    total > COVERAGE_EXPANDED_CAP
+      ? recommendationsCopy.coverage.showCapped(String(COVERAGE_EXPANDED_CAP), n)
+      : recommendationsCopy.coverage.showAll(n);
   const collapsedAria =
     total > COVERAGE_EXPANDED_CAP
       ? recommendationsCopy.coverage.showCappedAria(String(COVERAGE_EXPANDED_CAP), n, role)
       : recommendationsCopy.coverage.showAllAria(n, role);
 
   if (width === "phone") {
-    // Full-width 44px dashed row. Text is "Show all N" or "Show fewer".
+    // The accent underline link (commander page R1, K6). Text is "Show all N" or "Show fewer".
     return (
       <button
         type="button"
@@ -324,19 +328,18 @@ export function CoverageDisclosure({
             ? recommendationsCopy.coverage.showFewerAria(role)
             : collapsedAria
         }
-        className="flex w-full items-center justify-center rounded-[8px] border border-dashed border-border-strong"
-        style={{ minHeight: "44px" }}
+        className={`${TOUCH_HIT_INLINE} self-start my-[13px] cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:my-[6px]`}
       >
-        <span className="font-mono text-[12px] text-accent-text">
+        <span>
           {expanded
             ? recommendationsCopy.coverage.showFewer
-            : recommendationsCopy.coverage.showAll(n)}
+            : collapsedLabel}
         </span>
       </button>
     );
   }
 
-  // Desktop: dashed chip.
+  // Desktop: the same link, on the desktop's 30px line.
   return (
     <button
       type="button"
@@ -348,13 +351,12 @@ export function CoverageDisclosure({
           ? recommendationsCopy.coverage.showFewerAria(role)
           : collapsedAria
       }
-      className="inline-flex items-center rounded-full border border-dashed border-border-strong"
-      style={{ padding: "0 12px", height: 28 }}
+      className={`${TOUCH_HIT_INLINE} self-start my-[13px] cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:my-[6px]`}
     >
-      <span className={`font-mono text-[11px] ${expanded ? "text-fg-faint" : "text-accent-text"}`}>
+      <span>
         {expanded
           ? recommendationsCopy.coverage.showFewer
-          : recommendationsCopy.coverage.moreChips(String(total - COVERAGE_CAP.desktop))}
+          : collapsedLabel}
       </span>
     </button>
   );

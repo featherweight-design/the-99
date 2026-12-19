@@ -12,9 +12,11 @@ import { CoverageChip, CoverageRow, CoverageDisclosure, COVERAGE_CAP, COVERAGE_E
 import { explainedCopy, ROLE_SUBJECTS } from "../../lib/copy/commander-explained";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { KEY_BOX, MarkKey } from "../decks/mark-key";
+import { DeckBox, DeckBoxBand } from "../decks/deck-box";
+import { OrderMenu } from "../decks/deck-sort-menu";
+import { refreshCopy } from "../../lib/copy/refresh";
 import { drawsMarker } from "../../lib/decks/availability";
 import {
-  CoverageSortMenu,
   COVERAGE_SORT_LABELS,
   sortRoleCards,
   type CoverageSortKey,
@@ -95,7 +97,7 @@ function DotKey({
   // The house key box on Collection's grid (keys addendum, remaining surfaces B): the dot's one entry, and the chips'
   // `—` once for the section while a panel's visible chips draw one (it was a line under each such panel).
   return (
-    <div className={KEY_BOX} style={{ marginTop: isDesktop ? 10 : 12 }}>
+    <div className={KEY_BOX}>
       <MarkKey
         phoneColumns={3}
         regionAria={recommendationsCopy.coverage.keyAria}
@@ -135,19 +137,22 @@ export function RoleGroupHeader({
     wholeTarget(targets.targets[role]),
     targets.of !== "flat",
   );
+  // The Your deck group head (DecklistGroupHeader's diamond): the accent diamond, the display name, the mono count in
+  // --accent-text (commander page R1, K4). The role's count is what the reader owns.
   const name = (
-    <h3 id={`${listId}-name`} className="font-sans font-[600] m-0" style={{ fontSize: 15, color: "var(--fg)" }}>
+    <h3 id={`${listId}-name`} className="m-0 flex items-center gap-[9px] font-display text-[15px] font-semibold leading-[1.2] text-[color:var(--fg)] md:text-[16px]">
+      <span aria-hidden className="text-[8px] leading-none text-[color:var(--accent-text)]">◆</span>
       {ROLE_SUBJECTS[role]}
     </h3>
   );
   if (layout === "desktop") {
     return (
-      <div className="flex items-baseline gap-[12px]" style={{ marginBottom: 10 }}>
+      <div className="flex items-center gap-[10px]" style={{ padding: "18px 0 10px" }}>
         {name}
-        <span className="font-mono" style={{ fontSize: 12, color: "var(--success)" }}>
+        <span className="font-mono text-[11px] text-[color:var(--accent-text)]">
           {recommendationsCopy.coverage.owned(count)}
         </span>
-        <span data-role-gap={role} data-owned={count} className="font-mono" style={{ fontSize: 12, color: "var(--fg-faint)", marginLeft: "auto" }}>
+        <span data-role-gap={role} data-owned={count} className="font-mono" style={{ fontSize: 11, color: "var(--fg-faint)", marginLeft: "auto" }}>
           {gap}
         </span>
       </div>
@@ -155,13 +160,13 @@ export function RoleGroupHeader({
   }
   return (
     <>
-      <div className="flex items-baseline gap-[10px]">
+      <div className="flex items-center gap-[9px]" style={{ paddingTop: 18 }}>
         {name}
-        <span className="font-mono" style={{ fontSize: 11.5, color: "var(--success)" }}>
+        <span className="font-mono text-[10.5px] text-[color:var(--accent-text)]">
           {recommendationsCopy.coverage.owned(count)}
         </span>
       </div>
-      <p data-role-gap={role} data-owned={count} className="font-mono m-0" style={{ fontSize: 10.5, color: "var(--fg-faint)", marginBottom: 9 }}>
+      <p data-role-gap={role} data-owned={count} className="font-mono m-0" style={{ fontSize: 10.5, color: "var(--fg-faint)", margin: "3px 0 10px 17px" }}>
         {gap}
       </p>
     </>
@@ -219,13 +224,8 @@ function RolePanelDesktop({
     <section
       id={roleAnchorId("desktop", role)}
       aria-labelledby={`${listId}-name`}
-      className="rounded-[10px] target:outline target:outline-1 target:outline-[color:var(--accent-dim)]"
-      style={{
-        background: "var(--surface-rail)",
-        border: "1px solid var(--border)",
-        padding: "15px 18px",
-        scrollMarginTop: ROLE_ANCHOR_SCROLL_MARGIN,
-      }}
+      className="border-t border-t-[color:var(--border)] first:border-t-0 target:outline target:outline-1 target:outline-[color:var(--accent-dim)]"
+      style={{ scrollMarginTop: ROLE_ANCHOR_SCROLL_MARGIN }}
     >
       {/* Header row */}
       <RoleGroupHeader layout="desktop" role={role} count={count} targets={targets} listId={listId} />
@@ -325,13 +325,8 @@ function RolePanelPhone({
     <section
       id={roleAnchorId("phone", role)}
       aria-labelledby={`${listId}-name`}
-      className="rounded-[10px] target:outline target:outline-1 target:outline-[color:var(--accent-dim)]"
-      style={{
-        background: "var(--surface-rail)",
-        border: "1px solid var(--border)",
-        padding: "13px 14px",
-        scrollMarginTop: ROLE_ANCHOR_SCROLL_MARGIN,
-      }}
+      className="border-t border-t-[color:var(--border)] first:border-t-0 target:outline target:outline-1 target:outline-[color:var(--accent-dim)]"
+      style={{ scrollMarginTop: ROLE_ANCHOR_SCROLL_MARGIN }}
     >
       {/* Header — the gap clause takes its own line here, because at phone width
           a role name, a count and a full sentence do not fit on one. */}
@@ -518,32 +513,43 @@ export function CoverageSection({
   }
 
   const isDesktop = width === "desktop";
+  // The box's count: each owned card once, however many roles it fills (a card can be ramp and draw). Summing
+  // `roleCounts` counted such a card once per role. The role lists hold every card, so their ids are the count;
+  // with no lists to read, the sum is all there is.
+  const listedIds = new Set(ROLE_ORDER.flatMap((role) => roleCards[role].map((card) => card.oracleId)));
+  const ownedInRoles = listedIds.size > 0 ? listedIds.size : ROLE_ORDER.reduce((n, role) => n + roleCounts[role], 0);
+  const sortMenu = (
+          <OrderMenu<CoverageSortKey>
+            value={sort}
+            order={["played", "availability"]}
+            labels={COVERAGE_SORT_LABELS}
+            triggerLabel={refreshCopy.decks.sort}
+            heading={explainedCopy.coverageSort.triggerAria}
+            onChange={chooseSort}
+            pill={{
+              trigger:
+                "inline-flex min-h-[44px] md:min-h-[32px] cursor-pointer items-center gap-[8px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[11px] font-sans text-[13px] font-medium text-[color:var(--fg)]",
+              menu: isDesktop ? "right-0" : "left-0",
+            }}
+          />
+  );
 
   return (
     <HoverPreviewProvider>
-    <div>
-      {/* Heading. Desktop hangs the sort off the right of this row; at phone
-          width it takes a full-width row of its own under the sub-caption. */}
-      <div className="flex items-center gap-[12px]">
-        <h2 className="font-display font-[600] m-0" style={{ fontSize: 20, color: "var(--fg)" }}>
-          {recommendationsCopy.coverage.title}
-        </h2>
-        {isDesktop && (
-          <div className="ml-auto">
-            <CoverageSortMenu sort={sort} showFigures={showFigures} isDesktop onChange={chooseSort} />
-          </div>
-        )}
-      </div>
-      <p className="m-0 font-mono mt-[2px]" style={{ fontSize: 12, color: "var(--fg-faint)" }}>
+    <DeckBox className="!mt-0">
+      {/* The box head (commander page R1, K4): the title, the owned count, and the app's order menu as a labelled pill
+          (`Sort · Most played ▾`, Decks › Stats and Consider draw the same) at every width. */}
+      <DeckBoxBand
+        title={recommendationsCopy.coverage.title}
+        count={recommendationsCopy.coverage.count(ownedInRoles)}
+        aside={isDesktop ? sortMenu : undefined}
+      />
+      <div className="px-[14px] pb-[16px] pt-[14px] md:px-[16px]">
+      {!isDesktop && <div className="mb-[12px]">{sortMenu}</div>}
+      <p className="m-0 font-mono" style={{ fontSize: 11.5, color: "var(--fg-faint)", marginBottom: 10 }}>
         {subcaption}
       </p>
       <DotKey roleCards={roleCards} markerElsewhere={markerElsewhere} isDesktop={isDesktop} dash={showFigures && ROLE_ORDER.some((role) => visibleCards(sortRoleCards(roleCards[role], sort), expandedRoles.has(role), isDesktop).some((c) => !Number.isFinite(c.inclusionPct)))} />
-      {!isDesktop && (
-        <div className="mt-[10px]">
-          <CoverageSortMenu sort={sort} showFigures={showFigures} isDesktop={false} onChange={chooseSort} />
-        </div>
-      )}
-
       {/* This section's own live region. There is no shared one on this page,
           and the synergy panel's belongs to its pick state. */}
       <p aria-live="polite" className="sr-only">
@@ -665,7 +671,7 @@ export function CoverageSection({
       )}
 
       {/* Role panels */}
-      <div className="flex flex-col gap-[12px] mt-[16px]">
+      <div className="flex flex-col mt-[2px]">
         {ROLE_ORDER.map((role) => {
           const expanded = expandedRoles.has(role);
           // Sorted before the panel, so the cap slices the order on screen
@@ -700,7 +706,8 @@ export function CoverageSection({
           );
         })}
       </div>
-    </div>
+      </div>
+    </DeckBox>
     </HoverPreviewProvider>
   );
 }
