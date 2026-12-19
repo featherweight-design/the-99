@@ -1,0 +1,4 @@
+[{"id":"r2-d-open","w":1300,"h":900,"fix":{"cut":["Beast Within","Krosan Grip","Pongify"],"maybePool":["Mana Drain","Propaganda","Mystic Remora"]},"click":["button[aria-label^='Choose the cards']"]},
+ {"id":"r2-d-best","w":1300,"h":900,"fix":{"cut":["Beast Within","Krosan Grip","Pongify"],"maybePool":["Mana Drain","Propaganda","Mystic Remora"]},"click":["button[aria-label^='Choose the cards']","[data-bulk-fill=best]"]},
+ {"id":"r2-p-open","w":390,"h":844,"fix":{"cut":["Beast Within","Krosan Grip","Pongify"],"maybePool":["Mana Drain","Propaganda","Mystic Remora"]},"click":["button[aria-label^='Choose the cards']"]},
+ {"id":"r2-p-best","w":390,"h":844,"fix":{"cut":["Beast Within","Krosan Grip","Pongify"],"maybePool":["Mana Drain","Propaganda","Mystic Remora"]},"click":["button[aria-label^='Choose the cards']","[data-bulk-fill=best]"]}]
