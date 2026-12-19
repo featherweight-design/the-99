@@ -175,7 +175,8 @@ function ReleaseBody({ view, friends = [], push = null, preview }: { view: Relea
           </Block>
         )}
 
-        <div className="flex flex-col gap-[36px] md:gap-[28px]">
+        {/* With the story up top (B1), Your set and Friends are the foot's pair, side by side. */}
+        <div className={lead ? "contents" : "flex flex-col gap-[36px] md:gap-[28px]"}>
           <Block id="release-set" title={c.sections.yourSet}>
             <div className={`${PANEL} !mt-0 flex min-h-[56px] items-center justify-between gap-[12px] px-[14px] py-[10px] md:px-[16px]`}>
               <span className="text-[14px] text-[color:var(--fg)]">{c.yourSet.own(view.yourSet.owned, view.yourSet.of)}</span>

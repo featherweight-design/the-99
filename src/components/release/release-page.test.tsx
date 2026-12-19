@@ -120,9 +120,10 @@ describe("ReleasePage", () => {
     }, null, new Date("2027-02-16T12:00:00Z"));
 
     it("sits second, under the hero, led by the arc before its first Monday, out to Wizards, with the push line (B1, B2, B5)", () => {
-      const { container } = render(<ReleasePage view={view({ story: soon })} push />);
+      const { container } = render(<ReleasePage view={view({ story: soon, commanders: [cell("9")] })} push />);
       const blocks = [...container.querySelectorAll("[data-release-block]")].map((b) => b.getAttribute("data-release-block"));
-      expect(blocks[0]).toBe("release-story");
+      expect(blocks.indexOf("release-story")).toBe(0);
+      expect(blocks.indexOf("release-story")).toBeLessThan(blocks.indexOf("release-commanders"));
       expect(screen.getByRole("heading", { name: c.story.soonTitle("Nauctis") })).toBeInTheDocument();
       expect(screen.getByText(c.story.soonKicker("Monday, Feb 15"))).toBeInTheDocument();
       expect(screen.getByRole("link", { name: c.story.wizardsPress })).toHaveAttribute("target", "_blank");
