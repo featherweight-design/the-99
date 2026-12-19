@@ -1,0 +1,577 @@
+diff --git a/src/components/landing/bring.tsx b/src/components/landing/bring.tsx
+index b74e9b8..c5a89cd 100644
+--- a/src/components/landing/bring.tsx
++++ b/src/components/landing/bring.tsx
+@@ -66,7 +66,7 @@ export function Bring() {
+           </ol>
+         </div>
+         <div className="min-w-0 lg:mt-0">
+-        <p className="m-0 mt-[28px] lg:mt-0 font-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-[color:var(--accent-text)]">{c.appsLabel}</p>
++        <p className="m-0 mt-[28px] lg:mt-0 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[color:var(--accent-text)]">{c.appsLabel}</p>
+         <ul className="anim-gentle-in m-0 mt-[12px] list-none overflow-hidden rounded-[14px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-inset)] p-0" style={rise(1)}>
+           {s.apps.map((app) => {
+             const shown = open === app.id;
+diff --git a/src/components/landing/credit-tips.tsx b/src/components/landing/credit-tips.tsx
+index 90a3d69..8082b43 100644
+--- a/src/components/landing/credit-tips.tsx
++++ b/src/components/landing/credit-tips.tsx
+@@ -17,8 +17,8 @@ const LEAD_INK: Record<string, string> = { "+": "text-[color:var(--success)]", "
+ function Preview({ tool }: { tool: Tool }) {
+   return (
+     <div className="relative flex flex-col gap-[7px] border-t border-solid border-t-[color:var(--border)] bg-[color:var(--surface-inset)] px-[12px] pb-[12px] pt-[10px]">
+-      <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.tip.youGet}</span>
+-      <span className="absolute right-[10px] top-[9px] font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.tip.example}</span>
++      <span className="font-mono text-[9.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.tip.youGet}</span>
++      <span className="absolute right-[10px] top-[9px] font-mono text-[9.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.tip.example}</span>
+       {tool.example.ask && <span className="text-[11.5px] leading-[1.45] text-[color:var(--fg-muted)]">{tool.example.ask}</span>}
+       <div className="flex flex-col text-[11.5px] leading-[1.45] text-[color:var(--fg-body)]">
+         {tool.example.rows.map(([lead, name, note]) => (
+diff --git a/src/components/landing/credits.tsx b/src/components/landing/credits.tsx
+index f4498f6..543f3e4 100644
+--- a/src/components/landing/credits.tsx
++++ b/src/components/landing/credits.tsx
+@@ -51,7 +51,7 @@ function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; sugg
+   const tools = listedTools(upgrade);
+   return (
+     <div className="flex flex-col gap-[12px] border-t border-solid border-t-[color:var(--border)] pt-[16px] md:col-span-3">
+-      <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)]">{c.costStrip}</p>
++      <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.costStrip}</p>
+       <ul aria-hidden="true" className="m-0 grid list-none gap-[6px] p-0" style={{ gridTemplateColumns: `repeat(${tools.length}, minmax(0, 1fr))` }}>
+         {tools.map((tool, i) => {
+           const cost = runCost(tool, suggestedTwo, upgrade.units);
+@@ -76,7 +76,7 @@ function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; sugg
+ function ThreeTimes({ units }: { units: number }) {
+   return (
+     <div className="flex flex-col gap-[12px] border-t border-solid border-t-[color:var(--border)] pt-[16px] md:col-span-3">
+-      <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)]">{c.threeTimes(units)}</p>
++      <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.threeTimes(units)}</p>
+       <ul aria-hidden="true" className="m-0 grid list-none grid-cols-5 gap-[6px] p-0">
+         {TOOLS.map((tool, i) => (
+           <li key={tool.id} className="anim-gentle-in flex flex-col items-center gap-[7px] text-center" style={rise(i + 3)}>
+diff --git a/src/components/landing/demo/demo-step-analysis.tsx b/src/components/landing/demo/demo-step-analysis.tsx
+index 56e4978..ab841b5 100644
+--- a/src/components/landing/demo/demo-step-analysis.tsx
++++ b/src/components/landing/demo/demo-step-analysis.tsx
+@@ -33,7 +33,7 @@ function DemoGamePlan({ overview, art }: { overview: NonNullable<Projected["over
+   if (!synopsis || !content || !usesStagesShape(synopsis.contractVersion, content)) return null;
+   return (
+     <div data-testid="demo-game-plan" className="mt-[16px] flex flex-col gap-[10px]">
+-      <h4 className="m-0 font-mono text-[9.5px] font-normal uppercase tracking-[0.14em] text-[var(--fg-faint)] md:text-[10px] md:tracking-[0.16em]">{synopsisCopy.modal.plan.title}</h4>
++      <h4 className="m-0 font-mono text-[9.5px] font-normal uppercase tracking-[0.06em] text-[var(--fg-faint)] md:text-[10px]">{synopsisCopy.modal.plan.title}</h4>
+       <GamePlan
+         content={content}
+         art={art}
+diff --git a/src/components/landing/demo/demo-steps.tsx b/src/components/landing/demo/demo-steps.tsx
+index 004eaaa..61c61ba 100644
+--- a/src/components/landing/demo/demo-steps.tsx
++++ b/src/components/landing/demo/demo-steps.tsx
+@@ -62,7 +62,7 @@ export function StepChoose({ data }: { data: Projected }) {
+   return (
+     <div className="flex flex-col gap-[14px]">
+       <div data-testid="demo-wish" className="rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-rail)] p-[12px]">
+-        <p className="m-0 flex items-center gap-[8px] font-mono text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--fg-muted)]">
++        <p className="m-0 flex items-center gap-[8px] font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-muted)]">
+           {helpMeChooseCopy.intake.extra.label}
+         </p>
+         <p className="m-0 mt-[6px] text-[13.5px] leading-[1.5] text-[color:var(--fg-body)]">{choose.words}</p>
+diff --git a/src/components/landing/demo/demo-tabs.tsx b/src/components/landing/demo/demo-tabs.tsx
+index aa9d02f..ab7090a 100644
+--- a/src/components/landing/demo/demo-tabs.tsx
++++ b/src/components/landing/demo/demo-tabs.tsx
+@@ -69,7 +69,7 @@ export function DemoTabs<T extends string>({ tabs, value, onChange, label, child
+ /** What a tool is drawn on: the deck's name. */
+ export function DemoHead({ deckName, children }: { deckName: string; children?: ReactNode }) {
+   return (
+-    <p className="m-0 mb-[8px] flex flex-wrap items-center gap-[8px] font-mono text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--fg-muted)]">
++    <p className="m-0 mb-[8px] flex flex-wrap items-center gap-[8px] font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-muted)]">
+       <span>{deckName}</span>
+       {children}
+     </p>
+diff --git a/src/components/landing/demo/demo.tsx b/src/components/landing/demo/demo.tsx
+index 3011d26..908f725 100644
+--- a/src/components/landing/demo/demo.tsx
++++ b/src/components/landing/demo/demo.tsx
+@@ -88,7 +88,7 @@ function Bar({ lit, steps }: { lit: number; steps: readonly DemoStep[] }) {
+   );
+ }
+ 
+-const LABEL = "whitespace-nowrap font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[color:var(--fg-muted)]";
++const LABEL = "whitespace-nowrap font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[color:var(--fg-muted)]";
+ 
+ /** Three cards of the player's own binder, fanned (-8, -1 and 7 degrees): the start and the end cards' picture. */
+ function Fan({ images }: { images: readonly DemoArtCard[] }) {
+@@ -529,7 +529,7 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
+           <div ref={appScroll} className="min-w-0 border-t border-solid border-t-[color:var(--border)] bg-[color:var(--bg)] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:border-l-[color:var(--border)]">
+             <div className="mx-auto w-full max-w-[680px] lg:max-w-[1080px]">
+               <div ref={panel} className="relative p-[16px] lg:px-[28px] lg:py-[24px]">
+-                <span className="absolute right-[12px] top-[8px] font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.stage(DEMO_PLAYER)}</span>
++                <span className="absolute right-[12px] top-[8px] font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.stage(DEMO_PLAYER)}</span>
+                 <div data-testid="demo-app" className="pt-[10px]">
+                   <DemoProviders onOpen={openCard} onClose={closeCard} openOracleId={opened?.oracleId ?? null}>
+                     <Body index={at} data={data} publicPages={publicPages} onOpenCard={openPlain} />
+diff --git a/src/components/landing/landing.tsx b/src/components/landing/landing.tsx
+index 1e53879..1127c77 100644
+--- a/src/components/landing/landing.tsx
++++ b/src/components/landing/landing.tsx
+@@ -37,7 +37,7 @@ export function numbersOf(stats: LandingStats): { key: (typeof NUMBER_KEYS)[numb
+ 
+ function TopBar() {
+   return (
+-    <header className="flex flex-none items-center justify-between border-b border-solid border-b-[color:var(--border)] px-[20px] py-[16px] md:px-[40px]">
++    <header className="flex flex-none items-center justify-between border-b border-solid border-b-[color:var(--border)] px-[16px] py-[16px] md:px-[40px]">
+       <span className="flex items-center gap-[10px] md:gap-[12px]">
+         <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center">
+           <Crowned99 variant="rail-62" className="max-h-[34px] w-auto" />
+@@ -62,7 +62,7 @@ function Hero({ commanders }: { commanders: readonly LandingCommander[] }) {
+   return (
+     <section
+       aria-labelledby="landing-title"
+-      className={`grid px-[20px] pb-[36px] pt-[34px] md:max-xl:overflow-x-clip md:px-[90px] md:max-lg:grid-cols-[minmax(0,1fr)] lg:max-xl:gap-x-[40px] lg:max-xl:pr-[40px] md:pb-[56px] md:pt-[64px] ${
++      className={`grid px-[16px] pb-[36px] pt-[34px] md:max-xl:overflow-x-clip md:px-[90px] md:max-lg:grid-cols-[minmax(0,1fr)] lg:max-xl:gap-x-[40px] lg:max-xl:pr-[40px] md:pb-[56px] md:pt-[64px] ${
+         shot ? "md:grid-cols-[minmax(0,500px)_minmax(0,1fr)] md:gap-x-[56px]" : "md:grid-cols-[minmax(0,500px)]"
+       } bg-[radial-gradient(600px_360px_at_50%_22%,color-mix(in_oklab,var(--accent)_12%,transparent),transparent_70%)] md:bg-[radial-gradient(1000px_520px_at_30%_8%,color-mix(in_oklab,var(--accent)_10%,transparent),transparent_70%)]`}
+     >
+@@ -97,7 +97,7 @@ function Numbers({ figures }: { figures: NonNullable<ReturnType<typeof numbersOf
+     <section
+       aria-label={c.numbers.regionLabel}
+       data-testid="landing-numbers"
+-      className="grid grid-cols-2 gap-x-[14px] gap-y-[18px] border-t border-solid border-t-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[20px] py-[26px] md:max-lg:grid-cols-3 lg:grid-cols-5 md:gap-[20px] md:px-[90px] md:py-[30px]"
++      className="grid grid-cols-2 gap-x-[14px] gap-y-[18px] border-t border-solid border-t-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[16px] py-[26px] md:max-lg:grid-cols-3 lg:grid-cols-5 md:gap-[20px] md:px-[90px] md:py-[30px]"
+     >
+       {figures.map(({ key, value }, i) => (
+         <div key={key} className={`anim-gentle-in flex flex-col gap-[4px] ${i === figures.length - 1 ? "max-md:col-span-2" : ""}`} style={rise(i)}>
+@@ -113,7 +113,7 @@ function Close() {
+   return (
+     <section
+       aria-labelledby="landing-close"
+-      className="border-y border-solid border-y-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[20px] pb-[40px] pt-[44px] text-center md:px-[90px] md:pb-[64px] md:pt-[70px]"
++      className="border-y border-solid border-y-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[16px] pb-[40px] pt-[44px] text-center md:px-[90px] md:pb-[64px] md:pt-[70px]"
+     >
+       <h2 id="landing-close" className="m-0 mx-auto max-w-[560px] font-display text-[24px] font-bold leading-[1.2] text-[color:var(--fg)] md:text-[32px]">{c.close.title}</h2>
+       <div className="mx-auto max-w-[560px]">
+diff --git a/src/components/landing/launch-panel.test.tsx b/src/components/landing/launch-panel.test.tsx
+index 7c59be2..592c5b5 100644
+--- a/src/components/landing/launch-panel.test.tsx
++++ b/src/components/landing/launch-panel.test.tsx
+@@ -48,13 +48,14 @@ describe("LaunchPanel states", () => {
+     expect(action).not.toHaveBeenCalled();
+   });
+ 
+-  it("sending: Sending…, disabled, and the field keeps its text", async () => {
++  it("sending: the label stays, busy and held, and the field keeps its text", async () => {
+     let finish: (v: { ok: true }) => void = () => {};
+     action.mockReturnValue(new Promise((r) => (finish = r)));
+     draw();
+     type("sam@example.com");
+     press();
+-    const btn = await screen.findByRole("button", { name: c.sending });
++    const btn = await screen.findByRole("button", { name: c.press });
++    await waitFor(() => expect(btn).toHaveAttribute("aria-busy", "true"));
+     expect(btn).toHaveAttribute("aria-disabled", "true");
+     expect(btn).toHaveAttribute("aria-busy", "true");
+     expect(screen.getByPlaceholderText(c.emailPlaceholder)).toHaveValue("sam@example.com");
+diff --git a/src/components/landing/launch-panel.tsx b/src/components/landing/launch-panel.tsx
+index 2de7959..c723624 100644
+--- a/src/components/landing/launch-panel.tsx
++++ b/src/components/landing/launch-panel.tsx
+@@ -15,8 +15,9 @@ import { createContext, useContext, useId, useState, type FormEvent, type ReactN
+ import { landingCopy } from "../../lib/copy/landing";
+ import { AFFIX_FOCUS, AFFIX_INPUT } from "../ui/text-field";
+ import { isEmailShape } from "../../lib/email-shape";
+-import { waiting } from "../ui/pending-mark";
+-import { SteadyLabel } from "../ui/steady-label";
++import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
++import { PRIMARY } from "../ui/button";
++import { MutationError } from "../decks/mutation-error";
+ 
+ const c = landingCopy.launch;
+ 
+@@ -105,13 +106,13 @@ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolea
+       <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{c.body}</p>
+       <form onSubmit={submit} noValidate className="mt-[14px] flex flex-col gap-[10px] md:flex-row md:items-start">
+         <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
+-          <label htmlFor={`${id}-email`} className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)] md:sr-only">
++          <label htmlFor={`${id}-email`} className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:sr-only">
+             {c.emailLabel}
+           </label>
+           {/* The frame takes the border and the focus (`AFFIX_FOCUS`); the input inside wears only `AFFIX_INPUT`. */}
+           <div
+             className={`box-border flex h-[48px] w-full items-center rounded-[8px] bg-[color:var(--surface-inset)] px-[14px] ${AFFIX_FOCUS} ${
+-              line === c.notAnEmail ? "[border:1px_solid_var(--danger)]" : "[border:1px_solid_var(--border-strong)]"
++              line === c.notAnEmail ? "[border:1px_solid_var(--warning)]" : "[border:1px_solid_var(--border-strong)]"
+             }`}
+           >
+             <input
+@@ -131,18 +132,21 @@ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolea
+               className={`ph-no-capture min-w-0 flex-1 ${AFFIX_INPUT} font-sans text-[16px] text-[color:var(--fg)] placeholder:text-[color:var(--fg-placeholder)]`}
+             />
+           </div>
++          {/* The shared refusal line (error-placement R1, R3): `--warning` ink under the field. The column's gap is the space, so the line's own top margin is taken back. */}
+           {line && (
+-            <span id={`${id}-msg`} role="alert" className="text-[13px] leading-[1.5] text-[color:var(--danger)]">
+-              {line}
+-            </span>
++            <div id={`${id}-msg`} className="-mt-[6px]">
++              <MutationError message={line} />
++            </div>
+           )}
+         </div>
++        {/* The app's bone primary (`PRIMARY`), never an accent fill. Waiting keeps the label and the full look (pending K1): `aria-busy` + `aria-disabled` and the busy edge. */}
+         <button
+           type="submit"
+           {...waiting(busy)}
+-          className="box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 bg-[color:var(--accent)] px-[22px] font-sans text-[15px] font-semibold text-[color:var(--bg)] hover:bg-[color:var(--accent-hover)] aria-disabled:cursor-default md:w-auto"
++          className={`${PRIMARY} ${BUSY_HOST} box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 px-[22px] font-sans text-[15px] font-semibold aria-disabled:cursor-default md:w-auto`}
+         >
+-          <SteadyLabel hold={[c.sending, c.press]}>{busy ? c.sending : c.press}</SteadyLabel>
++          {c.press}
++          <BusyEdge busy={busy} />
+         </button>
+       </form>
+       {invitationLine ? (
+diff --git a/src/components/landing/precon-card.tsx b/src/components/landing/precon-card.tsx
+index 01cd10f..fd508f3 100644
+--- a/src/components/landing/precon-card.tsx
++++ b/src/components/landing/precon-card.tsx
+@@ -55,7 +55,7 @@ export function PreconCard({ precon, n, className }: { precon: LandingPrecon; n:
+           <span className="block px-[16px] pt-[16px] font-display text-[17px] font-bold text-[color:var(--fg)]">{precon.name}</span>
+         )}
+         <span className="flex flex-1 flex-col gap-[10px] px-[16px] pb-[16px] pt-[14px]">
+-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{commander ? c.preconKicker(commander.name) : c.preconTag}</span>
++          <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{commander ? c.preconKicker(commander.name) : c.preconTag}</span>
+           <span className="m-0 block text-[14px] leading-[1.6] text-[color:var(--fg-body)]">{precon.overview}</span>
+           <span className="mt-auto inline-flex min-h-[44px] items-center text-[13.5px] text-[color:var(--accent-text)] md:min-h-[32px]">{c.preconOpen}</span>
+         </span>
+diff --git a/src/components/landing/section.tsx b/src/components/landing/section.tsx
+index 897a78a..09b1812 100644
+--- a/src/components/landing/section.tsx
++++ b/src/components/landing/section.tsx
+@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
+ /** `.anim-gentle-in` with the shipped stagger worked out per item (not `.anim-reveal`'s opacity-only one): item n waits n beats longer. */
+ export const rise = (n: number): CSSProperties => ({ animationDelay: `calc(var(--motion-delay) + var(--motion-stagger) * ${n})` });
+ 
+-const EYEBROW = "m-0 mb-[10px] font-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-[color:var(--accent-text)]";
++const EYEBROW = "m-0 mb-[10px] font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[color:var(--accent-text)]";
+ 
+ /** A landing section below the numbers strip: the shared padding, eyebrow and title, one component at both widths. */
+ export function Section({ id, eyebrow, title, lead, children, testId }: { id: string; eyebrow: string; title: string; lead?: ReactNode; children: ReactNode; testId?: string }) {
+@@ -11,7 +11,7 @@ export function Section({ id, eyebrow, title, lead, children, testId }: { id: st
+     <section
+       aria-labelledby={id}
+       data-testid={testId}
+-      className="border-t border-solid border-t-[color:var(--border)] px-[20px] py-[40px] md:px-[90px] md:py-[64px]"
++      className="border-t border-solid border-t-[color:var(--border)] px-[16px] py-[40px] md:px-[90px] md:py-[64px]"
+     >
+       <p className={EYEBROW}>{eyebrow}</p>
+       <h2 id={id} className="m-0 font-display text-[24px] font-bold leading-[1.2] text-[color:var(--fg)] md:text-[32px]">{title}</h2>
+diff --git a/src/components/landing/theme-switch.tsx b/src/components/landing/theme-switch.tsx
+index 1a694a5..13c273e 100644
+--- a/src/components/landing/theme-switch.tsx
++++ b/src/components/landing/theme-switch.tsx
+@@ -47,7 +47,7 @@ export function ThemeSwitch() {
+ 
+   return (
+     <div data-testid="landing-theme-switch" className="mt-[22px] flex flex-wrap items-center justify-center gap-[10px] md:mt-[20px] md:justify-start">
+-      <span className="w-full text-center font-mono text-[10.5px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)] md:mr-[4px] md:w-auto md:text-left">
++      <span className="w-full text-center font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:mr-[4px] md:w-auto md:text-left">
+         {landingCopy.theme.label}
+       </span>
+       <div role="radiogroup" aria-label={themeCopy.groupLabel} className="flex items-center">
+diff --git a/src/components/landing/written.tsx b/src/components/landing/written.tsx
+index 75c0cf7..3de20b1 100644
+--- a/src/components/landing/written.tsx
++++ b/src/components/landing/written.tsx
+@@ -39,7 +39,7 @@ function CommanderCard({ commander, link, n }: { commander: LandingCommander; li
+         </h3>
+       </div>
+       <div className="flex flex-1 flex-col gap-[10px] px-[16px] pb-[16px] pt-[14px]">
+-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.commanderKicker}</span>
++        <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.commanderKicker}</span>
+         <p className={BODY}>{commander.prose}</p>
+         {link && (
+           <a
+diff --git a/src/components/pwa/ios-install-sheet.tsx b/src/components/pwa/ios-install-sheet.tsx
+index c925264..b19c745 100644
+--- a/src/components/pwa/ios-install-sheet.tsx
++++ b/src/components/pwa/ios-install-sheet.tsx
+@@ -54,8 +54,8 @@ export function IosInstallSheet({
+   return createPortal(
+     <div {...inertExemptProps} className="contents">
+     <Sheet open onDismiss={onClose} ariaLabel={copy.ariaLabel} panelRef={panelRef}>
+-      <div className="flex flex-col gap-[14px] overflow-y-auto px-[20px] pt-[10px] pb-[24px]">
+-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">
++      <div className="flex flex-col gap-[14px] overflow-y-auto px-[16px] pt-[10px] pb-[24px]">
++        <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">
+           {own.eyebrow}
+         </span>
+         <h2 className="m-0 font-display text-[19px] font-bold text-[color:var(--fg)]">{copy.title}</h2>
+diff --git a/src/components/shell/loading-screen.tsx b/src/components/shell/loading-screen.tsx
+index fc508e6..da0c08d 100644
+--- a/src/components/shell/loading-screen.tsx
++++ b/src/components/shell/loading-screen.tsx
+@@ -22,16 +22,14 @@ export function LoadingScreen({ copy, still = false, watch = true }: { copy: Loa
+     <div
+       role="status"
+       data-loading-screen={watch ? "" : undefined}
+-      className="flex flex-1 flex-col items-center justify-center text-center p-[40px] min-h-[420px] md:min-h-[520px] bg-[color:var(--bg)] bg-[radial-gradient(560px_320px_at_50%_68%,color-mix(in_oklab,var(--accent)_8%,transparent),transparent_70%)]"
++      className="flex flex-1 flex-col items-center justify-center text-center px-[16px] py-[40px] min-h-[420px] md:min-h-[520px] bg-[color:var(--bg)] bg-[radial-gradient(560px_320px_at_50%_68%,color-mix(in_oklab,var(--accent)_8%,transparent),transparent_70%)]"
+     >
+       <Crown tone="page" pulse={!still} />
+-      <h1
+-        className="font-display font-bold text-[19px] md:text-[22px] mt-[24px] mb-0"
+-        style={{ color: "var(--fg)" }}
+-      >
++      {/* The notice heading (not-found, offline): 21/24. */}
++      <h1 className="font-display font-bold text-[21px] md:text-[24px] mt-[24px] mb-0 text-[color:var(--fg)]">
+         {copy.heading}
+       </h1>
+-      <p className="font-mono text-[12px] md:text-[13px] mt-[8px] mb-0" style={{ color: "var(--fg-faint)" }}>
++      <p className="font-mono text-[12px] md:text-[13px] mt-[8px] mb-0 text-[color:var(--fg-faint)]">
+         {copy.status}
+       </p>
+       {watch ? <StallWatch /> : null}
+diff --git a/src/lib/copy/emails.ts b/src/lib/copy/emails.ts
+index 6d6822d..405b4c9 100644
+--- a/src/lib/copy/emails.ts
++++ b/src/lib/copy/emails.ts
+@@ -122,10 +122,10 @@ export const launchEmailCopy = {
+     {
+       image: "feature-credits",
+       title: "Try the writing tools free",
+-      body: "Your welcome credits cover every writing tool at least twice (Suggested changes, up to 10 changes) before you pay anything.",
++      body: "Your welcome credits cover nearly every writing tool at least twice before you pay anything.",
+       /** The text twin has no image, so it says what the picture shows. */
+       textBody:
+-        "You start with 15 welcome credits, enough for every writing tool at least twice (Suggested changes, up to 10 changes) before you pay anything, and get 1 free credit every day.",
++        "You start with 15 welcome credits, enough for nearly every writing tool at least twice before you pay anything, and get 1 free credit every day.",
+       alt: "15 welcome credits when you join, plus 1 free credit every day",
+     },
+   ],
+diff --git a/src/lib/email/clerk-mail.test.ts b/src/lib/email/clerk-mail.test.ts
+index 407a394..ac9d6ee 100644
+--- a/src/lib/email/clerk-mail.test.ts
++++ b/src/lib/email/clerk-mail.test.ts
+@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { describe, expect, it } from "vitest";
+ import { CLERK_OTP, clerkEmailParts } from "./clerk-mail";
+-import { BRASS, INK } from "./shell";
++import { ACCENT, INK } from "./shell";
+ import { emailShellCopy } from "../copy/emails";
+ 
+ describe("clerkEmailParts", () => {
+@@ -30,10 +30,10 @@ describe("clerkEmailParts", () => {
+       expect(m.html).toContain(`background-color="${INK}"`);
+     });
+ 
+-    it(`${kind}: matches the drawn code email: the hosted mark centred, a brass rule, the brass-bordered code box, the diamonds and the flavor line`, () => {
++    it(`${kind}: matches the drawn code email: the hosted mark centred, an accent rule, the accent-bordered code box, the diamonds and the flavor line`, () => {
+       expect(m.html).toContain('<re-image src="https://the-99.dev/email/mark-112@2x.png"');
+-      expect(m.html).toContain(`<re-divider background-color="${BRASS}" height="3px">`);
+-      expect(m.html).toContain(`border="1px solid ${BRASS}" border-radius="10px"`);
++      expect(m.html).toContain(`<re-divider background-color="${ACCENT}" height="3px">`);
++      expect(m.html).toContain(`border="1px solid ${ACCENT}" border-radius="10px"`);
+       expect(m.html).toContain("&#9670;&#9670;&#9670;");
+       expect(m.html).toContain(emailShellCopy.flavor);
+       expect(m.html).not.toContain("app_logo");
+diff --git a/src/lib/email/clerk-mail.ts b/src/lib/email/clerk-mail.ts
+index d2ad2cf..1ab8e1d 100644
+--- a/src/lib/email/clerk-mail.ts
++++ b/src/lib/email/clerk-mail.ts
+@@ -9,7 +9,7 @@
+  * preview left literal. `{{otp_code}}` sits inside a `<re-text>`, as in Clerk's default.
+  */
+ import { clerkEmailCopy, emailShellCopy } from "../copy/emails";
+-import { BOX, BRASS, FINE, INK, LINE, MONO, MUTED, PANEL, SERIF, TEXT, escapeHtml, renderText } from "./shell";
++import { BOX, ACCENT, FINE, INK, LINE, MONO, MUTED, PANEL, SERIF, TEXT, escapeHtml, renderText } from "./shell";
+ 
+ export const CLERK_OTP = "{{otp_code}}";
+ export type ClerkTemplateKind = keyof typeof clerkEmailCopy;
+@@ -21,8 +21,8 @@ const span = (style: string, text: string) => `<span style="${style}">${text}</s
+ 
+ /**
+  * The Revolvapp markup for one code email, matching the drawn code email (`design/design_handoff_the99_emails`, board K,
+- * `templates/clerk-*.html`): the hosted mark centred on top, a card with a brass rule across its full width, the brass kicker,
+- * the Georgia heading, the code in a brass-bordered box that hugs the code, a hairline and the expiry line, then the diamonds,
++ * `templates/clerk-*.html`): the hosted mark centred on top, a card with an accent rule across its full width, the accent kicker,
++ * the Georgia heading, the code in an accent-bordered box that hugs the code, a hairline and the expiry line, then the diamonds,
+  * the flavor line, the reason and the site. Elements and attributes are the ones Revolvapp documents
+  * (imperavi.com/legacy/revolvapp/docs/syntax/tags). It has none for a font family or letter-spacing, and Clerk's preview dropped
+  * a `re-style` block, so those ride on inline `<span style>`s inside the text.
+@@ -47,10 +47,10 @@ function revolvappHtml(c: (typeof clerkEmailCopy)[ClerkTemplateKind], origin: st
+         </re-block>
+     </re-header>
+     <re-main background-color="${PANEL}" border="1px solid ${LINE}" border-radius="12px" padding="0px 0px 32px 0px">
+-        <re-divider background-color="${BRASS}" height="3px"></re-divider>
++        <re-divider background-color="${ACCENT}" height="3px"></re-divider>
+         <re-block align="center" padding="36px 40px 0px 40px" background-color="${PANEL}">
+-            <re-text align="center" margin="0px 0px 14px 0px" font-size="12px" font-weight="600" line-height="17px" color="${BRASS}">
+-                ${span("letter-spacing:0.22em;text-transform:uppercase;", `&#9670;&nbsp;&nbsp;${e(c.kicker)}&nbsp;&nbsp;&#9670;`)}
++            <re-text align="center" margin="0px 0px 14px 0px" font-size="12px" font-weight="600" line-height="17px" color="${ACCENT}">
++                ${span("letter-spacing:0.06em;text-transform:uppercase;", `&#9670;&nbsp;&nbsp;${e(c.kicker)}&nbsp;&nbsp;&#9670;`)}
+             </re-text>
+             <re-heading level="h1" align="center" margin="0px 0px 14px 0px" color="${TEXT}" font-size="30px" line-height="36px">
+                 ${serif(e(c.heading))}
+@@ -61,7 +61,7 @@ function revolvappHtml(c: (typeof clerkEmailCopy)[ClerkTemplateKind], origin: st
+         </re-block>
+         <re-block align="center" padding="0px 40px 0px 40px" background-color="${PANEL}">
+             <re-grid>
+-                <re-column width="262px" align="center" padding="18px 30px 18px 30px" background-color="${BOX}" border="1px solid ${BRASS}" border-radius="10px">
++                <re-column width="262px" align="center" padding="18px 30px 18px 30px" background-color="${BOX}" border="1px solid ${ACCENT}" border-radius="10px">
+                     <re-text align="center" margin="0px 0px 0px 0px" font-size="38px" font-weight="600" line-height="44px" color="${TEXT}">
+                         ${span(`font-family:${MONO};letter-spacing:0.28em;padding-left:0.28em;`, "{{otp_code}}")}
+                     </re-text>
+@@ -77,7 +77,7 @@ function revolvappHtml(c: (typeof clerkEmailCopy)[ClerkTemplateKind], origin: st
+     </re-main>
+     <re-footer padding="28px 40px 0px 40px" background-color="${INK}">
+         <re-block align="center" padding="0px 0px 0px 0px" background-color="${INK}">
+-            <re-text align="center" margin="0px 0px 10px 0px" font-size="10px" font-weight="normal" line-height="10px" color="${BRASS}">
++            <re-text align="center" margin="0px 0px 10px 0px" font-size="10px" font-weight="normal" line-height="10px" color="${ACCENT}">
+                 ${span("letter-spacing:8px;", "&#9670;&#9670;&#9670;")}
+             </re-text>
+             <re-text align="center" margin="0px 0px 14px 0px" font-size="15px" font-style="italic" font-weight="normal" line-height="22px" color="${MUTED}">
+diff --git a/src/lib/email/launch-mail.ts b/src/lib/email/launch-mail.ts
+index 2491719..a41b518 100644
+--- a/src/lib/email/launch-mail.ts
++++ b/src/lib/email/launch-mail.ts
+@@ -9,7 +9,7 @@
+  * link. The text twin carries the link at both places too.
+  */
+ import { inviteEmailCopy, launchEmailCopy } from "../copy/emails";
+-import { buttonHtml, escapeHtml, FINE, LINE, BOX, BRASS, MUTED, SANS, SERIF, TEXT, headingHtml, kickerHtml, renderShell, renderText } from "./shell";
++import { buttonHtml, escapeHtml, FINE, LINE, BOX, ACCENT, MUTED, SANS, SERIF, TEXT, headingHtml, kickerHtml, renderShell, renderText } from "./shell";
+ 
+ export type LaunchSource = "landing" | "flyer";
+ 
+@@ -39,14 +39,14 @@ function fanHtml(src: string, alt: string): string {
+ 
+ /** The section label over the features: small caps in the fine grey. */
+ function sectionHtml(label: string): string {
+-  return `<p style="margin:0 0 22px;font:600 12px/1.4 ${SANS};letter-spacing:.22em;text-transform:uppercase;color:${FINE};text-align:center;">${escapeHtml(label)}</p>`;
++  return `<p style="margin:0 0 22px;font:600 12px/1.4 ${SANS};letter-spacing:.06em;text-transform:uppercase;color:${FINE};text-align:center;">${escapeHtml(label)}</p>`;
+ }
+ 
+ /** One feature: an elevated box with ◆ 0n, the title, one sentence and its capture. The credits card carries its own border. */
+ function featureHtml(origin: string, n: number, f: (typeof launchEmailCopy.features)[number]): string {
+   const framed = f.image !== "feature-credits";
+   const border = framed ? `border:1px solid ${LINE};border-radius:10px;` : "border:0;";
+-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BOX}" style="margin:0 0 20px;background:${BOX};border:1px solid ${LINE};border-radius:12px;"><tr><td class="fbox" align="center" style="padding:26px 28px 28px;text-align:center;"><p style="margin:0 0 8px;font:600 11px/1.4 ${SANS};letter-spacing:.22em;text-transform:uppercase;color:${BRASS};">&#9670;&nbsp;&nbsp;${String(n).padStart(2, "0")}</p><p style="margin:0 0 8px;font:bold 22px/1.25 ${SERIF};color:${TEXT};">${escapeHtml(f.title)}</p><p style="margin:0 auto 20px;max-width:400px;font:15px/1.6 ${SANS};color:${MUTED};">${escapeHtml(f.body)}</p><img src="${escapeHtml(`${origin}/email/${f.image}@2x.png`)}" width="320" height="${FEATURE_HEIGHT[f.image]}" alt="${escapeHtml(f.alt)}" style="display:block;width:100%;max-width:320px;height:auto;margin:0 auto;${border}font:italic 13px/1.5 ${SANS};color:${FINE};"></td></tr></table>`;
++  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BOX}" style="margin:0 0 20px;background:${BOX};border:1px solid ${LINE};border-radius:12px;"><tr><td class="fbox" align="center" style="padding:26px 28px 28px;text-align:center;"><p style="margin:0 0 8px;font:600 11px/1.4 ${SANS};letter-spacing:.06em;text-transform:uppercase;color:${ACCENT};">&#9670;&nbsp;&nbsp;${String(n).padStart(2, "0")}</p><p style="margin:0 0 8px;font:bold 22px/1.25 ${SERIF};color:${TEXT};">${escapeHtml(f.title)}</p><p style="margin:0 auto 20px;max-width:400px;font:15px/1.6 ${SANS};color:${MUTED};">${escapeHtml(f.body)}</p><img src="${escapeHtml(`${origin}/email/${f.image}@2x.png`)}" width="320" height="${FEATURE_HEIGHT[f.image]}" alt="${escapeHtml(f.alt)}" style="display:block;width:100%;max-width:320px;height:auto;margin:0 auto;${border}font:italic 13px/1.5 ${SANS};color:${FINE};"></td></tr></table>`;
+ }
+ 
+ function leadHtml(text: string): string {
+diff --git a/src/lib/email/shell.ts b/src/lib/email/shell.ts
+index d6a1bb6..168c3c4 100644
+--- a/src/lib/email/shell.ts
++++ b/src/lib/email/shell.ts
+@@ -1,23 +1,25 @@
+ /**
+  * The one dark shell every email The 99 sends sits on (handoff `design_handoff_the99_emails`, R2): the crowned 99 tile alone on top,
+- * a panel with a brass top rule, a brass kicker over a Georgia heading, the message, and a footer that closes on a flavor line.
+- * Email-safe tables with inline styles and an MSO wrapper, one fixed palette (Table Candlelight), system fonts only. PURE and
++ * a panel with an accent top rule, an accent kicker over a Georgia heading, the message, and a footer that closes on a flavor line.
++ * Email-safe tables with inline styles and an MSO wrapper, one fixed palette, system fonts only. PURE and
+  * SERVER-ONLY by use: strings in, strings out, no read, no fetch. Every dynamic value goes through `escapeHtml`; every URL is built
+  * from the `origin` the caller hands in (`appOrigin(APP_ORIGIN)`, validated in `mailConfig`), never a hard-coded host.
+  *
+  * This file is the markup; the words live in `src/lib/copy/emails.ts`. The email palette is its own (an email client has no theme
+- * system), so these hexes are the handoff's and nothing here reads the app's tokens.
++ * system), so nothing here reads the app's tokens: the hexes are copied from Low Sun's (`[data-theme="amonkhet"]` in globals.css),
++ * INK --bg, BOX --elevated, LINE --border-strong, ACCENT --accent, TEXT --fg, MUTED --fg-body, FINE --fg-muted. Georgia stands in
++ * for the app's display face, which a mail client cannot load.
+  */
+ import { emailShellCopy } from "../copy/emails";
+ 
+ export const INK = "#14110E";
+ export const PANEL = "#1E1A15";
+-export const BOX = "#2A241D";
++export const BOX = "#29241F";
+ export const LINE = "#3A3229";
+-export const BRASS = "#C9A24B";
++export const ACCENT = "#CF8745";
+ export const TEXT = "#EDE6D8";
+-export const MUTED = "#C6B79A";
+-export const FINE = "#A89B84";
++export const MUTED = "#C0B8A6";
++export const FINE = "#A59C89";
+ export const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+ export const SERIF = "Georgia,'Times New Roman',Times,serif";
+ export const MONO = "'SFMono-Regular',Menlo,Consolas,'Liberation Mono','Courier New',monospace";
+@@ -38,9 +40,9 @@ function preheaderRow(text: string): string {
+   return `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${INK};opacity:0;">${escapeHtml(text)}${pad}</div>`;
+ }
+ 
+-/** The brass kicker over the heading: ◆ label ◆. */
++/** The accent kicker over the heading: ◆ label ◆. */
+ export function kickerHtml(label: string): string {
+-  return `<p style="margin:0 0 14px;font:600 12px/1.4 ${SANS};letter-spacing:.22em;text-transform:uppercase;color:${BRASS};text-align:center;">&#9670;&nbsp;&nbsp;${escapeHtml(label)}&nbsp;&nbsp;&#9670;</p>`;
++  return `<p style="margin:0 0 14px;font:600 12px/1.4 ${SANS};letter-spacing:.06em;text-transform:uppercase;color:${ACCENT};text-align:center;">&#9670;&nbsp;&nbsp;${escapeHtml(label)}&nbsp;&nbsp;&#9670;</p>`;
+ }
+ 
+ export function headingHtml(text: string): string {
+@@ -51,10 +53,10 @@ export function leadHtml(text: string): string {
+   return `<p style="margin:0 0 22px;font:16px/1.6 ${SANS};color:${MUTED};text-align:center;">${escapeHtml(text)}</p>`;
+ }
+ 
+-/** The code in a brass-bordered box: live text with no spaces, so copy and autofill get the digits clean. */
++/** The code in an accent-bordered box: live text with no spaces, so copy and autofill get the digits clean. */
+ export function codeBoxHtml(code: string): string {
+   return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 24px;">
+-<tr><td align="center" bgcolor="${BOX}" style="background:${BOX};border:1px solid ${BRASS};border-radius:10px;padding:18px 30px;">
++<tr><td align="center" bgcolor="${BOX}" style="background:${BOX};border:1px solid ${ACCENT};border-radius:10px;padding:18px 30px;">
+ <p style="margin:0;font:600 38px/1.15 ${MONO};letter-spacing:.28em;color:${TEXT};padding-left:.28em;">${escapeHtml(code)}</p>
+ </td></tr></table>`;
+ }
+@@ -69,21 +71,21 @@ export function heroHtml(src: string, alt: string): string {
+   return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 18px;"><tr><td align="center"><img src="${escapeHtml(src)}" width="280" height="270" alt="${escapeHtml(alt)}" style="display:block;width:280px;height:270px;border:0;font:italic 14px/1.5 ${SANS};color:${FINE};"></td></tr></table>`;
+ }
+ 
+-/** The three points in an elevated box, each behind a brass diamond. */
++/** The three points in an elevated box, each behind an accent diamond. */
+ export function pointsHtml(points: readonly string[]): string {
+   const rows = points
+-    .map((text) => `<tr><td valign="top" style="padding:0 12px 10px 0;font:12px/24px ${SANS};color:${BRASS};">&#9670;</td><td valign="top" style="padding:0 0 10px;font:15px/24px ${SANS};color:${TEXT};">${escapeHtml(text)}</td></tr>`)
++    .map((text) => `<tr><td valign="top" style="padding:0 12px 10px 0;font:12px/24px ${SANS};color:${ACCENT};">&#9670;</td><td valign="top" style="padding:0 0 10px;font:15px/24px ${SANS};color:${TEXT};">${escapeHtml(text)}</td></tr>`)
+     .join("");
+   return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" bgcolor="${BOX}" style="margin:0 auto 28px;background:${BOX};border:1px solid ${LINE};border-radius:10px;"><tr><td style="padding:16px 22px 6px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0">${rows}</table></td></tr></table>`;
+ }
+ 
+-/** The one button style: brass fill, dark bold label, 52 tall, with a VML twin for Outlook. */
++/** The one button style: the app's primary, bone fill (`--fg`) with the ground (`--bg`) as its bold label, 52 tall, with a VML twin for Outlook. */
+ export function buttonHtml(url: string, label: string): string {
+   const href = escapeHtml(url);
+   const text = escapeHtml(label);
+   return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 18px;">
+-<tr><td align="center" bgcolor="${BRASS}" style="background:${BRASS};border:1px solid ${BRASS};border-radius:8px;">
+-<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${href}" style="height:52px;v-text-anchor:middle;width:260px;" arcsize="16%" stroke="f" fillcolor="${BRASS}"><center style="color:${INK};font:bold 17px Arial,sans-serif;">${text}</center></v:roundrect><![endif]-->
++<tr><td align="center" bgcolor="${TEXT}" style="background:${TEXT};border:1px solid ${TEXT};border-radius:8px;">
++<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${href}" style="height:52px;v-text-anchor:middle;width:260px;" arcsize="16%" stroke="f" fillcolor="${TEXT}"><center style="color:${INK};font:bold 17px Arial,sans-serif;">${text}</center></v:roundrect><![endif]-->
+ <!--[if !mso]><!-- --><a href="${href}" style="display:inline-block;padding:16px 44px;min-width:180px;font:bold 17px/20px ${SANS};color:${INK};text-decoration:none;border-radius:8px;">${text}</a><!--<![endif]-->
+ </td></tr></table>`;
+ }
+@@ -132,7 +134,7 @@ export function renderShell({ origin, title, preheader, panel, reason, unsubscri
+ <style>
+   :root { color-scheme: dark; supported-color-schemes: dark; }
+   body { margin:0; padding:0; background:${INK}; }
+-  a { color:${BRASS}; }
++  a { color:${ACCENT}; }
+   @media (max-width:620px) {
+     .pad { padding-left:24px !important; padding-right:24px !important; }
+     .gut { padding-left:12px !important; padding-right:12px !important; }
+@@ -149,13 +151,13 @@ ${preheaderRow(preheader)}
+ <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+ <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
+ <tr><td align="center" style="padding:0 0 24px;">
+-  <a href="${site}" style="text-decoration:none;"><img src="${site}/email/mark-112@2x.png" width="56" height="56" alt="${escapeHtml(emailShellCopy.markAlt)}" style="display:block;width:56px;height:56px;border:0;border-radius:13px;font:bold 13px/56px ${SERIF};color:${BRASS};text-align:center;"></a>
++  <a href="${site}" style="text-decoration:none;"><img src="${site}/email/mark-112@2x.png" width="56" height="56" alt="${escapeHtml(emailShellCopy.markAlt)}" style="display:block;width:56px;height:56px;border:0;border-radius:13px;font:bold 13px/56px ${SERIF};color:${ACCENT};text-align:center;"></a>
+ </td></tr>
+-<tr><td bgcolor="${PANEL}" class="pad" style="background:${PANEL};border:1px solid ${LINE};border-top:3px solid ${BRASS};border-radius:12px;padding:36px 40px 32px;">
++<tr><td bgcolor="${PANEL}" class="pad" style="background:${PANEL};border:1px solid ${LINE};border-top:3px solid ${ACCENT};border-radius:12px;padding:36px 40px 32px;">
+ ${panel}
+ </td></tr>
+ <tr><td align="center" class="pad" style="padding:28px 40px 0;">
+-  <p aria-hidden="true" style="margin:0 0 10px;font:10px/1 ${SANS};letter-spacing:8px;color:${BRASS};">&#9670;&#9670;&#9670;</p>
++  <p aria-hidden="true" style="margin:0 0 10px;font:10px/1 ${SANS};letter-spacing:8px;color:${ACCENT};">&#9670;&#9670;&#9670;</p>
+   <p style="margin:0 0 14px;font:italic 15px/1.5 ${SERIF};color:${MUTED};">${escapeHtml(emailShellCopy.flavor)}</p>
+   <p style="margin:0;font:13px/1.6 ${SANS};color:${FINE};">${holdName(escapeHtml(reason))}<br>${unsubscribe ? unsubscribeHtml(unsubscribe) : ""}${escapeHtml(emailShellCopy.noReplies)}<br><a href="${site}" style="color:${FINE};text-decoration:underline;">${host}</a></p>
+ </td></tr>

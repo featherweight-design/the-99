@@ -1,0 +1,343 @@
+diff --git a/docs/agents/pending-pattern.md b/docs/agents/pending-pattern.md
+index 12781c6..c17e3ab 100644
+--- a/docs/agents/pending-pattern.md
++++ b/docs/agents/pending-pattern.md
+@@ -50,7 +50,12 @@ Worst of `--bg`, `--surface` and `--elevated`. At 0.42 the Kaldheim `--fg` label
+ - **K5 Unavailable dims.** The whole control at 0.5, native `disabled`, nothing moving, a shipped reason line beside it where there is one. Coloured ink (accent, danger) goes to bone or `--fg` first. The primitives carry it (`ui/button.tsx` `UNAVAILABLE_FILLED`, `_TONED`, `_OUTLINED` and `_TEXT`; `ui/checkbox.tsx` with `UNAVAILABLE_LABEL` and `UNAVAILABLE_ROW`); a hand-rolled control takes `disabled:opacity-50` (the one dim) rather than its own `disabled:opacity-*`. Never on a waiting control: a control that is waiting AND unavailable afterwards draws waiting until the answer. Filter values (C9) and tracker controls (C13) take the same 0.5.
+ - **K6 The answer.** The edge stops. Answered: the answered state, focus to it (P3). Refused: the control is back at rest and pressable, and the refusal goes where `error-placement.md` puts it (W1 in the modal or sheet it was pressed in, W3 a line under the thing, W4 the page toast naming it).
+ - **K7 A waiting region stays at full ink.** A sheet saving or a list re-reading never takes `opacity` or `pointer-events-none` over its contents. Fields the write reads go `readOnly`/`aria-disabled` at full ink; the pressed control carries the edge.
+-- **K8 Content is not a control.** A card that is out, gone or unpicked (a trade line taken out, a dim result) is not this pattern, but it follows the same no-opacity rule: line-through or a dashed edge with `--fg-muted` (About diagrams si3). **Known follow-up for Design:** content that is out still draws the one 0.5 dim today (`social/trade-tab` out cards, `intake/choose-results-view` dim lists, `welcome/welcome-strip` lot mark, `decks/findings-block` empty finding, `social/invite-qr` expired code, `commanders/pending.ts`); the line-through or dashed-edge treatment is a design call, and `scripts/check-stray-dims.mjs` `ALLOWED` names the ones it exempts.
++- **K8 Content is not a control.** Content that is out, used up or waiting is not this pattern, but it follows the same no-opacity rule (About diagrams si3). Four cases:
++  - **O1 Out of a list** (a trade card taken out or gone, a picker card with every copy promised): art keeps full strength but turns grayscale (a filter, never opacity) inside a dashed `--border-dashed` edge; a name or caption drawn for the card strikes through in `--fg-muted`; a text row strikes its name in `--fg-muted` and dashes its edge if it has one. Its tag or reason (Promised, Taken out, the ⊘ badge) keeps full strength.
++  - **O2 Expired** (an invite QR, a friend card): nothing to use is drawn. The QR becomes the si3 empty slot at the code's size, a 1.5px dashed `--border-dashed` box holding its expired word in `--fg-muted`; the card back keeps its face, grayscale, with its edge dashed.
++  - **O3 Zero or used up** (an empty finding, a used-up lot): nothing there, not out. Ink drops to `--fg-muted` and a coloured mark draws in `--fg-muted` instead of its colour (the fact marks through `--fact`). No strike, no dash.
++  - **O4 Waiting is not out** (Help me choose's results while the read runs): K1 applies, full strength, `aria-busy` and `BusyEdge` on the list.
++  - **Stays:** card art you don't own or a set is missing (ownership and availability, the ! marks), game art for a seat that is out (tracker ruling #3795), decorative washes. `commanders/pending.ts` is the one waiting dim left, and retires with `PENDING_OPACITY`. `scripts/check-stray-dims.mjs` `ALLOWED` names what it exempts.
+ 
+ ## Control classes to audit
+ 
+diff --git a/scripts/check-stray-dims.mjs b/scripts/check-stray-dims.mjs
+index 824e6dd..689d8d3 100644
+--- a/scripts/check-stray-dims.mjs
++++ b/scripts/check-stray-dims.mjs
+@@ -28,7 +28,6 @@ const ALLOWED = [
+   ["src/components/rule-zero/table-game.tsx", "[&_img]:opacity-", "seat art (content art)"],
+   ["src/components/rule-zero/table-your-game.tsx", "[&_img]:opacity-", "seat art on a log tile (content art)"],
+   ["src/components/social/pod-card.tsx", "blur(34px)", "blurred art wash (decorative)"],
+-  ["src/components/social/invite-qr.tsx", "opacity-[.28]", "expired QR (content that is out, K8; decision pending)"],
+   ["src/components/home/home-tracker-card.tsx", "opacity-[.28]", "card art wash (decorative)"],
+   ["src/components/home/lead-story.tsx", "opacity-[.28]", "card art wash (decorative)"],
+   ["src/components/rule-zero/home-table-card.tsx", "opacity-[.28]", "card art wash (decorative)"],
+diff --git a/src/components/decks/findings-block.tsx b/src/components/decks/findings-block.tsx
+index f807953..8522a90 100644
+--- a/src/components/decks/findings-block.tsx
++++ b/src/components/decks/findings-block.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ 
+-import { useState } from "react";
++import { useState, type CSSProperties } from "react";
+ 
+ import { findings, type Finding } from "../../lib/bracket/findings";
+ import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
+@@ -88,25 +88,26 @@ function FindingItem({
+       data-state={finding.state}
+       className={
+         // Desktop: one 1px `--border-strong` box on all four sides for every tile, zero or not (the
+-        // verdict frames draw `border:1px solid var(--border-strong)`); a zero is dimmed through its
+-        // content, never its border. The phone's rows divide with a bottom `--border` rule.
++        // verdict frames draw `border:1px solid var(--border-strong)`); a zero is quietened through its
++        // content's ink (K8 O3: no opacity), never its border. The phone's rows divide with a bottom `--border` rule.
+         // A bare `border-b` also paints `border-color: var(--b)` (the mana palette) on all four sides,
+         // and `md:last:border-b` repainted it over the tile's own color. Wherever the base rule has to
+         // come back at `md`, bring only the WIDTH (`border-b-[1px]`), never the bare utility.
+         "flex flex-col border-b border-b-[color:var(--border)] last:border-b-0 "
+         + "md:rounded-[9px] md:border md:border-[color:var(--border-strong)] md:last:border-b-[1px] md:bg-[color:var(--surface)] md:gap-[7px] md:px-[14px] md:py-[12px] "
+         + (quiet
+-          ? "px-[13px] py-[11px] max-md:opacity-50 "
++          ? "px-[13px] py-[11px] "
+           : "px-[13px] pt-[11px] ")
+       }
+     >
+       <div className="flex flex-wrap items-center gap-x-[10px] gap-y-[7px] md:gap-x-[7px]">
+-        {/* The mark and the figure dim together on desktop; on the phone the whole row does. */}
+-        <span className={"flex items-center gap-[10px] md:gap-[7px]" + (empty ? " md:opacity-50" : "")}>
++        {/* A zero (K8 O3): the mark draws in the muted ink instead of its colour (its glow follows `--fact`), and the
++            figure drops to the muted ink. Nothing is translucent. */}
++        <span className="flex items-center gap-[10px] md:gap-[7px]" style={empty ? ({ "--fact": "var(--fg-muted)" } as CSSProperties) : undefined}>
+           <FindingMark id={finding.id} />
+           <span
+             className="font-mono font-semibold leading-none text-[15px] md:text-[19px]"
+-            style={{ color: empty ? "var(--fg-faint)" : "var(--fg)" }}
++            style={{ color: empty ? "var(--fg-muted)" : "var(--fg)" }}
+           >
+             {finding.count}
+           </span>
+diff --git a/src/components/intake/choose-results-view.tsx b/src/components/intake/choose-results-view.tsx
+index 120f7b6..18dc146 100644
+--- a/src/components/intake/choose-results-view.tsx
++++ b/src/components/intake/choose-results-view.tsx
+@@ -22,7 +22,7 @@ import { ChooseRowView, reasonDrawable, type RowDoorProps, type Trial } from "./
+ import { NarrowNote } from "./narrow-note";
+ import { HoverPreviewProvider } from "../decks/hover-preview";
+ import { ArrivalOrder } from "../ui/arrival-queue";
+-import { waiting } from "../ui/pending-mark";
++import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
+ 
+ const BEST_FITS = 3;
+ 
+@@ -58,7 +58,7 @@ export function ChooseResultsView({
+   pending: boolean;
+   /** Each row's ownership figures, by oracle id; a row absent from the map is still counting. */
+   trials: Readonly<Record<string, Trial>>;
+-  /** The model read's phase: its picks lead once done, and the results dim while it runs. Null when no read was asked. */
++  /** The model read's phase: its picks lead once done, and the results wait (aria-busy, the busy edge) while it runs. Null when no read was asked. */
+   read: ReadPhase | null;
+   retry: (oracleId: string) => void;
+   showMore: () => void;
+@@ -86,8 +86,11 @@ export function ChooseResultsView({
+     () => ({ theme: (slug: string) => themeLabels[slug] ?? slug, card: cardName }),
+     [themeLabels, cardName],
+   );
+-  // While the read runs, the results stay, dimmed: the rows and best fits, never the labels (T3).
+-  const dim = read === "reading";
++  // While the read runs, the results stay at full strength and wait (pending pattern K1, K8 O4): the rows and best fits
++  // say aria-busy and draw the busy edge along their foot, never a dim; the labels stay as they are (T3).
++  const busy = read === "reading";
++  // The edge rides in an item of its own (an <ol> holds only <li>), drawn as no box so the grid gains no cell.
++  const edge = busy ? <li aria-hidden key="busy-edge" className="contents"><BusyEdge busy /></li> : null;
+ 
+   const narrow = page.tooNarrow;
+   const options = narrow ? narrowOptions(narrow, params, labels) : [];
+@@ -172,8 +175,9 @@ export function ChooseResultsView({
+           <h3 id="best-fits" className="m-0 font-display text-[15px] font-semibold leading-[1.3] text-[color:var(--fg)] md:text-[17px]">
+             <BandTitle title={copy.results.bestFits} />
+           </h3>
+-          <ol data-dim={dim || undefined} className={`m-0 p-0 list-none grid grid-cols-1 gap-[10px] md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-[14px] ${dim ? "opacity-50" : ""}`}>
++          <ol aria-busy={busy || undefined} className={`${BUSY_HOST} m-0 p-0 list-none grid grid-cols-1 gap-[10px] md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-[14px]`}>
+             {best.map((r, i) => row(r, i + 1))}
++            {edge}
+           </ol>
+           {/* The rest divider names what follows when it comes first, so the second head is not drawn over it. */}
+           {restAt === 0 ? null : (
+@@ -184,9 +188,10 @@ export function ChooseResultsView({
+         </section>
+       )}
+ 
+-      <ol data-dim={dim || undefined} className={`m-0 p-0 list-none flex flex-col gap-[10px] ${dim ? "opacity-50" : ""}`}>
++      <ol aria-busy={busy || undefined} className={`${BUSY_HOST} m-0 p-0 list-none flex flex-col gap-[10px]`}>
+         {rest.map((r, i) => (i === restAt ? [gone ? <li key="gone-picks" className="list-none">{gone}</li> : null, <RestDivider key="rest-divider" owned={owned} />, row(r)] : row(r)))}
+         {gone && picked && restAt === -1 ? <li key="gone-picks" className="list-none">{gone}</li> : null}
++        {edge}
+       </ol>
+       </ArrivalOrder>
+ 
+diff --git a/src/components/social/friend-card.tsx b/src/components/social/friend-card.tsx
+index cb78eb8..307a38b 100644
+--- a/src/components/social/friend-card.tsx
++++ b/src/components/social/friend-card.tsx
+@@ -147,6 +147,13 @@ export function MiniCardBack() {
+   );
+ }
+ 
++// An expired card is out (K8 O2): never translucent. Its colour goes (grayscale) and its solid inset edge becomes a dashed
++// one in the same width and ink; the drop shadow stays, so it still sits on the page. Its word drops to the muted ink.
++const BACK_EDGE = {
++  compact: { in: "shadow-[0_40px_88px_rgba(0,0,0,.6),inset_0_0_0_2px_var(--border-strong)]", out: "shadow-[0_40px_88px_rgba(0,0,0,.6)] [border:2px_dashed_var(--border-strong)]" },
++  full: { in: "shadow-[0_34px_70px_rgba(0,0,0,.6),inset_0_0_0_1px_var(--border-strong)]", out: "shadow-[0_34px_70px_rgba(0,0,0,.6)] [border:1px_dashed_var(--border-strong)]" },
++} as const;
++
+ // The compact back is the 300×419 box at .5, so the board's 150×210 values are doubled here (pr5 table, Card back and
+ // Back inner): radius 9px → 18, inner radius 6px → 12, inner border 1px → 2.
+ function CardBack({ dim, word, compact }: { dim: boolean; word: string | null; compact: boolean }) {
+@@ -154,7 +161,7 @@ function CardBack({ dim, word, compact }: { dim: boolean; word: string | null; c
+     <div
+       aria-hidden
+       data-testid="friend-card-back"
+-      className={`friend-card-face friend-card-back box-border bg-[color:var(--surface-inset)] p-[12px] ${compact ? "rounded-[18px] shadow-[0_40px_88px_rgba(0,0,0,.6),inset_0_0_0_2px_var(--border-strong)]" : "rounded-[17px] shadow-[0_34px_70px_rgba(0,0,0,.6),inset_0_0_0_1px_var(--border-strong)]"} ${dim ? "opacity-50 grayscale" : ""}`}
++      className={`friend-card-face friend-card-back box-border bg-[color:var(--surface-inset)] p-[12px] ${compact ? "rounded-[18px]" : "rounded-[17px]"} ${BACK_EDGE[compact ? "compact" : "full"][dim ? "out" : "in"]} ${dim ? "grayscale" : ""}`}
+     >
+       <div className={`flex h-full w-full flex-col items-center justify-center ${compact ? "gap-[12px] rounded-[12px] [border:2px_solid_var(--border-dashed)]" : "gap-[10px] rounded-[10px] [border:1px_solid_var(--border-dashed)]"} bg-[color:var(--surface-sunken)] bg-[image:radial-gradient(240px_260px_at_50%_46%,color-mix(in_oklab,var(--accent)_22%,transparent),transparent_72%),repeating-linear-gradient(45deg,rgba(255,255,255,.018)_0_6px,transparent_6px_12px)]`}>
+         <div className="flex flex-col items-center">
+@@ -164,7 +171,7 @@ function CardBack({ dim, word, compact }: { dim: boolean; word: string | null; c
+         {word !== null && (
+           <span
+             data-testid="friend-card-word"
+-            className={`font-mono uppercase text-[color:var(--accent-text)] ${compact ? "text-[15px] tracking-[.35em]" : "text-[10px] tracking-[.4em]"}`}
++            className={`font-mono uppercase ${dim ? "text-[color:var(--fg-muted)]" : "text-[color:var(--accent-text)]"} ${compact ? "text-[15px] tracking-[.35em]" : "text-[10px] tracking-[.4em]"}`}
+           >
+             {word}
+           </span>
+diff --git a/src/components/social/invite-qr.tsx b/src/components/social/invite-qr.tsx
+index bb44950..accd469 100644
+--- a/src/components/social/invite-qr.tsx
++++ b/src/components/social/invite-qr.tsx
+@@ -123,35 +123,38 @@ export function InviteQr({
+     <>
+       <InviteCountLine count={count} thisQr={live} className="mb-[14px]" />
+       <figure className="m-0 flex flex-col items-center gap-[10px] md:gap-[8px]">
+-        <div
+-          data-qr-ring=""
+-          data-warn={warn ? "" : undefined}
+-          className="relative rounded-[15px] p-[5px]"
+-          style={{ background: `conic-gradient(${colour} 0 ${pct}%, var(--border-strong) ${pct}% 100%)` }}
+-        >
+-          {/* Both plates are fixed in every theme, as the board draws them (pr4 table, Plate): #F4F5F8 live, #8E929E
+-              expired. No theme token carries #8E929E, so it is written as the board's value, like the live plate. */}
+-          <div className={`rounded-[10px] p-[16px] ${live ? "bg-[#F4F5F8]" : "bg-[#8E929E]"}`}>
+-            <svg
+-              role="img"
+-              aria-label={q.aria}
+-              viewBox={`0 0 ${path.size} ${path.size}`}
+-              shapeRendering="crispEdges"
+-              className={`block h-[203px] w-[203px] md:h-[174px] md:w-[174px] ${live ? "" : "opacity-[.28] grayscale"}`}
+-            >
+-              <path d={path.d} className="fill-[color:var(--bg)]" />
+-            </svg>
++        {live ? (
++          <div
++            data-qr-ring=""
++            data-warn={warn ? "" : undefined}
++            className="relative rounded-[15px] p-[5px]"
++            style={{ background: `conic-gradient(${colour} 0 ${pct}%, var(--border-strong) ${pct}% 100%)` }}
++          >
++            {/* The live plate is fixed in every theme, as the board draws it (pr4 table, Plate): #F4F5F8. */}
++            <div className="rounded-[10px] bg-[#F4F5F8] p-[16px]">
++              <svg
++                role="img"
++                aria-label={q.aria}
++                viewBox={`0 0 ${path.size} ${path.size}`}
++                shapeRendering="crispEdges"
++                className="block h-[203px] w-[203px] md:h-[174px] md:w-[174px]"
++              >
++                <path d={path.d} className="fill-[color:var(--bg)]" />
++              </svg>
++            </div>
+           </div>
+-          {live ? null : (
+-            <span
+-              role="img"
+-              aria-label={q.expiredAria}
+-              className="absolute left-1/2 top-1/2 flex h-[34px] -translate-x-1/2 -translate-y-1/2 items-center rounded-full bg-[color:var(--bg)] px-[16px] font-mono text-[13px] font-semibold tracking-[.08em] text-[color:var(--fg)] [border:1px_solid_var(--border-dashed)] md:h-[32px] md:px-[14px] md:text-[12.5px]"
+-            >
++        ) : (
++          // An expired code is out (K8 O2): no code is drawn, only the empty slot at the code's size (About si3), dashed,
++          // holding the expired word in the muted ink. Nothing in it can be scanned.
++          <div
++            data-qr-slot=""
++            className="flex h-[245px] w-[245px] items-center justify-center rounded-[15px] [border:1.5px_dashed_var(--border-dashed)] md:h-[216px] md:w-[216px]"
++          >
++            <span role="img" aria-label={q.expiredAria} className="font-mono text-[13px] font-semibold tracking-[.08em] text-[color:var(--fg-muted)] md:text-[12.5px]">
+               {q.expiredChip}
+             </span>
+-          )}
+-        </div>
++          </div>
++        )}
+         {live ? <figcaption className="font-mono text-[10.5px] text-[color:var(--fg-faint)] max-md:hidden">{q.caption}</figcaption> : null}
+       </figure>
+ 
+diff --git a/src/components/social/trade-sheet.tsx b/src/components/social/trade-sheet.tsx
+index 7b20a2f..dc7edc4 100644
+--- a/src/components/social/trade-sheet.tsx
++++ b/src/components/social/trade-sheet.tsx
+@@ -483,9 +483,10 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices,
+                   return (
+                     <li key={line.oracleId} data-testid="trade-pick-tile" className="flex min-w-0 flex-col">
+                       {/* Card, then the press 10px under it (clear of the picked ring), so every row's presses line up. */}
+-                      <TradeCardPress card={line} as="plain" ariaLabel={`${line.name}${notLegalSpoken(line.notLegal)}`} className={`${TILE_BOX} ${inTrade ? RING : ""}`}>
+-                        {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${locked ? "opacity-50" : ""}`} /> : (
+-                          <span className="absolute inset-0 flex items-center justify-center p-[6px] text-center text-[11px] font-semibold leading-[1.25] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">{line.name}</span>
++                      <TradeCardPress card={line} as="plain" ariaLabel={`${line.name}${notLegalSpoken(line.notLegal)}`} className={`${TILE_BOX} ${inTrade ? RING : ""} ${locked ? "![border-style:dashed] !border-[color:var(--border-dashed)]" : ""}`}>
++                        {/* Every copy promised (K8 O1): the art keeps full strength, greyed, inside a dashed edge; the Promised label says why. */}
++                        {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${locked ? "grayscale" : ""}`} /> : (
++                          <span className={`absolute inset-0 flex items-center justify-center p-[6px] text-center text-[11px] font-semibold leading-[1.25] [overflow-wrap:anywhere] ${locked ? "text-[color:var(--fg-muted)] line-through" : "text-[color:var(--fg-body)]"}`}>{line.name}</span>
+                         )}
+                         <TilePrice cents={price} />
+                       </TradeCardPress>
+diff --git a/src/components/social/trade-tab.tsx b/src/components/social/trade-tab.tsx
+index d6df78b..be2be4a 100644
+--- a/src/components/social/trade-tab.tsx
++++ b/src/components/social/trade-tab.tsx
+@@ -77,6 +77,9 @@ const LABEL = "font-mono text-[10px] font-medium uppercase tracking-[.12em] text
+ const NOTE = "m-0 font-mono text-[11px] leading-[1.5]";
+ const CELL = "flex min-w-0 flex-col gap-[8px] px-[14px] py-[14px] md:px-[16px] [border-left:1px_solid_var(--border)] first:[border-left:0]";
+ const TILE = "relative block w-full overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-sunken)]";
++/** A card that is out of the trade (K8 O1): never translucent; a dashed edge, and its name struck in the muted ink. */
++const OUT_EDGE = "![border-style:dashed] !border-[color:var(--border-dashed)]";
++const STRUCK = "text-[color:var(--fg-muted)] line-through";
+ const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--accent)]";
+ const LINE = "m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]";
+ const LINK = "inline-flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent p-0 font-sans text-[13px] font-medium md:min-h-[36px]";
+@@ -103,16 +106,17 @@ export function TradeCardPress({ card, className, ariaLabel, as = "img", childre
+ 
+ export function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
+   const out = card.change === "removed" || card.gone;
+-  // A gone card is marked on the card (faded, the ⊘ badge), not by a caption under it.
++  // A gone card is marked on the card (grey art, a dashed edge, the ⊘ badge), not by a caption under it.
+   const note = card.gone ? null : card.change === "added" ? t.added : card.change === "removed" ? t.removed : card.agreed ? t.agreed : null;
+   const ink = card.change === "added" ? "text-[color:var(--accent-text)]" : card.agreed ? "text-[color:var(--success)]" : "text-[color:var(--fg-faint)]";
+   const aria = [card.name, card.notLegal ? deckNoticesCopy.card.spoken : null, card.gone ? t.gone : note].filter(Boolean).join(", ");
+   return (
+     <li data-testid="trade-card" data-change={card.change} data-gone={card.gone ? "" : undefined} className={`flex ${CARD_W} flex-none flex-col gap-[5px]`}>
+       <span className="relative block">
+-        <TradeCardPress card={card} ariaLabel={aria} className={`${TILE} ${card.change === "added" ? RING : ""} ${out ? "opacity-50" : ""}`}>
+-          {card.imageUri ? <HydratedImg eager src={card.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : (
+-            <span aria-hidden className="absolute inset-0 flex items-center justify-center p-[6px] text-center text-[10px] font-semibold leading-[1.25] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">{card.name}</span>
++        <TradeCardPress card={card} ariaLabel={aria} className={`${TILE} ${card.change === "added" ? RING : ""} ${out ? OUT_EDGE : ""}`}>
++          {/* Out (K8 O1): the art keeps full strength, greyed; the edge goes dashed; a name drawn in place of art is struck. */}
++          {card.imageUri ? <HydratedImg eager src={card.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${out ? "grayscale" : ""}`} /> : (
++            <span aria-hidden className={`absolute inset-0 flex items-center justify-center p-[6px] text-center text-[10px] font-semibold leading-[1.25] [overflow-wrap:anywhere] ${out ? STRUCK : "text-[color:var(--fg-body)]"}`}>{card.name}</span>
+           )}
+         </TradeCardPress>
+         {card.gone ? (
+@@ -207,12 +211,13 @@ export function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
+           return (
+             <li key={`${c.oracleId}${c.change ?? ""}`} data-testid="trade-list-row" className="flex items-center gap-[10px] [border-top:1px_solid_var(--border)] py-[8px] first:border-t-0">
+               <TradeCardPress card={c} as="plain" ariaLabel={`${c.name}${notLegalSpoken(c.notLegal)}`} className="flex min-w-0 flex-1 items-center gap-[10px]">
+-              <span aria-hidden className={`relative block w-[28px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] md:w-[26px] ${c.change === "added" ? RING : ""} ${out ? "opacity-50" : ""}`}>
+-                {c.imageUri ? <HydratedImg src={c.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : null}
++              <span aria-hidden className={`relative block w-[28px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] md:w-[26px] ${c.change === "added" ? RING : ""} ${out ? OUT_EDGE : ""}`}>
++                {c.imageUri ? <HydratedImg src={c.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${out ? "grayscale" : ""}`} /> : null}
+               </span>
+-              <span className={`flex min-w-0 flex-1 flex-col ${out ? "opacity-50" : ""}`}>
++              {/* Out (K8 O1): the name struck in the muted ink; the type line and the note keep their own. */}
++              <span className="flex min-w-0 flex-1 flex-col">
+                 <span className="flex min-w-0 items-center gap-[6px]">
+-                  <span className="truncate text-[13.5px] leading-[1.35] text-[color:var(--fg)]">{c.name}</span>
++                  <span className={`truncate text-[13.5px] leading-[1.35] ${out ? STRUCK : "text-[color:var(--fg)]"}`}>{c.name}</span>
+                   {/* Not legal in Commander (banned mark handoff, C4), after the name; the press's label says it. */}
+                   {c.notLegal ? <span aria-hidden className="flex"><NotLegalMark ground="--surface-sunken" /></span> : null}
+                 </span>
+diff --git a/src/components/welcome/welcome-strip.tsx b/src/components/welcome/welcome-strip.tsx
+index be4e07a..9ed5edf 100644
+--- a/src/components/welcome/welcome-strip.tsx
++++ b/src/components/welcome/welcome-strip.tsx
+@@ -46,18 +46,21 @@ export function stripLine(facts: WelcomeFacts, day: string): LeadLine | string {
+   return c.partly(facts.left, facts.units, day);
+ }
+ 
+-/** The lot's mark: a 22px turned square holding what is left (the pack card's diamond, at the strip's size). */
++/** The lot's mark: a 22px turned square holding what is left (the pack card's diamond, at the strip's size). Used up
++ * (K8 O3: nothing there, not out) draws in the muted ink instead of its colour, never translucent. */
+ function Mark({ n, warn, dim }: { n: number; warn: boolean; dim: boolean }) {
+   return (
+-    <span aria-hidden className={`flex h-[30px] w-[30px] flex-none items-center justify-center ${dim ? "opacity-50 saturate-[.3]" : ""}`}>
++    <span aria-hidden className="flex h-[30px] w-[30px] flex-none items-center justify-center">
+       <i
+         className={`flex h-[22px] w-[22px] rotate-45 items-center justify-center rounded-[3px] border-[1.5px] border-solid not-italic ${
+-          warn
+-            ? "border-[color:var(--warning)] bg-[color:color-mix(in_srgb,var(--warning)_12%,var(--surface))]"
+-            : "border-[color:var(--accent)] bg-[color:color-mix(in_srgb,var(--accent)_12%,var(--surface))]"
++          dim
++            ? "border-[color:var(--fg-muted)] bg-[color:var(--surface)]"
++            : warn
++              ? "border-[color:var(--warning)] bg-[color:color-mix(in_srgb,var(--warning)_12%,var(--surface))]"
++              : "border-[color:var(--accent)] bg-[color:color-mix(in_srgb,var(--accent)_12%,var(--surface))]"
+         }`}
+       >
+-        <b className={`-rotate-45 font-display text-[11px] font-bold leading-none [font-variant-numeric:lining-nums] [text-box:trim-both_cap_alphabetic] ${warn ? "text-[color:var(--warning)]" : "text-[color:var(--accent-text)]"}`}>{n}</b>
++        <b className={`-rotate-45 font-display text-[11px] font-bold leading-none [font-variant-numeric:lining-nums] [text-box:trim-both_cap_alphabetic] ${dim ? "text-[color:var(--fg-muted)]" : warn ? "text-[color:var(--warning)]" : "text-[color:var(--accent-text)]"}`}>{n}</b>
+       </i>
+     </span>
+   );
