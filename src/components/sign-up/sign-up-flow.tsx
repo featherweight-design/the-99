@@ -34,6 +34,7 @@ import { STRENGTH_ID, StrengthPanel } from "../sign-in/strength-panel";
 import { usePasswordStrength } from "../sign-in/use-password-strength";
 import { passwordLength } from "../../lib/auth/password";
 import { SteadyLabel } from "../ui/steady-label";
+import { held, waiting } from "../ui/pending-mark";
 
 /** Q1's card: the 99's own face, as a flyer's is, typed Invitation. */
 const FACE: CardFace = {
@@ -351,7 +352,8 @@ export function SignUpFlow({ ticket, googleMissing = false }: {
             {showStrength && <StrengthPanel reading={strength.reading} line={passwordRefused ? line : null} live={strength.live} checking={strength.checking} failed={passwordRefused ? failedGuide(line) : null} />}
           </>
         )}
-        <button type="submit" disabled={locked || !ready} className={press(making ? "busy" : "ready")}>
+        {/* Waits (K1/K2): while it makes the account it keeps its look and width, swaps to its waiting word and draws the busy edge; held (rest look) while Google is out; native disabled only when the fields are not filled. */}
+        <button type="submit" disabled={!making && !ready} {...(making ? waiting(true) : held(locked))} className={press(making ? "busy" : "ready")}>
           <SteadyLabel hold={[copy.making, copy.make]}>{making ? copy.making : copy.make}</SteadyLabel>
         </button>
         {/* J3: a failure under the press, which stays and retries. */}
@@ -359,7 +361,7 @@ export function SignUpFlow({ ticket, googleMissing = false }: {
         {!googleMissing && !making && (
           <>
             <div className={OR}>{signInCopy.or}</div>
-            <button type="button" disabled={locked} className={GOOGLE} onClick={() => void withGoogle()}>
+            <button type="button" {...(google ? waiting(true) : held(locked))} className={GOOGLE} onClick={() => void withGoogle()}>
               <GoogleMark />
               <SteadyLabel hold={[copy.checking, signInCopy.google]}>{google ? copy.checking : signInCopy.google}</SteadyLabel>
             </button>
