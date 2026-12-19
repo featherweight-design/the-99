@@ -48,6 +48,8 @@ import { pushEnabled } from "../../lib/push/flag";
 import { AppBadge } from "../push/app-badge";
 import { PushHeartbeat } from "../push/push-heartbeat";
 import { SeatNoticeHost } from "../rule-zero/seat-notice-host";
+import { ReleaseTakeoverHost } from "../release/release-takeover-host";
+import { releaseEnabled } from "../../lib/releases/flag";
 
 /**
  * Server component. Signed-out users get the bare page (Task 8 renders the
@@ -235,6 +237,8 @@ export default async function Shell({
         <CartToastStackHost />
         {/* Rule 0's "seated you" toast (revisions item 6): reads the reader's unseen seat notices; none on Home or on its own table. */}
         <SeatNoticeHost />
+        {/* The release-day takeover (Set release R13): once per release, on the first app open of its day. Never while locked. */}
+        <ReleaseTakeoverHost on={releaseEnabled(env) && !locked} />
         {/* The Edit copies toast with its Undo (collection edit R2 §D), drawn once for every page: card details adds from
             anywhere in the shell, so the save's toast cannot live in /collection's head (READINESS O1). It belongs to
             the page, so a navigation's screen makes it inert with <main> and its clock stops. */}

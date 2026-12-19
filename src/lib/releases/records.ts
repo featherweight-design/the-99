@@ -73,3 +73,17 @@ export const RELEASE_MOMENT_UTC_HOUR = 7;
 export function releaseMoment(r: ReleaseRecord): Date {
   return new Date(`${r.streetDate}T${String(RELEASE_MOMENT_UTC_HOUR).padStart(2, "0")}:00:00Z`);
 }
+
+/** `YYYY-MM-DD`, as a browser sends its own local date (the takeover's T1 is the reader's release day, not UTC's). */
+const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The release whose street date is this local date, or null: the takeover's cheap check before any read (R13 T1). */
+export function releaseOnDay(localDate: string): ReleaseRecord | null {
+  if (!LOCAL_DATE.test(localDate)) return null;
+  return RELEASES.find((r) => r.streetDate === localDate) ?? null;
+}
+
+/** A browser's own date as `YYYY-MM-DD`. */
+export function localDateOf(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}

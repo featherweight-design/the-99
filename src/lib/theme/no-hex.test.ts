@@ -21,6 +21,8 @@ const ALLOWED = new Set([
   // Each release's look (Set release R12, C25): the set's own light, smoke and neon, drawn only inside the release
   // layers; the kicker, text, CTA and ✕ keep the theme's tokens.
   "lib/releases/themes.ts",
+  // The release-day takeover's moment (R13): the set's ink, debris and crest colours, as the themes' own.
+  "components/release/release-takeover.tsx",
   "lib/cards/gradients.test.ts",
   // The web app manifest is JSON a launcher reads, so its colours must be literals. `manifest.test.ts`
   // pins the value to the default theme's `--bg` read out of globals.css, so it cannot drift.

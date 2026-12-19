@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { STACK_DROP_EASE, STACK_DROP_MS } from "../components/cards/card-modal-shared";
 import { OVERLAY_OUT_MS } from "../components/shell/pending-overlay";
+import { RELEASE_SETTLE_MS, RELEASE_SWEEP_MS } from "../components/release/release-takeover";
 
 // import.meta.url, not __dirname: Vitest runs tests as ESM.
 const CSS = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "globals.css"), "utf8");
@@ -103,6 +104,9 @@ describe("E6: the ratified motion, retimed onto the tokens", () => {
   it("holds the JS that waits on a fade to the CSS that draws it", () => {
     // The pending overlay unmounts on a timer matched to its fade out: a timer shorter than the fade cuts it.
     expect(`${OVERLAY_OUT_MS}ms`).toBe(token("motion-exit-quick"));
+    // The release-day takeover runs its moment and its settle in the Web Animations API, on these two tokens.
+    expect(`${RELEASE_SWEEP_MS}ms`).toBe(token("motion-release-sweep"));
+    expect(`${RELEASE_SETTLE_MS}ms`).toBe(token("motion-release-settle"));
   });
 
   it("drops the stacked card in about two-thirds of its rise, on the curve it rose on", () => {

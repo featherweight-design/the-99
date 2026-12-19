@@ -26,6 +26,8 @@ vi.mock("../../lib/social/friends", () => ({ ownHeaderFace: async () => null }))
 vi.mock("../../lib/social/trade-match", () => ({ noticeTradeMatches: async () => 0 }));
 // The seat toast reads the reader's notices through a server action; these suites draw the shell only.
 vi.mock("../rule-zero/seat-notice-host", () => ({ SeatNoticeHost: () => null }));
+const takeover = vi.hoisted(() => ({ on: undefined as boolean | undefined }));
+vi.mock("../release/release-takeover-host", () => ({ ReleaseTakeoverHost: (p: { on: boolean }) => ((takeover.on = p.on), null) }));
 vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), after: () => {} }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => state.env }));
 const seen = vi.hoisted(() => ({ rail: undefined as unknown, tab: undefined as unknown }));
@@ -66,5 +68,18 @@ describe("Shell and the open lock", () => {
     await renderShell();
     expect(seen.rail).toBeNull();
     expect(hasAnyDeck).not.toHaveBeenCalled();
+  });
+
+  // Set release R13 / C28: the release-day takeover never opens over the locked first run, nor with its flag off.
+  it("asks for the release-day takeover only unlocked and with RELEASE_ENABLED on", async () => {
+    state.env = { RELEASE_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
+    await renderShell();
+    expect(takeover.on).toBe(false);
+    state.uniqueCards = 3;
+    await renderShell();
+    expect(takeover.on).toBe(true);
+    state.env = {} as NodeJS.ProcessEnv;
+    await renderShell();
+    expect(takeover.on).toBe(false);
   });
 });
