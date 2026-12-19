@@ -163,16 +163,15 @@ describe("CheckInForm", () => {
     await waitFor(() => expect(screen.getByTestId("check-in-sent")).toBeTruthy());
   });
 
-  it("keeps Send's word and draws the busy edge, with the answers held at full ink, while the send is out", async () => {
+  it("swaps Send to its waiting word and draws the busy edge, with the answers held at full ink, while the send is out", async () => {
     let resolve!: (v: { ok: true }) => void;
     send.mockReturnValue(new Promise((r) => (resolve = r)));
     render(<CheckInForm onClose={() => {}} />);
     fireEvent.click(screen.getByTestId("check-in-rating-4"));
     fireEvent.click(sendButton());
-    // Pending K1/K2: no Sending… swap; the word stays and "Sending…" is the spoken name.
+    // Pending K2 (Hugh, 2026-12-19): a send swaps to its waiting word at a held width.
     await waitFor(() => expect(sendButton().getAttribute("aria-busy")).toBe("true"));
-    expect(sendButton().textContent).toBe(copy.send);
-    expect(sendButton()).toHaveAccessibleName(`${copy.send}, ${reportCopy.sending}`);
+    expect(sendButton()).toHaveTextContent(reportCopy.sending);
     expect(document.querySelector("[data-check-in-hand]")!.className).not.toMatch(/opacity/);
     expect(screen.getByTestId("check-in-note").className).not.toMatch(/opacity/);
     expect(sendButton().className).not.toMatch(/opacity/);

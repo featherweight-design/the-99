@@ -59,10 +59,9 @@ describe("FirstRunFriendsRow", () => {
     const press = screen.getByRole("button", { name: new RegExp(`^${c.title}`) });
     expect(press.textContent).toContain(c.body);
     fireEvent.click(press);
-    // Pending K1/K2: the line keeps its words, the row is aria-busy (the busy edge), and `Making a link…` is spoken only.
+    // Pending K1/K2: the row is aria-busy (the busy edge) and its line says `Making a link…`, as the /friends head's press.
     expect(press.getAttribute("aria-busy")).toBe("true");
-    expect(press.textContent).toContain(c.body);
-    expect(press.querySelector(".sr-only")?.textContent).toBe(socialCopy.page.invitePending);
+    expect(press.textContent).toContain(socialCopy.page.invitePending);
     const dialog = await screen.findByRole("dialog", { name: socialCopy.page.invite });
     expect(dialog.getAttribute("data-url")).toBe("https://x/friend/t9");
     expect(actions.createInviteAction).toHaveBeenCalledTimes(1);

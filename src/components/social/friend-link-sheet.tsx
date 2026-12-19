@@ -302,7 +302,7 @@ function CodeSection({ entry, boxes, onType, onSend, onAgain }: {
           describedBy={line ? "friend-code-line" : undefined} inputRef={boxes}
           onChange={(e: ChangeEvent<HTMLInputElement>) => onType(codeChars(e.target.value))}
         />
-        <button type="submit" disabled={!ready && !busy} {...waiting(busy)} className={`${BTN} h-[48px] w-full px-[18px] text-[15px] font-semibold md:h-[44px] md:w-auto md:text-[13.5px] ${ready || busy ? "border-0 bg-[color:var(--accent)] text-[color:var(--bg)]" : "cursor-default bg-transparent text-[color:var(--fg-locked)] [border:1px_solid_var(--border)]"} ${busy ? "!bg-[color:var(--accent-strong)]" : ""}`}>
+        <button type="submit" disabled={!ready && !busy} {...waiting(busy)} className={`${BTN} h-[48px] w-full px-[18px] text-[15px] font-semibold md:h-[44px] md:w-auto md:text-[13.5px] ${ready || busy ? "border-0 bg-[color:var(--accent)] text-[color:var(--bg)]" : "cursor-default bg-transparent text-[color:var(--fg-locked)] [border:1px_solid_var(--border)]"}`}>
           {c.code.send}
         </button>
       </form>

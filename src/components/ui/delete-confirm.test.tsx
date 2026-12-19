@@ -52,8 +52,24 @@ describe("DeleteConfirm, the one delete pane", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it("says a failure as an alert, inside the pane", () => {
+  it("swaps the confirm to its waiting word at a held width, with the busy edge, while it deletes (K2)", () => {
+    mount({ pending: true, pendingLabel: "Fixture deleting" });
+    const go = screen.getByRole("button", { name: "Fixture deleting" });
+    expect(go.getAttribute("aria-busy")).toBe("true");
+    expect(go.querySelector("[data-busy-edge]")).not.toBeNull();
+    // SteadyLabel holds both words, so the box does not change width.
+    expect(go.querySelector("[data-hold]")?.getAttribute("data-hold")).toBe("Fixture confirm\nFixture deleting");
+  });
+
+  it("keeps its word with no pendingLabel", () => {
+    mount({ pending: true });
+    expect(screen.getByRole("button", { name: "Fixture confirm" })).toBeInTheDocument();
+  });
+
+  it("says a failure as the MutationError line, inside the pane (W1)", () => {
     mount({ error: "We couldn’t delete that deck." });
-    expect(screen.getByRole("alert")).toHaveTextContent("We couldn’t delete that deck.");
+    const line = screen.getByRole("alert");
+    expect(line).toHaveTextContent("We couldn’t delete that deck.");
+    expect(line.getAttribute("style") ?? line.className).toContain("--warning");
   });
 });

@@ -18,6 +18,7 @@ import { isEmailShape } from "../../lib/email-shape";
 import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
 import { PRIMARY } from "../ui/button";
 import { MutationError } from "../ui/mutation-error";
+import { SteadyLabel } from "../ui/steady-label";
 
 const c = landingCopy.launch;
 
@@ -139,14 +140,13 @@ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolea
             </div>
           )}
         </div>
-        {/* The app's bone primary (`PRIMARY`), never an accent fill. Waiting keeps the label and the full look (pending K1): `aria-busy` + `aria-disabled` and the busy edge. */}
+        {/* The app's bone primary (`PRIMARY`), never an accent fill. Waiting swaps to its waiting word at a held width and keeps the full look (pending K1/K2): `aria-busy` + `aria-disabled` and the busy edge. */}
         <button
           type="submit"
           {...waiting(busy)}
-          aria-label={busy ? `${c.press}, ${c.sending}` : undefined}
           className={`${PRIMARY} ${BUSY_HOST} box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 px-[22px] font-sans text-[15px] font-semibold aria-disabled:cursor-default md:w-auto`}
         >
-          {c.press}
+          <SteadyLabel hold={[c.press, c.sending]}>{busy ? c.sending : c.press}</SteadyLabel>
           <BusyEdge busy={busy} />
         </button>
       </form>

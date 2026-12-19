@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { PersonText, type PersonParts } from "../../lib/person-name";
-import { held, waiting } from "./pending-mark";
+import { BUSY_HOST, BusyEdge, held, waiting } from "./pending-mark";
+import { MutationError } from "./mutation-error";
+import { SteadyLabel } from "./steady-label";
 
 /**
  * The delete confirm pane: a heading naming the thing, the sentence saying what goes and what does
@@ -20,6 +22,7 @@ export function DeleteConfirm({
   body,
   cancelLabel,
   confirmLabel,
+  pendingLabel,
   pending,
   error,
   onCancel,
@@ -32,6 +35,8 @@ export function DeleteConfirm({
   body: string | PersonParts;
   cancelLabel: string;
   confirmLabel: string;
+  /** The confirm's waiting word (pending K2: a delete is a write, so it swaps at a held width). Absent, the word stays. */
+  pendingLabel?: string;
   pending: boolean;
   error: string | null;
   onCancel: () => void;
@@ -76,11 +81,8 @@ export function DeleteConfirm({
       <div className="flex flex-col gap-[10px]">
       {/* `[overflow-wrap:anywhere]`: a body can name a person, and a name may be one unbroken run. */}
       <p className={`m-0 ${sheet ? "text-[14px]" : "text-[12.5px]"} leading-[1.5] text-[color:var(--fg-body)] [overflow-wrap:anywhere]`}><PersonText text={body} /></p>
-      {error && (
-        <p role="alert" className="m-0 font-mono text-[11px]" style={{ color: "var(--danger)" }}>
-          {error}
-        </p>
-      )}
+      {/* The refusal is a line in the pane (error placement W1), the one MutationError look. */}
+      {error && <MutationError message={error} />}
       <div className={sheet ? "mt-[10px] flex gap-[10px]" : "flex gap-[8px]"}>
         <button
           ref={cancel}
@@ -97,9 +99,14 @@ export function DeleteConfirm({
           type="button"
           {...waiting(pending)}
           onClick={() => (pending ? undefined : onConfirm())}
-          className={`${size} flex flex-1 cursor-pointer items-center justify-center border-none bg-[color:var(--danger)] font-sans ${sheet ? "text-[#fff]" : "font-semibold text-[color:var(--bg)]"}`}
+          className={`${size} ${BUSY_HOST} flex flex-1 cursor-pointer items-center justify-center border-none bg-[color:var(--danger)] font-sans aria-disabled:cursor-default ${sheet ? "text-[#fff]" : "font-semibold text-[color:var(--bg)]"}`}
         >
-          {confirmLabel}
+          {pendingLabel ? (
+            <SteadyLabel hold={[confirmLabel, pendingLabel]}>{pending ? pendingLabel : confirmLabel}</SteadyLabel>
+          ) : (
+            confirmLabel
+          )}
+          <BusyEdge busy={pending} />
         </button>
       </div>
       </div>

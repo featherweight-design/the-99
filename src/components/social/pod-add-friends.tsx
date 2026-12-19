@@ -16,6 +16,7 @@ import { useFriendInvite } from "./invite-context";
 import { ACCENT_BUTTON } from "./friends-head";
 import { Checkbox } from "../ui/checkbox";
 import { PersonName, PersonText, type ThirdPartyName } from "../../lib/person-name";
+import { SteadyLabel } from "../ui/steady-label";
 
 const copy = socialCopy.pods;
 
@@ -66,6 +67,8 @@ export function PodAddFriends({
               the link's dialog opens over /friends rather than over this sheet. */}
           {!hasFriends && friendInvite ? (
             <button
+              // Pending K1/K2: the busy edge (the global aria-busy strip) beside the waiting word, at a held width.
+              aria-busy={friendInvite.pending || undefined}
               type="button"
               onClick={() => {
                 if (friendInvite.pending || friendInvite.held) return;
@@ -73,12 +76,9 @@ export function PodAddFriends({
                 friendInvite.invite();
               }}
               aria-disabled={friendInvite.pending || friendInvite.held || undefined}
-              // Pending K1/K2: the word stays and the global aria-busy strip is the loader; "Making a link…" is spoken.
-              aria-busy={friendInvite.pending || undefined}
-              aria-label={friendInvite.pending ? `${socialCopy.page.invite}, ${socialCopy.page.invitePending}` : undefined}
               className={`${ACCENT_BUTTON} mt-[6px] h-[44px] w-full ${friendInvite.held ? "!bg-[color:var(--elevated)] !text-[color:var(--fg-locked)]" : ""} max-md:h-[48px] max-md:text-[15px] md:w-auto md:px-[18px]`}
             >
-              {socialCopy.page.invite}
+              <SteadyLabel hold={[socialCopy.page.invitePending, socialCopy.page.invite]}>{friendInvite.pending ? socialCopy.page.invitePending : socialCopy.page.invite}</SteadyLabel>
             </button>
           ) : null}
         </div>

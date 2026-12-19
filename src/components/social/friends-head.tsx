@@ -17,6 +17,7 @@ import { Face } from "./face";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
+import { SteadyLabel } from "../ui/steady-label";
 
 const p = socialCopy.page;
 
@@ -183,19 +184,18 @@ export function FriendsHead({
         className={`flex flex-col items-stretch md:items-end ${inviteCount !== undefined && heldLine ? "gap-[6px]" : "gap-[8px]"}`}
       >
         <button
+          // Pending K1/K2: the busy edge (the global aria-busy strip) beside the waiting word, at a held width.
+          aria-busy={pressPending || undefined}
           type="button"
           onClick={() => {
             if (!pressPending && !pressHeld) onInvite();
           }}
           ref={inviteTargetRef}
           aria-disabled={pressPending || pressHeld || undefined}
-          // Pending K1/K2: the word stays and the global aria-busy strip is the loader; "Making a link…" is spoken.
-          aria-busy={pressPending || undefined}
-          aria-label={pressPending ? `${p.invite}, ${p.invitePending}` : undefined}
           aria-describedby={pressHeld ? `${id}-held` : undefined}
-          className={`${ACCENT_BUTTON} min-w-[132px] md:h-[44px] ${pressHeld ? "!bg-[color:var(--elevated)] !text-[color:var(--fg-locked)]" : pressPending ? "!bg-[color:var(--accent-strong)]" : ""} max-md:h-[48px] max-md:text-[15px]`}
+          className={`${ACCENT_BUTTON} min-w-[132px] md:h-[44px] ${pressHeld ? "!bg-[color:var(--elevated)] !text-[color:var(--fg-locked)]" : ""} max-md:h-[48px] max-md:text-[15px]`}
         >
-          {p.invite}
+          <SteadyLabel hold={[p.invitePending, p.invite]}>{pressPending ? p.invitePending : p.invite}</SteadyLabel>
         </button>
         {inviteCount === undefined ? heldLine : (
           <div className="flex flex-col gap-[8px] md:items-end">

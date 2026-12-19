@@ -7,6 +7,7 @@ import { reportCopy as copy } from "../../lib/copy/report";
 import { DOING_MAX, WHAT_MAX, type ReportSource } from "../../lib/feedback/report-rule";
 import type { SocialToastState } from "../social/social-toast";
 import { held, waiting } from "../ui/pending-mark";
+import { SteadyLabel } from "../ui/steady-label";
 
 // The Report a problem form's body, ONE implementation for both homes: the sheet / `ModalChrome` of the app (`ReportForm`,
 // flyer trial `Report-Phone` R3 to R6, `Report-Desktop` D3 and D4) and the page of its own (`/report`, `ReportPage`, small
@@ -204,13 +205,12 @@ export function ReportBody({
             type="submit"
             disabled={!ready}
             {...waiting(phase === "sending")}
-            aria-label={phase === "sending" ? `${copy.send}, ${copy.sending}` : undefined}
             data-testid="report-send"
             className={`${BUTTON} flex-1 border-transparent bg-[color:var(--fg)] font-medium text-[color:var(--bg)] ${page ? "min-w-[110px] md:flex-none" : "md:min-w-[110px] md:flex-none"} ${
               !ready ? "opacity-50" : ""
             }`}
           >
-            {copy.send}
+            <SteadyLabel hold={[copy.sending, copy.send]}>{phase === "sending" ? copy.sending : copy.send}</SteadyLabel>
           </button>
         </div>
       </form>
