@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BrowseCard } from "../../lib/collection/browse";
 import type { SiblingCard } from "./card-detail-context";
 import {
-  arrivalOf, focusableOpener, plateFor, preloadWindow, useAnnouncer, usePreloadArt, usePagedReturnFocus, usePagingArrival, usePagingHandlers,
+  arrivalOf, focusableOpener, plateFor, preloadWindow, slotOf, useAnnouncer, usePreloadArt, usePagedReturnFocus, usePagingArrival, usePagingHandlers,
 } from "./card-detail-paging";
 
 afterEach(() => {
@@ -311,5 +311,34 @@ describe("usePreloadArt (#3450)", () => {
     } finally {
       Object.defineProperty(navigator, "connection", { value: undefined, configurable: true });
     }
+  });
+});
+
+describe("slotOf", () => {
+  const at = (n: string, id?: string) => ({ setCode: "DMU", collectorNumber: n, ...(id ? { scryfallId: id } : {}) });
+  const list: SiblingCard[] = [
+    { oracleId: "o-squee", printing: at("146", "s-146") },
+    { oracleId: "o-goblin", printing: at("145", "s-145") },
+    { oracleId: "o-squee", printing: at("291", "s-291") },
+  ];
+
+  it("lands on the entry standing for the printing opened at", () => {
+    expect(slotOf(list, "o-squee", at("291", "s-291"))).toBe(2);
+    expect(slotOf(list, "o-squee", at("146"))).toBe(0);
+  });
+
+  it("matches by Scryfall id where both carry one, since a set and number can repeat", () => {
+    expect(slotOf(list, "o-squee", at("291", "s-other"))).toBe(0);
+  });
+
+  it("falls back to the card's first entry with no printing, or one the list does not name", () => {
+    expect(slotOf(list, "o-squee", null)).toBe(0);
+    expect(slotOf(list, "o-squee", { finish: "foil" })).toBe(0);
+    expect(slotOf(list, "o-squee", at("999"))).toBe(0);
+    expect(slotOf([{ oracleId: "o-squee" }, { oracleId: "o-goblin" }], "o-goblin", at("145"))).toBe(1);
+  });
+
+  it("answers -1 for a card the list does not hold", () => {
+    expect(slotOf(list, "o-other", at("1"))).toBe(-1);
   });
 });

@@ -446,20 +446,28 @@ export function SetGridView(props: SetGridViewProps) {
     pickedDecks.length > 0
       ? deckBoxes.flatMap((b) => (deckFolds.has(b.deck.id) ? [] : [...b.join, ...b.inIt]))
       : shown;
-  // Prev/Next pages through what is on screen, in the order it is on screen. Deduped:
-  // the modal pages by ORACLE id and a set can draw two cells for one oracle (EOE's Plains
-  // at #262 and #268), which would otherwise repeat a card on the way through. Carries each
-  // cell's own printing art and identity (H23 carousel PR 1b), so a neighbor resolves from
-  // this set's own query rather than the oracle-level fallback.
+  // Prev/Next pages through what is on screen, in the order it is on screen: every CELL, each
+  // standing for its own printing, so paging lands on the art, number and price the grid draws.
+  // Not deduped by oracle: a set draws one oracle twice (DMU's Squee at #146 and its showcase
+  // at #291, EOE's Plains at #262 and #268), and deduping kept the first, so a showcase opened
+  // from Extras counted and paged from its base-run twin while its neighbors fell back to the
+  // oracle-level printing (another set's). The provider keeps the entry's position, so a
+  // repeated oracle no longer confuses the count (`slotOf`). Deduped by PRINTING only: in deck
+  // mode one cell can sit in two decks' boxes, and paging it twice adds nothing; such a cell
+  // counts from its first box wherever it was opened.
   // Not memoised: `shown` is rebuilt each render, so a memo keyed on it can never hold,
   // and the compiler rejects the dead memoisation rather than keeping it.
-  const seenSiblingIds = new Set<string>();
+  const setUpper = code.toUpperCase();
+  const seenPrintings = new Set<string>();
   const siblingCells = onScreen.filter((c) => {
-    if (seenSiblingIds.has(c.oracleId)) return false;
-    seenSiblingIds.add(c.oracleId);
+    if (seenPrintings.has(c.scryfallId)) return false;
+    seenPrintings.add(c.scryfallId);
     return true;
   });
-  const siblingIds = siblingCells.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri, colorIdentity: c.colorIdentity }));
+  const siblingIds = siblingCells.map((c) => ({
+    oracleId: c.oracleId, name: c.name, imageUri: c.imageUri, colorIdentity: c.colorIdentity,
+    printing: { setCode: setUpper, collectorNumber: c.collectorNumber, imageUri: c.imageUri ?? null, backImageUri: c.backImageUri ?? null, scryfallId: c.scryfallId },
+  }));
   const bareSiblingIds = siblingCells.map((c) => c.oracleId);
 
   // The provider keeps whatever sibling list it was handed at open, so a filter change or

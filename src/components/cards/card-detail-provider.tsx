@@ -44,7 +44,7 @@ import { setDeckTokenPrinting } from "../../app/decks/token-actions";
 import { useDeckTokens } from "../decks/deck-tokens-context";
 import { cardCarouselCopy, cardSheetCopy } from "../../lib/copy/card-carousel";
 import {
-  arrivalOf, focusableOpener, plateFor, preloadWindow, useAnnouncer, usePagedReturnFocus, usePagingArrival, usePagingHandlers, usePreloadArt, type PageFrom,
+  arrivalOf, focusableOpener, plateFor, preloadWindow, slotOf, useAnnouncer, usePagedReturnFocus, usePagingArrival, usePagingHandlers, usePreloadArt, type PageFrom,
 } from "./card-detail-paging";
 import {
   CardDetailActionsContext, CardDetailContext, cardDetailCopy, createCardDetailStore, siblingCards,
@@ -389,6 +389,14 @@ export function CardDetailProvider({
   const [siblings, setSiblingList] = useState<SiblingCard[]>([]);
   const siblingIds = useMemo(() => siblings.map((s) => s.oracleId), [siblings]);
   const setSiblings = useCallback((list: readonly Sibling[]) => setSiblingList(siblingCards(list)), []);
+  // WHERE in the list the card stands, not only which card: a list of printings (a set page's cells) can name one oracle
+  // twice, and an index found by id lands on the first of them (#291's showcase Squee paged as #146's). `askedSlot` is the
+  // position the latest read asked for, committed to `slot` when that card arrives (`show`); `pendingSlot` is the one a
+  // read still out is for. -1, or a position that no longer holds the card, falls back to the card's first position.
+  const [slot, setSlot] = useState(-1);
+  const [pendingSlot, setPendingSlot] = useState(-1);
+  const askedSlot = useRef<{ oracleId: string; at: number } | null>(null);
+  const slotRef = useRef(-1);
   // Opened from a Shopping row: the swap tools' door draws (audit F17).
   const [door, setDoor] = useState(false);
   // The card a combo open (`opts.combo`) was for, so only that card starts with its combo block open: another card
@@ -638,6 +646,11 @@ export function CardDetailProvider({
       trailRef.current = trailNext;
       setTrail(trailNext);
     }
+    const asked = askedSlot.current;
+    if (next && asked && asked.oracleId === next.oracleId) {
+      slotRef.current = asked.at;
+      setSlot(asked.at);
+    }
     const pending = pendingAt.current;
     if (pending && pending.oracleId === next?.oracleId) {
       pendingAt.current = null;
@@ -680,6 +693,9 @@ export function CardDetailProvider({
       offset?: number,
       progress?: number,
       leftFace?: string | null,
+      // The list position this read is for (a page's `to`); see `slot`. An open with a list finds it from the printing it
+      // opens at, and a read of the card on screen keeps the position it has.
+      at_?: number,
     ) => {
       const request = ++latest.current;
       // Only an `open` (which always passes an arrival) may leave a combo variant armed: a page, a partner or a re-read never inherits one.
@@ -711,6 +727,9 @@ export function CardDetailProvider({
       openRef.current = oracleId;
       inFlight.current = oracleId;
       if (list !== undefined) setSiblings(list);
+      const position = at_ ?? (list !== undefined ? slotOf(siblingCards(list), oracleId, at) : oracleId === shownRef.current ? slotRef.current : -1);
+      askedSlot.current = { oracleId, at: position };
+      setPendingSlot(position);
       // A hit lands in the same pass as the click, so no pending state is ever set and
       // the trigger never flashes a busy affordance for a wait that does not happen.
       const hit = cache.current.get(oracleId);
@@ -1407,7 +1426,7 @@ export function CardDetailProvider({
     [actions, shownPending, openOracleId, sessionActive, leaving],
   );
 
-  const index = card ? siblingIds.indexOf(card.oracleId) : -1;
+  const index = card ? (siblings[slot]?.oracleId === card.oracleId ? slot : siblingIds.indexOf(card.oracleId)) : -1;
 
   // READ AHEAD BOTH WAYS once a card has arrived (carousel handoff note 2: "Today nothing reads
   // ahead"). The next card first, since paging forward is the common press, then the previous one
@@ -1525,7 +1544,7 @@ export function CardDetailProvider({
     if (!s) return null;
     const readCard = readArt.get(s.oracleId);
     return plateFor(s, {
-      viewed: viewPrintings?.[s.oracleId],
+      viewed: viewPrintings?.[s.oracleId] ?? s.printing,
       read: readCard,
       // The pick the neighbor's own details open on (`deckPrintingFor`): a card's from the deck's card picks, a
       // token's from the deck's token read, so a peek of a picked token never draws the held default (#3439).
@@ -1563,11 +1582,14 @@ export function CardDetailProvider({
   // Pages count from the card being READ, while a page's read is still out: from the card on screen, a second swipe
   // inside that read asked for the very card already on its way, and the swipe went nowhere (rapid swipes, 6 of 10
   // registered on `probe:carousel-pace`). The latest read wins (`latest`), so a run of swipes lands on the last card asked.
-  const pendingIndex = index >= 0 && pendingOracleId !== null ? siblingIds.indexOf(pendingOracleId) : -1;
+  const pendingIndex = index >= 0 && pendingOracleId !== null
+    ? (siblings[pendingSlot]?.oracleId === pendingOracleId ? pendingSlot : siblingIds.indexOf(pendingOracleId))
+    : -1;
   const pager = usePagingHandlers({
     index: pendingIndex >= 0 ? pendingIndex : index,
     count: siblings.length,
-    go: (to, from, offset, progress, leftFace) => { void load(siblingIds[to], undefined, undefined, undefined, from, offset, progress, leftFace); },
+    // An entry standing for a printing (a set page's cell) is viewed at it; any other page passes none, as before.
+    go: (to, from, offset, progress, leftFace) => { void load(siblingIds[to], undefined, siblings[to]?.printing, undefined, from, offset, progress, leftFace, to); },
     atStart: announceAtStart,
     atEnd: announceAtEnd,
   });

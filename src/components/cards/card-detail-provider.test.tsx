@@ -2361,3 +2361,60 @@ describe("viewPrintings", () => {
     await waitFor(() => expect(screen.getByRole("dialog").outerHTML).toContain("precon-sol.jpg"));
   });
 });
+
+// A set page's list is of PRINTINGS (#291 showcase Squee beside its base #146): one oracle can stand twice, each entry
+// names its own printing, and paging lands on the entry's printing and position rather than the oracle's first.
+describe("a list of printings", () => {
+  const ownedSol: BrowseCard = {
+    ...SOL,
+    printings: [{ setCode: "FDN", collectorNumber: "222", imageUri: "https://cards.scryfall.io/owned-sol.jpg", quantity: 1, flavorName: null }] as unknown as BrowseCard["printings"],
+    preferredPrinting: { setCode: "FDN", collectorNumber: "222" },
+  };
+  const at = (n: string) => ({ setCode: "DMU", collectorNumber: n, imageUri: `https://cards.scryfall.io/dmu-${n}.jpg`, scryfallId: `s-dmu-${n}` });
+  const list = [
+    { oracleId: "o-sol", name: "Sol Ring", printing: at("146") },
+    { oracleId: "o-signet", name: "Arcane Signet", printing: at("200") },
+    { oracleId: "o-sol", name: "Sol Ring", printing: at("291") },
+  ];
+  function Opener() {
+    const { open } = useCardDetail();
+    return <button type="button" onClick={() => open("o-sol", list, at("291"))}>open showcase</button>;
+  }
+  const tree = () => (
+    <CardDetailProvider fetchCard={async (id) => (id === "o-sol" ? ownedSol : SIGNET)} prefetchCard={async (id) => (id === "o-sol" ? ownedSol : SIGNET)}>
+      <Opener />
+    </CardDetailProvider>
+  );
+
+  it("counts the opened printing's own position, not its oracle's first", async () => {
+    render(tree());
+    await click(screen.getByText("open showcase"));
+    await screen.findByRole("dialog");
+    expect(await screen.findAllByText("3 of 3")).not.toHaveLength(0);
+    await waitFor(() => expect(screen.getByRole("dialog").outerHTML).toContain("dmu-291.jpg"));
+  });
+
+  it("views each entry's printing when paged onto, and the opened one again on the way back", async () => {
+    render(tree());
+    await click(screen.getByText("open showcase"));
+    await screen.findByRole("dialog");
+    await click(footer(cardCarouselCopy.prevAria));
+    await waitFor(() => expect(screen.getByRole("dialog")).toHaveAccessibleName("Arcane Signet"));
+    await waitFor(() => expect(screen.getByRole("dialog").outerHTML).toContain("dmu-200.jpg"));
+    expect(screen.getAllByText("2 of 3")).not.toHaveLength(0);
+    await click(footer(cardCarouselCopy.nextAria));
+    await waitFor(() => expect(screen.getByRole("dialog")).toHaveAccessibleName("Sol Ring"));
+    await waitFor(() => expect(screen.getByRole("dialog").outerHTML).toContain("dmu-291.jpg"));
+    expect(screen.getByRole("dialog").outerHTML).not.toContain("owned-sol.jpg");
+    expect(screen.getAllByText("3 of 3")).not.toHaveLength(0);
+  });
+
+  it("draws each neighbor plate at its entry's printing", async () => {
+    render(tree());
+    await click(screen.getByText("open showcase"));
+    await screen.findByRole("dialog");
+    await click(footer(cardCarouselCopy.prevAria));
+    await waitFor(() => expect(screen.getByRole("dialog")).toHaveAccessibleName("Arcane Signet"));
+    await waitFor(() => expect(screen.getAllByTestId("phone-peek-next")[0].outerHTML).toContain("dmu-291.jpg"));
+  });
+});
