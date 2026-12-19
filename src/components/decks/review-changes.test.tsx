@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
-import { DECK_GROUPING_ARIA } from "../../lib/copy/deck-sort";
+import { DECK_GROUPING_ARIA, DECK_GROUPING_LABELS } from "../../lib/copy/deck-sort";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import type { BrowseCard } from "../../lib/collection/browse";
 import type { Availability } from "../../lib/decks/availability";
@@ -1680,7 +1680,7 @@ describe("ReviewChanges — the Group switch", () => {
       />,
     );
     expect(container.querySelector('[id$="-in-artifacts"]')).not.toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "By role" }));
+    fireEvent.click(screen.getByRole("radio", { name: DECK_GROUPING_LABELS.role }));
     expect(container.querySelector('[id$="-in-artifacts"]')).toBeNull();
     expect(container.querySelector(`[id$="-in-${addPanelCopy.shelf.labels.ramp.toLowerCase()}"]`)).not.toBeNull();
     expect(container.querySelector(`[id$="-in-${addPanelCopy.shelf.labels.removal.toLowerCase()}"]`)).not.toBeNull();
@@ -1694,6 +1694,6 @@ describe("ReviewChanges — the Group switch", () => {
       />,
     );
     // Rows are passed, so the first-commit guard alone is what hides the switch.
-    expect(screen.queryByRole("radio", { name: "By role" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: DECK_GROUPING_LABELS.role })).toBeNull();
   });
 });
