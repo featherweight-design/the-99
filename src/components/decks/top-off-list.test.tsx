@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { topOffCopy } from "../../lib/copy/top-off";
+import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { synergyCopy } from "../../lib/copy/synergy-discovery";
 import { stubViewport } from "../../test-utils/stub-viewport";
 import type { TopOffCandidateWithFacts } from "../../lib/decks/last-slots";
@@ -52,7 +53,7 @@ function candidate(id: string, owned: boolean): TopOffCandidateWithFacts {
     // deck-scoped row type, so the page's attachment cannot be deleted without a compile
     // error. See `RowCandidate` in top-off-rows.tsx.
     facts: null,
-    comboPartner: null,
+    comboPartner: null, role: null,
   };
 }
 
@@ -81,8 +82,9 @@ function Harness({
   onInflight?: (v: boolean) => void;
   onCommitted?: () => void;
   onClose?: () => void;
-  onBarHeight?: (h: number) => void;
   fetchCard?: (oracleId: string) => Promise<null>;
+  pinned?: string[];
+  figures?: { role: "ramp" | "draw" | "removal" | "wipes" | "land"; have: number; target: number }[];
 }) {
   const [ticked, setTicked] = useState<Set<string>>(new Set(initialTicked));
   const [declined, setDeclined] = useState<Set<string>>(new Set(initialDeclined));
@@ -121,7 +123,8 @@ function Harness({
         })
       }
       onClose={props.onClose ?? (() => {})}
-      onBarHeight={props.onBarHeight ?? (() => {})}
+      pinned={new Set(props.pinned ?? [])}
+      figures={props.figures}
     />
     </CardDetailProvider>
   );
@@ -971,7 +974,10 @@ describe("TopOffList — the bulk tick", () => {
       rowBox("free-1").click();
     });
 
-    expect(screen.getAllByText(topOffCopy.bulk.replacesOne)).toHaveLength(2);
+    // Top-off refresh T5: the collection plan is exactly the hand-made selection now (free-1), so its control is
+    // hidden rather than offering to select what is already selected; the one left still yields its note.
+    expect(screen.queryByRole("button", { name: /from your collection/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText(topOffCopy.bulk.replacesOne)).toHaveLength(1);
     expect(
       screen.queryByText(/short of recommendations/),
     ).not.toBeInTheDocument();
@@ -1182,5 +1188,30 @@ describe("TopOffList — a cost that belongs to the back face", () => {
     expect(track("owned-2")).not.toBeNull();
     expect(track("owned-1")?.childElementCount).toBe(0);
     expect(track("owned-2")?.childElementCount).toBeGreaterThan(0);
+  });
+});
+
+// Top-off refresh T2/T3 and READINESS 6: the list draws in groups of six with `Show all`, the rows the open began with
+// selected lead their group, and a selected row past the cap is never hidden.
+describe("TopOffList groups", () => {
+  const removal = Array.from({ length: 8 }, (_, i) => ({ ...candidate(`r${i}`, true), role: "removal" as const }));
+  const short = [{ role: "removal" as const, have: 5, target: 8 }];
+  const rowNames = () => screen.getAllByRole("checkbox").map((b) => b.getAttribute("aria-label") ?? "");
+
+  it("shows six rows a group and a Show all, under the group's coverage", () => {
+    render(<Harness openSlots={3} candidates={removal} figures={short} />);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(6);
+    expect(screen.getByRole("button", { name: addPanelCopy.consider.showAllAria("removal", 8) })).toBeInTheDocument();
+  });
+
+  it("keeps a selected row past the cap on screen", () => {
+    render(<Harness openSlots={3} candidates={removal} figures={short} initialTicked={["r7"]} />);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(7);
+    expect(rowBox("r7")).toBeChecked();
+  });
+
+  it("puts the rows the open began with first in their group", () => {
+    render(<Harness openSlots={3} candidates={removal} figures={short} initialTicked={["r3"]} pinned={["r3"]} />);
+    expect(rowNames()[0]).toContain("r3");
   });
 });

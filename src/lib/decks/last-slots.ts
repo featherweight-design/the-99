@@ -1,5 +1,6 @@
 import type { SynergyCard } from "../commanders/synergy-cards";
 import type { CandidateFacts } from "../bracket/delta";
+import type { TopOffRole } from "./top-off-groups";
 
 /** A candidate row as the top-off list draws it.
  *
@@ -50,6 +51,12 @@ export type TopOffCandidateWithFacts = TopOffCandidate & {
    * draws with the shipped `OwnershipDot` and `BuyTag`. Nothing here needs to know which it is.
    */
   comboPartner: { oracleId: string; name: string } | null;
+  /**
+   * The card's one role off its cast face (`topOffRoleOf`), which group the top-off list draws it in (top-off refresh
+   * T2). REQUIRED so deleting the attachment in `assembleTopOffCandidates` fails typecheck. Null when the read failed:
+   * the row then draws under Threats & synergy.
+   */
+  role: TopOffRole | null;
 };
 
 /** Every card the list can offer, in rank order and uncapped.

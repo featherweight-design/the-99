@@ -613,21 +613,10 @@ export function BuilderShell({
   // With none left the sheet closes itself, once the reader is back on its list: never from under a
   // combo the reader is reading (or a card stacked on it).
 
-  // The top-off list is open. At phone widths its commit bar takes the bottom
-  // slot, so the quick-add dock hides — one bottom slot, one occupant (state
-  // 20). Hidden with `display:none` rather than unmounted, so a half-typed
-  // query is still there when the list closes.
-  const [topOffOpen, setTopOffOpen] = useState(false);
   // Suggested changes v2's `Top off on Your deck →` (Not-At-99 A): a request the top-off row answers by opening its list
   // once, on arrival at Your deck. Dropped once answered, so a later visit to the tab does not open it again.
   const [topOffRequest, setTopOffRequest] = useState<number | null>(null);
   const topOffNonce = useRef(0);
-  // The open list's commit bar is `fixed`, and the dock it displaces is hidden
-  // rather than shrunk, so at phone widths NOTHING in flow holds the bottom slot
-  // while the list is up and the tail of the decklist scrolls under the bar.
-  // Measured by the bar itself, because it runs two lines or three depending on
-  // whether the pass is spending money.
-  const [topOffBarHeight, setTopOffBarHeight] = useState(0);
 
   // Every count and row below is drawn from this list rather than the server
   // props, so an add lands across the whole builder in the same frame as the
@@ -2111,8 +2100,7 @@ export function BuilderShell({
                     onInflight={setFillInflight}
                     openRequest={topOffRequest}
                     onOpenRequestAnswered={() => setTopOffRequest(null)}
-                    onOpenChange={setTopOffOpen}
-                    onBarHeight={setTopOffBarHeight}
+                    figures={roleFigures}
                   />
                 ) : row.kind === "over" ? (
                   <OverRow
@@ -2654,10 +2642,6 @@ export function BuilderShell({
                   // are not places to add a card from, and a bar that came and went with a note field's focus
                   // moved the page under the reader. Decided by the panel, never by focus.
                   deckPanel[0] !== "list" || filter !== "all" ? "max-md:hidden" : "",
-                  // The top-off commit bar takes this slot at phone widths. Hidden rather than
-                  // unmounted, so the owned toggle keeps its setting; the query does not survive,
-                  // since the press that opens the bar is outside it and clears it (`useSearchDismiss`).
-                  topOffOpen ? "max-md:hidden" : "",
                   // Scrolling down steps the bar behind the app tab bar (`z-40`); a phone only (md:translate-y-0).
                   // The header's timing, mirrored at the foot (H4): away on `--motion-quick`, back on `--motion-duration`.
                   "transition-transform motion-reduce:transition-none md:translate-y-0",
@@ -2678,20 +2662,6 @@ export function BuilderShell({
                   noteCounts={deck.noteCounts}
                 />
               </div>
-            )}
-
-            {/* Stands in for the dock the open top-off list hides, in the same
-                slot and at the same measured height, so the last rows of the
-                decklist can still be scrolled clear of the bar. Desktop never
-                needs it: there the commit row is an ordinary element at the foot
-                of the list and nothing is pinned. */}
-            {topOffBarHeight > 0 && (
-              <div
-                aria-hidden
-                data-testid="top-off-bar-reserve"
-                className="md:hidden"
-                style={{ height: topOffBarHeight }}
-              />
             )}
           </div>
 

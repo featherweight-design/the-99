@@ -96,6 +96,7 @@ import { DeckCardTagsProvider } from "../../../components/decks/deck-card-tags-c
 import { loadDeckCardTags } from "../../../lib/decks/card-tags";
 import { DeckTokensProvider } from "../../../components/decks/deck-tokens-context";
 import { loadMaybeCards } from "../../../lib/decks/maybe-read";
+import { maybeExtras, readTopOffCardRows, topOffRoles } from "../../../lib/decks/top-off-cards";
 import { GotItProvider } from "../../../components/decks/got-it";
 import { ChangeCommanderProvider } from "../../../components/decks/change-commander-context";
 import { readShoppingLimit } from "../../../lib/swaps/read";
@@ -548,9 +549,16 @@ async function DeckBuilderBody({
   // Both are swallowed. A failed price read degrades to bare rows and a failed
   // availability read to no markers, rather than taking the builder down — the
   // same treatment search-action.ts gives availability.
+  // THE MAYBEBOARD'S CARDS THE POOL LACKS (top-off refresh T1): the list's first group is every legal card on the box
+  // that is not in the deck, EDHREC-ranked or not. The box read started with the detail, so this waits on little; the
+  // ids ride the price read below and the card rows read, and `maybeExtras` turns them into candidates after the wave.
+  const openMaybe = openSlots > 0
+    ? ((await maybeRead) ?? []).filter((m) => !m.notLegal && !inDeckOracleIds.has(m.oracleId))
+    : [];
   const ownedIds = [
     ...new Set([
       ...candidateCards.filter((c) => c.owned).map((c) => c.oracleId),
+      ...openMaybe.filter((m) => m.owned).map((m) => m.oracleId),
       ...suggestions.filter((s) => s.owned).map((s) => s.oracleId),
     ]),
   ];
@@ -573,7 +581,7 @@ async function DeckBuilderBody({
   // Swallowed like its neighbours. A failed facts read degrades to rows with no
   // note, which is the state the round draws for a card that has no facts
   // anyway — never the builder going down.
-  const [priced, availability, candidateFacts, completions, considerRead, inDeckCombos, nearCombos] = await Promise.all([
+  const [priced, availability, candidateFacts, completions, considerRead, inDeckCombos, nearCombos, topOffRows] = await Promise.all([
     // The deck's held printing picks ride in the same price statement (deck printings), so a
     // picked card is priced as the buy tag rules: its pick when in stock, else today's figure.
     perf.timed("prices", async () => loadPrices([
@@ -584,7 +592,10 @@ async function DeckBuilderBody({
         detail.commander.oracleId,
         ...(detail.partner ? [detail.partner.oracleId] : []),
         ...suggestions.map((s) => s.oracleId),
-        ...candidateCards.filter((c) => !c.owned).map((c) => c.oracleId),
+        // Every candidate, owned ones included: a held copy is a buy at a new copy's price (held-copies.md H1/H2), and
+        // which owned card is held is not known until availability resolves in this same wave.
+        ...candidateCards.map((c) => c.oracleId),
+        ...openMaybe.map((m) => m.oracleId),
       ]),
     ], await readHeldPricePicks(userId, [id]), [], await storeRead)).catch(() => null),
     // The page's one read, started with the request (above); only `.get` is used on it.
@@ -628,6 +639,12 @@ async function DeckBuilderBody({
     inDeckCombosRead,
     // Combos one piece away (above); null when it failed.
     nearCombosRead,
+    // THE TOP-OFF LIST'S ROLES AND THE MAYBEBOARD'S IDENTITIES, in one statement over the pool and the box
+    // (`top-off-cards.ts`). Swallowed like its neighbours: a failed read draws every row under Threats & synergy and
+    // no Maybeboard-only rows.
+    openSlots > 0
+      ? perf.timed("topOffCards", () => readTopOffCardRows([...candidateCards.map((c) => c.oracleId), ...openMaybe.map((m) => m.oracleId)])).catch(() => null)
+      : null,
   ]);
 
   // Attached here, server-side, on lists that are being built anyway — so no
@@ -669,7 +686,19 @@ async function DeckBuilderBody({
   // render, and BuilderShell takes one list rather than a list plus two maps.
   // The candidates with their art, price, availability, card-note facts and combo partner attached, each on the row
   // rather than in a map beside it (`assembleTopOffCandidates`, shared with the landing demo's exporter).
-  const candidates: TopOffCandidateWithFacts[] = assembleTopOffCandidates({ candidateCards, ownedArt, priced, availability, candidateFacts, completions });
+  const topOffPool = [
+    ...candidateCards,
+    ...maybeExtras({
+      maybe: openMaybe,
+      poolIds: new Set(candidateCards.map((c) => c.oracleId)),
+      inDeckOracleIds,
+      rows: topOffRows,
+      deckIdentity: [...detail.commander.colorIdentity, ...(detail.partner?.colorIdentity ?? [])],
+    }),
+  ];
+  const candidates: TopOffCandidateWithFacts[] = assembleTopOffCandidates({
+    candidateCards: topOffPool, ownedArt, priced, availability, candidateFacts, completions, roles: topOffRoles(topOffRows),
+  });
 
   // Try it's one-time `?tool=` (discovery R2, E11): a deck tool whose switch is on for this reader opens its tab
   // and view, and the shell lands on its target. Anything else is null, and the shell strips it with no halo.

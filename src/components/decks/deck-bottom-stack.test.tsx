@@ -4,7 +4,7 @@
 // measured gap — jsdom lays nothing out, so these assert the rule, and
 // `scripts/probe-bottom.mjs` measures the result at runtime.
 import { act, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { topOffCopy } from "../../lib/copy/top-off";
 import type { TopOffCandidateWithFacts } from "../../lib/decks/last-slots";
 import type { DeckDetail } from "../../lib/decks/read";
@@ -128,14 +128,11 @@ describe("Quick-add bar — phone bottom stack", () => {
   });
 });
 
-// The open top-off list's commit bar is `fixed`, so it holds no space, and the
-// dock it displaces is hidden rather than shrunk. Nothing in flow then stands in
-// the bottom slot and the last rows of the decklist cannot be scrolled clear of
-// the bar. What makes this worth a test is not that a spacer exists — one did,
-// inside the strip, hundreds of rows above the page foot, where it opened a band
-// of dead space mid-list and reserved nothing at the end. The rule is the
-// spacer's PLACEMENT, which typecheck cannot see.
-describe("Top-off commit bar — page-foot reservation", () => {
+// The top-off list opens in the shipped sheet (top-off refresh R2, C1–C3). Its commit bar is the sheet's own pinned
+// foot, so the page reserves nothing for it and the quick-add dock is never hidden for it: the sheet's scrim covers the
+// dock while it is open. Both of those used to be load-bearing page plumbing (a `fixed` bar, a measured spacer in the
+// dock's slot, `max-md:hidden` on the dock), and a revert that brings either back fails here.
+describe("Top-off sheet — the page foot", () => {
   function candidate(id: string): TopOffCandidateWithFacts {
     return {
       oracleId: id,
@@ -151,53 +148,37 @@ describe("Top-off commit bar — page-foot reservation", () => {
       price: null,
       availability: null,
       facts: null,
-      comboPartner: null,
+      comboPartner: null, role: null,
     };
   }
 
-  const realRect = Element.prototype.getBoundingClientRect;
-  afterEach(() => {
-    Element.prototype.getBoundingClientRect = realRect;
-  });
-
   async function openList() {
-    // jsdom measures everything at zero, and the reservation is conditional on a
-    // real height, so the bar has to report one.
-    Element.prototype.getBoundingClientRect = function () {
-      return { ...realRect.call(this), height: 72 } as DOMRect;
-    };
     await shell([candidate("a"), candidate("b")]);
     await act(async () => {
       screen.getByLabelText(topOffCopy.strip.openAria("59")).click();
     });
   }
 
-  it("reserves nothing while the list is closed", async () => {
-    await dock();
-    expect(screen.queryByTestId("top-off-bar-reserve")).toBeNull();
-  });
-
-  it("stands in for the hidden dock, in the dock's own slot", async () => {
+  it("opens the list in a dialog over the page, its commit bar inside it", async () => {
     await openList();
-
-    const dock = screen.getByTestId("quick-add-dock");
-    expect(dock).toHaveClass("max-md:hidden");
-
-    const reserve = screen.getByTestId("top-off-bar-reserve");
-    expect(dock.nextElementSibling).toBe(reserve);
-    expect(reserve.style.height).toBe("72px");
-    // Desktop pins nothing: the commit row is an ordinary element at the foot of
-    // the list there, so a spacer would be a band of dead space under it.
-    expect(reserve).toHaveClass("md:hidden");
+    const sheet = screen.getByRole("dialog");
+    expect(sheet).toHaveTextContent(topOffCopy.strip.open("59"));
+    expect(sheet).toHaveTextContent(topOffCopy.commit.cancel);
   });
 
-  it("gives the space back when the list closes", async () => {
+  it("reserves nothing at the page foot and leaves the dock alone while it is open", async () => {
+    await openList();
+    expect(screen.queryByTestId("top-off-bar-reserve")).toBeNull();
+    expect(screen.getByTestId("quick-add-dock")).not.toHaveClass("max-md:hidden");
+  });
+
+  it("closes from its own close and leaves nothing behind", async () => {
     await openList();
     await act(async () => {
       screen.getByLabelText(topOffCopy.strip.close).click();
     });
-
-    expect(screen.queryByTestId("top-off-bar-reserve")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByTestId("quick-add-dock")).not.toHaveClass("max-md:hidden");
   });
 });
 

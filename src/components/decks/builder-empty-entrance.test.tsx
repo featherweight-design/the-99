@@ -231,7 +231,7 @@ describe("the first run's to-do card", () => {
         candidates={[{
           oracleId: "cand-1", name: "Candidate 1", typeLine: "Instant", facet: "spell", inclusionPct: 40,
           synergyPts: 20, imageUri: null, owned: false, committedTo: null, manaCost: null, price: null,
-          availability: null, facts: null, comboPartner: null,
+          availability: null, facts: null, comboPartner: null, role: null,
         }]}
        newestAsOf={null}/>,
     );

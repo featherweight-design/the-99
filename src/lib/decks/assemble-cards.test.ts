@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assembleDeckCards, assembleTopOffCandidates } from "./assemble-cards";
+import type { TopOffRole } from "./top-off-groups";
 import type { Availability } from "../cards/availability";
 import type { CandidateFacts } from "../bracket/delta";
 import type { TopOffCandidate } from "./last-slots";
@@ -138,12 +139,31 @@ describe("assembleTopOffCandidates", () => {
     availability: new Map([["bought", avail(3)], ["owned", avail(1)]]),
     candidateFacts: new Map([["bought", facts]]),
     completions: new Map<string, ComboPartner>([["owned", { partnerOracleId: "partner", partnerName: "Partner Card" } as ComboPartner]]),
+    roles: new Map<string, TopOffRole>([["bought", "removal"]]),
   };
 
   it("keeps the pool's order and every candidate's own fields", () => {
     const out = assembleTopOffCandidates(reads);
     expect(out.map((c) => c.oracleId)).toEqual(["bought", "owned"]);
     expect(out[0]).toMatchObject({ name: "Card bought", synergyPts: 5, owned: false });
+  });
+
+  it("prices a held copy as a buy (held-copies H1/H2), and a spare-copy owned row not at all", () => {
+    const held = { ...reads, availability: new Map([["owned", avail(0)]]) };
+    const [, owned] = assembleTopOffCandidates(held);
+    expect(owned.price).toEqual(fact(50));
+    expect(owned.availability).toEqual(avail(0));
+    // Over-committed (more claims than copies) is held too.
+    expect(assembleTopOffCandidates({ ...reads, availability: new Map([["owned", avail(-1)]]) })[1].price).toEqual(fact(50));
+    // A spare copy is free to sleeve: no buy tag, so no price.
+    expect(assembleTopOffCandidates(reads)[1].price).toBeNull();
+  });
+
+  it("attaches each row's role, null where the read has none or failed", () => {
+    const [bought, owned] = assembleTopOffCandidates(reads);
+    expect(bought.role).toBe("removal");
+    expect(owned.role).toBeNull();
+    for (const c of assembleTopOffCandidates({ ...reads, roles: null })) expect(c.role).toBeNull();
   });
 
   it("prices only an unowned row, and gives availability only to an owned one", () => {

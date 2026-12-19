@@ -100,7 +100,7 @@ const candidates: TopOffCandidateWithFacts[] = Array.from({ length: 12 }, (_, i)
   // Stated, not omitted: both deck-scoped fields are required on the row type so the page's
   // attachment cannot be deleted without a compile error.
   facts: null,
-  comboPartner: null,
+  comboPartner: null, role: null,
 }));
 
 async function shell(matched: number, unresolvedRows: DeckUnresolvedRow[]) {

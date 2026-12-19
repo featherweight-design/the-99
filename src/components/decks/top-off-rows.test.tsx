@@ -28,7 +28,7 @@ const candidate = (over: Partial<TopOffCandidateWithFacts> = {}): TopOffCandidat
   price: null,
   availability: null,
   facts: null,
-  comboPartner: null,
+  comboPartner: null, role: null,
   ...over,
 });
 

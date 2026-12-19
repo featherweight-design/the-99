@@ -13,7 +13,7 @@ import { useId, type HTMLAttributes, type ReactNode } from "react";
 import { topOffCopy } from "../../lib/copy/top-off";
 import { synergyCopy, synergySignedDisplay } from "../../lib/copy/synergy-discovery";
 import { spokenManaCost } from "../../lib/copy/card-surfaces";
-import type { TopOffCandidateWithFacts } from "../../lib/decks/last-slots";
+import { canSeed, type TopOffCandidateWithFacts } from "../../lib/decks/last-slots";
 import { ComboClause, comboClauseSpoken } from "../cards/combo-clause";
 import { CardNote, cardNoteSpoken } from "./card-note";
 import { CardFactMark } from "../cards/card-fact-mark";
@@ -31,6 +31,12 @@ import { OwnershipDot } from "../ui/ownership-dot";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { BuyTag } from "./buy-tag";
 import { TOUCH_HIT } from "../ui/touch-hit";
+import { addPanelCopy } from "../../lib/copy/decks-builder";
+import { maybeCopy } from "../../lib/copy/maybe";
+import { availabilityCopy } from "../../lib/copy/availability";
+import { hardDecks, type HardDeck } from "../../lib/cards/availability";
+import type { TopOffGroupKey } from "../../lib/decks/top-off-groups";
+
 
 /**
  * What this row draws: the DECK-SCOPED candidate, with both of its deck-scoped fields
@@ -271,6 +277,14 @@ export function CandidateRowView({
     ) : null;
   const committed =
     c.owned && c.availability !== null && availabilityState(c.availability) === "hard";
+  // H6: the deck a held copy is in, by the marker's own projection (`hardDecks`: only claims that hold a copy, never a
+  // draft's), one deck by name and several by count.
+  // A held copy is any owned card with no copy free from this deck's vantage (`free <= 0`, over-committed included):
+  // `!canSeed`, the same test that prices it and counts it in `N to buy` (held-copies.md H1/H2), so the row, the price
+  // and the bar's figure always agree. Not `held-copy.ts`: this row is drawn on the public landing demo too, which may
+  // not reach that module (`public-reads.test.mts`).
+  const heldCopy = c.owned && !canSeed(c);
+  const heldIn = heldCopy ? heldClause(hardDecks(c.availability!)) : null;
   const tickId = useId();
   // A PRESS ON THE ROW OPENS THE CARD, the way every other card row does; the box alone ticks.
   // Hugh's ruling of 2026-10-21 reverses the addendum's "the target is the row": a reader must
@@ -398,7 +412,9 @@ export function CandidateRowView({
             aria-hidden
             className="flex-none flex items-center justify-end whitespace-nowrap font-mono text-[10px] md:order-5 md:w-[84px]"
           >
-            {!c.owned ? (
+            {!c.owned || heldCopy ? (
+              // R1 (held-copy rule H1): a card another deck holds is a buy at a new copy's price, so it draws the buy
+              // tag; the deck it is in is named in the name cell's tail (H6).
               <BuyTag
                 variant="row"
                 price={c.price}
@@ -459,6 +475,11 @@ export function CandidateRowView({
         {/* The clause, in the name cell's TAIL. Desktop only — the phone draws it leading
             line 2, where there is room for a sentence. `flex-1 min-w-0` is what makes it the
             item that shrinks; the four fixed columns after it do not move. */}
+        {isDesktop && heldIn && !c.comboPartner && (
+          <span aria-hidden className="md:order-2 flex-auto shrink-[999] min-w-0 truncate">
+            <HeldClause text={heldIn} />
+          </span>
+        )}
         {isDesktop && c.comboPartner && (
           <span
             aria-hidden
@@ -501,7 +522,11 @@ export function CandidateRowView({
                 The other 34 keep their pips. Phone only: on desktop the clause sits in the
                 name cell's tail and the cost column is one of the four fixed slots, which do
                 not move for this. */}
-            {!isDesktop && c.comboPartner ? (
+            {!isDesktop && heldIn && !c.comboPartner ? (
+              <span aria-hidden className="flex-auto min-w-0 truncate">
+                <HeldClause text={heldIn} />
+              </span>
+            ) : !isDesktop && c.comboPartner ? (
               // The phone clause stands in for the pip track rather than sharing a line
               // with a name, so it simply takes the room: nothing beside it on line 2 is
               // competing for content width.
@@ -677,5 +702,80 @@ export function RefusalPlate({
         {message}
       </span>
     </div>
+  );
+}
+
+// ── Group head (top-off refresh R1) ────────────────────────────────────────
+// Consider's shelf band, said in its words (`addPanelCopy.shelf`), drawn as a row of this list: the ◆, the label,
+// `N to consider`, the coverage clause, and `Show all N ›` past the shelf cap.
+export function groupLabel(key: TopOffGroupKey): string {
+  return key === "maybe" ? maybeCopy.box.label : addPanelCopy.shelf.labels[key];
+}
+
+export function TopOffGroupHead({
+  groupKey,
+  label,
+  count,
+  coverage,
+  isDesktop,
+  showAll,
+}: {
+  groupKey: TopOffGroupKey;
+  label: string;
+  count: number;
+  coverage: { have: number; target: number } | null;
+  isDesktop: boolean;
+  showAll: { expanded: boolean; onPress: () => void } | null;
+}) {
+  const clause =
+    groupKey === "maybe"
+      ? topOffCopy.list.maybeClause
+      : coverage
+        ? coverage.have > coverage.target
+          ? addPanelCopy.shelf.coverageOver(coverage.have, coverage.have - coverage.target)
+          : addPanelCopy.shelf.coverage(coverage.have, coverage.target)
+        : addPanelCopy.shelf.noTarget;
+  const short = coverage !== null && coverage.have < coverage.target;
+  return (
+    <div data-top-off-group={groupKey} className="flex items-center gap-[10px] min-h-[36px] md:min-h-[32px] pt-[10px] md:pt-[8px] pl-[2px] pr-[2px]">
+      <span className="min-w-0 flex flex-auto flex-wrap items-baseline gap-x-[10px] gap-y-[2px]">
+        <span className="text-[13.5px] md:text-[13px] [color:var(--fg)]">
+          <span aria-hidden className="mr-[7px] text-[color:var(--accent-text)]">◆</span>
+          {label}
+        </span>
+        <span className="font-mono text-[11px] font-medium tracking-[.08em] text-[color:var(--accent-text)]">
+          {addPanelCopy.shelf.count(count)}
+        </span>
+        <span className="font-mono text-[10.5px] md:text-[11px]" style={{ color: short ? "var(--warning)" : "var(--fg-faint)" }}>
+          {clause}
+        </span>
+      </span>
+      {showAll && (
+        <button
+          type="button"
+          onClick={showAll.onPress}
+          aria-label={showAll.expanded ? addPanelCopy.consider.collapse : addPanelCopy.consider.showAllAria(label.toLowerCase(), count)}
+          className={`flex-none p-0 px-[2px] font-mono text-[11.5px] font-medium text-accent-text cursor-pointer border-none bg-transparent ${isDesktop ? "" : "min-h-[44px]"} inline-flex items-center whitespace-nowrap`}
+        >
+          {showAll.expanded ? addPanelCopy.consider.collapse : `${addPanelCopy.consider.showAll(count)} ›`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** H6's words for a held copy: `none free, in Elves`, or `none free, across 2 decks`. Null when no deck holds a copy. */
+export function heldClause(decks: readonly HardDeck[]): string | null {
+  if (decks.length === 0) return null;
+  return decks.length === 1 ? availabilityCopy.marker.hardIn(decks[0].name) : availabilityCopy.marker.hardMulti(decks.length);
+}
+
+/** Top-off refresh T6 (held-copy rule H6): where a held copy is, in the availability marker's own words and ink. */
+function HeldClause({ text }: { text: string }) {
+  return (
+    <span className="font-mono text-[10.5px] md:text-[11px] whitespace-nowrap" style={{ color: "var(--avail-hard-fg)" }}>
+      <span aria-hidden className="mr-[5px]">◆</span>
+      {text}
+    </span>
   );
 }

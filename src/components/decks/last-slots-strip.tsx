@@ -1,7 +1,7 @@
 "use client";
 
 // LastSlotsStrip — the last N, now the to-do card's A8 row (handoff `deck_messages`). The row's
-// one press is the door; it toggles to Close, and the list opens inside the card under the row.
+// one press is the door, and the list opens over the page in the shipped sheet (`ModalChrome`, top-off refresh R2).
 // With the pool empty the same row is the ran-out plate, whose press switches to Consider.
 //
 // #361 deleted the two fill CTAs. The strip no longer adds cards; it opens a
@@ -28,8 +28,8 @@ import { canSeed, type TopOffCandidateWithFacts } from "../../lib/decks/last-slo
  * nobody. Fixtures say `facts: null` rather than saying nothing.
  */
 type RowCandidate = TopOffCandidateWithFacts;
-import { useIsDesktop } from "../ui/use-is-desktop";
 import { TopOffList } from "./top-off-list";
+import { useDeckMaybe } from "./deck-maybe-handle";
 import { TodoRow } from "./todo-card";
 import type { NoteCounts } from "../../lib/bracket/card-note";
 import type { Bracket } from "../../lib/bracket/types";
@@ -38,6 +38,8 @@ import { reveal } from "../../lib/ui/reveal";
 import { momentsCopy } from "../../lib/copy/moments";
 import { useMomentAnchor } from "../moments/moments-provider";
 import { useMergedRef } from "../ui/use-merged-ref";
+import type { MixRole } from "../../lib/decks/mix";
+import { addPanelCopy } from "../../lib/copy/decks-builder";
 
 export interface LastSlotsStripProps {
   deckId: string;
@@ -81,16 +83,12 @@ export interface LastSlotsStripProps {
   onAnnounce: (message: string) => void;
   /** True while the commit is running. The shell uses it to disable quick-add. */
   onInflight?: (inflight: boolean) => void;
-  /** Open/closed, so the shell can collapse the quick-add dock at phone widths
-      (state 20) — the dock is hidden, never unmounted, so its query survives. */
-  onOpenChange?: (open: boolean) => void;
-  /** The open list's pinned commit bar, measured, so the shell can reserve it at
-      the page foot. See TopOffListProps.onBarHeight. */
-  onBarHeight?: (height: number) => void;
   /** Another surface asked for the list open (Suggested changes v2's `Top off on Your deck →`): each new value opens it
    *  once, when there are cards to offer, and is answered either way so its owner can drop it. */
   openRequest?: number | null;
   onOpenRequestAnswered?: () => void;
+  /** Each role's have and target (top-off refresh R1): the list groups by them and the row names the short ones. */
+  figures?: readonly { role: MixRole; have: number; target: number }[];
 }
 
 // ── LastSlotsStrip ─────────────────────────────────────────────────────────
@@ -117,10 +115,9 @@ function LastSlotsStripInner({
   onConsider,
   onAnnounce,
   onInflight,
-  onOpenChange,
-  onBarHeight,
   openRequest = null,
   onOpenRequestAnswered,
+  figures = [],
 }: LastSlotsStripProps) {
   const listId = useId();
   // The row's one press, in all three faces: the door, Close, and ran out's Consider.
@@ -130,7 +127,6 @@ function LastSlotsStripInner({
   // the gating: the press swaps to the bare ref in its other two faces and the anchor unregisters.
   const doorMoment = useMomentAnchor("top-off", { eligible: openSlots > 0, copy: momentsCopy.topOff(openSlots) });
   const doorRefs = useMergedRef(pressRef, doorMoment.ref);
-  const isDesktop = useIsDesktop();
 
   const [open, setOpen] = useState(false);
 
@@ -142,6 +138,10 @@ function LastSlotsStripInner({
   // ticks while re-offering every declined candidate would hand back a list
   // the player has to clear again.
   const { ticked, declined, restored, setTicked, setDeclined, discard } = useTopOffDraft(deckId);
+  // T3: the rows this open began with selected, which lead their group in the list. Set when the open's selection is
+  // known (a restored one at the press, the seed's answer when it lands) and never from a press inside the list, so a
+  // row the player selects stays where they found it. Empty until then, and for an open whose seed selected nothing.
+  const [openedWith, setOpenedWith] = useState<ReadonlySet<string>>(new Set());
 
   // Ticks are seeded on the FIRST open only. Reopening restores the selection
   // the player left, declines and all — and a
@@ -188,7 +188,6 @@ function LastSlotsStripInner({
   const seedableIds = candidates.filter(canSeed).map((c) => c.oracleId);
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const moveFocus = useRef(false);
 
   /** What the list will actually show ticked, derived the way `TopOffList` derives it —
    *  pool order, minus what is declined or already in the deck, clipped to the slots left. */
@@ -215,7 +214,9 @@ function LastSlotsStripInner({
       String(openSlots),
       String(tickCount),
     );
-    onAnnounce(isDesktop ? opened : `${opened} ${topOffCopy.dock.retiredAnnounce}`);
+    // The sheet sits over the quick-add dock (top-off refresh C3), so the dock is not retired and the open says only
+    // what the list holds.
+    onAnnounce(opened);
   }
 
   function openList() {
@@ -226,14 +227,13 @@ function LastSlotsStripInner({
     if (owed) seeded.current = true;
 
     openToken.current += 1;
-    moveFocus.current = true;
     setOpen(true);
-    onOpenChange?.(true);
 
     if (!owed) {
       // The selection survives a close, and the deck does not stand still while the list is
       // shut: slots can close under it and a card can join the deck from the quick-add dock.
       // A reopen therefore announces what the list will actually show.
+      setOpenedWith(new Set(ticked));
       announceOpen(liveTickCount(ticked));
       return;
     }
@@ -268,7 +268,10 @@ function LastSlotsStripInner({
       }
 
       const ticks = result.ok ? result.ticks : new Set<string>();
-      if (result.ok) setTicked(ticks);
+      if (result.ok) {
+        setTicked(ticks);
+        setOpenedWith(ticks);
+      }
       // A REFUSED SEED opens with nothing ticked and says nothing about the refusal: the
       // player did not ask for a pre-tick, so its failure is not theirs to read. It leaves the
       // seed OWED, because nothing happened — a reopen may try again. A stale one does not,
@@ -281,50 +284,29 @@ function LastSlotsStripInner({
   function closeList() {
     // Supersedes any seed still in flight: it was asked for an open that is over.
     openToken.current += 1;
-    moveFocus.current = true;
     setOpen(false);
-    onOpenChange?.(false);
   }
 
-  // The door, `Close the list` and ran out's `Consider` are three faces of ONE press, relabelled
-  // in place, so the control under the cursor never unmounts and nothing drops focus to the body.
-  // Focus is still placed on it after each toggle: a click does not focus a button in every
-  // browser, and the reader must land on the face that is now drawn, never in the rows, which
-  // §1e rules out. When a pass took the last candidates the same press is Consider.
-  useEffect(() => {
-    if (!moveFocus.current) return;
-    moveFocus.current = false;
-    const target = pressRef.current;
-    // The row sits in the to-do card, under the header and the receipts, so on a
-    // phone the list it opens can start below the fold — at 390px the
-    // player is handed a commit bar reading `Add 31 cards` with not one card on
-    // screen, which is the blind add the whole feature exists to end. The head
-    // is brought to the top of the viewport so the rows are what fills it.
-    // Scrolling the focus target would only re-reveal the head, which is already
-    // visible, so the scroll is asked of the panel and denied to the focus.
-    target?.focus({ preventScroll: true });
-    // Eased, and a jump under prefers-reduced-motion: `reveal` answers both.
-    if (open) reveal(rootRef.current, "start");
-  }, [open]);
+  // Focus on open and close is the sheet's (top-off refresh C1): `ModalChrome` takes it in and hands it back to the
+  // door (`returnFocusRef`), and the deck list under the sheet never moves, so nothing here scrolls or focuses.
 
   // The strip unmounts the moment the deck fills, and a fill can land from the
   // quick-add dock while the list is open — a path that never calls close. The
   // flags it raised would then stay raised with nothing left to lower them, and
-  // the phone dock would stay hidden for a list that no longer exists.
-  const flags = useRef({ onOpenChange, onInflight });
+  // quick-add would stay held for a list that no longer exists.
+  const flags = useRef({ onInflight });
   useEffect(() => {
-    flags.current = { onOpenChange, onInflight };
+    flags.current = { onInflight };
   });
   useEffect(
     () => () => {
-      flags.current.onOpenChange?.(false);
       flags.current.onInflight?.(false);
     },
     [],
   );
 
   // A request from elsewhere to open the list (`openRequest`): answered once per value, after the strip has drawn, so the
-  // open runs exactly as the door's press does (its focus move and its reveal included).
+  // open runs exactly as the door's press does.
   const openListRef = useRef(openList);
   const answeredRef = useRef(onOpenRequestAnswered);
   useEffect(() => {
@@ -358,8 +340,16 @@ function LastSlotsStripInner({
   // all with every copy in another deck.
   const seedCount = String(Math.min(seedableIds.length, Math.max(openSlots, 0)));
   const cand = String(candidates.length);
+  // R1: the row names what the deck is short of, most short first, in place of the pool's size.
+  // Only a role the list can offer a card for: a short role with no candidate is no group, so the row does not name it.
+  const maybeBox = useDeckMaybe();
+  const maybeIds = new Set((maybeBox?.cards ?? []).map((m) => m.oracleId));
+  // A Maybeboard card draws in the Maybeboard group whatever its role, so it gives its role no group of its own.
+  const offeredRoles = new Set(candidates.filter((c) => !maybeIds.has(c.oracleId)).map((c) => c.role ?? "other"));
+  const shortRoles = [...figures].filter((f) => f.have < f.target && offeredRoles.has(f.role)).sort((a, b) => (a.have - a.target) - (b.have - b.target))
+    .map((f) => addPanelCopy.shelf.labels[f.role].toLowerCase());
   const body = seedCount !== "0"
-    ? topOffCopy.strip.rowBody(cand, seedCount)
+    ? (shortRoles.length > 0 ? topOffCopy.strip.rowBodyShort(shortRoles, seedCount) : topOffCopy.strip.rowBody(cand, seedCount))
     : ownedIds.length > 0
       ? topOffCopy.strip.rowBodyNoneFree(cand)
       : topOffCopy.strip.rowBodyNoneOwned(cand);
@@ -392,28 +382,19 @@ function LastSlotsStripInner({
           body={body}
           next={next}
           pressRef={open ? pressRef : doorRefs}
-          press={
-            open
-              ? {
-                  label: topOffCopy.strip.closeShort,
-                  name: topOffCopy.strip.close,
-                  onPress: closeList,
-                  expanded: true,
-                  controls: listId,
-                }
-              : {
-                  label: topOffCopy.strip.openShort,
-                  name: topOffCopy.strip.openAria(n),
-                  onPress: openList,
-                  expanded: false,
-                  controls: listId,
-                  describedBy: doorMoment["aria-describedby"],
-                }
-          }
+          // The row is the sheet's door and only that (C3): it no longer turns into `Close`, because the sheet carries
+          // its own ✕ and the row sits under the scrim while it is open.
+          press={{
+            label: topOffCopy.strip.openShort,
+            name: topOffCopy.strip.openAria(n),
+            onPress: openList,
+            expanded: open,
+            controls: listId,
+            describedBy: open ? undefined : doorMoment["aria-describedby"],
+          }}
         />
       )}
       {open && (
-        <div className="px-[12px] pb-[10px] md:px-[16px] md:pb-[14px]">
           <TopOffList
             deckId={deckId}
             listId={listId}
@@ -431,10 +412,11 @@ function LastSlotsStripInner({
             onAnnounce={onAnnounce}
             onCommitted={discard}
             onInflight={(v) => onInflight?.(v)}
-            onBarHeight={(h) => onBarHeight?.(h)}
+            returnFocusRef={pressRef}
             onClose={closeList}
+            figures={figures}
+            pinned={openedWith}
           />
-        </div>
       )}
     </div>
   );

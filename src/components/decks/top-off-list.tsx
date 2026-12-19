@@ -13,8 +13,8 @@
 // held by LastSlotsStrip and passed down.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import type { ComponentProps } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ComponentProps, RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { topOffCopy } from "../../lib/copy/top-off";
 import { synergyCopy } from "../../lib/copy/synergy-discovery";
 import { TopOffFrame, sameSelection } from "./top-off-frame";
@@ -22,6 +22,9 @@ import { commitTopOff } from "../../app/decks/actions";
 import { bulkConcession, type BulkPlan } from "../../lib/decks/bulk-concession";
 import { bulkFillOptions } from "../../app/decks/actions";
 import { canSeed } from "../../lib/decks/last-slots";
+import { groupTopOff, TOP_OFF_GROUP_CAP, type TopOffGroupKey } from "../../lib/decks/top-off-groups";
+import type { MixRole } from "../../lib/decks/mix";
+import { useDeckMaybe } from "./deck-maybe-handle";
 
 import type { NoteCounts } from "../../lib/bracket/card-note";
 import type { Bracket } from "../../lib/bracket/types";
@@ -30,12 +33,11 @@ import { HoverPreviewProvider, usePreviewRow } from "./hover-preview";
 import { useIsDesktop } from "../ui/use-is-desktop";
 import { CardDetailTrigger, type Sibling } from "../cards/card-detail-provider";
 import { useRowOpen } from "./update-diff-row";
-import { useDockClearance } from "../shell/dock-clearance";
-import { useDeckFootClearance } from "./deck-toast-stack";
-import { useMergedRef } from "../ui/use-merged-ref";
 import {
   CandidateRowView,
   DeclinedRow,
+  TopOffGroupHead,
+  groupLabel,
   IllegalRow,
   RefusalPlate,
   type RowCandidate,
@@ -90,12 +92,12 @@ export interface TopOffListProps {
       both, and no reason argument: the strip moves focus the same way either
       way. */
   onClose: () => void;
-  /** The pinned commit bar's measured height, published so the page foot can
-      reserve it. The bar is `fixed` and the quick-add dock it displaces is
-      `sticky`, so while the list is open nothing in flow stands in for either
-      and the tail of the DECKLIST — which is far below this component — is what
-      ends up underneath. Reserving it here would only pad the strip. */
-  onBarHeight: (height: number) => void;
+  /** The to-do row's door, where focus goes back when the sheet closes (C1). */
+  returnFocusRef?: RefObject<HTMLElement | null>;
+  /** The rows this open began with selected (the strip's; T3): they lead their group. */
+  pinned: ReadonlySet<string>;
+  /** Each role's have and target, so the list groups by what the deck is short of (top-off refresh R1). */
+  figures?: readonly { role: MixRole; have: number; target: number }[];
 }
 
 
@@ -118,7 +120,9 @@ export function TopOffList({
   onInflight,
   onCommitted,
   onClose,
-  onBarHeight,
+  returnFocusRef,
+  pinned,
+  figures = [],
 }: TopOffListProps) {
   const [inflight, setInflight] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -173,6 +177,14 @@ export function TopOffList({
   );
   const tickedCount = live.size;
   const atCap = tickedCount >= openSlots;
+
+  // T1–T3: the groups, in Consider's order, with the rows this open began with selected (`pinned`, the strip's) leading
+  // their group.
+  const maybe = useDeckMaybe();
+  const maybeIds = new Set((maybe?.cards ?? []).map((m) => m.oracleId));
+  const groups = groupTopOff({ pool, maybeIds, figures, pinned });
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<TopOffGroupKey>>(new Set());
+  const byId = new Map(pool.map((c) => [c.oracleId, c]));
 
   const ownedIds = pool
     .filter((c) => c.owned && !illegal.has(c.oracleId) && !declined.has(c.oracleId))
@@ -295,7 +307,7 @@ export function TopOffList({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deckId, openSlots, deckOracleKey]);
 
-  const buying = pool.filter((c) => live.has(c.oracleId) && !c.owned);
+  const buying = pool.filter((c) => live.has(c.oracleId) && !canSeed(c));
   const buyMoney = summarisePrices(
     buying.map((c) => ({ quantity: 1, price: c.price })),
     newestAsOf,
@@ -343,7 +355,10 @@ export function TopOffList({
   // the collection control at zero sleevable, or where its plan chose none of them. The remaining
   // control keeps its own label: renaming it `Select 12` would hide that every one of them is a
   // purchase.
-  const bulkShowsCollection = collectionSelection.length > 0;
+  // R1: a control whose press would select exactly what is already selected is absent, as b3 drops a control that
+  // repeats the other. The list opens on the collection plan, so on the open it is the needs control alone, or nothing.
+  const liveIds = [...live];
+  const bulkShowsCollection = collectionSelection.length > 0 && !sameSelection(collectionSelection, liveIds);
   // b3 · the two pools produced the same rows, so the second control is absent. Compared as
   // SETS rather than by length: two plans of twelve that differ by one card are two different
   // answers, and the player would be choosing between controls that are not the same while
@@ -355,7 +370,8 @@ export function TopOffList({
   const bulkShowsBest =
     bulkOptions !== null &&
     bestSelectionIds.length > 0 &&
-    !sameSelection(collectionSelection, bestSelectionIds);
+    !sameSelection(collectionSelection, bestSelectionIds) &&
+    !sameSelection(bestSelectionIds, liveIds);
 
   // b11 · at the cap with a hand-made selection in the way, replacing it is the WHOLE of what
   // a press would do, and that outranks the figure. Both notes take it, and the figures return
@@ -401,7 +417,7 @@ export function TopOffList({
   // otherwise be counted and priced here and then dropped by the press, so the note would
   // promise `5 to buy · $34.00` where the commit bar says `4 to buy · $14.00` a moment later.
   const bestSelection = new Set(bestSelectionIds);
-  const bestBuying = pool.filter((c) => bestSelection.has(c.oracleId) && !c.owned);
+  const bestBuying = pool.filter((c) => bestSelection.has(c.oracleId) && !canSeed(c));
   const bestMoney = summarisePrices(
     bestBuying.map((c) => ({ quantity: 1, price: c.price })),
     newestAsOf,
@@ -425,39 +441,7 @@ export function TopOffList({
   // first paint is already at the real width.
   const isDesktop = useIsDesktop();
 
-  // The height the page foot has to reserve for the pinned bar.
-  const barRef = useRef<HTMLDivElement>(null);
-  useDockClearance(barRef);
-  // On a phone the bar stands in for the quick-add dock at the page's foot, so the deck toasts stand above it too
-  // (small items 3, item 8). Static from md, where it publishes nothing.
-  const [barEl, setBarEl] = useState<HTMLDivElement | null>(null);
-  useDeckFootClearance(barEl);
-  const barRefs = useMergedRef<HTMLDivElement>(barRef, setBarEl);
-  // Read through a ref so a caller passing an inline handler does not retear
-  // down the observer on every render.
-  const publish = useRef(onBarHeight);
-  useEffect(() => {
-    publish.current = onBarHeight;
-  });
-  // Layout rather than passive, and measured before it is observed: a passive
-  // effect runs after paint, and the observer's own first callback is
-  // asynchronous, so either alone leaves one frame with the tail of the list
-  // under the bar. Border box, matching create-picker's dock, because the bar's
-  // padding and top border are part of what covers the row beneath it.
-  useLayoutEffect(() => {
-    const el = barRef.current;
-    if (!el) return;
-    publish.current(el.getBoundingClientRect().height);
-    if (typeof ResizeObserver === "undefined") return () => publish.current(0);
-    const ro = new ResizeObserver(() => publish.current(el.getBoundingClientRect().height));
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      // The bar goes with this component, so the reservation must go too or the
-      // closed page keeps a band of dead space at its foot.
-      publish.current(0);
-    };
-  }, []);
+
 
   // One message per settle. The first render is the open announcement, which
   // the strip fires; this only speaks once the player has moved something.
@@ -627,34 +611,7 @@ export function TopOffList({
           ? topOffCopy.commit.nothingTickedUnowned(String(pool.length))
           : topOffCopy.commit.nothingTicked;
 
-  return (
-    <TopOffFrame
-      listId={listId}
-      capLineId={capLineId}
-      isDesktop={isDesktop}
-      openSlots={openSlots}
-      bodySize={bodySize}
-      poolSize={pool.length}
-      untouched={untouched}
-      tickedCount={tickedCount}
-      declinedHere={declinedHere}
-      atCap={atCap}
-      inflight={inflight}
-      bulk={bulk}
-      onClearTicks={() => onTickedChange(new Set())}
-      onRestoreAll={restoreAll}
-      wrapRows={(group) => <HoverPreviewProvider>{group}</HoverPreviewProvider>}
-      emptyNote={emptyNote}
-      buyCount={buyCount}
-      buyTotal={buyMoney.pricedCopies > 0 ? formatCents(buyMoney.totalCents) : null}
-      barRef={barRefs}
-      onCommit={commit}
-      onCancel={onClose}
-      // The COMMIT's refusal wins when both are set: it is about something the player
-      // just pressed, while the pair's is about a background read.
-      errorMessage={error ?? bulkError}
-    >
-      {pool.map((c) => {
+  const drawRow = (c: (typeof pool)[number]) => {
         if (illegal.has(c.oracleId)) {
           return (
             <IllegalRow
@@ -692,6 +649,62 @@ export function TopOffList({
             onToggle={() => toggle(c.oracleId)}
             onDecline={() => decline(c)}
           />
+        );
+      };
+
+  return (
+    <TopOffFrame
+      listId={listId}
+      capLineId={capLineId}
+      isDesktop={isDesktop}
+      openSlots={openSlots}
+      bodySize={bodySize}
+      poolSize={pool.length}
+      untouched={untouched}
+      tickedCount={tickedCount}
+      declinedHere={declinedHere}
+      atCap={atCap}
+      inflight={inflight}
+      bulk={bulk}
+      onClearTicks={() => onTickedChange(new Set())}
+      onRestoreAll={restoreAll}
+      wrapRows={(group) => <HoverPreviewProvider>{group}</HoverPreviewProvider>}
+      emptyNote={emptyNote}
+      buyCount={buyCount}
+      buyTotal={buyMoney.pricedCopies > 0 ? formatCents(buyMoney.totalCents) : null}
+      onCommit={commit}
+      onCancel={onClose}
+      // The COMMIT's refusal wins when both are set: it is about something the player
+      // just pressed, while the pair's is about a background read.
+      errorMessage={error ?? bulkError}
+      sheet={{
+        title: topOffCopy.strip.open(String(openSlots)),
+        closeLabel: topOffCopy.strip.close,
+        // Escape, the scrim and the drag do nothing while the commit is in flight, as the held ✕ (C7).
+        onClose: () => { if (!inflight) onClose(); },
+        returnFocusRef,
+      }}
+    >
+      {groups.map((g) => {
+        const expanded = openGroups.has(g.key);
+        // A selected row is never hidden by the cap (READINESS 6): a bulk press can select a card ranked below the
+        // sixth in its group, and a selection the reader cannot see is one they cannot undo. It draws after the shown
+        // rows, in rank, before `Show all`.
+        const shown = expanded
+          ? g.ids
+          : [...g.ids.slice(0, TOP_OFF_GROUP_CAP), ...g.ids.slice(TOP_OFF_GROUP_CAP).filter((id) => live.has(id))];
+        return (
+          <div key={g.key} role="group" aria-label={groupLabel(g.key)} className="flex flex-col gap-[6px] md:gap-[5px]">
+            <TopOffGroupHead
+              groupKey={g.key}
+              label={groupLabel(g.key)}
+              count={g.ids.length}
+              coverage={g.coverage}
+              isDesktop={isDesktop}
+              showAll={g.ids.length > TOP_OFF_GROUP_CAP ? { expanded, onPress: () => setOpenGroups((o) => { const n = new Set(o); if (n.has(g.key)) n.delete(g.key); else n.add(g.key); return n; }) } : null}
+            />
+            {shown.map((id) => drawRow(byId.get(id)!))}
+          </div>
         );
       })}
     </TopOffFrame>
