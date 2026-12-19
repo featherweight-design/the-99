@@ -1,0 +1,38 @@
+/**
+ * Held copies L3 (H6): which of a finished guided run's buys are second copies of cards another of the reader's decks
+ * holds, so the Ready screen can name that deck ("4 cards to buy are in Elves. Pull them from the deck instead."). Read
+ * when the run is read, never stored: the claim moves whenever a deck commits, and a stored figure would go stale.
+ *
+ * SERVER-ONLY. A failed read answers null, and the line is not drawn.
+ */
+import { hardDecks } from "../decks/availability";
+import { loadAvailability } from "../decks/availability-query";
+import { isHeldCopy } from "../decks/held-copy";
+
+export type HeldBuys = { count: number; decks: string[] };
+
+/** `pairs`: the run's swaps; a buy is an add with a price (`addCents > 0`). Null when none is held, or the read failed. */
+export async function heldBuysOf(
+  userId: string,
+  deckId: string,
+  pairs: readonly { addId: string; addCents: number }[],
+): Promise<HeldBuys | null> {
+  const buys = [...new Set(pairs.filter((p) => p.addCents > 0).map((p) => p.addId))];
+  if (buys.length === 0) return null;
+  try {
+    const seen = await loadAvailability(userId, { oracleIds: buys, excludeDeckId: deckId });
+    const decks = new Map<string, string>();
+    let count = 0;
+    for (const id of buys) {
+      const a = seen.get(id);
+      if (!a || !isHeldCopy(a)) continue;
+      const named = hardDecks(a);
+      if (named.length === 0) continue;
+      count++;
+      for (const d of named) decks.set(d.id, d.name);
+    }
+    return count > 0 ? { count, decks: [...decks.values()] } : null;
+  } catch {
+    return null;
+  }
+}

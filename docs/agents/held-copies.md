@@ -67,7 +67,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Help me choose, Any cards | Same fill; owned and played (10% or more) leads among spare copies | Follows H1, H2 (fixed 2026-12-19) |
 | Help me choose, Only cards I own | Sleeveable pool, fails closed | Follows H4 |
 | Guided build, Only cards I own | Start fill sleeveable; run pool narrowed to spare copies, priced $0 | Follows H4, H7 |
-| Guided build, Buy some / Budget | Start fill as every fill (H1, H2); run pool is the index ≤ $12, spare copies priced $0, held copies at a new copy's price | Follows H1, H2, H7 (a spare copy is $0 in every mode, fixed 2026-12-19). Breaks H6 (no deck named) |
+| Guided build, Buy some / Budget | Start fill as every fill (H1, H2); run pool is the index ≤ $12, spare copies priced $0, held copies at a new copy's price | Follows H1, H2, H7 (a spare copy is $0 in every mode, fixed 2026-12-19); H6 on the Ready screen ("4 cards to buy are in Elves", `heldBuysOf`, read live) |
 | Top-off list (`listLastSlotsCandidates`, `canSeed`) | Held copies offered, never selected | Follows H8 |
 | Select N from my collection (bulk) | `canSeed` | Follows H8 |
 | Tuning owned-only (Suggested changes, strategy focus) | `ownedCopyOffered`; Include my other decks opt-in; `spareBeforeHeld` | Follows H3, H4, H5 |
@@ -75,8 +75,10 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Stand-ins (swaps) | Hand-picked sheet; a held copy reads not free (`freeAfterTake`), so taking it is a buy | Follows H1, H8. H6: holding deck not named |
 | Mana staples (Mana Balance) | Hand-picked; spare copies first (`rankStaples`), price shown | Follows H1, H5, H8. H6: holding deck not named |
 | Help me choose *Hit bracket N* | Priced offer the player presses; may include a held copy over $12 | Follows H8 |
+| Shopping list | By role splits Spoken for by holding deck ("12 · in Elves", several decks last); By type / By tag name it in the row marker's tooltip | Follows H6 |
+| To-do card *Pull these* | One row for the deck holding 3+ of the list's spoken-for cards; one press pulls them all (`pullManyFromDeck`), one Undo | Follows H3 |
 
 ## Open
 
-- **A bulk pull from one deck** (Hugh's Thranduil case: a new Elves-adjacent deck that means taking an Elves deck apart). On the new deck, one press pulls every card on its buy list that one other deck holds ("Pull these from Elves"), with one undo. It is the player's press after the build, never a setting before it (H3). Needs a design round before any UI.
-- H6 on Shopping and on the guided Ready screen needs a design round too.
+- Stand-ins and mana staples still name no holding deck (H6).
+- The bulk pull and H6 on Shopping and the guided Ready screen shipped from `design/design_handoff_the99_held_copies` (approved R2).

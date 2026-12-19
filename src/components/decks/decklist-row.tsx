@@ -150,6 +150,11 @@ interface DecklistRowProps {
    */
   inShopping?: boolean;
   /**
+   * Held copies L2 (H6): Shopping under By type or By tag, where no Spoken for group names the deck holding a card, so
+   * the marker's tooltip names it. Under By role the group says it, and the row stays nameless (#354).
+   */
+  nameHolder?: boolean;
+  /**
    * The newest `as_of` in the price table, for measuring a row's liveness.
    *
    * REQUIRED, with no default. A component that does not receive it reads every
@@ -184,6 +189,7 @@ export function DecklistRow({
   cameBack = false,
   shoppingFigure,
   inShopping = false,
+  nameHolder = false,
   newestAsOf,
   readOnly = false,
   hideRemove = false,
@@ -443,7 +449,7 @@ export function DecklistRow({
   const ringFade = useRingFade(ownedRing);
   // The marker's own spoken sentence, count-only as the row draws it: a glyph-only marker's tooltip says it.
   const markerSentence = card.availability
-    ? markerAria(card.availability, { selfExcluded: true, nameless: true, bareOne: true })
+    ? markerAria(card.availability, { selfExcluded: true, nameless: !(inShopping && nameHolder), bareOne: true })
     : null;
   // Where the glint takes the dot's place from `md` (L5): the dot would be filled, and the row is not a stepper or a read-only list.
   // A part tally sits after the dot rather than in its place: the count needs room the 8px slot does not have. It draws on a

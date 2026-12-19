@@ -271,6 +271,10 @@ export const recommendationsCopy = {
     // type section. It carries no clause: a commander closes no role's gap.
     commanderGroupLabel: (commanderCount: number) => (commanderCount > 1 ? 'Commanders' : 'Commander'),
     spokenForGroupClause: (cardCountText: string) => `${cardCountText} · already in the deck`,
+    /** Held copies L1 (H6): the Spoken for group splits by the deck holding its cards. */
+    spokenForInClause: (cardCountText: string, deck: string) => `${cardCountText} · in ${deck}`,
+    /** The last group: cards more than one deck holds. */
+    spokenForAcrossClause: (cardCountText: string, deckCount: number) => `${cardCountText} · across ${deckCount} decks`,
 
     // "can’t cover" rather than "does not have": the collection does have these
     // cards. What it cannot do is cover two lists with one copy.

@@ -25,6 +25,7 @@ import { manaSupplyRows } from "../../lib/mana/supply-rows";
 import type { RecommendedMix } from "../../lib/decks/mix";
 import type { DeckDetailCard, DeckUnresolvedRow } from "../../lib/decks/grouping";
 import { cardCopies, groupByCardType, groupByRole, groupByTag, UNTAGGED_GROUP } from "../../lib/decks/grouping";
+import { hardDecks } from "../../lib/decks/availability";
 import { useDeckCardTags } from "./deck-card-tags-handle";
 import { deckCardTagsCopy } from "../../lib/copy/deck-card-tags";
 import { TagGroupMenu } from "./tag-group-menu";
@@ -124,6 +125,18 @@ export function LockModeLine({ count }: { count: number }) {
 /** A By tag Shopping section's key: never one of the fixed keys ("commander", "spoken-for"), whatever the tag. */
 const tagSectionKey = (tag: string) => `tag:${tag}`;
 
+/**
+ * Held copies L1 (H6): which Spoken for group a card goes in under By role. One per deck holding it, keyed by that
+ * deck; a card more than one deck holds goes in the last group, counted; a card whose holders came back unnamed stays in
+ * the plain group, whose clause names no deck.
+ */
+export function spokenForHome(card: DeckDetailCard): { key: string; deck: string | null; many: number } {
+  const named = card.availability ? hardDecks(card.availability) : [];
+  if (named.length === 1) return { key: `spoken-for:${named[0].id}`, deck: named[0].name, many: 0 };
+  if (named.length > 1) return { key: "spoken-for:many", deck: null, many: named.length };
+  return { key: "spoken-for", deck: null, many: 0 };
+}
+
 export function receiptHome(
   card: DeckDetailCard,
   grouping: "role" | "type" | "tag",
@@ -135,7 +148,7 @@ export function receiptHome(
     const first = [...tagsOf(card.oracleId)].sort((a, b) => a.localeCompare(b))[0];
     return first ? { key: tagSectionKey(first), label: first } : { key: UNTAGGED_GROUP, label: deckCardTagsCopy.untagged };
   }
-  if (isSpokenFor(card)) return { key: "spoken-for", label: recommendationsCopy.shopping.spokenForGroupLabel };
+  if (isSpokenFor(card)) return { key: spokenForHome(card).key, label: recommendationsCopy.shopping.spokenForGroupLabel };
   const role = SHOPPING_ROLE_ORDER.find((r) => r === card.role);
   return role ? { key: role, label: SHOPPING_ROLE_LABELS[role] } : { key: "other", label: "Other" };
 }
@@ -972,14 +985,33 @@ export function Decklist({
             ...(otherShoppingCards.length > 0
               ? [{ key: "other", label: "Other", cards: otherShoppingCards }]
               : []),
-            ...(spokenForCards.length > 0
-              ? [{
-                  key: "spoken-for",
-                  label: recommendationsCopy.shopping.spokenForGroupLabel,
-                  cards: spokenForCards,
-                  gapClause: recommendationsCopy.shopping.spokenForGroupClause(String(spokenForGroupN)),
-                }]
-              : []),
+            // Held copies L1 (H6): one Spoken for group per deck holding its cards, most first; the plain group (no
+            // holder named) after them, and the cards more than one deck holds last, counted.
+            ...(() => {
+              const by = new Map<string, { home: ReturnType<typeof spokenForHome>; cards: DeckDetailCard[] }>();
+              for (const c of spokenForCards) {
+                const home = spokenForHome(c);
+                const g = by.get(home.key) ?? { home, cards: [] };
+                g.cards.push(c);
+                by.set(home.key, g);
+              }
+              const rank = (g: { home: ReturnType<typeof spokenForHome> }) => (g.home.deck !== null ? 0 : g.home.many === 0 ? 1 : 2);
+              return [...by.values()]
+                .sort((a, b) => rank(a) - rank(b) || b.cards.length - a.cards.length)
+                .map((g) => {
+                  const n = String(cardCopies(g.cards.filter(notSpent)));
+                  return {
+                    key: g.home.key,
+                    label: recommendationsCopy.shopping.spokenForGroupLabel,
+                    cards: g.cards,
+                    gapClause: g.home.deck !== null
+                      ? recommendationsCopy.shopping.spokenForInClause(n, g.home.deck)
+                      : g.home.many > 0
+                        ? recommendationsCopy.shopping.spokenForAcrossClause(n, g.home.many)
+                        : recommendationsCopy.shopping.spokenForGroupClause(n),
+                  };
+                });
+            })(),
           ]),
     // Dearest first, inside whichever grouping is open. A shopping list is read
     // to decide what to buy, and the decision is made on the figures — so the
@@ -1245,6 +1277,8 @@ export function Decklist({
                       cameBack={cameBack(card)}
                       shoppingFigure={figureFor(card.oracleId)}
                       inShopping
+                      // Held copies L2 (H6): with no Spoken for groups to name the deck, the marker's tooltip does.
+                      nameHolder={grouping !== "role"}
                       newestAsOf={newestAsOf}
                     />
                   );

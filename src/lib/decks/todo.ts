@@ -9,8 +9,10 @@
  *
  * - The NEXT STEP is the first present of fill failed › unresolved › over the 99 › the last N (or
  *   ran out, the same slot) › pending changes. Spoken for twice is never the next step: it is
- *   fixed by buying, or by changing another deck, not by anything done here.
- * - The ORDER is the next step, then spoken for twice, then the other warnings, then the other
+ *   fixed by buying, or by changing another deck, not by anything done here. Neither is held in
+ *   (held copies P1): one other deck holds 3 or more of this list's spoken-for cards, and its
+ *   press pulls them, but buying is as good an answer, so it never takes the filled press.
+ * - The ORDER is the next step, then held in, then spoken for twice, then the other warnings, then the other
  *   actions in the precedence above.
  */
 
@@ -18,6 +20,7 @@ export type TodoKind =
   | "fillFailed"
   | "unresolved"
   | "over"
+  | "heldIn"
   | "spokenForTwice"
   | "lastN"
   | "ranOut"
@@ -37,7 +40,9 @@ export interface TodoFacts {
   unresolved: number;
   /** Copies past the deck's body size. Absent, or 0, draws no row. */
   over?: number;
-  /** Cards here on more committed decks than the player has copies. Absent, or 0, draws no row. */
+  /** One other deck holds 3 or more of this list's spoken-for cards (held copies P1): the pull row. */
+  heldIn?: boolean;
+  /** Cards here on more committed decks than the player has copies, less the held-in row's. Absent, or 0, draws no row. */
   spokenForTwice?: number;
   /** `bodySize - counts.total`, the last N's own figure. Absent, or 0 and under, draws no row. */
   openSlots?: number;
@@ -64,7 +69,7 @@ export interface Todo {
 
 /** The next step's precedence, which is also the actions' order. */
 const PRECEDENCE: readonly TodoKind[] = ["fillFailed", "unresolved", "over", "lastN", "ranOut", "pending"];
-const WARNINGS: ReadonlySet<TodoKind> = new Set(["over", "spokenForTwice"]);
+const WARNINGS: ReadonlySet<TodoKind> = new Set(["over", "heldIn", "spokenForTwice"]);
 
 /** What the next step is fixing, as the boards word it. A card with no next step is waiting to be played. */
 const WORD: Record<TodoKind, TodoWord> = {
@@ -74,6 +79,7 @@ const WORD: Record<TodoKind, TodoWord> = {
   lastN: "complete",
   ranOut: "complete",
   pending: "ready",
+  heldIn: "ready",
   spokenForTwice: "ready",
 };
 
@@ -85,6 +91,7 @@ function present(f: TodoFacts): Set<TodoKind> {
   if (!f.firstRun && f.unresolved === 0 && !f.filled && f.cards === 0) kinds.add("fillFailed");
   if (f.unresolved > 0) kinds.add("unresolved");
   if ((f.over ?? 0) > 0) kinds.add("over");
+  if (f.heldIn) kinds.add("heldIn");
   if ((f.spokenForTwice ?? 0) > 0) kinds.add("spokenForTwice");
   if ((f.openSlots ?? 0) > 0) kinds.add((f.candidates ?? 0) > 0 ? "lastN" : "ranOut");
   if (f.pending) kinds.add("pending");
@@ -97,6 +104,7 @@ export function deckTodo(facts: TodoFacts): Todo {
   const rest = (k: TodoKind) => kinds.has(k) && k !== next;
   const order: TodoKind[] = [
     ...(next ? [next] : []),
+    ...(rest("heldIn") ? (["heldIn"] as const) : []),
     ...(rest("spokenForTwice") ? (["spokenForTwice"] as const) : []),
     ...PRECEDENCE.filter((k) => WARNINGS.has(k) && rest(k)),
     ...PRECEDENCE.filter((k) => !WARNINGS.has(k) && rest(k)),

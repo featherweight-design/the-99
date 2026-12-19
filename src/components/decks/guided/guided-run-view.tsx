@@ -157,6 +157,8 @@ function ResultView({ run }: { run: GuidedState }) {
   const short = run.state === "short";
   const buy = run.buyTotalCents ? dollars(run.buyTotalCents) : null;
   const words = wordsOf(run);
+  const h = run.heldBuys;
+  const held = !h || h.decks.length === 0 ? null : h.decks.length === 1 ? copy.result.heldIn(h.count, h.decks[0]) : copy.result.heldAcross(h.count, h.decks.length);
   return (
     <div className="flex flex-col gap-[16px]">
       <div className="grid grid-cols-2 gap-[2px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[3px] md:grid-cols-4">
@@ -166,6 +168,8 @@ function ResultView({ run }: { run: GuidedState }) {
         <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
         {words && <YouWrote text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
       </div>
+      {/* Held copies L3 (H6): the run's buys that another deck holds, named. Under the facts, above the short line. */}
+      {held && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{held}</p>}
       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
     </div>
   );
