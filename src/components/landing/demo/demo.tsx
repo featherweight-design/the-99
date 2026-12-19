@@ -45,6 +45,7 @@ import { CostChip } from "./demo-tabs";
 import { DemoProviders } from "./demo-providers";
 import { ringPlace, ringTarget, stepOpensCards } from "./demo-rings";
 import { SEGMENT } from "../../ui/segment";
+import { MutationError } from "../../ui/mutation-error";
 
 const c = landingCopy.demo;
 /** One step's copy as the dialog reads it (the eight always there, and Upgrade's built from the claim). */
@@ -88,7 +89,7 @@ function Bar({ lit, steps }: { lit: number; steps: readonly DemoStep[] }) {
   );
 }
 
-const LABEL = "whitespace-nowrap font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[color:var(--fg-muted)]";
+const LABEL = "whitespace-nowrap font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[color:var(--fg-muted)]";
 
 /** Three cards of the player's own binder, fanned (-8, -1 and 7 degrees): the start and the end cards' picture. */
 function Fan({ images }: { images: readonly DemoArtCard[] }) {
@@ -447,9 +448,9 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
               ) : null}
             </div>
             {load === "failed" ? (
-              <p role="alert" data-testid="demo-load-failed" className="m-0 text-[13px] text-[color:var(--danger)]">
-                {c.loadFailed}
-              </p>
+              <div data-testid="demo-load-failed">
+                <MutationError message={c.loadFailed} />
+              </div>
             ) : null}
           </div>
         </div>
@@ -470,7 +471,7 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
     onSkip = null;
     body = (
       <div ref={columnScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto flex w-full max-w-[920px] flex-col items-start gap-[14px] px-[20px] py-[26px] lg:flex-row lg:items-center lg:gap-[34px] md:px-[30px] md:py-[40px]">
+          <div className="mx-auto flex w-full max-w-[920px] flex-col items-start gap-[14px] px-[16px] py-[26px] lg:flex-row lg:items-center lg:gap-[34px] md:px-[30px] md:py-[40px]">
             <Fan images={fanOf(art, "end")} />
             <div className="flex min-w-0 flex-1 flex-col items-stretch gap-[12px] self-stretch lg:self-auto">
               <h3 ref={heading} tabIndex={-1} className={`${HEADING} text-[21px]`}>{c.end.title(DEMO_PLAYER)}</h3>
@@ -529,7 +530,7 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
           <div ref={appScroll} className="min-w-0 border-t border-solid border-t-[color:var(--border)] bg-[color:var(--bg)] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:border-l-[color:var(--border)]">
             <div className="mx-auto w-full max-w-[680px] lg:max-w-[1080px]">
               <div ref={panel} className="relative p-[16px] lg:px-[28px] lg:py-[24px]">
-                <span className="absolute right-[12px] top-[8px] font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{c.stage(DEMO_PLAYER)}</span>
+                <span className="absolute right-[12px] top-[8px] font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.stage(DEMO_PLAYER)}</span>
                 <div data-testid="demo-app" className="pt-[10px]">
                   <DemoProviders onOpen={openCard} onClose={closeCard} openOracleId={opened?.oracleId ?? null}>
                     <Body index={at} data={data} publicPages={publicPages} onOpenCard={openPlain} />

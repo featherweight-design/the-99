@@ -66,7 +66,7 @@ export function Bring() {
           </ol>
         </div>
         <div className="min-w-0 lg:mt-0">
-        <p className="m-0 mt-[28px] lg:mt-0 font-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-[color:var(--accent-text)]">{c.appsLabel}</p>
+        <p className="m-0 mt-[28px] lg:mt-0 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[color:var(--accent-text)]">{c.appsLabel}</p>
         <ul className="anim-gentle-in m-0 mt-[12px] list-none overflow-hidden rounded-[14px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-inset)] p-0" style={rise(1)}>
           {s.apps.map((app) => {
             const shown = open === app.id;

@@ -62,7 +62,7 @@ export function StepChoose({ data }: { data: Projected }) {
   return (
     <div className="flex flex-col gap-[14px]">
       <div data-testid="demo-wish" className="rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-rail)] p-[12px]">
-        <p className="m-0 flex items-center gap-[8px] font-mono text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--fg-muted)]">
+        <p className="m-0 flex items-center gap-[8px] font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-muted)]">
           {helpMeChooseCopy.intake.extra.label}
         </p>
         <p className="m-0 mt-[6px] text-[13.5px] leading-[1.5] text-[color:var(--fg-body)]">{choose.words}</p>

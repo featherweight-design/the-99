@@ -33,7 +33,7 @@ function DemoGamePlan({ overview, art }: { overview: NonNullable<Projected["over
   if (!synopsis || !content || !usesStagesShape(synopsis.contractVersion, content)) return null;
   return (
     <div data-testid="demo-game-plan" className="mt-[16px] flex flex-col gap-[10px]">
-      <h4 className="m-0 font-mono text-[9.5px] font-normal uppercase tracking-[0.14em] text-[var(--fg-faint)] md:text-[10px] md:tracking-[0.16em]">{synopsisCopy.modal.plan.title}</h4>
+      <h4 className="m-0 font-mono text-[9.5px] font-normal uppercase tracking-[0.06em] text-[var(--fg-faint)] md:text-[10px]">{synopsisCopy.modal.plan.title}</h4>
       <GamePlan
         content={content}
         art={art}

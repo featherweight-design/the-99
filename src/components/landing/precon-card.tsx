@@ -55,7 +55,7 @@ export function PreconCard({ precon, n, className }: { precon: LandingPrecon; n:
           <span className="block px-[16px] pt-[16px] font-display text-[17px] font-bold text-[color:var(--fg)]">{precon.name}</span>
         )}
         <span className="flex flex-1 flex-col gap-[10px] px-[16px] pb-[16px] pt-[14px]">
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{commander ? c.preconKicker(commander.name) : c.preconTag}</span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{commander ? c.preconKicker(commander.name) : c.preconTag}</span>
           <span className="m-0 block text-[14px] leading-[1.6] text-[color:var(--fg-body)]">{precon.overview}</span>
           <span className="mt-auto inline-flex min-h-[44px] items-center text-[13.5px] text-[color:var(--accent-text)] md:min-h-[32px]">{c.preconOpen}</span>
         </span>

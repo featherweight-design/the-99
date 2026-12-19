@@ -51,7 +51,7 @@ function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; sugg
   const tools = listedTools(upgrade);
   return (
     <div className="flex flex-col gap-[12px] border-t border-solid border-t-[color:var(--border)] pt-[16px] md:col-span-3">
-      <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)]">{c.costStrip}</p>
+      <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.costStrip}</p>
       <ul aria-hidden="true" className="m-0 grid list-none gap-[6px] p-0" style={{ gridTemplateColumns: `repeat(${tools.length}, minmax(0, 1fr))` }}>
         {tools.map((tool, i) => {
           const cost = runCost(tool, suggestedTwo, upgrade.units);
@@ -76,7 +76,7 @@ function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; sugg
 function ThreeTimes({ units }: { units: number }) {
   return (
     <div className="flex flex-col gap-[12px] border-t border-solid border-t-[color:var(--border)] pt-[16px] md:col-span-3">
-      <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)]">{c.threeTimes(units)}</p>
+      <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.threeTimes(units)}</p>
       <ul aria-hidden="true" className="m-0 grid list-none grid-cols-5 gap-[6px] p-0">
         {TOOLS.map((tool, i) => (
           <li key={tool.id} className="anim-gentle-in flex flex-col items-center gap-[7px] text-center" style={rise(i + 3)}>

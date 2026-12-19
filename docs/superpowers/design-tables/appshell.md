@@ -1955,7 +1955,7 @@ Since navigation pending (2026-09-28) this screen is drawn by the shell rather t
 `loading.tsx` per segment: `ShellLoading` streams it on a direct load or refresh, and the pending
 overlay draws it over the page being left when a press is still pending at 400ms. Four deck routes
 keep their own `loading.tsx` (`decks/[id]`, `decks/[id]/changes`, `decks/[id]/import`,
-`decks/new/choose`). The markup below is unchanged.
+`decks/new/choose`). The markup below is unchanged, except the padding and heading size (cohesion pass I2, 2026-12-19).
 
 ### Loading page container
 
@@ -1966,7 +1966,7 @@ keep their own `loading.tsx` (`decks/[id]`, `decks/[id]/changes`, `decks/[id]/im
 | align-items | `center` | `center` |
 | justify-content | `center` | `center` |
 | text-align | `center` | `center` |
-| padding | `40px` | `40px` |
+| padding | `40px 16px` | `40px 16px` |
 | min-height | `420px` | `520px` |
 | background-color | `var(--bg)` | same |
 | background-image | `radial-gradient(560px 320px at 50% 68%, rgba(201,162,75,0.08), transparent 70%)` | same |
@@ -1984,7 +1984,7 @@ keep their own `loading.tsx` (`decks/[id]`, `decks/[id]/changes`, `decks/[id]/im
 |----------|--------|---------|
 | font-family | `var(--font-display)` (Cinzel) | `var(--font-display)` |
 | font-weight | `700` (bold) | `700` |
-| font-size | `19px` | `22px` |
+| font-size | `21px` | `24px` (the notice heading, cohesion pass I2) |
 | color | `var(--fg)` (`#EDE6D8`) | `var(--fg)` |
 | margin-top | `24px` | `24px` |
 | margin-bottom | `0` | `0` |

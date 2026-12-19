@@ -69,7 +69,7 @@ export function DemoTabs<T extends string>({ tabs, value, onChange, label, child
 /** What a tool is drawn on: the deck's name. */
 export function DemoHead({ deckName, children }: { deckName: string; children?: ReactNode }) {
   return (
-    <p className="m-0 mb-[8px] flex flex-wrap items-center gap-[8px] font-mono text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--fg-muted)]">
+    <p className="m-0 mb-[8px] flex flex-wrap items-center gap-[8px] font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-muted)]">
       <span>{deckName}</span>
       {children}
     </p>
