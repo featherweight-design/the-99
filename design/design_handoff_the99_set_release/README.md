@@ -75,15 +75,25 @@ Q2 stands as drawn (EDHREC rank, then price). Q3 stands as drawn (3 cells per de
 | `release.announced.decklists` | Decklists are out › |
 | `push.body(4)` | New cards in the colours of 4 of your decks, and four Commander decks. |
 
-## Addendum: before the street date (approved by Hugh 2026-12-19)
+## Addendum R2: before the street date (approved by Hugh 2026-12-19)
 
-Board `Announced.dc.html`. Answers readiness Gap 1 with option (b): no reader page, the shipped door.
+This is board `Announced.dc.html`. It answers readiness Gap 1 with option (b): no reader page, and the door is what already ships.
+
+R1 of this board drew Home's arrivals banner. Home no longer shows new sets or precons there (`src/app/page.tsx` passes `arrivals = null`; What's new carries them). R2 is drawn from the live surfaces. Hugh picked "Shipped items, no new UI".
 
 - **A1.** No reader release page before the street date. `/release/{code}` stays a 404 until it. The Home card, the takeover and the push all start on release day, as built.
-- **A2.** The door is the shipped arrivals banner on Home and Precons' Announced group. For a release set only, the banner's sentence gains *Out Feb 5, in 47 days.* It uses the same countdown words as the Announced rows: *tomorrow*, *in N days*, *in N months*.
-- **A3.** Decklists (R15). When Wizards posts them, the shipped lists line is the door: *4 decklists listed. Out Feb 5, in 18 days. See them in Precons*. R15's *Decklists are out ›* is dropped, and so is the copy key `release.announced.decklists`.
-- **A4.** Preview. *Announced* joins the stage switch, first. It pins the day 18 days before the street date, which is inside Wizards' 2–4 week decklist window. It draws the banner as a reader sees it that day, with no ✕, then *No release page yet. It opens on Feb 5, 2027.* This stage has no *Play the takeover*.
-- **Q1 (closed with the rec).** Keep the countdown on the banner.
+- **A2.** The door is what ships today, unchanged. It has two parts:
+  - What's new's *Commander decklists* item, when Wizards posts the lists. Its *See the lists* opens the set on Precons.
+  - Precons' Announced row, which already counts down (*in 18 days*).
+  
+  A release set gets no new UI.
+- **A3.** R15's *Decklists are out ›* is dropped, along with its copy key `release.announced.decklists`. The decklists item is already that door.
+- **A4.** Preview. *Announced* joins the stage switch, first. It pins the day 18 days before the street date, which is inside Wizards' 2–4 week decklist window. It draws what a reader sees that day:
+  - The release's decklists item, when its post is stored.
+  - Its Announced row.
+  - Then the line *No release page yet. It opens on {date}.*
+  
+  This stage has no *Play the takeover*.
 
 ## Files
 
