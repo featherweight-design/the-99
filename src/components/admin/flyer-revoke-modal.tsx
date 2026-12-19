@@ -71,7 +71,7 @@ export function FlyerRevokeModal({ target, onClose }: { target: RevokeTarget; on
           {rest}
         </p>
         {failed && (
-          <p role="alert" className="m-0 mt-[12px] text-[13px] text-[color:var(--danger)]">
+          <p role="alert" className="m-0 mt-[12px] text-[13px] text-[color:var(--warning)]">
             {failed === "off" ? copy.revokeRefused : copy.revokeLost}
           </p>
         )}

@@ -18,7 +18,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { useState } from "react";
 import { setCardProxied } from "../../app/decks/actions";
 import { proxyCopy } from "../../lib/copy/proxies";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 
 export function ProxyControl({
   deckId,

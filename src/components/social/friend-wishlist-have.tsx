@@ -8,7 +8,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { BUSY_HOST, BusyEdge, held, waiting } from "../ui/pending-mark";
-import { MutationError } from "../decks/mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { offerSpareAction } from "../../app/friends/spare-actions";
 import { haveItCopy as h, spareCopy } from "../../lib/copy/social";
 import { PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";

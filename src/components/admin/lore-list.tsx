@@ -11,7 +11,7 @@ import type { LoreListPage, LoreSlot, LoreState, StoryPostRow } from "../../lib/
 import { loreAdminCopy as copy } from "../../lib/copy/admin-lore";
 import { shortDay } from "../../lib/lore/view";
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { MutationError } from "../decks/mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { PendingReporter } from "../shell/pending-reporter";
 import { ExternalLink } from "../ui/external-link";
 import { UNAVAILABLE_OUTLINED } from "../ui/button";

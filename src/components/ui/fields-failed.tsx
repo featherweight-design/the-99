@@ -2,7 +2,7 @@
 // The draw-fields batch the reader is waiting on failed past its last pause (`use-withheld-fields.ts`). W3: a failed
 // read stays in its surface, one MutationError line with Try again beside it, never a toast. The list above keeps the
 // rows already drawn; pressing Try again asks again and the list goes back to aria-busy at full opacity.
-import { MutationError } from "../decks/mutation-error";
+import { MutationError } from "./mutation-error";
 
 export function FieldsFailed({ message, retryLabel, onRetry, className = "" }: { message: string; retryLabel: string; onRetry: () => void; className?: string }) {
   return (

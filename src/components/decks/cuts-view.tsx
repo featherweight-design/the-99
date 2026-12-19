@@ -21,7 +21,7 @@ import { ArrivalOrder } from "../ui/arrival-queue";
 import { ToolDone } from "./tool-done";
 import { MaybeMark } from "./maybe-mark";
 import { CutsBand, CutsFrame, CutsFreeCount, CutsOffer, cutsBlocked, cutsFootStanding, cutsStanding } from "./cuts-free-count";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { PickList } from "./pick-list";
 
 /**

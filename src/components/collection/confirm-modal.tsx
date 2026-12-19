@@ -2,8 +2,8 @@
 // Replace Flow — the calm replace confirm (first-run redesign D9; design table
 // `first-run-calm-replace.md` §1). Continue on the review and this dialog's button are two
 // deliberate presses, so there is no typed token, no icon and no --danger or --warning in the
-// resting or pending dialog. The one red on it is the error line a failed confirm writes
-// (audit correction 7). What it shows is a NOW → AFTER pair, and the button names what the
+// resting or pending dialog. The one colour on it is the error line a failed confirm writes
+// (audit correction 7), the shared MutationError in --warning (error placement R1, R3). What it shows is a NOW → AFTER pair, and the button names what the
 // player gets: the matched count, where it used to count what they lost.
 //
 // A first import skips this dialog (#1097). The one road to it with nothing to replace is a
@@ -22,6 +22,7 @@ import { ShortDeckWarning } from "./short-deck-warning";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
 import { held, waiting } from "../ui/pending-mark";
+import { MutationError } from "../ui/mutation-error";
 
 export function ConfirmModal({
   preview,
@@ -175,10 +176,8 @@ export function ConfirmModal({
           <span className="hidden md:inline">{words.body}</span>
         </p>
 
-        {/* §1.11 The one red on the dialog, and only on a failed confirm (correction 7) */}
-        {error && (
-          <p role="alert" className="m-0 mt-[10px] text-[13px] text-[color:var(--danger)]">{error}</p>
-        )}
+        {/* §1.11 The one colour on the dialog, and only on a failed confirm (correction 7): the shared line, R1/R3 */}
+        {error && <MutationError message={error} />}
         </div>
 
         {/* §1.12 Buttons. DOM order is [Keep][Replace], left to right on desktop; the phone

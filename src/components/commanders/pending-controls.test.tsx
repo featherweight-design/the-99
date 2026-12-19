@@ -1,15 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { discoverCopy, filterCopy } from "../../lib/copy/lanes";
-import { PENDING_OPACITY } from "./pending";
 import { OrderControl } from "./rack/order-control";
 import { ORDER_OPTIONS } from "./rack/order-options";
 
 // One contract (#338). A flip whose answer comes from the server leaves the
 // control it was made on inert for the whole round-trip unless the control says
-// otherwise: it renders the value it is heading for as its selected one and dims
-// itself while it waits — the control alone, never the list, which the discovery
-// table rules out in as many words.
+// otherwise: it renders the value it is heading for as its selected one and draws
+// the busy edge while it waits — the control alone, never the list — at full ink
+// (pending pattern K1: waiting never dims).
 //
 // This covered three controls until the two-lane split. The availability segment
 // went with `FilterBar` and does not navigate any more; the page header's
@@ -23,10 +22,10 @@ describe("controls with a flip in flight", () => {
     screen.getByRole("button", { name: filterCopy.order.trigger(label) });
 
   // It inherits what the sort menu had, because it is the control that absorbed
-  // it: the trigger dims and draws the busy edge along its bottom, and the
+  // it: the trigger draws the busy edge along its bottom at full ink, and the
   // chevron stays, so the rack keeps its width at both states. A button never
   // draws the crown while it waits (Hugh, 2026-11-30).
-  it("dims the rack's order trigger and draws the busy edge, keeping the chevron", () => {
+  it("draws the busy edge on the rack's order trigger at full ink, keeping the chevron", () => {
     render(
       <OrderControl
         value="new"
@@ -38,7 +37,7 @@ describe("controls with a flip in flight", () => {
     );
     const el = trigger(discoverCopy.order.somethingNew);
     expect(el.getAttribute("aria-busy")).toBe("true");
-    expect(el.style.opacity).toBe(String(PENDING_OPACITY));
+    expect(el.style.opacity).toBe("");
     expect(el.querySelector("[data-busy-edge]")).not.toBeNull();
     expect(el.querySelector("[data-pending-mark]")).toBeNull();
     expect(el.textContent).toContain("▾");

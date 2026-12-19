@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { MutationError } from "../decks/mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { BusyEdge } from "../ui/pending-mark";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { joinNames, PersonInitials, PersonName, personAttrs, PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";

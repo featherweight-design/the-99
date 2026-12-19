@@ -28,7 +28,7 @@ import { formatDeckDate } from "../../lib/decks/format";
 import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 import { PRIMARY } from "../ui/button";
 import { draftAnnouncer } from "./draft-announcer";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { useFlushBasicCounts } from "./basic-counts";
 import { commanderBackClause } from "./change-commander-banner";
 import { changeCommanderCopy } from "../../lib/copy/change-commander";

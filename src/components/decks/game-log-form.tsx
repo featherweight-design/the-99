@@ -27,7 +27,7 @@ import { PersonText, type ThirdPartyName } from "../../lib/person-name";
 import type { TablePrefill } from "../../lib/social/rule-zero-log";
 import { TableGlyph } from "../rule-zero/table-glyph";
 import { GameSeats, type YouSeat } from "./game-seats";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { PRIMARY } from "../ui/button";
 import { held as heldMark, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";

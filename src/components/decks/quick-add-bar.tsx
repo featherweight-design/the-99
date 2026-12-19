@@ -38,7 +38,7 @@ import { factsFromCandidate } from "../../lib/bracket/facts";
 import type { NoteCounts } from "../../lib/bracket/card-note";
 import type { Bracket } from "../../lib/bracket/types";
 import { cardFactName } from "../../lib/copy/card-mark";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { useAddOptimisticCard } from "./optimistic-deck";
 import { useFlushBasicCounts } from "./basic-counts";
 import { type CardSearchColumn, type CardSearchInput, SEARCH_TIMEOUT_MS, useCardSearch } from "./use-card-search";

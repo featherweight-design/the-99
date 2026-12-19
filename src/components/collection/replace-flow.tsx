@@ -737,7 +737,8 @@ export function ReplaceFlow({
               </p>
             ) : null}
             {prepareError ? (
-              <div role="alert" className="rounded-[10px] border border-[color:var(--border-strong)] border-l-[3px] border-l-[color:var(--danger)] bg-[color:var(--surface)] p-[12px_14px]">
+              // Error placement R3: "it didn't happen" is --warning, the upload banners' amber rule; --danger is for destructive presses.
+              <div role="alert" className="rounded-[10px] border border-[color:var(--border-strong)] border-l-[3px] border-l-[color:var(--warning)] bg-[color:var(--surface)] p-[12px_14px]">
                 <p className="m-0 text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{prepareError}</p>
                 <button
                   type="button"

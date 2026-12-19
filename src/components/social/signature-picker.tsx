@@ -23,7 +23,7 @@ import { listDeckFacesAction, listFacePrintingsAction, searchFaceCardsAction } f
 import { OVERFLOW_THRESHOLD } from "../cards/printing-region";
 import { SearchField } from "../ui/text-field";
 import { FadingImg } from "../ui/hydrated-art";
-import { held, waiting } from "../ui/pending-mark";
+import { held, PendingMark, waiting } from "../ui/pending-mark";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { SocialModal } from "./social-modal";
 
@@ -273,9 +273,9 @@ export function SignaturePicker({
                           <span className="truncate font-mono text-[11px] text-[color:var(--fg-faint)]">{h.typeLine}</span>
                         </span>
                         {mine ? (
-                          <span className="ml-auto flex flex-none items-center gap-[8px] pl-[8px] font-mono text-[11px] text-[color:var(--fg-muted)]">
+                          // Pending K1: the row's busy edge (the global `aria-busy` strip) is the loader, no spinner.
+                          <span className="ml-auto flex flex-none items-center pl-[8px] font-mono text-[11px] text-[color:var(--fg-muted)]">
                             {s.saving}
-                            <Spinner size={18} />
                           </span>
                         ) : many ? (
                           <span aria-hidden className="ml-auto flex flex-none items-center gap-[6px] pl-[8px] font-mono text-[11px] text-[color:var(--fg-faint)]">
@@ -309,7 +309,7 @@ export function SignaturePicker({
                         className="relative flex w-full cursor-pointer flex-col gap-[6px] border-0 bg-transparent p-0 text-left font-sans text-[13px] md:text-[12px]"
                       >
                         <Art src={t.artCropUri} framed className={`h-[95px] w-full rounded-[8px] md:h-[78px] ${cur || mine ? "outline-2 outline-offset-2 outline-[color:var(--accent)] [outline-style:solid]" : ""}`} />
-                        {mine ? <span className="absolute left-0 right-0 top-0 flex h-[95px] items-center justify-center md:h-[78px]"><Spinner size={22} /></span> : null}
+                        {/* Pending K1: the tile keeps its art and ring; the global `aria-busy` strip under it is the loader. */}
                         <span className={`truncate ${cur ? "text-[color:var(--fg)]" : "text-[color:var(--fg-body)]"}`}>{tileName(t.name)}</span>
                       </button>
                     </li>
@@ -367,8 +367,9 @@ function PrintingsScreen({
   }
   if (printings.k === "loading" || !card) {
     return (
-      <div role="status" aria-label={printings.k === "loading" ? printings.hit.name : undefined} className="flex justify-center py-[40px]">
-        <Spinner size={22} />
+      // A section waiting on an answer holds its space with the crown (`PendingMark`), never a spinner (pending K1).
+      <div role="status" aria-label={printings.k === "loading" ? printings.hit.name : undefined} className="flex justify-center py-[40px] text-[color:var(--fg-muted)]">
+        <PendingMark />
       </div>
     );
   }
@@ -465,9 +466,8 @@ function PrintingsScreen({
                 >
                   {/* Lazy: a card can have dozens of printings below the fold; the preview above stays eager. */}
                   {t.imageUri ? <FadingImg src={t.imageUri} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover" /> : null}
-                  {mine ? (
-                    <span className="absolute inset-0 flex items-center justify-center bg-[rgba(10,8,6,.45)]"><Spinner size={26} thick /></span>
-                  ) : isShown || nowGone ? (
+                  {/* Pending K1: the art stays at full ink under its ring while it saves; the global `aria-busy` strip is the loader. */}
+                  {!mine && (isShown || nowGone) ? (
                     <span
                       aria-hidden
                       className={`absolute right-[7px] top-[7px] flex h-[22px] w-[22px] items-center justify-center rounded-[5px] text-[12px] font-semibold ${nowGone ? "bg-[rgba(10,8,6,.72)] text-[color:var(--fg-body)] [border:1px_dashed_var(--fg-faint)]" : "bg-[color:var(--accent)] text-[color:var(--bg)]"}`}
@@ -496,16 +496,6 @@ function PrintingsScreen({
 /** A printing's collector number, for the set search (sets, codes or numbers). */
 function numberOf(card: FacePrintings, id: string): string {
   return card.printings.find((p) => p.scryfallId === id)?.collectorNumber ?? "";
-}
-
-function Spinner({ size, thick = false }: { size: number; thick?: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className="inline-block flex-none animate-spin rounded-full border-[color:var(--border-strong)] border-t-[color:var(--accent)] motion-reduce:animate-none"
-      style={{ width: size, height: size, borderWidth: thick ? 2.5 : 2, borderStyle: "solid" }}
-    />
-  );
 }
 
 /** A row's or tile's art crop. A deck tile is `framed` in `--border-strong`; a result row's art is not. */

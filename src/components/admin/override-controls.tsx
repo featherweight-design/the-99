@@ -99,7 +99,7 @@ export function useOverrideWrite(target: Target, context: Omit<ConfirmContext, "
     />
   );
   const failure = failed && (
-    <p role="alert" className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[12.5px] leading-[1.5] text-[color:var(--danger)]">
+    <p role="alert" className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[12.5px] leading-[1.5] text-[color:var(--warning)]">
       <span>{failed.stale ? copy.staleRefusal : failed.clerkDown ? copy.clerkDownRefusal : failed.refused ? copy.refusal : copy.saveFailed}</span>
       {!failed.refused && (
         <button type="button" onClick={() => run(failed.again)} className="border-0 bg-transparent p-0 text-[12.5px] text-[color:var(--accent-text)]">

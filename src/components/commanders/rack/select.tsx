@@ -9,7 +9,6 @@
 // same options in the accessibility tree (call 3).
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { PENDING_OPACITY } from "../pending";
 import { BUSY_HOST, BusyEdge, PendingLabel } from "../../ui/pending-mark";
 import { Chevron } from "../../ui/chevron";
 
@@ -137,7 +136,6 @@ export function RackSelect<K extends string>({
         role="radiogroup"
         aria-label={legend}
         aria-busy={pending || undefined}
-        style={{ opacity: pending ? PENDING_OPACITY : undefined }}
         className={showGlosses ? "flex flex-col gap-[6px]" : "flex gap-[6px]"}
       >
         {options.map((o, i) => {
@@ -251,7 +249,6 @@ export function RackSelect<K extends string>({
         style={{
           height: triggerHeight,
           width: triggerIcon ? triggerHeight : undefined,
-          opacity: pending ? PENDING_OPACITY : undefined,
         }}
       >
         {triggerIcon ? triggerIcon : (

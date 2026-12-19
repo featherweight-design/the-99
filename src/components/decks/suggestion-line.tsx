@@ -17,7 +17,7 @@ import { OwnershipDot } from "../ui/ownership-dot";
 import { BracketChip } from "./bracket-chip";
 import { BuyTag } from "./buy-tag";
 import { usePreviewRow } from "./hover-preview";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import type { CardActions } from "./suggestion-card";
 import { useOptimisticVerdict } from "./use-optimistic-verdict";
 import { ArtLayer } from "../ui/art-layer";

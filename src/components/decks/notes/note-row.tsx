@@ -8,7 +8,7 @@ import type { NoteView, NotesResult } from "../../../lib/decks/notes-types";
 import { serialize, toField, type Picked } from "../../../lib/decks/notes-field";
 import { DeleteConfirm, DELETE_CONFIRM_WIDTH } from "../../ui/delete-confirm";
 import { ANCHORED_PANEL_CLASS, useAnchoredPanel } from "../../ui/anchored-panel";
-import { MutationError } from "../mutation-error";
+import { MutationError } from "../../ui/mutation-error";
 import { NoteField, type DeckCardOption } from "./note-field";
 import { NoteTags } from "./note-tags";
 

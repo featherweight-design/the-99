@@ -39,7 +39,7 @@ import { momentsCopy } from "../../lib/copy/moments";
 import { useMomentAnchor } from "../moments/moments-context";
 import { TwoFacedMark } from "../cards/two-faced-mark";
 import { usePreviewRow } from "./hover-preview";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { UndoShell } from "../ui/undo-row";
 import {
   useMarkSlotSpent,

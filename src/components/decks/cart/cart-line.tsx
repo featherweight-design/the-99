@@ -19,7 +19,7 @@ import { TwoFacedMark } from "../../cards/two-faced-mark";
 import { frontFaceName } from "../../../lib/cards/faces";
 import { OtherWaysPress, usePageSpares } from "../../social/spare-markers";
 import { BAR } from "../../ui/tile-skeleton";
-import { MutationError } from "../mutation-error";
+import { MutationError } from "../../ui/mutation-error";
 
 /**
  * The line's figure as one fact for the shared tag: the priced copies' sum (audit finding 9), each

@@ -24,7 +24,7 @@ import { GhostButton, PrimaryButton } from "../ui/button";
 import { DecklistGroupHeader } from "./decklist-group-header";
 import { DecklistRow } from "./decklist-row";
 import { HoverPreviewProvider } from "./hover-preview";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { lineSentence, passBuyCount, usePassUndo } from "./provenance-line";
 import { ModalChrome, type SheetBack } from "./receipt-modal";
 import { waiting } from "../ui/pending-mark";

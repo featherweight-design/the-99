@@ -24,7 +24,7 @@ import { nearComboModal } from "../../lib/bracket/combo-modal";
 import { DECK_ADD_FALLBACK_MESSAGE } from "../../lib/decks/mutation-result";
 import { GhostButton } from "../ui/button";
 import { waiting } from "../ui/pending-mark";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { useAddOptimisticCard } from "./optimistic-deck";
 import { ComboBody, type FindingArt } from "./receipt-modal";
 import { useDeckMutation } from "./use-deck-mutation";

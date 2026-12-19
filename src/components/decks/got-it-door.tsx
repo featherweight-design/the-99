@@ -21,7 +21,7 @@ import { RECEIPT_LINK_CLASS } from "../cards/card-modal-shared";
 import { useCardDetail } from "../cards/card-detail-provider";
 import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
 import { useGotIt } from "./got-it";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 
 const LINK = "got-it-details-link";
 

@@ -30,7 +30,7 @@ This covers refusals and failures of presses and reads. Success receipts follow 
 
 ## The look
 
-- **R1. One line.** Every line under a row or field uses MutationError: sans 11/11.5, `--warning` ink, `role="alert"`, no icon, `mt-6`. Move it from `decks/` to `ui/` so that every surface uses the same one.
+- **R1. One line.** Every line under a row or field uses MutationError (`ui/mutation-error.tsx`, moved from `decks/` in the pre-launch pattern sweep): sans 11/11.5, `--warning` ink, `role="alert"`, no icon, `mt-6`.
 - **R2. One banner.** A form-level failure in a modal uses the confirm banner: an amber left rule and ⚠, with title, body and Try again.
 - **R3. One ink.** "It didn't happen" is always `--warning`, whether the server refused or the network failed. `--danger` is kept for destructive presses and their confirm wording, not for errors. Auth-form validation (sign-in, sign-up, password reasons) keeps the ink approved in its own handoff.
 - **R4. The line clears** on the next press of the same thing. A later press of something else does not clear it. It is not on a timer.
@@ -82,6 +82,8 @@ Taken from a read-only sweep of `src/components` at d38567e. Lines are approxima
 | decks/tuning-panel.tsx:1479 | Limits chips and toggles | One line under the limits box | W3 under the box is acceptable (it is the pressed control's container); keep it |
 | decks/decklist.tsx:969,1282 | Sweep, keep all, undo from the auto banner | Grey line at the top of the list | W3 under the banner if it stays, else W4; R3 ink |
 
-Look fixes (R1/R3): ui/delete-confirm.tsx:83 and its copies (shelf-menu, spine-mobile, partner-add-confirm, change-commander-sheet, precon-link-dialogs, start-precon), spine-desktop.tsx:669, guided-run-view.tsx:139,229, collection/confirm-modal.tsx:183, commanders/commander-undo-row.tsx:17, admin `ERROR`, whats-new and invite-new 12.5px lines, stand-in-limit.tsx:191, decklist.tsx:969, replace-flow.tsx:734, and copy-editor/tray.tsx:97 all move to MutationError or the confirm banner. The errors in revert-confirm.tsx:301, history-list, signature-picker, synopsis-overview and rule-zero change-deck are drawn in body ink and need the warning ink.
+Look fixes (R1/R3): ui/delete-confirm.tsx:83 and its copies (shelf-menu, spine-mobile, partner-add-confirm, change-commander-sheet, precon-link-dialogs, start-precon), spine-desktop.tsx:669, guided-run-view.tsx:139,229, commanders/commander-undo-row.tsx:17, whats-new and invite-new 12.5px lines, stand-in-limit.tsx:191, decklist.tsx:969, and copy-editor/tray.tsx:97 all move to MutationError or the confirm banner. The errors in revert-confirm.tsx:301, history-list, signature-picker, synopsis-overview and rule-zero change-deck are drawn in body ink and need the warning ink.
+
+Done in the pre-launch pattern sweep (2026-12-19): collection `confirm-modal`, `short-deck-chooser` and `short-deck-warning` lines are MutationError; the `replace-flow` prepare banner takes the amber rule; admin error lines (`ERROR` in account-page, invites-section (and gift-form, which imports it), group-editor, and the role="alert" lines in override-controls, launch-email-card, email-preview-card, flyer-launch-date, flyer-launch-csv, flyer-new-form, flyer-revoke-modal, invite-tree, group-delete, setting-dialog) are `--warning` ink. Kill and destructive inks in admin stay `--danger`. Still drawing a failure line in `--danger` (R3, not yet swept): `decks/arrange-decks.tsx` `copy.failed`, `home/feed-offer.tsx` `feedCopy.news.failed`, `decks/guided/guided-run-line.tsx` `copy.refused`, `decks/precons/upgrade/wait-view.tsx` `copy.failed.line`.
 
 W4 copy (R7): most SocialToast refusals say "We couldn't save that…" without naming the thing. Design owes those strings.

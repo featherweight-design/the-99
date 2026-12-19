@@ -5,7 +5,7 @@
 //
 // The email: Send checks the address's SHAPE only (E1, `isEmailShape`), and once the error is shown it is checked
 // again as they type. Send is outlined until the shape holds, then filled (E2). In flight (E3) the field is locked,
-// the QR press is held, and Send reads `Sending…`; Escape still closes, and the send carries on. Every send that
+// the QR press is held, and Send keeps its word with the busy edge (pending K2; `Sending…` is its spoken name only); Escape still closes, and the send carries on. Every send that
 // reached the server answers the one way, `Invitation sent` (E4), in a box that replaces the form, with `Invite
 // someone else` (an empty field again) unless that was the last invite (E5). `failed`, `off` and a throw are the
 // toast with Try again, the typed address kept (E6). `out` (a race with another tab) redraws the page, whose count
@@ -238,25 +238,23 @@ export function InviteNew({
                 setEmail(e.target.value);
                 if (bad) setBad(!isEmailShape(e.target.value));
               }}
-              className={`h-[48px] min-w-0 px-[12px] text-[16px] md:h-[40px] md:flex-1 md:rounded-[6px] [@media(pointer:fine)]:md:text-[14px] focus:border-[color:var(--accent)] ${bad ? "!border-[color:var(--danger)]" : ""} ${sending ? "text-[color:var(--fg-muted)]" : ""}`}
+              className={`h-[48px] min-w-0 px-[12px] text-[16px] md:h-[40px] md:flex-1 md:rounded-[6px] [@media(pointer:fine)]:md:text-[14px] focus:border-[color:var(--accent)] ${bad ? "!border-[color:var(--danger)]" : ""}`}
             />
             <button
               type="submit"
+              // Pending K1/K2: Send keeps its label and its pressed fill; the global `aria-busy` strip is the loader, and
+              // "Sending…" is its spoken name. The field it reads stays at full ink, read-only (K7).
               aria-disabled={sending || qrPending || undefined}
+              aria-busy={sending || undefined}
+              // The visible word stays in the name (label-in-name), the waiting after it.
+              aria-label={sending ? `${t.send}, ${t.sending}` : undefined}
               className={`order-2 h-[48px] w-full flex-none cursor-pointer rounded-[8px] px-[16px] font-sans text-[15px] md:order-1 md:mt-0 md:h-[40px] md:w-auto md:rounded-[6px] md:text-[13px] ${
                 sending ? "mt-[12px] border-0 bg-[color:var(--accent-strong)] font-semibold text-[color:var(--bg)]"
                   : shaped ? "mt-[12px] border-0 bg-[color:var(--accent)] font-semibold text-[color:var(--bg)]"
                   : "mt-[8px] bg-transparent font-medium text-[color:var(--fg-muted)] [border:1px_solid_var(--border-strong)] md:font-semibold"
               }`}
             >
-              {/* Both labels share one grid cell, so the button is as wide as the longer of the two whichever shows: "Sending…"
-                  is the shorter word, and a button sized by its label shrank as the press began (the drawn button keeps
-                  its size, E3). The hidden one is `aria-hidden` (jsdom and older readers ignore the class alone) and
-                  `invisible`, so it is neither read nor seen. */}
-              <span className="grid">
-                <span data-send-label aria-hidden={sending ? undefined : true} className={`col-start-1 row-start-1 ${sending ? "" : "invisible"}`}>{t.sending}</span>
-                <span data-send-label aria-hidden={sending ? true : undefined} className={`col-start-1 row-start-1 ${sending ? "invisible" : ""}`}>{t.send}</span>
-              </span>
+              {t.send}
             </button>
             {/* Phone: under the field, above Send. Desktop: under the field+Send row, above the hint. */}
             {bad ? <p id={`${id}-err`} role="alert" className="order-1 m-0 mt-[8px] text-[12.5px] leading-[1.45] text-[color:var(--danger)] md:order-2 md:basis-full">{t.notAnEmail}</p> : null}

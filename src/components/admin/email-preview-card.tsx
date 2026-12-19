@@ -20,7 +20,7 @@ const LINE = "m-0 px-[14px] pb-[12px] text-[12.5px] leading-[1.5] md:px-[16px]";
 
 export function EmailPreviewCard() {
   const [pending, setPending] = useState(false);
-  const [line, setLine] = useState<{ lines: string[]; danger: boolean } | null>(null);
+  const [line, setLine] = useState<{ lines: string[]; alert: boolean } | null>(null);
 
   async function send() {
     if (pending) return;
@@ -29,7 +29,7 @@ export function EmailPreviewCard() {
       setLine(lineFor(await sendEmailPreviews()));
     } catch (e) {
       captureClientError("admin.email-preview", e);
-      setLine({ lines: [copy.refused.failed], danger: true });
+      setLine({ lines: [copy.refused.failed], alert: true });
     } finally {
       setPending(false);
     }
@@ -49,7 +49,7 @@ export function EmailPreviewCard() {
         </span>
       </div>
       {line && (
-        <p role={line.danger ? "alert" : "status"} data-testid="email-preview-line" className={`${LINE} ${line.danger ? "text-[color:var(--danger)]" : "text-[color:var(--fg-muted)]"}`}>
+        <p role={line.alert ? "alert" : "status"} data-testid="email-preview-line" className={`${LINE} ${line.alert ? "text-[color:var(--warning)]" : "text-[color:var(--fg-muted)]"}`}>
           <CopyLines lines={line.lines} />
         </p>
       )}

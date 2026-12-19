@@ -9,7 +9,7 @@ import Link from "next/link";
 import { colorWords } from "../../lib/copy/color-labels";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { FitDeck, FitsRead } from "../../lib/swaps/fits";
-import { MutationError } from "../decks/mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { held, waiting } from "../ui/pending-mark";
 import { PreviewButton } from "../ui/preview-button";
 import { ArtLayer } from "../ui/art-layer";

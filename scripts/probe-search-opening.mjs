@@ -1,5 +1,5 @@
 // Search follow-ups R12 (Q19, Q20): a tool row's mark is 28px in a 48px tile on the phone and 24px in 40px from md, and a
-// press keeps the search up in its Opening state (ring, spinner, `Opening {name}…`, other rows dimmed and inert, the bar
+// press keeps the search up in its Opening state (the row's busy edge, `Opening {name}…` spoken, other rows at full ink and inert, the bar
 // running) until the page commits, at 390 from the sheet and 1300 from Home's popover. Esc closes it and the page still
 // arrives; a page that never commits restores the row and raises the toast.
 //
@@ -110,11 +110,13 @@ async function run(page, wide, tag) {
     { timeout: 3_000 },
   ).then(() => true, () => false);
   report(`${tag} a press keeps the search up with the row Opening`, opening);
+  // Pending K1/K2: the foot keeps its words (Opening is only spoken), the row draws the busy edge, nothing dims.
   const foot = (await row().locator("span.font-mono").last().innerText()).replace(/\s*›$/, "").trim();
-  report(`${tag} the foot reads "Opening ${name}…"`, foot === `Opening ${name}…`, foot);
-  report(`${tag} the row's tile is a spinner`, (await row().locator("[data-ask-spin]").count()) === 1);
+  report(`${tag} the foot keeps its words`, !foot.startsWith("Opening"), foot);
+  report(`${tag} the row is aria-busy with the busy edge`, (await row().getAttribute("aria-busy")) === "true" && (await row().locator("[data-busy-edge]").count()) === 1);
+  report(`${tag} the row names Opening ${name}… to a screen reader`, ((await row().getAttribute("aria-label")) ?? "").includes(`Opening ${name}…`));
   const others = await scope.locator("[data-ask-tool]:not([data-ask-pending])").evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity));
-  report(`${tag} the other rows dim to 45%`, others.length === 0 || others.every((o) => Math.abs(Number(o) - 0.45) < 0.02), others.join(","));
+  report(`${tag} the other rows keep full ink`, others.every((o) => Number(o) === 1), others.join(","));
   report(`${tag} the listbox is aria-busy`, (await scope.locator('[role="listbox"][aria-busy="true"]').count()) === 1);
   report(`${tag} the progress bar runs`, (await page.locator(".anim-search-progress").count()) >= 1);
   report(`${tag} the navigation is held`, hold.held() >= 1, `${hold.held()} held`);

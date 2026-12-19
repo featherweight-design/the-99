@@ -13,7 +13,7 @@ import { TOUCH_HIT } from "../ui/touch-hit";
 import { useState } from "react";
 import { keepAutoCard } from "../../app/decks/actions";
 import { recommendationsCopy } from "../../lib/copy/recommendations";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { useKeepOptimisticCard } from "./optimistic-deck";
 import { useDeckMutation } from "./use-deck-mutation";
 

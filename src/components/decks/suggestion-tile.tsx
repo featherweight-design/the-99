@@ -30,7 +30,7 @@ import type { Bracket } from "../../lib/bracket/types";
 import type { NoteCounts } from "../../lib/bracket/card-note";
 import { CardDetailTrigger, type Sibling } from "../cards/card-detail-provider";
 import { comboClauseSpoken } from "../cards/combo-clause";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { useAddOptimisticCard } from "./optimistic-deck";
 import { useDeckMutation } from "./use-deck-mutation";
 import { FadingImg } from "../ui/hydrated-art";

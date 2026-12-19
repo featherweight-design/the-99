@@ -147,6 +147,9 @@ describe("TableBody", () => {
     const peter = seatOf("Peter");
     expect(peter.dataset.state).toBe("unread");
     expect(within(peter).getByTestId("seat-wait")).toHaveTextContent(copy.seat.readingNow);
+    // Pending K1: the busy edge is its loader, no spinner.
+    expect(within(peter).getByTestId("seat-wait").querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(peter.querySelector(".animate-spin")).toBeNull();
     expect(headline()).toHaveTextContent("Reading Peter’s deck…");
   });
 

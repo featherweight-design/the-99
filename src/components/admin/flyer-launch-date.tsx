@@ -99,7 +99,7 @@ export function FlyerLaunchDate({ saved: initial }: { saved: string | null }) {
         )}
       </span>
       {failed && (
-        <p role="alert" className="m-0 -mt-[2px] mb-[2px] text-[13px] text-[color:var(--danger)] md:col-span-full">
+        <p role="alert" className="m-0 -mt-[2px] mb-[2px] text-[13px] text-[color:var(--warning)] md:col-span-full">
           {adminCopy.setting.saveFailed}
         </p>
       )}

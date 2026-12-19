@@ -22,7 +22,7 @@ import { OwnershipDot } from "../ui/ownership-dot";
 import { BracketChip } from "./bracket-chip";
 import { BuyTag } from "./buy-tag";
 import { usePreviewRow } from "./hover-preview";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { ArtLayer } from "../ui/art-layer";
 import { SteadyLabel } from "../ui/steady-label";
 

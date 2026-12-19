@@ -46,7 +46,7 @@ import { BuyTag } from "./buy-tag";
 import { CardDetailTrigger, cardDetailCopy, type Sibling } from "../cards/card-detail-provider";
 import { TwoFacedMark } from "../cards/two-faced-mark";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
-import { MutationError } from "./mutation-error";
+import { MutationError } from "../ui/mutation-error";
 import { usePendingChange } from "./pending-change";
 import { UndoTile } from "./deck-card-undo-tile";
 import {

@@ -11,7 +11,7 @@ import { downloadTextFile } from "../../lib/decks/download";
 // text button as Clear, 32 tall on the desktop and 44 on a phone). The file is built on the server, which names it by the
 // UTC day, so this only saves what came back; the caller draws it only when the list holds an address.
 //
-// A press that saves nothing says why (small items 9, CSV-Failed.dc.html F1 to F7): a danger line under the card's top
+// A press that saves nothing says why (small items 9, CSV-Failed.dc.html F1 to F7): a warning line (error placement R3) under the card's top
 // row, so the state lives in `useLaunchCsv` and the card places the button and the line apart. `failed` (the server could
 // not build the file) and `off` (the trial switched off) draw a line with no retry, since the same press would end the
 // same way; a thrown call (a lost reply, or the admin check refusing) draws the lost line and Try again. The button holds
@@ -89,14 +89,14 @@ const FAILURE_LINE: Record<LaunchCsvFailure, string> = {
   lost: flyerAdminCopy.csvLost,
 };
 
-/** The failure line under the launch card's top row (CSV-Failed `.al9`): 12.5/1.5 danger ink, Try again on lost only. */
+/** The failure line under the launch card's top row (CSV-Failed `.al9`): 12.5/1.5 --warning ink (error placement R3), Try again on lost only. */
 export function FlyerLaunchCsvAlert({ csv }: { csv: LaunchCsv }) {
   if (!csv.failure) return null;
   return (
     <p
       role="alert"
       data-testid="launch-csv-failure"
-      className="m-0 flex flex-wrap items-baseline gap-x-[10px] gap-y-[2px] px-[12px] pb-[12px] text-[12.5px] leading-[1.5] text-[color:var(--danger)] md:px-[14px]"
+      className="m-0 flex flex-wrap items-baseline gap-x-[10px] gap-y-[2px] px-[12px] pb-[12px] text-[12.5px] leading-[1.5] text-[color:var(--warning)] md:px-[14px]"
     >
       <span>{FAILURE_LINE[csv.failure]}</span>
       {csv.failure === "lost" && (

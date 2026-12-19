@@ -97,7 +97,7 @@ function SettingDialog({ kind, title, onClose }: { kind: SettingKind; title: str
               {copy.note}
               <input name="note" maxLength={500} autoComplete="off" className={FIELD} />
             </label>
-            {message && <p role="alert" className="m-0 text-[13px] text-[color:var(--danger)]">{message}</p>}
+            {message && <p role="alert" className="m-0 text-[13px] text-[color:var(--warning)]">{message}</p>}
           </div>
           <div className="mt-[6px] flex flex-none flex-col-reverse gap-[10px] md:flex-row md:justify-end">
             <button type="button" onClick={() => {

@@ -1,5 +1,5 @@
-// MutationError — in-place reason a deck mutation was refused.
-// Warning amber var(--warning), matching §Degraded Suggestions Banner.
+// MutationError — the one line under a row or field that says a press or a write did not happen (error placement R1):
+// `--warning` ink (R3), role="alert", no icon. It lives in ui/ so every surface draws the same line.
 
 interface MutationErrorProps {
   message: string;

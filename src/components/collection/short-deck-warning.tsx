@@ -16,6 +16,7 @@ import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { gotItCopy } from "../../lib/copy/i-got-it";
 import { formatShortDeckDate } from "../../lib/decks/format";
 import { held, waiting } from "../ui/pending-mark";
+import { MutationError } from "../ui/mutation-error";
 
 type DeckRow = { deckId: string; deckName: string; cards: { oracleId: string; cardName: string; short: number; facts?: ShortFacts }[]; short: number };
 
@@ -219,11 +220,8 @@ export function ShortDeckWarning({
             : f.left >= 2 ? c.facts.reasonLeft(joinNames(keepers), f.left, shortNames, cardName0) : null;
           return text ? <p className="m-0 flex-none text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{text}</p> : null;
         })() : null}
-        {error ? (
-          <p role="alert" className="m-0 flex-none text-[13px] text-[color:var(--danger)]">
-            {error}
-          </p>
-        ) : null}
+        {/* Error placement R1/R3: the shared line in --warning. */}
+        {error ? <MutationError message={error} /> : null}
         </div>
         {/* `mt-auto`: in a host that gives the warning a fixed column (the revert confirmation), the
             buttons sit at its foot however short the list. Elsewhere it is 0, and the 4px is padding. */}

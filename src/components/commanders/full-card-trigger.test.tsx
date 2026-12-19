@@ -230,11 +230,10 @@ describe("FullCardTrigger placement", () => {
     expect(plate.className).toContain("border-[color:var(--border-strong)]");
   });
 
-  // The plate is opaque in every state, including while the fetch runs. Dimming
-  // the button would composite it at 55% over the crop and put the icon back on
-  // uncontrolled art — with no top scrim left to catch it — which would undo the
-  // argument that lets the scrim go.
-  it("dims the glyph while pending and never the plate", async () => {
+  // The plate is opaque in every state, including while the fetch runs, and
+  // nothing on it dims (pending pattern K1): the busy edge along the plate's
+  // foot is the loader.
+  it("draws the busy edge on the plate while pending and dims nothing", async () => {
     let release: (card: BrowseCard) => void = () => {};
     render(
       <CardDetailProvider
@@ -251,7 +250,8 @@ describe("FullCardTrigger placement", () => {
     expect(pill.getAttribute("aria-busy")).toBe("true");
     expect(pill.style.opacity).toBe("");
     expect(plate.style.opacity).toBe("");
-    expect((plate.firstElementChild as HTMLElement).style.opacity).not.toBe("");
+    expect((plate.firstElementChild as HTMLElement).style.opacity).toBe("");
+    expect(plate.querySelector("[data-busy-edge]")).not.toBeNull();
     await act(async () => {
       release(ATRAXA);
     });
