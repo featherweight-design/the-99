@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { findings, type Finding } from "../../lib/bracket/findings";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
@@ -88,25 +88,26 @@ function FindingItem({
       data-state={finding.state}
       className={
         // Desktop: one 1px `--border-strong` box on all four sides for every tile, zero or not (the
-        // verdict frames draw `border:1px solid var(--border-strong)`); a zero is dimmed through its
-        // content, never its border. The phone's rows divide with a bottom `--border` rule.
+        // verdict frames draw `border:1px solid var(--border-strong)`); a zero is quietened through its
+        // content's ink (K8 O3: no opacity), never its border. The phone's rows divide with a bottom `--border` rule.
         // A bare `border-b` also paints `border-color: var(--b)` (the mana palette) on all four sides,
         // and `md:last:border-b` repainted it over the tile's own color. Wherever the base rule has to
         // come back at `md`, bring only the WIDTH (`border-b-[1px]`), never the bare utility.
         "flex flex-col border-b border-b-[color:var(--border)] last:border-b-0 "
         + "md:rounded-[9px] md:border md:border-[color:var(--border-strong)] md:last:border-b-[1px] md:bg-[color:var(--surface)] md:gap-[7px] md:px-[14px] md:py-[12px] "
         + (quiet
-          ? "px-[13px] py-[11px] max-md:opacity-50 "
+          ? "px-[13px] py-[11px] "
           : "px-[13px] pt-[11px] ")
       }
     >
       <div className="flex flex-wrap items-center gap-x-[10px] gap-y-[7px] md:gap-x-[7px]">
-        {/* The mark and the figure dim together on desktop; on the phone the whole row does. */}
-        <span className={"flex items-center gap-[10px] md:gap-[7px]" + (empty ? " md:opacity-50" : "")}>
+        {/* A zero (K8 O3): the mark draws in the muted ink instead of its colour (its glow follows `--fact`), and the
+            figure drops to the muted ink. Nothing is translucent. */}
+        <span className="flex items-center gap-[10px] md:gap-[7px]" style={empty ? ({ "--fact": "var(--fg-muted)" } as CSSProperties) : undefined}>
           <FindingMark id={finding.id} />
           <span
             className="font-mono font-semibold leading-none text-[15px] md:text-[19px]"
-            style={{ color: empty ? "var(--fg-faint)" : "var(--fg)" }}
+            style={{ color: empty ? "var(--fg-muted)" : "var(--fg)" }}
           >
             {finding.count}
           </span>

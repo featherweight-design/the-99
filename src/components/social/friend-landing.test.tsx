@@ -99,6 +99,8 @@ describe("the arrival", () => {
     expect(screen.queryByTestId("friend-card-front")).toBeNull();
     expect(title()).toBe(heading);
     expect(screen.getByTestId("friend-card-back").className.includes("grayscale")).toBe(dim);
+    // K8 O2: out is grey and dashed, never translucent.
+    expect(screen.getByTestId("friend-card-back").className).not.toMatch(/opacity-/);
     expect(screen.getByRole("link", { name: L.toFriends }).getAttribute("href")).toBe("/friends");
   });
 

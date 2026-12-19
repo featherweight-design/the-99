@@ -33,7 +33,7 @@ kamigawa token block of `src/app/globals.css`.
 | `#C6533F` | `--danger` |
 | `#E07A66` | no token (error-line text; nearest is `--danger`; shipped field-error token to be matched) |
 | `#F4F5F8` | no token (QR light plate; the shipped friend-link plate's value) |
-| `#8E929E` | no token (expired QR plate) |
+| `#8E929E` | retired 2026-12-19: the expired QR draws no plate (K8 O2) |
 | `#14151B` | no token (card-back outer face) |
 | `rgba(14,15,20,.72)` | scrim: `--bg` at 72% |
 | IBM Plex Sans | `--font-sans` |
@@ -573,8 +573,7 @@ Shipped friend-link sheet/dialog, unchanged except the ‹ back in the header.
 | grid `.qr` | 29 × 7px columns, auto-rows 7px | 29 × 6px columns, auto-rows 6px (206px plate) |
 | dark module | `--bg` | `--bg` |
 | role / label | img, "Invite QR code" | same |
-| expired `.dead` background | `#8E929E` | `#8E929E` |
-| expired `.dead .qr` | opacity .28; filter grayscale(1) | same |
+| expired `.dead` (K8 O2, 2026-12-19) | no plate, no code: an empty 245×245 slot, `1.5px dashed var(--border-dashed)`, radius 15, holding EXPIRED in `--fg-muted` | 216×216, same |
 
 ### EXPIRED chip `.chip` (Q4)
 | Property | Mobile | Desktop |
@@ -705,7 +704,7 @@ No transitions or animations are specified on these boards beyond the sheet/dial
 | Q1 | Show an invite QR pressed (or re-shown while live) | Ring in `--accent` at remaining share, plate, (desktop caption), timer `mm:ss left`, meta, Done; count `N invites left · 1 held by this QR` | expiry time, invites left |
 | Q2 | Live QR with under 1 minute left | Ring and timer in `--warning`; nothing else changes | remaining < 60s |
 | Q3 | Newcomer sends their code (claim) | Plate replaced by `.sent` with tilted card back, ✓ Invitation sent, sentence; Done; count `· 1 waiting` | claim event |
-| Q4 | QR reached 15:00 unused | Ring empty, plate `.dead` greyed under EXPIRED chip, expired sentence, Make a new QR (filled, the one press); count back up, no held span | expired |
+| Q4 | QR reached 15:00 unused | Empty dashed slot holding EXPIRED, no code (K8 O2), expired sentence, Make a new QR (filled, the one press); count back up, no held span | expired |
 | Q5 (phone only) | Make a new QR pressed | Fresh token, full ring (100%), timer 15:00 | new token |
 | C1 | Desktop /friends; invites left with one waiting | Count line under Add a friend, right-aligned: `2 invites left` + `· 1 waiting` (`--fg-body`) | invites left, waiting count |
 | C2 | Desktop /friends; 0 invites | `Out of invites` in `--fg-faint`; press stays live | invites left = 0 |

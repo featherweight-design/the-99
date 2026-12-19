@@ -77,6 +77,9 @@ const LABEL = "font-mono text-[10px] font-medium uppercase tracking-[.12em] text
 const NOTE = "m-0 font-mono text-[11px] leading-[1.5]";
 const CELL = "flex min-w-0 flex-col gap-[8px] px-[14px] py-[14px] md:px-[16px] [border-left:1px_solid_var(--border)] first:[border-left:0]";
 const TILE = "relative block w-full overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-sunken)]";
+/** A card that is out of the trade (K8 O1): never translucent; a dashed edge, and its name struck in the muted ink. */
+const OUT_EDGE = "![border-style:dashed] !border-[color:var(--border-dashed)]";
+const STRUCK = "text-[color:var(--fg-muted)] line-through";
 const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--accent)]";
 const LINE = "m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]";
 const LINK = "inline-flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent p-0 font-sans text-[13px] font-medium md:min-h-[36px]";
@@ -103,16 +106,17 @@ export function TradeCardPress({ card, className, ariaLabel, as = "img", childre
 
 function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
   const out = card.change === "removed" || card.gone;
-  // A gone card is marked on the card (faded, the ⊘ badge), not by a caption under it.
+  // A gone card is marked on the card (grey art, a dashed edge, the ⊘ badge), not by a caption under it.
   const note = card.gone ? null : card.change === "added" ? t.added : card.change === "removed" ? t.removed : card.agreed ? t.agreed : null;
   const ink = card.change === "added" ? "text-[color:var(--accent-text)]" : card.agreed ? "text-[color:var(--success)]" : "text-[color:var(--fg-faint)]";
   const aria = [card.name, card.notLegal ? deckNoticesCopy.card.spoken : null, card.gone ? t.gone : note].filter(Boolean).join(", ");
   return (
     <li data-testid="trade-card" data-change={card.change} data-gone={card.gone ? "" : undefined} className={`flex ${CARD_W} flex-none flex-col gap-[5px]`}>
       <span className="relative block">
-        <TradeCardPress card={card} ariaLabel={aria} className={`${TILE} ${card.change === "added" ? RING : ""} ${out ? "opacity-50" : ""}`}>
-          {card.imageUri ? <HydratedImg eager src={card.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : (
-            <span aria-hidden className="absolute inset-0 flex items-center justify-center p-[6px] text-center text-[10px] font-semibold leading-[1.25] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">{card.name}</span>
+        <TradeCardPress card={card} ariaLabel={aria} className={`${TILE} ${card.change === "added" ? RING : ""} ${out ? OUT_EDGE : ""}`}>
+          {/* Out (K8 O1): the art keeps full strength, greyed; the edge goes dashed; a name drawn in place of art is struck. */}
+          {card.imageUri ? <HydratedImg eager src={card.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${out ? "grayscale" : ""}`} /> : (
+            <span aria-hidden className={`absolute inset-0 flex items-center justify-center p-[6px] text-center text-[10px] font-semibold leading-[1.25] [overflow-wrap:anywhere] ${out ? STRUCK : "text-[color:var(--fg-body)]"}`}>{card.name}</span>
           )}
         </TradeCardPress>
         {card.gone ? (
@@ -207,12 +211,13 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
           return (
             <li key={`${c.oracleId}${c.change ?? ""}`} data-testid="trade-list-row" className="flex items-center gap-[10px] [border-top:1px_solid_var(--border)] py-[8px] first:border-t-0">
               <TradeCardPress card={c} as="plain" ariaLabel={`${c.name}${notLegalSpoken(c.notLegal)}`} className="flex min-w-0 flex-1 items-center gap-[10px]">
-              <span aria-hidden className={`relative block w-[28px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] md:w-[26px] ${c.change === "added" ? RING : ""} ${out ? "opacity-50" : ""}`}>
-                {c.imageUri ? <HydratedImg src={c.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : null}
+              <span aria-hidden className={`relative block w-[28px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] md:w-[26px] ${c.change === "added" ? RING : ""} ${out ? OUT_EDGE : ""}`}>
+                {c.imageUri ? <HydratedImg src={c.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${out ? "grayscale" : ""}`} /> : null}
               </span>
-              <span className={`flex min-w-0 flex-1 flex-col ${out ? "opacity-50" : ""}`}>
+              {/* Out (K8 O1): the name struck in the muted ink; the type line and the note keep their own. */}
+              <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex min-w-0 items-center gap-[6px]">
-                  <span className="truncate text-[13.5px] leading-[1.35] text-[color:var(--fg)]">{c.name}</span>
+                  <span className={`truncate text-[13.5px] leading-[1.35] ${out ? STRUCK : "text-[color:var(--fg)]"}`}>{c.name}</span>
                   {/* Not legal in Commander (banned mark handoff, C4), after the name; the press's label says it. */}
                   {c.notLegal ? <span aria-hidden className="flex"><NotLegalMark ground="--surface-sunken" /></span> : null}
                 </span>

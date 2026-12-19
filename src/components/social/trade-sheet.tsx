@@ -483,9 +483,10 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                   return (
                     <li key={line.oracleId} data-testid="trade-pick-tile" className="flex min-w-0 flex-col">
                       {/* Card, then the press 10px under it (clear of the picked ring), so every row's presses line up. */}
-                      <TradeCardPress card={line} as="plain" ariaLabel={`${line.name}${notLegalSpoken(line.notLegal)}`} className={`${TILE_BOX} ${inTrade ? RING : ""}`}>
-                        {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${locked ? "opacity-50" : ""}`} /> : (
-                          <span className="absolute inset-0 flex items-center justify-center p-[6px] text-center text-[11px] font-semibold leading-[1.25] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">{line.name}</span>
+                      <TradeCardPress card={line} as="plain" ariaLabel={`${line.name}${notLegalSpoken(line.notLegal)}`} className={`${TILE_BOX} ${inTrade ? RING : ""} ${locked ? "![border-style:dashed] !border-[color:var(--border-dashed)]" : ""}`}>
+                        {/* Every copy promised (K8 O1): the art keeps full strength, greyed, inside a dashed edge; the Promised label says why. */}
+                        {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${locked ? "grayscale" : ""}`} /> : (
+                          <span className={`absolute inset-0 flex items-center justify-center p-[6px] text-center text-[11px] font-semibold leading-[1.25] [overflow-wrap:anywhere] ${locked ? "text-[color:var(--fg-muted)] line-through" : "text-[color:var(--fg-body)]"}`}>{line.name}</span>
                         )}
                         <TilePrice cents={price} />
                       </TradeCardPress>

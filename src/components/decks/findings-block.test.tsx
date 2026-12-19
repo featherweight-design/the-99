@@ -80,6 +80,9 @@ describe("a finding", () => {
     expect(empty.dataset.state).toBe("empty");
     expect(within(empty).queryByRole("button")).toBeNull();
     expect(within(empty).getByText(copy.findings.empty)).toBeTruthy();
+    // K8 O3: a zero is quietened through its ink (the mark through --fact), never opacity.
+    expect((empty.querySelector("[style*='--fact']") as HTMLElement).style.getPropertyValue("--fact")).toBe("var(--fg-muted)");
+    expect(empty.outerHTML).not.toMatch(/opacity-50/);
   });
 
   // jsdom computes no styles, so the class list is the property: every desktop tile carries the

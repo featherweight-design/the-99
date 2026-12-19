@@ -27,7 +27,6 @@ const ALLOWED = [
   ["src/components/rule-zero/table-game.tsx", "[&_img]:opacity-", "seat art (content art)"],
   ["src/components/rule-zero/table-your-game.tsx", "[&_img]:opacity-", "seat art on a log tile (content art)"],
   ["src/components/social/pod-card.tsx", "blur(34px)", "blurred art wash (decorative)"],
-  ["src/components/social/invite-qr.tsx", "opacity-[.28]", "expired QR (content that is out, K8; decision pending)"],
   ["src/components/home/home-tracker-card.tsx", "opacity-[.28]", "card art wash (decorative)"],
   ["src/components/home/lead-story.tsx", "opacity-[.28]", "card art wash (decorative)"],
   ["src/components/rule-zero/home-table-card.tsx", "opacity-[.28]", "card art wash (decorative)"],

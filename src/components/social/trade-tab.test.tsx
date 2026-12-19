@@ -139,6 +139,13 @@ describe("many cards on one side (addendum many-cards)", () => {
     expect(screen.queryByTestId("trade-remove")).toBeNull();
   });
 
+  it("draws a taken-out card out (K8 O1): dashed edge, never translucent", () => {
+    const cards = [{ ...many(1)[0], oracleId: "out", name: "Out", change: "removed" as const }];
+    const { container } = render(<TradeBox {...box({ state: "theirs", fromYou: cards })} />);
+    expect(container.innerHTML).toContain("border-[color:var(--border-dashed)]");
+    expect(container.innerHTML).not.toMatch(/opacity-50/);
+  });
+
   it("closes the list when its side empties", () => {
     const { rerender } = render(<TradeBox {...box({ state: "draft", fromThem: many(5), onRemove: vi.fn() })} />);
     fireEvent.click(screen.getByTestId("trade-more"));

@@ -120,13 +120,16 @@ describe("JoinFlow for a flyer code", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: flyerJoinCopy.launchedTitle })).toBeTruthy());
   });
 
-  it("E3: the dimmed back, and the press goes to sign-up", () => {
+  it("E3: the out back (grey, dashed, never translucent), and the press goes to sign-up", () => {
     draw({ kind: "launched" });
     expect(screen.getByRole("heading", { name: flyerJoinCopy.launchedTitle })).toBeTruthy();
     expect(screen.getByText(flyerJoinCopy.launchedBody)).toBeTruthy();
     const press = screen.getByRole("link", { name: flyerJoinCopy.launchedPress });
     expect(press.getAttribute("href")).toBe("/sign-up");
-    expect(screen.getByTestId("friend-card-back").className).toContain("opacity-50");
+    const back = screen.getByTestId("friend-card-back").className;
+    expect(back).toContain("grayscale");
+    expect(back).toContain("outline-dashed");
+    expect(back).not.toMatch(/opacity-/);
     expect(screen.queryByLabelText(joinCopy.emailLabel)).toBeNull();
   });
 
