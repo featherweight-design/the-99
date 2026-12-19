@@ -39,6 +39,7 @@ describe("loadMaybeCards", () => {
   it("keeps the catalog's picture when the chain answers nothing (its failed read)", async () => {
     chainArt.mockResolvedValue(new Map());
     const cards = await loadMaybeCards("user", "deck", "manapool");
+    expect(chainArt).toHaveBeenCalledTimes(1);
     expect(cards.map((c) => c.imageUri)).toEqual(["catalog-sol.jpg", "catalog-tam.jpg"]);
   });
 });

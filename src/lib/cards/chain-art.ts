@@ -12,7 +12,7 @@ import { loadOpeningArt } from "./opening-printing";
  * the catalog representative it already holds (`cards.image_uri`).
  *
  * ONE RULE FOR A SURFACE THAT DRAWS A CARD WITHOUT OPENING IT: Suggested changes, Proposed cuts, the
- * stand-ins sheet and Improve my mana's staples call this. The Top-off list shows only cards NOT in the deck, which have no deck pick, so
+ * stand-ins sheet, Improve my mana's staples and the Maybeboard call this. The Top-off list shows only cards NOT in the deck, which have no deck pick, so
  * `resolveOwnedPrintings` is already their whole chain; the deck page overlays it on the candidates it
  * hands the list (`readSynergyCards` carries the catalog's printing). `cards.image_uri` is oracle-level,
  * one arbitrary printing per card, so a hover preview that read it showed a different printing from the
