@@ -61,14 +61,13 @@ Taken from a read-only sweep of `src/components` at d38567e. Lines are approxima
 | social/trade-sheet.tsx:129,170,175 | Trade sheet presses, open read | Toast in ModalChrome | W1 |
 | home/answer-sheet.tsx:144 | Clear request | Toast over the sheet | W1 |
 | social/friend-head.tsx:50; friends-view.tsx:384 | Remove friend confirm | Toast over the open confirm | W1 |
-| social/friends-view.tsx:365; home/signature-ask.tsx:45 | Signature picker Save | Toast | W1 |
-| social/invite-sheet.tsx:120,140; invite-new.tsx:134,151; friend-link-sheet.tsx:112; press-wait.ts:79; friends-view.tsx:419; use-add-friend.tsx:221 (`sheetSay`) | QR, email, link reset or create in sheets | Toast over the sheet | W1 (W2 for the email field) |
+| social/friend-link-sheet.tsx:112 (friends-view.tsx `toast`, use-add-friend.tsx) | Link reset in the friend-link sheet | Toast over the sheet | W1 |
 | social/pods-pane.tsx:120,131,141,144 | Leave or delete pod confirm, Add friends modal | Toast | W1 |
 | feedback/check-in-form.tsx:102; report-body.tsx:84 | Send | Toast | W1 banner |
 | home/whats-new.tsx:166 (`only`) | Clear in the Show all sheet | Toast | W1 |
 | social/friends-view.tsx:349; settings/account-section.tsx:96; pods-pane.tsx:115,118,189,194 | Typed names (rename, create) | Toast, typed name reverted | W2 |
 | decks/quick-add-failed-toast.tsx (quick-add-bar.tsx:627) | Quick-add | Toast | W2 |
-| join/join-flow.tsx:109; feedback/report-page.tsx | Email or code, /report form | Toast | W2 + banner |
+| feedback/report-page.tsx | /report form | Toast | W2 + banner |
 | social/waiting-on-you.tsx:135,167; spare-answer.tsx:93 | Accept, Decline, Yes, No | Toast, row back in place | W3 |
 | home/lead-story.tsx:98 | Yes, No on the lead | Toast, back in place | W3 |
 | social/your-requests.tsx:154 (✕ close); trade-rows.tsx:130,133 | Close, row marks | Toast | W3 |
@@ -82,7 +81,9 @@ Taken from a read-only sweep of `src/components` at d38567e. Lines are approxima
 | decks/tuning-panel.tsx:1479 | Limits chips and toggles | One line under the limits box | W3 under the box is acceptable (it is the pressed control's container); keep it |
 | decks/decklist.tsx:969,1282 | Sweep, keep all, undo from the auto banner | Grey line at the top of the list | W3 under the banner if it stays, else W4; R3 ink |
 
-Look fixes (R1/R3): the copies of the delete pane's old line (shelf-menu, spine-mobile, precon-link-dialogs, start-precon; partner-add-confirm and change-commander-sheet moved 2026-12-19), spine-desktop.tsx:669, guided-run-view.tsx:139,229, commanders/commander-undo-row.tsx:17, whats-new and invite-new 12.5px lines, stand-in-limit.tsx:191, decklist.tsx:969, and copy-editor/tray.tsx:97 all move to MutationError or the confirm banner. The errors in revert-confirm.tsx:301, history-list, signature-picker, synopsis-overview and rule-zero change-deck are drawn in body ink and need the warning ink.
+Look fixes (R1/R3): the copies of the delete pane's old line (shelf-menu, spine-mobile, precon-link-dialogs, start-precon; partner-add-confirm and change-commander-sheet moved 2026-12-19), spine-desktop.tsx:669, guided-run-view.tsx:139,229, commanders/commander-undo-row.tsx:17, whats-new 12.5px lines, stand-in-limit.tsx:191, decklist.tsx:969, and copy-editor/tray.tsx:97 all move to MutationError or the confirm banner. The errors in revert-confirm.tsx:301, history-list, signature-picker, synopsis-overview and rule-zero change-deck are drawn in body ink and need the warning ink.
+
+Done in the deck/play/friends cohesion round (2026-12-19), play and friends: the signature picker's refused save is a line under the press in the picker (W1; Home's and the friends page's toasts are gone) and its failed search or printings read is the line with Try again; the Add a friend sheet's QR, email and create refusals are a line under the press that failed (`social/sheet-line.tsx`, W1; the email field's Not an email is W2 without the red border); /join's failures are the line and Try again under its press (W2); the Games tab's failed Show more and filter read are lines where they happened (W3).
 
 Done in the pre-launch pattern sweep (2026-12-19): collection `confirm-modal`, `short-deck-chooser` and `short-deck-warning` lines are MutationError; the `replace-flow` prepare banner takes the amber rule; admin error lines (`ERROR` in account-page, invites-section (and gift-form, which imports it), group-editor, and the role="alert" lines in override-controls, launch-email-card, email-preview-card, flyer-launch-date, flyer-launch-csv, flyer-new-form, flyer-revoke-modal, invite-tree, group-delete, setting-dialog) are `--warning` ink. Kill and destructive inks in admin stay `--danger`. A follow-up moved more failure lines from `--danger` to `--warning`: `home/whats-new.tsx` (both refusal lines), `decks/arrange-decks.tsx` `copy.failed`, `home/feed-offer.tsx` `feedCopy.news.failed`, `decks/guided/guided-run-line.tsx` (refused and failed run lines), `decks/precons/upgrade/wait-view.tsx` `copy.failed.line`.
 

@@ -112,9 +112,11 @@ export function InviteNew({
   const request = useRef<{ email: string; id: string } | null>(null);
   const wait = usePressWait();
   async function send() {
-    setPressed("send");
-    // One invite action at a time: a QR still being made holds Send too.
+    // One invite action at a time: a QR still being made holds Send too, and its line stays where it is.
     if (inFlight.current || sending || emailHeld || qrPending) return;
+    // A new press answers the old line, under whichever press it stood (R4: the next press of the sheet's write).
+    if (pressed !== "send") clearToast?.();
+    setPressed("send");
     if (!shaped) {
       setBad(true);
       return;
@@ -178,6 +180,8 @@ export function InviteNew({
           type="button"
           onClick={() => {
             if (!qrHeld && !qrPending) {
+              // The QR press answers a Send line before it: the line moves with the press, never stays stale.
+              clearToast?.();
               setPressed("qr");
               onShowQr();
             }

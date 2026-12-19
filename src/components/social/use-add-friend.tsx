@@ -58,7 +58,7 @@ export type AddFriend = {
   /** The open link that expires first, and its time left. */
   soonest: FriendLink | undefined;
   msLeft: number;
-  /** A link is being made: the press reads `Making a link…` and is held. */
+  /** A link is being made: the press waits, reading `Making a link…` beside the busy edge. */
   making: boolean;
   /** Add a friend: the chooser with invites on, else make a link and open the dialog on it. */
   add: () => void;

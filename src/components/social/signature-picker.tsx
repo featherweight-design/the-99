@@ -7,7 +7,7 @@
 // (the usual art first, then newest set first), and the set search once there are more than twelve tiles.
 //
 // A save keeps the picker open (P4, P6): the pressed row or tile shows Saving, the rest dim, and the picker closes
-// only once the write lands (the caller closes it). A failed save leaves it open and the caller toasts inside it.
+// only once the write lands (the caller closes it). A failed save leaves it open with the refusal line under what was pressed (W1).
 //
 // The usual art is a null printing: the card's own art, whatever printing that is. A pick whose printing can no
 // longer be drawn (`printingGone`) is the one case the picker tells (P8): a note, and the usual art tile reads
@@ -175,6 +175,8 @@ export function SignaturePicker({
   }
 
   function openPrintings(hit: FaceCardHit) {
+    // A refusal belongs to the screen it was pressed on: another card's printings start clean.
+    setRefused(null);
     const ask = ++printingsAsked.current;
     setPrintings({ k: "loading", hit });
     listFacePrintingsAction(hit.oracleId).then(
@@ -187,6 +189,7 @@ export function SignaturePicker({
     // An answer for the screen being left lands nowhere.
     printingsAsked.current++;
     setPrintings(null);
+    setRefused(null);
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
@@ -236,8 +239,14 @@ export function SignaturePicker({
           <SearchField
             ref={search}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onClear={() => setQuery("")}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setRefused(null);
+            }}
+            onClear={() => {
+              setQuery("");
+              setRefused(null);
+            }}
             onKeyDown={onKeyDown}
             placeholder={s.search}
             aria-label={s.search}
@@ -253,7 +262,12 @@ export function SignaturePicker({
 
           {searching ? (
             failed ? (
-              <FieldsFailed message={s.searchFailed} retryLabel={socialCopy.invites.retry} onRetry={() => setAgain((n) => n + 1)} className="mt-[10px]" />
+              <FieldsFailed message={s.searchFailed} retryLabel={socialCopy.invites.retry} onRetry={() => {
+                  // The press answers at once: the line goes and the list is busy until the same query answers.
+                  setFound((f) => (f ? { ...f, failed: false } : f));
+                  setBusy(true);
+                  setAgain((n) => n + 1);
+                }} className="mt-[10px]" />
             ) : fresh && hits.length === 0 && !busy ? (
               <p role="status" className="m-0 mt-[16px] text-[13.5px] text-[color:var(--fg-muted)]">{s.noResults(q)}</p>
             ) : (

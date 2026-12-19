@@ -260,9 +260,9 @@ describe("GamesView: the window", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(gameHistoryCopy.moreFailed);
     expect(entries()).toHaveLength(2);
     expect(screen.getByRole("button", { name: `Show ${GAME_HISTORY_WINDOW} more` })).not.toHaveAttribute("aria-disabled");
-    // Try again asks for the same cursor.
+    // The line sits under Show more (G2), which is the way to ask again: the same cursor.
     more.load.mockResolvedValue({ ok: true, games: [game("g3", "2026-09-12T12:00:00Z")], next: null } satisfies MoreGames);
-    fireEvent.click(screen.getByRole("button", { name: gameHistoryCopy.retry }));
+    fireEvent.click(screen.getByRole("button", { name: `Show ${GAME_HISTORY_WINDOW} more` }));
     await waitFor(() => expect(entries()).toHaveLength(3));
     expect(more.load).toHaveBeenNthCalledWith(2, first.next, {});
     expect(screen.queryByRole("alert")).toBeNull();

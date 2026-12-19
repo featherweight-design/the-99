@@ -10,6 +10,7 @@
 // The screens share one modal (`SocialModal`'s `screen` and `onBack`). The QR screen's token lives here, so ‹ back
 // from it to path 2 and Show an invite QR again re-shows the same live QR (the server answers the same token anyway).
 
+import { SteadyLabel } from "../ui/steady-label";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import type { InviteCount } from "../../lib/invites/rules";
@@ -216,7 +217,7 @@ function Chooser({
         aria-disabled={linkHeld || linkPending || undefined}
         aria-busy={linkPending || undefined}
         aria-describedby={linkHeld ? `${id}-held` : undefined}
-        // Waiting (K1): the card keeps its look and draws the busy edge; nothing in it changes words.
+        // Waiting (K1): the card keeps its look and draws the busy edge; only its title swaps (K2, below).
         className={`${CARD} ${linkHeld ? CARD_OFF : linkPending ? "" : CARD_LIVE}`}
       >
         <span aria-hidden className={`flex h-[56px] w-[56px] items-center justify-center rounded-[12px] bg-[color:var(--surface)] [border:1px_solid_var(--border-dashed)] md:h-[52px] md:w-[52px] text-[color:var(--fg)] ${linkHeld ? OFF : ""}`}>
@@ -225,7 +226,7 @@ function Chooser({
         </span>
         <span className="flex min-w-0 flex-col gap-[3px]">
           {/* Making a link is a write: the title says so in its own ink while the busy edge runs (K2, Hugh 2026-12-19). */}
-          <b className={title(linkHeld)}>{linkPending ? ch.onPending : ch.onTitle}</b>
+          <b className={title(linkHeld)}><SteadyLabel hold={[ch.onTitle, ch.onPending]}>{linkPending ? ch.onPending : ch.onTitle}</SteadyLabel></b>
           <span className={body(linkHeld)}>{ch.onBody}</span>
           {linkHeld ? (
             <span id={`${id}-held`} className="font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{socialCopy.page.held}</span>
