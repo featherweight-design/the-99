@@ -83,7 +83,7 @@ export type SearchLayerProps = {
     starters: string[];
     onStarter: (q: string) => void;
     onPressTool: (tool: ToolCardModel, index: number) => void;
-    /** The tool whose page is loading (R12 Q20): its row rings and every other answer is inert until the page commits. */
+    /** The tool whose page is loading (R12 Q20): its row rings and draws the busy edge; the list stays at full ink and the card search ignores other presses until the page commits. */
     opening: ToolId | null;
     /** The answer whose decks are being chosen between (R12 Q21): the picker takes the box, the answers wait behind it. */
     picking: ToolCardModel | null;
@@ -238,14 +238,13 @@ function SearchBody(props: SearchLayerProps) {
   if (p.phase === "failed") return <Failed onRetry={p.onRetry} />;
 
   if (stale) {
-    // A later search keeps the rows it is replacing, at half strength under the bar; the first one draws skeletons.
+    // A later search keeps the rows it is replacing at full ink under the bar (a list re-reading never dims, pending
+    // K7): the Searching line and the bar say it is working. The first one draws skeletons.
     if (p.rows.length > 0) {
       return (
         <>
           <p className={META}>{cardSearchCopy.searching}</p>
-          <div className="opacity-50">
-            <Rows {...p} from={p.rows} matchQuery={p.rowsFor} />
-          </div>
+          <Rows {...p} from={p.rows} matchQuery={p.rowsFor} />
         </>
       );
     }

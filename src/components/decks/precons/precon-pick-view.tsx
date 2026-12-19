@@ -276,7 +276,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
       <div
         aria-busy={pending}
         inert={pending || unsure}
-        className={`flex flex-1 flex-col gap-[18px] p-[8px_16px_24px] md:mx-auto md:w-full md:max-w-[900px] md:px-[16px] lg:px-0 ${pending ? "opacity-50" : ""}`}
+        className={`flex flex-1 flex-col gap-[18px] p-[8px_16px_24px] md:mx-auto md:w-full md:max-w-[900px] md:px-[16px] lg:px-0`}
       >
         {groupByYear(shown).map((g) => (
           <DeckBox key={g.year} aria-labelledby={`pick-${g.year}`} className="!mt-0">

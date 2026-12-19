@@ -264,8 +264,9 @@ export function SuggestionTile({
           background: noArt
             ? "linear-gradient(158deg, var(--border-strong) 0%, var(--surface-raised) 62%, var(--surface-sunken) 100%)"
             : "var(--surface-sunken)",
-          filter: applied ? "grayscale(.6)" : undefined,
-          opacity: applied ? 0.5 : undefined,
+          // Applied: out of the list (K8 O1), grey art at full strength, never translucent. Its dashed edge is a
+          // child span below, never an outline: this is a button, and its keyboard ring is the outline.
+          filter: applied ? "grayscale(1)" : undefined,
         }}
       >
         {/* AN IMG, LOADED LAZILY, as the Card view's and the /collection grid's (list payload
@@ -284,6 +285,13 @@ export function SuggestionTile({
           aria-hidden
           className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.3)]"
         />
+        {applied ? (
+          <span
+            aria-hidden
+            data-out-edge
+            className="pointer-events-none absolute inset-0 rounded-[inherit] [border:1px_dashed_var(--border-dashed)]"
+          />
+        ) : null}
         {noArt && (
           <span
             className="absolute inset-0 flex items-center justify-center text-center font-mono text-[9px] leading-[1.4]"
@@ -374,6 +382,7 @@ export function SuggestionTile({
             className="block min-w-0 max-w-full truncate text-left text-[12px] md:text-[13px] font-semibold p-0"
             style={{
               color: applied ? "var(--fg-muted)" : "var(--fg)",
+              textDecorationLine: applied ? "line-through" : undefined,
               background: "transparent",
               border: "none",
             }}

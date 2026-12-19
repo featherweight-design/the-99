@@ -285,7 +285,8 @@ export function SeatFacts({ counts, driving }: { counts: Record<FindingId, numbe
             }
           >
             {/* The shared marks keep their 16px everywhere (`card-fact-mark.tsx`), over the boards' 13px. */}
-            <span aria-hidden className={n === 0 && !lifted ? "opacity-50" : undefined}>
+            {/* A zero (K8 O3): the mark draws in the muted ink through `--fact`, never translucent. */}
+            <span aria-hidden style={n === 0 && !lifted ? ({ "--fact": "var(--fg-muted)" } as CSSProperties) : undefined}>
               <FindingMark id={id} />
             </span>
             <span className="sr-only">{labels[id]}: </span>

@@ -146,13 +146,16 @@ describe("the results under a read (the read addendum R1)", () => {
     expect(screen.queryByTestId("rest-divider")).toBeNull();
   });
 
-  it("keeps the free order's title while reading, says it is not in it yet, and dims the rows and best fits", () => {
+  it("keeps the free order's title while reading, says it is not in it yet, and keeps the rows and best fits at full ink, busy (K8 O4)", () => {
     draw(page(14), "reading");
     expect(screen.getByTestId("order-line").textContent).toBe("Ordered by Dinosaurs");
     expect(document.body.textContent).toContain("What you wrote isn’t in this order yet.");
     const dimmed = document.querySelectorAll("ol[data-dim]");
     expect(dimmed).toHaveLength(2);
-    for (const ol of dimmed) expect(ol.className).toContain("opacity-50");
+    for (const ol of dimmed) {
+      expect(ol.className).not.toContain("opacity");
+      expect(ol.getAttribute("aria-busy")).toBe("true");
+    }
   });
 
   it("says an unread, stopped or failed read is not in the owned order, and keeps a fit order's own sub", () => {

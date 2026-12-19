@@ -48,8 +48,13 @@ interface CardSearchRowBodyProps {
   query: string;
   /** The ownership phrase, composed by the caller from its own copy block. */
   ownership: string;
-  /** Already in the deck: greyed rather than hidden. */
+  /** Held: not addable here (already in the deck, or not legal). The name drops to the muted ink. */
   dim: boolean;
+  /**
+   * Already in the deck: out of the list (pending pattern K8 O1). The art keeps full strength but turns grey inside a
+   * dashed edge, and the name strikes through in --fg-muted. Never translucent.
+   */
+  out?: boolean;
   nameClassName: string;
   trailing: React.ReactNode;
   /**
@@ -106,6 +111,7 @@ export function CardSearchRowBody({
   query,
   ownership,
   dim,
+  out = false,
   nameClassName,
   trailing,
   selfExcluded = false,
@@ -170,8 +176,9 @@ export function CardSearchRowBody({
         className="flex-none rounded-[5px] overflow-hidden w-[32px] h-[45px] md:w-[30px] md:h-[42px]"
         style={{
           background: "var(--surface-raised)",
-          opacity: dim ? 0.5 : 1,
-          filter: dim ? "grayscale(0.6)" : undefined,
+          filter: dim ? "grayscale(1)" : undefined,
+          outline: out ? "1px dashed var(--border-dashed)" : undefined,
+          outlineOffset: out ? "-1px" : undefined,
         }}
       >
         {result.imageUri && <FadingImg src={result.imageUri} className="w-full h-full object-cover" />}
@@ -195,7 +202,7 @@ export function CardSearchRowBody({
             data-testid="search-row-name"
             // Underlined while a `group/name` cell around it is hovered: quick-add's name cell, which opens card
             // details, underlines like a decklist name (small items 2 item 6b). No other host draws that group.
-            className="min-w-0 text-[14px] font-semibold truncate group-hover/name:underline group-hover/name:decoration-[color:var(--fg-faint)] group-hover/name:underline-offset-[3px]"
+            className={`min-w-0 text-[14px] font-semibold truncate ${out ? "line-through " : ""}group-hover/name:underline group-hover/name:decoration-[color:var(--fg-faint)] group-hover/name:underline-offset-[3px]`}
             style={{ color: dim ? "var(--fg-muted)" : "var(--fg)" }}
           >
             <HighlightedName name={result.name} query={query} dim={dim} />
