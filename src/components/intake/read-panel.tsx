@@ -30,6 +30,7 @@ import { useHydrated } from "../ui/hydrated-art";
 import { bareStanding, closedBy, standingLine, type Standing } from "../../lib/intake/standing";
 import { CreditsText } from "../ui/credits-text";
 import { waiting } from "../ui/pending-mark";
+import { PRIMARY } from "../ui/button";
 import { RESULTS_GAP } from "./choose-header";
 
 
@@ -99,10 +100,9 @@ export function useReportPool(): (n: number) => void {
   return useContext(ReadContext).setPool;
 }
 
-/** Marks the results while the read runs; what dims is the rows themselves (`useReadPhase`). */
+/** Marks the results while the read runs (`data-reading`); the rows stay at full ink (K8 O4) and say they are busy (`useReadPhase`). */
 export function DimWhileReading({ children, hold = false }: { children: ReactNode; hold?: boolean }) {
-  // `hold`: the page is drawing the results' loading state instead of the free list (the player came
-  // from the form), and a loading state is not dimmed.
+  // `hold`: the page is drawing the results' loading state instead of the free list (the player came from the form).
   const reading = useReadPhase() === "reading" && !hold;
   return <div data-testid="results-dim" data-reading={reading || undefined} className={`flex flex-col ${RESULTS_GAP}`}>{children}</div>;
 }
@@ -201,7 +201,7 @@ export function ReadPanel({
     : copy.read.title;
   const tag =
     phase === "done" ? { text: copy.read.doneTag, tone: "accent" as const }
-    : phase === "failed" ? { text: copy.read.failTag, tone: "danger" as const }
+    : phase === "failed" ? { text: copy.read.failTag, tone: "warning" as const }
     : phase === "stopped" ? { text: copy.read.stoppedTag, tone: "muted" as const }
     : null;
   const exactly = params.match === "exactly" && params.colors.length > 0;
@@ -247,7 +247,7 @@ export function ReadPanel({
   const pillBase = "inline-flex items-center h-[30px] md:h-[26px] px-[10px] rounded-full font-mono text-[10.5px]";
   const tagTone = {
     accent: "text-[color:var(--accent-text)] bg-[color:color-mix(in_oklab,var(--accent)_12%,transparent)]",
-    danger: "text-[color:var(--danger)] bg-[color:color-mix(in_oklab,var(--danger)_12%,transparent)]",
+    warning: "text-[color:var(--warning)] bg-[color:color-mix(in_oklab,var(--warning)_12%,transparent)]",
     muted: "text-[color:var(--fg-muted)] bg-[color:color-mix(in_oklab,var(--fg-muted)_12%,transparent)]",
   };
 
@@ -289,14 +289,15 @@ export function ReadPanel({
       <div className="flex flex-col gap-[6px] md:items-end shrink-0 md:max-w-[300px]">
         {phase === "reading" ? (
           <div className="flex w-full items-center gap-[8px] md:w-auto">
-            {/* The submit's press, hairlined while the read it started runs. Named like the form's. */}
+            {/* The submit's press, waiting while the read it started runs (pending pattern K1): its own look, `aria-busy`
+                for the busy edge (globals.css), and the read's waiting word, "Reading…" (K2, Hugh 2026-12-19). */}
             <button
               type="button"
-              disabled
+              {...waiting(true)}
               aria-label={`${copy.read.cost}. ${copy.read.actionPending}`}
-              className={`${buttonBase} flex-auto md:flex-none bg-transparent border border-solid border-[color:var(--border-strong)] text-[color:var(--fg-muted)] cursor-default`}
+              className={`${buttonBase} ${PRIMARY} flex-auto md:flex-none border-0 cursor-default`}
             >
-              <span className={`${pillBase} font-medium bg-[color:var(--surface)] text-[color:var(--fg-muted)]`}>{copy.read.cost}</span>
+              <span className={`${pillBase} font-semibold text-[color:var(--bg)] bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]`}>{copy.read.cost}</span>
               {copy.read.actionPending}
             </button>
           </div>

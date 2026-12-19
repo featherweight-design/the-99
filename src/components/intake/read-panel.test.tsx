@@ -82,7 +82,7 @@ afterEach(() => {
 });
 
 describe("7d: reading", () => {
-  it("draws the steps and the hairlined press with its cost, offers no Stop and no line, and dims the results", () => {
+  it("draws the steps and the waiting press with its cost, and offers no Stop and no line", () => {
     draw({ kind: "pending", phase: "shortlist" }, { pool: 3445 });
     expect(panel().dataset.phase).toBe("reading");
     expect(text()).toContain(helpMeChooseCopy.read.pendingTitle);
@@ -93,8 +93,11 @@ describe("7d: reading", () => {
       ["next", "Weighing the closest few in fullnext"],
     ]);
     const press = screen.getByRole("button", { name: "1 credit. Reading…" }) as HTMLButtonElement;
-    expect(press.disabled).toBe(true);
-    expect(press.className).toContain("border-[color:var(--border-strong)]");
+    // Waiting, not unavailable (K1, K4): aria-busy for the busy edge, never native disabled, its own fill.
+    expect(press.disabled).toBe(false);
+    expect(press.getAttribute("aria-busy")).toBe("true");
+    expect(press.getAttribute("aria-disabled")).toBe("true");
+    expect(press.className).not.toContain("text-[color:var(--fg-muted)]");
     // A read always runs to its end: nothing to press while it reads, and nothing under the press.
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
@@ -167,11 +170,11 @@ describe("7e, 7f: stopped and failed", () => {
     noReadIt();
   });
 
-  it("tags a failed read in danger and says the credit came back", () => {
+  it("tags a failed read in the warning ink and says the credit came back", () => {
     draw({ kind: "failed" });
     const tag = screen.getByTestId("read-tag");
     expect(tag.textContent).toBe(helpMeChooseCopy.read.failTag);
-    expect(tag.className).toContain("text-[color:var(--danger)]");
+    expect(tag.className).toContain("text-[color:var(--warning)]");
     expect(text()).toContain(helpMeChooseCopy.read.failed);
     expect(screen.getByRole("button", { name: "1 credit. Try again." })).toBeTruthy();
     noReadIt();

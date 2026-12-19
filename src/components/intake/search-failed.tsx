@@ -15,7 +15,7 @@ export function SearchFailed({ changeHref }: { changeHref: string }) {
     <section
       role="alert"
       data-testid="search-failed"
-      className="flex flex-col items-center text-center gap-[10px] p-[36px_18px] md:p-[56px_40px] rounded-[14px] border border-dashed border-[color:var(--border-strong)]"
+      className="flex flex-col items-center text-center gap-[10px] p-[36px_18px] md:p-[56px_40px] rounded-[14px] border border-solid border-[color:var(--border-strong)]"
     >
       <span
         aria-hidden
@@ -23,7 +23,7 @@ export function SearchFailed({ changeHref }: { changeHref: string }) {
       >
         !
       </span>
-      <h2 className="m-0 font-display font-semibold text-[16px] md:text-[19px] text-[color:var(--fg)]">{copy.searchFailed.head}</h2>
+      <h2 className="m-0 font-display font-semibold text-[19px] text-[color:var(--fg)]">{copy.searchFailed.head}</h2>
       <p className="m-0 max-w-[460px] text-[13px] md:text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{copy.searchFailed.body}</p>
       <div className="flex flex-col md:flex-row gap-[8px] mt-[4px] w-full md:w-auto">
         <button type="button" onClick={() => router.refresh()} className={`${button} ${PRIMARY} font-semibold border-0 cursor-pointer`}>

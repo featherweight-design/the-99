@@ -116,7 +116,7 @@ export function PastWontOpen({ historyHref }: { historyHref: string }) {
   return (
     <div data-testid="past-wont-open" className="flex flex-col gap-[14px]">
       <div className="flex items-start gap-[10px]">
-        <span className="mt-[2px] flex-none text-[color:var(--danger)]"><FailureMark size={18} label={helpMeChooseHistoryCopy.loadFailed.tag} /></span>
+        <span className="mt-[2px] flex-none text-[color:var(--warning)]"><FailureMark size={18} label={helpMeChooseHistoryCopy.loadFailed.tag} /></span>
         <p className="m-0 min-w-0 flex-1 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{copy.failed}</p>
       </div>
       <Link
