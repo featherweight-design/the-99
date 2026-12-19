@@ -86,3 +86,20 @@ describe("the Top off rows draw from props alone", () => {
     expect(screen.getByText("Nothing changed.")).toBeTruthy();
   });
 });
+
+// Held-copy rule H1 with Hugh's 2026-12-19 ruling: a card every copy of which is in another deck is a buy, so the row
+// draws the buy tag at a new copy's price, and names no deck beside it at either width (card details shows where).
+describe("a held copy", () => {
+  const held = candidate({
+    price: { cents: 359, asOf: new Date("2026-12-19T00:00:00Z") } as unknown as TopOffCandidateWithFacts["price"],
+    availability: { owned: 1, hard: 1, soft: 0, free: 0, claims: [{ id: "d2", name: "Tatyova", hard: true }] } as unknown as TopOffCandidateWithFacts["availability"],
+  });
+  for (const isDesktop of [true, false]) {
+    it(`draws the buy tag and no deck name (${isDesktop ? "desktop" : "phone"})`, () => {
+      render(<CandidateRowView {...baseProps} candidate={held} isDesktop={isDesktop} onToggle={() => {}} onDecline={() => {}} />);
+      const row = document.querySelector("[data-top-off-row]")!;
+      expect(row.textContent).toMatch(/buy/i);
+      expect(row.textContent).not.toContain("Tatyova");
+    });
+  }
+});
