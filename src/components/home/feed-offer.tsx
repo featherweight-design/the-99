@@ -11,6 +11,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { Checkbox } from "../ui/checkbox";
 import { PrimaryButton } from "../ui/button";
 import { waiting } from "../ui/pending-mark";
+import { MutationError } from "../ui/mutation-error";
 
 const c = feedCopy.home;
 
@@ -98,9 +99,7 @@ export function KindBoxes({ offer }: { offer: FeedKind[] }) {
         </PrimaryButton>
       </div>
       {failed && (
-        <p role="alert" className="m-0 mt-[6px] text-[12.5px] text-[color:var(--warning)]">
-          {feedCopy.news.failed}
-        </p>
+        <MutationError message={feedCopy.news.failed} />
       )}
     </>
   );

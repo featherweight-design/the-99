@@ -1,6 +1,6 @@
 "use client";
 
-// E1, the page's one press (handoff Entry.dc, Hugh picked B): a bare button under the Overview, accent outline on a 10% accent tint, full width on
+// E1, the page's one press (handoff Entry.dc, Hugh picked B): a bare button under the Overview, the shared secondary (bone hairline), full width on
 // a phone and its own width at 1300. No icon and no line beside it, because the flow's first screen explains it. The shipped `line-pulse` plays
 // twice when it first scrolls into view on a visit, and twice again each time a run lands while the window is closed (addendum A3, G21), then
 // rests (the stylesheet drops it under reduced motion).
@@ -16,6 +16,8 @@ import { leadOf } from "./result-view";
 import type { UpgradeArt } from "./pick-steps";
 import { useClock } from "./wait-view";
 import { runningLabel, useLinePulse, useUpgradeRun, type Picks } from "./use-upgrade-run";
+import { GhostButton } from "../../../ui/button";
+import { BusyEdge } from "../../../ui/pending-mark";
 
 
 /** The press's label while a run is in flight: `Upgrading toward Spells · 0:04`, the clock running from when it began. */
@@ -53,16 +55,19 @@ export function UpgradeEntry({ fileName, precon, panel: initial, art, start }: {
   return (
     <>
       <div className="flex">
-        <button
+        {/* While a run is out the label is its live status, and the press still opens the wait: busy (K1's edge), never held. */}
+        <GhostButton
           ref={button}
           type="button"
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          className="relative h-[46px] w-full cursor-pointer rounded-[10px] border border-solid border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] px-[18px] font-sans text-[14px] font-semibold text-[color:var(--accent-text)] md:h-[40px] md:w-auto md:text-[13px]"
+          aria-busy={view.kind === "wait" || undefined}
+          className="relative h-[46px] w-full rounded-[10px] px-[18px] text-[14px] md:h-[40px] md:w-auto md:text-[13px]"
         >
           {view.kind === "wait" ? <Running strategy={runningLabel(panel, view, pending?.id ?? null)} startedAt={view.startedAt} /> : preconUpgradeCopy.entry.press}
           {pulse > 0 && <span key={pulse} aria-hidden className="anim-line-pulse pointer-events-none absolute inset-0 rounded-[10px]" />}
-        </button>
+          <BusyEdge busy={view.kind === "wait"} />
+        </GhostButton>
       </div>
       {open && (
         <UpgradeFlow

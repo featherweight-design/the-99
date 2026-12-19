@@ -107,7 +107,7 @@ export function BracketStep({ boxBracket, picked, onPick }: { boxBracket: number
                 <span className="hidden md:inline-flex"><BracketMark bracket={b} px={on ? 36 : 26} /></span>
                 <span className="flex flex-1 items-baseline gap-[8px] md:flex-none md:flex-col md:items-start md:gap-[2px]">
                   <span className={on ? "text-[13px] font-semibold text-[color:var(--fg)]" : "text-[12.5px] font-semibold text-[color:var(--fg-body)]"}>{BRACKET_NAMES[b]}</span>
-                  {b === boxBracket && <span className="ml-auto font-mono text-[8.5px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)] md:ml-0 md:text-[9px]">{copy.boxOwn}</span>}
+                  {b === boxBracket && <span className="ml-auto font-mono text-[8.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:ml-0 md:text-[9px]">{copy.boxOwn}</span>}
                 </span>
                 <span className="md:hidden"><Radio on={on} ink={ink} /></span>
               </span>

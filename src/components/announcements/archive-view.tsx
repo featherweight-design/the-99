@@ -29,6 +29,9 @@ import { JumpSheet } from "./jump-sheet";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { RIDES_HEADER } from "../ui/under-header";
 import { PendingReporter } from "../shell/pending-reporter";
+import { FLOW_TITLE } from "../collection/review-parts";
+import { DeckBox, DeckBoxBand, DeckBoxFoot, splitBand } from "../decks/deck-box";
+import { FieldsFailed } from "../ui/fields-failed";
 
 const c = feedCopy.archive;
 
@@ -39,28 +42,32 @@ export const entryKey = (kind: ArchiveKind, anchor: Ym | null): string => `${kin
 
 const KINDS: readonly ArchiveKind[] = ["all", "secret-lair", "commander-decklists", "wizards-news"];
 
-const BOX = "flex flex-col overflow-clip rounded-[14px] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)]";
+// One deck box per month. `overflow-clip`, not the panel's `overflow-hidden`: a hidden box is a scroll container, and the
+// month's band would stop riding under the page's header.
+const MONTH_BOX = "mt-0! md:mt-0! overflow-clip!";
 const ROWS = "m-0 list-none p-0 [&>li+li]:[border-top:1px_solid_var(--border)]";
 
-/** A month's head: sticky under the page's header while its month scrolls (`.mh`). */
+/** A month's head: its deck box's band ("November 2026 · 3"), sticky under the page's header while its month scrolls (`.mh`). */
 export function MonthHead({ ym, n, stuck = false }: { ym: Ym; n?: number; stuck?: boolean }) {
+  const band = splitBand(n === undefined ? monthLabel(ym) : `${monthLabel(ym)} ${c.monthCount(n)}`);
   return (
-    <h2
+    <div
       data-archive-month={ym}
       {...RIDES_HEADER}
-      className={`sticky top-[var(--header-offset,0px)] z-[1] m-0 flex items-baseline gap-[8px] [border-bottom:1px_solid_var(--border)] bg-[color:var(--surface-inset)] px-[14px] pt-[10px] pb-[8px] font-mono text-[9.5px] font-medium tracking-[.14em] text-[color:var(--fg-faint)] uppercase ${stuck ? "shadow-[0_6px_12px_rgba(0,0,0,.35)]" : ""}`}
+      className={`sticky top-[var(--header-offset,0px)] z-[1] ${stuck ? "shadow-[0_6px_12px_rgba(0,0,0,.35)]" : ""}`}
     >
-      {monthLabel(ym)}
-      {n !== undefined && <em className="tracking-[.06em] text-[color:var(--fg-locked)] normal-case not-italic">{c.monthCount(n)}</em>}
-    </h2>
+      <DeckBoxBand title={band.title} count={band.count} />
+    </div>
   );
 }
 
 /** The foot: how many are drawn of how many there are, and Show older; or the failure and Try again; or two skeleton rows. */
-export function ArchiveFoot({ shown, total, entry, onMore }: { shown: number; total: number; entry: Entry; onMore: () => void }) {
+export function ArchiveFoot({ shown, total, entry, onMore, lone = false }: { shown: number; total: number; entry: Entry; onMore: () => void; lone?: boolean }) {
+  // `lone`: nothing is drawn above it, so the box's own edge is its top and the foot draws no hairline of its own.
+  const top = lone ? "" : "[border-top:1px_solid_var(--border)]";
   if (entry.status === "loading") {
     return (
-      <div data-archive-loading role="status" aria-label={c.loading} className="[border-top:1px_solid_var(--border)]">
+      <div data-archive-loading role="status" aria-label={c.loading} className={top}>
         {[0, 1].map((i) => (
           <div key={i} aria-hidden className="grid grid-cols-[46px_minmax(0,1fr)] gap-x-[12px] px-[14px] py-[12px] [&+div]:[border-top:1px_solid_var(--border)]">
             <i className="block h-[64px] animate-pulse rounded-[4px] bg-[color:color-mix(in_srgb,var(--fg)_7%,transparent)]" />
@@ -75,23 +82,25 @@ export function ArchiveFoot({ shown, total, entry, onMore }: { shown: number; to
     );
   }
   if (entry.status === "failed") {
+    // W3: the read's failure in its own box, the one line look (MutationError) with Try again beside it.
     return (
-      <div data-archive-failed className="flex items-center gap-[10px] [border-top:1px_solid_var(--border)] py-[10px] pr-[6px] pl-[14px]">
-        <p role="alert" className="m-0 flex-1 text-[12.5px] leading-[1.45] text-[color:var(--fg-body)]">{entry.items.length === 0 ? c.failedFirst : c.failedOlder}</p>
-        <button type="button" onClick={onMore} className="flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[10px] font-sans text-[13px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2">
-          {c.retry}
-        </button>
-      </div>
+      <DeckBoxFoot className={`py-[10px]! ${lone ? "[border-top:0]!" : ""}`}>
+        <div data-archive-failed>
+          <FieldsFailed message={entry.items.length === 0 ? c.failedFirst : c.failedOlder} retryLabel={c.retry} onRetry={onMore} />
+        </div>
+      </DeckBoxFoot>
     );
   }
   if (entry.next === null) return null;
   return (
-    <div data-archive-foot className="flex items-center justify-between gap-[10px] [border-top:1px_solid_var(--border)] py-[4px] pr-[6px] pl-[14px]">
-      <small className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{c.shown(shown, total)}</small>
-      <button type="button" onClick={onMore} className="flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[10px] font-sans text-[13px] font-medium text-[color:var(--fg)]">
-        {c.older}
-      </button>
-    </div>
+    <DeckBoxFoot className="py-[4px]! pr-[6px]! md:pr-[6px]!">
+      <div data-archive-foot className="flex items-center justify-between gap-[10px]">
+        <small className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{c.shown(shown, total)}</small>
+        <button type="button" onClick={onMore} className="flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[10px] font-sans text-[13px] font-medium text-[color:var(--fg)]">
+          {c.older}
+        </button>
+      </div>
+    </DeckBoxFoot>
   );
 }
 
@@ -204,7 +213,7 @@ export function ArchiveView({ kind: servedKind, anchor: servedAnchor, page, coun
     <div className="mx-auto box-border flex w-full max-w-[860px] flex-col gap-[12px] px-[16px] pb-[40px] pt-[16px] md:px-0 md:pb-[50px] md:pt-[36px]">
       <Link href="/" className="flex min-h-[32px] items-center self-start font-mono text-[11.5px] text-[color:var(--fg-muted)]">‹ {c.back}<PendingReporter href="/" /></Link>
       <div>
-        <h1 className="m-0 font-display text-[23px] leading-[1.15] font-bold text-[color:var(--fg)] md:text-[28px]">{c.title}</h1>
+        <h1 className={FLOW_TITLE}>{c.title}</h1>
         <p data-archive-sub className="m-0 mt-[6px] font-mono text-[10px] tracking-[.06em] text-[color:var(--fg-faint)] md:text-[11px]">{c.sub(posts, firstYear(counts))}</p>
       </div>
       <div className="flex flex-col gap-[10px] md:flex-row md:items-center md:justify-between">
@@ -239,25 +248,31 @@ export function ArchiveView({ kind: servedKind, anchor: servedAnchor, page, coun
           </div>
         )}
       </div>
-      <div ref={top} data-archive-list className={`${BOX} scroll-mt-[calc(var(--header-offset,0px)+8px)]`}>
+      <div ref={top} data-archive-list className="flex scroll-mt-[calc(var(--header-offset,0px)+8px)] flex-col gap-[14px]">
         {emptyAt ? (
-          <>
+          <DeckBox aria-label={monthLabel(emptyAt)} className={MONTH_BOX}>
             <MonthHead ym={emptyAt} />
             <EmptyMonth kind={kind} ym={emptyAt} near={nearestMonth(counts, kind, emptyAt)} onGo={(ym) => jumpTo(ym)} />
-          </>
+          </DeckBox>
+        ) : groups.length === 0 ? (
+          // Nothing drawn yet (the first read loading or failed): the foot stands in a box of its own.
+          <DeckBox className={MONTH_BOX}>
+            <ArchiveFoot shown={entry.items.length} total={total} entry={entry} onMore={more} lone />
+          </DeckBox>
         ) : (
           groups.map((g, i) => (
-            <section key={g.ym} aria-label={monthLabel(g.ym)}>
+            <DeckBox key={g.ym} aria-label={monthLabel(g.ym)} className={MONTH_BOX}>
               <MonthHead ym={g.ym} n={countIn(counts, g.ym, kind)} stuck={i === 0} />
               <ul className={ROWS}>
                 {g.items.map((item) => (
                   <FeedItemRow key={item.key} item={item} now={now} zone={zone} when={dayLabel(item.at)} />
                 ))}
               </ul>
-            </section>
+              {/* The foot closes the last month's box. */}
+              {i === groups.length - 1 && <ArchiveFoot shown={entry.items.length} total={total} entry={entry} onMore={more} />}
+            </DeckBox>
           ))
         )}
-        {!emptyAt && <ArchiveFoot shown={entry.items.length} total={total} entry={entry} onMore={more} />}
       </div>
       {jumping && (
         <JumpSheet

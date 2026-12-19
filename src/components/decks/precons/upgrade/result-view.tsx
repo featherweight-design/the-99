@@ -26,6 +26,7 @@ import type { StrategyKey } from "@/lib/strategy/score";
 import { SuggestedChangesRun, type SuggestedChangesPress } from "../../suggested-changes-run";
 import { UpgradePriceLine } from "./upgrade-price-line";
 import { figuresOf, upgradeActions, upgradeAsk, upgradeLines, upgradePermits, type UpgradeActionDeps } from "./upgrade-lines";
+import { BARE_HEAD } from "../../../collection/review-parts";
 
 const copy = preconUpgradeCopy.results;
 
@@ -163,7 +164,7 @@ function Swap({ cutName, cutId = null, cutCard, cutMarks, addName, addId = null,
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-[3px] rounded-[7px] px-[12px] py-[8px]">
-      <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{label}</span>
+      <span className="font-mono text-[9px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{label}</span>
       <span className="flex items-baseline gap-[6px] text-[14px] font-semibold text-[color:var(--fg)]">{children}</span>
     </div>
   );
@@ -232,7 +233,7 @@ export function ResultView({ panel, run, fileName = "", press = null, after = nu
         <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--accent)] text-[color:var(--accent-text)]">
           <StrategyIcon strategy={key as StrategyKey} size={18} />
         </span>
-        <h3 className="m-0 min-w-0 flex-1 font-display text-[16px] font-normal uppercase text-[color:var(--fg)]">{copy.title(run.pairs.length, run.strategyLabel)}</h3>
+        <h3 className={`${BARE_HEAD} min-w-0 flex-1`}>{copy.title(run.pairs.length, run.strategyLabel)}</h3>
         <span className="flex-none font-mono text-[10.5px] text-[color:var(--fg-faint)]">{runDay(run.createdAt)}</span>
       </div>
       {/* The four facts as the run found them (call 9): the picks below move the bar's tally, not these. The store line sits 8px under them, in the same group so the sheet's 16px gap does not part them. */}

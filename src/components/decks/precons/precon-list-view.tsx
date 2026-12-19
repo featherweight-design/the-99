@@ -40,6 +40,9 @@ import { filterAnnounced } from "../../../lib/precons/arrivals";
 import type { AnnouncedProps } from "../../../lib/precons/announced";
 import { ArrivalOrder } from "@/components/ui/arrival-queue";
 import { TOUCH_HIT } from "../../ui/touch-hit";
+import { FLOW_TITLE } from "../../collection/review-parts";
+import { GhostButton } from "../../ui/button";
+import { ZERO_SECONDARY, ZeroState } from "../../ui/zero-state";
 
 const copy = preconsCopy;
 export const PRECON_ORDER_KEY = "the99:precons:order";
@@ -238,7 +241,7 @@ export function PreconListView({
           {fromNew ? copy.list.backNew : copy.list.back}
           <PendingReporter href={fromNew ? "/decks/new" : "/decks"} />
         </Link>
-        <h1 className="m-0 font-display text-[24px] font-normal text-[color:var(--fg)]">{copy.list.title}</h1>
+        <h1 className={FLOW_TITLE}>{copy.list.title}</h1>
         <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)] md:hidden">{copy.list.subPhone(rows.length, first, last)}</p>
         <p className="m-0 hidden font-mono text-[11px] text-[color:var(--fg-faint)] md:block">{copy.list.sub(rows.length, first, last)}</p>
       </header>
@@ -279,19 +282,16 @@ export function PreconListView({
       )}
 
       {shown.length === 0 && announcedShown.length === 0 ? (
-        <div className="flex flex-col items-center gap-[8px] px-[16px] py-[48px] text-center">
-          <p className="m-0 font-display text-[18px] text-[color:var(--fg)]">
-            {q.trim() ? copy.none.head(q.trim()) : copy.none.headColours}
-          </p>
-          <p className="m-0 max-w-[360px] text-[13px] leading-[1.5] text-[color:var(--fg-body)]">{copy.none.body}</p>
-          <button
-            type="button"
-            onClick={q.trim() ? clearSearch : clearColours}
-            className="min-h-[44px] cursor-pointer border-0 bg-transparent font-sans text-[13px] font-medium text-[color:var(--fg)] underline underline-offset-[3px]"
-          >
-            {q.trim() ? copy.none.clear : copy.none.clearColours}
-          </button>
-        </div>
+        // The app's one empty shape (ZeroState), its words as they were; the one way out is its secondary.
+        <ZeroState
+          heading={q.trim() ? copy.none.head(q.trim()) : copy.none.headColours}
+          body={copy.none.body}
+          secondary={
+            <GhostButton type="button" onClick={q.trim() ? clearSearch : clearColours} className={ZERO_SECONDARY}>
+              {q.trim() ? copy.none.clear : copy.none.clearColours}
+            </GhostButton>
+          }
+        />
       ) : order === "owned" ? (
         <ArrivalOrder>
           <div className="p-[16px_16px_24px] md:p-[18px_22px_8px]">

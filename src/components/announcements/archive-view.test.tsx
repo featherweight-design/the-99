@@ -44,7 +44,7 @@ describe("ArchiveView", () => {
   it("draws month heads with their counts, rows in the shipped seen ink with the date and no ✕", () => {
     const { container } = view();
     const heads = [...container.querySelectorAll("[data-archive-month]")].map((h) => h.textContent);
-    expect(heads).toEqual(["November 2026· 1", "October 2026· 2"]);
+    expect(heads).toEqual(["◆November 2026 1", "◆October 2026 2"]);
     const rows = container.querySelectorAll("[data-feed-item]");
     expect(rows).toHaveLength(3);
     expect(container.querySelector("[data-feed-unseen]")).toBeNull();
@@ -108,7 +108,7 @@ describe("ArchiveView", () => {
     expect(load).toHaveBeenCalledWith("commander-decklists", null);
     await waitFor(() => expect(container.querySelectorAll("[data-feed-item]")).toHaveLength(1));
     // The month head counts that kind.
-    expect(container.querySelector("[data-archive-month]")!.textContent).toBe("October 2026· 1");
+    expect(container.querySelector("[data-archive-month]")!.textContent).toBe("◆October 2026 1");
     fireEvent.click(screen.getByRole("radio", { name: "All" }));
     expect(container.querySelectorAll("[data-feed-item]")).toHaveLength(3);
     expect(load).toHaveBeenCalledTimes(1);
@@ -233,7 +233,7 @@ describe("ArchiveView", () => {
 
   it("draws an empty month's head with no count, and no jump when there is no post at all", () => {
     const { container, unmount } = view({ kind: "commander-decklists", anchor: "2025-03", page: { items: [], next: null } });
-    expect(container.querySelector("[data-archive-month]")!.textContent).toBe("March 2025");
+    expect(container.querySelector("[data-archive-month]")!.textContent).toBe("◆March 2025");
     unmount();
     view({ counts: {}, page: { items: [], next: null } });
     expect(screen.queryByRole("button", { name: /jump to a month/ })).toBeNull();

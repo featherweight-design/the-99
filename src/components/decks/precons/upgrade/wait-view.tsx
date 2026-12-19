@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { preconUpgradeCopy } from "../../../../lib/copy/precon-upgrade";
 import { useAiSweepRef } from "../../../ui/use-ai-sweep";
+import { MutationError } from "../../../ui/mutation-error";
 
 const copy = preconUpgradeCopy;
 
@@ -57,7 +58,7 @@ export function FailedView({ lead, bracket, strategy }: { lead: string; bracket:
   return (
     <div className="flex flex-col gap-[12px]">
       <PicksLine lead={lead} bracket={bracket} strategy={strategy} />
-      <p role="alert" className="m-0 font-mono text-[11.5px] leading-[1.55]" style={{ color: "var(--warning)" }}>{copy.failed.line}</p>
+      <MutationError message={copy.failed.line} />
     </div>
   );
 }

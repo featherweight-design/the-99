@@ -23,7 +23,7 @@ export function StepTracker({ cells, current, onGo }: { cells: TrackerCell[]; cu
               {done ? "✓" : i + 1}
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className={"font-mono text-[9.5px] uppercase tracking-[0.08em] " + (here ? "font-semibold text-[color:var(--fg)]" : "")}>{copy.steps[cell.step]}</span>
+              <span className={"font-mono text-[9.5px] uppercase tracking-[0.06em] " + (here ? "font-semibold text-[color:var(--fg)]" : "")}>{copy.steps[cell.step]}</span>
               {done && <span className="block min-w-0 truncate text-[12px] text-[color:var(--fg)]">{cell.pick}</span>}
             </span>
             {here && <span className="sr-only">{copy.choosing}</span>}

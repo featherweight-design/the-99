@@ -14,7 +14,7 @@ import type { StrategyKey } from "@/lib/strategy/score";
 const copy = preconUpgradeCopy.history;
 
 /** The month heads' mono kicker (History's and the start screen's). */
-export const KICKER = "m-0 font-mono text-[9.5px] font-normal uppercase tracking-[0.1em] text-[color:var(--fg-faint)]";
+export const KICKER = "m-0 font-mono text-[9.5px] font-normal uppercase tracking-[0.06em] text-[color:var(--fg-faint)]";
 
 /** `strong`: the newest kept run's stronger `--border-strong` edge, in History and on the start screen. */
 export function RunRow({ panel, art, run, strong, onOpen }: { panel: UpgradePanel; art: UpgradeArt; run: PanelRun; strong: boolean; onOpen: () => void }) {
