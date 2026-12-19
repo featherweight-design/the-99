@@ -185,6 +185,12 @@ export type SiblingCard = {
    * direction, so an opener that cannot know it passes nothing.
    */
   foil?: FoilFinish;
+  /**
+   * The printing this entry stands for, where the list is of printings rather than cards (a set page's cells): paging onto
+   * the entry views it, as `viewPrintings` does for a whole list, and its plate draws it. A list may then name one oracle
+   * twice (a set's base Squee at #146 and its showcase at #291), so the provider keeps the entry's POSITION, not its id.
+   */
+  printing?: ViewPrinting;
 };
 export type Sibling = string | SiblingCard;
 

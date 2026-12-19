@@ -186,6 +186,23 @@ export function plateFor(s: SiblingCard, { viewed, read: readCard, pick, wanted 
     : s;
 }
 
+/**
+ * The position an open lands on in its list: the entry standing for the printing it opens at, when the list is of printings
+ * (a set page's cells, where one oracle can stand twice: a base card and its showcase), else the card's first entry. By
+ * Scryfall id where both carry one, since two printings can share a set and collector number; -1 for a card not listed.
+ */
+export function slotOf(list: readonly SiblingCard[], oracleId: string, at: ViewPrinting | null | undefined): number {
+  const first = list.findIndex((s) => s.oracleId === oracleId);
+  if (first < 0 || !at || at.setCode === undefined) return first;
+  const same = (p: ViewPrinting | undefined) => {
+    if (!p || p.setCode === undefined) return false;
+    if (p.scryfallId && at.scryfallId) return p.scryfallId === at.scryfallId;
+    return p.setCode === at.setCode && p.collectorNumber === at.collectorNumber;
+  };
+  const exact = list.findIndex((s) => s.oracleId === oracleId && same(s.printing));
+  return exact >= 0 ? exact : first;
+}
+
 /** A page to the card at list position `to`, from the control `from`, with a swipe's offset and progress and the face being left. */
 export type PageTo = (to: number, from: PageFrom, offset?: number, progress?: number, leftFace?: string | null) => void;
 
