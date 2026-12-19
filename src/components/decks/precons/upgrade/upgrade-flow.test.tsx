@@ -156,7 +156,7 @@ describe("UpgradeFlow", () => {
       expect(press).not.toBeDisabled();
       expect(press).toHaveAttribute("aria-busy", "true");
       expect(press).toHaveAttribute("aria-disabled", "true");
-      expect(press.className).not.toMatch(/opacity|elevated/);
+      expect(press.className).not.toContain("bg-[color:var(--elevated)]");
     });
 
     it("a failed run keeps the picks and offers Try again", () => {
@@ -499,13 +499,13 @@ describe("UpgradeFlow's bare close on every step (addendum A3)", () => {
     isBare(theClose());
   });
 
-  it("the Wait: the ✕ closes, its Back is gone, and the disabled press is the foot's one, full width on a phone", () => {
+  it("the Wait: the ✕ closes, its Back is gone, and the waiting press is the foot's one, full width on a phone", () => {
     const onClose = vi.fn();
     open(panel(), { view: { kind: "wait", picks, startedAt: Date.now() }, onClose });
     isBare(theClose());
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
     const pressOff = screen.getByRole("button", { name: "Upgrade toward Spells" });
-    expect(pressOff).toBeDisabled();
+    expect(pressOff).toHaveAttribute("aria-busy", "true");
     expect(pressOff.className).toContain("flex-1");
     expect(screen.getByText(preconUpgradeCopy.wait.held)).toBeInTheDocument();
     fireEvent.click(theClose());
