@@ -225,8 +225,7 @@ export const availabilityCopy = {
       /** The press threw (a network or database failure): nothing moved, and the row stays. */
       failed: "We couldn’t pull those. Nothing moved.",
       /** The receipt counts only what moved (P2). */
-      toast: (cardCount: number, deck: string) =>
-        cardCount === 1 ? `1 pulled from ${deck}` : `${cardCount} pulled from ${deck}`,
+      toast: (cardCount: number, deck: string) => `${cardCount} pulled from ${deck}`,
       undo: "Undo",
       /** Spoken while the Undo waits (the button keeps its word and draws the busy edge). */
       undoing: "Undoing…",
