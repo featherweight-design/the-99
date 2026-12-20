@@ -187,9 +187,10 @@ describe("ProvenanceLedger", () => {
       makePass("p2", { ordinal: 2, oracleIds: [], live: 0, removed: 9, liveCards: [] }),
     ]);
     const here = sentences()
-      .map((t) => /(\d+) still here|all (\d+) still here/.exec(t))
+      // R2: each line leads with its one still-here figure, "N cards:" (a line with none says "none still here").
+      .map((t) => /^(\d+) cards?:/.exec(t))
       .filter((m): m is RegExpExecArray => m != null)
-      .reduce((n, m) => n + Number(m[1] ?? m[2]), 0);
+      .reduce((n, m) => n + Number(m[1]), 0);
     expect(screen.getByText(ledger.header("8"))).toBeInTheDocument();
     expect(here).toBe(8);
   });
