@@ -20,7 +20,7 @@ vi.mock("../../decks/revalidate-claims", () => ({ revalidateClaims: vi.fn() }));
 vi.mock("../../cards/tagged-text", () => ({ resolveTaggedText: async (t: string) => ({ text: t, body: t }) }));
 
 import type { DraftPoolCard } from "./pool";
-import { beginGuidedV2, fillToBody, type CriticCall, type DraftCall } from "./run";
+import { beginGuidedV2, topUpFree, type CriticCall, type DraftCall } from "./run";
 
 const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
   oracleId: `o${i}`, name: `Card ${i}`, manaCost: "{1}{G}", typeLine: "Creature", oracleText: null, cmc: 2, roles: [], inclusion: null,
@@ -29,26 +29,28 @@ const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
 const usage = { inputTokens: 1000, outputTokens: 500, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const picks = { strategyKey: "elves", bracket: 2 as const, poolMode: "cap" as const, budgetCents: null, kept: [], direction: "go wide" };
 
-describe("fillToBody", () => {
-  const card = (oracleId: string, quantity: number, land = false) => ({ oracleId, quantity, land, role: land ? "land" : "ramp", reason: null });
-
-  it("tops a short draft up to the body on the basic it runs most of, so no fill card stays in the gap", () => {
-    const out = fillToBody([card("x", 1), card("island", 3, true), card("swamp", 5, true)], 11, new Set(["island", "swamp"]));
-    expect(out.find((c) => c.oracleId === "swamp")?.quantity).toBe(7);
-    expect(out.reduce((n, c) => n + c.quantity, 0)).toBe(11);
+describe("topUpFree", () => {
+  const card = (oracleId: string, quantity = 1, land = false) => ({ oracleId, quantity, land, role: land ? "land" : "ramp", reason: null });
+  const free = (oracleId: string, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
+    oracleId, name: oracleId, manaCost: "{1}", typeLine: "Creature", oracleText: null, cmc: 1, roles: ["draw"], inclusion: 10,
+    gameChanger: false, fastMana: false, theme: false, land: false, source: "spare", inDeck: false, cents: 0, keep: false, ...over,
   });
 
-  it("never tops up a basic whose deck row stays, since the apply leaves that row as it is", () => {
-    const out = fillToBody([card("x", 1), card("island", 3, true), card("swamp", 5, true)], 11, new Set(["island", "swamp"]), new Set(["swamp"]));
-    expect(out.find((c) => c.oracleId === "island")?.quantity).toBe(5);
-    expect(out.find((c) => c.oracleId === "swamp")?.quantity).toBe(5);
+  it("tops a short draft up with the pool's free spells it did not take, best ranked first", () => {
+    const pool = [free("drafted"), free("dear", { cents: 900, source: "buy" }), free("land", { land: true }), free("a"), free("b"), free("c")];
+    const out = topUpFree([card("drafted"), card("forest", 6, true)], 9, pool, []);
+    expect(out.map((c) => c.oracleId)).toEqual(["drafted", "forest", "a", "b"]);
   });
 
-  it("leaves a full draft, or one with no basic, as it is", () => {
-    const full = [card("x", 1), card("swamp", 9, true)];
-    expect(fillToBody(full, 10, new Set(["swamp"]))).toBe(full);
-    const none = [card("x", 1)];
-    expect(fillToBody(none, 10, new Set(["swamp"]))).toBe(none);
+  it("counts a pinned stack at its deck quantity, so the gap is what the apply will really have", () => {
+    const out = topUpFree([card("rats"), card("forest", 5, true)], 11, [free("a"), free("b"), free("c")], [{ oracleId: "rats", quantity: 4, auto: false }]);
+    expect(out.map((c) => c.oracleId)).toEqual(["rats", "forest", "a", "b"]);
+  });
+
+  it("leaves a full draft as it is, and keeps what free cards cannot cover for the fill", () => {
+    const full = [card("x"), card("forest", 9, true)];
+    expect(topUpFree(full, 10, [free("a")], [])).toBe(full);
+    expect(topUpFree([card("x")], 10, [free("a")], [])).toHaveLength(2);
   });
 });
 
@@ -71,8 +73,7 @@ describe("beginGuidedV2", () => {
     const ids = write.draft.map((d) => d.oracleId);
     expect(ids.slice(0, 2)).toEqual(["o3", "o2"]);
     expect(ids).toContain("forest");
-    // The tiny pool drafts far short of the body: basics take the rest, so no fill card is left in the gap.
-    expect(write.draft.reduce((n, d) => n + d.quantity, 0)).toBe(99);
+    expect(write.draft.reduce((n, d) => n + d.quantity, 0)).toBe(2 + report.checked!.landsToAdd);
     expect(finish.mock.calls[0][2]).toHaveLength(2);
   });
 
