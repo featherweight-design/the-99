@@ -231,8 +231,10 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
 
   **A version bump is not an edit** (Hugh's condition at plan approval). A row an older
   `PROFILE_VERSION` wrote, over an unchanged list, reads back fresh: it is rebuilt quietly and
-  never marked dirty. The same row on a dirty or illegal deck reads as nothing, because an old
-  document's shape is never shown; version.ts records the NaN that costs.
+  never marked dirty. The same row on an edited deck is rebuilt from the version it is pinned to
+  (the list it analyzed) and reads STALE, keeping its date, pin and `dirty` (Hugh, 2026-12-20: a
+  deploy must never turn an analyzed deck into a never-analyzed one). Unpinned, it reads as
+  nothing, because an old document's shape is never shown; version.ts records the NaN that costs.
 
   **A commit pins the reading** (ruling 2) to the version it wrote. The pin runs in `after()`
   and carries the fingerprint of the list the commit froze, so a pin for a list the deck no
