@@ -394,17 +394,32 @@ describe("CreatePicker — how the deck is built", () => {
     expect(guidedOfferAction).not.toHaveBeenCalled();
   });
 
-  it("draws the Guided row busy, never selectable, while the picked commander's offer is on its way", () => {
-    vi.mocked(guidedOfferAction).mockReturnValue(new Promise(() => {}));
+  it("draws the Guided row busy, never selectable, while the picked commander's offer is on its way", async () => {
+    let answer: (o: unknown) => void = () => {};
+    vi.mocked(guidedOfferAction).mockImplementation(() => new Promise((r) => { answer = r as never; }));
     render(<CreatePicker legalCommanders={two} guided={offerOn} />);
     pick(/Greta/);
     const radio = screen.getByRole("radio", { name: /Guided build/ });
     expect(radio).toHaveAttribute("aria-busy", "true");
     expect(radio).toHaveAttribute("aria-disabled", "true");
     expect(radio).not.toBeDisabled();
+    await waitFor(() => expect(guidedOfferAction).toHaveBeenCalledWith("oracle-1", null));
+    // A press on the busy row is dropped, not held: once the offer lands the row is ready but unchosen.
     fireEvent.click(radio);
+    await act(async () => { answer(ready); });
+    const settled = screen.getByRole("radio", { name: /Guided build/ });
+    expect(settled).not.toHaveAttribute("aria-busy");
+    expect(settled).not.toBeChecked();
     expect(screen.getByRole("radio", { name: /Free build/ })).toBeChecked();
-    expect(guidedOfferAction).toHaveBeenCalledWith("oracle-1", null);
+  });
+
+  it("reads the offer once the pick settles, not for every row passed through", async () => {
+    vi.mocked(guidedOfferAction).mockResolvedValue(null);
+    render(<CreatePicker legalCommanders={two} guided={offerOn} />);
+    pick(/Greta/);
+    pick(/Atraxa/);
+    await waitFor(() => expect(guidedOfferAction).toHaveBeenCalledWith("oracle-2", null));
+    expect(guidedOfferAction).toHaveBeenCalledTimes(1);
   });
 
   it("opens the guided sheet on Next · Strategy rather than creating, and creates from its confirm", async () => {
@@ -427,6 +442,7 @@ describe("CreatePicker — how the deck is built", () => {
       .mockResolvedValueOnce(null);
     render(<CreatePicker legalCommanders={two} guided={offerOn} />);
     pick(/Greta/);
+    await waitFor(() => expect(guidedOfferAction).toHaveBeenCalledTimes(1));
     pick(/Atraxa/);
     await waitFor(() => expect(screen.queryByRole("radio", { name: /Guided build/ })).toBeNull());
     await act(async () => { answerFirst(ready); });

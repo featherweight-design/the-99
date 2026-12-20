@@ -94,6 +94,8 @@ const searchGuidedCards = (query: string) => searchTagCards("guided", query);
 const READING: GuidedChoice = { state: "reading", have: 0, payments: false };
 /** Where the build sheet gives way to the Selected box (Tailwind's md). */
 const WIDE = "(min-width: 48rem)";
+/** How long a pick must stand before its guided offer is read (N6). */
+const OFFER_SETTLE_MS = 250;
 
 type ImportModeProps = {
   mode: "import";
@@ -216,8 +218,9 @@ export function CreatePicker(props: CreatePickerProps) {
   const [buildSheet, setBuildSheet] = useState(false);
   /** The guided sheet (N4), opened by Next · Strategy. */
   const [guidedSheet, setGuidedSheet] = useState(false);
-  /** The guided sheet's typed direction, held here so closing and reopening the sheet keeps it. */
-  const [direction, setDirection] = useState<string | undefined>(undefined);
+  /** The guided sheet's typed direction, held here so closing and reopening the sheet keeps it. Keyed on the
+   *  commander: a direction typed for one does not carry to another. */
+  const [typed, setTyped] = useState<{ id: string | null; text: string | undefined }>({ id: null, text: undefined });
   const guidedOn = props.mode !== "import" && (props.guided ?? null) !== null;
   /** The offer for the picked pair, keyed by it: a reply for an earlier pick never lands on a later one (N6). */
   const [offer, setOffer] = useState<{ key: string; offer: GuidedOffer | null } | null>(null);
@@ -288,12 +291,16 @@ export function CreatePicker(props: CreatePickerProps) {
   useEffect(() => {
     if (offerKey === null || selectedId === null) return;
     let live = true;
-    // A read that throws drops the Guided row for this pick (C5); the create never waits on it.
-    guidedOfferAction(selectedId, partnerId).catch(() => null).then((o) => {
-      if (live) setOffer({ key: offerKey, offer: o });
-    });
-    return () => { live = false; };
+    // Server Actions run one at a time, so a read per row the player passes through would queue ahead of the
+    // create press. The read waits for the pick to settle; one that throws drops the Guided row for this pick (C5).
+    const timer = setTimeout(() => {
+      guidedOfferAction(selectedId, partnerId).catch(() => null).then((o) => {
+        if (live) setOffer({ key: offerKey, offer: o });
+      });
+    }, OFFER_SETTLE_MS);
+    return () => { live = false; clearTimeout(timer); };
   }, [offerKey, selectedId, partnerId]);
+  const direction = typed.id === selectedId ? typed.text : undefined;
   const currentOffer = offer !== null && offer.key === offerKey ? offer.offer : null;
   const choice: GuidedChoice | null = offerKey === null ? null
     : offer === null || offer.key !== offerKey ? READING
@@ -472,6 +479,7 @@ export function CreatePicker(props: CreatePickerProps) {
       value={build}
       onChange={setBuild}
       commander={shortCommanderName(commanderDisplayName(selected))}
+      partner={partnerRow ? shortCommanderName(commanderDisplayName(partnerRow)) : undefined}
       picks={[]}
       commanderHref={null}
       disabled={isPending}
@@ -484,12 +492,14 @@ export function CreatePicker(props: CreatePickerProps) {
     <section>
       {guidedSheet && selected && currentOffer && (
         <GuidedSheet
-          commanderName={shortCommanderName(commanderDisplayName(selected))}
+          commanderName={partnerRow
+            ? `${shortCommanderName(commanderDisplayName(selected))} and ${shortCommanderName(commanderDisplayName(partnerRow))}`
+            : shortCommanderName(commanderDisplayName(selected))}
           deckName={deckName.trim()}
           strategies={currentOffer.strategies}
           carry={carryIn(null, currentOffer.strategies)}
           direction={direction}
-          onDirection={setDirection}
+          onDirection={(text) => setTyped({ id: selectedId, text })}
           searchCards={searchGuidedCards}
           extraKept={[]}
           keeps={[]}
@@ -1021,7 +1031,7 @@ export function CreatePicker(props: CreatePickerProps) {
           {/* §Submit button: full-width, 48px (B3) */}
           <PrimaryButton
             // The dock asks how to build in the sheet (N3); import mode creates straight away as before.
-            onClick={() => (isImport ? handleCreate() : canCreate && setBuildSheet(true))}
+            onClick={() => (isImport ? handleCreate() : canCreate && !isPending && !inFlight.current && setBuildSheet(true))}
             disabled={!canCreate}
             {...waiting(isPending)}
             className="w-full text-[15px] transition-opacity disabled:opacity-50 px-0 h-[48px] py-0"

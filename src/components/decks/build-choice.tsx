@@ -1,7 +1,7 @@
 "use client";
 
 // The new-deck screen's one choice of how the deck is built (guided build, call 1): radio rows in the Upgrade flow's option
-// shape, each led by a line icon. The Guided row joins in a later PR; this one draws the free build and just the commander.
+// shape, each led by a line icon: the free build, the guided build and just the commander.
 import { useId, type ReactNode } from "react";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -26,12 +26,14 @@ const ICONS: Record<CreateBuildKind, ReactNode> = {
   empty: (<><rect x="6.5" y="4" width="11" height="16" rx="2" /><path d="M10 9.5h4" /></>),
 };
 
-export function BuildChoice({ value, onChange, commander, picks, commanderHref, disabled, guided = null }: {
+export function BuildChoice({ value, onChange, commander, partner, picks, commanderHref, disabled, guided = null }: {
   value: CreateBuildKind;
   onChange: (kind: CreateBuildKind) => void;
   guided?: GuidedChoice | null;
   /** The commander's short name, for the rows' lines. */
   commander: string;
+  /** The partner's short name when two commanders lead the deck (New deck's pair); the empty row then counts 98. */
+  partner?: string;
   /** The synergy picks carried from the commander page (?select=), drawn so the reader sees they came along. */
   picks: SelectedPick[];
   /** The commander's page, where the picks are changed; null draws no link. */
@@ -40,8 +42,8 @@ export function BuildChoice({ value, onChange, commander, picks, commanderHref, 
 }) {
   const n = picks.length;
   const g = copy.guided;
-  // Per instance: the picker can mount two lists at once (its Selected box and the phone sheet), and two radio groups
-  // must never share a name or ids.
+  // Per instance, so the list keeps unique ids and a radio name of its own wherever it mounts (the commander page,
+  // New deck's Selected box, New deck's phone sheet).
   const uid = useId();
   const reading = guided !== null && guided.state === "reading";
   const guidedOff = guided !== null && guided.state !== "ready" && !reading;
@@ -52,7 +54,7 @@ export function BuildChoice({ value, onChange, commander, picks, commanderHref, 
   const rows: { kind: CreateBuildKind; name: string; cost: string; line: string; off?: boolean; busy?: boolean; reason?: string | null }[] = [
     { kind: "free", name: copy.free.name, cost: copy.free.cost, line: n > 0 ? copy.withPicks.free(n) : copy.free.line },
     ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: g.cost, line: `${g.line} ${g.back}`, off: guidedOff, busy: reading, reason: guidedReason }]),
-    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? copy.withPicks.empty(commander, n) : copy.empty.line(commander) },
+    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? copy.withPicks.empty(commander, n) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
   ];
   return (
     <div className="mb-[24px] md:mb-[28px]">

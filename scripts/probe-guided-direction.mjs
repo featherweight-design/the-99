@@ -84,7 +84,7 @@ try {
     await group.waitFor({ timeout: 30_000 });
     const radios = group.locator("input[type=radio]");
     if ((await radios.count()) !== 3 || (await nativeDisabled(radios.nth(1)))) {
-      report(false, `${tag}: the Guided row is on for the fixture account`, `radios=${await radios.count()} disabled=${(await radios.count()) > 1 && (await nativeDisabled(radios.nth(1)))} ${(await onPage(page, "#build-guided-reason").innerText().catch(() => "")).replace(/\s+/g, " ")}`);
+      report(false, `${tag}: the Guided row is on for the fixture account`, `radios=${await radios.count()} disabled=${(await radios.count()) > 1 && (await nativeDisabled(radios.nth(1)))} ${(await radios.nth(1).getAttribute("aria-describedby").then((id) => (id ? onPage(page, `[id="${id}"]`).innerText() : "")).catch(() => "")).replace(/\s+/g, " ")}`);
       await ctx.close();
       continue;
     }
