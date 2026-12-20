@@ -240,10 +240,10 @@ export function FriendLanding({ token, view, nowMs }: { token: string; view: Lan
             landing={landing}
             actions={
               <>
-                <button type="button" className={PRIMARY_BUTTON} {...waiting(busy !== false)} onClick={() => void accept()}>
+                <button type="button" className={PRIMARY_BUTTON} {...held(busy === "decline")} {...waiting(busy === "accept")} onClick={() => void accept()}>
                   <SteadyLabel hold={[copy.accept, copy.accepting]}>{busy === "accept" ? copy.accepting : copy.accept}</SteadyLabel>
                 </button>
-                <button type="button" className={SECONDARY_BUTTON} {...held(busy !== false)} onClick={() => void decline()}>
+                <button type="button" className={SECONDARY_BUTTON} {...held(busy === "accept")} {...waiting(busy === "decline")} onClick={() => void decline()}>
                   {copy.decline}
                 </button>
               </>
