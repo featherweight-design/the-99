@@ -41,6 +41,9 @@ export const RATES: Readonly<Record<string, Rate & { above?: Rate & { promptToke
   // Help me choose's shortlist step from 2026-10-11 (rework plan, the orchestrator's ruling).
   "claude-haiku-5-5": { input: 0.1, output: 0.5, above: { promptTokens: 100_000, input: 0.5, output: 2.5 } },
   "claude-opus-5": { input: 5, output: 25 },
+  // Guided build v2's model arms (plan phase 3, 2026-12-20; claude-api skill's model table, cached 2026-11-03).
+  "claude-opus-5-5": { input: 4, output: 20 },
+  "claude-fable-5-2": { input: 8, output: 40 },
   // The card-label job's model, called only through the Batch API (`batchRates`); no press uses it.
   "claude-sonnet-4-5": { input: 3, output: 15 },
 };

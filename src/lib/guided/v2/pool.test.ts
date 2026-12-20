@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+
+import type { WordsChip } from "../../words/rules";
+import { DRAFT_POOL_MAX, shapePool, type PoolInRow, type PoolRules } from "./pool";
+
+const row = (id: string, over: Partial<PoolInRow> = {}): PoolInRow => ({
+  oracleId: id, name: id, manaCost: "{1}{G}", typeLine: "Creature — Elf", oracleText: null, keywords: [], cmc: 2,
+  inclusion: 10, gameChanger: false, fastMana: false, theme: false, inDeck: false, spare: false, held: false, cents: 100, ...over,
+});
+const rules = (over: Partial<PoolRules> = {}): PoolRules => ({ mode: "cap", bracket: 3, chips: [], inSets: null, ...over });
+const chip = (kind: "keep" | "avoid", oracleId: string): WordsChip => ({ id: `card:${oracleId}`, hard: true, label: "", rule: { kind, oracleId, name: oracleId } });
+const ids = (cards: { oracleId: string }[]) => cards.map((c) => c.oracleId);
+
+describe("shapePool", () => {
+  it("prices a spare copy at $0 and a held copy as a buy, and Only cards I own takes spares alone", () => {
+    const rows = [row("spare", { spare: true, cents: 500 }), row("held", { held: true, cents: 500 }), row("buy", { cents: 500 }), row("mine", { inDeck: true, spare: true })];
+    const cap = shapePool(rows, rules());
+    expect(cap.map((c) => [c.oracleId, c.source, c.cents])).toEqual(
+      expect.arrayContaining([["spare", "spare", 0], ["held", "held", 500], ["buy", "buy", 500], ["mine", "deck", 0]]),
+    );
+    expect(ids(shapePool(rows, rules({ mode: "owned" }))).sort()).toEqual(["mine", "spare"]);
+  });
+
+  it("caps every buy at $12 in Buy some, and only held copies in a budget", () => {
+    const rows = [row("dear", { cents: 3000 }), row("dearHeld", { held: true, cents: 3000 }), row("unpriced", { cents: null })];
+    expect(ids(shapePool(rows, rules({ mode: "cap" })))).toEqual([]);
+    expect(ids(shapePool(rows, rules({ mode: "budget" })))).toEqual(["dear"]);
+  });
+
+  it("follows the chips: Avoid takes a card out, Keep forces one in at its price, Sets keep lands", () => {
+    const rows = [row("a"), row("k", { cents: 3000 }), row("off"), row("land", { typeLine: "Land" })];
+    const shaped = shapePool(rows, rules({ chips: [chip("avoid", "a"), chip("keep", "k")], inSets: new Set(["a", "k"]) }));
+    expect(ids(shaped)).toEqual(["k", "land"]);
+    expect(shaped[0]).toMatchObject({ keep: true, cents: 3000 });
+  });
+
+  it("keeps an unowned Keep card out of Only cards I own, and lands beside the spell cap", () => {
+    expect(ids(shapePool([row("k", { cents: 3000 })], rules({ mode: "owned", chips: [chip("keep", "k")] })))).toEqual([]);
+    const rows = [...Array.from({ length: DRAFT_POOL_MAX + 5 }, (_, i) => row(`c${i}`, { inclusion: 100 })), row("land", { typeLine: "Land", inclusion: 0 })];
+    expect(ids(shapePool(rows, rules()))).toContain("land");
+  });
+
+  it("always shows the deck's own cards, whatever their rank", () => {
+    const rows = [...Array.from({ length: DRAFT_POOL_MAX + 5 }, (_, i) => row(`c${i}`, { inclusion: 100 })), row("mine", { inDeck: true, spare: true, inclusion: null })];
+    const shaped = shapePool(rows, rules());
+    expect(shaped).toHaveLength(DRAFT_POOL_MAX);
+    expect(ids(shaped)).toContain("mine");
+  });
+
+  it("leaves game changers out where the bracket allows none", () => {
+    const rows = [row("gc", { gameChanger: true }), row("x")];
+    expect(ids(shapePool(rows, rules({ bracket: 2 })))).toEqual(["x"]);
+    expect(ids(shapePool(rows, rules({ bracket: 3 }))).sort()).toEqual(["gc", "x"]);
+  });
+
+  it("ranks keep, then theme, then inclusion, and bounds the list", () => {
+    const rows = Array.from({ length: DRAFT_POOL_MAX + 20 }, (_, i) => row(`c${i}`, { inclusion: i }));
+    rows.push(row("t", { theme: true, inclusion: 0 }));
+    const shaped = shapePool(rows, rules());
+    expect(shaped).toHaveLength(DRAFT_POOL_MAX);
+    expect(shaped[0].oracleId).toBe("t");
+    expect(shaped[1].oracleId).toBe(`c${DRAFT_POOL_MAX + 19}`);
+  });
+});

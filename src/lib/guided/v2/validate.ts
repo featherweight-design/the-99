@@ -1,0 +1,147 @@
+import { FAST_MANA_LIMIT, GAME_CHANGER_LIMIT } from "../../bracket/rules";
+import type { WordsChip } from "../../words/rules";
+import type { PoolMode } from "../constants";
+import type { DraftPoolCard } from "./pool";
+import { DRAFT_REASON_MAX, type DraftReply } from "./prompt";
+
+/**
+ * Guided build v2's draft, checked (plan phase 2b). PURE. The model's ranked list goes in; the cards the deck will hold come out,
+ * with every countable rule applied in code: only pool cards, each once; Keep cards always in; the bracket's Game Changer and fast
+ * mana ceilings (D6); the budget over the whole deck (D1); the land count set from the drafted curve, and the ranked list cut to
+ * fit it, never cutting a card the model named as a win condition or the player kept.
+ */
+
+export type DraftPick = { oracleId: string; name: string; role: string; reason: string; cents: number; land: boolean; protected: boolean };
+export type DraftDropRule = "notInPool" | "duplicate" | "gameChanger" | "fastMana" | "budget" | "trimmed";
+export type DraftDrop = { name: string; rule: DraftDropRule };
+
+export type DraftChecked = {
+  picks: DraftPick[];
+  /** Lands the mana base adds (basics and duals), the drafted utility lands not counted. */
+  landsToAdd: number;
+  /** Nonland slots the draft could not fill: the fill tops them up. */
+  short: number;
+  drops: DraftDrop[];
+  /** What the picks cost the player; the lands' share of a budget is what is left of it. */
+  spentCents: number;
+  plan: string[] | null;
+};
+
+export const LANDS_MIN = 26;
+export const LANDS_MAX = 40;
+/** A lands-lean chip moves the count this far. */
+export const LANDS_LEAN = 2;
+
+/**
+ * Lands for a nonland list: rises with the curve, falls with cheap ramp. Fitted to two decks a player plays: a two-drop ninja
+ * deck with 8 ramp runs 27 lands, a three-drop midrange deck with 10 ramp runs 35 (the common figure). Held to 26-40.
+ */
+export function landCountFor(nonland: readonly { cmc: number; roles: readonly string[] }[], lean: "fewer" | "more" | null): number {
+  if (nonland.length === 0) return 36;
+  const avg = nonland.reduce((s, c) => s + c.cmc, 0) / nonland.length;
+  const ramp = nonland.filter((c) => c.roles.includes("ramp") && c.cmc <= 3).length;
+  const base = Math.round(12.2 + 8.6 * avg - 0.3 * ramp);
+  const leaned = base + (lean === "fewer" ? -LANDS_LEAN : lean === "more" ? LANDS_LEAN : 0);
+  return Math.min(LANDS_MAX, Math.max(LANDS_MIN, leaned));
+}
+
+const clip = (s: string) => [...s.replace(/\s+/g, " ").trim()].slice(0, DRAFT_REASON_MAX).join("");
+
+/** The reply's plan as stored: three non-blank stages, each capped; else null. */
+function planOf(plan: DraftReply["plan"]): string[] | null {
+  if (!Array.isArray(plan) || plan.length !== 3 || !plan.every((s) => s.trim() !== "")) return null;
+  return plan.map((s) => [...s.trim()].slice(0, 300).join(""));
+}
+
+export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], opts: {
+  /** The deck's body: 99, or 98 beside a partner. */
+  body: number;
+  bracket: 1 | 2 | 3 | 4 | 5;
+  mode: PoolMode;
+  budgetCents: number | null;
+  /** What the mana base will cost at most, reserved from a budget before the picks spend it. */
+  landReserveCents: number;
+  chips: readonly WordsChip[];
+}): DraftChecked {
+  const drops: DraftDrop[] = [];
+  const wins = new Set(reply.winCons);
+  const seen = new Set<string>();
+  const ranked: DraftPick[] = [];
+  const pick = (c: DraftPoolCard, role: string, reason: string, isWin: boolean) =>
+    ranked.push({ oracleId: c.oracleId, name: c.name, role: clip(role) || "utility", reason: clip(reason), cents: c.cents, land: c.land, protected: c.keep || isWin });
+  // Keep cards lead, whatever the model ranked: the player asked for them by name.
+  for (const c of pool.filter((p) => p.keep)) { seen.add(c.oracleId); pick(c, "keep", "", false); }
+  for (const line of reply.cards) {
+    const c = pool[line.n - 1];
+    if (!c) { drops.push({ name: `#${line.n}`, rule: "notInPool" }); continue; }
+    if (seen.has(c.oracleId)) {
+      if (!c.keep) drops.push({ name: c.name, rule: "duplicate" });
+      else ranked.find((p) => p.oracleId === c.oracleId)!.reason ||= clip(line.reason);
+      continue;
+    }
+    seen.add(c.oracleId);
+    pick(c, line.role, line.reason, wins.has(line.n));
+  }
+
+  // The bracket's ceilings, in rank order: the first ones ranked stay.
+  const gcMax = opts.bracket >= 5 ? Infinity : GAME_CHANGER_LIMIT[opts.bracket as 1 | 2 | 3 | 4];
+  const fastMax = opts.bracket >= 5 ? Infinity : opts.bracket === 4 ? FAST_MANA_LIMIT[4] : 0;
+  const byId = new Map(pool.map((p) => [p.oracleId, p]));
+  let gcs = 0;
+  let fast = 0;
+  const inBracket = ranked.filter((p) => {
+    const c = byId.get(p.oracleId)!;
+    if (c.fastMana && fast >= fastMax && !c.keep) { drops.push({ name: p.name, rule: "fastMana" }); return false; }
+    if (c.gameChanger && gcs >= gcMax && !c.keep) { drops.push({ name: p.name, rule: "gameChanger" }); return false; }
+    if (c.fastMana) fast += 1;
+    if (c.gameChanger) gcs += 1;
+    return true;
+  });
+
+  // Lands from the curve of the nonland cards the deck will most likely hold, set twice so the cut list and the count agree.
+  const lean = opts.chips.find((c) => c.rule.kind === "lands")?.rule;
+  const leanOf = lean && lean.kind === "lands" ? lean.lean : null;
+  const nonland = inBracket.filter((p) => !p.land);
+  const draftedLands = inBracket.filter((p) => p.land);
+  const facts = (list: readonly DraftPick[]) => list.map((p) => byId.get(p.oracleId)!);
+  let lands = landCountFor(facts(nonland.slice(0, opts.body - 36)), leanOf);
+  lands = landCountFor(facts(nonland.slice(0, opts.body - lands)), leanOf);
+  const utility = draftedLands.slice(0, Math.max(0, lands - 20));
+  for (const p of draftedLands.slice(utility.length)) drops.push({ name: p.name, rule: "trimmed" });
+  const slots = opts.body - lands;
+
+  // The cut: a prefix of the ranked nonland list, with every protected card in it (each one in place of the lowest-ranked unprotected).
+  let kept = nonland.slice(0, slots);
+  const late = nonland.slice(slots).filter((p) => p.protected);
+  for (const p of late) {
+    const at = kept.map((k) => k.protected).lastIndexOf(false);
+    if (at < 0) break;
+    kept = [...kept.slice(0, at), ...kept.slice(at + 1), p];
+  }
+
+  // A budget covers the whole deck (D1): the mana base's share is held back, then the lowest-ranked unprotected buys go first.
+  if (opts.mode === "budget" && opts.budgetCents !== null) {
+    let room = opts.budgetCents - opts.landReserveCents - utility.reduce((s, p) => s + p.cents, 0);
+    // Protected cards are paid for first, so an unprotected buy ranked above a win condition cannot spend its share.
+    for (const p of kept) if (p.protected) room -= p.cents;
+    const keepIds = new Set(kept.filter((p) => p.protected).map((p) => p.oracleId));
+    for (const p of kept) {
+      if (p.protected) continue;
+      if (p.cents === 0 || p.cents <= room) { room -= p.cents; keepIds.add(p.oracleId); }
+    }
+    for (const p of kept.filter((k) => !keepIds.has(k.oracleId))) drops.push({ name: p.name, rule: "budget" });
+    kept = kept.filter((k) => keepIds.has(k.oracleId));
+  }
+  const keptIds = new Set(kept.map((k) => k.oracleId));
+  for (const p of nonland) if (!keptIds.has(p.oracleId) && !drops.some((d) => d.name === p.name)) drops.push({ name: p.name, rule: "trimmed" });
+
+  const picks = [...kept, ...utility];
+  return {
+    picks,
+    landsToAdd: lands - utility.length,
+    short: Math.max(0, slots - kept.length),
+    drops,
+    spentCents: picks.reduce((s, p) => s + p.cents, 0),
+    plan: planOf(reply.plan),
+  };
+}

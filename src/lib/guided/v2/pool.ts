@@ -1,0 +1,127 @@
+import { CARD_CAP_CENTS } from "../../precons/upgrade/constants";
+import { GAME_CHANGER_LIMIT } from "../../bracket/rules";
+import { classifyRoles, type Role } from "../../recs/roles";
+import type { WordsChip } from "../../words/rules";
+import type { PoolMode } from "../constants";
+
+/**
+ * Guided build v2's pool (plan phase 2b): every card the draft may name, tagged with what it costs the player and what it does.
+ * PURE: the loader (`pool-load.ts`) reads the rows; this decides which of them a draft may use. The model drafts from this list
+ * and nothing else, and the validator checks the answer against the same list, so a card it shows is a card it accepts.
+ *
+ * Costs (H1/H7, `docs/agents/held-copies.md`): a spare copy is $0 in every mode; a held copy (another deck has it) is a buy at a
+ * new copy's price, offered only at or under `CARD_CAP_CENTS`; an unowned card is a buy at its price.
+ * Modes (decisions D1, D2, D8): Only cards I own takes spare copies alone. Buy some takes any card at or under the cap, no total.
+ * A budget takes held copies under the cap and new cards at any price; its total is the validator's, over the whole deck.
+ * Words (D5, D9): an Avoid chip takes the card out, a Keep chip forces it in whatever its cost, a Sets chip keeps only cards
+ * printed in those sets (lands excepted: a deck needs its mana whatever the set says, and Ready names them).
+ */
+
+export type Source = "deck" | "spare" | "held" | "buy";
+
+export type PoolInRow = {
+  oracleId: string; name: string; manaCost: string | null; typeLine: string; oracleText: string | null; keywords: readonly string[];
+  cmc: number; inclusion: number | null; gameChanger: boolean; fastMana: boolean; theme: boolean;
+  /** In the deck now (the free fill, or the player's own list). */
+  inDeck: boolean;
+  /** The player owns a copy no other deck holds (or this deck holds it). */
+  spare: boolean;
+  /** The player owns copies, but every one is in another deck. */
+  held: boolean;
+  /** Cheapest printing at the reader's store, null when unpriced. */
+  cents: number | null;
+};
+
+export type DraftPoolCard = {
+  oracleId: string; name: string; manaCost: string | null; typeLine: string; oracleText: string | null;
+  cmc: number; roles: Role[]; inclusion: number | null; gameChanger: boolean; fastMana: boolean; theme: boolean;
+  land: boolean; source: Source;
+  /** In the deck now: always shown to the model, whatever its rank. */
+  inDeck: boolean;
+  /** What the card costs the player: 0 for a spare copy, else the price. */
+  cents: number;
+  /** A Keep chip names it: the draft must hold it. */
+  keep: boolean;
+};
+
+/** Nonland cards shown to the model at most: past this the list costs more than it adds (plan cold review, ~50k input). */
+export const DRAFT_POOL_MAX = 250;
+/** Nonbasic lands kept beside them, for the draft's utility lands and the mana base. */
+export const DRAFT_POOL_LANDS_MAX = 40;
+
+export type PoolRules = {
+  mode: PoolMode;
+  bracket: 1 | 2 | 3 | 4 | 5;
+  chips: readonly WordsChip[];
+  /** Oracle ids printed in the Sets chip's sets, read by the loader; null when there is no Sets chip. */
+  inSets: ReadonlySet<string> | null;
+  /** Deck cards that stay whatever the draft says (the player's own cards, and the ones they kept): held like a Keep chip. */
+  pinned?: ReadonlySet<string>;
+};
+
+const isLand = (typeLine: string) => /\bLand\b/.test(typeLine.split("//")[0]);
+
+function sourceOf(r: PoolInRow): Source {
+  if (r.inDeck && r.spare) return "deck";
+  if (r.spare) return "spare";
+  return r.held ? "held" : "buy";
+}
+
+/** Whether a mode may offer the card at all, by what it costs the player. */
+function offered(mode: PoolMode, source: Source, cents: number | null): boolean {
+  if (source === "deck" || source === "spare") return true;
+  if (mode === "owned") return false;
+  if (cents === null) return false;
+  if (source === "held") return cents <= CARD_CAP_CENTS;
+  return mode === "budget" ? true : cents <= CARD_CAP_CENTS;
+}
+
+const byRank = (a: DraftPoolCard, b: DraftPoolCard) =>
+  Number(b.keep) - Number(a.keep) || Number(b.theme) - Number(a.theme) || (b.inclusion ?? -1) - (a.inclusion ?? -1) || a.name.localeCompare(b.name);
+
+/**
+ * The draft's pool: every offered card, Keep cards first, then the theme's, then by how often decks of this commander play it.
+ * Game changers past the bracket's ceiling are left out (D6: a ceiling, never a reach). Lands are kept apart from the cap
+ * (`DRAFT_POOL_LANDS_MAX` of their own): the mana base is code's (`mana.ts`), and the model sees the utility lands it may want.
+ */
+export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPoolCard[] {
+  const live = rules.chips;
+  const avoid = new Set(live.flatMap((c) => (c.rule.kind === "avoid" ? [c.rule.oracleId] : [])));
+  const keep = new Set([...live.flatMap((c) => (c.rule.kind === "keep" ? [c.rule.oracleId] : [])), ...(rules.pinned ?? [])]);
+  const gcAllowed = rules.bracket >= 5 ? Infinity : GAME_CHANGER_LIMIT[rules.bracket as 1 | 2 | 3 | 4];
+  const seen = new Set<string>();
+  const out: DraftPoolCard[] = [];
+  for (const r of rows) {
+    if (seen.has(r.oracleId) || avoid.has(r.oracleId)) continue;
+    seen.add(r.oracleId);
+    const land = isLand(r.typeLine);
+    // Basics are the mana base's, which code builds: never a draft card.
+    if (land && /\bBasic\b/.test(r.typeLine)) continue;
+    const kept = keep.has(r.oracleId);
+    if (!kept && rules.inSets && !land && !rules.inSets.has(r.oracleId)) continue;
+    if (!kept && r.gameChanger && gcAllowed === 0) continue;
+    const source = sourceOf(r);
+    // A Keep card is the player's call: it stays at its price, past the per-card cap. Two limits still hold: an unpriced buy cannot
+    // be costed, and Only cards I own never takes a card the player has no free copy of.
+    const keepOk = source === "deck" || source === "spare" || (rules.mode !== "owned" && r.cents !== null);
+    if (!(kept ? keepOk : offered(rules.mode, source, r.cents))) continue;
+    out.push({
+      oracleId: r.oracleId, name: r.name, manaCost: r.manaCost, typeLine: r.typeLine, oracleText: r.oracleText, cmc: r.cmc,
+      roles: classifyRoles({ typeLine: r.typeLine, oracleText: r.oracleText, keywords: [...r.keywords] }),
+      inclusion: r.inclusion, gameChanger: r.gameChanger, fastMana: r.fastMana, theme: r.theme, land, source, inDeck: r.inDeck,
+      cents: source === "deck" || source === "spare" ? 0 : (r.cents ?? 0), keep: kept,
+    });
+  }
+  const ranked = out.sort(byRank);
+  // The deck's own cards are always shown (at most the body), in rank order with the rest: the model drafts from what the deck
+  // holds as well as what it could add, and the others fill what is left of the cap.
+  const spells = ranked.filter((c) => !c.land);
+  const lands = ranked.filter((c) => c.land);
+  const shown = (c: DraftPoolCard) => c.keep || c.inDeck;
+  let room = DRAFT_POOL_MAX - spells.filter(shown).length;
+  const listed = spells.filter((c) => shown(c) || room-- > 0);
+  return [
+    ...listed,
+    ...lands.slice(0, Math.max(DRAFT_POOL_LANDS_MAX, lands.filter((c) => c.keep).length)),
+  ];
+}
