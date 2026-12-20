@@ -36,6 +36,8 @@ export type DraftPoolCard = {
   oracleId: string; name: string; manaCost: string | null; typeLine: string; oracleText: string | null;
   cmc: number; roles: Role[]; inclusion: number | null; gameChanger: boolean; fastMana: boolean; theme: boolean;
   land: boolean; source: Source;
+  /** In the deck now: always shown to the model, whatever its rank. */
+  inDeck: boolean;
   /** What the card costs the player: 0 for a spare copy, else the price. */
   cents: number;
   /** A Keep chip names it: the draft must hold it. */
@@ -106,15 +108,20 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
     out.push({
       oracleId: r.oracleId, name: r.name, manaCost: r.manaCost, typeLine: r.typeLine, oracleText: r.oracleText, cmc: r.cmc,
       roles: classifyRoles({ typeLine: r.typeLine, oracleText: r.oracleText, keywords: [...r.keywords] }),
-      inclusion: r.inclusion, gameChanger: r.gameChanger, fastMana: r.fastMana, theme: r.theme, land, source,
+      inclusion: r.inclusion, gameChanger: r.gameChanger, fastMana: r.fastMana, theme: r.theme, land, source, inDeck: r.inDeck,
       cents: source === "deck" || source === "spare" ? 0 : (r.cents ?? 0), keep: kept,
     });
   }
   const ranked = out.sort(byRank);
+  // The deck's own cards are always shown (at most the body), in rank order with the rest: the model drafts from what the deck
+  // holds as well as what it could add, and the others fill what is left of the cap.
   const spells = ranked.filter((c) => !c.land);
   const lands = ranked.filter((c) => c.land);
+  const shown = (c: DraftPoolCard) => c.keep || c.inDeck;
+  let room = DRAFT_POOL_MAX - spells.filter(shown).length;
+  const listed = spells.filter((c) => shown(c) || room-- > 0);
   return [
-    ...spells.slice(0, Math.max(DRAFT_POOL_MAX, spells.filter((c) => c.keep).length)),
+    ...listed,
     ...lands.slice(0, Math.max(DRAFT_POOL_LANDS_MAX, lands.filter((c) => c.keep).length)),
   ];
 }

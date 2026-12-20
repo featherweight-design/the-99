@@ -15,7 +15,7 @@ import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from ".
 import type { DraftCard, StartRow } from "../draft";
 import { guidedStrategies, loadGuidedDeck } from "../inputs";
 import { finishGuided, reapGuided, startGuided, type GuidedHandle } from "../store";
-import { applyCritic, buildCriticPrompt, criticNumbering, criticReplySchema, type CriticReply } from "./critic";
+import { buildCriticPrompt, criticNumbering, criticReplySchema, takeCritic, type CriticReply } from "./critic";
 import { planManaBase, type Basic } from "./mana";
 import { loadDraftPool } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
@@ -132,32 +132,42 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       let calls: 1 | 2 = 1;
 
       if (models.critic) {
-        const numbered = criticNumbering(checked, pool);
-        const winIds = checked.picks.filter((p) => p.protected).map((p) => p.oracleId);
-        const criticOut = await (deps.criticCall ?? liveCriticCall(models.critic))(buildCriticPrompt({ commanders, strategy: `${pick.label}. ${pick.blurb}`, checked, numbered }));
-        if (criticOut.usage) billed.push({ model: models.critic, usage: criticOut.usage, step: "critic", effort: null });
-        calls = 2;
-        // A critic that fails leaves the checked draft as it was: the draft is the paid result, the critic only its polish.
-        if (criticOut.ok) {
-          const next = applyCritic(criticOut.value, checked, numbered, pool, winIds);
-          report.applied = next.applied;
-          if (next.applied.length > 0) checked = checkDraft(next.reply, pool, checkOpts);
+        // The critic is polish on a paid draft: any way it fails, the checked draft stands as it was.
+        try {
+          const numbered = criticNumbering(checked, pool);
+          const criticOut = await (deps.criticCall ?? liveCriticCall(models.critic))(buildCriticPrompt({ commanders, strategy: `${pick.label}. ${pick.blurb}`, checked, numbered }));
+          if (criticOut.usage) billed.push({ model: models.critic, usage: criticOut.usage, step: "critic", effort: null });
+          calls = 2;
+          if (criticOut.ok) {
+            const taken = takeCritic(criticOut.value, checked, numbered, pool, (reply) => checkDraft(reply, pool, checkOpts));
+            report.applied = taken.applied;
+            checked = taken.checked;
+          }
+        } catch (err) {
+          console.warn("guided v2 critic failed; the draft stands", err);
         }
       }
       report.checked = checked;
 
-      const taken = new Set(checked.picks.map((p) => p.oracleId));
-      const basics: Basic[] = (await loadCatalogBasics()).flatMap((b) => (BASIC_COLOR[b.name] ? [{ oracleId: b.oracleId, name: b.name, color: BASIC_COLOR[b.name] }] : []));
-      const byId = new Map(pool.map((p) => [p.oracleId, p]));
-      const mana = planManaBase({
-        landsToAdd: checked.landsToAdd,
-        draftedLands: checked.picks.filter((p) => p.land).length,
-        lands: pool.filter((p) => p.land && !taken.has(p.oracleId)),
-        costs: [...commanders.map((c) => c.manaCost), ...checked.picks.map((p) => byId.get(p.oracleId)?.manaCost ?? null)],
-        identity: [...new Set(commanders.flatMap((c) => c.colorIdentity))],
-        basics,
-        budgetLeftCents: budgetCents === null ? null : budgetCents - checked.spentCents,
-      });
+      // The mana base is code over a catalog read; if that read fails, the draft goes in without it and the fill's own lands
+      // stay (a short draft leaves the fill's cards it does not replace, `draft.ts`), rather than losing the paid draft.
+      let mana: { rows: { oracleId: string; quantity: number }[]; spentCents: number } = { rows: [], spentCents: 0 };
+      try {
+        const taken = new Set(checked.picks.map((p) => p.oracleId));
+        const basics: Basic[] = (await loadCatalogBasics()).flatMap((b) => (BASIC_COLOR[b.name] ? [{ oracleId: b.oracleId, name: b.name, color: BASIC_COLOR[b.name] }] : []));
+        const byId = new Map(pool.map((p) => [p.oracleId, p]));
+        mana = planManaBase({
+          landsToAdd: checked.landsToAdd,
+          draftedLands: checked.picks.filter((p) => p.land).length,
+          lands: pool.filter((p) => p.land && !taken.has(p.oracleId)),
+          costs: [...commanders.map((c) => c.manaCost), ...checked.picks.map((p) => byId.get(p.oracleId)?.manaCost ?? null)],
+          identity: [...new Set(commanders.flatMap((c) => c.colorIdentity))],
+          basics,
+          budgetLeftCents: budgetCents === null ? null : budgetCents - checked.spentCents,
+        });
+      } catch (err) {
+        console.warn("guided v2 mana base failed; the fill's lands stay", err);
+      }
       const draft: DraftCard[] = [
         ...checked.picks.map((p): DraftCard => ({ oracleId: p.oracleId, quantity: 1, land: p.land, role: p.role, reason: p.reason || null })),
         ...mana.rows.map((r): DraftCard => ({ oracleId: r.oracleId, quantity: r.quantity, land: true, role: "land", reason: null })),

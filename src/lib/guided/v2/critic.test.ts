@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { applyCritic, buildCriticPrompt, criticNumbering } from "./critic";
+import { applyCritic, buildCriticPrompt, criticNumbering, takeCritic } from "./critic";
 import type { DraftPoolCard } from "./pool";
 import { checkDraft } from "./validate";
 
 const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
   oracleId: `o${i}`, name: `Card ${i}`, manaCost: null, typeLine: "Creature", oracleText: null, cmc: 3, roles: [], inclusion: null,
-  gameChanger: false, fastMana: false, theme: false, land: false, source: "buy", cents: 100, keep: false, ...over,
+  gameChanger: false, fastMana: false, theme: false, land: false, source: "buy", cents: 100, keep: false, inDeck: false, ...over,
 });
 const pool = [card(1), card(2), card(3), card(4, { roles: ["draw"] }), card(5, { gameChanger: true }), card(6, { gameChanger: true })];
 const opts = { body: 99, bracket: 3 as const, mode: "cap" as const, budgetCents: null, landReserveCents: 0, chips: [] };
@@ -27,5 +27,15 @@ describe("critic", () => {
     const again = checkDraft(reply, pool, opts);
     expect(again.picks.map((p) => p.oracleId)).toEqual(["o4", "o2", "o3"]);
     expect(again.picks.find((p) => p.oracleId === "o3")?.protected).toBe(true);
+  });
+
+  it("refuses a swap whose card would push a win condition out under the bracket, and keeps the next good one", () => {
+    // Bracket 2 allows no Game Changer: o5 coming in would be dropped, so the swap is refused; the draw swap stands.
+    const b2 = { ...opts, bracket: 2 as const };
+    const base = checkDraft({ cards: [1, 2, 3].map((n) => ({ n, role: "engine", reason: "r" })), winCons: [3], plan: null }, pool, b2);
+    const view = criticNumbering(base, pool);
+    const out = takeCritic({ swaps: [{ out: 1, in: view.findIndex((c) => c.oracleId === "o5") + 1, reason: "gc" }, { out: 2, in: view.findIndex((c) => c.oracleId === "o4") + 1, reason: "draw" }] }, base, view, pool, (r) => checkDraft(r, pool, b2));
+    expect(out.applied.map((a) => a.reason)).toEqual(["draw"]);
+    expect(out.checked.picks.map((p) => p.oracleId)).toEqual(["o1", "o4", "o3"]);
   });
 });

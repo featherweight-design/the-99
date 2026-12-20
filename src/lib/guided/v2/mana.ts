@@ -35,7 +35,8 @@ export function planManaBase(args: {
   const ranked = [...args.lands].sort((a, b) => Number(a.cents > 0) - Number(b.cents > 0) || (b.inclusion ?? -1) - (a.inclusion ?? -1) || a.name.localeCompare(b.name));
   for (const l of ranked) {
     if (rows.length >= cap) break;
-    if (left !== null && l.cents > left) continue;
+    // A free land always fits, even when protected buys took a budget past its total.
+    if (left !== null && l.cents > 0 && l.cents > left) continue;
     rows.push({ oracleId: l.oracleId, name: l.name, quantity: 1, cents: l.cents });
     spent += l.cents;
     if (left !== null) left -= l.cents;

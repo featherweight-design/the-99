@@ -8,7 +8,7 @@ const BASICS: Basic[] = [
 ];
 const land = (id: string, cents: number, inclusion: number): DraftPoolCard => ({
   oracleId: id, name: id, manaCost: null, typeLine: "Land", oracleText: null, cmc: 0, roles: ["land"], inclusion,
-  gameChanger: false, fastMana: false, theme: false, land: true, source: cents ? "buy" : "spare", cents, keep: false,
+  gameChanger: false, fastMana: false, theme: false, land: true, source: cents ? "buy" : "spare", cents, keep: false, inDeck: false,
 });
 
 describe("planManaBase", () => {
@@ -33,5 +33,7 @@ describe("planManaBase", () => {
     const out = planManaBase({ landsToAdd: 6, draftedLands: 0, lands: [land("dear", 500, 90), land("cheap", 100, 10)], costs: [], identity: [], basics: BASICS, budgetLeftCents: 150 });
     expect(out.rows).toEqual([{ oracleId: "cheap", name: "cheap", quantity: 1, cents: 100 }, { oracleId: "c", name: "Wastes", quantity: 5, cents: 0 }]);
     expect(out.spentCents).toBe(100);
+    const over = planManaBase({ landsToAdd: 6, draftedLands: 0, lands: [land("free", 0, 1)], costs: [], identity: ["W"], basics: BASICS, budgetLeftCents: -2000 });
+    expect(over.rows[0].oracleId).toBe("free");
   });
 });

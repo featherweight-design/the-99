@@ -1,7 +1,7 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "../../../db";
-import { cards } from "../../../db/schema";
+import { cards, commanderSupportCards } from "../../../db/schema";
 import { loadAvailability } from "../../decks/availability-query";
 import { oracleIdsPrintedIn } from "../../decks/fill-plan";
 import { isHeldCopy, isSpareCopy } from "../../decks/held-copy";
@@ -61,7 +61,13 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   ]);
 
   const inDeck = new Set(deckIds);
-  const inclusion = new Map(poolRows.map((r) => [r.oracleId, r.inclusion] as const));
+  // The index reads leave the deck's own cards out, so their inclusion is read here: ranked by it like any card, not last.
+  const deckInclusion = deckIds.length === 0 ? [] : await db
+    .select({ oracleId: commanderSupportCards.oracleId, inclusion: sql<number | null>`max(${commanderSupportCards.inclusion})` })
+    .from(commanderSupportCards)
+    .where(and(inArray(commanderSupportCards.commanderOracleId, deck.commanderIds), inArray(commanderSupportCards.oracleId, deckIds)))
+    .groupBy(commanderSupportCards.oracleId);
+  const inclusion = new Map([...deckInclusion, ...poolRows].map((r) => [r.oracleId, r.inclusion] as const));
   const rows: PoolInRow[] = ids.flatMap((id) => {
     const f = factOf.get(id);
     if (!f) return [];
@@ -69,7 +75,7 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
     return [{
       oracleId: id, name: f.name, manaCost: f.manaCost, typeLine: f.typeLine, oracleText: f.oracleText, keywords: f.keywords, cmc: f.cmc,
       inclusion: inclusion.get(id) ?? null, gameChanger: f.gameChanger === true, fastMana: f.gameChanger === true && f.gameChangerCategory === "fastmana",
-      theme: themeSet.has(id), inDeck: inDeck.has(id), spare: isSpareCopy(a), held: isHeldCopy(a), cents: cheapestNow(prices, id),
+      theme: themeSet.has(id) || (inDeck.has(id) && isOfTypes(f, opts.themeTypes)), inDeck: inDeck.has(id), spare: isSpareCopy(a), held: isHeldCopy(a), cents: cheapestNow(prices, id),
     }];
   });
   return shapePool(rows, { mode: opts.mode, bracket: opts.bracket, chips: opts.chips, inSets, pinned: opts.pinned });

@@ -6,7 +6,7 @@ import { checkDraft, landCountFor, LANDS_MAX, LANDS_MIN } from "./validate";
 
 const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
   oracleId: `o${i}`, name: `Card ${i}`, manaCost: null, typeLine: "Creature", oracleText: null, cmc: 3, roles: [], inclusion: null,
-  gameChanger: false, fastMana: false, theme: false, land: false, source: "buy", cents: 100, keep: false, ...over,
+  gameChanger: false, fastMana: false, theme: false, land: false, source: "buy", cents: 100, keep: false, inDeck: false, ...over,
 });
 const reply = (ns: number[], winCons: number[] = []): DraftReply => ({ cards: ns.map((n) => ({ n, role: "engine", reason: "fits" })), winCons, plan: ["a", "b", "c"] });
 const opts = { body: 99, bracket: 3 as const, mode: "cap" as const, budgetCents: null, landReserveCents: 0, chips: [] };

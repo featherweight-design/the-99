@@ -40,6 +40,13 @@ describe("shapePool", () => {
     expect(ids(shapePool(rows, rules()))).toContain("land");
   });
 
+  it("always shows the deck's own cards, whatever their rank", () => {
+    const rows = [...Array.from({ length: DRAFT_POOL_MAX + 5 }, (_, i) => row(`c${i}`, { inclusion: 100 })), row("mine", { inDeck: true, spare: true, inclusion: null })];
+    const shaped = shapePool(rows, rules());
+    expect(shaped).toHaveLength(DRAFT_POOL_MAX);
+    expect(ids(shaped)).toContain("mine");
+  });
+
   it("leaves game changers out where the bracket allows none", () => {
     const rows = [row("gc", { gameChanger: true }), row("x")];
     expect(ids(shapePool(rows, rules({ bracket: 2 })))).toEqual(["x"]);

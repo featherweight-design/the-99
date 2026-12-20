@@ -107,3 +107,39 @@ export function applyCritic(reply: CriticReply, checked: DraftChecked, numbered:
     applied,
   };
 }
+
+/**
+ * The critic's swaps taken ONE AT A TIME, each checked again (`recheck`, the run's `checkDraft`) and kept only when the deck loses
+ * nothing but the card it took out: an incoming Game Changer or buy that would push out another card (a named win condition
+ * ranked lower, say) under the bracket or the budget is refused, and the next swap is tried on the deck as it stands.
+ */
+export function takeCritic(
+  reply: CriticReply, checked: DraftChecked, numbered: readonly DraftPoolCard[], pool: readonly DraftPoolCard[],
+  recheck: (reply: DraftReply) => DraftChecked,
+): { checked: DraftChecked; applied: { out: string; in: string; reason: string }[] } {
+  const picksCount = checked.picks.filter((p) => !p.land).length;
+  // Numbers resolved against the list the critic was shown, before any swap moves a card.
+  const swaps = reply.swaps.slice(0, CRITIC_SWAPS_MAX).flatMap((s) => {
+    const out = s.out >= 1 && s.out <= picksCount ? numbered[s.out - 1] : null;
+    const inCard = s.in > picksCount && s.in <= numbered.length ? numbered[s.in - 1] : null;
+    return out && inCard ? [{ outId: out.oracleId, inId: inCard.oracleId, reason: s.reason }] : [];
+  });
+  let current = checked;
+  const applied: { out: string; in: string; reason: string }[] = [];
+  for (const s of swaps) {
+    const nonland = current.picks.filter((p) => !p.land);
+    const outAt = nonland.findIndex((p) => p.oracleId === s.outId);
+    const inAt = numbered.findIndex((c) => c.oracleId === s.inId);
+    if (outAt < 0 || inAt < 0) continue;
+    const view = [...nonland.map((p) => pool.find((c) => c.oracleId === p.oracleId)!), ...numbered.filter((c) => !current.picks.some((p) => p.oracleId === c.oracleId))];
+    const one = applyCritic({ swaps: [{ out: outAt + 1, in: view.findIndex((c) => c.oracleId === s.inId) + 1, reason: s.reason }] }, current, view, pool, current.picks.filter((p) => p.protected).map((p) => p.oracleId));
+    if (one.applied.length === 0) continue;
+    const next = recheck(one.reply);
+    const kept = new Set(next.picks.map((p) => p.oracleId));
+    const lost = current.picks.filter((p) => p.oracleId !== s.outId && !kept.has(p.oracleId));
+    if (lost.length > 0 || !kept.has(s.inId)) continue;
+    current = next;
+    applied.push(...one.applied);
+  }
+  return { checked: current, applied };
+}
