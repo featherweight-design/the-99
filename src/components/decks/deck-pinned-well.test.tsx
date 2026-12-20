@@ -4,6 +4,9 @@ import { PinnedDeckWell } from "./deck-pinned-well";
 import { DeckBarPanel } from "./group-toggle";
 import { deckStatsCopy } from "../../lib/copy/deck-stats";
 import { deckNotesCopy } from "../../lib/copy/deck-notes";
+import { landOnTabSwitch } from "./reveal-tab";
+
+vi.mock("./reveal-tab", async (orig) => ({ ...(await orig<typeof import("./reveal-tab")>()), landOnTabSwitch: vi.fn() }));
 
 const base = { value: "shopping" as const, allCount: 42, shoppingCount: 8, notesCount: 0, onChange: () => {} };
 
@@ -57,5 +60,19 @@ describe("PinnedDeckWell", () => {
     );
     expect(screen.getByRole("tab", { name: /^All/ }).getAttribute("aria-controls")).toBe("deck-bar-panel-all");
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe("deck-bar-tab-all");
+  });
+
+  // Hugh, 2026-12-20: from part way down Your deck, Shopping, Stats and Notes opened mid-scroll.
+  it("lands a switch to another body on the deck tab's top, and leaves a press on the chosen one alone", () => {
+    const land = vi.mocked(landOnTabSwitch);
+    land.mockClear();
+    render(<PinnedDeckWell {...base} value="all" />);
+    fireEvent.click(screen.getByRole("tab", { name: /^All/ }));
+    expect(land).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("tab", { name: /^Shopping/ }));
+    expect(land).toHaveBeenLastCalledWith("panel-deck");
+    fireEvent.click(screen.getByRole("tab", { name: deckStatsCopy.segment.aria }));
+    fireEvent.click(screen.getByRole("tab", { name: deckNotesCopy.head.segmentAriaNone }));
+    expect(land).toHaveBeenCalledTimes(3);
   });
 });

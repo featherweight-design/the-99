@@ -7,11 +7,14 @@ import { SegmentedSwitch } from "../ui/segmented-switch";
 import { deckStatsCopy } from "@/lib/copy/deck-stats";
 import { deckNotesCopy } from "../../lib/copy/deck-notes";
 import { DECK_BAR_IDS } from "./group-toggle";
+import { landOnTabSwitch } from "./reveal-tab";
+
+/** The deck tab's panel, whose top a switch lands on. */
+const DECK_TAB_PANEL_ID = "panel-deck";
 
 export type PinnedWellValue = "all" | "shopping" | "stats" | "notes";
 
-/** The attribute the deck tab bar carries. */
-export const DECK_TABS_BAR_ATTR = "data-deck-tabs-bar";
+export { DECK_TABS_BAR_ATTR } from "./reveal-tab";
 
 export function PinnedDeckWell({
   value,
@@ -36,7 +39,12 @@ export function PinnedDeckWell({
       ids={DECK_BAR_IDS}
       data={{ "data-pinned-toolbar-group": "" }}
       value={value}
-      onChange={onChange}
+      onChange={(next) => {
+        onChange(next);
+        // A switch made from deep in the list opens the new body at its top, as a tab row press does (Hugh, 2026-12-20):
+        // the bar is pinned, so without this Shopping, Stats or Notes opened at the old list's scroll.
+        if (next !== value) landOnTabSwitch(DECK_TAB_PANEL_ID);
+      }}
       segments={[
         { value: "all", label: deckStatsCopy.segment.all, count: <span className="font-mono text-[11.5px]">{allCount}</span> },
         {

@@ -1,5 +1,7 @@
 import { noteAppScroll, reveal } from "../../lib/ui/reveal";
-import { DECK_TABS_BAR_ATTR } from "./deck-pinned-well";
+
+/** The attribute the deck tab bar carries. */
+export const DECK_TABS_BAR_ATTR = "data-deck-tabs-bar";
 
 /**
  * Bringing a press's answer into view (loading-states R2, rule F1-F4). A press that swaps what sits around it (Analyze swaps
