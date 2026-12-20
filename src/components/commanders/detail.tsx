@@ -1,6 +1,6 @@
 // Commander Detail — §Commander Detail Page design table.
 // Desktop: sticky left column (63/88 card + oracle glass + build button) + scrolling right column.
-// Mobile: art header band (1.6:1, the shared art wash + overlay text) + sticky bottom Build bar + sections.
+// Mobile: art header band (1.6:1, the shared art wash + overlay text) + sections + Start a deck docked on the tab bar.
 
 import { drawsMarker } from "../../lib/decks/availability";
 import { commanderGradient } from "../../lib/cards/gradients";
@@ -26,10 +26,12 @@ import {
   SelectableSynergyPanel,
   SelectableSynergySelection,
   SelectableBuildButton,
+  CommanderBuildDock,
   SelectableLiveAnnouncer,
 } from "./synergy-selection";
 import type { SynergyCard } from "../../lib/commanders/synergy-cards";
 import { PRIMARY } from "../ui/button";
+import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { DeckBox, DeckBoxBand } from "../decks/deck-box";
 import { ArtLayer } from "../ui/art-layer";
 import { BandKicker, CommanderHideProvider, HeroRankClause, HiddenNote, HideLine } from "./hide-commander";
@@ -396,11 +398,10 @@ export function CommanderDetail({
       {/* ── Mobile: scrolling body ──────────────────────────────────── */}
       <div
         className="sm:hidden flex flex-col gap-[16px] overflow-y-auto"
-        // The bar below is in flow, not fixed — it always sits under the last
-        // section rather than over it. The 100px spacer that used to end this
-        // column was reserving room for an overlay that does not exist, and drew
-        // as a band of nothing between the synergy panel and the Build bar. The
-        // bottom padding here is the gap that band was hiding.
+        // Start a deck is docked (CommanderBuildDock, fixed on the tab bar), and
+        // the dock reserves its own measured height in flow after this column,
+        // so the last section scrolls clear of it. The bottom padding here is
+        // the gap between the last section and the dock.
         style={{ flex: 1, padding: "16px 14px 16px" }}
       >
         {/* Hidden: the note leads the body. */}
@@ -466,24 +467,12 @@ export function CommanderDetail({
         ) : null}
       </div>
 
-      {/* ── Mobile: bottom Build bar ───────────────────────────────── */}
-      <div
-        className="sm:hidden flex-none flex items-center gap-[12px]"
-        style={{
-          borderTop: "1px solid var(--border-strong)",
-          background: "var(--surface-rail)",
-          padding: "12px 16px 24px",
-        }}
-      >
-        <div className="flex flex-col flex-1 min-w-0">
-          <SelectableSynergySelection cards={synergyCards} width="phone" />
-        </div>
-        <SelectableBuildButton
-          oracleId={c.oracleId}
-          // brand focus-visible outline treatment inherited from globals.css
-          className={`font-sans font-semibold rounded-lg transition-colors cursor-pointer disabled:cursor-default ${PRIMARY} text-[14px] p-[12px_20px] text-center whitespace-nowrap`}
-        />
-      </div>
+      {/* ── Mobile: Start a deck, pinned over the tab bar (CommanderBuildDock) ── */}
+      <CommanderBuildDock
+        oracleId={c.oracleId}
+        cards={synergyCards}
+        summary={addPanelCopy.createPicker.dockSummary(commanderDisplayName(c), colorLabel(c.colorIdentity))}
+      />
 
       {/* ── Desktop: two-column layout ──────────────────────────────── */}
       <div

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import {
+  CommanderBuildDock,
   SynergySelection,
   SynergySelectionProvider,
   useSynergySelection,
@@ -100,6 +101,82 @@ describe("SynergySelection", () => {
     render(<SynergySelection selectedCards={owned(3)} onClear={onClear} width="desktop" />);
     fireEvent.click(screen.getByRole("button", { name: synergyCopy.select.clearAria("3") }));
     expect(onClear).toHaveBeenCalledOnce();
+  });
+});
+
+// The phone's docked Start a deck (pinned Start a deck R1, S1–S5): its summary line in each state, the press carrying
+// the picks, and the height it reserves.
+describe("CommanderBuildDock", () => {
+  const SUMMARY = "Thranduil, the Elvenking · Sultai";
+  const cards = [...synergyCards(3), { ...synergyCard("u0"), owned: false }, { ...synergyCard("u1"), owned: false }];
+
+  function Picker({ ids }: { ids: string[] }) {
+    const { toggle } = useSynergySelection();
+    return <button type="button" onClick={() => ids.forEach(toggle)}>pick</button>;
+  }
+  const renderDock = (ids: string[] = []) =>
+    render(
+      <SynergySelectionProvider>
+        <Picker ids={ids} />
+        <CommanderBuildDock oracleId="cmd" cards={cards} summary={SUMMARY} />
+      </SynergySelectionProvider>,
+    );
+  const press = () => screen.getByRole("link", { name: /Start a deck/ });
+
+  it("names the commander before any pick, with no Clear and no unowned line", () => {
+    renderDock();
+    expect(screen.getByText(SUMMARY)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Clear all/ })).toBeNull();
+    expect(press().getAttribute("href")).toBe("/decks?commander=cmd");
+  });
+
+  it("swaps to where the picks go, with Clear on the same line, and carries them in the href", () => {
+    renderDock(["o0", "o1"]);
+    fireEvent.click(screen.getByRole("button", { name: "pick" }));
+    expect(screen.queryByText(SUMMARY)).toBeNull();
+    expect(screen.getByText(guidedBuildCopy.commander.picks(2))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: synergyCopy.select.clearAria("2") })).toBeInTheDocument();
+    expect(screen.queryByText(synergyCopy.select.promiseUnowned("1"))).toBeNull();
+    const href = new URL(press().getAttribute("href")!, "http://x");
+    expect(href.searchParams.get("select")?.split(",").sort()).toEqual(["o0", "o1"]);
+  });
+
+  it("adds the unowned line only when a pick is not owned", () => {
+    renderDock(["o0", "u0", "u1"]);
+    fireEvent.click(screen.getByRole("button", { name: "pick" }));
+    expect(screen.getByText(synergyCopy.select.promiseUnowned("2"))).toBeInTheDocument();
+  });
+
+  it("Clear empties the picks and hands focus to the press", () => {
+    renderDock(["o0"]);
+    fireEvent.click(screen.getByRole("button", { name: "pick" }));
+    fireEvent.click(screen.getByRole("button", { name: synergyCopy.select.clearAria("1") }));
+    expect(screen.getByText(SUMMARY)).toBeInTheDocument();
+    expect(document.activeElement).toBe(press());
+  });
+
+  it("reserves nothing and publishes no clearance while it is not fixed", () => {
+    renderDock();
+    expect(screen.getByTestId("commander-dock-reserve").style.height).toBe("0px");
+    expect(document.documentElement.style.getPropertyValue("--dock-h")).toBe("0px");
+  });
+
+  it("reserves its own height in flow, and publishes it as --dock-h, while fixed", () => {
+    const real = window.getComputedStyle;
+    const spy = vi.spyOn(window, "getComputedStyle").mockImplementation((el, p) => {
+      const cs = real(el, p);
+      if ((el as HTMLElement).dataset?.testid === "commander-build-dock") return { ...cs, position: "fixed" } as CSSStyleDeclaration;
+      return cs;
+    });
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ height: 78 } as DOMRect);
+    try {
+      renderDock();
+      expect(screen.getByTestId("commander-dock-reserve").style.height).toBe("78px");
+      expect(document.documentElement.style.getPropertyValue("--dock-h")).toBe("78px");
+    } finally {
+      spy.mockRestore();
+      rect.mockRestore();
+    }
   });
 });
 
