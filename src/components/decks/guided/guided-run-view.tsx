@@ -167,7 +167,7 @@ function Built({ parts, strategy }: { parts: BuiltPart[]; strategy: string }) {
   const b = copy.result.built;
   // The cards the bar accounts for; open slots are drawn, never counted as cards.
   const total = parts.reduce((n, p) => (p.kind === "open" ? n : n + p.n), 0);
-  const head = (p: BuiltPart) => p.kind === "foundation" ? b.foundation(p.n) : p.kind === "best" ? b.best(p.n) : p.kind === "guided" ? b.guided(p.n, strategy) : b.open(p.n);
+  const head = (p: BuiltPart) => p.kind === "foundation" ? b.foundation(p.n) : p.kind === "best" ? b.best(p.n) : p.kind === "guided" ? b.guided(p.n, strategy) : p.n === 1 ? b.openOne : b.open(p.n);
   const line = (p: BuiltPart) => (p.kind === "foundation" ? b.foundationLine : p.kind === "best" ? b.bestLine : p.kind === "guided" ? b.guidedLine : b.openLine) + (p.buy > 0 ? b.buy(p.buy) : "");
   return (
     <section className="flex flex-col gap-[10px] rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px] md:p-[16px]">
