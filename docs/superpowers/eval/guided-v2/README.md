@@ -15,13 +15,15 @@ clone holds what decides a guided build's pool and money:
 
 - the collection: every card at production's owned quantity (one row per card; the printing is the catalog's first,
   which no availability read depends on);
-- every deck: commanders, card list, newest version with its cards and commit time, proxies.
+- every deck: commanders, card list, newest version with its cards and commit time, proxies;
+- the account's reservations (89 `card_assignments` across two decks; it has no `pull_releases`), added the same day after
+  the pre-open review caught that the claim model reads them.
 
 First clone: 2026-12-20, made through the Neon connector, because the workflow's clone job (`clone.mts`) needs a
 staging write URL in `catalog-production` that does not exist yet (`EVAL_STAGING_WRITE_URL`). The two catalogs were
 checked identical first (36,057 cards, same id hash), so cards travelled as catalog positions. Verified after the
 write: the collection's per-card quantities hash to production's (3,170 cards, 4,952 copies), and all 22 decks' card
-lists and newest versions hash to production's.
+lists and newest versions hash to production's, and so do the reservations.
 
 ## Decks parked for review
 

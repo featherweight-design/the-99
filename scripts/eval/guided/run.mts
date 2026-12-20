@@ -4,8 +4,9 @@
  * writes, under `--out`:
  *  - `scores.jsonl`: one line per run (the case, mode, words, deck id, strategy, the score, the model calls' meters);
  *  - `report.md`: the arm's roll-up, overall and per mode.
- * Neither names an owned card or a price of the collection: card names appear only where the score lists filler
- * suspects, and those are catalog names. The decks themselves stay parked on staging for the review page.
+ * Neither names a card or a price of the collection (the repository is public): the score's filler suspects are
+ * written as a count, never by name. The decks themselves stay parked on staging for the review page, which reads
+ * them there.
  *
  * SPEND. Every run's worst case is checked against the ledger's hard cap before the run starts (`ledger-guided-v2.jsonl`,
  * $60, Hugh's pre-approval 2026-12-20), recorded pending, and settled with the measured cost after. A run whose worst
@@ -77,7 +78,7 @@ try {
       const r = await app.runOne(c, k.mode, k.withWords, BUDGET_CENTS, calls);
       const score = r.facts ? scoreRun(r.facts) : failedScore(r.begin);
       scores.push({ ...score, mode: k.mode });
-      appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, deckId: r.deckId, strategy: r.strategy, offered: r.offered, begin: r.begin, score, calls: r.calls })}\n`);
+      appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, deckId: r.deckId, strategy: r.strategy, offered: r.offered, begin: r.begin, score: { ...score, fillerSuspects: score.fillerSuspects.length }, calls: r.calls })}\n`);
       console.log(`  ${runKeyId(k)}: ${r.begin}, ${score.status}, ${score.swaps} swaps, $${(score.realBuyCents / 100).toFixed(2)} real buys, ${(score.latencyMs / 1000).toFixed(0)} s, $${spentOn(calls).toFixed(3)}`);
     } catch (err) {
       console.log(`  ${runKeyId(k)}: error ${err instanceof Error ? err.message : String(err)}`);

@@ -4,8 +4,9 @@
  *
  * WHAT IS COPIED: what decides a guided build's pool and money, and nothing else. The collection (every row, the owner
  * swapped); each deck's commanders and card list (new deck ids); each deck's NEWEST version with its cards and their
- * `since`, because the claim model counts a hard (held) claim only from a sleeved deck's newest version; and each deck's
- * proxies, which ask nothing of the collection. So the claim model sees the same spare and held copies production does.
+ * `since`, because the claim model counts a hard (held) claim only from a sleeved deck's newest version; each deck's
+ * proxies, which ask nothing of the collection; and the account's reservations (`card_assignments`) and pulls
+ * (`pull_releases`), which the claim model also reads. So it sees the same spare and held copies production does.
  * Not copied: older versions, games, notes, tags, folders, printings, uploads; nothing the fill, the run or the scorers
  * read.
  *
@@ -51,6 +52,8 @@ let cardRows: Row[] = [];
 let versionRows: Row[] = [];
 let versionCardRows: Row[] = [];
 let proxyRows: Row[] = [];
+let assignmentRows: Row[] = [];
+let releaseRows: Row[] = [];
 try {
   await src.query("begin isolation level repeatable read read only");
   collection = (await src.query("select user_id, oracle_id, quantity, set_code, condition, scryfall_id, collector_number, finish, added_at, added_exact from collection_items where user_id = $1", [fromUser])).rows as Row[];
@@ -59,6 +62,9 @@ try {
   if (ids.length > 0) {
     cardRows = (await src.query("select deck_id, oracle_id, quantity from deck_cards where deck_id = any($1)", [ids])).rows as Row[];
     proxyRows = (await src.query("select deck_id, oracle_id, created_at from deck_proxies where deck_id = any($1)", [ids])).rows as Row[];
+    assignmentRows = (await src.query("select oracle_id, deck_id, copies, created_at from card_assignments where user_id = $1 and deck_id = any($2)", [fromUser, ids])).rows as Row[];
+    releaseRows = (await src.query(
+      "select source_deck_id, oracle_id, asking_deck_id, copies, created_at from pull_releases where user_id = $1 and source_deck_id = any($2) and asking_deck_id = any($2)", [fromUser, ids])).rows as Row[];
     versionRows = (await src.query(
       `select distinct on (deck_id) id, deck_id, number, committed_at, commander_oracle_id, partner_oracle_id, commander_since, partner_since
        from deck_versions where deck_id = any($1) order by deck_id, number desc`, [ids])).rows as Row[];
@@ -71,7 +77,7 @@ try {
   await source.end();
 }
 if (deckRows.length === 0 || collection.length === 0) throw new Error("clone: the source account has no decks or no collection; refusing before any write");
-console.log(`clone: ${collection.length} collection rows, ${deckRows.length} decks (${versionRows.length} sleeved), ${cardRows.length} deck card rows, ${versionCardRows.length} version card rows, ${proxyRows.length} proxies`);
+console.log(`clone: ${collection.length} collection rows, ${deckRows.length} decks (${versionRows.length} sleeved), ${cardRows.length} deck card rows, ${versionCardRows.length} version card rows, ${proxyRows.length} proxies, ${assignmentRows.length} reservations, ${releaseRows.length} pulls`);
 if (DRY) {
   console.log("clone: dry run, nothing written");
   await target.end();
@@ -94,6 +100,9 @@ try {
   // The eval account's earlier clone goes first: decks cascade their cards and guided runs.
   await dst.query("delete from decks where user_id = $1", [asUser]);
   await dst.query("delete from collection_items where user_id = $1", [asUser]);
+  // Reservations and pulls cascade with their decks; any left under the account point at no deck of it.
+  await dst.query("delete from card_assignments where user_id = $1", [asUser]);
+  await dst.query("delete from pull_releases where user_id = $1", [asUser]);
   await insert("collection_items", collection.map((r) => ({ ...r, user_id: asUser })));
   const newId = new Map<unknown, string>();
   for (const d of deckRows) {
@@ -105,6 +114,10 @@ try {
   }
   await insert("deck_cards", cardRows.map((r) => ({ deck_id: newId.get(r.deck_id), oracle_id: r.oracle_id, quantity: r.quantity })));
   await insert("deck_proxies", proxyRows.map((r) => ({ deck_id: newId.get(r.deck_id), oracle_id: r.oracle_id, created_at: r.created_at })));
+  await insert("card_assignments", assignmentRows.map((r) => ({ user_id: asUser, oracle_id: r.oracle_id, deck_id: newId.get(r.deck_id), copies: r.copies, created_at: r.created_at })));
+  await insert("pull_releases", releaseRows.map((r) => ({
+    user_id: asUser, source_deck_id: newId.get(r.source_deck_id), oracle_id: r.oracle_id, asking_deck_id: newId.get(r.asking_deck_id), copies: r.copies, created_at: r.created_at,
+  })));
   const newVersion = new Map<unknown, string>();
   for (const v of versionRows) {
     const { rows } = await dst.query(

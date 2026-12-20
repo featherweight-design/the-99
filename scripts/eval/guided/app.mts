@@ -43,6 +43,19 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   const userId = assertEvalUser(opts.userId, "EVAL_GUIDED_USER_ID");
   const parkUserId = assertEvalUser(opts.parkUserId, "EVAL_GUIDED_PARK_USER_ID");
   if (userId === parkUserId) throw new Error("eval: the park account must differ from the eval account");
+  // The branch guard runs on its own one-off pool BEFORE `src/db` is imported, since that module opens the app's pool
+  // on whatever DATABASE_URL holds when it loads.
+  {
+    const { Pool, neonConfig } = await import("@neondatabase/serverless");
+    neonConfig.webSocketConstructor = (await import("ws")).default;
+    const probe = new Pool({ connectionString: opts.url });
+    try {
+      const branch = ((await probe.query("select current_setting('neon.branch_id', true) as b")).rows[0] as { b: string | null }).b;
+      if (branch !== STAGING_BRANCH_ID) throw new Error(`eval: connected to branch ${branch ?? "unknown"}, not staging (${STAGING_BRANCH_ID}); refusing`);
+    } finally {
+      await probe.end();
+    }
+  }
   process.env.DATABASE_URL = opts.url;
   // The eval account is the model owner, with a daily allowance and a monthly share sized to the eval: a guided run
   // reserves 2 units, and the owner's default (10 a day) would refuse the plan after five runs. The ledger's hard cap,
@@ -51,9 +64,7 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   process.env.MODEL_OWNER_DAILY_ALLOWANCE = "1000";
   process.env.MODEL_OWNER_MONTHLY_USD = "60";
   const { db } = await import("../../../src/db/index");
-  const { sql, and, eq, inArray } = await import("drizzle-orm");
-  const [who] = (await db.execute(sql`select current_setting('neon.branch_id', true) as branch`)).rows as { branch: string | null }[];
-  if (who?.branch !== STAGING_BRANCH_ID) throw new Error(`eval: connected to branch ${who?.branch ?? "unknown"}, not staging (${STAGING_BRANCH_ID}); refusing`);
+  const { and, eq, inArray } = await import("drizzle-orm");
 
   const schema = await import("../../../src/db/schema");
   const { cards, decks, deckCards, guidedBuilds } = schema;

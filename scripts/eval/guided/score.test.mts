@@ -55,7 +55,9 @@ describe("scoreRun", () => {
   it("counts an unpriced card to buy as a breach in Buy some and Budget, never as $0 that passes", () => {
     const unpriced = card({ name: "Unpriced", ownership: "buy", cents: null });
     expect(scoreRun(facts(deck([unpriced]))).modeKept).toBe(false);
-    expect(scoreRun(facts(deck([unpriced]), { mode: "cap", budgetCents: null })).unpricedBuys).toBe(1);
+    const cap = scoreRun(facts(deck([unpriced]), { mode: "cap", budgetCents: null }));
+    expect(cap.unpricedBuys).toBe(1);
+    expect(cap.modeKept).toBe(false);
   });
 
   it("flags unlabelled cards off the support list as filler suspects", () => {
