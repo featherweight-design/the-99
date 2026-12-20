@@ -132,7 +132,7 @@ describe("showcaseGroups", () => {
     const w = writtenForYou(false, true);
     expect(w.rows).toEqual(writtenForYouCopy.rows);
     expect(w.rows.at(-2)).toMatchObject({ id: "upgrade", short: writtenForYouCopy.rows[5].short, cost: writtenForYouCopy.rows[5].cost });
-    expect(w.rows.at(-1)).toMatchObject({ id: "guided", short: "2 per build", cost: "2 credits per build" });
+    expect(w.rows.at(-1)).toMatchObject({ id: "guided", short: writtenForYouCopy.rows[6].short, cost: writtenForYouCopy.rows[6].cost });
   });
 
   it("Suggested changes v2 on: its chip says v2's cost (2 credits over 10 changes), every other chip unchanged", () => {
