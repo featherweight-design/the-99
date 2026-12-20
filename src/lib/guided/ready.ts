@@ -11,7 +11,6 @@ import { cards, deckCards, decks, guidedBuilds } from "../../db/schema";
 import { loadAvailability } from "../decks/availability-query";
 import { deckBodySize } from "../decks/deck-size";
 import { readFillPasses, type FillPassSummary } from "../decks/fill-passes";
-import { isHeldCopy } from "../decks/held-copy";
 import { normalizeName } from "../synopsis/facts";
 
 /** One part of the bar: the cards still in the deck that a source placed, and how many of them are buys. */
@@ -65,6 +64,14 @@ export function planCards(stages: readonly string[], deck: readonly { oracleId: 
   return out;
 }
 
+/**
+ * Copies of a deck card to buy. `free` is read AFTER this deck's own ask (`availability-query.ts`): an owned card is short by
+ * -free copies (none when covered, as a singleton only this deck holds reads free 0); an unowned card buys every copy.
+ */
+export function copiesToBuy(a: { owned: number; free: number } | undefined, quantity: number): number {
+  return !a || a.owned <= 0 ? quantity : Math.min(quantity, Math.max(0, -a.free));
+}
+
 export async function readGuidedReady(userId: string, deckId: string, runId: string): Promise<GuidedReady> {
   try {
     const [run] = await db.select({ plan: guidedBuilds.plan, partner: decks.partnerOracleId })
@@ -79,8 +86,7 @@ export async function readGuidedReady(userId: string, deckId: string, runId: str
     ]);
     const liveIds = [...new Set(passes.flatMap((p) => [...p.liveCards, ...(p.keptCards ?? [])].map((c) => c.oracleId)))];
     const seen = liveIds.length > 0 ? await loadAvailability(userId, { oracleIds: liveIds, excludeDeckId: deckId }) : new Map();
-    // A stack the player owns in part buys the copies past what is free to this deck; none free (unowned or held) buys every copy.
-    const buyOf = (id: string, quantity: number) => { const a = seen.get(id); return !a || a.owned <= 0 || isHeldCopy(a) ? quantity : Math.max(0, quantity - a.free); };
+    const buyOf = (id: string, quantity: number) => copiesToBuy(seen.get(id), quantity);
     const copies = deck.reduce((n, c) => n + c.quantity, 0);
     const built = passes.length > 0 ? builtParts(passes, buyOf, copies, deckBodySize(run.partner !== null)) : null;
     const stages = run.plan ?? null;
