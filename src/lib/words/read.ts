@@ -4,13 +4,11 @@ import { and, inArray, notInArray, or, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { cards, sets } from "../../db/schema";
-import { creatureTypePlural } from "../copy/strategy-focus";
 import { parseBody, plainText } from "../decks/notes-body";
-import { typedNote } from "../guided/note-themes";
+import { creatureTypesNamed, typedNote } from "../guided/note-themes";
 import type { Billed } from "../model/allowance";
 import { callModel, type ModelOutcome } from "../model/client";
 import { enforceHit } from "../rate/observe";
-import { CREATURE_TYPES } from "../strategy/creature-types.generated";
 import { WORDS_DEADLINE_MS, WORDS_MAX_TOKENS, WORDS_MODEL, wordsReply, wordsSystem, wordsUser, type WordsReply } from "./prompt";
 import { resolveReading, type Lookups, type RawReading, type WordsRead } from "./rules";
 
@@ -69,15 +67,14 @@ export function rawOf(reply: WordsReply): RawReading {
   };
 }
 
-const TYPE_FORMS: ReadonlyMap<string, string> = new Map(CREATURE_TYPES.flatMap((t) => [[fold(t), t], [fold(creatureTypePlural(t)), t]] as const));
-
-/** The creature type a phrase names: the whole phrase, or one of its words ("sea creatures" names none; "elf tribal" names Elf). */
+/**
+ * The creature type a theme names, read with the note lookup's own guards (`creatureTypesNamed`: everyday words like "army" or
+ * "spirit" only in a deck phrase, a negated type left out). Of two, the later one: a phrase's head noun comes last ("elder dragons"
+ * is Dragons, "elf tribal" is Elf).
+ */
 export function creatureTypeOf(text: string): string | null {
-  const whole = TYPE_FORMS.get(fold(text));
-  if (whole) return whole;
-  const words = fold(text).split(/[^a-z'-]+/).filter(Boolean);
-  const hits = [...new Set(words.map((w) => TYPE_FORMS.get(w)).filter((t): t is string => !!t))];
-  return hits.length === 1 ? hits[0] : null;
+  const named = creatureTypesNamed(text);
+  return named.length === 0 ? null : named[named.length - 1];
 }
 
 export type CardRow = { oracleId: string; name: string; colorIdentity: string[]; commanderLegal: boolean };

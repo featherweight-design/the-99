@@ -91,8 +91,10 @@ describe("helpers", () => {
 
   it("reads creature types from a phrase", () => {
     expect(creatureTypeOf("elves")).toBe("Elf");
-    expect(creatureTypeOf("wolf and werewolf tribal")).toBeNull();
     expect(creatureTypeOf("ninja tribal")).toBe("Ninja");
+    expect(creatureTypeOf("elder dragons")).toBe("Dragon");
+    expect(creatureTypeOf("go-wide token army")).toBeNull();
+    expect(creatureTypeOf("no humans")).toBeNull();
     expect(creatureTypeOf("equipment and auras")).toBeNull();
   });
 
