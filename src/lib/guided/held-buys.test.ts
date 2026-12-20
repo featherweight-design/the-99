@@ -18,7 +18,7 @@ vi.mock("../decks/availability-query", () => ({
 
 const deckRows = vi.hoisted(() => ({ rows: [] as { oracleId: string }[], throws: false }));
 vi.mock("../../db", () => ({
-  db: { select: () => ({ from: () => ({ where: () => (deckRows.throws ? Promise.reject(new Error("read failed")) : Promise.resolve(deckRows.rows)) }) }) },
+  db: { select: () => ({ from: () => ({ innerJoin: () => ({ where: () => (deckRows.throws ? Promise.reject(new Error("read failed")) : Promise.resolve(deckRows.rows)) }) }) }) },
 }));
 
 import { heldBuysOf, heldBuysOfDeck } from "./held-buys";

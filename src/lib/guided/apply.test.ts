@@ -1,3 +1,4 @@
+import { TransactionRollbackError } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls: { op: string; arg?: unknown }[] = [];
@@ -5,7 +6,7 @@ let live: string[] = [];
 let locked: string[] = [];
 let deckRow: { id: string }[] = [{ id: "d" }];
 
-vi.mock("../decks/locks", () => ({ liveLockedIds: async () => new Set(locked), pruneOrphanLocks: async () => { calls.push({ op: "pruneLocks" }); } }));
+vi.mock("../decks/locks", () => ({ notLiveLocked: () => ({}), liveLockedIds: async () => new Set(locked), pruneOrphanLocks: async () => { calls.push({ op: "pruneLocks" }); } }));
 vi.mock("../decks/fill-passes", () => ({ recordFillPass: async (_tx: unknown, args: unknown) => { calls.push({ op: "pass", arg: args }); return "p"; } }));
 vi.mock("../decks/prune-proxies", () => ({ pruneOrphanProxies: async () => { calls.push({ op: "pruneProxies" }); } }));
 
@@ -60,20 +61,34 @@ describe("applyGuidedPairsIn", () => {
 });
 
 describe("applyGuidedDraftIn", () => {
-  // The deck row (with its partner), then the deck's list as `rows`.
-  function draftTx(rows: { oracleId: string; quantity: number; auto: boolean }[], deck: unknown[] = [{ id: "d", partner: null }]) {
+  type Row = { oracleId: string; quantity: number; auto: boolean };
+  // The deck row (commander, partner), then the deck's list; the writes run on a savepoint whose delete answers `deleted` and
+  // whose insert answers `inserted` (null: everything asked for), as the guarded writes would.
+  function draftTx(rows: Row[], opts: { deck?: unknown[]; deleted?: (ids: string[]) => string[]; inserted?: string[] | null } = {}) {
     let selects = 0;
     const chain = (out: unknown[]) => {
       const c: Record<string, unknown> = { from: () => c, where: () => c, for: () => Promise.resolve(out), then: (f: (r: unknown[]) => unknown) => Promise.resolve(out).then(f) };
       return c;
     };
+    let asked: string[] = [];
+    const sp = {
+      delete: () => ({ where: () => ({ returning: () => { calls.push({ op: "delete" }); return Promise.resolve((opts.deleted ?? ((ids) => ids))(asked).map((oracleId) => ({ oracleId }))); } }) }),
+      insert: () => ({ values: (v: { oracleId: string }[]) => ({ onConflictDoNothing: () => ({ returning: () => {
+        calls.push({ op: "insert", arg: v });
+        return Promise.resolve(v.filter((r) => !opts.inserted || opts.inserted.includes(r.oracleId)).map((r) => ({ oracleId: r.oracleId })));
+      } }) }) }),
+      rollback: () => { throw new TransactionRollbackError(); },
+    };
     return {
-      select: () => (selects++ === 0 ? chain(deck) : chain(rows)),
-      delete: () => ({ where: () => { calls.push({ op: "delete" }); return Promise.resolve(); } }),
-      insert: () => ({ values: (v: unknown) => { calls.push({ op: "insert", arg: v }); return Promise.resolve(); } }),
+      select: () => (selects++ === 0 ? chain(opts.deck ?? [{ id: "d", commander: "cmdr", partner: null }]) : chain(rows)),
+      transaction: async (fn: (s: typeof sp) => Promise<unknown>) => {
+        // Every cut the plan asks for: read off the rows the deck holds that the draft leaves out.
+        asked = rows.map((r) => r.oracleId);
+        try { return await fn(sp); } catch (err) { calls.push({ op: "rolledBack" }); throw err; }
+      },
     } as never;
   }
-  const auto = (oracleId: string, quantity = 1) => ({ oracleId, quantity, auto: true });
+  const auto = (oracleId: string, quantity = 1): Row => ({ oracleId, quantity, auto: true });
   const draftCard = (oracleId: string, quantity = 1, land = false) => ({ oracleId, quantity, land, role: null, reason: null });
 
   beforeEach(() => { calls.length = 0; locked = []; });
@@ -90,6 +105,31 @@ describe("applyGuidedDraftIn", () => {
     });
   });
 
+  it("leaves the deck's commander out of a draft that names it", async () => {
+    const fill = [auto("a"), auto("forest", 97)];
+    await applyGuidedDraftIn(draftTx(fill), "u", "d", { start: fill, kept: [], draft: [draftCard("cmdr"), draftCard("x"), draftCard("forest", 97, true)] });
+    expect(calls.find((c) => c.op === "insert")?.arg).toEqual([{ deckId: "d", oracleId: "x", quantity: 1, auto: true }]);
+  });
+
+  it("records only the cuts the guarded delete took, and pairs a cut whose add lost the race with one that landed", async () => {
+    const fill = [auto("a"), auto("b"), auto("c"), auto("forest", 96)];
+    const out = await applyGuidedDraftIn(draftTx(fill, { deleted: () => ["a", "c"], inserted: ["y", "z"] }), "u", "d", {
+      start: fill, kept: [], draft: [draftCard("x"), draftCard("y"), draftCard("z"), draftCard("forest", 96, true)],
+    });
+    expect(out).toMatchObject({ added: 2, cut: 2 });
+    const pass = calls.find((c) => c.op === "pass")!.arg as { rows: unknown; cuts: { addId: string; cutId: string }[] };
+    expect(pass.rows).toEqual([{ oracleId: "y", quantity: 1 }, { oracleId: "z", quantity: 1 }]);
+    expect(pass.cuts.map((c) => c.cutId)).toEqual(["a", "c"]);
+    expect(pass.cuts.every((c) => c.addId === "y" || c.addId === "z")).toBe(true);
+  });
+
+  it("rolls the savepoint back and records nothing when every add lost the race", async () => {
+    const fill = [auto("a"), auto("forest", 98)];
+    const out = await applyGuidedDraftIn(draftTx(fill, { inserted: [] }), "u", "d", { start: fill, kept: [], draft: [draftCard("x"), draftCard("forest", 98, true)] });
+    expect(out).toEqual({ added: 0, cut: 0, trimmed: [], heldBack: [] });
+    expect(calls.map((c) => c.op)).toEqual(["delete", "insert", "rolledBack"]);
+  });
+
   it("writes nothing when no add fits, and reports it", async () => {
     const fill = [auto("a")];
     const out = await applyGuidedDraftIn(draftTx([...fill, { oracleId: "mine", quantity: 98, auto: false }]), "u", "d", { start: fill, kept: ["a"], draft: [draftCard("x"), draftCard("y")] });
@@ -98,7 +138,7 @@ describe("applyGuidedDraftIn", () => {
   });
 
   it("answers null and writes nothing when the deck is not the reader's", async () => {
-    expect(await applyGuidedDraftIn(draftTx([], []), "u", "d", { start: [], kept: [], draft: [draftCard("x")] })).toBeNull();
+    expect(await applyGuidedDraftIn(draftTx([], { deck: [] }), "u", "d", { start: [], kept: [], draft: [draftCard("x")] })).toBeNull();
     expect(calls).toEqual([]);
   });
 });

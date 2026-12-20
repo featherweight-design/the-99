@@ -15,6 +15,7 @@ import type { GuidedCut } from "../../db/schema";
  *   - A draft card the player removed during the wait (in the start, gone now) is held back: their removal stands.
  *   - The adds fill the room the staying rows leave, never more. Past it, the draft is trimmed from its end, nonland cards
  *     before lands (so a late hand-add costs a marginal spell, not a source of mana), a stack by copies before the whole row.
+ *   - A draft shorter than the room leaves the fill's cards it does not need to replace: never a hole.
  *   - No adds, no cuts: a draft that can place nothing changes nothing (and the run is refunded, `finishGuided`).
  * Each cut is paired with an add (round robin, a re-counted stack with itself) so the guided pass's Undo (`undoFillPass` -> `cutsToRestore`) puts every cut
  * back once its adds come out: Undo these takes the deck back to the fill.
@@ -96,8 +97,17 @@ export function planDraftApply(args: {
 
   const adds = candidates.filter((c) => picked.has(c.oracleId)).map((c) => ({ oracleId: c.oracleId, quantity: picked.get(c.oracleId)! }));
   if (adds.length === 0) return { cuts: [], adds: [], trimmed, heldBack };
-  // A stack re-placed at another count is its own add, so its Undo puts the old stack back whatever happens to the others.
   const added = new Set(adds.map((a) => a.oracleId));
+  // A draft shorter than the room it freed leaves fill cards in place rather than holes: the cuts it does not need to make
+  // room for its adds stay, the fill's last ones first. A re-counted stack is always cut, since its new count is an add.
+  let short = room - adds.reduce((n, a) => n + a.quantity, 0);
+  for (let i = cutRows.length - 1; i >= 0 && short > 0; i--) {
+    const r = cutRows[i];
+    if (added.has(r.oracleId) || r.quantity > short) continue;
+    short -= r.quantity;
+    cutRows.splice(i, 1);
+  }
+  // A stack re-placed at another count is its own add, so its Undo puts the old stack back whatever happens to the others.
   const cuts = cutRows.map((r, i): GuidedCut => ({
     addId: added.has(r.oracleId) ? r.oracleId : adds[i % adds.length].oracleId, cutId: r.oracleId, quantity: r.quantity, auto: r.auto,
   }));

@@ -50,7 +50,18 @@ describe("planDraftApply", () => {
     const plan = planDraftApply({ start, current, locked: none, kept: none, bodySize: 2, draft: [card("b"), card("x")] });
     expect(plan.heldBack).toEqual(["b"]);
     expect(plan.adds).toEqual([{ oracleId: "x", quantity: 1 }]);
-    expect(plan.cuts.map((c) => c.cutId)).toEqual(["a"]);
+    // The room b's removal left takes x, so the fill's a stays rather than leave a hole.
+    expect(plan.cuts).toEqual([]);
+  });
+
+  it("leaves fill cards in place, never holes, when the draft is shorter than the room it frees", () => {
+    const start = [...fill(6, 4)];
+    const plan = planDraftApply({ start, current: start, locked: none, kept: none, bodySize: 10, draft: [card("d1"), card("d2"), card("forest", 3, true)] });
+    // The draft names 5 copies (Forest re-counted 4 to 3); to stay at 10, f1 to f5 stay and only f0 and the old stack go.
+    const kept = 10 - plan.adds.reduce((n, a) => n + a.quantity, 0);
+    expect(kept).toBe(5);
+    expect(plan.cuts.map((c) => c.cutId)).toEqual(["f0", "forest"]);
+    expect(plan.cuts.find((c) => c.cutId === "forest")?.addId).toBe("forest");
   });
 
   it("trims nonland cards from the draft's end before lands, a stack by copies first", () => {

@@ -126,12 +126,14 @@ export async function finishGuided(handle: GuidedHandle, write: GuidedOutcomeWri
         });
       if (written.length === 0) throw new RunSupersededError();
       const run = written[0];
-      if (write.status === "done" && write.draft && run.kind === "draft") {
-        // A draft lands by the draft rule (`guided/draft.ts`): the player's edits during the wait stand. A draft that could place
-        // nothing (the player kept or locked every app card meanwhile) leaves the deck as it was, and the run is refunded.
-        const applied = await applyGuidedDraftIn(tx, run.userId, run.deckId, { start: run.startDeck ?? [], draft: write.draft, kept: run.kept }, run.strategyLabel);
+      if (write.status === "done" && run.kind === "draft") {
+        // A draft lands by the draft rule (`guided/draft.ts`): the player's edits during the wait stand. A draft run never takes
+        // pairs. One that could place nothing (no draft came back, or the player kept or locked every app card meanwhile)
+        // leaves the deck as it was, and the run is refunded.
+        const draft = write.draft ?? [];
+        const applied = draft.length > 0 ? await applyGuidedDraftIn(tx, run.userId, run.deckId, { start: run.startDeck ?? [], draft, kept: run.kept }, run.strategyLabel) : null;
         if (!applied || applied.added === 0) wantRefund = true;
-        await tx.update(guidedBuilds).set({ draft: write.draft, draftApplied: applied, refunded: wantRefund }).where(eq(guidedBuilds.id, handle.runId));
+        await tx.update(guidedBuilds).set({ draft: draft.length > 0 ? draft : null, draftApplied: applied, refunded: wantRefund }).where(eq(guidedBuilds.id, handle.runId));
       } else if (write.status === "done") {
         // A done run's swaps land on the deck with its outcome (a short run's found cards stay, G6); a failed run changes nothing.
         await applyGuidedPairsIn(tx, run.userId, run.deckId, write.pairs, run.strategyLabel);

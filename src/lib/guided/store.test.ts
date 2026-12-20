@@ -211,6 +211,15 @@ describe("finishGuided and reapGuided", () => {
       expect(h.settle.mock.calls[0][5]).toBe("nothing_valid");
     });
 
+    it("refunds a draft run that came back with no draft, and never applies pairs to it", async () => {
+      h.updateRows = [run];
+      await finishGuided(handle, done, undefined, NOW);
+      expect(h.applyDraft).not.toHaveBeenCalled();
+      expect(h.apply).not.toHaveBeenCalled();
+      expect(h.updates[1].set).toEqual({ draft: null, draftApplied: null, refunded: true });
+      expect(h.settle.mock.calls[0][2]).toBe("refunded");
+    });
+
     it("treats a draft write on a swaps run as its pairs (none), never as a draft", async () => {
       h.updateRows = [{ ...run, kind: "swaps" }];
       await finishGuided(handle, { ...done, draft }, undefined, NOW);

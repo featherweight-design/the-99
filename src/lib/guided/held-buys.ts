@@ -5,10 +5,10 @@
  *
  * SERVER-ONLY. A failed read answers null, and the line is not drawn.
  */
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "../../db";
-import { deckCards } from "../../db/schema";
+import { deckCards, decks } from "../../db/schema";
 import { hardDecks } from "../decks/availability";
 import { loadAvailability } from "../decks/availability-query";
 import { isHeldCopy } from "../decks/held-copy";
@@ -30,7 +30,10 @@ export async function heldBuysOf(
  */
 export async function heldBuysOfDeck(userId: string, deckId: string): Promise<HeldBuys | null> {
   try {
-    const rows = await db.select({ oracleId: deckCards.oracleId }).from(deckCards).where(eq(deckCards.deckId, deckId));
+    // Owner-scoped in its own read: another reader's deck reads as no cards.
+    const rows = await db.select({ oracleId: deckCards.oracleId }).from(deckCards)
+      .innerJoin(decks, eq(decks.id, deckCards.deckId))
+      .where(and(eq(deckCards.deckId, deckId), eq(decks.userId, userId)));
     return heldAmong(userId, deckId, rows.map((r) => r.oracleId));
   } catch {
     return null;
