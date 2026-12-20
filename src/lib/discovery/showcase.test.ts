@@ -128,10 +128,11 @@ describe("showcaseGroups", () => {
     expect(card(groups, "suggested-changes")!.credit).toBe(tuningHubCopy.tools.suggested.cost);
   });
 
-  it("Upgrade switch on: Upgrade this precon is the sixth row, the one priced 2 per run", () => {
+  it("Upgrade switch on: Upgrade this precon is the sixth row, priced 2 per run, before the Guided build", () => {
     const w = writtenForYou(false, true);
     expect(w.rows).toEqual(writtenForYouCopy.rows);
-    expect(w.rows.at(-1)).toMatchObject({ id: "upgrade", short: writtenForYouCopy.rows[5].short, cost: writtenForYouCopy.rows[5].cost });
+    expect(w.rows.at(-2)).toMatchObject({ id: "upgrade", short: writtenForYouCopy.rows[5].short, cost: writtenForYouCopy.rows[5].cost });
+    expect(w.rows.at(-1)).toMatchObject({ id: "guided", short: "2 per build", cost: "2 credits per build" });
   });
 
   it("Suggested changes v2 on: its chip says v2's cost (2 credits over 10 changes), every other chip unchanged", () => {
@@ -153,9 +154,9 @@ describe("tryHref", () => {
 });
 
 describe("writtenForYou", () => {
-  it("draws the five spenders and the whole free line while the reader's Upgrade switch is off", () => {
+  it("draws the five spenders, the Guided build and the whole free line while the reader's Upgrade switch is off", () => {
     const w = writtenForYou(false, false);
-    expect(w.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read"]);
+    expect(w.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "guided"]);
     expect(w.rows).toEqual(writtenForYouCopy.rows.filter((r) => r.id !== "upgrade"));
     expect(w.free).toBe(writtenForYouCopy.free);
   });

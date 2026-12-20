@@ -1,5 +1,6 @@
 import { CopyLines } from "../copy-lines";
 import { landingCopy } from "../../lib/copy/landing";
+import { GUIDED_UNITS } from "../../lib/guided/constants";
 import type { LandingClaims } from "../../lib/public/landing-claims";
 import { CountUp } from "../ui/count-up";
 import { CostSheet } from "./cost-sheet";
@@ -9,18 +10,17 @@ import { Lead, rise, Section } from "./section";
 
 const c = landingCopy.credits;
 const TOOLS = landingCopy.tools;
-type Tool = (typeof TOOLS)[number] | typeof landingCopy.upgradeTool;
-/** The paid tools as listed: Upgrade this precon is the last row only while its switch is on app-wide (addendum credits, call 6). */
+type Tool = (typeof TOOLS)[number] | typeof landingCopy.upgradeTool | typeof landingCopy.guidedTool;
+/** The paid tools as listed: Upgrade this precon only while its switch is on app-wide (addendum credits, call 6), then the
+ *  Guided build, always (About refresh R2, G7). */
 export function listedTools(upgrade: LandingClaims["upgrade"]): readonly Tool[] {
-  return upgrade ? [...TOOLS, landingCopy.upgradeTool] : TOOLS;
+  return upgrade ? [...TOOLS, landingCopy.upgradeTool, landingCopy.guidedTool] : [...TOOLS, landingCopy.guidedTool];
 }
 /** What one run of a tool takes at its low cost, and whether some runs take one more (Suggested changes past 10 under v2).
- *  Upgrade this precon charges what the claims carry (`UPGRADE_UNITS`), never a figure typed here. */
+ *  Upgrade this precon charges what the claims carry (`UPGRADE_UNITS`) and the Guided build `GUIDED_UNITS`, never a figure typed here. */
 function runCost(tool: Tool, suggestedTwo: boolean, upgradeUnits: number): { low: number; more: boolean } {
-  return { low: tool.id === "upgrade" ? upgradeUnits : 1, more: tool.id === "suggested" && suggestedTwo };
+  return { low: tool.id === "upgrade" ? upgradeUnits : tool.id === "guided" ? GUIDED_UNITS : 1, more: tool.id === "suggested" && suggestedTwo };
 }
-/** The picture claims three runs of each of the five tools: it is drawn only when the grant is exactly that. */
-const RUNS = 3;
 
 const TILE = "flex flex-none items-center justify-center rounded-[12px] border border-solid text-[color:var(--accent-text)]";
 
@@ -35,11 +35,6 @@ function Tile({ icon, size, quiet }: { icon: IconName; size: number; quiet?: boo
   );
 }
 
-/** Pure: whether the grant is exactly three runs of every writing tool, the claim the picture and the sentence make. */
-export function coversEveryToolThreeTimes(welcome: LandingClaims["welcome"]): boolean {
-  return welcome !== null && welcome.units === TOOLS.length * RUNS;
-}
-
 /** Pure: whether the grant covers every listed tool twice at its low cost, the claim the twice sentence makes (R1b). */
 export function coversEveryToolTwice(welcome: LandingClaims["welcome"], upgrade: LandingClaims["upgrade"]): boolean {
   const units = upgrade?.units ?? 0;
@@ -47,14 +42,14 @@ export function coversEveryToolTwice(welcome: LandingClaims["welcome"], upgrade:
 }
 
 /** R1b: one tile per paid tool, a filled diamond per credit a run takes and a hollow one for a credit only some runs take. */
-function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; suggestedTwo: boolean }) {
+function CostStrip({ upgrade, suggestedTwo }: { upgrade: LandingClaims["upgrade"]; suggestedTwo: boolean }) {
   const tools = listedTools(upgrade);
   return (
     <div className="flex flex-col gap-[12px] border-t border-solid border-t-[color:var(--border)] pt-[16px] md:col-span-3">
       <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.costStrip}</p>
       <ul aria-hidden="true" className="m-0 grid list-none gap-[6px] p-0" style={{ gridTemplateColumns: `repeat(${tools.length}, minmax(0, 1fr))` }}>
         {tools.map((tool, i) => {
-          const cost = runCost(tool, suggestedTwo, upgrade.units);
+          const cost = runCost(tool, suggestedTwo, upgrade?.units ?? 0);
           return (
             <li key={tool.id} className="anim-gentle-in flex flex-col items-center gap-[7px] text-center" style={rise(i + 3)}>
               <span className="flex gap-[4px]">
@@ -73,34 +68,12 @@ function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; sugg
   );
 }
 
-function ThreeTimes({ units }: { units: number }) {
-  return (
-    <div className="flex flex-col gap-[12px] border-t border-solid border-t-[color:var(--border)] pt-[16px] md:col-span-3">
-      <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.threeTimes(units)}</p>
-      <ul aria-hidden="true" className="m-0 grid list-none grid-cols-5 gap-[6px] p-0">
-        {TOOLS.map((tool, i) => (
-          <li key={tool.id} className="anim-gentle-in flex flex-col items-center gap-[7px] text-center" style={rise(i + 3)}>
-            <span className="flex gap-[4px]">
-              {Array.from({ length: RUNS }, (_, d) => <i key={d} className="block h-[8px] w-[8px] rotate-45 bg-[color:var(--accent)]" />)}
-            </span>
-            <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-inset)] text-[color:var(--fg-muted)]">
-              <Icon name={tool.icon} size={18} />
-            </span>
-            <span className="text-[10.5px] font-medium leading-[1.3] text-[color:var(--fg-muted)] md:text-[12px]">{tool.short}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function ValueBlock({ claims }: { claims: LandingClaims }) {
   const { welcome, buying } = claims;
-  // While Upgrade this precon is listed (R1b) the three-times picture never draws: the cost strip does, with the twice sentence
-  // only when the grant covers it. Off, everything is as shipped.
-  const three = claims.upgrade === null && welcome !== null && coversEveryToolThreeTimes(welcome);
-  const twice = claims.upgrade !== null && coversEveryToolTwice(welcome, claims.upgrade);
-  const covers = three ? (claims.suggestedTwo ? c.enoughV2 : c.enough) : twice ? (claims.suggestedTwo ? c.twiceV2 : c.twice) : null;
+  // The Guided build (2 credits) is always listed (About refresh R2, G7), so the five-tool three-times picture retires: the cost
+  // strip draws (R1b), with the twice sentence only when the grant covers every listed tool twice.
+  const twice = coversEveryToolTwice(welcome, claims.upgrade);
+  const covers = twice ? (claims.suggestedTwo ? c.twiceV2 : c.twice) : null;
   // Each copy line is its own text node (drawn below in its own span) so the copy editor can match it to its row; joined into one string it matches none.
   const sentence = [covers, buying ? (covers ? c.keepGoing : c.moreCredits) : null].filter((line): line is NonNullable<typeof line> => Boolean(line));
   return (
@@ -133,8 +106,7 @@ function ValueBlock({ claims }: { claims: LandingClaims }) {
           {buying && <> <CostSheet buying={buying} /></>}
         </p>
       )}
-      {three && welcome && <ThreeTimes units={welcome.units} />}
-      {claims.upgrade && welcome && <CostStrip upgrade={claims.upgrade} suggestedTwo={claims.suggestedTwo} />}
+      {welcome && <CostStrip upgrade={claims.upgrade} suggestedTwo={claims.suggestedTwo} />}
     </div>
   );
 }
@@ -171,7 +143,7 @@ export function Credits({ claims }: { claims: LandingClaims }) {
             {c.paid.title}
             <span className="inline-flex h-[22px] items-center gap-[5px] whitespace-nowrap rounded-[6px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_50%,transparent)] px-[8px] font-mono text-[10.5px] font-medium tracking-[0.04em] text-[color:var(--accent-text)]">
               <i aria-hidden="true" className="block h-[6px] w-[6px] rotate-45 bg-[color:var(--accent)]" />
-              {claims.suggestedTwo || claims.upgrade !== null ? c.paid.chip : c.paid.chipOne}
+              {c.paid.chip}
             </span>
           </h3>
           <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">{c.paid.sub}</p>
