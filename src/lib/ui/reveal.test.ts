@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOTION } from "./motion";
-import { appScrolling, reveal, scrollAt, scrollDuration, scrollTarget, type AxisGeometry } from "./reveal";
+import { appScrolling, glideFrom, reveal, scrollAt, scrollDuration, scrollTarget, type AxisGeometry } from "./reveal";
 
 function media(reduce: boolean) {
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: reduce && q === "(prefers-reduced-motion: reduce)" }));
@@ -50,6 +50,15 @@ describe("scrollDuration and scrollAt", () => {
   });
 });
 
+describe("glideFrom", () => {
+  it("keeps a short trip whole and starts a long one the glide short of the target, on its own side", () => {
+    expect(glideFrom(100, 300, 240)).toBe(100);
+    expect(glideFrom(300, 60, 240)).toBe(300);
+    expect(glideFrom(5000, 400, 240)).toBe(640);
+    expect(glideFrom(0, 1000, 240)).toBe(760);
+  });
+});
+
 /** A 400px-tall scroller holding a target 1000px down, laid out by hand (jsdom lays out nothing). */
 function scene() {
   const box = document.createElement("div");
@@ -85,6 +94,19 @@ describe("reveal", () => {
     expect(box.scrollTop).toBe(0);
     vi.advanceTimersByTime(1 + 16 * 8);
     expect(box.scrollTop).toBeGreaterThan(0);
+    expect(box.scrollTop).toBeLessThan(1000);
+    vi.advanceTimersByTime(MOTION.scrollMaxMs + 50);
+    expect(box.scrollTop).toBe(1000);
+  });
+
+  // Hugh, 2026-12-20: a deck tab switch from the foot of a long list eased the whole way up.
+  it("with a glide, jumps the long part of a trip and eases only the last stretch", () => {
+    media(false);
+    const { box, el } = scene();
+    reveal(el, "start", undefined, undefined, { beat: false, glide: 240 });
+    expect(box.scrollTop).toBe(760);
+    vi.advanceTimersByTime(16 * 4);
+    expect(box.scrollTop).toBeGreaterThanOrEqual(760);
     expect(box.scrollTop).toBeLessThan(1000);
     vi.advanceTimersByTime(MOTION.scrollMaxMs + 50);
     expect(box.scrollTop).toBe(1000);

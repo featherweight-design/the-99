@@ -53,6 +53,9 @@ export function landOnTabPanel(panelId: string) {
   });
 }
 
+/** How far a tab switch's landing eases; the rest of a longer trip jumps. */
+export const TAB_SWITCH_GLIDE_PX = 240;
+
 /**
  * A plain tab switch (the tab row's press, not Analyze's), and a press on the deck tab bar's All · Shopping · Stats · Notes
  * switch, which lands on the deck panel's top. The deck's tab bar is pinned, so the bar itself is on screen
@@ -61,7 +64,8 @@ export function landOnTabPanel(panelId: string) {
  * brought to 8px under the bar, and focus goes to the panel:
  *
  * - Only up, and only when the panel's top has scrolled out of sight. A panel whose top is on screen already: nothing moves.
- * - Eased by the app's own scroll (`reveal`), and a jump under reduced motion.
+ * - Eased by the app's own scroll (`reveal`), and a jump under reduced motion. A trip longer than `TAB_SWITCH_GLIDE_PX`
+ *   jumps to that far short of the panel and eases only the rest.
  * - Focus goes to the panel (it takes `tabIndex={-1}`) without a scroll, except when the reader is driving the tabs from
  *   the keyboard: a press made by keyboard (arrow, Enter or Space) keeps focus on the tab so the next arrow lands (the tablist's own pattern).
  */
@@ -81,6 +85,8 @@ export function landOnTabSwitch(panelId: string) {
     const clear = foot + 8;
     // `reveal` is the app's own scroll: it holds the phone header where it is for the whole run (a plain `scrollBy` up
     // brings the header back mid-scroll and slides the bar down over the panel), and it jumps under reduced motion.
-    reveal(panel, "start", undefined, () => ({ top: clear, bottom: window.innerHeight }), { beat: false });
+    // From deep in a long list the trip can be thousands of pixels; the new panel shares nothing with the page it
+    // scrolls past, so only the last stretch eases (Hugh, 2026-12-20: "the scroll is rather long").
+    reveal(panel, "start", undefined, () => ({ top: clear, bottom: window.innerHeight }), { beat: false, glide: TAB_SWITCH_GLIDE_PX });
   });
 }
