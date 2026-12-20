@@ -1,0 +1,71 @@
+diff --git a/src/components/decks/decklist.tsx b/src/components/decks/decklist.tsx
+index fa945cde..c5f03256 100644
+--- a/src/components/decks/decklist.tsx
++++ b/src/components/decks/decklist.tsx
+@@ -1202,10 +1202,10 @@ export function Decklist({
+         <DeckBarPanel value={filter}>
+ 
+         <HoverPreviewProvider className="px-[16px] py-[12px] md:px-[26px] md:py-[14px]">
+-          {/* The keys open the list: the buy and over marks, then the marks the rows draw. */}
++          {/* The keys open the list: the buy and over marks, then the marks the rows draw, in one key. */}
+           <div data-keys-head="" className={`${KEYS_HEAD} mb-[14px]`}>
+-            <ShoppingKey shoppingCount={shoppingCount} />
+-            {keyLine}
++            {/* One key (Hugh, 2026-12-20): the rows' marks join the Shopping key's grid rather than stack under it. */}
++            <ShoppingKey shoppingCount={shoppingCount} rowMarks={lockMode ? [] : markKey}>{keyLine}</ShoppingKey>
+           </div>
+           {autoBanner}
+ 
+diff --git a/src/components/decks/shopping-key.tsx b/src/components/decks/shopping-key.tsx
+index 6127c62f..ededfb54 100644
+--- a/src/components/decks/shopping-key.tsx
++++ b/src/components/decks/shopping-key.tsx
+@@ -6,6 +6,11 @@
+  * on, as `MarkKey` entries: three columns on the phone and one wrapping row from md, the mark key's grid, in the same box.
+  * With I got it off the mark key keeps the buy item. Its own host, because `StandInLimit` returns null without the swap
+  * tools and the key draws then too.
++ *
++ * ONE KEY UNDER SHOPPING (Hugh, 2026-12-20): the marks the rows draw (combo, proxy, the facts, not legal) join this key's
++ * entries after its own, in the one grid, instead of a second `MarkKey` stacked under it. Two grids each started a fresh row,
++ * so a lone `Two-card combo` sat on a line of its own beside two empty cells. `rowMarks` is the decklist's mark key for
++ * the view; while this key does not draw, `children` (the decklist's own key line) draws in its place.
+  */
+ import { addPanelCopy } from "../../lib/copy/decks-builder";
+ import { gotItCopy } from "../../lib/copy/i-got-it";
+@@ -15,6 +20,7 @@ import { formatLimit } from "../../lib/swaps/limit";
+ import { OVER_LIMIT_RING } from "./buy-tag";
+ import { useGotIt } from "./got-it-context";
+ import { useSpareKeyEntries } from "../social/spare-key-item";
++import type { ReactNode } from "react";
+ import { MarkKey, type MarkKeyEntry } from "./mark-key";
+ import { StandInGlyph } from "./stand-in-glyph";
+ 
+@@ -58,12 +64,18 @@ function OverPlate() {
+   );
+ }
+ 
+-export function ShoppingKey({ shoppingCount }: { shoppingCount: number }) {
++export function ShoppingKey({ shoppingCount, rowMarks = [], children = null }: {
++  shoppingCount: number;
++  /** The decklist's mark key entries for the view, drawn after this key's own in the same grid. */
++  rowMarks?: MarkKeyEntry[];
++  /** Drawn instead while this key does not draw: the decklist's key line on its own. */
++  children?: ReactNode;
++}) {
+   const gotIt = useGotIt();
+   const tools = useSwapTools();
+   // A friend's spare names its glyph with I got it off too (Social R2 PR A): the press draws it either way.
+   const spares = useSpareKeyEntries({});
+-  if ((!gotIt && !tools && spares.length === 0) || shoppingCount === 0) return null;
++  if ((!gotIt && !tools && spares.length === 0) || shoppingCount === 0) return <>{children}</>;
+   // Keys addendum K3: three columns below md, lined up with the mark key under it in the same keys box, and one wrapping
+   // line from md. The items keep the shipped order: stand-ins, the spare items, buy, over.
+   const entries: MarkKeyEntry[] = [];
+@@ -71,6 +83,7 @@ export function ShoppingKey({ shoppingCount }: { shoppingCount: number }) {
+   entries.push(...spares);
+   if (gotIt) entries.push(buyEntry());
+   if (tools) entries.push(overEntry(tools.limitCents));
++  entries.push(...rowMarks);
+   return (
+     <div data-testid="shopping-key">
+       <MarkKey marks={entries} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={3} />
