@@ -6,6 +6,8 @@ vi.mock("../../app/collection/edit-actions", () => ({ loadPrintingChoices: vi.fn
 vi.mock("../../app/decks/mark-bought-actions", () => ({ markBought: vi.fn() }));
 
 import { gotItCopy } from "../../lib/copy/i-got-it";
+import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
+import { proxyCopy } from "../../lib/copy/proxies";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import { SwapToolsProvider } from "../../lib/swaps/context";
 import { GotItProvider } from "./got-it";
@@ -83,5 +85,43 @@ describe("the key's `over $N` item (Shopping row option B)", () => {
   it("is absent with the swap tools off", () => {
     render(<GotItProvider deckId={DECK}>{head()}</GotItProvider>);
     expect(screen.queryByTestId("shopping-key-over")).toBeNull();
+  });
+});
+
+describe("one key under Shopping (shopping key one key, K1, K4)", () => {
+  const combo = { id: "combo", sample: <span>∞</span>, word: comboAwarenessCopy.keyWord };
+
+  it("draws the rows' marks after its own items, in its one grid", () => {
+    render(withTools(<GotItProvider deckId={DECK}><ShoppingKey shoppingCount={9} rowMarks={[combo]}><p>second key</p></ShoppingKey></GotItProvider>));
+    const groups = screen.getAllByRole("group");
+    expect(groups).toHaveLength(1);
+    const words = Array.from(groups[0].children).map((c) => c.textContent);
+    expect(words).toEqual([
+      expect.stringContaining(gotItCopy.row.keySwap),
+      expect.stringContaining(gotItCopy.row.keyBuy),
+      expect.stringContaining(swapToolsCopy.row.over("$10")),
+      expect.stringContaining(comboAwarenessCopy.keyWord),
+    ]);
+    // The fallback is the decklist's own key line: never drawn beside the one key.
+    expect(screen.queryByText("second key")).toBeNull();
+  });
+
+  it("puts the mark key's plain buy plate before `over $N` with I got it off", () => {
+    const buy = { id: "buy", sample: <span>buy</span>, word: proxyCopy.key.buy };
+    render(withTools(<ShoppingKey shoppingCount={9} rowMarks={[buy, combo]} />));
+    const words = Array.from(screen.getByRole("group").children).map((c) => c.textContent);
+    expect(words).toEqual([
+      expect.stringContaining(gotItCopy.row.keySwap),
+      expect.stringContaining(proxyCopy.key.buy),
+      expect.stringContaining(swapToolsCopy.row.over("$10")),
+      expect.stringContaining(comboAwarenessCopy.keyWord),
+    ]);
+  });
+
+  it("draws its children instead while it draws nothing", () => {
+    render(<ShoppingKey shoppingCount={9} rowMarks={[combo]}><p>second key</p></ShoppingKey>);
+    expect(screen.queryByTestId("shopping-key")).toBeNull();
+    expect(screen.getByText("second key")).toBeInTheDocument();
+    expect(screen.queryByText(comboAwarenessCopy.keyWord)).toBeNull();
   });
 });

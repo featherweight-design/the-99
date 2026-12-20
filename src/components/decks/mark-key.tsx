@@ -33,7 +33,7 @@ import { proxyCopy } from "../../lib/copy/proxies";
 /**
  * THE KEY BOX (keys addendum K0, R2): every key at the top of a card list sits in this one box, the deck page's keys box
  * made the house container. A hairline, 12px corners, no fill, so it reads as a legend over the list and never as a
- * card in it. A box with more than the key (Lock cards, Consider's notes, the Shopping key over the mark key) stacks
+ * card in it. A box with more than the key (Lock cards, Consider's notes) stacks
  * them inside at 8px. `MarkKey boxed` draws it around one key; a caller stacking several keys wraps them in this.
  */
 export const KEY_BOX = "flex flex-col gap-[8px] rounded-[12px] border border-solid border-[color:var(--border)] px-[14px] py-[11px] md:px-[16px] empty:hidden";
