@@ -91,7 +91,7 @@ describe("welcomeSheetFor", () => {
 
   it("draws the rows whose caption lines survive the reader's switches", () => {
     const s = welcomeSheetFor(ON, { cards: 0, decks: [] })!;
-    expect(s.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "guided"]);
+    expect(s.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read"]);
   });
 
   it("draws Help me choose's row whatever its retired switch says", () => {
@@ -101,15 +101,16 @@ describe("welcomeSheetFor", () => {
 
   it("draws the Overview, Suggested changes and Look deeper whatever their retired switches say", () => {
     const ids = (env: Record<string, string>) => welcomeSheetFor(env as unknown as NodeJS.ProcessEnv, { cards: 0, decks: [] })!.rows.map((r) => r.id);
-    const all = ["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "guided"];
+    const all = ["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read"];
     expect(ids({ TUNING_ENABLED: "off", PROPOSED_CUTS_ENABLED: "off" })).toEqual(all);
     expect(ids({ ANALYSIS_TAB_ENABLED: "off" })).toEqual(all);
   });
 
-  it("follows PRECON_UPGRADE_ENABLED: on, Upgrade this precon comes before the Guided build; off, it is left out", () => {
+  it("follows PRECON_UPGRADE_ENABLED: on, Upgrade this precon and the Guided build are the last rows; off, the five shipped ones", () => {
     const ids = (env: NodeJS.ProcessEnv) => welcomeSheetFor(env, { cards: 0, decks: [] })!.rows.map((r) => r.id);
     expect(ids({ ...ON, PRECON_UPGRADE_ENABLED: "true" })).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "upgrade", "guided"]);
     expect(ids(ON)).not.toContain("upgrade");
+    expect(ids(ON)).not.toContain("guided");
   });
 
   it("follows SUGGESTED_CHANGES_V2_ENABLED: on, the Suggested changes row says v2's cost; off, the shipped one", () => {
@@ -129,7 +130,7 @@ describe("welcomeSheetFor", () => {
   it("draws every row with every live switch off", () => {
     const s = welcomeSheetFor({} as unknown as NodeJS.ProcessEnv, { cards: 0, decks: [] })!;
     expect(s.shape).toBe("locked");
-    expect(s.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "guided"]);
+    expect(s.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read"]);
   });
 });
 

@@ -124,7 +124,8 @@ export function CreditsModal({ uses, onClose, returnFocusRef, onCreditsPage = fa
   const byId = new Map<string, SheetRow>();
   for (const r of [...(sheet?.lead ?? []), ...(sheet?.rows ?? [])]) byId.set(TOOL_OF_ROW[r.id], r);
   // The sheet decides which rows this reader sees and in what order; with none (every row off) the landing's own list stands.
-  const all = uses.upgradeUnits ? [...landingCopy.tools, landingCopy.upgradeTool, landingCopy.guidedTool] : [...landingCopy.tools, landingCopy.guidedTool];
+  // The Guided build rides Upgrade's switch (About refresh R2, G7), so it is listed with it, last.
+  const all = uses.upgradeUnits ? [...landingCopy.tools, landingCopy.upgradeTool, landingCopy.guidedTool] : landingCopy.tools;
   const tools = sheet ? [...sheet.lead, ...sheet.rows].flatMap((r) => all.filter((t) => t.id === TOOL_OF_ROW[r.id])) : all;
   // The line sits over the first row it speaks for, taken from the rows drawn (a row the landing list drops cannot host it).
   const firstRow = sheet?.shape === "locked" ? tools[0] : tools.find((t) => sheet?.rows.some((r) => TOOL_OF_ROW[r.id] === t.id));
@@ -138,7 +139,7 @@ export function CreditsModal({ uses, onClose, returnFocusRef, onCreditsPage = fa
             {c.paid.title}
             <span className="inline-flex h-[22px] items-center gap-[5px] whitespace-nowrap rounded-[6px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_50%,transparent)] px-[8px] font-mono text-[10.5px] font-medium tracking-[0.04em] text-[color:var(--accent-text)]">
               <i aria-hidden="true" className="block h-[6px] w-[6px] rotate-45 bg-[color:var(--accent)]" />
-              {c.paid.chip}
+              {uses.suggestedTwo || uses.upgradeUnits ? c.paid.chip : c.paid.chipOne}
             </span>
           </h3>
           <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">{c.paid.sub}</p>

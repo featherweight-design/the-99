@@ -154,10 +154,10 @@ describe("tryHref", () => {
 });
 
 describe("writtenForYou", () => {
-  it("draws the five spenders, the Guided build and the whole free line while the reader's Upgrade switch is off", () => {
+  it("draws the five spenders and the whole free line while the reader's Upgrade switch is off (the Guided build rides it)", () => {
     const w = writtenForYou(false, false);
-    expect(w.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "guided"]);
-    expect(w.rows).toEqual(writtenForYouCopy.rows.filter((r) => r.id !== "upgrade"));
+    expect(w.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read"]);
+    expect(w.rows).toEqual(writtenForYouCopy.rows.filter((r) => r.id !== "upgrade" && r.id !== "guided"));
     expect(w.free).toBe(writtenForYouCopy.free);
   });
 

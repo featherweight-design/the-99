@@ -114,7 +114,8 @@ export const showcaseCopy = {
 /**
  * Written for you (R2b): the spenders the welcome sheet lists. The first five are the credits entry's caption lines as
  * they rendered while every switch they followed was retired (always on), held here now the About catalog is retiring;
- * Upgrade this precon is written here and listed while the reader's PRECON_UPGRADE_ENABLED is on (`writtenForYou`).
+ * Upgrade this precon and the Guided build are written here and listed while the reader's PRECON_UPGRADE_ENABLED is on
+ * (`writtenForYou`; the Guided build rides that switch).
  * `tour` is the row's chip on the first-run tour's Credits stop (Hugh's walkthrough, 2026-11-29); `short` stays the
  * sheet's and the landing page's pill.
  */
@@ -125,12 +126,12 @@ export const writtenForYouCopy = {
     { id: 'look-deeper', name: 'Proposed cuts', where: 'A deck’s Tuning tab', what: 'Names the cards to cut, not just where the deck runs long.', cost: '1 credit per run', short: 'per run', tour: '1 per run', tourCost: '1 credit per run' },
     { id: 'help-me-choose', name: 'Help me choose, with “Anything else?”', where: 'New deck', what: 'Reads what you type and ranks commanders against it.', cost: '1 credit per search', short: 'per search', tour: '1 per run', tourCost: '1 credit per run' },
     { id: 'find-a-deck-read', name: 'Which deck needs it most?', where: 'A card in no deck', what: 'Takes a card through each deck’s plan and names the ones it really helps.', cost: '1 credit per read', short: 'per read', tour: '1 per run', tourCost: '1 credit per run' },
-    // The one 2-credit tool: the number leads its pill, as the Suggested changes v2 row's `1 or 2 per run` does; the five
-    // 1-credit pills stay bare. Listed while the reader's PRECON_UPGRADE_ENABLED is on (`writtenForYou`). Run 12 to 18
+    // A 2-credit tool, like the Guided build below: the number leads its pill, as the Suggested changes v2 row's `1 or 2 per run`
+    // does; the five 1-credit pills stay bare. Listed while the reader's PRECON_UPGRADE_ENABLED is on (`writtenForYou`). Run 12 to 18
     // swaps (`MIN_SWAPS`, `MAX_SWAPS`), flat 2 credits (`UPGRADE_UNITS`).
     { id: 'upgrade', name: 'Upgrade this precon', where: 'A precon’s page', what: 'Swaps 12 to 18 of a precon’s cards toward the strategy you pick.', cost: '2 credits per run', short: '2 per run', tour: '2 per run', tourCost: '2 credits per run' },
-    // About refresh R2, G7 (Hugh 2026-12-20): the Guided build on New deck's build choice, flat 2 credits (`GUIDED_UNITS`), listed for
-    // everyone (no switch). Its words follow the choice row's (`guidedBuildCopy.choice.guided`).
+    // About refresh R2, G7 (Hugh 2026-12-20): the Guided build on New deck's build choice, flat 2 credits (`GUIDED_UNITS`). It rides
+    // Upgrade's switch, so it is listed with it, last. Its words follow the choice row's (`guidedBuildCopy.choice.guided`).
     { id: 'guided', name: 'Guided build', where: 'New deck, or a commander’s page', what: 'Fills the 99 from your cards and sharpens 12 to 18 of them toward a strategy you pick.', cost: '2 credits per build', short: '2 per build', tour: '2 per build', tourCost: '2 credits per build' },
   ],
   /** The `suggested` row's words while the reader's SUGGESTED_CHANGES_V2_ENABLED is on (Hugh 2026-10-30): v2 asks how many

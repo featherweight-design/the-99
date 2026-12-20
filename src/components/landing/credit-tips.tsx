@@ -56,7 +56,7 @@ function restingOffset(el: Element): number {
  */
 export function CreditTips({ suggestedTwo, tools = c.tools, upgradeUnits = 0, whereFor, divider }: {
   suggestedTwo: boolean;
-  /** The rows, Upgrade this precon then the Guided build last, with what Upgrade's run charges (the Guided build's is `GUIDED_UNITS`). */
+  /** The rows (`listedTools`: Upgrade this precon then the Guided build last while they are listed), with what Upgrade's run charges (the Guided build's is `GUIDED_UNITS`). */
   tools?: readonly Tool[];
   upgradeUnits?: number;
   /** The credits modal's slot (D9, E2): a second line under a row, its where line (a link when the row has a landing). Unset, the row is one line as on the landing. */

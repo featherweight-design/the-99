@@ -229,10 +229,14 @@ export const landingCopy = {
     },
     /** READINESS-audit finding 11 DEFECT: "1 free credit a day", and it comes back 24 hours after use (never "+1", never "free run"). */
     daily: { figure: "1", label: "free credit a day", note: "daily refresh 24 hours after you use it" },
-    /** R1b (addendum credits, Hugh 2026-11-12): the picture is a cost strip, one tile per paid tool with a diamond per credit a run
-     *  takes, and the sentence says twice, drawn only when the grant covers every tool twice at its low cost. The qualifier rides
-     *  only while the 2-credit rule for Suggested changes is live. Since the Guided build (2 credits) is always listed (About
-     *  refresh R2, G7) this is the only picture: the five-tool three-times one retired. */
+    /** The picture under the block: fifteen diamonds, three over each writing tool. */
+    threeTimes: (creditCount: number) => `${creditCount} credits = each writing tool, three times`,
+    /** "Every writing tool three times": drawn only while welcome credits are on and the grant is exactly three runs of each of the five tools. The finding-11 qualifier rides only while the 2-credit rule is live. */
+    enough: "That covers every writing tool three times over before you spend a thing.",
+    enoughV2: "That covers every writing tool three times over (Suggested changes, up to 10 changes) before you spend a thing.",
+    /** R1b (addendum credits, Hugh 2026-11-12): while Upgrade this precon and the Guided build are listed the picture is a cost strip,
+     *  one tile per paid tool with a diamond per credit a run takes, and the sentence says twice, drawn only when the grant covers
+     *  every tool twice at its low cost. The qualifier rides only while the 2-credit rule for Suggested changes is live. */
     costStrip: "What one run costs",
     twice: "That covers every tool at least twice before you spend a thing.",
     twiceV2: "That covers nearly every tool at least twice before you spend a thing.",
@@ -248,8 +252,9 @@ export const landingCopy = {
     paid: {
       title: "With credits",
       sub: "Each time one of these writes for you. Select ⓘ for what each one does.",
-      /** The shipped "per run" style, as a chip: the Guided build takes 2, and Suggested changes can under the v2 rule. */
+      /** The shipped "per run" style, as a chip: Suggested changes can take 2 under the v2 rule. */
       chip: "1–2 per run",
+      chipOne: "1 per run",
     },
     one: "1 credit",
     suggestedV2: "1–2 credits",
@@ -291,8 +296,8 @@ export const landingCopy = {
     tip: "Swaps 12 to 18 of a precon’s cards toward the strategy you pick.",
     example: { ask: "Prismari Artistry · Spells · bracket 3", rows: [["−", "Thopter Engineer", "off the plan"], ["+", "Veyran, Voice of Duality", "spell triggers twice"], ["+", "Storm-Kiln Artist", "Treasure on every spell"]] },
   },
-  /** The last paid row, listed for everyone (About refresh R2, G7; no switch). Its tip is the in-app Where credits work row's words
-   *  (`writtenForYouCopy`), as Upgrade's is. */
+  /** The last paid row, after Upgrade this precon and on its switch (the Guided build rides `PRECON_UPGRADE_ENABLED`; About refresh
+   *  R2, G7). Its tip is the in-app Where credits work row's words (`writtenForYouCopy`), as Upgrade's is. */
   guidedTool: {
     id: "guided", short: "Guided", name: "Guided build", icon: "guided",
     tip: "Fills the 99 from your cards and sharpens 12 to 18 of them toward a strategy you pick.",
