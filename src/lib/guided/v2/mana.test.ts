@@ -6,7 +6,7 @@ import type { DraftPoolCard } from "./pool";
 const BASICS: Basic[] = [
   { oracleId: "w", name: "Plains", color: "W" }, { oracleId: "u", name: "Island", color: "U" }, { oracleId: "c", name: "Wastes", color: "C" },
 ];
-const land = (id: string, cents: number, inclusion: number): DraftPoolCard => ({
+const land = (id: string, cents: number, inclusion: number | null): DraftPoolCard => ({
   oracleId: id, name: id, manaCost: null, typeLine: "Land", oracleText: null, cmc: 0, roles: ["land"], inclusion,
   gameChanger: false, fastMana: false, theme: false, land: true, source: cents ? "buy" : "spare", cents, keep: false, inDeck: false,
 });
@@ -35,5 +35,9 @@ describe("planManaBase", () => {
     expect(out.spentCents).toBe(100);
     const over = planManaBase({ landsToAdd: 6, draftedLands: 0, lands: [land("free", 0, 1)], costs: [], identity: ["W"], basics: BASICS, budgetLeftCents: -2000 });
     expect(over.rows[0].oracleId).toBe("free");
+  });
+  it("leaves a land the commander's index does not list to the draft, and puts a basic in its slot", () => {
+    const out = planManaBase({ landsToAdd: 3, draftedLands: 0, lands: [land("offIndex", 0, null), land("indexed", 0, 5)], costs: [], identity: ["W"], basics: BASICS, budgetLeftCents: null });
+    expect(out.rows.map((r) => r.oracleId)).toEqual(["indexed", "w"]);
   });
 });

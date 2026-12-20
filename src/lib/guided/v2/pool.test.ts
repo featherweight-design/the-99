@@ -61,4 +61,8 @@ describe("shapePool", () => {
     expect(shaped[0].oracleId).toBe("t");
     expect(shaped[1].oracleId).toBe(`c${DRAFT_POOL_MAX + 19}`);
   });
+  it("ranks cards the index does not list by how widely they are played, never by name", () => {
+    const rows = [row("Aardvark", { inclusion: null, spare: true }), row("Zealot", { inclusion: null, spare: true, edhrecRank: 40 }), row("Middling", { inclusion: null, spare: true, edhrecRank: 900 }), row("Indexed", { spare: true })];
+    expect(ids(shapePool(rows, rules({ mode: "owned" })))).toEqual(["Indexed", "Zealot", "Middling", "Aardvark"]);
+  });
 });

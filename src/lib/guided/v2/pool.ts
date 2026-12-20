@@ -30,6 +30,8 @@ export type PoolInRow = {
   held: boolean;
   /** Cheapest printing at the reader's store, null when unpriced. */
   cents: number | null;
+  /** Scryfall's `edhrec_rank` (1 the most played anywhere): ranks the cards this commander's index does not list. */
+  edhrecRank?: number | null;
 };
 
 export type DraftPoolCard = {
@@ -42,6 +44,7 @@ export type DraftPoolCard = {
   cents: number;
   /** A Keep chip names it: the draft must hold it. */
   keep: boolean;
+  edhrecRank?: number | null;
 };
 
 /** Nonland cards shown to the model at most: past this the list costs more than it adds (plan cold review, ~50k input). */
@@ -77,7 +80,9 @@ function offered(mode: PoolMode, source: Source, cents: number | null): boolean 
 }
 
 const byRank = (a: DraftPoolCard, b: DraftPoolCard) =>
-  Number(b.keep) - Number(a.keep) || Number(b.theme) - Number(a.theme) || (b.inclusion ?? -1) - (a.inclusion ?? -1) || a.name.localeCompare(b.name);
+  Number(b.keep) - Number(a.keep) || Number(b.theme) - Number(a.theme) || (b.inclusion ?? -1) - (a.inclusion ?? -1)
+  // Past the commander's index, the cards played most anywhere first; only cards EDHREC has not ranked at all fall back to name.
+  || (a.edhrecRank ?? Number.MAX_SAFE_INTEGER) - (b.edhrecRank ?? Number.MAX_SAFE_INTEGER) || a.name.localeCompare(b.name);
 
 /**
  * The draft's pool: every offered card, Keep cards first, then the theme's, then by how often decks of this commander play it.
@@ -109,7 +114,7 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
       oracleId: r.oracleId, name: r.name, manaCost: r.manaCost, typeLine: r.typeLine, oracleText: r.oracleText, cmc: r.cmc,
       roles: classifyRoles({ typeLine: r.typeLine, oracleText: r.oracleText, keywords: [...r.keywords] }),
       inclusion: r.inclusion, gameChanger: r.gameChanger, fastMana: r.fastMana, theme: r.theme, land, source, inDeck: r.inDeck,
-      cents: source === "deck" || source === "spare" ? 0 : (r.cents ?? 0), keep: kept,
+      cents: source === "deck" || source === "spare" ? 0 : (r.cents ?? 0), keep: kept, edhrecRank: r.edhrecRank ?? null,
     });
   }
   const ranked = out.sort(byRank);
