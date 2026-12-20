@@ -19,7 +19,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-// Partial: the picker also imports `noteAppScroll` from it.
+// Partial: only `reveal` is stubbed; the rest of the module stays real.
 vi.mock("../../lib/ui/reveal", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/ui/reveal")>()),
   reveal: vi.fn(() => () => {}),
@@ -28,8 +28,8 @@ const { reveal } = await import("../../lib/ui/reveal");
 
 const { CreatePicker } = await import("./create-picker");
 
-// jsdom implements no layout and ships no scrollIntoView; a pick calls it to bring the picked row into
-// view. Patched only when missing, so a real implementation is never masked.
+// jsdom implements no layout and ships no scrollIntoView. Patched only when missing, so a real
+// implementation is never masked.
 if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {};
 }
@@ -272,17 +272,14 @@ describe("CreatePicker — its search", () => {
     { ...commanders[0], oracleId: "oracle-2", name: "Atraxa, Praetors' Voice", colorIdentity: ["W", "U", "B", "G"] },
   ];
 
-  it("clears the search once a commander is picked, keeps the pick and brings it into view", () => {
-    const reveal = vi.spyOn(Element.prototype, "scrollIntoView");
+  it("keeps the search once a commander is picked, with the pick pressed among the matches", () => {
     render(<CreatePicker legalCommanders={two} />);
     const search = screen.getByRole("searchbox");
     fireEvent.change(search, { target: { value: "greta" } });
     fireEvent.click(screen.getByRole("button", { name: /Greta, Sweettooth Scourge/, pressed: false }));
-    expect(search).toHaveValue("");
+    expect(search).toHaveValue("greta");
     expect(screen.getByRole("button", { name: /Greta, Sweettooth Scourge/, pressed: true })).toBeTruthy();
-    expect(screen.getByText("Atraxa, Praetors' Voice")).toBeTruthy();
-    expect(reveal.mock.contexts.some((el) => (el as Element).getAttribute("data-picker-row") === "oracle-1")).toBe(true);
-    reveal.mockRestore();
+    expect(screen.queryByText("Atraxa, Praetors' Voice")).toBeNull();
   });
 
   it("clears the search on Escape", () => {

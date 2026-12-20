@@ -9,7 +9,7 @@
 // 4. A THEME PICK keeps the typed text and leaves the list open for the next pick, focus in the field.
 // 5. INSIDE A PANEL OR SHEET (the Set filter), the first Escape clears a typed search and keeps the
 //    surface open, the next closes it, and a pick keeps the search with the surface still open.
-// 6. A COMMANDER PICK on /decks/new clears the search and leaves the picked row pressed and in view.
+// 6. A COMMANDER PICK on /decks/new keeps the search and leaves the picked row pressed and in view.
 //
 // Quick add's clear-after-an-add is pinned by its unit test rather than pressed here: an add writes a
 // card to the deck. This probe writes the account's About row (`clearAboutSheet`) and nothing else,
@@ -218,7 +218,7 @@ try {
     const commanderField = onPageRole(page, "searchbox", "Search commanders").first();
     await commanderField.waitFor({ timeout: 60_000 });
     const rows = onPage(page, "button[data-picker-row]");
-    // A row from deep in the list, so bringing it into view after the clear is a real move.
+    // A row from deep in the list, searched for by the start of its own name.
     const target = rows.nth(Math.min(12, (await rows.count()) - 1));
     const targetId = await target.getAttribute("data-picker-row");
     const targetName = (await target.innerText()).split("\n")[0].trim();
@@ -232,8 +232,8 @@ try {
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 12));
       return { pressed: el.getAttribute("aria-pressed"), inView: r.top >= 0 && r.bottom <= window.innerHeight, onTop: Boolean(hit && el.contains(hit)) };
     }, targetId);
-    report(`${vp.label} Create deck: a pick clears the search, and the picked row is pressed and in view`,
-      (await commanderField.inputValue()) === "" && picked?.pressed === "true" && picked.inView && picked.onTop, JSON.stringify({ targetName, picked }));
+    report(`${vp.label} Create deck: a pick keeps the search, and the picked row is pressed and in view`,
+      (await commanderField.inputValue()) === targetName.slice(0, 6) && picked?.pressed === "true" && picked.inView && picked.onTop, JSON.stringify({ targetName, picked }));
     await commanderField.fill("zz");
     await commanderField.press("Escape");
     report(`${vp.label} Create deck: Escape clears the search`, (await commanderField.inputValue()) === "");

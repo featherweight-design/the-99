@@ -35,7 +35,7 @@ import { CommanderThumb } from "../ui/commander-thumb";
 import { HelpMeChooseDoor } from "../intake/help-me-choose-door";
 import { PreconDoor } from "./precons/precon-door";
 import { ArrivalOrder } from "../ui/arrival-queue";
-import { noteAppScroll, reveal } from "../../lib/ui/reveal";
+import { reveal } from "../../lib/ui/reveal";
 import { useDockClearance } from "../shell/dock-clearance";
 import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
@@ -302,33 +302,18 @@ export function CreatePicker(props: CreatePickerProps) {
     setPartnerId(null);
     const picking = selectedId !== oracleId;
     setSelectedId(picking ? oracleId : null);
-    // A pick clears the search it came from (DECK INPUT UX). The whole list comes back, so the
-    // picked row is brought to the middle of the view rather than left wherever the unfiltered list
-    // puts it: the middle, because a phone's dock covers the foot of the window.
-    if (picking && query !== "") {
-      setQuery("");
-      revealRef.current = oracleId;
-    }
+    // A pick keeps the search it came from (Hugh 2026-12-20, as Help me choose's pick did on
+    // 2026-10-29): the picked row stays where the reader pressed it, among the matches they typed
+    // for. Escape or the field's clear button still empties it.
     if (picking) revealSlotRef.current = true;
   }
-
-  const revealRef = useRef<string | null>(null);
-  useLayoutEffect(() => {
-    const id = revealRef.current;
-    if (id === null) return;
-    revealRef.current = null;
-    // The app's scroll, not the reader's (quick return).
-    noteAppScroll();
-    document.querySelector(`[data-picker-row="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" });
-  });
 
   // A pick that draws the partner slot, or fills it, brings the slot into view when it is not. On a
   // phone the slot sits in the scrolling flow above the list (partners handoff decision 20), so a
   // commander picked far down the list drew "Add a partner" thousands of pixels above the window,
   // where nothing said a partner could be added. Centered, so the name field above it shows too; the
   // band ends at the dock, which covers the foot of the window. Desktop draws the slot in the sticky
-  // Selected sidebar and its phone copy has no box, so `reveal` does nothing there. Runs after the
-  // row reveal above, so the slot is where a pick from a search lands.
+  // Selected sidebar and its phone copy has no box, so `reveal` does nothing there.
   const revealSlotRef = useRef(false);
   useLayoutEffect(() => {
     if (!revealSlotRef.current) return;
