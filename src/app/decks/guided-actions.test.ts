@@ -44,7 +44,7 @@ describe("readGuidedStateAction, a draft run", () => {
 
   it("leaves a swaps run on its pairs, with no roll-up", async () => {
     h.run = { id: "r", state: "done", kind: "swaps", pairs: [] };
-    h.rollup = async () => { throw new Error("not read"); };
+    h.rollup = async () => { throw new Error("roll-up should not run"); };
     expect(await readGuidedStateAction(DECK)).not.toHaveProperty("toBuy");
     expect(h.heldOfPairs).toHaveBeenCalled();
   });
