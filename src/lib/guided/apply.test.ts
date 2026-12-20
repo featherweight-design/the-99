@@ -111,16 +111,24 @@ describe("applyGuidedDraftIn", () => {
     expect(calls.find((c) => c.op === "insert")?.arg).toEqual([{ deckId: "d", oracleId: "x", quantity: 1, auto: true }]);
   });
 
-  it("records only the cuts the guarded delete took, and pairs a cut whose add lost the race with one that landed", async () => {
-    const fill = [auto("a"), auto("b"), auto("c"), auto("forest", 96)];
-    const out = await applyGuidedDraftIn(draftTx(fill, { deleted: () => ["a", "c"], inserted: ["y", "z"] }), "u", "d", {
-      start: fill, kept: [], draft: [draftCard("x"), draftCard("y"), draftCard("z"), draftCard("forest", 96, true)],
+  it("pairs a cut whose add lost the race with an add that landed", async () => {
+    const fill = [auto("a"), auto("b"), auto("forest", 97)];
+    const out = await applyGuidedDraftIn(draftTx(fill, { inserted: ["y"] }), "u", "d", {
+      start: fill, kept: [], draft: [draftCard("x"), draftCard("y"), draftCard("forest", 97, true)],
     });
-    expect(out).toMatchObject({ added: 2, cut: 2 });
+    expect(out).toMatchObject({ added: 1, cut: 2 });
     const pass = calls.find((c) => c.op === "pass")!.arg as { rows: unknown; cuts: { addId: string; cutId: string }[] };
-    expect(pass.rows).toEqual([{ oracleId: "y", quantity: 1 }, { oracleId: "z", quantity: 1 }]);
-    expect(pass.cuts.map((c) => c.cutId)).toEqual(["a", "c"]);
-    expect(pass.cuts.every((c) => c.addId === "y" || c.addId === "z")).toBe(true);
+    expect(pass.rows).toEqual([{ oracleId: "y", quantity: 1 }]);
+    expect(pass.cuts).toEqual([{ addId: "y", cutId: "a", quantity: 1, auto: true }, { addId: "y", cutId: "b", quantity: 1, auto: true }]);
+  });
+
+  it("rolls the savepoint back when a planned cut changed under the run, so the deck never passes its body", async () => {
+    const fill = [auto("a"), auto("b"), auto("forest", 97)];
+    const out = await applyGuidedDraftIn(draftTx(fill, { deleted: () => ["a"] }), "u", "d", {
+      start: fill, kept: [], draft: [draftCard("x"), draftCard("y"), draftCard("forest", 97, true)],
+    });
+    expect(out).toMatchObject({ added: 0, cut: 0 });
+    expect(calls.map((c) => c.op)).toEqual(["delete", "rolledBack"]);
   });
 
   it("rolls the savepoint back and records nothing when every add lost the race", async () => {

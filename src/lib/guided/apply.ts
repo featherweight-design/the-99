@@ -57,7 +57,7 @@ export async function applyGuidedPairsIn(tx: Tx, userId: string, deckId: string,
  *
  * Not every deck writer takes the deck row lock (a keep, a remove, a quick add), so the writes re-check what the plan read:
  * a cut is deleted only while it is still an unlocked app card at the copies the plan saw, and an add the player put in
- * meanwhile is passed by. Both run under a savepoint, so a draft whose adds all lost that race writes nothing at all.
+ * meanwhile is passed by. Both run under a savepoint: a draft that lost a cut, or every add, to that race writes nothing.
  */
 export async function applyGuidedDraftIn(
   tx: Tx,
@@ -90,13 +90,16 @@ export async function applyGuidedDraftIn(
       )).returning({ oracleId: deckCards.oracleId });
       for (const r of gone) cutIds.add(r.oracleId);
     }
+    // A cut the player changed in the meantime frees no room, so the adds planned for it would carry the deck past its body.
+    // Rare enough to drop the draft whole (the run is refunded) rather than re-plan under the race.
+    if (cutIds.size < plan.cuts.length) sp.rollback();
     const inserted = await sp.insert(deckCards).values(plan.adds.map((a) => ({ deckId, oracleId: a.oracleId, quantity: a.quantity, auto: true })))
       .onConflictDoNothing().returning({ oracleId: deckCards.oracleId });
     const insertedIds = new Set(inserted.map((r) => r.oracleId));
     const adds = plan.adds.filter((a) => insertedIds.has(a.oracleId));
     if (adds.length === 0) sp.rollback();
     // A cut whose add lost the race is paired again with one that landed, so Undo these still puts it back.
-    const cuts = plan.cuts.filter((c) => cutIds.has(c.cutId))
+    const cuts = plan.cuts
       .map((c, i): GuidedCut => (insertedIds.has(c.addId) ? c : { ...c, addId: adds[i % adds.length].oracleId }));
     return { adds, cuts };
   }).catch((err: unknown) => {
