@@ -31,7 +31,7 @@ const OPTION = "flex w-full cursor-pointer gap-[12px] rounded-[10px] border bord
 
 function Radio({ on, ink }: { on: boolean; ink?: string }) {
   return (
-    <span aria-hidden className="mt-[2px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)]" style={on ? { borderColor: ink ?? "var(--accent)" } : undefined}>
+    <span aria-hidden className="mt-[2px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border-[1.5px] border-solid border-[color:var(--fg-faint)]" style={on ? { borderColor: ink ?? "var(--accent)" } : undefined}>
       {on && <span className="h-[10px] w-[10px] rounded-full" style={{ background: ink ?? "var(--accent)" }} />}
     </span>
   );
@@ -53,7 +53,7 @@ export function CommanderStep({ options, art, picked, onPick }: { options: Offer
               role="radio"
               aria-checked={on}
               onClick={() => onPick(o.key)}
-              className={`${OPTION}md:flex-1 ${on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border)] bg-[color:var(--surface)]"}`}
+              className={`${OPTION}md:flex-1 ${on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border-strong)] bg-[color:var(--surface)]"}`}
             >
               {uri ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -97,7 +97,7 @@ export function BracketStep({ boxBracket, picked, onPick }: { boxBracket: number
               aria-checked={on}
               onClick={() => onPick(b)}
               data-bracket={b}
-              className={`grid min-h-[44px] cursor-pointer gap-[7px] rounded-[8px] border border-solid px-[11px] py-[10px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:grid-cols-[186px_1fr] md:items-center md:gap-[14px] md:px-[12px] ${on ? "" : "border-[color:var(--border)]"}`}
+              className={`grid min-h-[44px] cursor-pointer gap-[7px] rounded-[8px] border border-solid px-[11px] py-[10px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:grid-cols-[186px_1fr] md:items-center md:gap-[14px] md:px-[12px] ${on ? "" : "border-[color:var(--border-strong)]"}`}
               // The rung takes its rank's ink (`--bracket-N`, a runtime pick of one of three), and has no hover state to kill.
               // eslint-disable-next-line no-restricted-syntax -- background and border follow the picked rank's ink; genuinely dynamic
               style={on ? { background: `color-mix(in oklab, ${ink} 12%, var(--surface))`, borderColor: ink } : undefined}
@@ -140,7 +140,7 @@ export function StrategyStep({ lead, bracket, options, art, picked, onPick }: {
               role="radio"
               aria-checked={on}
               onClick={() => onPick(s.key)}
-              className={`${OPTION}flex-col ${on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border)] bg-[color:var(--surface)]"}`}
+              className={`${OPTION}flex-col ${on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border-strong)] bg-[color:var(--surface)]"}`}
             >
               <span className="flex items-start gap-[10px]">
                 <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]">

@@ -100,7 +100,7 @@ describe("the to-do card's foot", () => {
   });
 
   // jsdom has no layout, so the structure is what is asserted: the line is a wrapping flex row whose
-  // items (segments and separators alike) are its direct children, each carrying the row's vertical
+  // segments are its direct children (beside the zero-height line breaks `useLineStartDots` may show), each carrying the row's vertical
   // padding itself, and nothing takes a negative margin. That is what keeps two presses' hit areas
   // from overlapping when provenance and other drafts land on separate rows.
   it.each([false, true])("lays the line out as padded items with no negative margins (quiet %s)", (quiet) => {
@@ -111,15 +111,39 @@ describe("the to-do card's foot", () => {
     const pad = quiet ? "py-[10px]" : "py-[9px]";
     // version, proxies, provenance, other drafts: one nowrap segment each (Small items 7, addendum 7), the
     // separator inside the segment it leads. The padded items are the segments' children.
-    const segments = [...line.children] as HTMLElement[];
+    const segments = [...line.querySelectorAll(":scope > [data-foot-segment]")] as HTMLElement[];
     expect(segments).toHaveLength(4);
-    for (const seg of segments) expect(seg).toHaveAttribute("data-foot-segment");
+    // Every other direct child is a line break, hidden unless a wrap needs it (F1).
+    for (const el of [...line.children].filter((c) => !c.hasAttribute("data-foot-segment"))) {
+      expect(el).toHaveAttribute("data-foot-break");
+      expect((el as HTMLElement).style.display).toBe("none");
+    }
     const items = segments.flatMap((seg) => [...seg.children] as HTMLElement[]);
     expect(items).toHaveLength(7);
     for (const item of items) expect(item.className.split(/\s+/)).toContain(pad);
     for (const el of [line, ...line.querySelectorAll("*")]) expect(el.className.toString()).not.toMatch(/(^|\s)(md:)?-m[ty]?-/);
     expect(provenance().parentElement!.parentElement).toBe(line);
     expect(drafts().parentElement!.parentElement).toBe(line);
+  });
+
+  it("drops the dot of a segment that wraps, and keeps the dot between segments on one line (F1)", () => {
+    // jsdom has no layout: stand in for a phone line that wraps after the second segment.
+    const segIndex = (el: HTMLElement) => [...(el.parentElement?.querySelectorAll(":scope > [data-foot-segment]") ?? [])].indexOf(el);
+    const top = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute("data-foot-segment") && segIndex(this) >= 2 ? 40 : 0;
+    });
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(20);
+    try {
+      draw(FULL, { ...QUIET, unresolved: 2 });
+      const segs = [...foot().querySelectorAll(":scope > [data-foot-segment]")] as HTMLElement[];
+      const dot = (i: number) => segs[i].querySelector<HTMLElement>("[data-foot-separator]")!.style.display;
+      expect([dot(1), dot(2), dot(3)]).toEqual(["", "none", ""]);
+      // Still below without its dot, so no break is needed.
+      expect((segs[2].previousElementSibling as HTMLElement).style.display).toBe("none");
+    } finally {
+      top.mockRestore();
+      height.mockRestore();
+    }
   });
 
   it("opens the provenance disclosure inside the card under the line", () => {

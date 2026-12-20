@@ -10,7 +10,7 @@
 // The version segment is where a commit or a discard lands focus, which `PendingBanner` did before
 // the foot replaced it.
 
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { combosCloseCopy } from "../../lib/copy/combos-close";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
@@ -72,6 +72,7 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
   const zone = useZone();
   const [open, setOpen] = useState(false);
   const ids = useId();
+  const rowRef = useLineStartDots(footHasSegments(facts, quiet));
   // A segment that leaves while open (the last auto card kept) takes its disclosure with it, so it
   // does not come back open. Adjusted during render, so the stale panel never paints.
   if (open && !facts.provenance) setOpen(false);
@@ -97,7 +98,7 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
         d && open ? "text-[color:var(--fg)]" : "text-[color:var(--fg-body)]"
       }`}
     >
-      <span className="[border-bottom:1px_dotted_var(--fg-faint)]">
+      <span className="inline-flex items-center [border-bottom:1px_dotted_var(--fg-faint)]">
         <span>{label}</span>
         {/* The card's foot sets the glyph in the label's ink (`.ft`); the quiet strip in R1's smaller,
             fainter caret (`.sl .ds .car`). */}
@@ -143,17 +144,20 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
   return (
     <>
       <div
+        ref={rowRef}
         data-todo-foot
-        className={`flex flex-wrap items-start gap-x-[5px] ${ground} ${pad} ${
+        className={`flex flex-wrap items-center gap-x-[5px] ${ground} ${pad} ${
           quiet ? "" : "[border-top:1px_solid_var(--border)]"
         } font-mono text-[11px] leading-[1.7] text-[color:var(--fg-faint)]`}
       >
         {/* Each segment after the first carries its own leading `·`, joined to it by a no-break space, and never
-            breaks inside (Small items 7, addendum 7, `Dates.dc.html`): a wrap starts the next line with `· 2 proxies`
-            rather than leaving the dot dangling at the end of the line before. The 5px before the dot is the row's
+            breaks inside (Small items 7, addendum 7, `Dates.dc.html`), and a segment that wraps drops its dot (R1b,
+            `useLineStartDots`), so no line starts or ends with one. The 5px before the dot is the row's
             column gap, which a wrapped line does not draw at its start. */}
         {segments.map((s, i) => (
-          <span key={s.key} data-foot-segment className="flex items-start whitespace-nowrap">
+          <Fragment key={s.key}>
+          {i > 0 && <span aria-hidden data-foot-break className="h-0 basis-full" style={{ display: "none" }} />}
+          <span data-foot-segment className="flex items-center whitespace-nowrap">
             {i > 0 && (
               <span aria-hidden data-foot-separator className={`${cell} text-[color:var(--fg-locked)]`}>
                 {`${copy.footSeparator}\u00a0`}
@@ -161,6 +165,7 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
             )}
             {s.node}
           </span>
+          </Fragment>
         ))}
       </div>
       {/* The ledger panel stays MOUNTED while closed, `hidden` (out of the accessibility tree and the tab
@@ -174,6 +179,51 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
       )}
     </>
   );
+}
+
+/**
+ * R1b (Hugh, 2026-12-20): a segment that wraps to a new line drops its leading `·`; the dot only ever sits between two
+ * items on the same line. Measured after layout, on every resize and whenever the segments change: every dot is shown
+ * and every break hidden, then each segment's middle is read in order, and a segment whose middle sits lower than the
+ * one before it drops its dot. If it would then fit back on the line above, its zero-height break (`data-foot-break`)
+ * keeps it below, so the dot never decides the wrap. `present` is whether the row is drawn: the foot returns null with
+ * no segments, and the observers attach when the row first mounts.
+ */
+function useLineStartDots(present: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const place = () => {
+      const segs = [...row.querySelectorAll<HTMLElement>("[data-foot-segment]")];
+      const dots = segs.map((s) => s.querySelector<HTMLElement>("[data-foot-separator]"));
+      const breaks = segs.map((s) => s.previousElementSibling as HTMLElement | null);
+      dots.forEach((d) => { if (d) d.style.display = ""; });
+      breaks.forEach((b) => { if (b?.dataset.footBreak !== undefined) b.style.display = "none"; });
+      // In order, since each change moves the segments after it: a segment its dot pushes to a new
+      // line drops the dot; if it would then fit back on the line above, a zero-height break keeps
+      // it below, so the dot never decides the wrap and no line starts with one.
+      // Segments differ in height (a glyph, a press's padding) and sit centred, so a line is read off
+      // each segment's middle, not its top.
+      const mid = (el: HTMLElement) => el.offsetTop + el.offsetHeight / 2;
+      const below = (i: number) => mid(segs[i]) > mid(segs[i - 1]) + 4;
+      for (let i = 1; i < segs.length; i++) {
+        const d = dots[i];
+        if (!d || !below(i)) continue;
+        d.style.display = "none";
+        const b = breaks[i];
+        if (!below(i) && b?.dataset.footBreak !== undefined) b.style.display = "";
+      }
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(row);
+    // Segments come and go with the facts (a version, a tokens line), which a resize does not see.
+    const mo = new MutationObserver(place);
+    mo.observe(row, { childList: true, subtree: true, characterData: true });
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, [present]);
+  return ref;
 }
 
 /**

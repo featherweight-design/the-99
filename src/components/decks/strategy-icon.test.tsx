@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { JUDGED_THEMES } from "@/lib/labels/judged-themes";
 import { THEMES } from "@/lib/labels/types";
 import { FIXED_AXES } from "@/lib/strategy/axes";
+import { DETECT_SLUGS } from "@/lib/precons/upgrade/detect";
 import { STRATEGY_GLYPHS, StrategyIcon, glyphOf } from "./strategy-icon";
 
 describe("StrategyIcon", () => {
@@ -20,6 +21,17 @@ describe("StrategyIcon", () => {
     expect(glyphOf("typal:Elf")).toBe("typal");
     expect(glyphOf("typal:Time Lord")).toBe("typal");
     expect(STRATEGY_GLYPHS.tribal).toBe(STRATEGY_GLYPHS.typal);
+  });
+
+  it("draws every strategy a guided build or Upgrade offers: each EDHREC slug its own glyph, a creature type the spears (guided polish S1)", () => {
+    expect(DETECT_SLUGS.length).toBeGreaterThan(20);
+    const drawn = DETECT_SLUGS.map((slug) => ({ slug, glyph: glyphOf(slug as never) }));
+    expect(drawn.filter((d) => d.glyph === "fallback" || d.glyph === "typal")).toEqual([]);
+    expect(glyphOf("graveyard" as never)).toBe("graveyard");
+    expect(glyphOf("elves" as never)).toBe("typal");
+    expect(glyphOf("dragons" as never)).toBe("typal");
+    expect(glyphOf("overview:1" as never)).toBe("fallback");
+    expect(glyphOf("toString" as never)).toBe("fallback");
   });
 
   it("falls back for a key with no glyph, and draws in the handoff's stroke", () => {

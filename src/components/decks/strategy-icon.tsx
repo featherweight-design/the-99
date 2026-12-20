@@ -9,7 +9,17 @@ import type { LabelTheme } from "@/lib/labels/types";
 import type { FixedAxis } from "@/lib/strategy/axes";
 import type { StrategyKey } from "@/lib/strategy/score";
 
-type Glyph = LabelTheme | JudgedTheme | FixedAxis | "typal" | "fallback";
+type Glyph = LabelTheme | JudgedTheme | FixedAxis | "typal" | "graveyard" | "fallback";
+
+/**
+ * The guided build and precon Upgrade offer EDHREC theme slugs (`upgrade/detect.ts`), not ring keys: each draws the ring glyph
+ * that reads the same, so no offered strategy falls to the dashed fallback. A slug that is a creature type (`elves`) draws the spears.
+ */
+const SLUG_GLYPHS: Record<string, Glyph> = {
+  graveyard: "graveyard", reanimator: "recursion", sacrifice: "sacOutlet", flying: "evasion",
+  "1-1-counters": "counters", "-1-1-counters": "minusCounters", ramp: "bigMana", lands: "landfall",
+  equipment: "voltron", auras: "enchantments", wheels: "draw", group: "groupHug",
+};
 
 /** The spears every creature type is drawn with, and the `tribal` theme a creature type replaces. */
 const SPEARS = <path d="M7 4l-2.5 15M12 3v17M17 4l2.5 15" />;
@@ -40,6 +50,8 @@ export const STRATEGY_GLYPHS: Record<Glyph, ReactNode> = {
   lifegain: (<><path d="M12 20s-7.5-4.5-7.5-10A4 4 0 0 1 12 7.5 4 4 0 0 1 19.5 10c0 5.5-7.5 10-7.5 10z" /><path d="M12 9.5v5M9.5 12h5" /></>),
   drain: (<><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" /><path d="M9.5 14.5h5" /></>),
   landfall: <path d="M2.5 19l6.5-11 4 6.5 3-4.5 5.5 9z" />,
+  // The graveyard strategy: graveyardHate's stone without its strike, two lines cut in it.
+  graveyard: (<><path d="M7 20V9.5a5 5 0 0 1 10 0V20" /><path d="M4 20h16" /><path d="M10 11.5h4M10 15h4" /></>),
   graveyardHate: (<><path d="M7 20V9.5a5 5 0 0 1 10 0V20" /><path d="M4 20h16" /><path d="M4 4l16 16" /></>),
   discard: (<><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9.5 9.5l5 5M14.5 9.5l-5 5" /></>),
   stax: (<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>),
@@ -82,7 +94,12 @@ export const STRATEGY_GLYPHS: Record<Glyph, ReactNode> = {
 /** The glyph a strategy draws: a creature type shares the spears. */
 export function glyphOf(key: StrategyKey): Glyph {
   if (key.startsWith("typal:")) return "typal";
-  return key in STRATEGY_GLYPHS ? (key as Glyph) : "fallback";
+  if (Object.hasOwn(SLUG_GLYPHS, key)) return SLUG_GLYPHS[key]!;
+  if (Object.hasOwn(STRATEGY_GLYPHS, key)) return key as Glyph;
+  // Every theme slug `detect.ts` offers (`DETECT_SLUGS`) and every ring key is matched above, so a bare lowercase word
+  // left over is a creature-type slug (`elves`, `dragons`). An Overview plan's `overview:N` keeps the fallback.
+  if (/^[a-z]{4,}$/.test(key)) return "typal";
+  return "fallback";
 }
 
 export function StrategyIcon({ strategy, size = 16, className }: { strategy: StrategyKey; size?: number; className?: string }) {

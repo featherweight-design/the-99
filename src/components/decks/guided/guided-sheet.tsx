@@ -21,6 +21,8 @@ import { useTaggedField } from "../../cards/use-tagged-field";
 import { InfoTip } from "../../ui/info-tip";
 import { BRACKET_TARGETS, type BracketTarget } from "../../../lib/precons/upgrade/targets";
 import { CreditsText } from "../../ui/credits-text";
+import { held, waiting } from "../../ui/pending-mark";
+import { SteadyLabel } from "../../ui/steady-label";
 import { useSheetDrag } from "../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
 import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
@@ -32,11 +34,11 @@ import { ACCENT_PRESS, FOOT, FOOT_LINE, GHOST_PRESS } from "./guided-run-view";
 const copy = guidedBuildCopy.sheet;
 const OPTION = "flex w-full cursor-pointer gap-[12px] rounded-[10px] border border-solid p-[12px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] ";
 const ON = "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]";
-const OFF = "border-[color:var(--border)] bg-[color:var(--surface)]";
+const OFF = "border-[color:var(--border-strong)] bg-[color:var(--surface)]";
 
 function Radio({ on }: { on: boolean }) {
   return (
-    <span aria-hidden className="mt-[2px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)]" style={on ? { borderColor: "var(--accent)" } : undefined}>
+    <span aria-hidden className="mt-[2px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border-[1.5px] border-solid border-[color:var(--fg-faint)]" style={on ? { borderColor: "var(--accent)" } : undefined}>
       {on && <span className="h-[10px] w-[10px] rounded-full" style={{ background: "var(--accent)" }} />}
     </span>
   );
@@ -308,7 +310,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                       onChange={(e) => set({ budgetText: e.target.value })}
                       aria-invalid={picks.budgetText !== "" && !stepDone(picks, "cards")}
                       aria-describedby="guided-budget-error"
-                      className="h-[44px] w-full max-w-[200px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[12px] font-mono text-[16px] [@media(pointer:fine)]:text-[14px] text-[color:var(--fg)] md:h-[40px]"
+                      className="h-[44px] w-full rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[12px] font-mono text-[16px] [@media(pointer:fine)]:text-[14px] text-[color:var(--fg)] md:h-[40px]"
                     />
                     <span id="guided-budget-error" role="status" className="font-mono text-[11px]" style={{ color: "var(--warning)" }}>
                       {picks.budgetText !== "" && !stepDone(picks, "cards") ? copy.cards.budgetError : ""}
@@ -332,13 +334,13 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
         <div className={FOOT}>
           <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
             {last ? (
-              <button type="button" disabled={out === null || pending} aria-busy={pending || undefined} onClick={() => out && onConfirm(out)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
-                {copy.confirm.press(chosen?.label ?? "")}
+              <button type="button" disabled={out === null} {...waiting(pending)} onClick={() => !pending && out && onConfirm(out)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
+                <SteadyLabel hold={[copy.confirm.press(chosen?.label ?? ""), copy.confirm.pressing]}>{pending ? copy.confirm.pressing : copy.confirm.press(chosen?.label ?? "")}</SteadyLabel>
               </button>
             ) : (
               <button type="button" disabled={!stepDone(picks, step)} onClick={() => setStep(SHEET_STEPS[idx + 1])} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{nextLabel}</button>
             )}
-            {idx > 0 && <button type="button" onClick={() => setStep(SHEET_STEPS[idx - 1])} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.back}</button>}
+            {idx > 0 && <button type="button" {...held(pending)} onClick={() => !pending && setStep(SHEET_STEPS[idx - 1])} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.back}</button>}
           </div>
           <p className={FOOT_LINE}>{last ? <CreditsText text={copy.confirm.line} /> : null}</p>
         </div>
