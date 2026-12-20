@@ -361,7 +361,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
                 />
               </label>
               {line && <p id="join-line" role="alert" className={ERR}>{line}</p>}
-              <button type="submit" {...busyProps(busy)} className={press()}>{flyerCopy.listPress}</button>
+              <button type="submit" {...busyProps(busy)} className={press()}><SteadyLabel hold={[flyerCopy.listPress, flyerCopy.listPressBusy]}>{busy ? flyerCopy.listPressBusy : flyerCopy.listPress}</SteadyLabel></button>
               {banner}
             </form>
             <p className={QUIET}>{copy.haveOne} {signIn}</p>

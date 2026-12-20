@@ -359,7 +359,7 @@ describe("path 2, by email", () => {
       a.showInviteQrAction.mockReturnValue(new Promise(() => {}));
       render(<Harness start="new" />);
       await act(async () => fireEvent.click(screen.getByRole("button", { name: t.showQr })));
-      expect(screen.getByRole("button", { name: t.showQr }).getAttribute("aria-disabled")).toBe("true");
+      expect(screen.getByRole("button", { name: t.showQrBusy }).getAttribute("aria-disabled")).toBe("true");
       await act(async () => { vi.advanceTimersByTime(PRESS_WAIT_MS); });
       expect(screen.getByRole("button", { name: t.showQr }).getAttribute("aria-disabled")).toBeNull();
       expect(say).toHaveBeenCalled();
@@ -374,7 +374,7 @@ describe("path 2, by email", () => {
       a.showInviteQrAction.mockReturnValue(new Promise(() => {}));
       render(<Harness start="new" />);
       await act(async () => fireEvent.click(screen.getByRole("button", { name: t.showQr })));
-      expect(screen.getByRole("button", { name: t.showQr }).getAttribute("aria-disabled")).toBe("true");
+      expect(screen.getByRole("button", { name: t.showQrBusy }).getAttribute("aria-disabled")).toBe("true");
       // The app was suspended: the clock moved on, and no timer ran.
       vi.setSystemTime(Date.now() + PRESS_WAIT_MS + 1000);
       Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });

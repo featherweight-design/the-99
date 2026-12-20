@@ -22,6 +22,7 @@ import { prefersReducedMotion } from "../../lib/ui/motion";
 import { sinceDay } from "../../lib/social/when";
 import { useHydrated } from "../ui/hydrated-art";
 import { held, waiting } from "../ui/pending-mark";
+import { SteadyLabel } from "../ui/steady-label";
 import { declineInviteAction, redeemInviteAction } from "../../app/friends/actions";
 import { FriendCard, type CardFace } from "./friend-card";
 import { SocialToast, type SocialToastState } from "./social-toast";
@@ -108,7 +109,8 @@ export function FriendLanding({ token, view, nowMs }: { token: string; view: Lan
   const named = face !== null;
   const [up, setUp] = useState(false);
   const [arrival, setArrival] = useState(true);
-  const [busy, setBusy] = useState(false);
+  // Which press is out: Accept says its waiting word (K2); either press holds the other.
+  const [busy, setBusy] = useState<false | "accept" | "decline">(false);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState<SocialToastState | null>(null);
   const toastSeq = useRef(0);
@@ -155,7 +157,7 @@ export function FriendLanding({ token, view, nowMs }: { token: string; view: Lan
     // A new press retires the last failure's toast, and its Try again with it: a Try again runs the press from the
     // render that failed, so it must never outlive a newer press.
     setToast(null);
-    setBusy(true);
+    setBusy("accept");
     try {
       const r = await redeemInviteAction(token);
       if (r.ok) {
@@ -179,7 +181,7 @@ export function FriendLanding({ token, view, nowMs }: { token: string; view: Lan
     // A new press retires the last failure's toast, and its Try again with it: a Try again runs the press from the
     // render that failed, so it must never outlive a newer press.
     setToast(null);
-    setBusy(true);
+    setBusy("decline");
     try {
       const r = await declineInviteAction(token);
       if (r.ok) {
@@ -238,10 +240,10 @@ export function FriendLanding({ token, view, nowMs }: { token: string; view: Lan
             landing={landing}
             actions={
               <>
-                <button type="button" className={PRIMARY_BUTTON} {...waiting(busy)} onClick={() => void accept()}>
-                  {copy.accept}
+                <button type="button" className={PRIMARY_BUTTON} {...held(busy === "decline")} {...waiting(busy === "accept")} onClick={() => void accept()}>
+                  <SteadyLabel hold={[copy.accept, copy.accepting]}>{busy === "accept" ? copy.accepting : copy.accept}</SteadyLabel>
                 </button>
-                <button type="button" className={SECONDARY_BUTTON} {...held(busy)} onClick={() => void decline()}>
+                <button type="button" className={SECONDARY_BUTTON} {...held(busy === "accept")} {...waiting(busy === "decline")} onClick={() => void decline()}>
                   {copy.decline}
                 </button>
               </>

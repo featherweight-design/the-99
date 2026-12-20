@@ -265,6 +265,7 @@ export function FriendMenu({
                 body={f.removeBody(friend.displayName)}
                 cancelLabel={folderCopy.del.cancel}
                 confirmLabel={f.removeConfirm}
+                pendingLabel={f.removing}
                 pending={removing}
                 error={null}
                 phoneTall

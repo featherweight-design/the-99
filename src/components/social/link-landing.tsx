@@ -20,6 +20,7 @@ import { LandingColumn, LandingStage } from "./friend-landing";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./friend-landing-buttons";
 import { PendingReporter } from "../shell/pending-reporter";
 import { held, waiting } from "../ui/pending-mark";
+import { SteadyLabel } from "../ui/steady-label";
 
 const c = friendLinkCopy.landing;
 /** The quiet press under the sent column (board L1): Withdraw request. */
@@ -119,7 +120,7 @@ export function LinkLanding({ token, owner, initial, sentAt, friendsSince = null
         <LandingColumn kicker={l.kicker} title={c.sentTitle(name)} body={c.sentBody(name)}
           fine={withdrawLine ?? (state.kind === "sent" && state.again ? c.sentAgain(day(state.again)) : undefined)}
           landing={state.kind === "sending" ? "wait" : "go"}
-          actions={<>{toFriends}<button type="button" className={QUIET_LINK} onClick={() => { if (state.kind === "sending") return; void withdraw(); }} {...held(state.kind === "sending")} {...waiting(withdrawing)}>{c.withdraw}</button></>} />
+          actions={<>{toFriends}<button type="button" className={QUIET_LINK} onClick={() => { if (state.kind === "sending") return; void withdraw(); }} {...held(state.kind === "sending")} {...waiting(withdrawing)}><SteadyLabel hold={[c.withdraw, c.withdrawing]}>{withdrawing ? c.withdrawing : c.withdraw}</SteadyLabel></button></>} />
       );
       break;
     case "withdrawn":
@@ -201,7 +202,7 @@ export function LinkLandingSignedOut({ token, owner, outOfInvites }: { token: st
         body={outOfInvites ? c.signedOutBodyNone : c.signedOutBody(name)}
         actions={outOfInvites ? signIn : (
           <>
-            <button type="button" className={PRIMARY_BUTTON} onClick={() => void join()} {...waiting(joining)}>{c.join}</button>
+            <button type="button" className={PRIMARY_BUTTON} onClick={() => void join()} {...waiting(joining)}><SteadyLabel hold={[c.join, c.joining]}>{joining ? c.joining : c.join}</SteadyLabel></button>
             {signIn}
           </>
         )}

@@ -15,6 +15,7 @@ import { qrPath } from "../../lib/social/client-rules";
 import { InviteCountLine } from "./invite-count-line";
 import { FILLED_PRESS } from "./invite-new";
 import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
+import { SteadyLabel } from "../ui/steady-label";
 import { readQrState, useInviteQrWatch } from "./use-invite-qr-watch";
 
 const q = inviteCopy.qr;
@@ -186,7 +187,7 @@ export function InviteQr({
             // Waiting keeps the fill (K1) and draws the busy edge; aria-disabled covers the second press.
             className={`${FILLED_PRESS} ${BUSY_HOST} md:h-[40px] aria-disabled:cursor-default`}
           >
-            {q.makeNew}
+            <SteadyLabel hold={[q.makeNew, q.makingNew]}>{making ? q.makingNew : q.makeNew}</SteadyLabel>
             <BusyEdge busy={making} />
           </button>
         )}
