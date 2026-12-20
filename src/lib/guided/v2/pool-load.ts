@@ -15,8 +15,12 @@ import type { GuidedDeck } from "../inputs";
 import { isOfTypes } from "../note-themes";
 import { shapePool, type DraftPoolCard, type PoolInRow } from "./pool";
 
-/** Owned cards read past the commander's index at most: `shapePool` keeps `DRAFT_POOL_MAX` of everything. */
-export const OWNED_READ_MAX = 400;
+/**
+ * Owned cards read past the commander's index at most. Held copies (every copy in another deck) are read too and only dropped
+ * by `shapePool` after the availability read, so the cap is wide enough for a collection spread across many decks; `shapePool`
+ * keeps `DRAFT_POOL_MAX` of everything.
+ */
+export const OWNED_READ_MAX = 1500;
 
 /**
  * The player's own cards on the commanders' identity that the index left out: the free cards a deck from their collection is

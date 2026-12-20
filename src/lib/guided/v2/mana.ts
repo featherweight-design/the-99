@@ -3,8 +3,8 @@ import type { DraftPoolCard } from "./pool";
 
 /**
  * Guided build v2's mana base (plan phase 2b): code, never the model. PURE. The land count is the draft's (`landCountFor`), so this
- * only fills it: nonbasic lands from the pool first (a spare copy before a buy, then by how often decks of this commander play
- * it, at most a third of ALL the lands, the drafted utility lands counted, and only what a budget's remainder pays for), then basics split by the drafted cards' pips,
+ * only fills it: nonbasic lands from the pool that this commander's index lists first (a spare copy before a buy, then by how
+ * often decks of this commander play it, at most a third of ALL the lands, the drafted utility lands counted, and only what a budget's remainder pays for), then basics split by the drafted cards' pips,
  * as the free fill splits them. A colourless deck takes Wastes.
  */
 
@@ -32,7 +32,10 @@ export function planManaBase(args: {
   let left = args.budgetLeftCents;
   let spent = 0;
   const cap = Math.max(0, Math.floor((args.landsToAdd + args.draftedLands) * NONBASIC_SHARE) - args.draftedLands);
-  const ranked = [...args.lands].sort((a, b) => Number(a.cents > 0) - Number(b.cents > 0) || (b.inclusion ?? -1) - (a.inclusion ?? -1) || a.name.localeCompare(b.name));
+  // Only lands this commander's decks play: a land the index does not list (an owned card read past it) is the draft's to take as
+  // a utility land, never code's to put in for colour, where a basic does the job.
+  const ranked = args.lands.filter((l) => l.inclusion !== null)
+    .sort((a, b) => Number(a.cents > 0) - Number(b.cents > 0) || (b.inclusion ?? -1) - (a.inclusion ?? -1) || a.name.localeCompare(b.name));
   for (const l of ranked) {
     if (rows.length >= cap) break;
     // A free land always fits, even when protected buys took a budget past its total.
