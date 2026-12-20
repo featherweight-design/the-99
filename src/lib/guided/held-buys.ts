@@ -34,13 +34,17 @@ export async function heldBuysOfDeck(userId: string, deckId: string): Promise<He
     const rows = await db.select({ oracleId: deckCards.oracleId }).from(deckCards)
       .innerJoin(decks, eq(decks.id, deckCards.deckId))
       .where(and(eq(deckCards.deckId, deckId), eq(decks.userId, userId)));
-    return heldAmong(userId, deckId, rows.map((r) => r.oracleId));
+    return heldAmong(userId, deckId, rows.map((r) => r.oracleId), true);
   } catch {
     return null;
   }
 }
 
-async function heldAmong(userId: string, deckId: string, buys: readonly string[]): Promise<HeldBuys | null> {
+/**
+ * `inDeck`: the ids are this deck's own cards. `free` is read after this deck's ask, so such a card is covered at free 0 and a
+ * held buy only when short (free < 0); a card not yet in the deck is held at free <= 0 (`isHeldCopy`).
+ */
+async function heldAmong(userId: string, deckId: string, buys: readonly string[], inDeck = false): Promise<HeldBuys | null> {
   if (buys.length === 0) return null;
   try {
     const seen = await loadAvailability(userId, { oracleIds: [...buys], excludeDeckId: deckId });
@@ -48,7 +52,7 @@ async function heldAmong(userId: string, deckId: string, buys: readonly string[]
     let count = 0;
     for (const id of buys) {
       const a = seen.get(id);
-      if (!a || !isHeldCopy(a)) continue;
+      if (!a || !(inDeck ? a.owned > 0 && a.free < 0 : isHeldCopy(a))) continue;
       const named = hardDecks(a);
       if (named.length === 0) continue;
       count++;

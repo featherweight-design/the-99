@@ -5,13 +5,24 @@ vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../decks/availability-query", () => ({ loadAvailability: async () => new Map() }));
 
 import type { FillPassSummary } from "../decks/fill-passes";
-import { builtParts, planCards } from "./ready";
+import { builtParts, copiesToBuy, planCards } from "./ready";
 
 /** Every copy of a listed card is a buy. */
 const buys = (ids: string[]) => (id: string, quantity: number) => (ids.includes(id) ? quantity : 0);
 
 const pass = (id: string, over: Partial<FillPassSummary>): FillPassSummary => ({
   id, kind: "top_off", ordinal: 1, number: 1, openSlots: 0, createdAt: new Date(0), live: 0, kept: 0, removed: 0, liveCards: [], ...over,
+});
+
+describe("copiesToBuy", () => {
+  it("buys none of a card this deck already covers, the shortfall of one it is short on, and every copy of an unowned one", () => {
+    expect(copiesToBuy({ owned: 1, free: 0 }, 1)).toBe(0);
+    expect(copiesToBuy({ owned: 12, free: 2 }, 10)).toBe(0);
+    expect(copiesToBuy({ owned: 1, free: -1 }, 1)).toBe(1);
+    expect(copiesToBuy({ owned: 4, free: -8 }, 12)).toBe(8);
+    expect(copiesToBuy({ owned: 0, free: 0 }, 3)).toBe(3);
+    expect(copiesToBuy(undefined, 1)).toBe(1);
+  });
 });
 
 describe("builtParts (guided polish T2)", () => {

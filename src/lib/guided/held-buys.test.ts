@@ -71,6 +71,12 @@ describe("heldBuysOfDeck (guided build v2: a draft run's whole deck)", () => {
     expect(fx.asked).toEqual([["a", "b"]]);
   });
 
+  it("reads a card this deck already covers (free 0, another deck also listing it) as no buy", async () => {
+    deckRows.rows = [{ oracleId: "a" }];
+    fx.seen = new Map([["a", { owned: 2, free: 0, claims: [{ id: "d2", name: "Elves", mature: true }] }]]);
+    expect(await heldBuysOfDeck("u", "d1")).toBeNull();
+  });
+
   it("answers null for an empty deck, or when the deck read fails", async () => {
     expect(await heldBuysOfDeck("u", "d1")).toBeNull();
     deckRows.throws = true;
