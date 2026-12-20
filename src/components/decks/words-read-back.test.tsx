@@ -6,8 +6,8 @@ import type { WordsChip } from "../../lib/words/rules";
 import type { WordsReadState } from "../../lib/words/state";
 
 const chips: WordsChip[] = [
-  { id: "k", hard: true, label: "Keep Approach of the Second Sun", rule: { kind: "keep", oracleId: "o1" } },
-  { id: "a", hard: true, label: "No Cyclonic Rift", rule: { kind: "avoid", oracleId: "o2" } },
+  { id: "k", hard: true, label: "Keep Approach of the Second Sun", rule: { kind: "keep", oracleId: "o1", name: "Approach of the Second Sun" } },
+  { id: "a", hard: true, label: "No Cyclonic Rift", rule: { kind: "avoid", oracleId: "o2", name: "Cyclonic Rift" } },
   { id: "l", hard: false, label: "Fewer lands", rule: { kind: "lands", lean: "fewer" } },
 ];
 const read = (removed: string[] = []): WordsReadState => ({ at: "read", read: { wordsKey: "w", chips }, removed });

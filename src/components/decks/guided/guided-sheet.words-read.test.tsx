@@ -25,7 +25,7 @@ describe("GuidedSheet words read back (D9)", () => {
   });
 
   it("lets the build go once the read lands, the chips inside You wrote (C2)", () => {
-    toCards({ at: "read", read: { wordsKey: "w", chips: [{ id: "k", hard: true, label: "Keep Approach of the Second Sun", rule: { kind: "keep", oracleId: "o9" } }] }, removed: [] });
+    toCards({ at: "read", read: { wordsKey: "w", chips: [{ id: "k", hard: true, label: "Keep Approach of the Second Sun", rule: { kind: "keep", oracleId: "o9", name: "Approach of the Second Sun" } }] }, removed: [] });
     const press = screen.getByRole("button", { name: copy.confirm.press("Artifacts") }) as HTMLButtonElement;
     expect(press.disabled).toBe(false);
     expect(screen.getByTestId("guided-wrote").querySelector("[data-testid='words-read']")).not.toBeNull();
