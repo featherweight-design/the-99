@@ -13,6 +13,7 @@
  * case would cross the cap is not started, and the runner stops there.
  *
  *   tsx scripts/eval/guided/run.mts --arm baseline --out <dir> [--cases thranduil,yuriko] [--repeats 1] [--dry-run]
+ *   tsx scripts/eval/guided/run.mts --arm v2-a --engine v2 --draft-model claude-sonnet-5-5 --critic-model claude-sonnet-5-5 --out <dir>
  */
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,9 +35,16 @@ const { values: args } = parseArgs({
     "dry-run": { type: "boolean", default: false },
     // Lift a case's bracket to the free fill's own where the app would refuse it (see `app.mts`); the scores say which runs.
     "raise-bracket": { type: "boolean", default: false },
+    // Guided build v2 (`src/lib/guided/v2/run.ts`): the model drafts the whole deck. v1 is the shipped swap run.
+    engine: { type: "string", default: "v1" },
+    "draft-model": { type: "string", default: "claude-sonnet-5-5" },
+    // A model id, or "none" for a run with no critic.
+    "critic-model": { type: "string", default: "claude-sonnet-5-5" },
   },
 });
 if (!args.out) throw new Error("run: --out is required");
+if (args.engine !== "v1" && args.engine !== "v2") throw new Error(`run: --engine is v1 or v2 (got ${args.engine})`);
+const v2 = args.engine === "v2" ? { draft: args["draft-model"]!, critic: args["critic-model"] === "none" ? null : args["critic-model"]! } : null;
 const out = args.out;
 mkdirSync(out, { recursive: true });
 
@@ -44,7 +52,7 @@ const wanted = args.cases ? new Set(args.cases.split(",").map((s) => s.trim())) 
 const cases = CASES.filter((c) => !wanted || wanted.has(c.id));
 if (wanted && cases.length !== wanted.size) throw new Error(`run: unknown case in --cases (${[...wanted].filter((w) => !CASES.some((c) => c.id === w)).join(", ")})`);
 const plan = planRuns(cases, { repeats: Number(args.repeats) });
-console.log(`run: arm ${args.arm}, ${plan.length} runs over ${cases.length} cases`);
+console.log(`run: arm ${args.arm}, ${plan.length} runs over ${cases.length} cases${v2 ? `, v2 draft ${v2.draft}, critic ${v2.critic ?? "none"}` : ""}`);
 if (args["dry-run"]) {
   for (const k of plan) console.log(`  ${runKeyId(k)}`);
   process.exit(0);
@@ -56,8 +64,15 @@ if (!url) throw new Error("run: EVAL_DATABASE_URL (staging) is not set");
 const app = await openGuidedApp({ url, userId: process.env.EVAL_GUIDED_USER_ID ?? "", parkUserId: process.env.EVAL_GUIDED_PARK_USER_ID ?? "" });
 const { UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MAX_TOKENS, UPGRADE_MODEL } = await import("../../../src/lib/precons/upgrade/constants");
 const { worstCaseMicroUsd } = await import("../../../src/lib/model/prices");
-// Two upgrade calls (the draft and its repair) at their ceilings, plus a cent for the note call.
-const worstUsd = (2 * worstCaseMicroUsd(UPGRADE_MODEL, UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MAX_TOKENS, { cacheWrite: true })) / 1_000_000 + 0.01;
+const { CRITIC_MAX_TOKENS, DRAFT_MAX_TOKENS } = await import("../../../src/lib/guided/v2/run");
+// v1: two upgrade calls (the draft and its repair) at their ceilings, plus a cent for the note call. v2: the draft and the
+// critic at their output ceilings over an input of V2_INPUT_CEILING_TOKENS (a 250-line pool is about 40k), plus a cent for
+// the words read.
+const V2_INPUT_CEILING_TOKENS = 90_000;
+const worstUsd = v2
+  ? (worstCaseMicroUsd(v2.draft, V2_INPUT_CEILING_TOKENS, DRAFT_MAX_TOKENS, { cacheWrite: true })
+    + (v2.critic ? worstCaseMicroUsd(v2.critic, V2_INPUT_CEILING_TOKENS, CRITIC_MAX_TOKENS, { cacheWrite: true }) : 0)) / 1_000_000 + 0.01
+  : (2 * worstCaseMicroUsd(UPGRADE_MODEL, UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MAX_TOKENS, { cacheWrite: true })) / 1_000_000 + 0.01;
 const runId = `${args.arm}-${new Date().toISOString()}`;
 const scores: (Score & { mode: string; caseId: string; style: boolean })[] = [];
 // Runs `--raise-bracket` lifted, by key, so the report can say which of its runs were judged at the fill's bracket.
@@ -79,11 +94,11 @@ try {
     // Filled by the run as each call returns, so a run that throws after a paid call still settles what it spent.
     const calls: CallUsage[] = [];
     try {
-      const r = await app.runOne(c, k.mode, k.withWords, BUDGET_CENTS, calls, args["raise-bracket"]);
+      const r = await app.runOne(c, k.mode, k.withWords, BUDGET_CENTS, calls, args["raise-bracket"], v2);
       const score = r.facts ? scoreRun(r.facts) : failedScore(r.begin);
       scores.push({ ...score, mode: k.mode, caseId: c.id, style: c.use === "style" });
       if (r.bracketRaisedFrom) raised.push(`${runKeyId(k)} (from ${r.bracketRaisedFrom})`);
-      appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, deckId: r.deckId, strategy: r.strategy, offered: r.offered, begin: r.begin, bracketRaisedFrom: r.bracketRaisedFrom ?? null, score: { ...score, fillerSuspects: score.fillerSuspects.length }, calls: r.calls })}\n`);
+      appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, deckId: r.deckId, strategy: r.strategy, offered: r.offered, begin: r.begin, bracketRaisedFrom: r.bracketRaisedFrom ?? null, score: { ...score, fillerSuspects: score.fillerSuspects.length }, calls: r.calls, v2: r.v2 ?? null })}\n`);
       console.log(`  ${runKeyId(k)}: ${r.begin}${r.bracketRaisedFrom ? ` (bracket raised from ${r.bracketRaisedFrom})` : ""}, ${score.status}, ${score.swaps} swaps, $${(score.realBuyCents / 100).toFixed(2)} real buys, ${(score.latencyMs / 1000).toFixed(0)} s, $${spentOn(calls).toFixed(3)}${score.checks.length === 0 ? "" : `, checks ${score.checks.filter((x) => x.pass).length}/${score.checks.length}`}`);
     } catch (err) {
       console.log(`  ${runKeyId(k)}: error ${err instanceof Error ? err.message : String(err)}`);

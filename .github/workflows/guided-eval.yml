@@ -44,6 +44,20 @@ on:
         type: boolean
         required: false
         default: false
+      engine:
+        description: "v1 (the shipped swap run) or v2 (the model drafts the deck)"
+        required: false
+        default: v1
+        type: choice
+        options: [v1, v2]
+      draft_model:
+        description: "v2 only: the draft's model id"
+        required: false
+        default: claude-sonnet-5-5
+      critic_model:
+        description: "v2 only: the critic's model id, or none"
+        required: false
+        default: claude-sonnet-5-5
 
 permissions:
   contents: read
@@ -120,12 +134,16 @@ jobs:
           CASES: ${{ github.event.inputs.cases }}
           REPEATS: ${{ github.event.inputs.repeats }}
           RAISE_BRACKET: ${{ github.event.inputs.raise_bracket }}
+          ENGINE: ${{ github.event.inputs.engine }}
+          DRAFT_MODEL: ${{ github.event.inputs.draft_model }}
+          CRITIC_MODEL: ${{ github.event.inputs.critic_model }}
         run: |
           mkdir -p eval-out
           if [ -f docs/superpowers/eval/ledger-guided-v2.jsonl ]; then cp docs/superpowers/eval/ledger-guided-v2.jsonl eval-out/; fi
           args=(--arm "$ARM" --out eval-out --repeats "$REPEATS" --ledger eval-out/ledger-guided-v2.jsonl)
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
           if [ "$RAISE_BRACKET" = "true" ]; then args+=(--raise-bracket); fi
+          if [ "$ENGINE" = "v2" ]; then args+=(--engine v2 --draft-model "$DRAFT_MODEL" --critic-model "$CRITIC_MODEL"); fi
           before=$(wc -l < eval-out/ledger-guided-v2.jsonl 2>/dev/null || echo 0)
           status=0
           NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/guided/run.mts "${args[@]}" || status=$?
