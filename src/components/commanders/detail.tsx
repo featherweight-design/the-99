@@ -558,7 +558,7 @@ export function CommanderDetail({
           />
 
           {/* Where the picks go + clear, below the button — desktop width */}
-          <SelectableSynergySelection cards={synergyCards} width="desktop" />
+          <SelectableSynergySelection cards={synergyCards} />
 
           {/* Not hidden: the quiet Hide line, under the build note. */}
           <HideLine width="desktop" />

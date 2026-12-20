@@ -69,13 +69,13 @@ describe("SynergySelectionProvider — the picker honours the build's bound", ()
 describe("SynergySelection", () => {
   it("renders nothing at zero selection so the locked promise stands alone", () => {
     const { container } = render(
-      <SynergySelection selectedCards={[]} onClear={() => {}} width="desktop" />,
+      <SynergySelection selectedCards={[]} onClear={() => {}} />,
     );
     expect(container).toBeEmptyDOMElement();
   });
 
   it("says where the picks go, and promises nothing about how the rest is built", () => {
-    render(<SynergySelection selectedCards={owned(7)} onClear={() => {}} width="desktop" />);
+    render(<SynergySelection selectedCards={owned(7)} onClear={() => {}} />);
     expect(screen.getByText(guidedBuildCopy.commander.picks(7))).toBeInTheDocument();
     expect(screen.queryByText(/We.ll fill/)).not.toBeInTheDocument();
   });
@@ -85,20 +85,15 @@ describe("SynergySelection", () => {
       <SynergySelection
         selectedCards={[...owned(5), ...unowned(2)]}
         onClear={() => {}}
-        width="desktop"
+       
       />,
     );
     expect(screen.getByText(synergyCopy.select.promiseUnowned("2"))).toBeInTheDocument();
   });
 
-  it("draws the same line at phone width", () => {
-    render(<SynergySelection selectedCards={owned(40)} onClear={() => {}} width="phone" />);
-    expect(screen.getByText(guidedBuildCopy.commander.picks(40))).toBeInTheDocument();
-  });
-
   it("clears the selection", () => {
     const onClear = vi.fn();
-    render(<SynergySelection selectedCards={owned(3)} onClear={onClear} width="desktop" />);
+    render(<SynergySelection selectedCards={owned(3)} onClear={onClear} />);
     fireEvent.click(screen.getByRole("button", { name: synergyCopy.select.clearAria("3") }));
     expect(onClear).toHaveBeenCalledOnce();
   });
@@ -147,18 +142,33 @@ describe("CommanderBuildDock", () => {
     expect(screen.getByText(synergyCopy.select.promiseUnowned("2"))).toBeInTheDocument();
   });
 
-  it("Clear empties the picks and hands focus to the press", () => {
+  it("Clear from the keyboard empties the picks and rings the press", () => {
     renderDock(["o0"]);
     fireEvent.click(screen.getByRole("button", { name: "pick" }));
-    fireEvent.click(screen.getByRole("button", { name: synergyCopy.select.clearAria("1") }));
+    // A keyboard activation is a click with detail 0.
+    fireEvent.click(screen.getByRole("button", { name: synergyCopy.select.clearAria("1") }), { detail: 0 });
     expect(screen.getByText(SUMMARY)).toBeInTheDocument();
     expect(document.activeElement).toBe(press());
+    expect(press().dataset.ring).toBe("");
   });
 
-  it("reserves nothing and publishes no clearance while it is not fixed", () => {
-    renderDock();
-    expect(screen.getByTestId("commander-dock-reserve").style.height).toBe("0px");
-    expect(document.documentElement.style.getPropertyValue("--dock-h")).toBe("0px");
+  it("Clear by tap hands focus to the press without the ring", () => {
+    renderDock(["o0"]);
+    fireEvent.click(screen.getByRole("button", { name: "pick" }));
+    fireEvent.click(screen.getByRole("button", { name: synergyCopy.select.clearAria("1") }), { detail: 1 });
+    expect(document.activeElement).toBe(press());
+    expect(press().dataset.ring).toBeUndefined();
+  });
+
+  it("reserves nothing and publishes no clearance while it is not fixed, whatever its height", () => {
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ height: 78 } as DOMRect);
+    try {
+      renderDock();
+      expect(screen.getByTestId("commander-dock-reserve").style.height).toBe("0px");
+      expect(document.documentElement.style.getPropertyValue("--dock-h")).toBe("0px");
+    } finally {
+      rect.mockRestore();
+    }
   });
 
   it("reserves its own height in flow, and publishes it as --dock-h, while fixed", () => {

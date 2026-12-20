@@ -35,6 +35,7 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { ArrowLabel } from "../ui/chevron";
 import { PRIMARY } from "../ui/button";
 import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
+import { ringFocus } from "../feed/dismiss";
 import { useDockClearance } from "../shell/dock-clearance";
 
 type SynergySelectionValue = {
@@ -98,23 +99,23 @@ type SelectedCardRef = { oracleId: string; owned: boolean };
 type SynergySelectionProps = {
   selectedCards: SelectedCardRef[];
   onClear: () => void;
-  width: "desktop" | "phone";
 };
 
-export function SynergySelection({ selectedCards, onClear, width }: SynergySelectionProps) {
+// Desktop's column only: the phone's picks line lives in CommanderBuildDock's summary.
+export function SynergySelection({ selectedCards, onClear }: SynergySelectionProps) {
   const picked = selectedCards.length;
   if (picked === 0) return null;
 
   // The page no longer promises how the deck is built (guided build, call 4): the new-deck screen offers the choice, and
   // every option keeps the picks, so the line says only where they go.
   const unownedCount = selectedCards.filter((c) => !c.owned).length;
-  const promiseFontSize = width === "phone" ? 12 : 10.5;
+  const promiseFontSize = 10.5;
   const promiseNode = guidedBuildCopy.commander.picks(picked);
 
   return (
     <div
       className="flex flex-col"
-      style={{ marginTop: width === "phone" ? 0 : 12 }}
+      style={{ marginTop: 12 }}
     >
       <span
         className="font-mono text-center text-[color:var(--fg-body)]"
@@ -149,16 +150,10 @@ export function SynergySelection({ selectedCards, onClear, width }: SynergySelec
 // SynergySelection. The card list is needed to reconstruct the owned flags on
 // the selected ids (only the oracle id is in the Set).
 
-export function SelectableSynergySelection({
-  cards,
-  width,
-}: {
-  cards: SynergyCard[];
-  width: "desktop" | "phone";
-}) {
+export function SelectableSynergySelection({ cards }: { cards: SynergyCard[] }) {
   const { selected, clear } = useSynergySelection();
   const selectedCards = cards.filter((c) => selected.has(c.oracleId));
-  return <SynergySelection selectedCards={selectedCards} onClear={clear} width={width} />;
+  return <SynergySelection selectedCards={selectedCards} onClear={clear} />;
 }
 
 // ─── SelectableBuildButton — dynamic Build href from provider ─────────────────
@@ -221,15 +216,15 @@ export function CommanderBuildDock({
   const pressRef = useRef<HTMLDivElement>(null);
   const [reserve, setReserve] = useState(0);
   // Clear takes its own button away, so focus goes on to the press beside it rather than falling to the page. It rings
-  // only when Clear was pressed from the keyboard (focus rule F5: a scripted focus after a tap draws none).
+  // only when Clear was pressed from the keyboard (focus rule F5): `:focus-visible` does not match a scripted focus, so
+  // the ring rides the `data-ring` marker (`ringFocus`), as the feed ✕ does.
   const onClear = (e: React.MouseEvent<HTMLButtonElement>) => {
     const byKey = e.detail === 0;
     clear();
     const link = pressRef.current?.querySelector("a");
-    if (link) {
-      if (byKey) link.focus();
-      else link.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
-    }
+    if (!link) return;
+    if (byKey) ringFocus(link);
+    else link.focus({ preventScroll: true });
   };
   useDockClearance(dockRef);
   useLayoutEffect(() => {
@@ -271,10 +266,12 @@ export function CommanderBuildDock({
             {synergyCopy.select.promiseUnowned(String(unowned))}
           </span>
         )}
-        <div ref={pressRef} className="flex">
+        {/* relative z-[1]: the press sits above Clear's 44px coarse-pointer hit, which reaches down past the summary
+            line's 7px gap, so a tap on the press's top edge starts the deck rather than clearing the picks. */}
+        <div ref={pressRef} className="relative z-[1] flex">
           <SelectableBuildButton
             oracleId={oracleId}
-            className={`font-sans font-semibold transition-colors cursor-pointer ${PRIMARY} flex h-[48px] w-full items-center justify-center rounded-[10px] text-[14px]`}
+            className={`font-sans font-semibold transition-colors cursor-pointer ${PRIMARY} flex h-[48px] w-full items-center justify-center rounded-[10px] text-[14px] data-[ring]:outline-2 data-[ring]:outline-offset-2 data-[ring]:outline-[color:var(--accent)]`}
           />
         </div>
       </div>

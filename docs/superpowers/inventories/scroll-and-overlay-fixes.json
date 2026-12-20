@@ -194,7 +194,7 @@
     },
     {
       "id": "commander-detail-foot",
-      "label": "/commanders/[slug] — the foot of the column and the Build bar",
+      "label": "/commanders/[slug] — the foot of the column and the docked Start a deck",
       "steps": [
         {
           "goto": "/commanders/${PROBE_COMMANDER_SLUG}",
