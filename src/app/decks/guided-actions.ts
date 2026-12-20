@@ -6,10 +6,12 @@ import { requireUserId } from "../../lib/auth";
 import { requestFlags } from "../../lib/flags/request";
 import { loadGuidedOffer, type GuidedOffer } from "../../lib/guided/offer";
 import { beginGuided, type GuidedBegin, type GuidedPicks } from "../../lib/guided/run";
-import { heldBuysOf } from "../../lib/guided/held-buys";
+import { heldBuysOf, heldBuysOfDeck } from "../../lib/guided/held-buys";
 import { readGuidedReady } from "../../lib/guided/ready";
 import { readGuidedState, reapGuided, type GuidedState } from "../../lib/guided/store";
 import { revalidateClaims } from "../../lib/decks/revalidate-claims";
+import { loadShoppingRollup } from "../../lib/decks/shopping-rollup";
+import { readerStoreForPage } from "../../lib/stores/preference";
 import { preconUpgradeEnabled } from "../../lib/precons/upgrade/flag";
 import { isUuid } from "../../lib/uuid";
 
@@ -43,10 +45,28 @@ export async function readGuidedStateAction(deckId: string): Promise<GuidedState
   // Held copies L3: only a finished run is drawn as the Ready screen, so only it pays for the claim read.
   // Guided polish B5/B6: the Ready screen's built bar and game plan, likewise only for a finished run (the state is polled while one runs).
   if (run && (run.state === "done" || run.state === "short")) {
+    // Guided build v2: a draft run's buys are the whole deck's, read live as Shopping reads them (D1), and its held copies likewise.
+    if (run.kind === "draft") {
+      const [heldBuys, ready, toBuy] = await Promise.all([
+        heldBuysOfDeck(userId, deckId), readGuidedReady(userId, deckId, run.id), readDeckToBuy(userId, deckId, env),
+      ]);
+      return { ...run, heldBuys, built: ready.built, plan: ready.plan, toBuy };
+    }
     const [heldBuys, ready] = await Promise.all([heldBuysOf(userId, deckId, run.pairs), readGuidedReady(userId, deckId, run.id)]);
     return { ...run, heldBuys, built: ready.built, plan: ready.plan };
   }
   return run;
+}
+
+/** The deck's whole bill at the reader's store, the roll-up Shopping and the deck tile draw. Null when the read failed. */
+async function readDeckToBuy(userId: string, deckId: string, env: NodeJS.ProcessEnv): Promise<GuidedState["toBuy"]> {
+  try {
+    const rollup = await loadShoppingRollup(userId, [deckId], await readerStoreForPage(userId, env));
+    // A deck with nothing to buy is absent from the roll-up, not zero.
+    return rollup.byDeck.get(deckId) ?? { copies: 0, cents: 0, pricedCopies: 0 };
+  } catch {
+    return null;
+  }
 }
 
 /**

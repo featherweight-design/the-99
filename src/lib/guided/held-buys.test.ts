@@ -16,7 +16,12 @@ vi.mock("../decks/availability-query", () => ({
   }),
 }));
 
-import { heldBuysOf } from "./held-buys";
+const deckRows = vi.hoisted(() => ({ rows: [] as { oracleId: string }[], throws: false }));
+vi.mock("../../db", () => ({
+  db: { select: () => ({ from: () => ({ where: () => (deckRows.throws ? Promise.reject(new Error("read failed")) : Promise.resolve(deckRows.rows)) }) }) },
+}));
+
+import { heldBuysOf, heldBuysOfDeck } from "./held-buys";
 
 const held = (deck: string, name: string) => ({ owned: 1, free: -1, claims: [{ id: deck, name, mature: true }] });
 
@@ -53,5 +58,22 @@ describe("heldBuysOf", () => {
     expect(await heldBuysOf("u", "deck", [{ addId: "a", addCents: 100 }])).toBeNull();
     fx.throws = true;
     expect(await heldBuysOf("u", "deck", [{ addId: "a", addCents: 100 }])).toBeNull();
+  });
+});
+
+describe("heldBuysOfDeck (guided build v2: a draft run's whole deck)", () => {
+  beforeEach(() => { deckRows.rows = []; deckRows.throws = false; });
+
+  it("asks about every card of the deck and names the holding decks", async () => {
+    deckRows.rows = [{ oracleId: "a" }, { oracleId: "b" }];
+    fx.seen = new Map([["a", held("d2", "Elves")]]);
+    expect(await heldBuysOfDeck("u", "d1")).toEqual({ count: 1, decks: ["Elves"] });
+    expect(fx.asked).toEqual([["a", "b"]]);
+  });
+
+  it("answers null for an empty deck, or when the deck read fails", async () => {
+    expect(await heldBuysOfDeck("u", "d1")).toBeNull();
+    deckRows.throws = true;
+    expect(await heldBuysOfDeck("u", "d1")).toBeNull();
   });
 });

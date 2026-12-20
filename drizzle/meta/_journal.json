@@ -2164,6 +2164,13 @@
       "when": 1797782174677,
       "tag": "0311_guided_polish",
       "breakpoints": true
+    },
+    {
+      "idx": 312,
+      "version": "7",
+      "when": 1797790064038,
+      "tag": "0312_guided_draft",
+      "breakpoints": true
     }
   ]
 }

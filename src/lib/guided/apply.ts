@@ -2,9 +2,11 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import type { db } from "../../db";
 import { deckCards, decks } from "../../db/schema";
+import { deckBodySize } from "../decks/deck-size";
 import { recordFillPass } from "../decks/fill-passes";
 import { liveLockedIds, pruneOrphanLocks } from "../decks/locks";
 import { pruneOrphanProxies } from "../decks/prune-proxies";
+import { planDraftApply, type DraftApplied, type DraftCard, type StartRow } from "./draft";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -42,4 +44,35 @@ export async function applyGuidedPairsIn(tx: Tx, userId: string, deckId: string,
   await pruneOrphanProxies(tx, deckId);
   await pruneOrphanLocks(tx, deckId);
   return cuts.length;
+}
+
+/**
+ * Guided build v2 (phase 2a): writes a run's DRAFT to its deck, inside the outcome's own transaction (`finishGuided`). What
+ * lands is `planDraftApply`'s answer for the deck as it stands under the deck row lock, against the deck as the run saw it at its
+ * start (`start`): only the app's untouched cards are replaced, the player's edits during the wait stand. The adds land as auto
+ * rows and are recorded as one 'guided' pass whose cuts are the replaced rows, so Undo these on the ledger line (or Clear all
+ * auto) takes the deck back to the fill. Commits no version, as the swaps' apply. Null when the deck is not the reader's.
+ */
+export async function applyGuidedDraftIn(
+  tx: Tx,
+  userId: string,
+  deckId: string,
+  run: { start: readonly StartRow[]; draft: readonly DraftCard[]; kept: readonly string[] },
+  strategyLabel: string | null = null,
+): Promise<DraftApplied | null> {
+  const [deck] = await tx.select({ id: decks.id, partner: decks.partnerOracleId }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId))).for("update");
+  if (!deck) return null;
+  const current = await tx.select({ oracleId: deckCards.oracleId, quantity: deckCards.quantity, auto: deckCards.auto }).from(deckCards).where(eq(deckCards.deckId, deckId));
+  const locked = await liveLockedIds(tx, deckId);
+  const plan = planDraftApply({ start: run.start, current, locked, kept: new Set(run.kept), draft: run.draft, bodySize: deckBodySize(deck.partner !== null) });
+  const done: DraftApplied = { added: 0, cut: 0, trimmed: plan.trimmed, heldBack: plan.heldBack };
+  if (plan.adds.length === 0) return done;
+  if (plan.cuts.length > 0) await tx.delete(deckCards).where(and(eq(deckCards.deckId, deckId), inArray(deckCards.oracleId, plan.cuts.map((c) => c.cutId))));
+  await tx.insert(deckCards).values(plan.adds.map((a) => ({ deckId, oracleId: a.oracleId, quantity: a.quantity, auto: true })));
+  await recordFillPass(tx, { deckId, kind: "guided", origin: null, strategyLabel, cuts: plan.cuts, openSlots: 0, rows: plan.adds });
+  if (plan.cuts.length > 0) {
+    await pruneOrphanProxies(tx, deckId);
+    await pruneOrphanLocks(tx, deckId);
+  }
+  return { ...done, added: plan.adds.reduce((n, a) => n + a.quantity, 0), cut: plan.cuts.reduce((n, c) => n + c.quantity, 0) };
 }
