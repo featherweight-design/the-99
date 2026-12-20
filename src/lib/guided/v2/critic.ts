@@ -36,7 +36,12 @@ const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 /** The critic's numbering: the drafted cards first (1..picks), then the pool cards left out. */
 export function criticNumbering(checked: DraftChecked, pool: readonly DraftPoolCard[]): DraftPoolCard[] {
   const byId = new Map(pool.map((p) => [p.oracleId, p]));
-  const picked = checked.picks.filter((p) => !p.land).map((p) => byId.get(p.oracleId)!).filter(Boolean);
+  // Every pick is a pool card (`checkDraft` takes nothing else), so the drafted section lines up with the picks one for one.
+  const picked = checked.picks.filter((p) => !p.land).map((p) => {
+    const c = byId.get(p.oracleId);
+    if (!c) throw new Error("criticNumbering: a pick outside the pool");
+    return c;
+  });
   const taken = new Set(checked.picks.map((p) => p.oracleId));
   return [...picked, ...pool.filter((p) => !taken.has(p.oracleId) && !p.land).slice(0, CRITIC_POOL_MAX)];
 }
