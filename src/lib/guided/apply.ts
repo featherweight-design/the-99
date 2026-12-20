@@ -1,4 +1,4 @@
-import { and, eq, inArray, or, TransactionRollbackError } from "drizzle-orm";
+import { and, eq, inArray, notInArray, or, sql, TransactionRollbackError } from "drizzle-orm";
 
 import type { db } from "../../db";
 import { deckCards, decks, type GuidedCut } from "../../db/schema";
@@ -72,18 +72,20 @@ export async function applyGuidedDraftIn(
   const commanders = new Set([deck.commander, deck.partner].filter((id): id is string => id !== null));
   const current = await tx.select({ oracleId: deckCards.oracleId, quantity: deckCards.quantity, auto: deckCards.auto }).from(deckCards).where(eq(deckCards.deckId, deckId));
   const locked = await liveLockedIds(tx, deckId);
+  const bodySize = deckBodySize(deck.partner !== null);
   const plan = planDraftApply({
-    start: run.start, current, locked, kept: new Set(run.kept), bodySize: deckBodySize(deck.partner !== null),
+    start: run.start, current, locked, kept: new Set(run.kept), bodySize,
     draft: run.draft.filter((c) => !commanders.has(c.oracleId)),
   });
   const none: DraftApplied = { added: 0, cut: 0, trimmed: plan.trimmed, heldBack: plan.heldBack };
   if (plan.adds.length === 0) return none;
 
   const landed = await tx.transaction(async (sp) => {
-    // Grouped by the copies each cut held, so one predicate carries its quantity (undoFillPass's shape).
+    // Grouped by the copies each cut held, so one predicate carries its quantity (undoFillPass's shape). No cuts, no delete: an
+    // empty `or()` is no condition at all, and the delete would take every unlocked app card in the deck.
     const byQuantity = new Map<number, string[]>();
     for (const c of plan.cuts) byQuantity.set(c.quantity, [...(byQuantity.get(c.quantity) ?? []), c.cutId]);
-    const gone = await sp.delete(deckCards).where(and(
+    const gone = plan.cuts.length === 0 ? [] : await sp.delete(deckCards).where(and(
       eq(deckCards.deckId, deckId), eq(deckCards.auto, true), notLiveLocked(),
       or(...[...byQuantity].map(([quantity, ids]) => and(eq(deckCards.quantity, quantity), inArray(deckCards.oracleId, ids)))),
     )).returning({ oracleId: deckCards.oracleId });
@@ -96,6 +98,11 @@ export async function applyGuidedDraftIn(
     const insertedIds = new Set(inserted.map((r) => r.oracleId));
     const adds = plan.adds.filter((a) => insertedIds.has(a.oracleId));
     if (adds.length === 0) sp.rollback();
+    // A hand-add that took no deck row lock (a quick add) and landed after the plan's read is counted here: past the body, the
+    // draft writes nothing rather than leave the deck over size.
+    const [{ copies }] = await sp.select({ copies: sql<number>`coalesce(sum(${deckCards.quantity}), 0)::int` }).from(deckCards)
+      .where(and(eq(deckCards.deckId, deckId), notInArray(deckCards.oracleId, [...commanders])));
+    if (copies > bodySize) sp.rollback();
     // A cut whose add lost the race is paired again with one that landed, so Undo these still puts it back.
     const cuts = plan.cuts
       .map((c, i): GuidedCut => (insertedIds.has(c.addId) ? c : { ...c, addId: adds[i % adds.length].oracleId }));

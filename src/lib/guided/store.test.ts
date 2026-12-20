@@ -274,4 +274,12 @@ describe("readGuidedState", () => {
       expect((await readGuidedState("u1", "deck-1"))?.state).toBe(want);
     }
   });
+
+  it("reads a draft run as a draft with what it applied, and an older row as swaps", async () => {
+    const applied = { added: 60, cut: 58, trimmed: [], heldBack: ["o9"] };
+    h.selectRows = [row({ kind: "draft", draftApplied: applied })];
+    expect(await readGuidedState("u1", "deck-1")).toMatchObject({ kind: "draft", draftApplied: applied });
+    h.selectRows = [row({ kind: "swaps", draftApplied: null })];
+    expect(await readGuidedState("u1", "deck-1")).toMatchObject({ kind: "swaps", draftApplied: null });
+  });
 });

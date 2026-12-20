@@ -1,4 +1,5 @@
-import { TransactionRollbackError } from "drizzle-orm";
+import { TransactionRollbackError, type SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls: { op: string; arg?: unknown }[] = [];
@@ -6,7 +7,10 @@ let live: string[] = [];
 let locked: string[] = [];
 let deckRow: { id: string }[] = [{ id: "d" }];
 
-vi.mock("../decks/locks", () => ({ notLiveLocked: () => ({}), liveLockedIds: async () => new Set(locked), pruneOrphanLocks: async () => { calls.push({ op: "pruneLocks" }); } }));
+vi.mock("../decks/locks", async () => {
+  const { sql } = await import("drizzle-orm");
+  return { notLiveLocked: () => sql`not_live_locked`, liveLockedIds: async () => new Set(locked), pruneOrphanLocks: async () => { calls.push({ op: "pruneLocks" }); } };
+});
 vi.mock("../decks/fill-passes", () => ({ recordFillPass: async (_tx: unknown, args: unknown) => { calls.push({ op: "pass", arg: args }); return "p"; } }));
 vi.mock("../decks/prune-proxies", () => ({ pruneOrphanProxies: async () => { calls.push({ op: "pruneProxies" }); } }));
 
@@ -64,7 +68,7 @@ describe("applyGuidedDraftIn", () => {
   type Row = { oracleId: string; quantity: number; auto: boolean };
   // The deck row (commander, partner), then the deck's list; the writes run on a savepoint whose delete answers `deleted` and
   // whose insert answers `inserted` (null: everything asked for), as the guarded writes would.
-  function draftTx(rows: Row[], opts: { deck?: unknown[]; deleted?: (ids: string[]) => string[]; inserted?: string[] | null } = {}) {
+  function draftTx(rows: Row[], opts: { deck?: unknown[]; deleted?: (ids: string[]) => string[]; inserted?: string[] | null; copies?: number } = {}) {
     let selects = 0;
     const chain = (out: unknown[]) => {
       const c: Record<string, unknown> = { from: () => c, where: () => c, for: () => Promise.resolve(out), then: (f: (r: unknown[]) => unknown) => Promise.resolve(out).then(f) };
@@ -72,7 +76,8 @@ describe("applyGuidedDraftIn", () => {
     };
     let asked: string[] = [];
     const sp = {
-      delete: () => ({ where: () => ({ returning: () => { calls.push({ op: "delete" }); return Promise.resolve((opts.deleted ?? ((ids) => ids))(asked).map((oracleId) => ({ oracleId }))); } }) }),
+      select: () => ({ from: () => ({ where: () => Promise.resolve([{ copies: opts.copies ?? 0 }]) }) }),
+      delete: () => ({ where: (w: SQL) => ({ returning: () => { calls.push({ op: "delete", arg: new PgDialect().sqlToQuery(w.getSQL()).sql }); return Promise.resolve((opts.deleted ?? ((ids) => ids))(asked).map((oracleId) => ({ oracleId }))); } }) }),
       insert: () => ({ values: (v: { oracleId: string }[]) => ({ onConflictDoNothing: () => ({ returning: () => {
         calls.push({ op: "insert", arg: v });
         return Promise.resolve(v.filter((r) => !opts.inserted || opts.inserted.includes(r.oracleId)).map((r) => ({ oracleId: r.oracleId })));
@@ -103,6 +108,28 @@ describe("applyGuidedDraftIn", () => {
       deckId: "d", kind: "guided", origin: null, strategyLabel: "Elves", openSlots: 0,
       rows: [{ oracleId: "x", quantity: 1 }], cuts: [{ addId: "x", cutId: "b", quantity: 1, auto: true }],
     });
+  });
+
+  it("deletes only the planned cuts: app cards at the copies the plan saw, not locked", async () => {
+    const fill = [auto("a"), auto("b"), auto("forest", 97)];
+    await applyGuidedDraftIn(draftTx(fill), "u", "d", { start: fill, kept: [], draft: [draftCard("a"), draftCard("x"), draftCard("forest", 97, true)] });
+    const where = calls.find((c) => c.op === "delete")?.arg as string;
+    expect(where).toBe('("deck_cards"."deck_id" = $1 and "deck_cards"."auto" = $2 and not_live_locked and ("deck_cards"."quantity" = $3 and "deck_cards"."oracle_id" in ($4)))');
+  });
+
+  it("makes no delete when the plan cuts nothing", async () => {
+    // An empty start: the draft only adds, and an empty or() must never reach the delete as "every app card".
+    const out = await applyGuidedDraftIn(draftTx([]), "u", "d", { start: [], kept: [], draft: [draftCard("x")] });
+    expect(out?.added).toBe(1);
+    expect(calls.some((c) => c.op === "delete")).toBe(false);
+  });
+
+  it("writes nothing when a hand-add during the wait would carry the deck past its body", async () => {
+    const fill = [auto("a"), auto("b"), auto("forest", 97)];
+    const out = await applyGuidedDraftIn(draftTx(fill, { copies: 100 }), "u", "d", { start: fill, kept: [], draft: [draftCard("a"), draftCard("x"), draftCard("forest", 97, true)] });
+    expect(out).toEqual({ added: 0, cut: 0, trimmed: [], heldBack: [] });
+    expect(calls.map((c) => c.op)).toContain("rolledBack");
+    expect(calls.some((c) => c.op === "pass")).toBe(false);
   });
 
   it("leaves the deck's commander out of a draft that names it", async () => {

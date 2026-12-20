@@ -53,9 +53,10 @@ export function planDraftApply(args: {
   bodySize: number;
 }): DraftPlan {
   const start = new Map(args.start.map((r) => [r.oracleId, r]));
-  // A card drafted twice is one card: the first entry stands, as `deck_cards` keeps one row per card.
+  // A card drafted twice is one card: the first entry stands, as `deck_cards` keeps one row per card. A count that is not a whole
+  // number of copies a deck can hold is no card at all: it would fail the integer column inside the outcome's transaction.
   const want = new Map<string, DraftCard>();
-  for (const c of args.draft) if (c.quantity > 0 && !want.has(c.oracleId)) want.set(c.oracleId, c);
+  for (const c of args.draft) if (Number.isInteger(c.quantity) && c.quantity > 0 && c.quantity <= args.bodySize && !want.has(c.oracleId)) want.set(c.oracleId, c);
 
   const cuttable = (row: StartRow) => {
     const s = start.get(row.oracleId);
