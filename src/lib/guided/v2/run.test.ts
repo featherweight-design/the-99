@@ -59,6 +59,8 @@ describe("beginGuidedV2", () => {
     expect((await begun.run()).failed).toBe("timeout");
     expect(finish.mock.calls[0][1]).toEqual({ status: "failed", errorClass: "timeout" });
     poolLoad.mockResolvedValue([]);
+    start.mockClear();
     expect(await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv)).toEqual({ ok: false, reason: "noPool" });
+    expect(start).not.toHaveBeenCalled();
   });
 });

@@ -9,7 +9,7 @@ import type { DraftPoolCard } from "./pool";
 
 /**
  * Guided build v2's draft prompt (plan phase 2b): the model drafts the deck's nonland cards from a numbered pool, most important
- * first, and names the cards that win. Code owns everything countable: the mana base (`buildFillPlan`), the land count (from the
+ * first, and names the cards that win. Code owns everything countable: the mana base (`mana.ts`), the land count (from the
  * drafted curve), the budget, the bracket ceiling and the Keep cards. Pure: catalog facts and the player's picks in, `{ system,
  * user }` out. The player's typed words, and the theme and style chips the read drew from them, reach the prompt only through
  * `playerText`; the deck's name never does (the commanders' names stand in), and nothing names the player.

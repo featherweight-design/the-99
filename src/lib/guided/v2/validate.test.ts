@@ -24,6 +24,15 @@ describe("landCountFor", () => {
   });
 });
 
+describe("checkDraft budget", () => {
+  it("pays for a win condition before an unprotected buy ranked above it", () => {
+    const p = [card(1, { cents: 1000 }), card(2, { cents: 1000 })];
+    const out = checkDraft(reply([1, 2], [2]), p, { ...opts, mode: "budget", budgetCents: 1000, landReserveCents: 0 });
+    expect(out.picks.map((x) => x.oracleId)).toEqual(["o2"]);
+    expect(out.spentCents).toBe(1000);
+  });
+});
+
 describe("checkDraft", () => {
   const pool = range(1, 80).map((i) => card(i));
 

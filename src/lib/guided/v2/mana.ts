@@ -4,7 +4,7 @@ import type { DraftPoolCard } from "./pool";
 /**
  * Guided build v2's mana base (plan phase 2b): code, never the model. PURE. The land count is the draft's (`landCountFor`), so this
  * only fills it: nonbasic lands from the pool first (a spare copy before a buy, then by how often decks of this commander play
- * it, at most a third of the lands and only what a budget's remainder pays for), then basics split by the drafted cards' pips,
+ * it, at most a third of ALL the lands, the drafted utility lands counted, and only what a budget's remainder pays for), then basics split by the drafted cards' pips,
  * as the free fill splits them. A colourless deck takes Wastes.
  */
 
@@ -16,6 +16,8 @@ export const NONBASIC_SHARE = 1 / 3;
 
 export function planManaBase(args: {
   landsToAdd: number;
+  /** Utility lands the draft already took: they count toward the nonbasic share. */
+  draftedLands: number;
   /** Pool lands the draft did not take. */
   lands: readonly DraftPoolCard[];
   /** The drafted cards' costs, and the commanders': their pips weigh the basics. */
@@ -29,7 +31,7 @@ export function planManaBase(args: {
   const rows: ManaRow[] = [];
   let left = args.budgetLeftCents;
   let spent = 0;
-  const cap = Math.floor(args.landsToAdd * NONBASIC_SHARE);
+  const cap = Math.max(0, Math.floor((args.landsToAdd + args.draftedLands) * NONBASIC_SHARE) - args.draftedLands);
   const ranked = [...args.lands].sort((a, b) => Number(a.cents > 0) - Number(b.cents > 0) || (b.inclusion ?? -1) - (a.inclusion ?? -1) || a.name.localeCompare(b.name));
   for (const l of ranked) {
     if (rows.length >= cap) break;

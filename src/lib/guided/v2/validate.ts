@@ -122,9 +122,12 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   // A budget covers the whole deck (D1): the mana base's share is held back, then the lowest-ranked unprotected buys go first.
   if (opts.mode === "budget" && opts.budgetCents !== null) {
     let room = opts.budgetCents - opts.landReserveCents - utility.reduce((s, p) => s + p.cents, 0);
-    const keepIds = new Set<string>();
+    // Protected cards are paid for first, so an unprotected buy ranked above a win condition cannot spend its share.
+    for (const p of kept) if (p.protected) room -= p.cents;
+    const keepIds = new Set(kept.filter((p) => p.protected).map((p) => p.oracleId));
     for (const p of kept) {
-      if (p.protected || p.cents === 0 || p.cents <= room) { room -= p.cents; keepIds.add(p.oracleId); }
+      if (p.protected) continue;
+      if (p.cents === 0 || p.cents <= room) { room -= p.cents; keepIds.add(p.oracleId); }
     }
     for (const p of kept.filter((k) => !keepIds.has(k.oracleId))) drops.push({ name: p.name, rule: "budget" });
     kept = kept.filter((k) => keepIds.has(k.oracleId));

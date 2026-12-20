@@ -42,8 +42,10 @@ export type DraftPoolCard = {
   keep: boolean;
 };
 
-/** Cards shown to the model at most: past this the list costs more than it adds (plan cold review, ~50k input). */
+/** Nonland cards shown to the model at most: past this the list costs more than it adds (plan cold review, ~50k input). */
 export const DRAFT_POOL_MAX = 250;
+/** Nonbasic lands kept beside them, for the draft's utility lands and the mana base. */
+export const DRAFT_POOL_LANDS_MAX = 40;
 
 export type PoolRules = {
   mode: PoolMode;
@@ -77,8 +79,8 @@ const byRank = (a: DraftPoolCard, b: DraftPoolCard) =>
 
 /**
  * The draft's pool: every offered card, Keep cards first, then the theme's, then by how often decks of this commander play it.
- * Game changers past the bracket's ceiling are left out (D6: a ceiling, never a reach). Lands are kept apart from the cap: the
- * mana base is code's (`buildFillPlan`), the model sees the utility lands it may want.
+ * Game changers past the bracket's ceiling are left out (D6: a ceiling, never a reach). Lands are kept apart from the cap
+ * (`DRAFT_POOL_LANDS_MAX` of their own): the mana base is code's (`mana.ts`), and the model sees the utility lands it may want.
  */
 export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPoolCard[] {
   const live = rules.chips;
@@ -97,8 +99,10 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
     if (!kept && rules.inSets && !land && !rules.inSets.has(r.oracleId)) continue;
     if (!kept && r.gameChanger && gcAllowed === 0) continue;
     const source = sourceOf(r);
-    // A Keep card is the player's call: it stays at its price, but an unpriced buy cannot be costed, so it is still left out.
-    if (!(kept ? source === "deck" || source === "spare" || r.cents !== null : offered(rules.mode, source, r.cents))) continue;
+    // A Keep card is the player's call: it stays at its price, past the per-card cap. Two limits still hold: an unpriced buy cannot
+    // be costed, and Only cards I own never takes a card the player has no free copy of.
+    const keepOk = source === "deck" || source === "spare" || (rules.mode !== "owned" && r.cents !== null);
+    if (!(kept ? keepOk : offered(rules.mode, source, r.cents))) continue;
     out.push({
       oracleId: r.oracleId, name: r.name, manaCost: r.manaCost, typeLine: r.typeLine, oracleText: r.oracleText, cmc: r.cmc,
       roles: classifyRoles({ typeLine: r.typeLine, oracleText: r.oracleText, keywords: [...r.keywords] }),
@@ -107,5 +111,10 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
     });
   }
   const ranked = out.sort(byRank);
-  return ranked.slice(0, Math.max(DRAFT_POOL_MAX, ranked.filter((c) => c.keep).length));
+  const spells = ranked.filter((c) => !c.land);
+  const lands = ranked.filter((c) => c.land);
+  return [
+    ...spells.slice(0, Math.max(DRAFT_POOL_MAX, spells.filter((c) => c.keep).length)),
+    ...lands.slice(0, Math.max(DRAFT_POOL_LANDS_MAX, lands.filter((c) => c.keep).length)),
+  ];
 }

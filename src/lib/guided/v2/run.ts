@@ -151,6 +151,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       const byId = new Map(pool.map((p) => [p.oracleId, p]));
       const mana = planManaBase({
         landsToAdd: checked.landsToAdd,
+        draftedLands: checked.picks.filter((p) => p.land).length,
         lands: pool.filter((p) => p.land && !taken.has(p.oracleId)),
         costs: [...commanders.map((c) => c.manaCost), ...checked.picks.map((p) => byId.get(p.oracleId)?.manaCost ?? null)],
         identity: [...new Set(commanders.flatMap((c) => c.colorIdentity))],

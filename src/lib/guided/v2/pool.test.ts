@@ -34,6 +34,12 @@ describe("shapePool", () => {
     expect(shaped[0]).toMatchObject({ keep: true, cents: 3000 });
   });
 
+  it("keeps an unowned Keep card out of Only cards I own, and lands beside the spell cap", () => {
+    expect(ids(shapePool([row("k", { cents: 3000 })], rules({ mode: "owned", chips: [chip("keep", "k")] })))).toEqual([]);
+    const rows = [...Array.from({ length: DRAFT_POOL_MAX + 5 }, (_, i) => row(`c${i}`, { inclusion: 100 })), row("land", { typeLine: "Land", inclusion: 0 })];
+    expect(ids(shapePool(rows, rules()))).toContain("land");
+  });
+
   it("leaves game changers out where the bracket allows none", () => {
     const rows = [row("gc", { gameChanger: true }), row("x")];
     expect(ids(shapePool(rows, rules({ bracket: 2 })))).toEqual(["x"]);
