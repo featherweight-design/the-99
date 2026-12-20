@@ -23,7 +23,13 @@ export const guidedBuildCopy = {
       shortMore: (have: number) => `A guided build uses 2 credits, and you have ${have}.`,
       shortOff: (have: number) => `A guided build uses 2 credits, and you have ${have}. Free credits alone can’t run one.`,
     },
-    empty: { name: "Just the commander", cost: "free", line: (commanderName: string) => `${commanderName} and 99 empty slots. Build it your way.` },
+    empty: {
+      name: "Just the commander",
+      cost: "free",
+      line: (commanderName: string) => `${commanderName} and 99 empty slots. Build it your way.`,
+      /** A pair of partners fills two slots, so 98 stay empty. */
+      pair: (commanderName: string, partnerName: string) => `${commanderName} and ${partnerName} with 98 empty slots. Build it your way.`,
+    },
     /** With picks carried from the commander page (?select=): each row says what it does with them. */
     withPicks: {
       free: (pickCount: number) => `We fill the rest of the 99 around your ${pickCount === 1 ? "pick" : `${pickCount} picks`}, as far as your collection reaches.`,

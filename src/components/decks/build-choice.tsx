@@ -1,8 +1,8 @@
 "use client";
 
 // The new-deck screen's one choice of how the deck is built (guided build, call 1): radio rows in the Upgrade flow's option
-// shape, each led by a line icon. The Guided row joins in a later PR; this one draws the free build and just the commander.
-import type { ReactNode } from "react";
+// shape, each led by a line icon: the free build, the guided build and just the commander.
+import { useId, type ReactNode } from "react";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
@@ -13,6 +13,7 @@ import type { GuidedChoice } from "../../lib/guided/choice";
 import type { SelectedPick } from "../../lib/decks/selected-picks";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { drawsMarker } from "../../lib/cards/availability";
+import { BusyEdge, BUSY_HOST } from "../ui/pending-mark";
 
 const copy = guidedBuildCopy.choice;
 
@@ -25,12 +26,14 @@ const ICONS: Record<CreateBuildKind, ReactNode> = {
   empty: (<><rect x="6.5" y="4" width="11" height="16" rx="2" /><path d="M10 9.5h4" /></>),
 };
 
-export function BuildChoice({ value, onChange, commander, picks, commanderHref, disabled, guided = null }: {
+export function BuildChoice({ value, onChange, commander, partner, picks, commanderHref, disabled, guided = null }: {
   value: CreateBuildKind;
   onChange: (kind: CreateBuildKind) => void;
   guided?: GuidedChoice | null;
   /** The commander's short name, for the rows' lines. */
   commander: string;
+  /** The partner's short name when two commanders lead the deck (New deck's pair); the empty row then counts 98. */
+  partner?: string;
   /** The synergy picks carried from the commander page (?select=), drawn so the reader sees they came along. */
   picks: SelectedPick[];
   /** The commander's page, where the picks are changed; null draws no link. */
@@ -39,15 +42,19 @@ export function BuildChoice({ value, onChange, commander, picks, commanderHref, 
 }) {
   const n = picks.length;
   const g = copy.guided;
-  const guidedOff = guided !== null && guided.state !== "ready";
+  // Per instance, so the list keeps unique ids and a radio name of its own wherever it mounts (the commander page,
+  // New deck's Selected box, New deck's phone sheet).
+  const uid = useId();
+  const reading = guided !== null && guided.state === "reading";
+  const guidedOff = guided !== null && guided.state !== "ready" && !reading;
   const guidedReason = guided === null ? null
     : guided.state === "none" ? g.none
     : guided.state === "short" ? (guided.payments ? creditsCopy.withMore(g.shortMore(guided.have), true) : g.shortOff(guided.have))
     : null;
-  const rows: { kind: CreateBuildKind; name: string; cost: string; line: string; off?: boolean; reason?: string | null }[] = [
+  const rows: { kind: CreateBuildKind; name: string; cost: string; line: string; off?: boolean; busy?: boolean; reason?: string | null }[] = [
     { kind: "free", name: copy.free.name, cost: copy.free.cost, line: n > 0 ? copy.withPicks.free(n) : copy.free.line },
-    ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: g.cost, line: `${g.line} ${g.back}`, off: guidedOff, reason: guidedReason }]),
-    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? copy.withPicks.empty(commander, n) : copy.empty.line(commander) },
+    ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: g.cost, line: `${g.line} ${g.back}`, off: guidedOff, busy: reading, reason: guidedReason }]),
+    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? copy.withPicks.empty(commander, n) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
   ];
   return (
     <div className="mb-[24px] md:mb-[28px]">
@@ -79,26 +86,29 @@ export function BuildChoice({ value, onChange, commander, picks, commanderHref, 
           <p className="mb-0 mt-[8px] text-[12px] leading-[1.5] text-[color:var(--fg-body)]">{copy.picks.kept}</p>
         </div>
       )}
-      <div role="radiogroup" aria-labelledby="build-choice-label" className="flex flex-col gap-[8px]">
-        <p id="build-choice-label" className="mb-[0px] font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.label}</p>
+      <div role="radiogroup" aria-labelledby={`${uid}-label`} className="flex flex-col gap-[8px]">
+        <p id={`${uid}-label`} className="mb-[0px] font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.label}</p>
         {rows.map((r) => {
-          const on = r.kind === value && !r.off;
-          const reasonId = r.reason ? `build-${r.kind}-reason` : undefined;
+          const on = r.kind === value && !r.off && !r.busy;
+          const reasonId = r.reason ? `${uid}-${r.kind}-reason` : undefined;
           return (
             <label
               key={r.kind}
-              className={`flex w-full ${r.off ? "cursor-not-allowed" : "cursor-pointer"} gap-[12px] rounded-[10px] border border-solid p-[12px] text-left has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] ${
+              className={`${BUSY_HOST} flex w-full ${r.off ? "cursor-not-allowed" : r.busy ? "cursor-progress" : "cursor-pointer"} gap-[12px] rounded-[10px] border border-solid p-[12px] text-left has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] ${
                 on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border)] bg-[color:var(--surface)]"
               }`}
             >
               <input
                 type="radio"
-                name="build-kind"
+                name={`${uid}-build-kind`}
                 value={r.kind}
                 checked={on}
                 disabled={disabled || r.off}
+                // Waiting is never native `disabled` (K1): the row keeps its look and the click is guarded here.
+                aria-busy={r.busy || undefined}
+                aria-disabled={r.busy || undefined}
                 aria-describedby={reasonId}
-                onChange={() => onChange(r.kind)}
+                onChange={() => { if (!r.busy) onChange(r.kind); }}
                 className="sr-only"
               />
               <span aria-hidden className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]">
@@ -117,6 +127,7 @@ export function BuildChoice({ value, onChange, commander, picks, commanderHref, 
               <span aria-hidden className="mt-[2px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border border-solid" style={{ borderColor: on ? "var(--accent)" : "var(--border-strong)" }}>
                 {on && <span className="h-[10px] w-[10px] rounded-full" style={{ background: "var(--accent)" }} />}
               </span>
+              <BusyEdge busy={Boolean(r.busy)} />
             </label>
           );
         })}

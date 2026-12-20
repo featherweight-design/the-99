@@ -22,7 +22,8 @@ const PANEL =
 const SCRIM = "fixed inset-0 z-[45] bg-[color-mix(in_oklab,var(--bg)_72%,transparent)] anim-backdrop-in";
 /** The grabber: 40×4 at radius 2, 20px from the box's top and 20px above the head. The padding is the drag's hit. */
 const HANDLE = "flex touch-none justify-center pt-[20px] pb-[20px]";
-const HANDLE_BAR = "h-[4px] w-[40px] rounded-[2px] bg-[color:var(--border-strong)]";
+/** Shared with New deck's build sheet, which takes this sheet's chassis. */
+export const HANDLE_BAR = "h-[4px] w-[40px] rounded-[2px] bg-[color:var(--border-strong)]";
 
 /** One sheet row, flush and divided by `--border` hairlines inside its group (C4). */
 export const SHEET_ROW =

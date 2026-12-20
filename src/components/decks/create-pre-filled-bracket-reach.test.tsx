@@ -54,8 +54,8 @@ beforeEach(() => {
   readReach.mockReset();
 });
 
-// The build choice's own radios (name "build-kind") share the role; the Bracket row's are the ones these tests read.
-const bracketRadios = () => screen.queryAllByRole("radio").filter((r) => (r as HTMLInputElement).name !== "build-kind");
+// The build choice's own radios (name ending "build-kind") share the role; the Bracket row's are the ones these tests read.
+const bracketRadios = () => screen.queryAllByRole("radio").filter((r) => !(r as HTMLInputElement).name.endsWith("build-kind"));
 
 describe("the hand-off's Bracket row, read", () => {
   it("is pending until the read lands, with Create held", async () => {

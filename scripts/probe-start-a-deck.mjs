@@ -84,7 +84,9 @@ try {
         const guidedOff = guided && (await nativeDisabled(radios.nth(1)));
         if (guidedOff) {
           // Off, never marked: its reason is drawn under it and named by aria-describedby.
-          const reason = await onPage(page, "#build-guided-reason").innerText();
+          // The reason's id is per instance (useId), so it is found through the row that names it.
+          const reasonId = await radios.nth(1).getAttribute("aria-describedby");
+          const reason = reasonId ? await onPage(page, `[id="${reasonId}"]`).innerText() : "";
           report(reason.length > 0 && !(await radios.nth(1).isChecked()), `${at}: the off Guided row says why`, reason.replace(/\s+/g, " "));
         }
         if (guided && !guidedOff) {

@@ -14,7 +14,7 @@
 // is shared markup.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { CSSProperties } from "react";
 import { WUBRG_COLOR } from "../../lib/collection/browse";
 import { createDeck } from "../../app/decks/actions";
@@ -41,6 +41,19 @@ import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { rethrowAfterRedirect } from "../../lib/analytics/engagement-redirect";
 import { ArrowLabel } from "../ui/chevron";
+import { BuildChoice } from "./build-choice";
+import { GuidedSheet } from "./guided/guided-sheet";
+import { Sheet, SheetHeader } from "../ui/sheet";
+import { HANDLE_BAR } from "./deck-menu-sheet";
+import { MutationError } from "../ui/mutation-error";
+import { guidedBuildCopy } from "../../lib/copy/guided-build";
+import type { CreateBuildKind } from "../../lib/decks/build-kind";
+import { guidedChoice, type GuidedChoice } from "../../lib/guided/choice";
+import type { GuidedOffer } from "../../lib/guided/offer";
+import type { GuidedPicks } from "../../lib/guided/run";
+import { carryIn } from "../../lib/guided/carry-in";
+import { guidedOfferAction } from "../../app/decks/guided-actions";
+import { searchTagCards } from "../../app/cards/tag-actions";
 
 const copy = deckImportCopy.commander;
 
@@ -69,7 +82,21 @@ type CreateModeProps = {
   /** Draw the precon door after Help me choose's (or first without it). The page passes it;
       every other caller leaves it off. */
   preconDoor?: boolean;
+  /**
+   * The reader's guided offer read with no commander (design_handoff_the99_new_deck_build_choice C5): only whether the
+   * Guided row exists. Null or absent draws no Guided row and reads nothing per pick; the strategies are read per pick.
+   */
+  guided?: GuidedOffer | null;
 };
+
+/** A stable lookup for the guided sheet's `[[` picker: a new function each render would reset the field's search. */
+const searchGuidedCards = (query: string) => searchTagCards("guided", query);
+/** The Guided row while its offer for the picked commander is on its way (C2). */
+const READING: GuidedChoice = { state: "reading", have: 0, payments: false };
+/** Where the build sheet gives way to the Selected box (Tailwind's md). */
+const WIDE = "(min-width: 48rem)";
+/** How long a pick must stand before its guided offer is read (N6). */
+const OFFER_SETTLE_MS = 250;
 
 type ImportModeProps = {
   mode: "import";
@@ -185,6 +212,20 @@ export function CreatePicker(props: CreatePickerProps) {
   const [isPending, startTransition] = useTransition();
   const inFlight = useRef(false);
 
+  // How the deck is built (design_handoff_the99_new_deck_build_choice): the commander page's three rows. Free build is the
+  // default every time (L3), and changing the commander keeps the kind (N7).
+  const [picked, setBuild] = useState<CreateBuildKind>("free");
+  /** The phone's build sheet, opened by the dock's press (N3). */
+  const [buildSheet, setBuildSheet] = useState(false);
+  /** The guided sheet (N4), opened by Next · Strategy. */
+  const [guidedSheet, setGuidedSheet] = useState(false);
+  /** The guided sheet's typed direction, held here so closing and reopening the sheet keeps it. Keyed on the
+   *  commander: a direction typed for one does not carry to another. */
+  const [typed, setTyped] = useState<{ id: string | null; text: string | undefined }>({ id: null, text: undefined });
+  const guidedOn = props.mode !== "import" && (props.guided ?? null) !== null;
+  /** The offer for the picked pair, keyed by it: a reply for an earlier pick never lands on a later one (N6). */
+  const [offer, setOffer] = useState<{ key: string; offer: GuidedOffer | null } | null>(null);
+
   // The dock is `fixed`, so it reserves no space of its own and the last
   // commander row would sit under it. Its height is not a constant — an error
   // line pushes it taller — so the reserve is measured rather than hard-coded.
@@ -246,6 +287,43 @@ export function CreatePicker(props: CreatePickerProps) {
   }, [isImport, rows, pairable, pairing, query]);
 
   const selected = rows.find((r) => r.oracleId === selectedId) ?? null;
+
+  const offerKey = guidedOn && selectedId !== null ? `${selectedId}|${partnerId ?? ""}` : null;
+  useEffect(() => {
+    if (offerKey === null || selectedId === null) return;
+    let live = true;
+    // Server Actions run one at a time, so a read per row the player passes through would queue ahead of the
+    // create press. The read waits for the pick to settle; one that throws drops the Guided row for this pick (C5).
+    const timer = setTimeout(() => {
+      guidedOfferAction(selectedId, partnerId)
+        .catch((err: unknown) => {
+          captureClientError("deck.guided-offer", err);
+          return null;
+        })
+        .then((o) => {
+          if (live) setOffer({ key: offerKey, offer: o });
+        });
+    }, OFFER_SETTLE_MS);
+    return () => { live = false; clearTimeout(timer); };
+  }, [offerKey, selectedId, partnerId]);
+  const direction = typed.id === selectedId ? typed.text : undefined;
+  const currentOffer = offer !== null && offer.key === offerKey ? offer.offer : null;
+  const choice: GuidedChoice | null = offerKey === null ? null
+    : offer === null || offer.key !== offerKey ? READING
+    : offer.offer === null ? null
+    : guidedChoice(offer.offer);
+  // A Guided pick over a row that is not ready reads as the free build, which is what the rows then show (N7).
+  const build: CreateBuildKind = picked === "guided" && choice?.state !== "ready" ? "free" : picked;
+
+  // The build sheet is the phone's alone: past the breakpoint it would leave the page inert behind a hidden panel (C8).
+  useEffect(() => {
+    if (!buildSheet) return;
+    const mq = window.matchMedia(WIDE);
+    const close = () => { if (mq.matches) setBuildSheet(false); };
+    close();
+    mq.addEventListener("change", close);
+    return () => mq.removeEventListener("change", close);
+  }, [buildSheet]);
 
   // State A is decided here and nowhere else, so the slot and the eyebrows that
   // appear with it can never disagree about whether a pair is possible.
@@ -347,6 +425,12 @@ export function CreatePicker(props: CreatePickerProps) {
       return;
     }
     setError(null);
+    // Guided: the sheet picks first, and its confirm is what creates the deck (`confirmGuided`).
+    if (!isImport && build === "guided") {
+      setBuildSheet(false);
+      setGuidedSheet(true);
+      return;
+    }
     inFlight.current = true;
     if (props.mode === "import") {
       // The import owns its own submission: it still holds the list, and a second
@@ -357,14 +441,14 @@ export function CreatePicker(props: CreatePickerProps) {
     }
     startTransition(async () => {
       try {
-        await createDeck(selected.oracleId, trimmed, [], partnerId);
+        await createDeck(selected.oracleId, trimmed, [], partnerId, null, build);
       } catch (err) {
         // `createDeck` ends in `redirect()`, which signals by throwing, and the
         // throw reaches this catch before the router navigates — so every
         // successful create painted "Failed to create deck" for the frame or
         // two the navigation took.
-        rethrowAfterRedirect(err, () => captureEngagement("deck_created", { source: "scratch" }));
-        captureClientError("deck.create-scratch", err);
+        rethrowAfterRedirect(err, () => captureEngagement("deck_created", { source: build === "empty" ? "scratch" : "free" }));
+        captureClientError(build === "empty" ? "deck.create-scratch" : "deck.create-free", err);
         setError(addPanelCopy.createPicker.failed);
         // Released only on failure: success navigates away, and reopening the
         // door mid-navigation is what this guard exists to prevent.
@@ -373,12 +457,94 @@ export function CreatePicker(props: CreatePickerProps) {
     });
   }
 
+  function confirmGuided(picksOut: GuidedPicks) {
+    if (!selected || inFlight.current) return;
+    inFlight.current = true;
+    const trimmed = deckName.trim();
+    startTransition(async () => {
+      try {
+        // The picks go to the guided start, which re-checks each; the partner rides along (N5).
+        await createDeck(selected.oracleId, trimmed, [], partnerId, null, "guided", picksOut);
+      } catch (err) {
+        rethrowAfterRedirect(err, () => captureEngagement("deck_created", { source: "guided" }));
+        captureClientError("deck.create-guided", err);
+        setGuidedSheet(false);
+        setError(addPanelCopy.createPicker.failed);
+        inFlight.current = false;
+      }
+    });
+  }
+
   // "Name & create →" used to point at a name field the dock itself carried.
   // The field is in the flow now, so the label is just the action (CV:267).
   const submitLabel = isImport ? copy.submit : isPending ? addPanelCopy.createPicker.submitPending : addPanelCopy.createPicker.submit;
+  /** The Selected box's and the build sheet's button: it follows the row (N2). */
+  const buildLabel = isImport ? copy.submit : isPending ? addPanelCopy.createPicker.submitPending : guidedBuildCopy.press[build];
+  const buildChoice = !isImport && selected ? (
+    <BuildChoice
+      value={build}
+      onChange={setBuild}
+      commander={shortCommanderName(commanderDisplayName(selected))}
+      partner={partnerRow ? shortCommanderName(commanderDisplayName(partnerRow)) : undefined}
+      picks={[]}
+      commanderHref={null}
+      disabled={isPending}
+      guided={choice}
+    />
+  ) : null;
+  const closeBuildSheet = () => { if (!isPending) setBuildSheet(false); };
 
   return (
     <section>
+      {guidedSheet && selected && currentOffer && (
+        <GuidedSheet
+          commanderName={partnerRow
+            ? `${shortCommanderName(commanderDisplayName(selected))} and ${shortCommanderName(commanderDisplayName(partnerRow))}`
+            : shortCommanderName(commanderDisplayName(selected))}
+          deckName={deckName.trim()}
+          strategies={currentOffer.strategies}
+          carry={carryIn(null, currentOffer.strategies)}
+          direction={direction}
+          onDirection={(text) => setTyped({ id: selectedId, text })}
+          searchCards={searchGuidedCards}
+          extraKept={[]}
+          keeps={[]}
+          pending={isPending}
+          onConfirm={confirmGuided}
+          onClose={() => { if (!isPending) setGuidedSheet(false); }}
+        />
+      )}
+      {/* The phone asks how to build on the dock's press (N3): rows drawn in the flow would move the list under the thumb. */}
+      {buildSheet && buildChoice && (
+        <Sheet
+          open
+          portal
+          ariaLabel={deckName.trim()}
+          onDismiss={closeBuildSheet}
+          header={<SheetHeader title={deckName.trim()} closeLabel={addPanelCopy.createPicker.buildSheetClose} onDismiss={closeBuildSheet} />}
+          footer={
+            <div className="px-[16px] pb-[16px] pt-[4px]">
+              <PrimaryButton
+                onClick={handleCreate}
+                {...waiting(isPending)}
+                className="w-full text-[15px] px-0 h-[48px] py-0"
+              >
+                <SteadyLabel hold={[addPanelCopy.createPicker.submitPending, guidedBuildCopy.press.free, guidedBuildCopy.press.guided]}><ArrowLabel>{buildLabel}</ArrowLabel></SteadyLabel>
+              </PrimaryButton>
+            </div>
+          }
+          panelClassName="fixed inset-x-0 bottom-0 z-50 flex flex-col max-h-[85dvh] rounded-t-[20px] border-x-0 border-b-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-up"
+          scrimClassName="fixed inset-0 z-[45] bg-[color-mix(in_oklab,var(--bg)_72%,transparent)] anim-backdrop-in"
+          handleClassName="flex touch-none justify-center pt-[12px] pb-[12px]"
+          handleBarClassName={HANDLE_BAR}
+        >
+          <div className="px-[16px]">
+            {buildChoice}
+            {/* Pressed in the sheet, refused in the sheet (W1). */}
+            {error && <div className="-mt-[16px] mb-[12px]"><MutationError message={error} /></div>}
+          </div>
+        </Sheet>
+      )}
       {/* ── Page header ── */}
       <div
         className={
@@ -692,7 +858,7 @@ export function CreatePicker(props: CreatePickerProps) {
 
         {/* Desktop sidebar */}
         <div
-          className="hidden md:block shrink-0 sticky top-0 rounded-[12px] m-[24px_40px_24px_0]"
+          className="hidden md:block shrink-0 sticky top-0 rounded-[12px] m-[24px_40px_24px_0] max-h-[calc(100dvh-48px)] overflow-y-auto"
           style={{
             width: 300,
             background: "var(--surface-rail)",
@@ -790,6 +956,7 @@ export function CreatePicker(props: CreatePickerProps) {
                   className="block w-full p-[11px_13px] text-[16px] [@media(pointer:fine)]:text-[14px] mb-[16px]"
                 />
               </div>
+              {!buildSheet && buildChoice}
             </>
           ) : (
             <p
@@ -816,7 +983,7 @@ export function CreatePicker(props: CreatePickerProps) {
             {...waiting(isPending)}
             className="w-full text-[15px] transition-opacity py-[13px] px-0 min-h-[44px]"
           >
-            <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, addPanelCopy.createPicker.submit]}><ArrowLabel>{isImport ? copy.submit : isPending ? addPanelCopy.createPicker.submitPending : addPanelCopy.createPicker.submit}</ArrowLabel></SteadyLabel>
+            <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, guidedBuildCopy.press.free, guidedBuildCopy.press.guided]}><ArrowLabel>{buildLabel}</ArrowLabel></SteadyLabel>
           </PrimaryButton>
         </div>
 
@@ -869,7 +1036,8 @@ export function CreatePicker(props: CreatePickerProps) {
 
           {/* §Submit button: full-width, 48px (B3) */}
           <PrimaryButton
-            onClick={handleCreate}
+            // The dock asks how to build in the sheet (N3); import mode creates straight away as before.
+            onClick={() => (isImport ? handleCreate() : canCreate && !isPending && !inFlight.current && setBuildSheet(true))}
             disabled={!canCreate}
             {...waiting(isPending)}
             className="w-full text-[15px] transition-opacity disabled:opacity-50 px-0 h-[48px] py-0"
