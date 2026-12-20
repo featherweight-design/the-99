@@ -69,6 +69,18 @@ export function liveCriticCall(model: string): CriticCall {
 
 const BASIC_COLOR: Record<string, string> = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G", Wastes: "C" };
 
+/**
+ * A draft one or more cards short of the body (the model drafted fewer than the slots, `checkDraft`'s `short`) takes basics for
+ * the rest, on the basic it already runs most of. Left short, the apply keeps fill cards in the gap (`draft.ts`), and a kept fill
+ * card can be a buy no budget counted. No basic in the draft (the mana base read failed): left as it is.
+ */
+export function fillToBody(draft: DraftCard[], body: number, basicIds: ReadonlySet<string>): DraftCard[] {
+  const short = body - draft.reduce((n, c) => n + c.quantity, 0);
+  if (short <= 0) return draft;
+  const most = draft.filter((c) => basicIds.has(c.oracleId)).sort((a, b) => b.quantity - a.quantity)[0];
+  return most ? draft.map((c) => (c === most ? { ...c, quantity: c.quantity + short } : c)) : draft;
+}
+
 export async function beginGuidedV2(userId: string, deckId: string, picks: V2Picks, chips: readonly WordsChip[], env: NodeJS.ProcessEnv, deps: {
   models?: V2Models;
   draftCall?: DraftCall;
@@ -152,9 +164,10 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       // The mana base is code over a catalog read; if that read fails, the draft goes in without it and the fill's own lands
       // stay (a short draft leaves the fill's cards it does not replace, `draft.ts`), rather than losing the paid draft.
       let mana: { rows: { oracleId: string; quantity: number }[]; spentCents: number } = { rows: [], spentCents: 0 };
+      let basics: Basic[] = [];
       try {
         const taken = new Set(checked.picks.map((p) => p.oracleId));
-        const basics: Basic[] = (await loadCatalogBasics()).flatMap((b) => (BASIC_COLOR[b.name] ? [{ oracleId: b.oracleId, name: b.name, color: BASIC_COLOR[b.name] }] : []));
+        basics = (await loadCatalogBasics()).flatMap((b) => (BASIC_COLOR[b.name] ? [{ oracleId: b.oracleId, name: b.name, color: BASIC_COLOR[b.name] }] : []));
         const byId = new Map(pool.map((p) => [p.oracleId, p]));
         mana = planManaBase({
           landsToAdd: checked.landsToAdd,
@@ -168,10 +181,10 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       } catch (err) {
         console.warn("guided v2 mana base failed; the fill's lands stay", err);
       }
-      const draft: DraftCard[] = [
+      const draft: DraftCard[] = fillToBody([
         ...checked.picks.map((p): DraftCard => ({ oracleId: p.oracleId, quantity: 1, land: p.land, role: p.role, reason: p.reason || null })),
         ...mana.rows.map((r): DraftCard => ({ oracleId: r.oracleId, quantity: r.quantity, land: true, role: "land", reason: null })),
-      ];
+      ], body, new Set(basics.map((b) => b.oracleId)));
       const written = await finishGuided(handle, {
         status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
         calls, refunded: false, plan: checked.plan, draft,
