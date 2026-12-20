@@ -68,9 +68,10 @@ const CREATURE_TYPE_SET = new Set<string>(CREATURE_TYPES);
 
 /**
  * The creature types the sheet's read-back names for these words, when the read is theirs (its key matches) and well formed:
- * the theme chips the player left on, catalog types only, at most `NOTE_TYPES_MAX`. Null when there is no usable read: the run
- * then reads the words itself (the note call). A read is the player's own words resolved by the app, so a forged one can only
- * name catalog types, as typing them would.
+ * the theme chips the player left on, catalog types only, at most `NOTE_TYPES_MAX`. Null when there is no usable read, or when
+ * the read holds no theme chip at all (the read caps its chips, and soft chips before themes can fill it): the run then reads
+ * the words itself (the note call). A read is the player's own words resolved by the app, so a forged one can only name
+ * catalog types, as typing them would.
  */
 export function wordsThemeTypes(words: unknown, direction: string): string[] | null {
   if (typeof words !== "object" || words === null) return null;
@@ -78,10 +79,12 @@ export function wordsThemeTypes(words: unknown, direction: string): string[] | n
   if (typeof read !== "object" || read === null || !Array.isArray(removed) || !removed.every((r) => typeof r === "string")) return null;
   const { wordsKey: key, chips } = read as { wordsKey?: unknown; chips?: unknown };
   if (typeof key !== "string" || key !== wordsKey(direction) || !Array.isArray(chips)) return null;
-  const types = chips.flatMap((c: unknown) => {
+  const themes = chips.filter((c: unknown) => (c as { rule?: { kind?: unknown } } | null)?.rule?.kind === "theme");
+  if (themes.length === 0) return null;
+  const types = themes.flatMap((c: unknown) => {
     const chip = c as { id?: unknown; rule?: { kind?: unknown; type?: unknown } } | null;
-    if (!chip || typeof chip.id !== "string" || removed.includes(chip.id) || chip.rule?.kind !== "theme") return [];
-    return typeof chip.rule.type === "string" && CREATURE_TYPE_SET.has(chip.rule.type) ? [chip.rule.type] : [];
+    if (!chip || typeof chip.id !== "string" || removed.includes(chip.id)) return [];
+    return typeof chip.rule?.type === "string" && CREATURE_TYPE_SET.has(chip.rule?.type) ? [chip.rule?.type] : [];
   });
   return [...new Set(types)].slice(0, NOTE_TYPES_MAX);
 }
@@ -124,7 +127,7 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
   if (blocked) return { ok: false, reason: blocked === "in_flight" ? "inFlight" : "current" };
 
   // The creature types the note asks for: a small model reads them, the catalog lookup stands in when it cannot. Those cards are never cut and the pool carries cards of the type.
-  // The sheet's read of these same words already named them (decision 9): no second call. Otherwise the run reads them itself.
+  // The sheet's read of these same words named their themes (decision 9): no second call. With no usable read, or no theme chip in it, the run reads them itself.
   const fromRead = direction ? wordsThemeTypes(picks.words, rawWords) : null;
   const named = direction && fromRead === null ? await (deps?.notes ?? liveNotes)(userId, rawWords, env, now) : null;
   const themeTypes = fromRead ?? named?.types ?? [];

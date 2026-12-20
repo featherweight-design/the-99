@@ -22,4 +22,10 @@ describe("wordsThemeTypes", () => {
     expect(wordsThemeTypes({ read: { wordsKey: wordsKey(words), chips: "x" }, removed: [] }, words)).toBeNull();
     expect(wordsThemeTypes({ read: { wordsKey: wordsKey(words), chips: [] }, removed: [1] }, words)).toBeNull();
   });
+
+  it("is null when the read holds no theme chip, so the run reads the words itself; empty when the player removed every theme", () => {
+    const lands = { id: "l", hard: false, label: "l", rule: { kind: "lands", lean: "fewer" } };
+    expect(wordsThemeTypes({ read: { wordsKey: wordsKey(words), chips: [lands] }, removed: [] }, words)).toBeNull();
+    expect(wordsThemeTypes({ read: { wordsKey: wordsKey(words), chips: [lands, chip("t1", "Elf")] }, removed: ["t1"] }, words)).toEqual([]);
+  });
 });
