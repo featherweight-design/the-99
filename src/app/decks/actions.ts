@@ -13,7 +13,7 @@ import { after } from "next/server";
 import { db } from "../../db";
 import {
   cards, collectionItems, deckCards, deckGameAxes, deckGames, decks,
-  deckUnresolvedRows, deckVersions, fillPassCards, fillPasses, trackerGames,
+  deckUnresolvedRows, deckVersions, fillPassCards, fillPasses, trackerGames, type GuidedCut,
 } from "../../db/schema";
 import { requireUserId } from "../../lib/auth";
 import { requestFlags } from "../../lib/flags/request";
@@ -61,6 +61,7 @@ import { isCreateBuildKind, type CreateBuildKind } from "../../lib/decks/build-k
 import { beginGuided, type GuidedPicks } from "../../lib/guided/run";
 import { landingAfterCreate } from "../../lib/guided/sheet";
 import { preconUpgradeEnabled } from "../../lib/precons/upgrade/flag";
+import { cutsToRestore } from "../../lib/guided/cuts";
 import { recordFillPass, summariseFillPasses, type FillPassKind, type FillPassRow } from "../../lib/decks/fill-passes";
 import { synergyCopy } from "../../lib/copy/synergy-discovery";
 import { GAME_AXIS_KEYS, isGameAxisKey, type GameAxisKey } from "../../lib/decks/game-axes";
@@ -757,6 +758,48 @@ export async function renameDeck(deckId: string, name: string): Promise<void> {
     quantity it was swept at rather than guessing 1. */
 export type SweptRow = { oracleId: string; quantity: number };
 
+/** Every swap the deck's guided passes applied, oldest pass first. */
+async function guidedCutsOf(tx: Tx, deckId: string): Promise<GuidedCut[]> {
+  const passes = await tx.select({ cuts: fillPasses.cuts, createdAt: fillPasses.createdAt }).from(fillPasses)
+    .where(and(eq(fillPasses.deckId, deckId), eq(fillPasses.kind, "guided")));
+  return passes.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).flatMap((p) => p.cuts ?? []);
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Guided polish B3, the sweep's Undo: the sweep put back the player's cards the guided adds replaced (`cutsToRestore`, the
+ * chain followed), so re-adding those adds takes the same cards out again, newest swap first, but only while the deck is
+ * over its body. A cut card the player had added back by hand before the sweep was never put back by it, and the deck is
+ * then not over, so it stays. A row the sweep put back in part (capped at the room) matches at or under the stored copies.
+ */
+async function recutGuided(tx: Tx, deckId: string, bodySize: number, landedIds: ReadonlySet<string>): Promise<void> {
+  const cuts = await guidedCutsOf(tx, deckId);
+  const candidates = cutsToRestore(cuts, landedIds, new Set(), Number.MAX_SAFE_INTEGER, false).reverse();
+  if (candidates.length === 0) return;
+  const rows = await tx.select({ oracleId: deckCards.oracleId, quantity: deckCards.quantity, auto: deckCards.auto })
+    .from(deckCards).where(eq(deckCards.deckId, deckId));
+  const byId = new Map(rows.map((r) => [r.oracleId, r]));
+  let over = rows.reduce((n, r) => n + r.quantity, 0) - bodySize;
+  const take: string[] = [];
+  for (const c of candidates) {
+    if (over <= 0) break;
+    const row = byId.get(c.oracleId);
+    if (!row || row.auto || row.quantity > c.quantity) continue;
+    take.push(c.oracleId);
+    over -= row.quantity;
+  }
+  if (take.length === 0) return;
+  await tx.delete(deckCards).where(and(
+    eq(deckCards.deckId, deckId),
+    eq(deckCards.auto, false),
+    inArray(deckCards.oracleId, take),
+    notLiveLocked(),
+  ));
+  await pruneOrphanProxies(tx, deckId);
+  await pruneOrphanLocks(tx, deckId);
+}
+
 /** The whole sweep in one statement — 58 rows must not be 58 round trips, and a
     partial sweep would leave a receipt that lies about what it removed. Returns
     the rows so Undo can put back exactly what went, and nothing the player kept.
@@ -769,7 +812,7 @@ export type SweptRow = { oracleId: string; quantity: number };
     already doing. */
 export async function clearAutoCards(deckId: string): Promise<SweptRow[]> {
   const userId = await requireUserId();
-  await requireDeck(deckId, userId);
+  const deck = await requireDeck(deckId, userId);
   // The transaction is the stamp's, not the sweep's: the delete still takes no
   // lock of its own and still relies on Postgres re-evaluating its WHERE after
   // a concurrent keep, exactly as above. It buys one thing — the sweep and the
@@ -790,6 +833,19 @@ export async function clearAutoCards(deckId: string): Promise<SweptRow[]> {
       ))
       .returning({ oracleId: deckCards.oracleId, quantity: deckCards.quantity });
     if (rows.length > 0) {
+      // Guided polish B3: a guided run's adds are app cards, so the sweep takes them; the player's own cards they replaced
+      // come back (a chain of runs followed to the player's card), within the deck's body.
+      const cuts = await guidedCutsOf(tx, deckId);
+      if (cuts.length > 0) {
+        const left = await tx.select({ oracleId: deckCards.oracleId, quantity: deckCards.quantity }).from(deckCards).where(eq(deckCards.deckId, deckId));
+        const room = deckBodySize(deck.partnerOracleId !== null) - left.reduce((n, r) => n + r.quantity, 0);
+        const restore = cutsToRestore(cuts, new Set(rows.map((r) => r.oracleId)), new Set(left.map((r) => r.oracleId)), room, false);
+        if (restore.length > 0) {
+          // The cards come back with their tags, as the sweep's own Undo does: woken before the insert, whose trigger forgets dormant ones.
+          await reviveDormantTags(tx, deckId, restore.map((r) => r.oracleId));
+          await tx.insert(deckCards).values(restore.map((r) => ({ deckId, ...r }))).onConflictDoNothing();
+        }
+      }
       await pruneOrphanProxies(tx, deckId);
       await pruneOrphanLocks(tx, deckId);
       await touchDeck(tx, deckId);
@@ -881,7 +937,10 @@ export async function restoreAutoCards(deckId: string, rows: SweptRow[]): Promis
     // the conflict clause is what decides each row either way. The toast keeps
     // reporting `count`, which is the figure it has always reported; the stamp
     // follows what was actually written.
-    if (restoredRows.length > 0) await touchDeck(tx, deckId);
+    if (restoredRows.length > 0) {
+      await recutGuided(tx, deckId, deckBodySize(deck.partnerOracleId !== null), new Set(restoredRows.map((r) => r.oracleId)));
+      await touchDeck(tx, deckId);
+    }
     return count;
   });
   // AFTER the commit, never inside it. An invalidation from inside the callback
@@ -1062,7 +1121,7 @@ export async function undoFillPass(
   passId: string,
 ): Promise<{ removed: number; built: number }> {
   const userId = await requireUserId();
-  await requireDeck(deckId, userId);
+  const deck = await requireDeck(deckId, userId);
   if (!isUuid(passId)) throw new Error("invalid pass id");
 
   const result = await db.transaction(async (tx) => {
@@ -1205,20 +1264,15 @@ export async function undoFillPass(
     }
 
     // Guided polish B3: undoing a guided pass puts back the card each removed add replaced, from the cuts the pass
-    // recorded as applied, at the quantity and auto flag they held before the run, so the deck keeps its size. A cut
-    // already back in the deck stays as it is.
+    // recorded as applied, at the quantity and auto flag they held before the run. A cut already back in the deck stays as
+    // it is, and the deck never passes its body size (a stacked cut went whole, and the player may have filled since).
     if (pass.kind === "guided" && removedIds.size > 0) {
       const inDeck = new Set(rows.filter((r) => !removedIds.has(r.oracleId)).map((r) => r.oracleId));
-      const restore = new Map<string, { quantity: number; auto: boolean }>();
-      for (const c of pass.cuts ?? []) {
-        if (removedIds.has(c.addId) && !inDeck.has(c.cutId) && !restore.has(c.cutId)) {
-          restore.set(c.cutId, { quantity: c.quantity, auto: c.auto });
-        }
-      }
-      if (restore.size > 0) {
-        await tx.insert(deckCards)
-          .values([...restore].map(([oracleId, r]) => ({ deckId, oracleId, quantity: r.quantity, auto: r.auto })))
-          .onConflictDoNothing();
+      const copies = rows.reduce((n, r) => n + r.quantity, 0) - removedCards;
+      const restore = cutsToRestore(pass.cuts ?? [], removedIds, inDeck, deckBodySize(deck.partnerOracleId !== null) - copies, true);
+      if (restore.length > 0) {
+        await reviveDormantTags(tx, deckId, restore.map((r) => r.oracleId));
+        await tx.insert(deckCards).values(restore.map((r) => ({ deckId, ...r }))).onConflictDoNothing();
       }
     }
 

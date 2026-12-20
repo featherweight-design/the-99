@@ -35,6 +35,8 @@ export type UpgradeInput = {
   /** Guided build: catalog names of the cards the player kept (never cut) and the total the adds may cost, in cents. Both absent for an Upgrade run. */
   keptNames?: readonly string[];
   budgetCents?: number | null;
+  /** Guided build only: the first call also asks for the deck's game plan (guided polish B5). Absent for an Upgrade run, whose prompt is unchanged. */
+  plan?: boolean;
   /**
    * Guided build only: what the player typed about the deck they want, with card tags already resolved to catalog names
    * (`resolveTaggedText`) and already within `READ_WORDS_MAX_CHARS`. Absent or blank for an Upgrade run and for a guided run
@@ -60,6 +62,24 @@ export const upgradeReplySchema = z.object({
   })).max(MAX_SWAPS + 12),
 });
 export type UpgradeReply = z.infer<typeof upgradeReplySchema>;
+
+/**
+ * Guided build's reply (guided polish B5): Upgrade's, plus the game plan the Ready screen draws. A separate schema so a precon
+ * Upgrade's request is unchanged. `plan` is an array of strings (the structured-output format needs a typed field), optional
+ * and nullable with no count or length bound here, so a reply that leaves it out or runs long still parses: the swaps are
+ * the paid result, the plan only their gloss. `planOf` holds it to three capped stages.
+ */
+export const guidedReplySchema = upgradeReplySchema.extend({ plan: z.array(z.string()).nullish() });
+
+/** The most a stage may run, in code points: three stages of about 30 words. Longer is cut, never refused. */
+export const PLAN_STAGE_MAX = 300;
+
+/** The reply's plan as the run stores it: exactly three non-blank stages (early, mid, close), each trimmed and capped; else null. */
+export function planOf(reply: unknown): string[] | null {
+  const plan = (reply as { plan?: unknown } | null)?.plan;
+  if (!Array.isArray(plan) || plan.length !== 3 || !plan.every((s) => typeof s === "string" && s.trim() !== "")) return null;
+  return plan.map((s: string) => [...s.trim()].slice(0, PLAN_STAGE_MAX).join(""));
+}
 
 /**
  * The pool that is sent: not already in the deck, priced at or under the cap, most-included first, at most `POOL_MAX`. An unpriced
@@ -111,6 +131,11 @@ const systemFor = (i: UpgradeInput): string => {
 
 const SHAPE = `{"swaps": [{"out": "<exact deck card name>", "in": "<exact pool card name>", "reason": "<short reason>", "cutReason": "<short cut reason>"}]}`;
 
+/** Guided build's first call also asks how the deck will play (B5); the repair never does. */
+const PLAN_SHAPE = `{"swaps": [{"out": "<exact deck card name>", "in": "<exact pool card name>", "reason": "<short reason>", "cutReason": "<short cut reason>"}], "plan": ["<early game>", "<mid game>", "<how it closes>"]}`;
+const PLAN_SYSTEM = `
+- Also give "plan": exactly three short sentences, at most 30 words each, on how the deck plays once your swaps are made: the early game, the mid game, and how it closes out a game. Name the cards that carry each stage in double square brackets, like [[Card Name]], using exact names of cards in the deck after your swaps.`;
+
 function deckBlock(deck: readonly PromptCard[]): string {
   const lines: string[] = [`Commander: ${deck.filter((d) => d.isCommander).map((c) => c.name).join(" + ")}`];
   for (const d of deck.filter((c) => !c.isCommander && !c.basic)) {
@@ -156,6 +181,7 @@ ${poolBlock(i.pool)}`;
 }
 
 export function buildUpgradePrompt(i: UpgradeInput): { system: string; user: string } {
+  if (i.plan) return { system: systemFor(i) + PLAN_SYSTEM, user: `${head(i)}\n\nChoose the swaps. Reply with this JSON shape:\n${PLAN_SHAPE}` };
   return { system: systemFor(i), user: `${head(i)}\n\nChoose the swaps. Reply with this JSON shape:\n${SHAPE}` };
 }
 

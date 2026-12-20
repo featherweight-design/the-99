@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
 import { CARD_CAP_CENTS, MAX_SWAPS, MIN_SWAPS, POOL_MAX, THEME_BLOCK_MAX } from "./constants";
 import { PLAYER_TEXT_SYSTEM_RULE } from "../../model/player-text";
-import { buildRepairPrompt, buildUpgradePrompt, poolForPrompt, upgradeReplySchema, UPGRADE_SYSTEM, type PoolCard, type UpgradeInput } from "./prompt";
+import { buildRepairPrompt, buildUpgradePrompt, guidedReplySchema, planOf, PLAN_STAGE_MAX, poolForPrompt, upgradeReplySchema, UPGRADE_SYSTEM, type PoolCard, type UpgradeInput } from "./prompt";
 
 const pc = (name: string, cents: number | null, inclusion: number | null): PoolCard => ({ oracleId: `o-${name}`, name, manaCost: "{1}", typeLine: "Artifact", roles: "ramp", cents, inclusion, oracle: "x" });
 const input: UpgradeInput = {
@@ -160,5 +161,35 @@ describe("direction (the guided build's typed words)", () => {
 
   it("refuses words over the field's cap rather than cutting them", () => {
     expect(() => buildUpgradePrompt({ ...input, direction: "x".repeat(801) })).toThrow(/over its 800-character cap/);
+  });
+});
+
+describe("the guided game plan (guided polish B5)", () => {
+  it("is asked for only when the input asks, on the first call and never on the repair", () => {
+    expect(buildUpgradePrompt(input).user).not.toContain('"plan"');
+    expect(buildUpgradePrompt(input).system).toBe(UPGRADE_SYSTEM);
+    const guided = buildUpgradePrompt({ ...input, plan: true });
+    expect(guided.user).toContain('"plan": ["<early game>", "<mid game>", "<how it closes>"]');
+    expect(guided.system).toContain("[[Card Name]]");
+    expect(buildRepairPrompt({ ...input, plan: true }, [], []).user).not.toContain('"plan"');
+  });
+
+  it("parses a reply with or without a plan, and reads only three non-blank stages", () => {
+    const swaps = [{ out: "Weak Card", in: "Skullclamp", reason: "draws" }];
+    expect(guidedReplySchema.safeParse({ swaps }).success).toBe(true);
+    expect(guidedReplySchema.safeParse({ swaps, plan: null }).success).toBe(true);
+    expect(guidedReplySchema.safeParse({ swaps, plan: ["a", "b", "c", "d"] }).success).toBe(true);
+    expect(planOf({ swaps, plan: [" a ", "b", "c"] })).toEqual(["a", "b", "c"]);
+    expect(planOf({ swaps, plan: ["a", "b"] })).toBeNull();
+    expect(planOf({ swaps, plan: ["a", " ", "c"] })).toBeNull();
+    expect(planOf({ swaps, plan: "a" })).toBeNull();
+    expect(planOf({ swaps })).toBeNull();
+    expect([...planOf({ plan: ["x".repeat(400), "b", "c"] })![0]].length).toBe(PLAN_STAGE_MAX);
+  });
+
+  it("converts to a structured-output format whose plan is a typed array of strings", () => {
+    const format = zodOutputFormat(guidedReplySchema);
+    expect(JSON.stringify(format)).toContain('"plan"');
+    expect(JSON.stringify(format)).not.toContain('"plan":{}');
   });
 });

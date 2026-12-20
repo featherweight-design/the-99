@@ -7,6 +7,7 @@ import { requestFlags } from "../../lib/flags/request";
 import { loadGuidedOffer, type GuidedOffer } from "../../lib/guided/offer";
 import { beginGuided, type GuidedBegin, type GuidedPicks } from "../../lib/guided/run";
 import { heldBuysOf } from "../../lib/guided/held-buys";
+import { readGuidedReady } from "../../lib/guided/ready";
 import { readGuidedState, reapGuided, type GuidedState } from "../../lib/guided/store";
 import { revalidateClaims } from "../../lib/decks/revalidate-claims";
 import { preconUpgradeEnabled } from "../../lib/precons/upgrade/flag";
@@ -40,7 +41,11 @@ export async function readGuidedStateAction(deckId: string): Promise<GuidedState
   await reapGuided(userId, deckId);
   const run = await readGuidedState(userId, deckId);
   // Held copies L3: only a finished run is drawn as the Ready screen, so only it pays for the claim read.
-  if (run && (run.state === "done" || run.state === "short")) return { ...run, heldBuys: await heldBuysOf(userId, deckId, run.pairs) };
+  // Guided polish B5/B6: the Ready screen's built bar and game plan, likewise only for a finished run (the state is polled while one runs).
+  if (run && (run.state === "done" || run.state === "short")) {
+    const [heldBuys, ready] = await Promise.all([heldBuysOf(userId, deckId, run.pairs), readGuidedReady(userId, deckId, run.id)]);
+    return { ...run, heldBuys, built: ready.built, plan: ready.plan };
+  }
   return run;
 }
 

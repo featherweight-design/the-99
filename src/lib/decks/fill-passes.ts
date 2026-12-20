@@ -52,6 +52,9 @@ export interface FillPassSummary extends FillPassRow {
       quantities to state what a pass costs, and the undo needs them to take back
       only what it put there. */
   liveCards: { oracleId: string; quantity: number }[];
+  /** The cards the pass placed that the player has since kept (auto cleared), with the copies still here. Optional: a
+      summary built by hand (the pass sheet's optimistic one) may leave it out. */
+  keptCards?: { oracleId: string; quantity: number }[];
 }
 
 /**
@@ -117,6 +120,7 @@ export function summariseFillPasses(args: {
     let kept = 0;
     let removed = 0;
     const liveCards: { oracleId: string; quantity: number }[] = [];
+    const keptCards: { oracleId: string; quantity: number }[] = [];
 
     for (const member of membersByPass.get(pass.id) ?? []) {
       const row = byOracleId.get(member.oracleId);
@@ -140,13 +144,14 @@ export function summariseFillPasses(args: {
         liveCards.push({ oracleId: member.oracleId, quantity: held });
       } else {
         kept += held;
+        keptCards.push({ oracleId: member.oracleId, quantity: held });
       }
     }
 
     // A pass with nothing live still keeps its line (#477): the ledger states what it placed and
     // that none is still here, so the record stays whole. Only a pass with no membership at all
     // has nothing to state.
-    if (live + kept + removed > 0) summaries.set(pass.id, { ...pass, number: numberOf(pass), live, kept, removed, liveCards });
+    if (live + kept + removed > 0) summaries.set(pass.id, { ...pass, number: numberOf(pass), live, kept, removed, liveCards, keptCards });
   }
 
   // Oldest first: the ledger is read top-down as the deck's history, so the

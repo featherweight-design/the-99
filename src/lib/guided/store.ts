@@ -10,6 +10,7 @@ import { recordLate, RunSupersededError } from "../tuning/run-store";
 import { applyGuidedPairsIn } from "./apply";
 import { GUIDED_UNITS, type PoolMode } from "./constants";
 import type { HeldBuys } from "./held-buys";
+import type { BuiltPart, RunPlan } from "./ready";
 
 /**
  * Guided build's writes and reads. SERVER-ONLY: it imports the database. The shape is Upgrade this precon's store
@@ -166,6 +167,10 @@ export type GuidedState = {
   /** Held copies L3: the finished run's buys another deck holds (`heldBuysOf`), read beside the run, never stored. Absent
    *  or null: none, or the read failed. */
   heldBuys?: HeldBuys | null;
+  /** Guided polish B6: the deck's parts by source (`readGuidedReady`), read beside a finished run, never stored. Absent or null: not drawn. */
+  built?: BuiltPart[] | null;
+  /** Guided polish B5: the run's game plan with its cards resolved. Absent or null: the reply had none, or the read failed. */
+  plan?: RunPlan | null;
 };
 
 /**

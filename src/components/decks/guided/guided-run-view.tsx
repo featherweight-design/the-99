@@ -13,12 +13,18 @@ import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { GuidedState } from "../../../lib/guided/store";
 import type { StrategyKey } from "../../../lib/strategy/score";
 import { CreditsText } from "../../ui/credits-text";
+import { waiting } from "../../ui/pending-mark";
+import { SteadyLabel } from "../../ui/steady-label";
 import { useSheetDrag } from "../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
 import { useAiSweepRef } from "../../ui/use-ai-sweep";
 import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { StrategyIcon } from "../strategy-icon";
+import { GamePlan } from "../synopsis-stages";
+import type { FindingArt } from "../receipt-modal";
+import type { BuiltPart, RunPlan } from "../../../lib/guided/ready";
+import type { CheckedSynopsis } from "../../../lib/synopsis/types";
 import { useClock } from "../precons/upgrade/wait-view";
 import type { GuidedRun } from "./use-guided-run";
 import { directionShown } from "../../../lib/guided/sheet";
@@ -152,12 +158,69 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 const SUB = "font-mono text-[12px] font-normal text-[color:var(--fg-body)]";
 
-function ResultView({ run }: { run: GuidedState }) {
+const KICK = "font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]";
+/** The bar's ink per source, quiet to loud: what the build added for the strategy is the accent. Open slots are a dashed gap. */
+const PART_INK: Record<BuiltPart["kind"], string> = { foundation: "var(--border-strong)", best: "var(--fg-faint)", guided: "var(--accent)", open: "transparent" };
+
+/** Where the ready deck's cards came from (the create's passes and the run; cards added by hand are not drawn): one bar split by source, then a row per source with its swatch, figure and line. */
+function Built({ parts, strategy }: { parts: BuiltPart[]; strategy: string }) {
+  const b = copy.result.built;
+  // The cards the bar accounts for; open slots are drawn, never counted as cards.
+  const total = parts.reduce((n, p) => (p.kind === "open" ? n : n + p.n), 0);
+  const head = (p: BuiltPart) => p.kind === "foundation" ? b.foundation(p.n) : p.kind === "best" ? b.best(p.n) : p.kind === "guided" ? b.guided(p.n, strategy) : p.n === 1 ? b.openOne : b.open(p.n);
+  const line = (p: BuiltPart) => (p.kind === "foundation" ? b.foundationLine : p.kind === "best" ? b.bestLine : p.kind === "guided" ? b.guidedLine : b.openLine) + (p.buy > 0 ? b.buy(p.buy) : "");
+  return (
+    <section className="flex flex-col gap-[10px] rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px] md:p-[16px]">
+      <div className="flex items-baseline justify-between gap-[12px]">
+        <h3 className={`m-0 font-normal ${KICK}`}>{b.label}</h3>
+        <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{b.total(total)}</span>
+      </div>
+      <div aria-hidden className="flex h-[10px] w-full gap-[2px] overflow-hidden rounded-full">
+        {parts.map((p) => (
+          <span key={p.kind} className="h-full first:rounded-l-full last:rounded-r-full" style={{ flex: `${p.n} 1 0`, background: PART_INK[p.kind], ...(p.kind === "open" ? { outline: "1px dashed var(--border-strong)", outlineOffset: "-1px" } : {}) }} />
+        ))}
+      </div>
+      <ul className="m-0 grid list-none grid-cols-1 gap-[10px] p-0 md:auto-cols-fr md:grid-flow-col md:grid-cols-none md:gap-[14px]">
+        {parts.map((p) => (
+          <li key={p.kind} className="grid grid-cols-[10px_minmax(0,1fr)] items-start gap-x-[10px] gap-y-[2px]">
+            <span aria-hidden className="mt-[5px] h-[10px] w-[10px] rounded-[3px]" style={{ background: PART_INK[p.kind], ...(p.kind === "open" ? { outline: "1px dashed var(--border-strong)", outlineOffset: "-1px" } : {}) }} />
+            <span className="text-[13.5px] font-semibold leading-[1.35] text-[color:var(--fg)]">{head(p)}</span>
+            <span className="col-start-2 font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-muted)]">{line(p)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** How the deck plays (Hugh 2026-12-20: the deck's name, not the strategy's): the Overview's own Game plan (three stages, each led by its card), drawn from the run's plan. */
+function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: string; strategyKey: string }) {
+  const art: FindingArt = new Map(Object.values(plan.cards).map((c) => [c.oracleId, { name: c.name, imageUri: c.imageUri }]));
+  const content = { primer: { strategy: plan.stages }, cards: plan.cards, alternate: null, backup: null } as unknown as CheckedSynopsis;
+  const text = (t: string) => t.replace(/\[\[([^\[\]]+)\]\]/g, "$1");
+  return (
+    <section className="flex flex-col gap-[12px]">
+      <div className="flex items-center gap-[10px]">
+        <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]"><StrategyIcon strategy={strategyKey as StrategyKey} size={18} /></span>
+        <span className="flex min-w-0 flex-col gap-[2px]">
+          <h3 className="m-0 font-sans text-[15px] font-semibold text-[color:var(--fg)]">{copy.result.plays(deckName)}</h3>
+          <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.result.playsLine}</span>
+        </span>
+      </div>
+      <GamePlan content={content} art={art} text={text} basedOn={() => null} alternateBasedOn={null} />
+    </section>
+  );
+}
+
+function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   const p = runPicks(run);
   const short = run.state === "short";
   const buy = run.buyTotalCents ? dollars(run.buyTotalCents) : null;
   const words = wordsOf(run);
   const h = run.heldBuys;
+  // Guided polish T2: `built` from the deck's fill passes, `plan` from the run's own reply (no extra call), read beside a finished run.
+  const built = run.built ?? null;
+  const plan = run.plan ?? null;
   const held = !h || h.decks.length === 0 ? null : h.decks.length === 1 ? copy.result.heldIn(h.count, h.decks[0]) : copy.result.heldAcross(h.count, h.decks.length);
   return (
     <div className="flex flex-col gap-[16px]">
@@ -171,6 +234,8 @@ function ResultView({ run }: { run: GuidedState }) {
       {/* Held copies L3 (H6): the run's buys that another deck holds, named. Under the facts, above the short line. */}
       {held && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{held}</p>}
       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
+      {built && <Built parts={built} strategy={run.strategyLabel} />}
+      {plan && <Plays plan={plan} deckName={deckName} strategyKey={run.strategyKey} />}
     </div>
   );
 }
@@ -211,7 +276,7 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
           <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
             {stage === "wait" && <WaitView run={run} />}
             {stage === "failed" && <FailedView run={run} deckName={deckName} />}
-            {stage === "result" && <ResultView run={run} />}
+            {stage === "result" && <ResultView run={run} deckName={deckName} />}
           </div>
         </div>
         {heldLine && (
@@ -225,7 +290,9 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
         {stage === "failed" && (
           <div className={FOOT}>
             <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
-              <button type="button" onClick={g.retry} disabled={g.starting} aria-busy={g.starting || undefined} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{copy.failed.retry}</button>
+              <button type="button" onClick={() => !g.starting && g.retry()} {...waiting(g.starting)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
+                <SteadyLabel hold={[copy.failed.retry, guidedBuildCopy.sheet.confirm.pressing]}>{g.starting ? guidedBuildCopy.sheet.confirm.pressing : copy.failed.retry}</SteadyLabel>
+              </button>
               <Link href={openHref} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.failed.open}<PendingReporter href={openHref} /></Link>
             </div>
             <div className="flex flex-col gap-[4px] md:order-1 md:min-w-0 md:flex-1">

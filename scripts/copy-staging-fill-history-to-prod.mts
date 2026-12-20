@@ -75,6 +75,12 @@ import { neon, neonConfig, Pool, types } from "@neondatabase/serverless";
 import ws from "ws";
 import { requireEnv } from "./lib/env.mjs";
 
+/** A query parameter for a copied value: an array holding objects (a jsonb column such as fill_passes.cuts) goes as JSON text,
+ *  because node-postgres sends a JS array as a Postgres array literal. Arrays of scalars (text[] columns) and everything else pass as they are. */
+function asParam(v: unknown): unknown {
+  return Array.isArray(v) && v.some((x) => x !== null && typeof x === "object") ? JSON.stringify(v) : v;
+}
+
 neonConfig.webSocketConstructor = ws;
 
 // See copy-staging-decks-to-prod.mts's header: `timestamp without time zone` must never be
@@ -410,7 +416,8 @@ try {
       const values: unknown[] = [];
       const tuples = slice.map((row) => {
         const placeholders = cols.map((c) => {
-          values.push(row[c]);
+          // A jsonb value (fill_passes.cuts: an array of objects) goes as JSON text: node-postgres would send a JS array as a Postgres array literal.
+          values.push(asParam(row[c]));
           return `$${values.length}`;
         });
         return `(${placeholders.join(", ")})`;

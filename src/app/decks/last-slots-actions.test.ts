@@ -516,6 +516,18 @@ describe("undoFillPass", () => {
     ]]);
   });
 
+  it("caps a guided undo's restore at the deck's open slots", async () => {
+    // 1 add + 98 of the player's own: the add comes out, leaving room for 1 of the 10 Forests its swap cut.
+    stub.state.fillPasses = [{ id: passId, deckId: "deck-1", kind: "guided", ordinal: 1, cuts: [{ addId: uuid(1), cutId: uuid(50), quantity: 10, auto: false }] }];
+    stub.state.fillPassMembers = [{ passId, oracleId: uuid(1) }];
+    stub.state.deckCards = [{ oracleId: uuid(1), quantity: 1 }, ...Array.from({ length: 98 }, (_, i) => ({ oracleId: uuid(100 + i), quantity: 1, auto: false }))];
+    const { undoFillPass } = await import("./actions");
+    await undoFillPass("deck-1", passId);
+    expect(stub.state.insertCalls.filter((c) => c.table === "deck_cards").map((c) => c.values)).toEqual([[
+      { deckId: "deck-1", oracleId: uuid(50), quantity: 1, auto: false },
+    ]]);
+  });
+
   it("puts nothing back for a top-off's undo", async () => {
     pass();
     stub.state.fillPassMembers = [{ passId, oracleId: uuid(1) }];

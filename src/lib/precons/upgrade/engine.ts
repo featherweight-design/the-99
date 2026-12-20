@@ -1,7 +1,7 @@
 import type { ModelErrorClass, ModelOutcome } from "../../model/client";
 import { upgradeChargeFor, type UpgradeCharge } from "./charge";
 import { MAX_SWAPS, MIN_SWAPS, REPAIR_MAX_TOKENS, UPGRADE_CALL_DEADLINE_MS, UPGRADE_MAX_TOKENS } from "./constants";
-import { buildRepairPrompt, buildUpgradePrompt, type UpgradeInput, type UpgradeReply } from "./prompt";
+import { buildRepairPrompt, buildUpgradePrompt, planOf, type UpgradeInput, type UpgradeReply } from "./prompt";
 import { buyTotalCents, validateUpgrade, type DeckEntry, type PoolEntry, type UpgradeDrop, type UpgradePair } from "./validate";
 
 /**
@@ -29,6 +29,8 @@ export type UpgradeRunReport = {
   /** The error class of a call that failed: the first (no repair is made, no pairs) or the repair (the first answer's pairs are kept). Read `charge` and `pairs`, not this, to decide what to show. */
   failed: ModelErrorClass | null;
   charge: UpgradeCharge;
+  /** Guided build: the first answer's game plan (`planOf`), null when it had none or the input did not ask. */
+  plan: string[] | null;
 };
 
 export async function runUpgrade(args: {
@@ -54,13 +56,15 @@ export async function runUpgrade(args: {
     const reported = held.drops.filter((d) => v.kept.some((p) => fallen.has(p.addId) && p.position === d.position));
     return { ...v, kept: v.kept.filter((p) => !fallen.has(p.addId)), drops: [...v.drops, ...reported] };
   };
+  let plan: string[] | null = null;
   const done = (pairs: UpgradePair[], drops: UpgradeDrop[], calls: 1 | 2, failed: ModelErrorClass | null, missed = false): UpgradeRunReport => ({
-    pairs, drops, buyTotalCents: buyTotalCents(pairs), calls, failed,
+    pairs, drops, buyTotalCents: buyTotalCents(pairs), calls, failed, plan,
     charge: upgradeChargeFor({ failed: failed !== null && pairs.length === 0, kept: pairs.length, missed }),
   });
 
   const first = await callModel({ stage: "first", ...buildUpgradePrompt(input), maxTokens: UPGRADE_MAX_TOKENS, deadlineMs: UPGRADE_CALL_DEADLINE_MS });
   if (!first.ok) return done([], [], 1, first.errorClass);
+  if (input.plan) plan = planOf(first.value);
   const one = await check(first.value.swaps, []);
   const lacks = reach && one.kept.length > 0 ? await reach(one.kept) : null;
   if (one.kept.length >= MIN_SWAPS && !lacks) return done(one.kept, one.drops, 1, null);
