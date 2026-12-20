@@ -1,0 +1,223 @@
+/**
+ * The guided build as the app runs it, driven from the eval against STAGING, under the cloned eval account only.
+ *
+ * WHY THIS HARNESS WRITES. Every other eval lane reads staging read-only (`../lib/staging.mts`). A guided run cannot be
+ * measured that way: it starts from a deck the create has written, reserves credits on a pending row, and its swaps land
+ * on the deck. Hugh approved the exception on 2026-12-20 ("clone your user on staging"): the writes go to staging, and
+ * only under `EVAL_GUIDED_USER_ID`, an account that exists for the eval (`clone.mts` fills it from his production
+ * account). Two guards stand before any import of `src/db`:
+ *  - the database must report the staging branch, by Neon branch id, not by URL;
+ *  - the eval account's id must carry the `eval_guided_` prefix, so a stray real user id is refused rather than written to.
+ *
+ * Each run's deck is PARKED after it is scored (moved to `EVAL_GUIDED_PARK_USER_ID`), so it stops claiming the eval
+ * account's cards (held copies) for the next case, and stays readable for the review page. Reference decks are parked
+ * the same way for their own case, then handed back.
+ *
+ * Every `src/` import is DYNAMIC and comes after the DATABASE_URL is set, because `src/db` reads it at module scope.
+ */
+import type { GuidedCase } from "./cases.mjs";
+import type { CardFact, Ownership, RunFacts, ScoredRole } from "./score.mjs";
+import type { PoolMode } from "../../../src/lib/guided/constants";
+
+export const STAGING_BRANCH_ID = "br-polished-pond-a6e63y0b";
+export const EVAL_USER_PREFIX = "eval_guided_";
+
+export function assertEvalUser(id: string | undefined, name: string): string {
+  if (!id || !id.startsWith(EVAL_USER_PREFIX)) throw new Error(`eval: ${name} must start with "${EVAL_USER_PREFIX}" (got ${id ? "another id" : "nothing"}); refusing`);
+  return id;
+}
+
+/** One model call's meters, as the eval prices them. */
+export type CallUsage = { model: string; stage: string; inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; usd: number };
+
+export type RunOutcome = {
+  deckId: string;
+  strategy: { key: string; label: string } | null;
+  offered: string[];
+  begin: string;
+  facts: RunFacts | null;
+  calls: CallUsage[];
+};
+
+export async function openGuidedApp(opts: { url: string; userId: string; parkUserId: string }) {
+  const userId = assertEvalUser(opts.userId, "EVAL_GUIDED_USER_ID");
+  const parkUserId = assertEvalUser(opts.parkUserId, "EVAL_GUIDED_PARK_USER_ID");
+  if (userId === parkUserId) throw new Error("eval: the park account must differ from the eval account");
+  // The branch guard runs on its own one-off pool BEFORE `src/db` is imported, since that module opens the app's pool
+  // on whatever DATABASE_URL holds when it loads.
+  {
+    const { Pool, neonConfig } = await import("@neondatabase/serverless");
+    neonConfig.webSocketConstructor = (await import("ws")).default;
+    const probe = new Pool({ connectionString: opts.url });
+    try {
+      const branch = ((await probe.query("select current_setting('neon.branch_id', true) as b")).rows[0] as { b: string | null }).b;
+      if (branch !== STAGING_BRANCH_ID) throw new Error(`eval: connected to branch ${branch ?? "unknown"}, not staging (${STAGING_BRANCH_ID}); refusing`);
+    } finally {
+      await probe.end();
+    }
+  }
+  process.env.DATABASE_URL = opts.url;
+  // The eval account is the model owner, with a daily allowance and a monthly share sized to the eval: a guided run
+  // reserves 2 units, and the owner's default (10 a day) would refuse the plan after five runs. The ledger's hard cap,
+  // not these, is what bounds the spend.
+  process.env.MODEL_OWNER_USER_ID = userId;
+  process.env.MODEL_OWNER_DAILY_ALLOWANCE = "1000";
+  process.env.MODEL_OWNER_MONTHLY_USD = "60";
+  const { db } = await import("../../../src/db/index");
+  const { and, eq, inArray } = await import("drizzle-orm");
+
+  const schema = await import("../../../src/db/schema");
+  const { cards, decks, deckCards, guidedBuilds } = schema;
+  const { buildFillPlan } = await import("../../../src/lib/decks/fill-plan");
+  const { capToBody } = await import("../../../src/lib/decks/fill");
+  const { deckBodySize } = await import("../../../src/lib/decks/deck-size");
+  const { resolveFlagsStrict } = await import("../../../src/lib/flags/snapshot");
+  const { readerStore } = await import("../../../src/lib/stores/preference");
+  const { beginGuided } = await import("../../../src/lib/guided/run");
+  const { guidedStrategies, loadGuidedDeck } = await import("../../../src/lib/guided/inputs");
+  const { noteThemes, noteCallAllowed } = await import("../../../src/lib/guided/note-model");
+  const { callModel } = await import("../../../src/lib/model/client");
+  const { costMicroUsd } = await import("../../../src/lib/model/prices");
+  const { UPGRADE_MODEL } = await import("../../../src/lib/precons/upgrade/constants");
+  const { upgradeReplySchema } = await import("../../../src/lib/precons/upgrade/prompt");
+  const { readPool } = await import("../../../src/lib/precons/upgrade/load");
+  const { loadDeckProfile } = await import("../../../src/lib/profile/load");
+  const { loadAvailability } = await import("../../../src/lib/decks/availability-query");
+  const { cheapestNow, loadPrices } = await import("../../../src/lib/decks/price-query");
+  type UpgradeCallModel = import("../../../src/lib/precons/upgrade/engine").UpgradeCallModel;
+  type ModelUsage = import("../../../src/lib/model/client").ModelUsage;
+
+  const env = await resolveFlagsStrict(userId);
+  const store = await readerStore(userId, env);
+  const usd = (model: string, u: ModelUsage) => costMicroUsd(model, u) / 1_000_000;
+
+  async function commanderRow(name: string) {
+    const [row] = await db.select().from(cards).where(and(eq(cards.name, name), eq(cards.commanderLegal, true)));
+    if (!row) throw new Error(`eval: no commander-legal card named "${name}" on staging`);
+    return row;
+  }
+
+  /** The create's free fill, as `createDeck` writes it for a guided build (no Help me choose answers, no selection). */
+  async function createFilled(c: GuidedCase, mode: PoolMode): Promise<string> {
+    const heads = [await commanderRow(c.commander), ...(c.partner ? [await commanderRow(c.partner)] : [])];
+    const plan = await buildFillPlan(userId, heads.map((h) => ({ oracleId: h.oracleId, name: h.name, colorIdentity: h.colorIdentity, manaCost: h.manaCost })), new Set(), {
+      selected: [], env, store,
+      ...(mode === "owned" ? { pool: "sleeveable" as const, failClosed: true } : {}),
+    });
+    return db.transaction(async (tx) => {
+      const [deck] = await tx.insert(decks).values({
+        userId, name: `eval ${c.id} ${mode}`, commanderOracleId: heads[0].oracleId, partnerOracleId: heads[1]?.oracleId ?? null, filled: true,
+      }).returning({ id: decks.id });
+      const rows = capToBody(plan.rows.map((r) => ({ deckId: deck.id, oracleId: r.oracleId, quantity: r.quantity, auto: true })), deckBodySize(heads.length > 1));
+      if (rows.length > 0) await tx.insert(deckCards).values(rows).onConflictDoNothing();
+      return deck.id;
+    });
+  }
+
+  /** Moves a deck to the park account: it stops claiming the eval account's cards and stays readable. */
+  async function park(deckId: string): Promise<void> {
+    await db.update(decks).set({ userId: parkUserId }).where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
+  }
+
+  /**
+   * Every deck of that name parked for its case (names are not unique); returns their ids so `unpark` can hand them
+   * back. The ids are also printed, so a run killed between the two can be restored by hand.
+   */
+  async function parkReference(name: string): Promise<string[]> {
+    const rows = await db.update(decks).set({ userId: parkUserId }).where(and(eq(decks.userId, userId), eq(decks.name, name))).returning({ id: decks.id });
+    if (rows.length > 0) console.log(`  parked reference "${name}": ${rows.map((r) => r.id).join(", ")}`);
+    return rows.map((r) => r.id);
+  }
+  async function unpark(deckIds: readonly string[]): Promise<void> {
+    if (deckIds.length > 0) await db.update(decks).set({ userId }).where(and(inArray(decks.id, [...deckIds]), eq(decks.userId, parkUserId)));
+  }
+
+  /** The finished deck's facts, scored from the deck's own vantage after the run. */
+  async function factsOf(deckId: string, c: GuidedCase, mode: PoolMode, budgetCents: number | null, before: Set<string>, latencyMs: number, calls: CallUsage[]): Promise<RunFacts | null> {
+    const deck = await loadGuidedDeck(userId, deckId);
+    const profile = await loadDeckProfile(deckId, userId, env);
+    if (!deck || !profile) return null;
+    const [run] = await db.select().from(guidedBuilds).where(eq(guidedBuilds.deckId, deckId));
+    const ids = deck.lines.map((l) => l.oracleId);
+    const [seen, prices, support, rows] = await Promise.all([
+      loadAvailability(userId, { oracleIds: ids, excludeDeckId: deckId }),
+      loadPrices(ids, [], [], store),
+      readPool(deck.commanderIds, [], false),
+      db.select({ oracleId: cards.oracleId, gameChanger: cards.gameChanger }).from(cards).where(inArray(cards.oracleId, ids)),
+    ]);
+    const roleOf = new Map<string, ScoredRole[]>();
+    for (const role of ["ramp", "draw", "removal", "wipes"] as const) for (const r of profile.roles.cards[role] ?? []) roleOf.set(r.oracleId, [...(roleOf.get(r.oracleId) ?? []), role]);
+    const banned = new Set(profile.legality.banned.map((r) => r.oracleId));
+    const off = new Set(profile.legality.identityViolations.map((r) => r.oracleId));
+    const inSupport = new Set(support.map((r) => r.oracleId));
+    const gc = new Map(rows.map((r) => [r.oracleId, r.gameChanger === true] as const));
+    // From the deck's own vantage `free` is the surplus AFTER this deck's own ask, so a card the deck holds is covered
+    // by the collection when `free >= 0`, and a shortfall (`free < 0`) is a copy to buy: a held copy when the player owns
+    // one that another deck holds, a plain buy when they own none.
+    const ownership = (id: string): Ownership => {
+      const a = seen.get(id);
+      if (!a || a.owned <= 0) return "buy";
+      return a.free >= 0 ? "spare" : "held";
+    };
+    const factCards: CardFact[] = deck.lines.map((l) => ({
+      oracleId: l.oracleId, name: l.name, quantity: l.quantity, isCommander: l.isCommander,
+      isLand: /\bLand\b/.test(l.typeLine.split("//")[0]), roles: roleOf.get(l.oracleId) ?? [],
+      gameChanger: gc.get(l.oracleId) ?? false, banned: banned.has(l.oracleId), offIdentity: off.has(l.oracleId),
+      inSupport: inSupport.has(l.oracleId), cents: cheapestNow(prices, l.oracleId),
+      // A basic is never bought: the collection's basics are not tracked, and every player has them.
+      ownership: /\bBasic\b/.test(l.typeLine) ? "spare" : ownership(l.oracleId),
+      fromRun: !before.has(l.oracleId),
+    }));
+    return {
+      mode, budgetCents, bracketTarget: c.bracket, bracketAfter: run?.bracketAfter ?? null,
+      roleTargets: profile.skeleton.roleTargets.targets, shownBuyCents: run?.buyTotalCents ?? null, cards: factCards,
+      status: run?.status ?? "not_started", swaps: run?.pairs.length ?? 0, latencyMs, costUsd: calls.reduce((n, x) => n + x.usd, 0),
+    };
+  }
+
+  /** One run, end to end: the fill, the strategy pick, the guided run (awaited, as `after()` would run it), the facts. */
+  async function runOne(c: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[]): Promise<RunOutcome> {
+    const deckId = await createFilled(c, mode);
+    // Parked whatever happens below: a deck left on the eval account would claim its cards for every later case.
+    try {
+      return await runOnDeck(deckId, c, mode, withWords, budgetCents, calls);
+    } finally {
+      await park(deckId);
+    }
+  }
+
+  async function runOnDeck(deckId: string, c: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[]): Promise<RunOutcome> {
+    const deck = await loadGuidedDeck(userId, deckId);
+    if (!deck) return { deckId, strategy: null, offered: [], begin: "notFound", facts: null, calls };
+    const before = new Set(deck.lines.map((l) => l.oracleId));
+    const strategies = await guidedStrategies(userId, deck.commanderIds, deck.lines);
+    const hint = c.strategyHint.toLowerCase();
+    const pick = (hint === "" ? undefined : strategies.find((s) => s.key.toLowerCase().includes(hint) || s.label.toLowerCase().includes(hint))) ?? strategies[0];
+    const offered = strategies.map((s) => s.label);
+    if (!pick) return { deckId, strategy: null, offered, begin: "noStrategy", facts: null, calls };
+    const call: UpgradeCallModel = async (req) => {
+      const out = await callModel({ model: UPGRADE_MODEL, system: req.system, user: req.user, maxTokens: req.maxTokens, schema: upgradeReplySchema, deadlineMs: req.deadlineMs });
+      if (out.usage) calls.push({ model: UPGRADE_MODEL, stage: req.stage, ...out.usage, usd: usd(UPGRADE_MODEL, out.usage) });
+      return out;
+    };
+    const budget = mode === "budget" ? budgetCents : null;
+    const started = Date.now();
+    const begun = await beginGuided(userId, deckId, {
+      strategyKey: pick.key, bracket: c.bracket, poolMode: mode, budgetCents: budget, kept: [],
+      direction: withWords ? c.words ?? null : null,
+    }, env, {
+      call,
+      notes: async (uid, note, e, now) => {
+        const out = await noteThemes(note, { allowed: await noteCallAllowed(uid, e, now) });
+        if (out.billed) calls.push({ model: out.billed.model, stage: "note_themes", ...out.billed.usage, usd: usd(out.billed.model, out.billed.usage) });
+        return out;
+      },
+    });
+    if (!begun.ok) return { deckId, strategy: { key: pick.key, label: pick.label }, offered, begin: begun.reason, facts: await factsOf(deckId, c, mode, budget, before, 0, calls), calls };
+    await begun.run();
+    const latencyMs = Date.now() - started;
+    return { deckId, strategy: { key: pick.key, label: pick.label }, offered, begin: "started", facts: await factsOf(deckId, c, mode, budget, before, latencyMs, calls), calls };
+  }
+
+  return { userId, runOne, parkReference, unpark, close: async () => { await (db.$client as unknown as { end(): Promise<void> }).end(); } };
+}

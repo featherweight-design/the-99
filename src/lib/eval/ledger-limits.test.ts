@@ -19,6 +19,7 @@ describe("LEDGER_LIMITS", () => {
       "ledger-tuning-v2-refund.jsonl": { hardCapUsd: 5, askAtUsd: null },
       "ledger-overview-stages.jsonl": { hardCapUsd: 5, askAtUsd: 1.5 },
       "ledger-landing-demo.jsonl": { hardCapUsd: 10, askAtUsd: null },
+      "ledger-guided-v2.jsonl": { hardCapUsd: 60, askAtUsd: null },
     });
   });
 
