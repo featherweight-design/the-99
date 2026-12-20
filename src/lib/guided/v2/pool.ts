@@ -81,7 +81,7 @@ function offered(mode: PoolMode, source: Source, cents: number | null): boolean 
 
 const byRank = (a: DraftPoolCard, b: DraftPoolCard) =>
   Number(b.keep) - Number(a.keep) || Number(b.theme) - Number(a.theme) || (b.inclusion ?? -1) - (a.inclusion ?? -1)
-  // Past the commander's index, the cards played most anywhere first, so an owned card the index skips is never ranked by its name.
+  // Past the commander's index, the cards played most anywhere first; only cards EDHREC has not ranked at all fall back to name.
   || (a.edhrecRank ?? Number.MAX_SAFE_INTEGER) - (b.edhrecRank ?? Number.MAX_SAFE_INTEGER) || a.name.localeCompare(b.name);
 
 /**

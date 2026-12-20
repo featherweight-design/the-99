@@ -32,7 +32,8 @@ async function readOwnedCards(userId: string, commanderIds: readonly string[], h
     .where(and(
       eq(cards.commanderLegal, true),
       identity.length > 0 ? arrayContained(cards.colorIdentity, [...identity]) : sql`${cards.colorIdentity} = '{}'`,
-      held.length > 0 ? notInArray(cards.oracleId, [...held]) : undefined,
+      // The deck's cards and every card already read are left out in SQL, so the row cap is spent on cards the index skips.
+      notInArray(cards.oracleId, [...new Set([...held, ...have.map((r) => r.oracleId)])]),
       noGc ? sql`${cards.gameChanger} is not true` : undefined,
       sql`split_part(${cards.typeLine}, ' // ', 1) !~ '\\yBasic\\y'`,
       inArray(cards.oracleId, db.select({ id: collectionItems.oracleId }).from(collectionItems).where(and(eq(collectionItems.userId, userId), gt(collectionItems.quantity, 0)))),
@@ -40,8 +41,7 @@ async function readOwnedCards(userId: string, commanderIds: readonly string[], h
     .groupBy(cards.oracleId)
     .orderBy(sql`max(${commanderSupportCards.inclusion}) desc nulls last`, sql`${cards.edhrecRank} asc nulls last`, cards.name)
     .limit(OWNED_READ_MAX);
-  const seen = new Set(have.map((r) => r.oracleId));
-  return rows.filter((r) => !seen.has(r.oracleId)).map((r) => ({ ...r, gameChanger: r.gameChanger === true, theme: false }));
+  return rows.map((r) => ({ ...r, gameChanger: r.gameChanger === true, theme: false }));
 }
 
 /**
