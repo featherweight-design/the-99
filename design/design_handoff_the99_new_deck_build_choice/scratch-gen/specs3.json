@@ -1,0 +1,4 @@
+[
+{"id":"d-guided","w":1300,"h":900,"fix":{},"click":["#picker-deck-name"],"type":"Elf army","post":"document.querySelector('aside label:has(input[value=guided]), label:has(input[value=guided])').click()"},
+{"id":"d-empty","w":1300,"h":900,"fix":{},"click":["#picker-deck-name"],"type":"Elf army","post":"document.querySelector('label:has(input[value=empty])').click()"}
+]
