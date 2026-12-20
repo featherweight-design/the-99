@@ -190,6 +190,12 @@ export const RATE_RULES = {
    * minute per admin, ENFORCED. An honest submit is a batch of edits sent once; the editor holds the rest in the tray.
    */
   "copy-edit-submit": { limit: 1, windowMs: 60_000 },
+  /**
+   * The guided build's read-back chips (`src/lib/words/read.ts`), per player a UTC day, ENFORCED. Free to the player but one small
+   * model call each, made when the words change and the player moves on: an honest player reads a few times a build, so 40 a day
+   * leaves room for several builds and bounds a scripted loop. Over the limit the words draw no chips and still reach the build.
+   */
+  "words-read": { limit: 40, windowMs: 86_400_000 },
 } as const satisfies Record<string, RateRule>;
 
 export type RateBucket = keyof typeof RATE_RULES;
