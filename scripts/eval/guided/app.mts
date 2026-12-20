@@ -213,20 +213,15 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   }
 
   /**
-   * The words' chips, read once per case and shared by its modes (the same words read the same way, and each read is paid).
-   * The eval skips the player's daily read cap: the ledger bounds the spend. A read that fails runs on with no chips, as the
-   * sheet would.
+   * The words' chips, read on every with-words run as the sheet reads them for every create, so each run carries the read's
+   * time and cost as v1 carries its note call. The eval skips the player's daily read cap: the ledger bounds the spend. A
+   * read that fails runs on with no chips, as the sheet would.
    */
-  const chipsByCase = new Map<string, WordsChip[]>();
   async function chipsFor(c: GuidedCase, commanderIds: readonly string[], calls: CallUsage[]): Promise<WordsChip[]> {
-    const have = chipsByCase.get(c.id);
-    if (have) return have;
     const out = await readWords(userId, c.words ?? "", commanderIds, { allowed: true, limit: async () => null });
     if (out.billed) calls.push({ model: out.billed.model, stage: "words_read", ...out.billed.usage, usd: usd(out.billed.model, out.billed.usage) });
-    const chips = out.ok ? out.read.chips : [];
     if (!out.ok) console.log(`  words read for ${c.id}: ${out.reason}`);
-    chipsByCase.set(c.id, chips);
-    return chips;
+    return out.ok ? out.read.chips : [];
   }
 
   async function runOnDeck(deckId: string, asked: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[], raiseBracket: boolean, v2: V2Arm | null): Promise<RunOutcome> {
@@ -255,8 +250,8 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
     const budget = mode === "budget" ? budgetCents : null;
     if (v2) {
       const words = withWords ? c.words ?? null : null;
-      const chips = words ? await chipsFor(c, deck.commanderIds, calls) : [];
       const started = Date.now();
+      const chips = words ? await chipsFor(c, deck.commanderIds, calls) : [];
       const begun = await beginGuidedV2(userId, deckId, { strategyKey: pick.key, bracket: c.bracket, poolMode: mode, budgetCents: budget, kept: [], direction: words }, chips, env, { models: v2 });
       const base = { deckId, strategy: { key: pick.key, label: pick.label }, offered, ...lift, calls };
       if (!begun.ok) return { ...base, begin: begun.reason, facts: await factsOf(deckId, c, mode, withWords, budget, before, 0, calls) };
