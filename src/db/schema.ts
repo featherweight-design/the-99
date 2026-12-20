@@ -1325,9 +1325,12 @@ export const deckVersionCards = pgTable("deck_version_cards", {
   index("deck_version_cards_oracle_idx").on(t.oracleId),
 ]);
 
+/** One swap a guided pass applied (guided polish B3): the add, the cut, and the cut's row before the swap. */
+export type GuidedCut = { addId: string; cutId: string; quantity: number; auto: boolean };
+
 /**
- * One act of the app putting cards into a deck: the build's seed fill, or one
- * top-off the player committed from the last-31 list.
+ * One act of the app putting cards into a deck: the build's seed fill, its residual
+ * top-off, a top-off the player committed from the last-N list, or a guided run's swaps.
  *
  * The record is immutable. Nothing updates or deletes a pass or its cards —
  * not the keep controls, not the sweep, not an undo — because it records that
@@ -1338,7 +1341,7 @@ export const deckVersionCards = pgTable("deck_version_cards", {
 export const fillPasses = pgTable("fill_passes", {
   id: uuid("id").primaryKey().defaultRandom(),
   deckId: uuid("deck_id").notNull().references(() => decks.id, { onDelete: "cascade" }),
-  kind: text("kind").notNull(),                       // 'seed' | 'top_off'
+  kind: text("kind").notNull(),                       // 'seed' | 'top_off' | 'guided'
   // Stable per deck AND per kind, so a label is read straight off the row: the
   // seed is ordinal 1 of its kind, and "top-off 3" keeps its name after
   // "top-off 1" is undone. Never recomputed — a label derived from a position
@@ -1349,8 +1352,17 @@ export const fillPasses = pgTable("fill_passes", {
   // afterwards, because the deck has been written to since.
   openSlots: integer("open_slots").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Who placed it (migration 0311, guided polish B1): 'create' for the seed and the residual
+  // top-off (`best fits`) the create writes, 'player' for a Choose the last N pass. Null on a guided pass.
+  origin: text("origin"),
+  // A 'guided' pass's strategy (B4), copied from its run so the line needs no join and the row copies alone.
+  strategyLabel: text("strategy_label"),
+  // A 'guided' pass's swaps as applied (B3): each add, the card it replaced, and that card's row as it stood
+  // (quantity, auto), so Undo these puts back exactly what the run took out.
+  cuts: jsonb("cuts").$type<GuidedCut[]>(),
 }, (t) => [
-  check("fill_passes_kind_check", sql`${t.kind} in ('seed', 'top_off')`),
+  check("fill_passes_kind_check", sql`${t.kind} in ('seed', 'top_off', 'guided')`),
+  check("fill_passes_origin_check", sql`${t.origin} is null or ${t.origin} in ('create', 'player')`),
   unique("fill_passes_deck_kind_ordinal_key").on(t.deckId, t.kind, t.ordinal),
   index("fill_passes_deck_idx").on(t.deckId),
 ]);
@@ -4360,6 +4372,8 @@ export const guidedBuilds = pgTable("guided_builds", {
   direction: text("direction"),
   /** When this run's Overview was claimed (migration 0234). No longer written (Hugh, 2026-11-21): neither run writes an Overview. Kept so the column and its history stay. */
   overviewAt: timestamp("overview_at"),
+  /** How the deck plays, the run's own reply (migration 0311, guided polish B5): early, mid, close, cards as `[[Name]]`. Null when the reply had none. */
+  plan: jsonb("plan").$type<string[]>(),
 }, (t) => [
   check("guided_builds_status_check", sql`${t.status} in ('pending', 'done', 'failed')`),
   check("guided_builds_pool_mode_check", sql`${t.poolMode} in ('owned', 'cap', 'budget')`),

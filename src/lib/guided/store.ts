@@ -92,7 +92,7 @@ export async function startGuided(userId: string, deckId: string, params: Guided
 }
 
 export type GuidedOutcomeWrite =
-  | { status: "done"; pairs: StoredPair[]; drops: UpgradeDrop[]; buyTotalCents: number; bracketBefore: number | null; bracketAfter: number | null; calls: 1 | 2; refunded: boolean; errorClass?: string }
+  | { status: "done"; pairs: StoredPair[]; drops: UpgradeDrop[]; buyTotalCents: number; bracketBefore: number | null; bracketAfter: number | null; calls: 1 | 2; refunded: boolean; errorClass?: string; plan?: string[] | null }
   | { status: "failed"; errorClass: string };
 
 /**
@@ -109,13 +109,14 @@ export async function finishGuided(handle: GuidedHandle, write: GuidedOutcomeWri
           ? {
             status: "done", refunded: wantRefund, pairs: write.pairs, drops: write.drops, buyTotalCents: write.buyTotalCents,
             bracketBefore: write.bracketBefore, bracketAfter: write.bracketAfter, calls: write.calls, errorClass: write.errorClass ?? null, finishedAt: now,
+            plan: write.plan ?? null,
           }
           : { status: "failed", errorClass: write.errorClass, refunded: wantRefund, finishedAt: now })
         .where(and(eq(guidedBuilds.id, handle.runId), eq(guidedBuilds.status, "pending")))
-        .returning({ id: guidedBuilds.id, userId: guidedBuilds.userId, deckId: guidedBuilds.deckId });
+        .returning({ id: guidedBuilds.id, userId: guidedBuilds.userId, deckId: guidedBuilds.deckId, strategyLabel: guidedBuilds.strategyLabel });
       if (written.length === 0) throw new RunSupersededError();
       // A done run's swaps land on the deck with its outcome (a short run's found cards stay, G6); a failed run changes nothing.
-      if (write.status === "done") await applyGuidedPairsIn(tx, written[0].userId, written[0].deckId, write.pairs);
+      if (write.status === "done") await applyGuidedPairsIn(tx, written[0].userId, written[0].deckId, write.pairs, written[0].strategyLabel);
       const settled = await settleModelCall(tx, handle.callId, wantRefund ? "refunded" : "spent", billed, now, wantRefund ? (write.status === "failed" ? "failed" : "nothing_valid") : null);
       // A spend the ledger turned into a refund (`late_success`: the reservation outlived its window) is not a kept charge, so the row says so.
       if (!wantRefund && settled === "refunded") await tx.update(guidedBuilds).set({ refunded: true }).where(eq(guidedBuilds.id, handle.runId));

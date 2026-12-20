@@ -708,6 +708,8 @@ describe("createDeck — filled baseline", () => {
       .filter((c) => c.table === "fill_passes")
       .map((c) => c.values as Record<string, unknown>);
     expect(passes.map((p) => p.kind)).toEqual(["seed", "top_off"]);
+    // Both are the create's (guided polish B1): the residual reads as Best fits, never as the player's pick.
+    expect(passes.map((p) => p.origin)).toEqual(["create", "create"]);
     // Each is ordinal 1 OF ITS OWN KIND — `recordFillPass` counts per deck and per kind, so
     // the residual is "top-off 1" and a later hand top-off is 2.
     expect(passes.every((p) => p.ordinal === 1)).toBe(true);

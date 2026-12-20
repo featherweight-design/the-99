@@ -44,6 +44,7 @@ function makePass(
     id,
     kind: opts.kind ?? "top_off",
     ordinal: opts.ordinal ?? 1,
+    number: opts.number ?? opts.ordinal ?? 1,
     createdAt: new Date("2026-01-01"),
     live: opts.live ?? oracleIds.length,
     kept: opts.kept ?? 0,
@@ -114,7 +115,7 @@ describe("ProvenanceLedger", () => {
       [makeCard("a", { auto: true, owned: false }), makeCard("b", { auto: true })],
       [makePass("p1", { oracleIds: ["a", "b"], openSlots: 5 })],
     );
-    expect(sentences()).toContain(`${ledger.lead("2", "2")}: ${ledger.passLine("5", "1")}`);
+    expect(sentences()).toContain(`${ledger.lead("2")}: ${ledger.passLine("5", "1")}`);
   });
 
   it("counts copies, not cards, in a stacked pass's buy figure", () => {
@@ -128,7 +129,7 @@ describe("ProvenanceLedger", () => {
         liveCards: [{ oracleId: "a", quantity: 4 }],
       })],
     );
-    expect(sentences()).toContain(`${ledger.lead("4", "4")}: ${ledger.passLine("5", "4")}`);
+    expect(sentences()).toContain(`${ledger.lead("4")}: ${ledger.passLine("5", "4")}`);
   });
 
   it("drops the buy clause when the pass bought nothing", () => {
@@ -136,17 +137,17 @@ describe("ProvenanceLedger", () => {
       [makeCard("a", { auto: true }), makeCard("b", { auto: true })],
       [makePass("p1", { oracleIds: ["a", "b"], openSlots: 5 })],
     );
-    expect(sentences()).toContain(`${ledger.lead("2", "2")}: ${ledger.passLineNoBuy("5")}`);
+    expect(sentences()).toContain(`${ledger.lead("2")}: ${ledger.passLineNoBuy("5")}`);
   });
 
-  it("states the recount instead of the base sentence once cards have moved", () => {
+  it("counts down to the cards still here once cards have moved, with no recount clause", () => {
     mount(
       [makeCard("a", { auto: true })],
       [makePass("p1", { oracleIds: ["a"], live: 1, kept: 1, removed: 1 })],
     );
-    // Two figures: 3 placed, 1 still here, then the quiet clause in place of the description.
-    expect(sentences()).toContain(`${ledger.lead("3", "1")} · ${ledger.passRecountedBoth("1", "1")}`);
-    expect(sentences().join(" ")).not.toContain("you chose them from the last");
+    // One figure: the 1 still here, then the pass's own sentence (R1b: no "removed since" recount).
+    expect(sentences().some((s) => s.startsWith(`${ledger.lead("1")}: `))).toBe(true);
+    expect(sentences().join(" ")).not.toContain("removed since");
   });
 
   it("states a fully undone pass as a quiet line with no Show and no Undo", () => {
@@ -186,9 +187,10 @@ describe("ProvenanceLedger", () => {
       makePass("p2", { ordinal: 2, oracleIds: [], live: 0, removed: 9, liveCards: [] }),
     ]);
     const here = sentences()
-      .map((t) => /(\d+) still here|all (\d+) still here/.exec(t))
+      // R2: each line leads with its one still-here figure, "N cards:" (a line with none says "none still here").
+      .map((t) => /^(\d+) cards?:/.exec(t))
       .filter((m): m is RegExpExecArray => m != null)
-      .reduce((n, m) => n + Number(m[1] ?? m[2]), 0);
+      .reduce((n, m) => n + Number(m[1]), 0);
     expect(screen.getByText(ledger.header("8"))).toBeInTheDocument();
     expect(here).toBe(8);
   });

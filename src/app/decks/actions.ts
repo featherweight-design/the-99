@@ -61,7 +61,7 @@ import { isCreateBuildKind, type CreateBuildKind } from "../../lib/decks/build-k
 import { beginGuided, type GuidedPicks } from "../../lib/guided/run";
 import { landingAfterCreate } from "../../lib/guided/sheet";
 import { preconUpgradeEnabled } from "../../lib/precons/upgrade/flag";
-import { recordFillPass, summariseFillPasses, type FillPassKind } from "../../lib/decks/fill-passes";
+import { recordFillPass, summariseFillPasses, type FillPassKind, type FillPassRow } from "../../lib/decks/fill-passes";
 import { synergyCopy } from "../../lib/copy/synergy-discovery";
 import { GAME_AXIS_KEYS, isGameAxisKey, type GameAxisKey } from "../../lib/decks/game-axes";
 import { gameLogCopy } from "../../lib/copy/game-log";
@@ -338,13 +338,13 @@ export async function createDeck(
 
         // openSlots is the whole body because the deck did not exist a statement ago.
         await recordFillPass(tx, {
-          deckId: deck.id, kind: "seed", openSlots: bodySize,
+          deckId: deck.id, kind: "seed", origin: "create", openSlots: bodySize,
           rows: foundation.map((r) => ({ oracleId: r.oracleId, quantity: r.quantity })),
         });
         // Its own openSlots: what was left once the foundation was down, which is what the
         // ledger line means by the slots this pass was offered.
         await recordFillPass(tx, {
-          deckId: deck.id, kind: "top_off",
+          deckId: deck.id, kind: "top_off", origin: "create",
           openSlots: bodySize - foundation.reduce((n, r) => n + r.quantity, 0),
           rows: residual.map((r) => ({ oracleId: r.oracleId, quantity: r.quantity })),
         });
@@ -666,11 +666,11 @@ export async function fillDeck(deckId: string): Promise<void> {
       const retryFoundation = rows.filter((r) => !retryResidualIds.has(r.oracleId));
       const retryResidual = rows.filter((r) => retryResidualIds.has(r.oracleId));
       await recordFillPass(tx, {
-        deckId, kind: "seed", openSlots: deckBodySize(hasPartner),
+        deckId, kind: "seed", origin: "create", openSlots: deckBodySize(hasPartner),
         rows: retryFoundation.map((r) => ({ oracleId: r.oracleId, quantity: r.quantity })),
       });
       await recordFillPass(tx, {
-        deckId, kind: "top_off",
+        deckId, kind: "top_off", origin: "create",
         openSlots: deckBodySize(hasPartner)
           - retryFoundation.reduce((n, r) => n + r.quantity, 0),
         rows: retryResidual.map((r) => ({ oracleId: r.oracleId, quantity: r.quantity })),
@@ -961,7 +961,7 @@ async function runTopOff(deckId: string, oracleIds: string[]) {
     // Only the rows that landed. A pass claiming a card it did not place would
     // offer to undo one the player put there themselves.
     const passId = await recordFillPass(tx, {
-      deckId, kind: "top_off", openSlots: bodySize - built,
+      deckId, kind: "top_off", origin: "player", openSlots: bodySize - built,
       rows: landed.map((oracleId) => ({ oracleId, quantity: 1 })),
     });
     // The INSERT's own result, not `landed`. `landed` is computed from the read
@@ -1078,6 +1078,8 @@ export async function undoFillPass(
       ordinal: fillPasses.ordinal,
       openSlots: fillPasses.openSlots,
       createdAt: fillPasses.createdAt,
+      origin: fillPasses.origin,
+      cuts: fillPasses.cuts,
     }).from(fillPasses).where(eq(fillPasses.deckId, deckId));
 
     // A pass id from another deck is simply unknown here, never a licence to
@@ -1107,7 +1109,7 @@ export async function undoFillPass(
     ]);
 
     const summary = summariseFillPasses({
-      passes: passes.map((p) => ({ ...p, kind: p.kind as FillPassKind })),
+      passes: passes.map((p) => ({ ...p, kind: p.kind as FillPassKind, origin: p.origin as FillPassRow["origin"] })),
       members,
       deckCards: rows,
     }).find((s) => s.id === passId);
@@ -1141,6 +1143,8 @@ export async function undoFillPass(
     // between the read above and these writes turns one of them into a no-op —
     // and the announcement has to say one card when one came out.
     let removedCards = 0;
+    // Which cards came out whole or in part: a guided pass puts back the cut each one replaced (B3).
+    const removedIds = new Set<string>();
     for (const row of rows) {
       if (!live.has(row.oracleId)) continue;
       const held = placed.get(row.oracleId) ?? 0;
@@ -1171,7 +1175,7 @@ export async function undoFillPass(
             notLiveLocked(),
           ))
           .returning({ oracleId: deckCards.oracleId });
-        if (decremented.length > 0) removedCards += held;
+        if (decremented.length > 0) { removedCards += held; removedIds.add(row.oracleId); }
         else forDeletion(held, row.oracleId);
       } else {
         forDeletion(held, row.oracleId);
@@ -1191,11 +1195,30 @@ export async function undoFillPass(
         lte(deckCards.quantity, held),
         inArray(deckCards.oracleId, oracleIds),
         notLiveLocked(),
-      )).returning({ quantity: deckCards.quantity });
+      )).returning({ oracleId: deckCards.oracleId, quantity: deckCards.quantity });
       removedCards += deleted.reduce((n, r) => n + r.quantity, 0);
+      for (const r of deleted) removedIds.add(r.oracleId);
       if (deleted.length > 0) {
         await pruneOrphanProxies(tx, deckId);
         await pruneOrphanLocks(tx, deckId);
+      }
+    }
+
+    // Guided polish B3: undoing a guided pass puts back the card each removed add replaced, from the cuts the pass
+    // recorded as applied, at the quantity and auto flag they held before the run, so the deck keeps its size. A cut
+    // already back in the deck stays as it is.
+    if (pass.kind === "guided" && removedIds.size > 0) {
+      const inDeck = new Set(rows.filter((r) => !removedIds.has(r.oracleId)).map((r) => r.oracleId));
+      const restore = new Map<string, { quantity: number; auto: boolean }>();
+      for (const c of pass.cuts ?? []) {
+        if (removedIds.has(c.addId) && !inDeck.has(c.cutId) && !restore.has(c.cutId)) {
+          restore.set(c.cutId, { quantity: c.quantity, auto: c.auto });
+        }
+      }
+      if (restore.size > 0) {
+        await tx.insert(deckCards)
+          .values([...restore].map(([oracleId, r]) => ({ deckId, oracleId, quantity: r.quantity, auto: r.auto })))
+          .onConflictDoNothing();
       }
     }
 

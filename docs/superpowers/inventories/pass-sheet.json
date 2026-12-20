@@ -26,12 +26,12 @@
     },
     {
       "id": "sheet-seed",
-      "label": "/decks/[id], Show these N on the seed: eyebrow The seed",
+      "label": "/decks/[id], Show these N on the seed: eyebrow Foundation",
       "view": "src/components/decks/pass-sheet.tsx",
       "steps": [
         { "goto": "/decks/0d0e0000-0000-4000-8000-000000000003", "wait": "section[aria-label^='Before']", "settle": 3000 },
         { "clickRole": "button", "name": "^Where these" },
-        { "clickRole": "button", "name": "from the seed$" },
+        { "clickRole": "button", "name": "from foundation$" },
         { "wait": "[role=dialog][aria-modal=true]", "settle": 1500 }
       ]
     },

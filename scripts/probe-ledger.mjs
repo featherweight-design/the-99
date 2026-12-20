@@ -109,7 +109,7 @@ async function walk(page, width) {
   const seedLine = await page.locator("text=the roles and the mana base").count();
   const reversal = await page.locator("text=the sweep reverses it").count();
   console.log(`[${w}] seed line: ${seedLine > 0} · sweep named as its reversal: ${reversal > 0}`);
-  const seedUndo = await page.getByRole("button", { name: /Undo the .* from the seed/ }).count();
+  const seedUndo = await page.getByRole("button", { name: /Undo the .* from foundation/ }).count();
   console.log(`[${w}] seed offers no undo of its own: ${seedUndo === 0}`);
 
   // Commit a top-off pass, so the ledger has a second line with a real undo.
@@ -130,8 +130,8 @@ async function walk(page, width) {
   await shot(page, `${w}-3-marked`);
   await sheet.getByRole("button", { name: "Done" }).click();
 
-  // The recount. A keep clears the auto flag, so the pass's line stops claiming
-  // that card and states what became of it instead. Forced in the database so
+  // The count-down. A keep clears the auto flag, so the pass's line stops claiming
+  // that card: its one figure counts down, and no recount clause shows while cards are left (R2). Forced in the database so
   // the count is known rather than whichever row a click happened to land on.
   await sql`
     update deck_cards set auto = false
@@ -142,7 +142,7 @@ async function walk(page, width) {
           where fp.deck_id = ${DECK} and fp.kind = 'top_off'
           order by fpc.oracle_id limit 1)`;
   await openDeck(page);
-  console.log(`[${w}] recount after a keep: ${(await page.locator("text=/1 now yours/").count()) > 0}`);
+  console.log(`[${w}] counts down after a keep, no recount clause: ${(await page.locator("text=/now yours/").count()) === 0}`);
   await shot(page, `${w}-3b-recounted`);
 
   // Forced failure: kill the undo's POST. The line stays, the control comes

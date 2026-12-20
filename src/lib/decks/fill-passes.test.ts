@@ -32,6 +32,70 @@ const kept = (oracleId: string, quantity = 1): DeckCardState =>
   ({ oracleId, quantity, auto: false });
 
 describe("summariseFillPasses", () => {
+  it("numbers a player's top-offs among themselves, after the create's best fits (guided polish T1)", () => {
+    const lines = summariseFillPasses({
+      passes: [
+        pass({ id: "seed", kind: "seed", origin: "create" }),
+        pass({ id: "best", ordinal: 1, origin: "create" }),
+        pass({ id: "g", kind: "guided", origin: null, createdAt: at(1) }),
+        pass({ id: "mine", ordinal: 2, origin: "player", createdAt: at(2) }),
+      ],
+      members: [member("seed", "a"), member("best", "b"), member("g", "c"), member("mine", "d")],
+      deckCards: [live("a"), live("b"), live("c"), live("d")],
+    });
+    expect(lines.map((l) => [l.id, l.number])).toEqual([["seed", 1], ["best", 1], ["g", 1], ["mine", 1]]);
+  });
+
+  it("keeps a player top-off's ordinal as its number on a deck with no best fits", () => {
+    const [line] = summariseFillPasses({ passes: [pass({ id: "p", ordinal: 2, origin: "player" })], members: [member("p", "a")], deckCards: [live("a")] });
+    expect(line.number).toBe(2);
+  });
+
+  it("reads a top-off with no origin as the create's when it shares its seed's stamp, else the player's", () => {
+    // Rows an older deployment wrote during the migration window, after the backfill ran.
+    const lines = summariseFillPasses({
+      passes: [
+        pass({ id: "seed", kind: "seed", origin: "create" }),
+        pass({ id: "best", ordinal: 1, origin: null }),
+        pass({ id: "mine", ordinal: 2, origin: null, createdAt: at(2) }),
+      ],
+      members: [member("seed", "a"), member("best", "b"), member("mine", "c")],
+      deckCards: [live("a"), live("b"), live("c")],
+    });
+    expect(lines.map((l) => [l.id, l.origin, l.number])).toEqual([["seed", "create", 1], ["best", "create", 1], ["mine", "player", 1]]);
+  });
+
+  it("subtracts only the create's top-offs that came before a player's, so a late retry shifts no number", () => {
+    const lines = summariseFillPasses({
+      passes: [
+        pass({ id: "mine", ordinal: 1, origin: "player" }),
+        pass({ id: "late", ordinal: 2, origin: "create", createdAt: at(1) }),
+        pass({ id: "mine2", ordinal: 3, origin: "player", createdAt: at(2) }),
+      ],
+      members: [member("mine", "a"), member("late", "b"), member("mine2", "c")],
+      deckCards: [live("a"), live("b"), live("c")],
+    });
+    expect(lines.map((l) => [l.id, l.number])).toEqual([["mine", 1], ["late", 2], ["mine2", 2]]);
+  });
+
+  it("ranks a guided pass after the seed and before a top-off on a timestamp tie", () => {
+    // All three in one millisecond, each claiming card a: the newest by rank owns it.
+    const same = { createdAt: at(0), ordinal: 1 };
+    const both = summariseFillPasses({
+      passes: [pass({ id: "s", kind: "seed", ...same }), pass({ id: "g", kind: "guided", ...same })],
+      members: [member("s", "a"), member("g", "a")],
+      deckCards: [live("a")],
+    });
+    expect(both.filter((l) => l.live > 0).map((l) => l.id)).toEqual(["g"]);
+    const three = summariseFillPasses({
+      // Ids chosen so the id fallback alone would hand it to the guided pass: the kind rank must decide first.
+      passes: [pass({ id: "z-guided", kind: "guided", ...same }), pass({ id: "a-top", kind: "top_off", ...same })],
+      members: [member("z-guided", "a"), member("a-top", "a")],
+      deckCards: [live("a")],
+    });
+    expect(three.filter((l) => l.live > 0).map((l) => l.id)).toEqual(["a-top"]);
+  });
+
   it("counts a pass whose every card is still the app's", () => {
     const [line] = summariseFillPasses({
       passes: [pass({ id: "p1" })],
@@ -294,11 +358,11 @@ describe("recordFillPass", () => {
   it("allocates the first ordinal on a deck with no passes", async () => {
     const { tx, inserts } = fakeTx();
     const id = await recordFillPass(
-      tx as never, { deckId: "d1", kind: "seed", openSlots: 99, rows: [row] },
+      tx as never, { deckId: "d1", kind: "seed", origin: "create", openSlots: 99, rows: [row] },
     );
     expect(id).toBe("pass-1");
     expect(inserts.find((i) => i.table === "fill_passes")!.values)
-      .toMatchObject({ deckId: "d1", kind: "seed", ordinal: 1, openSlots: 99 });
+      .toMatchObject({ deckId: "d1", kind: "seed", ordinal: 1, openSlots: 99, origin: "create", strategyLabel: null, cuts: null });
   });
 
   it("takes the next ordinal above the highest the deck has ever used", async () => {
@@ -306,7 +370,7 @@ describe("recordFillPass", () => {
     // stays — never has its number handed out a second time.
     const { tx, inserts } = fakeTx(3);
     await recordFillPass(
-      tx as never, { deckId: "d1", kind: "top_off", openSlots: 31, rows: [row] },
+      tx as never, { deckId: "d1", kind: "top_off", origin: "create", openSlots: 31, rows: [row] },
     );
     expect(inserts.find((i) => i.table === "fill_passes")!.values)
       .toMatchObject({ ordinal: 4 });
@@ -318,7 +382,7 @@ describe("recordFillPass", () => {
     // seeded deck "top-off 2".
     const { tx, wheres } = fakeTx();
     await recordFillPass(
-      tx as never, { deckId: "d1", kind: "top_off", openSlots: 31, rows: [row] },
+      tx as never, { deckId: "d1", kind: "top_off", origin: "create", openSlots: 31, rows: [row] },
     );
     expect(columnsIn(wheres[0])).toEqual(expect.arrayContaining(["deck_id", "kind"]));
   });
@@ -331,6 +395,7 @@ describe("recordFillPass", () => {
     await recordFillPass(tx as never, {
       deckId: "d1",
       kind: "seed",
+      origin: "create",
       openSlots: 99,
       rows: [{ oracleId: "a", quantity: 2 }, { oracleId: "a", quantity: 7 }],
     });
@@ -341,7 +406,7 @@ describe("recordFillPass", () => {
   it("writes nothing and returns null when the act placed no cards", async () => {
     const { tx, inserts } = fakeTx();
     expect(await recordFillPass(
-      tx as never, { deckId: "d1", kind: "top_off", openSlots: 31, rows: [] },
+      tx as never, { deckId: "d1", kind: "top_off", origin: "create", openSlots: 31, rows: [] },
     )).toBeNull();
     expect(inserts).toEqual([]);
   });
