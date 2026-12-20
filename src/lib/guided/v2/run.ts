@@ -176,6 +176,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       // The mana base is code over a catalog read; if that read fails, the draft goes in without it and the fill's own lands
       // stay (a short draft leaves the fill's cards it does not replace, `draft.ts`), rather than losing the paid draft.
       let mana: { rows: { oracleId: string; quantity: number }[]; spentCents: number } = { rows: [], spentCents: 0 };
+      let manaBuilt = false;
       try {
         const taken = new Set(checked.picks.map((p) => p.oracleId));
         const basics: Basic[] = (await loadCatalogBasics()).flatMap((b) => (BASIC_COLOR[b.name] ? [{ oracleId: b.oracleId, name: b.name, color: BASIC_COLOR[b.name] }] : []));
@@ -189,13 +190,16 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           basics,
           budgetLeftCents: budgetCents === null ? null : budgetCents - checked.spentCents,
         });
+        manaBuilt = true;
       } catch (err) {
         console.warn("guided v2 mana base failed; the fill's lands stay", err);
       }
-      const draft: DraftCard[] = topUpFree([
+      const drafted: DraftCard[] = [
         ...checked.picks.map((p): DraftCard => ({ oracleId: p.oracleId, quantity: 1, land: p.land, role: p.role, reason: p.reason || null })),
         ...mana.rows.map((r): DraftCard => ({ oracleId: r.oracleId, quantity: r.quantity, land: true, role: "land", reason: null })),
-      ], body, pool, startDeck.filter((r) => pinned.has(r.oracleId)));
+      ];
+      // Without a mana base the gap is the fill's lands, which must stay: only a built deck is topped up with free spells.
+      const draft = manaBuilt ? topUpFree(drafted, body, pool, startDeck.filter((r) => pinned.has(r.oracleId))) : drafted;
       const written = await finishGuided(handle, {
         status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
         calls, refunded: false, plan: checked.plan, draft,
