@@ -13,7 +13,8 @@
 // starts (`readStoredReading`): only a clean, legal deck whose list is the one it last analyzed is re-read, its notice
 // marks, date and pin are kept (so the deck's Bracket rules notice still shows), and the reading is replaced only when
 // an older PROFILE_VERSION wrote it. Then `bracket_rules_moves.to_permits` takes the range the deck now holds. A deck
-// that cannot be re-read (edited, short, or dirty) keeps its old reading and no new range, and the page leaves it out.
+// edited since (short, or dirty) gets no new range, and the page leaves it out: its reading is rebuilt stale from the
+// list it analyzed (`rebuildStale`), and an edit, not the rules, is what moved it.
 //
 // FAILS CLOSED, the `pull:staging` rule: the target is never defaulted, and the database must report exactly the
 // branch the caller named, by `neon.branch_id`, or the run exits 2 having read and written nothing. `--dry-run` counts,

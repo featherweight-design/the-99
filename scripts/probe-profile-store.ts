@@ -15,9 +15,9 @@
 //     (ruling 4).
 //   A VERSION BUMP IS NOT AN EDIT (Hugh's condition at plan approval). A row an older
 //     PROFILE_VERSION wrote, over an unchanged list, reads back FRESH: rebuilt quietly, never
-//     marked dirty. The same row on an edited deck is rebuilt from the version it is pinned to and
-//     reads STALE (Hugh, 2026-12-20); unpinned, it reads as nothing, because an old document's
-//     shape is never shown.
+//     marked dirty. The same row on an edited deck is rebuilt from the list it analyzed, read off
+//     the document, and reads STALE (Hugh, 2026-12-20). A document that cannot say its list reads
+//     as nothing, because an old document's shape is never shown.
 //   A COMMIT PINS THE READING (ruling 2) to the version it wrote, and a pin for a list the deck
 //     no longer holds writes nothing.
 //   ANOTHER READER CANNOT READ IT, a result overtaken by an edit is not written, the check
@@ -236,14 +236,27 @@ async function run() {
   check("stored at the current version, not dirty, same list fingerprint",
     rebuilt && { v: rebuilt.profile_version, dirty: rebuilt.dirty, same: rebuilt.fingerprint === listBefore },
     { v: PROFILE_VERSION, dirty: false, same: true });
-  // The same old row, UNPINNED, on a DIRTY deck reads as nothing: an old document's shape is never
-  // shown, and rebuilding it from the draft would describe a list the reader never analyzed. (A
-  // pinned one is rebuilt from its version and reads stale: 10b2.)
+  // The same old row on a DIRTY deck (Hugh, 2026-12-20: Kratos) is rebuilt from the list it
+  // analyzed, read off the document, and reads STALE with its date kept; nothing goes through
+  // `deps`, since the draft is not the list it describes.
   await fixture.execute(sql`
     update deck_profiles set profile_version = ${PROFILE_VERSION - 1}, dirty = true where deck_id = ${deck.id}::uuid`);
-  check("an old version on a dirty deck reads as nothing", await readStoredReading(deck.id, USER, deps), null);
-  check("and computes nothing", computes, 2);
+  const dirtyBefore = await storedRow(deck.id);
+  const dirtyRead = await readStoredReading(deck.id, USER, deps);
+  check("an old version on a dirty deck reads back STALE, not nothing", dirtyRead && { fresh: dirtyRead.fresh, has: !!dirtyRead.profile }, { fresh: false, has: true });
+  const dirtyAfter = await storedRow(deck.id);
+  check("rebuilt at this version, keeping dirty, list and date",
+    dirtyAfter && { v: dirtyAfter.profile_version, dirty: dirtyAfter.dirty,
+      list: dirtyAfter.fingerprint === dirtyBefore?.fingerprint, date: dirtyAfter.computed_at === dirtyBefore?.computed_at },
+    { v: PROFILE_VERSION, dirty: true, list: true, date: true });
+  check("and computes nothing through the draft", computes, 2);
   check("while the chip still holds its bracket", await readStoredPermits(deck.id, USER), first?.permits);
+  // A document that cannot say its list (its fingerprint names another) still reads as nothing.
+  await fixture.execute(sql`
+    update deck_profiles set profile_version = ${PROFILE_VERSION - 1}, fingerprint = 'another-list'
+    where deck_id = ${deck.id}::uuid`);
+  check("an old document that cannot say its list reads as nothing", await readStoredReading(deck.id, USER, deps), null);
+  check("and computes nothing", computes, 2);
   await computeAndStoreProfile(deck.id, USER, deps);
   check("a press rebuilds it", computes, 3);
 
@@ -284,35 +297,6 @@ async function run() {
   const kept = await readStoredReading(deck.id, USER, deps);
   check("a rebuild over a pinned list keeps its version", kept && { fresh: kept.fresh, pin: kept.versionId }, { fresh: true, pin: version.id });
   check("rebuilt: one compute", computes, 6);
-
-  // 10b2 · AN EDITED DECK KEEPS ITS READING OVER A VERSION BUMP (Hugh, 2026-12-20: Kratos read as
-  // never analyzed after #3952). The old document is rebuilt from the version it is pinned to, the
-  // list it analyzed, and reads STALE: pin, fingerprint, date and `dirty` kept, only the document
-  // moved to this version. No compute goes through `deps`: it is built from the version's list.
-  {
-    const swapped = body[0].oracle_id;
-    await edit(deck.id, sql`update deck_cards set oracle_id = ${spareA.oracle_id}::uuid
-      where deck_id = ${deck.id}::uuid and oracle_id = ${swapped}::uuid`);
-    await fixture.execute(sql`update deck_profiles set profile_version = ${PROFILE_VERSION - 1} where deck_id = ${deck.id}::uuid`);
-    const before = await storedRow(deck.id);
-    const held = await readStoredReading(deck.id, USER, deps);
-    check("an old version on an edited, pinned deck reads back STALE, not nothing",
-      held && { fresh: held.fresh, pin: held.versionId }, { fresh: false, pin: version.id });
-    const after = await storedRow(deck.id);
-    check("rebuilt at this version, keeping dirty, pin, list and date",
-      after && { v: after.profile_version, dirty: after.dirty, pin: after.version_id,
-        list: after.fingerprint === before?.fingerprint, date: after.computed_at === before?.computed_at },
-      { v: PROFILE_VERSION, dirty: true, pin: version.id, list: true, date: true });
-    check("and computed nothing through the deck's draft", computes, 6);
-    // Without a pin there is no analyzed list to rebuild from, so it still reads as nothing.
-    await fixture.execute(sql`update deck_profiles set profile_version = ${PROFILE_VERSION - 1}, version_id = null
-      where deck_id = ${deck.id}::uuid`);
-    check("an unpinned old version on an edited deck still reads as nothing", await readStoredReading(deck.id, USER, deps), null);
-    await fixture.execute(sql`update deck_profiles set profile_version = ${PROFILE_VERSION}, version_id = ${version.id}::uuid
-      where deck_id = ${deck.id}::uuid`);
-    await edit(deck.id, sql`update deck_cards set oracle_id = ${swapped}::uuid
-      where deck_id = ${deck.id}::uuid and oracle_id = ${spareA.oracle_id}::uuid`);
-  }
 
   // 10c · A REBUILD FOR A LIST THE DECK NO LONGER HOLDS writes nothing (an edit landed between the
   // read that decided on it and the rebuild).
