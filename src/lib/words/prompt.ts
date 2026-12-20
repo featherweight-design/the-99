@@ -5,7 +5,7 @@ import { PLAYER_TEXT_SYSTEM_RULE, playerText } from "../model/player-text";
 
 /**
  * The read-back chips' call (guided build v2, decision 9): a player's typed words in, a raw reading out, names and phrases as the
- * words say them. Pure and client-free, so `model/prices.ts` can price it from the same numbers the call is made with. The words
+ * words say them. Pure and client-free. The read is free to the player and made outside any reservation, so no price row reads it. The words
  * reach the prompt only through `playerText`; the system prompt carries `PLAYER_TEXT_SYSTEM_RULE`; nothing about who the player
  * is, and no deck name, is in either. What comes back is resolved against the catalog (`rules.ts`) before anything is drawn.
  */
@@ -31,8 +31,6 @@ export const wordsReply = z.object({
 });
 export type WordsReply = z.infer<typeof wordsReply>;
 
-const tokens = (chars: number) => Math.ceil(chars / 3);
-
 export function wordsSystem(): string {
   return [
     "You read what a player typed about the Commander deck they want built, and sort its asks into buckets. You never build the deck.",
@@ -51,6 +49,3 @@ export function wordsSystem(): string {
 }
 
 export const wordsUser = (words: string): string => playerText("Player's words", words, DIRECTION_MAX_CHARS);
-
-/** The call's input at its largest: the system prompt, words at their cap, and the framing `playerText` adds. Prices the call. */
-export const WORDS_INPUT_CEILING_TOKENS = tokens(wordsSystem().length) + tokens(DIRECTION_MAX_CHARS) + 60;

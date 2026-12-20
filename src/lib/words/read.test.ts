@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../rate/observe", () => ({ enforceHit: vi.fn(async () => null) }));
 
-import { creatureTypeOf, lookupsOver, rawOf, readWords, wordsKey, type WordsCall } from "./read";
+import { creatureTypeOf, fold, lookupsOver, rawOf, readWords, wordsKey, type WordsCall } from "./read";
 import type { Lookups } from "./rules";
 
 const reply = { sets: [], keep: ["Sol Ring"], avoid: [], want: [], lands: "fewer" as const, themes: [], styles: [] };
@@ -76,6 +76,19 @@ describe("lookupsOver", () => {
 });
 
 describe("helpers", () => {
+  it("folds accents and ligatures to what a player types", () => {
+    expect(fold("Æther Vial")).toBe("aether vial");
+    expect(fold("Lim-Dûl's  Vault")).toBe("lim-dul's vault");
+    expect(fold("Jötun Grunt")).toBe("jotun grunt");
+    expect(fold("áàâäãåāéèêëēíìîïīóòôöõōúùûüūýÿñçøđłš")).toMatch(/^[a-z]+$/);
+  });
+
+  it("hands the model the tags as their names", async () => {
+    const call = vi.fn(okCall);
+    await readWords("u", "No [[11111111-1111-1111-1111-111111111111|Sol Ring]] please", [], { allowed: true, call, catalog, limit: noLimit });
+    expect(call.mock.calls[0][0].user).toContain("No Sol Ring please");
+  });
+
   it("reads creature types from a phrase", () => {
     expect(creatureTypeOf("elves")).toBe("Elf");
     expect(creatureTypeOf("wolf and werewolf tribal")).toBeNull();

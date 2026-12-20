@@ -5,7 +5,7 @@ import { and, inArray, notInArray, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, sets } from "../../db/schema";
 import { creatureTypePlural } from "../copy/strategy-focus";
-import { parseBody } from "../decks/notes-body";
+import { parseBody, plainText } from "../decks/notes-body";
 import { typedNote } from "../guided/note-themes";
 import type { Billed } from "../model/allowance";
 import { callModel, type ModelOutcome } from "../model/client";
@@ -37,7 +37,22 @@ export function wordsKey(words: string): string {
 export const liveWordsCall: WordsCall = (req) =>
   callModel({ model: WORDS_MODEL, system: req.system, user: req.user, maxTokens: WORDS_MAX_TOKENS, effort: "low", schema: wordsReply, deadlineMs: WORDS_DEADLINE_MS });
 
-const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+/**
+ * Accented letters as the plain ones a player types ("Lim-Dul", "Aether"). The SAME table folds a name in SQL (`foldedSql`) and
+ * here, so the query and the lookup agree; a letter outside it is left as it is on both sides, so typing it exactly still matches.
+ */
+const FOLD_FROM = "áàâäãåāéèêëēíìîïīóòôöõōúùûüūýÿñçøđłš";
+const FOLD_TO = "aaaaaaaeeeeeiiiiioooooouuuuuyyncodls";
+const FOLD_PAIRS: readonly [string, string][] = [["æ", "ae"], ["œ", "oe"], ["ß", "ss"], ["þ", "th"]];
+const FOLD_MAP = new Map([...FOLD_FROM].map((c, i) => [c, FOLD_TO[i]]));
+export const fold = (s: string) => {
+  let out = [...s.toLowerCase()].map((c) => FOLD_MAP.get(c) ?? c).join("");
+  for (const [from, to] of FOLD_PAIRS) out = out.split(from).join(to);
+  return out.replace(/\s+/g, " ").trim();
+};
+/** `fold` in SQL, over a name expression. */
+const foldedSql = (expr: ReturnType<typeof sql>) =>
+  FOLD_PAIRS.reduce((acc, [from, to]) => sql`replace(${acc}, ${from}, ${to})`, sql`translate(lower(${expr}), ${FOLD_FROM}, ${FOLD_TO})`);
 const frontOf = (name: string) => name.split(" // ")[0];
 
 /** A raw reply as the reading `rules.ts` resolves: duplicates folded, blanks dropped. */
@@ -103,13 +118,11 @@ export function lookupsOver(cardRows: readonly CardRow[], setsByPhrase: Readonly
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (m) => `\\${m}`);
 
 async function readCatalog(raw: RawReading, tagged: readonly { name: string }[], commanderIds: readonly string[]) {
-  // Both the plain lower case Postgres compares and the accent-folded form `lookupsOver` keys on ("Lim-Dûl", "lim-dul").
-  const asked = [...raw.keep, ...raw.avoid, ...raw.want, ...tagged.map((t) => t.name)];
-  const names = [...new Set(asked.flatMap((n) => [n.replace(/\s+/g, " ").trim().toLowerCase(), fold(n)]))];
+  const names = [...new Set([...raw.keep, ...raw.avoid, ...raw.want, ...tagged.map((t) => t.name)].map(fold))];
   const cardRows: CardRow[] = names.length === 0 ? [] : await db
     .select({ oracleId: cards.oracleId, name: cards.name, colorIdentity: cards.colorIdentity, commanderLegal: cards.commanderLegal })
     .from(cards)
-    .where(or(inArray(sql`lower(${cards.name})`, names), inArray(sql`lower(split_part(${cards.name}, ' // ', 1))`, names)));
+    .where(or(inArray(foldedSql(sql`${cards.name}`), names), inArray(foldedSql(sql`split_part(${cards.name}, ' // ', 1)`), names)));
   const commanders = commanderIds.length === 0 ? [] : await db.select({ colorIdentity: cards.colorIdentity }).from(cards).where(inArray(cards.oracleId, [...commanderIds]));
   const identity = new Set(commanders.flatMap((c) => c.colorIdentity));
   const setsByPhrase = new Map<string, SetRow[]>();
@@ -160,7 +173,8 @@ export async function readWords(
   if (typed !== "") {
     let out: ModelOutcome<WordsReply>;
     try {
-      out = await (opts.call ?? liveWordsCall)({ system: wordsSystem(), user: wordsUser(typed) });
+      // The tags read as their names, so "no [[Sol Ring]]" reaches the model as a card turned down, not a bare "no".
+      out = await (opts.call ?? liveWordsCall)({ system: wordsSystem(), user: wordsUser(plainText(words)) });
     } catch {
       return { ok: false, reason: "failed" };
     }
