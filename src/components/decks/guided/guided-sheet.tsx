@@ -30,6 +30,9 @@ import { BracketMark, bracketInk } from "../bracket-mark";
 import { StrategyIcon } from "../strategy-icon";
 import type { StrategyKey } from "../../../lib/strategy/score";
 import { ACCENT_PRESS, FOOT, FOOT_LINE, GHOST_PRESS } from "./guided-run-view";
+import { WordsReadBack } from "../words-read-back";
+import { wordsReadCopy } from "../../../lib/copy/words-read";
+import type { WordsReadState } from "../../../lib/words/state";
 
 const copy = guidedBuildCopy.sheet;
 const OPTION = "flex w-full cursor-pointer gap-[12px] rounded-[10px] border border-solid p-[12px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] ";
@@ -69,12 +72,11 @@ const noSearch = async (): Promise<NoteCardHit[] | null> => null;
  * row with `optional` and the card-tag tip, the sunken TaggedBox with the `[[ ]]` key, its words and the `n / 800` counter, and the
  * caption under it. Optional: an empty box steers nothing. The box refuses a keystroke or paste that would pass the cap, as there.
  */
-function DirectionField({ value, onChange, carried, strategyName, search, id }: {
+function DirectionField({ value, onChange, carried, search, id }: {
   value: string;
   onChange: (body: string) => void;
   /** The words are Help me choose's, unchanged: `from your answers` beside the label. */
   carried: boolean;
-  strategyName: string | null;
   search: (query: string) => Promise<NoteCardHit[] | null>;
   id: string;
 }) {
@@ -117,13 +119,13 @@ function DirectionField({ value, onChange, carried, strategyName, search, id }: 
         </TaggedBox>
         {picker.open && <CardTagList {...picker.list} />}
       </div>
-      <p id={`${id}-caption`} className={`m-0 text-[12px] leading-[1.5] ${filled ? "text-[color:var(--fg-muted)]" : "text-[color:var(--fg-faint)]"}`}>{copy.direction.caption(strategyName)}</p>
+      <p id={`${id}-caption`} className={`m-0 text-[12px] leading-[1.5] ${filled ? "text-[color:var(--fg-muted)]" : "text-[color:var(--fg-faint)]"}`}>{copy.direction.caption}</p>
     </div>
   );
 }
 
 /** D8: the words, quoted back on the confirm step: Help me choose's *You wrote* block, with a press back to the Strategy step. */
-function Wrote({ text, onEdit }: { text: string; onEdit: () => void }) {
+function Wrote({ text, onEdit, children }: { text: string; onEdit: () => void; children?: ReactNode }) {
   return (
     <div data-testid="guided-wrote" className="flex flex-col gap-[4px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px]">
       <span className="flex items-center justify-between gap-[10px]">
@@ -131,6 +133,7 @@ function Wrote({ text, onEdit }: { text: string; onEdit: () => void }) {
         <button type="button" onClick={onEdit} aria-label={copy.cards.wroteEditLabel} className="relative -my-[6px] cursor-pointer border-0 bg-transparent p-[6px] font-sans text-[12.5px] text-[color:var(--accent-text)] pointer-coarse:after:absolute pointer-coarse:after:-inset-[8px] pointer-coarse:after:content-['']">{copy.cards.wroteEdit}</button>
       </span>
       <p className="m-0 line-clamp-3 text-[13.5px] leading-[1.5] text-[color:var(--fg)] [overflow-wrap:anywhere] [text-wrap:pretty]">{`\u201c${text}\u201d`}</p>
+      {children}
     </div>
   );
 }
@@ -164,7 +167,7 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
   );
 }
 
-export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch }: {
+export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {} }: {
   /** The commander's short name, for the strategy line. */
   commanderName: string;
   deckName: string;
@@ -187,6 +190,13 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   onDirection?: (body: string) => void;
   /** The `[[` lookup over the catalog. */
   searchCards?: (query: string) => Promise<NoteCardHit[] | null>;
+  /** Decision 9: the words read back as chips, a state the parent holds (it sends the read on `onLeaveStrategy`); the confirm waits while it is out. */
+  read?: WordsReadState;
+  /** Next leaves the Strategy step with these words: the parent starts a read when they changed since its last one. */
+  onLeaveStrategy?: (words: string) => void;
+  onReadRemove?: (chipId: string) => void;
+  onReadPutBack?: () => void;
+  onReadRetry?: () => void;
 }) {
   const [picks, setPicks] = useState(() => {
     const p = initialPicks(carry);
@@ -219,6 +229,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
     refocus.current = false;
     document.getElementById(dirId)?.focus();
   }, [step, dirId]);
+  // A read only holds the confirm while its block is on screen: words cleared mid-read leave nothing to wait for.
+  const reading = read.at === "reading" && directionShown(words) !== "";
   const out = (() => { const o = toGuidedPicks(picks); return o && { ...o, direction: words.trim() === "" ? null : words }; })();
   const idx = SHEET_STEPS.indexOf(step);
   const last = step === "cards";
@@ -260,7 +272,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     );
                   })}
                 </div>
-                <DirectionField id={dirId} value={words} onChange={setWords} carried={wordsCarried} strategyName={chosen?.label ?? null} search={searchCards} />
+                <DirectionField id={dirId} value={words} onChange={setWords} carried={wordsCarried} search={searchCards} />
               </Step>
             )}
             {step === "bracket" && (
@@ -317,7 +329,11 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     </span>
                   </label>
                 )}
-                {directionShown(words) !== "" && <Wrote text={directionShown(words)} onEdit={() => { setStep("strategy"); refocus.current = true; }} />}
+                {directionShown(words) !== "" && (
+                  <Wrote text={directionShown(words)} onEdit={() => { setStep("strategy"); refocus.current = true; }}>
+                    <WordsReadBack state={read} onRemove={onReadRemove} onPutBack={onReadPutBack} onRetry={onReadRetry} />
+                  </Wrote>
+                )}
                 {keeps.length > 0 && (
                   <div className="flex flex-col gap-[4px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px]">
                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.cards.keeps}</span>
@@ -334,15 +350,15 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
         <div className={FOOT}>
           <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
             {last ? (
-              <button type="button" disabled={out === null} {...waiting(pending)} onClick={() => !pending && out && onConfirm(out)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
+              <button type="button" disabled={out === null || reading} {...waiting(pending)} onClick={() => !pending && out && onConfirm(out)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
                 <SteadyLabel hold={[copy.confirm.press(chosen?.label ?? ""), copy.confirm.pressing]}>{pending ? copy.confirm.pressing : copy.confirm.press(chosen?.label ?? "")}</SteadyLabel>
               </button>
             ) : (
-              <button type="button" disabled={!stepDone(picks, step)} onClick={() => setStep(SHEET_STEPS[idx + 1])} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{nextLabel}</button>
+              <button type="button" disabled={!stepDone(picks, step)} onClick={() => { if (step === "strategy") onLeaveStrategy(words); setStep(SHEET_STEPS[idx + 1]); }} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{nextLabel}</button>
             )}
             {idx > 0 && <button type="button" {...held(pending)} onClick={() => !pending && setStep(SHEET_STEPS[idx - 1])} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.back}</button>}
           </div>
-          <p className={FOOT_LINE}>{last ? <CreditsText text={copy.confirm.line} /> : null}</p>
+          <p className={FOOT_LINE}>{last ? (reading ? wordsReadCopy.footReading : <CreditsText text={copy.confirm.line} />) : null}</p>
         </div>
       </div>
     </div>

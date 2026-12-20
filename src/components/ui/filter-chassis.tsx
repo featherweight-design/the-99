@@ -55,6 +55,8 @@ export type FilterChip = {
    * entering the dismiss button.
    */
   spoken?: string | PersonParts;
+  /** The ×'s accessible name, where `Remove filter: …` would be wrong (a read-back chip is not a filter). */
+  removeAria?: string;
   onRemove: () => void;
 };
 
@@ -237,7 +239,7 @@ export function FilterChipPill({ chip }: { chip: FilterChip }) {
         type="button"
         onClick={chip.onRemove}
         {...personAttrs(
-          { "aria-label": chassisCopy.chips.removeAria(chip.spoken ?? chip.label) },
+          { "aria-label": chip.removeAria ?? chassisCopy.chips.removeAria(chip.spoken ?? chip.label) },
           [
             "relative cursor-pointer border-0 bg-transparent p-0",
             "text-[color:var(--fg-faint)]",
