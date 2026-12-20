@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { CopyLines } from "../copy-lines";
 import { landingCopy } from "../../lib/copy/landing";
 import { GUIDED_UNITS } from "../../lib/guided/constants";
@@ -49,13 +50,17 @@ export function coversEveryToolTwice(welcome: LandingClaims["welcome"], upgrade:
 }
 
 /** R1b: one tile per paid tool, a filled diamond per credit a run takes and a hollow one for a credit only some runs take. Seven
- *  columns (with the Guided build) can be narrower than a tile on a 320 phone, so a tile shrinks to its column, square. */
+ *  tools (with the Guided build) don't fit one row below 768, where their labels run into each other: there it wraps four to a row. */
 function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; suggestedTwo: boolean }) {
   const tools = listedTools(upgrade);
   return (
     <div className="flex flex-col gap-[12px] border-t border-solid border-t-[color:var(--border)] pt-[16px] md:col-span-3">
       <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.costStrip}</p>
-      <ul aria-hidden="true" className="m-0 grid list-none gap-[6px] p-0" style={{ gridTemplateColumns: `repeat(${tools.length}, minmax(0, 1fr))` }}>
+      <ul
+        aria-hidden="true"
+        className="m-0 grid list-none grid-cols-4 gap-x-[6px] gap-y-[14px] p-0 md:grid-cols-[repeat(var(--tools),minmax(0,1fr))] md:gap-y-[6px]"
+        style={{ "--tools": tools.length } as CSSProperties}
+      >
         {tools.map((tool, i) => {
           const cost = runCost(tool, suggestedTwo, upgrade.units);
           return (
@@ -64,7 +69,7 @@ function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; sugg
                 {Array.from({ length: cost.low }, (_, d) => <i key={d} className="block h-[8px] w-[8px] rotate-45 bg-[color:var(--accent)]" />)}
                 {cost.more && <i className="block h-[8px] w-[8px] rotate-45 border border-solid border-[color:var(--accent)]" />}
               </span>
-              <span className="flex aspect-square w-full max-w-[34px] items-center justify-center rounded-[9px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-inset)] text-[color:var(--fg-muted)]">
+              <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-inset)] text-[color:var(--fg-muted)]">
                 <Icon name={tool.icon} size={18} />
               </span>
               <span className="text-[10.5px] font-medium leading-[1.3] text-[color:var(--fg-muted)] md:text-[12px]">{tool.short}</span>
