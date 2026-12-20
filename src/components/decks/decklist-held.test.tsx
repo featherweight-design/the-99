@@ -9,6 +9,7 @@ import type { DeckCommander } from "../../lib/decks/read";
 import { gotItCopy } from "../../lib/copy/i-got-it";
 import { recommendationsCopy } from "../../lib/copy/recommendations";
 import { proxyCopy } from "../../lib/copy/proxies";
+import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
 import { recommendedMix } from "../../lib/decks/mix";
 import { DeckSwitchHarness } from "../../test-utils/deck-switch";
 import { cardCopies } from "../../lib/decks/grouping";
@@ -121,6 +122,21 @@ describe("I got it's Shopping key", () => {
     rerender(tree([signet, talisman], "all"));
     expect(screen.queryByTestId("shopping-key")).toBeNull();
     expect(screen.getByText(proxyCopy.key.buy)).toBeInTheDocument();
+  });
+
+  // One key under Shopping (handoff shopping_key_one, K1): the rows' marks join the Shopping key's own grid, never a
+  // second key stacked under it. Mutation: draw `{keyLine}` beside `<ShoppingKey />` in `Decklist` and the count fails.
+  it("draws the rows' marks in the Shopping key's one grid", () => {
+    const pair = [
+      { ...signet, comboPartner: { oracleId: talisman.oracleId, name: talisman.name } },
+      { ...talisman, comboPartner: { oracleId: signet.oracleId, name: signet.name } },
+    ];
+    const { container } = render(tree(pair, "shopping"));
+    const head = container.querySelector("[data-keys-head]") as HTMLElement;
+    const groups = head.querySelectorAll('[role="group"]');
+    expect(groups).toHaveLength(1);
+    expect(groups[0].textContent).toContain(gotItCopy.row.keyBuy);
+    expect(groups[0].textContent).toContain(comboAwarenessCopy.keyWord);
   });
 });
 

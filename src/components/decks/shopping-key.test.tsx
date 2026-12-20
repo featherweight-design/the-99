@@ -104,6 +104,18 @@ describe("one key under Shopping (shopping key one key, K1, K4)", () => {
     expect(screen.queryByText("second key")).toBeNull();
   });
 
+  it("puts the mark key's plain buy plate before `over $N` with I got it off", () => {
+    const buy = { id: "buy", sample: <span>buy</span>, word: "to buy" };
+    render(withTools(<ShoppingKey shoppingCount={9} rowMarks={[buy, combo]} />));
+    const words = Array.from(screen.getByRole("group").children).map((c) => c.textContent);
+    expect(words).toEqual([
+      expect.stringContaining(gotItCopy.row.keySwap),
+      expect.stringContaining("to buy"),
+      expect.stringContaining(swapToolsCopy.row.over("$10")),
+      expect.stringContaining("Two-card combo"),
+    ]);
+  });
+
   it("draws its children instead while it draws nothing", () => {
     render(<ShoppingKey shoppingCount={9} rowMarks={[combo]}><p>second key</p></ShoppingKey>);
     expect(screen.queryByTestId("shopping-key")).toBeNull();

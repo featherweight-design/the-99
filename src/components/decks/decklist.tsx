@@ -1204,8 +1204,10 @@ export function Decklist({
         <HoverPreviewProvider className="px-[16px] py-[12px] md:px-[26px] md:py-[14px]">
           {/* The keys open the list: the buy and over marks, then the marks the rows draw, in one key. */}
           <div data-keys-head="" className={`${KEYS_HEAD} mb-[14px]`}>
-            {/* One key (Hugh, 2026-12-20): the rows' marks join the Shopping key's grid rather than stack under it. */}
-            <ShoppingKey shoppingCount={shoppingCount} rowMarks={lockMode ? [] : markKey}>{keyLine}</ShoppingKey>
+            {/* One key (Hugh, 2026-12-20): the rows' marks join the Shopping key's grid rather than stack under it. The key
+                line is drawn alone only when the Shopping key draws nothing. Lock cards never runs here: the shell ends it
+                on the switch to Shopping, so the key line is the mark key. */}
+            <ShoppingKey shoppingCount={shoppingCount} rowMarks={markKey}>{keyLine}</ShoppingKey>
           </div>
           {autoBanner}
 

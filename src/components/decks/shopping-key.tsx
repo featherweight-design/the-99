@@ -4,13 +4,14 @@
  * The Shopping head's key (R2 review, A10; one grid since the foil addendum R3; one key per list since keys addendum A6):
  * `⇄ cheaper stand-ins` and `over $N` with the swap tools, the friend-spare items, and `[buy] press to add` with I got it
  * on, as `MarkKey` entries: three columns on the phone and one wrapping row from md, the mark key's grid, in the same box.
- * With I got it off the mark key keeps the buy item. Its own host, because `StandInLimit` returns null without the swap
+ * With I got it off the buy item is the mark key's, and arrives in `rowMarks` (below). Its own host, because `StandInLimit` returns null without the swap
  * tools and the key draws then too.
  *
  * ONE KEY UNDER SHOPPING (Hugh, 2026-12-20): the marks the rows draw (combo, proxy, the facts, not legal) join this key's
  * entries after its own, in the one grid, instead of a second `MarkKey` stacked under it. Two grids each started a fresh row,
  * so a lone `Two-card combo` sat on a line of its own beside two empty cells. `rowMarks` is the decklist's mark key for
- * the view; while this key does not draw, `children` (the decklist's own key line) draws in its place.
+ * the view; its plain buy plate (I got it off) goes before `over $N`, which qualifies it, as `[buy] press to add` does.
+ * While this key does not draw, `children` (the decklist's own key line) draws in its place.
  */
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { gotItCopy } from "../../lib/copy/i-got-it";
@@ -76,14 +77,16 @@ export function ShoppingKey({ shoppingCount, rowMarks = [], children = null }: {
   // A friend's spare names its glyph with I got it off too (Social R2 PR A): the press draws it either way.
   const spares = useSpareKeyEntries({});
   if ((!gotIt && !tools && spares.length === 0) || shoppingCount === 0) return <>{children}</>;
-  // Keys addendum K3: three columns below md, lined up with the mark key under it in the same keys box, and one wrapping
-  // line from md. The items keep the shipped order: stand-ins, the spare items, buy, over.
+  // Keys addendum K3: three columns below md and one wrapping line from md. The items keep the shipped order: stand-ins,
+  // the spare items, buy, over, then the rows' marks in their own order (one key under Shopping, K2).
+  const rowBuy = rowMarks.filter((m) => m.id === "buy");
   const entries: MarkKeyEntry[] = [];
   if (tools) entries.push(swapEntry());
   entries.push(...spares);
   if (gotIt) entries.push(buyEntry());
+  entries.push(...rowBuy);
   if (tools) entries.push(overEntry(tools.limitCents));
-  entries.push(...rowMarks);
+  entries.push(...rowMarks.filter((m) => m.id !== "buy"));
   return (
     <div data-testid="shopping-key">
       <MarkKey marks={entries} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={3} />
