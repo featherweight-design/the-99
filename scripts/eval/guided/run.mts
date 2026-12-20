@@ -1,0 +1,106 @@
+/**
+ * The guided-build eval runner (plan "Guided build v2", Phase 1). Runs the eval set through the guided build AS THE APP
+ * RUNS IT (`app.mts`) on staging's cloned eval account, scores every run with the code scorers (`score.mts`), and
+ * writes, under `--out`:
+ *  - `scores.jsonl`: one line per run (the case, mode, words, deck id, strategy, the score, the model calls' meters);
+ *  - `report.md`: the arm's roll-up, overall and per mode.
+ * Neither names an owned card or a price of the collection: card names appear only where the score lists filler
+ * suspects, and those are catalog names. The decks themselves stay parked on staging for the review page.
+ *
+ * SPEND. Every run's worst case is checked against the ledger's hard cap before the run starts (`ledger-guided-v2.jsonl`,
+ * $60, Hugh's pre-approval 2026-12-20), recorded pending, and settled with the measured cost after. A run whose worst
+ * case would cross the cap is not started, and the runner stops there.
+ *
+ *   tsx scripts/eval/guided/run.mts --arm baseline --out <dir> [--cases thranduil,yuriko] [--repeats 1] [--dry-run]
+ */
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+
+import { BUDGET_CENTS, CASES, MODES, planRuns, runKeyId } from "./cases.mjs";
+import { openGuidedApp } from "./app.mjs";
+import { scoreRun, summarize, type Score } from "./score.mjs";
+import { readLedger, record, refusal } from "../lib/ledger.mjs";
+import { LEDGER_LIMITS } from "../../../src/lib/eval/ledger-limits";
+
+const { values: args } = parseArgs({
+  options: {
+    arm: { type: "string", default: "baseline" },
+    out: { type: "string" },
+    cases: { type: "string" },
+    repeats: { type: "string", default: "1" },
+    ledger: { type: "string", default: "docs/superpowers/eval/ledger-guided-v2.jsonl" },
+    "dry-run": { type: "boolean", default: false },
+  },
+});
+if (!args.out) throw new Error("run: --out is required");
+const out = args.out;
+mkdirSync(out, { recursive: true });
+
+const wanted = args.cases ? new Set(args.cases.split(",").map((s) => s.trim())) : null;
+const cases = CASES.filter((c) => !wanted || wanted.has(c.id));
+if (wanted && cases.length !== wanted.size) throw new Error(`run: unknown case in --cases (${[...wanted].filter((w) => !CASES.some((c) => c.id === w)).join(", ")})`);
+const plan = planRuns(cases, { repeats: Number(args.repeats) });
+console.log(`run: arm ${args.arm}, ${plan.length} runs over ${cases.length} cases`);
+if (args["dry-run"]) {
+  for (const k of plan) console.log(`  ${runKeyId(k)}`);
+  process.exit(0);
+}
+
+const limits = LEDGER_LIMITS["ledger-guided-v2.jsonl"];
+const url = process.env.EVAL_DATABASE_URL;
+if (!url) throw new Error("run: EVAL_DATABASE_URL (staging) is not set");
+const app = await openGuidedApp({ url, userId: process.env.EVAL_GUIDED_USER_ID ?? "", parkUserId: process.env.EVAL_GUIDED_PARK_USER_ID ?? "" });
+const { UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MAX_TOKENS, UPGRADE_MODEL } = await import("../../../src/lib/precons/upgrade/constants");
+const { worstCaseMicroUsd } = await import("../../../src/lib/model/prices");
+// Two upgrade calls (the draft and its repair) at their ceilings, plus a cent for the note call.
+const worstUsd = (2 * worstCaseMicroUsd(UPGRADE_MODEL, UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MAX_TOKENS, { cacheWrite: true })) / 1_000_000 + 0.01;
+const runId = `${args.arm}-${new Date().toISOString()}`;
+const scores: (Score & { mode: string })[] = [];
+const lines = join(out, "scores.jsonl");
+
+try {
+  for (const [i, k] of plan.entries()) {
+    const c = cases.find((x) => x.id === k.caseId)!;
+    const stop = refusal(readLedger(args.ledger), worstUsd, i / plan.length, { hardCapUsd: limits.hardCapUsd, askAtUsd: limits.askAtUsd ?? Number.POSITIVE_INFINITY });
+    if (stop) {
+      console.log(`run: stopping before ${runKeyId(k)}: ${stop}`);
+      break;
+    }
+    const pending = `${runId}:${runKeyId(k)}`;
+    record(args.ledger, { at: new Date().toISOString(), runId, source: "realtime:guided", usd: worstUsd, requests: 2, pending, note: "worst case" });
+    const reference = c.reference ? await app.parkReference(c.reference) : null;
+    let usd = 0;
+    try {
+      const r = await app.runOne(c, k.mode, k.withWords, BUDGET_CENTS);
+      usd = r.calls.reduce((n, x) => n + x.usd, 0);
+      const score = r.facts ? scoreRun(r.facts) : null;
+      if (score) scores.push({ ...score, mode: k.mode });
+      appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, deckId: r.deckId, strategy: r.strategy, offered: r.offered, begin: r.begin, score, calls: r.calls })}\n`);
+      console.log(`  ${runKeyId(k)}: ${r.begin}, ${score ? `${score.status}, ${score.swaps} swaps, $${(score.realBuyCents / 100).toFixed(2)} real buys, ${(score.latencyMs / 1000).toFixed(0)} s` : "no score"}, $${usd.toFixed(3)}`);
+      await app.park(r.deckId);
+    } catch (err) {
+      console.log(`  ${runKeyId(k)}: error ${err instanceof Error ? err.message : String(err)}`);
+      appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, error: err instanceof Error ? err.message : String(err) })}\n`);
+    } finally {
+      if (reference) await app.unpark(reference);
+      record(args.ledger, { at: new Date().toISOString(), runId, source: "realtime:guided", usd, requests: 2, settles: pending });
+    }
+  }
+} finally {
+  await app.close();
+}
+
+const table = (rows: Record<string, string>) => Object.entries(rows).map(([k, v]) => `| ${k} | ${v} |`).join("\n");
+const report = [
+  `# Guided eval: ${args.arm}`,
+  "",
+  `${scores.length} scored runs, ${new Date().toISOString().slice(0, 10)}. Whole-deck money, held copies at a new copy's price.`,
+  "",
+  "| Measure | All |", "|---|---|", table(summarize(scores)),
+  ...MODES.flatMap((m) => ["", `## ${m}`, "", "| Measure | Value |", "|---|---|", table(summarize(scores.filter((s) => s.mode === m)))]),
+  "",
+].join("\n");
+writeFileSync(join(out, "report.md"), report);
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
+console.log(report);
