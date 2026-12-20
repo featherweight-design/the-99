@@ -11,7 +11,7 @@ name: Guided eval
 #          (CATALOG_DATABASE_URL is staging's write URL there). The decks stay parked on staging; the artifact
 #          carries scores, the roll-up and the ledger, never a collection row.
 #
-# The ledger (`docs/superpowers/eval/ledger-guided-v2.jsonl`, $60 hard cap) is copied into the artifact's folder before
+# The ledger (`docs/superpowers/eval/ledger-guided-v2.jsonl`, $40 hard cap until Hugh says to go on to $60) is copied into the artifact's folder before
 # the run and written there, so every paid entry reaches the artifact even when the run fails part way. Commit it back
 # before the next dispatch so the cap counts every run.
 on:

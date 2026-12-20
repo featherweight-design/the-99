@@ -9,7 +9,7 @@
  * them there.
  *
  * SPEND. Every run's worst case is checked against the ledger's hard cap before the run starts (`ledger-guided-v2.jsonl`,
- * $60, Hugh's pre-approval 2026-12-20), recorded pending, and settled with the measured cost after. A run whose worst
+ * $40 until Hugh says to go on to his pre-approved $60, `ledger-limits.ts`), recorded pending, and settled with the measured cost after. A run whose worst
  * case would cross the cap is not started, and the runner stops there.
  *
  *   tsx scripts/eval/guided/run.mts --arm baseline --out <dir> [--cases thranduil,yuriko] [--repeats 1] [--dry-run]
