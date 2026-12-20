@@ -143,6 +143,22 @@ export const guidedBuildCopy = {
       ? `No cards could be sharpened at bracket ${bracket}, so both credits are back.`
       : `Only ${cardCount} ${cardCount === 1 ? "card" : "cards"} could be sharpened at bracket ${bracket}, so both credits are back. ${cardCount === 1 ? "It is" : `The ${cardCount} are`} in the deck.`),
       open: (deck: string) => `Open ${deck}`,
+      /** R1b 2026-12-20: the overview before the deck. Where its 99 came from (the ledger's passes, same names), then the plan. */
+      built: {
+        label: "How it was built",
+        total: (n: number) => `${n} cards`,
+        foundation: (n: number) => `${n} for the roles and the mana base`,
+        foundationLine: "Foundation · from your cards first",
+        best: (n: number) => `${n} best fits for the commander`,
+        bestLine: "Best fits · what EDHREC decks play most",
+        guided: (n: number, strategy: string) => `${n} swapped in toward ${strategy}`,
+        guidedLine: "Guided · picked by this build",
+        open: (n: number) => `${n} ${n === 1 ? "slot" : "slots"} still open`,
+        openLine: "Choose them on the deck",
+        buy: (n: number) => ` · ${n} to buy`,
+      },
+      plays: (deckName: string) => `How ${deckName} plays`,
+      playsLine: "The game plan this build aimed at. Analyze the deck for the full Overview.",
       /** Held copies L3 (H6): the run's buys that another deck holds, named. */
       heldIn: (cardCount: number, deck: string) => (cardCount === 1
         ? `1 card to buy is in ${deck}. Pull it from the deck instead.`

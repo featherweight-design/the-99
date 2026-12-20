@@ -31,6 +31,14 @@ describe("runUpgrade", () => {
     expect(r.charge).toEqual({ outcome: "spent" });
   });
 
+  it("reports the first answer's plan only when the input asked for one (guided polish B5)", async () => {
+    const withPlan = (): ModelOutcome<UpgradeReply> => ({ ok: true, value: { swaps: good(0, 15), plan: ["a", "b", "c"] } as UpgradeReply, usage: {} as never });
+    const asked = await runUpgrade({ input: { ...input, plan: true }, deck, pool, callModel: script(withPlan()).callModel });
+    expect(asked.plan).toEqual(["a", "b", "c"]);
+    const unasked = await runUpgrade({ input, deck, pool, callModel: script(withPlan()).callModel });
+    expect(unasked.plan).toBeNull();
+  });
+
   it("repairs ONCE when drops leave it under the floor, merging the pairs without duplicates", async () => {
     const bad = [{ out: "Cut 0", in: "Sol Ring", reason: "r" }, { out: "Nope", in: "Add 1", reason: "r" }];
     const { callModel, seen } = script(ok([...good(2, 2 + 8), ...bad]), ok([...good(2, 4), ...good(10, 16)]));

@@ -36,7 +36,7 @@ vi.mock("./store", () => ({
 // No Overview is written for a run (Hugh, 2026-11-21): any call that would write one lands on this spy, and no test lets it.
 vi.mock("../synopsis/generate", () => ({ writeSynopsisFor: (...a: unknown[]) => h.overview(...a), defaultDeps: () => ({}) }));
 vi.mock("../precons/upgrade/engine", () => ({ runUpgrade: async (a: unknown) => { h.engineArgs.push(a); if (h.report instanceof Error) throw h.report; return h.report; } }));
-vi.mock("../precons/upgrade/prompt", () => ({ buildUpgradePrompt: () => ({ system: "s", user: "u" }), upgradeReplySchema: {} }));
+vi.mock("../precons/upgrade/prompt", () => ({ buildUpgradePrompt: () => ({ system: "s", user: "u" }), guidedReplySchema: {} }));
 vi.mock("../precons/upgrade/run", () => ({
   bracketOf: async () => 2, bracketsOf: async () => ({}), lineBrackets: async () => new Map(), lineBracketsOrNone: async () => new Map(),
   partnersOrBare: async (_f: unknown, _l: unknown, pairs: unknown[]) => pairs,
@@ -210,6 +210,15 @@ describe("beginGuided", () => {
         expect(h.poolArgs[0][6]).toEqual([]);
       }
     });
+  });
+
+  it("asks the engine for the game plan and stores the plan it reports (guided polish B5)", async () => {
+    h.report = report({ plan: ["Early.", "Mid.", "Close."] });
+    const b = await beginGuided("u", "d", picks, env);
+    if (!b.ok) throw new Error("not started");
+    await b.run();
+    expect((h.engineArgs[0] as { input: { plan?: boolean } }).input.plan).toBe(true);
+    expect(h.finish.mock.calls[0][1]).toMatchObject({ status: "done", plan: ["Early.", "Mid.", "Close."] });
   });
 
   it("settles a 12-pair run as spent and writes no Overview", async () => {

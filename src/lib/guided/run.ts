@@ -4,7 +4,7 @@ import type { Billed } from "../model/allowance";
 import { UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MODEL } from "../precons/upgrade/constants";
 import { runUpgrade, type UpgradeCallModel } from "../precons/upgrade/engine";
 import { holdBracket, isBracketTarget, shortfall, type BracketTarget } from "../precons/upgrade/hold";
-import { buildUpgradePrompt, upgradeReplySchema, type UpgradeInput } from "../precons/upgrade/prompt";
+import { buildUpgradePrompt, guidedReplySchema, type UpgradeInput } from "../precons/upgrade/prompt";
 import {
   bracketOf, bracketsOf, lineBrackets, lineBracketsOrNone, partnersOrBare, type BracketList,
 } from "../precons/upgrade/run";
@@ -57,7 +57,7 @@ export type GuidedDeps = { call: UpgradeCallModel; now: () => Date; env: NodeJS.
 const liveNotes: GuidedDeps["notes"] = async (userId, note, env, now) => noteThemes(note, { allowed: await noteCallAllowed(userId, env, now) });
 
 const liveCall: UpgradeCallModel = (req) =>
-  callModel({ model: UPGRADE_MODEL, system: req.system, user: req.user, maxTokens: req.maxTokens, schema: upgradeReplySchema, deadlineMs: req.deadlineMs });
+  callModel({ model: UPGRADE_MODEL, system: req.system, user: req.user, maxTokens: req.maxTokens, schema: guidedReplySchema, deadlineMs: req.deadlineMs });
 
 export async function beginGuided(userId: string, deckId: string, picks: GuidedPicks, env: NodeJS.ProcessEnv, deps?: Partial<GuidedDeps>): Promise<GuidedBegin> {
   // A wire argument whatever its type says: a crafted shape is refused, never thrown on, and the kept list is bounded.
@@ -109,7 +109,7 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
     strategy: { label: pick.label, blurb: pick.blurb, backingNames: pick.backing.map((b) => b.name) },
     otherThemes: strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
     bracketBefore, bracketTarget: bracket, keptNames, budgetCents,
-    direction: direction?.text ?? null, themeTypes,
+    direction: direction?.text ?? null, themeTypes, plan: true,
   };
   const prompt = buildUpgradePrompt(input);
   if (Math.ceil((prompt.system.length + prompt.user.length) / 3) > UPGRADE_INPUT_CEILING_TOKENS) return { ok: false, reason: "tooBig" };
@@ -149,7 +149,7 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
       const refunded = report.charge.outcome === "refunded";
       const written = await finishGuided(handle, {
         status: "done", pairs, drops: report.drops, buyTotalCents: report.buyTotalCents, bracketBefore, bracketAfter,
-        calls: report.calls, refunded, errorClass: report.failed ?? undefined,
+        calls: report.calls, refunded, errorClass: report.failed ?? undefined, plan: report.plan,
       }, bill(), new Date());
       // No Overview is written (Hugh, 2026-11-21): the player writes it with the Overview button once the list is the one they want.
       // The swaps landed after the start's revalidation: the deck and its lists are stale until this one.
