@@ -31,7 +31,7 @@ export const collectionTourCopy = {
     history: {
       place: 'History',
       title: 'Your collection over time',
-      body: 'Every upload, addition, and edit from the last 90 days with the ability to revert entries.',
+      body: 'See what your collection is worth over time, plus every upload, addition, and edit from the last 90 days with the ability to revert entries.',
     },
     wishlist: {
       place: 'Wishlist',

@@ -41,7 +41,7 @@ export const deckTourCopy = {
     games: {
       place: 'Games',
       title: 'Track record',
-      body: 'Games from the life tracker will automatically populate in this section. Or, you can log them manually. Results across your games will be used to inform the Tuning tools.',
+      body: 'Log a game here after you play. A game from the life tracker opens this tab with it filled in. Your results inform the Tuning tools.',
     },
   },
   /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */

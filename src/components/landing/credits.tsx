@@ -1,5 +1,7 @@
+import type { CSSProperties } from "react";
 import { CopyLines } from "../copy-lines";
 import { landingCopy } from "../../lib/copy/landing";
+import { GUIDED_UNITS } from "../../lib/guided/constants";
 import type { LandingClaims } from "../../lib/public/landing-claims";
 import { CountUp } from "../ui/count-up";
 import { CostSheet } from "./cost-sheet";
@@ -9,15 +11,16 @@ import { Lead, rise, Section } from "./section";
 
 const c = landingCopy.credits;
 const TOOLS = landingCopy.tools;
-type Tool = (typeof TOOLS)[number] | typeof landingCopy.upgradeTool;
-/** The paid tools as listed: Upgrade this precon is the last row only while its switch is on app-wide (addendum credits, call 6). */
+type Tool = (typeof TOOLS)[number] | typeof landingCopy.upgradeTool | typeof landingCopy.guidedTool;
+/** The paid tools as listed: Upgrade this precon and then the Guided build, which rides its switch, only while that switch is on
+ *  app-wide (addendum credits, call 6; About refresh R2, G7). */
 export function listedTools(upgrade: LandingClaims["upgrade"]): readonly Tool[] {
-  return upgrade ? [...TOOLS, landingCopy.upgradeTool] : TOOLS;
+  return upgrade ? [...TOOLS, landingCopy.upgradeTool, landingCopy.guidedTool] : TOOLS;
 }
 /** What one run of a tool takes at its low cost, and whether some runs take one more (Suggested changes past 10 under v2).
- *  Upgrade this precon charges what the claims carry (`UPGRADE_UNITS`), never a figure typed here. */
+ *  Upgrade this precon charges what the claims carry (`UPGRADE_UNITS`) and the Guided build `GUIDED_UNITS`, never a figure typed here. */
 function runCost(tool: Tool, suggestedTwo: boolean, upgradeUnits: number): { low: number; more: boolean } {
-  return { low: tool.id === "upgrade" ? upgradeUnits : 1, more: tool.id === "suggested" && suggestedTwo };
+  return { low: tool.id === "upgrade" ? upgradeUnits : tool.id === "guided" ? GUIDED_UNITS : 1, more: tool.id === "suggested" && suggestedTwo };
 }
 /** The picture claims three runs of each of the five tools: it is drawn only when the grant is exactly that. */
 const RUNS = 3;
@@ -46,13 +49,18 @@ export function coversEveryToolTwice(welcome: LandingClaims["welcome"], upgrade:
   return welcome !== null && welcome.units >= 2 * listedTools(upgrade).reduce((sum, t) => sum + runCost(t, false, units).low, 0);
 }
 
-/** R1b: one tile per paid tool, a filled diamond per credit a run takes and a hollow one for a credit only some runs take. */
+/** R1b: one tile per paid tool, a filled diamond per credit a run takes and a hollow one for a credit only some runs take. Seven
+ *  tools (with the Guided build) don't fit one row below 768, where their labels run into each other: there it wraps four to a row. */
 function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; suggestedTwo: boolean }) {
   const tools = listedTools(upgrade);
   return (
     <div className="flex flex-col gap-[12px] border-t border-solid border-t-[color:var(--border)] pt-[16px] md:col-span-3">
       <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.costStrip}</p>
-      <ul aria-hidden="true" className="m-0 grid list-none gap-[6px] p-0" style={{ gridTemplateColumns: `repeat(${tools.length}, minmax(0, 1fr))` }}>
+      <ul
+        aria-hidden="true"
+        className="m-0 grid list-none grid-cols-4 gap-x-[6px] gap-y-[14px] p-0 md:grid-cols-[repeat(var(--tools),minmax(0,1fr))] md:gap-y-[6px]"
+        style={{ "--tools": tools.length } as CSSProperties}
+      >
         {tools.map((tool, i) => {
           const cost = runCost(tool, suggestedTwo, upgrade.units);
           return (

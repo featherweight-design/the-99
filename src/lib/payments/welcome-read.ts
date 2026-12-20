@@ -124,7 +124,7 @@ export function readFreeAllowance(userId: string): Promise<number> {
 }
 
 /**
- * The `Where credits work` sheet's list for this reader (welcome credits R2, G6): the rows of `writtenForYou` (six with the reader's Upgrade switch on), and
+ * The `Where credits work` sheet's list for this reader (welcome credits R2, G6): the rows of `writtenForYou` (seven with the reader's Upgrade switch on: Upgrade this precon and the Guided build), and
  * each row's Try it from the shipped resolver (`showcaseGroups`' card states). Null when the sheet has nothing to draw
  * (`welcomeSheet`): then neither the sheet nor any `Where they work` is drawn.
  *

@@ -59,7 +59,7 @@ export type FreeRow = { id: (typeof welcomeFreeCopy.rows)[number]["id"]; name: s
 /**
  * The sheet's list, by the reader's deck state (README R2, "Try it"):
  *   locked  no collection yet: nothing can run, so no Try it, and the shipped lock line once, over every row.
- *   noDeck  cards, no deck: Help me choose and Upgrade this precon (a precon is its own deck) lead with their Try it, then the shipped reason line once, over the rest.
+ *   noDeck  cards, no deck: Help me choose, Upgrade this precon (a precon is its own deck) and the Guided build (it starts one) lead with their Try it, then the shipped reason line once, over the rest.
  *   decks   About's order, with Try it wherever the shipped resolver gives a landing.
  */
 export type WelcomeSheet = {
@@ -90,6 +90,9 @@ function deckLanding(id: "overview" | "consider" | "mana-balance", deckId: strin
 const findADeckLanding = landingSpotFor("find-a-deck")?.lands;
 const FIND_A_DECK_HREF = findADeckLanding?.kind === "route" ? findADeckLanding.href : null;
 
+/** Where a Guided build starts (G7): New deck, whose commander pick opens the build choice. */
+const GUIDED_HREF = "/decks/new";
+
 export function welcomeSheet(input: {
   /** `writtenForYou(suggestedV2, upgrade).rows`. */
   written: readonly WrittenRow[] | null;
@@ -111,26 +114,29 @@ export function welcomeSheet(input: {
   const row = (r: WrittenRow, live: boolean): SheetRow => {
     const tool = ROW_TOOL[r.id];
     const state = live && tool ? states.get(tool) : undefined;
-    // Upgrade's landing is the precon list (G26): a run starts on one precon's page, picked there.
+    // Upgrade's landing is the precon list (G26): a run starts on one precon's page, picked there. A Guided build's is New deck.
     const tryHref = !live
       ? null
       : r.id === "upgrade"
         ? "/decks/precons"
-        : r.id === "overview"
-          ? deckLanding("overview", input.firstDeckId ?? null)
-          : r.id === "find-a-deck-read"
-            ? FIND_A_DECK_HREF
-            : state && (state.kind === "deck" || state.kind === "page")
-              ? state.href
-              : null;
+        : r.id === "guided"
+          ? GUIDED_HREF
+          : r.id === "overview"
+            ? deckLanding("overview", input.firstDeckId ?? null)
+            : r.id === "find-a-deck-read"
+              ? FIND_A_DECK_HREF
+              : state && (state.kind === "deck" || state.kind === "page")
+                ? state.href
+                : null;
     return { id: r.id, name: r.name, where: r.where, short: r.short, cost: r.cost, tryHref, tour: r.tour, tourCost: r.tourCost };
   };
   if (input.cards === 0) {
     return { shape: "locked", lead: [], line: { kind: "lock", text: refreshCopy.firstRun.step2Locked }, rows: input.written.map((r) => row(r, false)), free: free(false) };
   }
   if (input.decks === 0) {
-    // Upgrade this precon needs no deck of the reader's: a precon is the deck. It leads with Help me choose, over the line.
-    const noDeckNeeded = (r: WrittenRow) => r.id === "help-me-choose" || r.id === "upgrade";
+    // Upgrade this precon needs no deck of the reader's: a precon is the deck. Nor does a Guided build, which starts one. They
+    // lead with Help me choose, over the line.
+    const noDeckNeeded = (r: WrittenRow) => r.id === "help-me-choose" || r.id === "upgrade" || r.id === "guided";
     const lead = input.written.filter(noDeckNeeded).map((r) => row(r, true));
     const rows = input.written.filter((r) => !noDeckNeeded(r)).map((r) => row(r, false));
     return { shape: "noDeck", lead, line: rows.length > 0 ? { kind: "reason", text: showcaseCopy.needsADeck } : null, rows, free: free(false) };

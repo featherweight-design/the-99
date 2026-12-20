@@ -55,7 +55,7 @@ describe("CreditsModal", () => {
   it("with a deck: links wherever a landing exists, free rows included, and no free pill or cost text on them", () => {
     const d = open(12, 2);
     expect(tries(d).map((a) => a.getAttribute("data-credits-try"))).toEqual([
-      "overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "upgrade", "consider", "mana-balance", "find-a-deck",
+      "overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "upgrade", "guided", "consider", "mana-balance", "find-a-deck",
     ]);
     const free = d.querySelector("[data-credits-free]")!;
     expect(free.textContent).not.toMatch(/credit\b/);
@@ -77,13 +77,13 @@ describe("CreditsModal", () => {
     expect(tries(d)).toHaveLength(0);
   });
 
-  it("cards and no deck: Help me choose and Upgrade lead as links, the needs-a-deck line once over the rest", () => {
+  it("cards and no deck: Help me choose, Upgrade and the Guided build lead as links, the needs-a-deck line once over the rest", () => {
     const d = open(12, 0);
     expect(within(d).getAllByText(showcaseCopy.needsADeck)).toHaveLength(1);
-    expect(tries(d).map((a) => a.getAttribute("href"))).toEqual(["/decks/new/choose?tool=help-me-choose", "/decks/precons"]);
+    expect(tries(d).map((a) => a.getAttribute("href"))).toEqual(["/decks/new/choose?tool=help-me-choose", "/decks/precons", "/decks/new"]);
     const line = d.querySelector('[data-credits-line="reason"]')!;
-    const upgrade = d.querySelector('[data-credits-try="upgrade"]')!;
-    expect(upgrade.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const guided = d.querySelector('[data-credits-try="guided"]')!;
+    expect(guided.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("Get more credits is a foot while payments are on, and absent on /credits or with payments off", () => {

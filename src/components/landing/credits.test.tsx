@@ -114,45 +114,52 @@ describe("Credits", () => {
 
   describe("with Upgrade this precon listed (addendum credits, R1b)", () => {
     const UP: LandingClaims = { ...ON, upgrade: { units: 2 } };
-    it("lists it last, at 2 credits, with its tip", () => {
+    it("lists it, then the Guided build last (About R2, G7), each at 2 credits, with their tips", () => {
       render(<Credits claims={UP} />);
-      const rows = screen.getAllByRole("listitem").map((li) => li.textContent ?? "");
-      const last = rows.filter((t) => t.includes("credit")).pop() ?? "";
-      expect(last).toContain(landingCopy.upgradeTool.name);
-      expect(last).toContain(landingCopy.credits.many(2));
+      const rows = screen.getAllByRole("listitem").map((li) => li.textContent ?? "").filter((t) => t.includes("credit"));
+      expect(rows.at(-2)).toContain(landingCopy.upgradeTool.name);
+      expect(rows.at(-2)).toContain(landingCopy.credits.many(2));
+      expect(rows.at(-1)).toContain(landingCopy.guidedTool.name);
+      expect(rows.at(-1)).toContain(landingCopy.credits.many(2));
       fireEvent.click(screen.getByRole("button", { name: landingCopy.tip.open(landingCopy.upgradeTool.name) }));
       expect(screen.getByText(landingCopy.upgradeTool.tip)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: landingCopy.tip.open(landingCopy.guidedTool.name) }));
+      expect(screen.getByText(landingCopy.guidedTool.tip)).toBeInTheDocument();
     });
-    it("draws the cost strip, never the three-times picture, with the twice sentence", () => {
-      render(<Credits claims={UP} />);
+    it("draws the cost strip, never the three-times picture, and no twice sentence for the shipped grant of 15 (18 covers twice)", () => {
+      const { unmount } = render(<Credits claims={UP} />);
       expect(screen.getByText(c.costStrip)).toBeInTheDocument();
       expect(screen.queryByText(c.threeTimes(15))).toBeNull();
+      expect(screen.queryByText(/at least twice/)).toBeNull();
+      unmount();
+      render(<Credits claims={{ ...UP, welcome: { units: 18, days: 30 } }} />);
       expect(screen.getByText(new RegExp(c.twiceV2.replace(/[()]/g, "\\$&")))).toBeInTheDocument();
       expect(screen.queryByText(/three times over/)).toBeNull();
     });
     it("reads 1–2 per run on the chip even without the 2-credit rule", () => {
-      render(<Credits claims={{ ...UP, suggestedTwo: false }} />);
+      render(<Credits claims={{ ...UP, suggestedTwo: false, welcome: { units: 18, days: 30 } }} />);
       expect(screen.getByText(c.paid.chip)).toBeInTheDocument();
       expect(screen.getByText(new RegExp(c.twice))).toBeInTheDocument();
     });
-    it("says twice only when the grant covers every tool twice at its low cost (14 of the six)", () => {
-      expect(coversEveryToolTwice({ units: 14, days: 30 }, { units: 2 })).toBe(true);
-      expect(coversEveryToolTwice({ units: 13, days: 30 }, { units: 2 })).toBe(false);
+    it("says twice only when the grant covers every tool twice at its low cost (18 of the seven)", () => {
+      expect(coversEveryToolTwice({ units: 18, days: 30 }, { units: 2 })).toBe(true);
+      expect(coversEveryToolTwice({ units: 17, days: 30 }, { units: 2 })).toBe(false);
       expect(coversEveryToolTwice(null, { units: 2 })).toBe(false);
-      render(<Credits claims={{ ...UP, welcome: { units: 13, days: 30 } }} />);
+      render(<Credits claims={{ ...UP, welcome: { units: 17, days: 30 } }} />);
       expect(screen.queryByText(/at least twice/)).toBeNull();
       expect(screen.getByText(c.costStrip)).toBeInTheDocument();
     });
     it("with welcome credits off draws no strip, and the row and its cost still show", () => {
       render(<Credits claims={{ ...UP, welcome: null }} />);
       expect(screen.queryByText(c.costStrip)).toBeNull();
-      expect(screen.getByText(landingCopy.credits.many(2))).toBeInTheDocument();
+      expect(screen.getAllByText(landingCopy.credits.many(2))).toHaveLength(2);
     });
-    it("off, the section is as shipped: the five paid rows, the three-times picture, no strip, no Upgrade", () => {
+    it("off, the section is as shipped: the five paid rows, the three-times picture, no strip, no Upgrade or Guided build", () => {
       render(<Credits claims={ON} />);
       const paid = screen.getAllByRole("button", { name: /^What is / }).map((b) => b.getAttribute("aria-label"));
       expect(paid).toEqual(landingCopy.tools.map((t) => landingCopy.tip.open(t.name)));
       expect(screen.queryByText(landingCopy.upgradeTool.name)).toBeNull();
+      expect(screen.queryByText(landingCopy.guidedTool.name)).toBeNull();
       expect(screen.queryByText(c.costStrip)).toBeNull();
       expect(screen.getByText(c.threeTimes(15))).toBeInTheDocument();
       expect(screen.getByText(c.paid.chip)).toBeInTheDocument();

@@ -125,14 +125,15 @@ export type WrittenRow = { [K in keyof (typeof writtenForYouCopy.rows)[number]]:
 
 /**
  * Written for you (R2b): the spenders the welcome sheet lists, and the free line beneath them. Five are always drawn;
- * Upgrade this precon is the sixth while the reader's `preconUpgradeEnabled(env)` (`upgrade`) is on. Both switches are
+ * Upgrade this precon is the sixth and the Guided build, which rides its switch, the seventh (About refresh R2, G7) while
+ * the reader's `preconUpgradeEnabled(env)` (`upgrade`) is on. Both switches are
  * required, so a caller cannot drop the row by omission. The rows are held here rather than read from an About entry's
  * caption. `suggestedV2` is the reader's `suggestedChangesV2Enabled(env)`: on, the Suggested changes row says what v2
  * does and costs (`writtenForYouCopy.suggestedV2`).
  */
 export function writtenForYou(suggestedV2: boolean, upgrade: boolean): { rows: WrittenRow[]; free: string } {
   const rows: WrittenRow[] = writtenForYouCopy.rows
-    .filter((r) => upgrade || r.id !== "upgrade")
+    .filter((r) => upgrade || (r.id !== "upgrade" && r.id !== "guided"))
     .map((r) => (r.id === "suggested" && suggestedV2 ? { ...r, ...writtenForYouCopy.suggestedV2 } : r));
   return { rows, free: writtenForYouCopy.free };
 }
