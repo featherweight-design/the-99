@@ -32,6 +32,8 @@ const { values: args } = parseArgs({
     repeats: { type: "string", default: "1" },
     ledger: { type: "string", default: "docs/superpowers/eval/ledger-guided-v2.jsonl" },
     "dry-run": { type: "boolean", default: false },
+    // Lift a case's bracket to the free fill's own where the app would refuse it (see `app.mts`); the scores say which runs.
+    "raise-bracket": { type: "boolean", default: false },
   },
 });
 if (!args.out) throw new Error("run: --out is required");
@@ -75,11 +77,11 @@ try {
     // Filled by the run as each call returns, so a run that throws after a paid call still settles what it spent.
     const calls: CallUsage[] = [];
     try {
-      const r = await app.runOne(c, k.mode, k.withWords, BUDGET_CENTS, calls);
+      const r = await app.runOne(c, k.mode, k.withWords, BUDGET_CENTS, calls, args["raise-bracket"]);
       const score = r.facts ? scoreRun(r.facts) : failedScore(r.begin);
       scores.push({ ...score, mode: k.mode });
-      appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, deckId: r.deckId, strategy: r.strategy, offered: r.offered, begin: r.begin, score: { ...score, fillerSuspects: score.fillerSuspects.length }, calls: r.calls })}\n`);
-      console.log(`  ${runKeyId(k)}: ${r.begin}, ${score.status}, ${score.swaps} swaps, $${(score.realBuyCents / 100).toFixed(2)} real buys, ${(score.latencyMs / 1000).toFixed(0)} s, $${spentOn(calls).toFixed(3)}`);
+      appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, deckId: r.deckId, strategy: r.strategy, offered: r.offered, begin: r.begin, bracketRaisedFrom: r.bracketRaisedFrom ?? null, score: { ...score, fillerSuspects: score.fillerSuspects.length }, calls: r.calls })}\n`);
+      console.log(`  ${runKeyId(k)}: ${r.begin}${r.bracketRaisedFrom ? ` (bracket raised from ${r.bracketRaisedFrom})` : ""}, ${score.status}, ${score.swaps} swaps, $${(score.realBuyCents / 100).toFixed(2)} real buys, ${(score.latencyMs / 1000).toFixed(0)} s, $${spentOn(calls).toFixed(3)}`);
     } catch (err) {
       console.log(`  ${runKeyId(k)}: error ${err instanceof Error ? err.message : String(err)}`);
       scores.push({ ...failedScore("error"), mode: k.mode });

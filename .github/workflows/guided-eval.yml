@@ -39,6 +39,11 @@ on:
         description: "Runs per case, mode and words"
         required: false
         default: "1"
+      raise_bracket:
+        description: "Lift a case's bracket to the free fill's own where the app would refuse it"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -104,12 +109,19 @@ jobs:
           ARM: ${{ github.event.inputs.arm }}
           CASES: ${{ github.event.inputs.cases }}
           REPEATS: ${{ github.event.inputs.repeats }}
+          RAISE_BRACKET: ${{ github.event.inputs.raise_bracket }}
         run: |
           mkdir -p eval-out
           if [ -f docs/superpowers/eval/ledger-guided-v2.jsonl ]; then cp docs/superpowers/eval/ledger-guided-v2.jsonl eval-out/; fi
           args=(--arm "$ARM" --out eval-out --repeats "$REPEATS" --ledger eval-out/ledger-guided-v2.jsonl)
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
-          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/guided/run.mts "${args[@]}"
+          if [ "$RAISE_BRACKET" = "true" ]; then args+=(--raise-bracket); fi
+          before=$(wc -l < eval-out/ledger-guided-v2.jsonl 2>/dev/null || echo 0)
+          status=0
+          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/guided/run.mts "${args[@]}" || status=$?
+          # The run's ledger lines (spend only, no collection data), printed so they can be committed from the log.
+          echo "::group::ledger lines"; tail -n +"$((before + 1))" eval-out/ledger-guided-v2.jsonl 2>/dev/null || true; echo "::endgroup::"
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
