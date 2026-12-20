@@ -13,10 +13,10 @@ import type { StoredPair } from "../precons/upgrade/validate";
 import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from "./constants";
 import { guidedStrategies, loadGuidedDeck, loadGuidedPool } from "./inputs";
 import { noteCallAllowed, noteThemes, type NoteThemes } from "./note-model";
-import { isOfTypes, NOTE_TYPES_MAX, THEME_HOLD_MAX } from "./note-themes";
+import { creatureTypesNamed, isOfTypes, NOTE_TYPES_MAX, THEME_HOLD_MAX } from "./note-themes";
 import { CREATURE_TYPES } from "../strategy/creature-types.generated";
 import { wordsKey } from "../words/read";
-import type { WordsRead } from "../words/rules";
+import { WORDS_CHIPS_MAX, type WordsRead } from "../words/rules";
 import { plainText, tagCount } from "../decks/notes-body";
 import { resolveTaggedText } from "../cards/tagged-text";
 import { READ_TAGS_MAX, READ_WORDS_MAX_CHARS, READ_WORDS_URL_MAX, wordsLength } from "../intake/limits";
@@ -68,25 +68,30 @@ const CREATURE_TYPE_SET = new Set<string>(CREATURE_TYPES);
 
 /**
  * The creature types the sheet's read-back names for these words, when the read is theirs (its key matches) and well formed:
- * the theme chips the player left on, catalog types only, at most `NOTE_TYPES_MAX`. Null when there is no usable read, or when
- * the read holds no theme chip at all (the read caps its chips, and soft chips before themes can fill it): the run then reads
- * the words itself (the note call). A read is the player's own words resolved by the app, so a forged one can only name
- * catalog types, as typing them would.
+ * the theme chips the player left on (catalog types only), joined by the types the typed words name in the catalog lookup
+ * (a theme chip carries one type, and the read caps its chips), less the types of theme chips the player removed, at most
+ * `NOTE_TYPES_MAX`. Null when there is no usable read, or the read holds no theme chip at all: the run then reads the words
+ * itself (the note call). The key binds a read to its words but does not prove the app made it: a forged one can only name
+ * catalog types, as typing them would, and only skips the free-to-the-player note call.
  */
 export function wordsThemeTypes(words: unknown, direction: string): string[] | null {
   if (typeof words !== "object" || words === null) return null;
   const { read, removed } = words as { read?: unknown; removed?: unknown };
-  if (typeof read !== "object" || read === null || !Array.isArray(removed) || !removed.every((r) => typeof r === "string")) return null;
+  if (typeof read !== "object" || read === null || !Array.isArray(removed) || removed.length > WORDS_CHIPS_MAX || !removed.every((r) => typeof r === "string")) return null;
   const { wordsKey: key, chips } = read as { wordsKey?: unknown; chips?: unknown };
-  if (typeof key !== "string" || key !== wordsKey(direction) || !Array.isArray(chips)) return null;
-  const themes = chips.filter((c: unknown) => (c as { rule?: { kind?: unknown } } | null)?.rule?.kind === "theme");
-  if (themes.length === 0) return null;
-  const types = themes.flatMap((c: unknown) => {
+  if (typeof key !== "string" || key !== wordsKey(direction) || !Array.isArray(chips) || chips.length > WORDS_CHIPS_MAX) return null;
+  const off = new Set<string>(removed);
+  const themes = chips.flatMap((c: unknown) => {
     const chip = c as { id?: unknown; rule?: { kind?: unknown; type?: unknown } } | null;
-    if (!chip || typeof chip.id !== "string" || removed.includes(chip.id)) return [];
-    return typeof chip.rule?.type === "string" && CREATURE_TYPE_SET.has(chip.rule?.type) ? [chip.rule?.type] : [];
+    if (!chip || typeof chip.id !== "string" || chip.rule?.kind !== "theme") return [];
+    const type = typeof chip.rule.type === "string" && CREATURE_TYPE_SET.has(chip.rule.type) ? chip.rule.type : null;
+    return [{ type, on: !off.has(chip.id) }];
   });
-  return [...new Set(types)].slice(0, NOTE_TYPES_MAX);
+  if (themes.length === 0) return null;
+  const dropped = new Set(themes.flatMap((t) => (!t.on && t.type ? [t.type] : [])));
+  const kept = themes.flatMap((t) => (t.on && t.type ? [t.type] : []));
+  const typed = creatureTypesNamed(direction).filter((t) => !dropped.has(t));
+  return [...new Set([...kept, ...typed])].slice(0, NOTE_TYPES_MAX);
 }
 
 const liveCall: UpgradeCallModel = (req) =>

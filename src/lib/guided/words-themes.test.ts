@@ -28,4 +28,11 @@ describe("wordsThemeTypes", () => {
     expect(wordsThemeTypes({ read: { wordsKey: wordsKey(words), chips: [lands] }, removed: [] }, words)).toBeNull();
     expect(wordsThemeTypes({ read: { wordsKey: wordsKey(words), chips: [lands, chip("t1", "Elf")] }, removed: ["t1"] }, words)).toEqual([]);
   });
+
+  it("joins the types the typed words name, so a theme chip without a type does not lose them, and refuses an oversized read", () => {
+    const read = { wordsKey: wordsKey(words), chips: [chip("t1")] };
+    expect(wordsThemeTypes({ read, removed: [] }, words)).toEqual(["Elf"]);
+    const many = { wordsKey: wordsKey(words), chips: Array.from({ length: 7 }, (_, i) => chip(`t${i}`, "Elf")) };
+    expect(wordsThemeTypes({ read: many, removed: [] }, words)).toBeNull();
+  });
 });
