@@ -1,0 +1,121 @@
+diff --git a/src/components/decks/create-picker.tsx b/src/components/decks/create-picker.tsx
+index 33b15049..ee183e72 100644
+--- a/src/components/decks/create-picker.tsx
++++ b/src/components/decks/create-picker.tsx
+@@ -41,6 +41,12 @@ import { SteadyLabel } from "../ui/steady-label";
+ import { captureEngagement } from "../../lib/analytics/posthog";
+ import { rethrowAfterRedirect } from "../../lib/analytics/engagement-redirect";
+ import { ArrowLabel } from "../ui/chevron";
++import { BuildChoice } from "./build-choice";
++import { Sheet, SheetHeader } from "../ui/sheet";
++import { guidedBuildCopy } from "../../lib/copy/guided-build";
++import type { CreateBuildKind } from "../../lib/decks/build-kind";
++import { guidedChoice } from "../../lib/guided/choice";
++import type { GuidedOffer } from "../../lib/guided/offer";
+ 
+ const copy = deckImportCopy.commander;
+ 
+@@ -69,6 +75,8 @@ type CreateModeProps = {
+   /** Draw the precon door after Help me choose's (or first without it). The page passes it;
+       every other caller leaves it off. */
+   preconDoor?: boolean;
++  /** The Guided row's offer for the picked commander; null draws no Guided row (the switch is off or the read failed). */
++  guided?: GuidedOffer | null;
+ };
+ 
+ type ImportModeProps = {
+@@ -182,6 +190,11 @@ export function CreatePicker(props: CreatePickerProps) {
+   const [pairing, setPairing] = useState(false);
+   const [deckName, setDeckName] = useState(props.mode === "import" ? props.initialName : "");
+   const [error, setError] = useState<string | null>(null);
++  // How the deck is built: the same three rows the commander page's New deck screen draws (Hugh 2026-12-20).
++  const [build, setBuild] = useState<CreateBuildKind>("free");
++  // A phone asks how to build on the dock's press, in a sheet: rows drawn above the list on a pick would move it under the thumb.
++  const [buildSheet, setBuildSheet] = useState(false);
++  const guidedOffer = props.mode === "import" ? null : (props.guided ?? null);
+   const [isPending, startTransition] = useTransition();
+   const inFlight = useRef(false);
+ 
+@@ -372,7 +385,7 @@ export function CreatePicker(props: CreatePickerProps) {
+     }
+     startTransition(async () => {
+       try {
+-        await createDeck(selected.oracleId, trimmed, [], partnerId);
++        await createDeck(selected.oracleId, trimmed, [], partnerId, null, build);
+       } catch (err) {
+         // `createDeck` ends in `redirect()`, which signals by throwing, and the
+         // throw reaches this catch before the router navigates — so every
+@@ -391,6 +404,17 @@ export function CreatePicker(props: CreatePickerProps) {
+   // "Name & create →" used to point at a name field the dock itself carried.
+   // The field is in the flow now, so the label is just the action (CV:267).
+   const submitLabel = isImport ? copy.submit : isPending ? addPanelCopy.createPicker.submitPending : addPanelCopy.createPicker.submit;
++  const buildChoice = !isImport && selected ? (
++    <BuildChoice
++      value={build}
++      onChange={setBuild}
++      commander={shortCommanderName(commanderDisplayName(selected))}
++      picks={[]}
++      commanderHref={null}
++      disabled={isPending}
++      guided={guidedOffer ? guidedChoice(guidedOffer) : null}
++    />
++  ) : null;
+ 
+   return (
+     <section>
+@@ -557,6 +581,29 @@ export function CreatePicker(props: CreatePickerProps) {
+             </div>
+           )}
+ 
++          {buildChoice && buildSheet && (
++            <Sheet
++              open
++              portal
++              ariaLabel={deckName.trim()}
++              onDismiss={() => { if (!isPending) setBuildSheet(false); }}
++              header={<SheetHeader title={deckName.trim()} closeLabel="Close" onDismiss={() => setBuildSheet(false)} />}
++              footer={
++                <div className="px-[16px] pb-[16px] pt-[4px]">
++                  <PrimaryButton onClick={handleCreate} {...waiting(isPending)} className="w-full text-[15px] px-0 h-[48px] py-0">
++                    <ArrowLabel>{isPending ? addPanelCopy.createPicker.submitPending : guidedBuildCopy.press[build]}</ArrowLabel>
++                  </PrimaryButton>
++                </div>
++              }
++              panelClassName="fixed inset-x-0 bottom-0 z-50 flex flex-col max-h-[85dvh] rounded-t-[20px] border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] md:hidden"
++              scrimClassName="fixed inset-0 z-[45] bg-[color-mix(in_oklab,var(--bg)_72%,transparent)] md:hidden"
++              handleClassName="flex touch-none justify-center pt-[12px] pb-[12px]"
++              handleBarClassName="h-[4px] w-[40px] rounded-[2px] bg-[color:var(--border-strong)]"
++            >
++              <div className="px-[16px]">{buildChoice}</div>
++            </Sheet>
++          )}
++
+           {/* Picking the partner re-heads the list. The strip says which
+               commander is being paired — the primary scrolls out of view on a
+               phone — and prints the count, so a filter returning 3 of 400 is
+@@ -805,6 +852,7 @@ export function CreatePicker(props: CreatePickerProps) {
+                   className="block w-full p-[11px_13px] text-[16px] [@media(pointer:fine)]:text-[14px] mb-[16px]"
+                 />
+               </div>
++              {buildChoice}
+             </>
+           ) : (
+             <p
+@@ -831,7 +879,7 @@ export function CreatePicker(props: CreatePickerProps) {
+             {...waiting(isPending)}
+             className="w-full text-[15px] transition-opacity py-[13px] px-0 min-h-[44px]"
+           >
+-            <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, addPanelCopy.createPicker.submit]}><ArrowLabel>{isImport ? copy.submit : isPending ? addPanelCopy.createPicker.submitPending : addPanelCopy.createPicker.submit}</ArrowLabel></SteadyLabel>
++            <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, addPanelCopy.createPicker.submit]}><ArrowLabel>{isImport ? copy.submit : isPending ? addPanelCopy.createPicker.submitPending : guidedBuildCopy.press[build]}</ArrowLabel></SteadyLabel>
+           </PrimaryButton>
+         </div>
+ 
+@@ -884,7 +932,7 @@ export function CreatePicker(props: CreatePickerProps) {
+ 
+           {/* §Submit button: full-width, 48px (B3) */}
+           <PrimaryButton
+-            onClick={handleCreate}
++            onClick={() => (isImport ? handleCreate() : canCreate && setBuildSheet(true))}
+             disabled={!canCreate}
+             {...waiting(isPending)}
+             className="w-full text-[15px] transition-opacity disabled:opacity-50 px-0 h-[48px] py-0"

@@ -1,0 +1,5 @@
+[
+{"id":"m-pick","w":390,"h":844,"fix":{},"pre":"window.scrollTo(0, 99999)","click":["#picker-deck-name-mobile"],"type":"Elf army"},
+{"id":"m-sheet","w":390,"h":844,"fix":{},"click":["#picker-deck-name-mobile"],"type":"Elf army","post":"document.querySelector('[data-testid=create-picker-dock] button').click()"},
+{"id":"m-sheet-guided","w":390,"h":844,"fix":{},"click":["#picker-deck-name-mobile"],"type":"Elf army","post":"document.querySelector('[data-testid=create-picker-dock] button').click(); setTimeout(()=>document.querySelector('[role=dialog] label:has(input[value=guided])').click(),100)"}
+]

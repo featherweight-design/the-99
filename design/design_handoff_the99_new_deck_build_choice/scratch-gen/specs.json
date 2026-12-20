@@ -1,0 +1,8 @@
+[
+{"id":"d-free","w":1300,"h":900,"fix":{},"click":["#picker-deck-name"],"type":"Elf army"},
+{"id":"d-guided","w":1300,"h":900,"fix":{},"click":["label:has(input[value=guided]):visible"],"type":"","post":"document.querySelector('#picker-deck-name')"},
+{"id":"d-empty","w":1300,"h":900,"fix":{},"click":["label:has(input[value=empty]):visible"]},
+{"id":"d-short","w":1300,"h":900,"fix":{"guided":"short"}},
+{"id":"m-free","w":390,"h":1500,"fix":{}},
+{"id":"m-guided","w":390,"h":1500,"fix":{},"click":["label:has(input[value=guided]):visible"]}
+]

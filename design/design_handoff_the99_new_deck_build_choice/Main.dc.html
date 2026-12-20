@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New deck build options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1500px;min-height:2350px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">New deck: how to build it, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">You asked for Create deck on New deck to offer the same options as the commander page instead of just building. Every frame is the real New deck page from current main with Thranduil picked; <b>Today</b> = main, <b>R1</b> = the proposal.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The same three rows as the commander page's New deck screen</b>: Free build, Guided build (2 credits), Just the commander. The real <code>BuildChoice</code>, same copy, same look, same rules (Guided dims with its reason when credits run short, and drops out when the switch is off). Free build stays the default, so a press that changes nothing builds what it builds today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Desktop: in the Selected box</b>, under the deck name, once a commander is picked, exactly where the commander page's screen draws them. The button follows the row: <i>Create deck →</i> for Free and Just the commander, <i>Next · Strategy</i> for Guided.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Phone: the dock's Create deck opens a sheet</b> titled with the deck name, holding the three rows and the button that builds. Drawn in the scrolling flow instead, the rows would sit above the list, 460px tall, and push the list under your thumb on every pick. The dock itself is unchanged.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Guided opens the guided sheet you already have</b> (strategy, bracket, cards) after <i>Next · Strategy</i>, as it does from the commander page. Nothing new past that point.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A partner rides along.</b> Free build and Just the commander already take one. The guided offer already reads a list of commanders; that a guided run keeps the partner end to end is checked in the build.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Engineering:</b> the picker learns which commander you picked only on the client, so the Guided row's offer (strategies, credits) is read on the pick through a small server action rather than at page load, and the row waits with the busy edge while it arrives. <code>createDeck</code> already takes the build kind. Frames are current main 4374c0cf plus the proposal.</p>
+</div>
+</section>
+<section style="width:520px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Phone sheet vs inline.</b> I went with a sheet on phones (N3) because inline rows would move the list on every pick. If you would rather phones match the commander page exactly, inline under the name field is a small change.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Remember the last choice?</b> Today the commander page starts on Free build every time. I kept that; say if New deck should remember.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop 1300</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">The Selected box gains the three rows under the name. Free build is selected until you pick another.</p></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/n1-base-1300.webp" alt="Today" style="width:640px;height:443px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Create deck builds the free fill straight away, with no choice.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:640px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N1 N2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R1, Free build (default)</p></div>
+<img src="art/n1-free-1300.webp" alt="R1, Free build (default)" style="width:640px;height:443px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Same press, same result as today when you change nothing.</figcaption>
+</figure></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:350px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N2 N4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R1, Guided build</p></div>
+<img src="art/n1-guided-side.webp" alt="R1, Guided build" style="width:350px;height:760px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The button turns into Next · Strategy and opens the guided sheet.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:350px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R1, Just the commander</p></div>
+<img src="art/n1-empty-side.webp" alt="R1, Just the commander" style="width:350px;height:760px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Thranduil and 99 empty slots.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":2350}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

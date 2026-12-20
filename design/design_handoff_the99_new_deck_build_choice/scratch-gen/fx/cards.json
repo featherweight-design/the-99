@@ -1,0 +1,103 @@
+{
+ "Thranduil, the Elvenking": {
+  "type": "Legendary Creature \u2014 Elf Noble",
+  "mana": "{2}{B}{G}{U}",
+  "usd": "0.41",
+  "text": "Thranduil has all activated abilities of all Elf cards in your graveyard.\nWhenever another legendary Elf you control enters, draw two cards, then discard a card.",
+  "ci": [
+   "B",
+   "G",
+   "U"
+  ]
+ },
+ "Lathril, Blade of the Elves": {
+  "type": "Legendary Creature \u2014 Elf Noble",
+  "mana": "{2}{B}{G}",
+  "usd": "1.48",
+  "text": "Menace (This creature can't be blocked except by two or more creatures.)\nWhenever Lathril deals combat damage to a player, create that many 1/1 green Elf Warrior creature tokens.\n{T}, Tap ten untapped Elves you control: Each opponent loses 10 life and you gain 10 life.",
+  "ci": [
+   "B",
+   "G"
+  ]
+ },
+ "Marwyn, the Nurturer": {
+  "type": "Legendary Creature \u2014 Elf Druid",
+  "mana": "{2}{G}",
+  "usd": "6.30",
+  "text": "Whenever another Elf you control enters, put a +1/+1 counter on Marwyn.\n{T}: Add an amount of {G} equal to Marwyn's power.",
+  "ci": [
+   "G"
+  ]
+ },
+ "Atraxa, Praetors' Voice": {
+  "type": "Legendary Creature \u2014 Phyrexian Angel Horror",
+  "mana": "{G}{W}{U}{B}",
+  "usd": "26.34",
+  "text": "Flying, vigilance, deathtouch, lifelink\nAt the beginning of your end step, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+  "ci": [
+   "B",
+   "G",
+   "U",
+   "W"
+  ]
+ },
+ "Greta, Sweettooth Scourge": {
+  "type": "Legendary Creature \u2014 Human Warrior",
+  "mana": "{1}{B}{G}",
+  "usd": "0.32",
+  "text": "When Greta enters, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\n{G}, Sacrifice a Food: Put a +1/+1 counter on target creature. Activate only as a sorcery.\n{1}{B}, Sacrifice a Food: You draw a card and you lose 1 life.",
+  "ci": [
+   "B",
+   "G"
+  ]
+ },
+ "Ezuri, Renegade Leader": {
+  "type": "Legendary Creature \u2014 Elf Warrior",
+  "mana": "{1}{G}{G}",
+  "usd": null,
+  "text": "{G}: Regenerate another target Elf.\n{2}{G}{G}{G}: Elf creatures you control get +3/+3 and gain trample until end of turn.",
+  "ci": [
+   "G"
+  ]
+ },
+ "Miirym, Sentinel Wyrm": {
+  "type": "Legendary Creature \u2014 Dragon Spirit",
+  "mana": "{3}{G}{U}{R}",
+  "usd": "5.29",
+  "text": "Flying, ward {2}\nWhenever another nontoken Dragon you control enters, create a token that's a copy of it, except the token isn't legendary.",
+  "ci": [
+   "G",
+   "R",
+   "U"
+  ]
+ },
+ "Tymna the Weaver": {
+  "type": "Legendary Creature \u2014 Human Cleric",
+  "mana": "{1}{W}{B}",
+  "usd": null,
+  "text": "Lifelink\nAt the beginning of each of your postcombat main phases, you may pay X life, where X is the number of opponents that were dealt combat damage this turn. If you do, draw X cards.\nPartner (You can have two commanders if both have partner.)",
+  "ci": [
+   "B",
+   "W"
+  ]
+ },
+ "Thrasios, Triton Hero": {
+  "type": "Legendary Creature \u2014 Merfolk Wizard",
+  "mana": "{G}{U}",
+  "usd": null,
+  "text": "{4}: Scry 1, then reveal the top card of your library. If it's a land card, put it onto the battlefield tapped. Otherwise, draw a card.\nPartner (You can have two commanders if both have partner.)",
+  "ci": [
+   "G",
+   "U"
+  ]
+ },
+ "Elvish Archdruid": {
+  "type": "Creature \u2014 Elf Druid",
+  "mana": "{1}{G}{G}",
+  "usd": "9.69",
+  "text": "Other Elf creatures you control get +1/+1.\n{T}: Add {G} for each Elf you control.",
+  "ci": [
+   "G"
+  ]
+ }
+}
