@@ -13,7 +13,7 @@ vi.mock("./load", () => ({
 vi.mock("../cache/catalog-generation", () => ({ catalogGeneration: vi.fn() }));
 vi.mock("../bracket/slot", () => ({ slotDeck: vi.fn(() => ({ permits: [4, 3] })) }));
 
-const { analyzedListOf, rebuildStale } = await import("./stored");
+const { analyzedListOf, rebuildStale, readStoredReading } = await import("./stored");
 const { loadDeckProfileFromHead } = await import("./load");
 const { listFingerprint } = await import("./fingerprint");
 const { PROFILE_VERSION } = await import("./version");
@@ -100,5 +100,22 @@ describe("rebuildStale", () => {
     db.transaction.mockResolvedValue(current);
     expect(await rebuildStale("d", "u", head, row, deps)).toBeNull();
     expect(db.transaction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("readStoredReading over an older version", () => {
+  // THE KRATOS CASE: an older version's reading of an edited deck. It used to read as nothing.
+  it("answers the edited deck's reading stale rather than nothing", async () => {
+    wire(1);
+    db.transaction.mockResolvedValue({ head, row, editedAt: null });
+    const reading = await readStoredReading("d", "u", deps);
+    expect(reading && { fresh: reading.fresh, analyzedAt: reading.analyzedAt }).toEqual({ fresh: false, analyzedAt: computedAt });
+    expect(deps.compute).not.toHaveBeenCalled();
+  });
+
+  it("still reads a row a newer deployment wrote as nothing", async () => {
+    db.transaction.mockResolvedValue({ head, row: { ...row, profileVersion: PROFILE_VERSION + 1 }, editedAt: null });
+    expect(await readStoredReading("d", "u", deps)).toBeNull();
+    expect(loadDeckProfileFromHead).not.toHaveBeenCalled();
   });
 });

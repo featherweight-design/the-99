@@ -140,7 +140,7 @@ export type SeatDeck = {
   built: number;
   /** `deckLegality(head).size`: 99, or 98 with a partner. */
   size: number;
-  /** `none`: no `deck_profiles` row, or an older version's one `readStoredReading` rebuilds (`seatReadingIn`'s `rebuildable`, stale ones included). `unreadable`: a row it returns null for. */
+  /** `none`: no `deck_profiles` row, or one `readStoredReading` would quietly rebuild (`seatReadingIn`'s `rebuildable`). `unreadable`: a row it returns null for. */
   reading: "none" | "unreadable" | { fresh: boolean };
 };
 

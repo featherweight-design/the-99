@@ -320,9 +320,11 @@ export async function rebuildStale(
  * rebuild is reported as `rebuildable` instead, for that caller to rebuild under the owner.
  *
  * - `none`: no row at all.
- * - `rebuildable`: an older PROFILE_VERSION `readStoredReading` rebuilds, deterministic and model-free:
- *   quietly over the list it analyzed, clean and legal, or stale over an edited one (`rebuildStale`).
- * - `unreadable`: a row a newer deployment wrote, or an older one whose document cannot say its list.
+ * - `rebuildable`: an older PROFILE_VERSION over the list it analyzed, clean and legal: the rebuild
+ *   `readStoredReading` makes, deterministic and model-free.
+ * - `unreadable`: a row a newer deployment wrote, or an older one over a dirty or changed list. The
+ *   owner's own read rebuilds the latter stale (`rebuildStale`), after which the seat reads `stale`;
+ *   until then the table keeps its approved `needsAnalysis` seat rather than drawing a new state.
  * - a reading: the current version, with whether it still describes the list.
  *
  * Null when the deck is not that owner's.
@@ -339,9 +341,7 @@ export async function seatReadingIn(
   if (!row) return { head, reading: "none" };
   if (row.profileVersion > PROFILE_VERSION) return { head, reading: "unreadable" };
   if (row.profileVersion < PROFILE_VERSION) {
-    // Every row `readStoredReading` rebuilds: quietly over the analyzed list, stale over an edited one.
-    const rebuildable = (!row.dirty && deckLegality(head).legal && sameList(row, head))
-      || analyzedListOf(deckId, ownerId, row, head.declaredBracket) !== null;
+    const rebuildable = !row.dirty && deckLegality(head).legal && sameList(row, head);
     return { head, reading: rebuildable ? "rebuildable" : "unreadable" };
   }
   return { head, reading: { profile: row.profile, fresh: sameList(row, head) && !row.dirty } };
