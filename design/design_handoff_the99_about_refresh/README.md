@@ -150,3 +150,37 @@ follow the same pattern as the rest of this handoff. Hugh can strike any of them
 3. Run `pnpm capture:about` for every page, all six themes, at both widths. Since #3905 and #3906 have merged, Decks
    goes in the same run.
 4. Bump `about.version.json`, and set the `since` of every new label and every reworded one to it (A7).
+
+## R2: what changed since R1 (approved 2026-12-20)
+
+Approved by Hugh on 2026-12-20 ("This LGTM"). Board `boards/Gaps.dc.html` (canvas board "R2: since R1"), frames
+`art/a2-*.webp`, all built screens from main `3706d2fa`. It covers features that landed after R1: the new deck build
+choice (#4010), Sample hand, Share a link, new cards for your decks, and the Guided build's credits.
+
+### About (goes in the About code PR, before its reshoot; same About version as R1)
+
+- **G1. `decks/your-decks/new-deck`, new words, same pin:** "New deck starts from a commander. Build it from your cards
+  for free, take a Guided build for 2 credits, or start with just the commander. Import brings in a list you already
+  play."
+- **G2. New label on Your deck, pinned to the Sample hand button in the deck head** (p-/d-deck-top, its fifth pin):
+  "Sample hand deals 7 from the deck. Mulligan, draw a few turns, and see how often it finds its lands. Free."
+- **G3. New label, Share a link,** on new frames p-/d-deck-share (the deck's ⋯ open, the step's row pinned). Shown only
+  while `PUBLIC_DECK_LINKS_ENABLED` is on (add it to the About switches): "Share a link, in the deck's ⋯, makes a link
+  anyone can open, signed in or not. They see its commander and cards, never prices, notes or what you own. Deselect it
+  and the link stops working."
+- **G4. New label on Collection › Sets, Deck ▾,** on new frames p-/d-set-deck (a set page with one deck picked):
+  "Deck ▾ on a set page picks one of your decks and shows the set's cards that suit it, then the ones it already plays.
+  When a set comes out, Home and the deck's Consider tab point to the same cards."
+- **G5. Credits rule:** after the Proposed cuts sentence, "A Guided build uses 2, and both come back if it doesn't come
+  through or finds fewer than 12." Diagram row after Proposed cuts: "Guided build" · "2 credits".
+
+### Tours and Where credits work (their own small PR)
+
+- **G6. Tour stops.** Deck › Games: "Log a game here after you play. A game from the life tracker opens this tab with it
+  filled in. Your results inform the Tuning tools." Collection › History: "See what your collection is worth over time,
+  plus every upload, addition, and edit from the last 90 days with the ability to revert entries."
+- **G7. Where credits work + the landing's credit list** gain a Guided build row after Upgrade this precon, in its
+  shape: name "Guided build", where "New deck, or a commander's page", what "Fills the 99 from your cards and sharpens
+  12 to 18 of them toward a strategy you pick.", cost "2 credits per build", pill "2 per build".
+- **G8. No change** for the Not legal mark, the set release card, Card of the week, or the moments (all still anchored;
+  the life tracker's What's what still opens on a device's first game).
