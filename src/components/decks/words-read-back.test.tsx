@@ -21,7 +21,7 @@ describe("WordsReadBack (guided D9)", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("splits chips into Must and Leans toward lists, hard first (C3)", () => {
+  it("splits chips into a Must list (hard) and a Leans toward list (soft) (C3)", () => {
     draw(read());
     const must = screen.getByRole("list", { name: copy.must });
     const leans = screen.getByRole("list", { name: copy.leans });
@@ -33,8 +33,15 @@ describe("WordsReadBack (guided D9)", () => {
   it("names each × Remove {label}, not Remove filter (C4)", () => {
     const onRemove = vi.fn();
     draw(read(), { onRemove });
-    fireEvent.click(screen.getByRole("button", { name: "Remove Fewer lands" }));
+    fireEvent.click(screen.getByRole("button", { name: copy.removeAria("Fewer lands") }));
     expect(onRemove).toHaveBeenCalledWith("l");
+  });
+
+  it("moves focus to the head when the pressed button goes away", () => {
+    const { rerender } = draw(read());
+    fireEvent.click(screen.getByRole("button", { name: copy.removeAria("Fewer lands") }));
+    rerender(<WordsReadBack state={read(["l"])} onRemove={noop} onPutBack={noop} onRetry={noop} />);
+    expect(document.activeElement).toBe(screen.getByText(copy.head));
   });
 
   it("lists removed chips with Put back, and drops an emptied row (C5)", () => {

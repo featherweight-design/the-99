@@ -167,7 +167,7 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
   );
 }
 
-export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {} }: {
+export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {} }: {
   /** The commander's short name, for the strategy line. */
   commanderName: string;
   deckName: string;
@@ -190,8 +190,10 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   onDirection?: (body: string) => void;
   /** The `[[` lookup over the catalog. */
   searchCards?: (query: string) => Promise<NoteCardHit[] | null>;
-  /** Decision 9: the words read back as chips. The read goes out when Next leaves the Strategy step with new words; the confirm waits for it. */
+  /** Decision 9: the words read back as chips, a state the parent holds (it sends the read on `onLeaveStrategy`); the confirm waits while it is out. */
   read?: WordsReadState;
+  /** Next leaves the Strategy step with these words: the parent starts a read when they changed since its last one. */
+  onLeaveStrategy?: (words: string) => void;
   onReadRemove?: (chipId: string) => void;
   onReadPutBack?: () => void;
   onReadRetry?: () => void;
@@ -227,6 +229,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
     refocus.current = false;
     document.getElementById(dirId)?.focus();
   }, [step, dirId]);
+  // A read only holds the confirm while its block is on screen: words cleared mid-read leave nothing to wait for.
+  const reading = read.at === "reading" && directionShown(words) !== "";
   const out = (() => { const o = toGuidedPicks(picks); return o && { ...o, direction: words.trim() === "" ? null : words }; })();
   const idx = SHEET_STEPS.indexOf(step);
   const last = step === "cards";
@@ -346,15 +350,15 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
         <div className={FOOT}>
           <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
             {last ? (
-              <button type="button" disabled={out === null || read.at === "reading"} {...waiting(pending)} onClick={() => !pending && out && onConfirm(out)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
+              <button type="button" disabled={out === null || reading} {...waiting(pending)} onClick={() => !pending && out && onConfirm(out)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
                 <SteadyLabel hold={[copy.confirm.press(chosen?.label ?? ""), copy.confirm.pressing]}>{pending ? copy.confirm.pressing : copy.confirm.press(chosen?.label ?? "")}</SteadyLabel>
               </button>
             ) : (
-              <button type="button" disabled={!stepDone(picks, step)} onClick={() => setStep(SHEET_STEPS[idx + 1])} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{nextLabel}</button>
+              <button type="button" disabled={!stepDone(picks, step)} onClick={() => { if (step === "strategy") onLeaveStrategy(words); setStep(SHEET_STEPS[idx + 1]); }} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{nextLabel}</button>
             )}
             {idx > 0 && <button type="button" {...held(pending)} onClick={() => !pending && setStep(SHEET_STEPS[idx - 1])} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.back}</button>}
           </div>
-          <p className={FOOT_LINE}>{last ? (read.at === "reading" ? wordsReadCopy.footReading : <CreditsText text={copy.confirm.line} />) : null}</p>
+          <p className={FOOT_LINE}>{last ? (reading ? wordsReadCopy.footReading : <CreditsText text={copy.confirm.line} />) : null}</p>
         </div>
       </div>
     </div>
