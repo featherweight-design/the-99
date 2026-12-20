@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1460px;min-height:2000px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Guided build polish: Thranduil notes, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">From your build of Thranduil: the picks sheet, the deck's foot and ledger, and an overview before the deck. Every frame was rendered from current main (4374c0cf): NOW is main, NEW is the proposal. Phone 390 first, desktop after.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:660px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Your questions, answered from the code</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><b>Which cards each option uses.</b> All three start from your cards, and a free copy (not in another deck) costs $0. A card that's only in another deck counts as a buy at a new copy's price (held-copy rule). Only cards I own buys nothing and never takes one. Buy some cards: up to $12 a card, no total. Buy within a budget: the same $12 a card, plus your total. The total is the only difference.</p><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><b>Seed and top-off.</b> <i>(Corrected in R1b.)</i> Making the deck writes two passes by itself: the seed is the role floors and the mana base, from your cards first; the 1st top-off is the rest, the cards EDHREC decks for this commander play most, placed with no choice from you. A later top-off is one you choose in <i>Choose the last N</i>. The guided build's swaps aren't in the ledger at all today (D4).</p>
+</section>
+<section style="width:660px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Should <b>Undo these 14</b> on the guided line put the cut cards back? I recommend yes, to match the top-off lines. The alternative is Show these only.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Should <b>How Elves plays</b> come from the run's own call? I recommend yes: it's free and ready when the run is. The alternative is a link to the Analysis Overview, which needs an Analyze.</p>
+</div>
+</section></div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Every offered strategy gets its icon.</b> The sheet passes EDHREC's names (<i>elves</i>, <i>graveyard</i>), which the icon lookup didn't know, so about a dozen fell to the dashed circle. Each now maps to the existing icon that reads the same. Creature types get the spears, and <b>Graveyard</b> gets one new drawing: the graveyard-hate stone without its strike. The fix also covers precon Upgrade and the Ready screen, which use the same icon. An Overview plan (free text) keeps the dashed circle.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The budget field fills the width</b> of the step on the phone and on desktop. The 200px cap is gone.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Build toward Elves keeps its pink while the deck is made:</b> the busy edge plus <i>Building…</i>, at the same width. It used to go natively disabled, which drew the grey unavailable look. That's a create press, so it takes a waiting word (K2, 2026-12-19).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Unselected radios read on the dark ground:</b> a 1.5px <code>--fg-faint</code> ring and a <code>--border-strong</code> card edge, matching Help me choose's choice rows and the checkbox. precon Upgrade's steps share this look, so they change too.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Which cards it can use, said plainly.</b> Sub: <i>All three start from your cards. A card already in another deck counts as a buy.</i> Only cards I own: <i>Buys nothing. Basics fill what your cards can’t.</i> Buy some cards: <i>Buys what’s missing, up to $12 a card. They land in Shopping.</i> Buy within a budget: <i>Buys what’s missing, up to $12 a card and a total you set. They land in Shopping.</i> (The budget mode always kept the $12 card limit. The old line hid it.)</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The foot sits on one line.</b> Combos and tokens are taller on touch screens (44px hits), and the row aligned tops, so the dots and <i>No version yet</i> rode high. Items now centre, and <i>Where these 99 cards came from</i> uses the same box as the other links. A wrapped line still starts with its dot, which is the existing rule.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One figure that counts down.</b> <i>46 cards</i> replaces <i>48 placed, 46 still here · 2 removed since</i>. A line with nothing left keeps <i>undone</i> / <i>all N now yours</i>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The seed is now Auto fill</b>, which matches the auto tags and <i>Clear all auto</i>. Its line says where the cards came from: <i>from your collection, roles and lands first, then what EDHREC decks play most.</i> Top-offs keep their name, since their line already says you chose them.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The guided build gets its own line</b> between Auto fill and the top-offs: <i>14 cards: swapped in by the guided build, toward Elves. 6 to buy.</i> It has Show these and Undo these 14, which puts the cut cards back. Today its swaps land as your own edits, and the ledger can't account for them.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>How it was built</b>, under the facts on the Ready screen. It has one row per source: cards from your collection, cards swapped in toward the strategy (with their buy count), and slots still open. These are the same figures the ledger shows on the deck.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>How Elves plays:</b> two or three sentences naming the cards that carry the plan, written by the same model call that picks the swaps, so no extra credits. This is the guided build's own why. The Analysis Overview stays the full read.</p>
+</div>
+</section><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">For engineering</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><code>fill_passes.kind</code> gains <code>'guided'</code> (check-constraint migration) and a strategy label. The guided adds become auto rows in that pass, so Clear all auto and the ledger cover them.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The run's reply schema and <code>guided_builds</code> gain <code>plan</code> (one short paragraph through the same checks as the swap reasons).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">A guided budget isn't passed to the create's fill, so held-copy buys the fill places don't count toward it (held-copy rule: every budget). Pass it in.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Ready's <i>slots left</i> is the seed's <code>openSlots</code> minus what's been placed since. 0 hides the row.</p>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1460,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
