@@ -3528,7 +3528,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   list at 390) the first Escape clears a typed search and keeps the surface open, a pick keeps it with the
   surface still open (and is pressed again to put the filter back), and Escape on an empty field closes it. On
   /decks/new a commander picked from a filtered list keeps the search (Hugh 2026-12-20) and is left pressed, in view and painted
-  on top (the phone dock covers the foot of the window), and Escape clears the search. Quick add's clear after an add is pinned by its unit test instead,
+  on top, and Escape clears the search. Quick add's clear after an add is pinned by its unit test instead,
   since an add writes a card. It writes the account's About row and puts it back; run it against a dev
   server on local-dev. It refuses staging and production by
   `neon.branch_id` and a non-localhost `PROBE_BASE`. `PROBE_DECK` names the deck, otherwise the account's

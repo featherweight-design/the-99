@@ -19,7 +19,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-// Partial: the picker also imports `noteAppScroll` from it.
+// Partial: only `reveal` is stubbed; the rest of the module stays real.
 vi.mock("../../lib/ui/reveal", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/ui/reveal")>()),
   reveal: vi.fn(() => () => {}),
@@ -28,8 +28,8 @@ const { reveal } = await import("../../lib/ui/reveal");
 
 const { CreatePicker } = await import("./create-picker");
 
-// jsdom implements no layout and ships no scrollIntoView; a pick calls it to bring the picked row into
-// view. Patched only when missing, so a real implementation is never masked.
+// jsdom implements no layout and ships no scrollIntoView. Patched only when missing, so a real
+// implementation is never masked.
 if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {};
 }

@@ -218,7 +218,7 @@ try {
     const commanderField = onPageRole(page, "searchbox", "Search commanders").first();
     await commanderField.waitFor({ timeout: 60_000 });
     const rows = onPage(page, "button[data-picker-row]");
-    // A row from deep in the list, so the pick lands on a filtered list well away from the top.
+    // A row from deep in the list, searched for by the start of its own name.
     const target = rows.nth(Math.min(12, (await rows.count()) - 1));
     const targetId = await target.getAttribute("data-picker-row");
     const targetName = (await target.innerText()).split("\n")[0].trim();
