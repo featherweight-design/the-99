@@ -2133,7 +2133,9 @@ export function BuilderShell({
                         ? undefined
                         : () => {
                             setView("deck");
+                            deckPanel[1]("list");
                             changeFilter("shopping");
+                            landOnTabSwitch("panel-deck");
                           }
                     }
                   />

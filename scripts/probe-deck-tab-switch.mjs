@@ -2,7 +2,7 @@
 //
 // At 390x844 (with and without reduced motion) and 1300x900, on a fixture deck this script writes for the signed-in
 // account and deletes in a `finally`: scroll to the foot of the deck page, press Analysis, Tuning, Games, Versions and
-// Your deck in turn. After each press the panel's top sits under the pinned bar, within 10px of its foot (8 by the code) (smooth scroll, so
+// Your deck in turn, then the deck tab bar's Shopping, Stats, Notes and All. After each press the panel's top sits under the pinned bar, within 10px of its foot (8 by the code) (smooth scroll, so
 // it waits for the scroll to settle); the panel holds focus; and a press with the tab row on screen moves nothing.
 //
 // Writes only its own deck: local-dev or a scratch branch, never staging or production.
@@ -189,6 +189,23 @@ try {
         check(label, `${tab}: from y=${before} the panel's top lands under the bar (${clear}px clear)`, clear >= -1 && (clear <= 10 || clamped), JSON.stringify(g));
         check(label, `${tab}: focus is on the panel`, g.focused, JSON.stringify(g));
         if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/${label.replaceAll(" ", "-")}-${tab}.png` });
+      }
+      // The deck tab bar's All · Shopping · Stats · Notes switch (Hugh, 2026-12-20): from deep in the list, each body opens
+      // with the deck panel's top under the bar, as a tab press does.
+      for (const seg of ["shopping", "stats", "notes", "all"]) {
+        await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+        await page.waitForTimeout(500);
+        const before = await page.evaluate(() => Math.round(window.scrollY));
+        await page.locator(`#deck-bar-tab-${seg}`).click();
+        await page.locator(`#deck-bar-panel-${seg}`).waitFor({ timeout: 30_000 });
+        if (reduced) await page.waitForTimeout(150);
+        await settle(page);
+        const g = await geometry(page, "panel-deck");
+        const clear = g.panelTop - g.barBottom;
+        const maxY = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+        const clamped = g.scrollY >= maxY - 2;
+        check(label, `deck bar ${seg}: from y=${before} the deck panel's top lands under the bar (${clear}px clear)`, clear >= -1 && (clear <= 10 || clamped), JSON.stringify(g));
+        if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/${label.replaceAll(" ", "-")}-deck-bar-${seg}.png` });
       }
       // Already on screen: with the tab row in view and the panel's top below the bar, a press moves nothing.
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));

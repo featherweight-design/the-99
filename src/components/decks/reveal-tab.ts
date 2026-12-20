@@ -1,5 +1,7 @@
 import { noteAppScroll, reveal } from "../../lib/ui/reveal";
-import { DECK_TABS_BAR_ATTR } from "./deck-pinned-well";
+
+/** The attribute the deck tab bar carries. */
+export const DECK_TABS_BAR_ATTR = "data-deck-tabs-bar";
 
 /**
  * Bringing a press's answer into view (loading-states R2, rule F1-F4). A press that swaps what sits around it (Analyze swaps
@@ -52,7 +54,8 @@ export function landOnTabPanel(panelId: string) {
 }
 
 /**
- * A plain tab switch (the tab row's press, not Analyze's). The deck's tab bar is pinned, so the bar itself is on screen
+ * A plain tab switch (the tab row's press, not Analyze's), and a press on the deck tab bar's All · Shopping · Stats · Notes
+ * switch, which lands on the deck panel's top. The deck's tab bar is pinned, so the bar itself is on screen
  * wherever the reader is; what a switch can leave behind is the reader deep in the page, looking at the foot of a
  * shorter tab or the middle of a longer one. So when the new panel's top is above the pinned bar's foot, the panel's top is
  * brought to 8px under the bar, and focus goes to the panel:
