@@ -16,7 +16,8 @@
  * Every `src/` import is DYNAMIC and comes after the DATABASE_URL is set, because `src/db` reads it at module scope.
  */
 import type { GuidedCase } from "./cases.mjs";
-import type { CardFact, Ownership, RunFacts, ScoredRole } from "./score.mjs";
+import type { Ownership, RunFacts, ScoredRole } from "./score.mjs";
+import { checkSets, runChecks, type CheckFact } from "./checks.mjs";
 import type { PoolMode } from "../../../src/lib/guided/constants";
 
 export const STAGING_BRANCH_ID = "br-polished-pond-a6e63y0b";
@@ -69,7 +70,7 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   const { and, eq, inArray } = await import("drizzle-orm");
 
   const schema = await import("../../../src/db/schema");
-  const { cards, decks, deckCards, guidedBuilds } = schema;
+  const { cards, decks, deckCards, guidedBuilds, printings } = schema;
   const { buildFillPlan } = await import("../../../src/lib/decks/fill-plan");
   const { capToBody } = await import("../../../src/lib/decks/fill");
   const { deckBodySize } = await import("../../../src/lib/decks/deck-size");
@@ -136,7 +137,7 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   }
 
   /** The finished deck's facts, scored from the deck's own vantage after the run. */
-  async function factsOf(deckId: string, c: GuidedCase, mode: PoolMode, budgetCents: number | null, before: Set<string>, latencyMs: number, calls: CallUsage[]): Promise<RunFacts | null> {
+  async function factsOf(deckId: string, c: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number | null, before: Set<string>, latencyMs: number, calls: CallUsage[]): Promise<RunFacts | null> {
     const deck = await loadGuidedDeck(userId, deckId);
     const profile = await loadDeckProfile(deckId, userId, env);
     if (!deck || !profile) return null;
@@ -162,7 +163,15 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
       if (!a || a.owned <= 0) return "buy";
       return a.free >= 0 ? "spare" : "held";
     };
-    const factCards: CardFact[] = deck.lines.map((l) => ({
+    // The per-deck checks (`checks.mts`): the case's own, and the words-only ones on a with-words run. Printings are read
+    // only for the sets a check names.
+    const checks = [...(c.checks ?? []), ...(withWords ? c.wordsChecks ?? [] : [])];
+    const sets = checkSets(checks);
+    const setRows = sets.length === 0 ? [] : await db.select({ oracleId: printings.oracleId, setCode: printings.setCode }).from(printings)
+      .where(and(inArray(printings.oracleId, ids), inArray(printings.setCode, sets)));
+    const setsOf = new Map<string, string[]>();
+    for (const r of setRows) setsOf.set(r.oracleId, [...(setsOf.get(r.oracleId) ?? []), r.setCode]);
+    const factCards: CheckFact[] = deck.lines.map((l) => ({
       oracleId: l.oracleId, name: l.name, quantity: l.quantity, isCommander: l.isCommander,
       isLand: /\bLand\b/.test(l.typeLine.split("//")[0]), roles: roleOf.get(l.oracleId) ?? [],
       gameChanger: gc.get(l.oracleId) ?? false, banned: banned.has(l.oracleId), offIdentity: off.has(l.oracleId),
@@ -170,11 +179,13 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
       // A basic is never bought: the collection's basics are not tracked, and every player has them.
       ownership: /\bBasic\b/.test(l.typeLine) ? "spare" : ownership(l.oracleId),
       fromRun: !before.has(l.oracleId),
+      typeLine: l.typeLine, text: l.oracleText ?? "", setCodes: setsOf.get(l.oracleId) ?? [],
     }));
     return {
       mode, budgetCents, bracketTarget: c.bracket, bracketAfter: run?.bracketAfter ?? null,
       roleTargets: profile.skeleton.roleTargets.targets, shownBuyCents: run?.buyTotalCents ?? null, cards: factCards,
       status: run?.status ?? "not_started", swaps: run?.pairs.length ?? 0, latencyMs, costUsd: calls.reduce((n, x) => n + x.usd, 0),
+      checks: runChecks(factCards, checks),
     };
   }
 
@@ -225,10 +236,10 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
         return out;
       },
     });
-    if (!begun.ok) return { deckId, strategy: { key: pick.key, label: pick.label }, offered, begin: begun.reason, ...lift, facts: await factsOf(deckId, c, mode, budget, before, 0, calls), calls };
+    if (!begun.ok) return { deckId, strategy: { key: pick.key, label: pick.label }, offered, begin: begun.reason, ...lift, facts: await factsOf(deckId, c, mode, withWords, budget, before, 0, calls), calls };
     await begun.run();
     const latencyMs = Date.now() - started;
-    return { deckId, strategy: { key: pick.key, label: pick.label }, offered, begin: "started", ...lift, facts: await factsOf(deckId, c, mode, budget, before, latencyMs, calls), calls };
+    return { deckId, strategy: { key: pick.key, label: pick.label }, offered, begin: "started", ...lift, facts: await factsOf(deckId, c, mode, withWords, budget, before, latencyMs, calls), calls };
   }
 
   return { userId, runOne, parkReference, unpark, close: async () => { await (db.$client as unknown as { end(): Promise<void> }).end(); } };

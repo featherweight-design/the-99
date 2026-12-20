@@ -59,7 +59,7 @@ const { worstCaseMicroUsd } = await import("../../../src/lib/model/prices");
 // Two upgrade calls (the draft and its repair) at their ceilings, plus a cent for the note call.
 const worstUsd = (2 * worstCaseMicroUsd(UPGRADE_MODEL, UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MAX_TOKENS, { cacheWrite: true })) / 1_000_000 + 0.01;
 const runId = `${args.arm}-${new Date().toISOString()}`;
-const scores: (Score & { mode: string })[] = [];
+const scores: (Score & { mode: string; caseId: string; style: boolean })[] = [];
 // Runs `--raise-bracket` lifted, by key, so the report can say which of its runs were judged at the fill's bracket.
 const raised: string[] = [];
 const lines = join(out, "scores.jsonl");
@@ -81,13 +81,13 @@ try {
     try {
       const r = await app.runOne(c, k.mode, k.withWords, BUDGET_CENTS, calls, args["raise-bracket"]);
       const score = r.facts ? scoreRun(r.facts) : failedScore(r.begin);
-      scores.push({ ...score, mode: k.mode });
+      scores.push({ ...score, mode: k.mode, caseId: c.id, style: c.use === "style" });
       if (r.bracketRaisedFrom) raised.push(`${runKeyId(k)} (from ${r.bracketRaisedFrom})`);
       appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, deckId: r.deckId, strategy: r.strategy, offered: r.offered, begin: r.begin, bracketRaisedFrom: r.bracketRaisedFrom ?? null, score: { ...score, fillerSuspects: score.fillerSuspects.length }, calls: r.calls })}\n`);
-      console.log(`  ${runKeyId(k)}: ${r.begin}${r.bracketRaisedFrom ? ` (bracket raised from ${r.bracketRaisedFrom})` : ""}, ${score.status}, ${score.swaps} swaps, $${(score.realBuyCents / 100).toFixed(2)} real buys, ${(score.latencyMs / 1000).toFixed(0)} s, $${spentOn(calls).toFixed(3)}`);
+      console.log(`  ${runKeyId(k)}: ${r.begin}${r.bracketRaisedFrom ? ` (bracket raised from ${r.bracketRaisedFrom})` : ""}, ${score.status}, ${score.swaps} swaps, $${(score.realBuyCents / 100).toFixed(2)} real buys, ${(score.latencyMs / 1000).toFixed(0)} s, $${spentOn(calls).toFixed(3)}${score.checks.length === 0 ? "" : `, checks ${score.checks.filter((x) => x.pass).length}/${score.checks.length}`}`);
     } catch (err) {
       console.log(`  ${runKeyId(k)}: error ${err instanceof Error ? err.message : String(err)}`);
-      scores.push({ ...failedScore("error"), mode: k.mode });
+      scores.push({ ...failedScore("error"), mode: k.mode, caseId: c.id, style: c.use === "style" });
       appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, error: err instanceof Error ? err.message : String(err) })}\n`);
     } finally {
       await app.unpark(reference);
@@ -99,14 +99,27 @@ try {
 }
 
 const table = (rows: Record<string, string>) => Object.entries(rows).map(([k, v]) => `| ${k} | ${v} |`).join("\n");
+// Style reads (decks built from old cards, expected to differ) run and reach the review page but stay out of the roll-up.
+const scored = scores.filter((s) => !s.style);
+// Each per-deck check, by case: finished runs that passed it, and the values it read (land count, share, count).
+const checkRows = cases.flatMap((c) => {
+  const runs = scores.filter((s) => s.caseId === c.id && s.status === "done");
+  const ids = [...new Set(runs.flatMap((s) => s.checks.map((k) => k.id)))];
+  return ids.map((id) => {
+    const hits = runs.flatMap((s) => s.checks.filter((k) => k.id === id));
+    return `| ${c.id}${c.use === "style" ? " (style)" : ""} | ${id} | ${hits.filter((k) => k.pass).length}/${hits.length} | ${hits.map((k) => k.value).join(", ")} |`;
+  });
+});
 const report = [
   `# Guided eval: ${args.arm}`,
   "",
   `${scores.length} scored runs, ${new Date().toISOString().slice(0, 10)}. Whole-deck money, held copies at a new copy's price.`,
   "",
   ...(raised.length === 0 ? [] : [`Bracket raised to the free fill's own on ${raised.length} runs, judged at that bracket: ${raised.join(", ")}.`, ""]),
-  "| Measure | All |", "|---|---|", table(summarize(scores)),
-  ...MODES.flatMap((m) => ["", `## ${m}`, "", "| Measure | Value |", "|---|---|", table(summarize(scores.filter((s) => s.mode === m)))]),
+  ...(scored.length === scores.length ? [] : [`Style reads (${scores.length - scored.length} runs) are left out of the roll-up below.`, ""]),
+  "| Measure | All |", "|---|---|", table(summarize(scored)),
+  ...MODES.flatMap((m) => ["", `## ${m}`, "", "| Measure | Value |", "|---|---|", table(summarize(scored.filter((s) => s.mode === m)))]),
+  ...(checkRows.length === 0 ? [] : ["", "## Per-deck checks", "", "| Case | Check | Passed | Values |", "|---|---|---|---|", ...checkRows]),
   "",
 ].join("\n");
 writeFileSync(join(out, "report.md"), report);

@@ -8,6 +8,7 @@
  * price and is only ever offered at or under $12 (H2, kept in every mode by decision 8); an unowned card is a buy.
  */
 import type { PoolMode } from "../../../src/lib/guided/constants";
+import type { CheckResult } from "./checks.mjs";
 
 export const HELD_CEILING_CENTS = 1200;
 export const CAP_CENTS = 1200;
@@ -50,6 +51,8 @@ export type RunFacts = {
   swaps: number;
   latencyMs: number;
   costUsd: number;
+  /** The case's per-deck checks on this deck (`checks.mts`); absent when it has none. */
+  checks?: readonly CheckResult[];
 };
 
 export type Score = {
@@ -79,6 +82,7 @@ export type Score = {
   fillerSuspects: string[];
   latencyMs: number;
   costUsd: number;
+  checks: readonly CheckResult[];
 };
 
 const costOf = (c: CardFact): number => (c.ownership === "spare" ? 0 : (c.cents ?? 0) * c.quantity);
@@ -125,6 +129,7 @@ export function scoreRun(f: RunFacts): Score {
     fillerSuspects: nonland.filter((c) => c.roles.length === 0 && !c.inSupport).map((c) => c.name),
     latencyMs: f.latencyMs,
     costUsd: f.costUsd,
+    checks: f.checks ?? [],
   };
 }
 
@@ -134,7 +139,7 @@ export function failedScore(status: string): Score {
     status, swaps: 0, total: 0, complete: false, legal: false, lands: 0, nonland: 0,
     roleCounts: { ramp: 0, draw: 0, removal: 0, wipes: 0 }, rolesMet: 0, realBuyCents: 0, shownBuyCents: null, hiddenBuyCents: 0,
     heldOverCeiling: 0, buysOverCap: 0, unpricedBuys: 0, modeKept: false, unspentCents: null, gameChangers: 0, bracketKept: null,
-    supportShare: 0, fillerSuspects: [], latencyMs: 0, costUsd: 0,
+    supportShare: 0, fillerSuspects: [], latencyMs: 0, costUsd: 0, checks: [],
   };
 }
 
@@ -164,5 +169,6 @@ export function summarize(scores: readonly Score[]): Record<string, string> {
     "mean EDHREC support share": pct(mean(done.map((s) => s.supportShare)) * 100, 100),
     "latency p50 / p95": `${(p(done.map((s) => s.latencyMs), 0.5) / 1000).toFixed(1)} s / ${(p(done.map((s) => s.latencyMs), 0.95) / 1000).toFixed(1)} s`,
     "mean cost per run": `$${mean(scores.map((s) => s.costUsd)).toFixed(3)}`,
+    "per-deck checks passed": pct(done.reduce((n, s) => n + s.checks.filter((k) => k.pass).length, 0), done.reduce((n, s) => n + s.checks.length, 0)),
   };
 }
