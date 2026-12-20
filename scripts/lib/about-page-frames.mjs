@@ -20,7 +20,11 @@
 // `play` sets the life tracker's held game on the device before /play opens (`playEntry` in `capture-about.mjs`):
 // `who` holds none (Who's playing opens), `game` a game in its second round, `over` the same game won.
 // `press` clicks that element (resolved from the page) once the frame is in place: the ⋯ menu, a call-out's Trade.
+// A `path` may name `:friend` (the cart stage's friend), `:fitSet` (the set with the most cards for Played) and `:played`.
 /** @typedef {{ width: "phone" | "desktop", path?: string, deck?: "played" | "fresh", view?: string, scroll?: string, reveal?: string, rearm?: true, play?: "who" | "game" | "over", press?: string }} PageFrame */
+
+/** The deck head's ⋯ (`DeckCardOverflow`, named for the deck it acts on). */
+const DECK_MENU = "main button[aria-label^='Actions for']";
 
 /** @type {Record<string, PageFrame>} */
 export const PAGE_FRAMES = {
@@ -37,6 +41,11 @@ export const PAGE_FRAMES = {
   "p-discover": { width: "phone", path: "/discover" },
   "p-decks": { width: "phone", path: "/decks" },
   "p-deck-top": { width: "phone", deck: "played", view: "your-deck", scroll: "[data-todo-card]" },
+  // About refresh R2: the deck head unscrolled (Sample hand's button), and the deck ⋯ pressed open (Share a link's row).
+  "p-deck-head": { width: "phone", deck: "played", view: "your-deck" },
+  "p-deck-share": { width: "phone", deck: "played", view: "your-deck", press: DECK_MENU },
+  // A set page with the played deck picked in Deck ▾ (`:fitSet`, the fixture's set with the most cards for it).
+  "p-set-deck": { width: "phone", path: "/collection/sets/:fitSet?deck=:played" },
   "p-deck-your-deck": { width: "phone", deck: "played", view: "your-deck", scroll: "[data-decklist-row]:has([data-testid^='card-fact-'])" },
   "p-deck-maybe": { width: "phone", deck: "played", view: "your-deck", scroll: "[data-maybe-box]" },
   "p-deck-analysis": { width: "phone", deck: "fresh", view: "analysis", scroll: "#deck-description-field" },
@@ -73,6 +82,8 @@ export const PAGE_FRAMES = {
   "d-discover": { width: "desktop", path: "/discover" },
   "d-decks2": { width: "desktop", path: "/decks" },
   "d-deck-top": { width: "desktop", deck: "played", view: "your-deck" },
+  "d-deck-share": { width: "desktop", deck: "played", view: "your-deck", press: DECK_MENU },
+  "d-set-deck": { width: "desktop", path: "/collection/sets/:fitSet?deck=:played" },
   "d-deck-maybe": { width: "desktop", deck: "played", view: "your-deck", scroll: "[data-maybe-box]" },
   "d-deck-list": { width: "desktop", deck: "played", view: "your-deck", scroll: "tabs", reveal: "[data-decklist-row]:has([data-testid^='card-fact-'])" },
   "d-analysis": { width: "desktop", deck: "played", view: "analysis", scroll: "tabs" },

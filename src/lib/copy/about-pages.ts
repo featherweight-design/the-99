@@ -260,7 +260,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
     sub: "Everything you own, card by card, and which copies your decks are holding. Add cards by name or scan them in.",
     subSentences: { " Add cards by name or scan them in.": ["COLLECTION_EDIT_ENABLED"] },
     screens: [{ screen: "collection" }],
-    captures: { phone: ["p-collection", "p-collection-tokens", "p-history"], desktop: ["d-collection2", "d-collection-tokens", "d-history"] },
+    captures: { phone: ["p-collection", "p-collection-tokens", "p-history", "p-set-deck"], desktop: ["d-collection2", "d-collection-tokens", "d-history", "d-set-deck"] },
     labels: [
       {
         id: "tabs",
@@ -340,6 +340,17 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         flag: null,
         since: 3,
         legacy: ["availability", "commander-availability"],
+      },
+      {
+        // About refresh R2, G4: new cards for your decks, one label on the set page's Deck ▾ whose second sentence
+        // names the Home New set row and Consider's New in shelf, which point at the same cards.
+        id: "set-deck",
+        region: "collection/cards/set-deck",
+        lead: "Deck ▾",
+        rest: " on a set page picks one of your decks and shows the set’s cards that suit it, then the ones it already plays. When a set comes out, Home and the deck’s Consider tab point to the same cards.",
+        flag: null,
+        since: 17,
+        legacy: [],
       },
     ],
     rules: ["one-copy", "never-decklist"],
@@ -441,9 +452,15 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         id: "new-deck",
         region: "decks/your-decks/new-deck",
         lead: "New deck",
-        rest: " starts from a commander. Import brings in a list you already play.",
+        // About refresh R2, G1: the build choice New deck's commander pick opens (#4010). The Guided build rides
+        // Upgrade this precon's switch, so the sentence that names it shows only with that switch on.
+        rest: " starts from a commander. Build it from your cards for free, take a Guided build for 2 credits, or start with just the commander. Build it from your cards for free, or start with just the commander. Import brings in a list you already play.",
         flag: null,
-        since: 7,
+        sentences: {
+          " Build it from your cards for free, take a Guided build for 2 credits, or start with just the commander.": "PRECON_UPGRADE_ENABLED",
+          " Build it from your cards for free, or start with just the commander.": "!PRECON_UPGRADE_ENABLED",
+        },
+        since: 17,
         legacy: ["new-deck", "deck-import"],
       },
       {
@@ -483,7 +500,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
     name: "Your deck",
     sub: "The list itself. Each row says whether you own the card and whether you’ve changed it, and your changes wait here until you commit.",
     screens: [{ screen: "deck", view: "your-deck" }],
-    captures: { phone: ["p-deck-top", "p-deck-your-deck", "p-deck-maybe"], desktop: ["d-deck-top", "d-deck-list", "d-deck-maybe"] },
+    captures: { phone: ["p-deck-head", "p-deck-top", "p-deck-your-deck", "p-deck-maybe", "p-deck-share"], desktop: ["d-deck-top", "d-deck-list", "d-deck-maybe", "d-deck-share"] },
     labels: [
       {
         id: "row",
@@ -536,6 +553,24 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         lead: "Maybeboard",
         rest: " at the foot of the list holds cards you’re weighing: not in the 99, not counted. Send a card there from its ⋮, from search, card details or Tuning.",
         flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "sample-hand",
+        region: "decks/your-deck/sample-hand",
+        lead: "Sample hand",
+        rest: " deals 7 from the deck. Mulligan, draw a few turns, and see how often it finds its lands. Free.",
+        flag: null,
+        since: 17,
+        legacy: [],
+      },
+      {
+        id: "share",
+        region: "decks/your-deck/share",
+        lead: "Share a link",
+        rest: ", in the deck’s ⋯, makes a link anyone can open, signed in or not. They see its commander and cards, never prices, notes or what you own. Deselect it and the link stops working.",
+        flag: "PUBLIC_DECK_LINKS_ENABLED",
         since: 17,
         legacy: [],
       },
@@ -1246,7 +1281,7 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
     },
   },
   credits: {
-    text: "Reading a bracket is free. Anything written just for you uses a credit, and a run that comes back empty-handed gives it back. An Overview uses one. So does each Suggested changes run. So does each Suggested changes run, or two for more than 10 changes. So does each Proposed cuts run. A Suggested changes run that comes back short gives its credit back too, unless your limits, like a price cap, held it short. Pack and gift credits never expire. Plan credits end with the period after you cancel.",
+    text: "Reading a bracket is free. Anything written just for you uses a credit, and a run that comes back empty-handed gives it back. An Overview uses one. So does each Suggested changes run. So does each Suggested changes run, or two for more than 10 changes. So does each Proposed cuts run. A Guided build uses 2, and both come back if it doesn’t come through or finds fewer than 12. A Suggested changes run that comes back short gives its credit back too, unless your limits, like a price cap, held it short. Pack and gift credits never expire. Plan credits end with the period after you cancel.",
     flag: null,
     sentences: {
       "Reading a bracket is free. ": "ANALYSIS_TAB_ENABLED",
@@ -1256,6 +1291,8 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
       " So does each Suggested changes run.": ["TUNING_ENABLED", "!SUGGESTED_CHANGES_V2_ENABLED"],
       " So does each Suggested changes run, or two for more than 10 changes.": "SUGGESTED_CHANGES_V2_ENABLED",
       " So does each Proposed cuts run.": "PROPOSED_CUTS_ENABLED",
+      // About refresh R2, G5: the Guided build rides Upgrade this precon's switch.
+      " A Guided build uses 2, and both come back if it doesn’t come through or finds fewer than 12.": "PRECON_UPGRADE_ENABLED",
       " Pack and gift credits never expire.": "PAYMENTS_ENABLED",
       " Plan credits end with the period after you cancel.": "PAYMENTS_ENABLED",
     },
@@ -1268,6 +1305,7 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
         { part: "row", name: "Suggested changes run", tag: { text: "1 credit", tone: "accent" }, flag: ["TUNING_ENABLED", "!SUGGESTED_CHANGES_V2_ENABLED"] },
         { part: "row", name: "Suggested changes run", tag: { text: "1–2 credits", tone: "accent" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
         { part: "row", name: "Proposed cuts", tag: { text: "1 credit", tone: "accent" }, flag: "PROPOSED_CUTS_ENABLED" },
+        { part: "row", name: "Guided build", tag: { text: "2 credits", tone: "accent" }, flag: "PRECON_UPGRADE_ENABLED" },
         // Small items 6, item 3 (call b): with v2 on, the empty-handed row gives way to two dashed rows (drafts for
         // /copy-review); with it off the shipped row stays.
         { part: "row", name: "Came back empty-handed", dim: true, tag: { text: "credit back", tone: "success" }, flag: "!SUGGESTED_CHANGES_V2_ENABLED" },

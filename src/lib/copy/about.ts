@@ -94,7 +94,12 @@ export type AboutSwitch =
   // Push notifications (close-out, handoff design_handoff_the99_push): its own entry, and `whats-new`'s news key.
   | 'PUSH_ENABLED'
   // Signature card (close-out, handoff design_handoff_the99_avatar): the friends caption's face sentence follows it.
-  | 'SIGNATURE_CARD_ENABLED';
+  | 'SIGNATURE_CARD_ENABLED'
+  // Upgrade this precon's switch, which the Guided build rides (About refresh R2, G1 and G5): New deck's Guided build
+  // sentence and the credits rule's Guided build sentence and row.
+  | 'PRECON_UPGRADE_ENABLED'
+  // Public deck links (About refresh R2, G3): Your deck's Share a link label.
+  | 'PUBLIC_DECK_LINKS_ENABLED';
 
 /**
  * A switch as a caption or key LINE names it: the bare name keeps the line while that switch is

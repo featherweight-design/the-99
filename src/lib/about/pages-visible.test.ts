@@ -198,7 +198,9 @@ describe("seen translation", () => {
       // Version 17's new labels (About refresh: the life tracker, tokens, value, the Maybeboard, tags, a friend's page,
       // the Play page and its rule), and the game log's new sentence.
       "home/home/tracker", "collection/cards/file", "collection/cards/tokens", "collection/cards/token-tag", "collection/cards/value",
-      "decks/your-deck/by-tag", "decks/your-deck/maybe",
+      // About refresh R2: Deck ▾ on a set page, New deck's build choice (new words), Sample hand and Share a link.
+      "collection/cards/set-deck", "decks/your-decks/new-deck",
+      "decks/your-deck/by-tag", "decks/your-deck/maybe", "decks/your-deck/sample-hand", "decks/your-deck/share",
       sentenceKey("decks/analysis/suggested", "SUGGESTED_CHANGES_V2_ENABLED"),
       "decks/games/log",
       // The store choice's sentence on the Shopping total (no reader met a `shopping@STORE_PREFERENCE_ENABLED` id).
@@ -323,6 +325,9 @@ describe("seen translation", () => {
       // Suggested changes v2's new credit sentence: no legacy entry carries its switch, so the floor answers and it is not
       // told as New. The `suggested` label's rewrite is (Small items 7 addendum 4): its legacy carries the switch.
       "rule/credits@SUGGESTED_CHANGES_V2_ENABLED",
+      // About refresh R2: the Guided build's sentences ride Upgrade this precon's switch. New deck's label is told at 17
+      // for its new words; the credits rule's sentence joins quietly, as v2's did.
+      "decks/your-decks/new-deck@PRECON_UPGRADE_ENABLED", "rule/credits@PRECON_UPGRADE_ENABLED",
     ]);
     const switchOf = LEGACY_ENTRY_SWITCH;
     const units2 = [

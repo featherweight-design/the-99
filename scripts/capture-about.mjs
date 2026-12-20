@@ -180,7 +180,43 @@ async function fixture(userId) {
     playSeat: await playSeat(userId, await byRoleChecked("played")),
     // Torin, the cart stage's friend, whose wishlist is the friend page tour's picture: null before the cart stage runs.
     wishlistFriend: (await sql`select public_id::text from social_profiles where user_id = ${fixtureFriendId(userId, 2)}`)[0]?.public_id ?? null,
+    // Deck ▾'s set for Played (About refresh R2): null when no set prints a card that fits it.
+    fitSet: await fitSetFor(await byRoleChecked("played")),
   };
+}
+
+/** A frame's path with its fixture names filled in: the cart stage's friend, Deck ▾'s set, and Played. */
+function framePath(path, f) {
+  return path.replace(":friend", f.wishlistFriend ?? "").replace(":fitSet", f.fitSet ?? "").replace(":played", f.played);
+}
+
+/**
+ * Deck ▾'s set (About refresh R2, G4): of the sets that print cards Played's commander's EDHREC page names, in its
+ * colours and not in it (`loadSetDeckFits`' fit), the one with the most, newest first on a tie. Null when none.
+ */
+async function fitSetFor(deckId) {
+  const [row] = await sql`
+    with deck as (select id, commander_oracle_id, partner_oracle_id from decks where id = ${deckId}),
+    ci as (
+      select array(select distinct x from unnest(c.color_identity || coalesce(p.color_identity, '{}'::text[])) x) as ci
+      from deck d join cards c on c.oracle_id = d.commander_oracle_id left join cards p on p.oracle_id = d.partner_oracle_id
+    ),
+    names as (
+      select distinct lower(n #>> '{}') as name from deck d
+      join edhrec_cache e on e.commander_oracle_id in (d.commander_oracle_id, d.partner_oracle_id)
+      cross join lateral jsonb_path_query(e.payload, '$.container.json_dict.cardlists[*].cardviews[*].name') n
+    ),
+    fits as (
+      select distinct c.oracle_id from cards c, ci
+      where (lower(c.name) in (select name from names) or lower(split_part(c.name, ' // ', 1)) in (select name from names))
+        and c.color_identity <@ ci.ci and c.type_line not like 'Basic %'
+        and not exists (select 1 from deck_cards dc where dc.deck_id = ${deckId} and dc.oracle_id = c.oracle_id)
+    )
+    select pr.set_code, count(distinct pr.oracle_id)::int n from printings pr
+    join fits on fits.oracle_id = pr.oracle_id join sets s on s.code = pr.set_code
+    where not s.digital and s.set_type in ('expansion', 'core', 'commander', 'draft_innovation')
+    group by pr.set_code, s.released_at order by n desc, s.released_at desc nulls last limit 1`;
+  return row?.set_code ?? null;
 }
 
 /** Played as /play seats it (`seatsFrom`, the player's own seat): the deck's name and id, its commanders and their art. */
@@ -926,7 +962,8 @@ async function shootPages(page, theme, width, f) {
         if (!page.url().startsWith(BASE)) await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
         await holdGame(page, TRACKER_KEY(USER_ID), playEntry(USER_ID, f, frame.play, width));
       }
-      await open(page, frame.path ? frame.path.replace(":friend", f.wishlistFriend ?? "") : `/decks/${f[frame.deck]}`);
+      if (frame.path?.includes(":fitSet") && !f.fitSet) throw new Error(`${capture} needs a set with cards for Played (Deck ▾): its commander's EDHREC page names none the fixture's catalog prints`);
+      await open(page, frame.path ? framePath(frame.path, f) : `/decks/${f[frame.deck]}`);
       if (frame.deck) await deckView(page, frame.view);
       if (frame.scroll === "tabs") await scrollToTabs(page);
       else if (frame.scroll) await scrollToElement(page, frame.scroll);

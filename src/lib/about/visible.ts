@@ -4,6 +4,8 @@
 import { paymentsEnabled, welcomeCreditsEnabled } from "../payments/flag";
 import { type AboutLineSwitch, type AboutLineSwitchOne, type AboutSwitch } from "../copy/about";
 import { pushEnabled } from "../push/flag";
+import { preconUpgradeEnabled } from "../precons/upgrade/flag";
+import { publicDeckLinksEnabled } from "../decks/public-link-flag";
 
 /**
  * Each switch read through its feature's OWN flag function, never restated here: an About
@@ -104,6 +106,11 @@ const SWITCHES: Record<AboutSwitch, (env: NodeJS.ProcessEnv) => boolean> = {
   // Retired (always on, 2026-12-21): store choice. The name stays as the Shopping total sentence's historical identity
   // and its seen-state key.
   STORE_PREFERENCE_ENABLED: () => true,
+  // Upgrade this precon's switch, which the Guided build rides (About refresh R2): read through its own flag, as the
+  // New deck screen reads it, so a sentence naming the Guided build shows only while the reader is offered one.
+  PRECON_UPGRADE_ENABLED: preconUpgradeEnabled,
+  // Public deck links (About refresh R2): Share a link's label, while the deck ⋯ draws its row.
+  PUBLIC_DECK_LINKS_ENABLED: publicDeckLinksEnabled,
   // Retired (always on): signature card, a CAPTION line only, the friends entry's face sentence. The name stays the
   // line's historical identity.
   SIGNATURE_CARD_ENABLED: () => true,

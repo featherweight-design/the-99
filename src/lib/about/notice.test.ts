@@ -43,7 +43,9 @@ describe("aboutLine", () => {
       // Version 17's new labels (About refresh: the life tracker, tokens, value, the Maybeboard, tags, a friend's page,
       // the Play page and its rule), and the game log's new sentence.
       "home/home/tracker", "collection/cards/file", "collection/cards/tokens", "collection/cards/token-tag", "collection/cards/value",
-      "decks/your-deck/by-tag", "decks/your-deck/maybe",
+      // About refresh R2: Deck ▾ on a set page, New deck's build choice (new words), Sample hand and Share a link.
+      "collection/cards/set-deck", "decks/your-decks/new-deck",
+      "decks/your-deck/by-tag", "decks/your-deck/maybe", "decks/your-deck/sample-hand", "decks/your-deck/share",
       sentenceKey("decks/analysis/suggested", "SUGGESTED_CHANGES_V2_ENABLED"),
       "decks/games/log",
       // The store choice's sentence on the Shopping total (no reader met a `shopping@STORE_PREFERENCE_ENABLED` id).
@@ -57,7 +59,9 @@ describe("aboutLine", () => {
     // with every live switch off is told the same: v2's rewrite, the store sentence and the sourceless labels, Ask included.
     expect(aboutLine(readerAt(16, OFF), visibleSections(OFF))?.ids).toEqual([
       "home/home/tracker", "collection/cards/file", "collection/cards/tokens", "collection/cards/token-tag", "collection/cards/value",
-      "decks/your-deck/by-tag", "decks/your-deck/maybe",
+      // Share a link rides its own switch, off here.
+      "collection/cards/set-deck", "decks/your-decks/new-deck",
+      "decks/your-deck/by-tag", "decks/your-deck/maybe", "decks/your-deck/sample-hand",
       sentenceKey("decks/analysis/suggested", "SUGGESTED_CHANGES_V2_ENABLED"),
       "decks/games/log",
       sentenceKey("shopping/deck-shopping/total", "STORE_PREFERENCE_ENABLED"),

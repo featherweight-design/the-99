@@ -95,6 +95,15 @@ export const ABOUT_REGIONS = {
   "decks/your-deck/by-tag": both("p-deck-top", "d-deck-top", "#panel-deck [aria-label='Group the list'] [aria-label='By tag']:visible"),
   // The Maybeboard box at the foot of Your deck, holding the fixture's three cards (extras.ts).
   "decks/your-deck/maybe": both("p-deck-maybe", "d-deck-maybe", "[data-maybe-box]"),
+  // About refresh R2: the deck head's Sample hand button (unscrolled on a phone; the desktop head shows it beside Export),
+  // Share a link's row in the deck ⋯ (a phone sheet and a desktop panel, both portaled out of <main>), and the set page's
+  // Deck ▾ (the desktop panel's button; on a phone the picked deck's box, since Deck ▾ lives in the Filters sheet there).
+  "decks/your-deck/sample-hand": both("p-deck-head", "d-deck-top", "[data-sample-hand-button]:visible"),
+  "decks/your-deck/share": both("p-deck-share", "d-deck-share", "body [data-share-row]:visible"),
+  "collection/cards/set-deck": {
+    phone: { capture: "p-set-deck", locator: "[aria-labelledby^='set-deck-'] >> nth=0" },
+    desktop: { capture: "d-set-deck", locator: "[data-set-deck] button >> nth=0" },
+  },
   // An ownership dot: the row's own edge (a changed row) has no element of its own to box. The frames lead with the first
   // MARKED row (the bracket marks' entry shares them, and the first row sits ~22 rows above it), so the dot is that row's.
   "decks/your-deck/row": both("p-deck-your-deck", "d-deck-list", "[data-decklist-row]:has([data-testid^='card-fact-']) >> nth=0 >> [data-ownership-dot]"),
