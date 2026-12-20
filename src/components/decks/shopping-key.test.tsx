@@ -85,3 +85,29 @@ describe("the key's `over $N` item (Shopping row option B)", () => {
     expect(screen.queryByTestId("shopping-key-over")).toBeNull();
   });
 });
+
+describe("one key under Shopping (shopping key one key, K1, K4)", () => {
+  const combo = { id: "combo", sample: <span>∞</span>, word: "Two-card combo" };
+
+  it("draws the rows' marks after its own items, in its one grid", () => {
+    render(withTools(<GotItProvider deckId={DECK}><ShoppingKey shoppingCount={9} rowMarks={[combo]}><p>second key</p></ShoppingKey></GotItProvider>));
+    const groups = screen.getAllByRole("group");
+    expect(groups).toHaveLength(1);
+    const words = Array.from(groups[0].children).map((c) => c.textContent);
+    expect(words).toEqual([
+      expect.stringContaining(gotItCopy.row.keySwap),
+      expect.stringContaining(gotItCopy.row.keyBuy),
+      expect.stringContaining(swapToolsCopy.row.over("$10")),
+      expect.stringContaining("Two-card combo"),
+    ]);
+    // The fallback is the decklist's own key line: never drawn beside the one key.
+    expect(screen.queryByText("second key")).toBeNull();
+  });
+
+  it("draws its children instead while it draws nothing", () => {
+    render(<ShoppingKey shoppingCount={9} rowMarks={[combo]}><p>second key</p></ShoppingKey>);
+    expect(screen.queryByTestId("shopping-key")).toBeNull();
+    expect(screen.getByText("second key")).toBeInTheDocument();
+    expect(screen.queryByText("Two-card combo")).toBeNull();
+  });
+});
