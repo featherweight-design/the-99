@@ -9,7 +9,8 @@ import { MOTION, prefersReducedMotion } from "./motion";
  * Only `scrollTop`/`scrollLeft` move, one frame at a time: nothing is laid out again.
  *
  * `inline` moves the nearest sideways scroller too (a row of tiles); without it only the vertical
- * axis moves. A later reveal cancels one still running. Returns its own cancel.
+ * axis moves. A later reveal cancels one still running. Returns its own cancel. `glide` caps the eased stretch:
+ * a longer trip jumps most of the way first.
  */
 export type RevealBlock = "start" | "center" | "nearest";
 export type RevealInline = "center" | "nearest";
