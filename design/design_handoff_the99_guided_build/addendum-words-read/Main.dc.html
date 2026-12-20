@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1460px;min-height:1500px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Your words, read back as chips: R1b</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Decision 9 of the guided build v2 plan. Before any credits are spent, a small call reads <i>In your own words</i> back as chips you can remove. Every frame is the real guided sheet rendered from current main (3706d2fa), with the change applied. Brago is the example; Aang shows a set limit. Phone 390 first, desktop after. R1b (C13) makes the read-back's heads distinct from <i>You wrote</i>.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:660px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Should the chips show only on the Cards step? I recommend yes: that's where you pay, and by then the read is almost always back. The other place would be right under the box on the Strategy step, which needs a wait or a press there.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">With <i>Only Avatar sets</i>, the build may still add an outside card for a basic need (ramp, draw, removal, lands), and Ready names those cards. I'd draw that Ready line (<i>3 cards from outside Avatar sets</i>) in the Phase 5 Ready pass rather than here. OK?</p>
+</div>
+</section>
+<section style="width:660px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">For engineering</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Agreed with the build thread: <code>WordsRule</code> = sets / keep / avoid (hard) | lands (fewer or more, never a number) / theme / style / want (soft); <code>WordsChip {id, hard, rule, label}</code>; <code>WordsRead {wordsKey, chips}</code>; the create's picks gain <code>words: {text, read, removed}</code>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Before credits are reserved, the server reads again if <code>wordsKey</code> doesn't match the words sent. Removed chips reach the prompt as <i>ignore this ask</i>, and the words still go through <code>playerText</code>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Code drops keep, avoid and want cards that are off the commander's colours or not legal before the chips are drawn. A tagged card reads as want unless the words say keep, must or never cut (C6 of D8 still holds).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The read replaces the note-to-themes Haiku call (its types become theme chips) and keeps that call's daily limit (<code>noteCallAllowed</code>). It costs the player nothing.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><code>FilterChip</code> gains an optional <code>removeAria</code>, because <i>Remove filter: …</i> is wrong for a read-back chip. Press registry: chip × and Put back are Instant (local); Try again is Waits.</p>
+</div>
+</section></div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The read goes out when you leave the Strategy step.</b> Next · Bracket sends it in the background, but only when the words changed since the last read. Nothing waits on it there. It's one small Haiku call (about 1 to 2 seconds, 10-second limit), so it's usually back before you reach Cards.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The chips sit in <i>You wrote</i> on the Cards step,</b> under a hairline and <i>We read it as</i>. That's one place, right above the press that spends credits. The Strategy step and its box don't change.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Two rows: Must and Leans toward.</b> A <b>Must</b> is a hard limit that code holds the build to: <i>Only Avatar sets</i>, <i>Keep Approach of the Second Sun</i>, <i>No Cyclonic Rift</i>. <b>Leans toward</b> is a softer ask that steers the model: a theme (<i>Artifacts</i>, <i>Airbending</i>), <i>Fewer lands</i> or <i>More lands</i>, a style (<i>Glass cannon is fine</i>), or a tagged card you want. Code writes every label from the rule; only theme and style words are the model's, at about 32 characters. A read shows at most 6 chips, and the rest of the words still reach the model.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Each chip is the filter chip</b> from Collection and Sets (<code>FilterChipPill</code>, mono 11px, × on the right, 44px hit on the ×). Its × reads <i>Remove Fewer lands</i>. Removing is Instant and stays on this screen.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A removed chip can come back.</b> <i>Removed: Fewer lands · Put back</i> shows under the rows until the sheet closes. Your words aren't edited. The build is told to ignore that part of them.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Reading:</b> a section wait, the pulsing crown plus <i>Reading your words…</i> in the block. Build toward Blink is unavailable (its existing unavailable look), and the foot line says <i>Reading your words first.</i> That way nothing is paid for before you've seen the chips. It flips back by itself when the read lands.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Nothing to hold:</b> <i>Nothing here to hold the build to. Your words still steer its picks.</i> No chips. Build stays live.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Read failed:</b> the one error line in <code>--warning</code>, <i>We couldn’t read your words back.</i>, with <b>Try again</b> beside it and <i>You can still build: your words steer its picks, with no musts held.</i> under it. Build stays live.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C9</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Past the day's read limit</b> (the limit the words call already has): the same block as C8, reading <i>We’ve read back all the words we can for today.</i>, with no Try again. The words go in as soft text only.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C10</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The caption under the box follows decision 5.</b> It used to say the strategy wins over your words, which v2 reverses. It now reads: <i>Steers which cards the build picks. Your bracket and budget still hold, and you’ll see what we read before you build.</i></p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C11</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Edit</b> on <i>You wrote</i> goes back to the Strategy step as today. Changed words are read again on Next, and anything you removed resets.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C13</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>R1b: three looks for three levels</b> (your note). <i>You wrote</i> keeps its mono caps label. <i>We read it as</i> is now a 14px sans semibold head in <code>--fg</code>, with a bit more room above it. <i>Must</i> and <i>Leans toward</i> are 12px sans medium in <code>--fg-muted</code>, in sentence case, so they read as labels under that head rather than as more headings.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C12</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One shared piece.</b> <code>WordsReadBack</code> and the <code>src/lib/words/rules.ts</code> + <code>state.ts</code> shapes take no guided-only props. Suggested Changes and Upgrade this precon place it above their own run press later, once the guided build proves it.</p>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1460,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
