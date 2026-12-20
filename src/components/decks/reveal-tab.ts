@@ -65,6 +65,9 @@ export function landOnTabPanel(panelId: string) {
  * - Focus goes to the panel (it takes `tabIndex={-1}`) without a scroll, except when the reader is driving the tabs from
  *   the keyboard: a press made by keyboard (arrow, Enter or Space) keeps focus on the tab so the next arrow lands (the tablist's own pattern).
  */
+/** How far a tab switch's landing eases; the rest of a longer trip jumps. */
+export const TAB_SWITCH_GLIDE_PX = 240;
+
 export function landOnTabSwitch(panelId: string) {
   // A shorter panel makes the browser clamp the page's scroll upward in the commit that follows this press. That is the
   // press's own doing, not the reader scrolling up, so it must not bring the phone header back over the bar.
@@ -81,6 +84,8 @@ export function landOnTabSwitch(panelId: string) {
     const clear = foot + 8;
     // `reveal` is the app's own scroll: it holds the phone header where it is for the whole run (a plain `scrollBy` up
     // brings the header back mid-scroll and slides the bar down over the panel), and it jumps under reduced motion.
-    reveal(panel, "start", undefined, () => ({ top: clear, bottom: window.innerHeight }), { beat: false });
+    // From deep in a long list the trip can be thousands of pixels; the new panel shares nothing with the page it
+    // scrolls past, so only the last stretch eases (Hugh, 2026-12-20: "the scroll is rather long").
+    reveal(panel, "start", undefined, () => ({ top: clear, bottom: window.innerHeight }), { beat: false, glide: TAB_SWITCH_GLIDE_PX });
   });
 }

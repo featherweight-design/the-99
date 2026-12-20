@@ -48,6 +48,13 @@ export function scrollDuration(distance: number): number {
   return Math.min(MOTION.scrollMaxMs, MOTION.durationMs + Math.abs(distance) * SCROLL_MS_PER_PX);
 }
 
+/** Where a glide capped at `glide` px starts: `from` when the trip is that short already, else `glide` px short of `to`
+ *  on the side it comes from. The rest of the trip is a jump. */
+export function glideFrom(from: number, to: number, glide: number): number {
+  if (Math.abs(to - from) <= glide) return from;
+  return to + Math.sign(from - to) * glide;
+}
+
 /** Where a scroll stands at `elapsed` ms into `duration`, on the motion curve. */
 export function scrollAt(from: number, to: number, elapsed: number, duration: number): number {
   const p = duration <= 0 ? 1 : Math.min(Math.max(elapsed / duration, 0), 1);
@@ -187,15 +194,18 @@ function isTyping(e: KeyboardEvent): boolean {
 
 /** How a reveal starts. `beat: false` skips the motion beat (`MOTION.delayMs`) and eases from the next frame: for a
  *  scroll no press of the reader's precedes, so there is nothing of theirs to let lay out first (a Try it landing,
- *  Hugh's ruling 2026-10-29). Every other reveal keeps the beat. Reduced motion jumps either way. */
-export type RevealOptions = { beat?: boolean };
+ *  Hugh's ruling 2026-10-29). Every other reveal keeps the beat. Reduced motion jumps either way.
+ *  `glide` caps how far the eased part travels: a longer trip jumps to `glide` px short of the target and eases the
+ *  rest, so a reader far from where they are going does not watch the whole page stream past (a deck tab switch from
+ *  the foot of a long list, Hugh 2026-12-20). */
+export type RevealOptions = { beat?: boolean; glide?: number };
 
 export function reveal(
   el: Element | null | undefined,
   block: RevealBlock = "start",
   inline?: RevealInline,
   view?: RevealView,
-  { beat = true }: RevealOptions = {},
+  { beat = true, glide }: RevealOptions = {},
 ): () => void {
   if (!el || typeof window === "undefined") return () => {};
   // A hidden instance (the card modal draws its meta twice, one hidden by CSS) has no box to bring.
@@ -238,6 +248,12 @@ export function reveal(
     timer = null;
     const tracks = plan();
     if (tracks.length === 0) return stop();
+    if (glide !== undefined) {
+      for (const t of tracks) {
+        const start = glideFrom(t.from, t.to, glide);
+        if (start !== t.from) write(t.node, t.axis, (t.from = start));
+      }
+    }
     const duration = scrollDuration(Math.max(...tracks.map((t) => Math.abs(t.to - t.from))));
     let start: number | null = null;
     const step = (now: number) => {
