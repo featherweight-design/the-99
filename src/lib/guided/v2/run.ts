@@ -1,0 +1,176 @@
+import { eq } from "drizzle-orm";
+
+import { db } from "../../../db";
+import { deckCards } from "../../../db/schema";
+import { resolveTaggedText } from "../../cards/tagged-text";
+import { loadCatalogBasics } from "../../decks/catalog-basics";
+import { deckBodySize } from "../../decks/deck-size";
+import { revalidateClaims } from "../../decks/revalidate-claims";
+import { READ_WORDS_MAX_CHARS, wordsLength } from "../../intake/limits";
+import type { Billed } from "../../model/allowance";
+import { callModel, type ModelOutcome } from "../../model/client";
+import { readerStoreForPage } from "../../stores/preference";
+import type { WordsChip } from "../../words/rules";
+import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from "../constants";
+import type { DraftCard, StartRow } from "../draft";
+import { guidedStrategies, loadGuidedDeck } from "../inputs";
+import { finishGuided, reapGuided, startGuided, type GuidedHandle } from "../store";
+import { applyCritic, buildCriticPrompt, criticNumbering, criticReplySchema, type CriticReply } from "./critic";
+import { planManaBase, type Basic } from "./mana";
+import { loadDraftPool } from "./pool-load";
+import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
+import { checkDraft, type DraftChecked } from "./validate";
+
+/**
+ * Guided build v2's run (plan phase 2b): the model drafts the deck from a tagged pool, code checks it, a critic takes a second
+ * look, code builds the mana base, and the run stores the whole body as a draft (`kind = 'draft'`) that `finishGuided` applies
+ * over the free fill (phase 2a). SERVER-ONLY.
+ *
+ * NOT WIRED TO ANY SURFACE: the eval harness calls it (phase 3, the model arms), and the create follows once a model is chosen.
+ * `chips` are TRUSTED here: the caller resolved them on the server (`readWords`), never took them from a client.
+ */
+
+export type DraftCall = (req: { system: string; user: string }) => Promise<ModelOutcome<DraftReply>>;
+export type CriticCall = (req: { system: string; user: string }) => Promise<ModelOutcome<CriticReply>>;
+
+export type V2Models = { draft: string; critic: string | null };
+/** Arm A, the default until phase 3 picks one. */
+export const V2_DEFAULT_MODELS: V2Models = { draft: "claude-sonnet-5-5", critic: "claude-sonnet-5-5" };
+
+export const DRAFT_MAX_TOKENS = 24_000;
+export const CRITIC_MAX_TOKENS = 8_000;
+/** One deadline per call. The run is in `after()`, under the create's 300 s; two calls must fit in it. */
+export const DRAFT_DEADLINE_MS = 170_000;
+export const CRITIC_DEADLINE_MS = 90_000;
+
+export type V2Picks = {
+  strategyKey: string;
+  bracket: 1 | 2 | 3 | 4 | 5;
+  poolMode: PoolMode;
+  budgetCents: number | null;
+  kept: readonly string[];
+  /** The player's words, tags in the wire form; null when none. */
+  direction: string | null;
+};
+
+export type V2Begin =
+  | { ok: true; handle: GuidedHandle; run: () => Promise<V2Report> }
+  | { ok: false; reason: "notFound" | "notOffered" | "noPool" | "inFlight" | "current" | "allowance" | "ownerShare" | "paused" };
+
+/** What the run did, for the eval: the checked draft, the critic's swaps, the usage, and the error class of a call that failed. */
+export type V2Report = { checked: DraftChecked | null; applied: { out: string; in: string; reason: string }[]; billed: Billed[]; failed: string | null; poolSize: number };
+
+export function liveDraftCall(model: string): DraftCall {
+  return (req) => callModel({ model, system: req.system, user: req.user, maxTokens: DRAFT_MAX_TOKENS, schema: draftReplySchema, deadlineMs: DRAFT_DEADLINE_MS, stream: true });
+}
+export function liveCriticCall(model: string): CriticCall {
+  return (req) => callModel({ model, system: req.system, user: req.user, maxTokens: CRITIC_MAX_TOKENS, schema: criticReplySchema, deadlineMs: CRITIC_DEADLINE_MS, stream: true });
+}
+
+const BASIC_COLOR: Record<string, string> = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G", Wastes: "C" };
+
+export async function beginGuidedV2(userId: string, deckId: string, picks: V2Picks, chips: readonly WordsChip[], env: NodeJS.ProcessEnv, deps: {
+  models?: V2Models;
+  draftCall?: DraftCall;
+  criticCall?: CriticCall;
+  now?: () => Date;
+} = {}): Promise<V2Begin> {
+  const models = deps.models ?? V2_DEFAULT_MODELS;
+  const now = deps.now?.() ?? new Date();
+  if (!POOL_MODES.includes(picks.poolMode) || ![1, 2, 3, 4, 5].includes(picks.bracket)) return { ok: false, reason: "notOffered" };
+  const budgetCents = picks.poolMode === "budget" ? picks.budgetCents : null;
+  if (picks.poolMode === "budget" && (!Number.isInteger(budgetCents) || budgetCents! < BUDGET_MIN_CENTS || budgetCents! > BUDGET_MAX_CENTS)) return { ok: false, reason: "notOffered" };
+  await reapGuided(userId, deckId, now);
+  const deck = await loadGuidedDeck(userId, deckId);
+  if (!deck) return { ok: false, reason: "notFound" };
+  const strategies = await guidedStrategies(userId, deck.commanderIds, deck.lines);
+  const pick = strategies.find((s) => s.key === picks.strategyKey);
+  if (!pick) return { ok: false, reason: "notOffered" };
+
+  const resolved = picks.direction?.trim() ? await resolveTaggedText(picks.direction, { commanderLegalOnly: true }) : null;
+  if (resolved && wordsLength(resolved.text) > READ_WORDS_MAX_CHARS) return { ok: false, reason: "notOffered" };
+  const rows = await db.select({ oracleId: deckCards.oracleId, quantity: deckCards.quantity, auto: deckCards.auto }).from(deckCards).where(eq(deckCards.deckId, deckId));
+  const startDeck: StartRow[] = rows.filter((r) => !deck.commanderIds.includes(r.oracleId));
+  const inDeck = new Set(startDeck.map((r) => r.oracleId));
+  const kept = [...new Set(picks.kept)].filter((id) => inDeck.has(id));
+  // The player's own cards and the ones they kept stay whatever the draft says (`draft.ts`): the draft holds them, so it is sized around them.
+  const pinned = new Set([...kept, ...startDeck.filter((r) => !r.auto).map((r) => r.oracleId)]);
+  const themeTypes = chips.flatMap((c) => (c.rule.kind === "theme" && c.rule.type ? [c.rule.type] : []));
+  const store = await readerStoreForPage(userId, env);
+  const pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned });
+  if (pool.length === 0) return { ok: false, reason: "noPool" };
+
+  const body = deckBodySize(deck.commanderIds.length > 1);
+  const commanders = deck.lines.filter((l) => l.isCommander);
+  const prompt = buildDraftPrompt({
+    commanders, strategy: { label: pick.label, blurb: pick.blurb }, otherThemes: strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
+    bracket: picks.bracket, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34,
+  });
+
+  const started = await startGuided(userId, deckId, {
+    strategy: { key: pick.key, label: pick.label }, bracketTarget: picks.bracket, poolMode: picks.poolMode, poolCapCents: null, budgetCents, kept,
+    direction: resolved?.body.trim() || null, draft: { startDeck },
+  }, models.draft, now);
+  if (started.kind === "in_flight") return { ok: false, reason: "inFlight" };
+  if (started.kind !== "started") return { ok: false, reason: started.kind };
+  const handle: GuidedHandle = { runId: started.runId, callId: started.callId };
+
+  const run = async (): Promise<V2Report> => {
+    const billed: Billed[] = [];
+    const report: V2Report = { checked: null, applied: [], billed, failed: null, poolSize: pool.length };
+    const fail = async (errorClass: string) => {
+      report.failed = errorClass;
+      await finishGuided(handle, { status: "failed", errorClass: errorClass === "upstream_rejected" ? "upstream_busy" : errorClass }, billed, new Date()).catch(() => false);
+      return report;
+    };
+    try {
+      const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft))(prompt);
+      if (draftOut.usage) billed.push({ model: models.draft, usage: draftOut.usage, step: "draft", effort: null });
+      if (!draftOut.ok) return await fail(draftOut.errorClass);
+      const checkOpts = { body, bracket: picks.bracket, mode: picks.poolMode, budgetCents, landReserveCents: 0, chips };
+      let checked = checkDraft(draftOut.value, pool, checkOpts);
+      let calls: 1 | 2 = 1;
+
+      if (models.critic) {
+        const numbered = criticNumbering(checked, pool);
+        const winIds = checked.picks.filter((p) => p.protected).map((p) => p.oracleId);
+        const criticOut = await (deps.criticCall ?? liveCriticCall(models.critic))(buildCriticPrompt({ commanders, strategy: `${pick.label}. ${pick.blurb}`, checked, numbered }));
+        if (criticOut.usage) billed.push({ model: models.critic, usage: criticOut.usage, step: "critic", effort: null });
+        calls = 2;
+        // A critic that fails leaves the checked draft as it was: the draft is the paid result, the critic only its polish.
+        if (criticOut.ok) {
+          const next = applyCritic(criticOut.value, checked, numbered, pool, winIds);
+          report.applied = next.applied;
+          if (next.applied.length > 0) checked = checkDraft(next.reply, pool, checkOpts);
+        }
+      }
+      report.checked = checked;
+
+      const taken = new Set(checked.picks.map((p) => p.oracleId));
+      const basics: Basic[] = (await loadCatalogBasics()).flatMap((b) => (BASIC_COLOR[b.name] ? [{ oracleId: b.oracleId, name: b.name, color: BASIC_COLOR[b.name] }] : []));
+      const byId = new Map(pool.map((p) => [p.oracleId, p]));
+      const mana = planManaBase({
+        landsToAdd: checked.landsToAdd,
+        lands: pool.filter((p) => p.land && !taken.has(p.oracleId)),
+        costs: [...commanders.map((c) => c.manaCost), ...checked.picks.map((p) => byId.get(p.oracleId)?.manaCost ?? null)],
+        identity: [...new Set(commanders.flatMap((c) => c.colorIdentity))],
+        basics,
+        budgetLeftCents: budgetCents === null ? null : budgetCents - checked.spentCents,
+      });
+      const draft: DraftCard[] = [
+        ...checked.picks.map((p): DraftCard => ({ oracleId: p.oracleId, quantity: 1, land: p.land, role: p.role, reason: p.reason || null })),
+        ...mana.rows.map((r): DraftCard => ({ oracleId: r.oracleId, quantity: r.quantity, land: true, role: "land", reason: null })),
+      ];
+      const written = await finishGuided(handle, {
+        status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
+        calls, refunded: false, plan: checked.plan, draft,
+      }, billed, new Date());
+      if (written) revalidateClaims(deckId, userId);
+      return report;
+    } catch (err) {
+      console.warn("guided v2 run failed", err);
+      return await fail("upstream_busy");
+    }
+  };
+  return { ok: true, handle, run };
+}

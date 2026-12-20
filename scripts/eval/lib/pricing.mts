@@ -21,8 +21,9 @@ export const RATES: Readonly<Record<string, { input: number; output: number }>> 
   "claude-sonnet-5-5": { input: 2, output: 10 },
   "claude-haiku-5-5": { input: 0.1, output: 0.5 },
   "claude-opus-5": { input: 5, output: 25 },
-  // Opus 5.5, assumed at the Opus 5 rate; the Cuts eval compares the bill to this.
-  "claude-opus-5-5": { input: 5, output: 25 },
+  // Opus 5.5 at its published rate (claude-api skill's model table, cached 2026-11-03), below Opus 5's.
+  "claude-opus-5-5": { input: 4, output: 20 },
+  "claude-fable-5-2": { input: 8, output: 40 },
 };
 
 export const CACHE_WRITE_5M = 1.25;

@@ -444,7 +444,7 @@ const MANA_PIPS = ["W", "U", "B", "R", "G", "C"] as const;
 /** Mana pips in a cost string, one per symbol per colour. A hybrid symbol
     counts for both its halves, which is the right weight for a mana base: the
     card can be cast off either colour, so either colour is worth having. */
-function addPips(into: Map<string, number>, manaCost: string | null): void {
+export function addPips(into: Map<string, number>, manaCost: string | null): void {
   if (!manaCost) return;
   for (const symbol of manaCost.match(/\{[^}]*\}/g) ?? []) {
     for (const color of MANA_PIPS) {
@@ -457,7 +457,7 @@ function addPips(into: Map<string, number>, manaCost: string | null): void {
     remainder so the parts sum to exactly `slots`. Colours the deck casts
     nothing off get no basics; a deck with no coloured pips at all splits
     evenly, which is the only sensible reading of a colourless cost sheet. */
-function splitByWeight(colors: string[], weights: Map<string, number>, slots: number): Map<string, number> {
+export function splitByWeight(colors: string[], weights: Map<string, number>, slots: number): Map<string, number> {
   const total = colors.reduce((n, c) => n + (weights.get(c) ?? 0), 0);
   const share = (c: string) => (total > 0 ? ((weights.get(c) ?? 0) / total) * slots : slots / colors.length);
   const out = new Map(colors.map((c) => [c, Math.floor(share(c))]));
