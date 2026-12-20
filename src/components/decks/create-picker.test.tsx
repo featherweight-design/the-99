@@ -4,7 +4,7 @@
 // survive without layout — where the footer is pinned, and that the scrolling
 // column reserves the footer's height rather than assuming a constant. The
 // clearance itself is measured at runtime by `scripts/probe-bottom.mjs`.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { preconsCopy } from "../../lib/copy/precons";
@@ -12,6 +12,8 @@ import { helpMeChooseHistoryCopy } from "../../lib/copy/help-me-choose-history";
 import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
 
 vi.mock("../../app/decks/actions", () => ({ createDeck: vi.fn() }));
+// The Guided row's per-pick read (new deck build choice N6): each test says what it answers.
+vi.mock("../../app/decks/guided-actions", () => ({ guidedOfferAction: vi.fn() }));
 // Partial, not a bare stub: the component imports `unstable_rethrow` from this
 // module, and a stub that omits it hands the catch path an undefined to call.
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -27,6 +29,8 @@ vi.mock("../../lib/ui/reveal", async (importOriginal) => ({
 const { reveal } = await import("../../lib/ui/reveal");
 
 const { CreatePicker } = await import("./create-picker");
+const { createDeck } = await import("../../app/decks/actions");
+const { guidedOfferAction } = await import("../../app/decks/guided-actions");
 
 // jsdom implements no layout and ships no scrollIntoView. Patched only when missing, so a real
 // implementation is never masked.
@@ -355,5 +359,104 @@ describe("CreatePicker — a pick brings the partner slot into view", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /Greta/ })[0]);
 
     expect(reveal).not.toHaveBeenCalled();
+  });
+});
+
+// design_handoff_the99_new_deck_build_choice: the commander page's three build rows on New deck.
+describe("CreatePicker — how the deck is built", () => {
+  const two = [
+    commanders[0],
+    { ...commanders[0], oracleId: "oracle-2", name: "Atraxa, Praetors' Voice", colorIdentity: ["W", "U", "B", "G"] },
+  ];
+  const allowance = { used: 0, limit: 3, reopensAt: null, nextAt: null, payments: true };
+  const strategy = { key: "elves", label: "Elf tribal", blurb: "Elves go wide.", source: "edhrec", backingIds: ["oracle-9"], backing: [{ oracleId: "oracle-9", name: "Elvish Archdruid" }] };
+  const ready = { strategies: [strategy], allowance } as never;
+  const offerOn = { strategies: [], allowance } as never;
+  const desktopCreate = () => screen.getAllByRole("button", { name: /create deck|next · strategy/i })[0];
+  const pick = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name, pressed: false }));
+  const nameIt = () => fireEvent.change(document.getElementById("picker-deck-name")!, { target: { value: "Sweet" } });
+
+  afterEach(() => {
+    vi.mocked(createDeck).mockReset();
+    vi.mocked(guidedOfferAction).mockReset();
+  });
+
+  it("draws Free build and Just the commander with no Guided row when the offer is off, and builds the chosen kind", async () => {
+    vi.mocked(createDeck).mockResolvedValue(undefined);
+    render(<CreatePicker legalCommanders={two} />);
+    pick(/Greta/);
+    nameIt();
+    expect(screen.getByRole("radio", { name: /Free build/ })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: /Guided build/ })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /Just the commander/ }));
+    fireEvent.click(desktopCreate());
+    await waitFor(() => expect(createDeck).toHaveBeenCalledWith("oracle-1", "Sweet", [], null, null, "empty"));
+    expect(guidedOfferAction).not.toHaveBeenCalled();
+  });
+
+  it("draws the Guided row busy, never selectable, while the picked commander's offer is on its way", () => {
+    vi.mocked(guidedOfferAction).mockReturnValue(new Promise(() => {}));
+    render(<CreatePicker legalCommanders={two} guided={offerOn} />);
+    pick(/Greta/);
+    const radio = screen.getByRole("radio", { name: /Guided build/ });
+    expect(radio).toHaveAttribute("aria-busy", "true");
+    expect(radio).toHaveAttribute("aria-disabled", "true");
+    expect(radio).not.toBeDisabled();
+    fireEvent.click(radio);
+    expect(screen.getByRole("radio", { name: /Free build/ })).toBeChecked();
+    expect(guidedOfferAction).toHaveBeenCalledWith("oracle-1", null);
+  });
+
+  it("opens the guided sheet on Next · Strategy rather than creating, and creates from its confirm", async () => {
+    vi.mocked(guidedOfferAction).mockResolvedValue(ready);
+    render(<CreatePicker legalCommanders={two} guided={offerOn} />);
+    pick(/Greta/);
+    nameIt();
+    const guided = await screen.findByRole("radio", { name: /Guided build/ });
+    await waitFor(() => expect(guided).not.toHaveAttribute("aria-busy"));
+    fireEvent.click(guided);
+    fireEvent.click(screen.getByRole("button", { name: /next · strategy/i }));
+    expect(createDeck).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("drops a reply that answers an earlier pick", async () => {
+    let answerFirst: (o: unknown) => void = () => {};
+    vi.mocked(guidedOfferAction)
+      .mockImplementationOnce(() => new Promise((r) => { answerFirst = r as never; }))
+      .mockResolvedValueOnce(null);
+    render(<CreatePicker legalCommanders={two} guided={offerOn} />);
+    pick(/Greta/);
+    pick(/Atraxa/);
+    await waitFor(() => expect(screen.queryByRole("radio", { name: /Guided build/ })).toBeNull());
+    await act(async () => { answerFirst(ready); });
+    expect(screen.queryByRole("radio", { name: /Guided build/ })).toBeNull();
+  });
+
+  it("reads a Guided choice as the free build while a new pick's offer is on its way", async () => {
+    vi.mocked(guidedOfferAction).mockResolvedValueOnce(ready).mockReturnValueOnce(new Promise(() => {}));
+    render(<CreatePicker legalCommanders={two} guided={offerOn} />);
+    pick(/Greta/);
+    nameIt();
+    const guided = await screen.findByRole("radio", { name: /Guided build/ });
+    await waitFor(() => expect(guided).not.toHaveAttribute("aria-busy"));
+    fireEvent.click(guided);
+    expect(screen.getByRole("button", { name: /next · strategy/i })).toBeTruthy();
+    pick(/Atraxa/);
+    expect(screen.getByRole("radio", { name: /Free build/ })).toBeChecked();
+    expect(screen.queryByRole("button", { name: /next · strategy/i })).toBeNull();
+  });
+
+  it("opens the build sheet from the phone dock, and shows a refused create inside it", async () => {
+    vi.mocked(createDeck).mockRejectedValue(new Error("nope"));
+    render(<CreatePicker legalCommanders={two} />);
+    pick(/Greta/);
+    nameIt();
+    fireEvent.click(within(screen.getByTestId("create-picker-dock")).getByRole("button", { name: /create deck/i }));
+    expect(createDeck).not.toHaveBeenCalled();
+    const sheet = screen.getByRole("dialog");
+    fireEvent.click(within(sheet).getByRole("button", { name: /create deck/i }));
+    await waitFor(() => expect(createDeck).toHaveBeenCalledWith("oracle-1", "Sweet", [], null, null, "free"));
+    expect(await within(sheet).findByRole("alert")).toHaveTextContent(addPanelCopy.createPicker.failed);
   });
 });

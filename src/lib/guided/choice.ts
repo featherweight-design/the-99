@@ -4,8 +4,9 @@ import type { GuidedOffer } from "./offer";
 
 /** The Guided row's standing on the new-deck screen (N-Choice, N-Credits): drawn ready, drawn off with its reason, or not drawn (null). */
 export type GuidedChoice = {
-  /** `none`: no strategy has cards behind it. `short`: only more credits can fund a run (`needsMoreCredits`, decided in allowance-rule). */
-  state: "ready" | "none" | "short";
+  /** `none`: no strategy has cards behind it. `short`: only more credits can fund a run (`needsMoreCredits`, decided in allowance-rule).
+   *  `reading`: the picker's offer for the picked commander is still on its way (pending pattern K1); `guidedChoice` never returns it. */
+  state: "ready" | "none" | "short" | "reading";
   /** The credits the reader holds, for the short line. */
   have: number;
   /** Whether Get more credits can be offered. */

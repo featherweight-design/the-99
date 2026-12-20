@@ -474,6 +474,8 @@ export const addPanelCopy = {
     submit: "Create deck →",
     submitPending: "Creating…",
     failed: "We couldn’t confirm that deck was created. Check your decks before you try again.",
+    /** The phone build sheet's ✕ (design_handoff_the99_new_deck_build_choice N3). */
+    buildSheetClose: "Close",
   },
 } as const;
 

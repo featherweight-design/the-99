@@ -107,13 +107,16 @@ export default async function NewDeckPage({
   }
 
   // Picker door: load all owned legal commanders.
-  const [legalCommanders, pastRuns] = await Promise.all([
+  const [legalCommanders, pastRuns, guided] = await Promise.all([
     listOwnedLegalCommanders(userId),
     // The door's History link: only for a player with a run to list. A failed read draws the door without it.
     hasListableRun(userId).catch(() => false),
+    // Whether the build choice draws a Guided row (new deck build choice C5): the pre-filled door's gate, read with no
+    // commander, so only the allowance is read. The picker reads each pick's strategies itself.
+    requestFlags(userId).then((env) => (preconUpgradeEnabled(env) ? loadGuidedOffer(userId, [], env) : null)).catch(() => null),
   ]);
 
-  return <CreatePicker legalCommanders={legalCommanders} helpDoor pastRuns={pastRuns} preconDoor />;
+  return <CreatePicker legalCommanders={legalCommanders} helpDoor pastRuns={pastRuns} preconDoor guided={guided} />;
 }
 
 /** The page's params as the URL carried them; a repeated key keeps its first value, as `URLSearchParams.get` does. */
