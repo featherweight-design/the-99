@@ -196,6 +196,15 @@ describe("beginGuided", () => {
       expect(h.startArgs).toHaveLength(0);
     });
 
+    it("takes the types from the sheet's read of the same words, with no note call", async () => {
+      const { wordsKey } = await import("../words/read");
+      const notes = vi.fn(async () => ({ types: ["Shark"], source: "model" as const }));
+      const read = { wordsKey: wordsKey("something with teeth"), chips: [{ id: "theme:wolf", hard: false, label: "Wolves", rule: { kind: "theme" as const, text: "wolves", type: "Wolf" } }] };
+      await beginGuided("u", "d", { ...picks, direction: "something with teeth", words: { read, removed: [] } }, env, { notes });
+      expect(notes).not.toHaveBeenCalled();
+      expect(h.poolArgs[0][6]).toEqual(["Wolf"]);
+    });
+
     it("makes no note call without a note", async () => {
       const notes = vi.fn(async () => ({ types: ["Shark"], source: "model" as const }));
       await beginGuided("u", "d", picks, env, { notes });

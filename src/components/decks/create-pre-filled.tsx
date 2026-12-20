@@ -4,7 +4,7 @@
 // Full-card display (desktop) / thumb (mobile) + name input + Create/Change buttons.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { searchTagCards } from "../../app/cards/tag-actions";
 import Link from "next/link";
 import { commanderGradient } from "../../lib/cards/gradients";
@@ -35,6 +35,8 @@ import { guidedChoice } from "../../lib/guided/choice";
 import type { GuidedOffer } from "../../lib/guided/offer";
 import type { GuidedPicks } from "../../lib/guided/run";
 import { GuidedSheet } from "./guided/guided-sheet";
+import { readWordsAction } from "../../app/decks/guided-actions";
+import type { WordsReadState } from "../../lib/words/state";
 import type { SelectedPick } from "../../lib/decks/selected-picks";
 import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
@@ -112,6 +114,26 @@ export function CreatePreFilled({
   const [sheet, setSheet] = useState(false);
   // The typed direction lives here, not in the sheet: closing the sheet keeps the words (C11/E7), leaving the screen drops them.
   const [direction, setDirection] = useState<string | undefined>(undefined);
+  // Decision 9: the words read back as chips. Read when Next leaves the Strategy step with words that changed since the last read;
+  // kept here beside the words, so closing the sheet keeps them too. `readFor` is the text the state answers, `readSeq` drops a
+  // read overtaken by a newer one.
+  const [read, setRead] = useState<WordsReadState>({ at: "idle" });
+  const readFor = useRef<string>("");
+  const readSeq = useRef(0);
+  const startRead = (words: string) => {
+    readFor.current = words;
+    const seq = ++readSeq.current;
+    if (words.trim() === "") { setRead({ at: "idle" }); return; }
+    setRead({ at: "reading" });
+    readWordsAction(oracleId, words)
+      .then((a) => { if (seq === readSeq.current) setRead(a.at === "read" ? { at: "read", read: a.read, removed: [] } : a); })
+      .catch((e) => { captureClientError("deck.words-read", e); if (seq === readSeq.current) setRead({ at: "failed" }); });
+  };
+  const leaveStrategy = (words: string) => {
+    // The same words keep their read (and the chips the player removed); a failed one is read again.
+    if (words === readFor.current && read.at !== "failed" && read.at !== "idle") return;
+    startRead(words);
+  };
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const readReach = handOff?.readReach === true && handOff.drawBlock;
@@ -192,7 +214,9 @@ export function CreatePreFilled({
     startTransition(async () => {
       try {
         // The answers steer the free fill under the run as they do for the free build; the picks go to the guided start, which re-checks each.
-        await createDeck(oracleId, trimmed, selectedOracleIds, null, handOff?.create ?? null, "guided", picksOut);
+        // The read goes with the words it answers; the server re-checks the pairing (its key) and uses it only then.
+        const words = read.at === "read" && readFor.current === (picksOut.direction ?? "") ? { read: read.read, removed: [...read.removed] } : null;
+        await createDeck(oracleId, trimmed, selectedOracleIds, null, handOff?.create ?? null, "guided", { ...picksOut, words });
       } catch (err) {
         rethrowAfterRedirect(err, () => captureEngagement("deck_created", { source: "guided" }));
         captureClientError("deck.create-guided", err);
@@ -225,6 +249,11 @@ export function CreatePreFilled({
           pending={isPending}
           onConfirm={confirmGuided}
           onClose={() => { if (!isPending) setSheet(false); }}
+          read={read}
+          onLeaveStrategy={leaveStrategy}
+          onReadRemove={(id) => setRead((r) => (r.at === "read" && !r.removed.includes(id) ? { ...r, removed: [...r.removed, id] } : r))}
+          onReadPutBack={() => setRead((r) => (r.at === "read" ? { ...r, removed: [] } : r))}
+          onReadRetry={() => startRead(readFor.current)}
         />
       )}
       {/* ── Page header ── */}

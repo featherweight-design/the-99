@@ -13,7 +13,10 @@ import type { StoredPair } from "../precons/upgrade/validate";
 import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from "./constants";
 import { guidedStrategies, loadGuidedDeck, loadGuidedPool } from "./inputs";
 import { noteCallAllowed, noteThemes, type NoteThemes } from "./note-model";
-import { isOfTypes, THEME_HOLD_MAX } from "./note-themes";
+import { creatureTypesNamed, isOfTypes, NOTE_TYPES_MAX, THEME_HOLD_MAX } from "./note-themes";
+import { CREATURE_TYPES } from "../strategy/creature-types.generated";
+import { wordsKey } from "../words/read";
+import { WORDS_CHIPS_MAX, type WordsRead } from "../words/rules";
 import { plainText, tagCount } from "../decks/notes-body";
 import { resolveTaggedText } from "../cards/tagged-text";
 import { READ_TAGS_MAX, READ_WORDS_MAX_CHARS, READ_WORDS_URL_MAX, wordsLength } from "../intake/limits";
@@ -40,6 +43,11 @@ export type GuidedPicks = {
   kept: readonly string[];
   /** What the player typed about the deck they want, card tags in the `[[id|name]]` wire form. Absent or blank means none. */
   direction?: string | null;
+  /**
+   * Decision 9: the read-back of `direction` the sheet showed, and the chips the player removed. Untrusted: used only when its key
+   * matches the words sent, and then only for the catalog creature types its theme chips name (`wordsThemeTypes`).
+   */
+  words?: { read: WordsRead; removed: readonly string[] } | null;
 };
 
 /** A deck holds 99 cards: more kept ids than that is not a deck's list. */
@@ -55,6 +63,36 @@ export type GuidedBegin =
 export type GuidedDeps = { call: UpgradeCallModel; now: () => Date; env: NodeJS.ProcessEnv; notes: (userId: string, note: string, env: NodeJS.ProcessEnv, now: Date) => Promise<NoteThemes> };
 
 const liveNotes: GuidedDeps["notes"] = async (userId, note, env, now) => noteThemes(note, { allowed: await noteCallAllowed(userId, env, now) });
+
+const CREATURE_TYPE_SET = new Set<string>(CREATURE_TYPES);
+
+/**
+ * The creature types the sheet's read-back names for these words, when the read is theirs (its key matches) and well formed:
+ * the theme chips the player left on (catalog types only), joined by the types the typed words name in the catalog lookup
+ * (a theme chip carries one type, and the read caps its chips), less the types of theme chips the player removed, at most
+ * `NOTE_TYPES_MAX`. Null when there is no usable read, or the read holds no theme chip at all: the run then reads the words
+ * itself (the note call). The key binds a read to its words but does not prove the app made it: a forged one can only name
+ * catalog types, as typing them would, and only skips the free-to-the-player note call.
+ */
+export function wordsThemeTypes(words: unknown, direction: string): string[] | null {
+  if (typeof words !== "object" || words === null) return null;
+  const { read, removed } = words as { read?: unknown; removed?: unknown };
+  if (typeof read !== "object" || read === null || !Array.isArray(removed) || removed.length > WORDS_CHIPS_MAX || !removed.every((r) => typeof r === "string")) return null;
+  const { wordsKey: key, chips } = read as { wordsKey?: unknown; chips?: unknown };
+  if (typeof key !== "string" || key !== wordsKey(direction) || !Array.isArray(chips) || chips.length > WORDS_CHIPS_MAX) return null;
+  const off = new Set<string>(removed);
+  const themes = chips.flatMap((c: unknown) => {
+    const chip = c as { id?: unknown; rule?: { kind?: unknown; type?: unknown } } | null;
+    if (!chip || typeof chip.id !== "string" || chip.rule?.kind !== "theme") return [];
+    const type = typeof chip.rule.type === "string" && CREATURE_TYPE_SET.has(chip.rule.type) ? chip.rule.type : null;
+    return [{ type, on: !off.has(chip.id) }];
+  });
+  if (themes.length === 0) return null;
+  const dropped = new Set(themes.flatMap((t) => (!t.on && t.type ? [t.type] : [])));
+  const kept = themes.flatMap((t) => (t.on && t.type ? [t.type] : []));
+  const typed = creatureTypesNamed(direction).filter((t) => !dropped.has(t));
+  return [...new Set([...kept, ...typed])].slice(0, NOTE_TYPES_MAX);
+}
 
 const liveCall: UpgradeCallModel = (req) =>
   callModel({ model: UPGRADE_MODEL, system: req.system, user: req.user, maxTokens: req.maxTokens, schema: guidedReplySchema, deadlineMs: req.deadlineMs });
@@ -94,8 +132,10 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
   if (blocked) return { ok: false, reason: blocked === "in_flight" ? "inFlight" : "current" };
 
   // The creature types the note asks for: a small model reads them, the catalog lookup stands in when it cannot. Those cards are never cut and the pool carries cards of the type.
-  const named = direction ? await (deps?.notes ?? liveNotes)(userId, rawWords, env, now) : null;
-  const themeTypes = named?.types ?? [];
+  // The sheet's read of these same words named their themes (decision 9): no second call. With no usable read, or no theme chip in it, the run reads them itself.
+  const fromRead = direction ? wordsThemeTypes(picks.words, rawWords) : null;
+  const named = direction && fromRead === null ? await (deps?.notes ?? liveNotes)(userId, rawWords, env, now) : null;
+  const themeTypes = fromRead ?? named?.types ?? [];
   const { deck: made, pool } = await loadGuidedPool(userId, deckId, deck, bracket, picks.poolMode, await readerStoreForPage(userId, env), themeTypes);
   // A pool-less run would pay for calls that can only come back empty.
   if (pool.entries.length === 0) return { ok: false, reason: "noPool" };

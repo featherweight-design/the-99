@@ -14,6 +14,11 @@ import { loadShoppingRollup } from "../../lib/decks/shopping-rollup";
 import { readerStoreForPage } from "../../lib/stores/preference";
 import { preconUpgradeEnabled } from "../../lib/precons/upgrade/flag";
 import { isUuid } from "../../lib/uuid";
+import { plainText, tagCount } from "../../lib/decks/notes-body";
+import { READ_TAGS_MAX, READ_WORDS_MAX_CHARS, READ_WORDS_URL_MAX, wordsLength } from "../../lib/intake/limits";
+import { noteCallAllowed } from "../../lib/guided/note-model";
+import { readWords } from "../../lib/words/read";
+import type { WordsRead } from "../../lib/words/rules";
 
 /**
  * The guided build on an existing deck (a retry after a refused start, or a deck made before the switch came on): start a run
@@ -79,4 +84,25 @@ export async function guidedOfferAction(commanderOracleId: string, partnerOracle
   const env = await requestFlags(userId);
   if (!preconUpgradeEnabled(env) || !isUuid(commanderOracleId) || (partnerOracleId !== null && !isUuid(partnerOracleId))) return null;
   return loadGuidedOffer(userId, partnerOracleId === null ? [commanderOracleId] : [commanderOracleId, partnerOracleId], env);
+}
+
+/** What the words read back as (decision 9): the chips, or why there are none. The sheet holds `removed` itself. */
+export type WordsReadAnswer = { at: "read"; read: WordsRead } | { at: "failed" } | { at: "skipped" } | { at: "idle" };
+
+/**
+ * The guided sheet's read of the player's words (decision 9), made when Next leaves the Strategy step with words that changed.
+ * Free to the player: gated like the note call it replaces (`noteCallAllowed`) and capped per day (`words-read`); past either it
+ * answers `skipped` and the words go to the build as soft text. Its usage is logged, never charged: a Haiku read of a few hundred
+ * words costs a fraction of a cent. PUBLIC ENDPOINT: session, switch, the id's shape and the words' caps are re-applied here.
+ */
+export async function readWordsAction(commanderOracleId: string, words: string): Promise<WordsReadAnswer> {
+  const userId = await requireUserId();
+  const env = await requestFlags(userId);
+  if (!preconUpgradeEnabled(env) || !isUuid(commanderOracleId) || typeof words !== "string") return { at: "idle" };
+  if (words.length > READ_WORDS_URL_MAX || wordsLength(plainText(words)) > READ_WORDS_MAX_CHARS || tagCount(words) > READ_TAGS_MAX) return { at: "failed" };
+  const now = new Date();
+  const out = await readWords(userId, words, [commanderOracleId], { allowed: await noteCallAllowed(userId, env, now), now });
+  if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);
+  if (out.ok) return { at: "read", read: out.read };
+  return out.reason === "empty" ? { at: "idle" } : out.reason === "failed" ? { at: "failed" } : { at: "skipped" };
 }
