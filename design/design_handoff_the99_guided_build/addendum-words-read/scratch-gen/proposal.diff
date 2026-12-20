@@ -1,0 +1,273 @@
+diff --git a/src/components/decks/guided/guided-sheet.tsx b/src/components/decks/guided/guided-sheet.tsx
+index e0296809..98066d7f 100644
+--- a/src/components/decks/guided/guided-sheet.tsx
++++ b/src/components/decks/guided/guided-sheet.tsx
+@@ -30,6 +30,9 @@ import { BracketMark, bracketInk } from "../bracket-mark";
+ import { StrategyIcon } from "../strategy-icon";
+ import type { StrategyKey } from "../../../lib/strategy/score";
+ import { ACCENT_PRESS, FOOT, FOOT_LINE, GHOST_PRESS } from "./guided-run-view";
++import { WordsReadBack } from "../words-read-back";
++import { wordsReadCopy } from "../../../lib/copy/words-read";
++import type { WordsReadState } from "../../../lib/words/read";
+ 
+ const copy = guidedBuildCopy.sheet;
+ const OPTION = "flex w-full cursor-pointer gap-[12px] rounded-[10px] border border-solid p-[12px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] ";
+@@ -123,7 +126,7 @@ function DirectionField({ value, onChange, carried, strategyName, search, id }:
+ }
+ 
+ /** D8: the words, quoted back on the confirm step: Help me choose's *You wrote* block, with a press back to the Strategy step. */
+-function Wrote({ text, onEdit }: { text: string; onEdit: () => void }) {
++function Wrote({ text, onEdit, children }: { text: string; onEdit: () => void; children?: ReactNode }) {
+   return (
+     <div data-testid="guided-wrote" className="flex flex-col gap-[4px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px]">
+       <span className="flex items-center justify-between gap-[10px]">
+@@ -131,6 +134,7 @@ function Wrote({ text, onEdit }: { text: string; onEdit: () => void }) {
+         <button type="button" onClick={onEdit} aria-label={copy.cards.wroteEditLabel} className="relative -my-[6px] cursor-pointer border-0 bg-transparent p-[6px] font-sans text-[12.5px] text-[color:var(--accent-text)] pointer-coarse:after:absolute pointer-coarse:after:-inset-[8px] pointer-coarse:after:content-['']">{copy.cards.wroteEdit}</button>
+       </span>
+       <p className="m-0 line-clamp-3 text-[13.5px] leading-[1.5] text-[color:var(--fg)] [overflow-wrap:anywhere] [text-wrap:pretty]">{`\u201c${text}\u201d`}</p>
++      {children}
+     </div>
+   );
+ }
+@@ -164,7 +168,7 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
+   );
+ }
+ 
+-export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch }: {
++export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {} }: {
+   /** The commander's short name, for the strategy line. */
+   commanderName: string;
+   deckName: string;
+@@ -187,6 +191,11 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+   onDirection?: (body: string) => void;
+   /** The `[[` lookup over the catalog. */
+   searchCards?: (query: string) => Promise<NoteCardHit[] | null>;
++  /** Decision 9: the words read back as chips. The read goes out when Next leaves the Strategy step with new words; the confirm waits for it. */
++  read?: WordsReadState;
++  onReadRemove?: (chipId: string) => void;
++  onReadPutBack?: () => void;
++  onReadRetry?: () => void;
+ }) {
+   const [picks, setPicks] = useState(() => {
+     const p = initialPicks(carry);
+@@ -317,7 +326,11 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+                     </span>
+                   </label>
+                 )}
+-                {directionShown(words) !== "" && <Wrote text={directionShown(words)} onEdit={() => { setStep("strategy"); refocus.current = true; }} />}
++                {directionShown(words) !== "" && (
++                  <Wrote text={directionShown(words)} onEdit={() => { setStep("strategy"); refocus.current = true; }}>
++                    <WordsReadBack state={read} onRemove={onReadRemove} onPutBack={onReadPutBack} onRetry={onReadRetry} />
++                  </Wrote>
++                )}
+                 {keeps.length > 0 && (
+                   <div className="flex flex-col gap-[4px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px]">
+                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.cards.keeps}</span>
+@@ -334,7 +347,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+         <div className={FOOT}>
+           <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
+             {last ? (
+-              <button type="button" disabled={out === null} {...waiting(pending)} onClick={() => !pending && out && onConfirm(out)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
++              <button type="button" disabled={out === null || read.at === "reading"} {...waiting(pending)} onClick={() => !pending && out && onConfirm(out)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
+                 <SteadyLabel hold={[copy.confirm.press(chosen?.label ?? ""), copy.confirm.pressing]}>{pending ? copy.confirm.pressing : copy.confirm.press(chosen?.label ?? "")}</SteadyLabel>
+               </button>
+             ) : (
+@@ -342,7 +355,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+             )}
+             {idx > 0 && <button type="button" {...held(pending)} onClick={() => !pending && setStep(SHEET_STEPS[idx - 1])} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.back}</button>}
+           </div>
+-          <p className={FOOT_LINE}>{last ? <CreditsText text={copy.confirm.line} /> : null}</p>
++          <p className={FOOT_LINE}>{last ? (read.at === "reading" ? wordsReadCopy.footReading : <CreditsText text={copy.confirm.line} />) : null}</p>
+         </div>
+       </div>
+     </div>
+diff --git a/src/components/decks/words-read-back.tsx b/src/components/decks/words-read-back.tsx
+new file mode 100644
+index 00000000..1a94d148
+--- /dev/null
++++ b/src/components/decks/words-read-back.tsx
+@@ -0,0 +1,85 @@
++"use client";
++
++// The player's words, read back as removable chips before any credits are spent (guided build v2, decision 9). It draws under a
++// *You wrote* quote: `Must` (hard rules code holds the build to) and `Leans toward` (soft asks the model steers by), each chip the
++// filter chassis's own pill with its ×. The reading wait is a section wait (`PendingMark`), a failed read is the one error line
++// (`MutationError` look) with Try again, and a removed chip can be put back until the sheet closes. Shared: the guided build's
++// confirm step draws it first; Suggested Changes and Upgrade this precon take it under their own words later.
++import { wordsReadCopy as copy } from "../../lib/copy/words-read";
++import type { WordsChip, WordsReadState } from "../../lib/words/read";
++import { FilterChipPill } from "../ui/filter-chassis";
++import { PendingMark } from "../ui/pending-mark";
++
++// R1b (Hugh): the read-back's heads must not blend with *You wrote*'s mono label. The section head is a sans semibold line in
++// --fg, the row labels sans medium in --fg-muted, sentence case: three looks, one per level.
++const HEAD = "m-0 font-sans text-[14px] font-semibold leading-[1.3] text-[color:var(--fg)]";
++const ROW_LABEL = "font-sans text-[12px] font-medium leading-[1.3] text-[color:var(--fg-muted)] md:w-[104px] md:flex-none md:pt-[4px]";
++const TEXT_PRESS = "relative cursor-pointer border-0 bg-transparent p-0 font-sans text-[12.5px] text-[color:var(--accent-text)] pointer-coarse:after:absolute pointer-coarse:after:-inset-[12px] pointer-coarse:after:content-['']";
++
++function Row({ label, chips, onRemove }: { label: string; chips: readonly WordsChip[]; onRemove: (id: string) => void }) {
++  if (chips.length === 0) return null;
++  return (
++    <div className="flex flex-col gap-[7px] md:flex-row md:gap-[10px]">
++      <span className={ROW_LABEL}>{label}</span>
++      <ul className="m-0 flex min-w-0 flex-1 list-none flex-wrap gap-[6px] p-0" aria-label={label}>
++        {chips.map((c) => (
++          <li key={c.id} className="flex">
++            <FilterChipPill chip={{ key: c.id, label: c.label, removeAria: copy.removeAria(c.label), onRemove: () => onRemove(c.id) }} />
++          </li>
++        ))}
++      </ul>
++    </div>
++  );
++}
++
++export function WordsReadBack({ state, onRemove, onPutBack, onRetry }: {
++  state: WordsReadState;
++  onRemove: (chipId: string) => void;
++  onPutBack: () => void;
++  onRetry: () => void;
++}) {
++  if (state.at === "idle") return null;
++  return (
++    <div data-testid="words-read" className="mt-[4px] flex flex-col gap-[12px] border-0 border-t border-solid border-[color:var(--border)] pt-[12px]" aria-live="polite">
++      <p className={HEAD}>{copy.head}</p>
++      {state.at === "reading" && (
++        <span role="status" className="flex items-center gap-[10px] text-[12.5px] text-[color:var(--fg-muted)]">
++          <span className="text-[color:var(--fg-faint)]"><PendingMark /></span>
++          {copy.reading}
++        </span>
++      )}
++      {(state.at === "failed" || state.at === "skipped") && (
++        <div className="flex flex-col gap-[4px]">
++          <span className="flex flex-wrap items-baseline gap-x-[12px] gap-y-[4px]">
++            <span role="alert" className="text-[12px] leading-[1.45]" style={{ color: "var(--warning)" }}>{state.at === "failed" ? copy.failed : copy.skipped}</span>
++            {state.at === "failed" && <button type="button" onClick={onRetry} className={TEXT_PRESS}>{copy.retry}</button>}
++          </span>
++          <p className="m-0 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.failedLine}</p>
++        </div>
++      )}
++      {state.at === "read" && (() => {
++        const kept = state.read.chips.filter((c) => !state.removed.includes(c.id));
++        const removed = state.read.chips.filter((c) => state.removed.includes(c.id));
++        return (
++          <>
++            {kept.length === 0 && removed.length === 0 ? (
++              <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.none}</p>
++            ) : (
++              <>
++                <Row label={copy.must} chips={kept.filter((c) => c.hard)} onRemove={onRemove} />
++                <Row label={copy.leans} chips={kept.filter((c) => !c.hard)} onRemove={onRemove} />
++                {kept.length > 0 && <p className="m-0 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.line}</p>}
++              </>
++            )}
++            {removed.length > 0 && (
++              <span className="flex flex-wrap items-baseline gap-x-[12px] gap-y-[4px] text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">
++                <span>{copy.removed(removed.map((c) => c.label))}</span>
++                <button type="button" onClick={onPutBack} className={TEXT_PRESS}>{copy.putBack}</button>
++              </span>
++            )}
++          </>
++        );
++      })()}
++    </div>
++  );
++}
+diff --git a/src/components/ui/filter-chassis.tsx b/src/components/ui/filter-chassis.tsx
+index b5380c45..39efb348 100644
+--- a/src/components/ui/filter-chassis.tsx
++++ b/src/components/ui/filter-chassis.tsx
+@@ -55,6 +55,8 @@ export type FilterChip = {
+    * entering the dismiss button.
+    */
+   spoken?: string | PersonParts;
++  /** The ×'s accessible name, where `Remove filter: …` would be wrong (a read-back chip is not a filter). */
++  removeAria?: string;
+   onRemove: () => void;
+ };
+ 
+@@ -237,7 +239,7 @@ export function FilterChipPill({ chip }: { chip: FilterChip }) {
+         type="button"
+         onClick={chip.onRemove}
+         {...personAttrs(
+-          { "aria-label": chassisCopy.chips.removeAria(chip.spoken ?? chip.label) },
++          { "aria-label": chip.removeAria ?? chassisCopy.chips.removeAria(chip.spoken ?? chip.label) },
+           [
+             "relative cursor-pointer border-0 bg-transparent p-0",
+             "text-[color:var(--fg-faint)]",
+diff --git a/src/lib/copy/guided-build.ts b/src/lib/copy/guided-build.ts
+index e5ab0d32..2231bd1c 100644
+--- a/src/lib/copy/guided-build.ts
++++ b/src/lib/copy/guided-build.ts
+@@ -68,9 +68,8 @@ export const guidedBuildCopy = {
+         "Type [[ and the start of a card’s name to tag it, or press [[ ]] to start one.",
+         "A tagged card is wanted, not kept: the build adds it if it fits the strategy and the bracket.",
+       ],
+-      caption: (strategyName: string | null) => strategyName === null
+-        ? "Steers which cards the build picks inside the strategy you choose. Where the two disagree, the strategy wins."
+-        : `Steers which cards the build picks inside ${strategyName}. Where the two disagree, ${strategyName} wins.`,
++      /** Decision 5 (words win on card choice) and 9 (read back before you build). */
++      caption: (_strategyName: string | null) => "Steers which cards the build picks. Your bracket and budget still hold, and you’ll see what we read before you build.",
+     },
+     bracket: {
+       q: "How strong should it play?",
+diff --git a/src/lib/copy/words-read.ts b/src/lib/copy/words-read.ts
+new file mode 100644
+index 00000000..3a2ea26f
+--- /dev/null
++++ b/src/lib/copy/words-read.ts
+@@ -0,0 +1,19 @@
++// The read-back of the player's words (decision 9). Shared copy: the guided build draws it first; Suggested Changes and Upgrade this
++// precon take the same block later.
++export const wordsReadCopy = {
++  head: "We read it as",
++  must: "Must",
++  leans: "Leans toward",
++  line: "Remove any we got wrong. The build holds to every must; leanings steer its picks.",
++  reading: "Reading your words…",
++  none: "Nothing here to hold the build to. Your words still steer its picks.",
++  failed: "We couldn’t read your words back.",
++  retry: "Try again",
++  failedLine: "You can still build: your words steer its picks, with no musts held.",
++  skipped: "We’ve read back all the words we can for today.",
++  removed: (labels: readonly string[]) => `Removed: ${labels.join(", ")}`,
++  putBack: "Put back",
++  removeAria: (label: string) => `Remove ${label}`,
++  /** Under the confirm press while the read is out: it waits for the chips, so nothing is paid for unseen. */
++  footReading: "Reading your words first.",
++};
+diff --git a/src/lib/words/read.ts b/src/lib/words/read.ts
+new file mode 100644
+index 00000000..23ba9bbf
+--- /dev/null
++++ b/src/lib/words/read.ts
+@@ -0,0 +1,30 @@
++// Words read back (guided build v2, decision 9): what a small call understood in the player's own words, as removable chips, before
++// any credits are spent. One shape for every builder that takes words (the guided build first; Suggested Changes and Upgrade this
++// precon later). Hard rules become code filters; soft ones go to the model. Code writes every label from its rule, except a theme's or
++// a style's, which is the model's own short text.
++
++export type WordsRule =
++  | { kind: "sets"; setCodes: readonly string[] }
++  | { kind: "keep"; oracleId: string }
++  | { kind: "avoid"; oracleId: string }
++  | { kind: "lands"; lean: "fewer" | "more" }
++  | { kind: "theme"; text: string }
++  | { kind: "style"; text: string }
++  | { kind: "want"; oracleId: string };
++
++export type WordsChip = { id: string; hard: boolean; rule: WordsRule; label: string };
++
++/** `wordsKey` is a hash of the trimmed words, so a read is never applied to words that changed after it. */
++export type WordsRead = { wordsKey: string; chips: readonly WordsChip[] };
++
++/** Where the read stands on the confirm step. `idle`: no words, nothing drawn. */
++export type WordsReadState =
++  | { at: "idle" }
++  | { at: "reading" }
++  | { at: "read"; read: WordsRead; removed: readonly string[] }
++  | { at: "failed" }
++  /** Past the day's read cap (the note call's `noteCallAllowed`): no read, the words go in as soft text. */
++  | { at: "skipped" };
++
++/** The most chips a read draws; past it, the rest of the words still reach the model as soft text. */
++export const WORDS_CHIPS_MAX = 6;

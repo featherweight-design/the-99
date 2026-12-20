@@ -1,0 +1,42 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-20T19:40:00Z"
+ },
+ "title": "Guided words read back as chips",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1460,
+   "h": 1500,
+   "title": "The calls"
+  },
+  "Phone.dc.html": {
+   "x": 1540,
+   "y": 0,
+   "w": 1460,
+   "h": 2600,
+   "title": "Phone 390"
+  },
+  "Desktop.dc.html": {
+   "x": 3080,
+   "y": 0,
+   "w": 1460,
+   "h": 4700,
+   "title": "Desktop 1300"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Phone.dc.html",
+  "Desktop.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
