@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { PinnedDeckWell } from "./deck-pinned-well";
+import { useState } from "react";
+import { PinnedDeckWell, type PinnedWellValue } from "./deck-pinned-well";
 import { DeckBarPanel } from "./group-toggle";
 import { deckStatsCopy } from "../../lib/copy/deck-stats";
 import { deckNotesCopy } from "../../lib/copy/deck-notes";
@@ -63,16 +64,26 @@ describe("PinnedDeckWell", () => {
   });
 
   // Hugh, 2026-12-20: from part way down Your deck, Shopping, Stats and Notes opened mid-scroll.
-  it("lands a switch to another body on the deck tab's top, and leaves a press on the chosen one alone", () => {
+  it("lands every switch to another body on the deck tab's top, and a press on the chosen one does nothing", () => {
     const land = vi.mocked(landOnTabSwitch);
     land.mockClear();
-    render(<PinnedDeckWell {...base} value="all" />);
+    function Harness() {
+      const [value, setValue] = useState<PinnedWellValue>("all");
+      return <PinnedDeckWell {...base} value={value} onChange={setValue} />;
+    }
+    render(<Harness />);
     fireEvent.click(screen.getByRole("tab", { name: /^All/ }));
     expect(land).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("tab", { name: /^Shopping/ }));
+    expect(land).toHaveBeenCalledTimes(1);
     expect(land).toHaveBeenLastCalledWith("panel-deck");
     fireEvent.click(screen.getByRole("tab", { name: deckStatsCopy.segment.aria }));
+    expect(land).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole("tab", { name: deckNotesCopy.head.segmentAriaNone }));
     expect(land).toHaveBeenCalledTimes(3);
+    fireEvent.click(screen.getByRole("tab", { name: deckNotesCopy.head.segmentAriaNone }));
+    expect(land).toHaveBeenCalledTimes(3);
+    fireEvent.click(screen.getByRole("tab", { name: /^All/ }));
+    expect(land).toHaveBeenCalledTimes(4);
   });
 });

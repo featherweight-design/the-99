@@ -42,8 +42,9 @@ export function PinnedDeckWell({
       onChange={(next) => {
         onChange(next);
         // A switch made from deep in the list opens the new body at its top, as a tab row press does (Hugh, 2026-12-20):
-        // the bar is pinned, so without this Shopping, Stats or Notes opened at the old list's scroll.
-        if (next !== value) landOnTabSwitch(DECK_TAB_PANEL_ID);
+        // the bar is pinned, so without this Shopping, Stats or Notes opened at the old list's scroll. The switch calls
+        // this only for a segment other than the chosen one.
+        landOnTabSwitch(DECK_TAB_PANEL_ID);
       }}
       segments={[
         { value: "all", label: deckStatsCopy.segment.all, count: <span className="font-mono text-[11.5px]">{allCount}</span> },

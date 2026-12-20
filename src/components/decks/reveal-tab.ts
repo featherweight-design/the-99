@@ -54,7 +54,8 @@ export function landOnTabPanel(panelId: string) {
 }
 
 /**
- * A plain tab switch (the tab row's press, not Analyze's). The deck's tab bar is pinned, so the bar itself is on screen
+ * A plain tab switch (the tab row's press, not Analyze's), and a press on the deck tab bar's All · Shopping · Stats · Notes
+ * switch, which lands on the deck panel's top. The deck's tab bar is pinned, so the bar itself is on screen
  * wherever the reader is; what a switch can leave behind is the reader deep in the page, looking at the foot of a
  * shorter tab or the middle of a longer one. So when the new panel's top is above the pinned bar's foot, the panel's top is
  * brought to 8px under the bar, and focus goes to the panel:
