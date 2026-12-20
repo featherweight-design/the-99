@@ -192,45 +192,38 @@ try {
     // bug that desktop could not reach at all.
     await walkSurface(page, `${vpName} commander page`, vpName, "commander", { expectFlip: true });
 
-    // The phone column's foot. Its last section used to be followed by a 100px spacer
-    // reserving room for an overlay that does not exist — the Build bar is in flow, under
-    // the column, not over it — so the page ended with a band of nothing between the last
-    // section and the bar. Only an engine can say: the spacer was a real box with no
-    // content, so nothing in the markup reads as wrong.
+    // The phone column's foot. Start a deck is docked on the tab bar (fixed), and the page
+    // reserves the dock's measured height after the column, so at the end of the page the
+    // last section must sit clear above the dock, by about the column's 16px bottom padding.
+    // A dock drawn OVER the last section shows as a negative gap; a dead spacer (an empty
+    // box ending the column, or a reserve taller than the dock) as a large one.
     if (vpName === "mobile") {
       const foot = await page.evaluate(() => {
         const column = document.querySelector('div[class*="sm:hidden"][class*="overflow-y-auto"]');
         // Both scrollers driven to the end before anything is read. The document is the one
         // that moves here — the column is marked `overflow-y-auto` but its parent sets no
-        // height, so it grows instead of scrolling — and a reading taken at the top of a
-        // column that WAS scrolling would put the Build bar above the last section and turn
-        // a dead spacer into a negative gap that passes.
+        // height, so it grows instead of scrolling.
         window.scrollTo(0, document.documentElement.scrollHeight);
         if (column !== null) column.scrollTop = column.scrollHeight;
-        const bar = [...document.querySelectorAll("div")].find((d) =>
-          d.className.includes("sm:hidden")
-          && d.className.includes("flex-none")
-          && /Build/.test(d.textContent ?? ""));
-        if (column === null || bar === null) return null;
+        const dock = document.querySelector('[data-testid="commander-build-dock"]');
+        if (column == null || dock == null || column.lastElementChild == null) return null;
         const last = column.lastElementChild;
         return {
-          gap: Math.round(bar.getBoundingClientRect().top - last.getBoundingClientRect().bottom),
+          gap: Math.round(dock.getBoundingClientRect().top - last.getBoundingClientRect().bottom),
           lastText: (last.textContent ?? "").trim().slice(0, 24),
           lastHeight: Math.round(last.getBoundingClientRect().height),
         };
       });
       if (foot === null) {
-        fail("mobile: the phone column or the Build bar was not on the page — nothing measured");
+        fail("mobile: the phone column or the Start a deck dock was not on the page — nothing measured");
       } else if (foot.lastText === "") {
         fail(`mobile: the column ends in an empty ${foot.lastHeight}px box — a dead spacer`);
       } else if (foot.gap < 0) {
-        // A bar drawn OVER the last section is the other way for this to be wrong, and a
-        // one-sided bound reported it as a pass — the gap simply went negative.
-        fail(`mobile: the Build bar overlaps "${foot.lastText}" by ${-foot.gap}px`);
+        fail(`mobile: the Start a deck dock covers "${foot.lastText}" by ${-foot.gap}px`);
       } else if (foot.gap > 40) {
-        fail(`mobile: ${foot.gap}px of nothing between "${foot.lastText}" and the Build bar`);
+        fail(`mobile: ${foot.gap}px of nothing between "${foot.lastText}" and the Start a deck dock`);
       } else {
-        note(`  phone column ends on "${foot.lastText}", ${foot.gap}px above the Build bar`);
+        note(`  phone column ends on "${foot.lastText}", ${foot.gap}px above the Start a deck dock`);
       }
     }
 

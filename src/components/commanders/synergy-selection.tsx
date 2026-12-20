@@ -18,6 +18,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -32,6 +33,10 @@ import { SynergyPanel } from "./synergy-panel";
 import type { SynergyCard } from "../../lib/commanders/synergy-cards";
 import { PendingReporter } from "../shell/pending-reporter";
 import { ArrowLabel } from "../ui/chevron";
+import { PRIMARY } from "../ui/button";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
+import { ringFocus } from "../feed/dismiss";
+import { useDockClearance } from "../shell/dock-clearance";
 
 type SynergySelectionValue = {
   /** Oracle ids currently picked. */
@@ -94,23 +99,23 @@ type SelectedCardRef = { oracleId: string; owned: boolean };
 type SynergySelectionProps = {
   selectedCards: SelectedCardRef[];
   onClear: () => void;
-  width: "desktop" | "phone";
 };
 
-export function SynergySelection({ selectedCards, onClear, width }: SynergySelectionProps) {
+// Desktop's column only: the phone's picks line lives in CommanderBuildDock's summary.
+export function SynergySelection({ selectedCards, onClear }: SynergySelectionProps) {
   const picked = selectedCards.length;
   if (picked === 0) return null;
 
   // The page no longer promises how the deck is built (guided build, call 4): the new-deck screen offers the choice, and
   // every option keeps the picks, so the line says only where they go.
   const unownedCount = selectedCards.filter((c) => !c.owned).length;
-  const promiseFontSize = width === "phone" ? 12 : 10.5;
+  const promiseFontSize = 10.5;
   const promiseNode = guidedBuildCopy.commander.picks(picked);
 
   return (
     <div
       className="flex flex-col"
-      style={{ marginTop: width === "phone" ? 0 : 12 }}
+      style={{ marginTop: 12 }}
     >
       <span
         className="font-mono text-center text-[color:var(--fg-body)]"
@@ -145,16 +150,10 @@ export function SynergySelection({ selectedCards, onClear, width }: SynergySelec
 // SynergySelection. The card list is needed to reconstruct the owned flags on
 // the selected ids (only the oracle id is in the Set).
 
-export function SelectableSynergySelection({
-  cards,
-  width,
-}: {
-  cards: SynergyCard[];
-  width: "desktop" | "phone";
-}) {
+export function SelectableSynergySelection({ cards }: { cards: SynergyCard[] }) {
   const { selected, clear } = useSynergySelection();
   const selectedCards = cards.filter((c) => selected.has(c.oracleId));
-  return <SynergySelection selectedCards={selectedCards} onClear={clear} width={width} />;
+  return <SynergySelection selectedCards={selectedCards} onClear={clear} />;
 }
 
 // ─── SelectableBuildButton — dynamic Build href from provider ─────────────────
@@ -182,6 +181,101 @@ export function SelectableBuildButton({
       <ArrowLabel>{guidedBuildCopy.commander.press}</ArrowLabel>
       <PendingReporter href={buildHref} />
     </Link>
+  );
+}
+
+// ─── CommanderBuildDock — phone Start a deck, pinned over the tab bar ─────────
+//
+// The phone's Start a deck sat at the very end of the page, so a reader who never
+// scrolled past EDHREC synergy never saw it (Hugh, 2026-12-20). It now takes the
+// app's one pinned-foot shape, the precon page's Start dock and New deck's Create
+// dock: fixed on --tabbar-h, --bg ground, --border hairline on top, 10/16/12
+// padding, a one-line mono summary, then the full-width 48px press. The summary
+// says what the press acts on: the commander and its identity before any pick
+// (New deck's own dockSummary), the picks and their Clear once there are some,
+// and the unowned count under that, the dock's only second line.
+//
+// The dock reserves its own height in flow (a fixed bar reserves none, and the
+// last synergy row would sit under it) and publishes it for the Fan Content
+// notice through useDockClearance.
+
+export function CommanderBuildDock({
+  oracleId,
+  cards,
+  summary,
+}: {
+  oracleId: string;
+  cards: SynergyCard[];
+  /** "Thranduil, the Elvenking · Sultai": what the press starts, before any pick. */
+  summary: string;
+}) {
+  const { selected, clear } = useSynergySelection();
+  const picked = cards.filter((c) => selected.has(c.oracleId));
+  const unowned = picked.filter((c) => !c.owned).length;
+  const dockRef = useRef<HTMLDivElement>(null);
+  const pressRef = useRef<HTMLDivElement>(null);
+  const [reserve, setReserve] = useState(0);
+  // Clear takes its own button away, so focus goes on to the press beside it rather than falling to the page. It rings
+  // only when Clear was pressed from the keyboard (focus rule F5): `:focus-visible` does not match a scripted focus, so
+  // the ring rides the `data-ring` marker (`ringFocus`), as the feed ✕ does.
+  const onClear = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const byKey = e.detail === 0;
+    clear();
+    const link = pressRef.current?.querySelector("a");
+    if (!link) return;
+    if (byKey) ringFocus(link);
+    else link.focus({ preventScroll: true });
+  };
+  useDockClearance(dockRef);
+  useLayoutEffect(() => {
+    const el = dockRef.current;
+    if (!el) return;
+    const write = () => setReserve(getComputedStyle(el).position === "fixed" ? Math.round(el.getBoundingClientRect().height) : 0);
+    write();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(write);
+    observer?.observe(el);
+    return () => observer?.disconnect();
+  }, []);
+  return (
+    <>
+      <div aria-hidden data-testid="commander-dock-reserve" className="sm:hidden flex-none" style={{ height: reserve }} />
+      <div
+        ref={dockRef}
+        data-testid="commander-build-dock"
+        className="sm:hidden fixed inset-x-0 bottom-[var(--tabbar-h)] z-20 flex flex-col border-x-0 border-b-0 border-t-[1px] border-solid border-t-[color:var(--border)] bg-[color:var(--bg)] p-[10px_16px_12px]"
+      >
+        <div className="mb-[7px] flex items-baseline gap-[12px] font-mono text-[10.5px]">
+          <span className="min-w-0 flex-1 truncate text-[color:var(--fg-faint)]">
+            {picked.length === 0 ? summary : guidedBuildCopy.commander.picks(picked.length)}
+          </span>
+          {picked.length > 0 && (
+            <button
+              type="button"
+              aria-label={synergyCopy.select.clearAria(String(picked.length))}
+              onClick={onClear}
+              // The small-text-button treatment the page's Show all links take: a 44px hit on a coarse pointer that keeps
+              // to the words' width, and a keyboard ring hugging the words (focus rule F1/F4).
+              className={`${TOUCH_HIT_INLINE} flex-none cursor-pointer rounded-[3px] border-0 bg-transparent p-0 font-mono text-[10.5px] text-[color:var(--accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]`}
+            >
+              {synergyCopy.select.clear(String(picked.length))}
+            </button>
+          )}
+        </div>
+        {unowned > 0 && (
+          <span className="mb-[7px] mt-[-3px] font-mono text-[10.5px] text-[var(--warning)]">
+            {synergyCopy.select.promiseUnowned(String(unowned))}
+          </span>
+        )}
+        {/* relative z-[1]: the press sits above Clear's 44px coarse-pointer hit, which reaches down past the summary
+            line's 7px gap, so a tap on the press's top edge starts the deck rather than clearing the picks. */}
+        <div ref={pressRef} className="relative z-[1] flex">
+          <SelectableBuildButton
+            oracleId={oracleId}
+            className={`font-sans font-semibold transition-colors cursor-pointer ${PRIMARY} flex h-[48px] w-full items-center justify-center rounded-[10px] text-[14px] data-[ring]:outline-2 data-[ring]:outline-offset-2 data-[ring]:outline-[color:var(--accent)]`}
+          />
+        </div>
+      </div>
+    </>
   );
 }
 
