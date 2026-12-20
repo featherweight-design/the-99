@@ -83,10 +83,10 @@ export const guidedBuildCopy = {
     },
     cards: {
       q: "Which cards can it use?",
-      sub: "The fill and the sharpening both follow this.",
-      own: { name: "Only cards I own", line: "Takes only cards with a copy free, and finishes with basics." },
-      buy: { name: "Buy some cards", line: "Adds cards you don’t own, each under $12. They land in Shopping." },
-      budget: { name: "Buy within a budget", line: "Adds cards you don’t own, up to the total you set. They land in Shopping." },
+      sub: "All three start from your cards. A card already in another deck counts as a buy.",
+      own: { name: "Only cards I own", line: "Buys nothing. Basics fill what your cards can’t." },
+      buy: { name: "Buy some cards", line: "Buys what’s missing, up to $12 a card. They land in Shopping." },
+      budget: { name: "Buy within a budget", line: "Buys what’s missing, up to $12 a card and a total you set. They land in Shopping." },
       budgetLabel: "Budget in dollars",
       budgetError: "Enter a whole-dollar budget from $1 to $5,000.",
       keeps: "It keeps",
@@ -100,7 +100,7 @@ export const guidedBuildCopy = {
     },
     next: { bracket: "Next · Bracket", cards: "Next · Cards" },
     back: "Back",
-    confirm: { press: (strategyName: string) => `Build toward ${strategyName}`, line: "Uses 2 credits, held until the run is done." },
+    confirm: { press: (strategyName: string) => `Build toward ${strategyName}`, pressing: "Building…", line: "Uses 2 credits, held until the run is done." },
   },
   /** The run's window (R1 to R5): the title, the picks line, the wait, the result and the failed run. */
   run: {

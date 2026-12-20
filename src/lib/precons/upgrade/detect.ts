@@ -64,6 +64,9 @@ const MATCHERS: Record<string, Matcher> = {
   group: { label: "Group hug", blurb: "Give every player something and benefit from it.", test: (c) => has(c, /\beach player\b|\ball players\b/i) },
 };
 
+/** Every theme slug a pick can carry besides a creature type: what the strategy icon must draw (guided polish S1). */
+export const DETECT_SLUGS: readonly string[] = Object.keys(MATCHERS);
+
 const GENERIC = new Set(["aggro", "combo", "control", "midrange", "good-stuff", "stax", "budget", "cedh", "ramp-and-big-spells"]);
 
 /** A tribal slug (`dragons`, `thopters`, `elves`) is a creature type: the deck's cards of that type. */
