@@ -68,9 +68,8 @@ export const guidedBuildCopy = {
         "Type [[ and the start of a card’s name to tag it, or press [[ ]] to start one.",
         "A tagged card is wanted, not kept: the build adds it if it fits the strategy and the bracket.",
       ],
-      caption: (strategyName: string | null) => strategyName === null
-        ? "Steers which cards the build picks inside the strategy you choose. Where the two disagree, the strategy wins."
-        : `Steers which cards the build picks inside ${strategyName}. Where the two disagree, ${strategyName} wins.`,
+      /** Decision 5 (words win on card choice) and 9 (read back before you build). */
+      caption: "Steers which cards the build picks. Your bracket and budget still hold, and you’ll see what we read before you build.",
     },
     bracket: {
       q: "How strong should it play?",
