@@ -41,8 +41,12 @@ export const LEDGER_LIMITS = {
   "ledger-overview-stages.jsonl": { hardCapUsd: 5, askAtUsd: 1.5 },
   /** The landing demo's stored outputs (`demo-generate.mjs`, plan 2026-11-08, Hugh's HARD cap, $5 then raised to $10 on 2026-11-08 for the second pass): each model tool pressed once through the app on the fictional fixture, no ask line. */
   "ledger-landing-demo.jsonl": { hardCapUsd: 10, askAtUsd: null },
-  /** Guided build v2's eval (`scripts/eval/guided/run.mts`, plan 2026-12-20): every arm and the baseline on one file, Hugh's pre-approved $60, a hard cap, no ask line. */
-  "ledger-guided-v2.jsonl": { hardCapUsd: 60, askAtUsd: null },
+  /**
+   * Guided build v2's eval (`scripts/eval/guided/run.mts`, plan 2026-12-20): every arm and the baseline on one file. Hugh
+   * pre-approved $60 and asked to be checked with before spend passes $40 (2026-12-20), so the cap stands at $40 until he
+   * says to go on; no ask line.
+   */
+  "ledger-guided-v2.jsonl": { hardCapUsd: 40, askAtUsd: null },
 } as const satisfies Record<string, LedgerLimits>;
 
 export type LedgerFileName = keyof typeof LEDGER_LIMITS;

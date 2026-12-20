@@ -40,7 +40,12 @@ export type RunOutcome = {
   bracketRaisedFrom?: number;
   facts: RunFacts | null;
   calls: CallUsage[];
+  /** A v2 run's own report: the critic's swaps taken, the pool's size, the error class of a call that failed, the words' chips. */
+  v2?: { criticSwaps: number; poolSize: number; failed: string | null; chips: string[] };
 };
+
+/** The v2 arm's models (`src/lib/guided/v2/run.ts`): the draft's, and the critic's or null for none. */
+export type V2Arm = { draft: string; critic: string | null };
 
 export async function openGuidedApp(opts: { url: string; userId: string; parkUserId: string }) {
   const userId = assertEvalUser(opts.userId, "EVAL_GUIDED_USER_ID");
@@ -77,6 +82,9 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   const { resolveFlagsStrict } = await import("../../../src/lib/flags/snapshot");
   const { readerStore } = await import("../../../src/lib/stores/preference");
   const { beginGuided } = await import("../../../src/lib/guided/run");
+  const { beginGuidedV2 } = await import("../../../src/lib/guided/v2/run");
+  const { readWords } = await import("../../../src/lib/words/read");
+  type WordsChip = import("../../../src/lib/words/rules").WordsChip;
   const { guidedStrategies, loadGuidedDeck } = await import("../../../src/lib/guided/inputs");
   const { noteThemes, noteCallAllowed } = await import("../../../src/lib/guided/note-model");
   const { callModel } = await import("../../../src/lib/model/client");
@@ -181,8 +189,12 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
       fromRun: !before.has(l.oracleId),
       typeLine: l.typeLine, text: l.oracleText ?? "", setCodes: setsOf.get(l.oracleId) ?? [],
     }));
+    // A v2 run stores no bracket (it drafts the whole body): read it off the finished deck, as the app's profile would.
+    const bracketAfter = run?.bracketAfter ?? (run?.status === "done"
+      ? await bracketOf({ commanderIds: deck.commanderIds, cards: deck.lines.map((l) => ({ oracleId: l.oracleId, quantity: l.quantity, isCommander: l.isCommander })) }, [])
+      : null);
     return {
-      mode, budgetCents, bracketTarget: c.bracket, bracketAfter: run?.bracketAfter ?? null,
+      mode, budgetCents, bracketTarget: c.bracket, bracketAfter,
       roleTargets: profile.skeleton.roleTargets.targets, shownBuyCents: run?.buyTotalCents ?? null, cards: factCards,
       status: run?.status ?? "not_started", swaps: run?.pairs.length ?? 0, latencyMs, costUsd: calls.reduce((n, x) => n + x.usd, 0),
       checks: runChecks(factCards, checks),
@@ -190,17 +202,29 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   }
 
   /** One run, end to end: the fill, the strategy pick, the guided run (awaited, as `after()` would run it), the facts. */
-  async function runOne(c: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[], raiseBracket = false): Promise<RunOutcome> {
+  async function runOne(c: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[], raiseBracket = false, v2: V2Arm | null = null): Promise<RunOutcome> {
     const deckId = await createFilled(c, mode);
     // Parked whatever happens below: a deck left on the eval account would claim its cards for every later case.
     try {
-      return await runOnDeck(deckId, c, mode, withWords, budgetCents, calls, raiseBracket);
+      return await runOnDeck(deckId, c, mode, withWords, budgetCents, calls, raiseBracket, v2);
     } finally {
       await park(deckId);
     }
   }
 
-  async function runOnDeck(deckId: string, asked: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[], raiseBracket: boolean): Promise<RunOutcome> {
+  /**
+   * The words' chips, read on every with-words run as the sheet reads them for every create, so each run carries the read's
+   * time and cost as v1 carries its note call. The eval skips the player's daily read cap: the ledger bounds the spend. A
+   * read that fails runs on with no chips, as the sheet would.
+   */
+  async function chipsFor(c: GuidedCase, commanderIds: readonly string[], calls: CallUsage[]): Promise<WordsChip[]> {
+    const out = await readWords(userId, c.words ?? "", commanderIds, { allowed: true, limit: async () => null });
+    if (out.billed) calls.push({ model: out.billed.model, stage: "words_read", ...out.billed.usage, usd: usd(out.billed.model, out.billed.usage) });
+    if (!out.ok) console.log(`  words read for ${c.id}: ${out.reason}`);
+    return out.ok ? out.read.chips : [];
+  }
+
+  async function runOnDeck(deckId: string, asked: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[], raiseBracket: boolean, v2: V2Arm | null): Promise<RunOutcome> {
     const deck = await loadGuidedDeck(userId, deckId);
     if (!deck) return { deckId, strategy: null, offered: [], begin: "notFound", facts: null, calls };
     // The app refuses a bracket below the free fill's own (`beginGuided`'s notOffered), and the guided create does not hand
@@ -224,6 +248,21 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
       return out;
     };
     const budget = mode === "budget" ? budgetCents : null;
+    if (v2) {
+      const words = withWords ? c.words ?? null : null;
+      const started = Date.now();
+      const chips = words ? await chipsFor(c, deck.commanderIds, calls) : [];
+      const begun = await beginGuidedV2(userId, deckId, { strategyKey: pick.key, bracket: c.bracket, poolMode: mode, budgetCents: budget, kept: [], direction: words }, chips, env, { models: v2 });
+      const base = { deckId, strategy: { key: pick.key, label: pick.label }, offered, ...lift, calls };
+      if (!begun.ok) return { ...base, begin: begun.reason, facts: await factsOf(deckId, c, mode, withWords, budget, before, 0, calls) };
+      const report = await begun.run();
+      const latencyMs = Date.now() - started;
+      for (const b of report.billed) calls.push({ model: b.model, stage: b.step ?? "v2", ...b.usage, usd: usd(b.model, b.usage) });
+      return {
+        ...base, begin: "started", facts: await factsOf(deckId, c, mode, withWords, budget, before, latencyMs, calls),
+        v2: { criticSwaps: report.applied.length, poolSize: report.poolSize, failed: report.failed, chips: chips.map((x) => x.label) },
+      };
+    }
     const started = Date.now();
     const begun = await beginGuided(userId, deckId, {
       strategyKey: pick.key, bracket: c.bracket, poolMode: mode, budgetCents: budget, kept: [],
