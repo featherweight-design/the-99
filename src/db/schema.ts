@@ -16,6 +16,7 @@ import type { CutCite } from "../lib/tuning/cuts-schema";
 import type { FitsDropReason } from "../lib/swaps/fits-read";
 import type { StoredFitsPick } from "../lib/swaps/fits-read-state";
 import type { StoredPair, UpgradeDrop } from "../lib/precons/upgrade/validate";
+import type { DraftApplied, DraftCard, StartRow } from "../lib/guided/draft";
 import { withPendingDrops } from "../lib/flags/pending-drop";
 import { ALL_FEATURES, SWITCH_NAMES } from "../lib/flags/registry";
 import { ANNOUNCEMENT_KINDS, PUSH_OUTBOX_ALL_KINDS, STORED_KINDS } from "../lib/feed/kinds";
@@ -4374,8 +4375,17 @@ export const guidedBuilds = pgTable("guided_builds", {
   overviewAt: timestamp("overview_at"),
   /** How the deck plays, the run's own reply (migration 0311, guided polish B5): early, mid, close, cards as `[[Name]]`. Null when the reply had none. */
   plan: jsonb("plan").$type<string[]>(),
+  /** Guided build v2 (migration 0312): 'swaps', today's cut/add pairs over the fill, or 'draft', a run that drafts the deck. */
+  kind: text("kind").notNull().default("swaps"),
+  /** A draft run's view of the deck at its start (`guided/draft.ts`): what its apply may replace is judged against it. */
+  startDeck: jsonb("start_deck").$type<StartRow[]>(),
+  /** A draft run's whole body as it drafted it, with each card's role and reason. Null on a swaps run and on a failed one. */
+  draft: jsonb("draft").$type<DraftCard[]>(),
+  /** What the draft did to the deck at the finish (copies added and cut, cards trimmed for room or held back). */
+  draftApplied: jsonb("draft_applied").$type<DraftApplied>(),
 }, (t) => [
   check("guided_builds_status_check", sql`${t.status} in ('pending', 'done', 'failed')`),
+  check("guided_builds_kind_check", sql`${t.kind} in ('swaps', 'draft')`),
   check("guided_builds_pool_mode_check", sql`${t.poolMode} in ('owned', 'cap', 'budget')`),
   uniqueIndex("guided_builds_one_pending_idx").on(t.deckId).where(sql`${t.status} = 'pending'`),
   index("guided_builds_deck_idx").on(t.deckId, t.createdAt),

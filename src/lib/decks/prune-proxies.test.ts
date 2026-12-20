@@ -91,7 +91,8 @@ describe("proxy rows are reconciled wherever deck membership shrinks", () => {
     // it walks, and the first version of this test silently walked a subset.
     const counts = FILES.map((file) => deleteSites(readFileSync(file, "utf8")).length);
     // actions.ts: the undo, the sweep, and the sweep Undo's guided recut (guided polish B3).
-    expect(counts).toEqual([3, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1]);
+    // guided/apply.ts: the swaps pass and the draft's savepoint.
+    expect(counts).toEqual([3, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1]);
   });
 
   // The ordering is load-bearing on exactly one path. `restoreDraftFromVersion`

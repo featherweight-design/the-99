@@ -7,8 +7,9 @@ import { AllowanceSpentError, reserveModelCall, settleModelCall, type Billed } f
 import { UPGRADE_REAP_MS } from "../precons/upgrade/constants";
 import type { StoredPair, UpgradeDrop } from "../precons/upgrade/validate";
 import { recordLate, RunSupersededError } from "../tuning/run-store";
-import { applyGuidedPairsIn } from "./apply";
+import { applyGuidedDraftIn, applyGuidedPairsIn } from "./apply";
 import { GUIDED_UNITS, type PoolMode } from "./constants";
+import type { DraftApplied, DraftCard, StartRow } from "./draft";
 import type { HeldBuys } from "./held-buys";
 import type { BuiltPart, RunPlan } from "./ready";
 
@@ -31,6 +32,8 @@ export type GuidedParams = {
   kept: readonly string[];
   /** The player's words, card tags kept in the `[[id|name]]` form with catalog names; null when none. */
   direction: string | null;
+  /** Guided build v2: a run that drafts the deck, and the deck as it read it at its start (`guided/draft.ts`). Absent: a swaps run. */
+  draft?: { startDeck: StartRow[] };
 };
 
 export type StartedGuided =
@@ -78,6 +81,7 @@ export async function startGuided(userId: string, deckId: string, params: Guided
       const [row] = await tx.insert(guidedBuilds).values({
         userId, deckId, strategyKey: params.strategy.key, strategyLabel: params.strategy.label, bracketTarget: params.bracketTarget,
         poolMode: params.poolMode, poolCapCents: params.poolCapCents, budgetCents: params.budgetCents, kept: [...params.kept], direction: params.direction,
+        ...(params.draft ? { kind: "draft", startDeck: params.draft.startDeck } : {}),
         status: "pending", modelCallId: unit.id, model, createdAt: now,
       }).returning({ id: guidedBuilds.id });
       return { runId: row.id, callId: unit.id };
@@ -93,7 +97,9 @@ export async function startGuided(userId: string, deckId: string, params: Guided
 }
 
 export type GuidedOutcomeWrite =
-  | { status: "done"; pairs: StoredPair[]; drops: UpgradeDrop[]; buyTotalCents: number; bracketBefore: number | null; bracketAfter: number | null; calls: 1 | 2; refunded: boolean; errorClass?: string; plan?: string[] | null }
+  | { status: "done"; pairs: StoredPair[]; drops: UpgradeDrop[]; buyTotalCents: number; bracketBefore: number | null; bracketAfter: number | null; calls: 1 | 2; refunded: boolean; errorClass?: string; plan?: string[] | null;
+    /** A draft run's whole body (`kind = 'draft'`): applied in place of `pairs`, which it sends empty. */
+    draft?: DraftCard[] }
   | { status: "failed"; errorClass: string };
 
 /**
@@ -102,7 +108,7 @@ export type GuidedOutcomeWrite =
  * pending (reaped), in which case only the usage is recorded.
  */
 export async function finishGuided(handle: GuidedHandle, write: GuidedOutcomeWrite, billed?: Billed | readonly Billed[], now = new Date()): Promise<boolean> {
-  const wantRefund = write.status === "failed" ? true : write.refunded;
+  let wantRefund = write.status === "failed" ? true : write.refunded;
   try {
     await db.transaction(async (tx) => {
       const written = await tx.update(guidedBuilds)
@@ -114,10 +120,24 @@ export async function finishGuided(handle: GuidedHandle, write: GuidedOutcomeWri
           }
           : { status: "failed", errorClass: write.errorClass, refunded: wantRefund, finishedAt: now })
         .where(and(eq(guidedBuilds.id, handle.runId), eq(guidedBuilds.status, "pending")))
-        .returning({ id: guidedBuilds.id, userId: guidedBuilds.userId, deckId: guidedBuilds.deckId, strategyLabel: guidedBuilds.strategyLabel });
+        .returning({
+          id: guidedBuilds.id, userId: guidedBuilds.userId, deckId: guidedBuilds.deckId, strategyLabel: guidedBuilds.strategyLabel,
+          kind: guidedBuilds.kind, startDeck: guidedBuilds.startDeck, kept: guidedBuilds.kept,
+        });
       if (written.length === 0) throw new RunSupersededError();
-      // A done run's swaps land on the deck with its outcome (a short run's found cards stay, G6); a failed run changes nothing.
-      if (write.status === "done") await applyGuidedPairsIn(tx, written[0].userId, written[0].deckId, write.pairs, written[0].strategyLabel);
+      const run = written[0];
+      if (write.status === "done" && run.kind === "draft") {
+        // A draft lands by the draft rule (`guided/draft.ts`): the player's edits during the wait stand. A draft run never takes
+        // pairs. One that could place nothing (no draft came back, or the player kept or locked every app card meanwhile)
+        // leaves the deck as it was, and the run is refunded.
+        const draft = write.draft ?? [];
+        const applied = draft.length > 0 ? await applyGuidedDraftIn(tx, run.userId, run.deckId, { start: run.startDeck ?? [], draft, kept: run.kept }, run.strategyLabel) : null;
+        if (!applied || applied.added === 0) wantRefund = true;
+        await tx.update(guidedBuilds).set({ draft: draft.length > 0 ? draft : null, draftApplied: applied, refunded: wantRefund }).where(eq(guidedBuilds.id, handle.runId));
+      } else if (write.status === "done") {
+        // A done run's swaps land on the deck with its outcome (a short run's found cards stay, G6); a failed run changes nothing.
+        await applyGuidedPairsIn(tx, run.userId, run.deckId, write.pairs, run.strategyLabel);
+      }
       const settled = await settleModelCall(tx, handle.callId, wantRefund ? "refunded" : "spent", billed, now, wantRefund ? (write.status === "failed" ? "failed" : "nothing_valid") : null);
       // A spend the ledger turned into a refund (`late_success`: the reservation outlived its window) is not a kept charge, so the row says so.
       if (!wantRefund && settled === "refunded") await tx.update(guidedBuilds).set({ refunded: true }).where(eq(guidedBuilds.id, handle.runId));
@@ -148,6 +168,10 @@ export async function reapGuided(userId: string, deckId: string, now = new Date(
 /** What a deck shows of its run (G6): running while pending; a done run that kept its charge is `done`, one that was refunded for falling short is `short`. */
 export type GuidedState = {
   id: string;
+  /** 'swaps' (cut/add pairs over the fill) or 'draft' (guided build v2: the run drafted the deck). */
+  kind: "swaps" | "draft";
+  /** A draft run's landing (`guided/draft.ts`); null on a swaps run or while it runs. */
+  draftApplied: DraftApplied | null;
   state: "running" | "done" | "short" | "failed";
   strategyKey: string;
   strategyLabel: string;
@@ -171,6 +195,9 @@ export type GuidedState = {
   built?: BuiltPart[] | null;
   /** Guided polish B5: the run's game plan with its cards resolved. Absent or null: the reply had none, or the read failed. */
   plan?: RunPlan | null;
+  /** Guided build v2: what the whole deck still has to buy, read live as Shopping reads it (`loadShoppingRollup`), never stored.
+   *  Read for a finished draft run only. Absent or null: not read, or the read failed. */
+  toBuy?: { copies: number; cents: number; pricedCopies: number } | null;
 };
 
 /**
@@ -183,6 +210,7 @@ export async function readGuidedState(userId: string, deckId: string): Promise<G
     strategyLabel: guidedBuilds.strategyLabel, createdAt: guidedBuilds.createdAt, pairs: guidedBuilds.pairs, buyTotalCents: guidedBuilds.buyTotalCents,
     bracketBefore: guidedBuilds.bracketBefore, bracketAfter: guidedBuilds.bracketAfter, bracketTarget: guidedBuilds.bracketTarget,
     poolMode: guidedBuilds.poolMode, budgetCents: guidedBuilds.budgetCents, kept: guidedBuilds.kept, direction: guidedBuilds.direction, errorClass: guidedBuilds.errorClass,
+    kind: guidedBuilds.kind, draftApplied: guidedBuilds.draftApplied,
   })
     .from(guidedBuilds)
     .innerJoin(decks, eq(decks.id, guidedBuilds.deckId))
@@ -192,7 +220,7 @@ export async function readGuidedState(userId: string, deckId: string): Promise<G
   if (!r) return null;
   const state = r.status === "pending" ? "running" : r.status === "failed" ? "failed" : r.refunded ? "short" : "done";
   return {
-    id: r.id, state, strategyKey: r.strategyKey, strategyLabel: r.strategyLabel, createdAt: new Date(r.createdAt),
+    id: r.id, kind: r.kind === "draft" ? "draft" : "swaps", draftApplied: r.draftApplied ?? null, state, strategyKey: r.strategyKey, strategyLabel: r.strategyLabel, createdAt: new Date(r.createdAt),
     pairs: r.pairs.map((p) => ({ ...p, cutReason: p.cutReason ?? null })), buyTotalCents: r.buyTotalCents,
     bracketBefore: r.bracketBefore, bracketAfter: r.bracketAfter, bracketTarget: r.bracketTarget, poolMode: r.poolMode as PoolMode, budgetCents: r.budgetCents,
     kept: r.kept, direction: r.direction, errorClass: r.errorClass,

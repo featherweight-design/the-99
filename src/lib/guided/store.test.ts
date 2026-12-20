@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   settle: vi.fn(),
   late: vi.fn(),
   apply: vi.fn(),
+  applyDraft: vi.fn(),
 }));
 
 vi.mock("../../db", () => {
@@ -57,7 +58,7 @@ vi.mock("../model/allowance", () => ({ AllowanceSpentError: SpentError, reserveM
 class Superseded extends Error {}
 vi.mock("../tuning/run-store", () => ({ recordLate: h.late, RunSupersededError: Superseded }));
 
-vi.mock("./apply", () => ({ applyGuidedPairsIn: (...a: unknown[]) => h.apply(...a) }));
+vi.mock("./apply", () => ({ applyGuidedPairsIn: (...a: unknown[]) => h.apply(...a), applyGuidedDraftIn: (...a: unknown[]) => h.applyDraft(...a) }));
 
 const { startGuided, finishGuided, reapGuided, readGuidedState } = await import("./store");
 
@@ -71,6 +72,7 @@ beforeEach(() => {
   h.settle.mockReset().mockResolvedValue("refunded");
   h.late.mockReset();
   h.apply.mockReset().mockResolvedValue(0);
+  h.applyDraft.mockReset();
 });
 
 describe("startGuided (guided build A1)", () => {
@@ -83,6 +85,14 @@ describe("startGuided (guided build A1)", () => {
     expect(h.reserve).toHaveBeenCalledTimes(1);
     expect(h.reserve.mock.calls[0].slice(1)).toEqual(["u1", "guided_build", "m", NOW, "player", 2]);
     expect(h.inserts[0]).toMatchObject({ userId: "u1", deckId: "deck-1", status: "pending", modelCallId: "call-1", poolMode: "owned", kept: ["o1"], bracketTarget: 3 });
+  });
+
+  it("marks a draft run and stores the deck as it read it at the start (guided build v2)", async () => {
+    const startDeck = [{ oracleId: "a", quantity: 1, auto: true }];
+    await startGuided("u1", "deck-1", { ...PARAMS, draft: { startDeck } }, "m", NOW);
+    expect(h.inserts[0]).toMatchObject({ kind: "draft", startDeck });
+    await startGuided("u1", "deck-1", PARAMS, "m", NOW);
+    expect(h.inserts[1]).not.toHaveProperty("kind");
   });
 
   it("re-checks inside the lock with the qualified deck, owner and status predicates", async () => {
@@ -176,6 +186,48 @@ describe("finishGuided and reapGuided", () => {
     expect(h.settle).not.toHaveBeenCalled();
   });
 
+  describe("a draft run (guided build v2)", () => {
+    const draft = [{ oracleId: "x", quantity: 1, land: false, role: "ramp", reason: "r" }];
+    const start = [{ oracleId: "a", quantity: 1, auto: true }];
+    const run = { id: "run-1", userId: "u", deckId: "d", strategyLabel: "Elves", kind: "draft", startDeck: start, kept: ["k"] };
+
+    it("applies the draft against the run's start and kept cards, never the pairs, and stores what landed", async () => {
+      h.updateRows = [run];
+      h.applyDraft.mockResolvedValue({ added: 1, cut: 1, trimmed: [], heldBack: [] });
+      h.settle.mockResolvedValue("spent");
+      await finishGuided(handle, { ...done, draft }, undefined, NOW);
+      expect(h.apply).not.toHaveBeenCalled();
+      expect(h.applyDraft.mock.calls[0].slice(1)).toEqual(["u", "d", { start, draft, kept: ["k"] }, "Elves"]);
+      expect(h.updates[1].set).toEqual({ draft, draftApplied: { added: 1, cut: 1, trimmed: [], heldBack: [] }, refunded: false });
+      expect(h.settle.mock.calls[0][2]).toBe("spent");
+    });
+
+    it("refunds a draft that placed nothing (the player kept or locked every app card during the wait)", async () => {
+      h.updateRows = [run];
+      h.applyDraft.mockResolvedValue({ added: 0, cut: 0, trimmed: ["x"], heldBack: [] });
+      await finishGuided(handle, { ...done, draft }, undefined, NOW);
+      expect(h.updates[1].set).toMatchObject({ refunded: true });
+      expect(h.settle.mock.calls[0][2]).toBe("refunded");
+      expect(h.settle.mock.calls[0][5]).toBe("nothing_valid");
+    });
+
+    it("refunds a draft run that came back with no draft, and never applies pairs to it", async () => {
+      h.updateRows = [run];
+      await finishGuided(handle, done, undefined, NOW);
+      expect(h.applyDraft).not.toHaveBeenCalled();
+      expect(h.apply).not.toHaveBeenCalled();
+      expect(h.updates[1].set).toEqual({ draft: null, draftApplied: null, refunded: true });
+      expect(h.settle.mock.calls[0][2]).toBe("refunded");
+    });
+
+    it("treats a draft write on a swaps run as its pairs (none), never as a draft", async () => {
+      h.updateRows = [{ ...run, kind: "swaps" }];
+      await finishGuided(handle, { ...done, draft }, undefined, NOW);
+      expect(h.applyDraft).not.toHaveBeenCalled();
+      expect(h.apply).toHaveBeenCalledOnce();
+    });
+  });
+
   it("marks a spend the ledger turned into a refund as refunded on the row", async () => {
     h.updateRows = [{ id: "run-1" }];
     h.settle.mockResolvedValue("refunded");
@@ -221,5 +273,13 @@ describe("readGuidedState", () => {
       h.selectRows = [row(over)];
       expect((await readGuidedState("u1", "deck-1"))?.state).toBe(want);
     }
+  });
+
+  it("reads a draft run as a draft with what it applied, and an older row as swaps", async () => {
+    const applied = { added: 60, cut: 58, trimmed: [], heldBack: ["o9"] };
+    h.selectRows = [row({ kind: "draft", draftApplied: applied })];
+    expect(await readGuidedState("u1", "deck-1")).toMatchObject({ kind: "draft", draftApplied: applied });
+    h.selectRows = [row({ kind: "swaps", draftApplied: null })];
+    expect(await readGuidedState("u1", "deck-1")).toMatchObject({ kind: "swaps", draftApplied: null });
   });
 });

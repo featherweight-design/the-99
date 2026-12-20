@@ -5,6 +5,10 @@
  *
  * SERVER-ONLY. A failed read answers null, and the line is not drawn.
  */
+import { and, eq } from "drizzle-orm";
+
+import { db } from "../../db";
+import { deckCards, decks } from "../../db/schema";
 import { hardDecks } from "../decks/availability";
 import { loadAvailability } from "../decks/availability-query";
 import { isHeldCopy } from "../decks/held-copy";
@@ -17,10 +21,29 @@ export async function heldBuysOf(
   deckId: string,
   pairs: readonly { addId: string; addCents: number }[],
 ): Promise<HeldBuys | null> {
-  const buys = [...new Set(pairs.filter((p) => p.addCents > 0).map((p) => p.addId))];
+  return heldAmong(userId, deckId, [...new Set(pairs.filter((p) => p.addCents > 0).map((p) => p.addId))]);
+}
+
+/**
+ * Guided build v2: a draft run's held buys are over the WHOLE deck (the fill's cards and the draft's alike), since every card
+ * another deck holds is a buy for this one (H1). Null when none is held, or the read failed.
+ */
+export async function heldBuysOfDeck(userId: string, deckId: string): Promise<HeldBuys | null> {
+  try {
+    // Owner-scoped in its own read: another reader's deck reads as no cards.
+    const rows = await db.select({ oracleId: deckCards.oracleId }).from(deckCards)
+      .innerJoin(decks, eq(decks.id, deckCards.deckId))
+      .where(and(eq(deckCards.deckId, deckId), eq(decks.userId, userId)));
+    return heldAmong(userId, deckId, rows.map((r) => r.oracleId));
+  } catch {
+    return null;
+  }
+}
+
+async function heldAmong(userId: string, deckId: string, buys: readonly string[]): Promise<HeldBuys | null> {
   if (buys.length === 0) return null;
   try {
-    const seen = await loadAvailability(userId, { oracleIds: buys, excludeDeckId: deckId });
+    const seen = await loadAvailability(userId, { oracleIds: [...buys], excludeDeckId: deckId });
     const decks = new Map<string, string>();
     let count = 0;
     for (const id of buys) {
