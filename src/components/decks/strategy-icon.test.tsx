@@ -30,6 +30,8 @@ describe("StrategyIcon", () => {
     expect(glyphOf("graveyard" as never)).toBe("graveyard");
     expect(glyphOf("elves" as never)).toBe("typal");
     expect(glyphOf("dragons" as never)).toBe("typal");
+    expect(glyphOf("overview:1" as never)).toBe("fallback");
+    expect(glyphOf("toString" as never)).toBe("fallback");
   });
 
   it("falls back for a key with no glyph, and draws in the handoff's stroke", () => {

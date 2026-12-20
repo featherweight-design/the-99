@@ -21,7 +21,7 @@ import { useTaggedField } from "../../cards/use-tagged-field";
 import { InfoTip } from "../../ui/info-tip";
 import { BRACKET_TARGETS, type BracketTarget } from "../../../lib/precons/upgrade/targets";
 import { CreditsText } from "../../ui/credits-text";
-import { waiting } from "../../ui/pending-mark";
+import { held, waiting } from "../../ui/pending-mark";
 import { SteadyLabel } from "../../ui/steady-label";
 import { useSheetDrag } from "../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
@@ -340,7 +340,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
             ) : (
               <button type="button" disabled={!stepDone(picks, step)} onClick={() => setStep(SHEET_STEPS[idx + 1])} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{nextLabel}</button>
             )}
-            {idx > 0 && <button type="button" onClick={() => setStep(SHEET_STEPS[idx - 1])} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.back}</button>}
+            {idx > 0 && <button type="button" {...held(pending)} onClick={() => !pending && setStep(SHEET_STEPS[idx - 1])} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.back}</button>}
           </div>
           <p className={FOOT_LINE}>{last ? <CreditsText text={copy.confirm.line} /> : null}</p>
         </div>

@@ -94,9 +94,10 @@ export const STRATEGY_GLYPHS: Record<Glyph, ReactNode> = {
 /** The glyph a strategy draws: a creature type shares the spears. */
 export function glyphOf(key: StrategyKey): Glyph {
   if (key.startsWith("typal:")) return "typal";
-  if (key in SLUG_GLYPHS) return SLUG_GLYPHS[key]!;
-  if (key in STRATEGY_GLYPHS) return key as Glyph;
-  // Every theme slug `detect.ts` reads is matched above, so a bare word left over is its tribal slug (`elves`).
+  if (Object.hasOwn(SLUG_GLYPHS, key)) return SLUG_GLYPHS[key]!;
+  if (Object.hasOwn(STRATEGY_GLYPHS, key)) return key as Glyph;
+  // Every theme slug `detect.ts` offers (`DETECT_SLUGS`) and every ring key is matched above, so a bare lowercase word
+  // left over is a creature-type slug (`elves`, `dragons`). An Overview plan's `overview:N` keeps the fallback.
   if (/^[a-z]{4,}$/.test(key)) return "typal";
   return "fallback";
 }

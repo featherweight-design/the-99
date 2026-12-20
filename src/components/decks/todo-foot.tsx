@@ -72,7 +72,7 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
   const zone = useZone();
   const [open, setOpen] = useState(false);
   const ids = useId();
-  const rowRef = useLineStartDots();
+  const rowRef = useLineStartDots(footHasSegments(facts, quiet));
   // A segment that leaves while open (the last auto card kept) takes its disclosure with it, so it
   // does not come back open. Adjusted during render, so the stale panel never paints.
   if (open && !facts.provenance) setOpen(false);
@@ -183,10 +183,13 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
 
 /**
  * R1b (Hugh, 2026-12-20): a segment that wraps to a new line drops its leading `·`; the dot only ever sits between two
- * items on the same line. Measured after layout and on every resize: every dot is shown, the segments' tops are read,
- * and a dot whose segment starts lower than the one before it is hidden. Showing all first keeps the answer stable.
+ * items on the same line. Measured after layout, on every resize and whenever the segments change: every dot is shown
+ * and every break hidden, then each segment's middle is read in order, and a segment whose middle sits lower than the
+ * one before it drops its dot. If it would then fit back on the line above, its zero-height break (`data-foot-break`)
+ * keeps it below, so the dot never decides the wrap. `present` is whether the row is drawn: the foot returns null with
+ * no segments, and the observers attach when the row first mounts.
  */
-function useLineStartDots() {
+function useLineStartDots(present: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const row = ref.current;
@@ -219,7 +222,7 @@ function useLineStartDots() {
     const mo = new MutationObserver(place);
     mo.observe(row, { childList: true, subtree: true, characterData: true });
     return () => { ro.disconnect(); mo.disconnect(); };
-  }, []);
+  }, [present]);
   return ref;
 }
 

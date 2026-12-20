@@ -148,7 +148,8 @@ async function leg(browser, size, deckA) {
       const combos = document.querySelector(c);
       const foot = tokens.closest("[data-todo-foot]");
       const segs = [...foot.querySelectorAll(":scope > [data-foot-segment]")];
-      const tops = new Set(segs.map((e) => Math.round(e.getBoundingClientRect().top)));
+      // Segments differ in height and sit centred (guided polish F1), so a row is read off each segment's middle.
+      const tops = new Set(segs.map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
       const version = segs.map((e) => text(e)).find((t) => /^(· )?v\d+ /.test(t ?? ""));
       return {
         tokens: text(tokens), tokensName: tokens.getAttribute("aria-label"),
