@@ -50,8 +50,8 @@ export async function applyGuidedPairsIn(tx: Tx, userId: string, deckId: string,
  * Guided build v2 (phase 2a): writes a run's DRAFT to its deck, inside the outcome's own transaction (`finishGuided`). What
  * lands is `planDraftApply`'s answer for the deck as it stands under the deck row lock, against the deck as the run saw it at its
  * start (`start`): only the app's untouched cards are replaced, the player's edits during the wait stand. The adds land as auto
- * rows and are recorded as one 'guided' pass whose cuts are the replaced rows, so Undo these on the ledger line (or Clear all
- * auto) takes the deck back to the fill. Commits no version, as the swaps' apply. Null when the deck is not the reader's.
+ * rows and are recorded as one 'guided' pass whose cuts are the replaced rows, so Undo these on the ledger line takes the deck
+ * back to the fill. Clear all auto clears both alike: every cut is an app card, which the sweep never puts back. Commits no version, as the swaps' apply. Null when the deck is not the reader's.
  */
 export async function applyGuidedDraftIn(
   tx: Tx,
