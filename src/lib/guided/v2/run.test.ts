@@ -38,6 +38,12 @@ describe("fillToBody", () => {
     expect(out.reduce((n, c) => n + c.quantity, 0)).toBe(11);
   });
 
+  it("never tops up a basic whose deck row stays, since the apply leaves that row as it is", () => {
+    const out = fillToBody([card("x", 1), card("island", 3, true), card("swamp", 5, true)], 11, new Set(["island", "swamp"]), new Set(["swamp"]));
+    expect(out.find((c) => c.oracleId === "island")?.quantity).toBe(5);
+    expect(out.find((c) => c.oracleId === "swamp")?.quantity).toBe(5);
+  });
+
   it("leaves a full draft, or one with no basic, as it is", () => {
     const full = [card("x", 1), card("swamp", 9, true)];
     expect(fillToBody(full, 10, new Set(["swamp"]))).toBe(full);

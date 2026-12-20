@@ -72,12 +72,13 @@ const BASIC_COLOR: Record<string, string> = { Plains: "W", Island: "U", Swamp: "
 /**
  * A draft one or more cards short of the body (the model drafted fewer than the slots, `checkDraft`'s `short`) takes basics for
  * the rest, on the basic it already runs most of. Left short, the apply keeps fill cards in the gap (`draft.ts`), and a kept fill
- * card can be a buy no budget counted. No basic in the draft (the mana base read failed): left as it is.
+ * card can be a buy no budget counted. A basic whose deck row stays (`pinned`: the player's own or kept rows, which the apply
+ * leaves as they are, `draft.ts`) cannot take them. No other basic in the draft (the mana base read failed): left as it is.
  */
-export function fillToBody(draft: DraftCard[], body: number, basicIds: ReadonlySet<string>): DraftCard[] {
+export function fillToBody(draft: DraftCard[], body: number, basicIds: ReadonlySet<string>, pinned: ReadonlySet<string> = new Set()): DraftCard[] {
   const short = body - draft.reduce((n, c) => n + c.quantity, 0);
   if (short <= 0) return draft;
-  const most = draft.filter((c) => basicIds.has(c.oracleId)).sort((a, b) => b.quantity - a.quantity)[0];
+  const most = draft.filter((c) => basicIds.has(c.oracleId) && !pinned.has(c.oracleId)).sort((a, b) => b.quantity - a.quantity)[0];
   return most ? draft.map((c) => (c === most ? { ...c, quantity: c.quantity + short } : c)) : draft;
 }
 
@@ -184,7 +185,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       const draft: DraftCard[] = fillToBody([
         ...checked.picks.map((p): DraftCard => ({ oracleId: p.oracleId, quantity: 1, land: p.land, role: p.role, reason: p.reason || null })),
         ...mana.rows.map((r): DraftCard => ({ oracleId: r.oracleId, quantity: r.quantity, land: true, role: "land", reason: null })),
-      ], body, new Set(basics.map((b) => b.oracleId)));
+      ], body, new Set(basics.map((b) => b.oracleId)), pinned);
       const written = await finishGuided(handle, {
         status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
         calls, refunded: false, plan: checked.plan, draft,
