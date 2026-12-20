@@ -9,7 +9,8 @@
  *
  * ONE KEY UNDER SHOPPING (Hugh, 2026-12-20): the marks the rows draw (combo, proxy, the facts, not legal) join this key's
  * entries after its own, in the one grid, instead of a second `MarkKey` stacked under it. Two grids each started a fresh row,
- * so a lone `Two-card combo` sat on a line of its own beside two empty cells. `rowMarks` is the decklist's mark key for
+ * so a lone `Two-card combo` sat on a line of its own even beside two empty cells; in one grid it takes the next free cell
+ * (a full row of this key's own items still puts it first on the next, as any fourth item). `rowMarks` is the decklist's mark key for
  * the view; its plain buy plate (I got it off) goes before `over $N`, which qualifies it, as `[buy] press to add` does.
  * While this key does not draw, `children` (the decklist's own key line) draws in its place.
  */
