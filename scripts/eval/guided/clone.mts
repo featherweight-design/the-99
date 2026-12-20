@@ -3,9 +3,11 @@
  * production to staging; my staging decks are likely out of date").
  *
  * WHAT IS COPIED: what decides a guided build's pool and money, and nothing else. The collection (every row, the owner
- * swapped), and each deck's commanders and card list (new deck ids), so the claim model sees the same spare and held
- * copies production does. Not copied: versions, games, notes, tags, folders, proxies, printings, uploads; nothing the
- * fill, the run or the scorers read.
+ * swapped); each deck's commanders and card list (new deck ids); each deck's NEWEST version with its cards and their
+ * `since`, because the claim model counts a hard (held) claim only from a sleeved deck's newest version; and each deck's
+ * proxies, which ask nothing of the collection. So the claim model sees the same spare and held copies production does.
+ * Not copied: older versions, games, notes, tags, folders, printings, uploads; nothing the fill, the run or the scorers
+ * read.
  *
  * ONE WAY. The source is opened in a `read only` transaction; the target must report the staging branch by Neon branch
  * id; the target account must carry the `eval_guided_` prefix. The target account's own decks and collection are
@@ -46,18 +48,30 @@ const src = await source.connect();
 let collection: Row[] = [];
 let deckRows: Row[] = [];
 let cardRows: Row[] = [];
+let versionRows: Row[] = [];
+let versionCardRows: Row[] = [];
+let proxyRows: Row[] = [];
 try {
   await src.query("begin isolation level repeatable read read only");
   collection = (await src.query("select user_id, oracle_id, quantity, set_code, condition, scryfall_id, collector_number, finish, added_at, added_exact from collection_items where user_id = $1", [fromUser])).rows as Row[];
   deckRows = (await src.query("select id, name, commander_oracle_id, partner_oracle_id, filled, created_at from decks where user_id = $1 order by created_at", [fromUser])).rows as Row[];
-  cardRows = deckRows.length === 0 ? [] : (await src.query("select deck_id, oracle_id, quantity from deck_cards where deck_id = any($1)", [deckRows.map((d) => d.id)])).rows as Row[];
+  const ids = deckRows.map((d) => d.id);
+  if (ids.length > 0) {
+    cardRows = (await src.query("select deck_id, oracle_id, quantity from deck_cards where deck_id = any($1)", [ids])).rows as Row[];
+    proxyRows = (await src.query("select deck_id, oracle_id, created_at from deck_proxies where deck_id = any($1)", [ids])).rows as Row[];
+    versionRows = (await src.query(
+      `select distinct on (deck_id) id, deck_id, number, committed_at, commander_oracle_id, partner_oracle_id, commander_since, partner_since
+       from deck_versions where deck_id = any($1) order by deck_id, number desc`, [ids])).rows as Row[];
+    versionCardRows = versionRows.length === 0 ? [] : (await src.query(
+      "select version_id, oracle_id, quantity, since from deck_version_cards where version_id = any($1)", [versionRows.map((v) => v.id)])).rows as Row[];
+  }
   await src.query("commit");
 } finally {
   src.release();
   await source.end();
 }
 if (deckRows.length === 0 || collection.length === 0) throw new Error("clone: the source account has no decks or no collection; refusing before any write");
-console.log(`clone: ${collection.length} collection rows, ${deckRows.length} decks, ${cardRows.length} deck card rows`);
+console.log(`clone: ${collection.length} collection rows, ${deckRows.length} decks (${versionRows.length} sleeved), ${cardRows.length} deck card rows, ${versionCardRows.length} version card rows, ${proxyRows.length} proxies`);
 if (DRY) {
   console.log("clone: dry run, nothing written");
   await target.end();
@@ -90,6 +104,17 @@ try {
     newId.set(d.id, (rows[0] as { id: string }).id);
   }
   await insert("deck_cards", cardRows.map((r) => ({ deck_id: newId.get(r.deck_id), oracle_id: r.oracle_id, quantity: r.quantity })));
+  await insert("deck_proxies", proxyRows.map((r) => ({ deck_id: newId.get(r.deck_id), oracle_id: r.oracle_id, created_at: r.created_at })));
+  const newVersion = new Map<unknown, string>();
+  for (const v of versionRows) {
+    const { rows } = await dst.query(
+      `insert into deck_versions (deck_id, number, committed_at, commander_oracle_id, partner_oracle_id, commander_since, partner_since)
+       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+      [newId.get(v.deck_id), v.number, v.committed_at, v.commander_oracle_id, v.partner_oracle_id, v.commander_since, v.partner_since],
+    );
+    newVersion.set(v.id, (rows[0] as { id: string }).id);
+  }
+  await insert("deck_version_cards", versionCardRows.map((r) => ({ version_id: newVersion.get(r.version_id), oracle_id: r.oracle_id, quantity: r.quantity, since: r.since })));
   await dst.query("commit");
   console.log(`clone: written under the eval account`);
 } catch (err) {

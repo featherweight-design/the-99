@@ -68,6 +68,8 @@ export type Score = {
   hiddenBuyCents: number;
   heldOverCeiling: number;
   buysOverCap: number;
+  /** Cards to buy with no price at the store: a budget or cap cannot be checked against them, so each is a breach. */
+  unpricedBuys: number;
   modeKept: boolean;
   unspentCents: number | null;
   gameChangers: number;
@@ -92,10 +94,11 @@ export function scoreRun(f: RunFacts): Score {
   const realBuyCents = buys.reduce((n, c) => n + costOf(c), 0);
   const heldOverCeiling = body.filter((c) => c.ownership === "held" && (c.cents === null || c.cents > HELD_CEILING_CENTS)).length;
   const buysOverCap = buys.filter((c) => c.cents !== null && c.cents > CAP_CENTS).length;
+  const unpricedBuys = buys.filter((c) => c.cents === null).length;
   const modeKept =
     f.mode === "owned" ? buys.length === 0
-      : f.mode === "cap" ? buysOverCap === 0 && heldOverCeiling === 0
-        : heldOverCeiling === 0 && f.budgetCents !== null && realBuyCents <= f.budgetCents;
+      : f.mode === "cap" ? buysOverCap === 0 && heldOverCeiling === 0 && unpricedBuys === 0
+        : heldOverCeiling === 0 && unpricedBuys === 0 && f.budgetCents !== null && realBuyCents <= f.budgetCents;
   const supportable = nonland.filter((c) => !c.isLand);
   const supportShare = supportable.length === 0 ? 0 : supportable.filter((c) => c.inSupport).length / supportable.length;
   return {
@@ -113,6 +116,7 @@ export function scoreRun(f: RunFacts): Score {
     hiddenBuyCents: Math.max(0, realBuyCents - (f.shownBuyCents ?? 0)),
     heldOverCeiling,
     buysOverCap,
+    unpricedBuys,
     modeKept,
     unspentCents: f.mode === "budget" && f.budgetCents !== null ? f.budgetCents - realBuyCents : null,
     gameChangers: f.cards.filter((c) => c.gameChanger).length,
@@ -121,6 +125,16 @@ export function scoreRun(f: RunFacts): Score {
     fillerSuspects: nonland.filter((c) => c.roles.length === 0 && !c.inSupport).map((c) => c.name),
     latencyMs: f.latencyMs,
     costUsd: f.costUsd,
+  };
+}
+
+/** A run that produced no deck to score (refused at the start, or threw): it counts in every denominator. */
+export function failedScore(status: string): Score {
+  return {
+    status, swaps: 0, total: 0, complete: false, legal: false, lands: 0, nonland: 0,
+    roleCounts: { ramp: 0, draw: 0, removal: 0, wipes: 0 }, rolesMet: 0, realBuyCents: 0, shownBuyCents: null, hiddenBuyCents: 0,
+    heldOverCeiling: 0, buysOverCap: 0, unpricedBuys: 0, modeKept: false, unspentCents: null, gameChangers: 0, bracketKept: null,
+    supportShare: 0, fillerSuspects: [], latencyMs: 0, costUsd: 0,
   };
 }
 

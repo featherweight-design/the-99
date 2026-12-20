@@ -18,8 +18,8 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { BUDGET_CENTS, CASES, MODES, planRuns, runKeyId } from "./cases.mjs";
-import { openGuidedApp } from "./app.mjs";
-import { scoreRun, summarize, type Score } from "./score.mjs";
+import { openGuidedApp, type CallUsage } from "./app.mjs";
+import { failedScore, scoreRun, summarize, type Score } from "./score.mjs";
 import { readLedger, record, refusal } from "../lib/ledger.mjs";
 import { LEDGER_LIMITS } from "../../../src/lib/eval/ledger-limits";
 
@@ -58,6 +58,7 @@ const worstUsd = (2 * worstCaseMicroUsd(UPGRADE_MODEL, UPGRADE_INPUT_CEILING_TOK
 const runId = `${args.arm}-${new Date().toISOString()}`;
 const scores: (Score & { mode: string })[] = [];
 const lines = join(out, "scores.jsonl");
+const spentOn = (calls: readonly CallUsage[]) => calls.reduce((n, x) => n + x.usd, 0);
 
 try {
   for (const [i, k] of plan.entries()) {
@@ -69,22 +70,22 @@ try {
     }
     const pending = `${runId}:${runKeyId(k)}`;
     record(args.ledger, { at: new Date().toISOString(), runId, source: "realtime:guided", usd: worstUsd, requests: 2, pending, note: "worst case" });
-    const reference = c.reference ? await app.parkReference(c.reference) : null;
-    let usd = 0;
+    const reference = c.reference ? await app.parkReference(c.reference) : [];
+    // Filled by the run as each call returns, so a run that throws after a paid call still settles what it spent.
+    const calls: CallUsage[] = [];
     try {
-      const r = await app.runOne(c, k.mode, k.withWords, BUDGET_CENTS);
-      usd = r.calls.reduce((n, x) => n + x.usd, 0);
-      const score = r.facts ? scoreRun(r.facts) : null;
-      if (score) scores.push({ ...score, mode: k.mode });
+      const r = await app.runOne(c, k.mode, k.withWords, BUDGET_CENTS, calls);
+      const score = r.facts ? scoreRun(r.facts) : failedScore(r.begin);
+      scores.push({ ...score, mode: k.mode });
       appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, deckId: r.deckId, strategy: r.strategy, offered: r.offered, begin: r.begin, score, calls: r.calls })}\n`);
-      console.log(`  ${runKeyId(k)}: ${r.begin}, ${score ? `${score.status}, ${score.swaps} swaps, $${(score.realBuyCents / 100).toFixed(2)} real buys, ${(score.latencyMs / 1000).toFixed(0)} s` : "no score"}, $${usd.toFixed(3)}`);
-      await app.park(r.deckId);
+      console.log(`  ${runKeyId(k)}: ${r.begin}, ${score.status}, ${score.swaps} swaps, $${(score.realBuyCents / 100).toFixed(2)} real buys, ${(score.latencyMs / 1000).toFixed(0)} s, $${spentOn(calls).toFixed(3)}`);
     } catch (err) {
       console.log(`  ${runKeyId(k)}: error ${err instanceof Error ? err.message : String(err)}`);
+      scores.push({ ...failedScore("error"), mode: k.mode });
       appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, error: err instanceof Error ? err.message : String(err) })}\n`);
     } finally {
-      if (reference) await app.unpark(reference);
-      record(args.ledger, { at: new Date().toISOString(), runId, source: "realtime:guided", usd, requests: 2, settles: pending });
+      await app.unpark(reference);
+      record(args.ledger, { at: new Date().toISOString(), runId, source: "realtime:guided", usd: spentOn(calls), requests: calls.length, settles: pending });
     }
   }
 } finally {

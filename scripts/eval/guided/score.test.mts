@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { planRuns, CASES } from "./cases.mjs";
-import { scoreRun, summarize, type CardFact, type RunFacts } from "./score.mjs";
+import { failedScore, scoreRun, summarize, type CardFact, type RunFacts } from "./score.mjs";
 
 const card = (over: Partial<CardFact> & { name: string }): CardFact => ({
   oracleId: over.name, quantity: 1, isCommander: false, isLand: false, roles: [], gameChanger: false, banned: false,
@@ -52,6 +52,12 @@ describe("scoreRun", () => {
     expect(scoreRun(facts(deck(), { mode: "owned", budgetCents: null })).modeKept).toBe(true);
   });
 
+  it("counts an unpriced card to buy as a breach in Buy some and Budget, never as $0 that passes", () => {
+    const unpriced = card({ name: "Unpriced", ownership: "buy", cents: null });
+    expect(scoreRun(facts(deck([unpriced]))).modeKept).toBe(false);
+    expect(scoreRun(facts(deck([unpriced]), { mode: "cap", budgetCents: null })).unpricedBuys).toBe(1);
+  });
+
   it("flags unlabelled cards off the support list as filler suspects", () => {
     const s = scoreRun(facts(deck([card({ name: "Ferenginar", inSupport: false })])));
     expect(s.fillerSuspects).toEqual(["Ferenginar"]);
@@ -68,6 +74,12 @@ describe("summarize", () => {
     expect(summarize([]).runs).toBe("0");
     const failed = { ...scoreRun(facts(deck())), status: "failed" };
     expect(summarize([failed]).finished).toBe("0%");
+  });
+
+  it("keeps a run that never produced a deck in the denominator", () => {
+    const rolled = summarize([scoreRun(facts(deck())), failedScore("allowance")]);
+    expect(rolled.runs).toBe("2");
+    expect(rolled.finished).toBe("50%");
   });
 });
 

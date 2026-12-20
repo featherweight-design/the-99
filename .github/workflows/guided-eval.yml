@@ -3,14 +3,17 @@ name: Guided eval
 # Guided build v2's eval (plan 2026-12-20, `scripts/eval/guided/`). Manual only: every eval run is paid model calls.
 #
 #   clone: Hugh's PRODUCTION account copied onto STAGING as the eval account (`clone.mts`). It runs in
-#          `catalog-production`, the one environment that holds both URLs (CATALOG_DATABASE_URL is production,
-#          CATALOG_COPY_SOURCE_URL is staging), so no row of the collection leaves the runner.
+#          `catalog-production`, where CATALOG_DATABASE_URL is production. Staging's side needs a WRITE URL there,
+#          `EVAL_STAGING_WRITE_URL`, which is not set yet (CATALOG_COPY_SOURCE_URL is staging's read-only copy role);
+#          until it is, the job fails loudly and the clone is made by hand (recorded in the eval README). No row of
+#          the collection leaves the runner.
 #   eval:  the eval set through the guided build on staging's eval account (`run.mts`), in `catalog-staging`
 #          (CATALOG_DATABASE_URL is staging's write URL there). The decks stay parked on staging; the artifact
 #          carries scores, the roll-up and the ledger, never a collection row.
 #
-# The ledger (`docs/superpowers/eval/ledger-guided-v2.jsonl`, $60 hard cap) is read from the checkout and the run's
-# entries come back in the artifact; commit them before the next dispatch so the cap counts every run.
+# The ledger (`docs/superpowers/eval/ledger-guided-v2.jsonl`, $60 hard cap) is copied into the artifact's folder before
+# the run and written there, so every paid entry reaches the artifact even when the run fails part way. Commit it back
+# before the next dispatch so the cap counts every run.
 on:
   workflow_dispatch:
     inputs:
@@ -59,10 +62,10 @@ jobs:
         env:
           FROM_USER: ${{ github.event.inputs.from_user }}
           SOURCE: ${{ secrets.CATALOG_DATABASE_URL }}
-          TARGET: ${{ secrets.CATALOG_COPY_SOURCE_URL }}
+          TARGET: ${{ secrets.EVAL_STAGING_WRITE_URL }}
         run: |
           if [ -z "$FROM_USER" ] || [ -z "$SOURCE" ] || [ -z "$TARGET" ]; then
-            echo "::error::clone needs from_user and both database secrets in catalog-production."
+            echo "::error::clone needs from_user, CATALOG_DATABASE_URL and EVAL_STAGING_WRITE_URL in catalog-production."
             exit 1
           fi
       - uses: actions/checkout@v4
@@ -75,7 +78,7 @@ jobs:
       - name: Clone production's account onto staging
         env:
           CLONE_SOURCE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
-          CLONE_TARGET_URL: ${{ secrets.CATALOG_COPY_SOURCE_URL }}
+          CLONE_TARGET_URL: ${{ secrets.EVAL_STAGING_WRITE_URL }}
           CLONE_FROM_USER_ID: ${{ github.event.inputs.from_user }}
         run: pnpm exec tsx scripts/eval/guided/clone.mts
 
@@ -102,10 +105,11 @@ jobs:
           CASES: ${{ github.event.inputs.cases }}
           REPEATS: ${{ github.event.inputs.repeats }}
         run: |
-          args=(--arm "$ARM" --out eval-out --repeats "$REPEATS")
+          mkdir -p eval-out
+          if [ -f docs/superpowers/eval/ledger-guided-v2.jsonl ]; then cp docs/superpowers/eval/ledger-guided-v2.jsonl eval-out/; fi
+          args=(--arm "$ARM" --out eval-out --repeats "$REPEATS" --ledger eval-out/ledger-guided-v2.jsonl)
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
           NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/guided/run.mts "${args[@]}"
-          cp docs/superpowers/eval/ledger-guided-v2.jsonl eval-out/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

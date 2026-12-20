@@ -44,9 +44,12 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   const parkUserId = assertEvalUser(opts.parkUserId, "EVAL_GUIDED_PARK_USER_ID");
   if (userId === parkUserId) throw new Error("eval: the park account must differ from the eval account");
   process.env.DATABASE_URL = opts.url;
-  // The eval account is the model owner for the run's allowance: its presses are the owner's, so the eval never trips
-  // a player's daily cap. Nothing else reads this variable.
+  // The eval account is the model owner, with a daily allowance and a monthly share sized to the eval: a guided run
+  // reserves 2 units, and the owner's default (10 a day) would refuse the plan after five runs. The ledger's hard cap,
+  // not these, is what bounds the spend.
   process.env.MODEL_OWNER_USER_ID = userId;
+  process.env.MODEL_OWNER_DAILY_ALLOWANCE = "1000";
+  process.env.MODEL_OWNER_MONTHLY_USD = "60";
   const { db } = await import("../../../src/db/index");
   const { sql, and, eq, inArray } = await import("drizzle-orm");
   const [who] = (await db.execute(sql`select current_setting('neon.branch_id', true) as branch`)).rows as { branch: string | null }[];
@@ -69,7 +72,6 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   const { readPool } = await import("../../../src/lib/precons/upgrade/load");
   const { loadDeckProfile } = await import("../../../src/lib/profile/load");
   const { loadAvailability } = await import("../../../src/lib/decks/availability-query");
-  const { isHeldCopy, isSpareCopy } = await import("../../../src/lib/decks/held-copy");
   const { cheapestNow, loadPrices } = await import("../../../src/lib/decks/price-query");
   type UpgradeCallModel = import("../../../src/lib/precons/upgrade/engine").UpgradeCallModel;
   type ModelUsage = import("../../../src/lib/model/client").ModelUsage;
@@ -106,15 +108,17 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
     await db.update(decks).set({ userId: parkUserId }).where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
   }
 
-  /** The reference deck of that name parked for its case; returns its id so `unpark` can hand it back. */
-  async function parkReference(name: string): Promise<string | null> {
-    const [row] = await db.select({ id: decks.id }).from(decks).where(and(eq(decks.userId, userId), eq(decks.name, name)));
-    if (!row) return null;
-    await db.update(decks).set({ userId: parkUserId }).where(eq(decks.id, row.id));
-    return row.id;
+  /**
+   * Every deck of that name parked for its case (names are not unique); returns their ids so `unpark` can hand them
+   * back. The ids are also printed, so a run killed between the two can be restored by hand.
+   */
+  async function parkReference(name: string): Promise<string[]> {
+    const rows = await db.update(decks).set({ userId: parkUserId }).where(and(eq(decks.userId, userId), eq(decks.name, name))).returning({ id: decks.id });
+    if (rows.length > 0) console.log(`  parked reference "${name}": ${rows.map((r) => r.id).join(", ")}`);
+    return rows.map((r) => r.id);
   }
-  async function unpark(deckId: string): Promise<void> {
-    await db.update(decks).set({ userId }).where(and(eq(decks.id, deckId), eq(decks.userId, parkUserId)));
+  async function unpark(deckIds: readonly string[]): Promise<void> {
+    if (deckIds.length > 0) await db.update(decks).set({ userId }).where(and(inArray(decks.id, [...deckIds]), eq(decks.userId, parkUserId)));
   }
 
   /** The finished deck's facts, scored from the deck's own vantage after the run. */
@@ -136,9 +140,13 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
     const off = new Set(profile.legality.identityViolations.map((r) => r.oracleId));
     const inSupport = new Set(support.map((r) => r.oracleId));
     const gc = new Map(rows.map((r) => [r.oracleId, r.gameChanger === true] as const));
+    // From the deck's own vantage `free` is the surplus AFTER this deck's own ask, so a card the deck holds is covered
+    // by the collection when `free >= 0`, and a shortfall (`free < 0`) is a copy to buy: a held copy when the player owns
+    // one that another deck holds, a plain buy when they own none.
     const ownership = (id: string): Ownership => {
       const a = seen.get(id);
-      return isSpareCopy(a) ? "spare" : isHeldCopy(a) ? "held" : "buy";
+      if (!a || a.owned <= 0) return "buy";
+      return a.free >= 0 ? "spare" : "held";
     };
     const factCards: CardFact[] = deck.lines.map((l) => ({
       oracleId: l.oracleId, name: l.name, quantity: l.quantity, isCommander: l.isCommander,
@@ -157,9 +165,17 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   }
 
   /** One run, end to end: the fill, the strategy pick, the guided run (awaited, as `after()` would run it), the facts. */
-  async function runOne(c: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number): Promise<RunOutcome> {
+  async function runOne(c: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[]): Promise<RunOutcome> {
     const deckId = await createFilled(c, mode);
-    const calls: CallUsage[] = [];
+    // Parked whatever happens below: a deck left on the eval account would claim its cards for every later case.
+    try {
+      return await runOnDeck(deckId, c, mode, withWords, budgetCents, calls);
+    } finally {
+      await park(deckId);
+    }
+  }
+
+  async function runOnDeck(deckId: string, c: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[]): Promise<RunOutcome> {
     const deck = await loadGuidedDeck(userId, deckId);
     if (!deck) return { deckId, strategy: null, offered: [], begin: "notFound", facts: null, calls };
     const before = new Set(deck.lines.map((l) => l.oracleId));
@@ -192,5 +208,5 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
     return { deckId, strategy: { key: pick.key, label: pick.label }, offered, begin: "started", facts: await factsOf(deckId, c, mode, budget, before, latencyMs, calls), calls };
   }
 
-  return { userId, runOne, park, parkReference, unpark, close: async () => { await (db.$client as unknown as { end(): Promise<void> }).end(); } };
+  return { userId, runOne, parkReference, unpark, close: async () => { await (db.$client as unknown as { end(): Promise<void> }).end(); } };
 }
