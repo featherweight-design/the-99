@@ -1,7 +1,7 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, arrayContained, eq, gt, inArray, notInArray, sql } from "drizzle-orm";
 
 import { db } from "../../../db";
-import { cards, commanderSupportCards } from "../../../db/schema";
+import { cards, collectionItems, commanderSupportCards } from "../../../db/schema";
 import { loadAvailability } from "../../decks/availability-query";
 import { oracleIdsPrintedIn } from "../../decks/fill-plan";
 import { isHeldCopy, isSpareCopy } from "../../decks/held-copy";
@@ -15,9 +15,38 @@ import type { GuidedDeck } from "../inputs";
 import { isOfTypes } from "../note-themes";
 import { shapePool, type DraftPoolCard, type PoolInRow } from "./pool";
 
+/** Owned cards read past the commander's index at most: `shapePool` keeps `DRAFT_POOL_MAX` of everything. */
+export const OWNED_READ_MAX = 400;
+
+/**
+ * The player's own cards on the commanders' identity that the index left out: the free cards a deck from their collection is
+ * made of (the index lists what decks of this commander play, which a collection only partly holds). Most played first.
+ */
+async function readOwnedCards(userId: string, commanderIds: readonly string[], held: readonly string[], identity: readonly string[], noGc: boolean, have: readonly PoolRow[]): Promise<PoolRow[]> {
+  const rows = await db.select({
+    oracleId: cards.oracleId, name: cards.name, manaCost: cards.manaCost, typeLine: cards.typeLine, oracleText: cards.oracleText,
+    keywords: cards.keywords, gameChanger: cards.gameChanger, inclusion: sql<number | null>`max(${commanderSupportCards.inclusion})`,
+    fastMana: sql<boolean>`coalesce(${cards.gameChanger}, false) and ${cards.gameChangerCategory} is not distinct from 'fastmana'`,
+  }).from(cards)
+    .leftJoin(commanderSupportCards, and(eq(commanderSupportCards.oracleId, cards.oracleId), inArray(commanderSupportCards.commanderOracleId, [...commanderIds])))
+    .where(and(
+      eq(cards.commanderLegal, true),
+      identity.length > 0 ? arrayContained(cards.colorIdentity, [...identity]) : sql`${cards.colorIdentity} = '{}'`,
+      held.length > 0 ? notInArray(cards.oracleId, [...held]) : undefined,
+      noGc ? sql`${cards.gameChanger} is not true` : undefined,
+      sql`split_part(${cards.typeLine}, ' // ', 1) !~ '\\yBasic\\y'`,
+      inArray(cards.oracleId, db.select({ id: collectionItems.oracleId }).from(collectionItems).where(and(eq(collectionItems.userId, userId), gt(collectionItems.quantity, 0)))),
+    ))
+    .groupBy(cards.oracleId)
+    .orderBy(sql`max(${commanderSupportCards.inclusion}) desc nulls last`, sql`${cards.edhrecRank} asc nulls last`, cards.name)
+    .limit(OWNED_READ_MAX);
+  const seen = new Set(have.map((r) => r.oracleId));
+  return rows.filter((r) => !seen.has(r.oracleId)).map((r) => ({ ...r, gameChanger: r.gameChanger === true, theme: false }));
+}
+
 /**
  * The v2 draft pool's reads (plan phase 2b). SERVER-ONLY. The candidates are the deck as the free fill left it, the commander's
- * index (its support list), the Game Changers the bracket may hold, the cards of a theme the words name, and every Keep chip's card,
+ * index (its support list), the player's own cards on the identity that the index leaves out (`readOwnedCards`), the Game Changers the bracket may hold, the cards of a theme the words name, and every Keep chip's card,
  * then each is priced at the reader's store and marked spare, held or a buy from the building deck's vantage (`excludeDeckId`).
  * `shapePool` decides what of it the draft may use.
  */
@@ -39,7 +68,8 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   const themed = opts.themeTypes.length > 0
     ? await readThemeCards(deck.commanderIds, held, identity, opts.themeTypes, noGc, [...index, ...gcs], opts.mode === "owned" ? userId : null)
     : [];
-  const poolRows: PoolRow[] = [...index, ...gcs, ...themed];
+  const owned = await readOwnedCards(userId, deck.commanderIds, held, identity, noGc, [...index, ...gcs, ...themed]);
+  const poolRows: PoolRow[] = [...index, ...gcs, ...themed, ...owned];
   const themeSet = new Set(poolRows.filter((r) => r.theme || isOfTypes(r, opts.themeTypes)).map((r) => r.oracleId));
 
   // A Keep chip's card the index left out is read on its own: the player named it, so it is in the pool whatever EDHREC says.
@@ -49,7 +79,7 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   const ids = [...new Set([...deckIds, ...poolRows.map((r) => r.oracleId), ...missing])];
   const facts = ids.length === 0 ? [] : await db.select({
     oracleId: cards.oracleId, name: cards.name, manaCost: cards.manaCost, typeLine: cards.typeLine, oracleText: cards.oracleText,
-    keywords: cards.keywords, cmc: cards.cmc, gameChanger: cards.gameChanger, gameChangerCategory: cards.gameChangerCategory,
+    keywords: cards.keywords, cmc: cards.cmc, gameChanger: cards.gameChanger, gameChangerCategory: cards.gameChangerCategory, edhrecRank: cards.edhrecRank,
   }).from(cards).where(and(inArray(cards.oracleId, ids), eq(cards.commanderLegal, true)));
   const factOf = new Map(facts.map((f) => [f.oracleId, f]));
 
@@ -75,7 +105,7 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
     return [{
       oracleId: id, name: f.name, manaCost: f.manaCost, typeLine: f.typeLine, oracleText: f.oracleText, keywords: f.keywords, cmc: f.cmc,
       inclusion: inclusion.get(id) ?? null, gameChanger: f.gameChanger === true, fastMana: f.gameChanger === true && f.gameChangerCategory === "fastmana",
-      theme: themeSet.has(id) || (inDeck.has(id) && isOfTypes(f, opts.themeTypes)), inDeck: inDeck.has(id), spare: isSpareCopy(a), held: isHeldCopy(a), cents: cheapestNow(prices, id),
+      theme: themeSet.has(id) || (inDeck.has(id) && isOfTypes(f, opts.themeTypes)), inDeck: inDeck.has(id), spare: isSpareCopy(a), held: isHeldCopy(a), cents: cheapestNow(prices, id), edhrecRank: f.edhrecRank,
     }];
   });
   return shapePool(rows, { mode: opts.mode, bracket: opts.bracket, chips: opts.chips, inSets, pinned: opts.pinned });
