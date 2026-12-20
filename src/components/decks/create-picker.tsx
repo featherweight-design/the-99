@@ -44,6 +44,7 @@ import { ArrowLabel } from "../ui/chevron";
 import { BuildChoice } from "./build-choice";
 import { GuidedSheet } from "./guided/guided-sheet";
 import { Sheet, SheetHeader } from "../ui/sheet";
+import { HANDLE_BAR } from "./deck-menu-sheet";
 import { MutationError } from "../ui/mutation-error";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
 import type { CreateBuildKind } from "../../lib/decks/build-kind";
@@ -294,9 +295,14 @@ export function CreatePicker(props: CreatePickerProps) {
     // Server Actions run one at a time, so a read per row the player passes through would queue ahead of the
     // create press. The read waits for the pick to settle; one that throws drops the Guided row for this pick (C5).
     const timer = setTimeout(() => {
-      guidedOfferAction(selectedId, partnerId).catch(() => null).then((o) => {
-        if (live) setOffer({ key: offerKey, offer: o });
-      });
+      guidedOfferAction(selectedId, partnerId)
+        .catch((err: unknown) => {
+          captureClientError("deck.guided-offer", err);
+          return null;
+        })
+        .then((o) => {
+          if (live) setOffer({ key: offerKey, offer: o });
+        });
     }, OFFER_SETTLE_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [offerKey, selectedId, partnerId]);
@@ -530,7 +536,7 @@ export function CreatePicker(props: CreatePickerProps) {
           panelClassName="fixed inset-x-0 bottom-0 z-50 flex flex-col max-h-[85dvh] rounded-t-[20px] border-x-0 border-b-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-up"
           scrimClassName="fixed inset-0 z-[45] bg-[color-mix(in_oklab,var(--bg)_72%,transparent)] anim-backdrop-in"
           handleClassName="flex touch-none justify-center pt-[12px] pb-[12px]"
-          handleBarClassName="h-[4px] w-[40px] rounded-[2px] bg-[color:var(--border-strong)]"
+          handleBarClassName={HANDLE_BAR}
         >
           <div className="px-[16px]">
             {buildChoice}
