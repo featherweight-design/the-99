@@ -33,6 +33,7 @@ import { BandText } from "../decks/deck-box";
 import { PodAddFriends } from "./pod-add-friends";
 import { compareNames, type ThirdPartyName } from "../../lib/person-name";
 import { SocialToast, type SocialToastState } from "./social-toast";
+import { PanelMark, PeopleMark } from "../ui/empty-marks";
 
 const copy = socialCopy.pods;
 const byName = (a: { name: string | ThirdPartyName }, b: { name: string | ThirdPartyName }) => compareNames(a.name, b.name, "en-US", { sensitivity: "base" });
@@ -308,9 +309,12 @@ export function PodsPane({
         </form>
       ) : null}
       {shown.length === 0 && !creating ? (
-        <div className="mt-[12px] flex flex-col gap-[6px] rounded-[12px] px-[18px] py-[20px] [border:1px_dashed_var(--border-dashed)] md:mt-[14px] md:px-[28px] md:py-[26px]" data-testid="pods-empty">
-          <b className="font-display text-[16px] font-bold text-[color:var(--fg)] md:text-[17px]">{copy.emptyTitle}</b>
-          <span className="text-[13px] leading-[1.55] text-[color:var(--fg-muted)] md:max-w-[560px] md:text-[13.5px]">{copy.emptyBody}</span>
+        <div className="mt-[12px] flex items-center gap-[16px] rounded-[12px] px-[18px] py-[20px] [border:1px_dashed_var(--border-dashed)] md:mt-[14px] md:gap-[24px] md:px-[28px] md:py-[26px]" data-testid="pods-empty">
+          <PanelMark mark={(s) => <PeopleMark size={s} />} />
+          <div className="flex min-w-0 flex-col gap-[6px]">
+            <b className="font-display text-[16px] font-bold text-[color:var(--fg)] md:text-[17px]">{copy.emptyTitle}</b>
+            <span className="text-[13px] leading-[1.55] text-[color:var(--fg-muted)] md:max-w-[560px] md:text-[13.5px]">{copy.emptyBody}</span>
+          </div>
         </div>
       ) : null}
       {shown.map((p) => (

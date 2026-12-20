@@ -10,6 +10,7 @@ import { commanderRepeats } from "../../lib/decks/commander-repeats";
 import { colorLabel } from "../../lib/decks/format";
 import { DeckTileArt } from "../decks/deck-tile-art";
 import { PendingReporter } from "../shell/pending-reporter";
+import { GhostCards } from "../ui/empty-marks";
 
 const p = socialCopy.friendPage;
 
@@ -21,9 +22,12 @@ export function FriendDecksTab({ name, decks, publicId }: {
 }) {
   if (decks.length === 0) {
     return (
-      <div className="mt-[16px] flex flex-col gap-[6px] rounded-[12px] px-[20px] py-[22px] [border:1px_dashed_var(--border-dashed)] md:mt-[18px] md:px-[32px] md:py-[30px]">
+      <div className="mt-[16px] block rounded-[12px] px-[20px] py-[22px] [border:1px_dashed_var(--border-dashed)] md:mt-[18px] md:flex md:items-center md:gap-[28px] md:px-[32px] md:py-[30px]">
+        <span className="mb-[16px] flex md:mb-0"><GhostCards /></span>
+        <div className="flex min-w-0 flex-col gap-[6px]">
         <p className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)] [overflow-wrap:anywhere] md:text-[19px]"><PersonText text={p.decks.emptyTitle(name)} /></p>
         <p className="m-0 max-w-[600px] text-[14px] leading-[1.6] text-[color:var(--fg-muted)] [overflow-wrap:anywhere]"><PersonText text={p.decks.emptyBody(name)} /></p>
+        </div>
       </div>
     );
   }

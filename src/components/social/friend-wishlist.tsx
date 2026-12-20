@@ -16,6 +16,7 @@ import { tradeCopy } from "../../lib/copy/trades";
 import type { WishlistTradeFacts } from "../../lib/social/trade-reads";
 import { HaveCallout, HavePress, HaveSheet, HaveTileFace, type HaveFilter, type HaveTrade } from "./friend-wishlist-have";
 import { TradeSheetHost, useTradeSheet } from "./trade-sheet-host";
+import { GhostCards } from "../ui/empty-marks";
 
 const p = socialCopy.friendPage;
 
@@ -102,11 +103,9 @@ function FriendWishlistBody({ name, friendPublicId, lines, haves, trade }: {
       />
 
       {lines.length === 0 ? (
-        <div className="mt-[16px] flex items-center gap-[28px] rounded-[12px] px-[20px] py-[22px] [border:1px_dashed_var(--border-dashed)] md:mt-[18px] md:px-[32px] md:py-[30px]">
-          <div aria-hidden className="hidden flex-none gap-[10px] md:flex">
-            <span className="h-[103px] w-[74px] rounded-[7px] [border:1px_dashed_var(--border-dashed)] [background:repeating-linear-gradient(135deg,var(--surface)_0_3px,var(--surface-rail)_3px_6px)]" />
-            <span className="rotate-[4deg] h-[103px] w-[74px] rounded-[7px] [border:1px_dashed_var(--border-dashed)] [background:repeating-linear-gradient(135deg,var(--surface)_0_3px,var(--surface-rail)_3px_6px)]" />
-          </div>
+        <div className="mt-[16px] block rounded-[12px] px-[20px] py-[22px] [border:1px_dashed_var(--border-dashed)] md:mt-[18px] md:flex md:items-center md:gap-[28px] md:px-[32px] md:py-[30px]">
+          {/* The ghost cards on the phone too, above the words, as your own Wishlist draws them. */}
+          <span className="mb-[16px] flex md:mb-0"><GhostCards /></span>
           <div className="flex min-w-0 flex-col gap-[6px]">
             <p className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)] [overflow-wrap:anywhere] md:text-[19px]"><PersonText text={p.emptyTitle(name)} /></p>
             <p className="m-0 max-w-[600px] text-[14px] leading-[1.6] text-[color:var(--fg-muted)] [overflow-wrap:anywhere]"><PersonText text={p.emptyBody(name)} /></p>

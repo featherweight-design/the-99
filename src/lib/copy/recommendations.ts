@@ -246,7 +246,9 @@ export const recommendationsCopy = {
     // The unfilled deck's zero-shopping state: no compliment, just a neutral
     // observation. Matches the original shipped string before the fill branch
     // was added.
-    emptyUncovered: 'No cards to buy.',
+    emptyUncovered: 'Nothing to buy.',
+    // DRAFT (empty-state graphics, 2026-12-20): the line under it, so the state says what would land here.
+    emptyUncoveredBody: 'Every card in this deck is already in your collection. Add one you don’t own and it shows up here with its price.',
 
     // ── Amendment 5 (#281) — a card you own but cannot spare ──────────────
     // "spare" is the player's word for `free` in the one place `free` cannot be

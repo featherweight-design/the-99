@@ -12,6 +12,7 @@ import { PendingReporter } from "../../shell/pending-reporter";
 import { recencyGroups, type Recency } from "../../../lib/lineup/figures";
 import { Bead } from "../deck-stats-results";
 import { DeckName } from "./deck-link";
+import { NinetyNineFan } from "../ninety-nine-fan";
 
 const copy = decksStatsCopy.recency;
 
@@ -60,9 +61,12 @@ export function RecencyBody({ r, total }: { r: Recency; total: number }) {
           <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.games(r.games, r.pods, spanText(r.axis.from, r.axis.to))}</span>
         </div>
       ) : (
-        <div className="flex flex-col gap-[6px]">
-          <span className="text-[14px] text-[color:var(--fg-body)]">{copy.noGames}</span>
-          <span className="text-[12.5px] leading-[1.55] text-[color:var(--fg-faint)] [text-wrap:pretty]">{copy.noGamesSub}</span>
+        <div className="flex items-center gap-[14px] md:gap-[18px]">
+          <NinetyNineFan small />
+          <div className="flex min-w-0 flex-col gap-[6px]">
+            <span className="text-[14px] text-[color:var(--fg-body)]">{copy.noGames}</span>
+            <span className="text-[12.5px] leading-[1.55] text-[color:var(--fg-faint)] [text-wrap:pretty]">{copy.noGamesSub}</span>
+          </div>
         </div>
       )}
       {r.never.length > 0 ? (

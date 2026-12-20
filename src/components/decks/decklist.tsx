@@ -42,6 +42,7 @@ import { TradeSheetHost } from "../social/trade-sheet-host";
 import { TradeFromList } from "../social/trade-from-list";
 import { commanderAsRow, commanderShoppingRows, isShoppingCard, isSpokenFor } from "../../lib/decks/shopping";
 import type { DeckCommander } from "../../lib/decks/read";
+import { ShoppingMark } from "./shopping-mark";
 import { recommendationsCopy } from "../../lib/copy/recommendations";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
@@ -1095,34 +1096,20 @@ export function Decklist({
           <div className="px-[16px] pt-[12px] md:px-[26px] md:pt-[14px] empty:hidden">
             {autoBanner}
           </div>
-          {filled ? (
-            /* Design: centered, padding 24px 14px 28px, heading Cinzel 18px
-               weight-600 --fg, body 13.5px --fg-body line-height 1.6
-               margin-top 8px max-width 300px. */
-            <div className="px-[14px] pt-[24px] pb-[28px] text-center">
-              <p
-                className="font-display font-semibold text-[18px] m-0"
-                style={{ color: "var(--fg)" }}
-              >
-                {recommendationsCopy.shopping.emptyCoveredHeading}
-              </p>
-              <p
-                className="text-[13.5px] leading-[1.6] mt-[8px] mx-auto mb-0 max-w-[300px]"
-                style={{ color: "var(--fg-body)" }}
-              >
-                {recommendationsCopy.shopping.emptyCoveredBody(String(openSlots))}
+          {/* Shopping with nothing on it (Hugh, 2026-12-20: every empty state carries a graphic): the Notes
+              frame, the Shopping mark above the words on the phone and beside them from md. A filled deck
+              keeps its win; an unfilled one says the plain fact with a heading of its own. */}
+          <div data-shopping-empty="" className="flex flex-col items-center gap-[14px] px-[16px] pb-[28px] pt-[22px] text-center md:mx-auto md:w-full md:max-w-[820px] md:flex-row md:items-center md:gap-[30px] md:px-[28px] md:py-[26px] md:text-left">
+            <div className="flex flex-none justify-center"><span className="md:hidden"><ShoppingMark size={64} /></span><span className="hidden md:block"><ShoppingMark size={100} /></span></div>
+            <div className="flex min-w-0 flex-1 flex-col gap-[8px] md:gap-[6px]">
+              <h2 className="m-0 font-display text-[20px] font-semibold text-[color:var(--fg)]">
+                {filled ? recommendationsCopy.shopping.emptyCoveredHeading : recommendationsCopy.shopping.emptyUncovered}
+              </h2>
+              <p className="m-0 mx-auto max-w-[420px] text-[13.5px] leading-[1.6] text-[color:var(--fg-body)] md:mx-0">
+                {filled ? recommendationsCopy.shopping.emptyCoveredBody(String(openSlots)) : recommendationsCopy.shopping.emptyUncoveredBody}
               </p>
             </div>
-          ) : (
-            <div className="px-[16px] py-[12px] md:px-[26px] md:py-[14px]">
-              <p
-                className="font-mono text-[11px]"
-                style={{ color: "var(--fg-faint)" }}
-              >
-                {recommendationsCopy.shopping.emptyUncovered}
-              </p>
-            </div>
-          )}
+          </div>
           {/* A deck with nothing left to buy can still have tokens joined: they are the list. */}
           <div className="px-[16px] pb-[4px] md:px-[26px]">
             <TokensShoppingGroup />

@@ -21,6 +21,7 @@ import { IdentityPips } from "../commanders/commander-art";
 import { ArtLayer } from "../ui/art-layer";
 import { PersonName } from "../../lib/person-name";
 import { OpponentInitials } from "./opponent-initials";
+import { MatchupsMark, PanelMark } from "../ui/empty-marks";
 
 const copy = gameMatchupsCopy.matchups;
 const SPLITS: { value: MatchupSplit; label: string }[] = [
@@ -130,7 +131,10 @@ export function GameMatchups({ matchups }: { matchups: Matchups }) {
         )}
       </div>
       {matchups.recorded === 0 ? (
-        <p className="m-0 rounded-[10px] border border-dashed border-[color:var(--border-dashed)] p-[14px] text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)] md:rounded-[11px] md:px-[18px] md:py-[16px]">{copy.empty}</p>
+        <div className="flex items-center gap-[16px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] p-[14px] md:gap-[22px] md:rounded-[11px] md:px-[18px] md:py-[16px]">
+          <PanelMark mark={(s) => <MatchupsMark size={s} />} />
+          <p className="m-0 min-w-0 text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)]">{copy.empty}</p>
+        </div>
       ) : (
         <div className="rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface)] px-[12px] pb-[10px] pt-[4px] md:rounded-[11px] md:px-[18px] md:pb-[12px] md:pt-[6px]">
           {caption && <p className="m-0 mb-[2px] mt-[8px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-muted)] md:text-[11px]">{caption === "allOne" ? copy.allOne : copy.mostlyOne}</p>}

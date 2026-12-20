@@ -22,6 +22,7 @@ import { colorWord } from "../../lib/tuning/mana-view";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { DeckBox, DeckBoxBand } from "./deck-box";
 import { TuningToolMark } from "./tuning-tool-mark";
+import { PanelMark, RunsMark } from "../ui/empty-marks";
 
 const copy = tuningHubCopy.history;
 const v2Copy = suggestedChangesV2Copy.history;
@@ -288,11 +289,14 @@ export function TuningHistory({
       ) : state.kind === "failed" ? (
         <LoadFailed onRetry={() => load(filter)} />
       ) : empty ? (
-        <div data-history-empty="" className="flex flex-col gap-[6px] rounded-[10px] px-[16px] py-[18px]" style={{ border: "1px dashed var(--border-dashed)" }}>
+        <div data-history-empty="" className="flex items-center gap-[16px] rounded-[10px] px-[16px] py-[18px] md:gap-[22px]" style={{ border: "1px dashed var(--border-dashed)" }}>
+          <PanelMark mark={(s) => <RunsMark size={s} />} />
+          <div className="flex min-w-0 flex-col gap-[6px]">
           <span className="text-[13.5px] font-semibold" style={{ color: "var(--fg-body)" }}>{filter === null ? copy.empty.head : copy.emptyFiltered}</span>
           {filter === null ? (
             <span className="text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-faint)", textWrap: "pretty" }}>{copy.empty.body}</span>
           ) : null}
+          </div>
         </div>
       ) : (
         <div role="region" aria-label={copy.regionLabel} className="flex flex-col gap-[14px]">

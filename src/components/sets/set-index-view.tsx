@@ -19,6 +19,7 @@ import { SetIcon } from "./set-icon";
 import { PendingTrack } from "../shell/pending-track";
 import type { SetIndexRow } from "../../lib/sets/read";
 import { mirrorUrl } from "../../lib/url/mirror";
+import { CardFan } from "../marks";
 
 function CompletionBar({ percent, complete }: { percent: number; complete: boolean }) {
   return (
@@ -271,6 +272,8 @@ export function SetIndexView({
           aria-label={setsIndexCopy.search.ariaLabel}
         />
         <EmptyState>
+          <CardFan variant="mobile" className="mb-[22px] sm:hidden" />
+          <CardFan variant="desktop" className="mb-[26px] hidden sm:block" />
           <EmptyStateTitle level={2}>{setsIndexCopy.noCollectibleSets.heading}</EmptyStateTitle>
           <EmptyStateBody>{setsIndexCopy.noCollectibleSets.body}</EmptyStateBody>
         </EmptyState>
@@ -291,6 +294,8 @@ export function SetIndexView({
           aria-label={setsIndexCopy.search.ariaLabel}
         />
         <EmptyState>
+        <CardFan variant="mobile" className="mb-[22px] sm:hidden" />
+        <CardFan variant="desktop" className="mb-[26px] hidden sm:block" />
         <EmptyStateTitle level={2}>{setsIndexCopy.firstRun.heading}</EmptyStateTitle>
         <EmptyStateBody>{setsIndexCopy.firstRun.body}</EmptyStateBody>
         <div className="mt-[18px] flex flex-col items-center gap-[10px]">

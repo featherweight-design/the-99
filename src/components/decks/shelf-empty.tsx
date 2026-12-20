@@ -12,6 +12,7 @@
 // reversible.
 
 import { folderCopy } from "../../lib/copy/folders";
+import { GhostCards } from "../ui/empty-marks";
 
 const ACTION =
   "inline-flex h-[34px] cursor-pointer items-center rounded-[8px] border border-solid "
@@ -32,6 +33,7 @@ const FRAME =
 export function ShelfEmpty({ name, onAllDecks }: { name: string; onAllDecks: () => void }) {
   return (
     <div className={FRAME} data-shelf-empty="named">
+      <GhostCards />
       <h2 className="m-0 font-display text-[20px] font-bold text-[color:var(--fg)]">
         {folderCopy.empty.shelfHeading}
       </h2>
@@ -65,6 +67,7 @@ export function UnfiledEmpty({
 }) {
   return (
     <div className={FRAME} data-shelf-empty="unfiled">
+      <GhostCards />
       <h2 className="m-0 font-display text-[20px] font-bold text-[color:var(--fg)]">
         {folderCopy.empty.unfiledHeading}
       </h2>

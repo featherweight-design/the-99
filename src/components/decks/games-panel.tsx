@@ -3,6 +3,7 @@
 // A peer of the decklist and Consider rather than a drawer beside them, so it
 // owns its own vertical rhythm and does not inherit the decklist's.
 
+import { NinetyNineFan } from "./ninety-nine-fan";
 import { useEffect, useRef, useState } from "react";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { GAME_PARAM, LANDING_RING_MS, type QuickLog } from "../../lib/games/landing";
@@ -237,7 +238,7 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
   if (games.length === 0) {
     return (
       <section className="md:flex md:items-start md:justify-center md:gap-[34px] px-[20px] pt-[34px] pb-[40px] md:px-[24px] md:pt-[44px] md:pb-[34px] text-center md:text-left">
-        <CardFanMark />
+        <NinetyNineFan />
         <div className="md:flex-1 md:min-w-0 md:max-w-[720px]">
           <h3 className="font-display font-bold text-[21px] md:text-[26px] mt-[22px] md:mt-0 text-fg">
             {gameLogCopy.empty.heading}
@@ -338,30 +339,3 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
   );
 }
 
-// The brand sheet's secondary mark — three cards fanned at -18°, 0° and +18°,
-// the front one carrying the numerals. Decoration only: the heading carries the
-// meaning, so it is hidden from the accessibility tree. The brand sheet gives
-// the three fills as literal hexes; they ship as the nearest surface tokens
-// because six themes redefine the palette and a component naming a hex fails
-// the repo's own test.
-function CardFanMark() {
-  const card =
-    "absolute w-[38px] h-[58px] md:w-[56px] md:h-[84px] rounded-[6px] md:rounded-[8px] border-[1.5px]";
-  return (
-    <div
-      aria-hidden
-      className="relative flex-none flex items-center justify-center w-[96px] h-[96px] md:w-[150px] md:h-[150px] mx-auto md:mx-0"
-    >
-      <div className={card + " bg-elevated border-border-strong -rotate-[18deg] -translate-x-[14px] md:-translate-x-[21px]"} />
-      <div className={card + " bg-surface-raised border-border-dashed"} />
-      <div
-        className={
-          card +
-          " flex items-center justify-center bg-[color-mix(in_srgb,var(--accent)_14%,var(--surface))] border-accent rotate-[18deg] translate-x-[14px] md:translate-x-[21px] font-display font-extrabold text-[15px] md:text-[22px] text-accent-text"
-        }
-      >
-        99
-      </div>
-    </div>
-  );
-}
