@@ -446,6 +446,7 @@ function DeleteFolder({
       body={deckCount > 0 ? folderCopy.del.body(deckCount) : folderCopy.del.bodyEmpty}
       cancelLabel={folderCopy.del.cancel}
       confirmLabel={folderCopy.del.confirm}
+      pendingLabel={folderCopy.del.deleting}
       pending={pending}
       error={error}
       onCancel={onCancel}

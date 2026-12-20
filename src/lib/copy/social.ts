@@ -110,6 +110,7 @@ export const socialCopy = {
     // THE SENTENCE: unfriend removes each from the pods the other owns, and is silent.
     removeBody: (name: ThirdPartyName) => personText`${name} leaves the pods you own, and you leave ${name}’s. ${name} isn’t told.`,
     removeConfirm: "Remove friend",
+    removing: "Removing…",
     removeFailed: "We couldn’t remove that friend. Try again.", // toast, role alert
     // The row's link to the friend's page (R2 P1), spoken; the › itself is drawn.
     openAria: (name: ThirdPartyName) => personText`${name}’s page`,
@@ -344,6 +345,7 @@ export const socialCopy = {
     mark: "The 99", // the card's footer, right; drawn uppercase by CSS
     cardAria: (name: string | ThirdPartyName, commander: string | null, type: string) => personText`${name}${commander ? `, ${commander}` : ""}. ${type}`,
     accept: "Accept",
+    accepting: "Accepting…",
     decline: "Decline",
     openFine: (name: ThirdPartyName) => personText`${name} isn’t told if you decline.`,
     expiredTitle: "This friend link has expired",
@@ -418,6 +420,8 @@ export const socialCopy = {
     delHeading: (pod: string | ThirdPartyName) => personText`Delete “${pod}”?`,
     delBody: "No friendship changes, and nobody is told.",
     delConfirm: "Delete pod",
+    deleting: "Deleting…",
+    leaving: "Leaving…",
   },
 } as const;
 

@@ -386,6 +386,8 @@ describe("leave and delete", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.pointerDown(document.body);
     expect(screen.getByRole("dialog")).toBeTruthy();
+    // The confirm says its waiting word (K2) at a held width while the delete is out.
+    expect(screen.getByRole("button", { name: P.deleting }).getAttribute("aria-busy")).toBe("true");
     expect(screen.getByRole("button", { name: folderCopy.del.cancel }).getAttribute("aria-disabled")).toBe("true");
     await act(async () => { fail(new Error("down")); });
     expect(names()).toEqual(["Thursday"]);

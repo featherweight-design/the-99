@@ -211,6 +211,8 @@ export function PodMenu({
             body={mode === "del" ? copy.delBody : leave.body}
             cancelLabel={folderCopy.del.cancel}
             confirmLabel={mode === "del" ? copy.delConfirm : leave.confirm}
+            // Leaving as the last member deletes the pod, so it says Deleting… too (K2).
+            pendingLabel={mode === "del" || leave.confirm === copy.leaveLastConfirm ? copy.deleting : copy.leaving}
             pending={pending}
             error={null}
             phoneTall

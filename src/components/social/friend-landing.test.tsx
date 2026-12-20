@@ -173,8 +173,8 @@ describe("Accept", () => {
     m.redeem.mockReturnValue(new Promise((r) => { answer = r; }));
     render(<FriendLanding token={TOKEN} nowMs={NOW} view={OPEN} />);
     await press(L.accept);
-    expect(screen.getByRole("button", { name: L.accept }).getAttribute("aria-busy")).toBe("true");
-    expect(screen.getByRole("button", { name: L.accept }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("button", { name: L.accepting }).getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByRole("button", { name: L.accepting }).getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByRole("button", { name: L.decline }).getAttribute("aria-disabled")).toBe("true");
     await act(async () => answer({ ok: false, reason: "ended" }));
   });

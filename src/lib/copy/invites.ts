@@ -49,6 +49,8 @@ export const inviteCopy = {
     tableBody: "They scan it and type their own email on their phone. It works once, for 15 minutes.",
     /** (new, for /copy-review) */
     showQr: "Show an invite QR",
+    /** Show an invite QR's waiting word (K2, Hugh 2026-12-20). */
+    showQrBusy: "Making a QR…",
     /** (new, for /copy-review) */
     or: "or",
     /** (new, for /copy-review) */
@@ -105,6 +107,8 @@ export const inviteCopy = {
     expiredBody: "This QR ran out before anyone used it. Its invite is back.",
     /** (new, for /copy-review) */
     makeNew: "Make a new QR",
+    /** Make a new QR's waiting word (K2, Hugh 2026-12-20). */
+    makingNew: "Making a QR…",
     /** Under "Invitation sent", once the newcomer claimed it. (new, for /copy-review) */
     claimedBody: "They’re finishing on their phone. If they join, you’re friends.",
     /** Toast, with Try again. (new, for /copy-review) */

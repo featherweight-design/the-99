@@ -63,6 +63,7 @@ export const friendLinkCopy = {
     sentRules: (name: Name) => personText`When ${name} accepts, you each see the other’s name and signature card, and nothing else until one of you shares more.`,
     sentAgain: (date: string) => `Sent ${date}. Opening the link again doesn’t send another.`,
     withdraw: "Withdraw request",
+    withdrawing: "Withdrawing…",
     withdrawnTitle: "Request withdrawn",
     withdrawnBody: (name: Name) => personText`${name} isn’t told. The link still works if you change your mind.`,
     sendAgain: "Send it again",

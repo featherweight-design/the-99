@@ -102,6 +102,7 @@ export const flyerJoinCopy = {
   revokedTitle: "This flyer has ended",
   listBody: "The 99 opens to everyone soon. Leave your email and we’ll tell you when it does.",
   listPress: "Tell me at launch",
+  listPressBusy: "Sending…",
   listedTitle: "You’re on the list",
   listedBody: (email: string): Parts => ["We’ll email ", { em: email }, " the day The 99 opens to everyone."],
   /** Not drawn on the boards: a hand-over to an address that already has an account. The invite's names its sender; a flyer has none. */

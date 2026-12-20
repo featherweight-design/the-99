@@ -194,7 +194,7 @@ export function InviteNew({
         >
           <span className="md:hidden"><QrIcon size={18} /></span>
           <span className="max-md:hidden"><QrIcon size={16} /></span>
-          {t.showQr}
+          <SteadyLabel hold={[t.showQr, t.showQrBusy]}>{qrPending && !qrHeld ? t.showQrBusy : t.showQr}</SteadyLabel>
         </button>
       </div>
       {pressed === "qr" ? <SheetLine line={line} /> : null}
