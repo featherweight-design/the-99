@@ -35,6 +35,8 @@ export type RunOutcome = {
   strategy: { key: string; label: string } | null;
   offered: string[];
   begin: string;
+  /** Set when `raiseBracket` lifted the case's bracket to the free fill's own (the app refuses a pick below it): the case's bracket. */
+  bracketRaisedFrom?: number;
   facts: RunFacts | null;
   calls: CallUsage[];
 };
@@ -82,6 +84,7 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   const { upgradeReplySchema } = await import("../../../src/lib/precons/upgrade/prompt");
   const { readPool } = await import("../../../src/lib/precons/upgrade/load");
   const { loadDeckProfile } = await import("../../../src/lib/profile/load");
+  const { bracketOf } = await import("../../../src/lib/precons/upgrade/run");
   const { loadAvailability } = await import("../../../src/lib/decks/availability-query");
   const { cheapestNow, loadPrices } = await import("../../../src/lib/decks/price-query");
   type UpgradeCallModel = import("../../../src/lib/precons/upgrade/engine").UpgradeCallModel;
@@ -176,19 +179,28 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   }
 
   /** One run, end to end: the fill, the strategy pick, the guided run (awaited, as `after()` would run it), the facts. */
-  async function runOne(c: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[]): Promise<RunOutcome> {
+  async function runOne(c: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[], raiseBracket = false): Promise<RunOutcome> {
     const deckId = await createFilled(c, mode);
     // Parked whatever happens below: a deck left on the eval account would claim its cards for every later case.
     try {
-      return await runOnDeck(deckId, c, mode, withWords, budgetCents, calls);
+      return await runOnDeck(deckId, c, mode, withWords, budgetCents, calls, raiseBracket);
     } finally {
       await park(deckId);
     }
   }
 
-  async function runOnDeck(deckId: string, c: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[]): Promise<RunOutcome> {
+  async function runOnDeck(deckId: string, asked: GuidedCase, mode: PoolMode, withWords: boolean, budgetCents: number, calls: CallUsage[], raiseBracket: boolean): Promise<RunOutcome> {
     const deck = await loadGuidedDeck(userId, deckId);
     if (!deck) return { deckId, strategy: null, offered: [], begin: "notFound", facts: null, calls };
+    // The app refuses a bracket below the free fill's own (`beginGuided`'s notOffered), and the guided create does not hand
+    // its bracket to the fill. `raiseBracket` lifts the case to the fill's bracket, so a case the app would refuse still
+    // yields a deck to read; the outcome says so.
+    const fillBracket = raiseBracket
+      ? await bracketOf({ commanderIds: deck.commanderIds, cards: deck.lines.map((l) => ({ oracleId: l.oracleId, quantity: l.quantity, isCommander: l.isCommander })) }, [])
+      : null;
+    const raised = fillBracket !== null && fillBracket > asked.bracket && fillBracket <= 4;
+    const c: GuidedCase = raised ? { ...asked, bracket: fillBracket as GuidedCase["bracket"] } : asked;
+    const lift = raised ? { bracketRaisedFrom: asked.bracket } : {};
     const before = new Set(deck.lines.map((l) => l.oracleId));
     const strategies = await guidedStrategies(userId, deck.commanderIds, deck.lines);
     const hint = c.strategyHint.toLowerCase();
@@ -213,10 +225,10 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
         return out;
       },
     });
-    if (!begun.ok) return { deckId, strategy: { key: pick.key, label: pick.label }, offered, begin: begun.reason, facts: await factsOf(deckId, c, mode, budget, before, 0, calls), calls };
+    if (!begun.ok) return { deckId, strategy: { key: pick.key, label: pick.label }, offered, begin: begun.reason, ...lift, facts: await factsOf(deckId, c, mode, budget, before, 0, calls), calls };
     await begun.run();
     const latencyMs = Date.now() - started;
-    return { deckId, strategy: { key: pick.key, label: pick.label }, offered, begin: "started", facts: await factsOf(deckId, c, mode, budget, before, latencyMs, calls), calls };
+    return { deckId, strategy: { key: pick.key, label: pick.label }, offered, begin: "started", ...lift, facts: await factsOf(deckId, c, mode, budget, before, latencyMs, calls), calls };
   }
 
   return { userId, runOne, parkReference, unpark, close: async () => { await (db.$client as unknown as { end(): Promise<void> }).end(); } };
