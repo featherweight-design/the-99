@@ -88,8 +88,8 @@ function OnePassSheet({
   // One figure for the title, the lead and the Undo: the cards the sheet draws, so a ✕ in flight
   // moves all three together rather than splitting them.
   const count = live.reduce((n, l) => n + l.copies, 0);
-  // What the server has not counted yet goes to kept or removed, so `placed` (live + kept + removed)
-  // holds still and the lead keeps saying what the pass placed. Buy counts the remaining live copies.
+  // What the server has not counted yet goes to kept or removed, so the line's state (live, kept, removed) matches
+  // what the sheet draws. The lead is the description alone (the title counts). Buy counts the remaining live copies.
   const shown: FillPassSummary = {
     ...pass,
     live: count,
@@ -103,9 +103,9 @@ function OnePassSheet({
   return (
     <SheetFrame
       eyebrow={label}
-      backKind={cardSheetCopy.back.kinds.topOff}
+      backKind={pass.kind === "guided" ? cardSheetCopy.back.kinds.guided : cardSheetCopy.back.kinds.topOff}
       title={ledger.sheetTitle(count)}
-      lead={lineSentence(shown, passBuyCount(shown, cards))}
+      lead={lineSentence(shown, passBuyCount(shown, cards), false, false)}
       closeLabel={ledger.sheetCloseAria(label)}
       onClose={onClose}
       // The seed has no Undo in the ledger either, so its sheet offers Done only, and says how it IS reversed in

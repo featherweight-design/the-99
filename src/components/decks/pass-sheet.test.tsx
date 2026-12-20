@@ -21,6 +21,7 @@ const card = (id: string): DeckDetailCard =>
 const pass = (kind: FillPassSummary["kind"], live: number): FillPassSummary => ({
   id: "p1",
   kind,
+  number: 1,
   ordinal: 1,
   createdAt: new Date("2026-01-01"),
   live,
@@ -54,13 +55,15 @@ describe("PassSheet (one pass)", () => {
     expect(screen.getByRole("button", { name: ledger.sheetDone })).toBeTruthy();
   });
 
-  it("keeps the lead's placed figure when a ✕ has taken a card the server has not counted", () => {
-    // 3 drawn, 4 live on the server: one removal in flight, so the pass still placed 4.
+  it("leads with the line's description alone, capitalized, since the title already counts", () => {
+    // 3 drawn, 4 live on the server: one removal in flight. The title counts what the sheet draws; the lead has no figure.
     const view = draw({ ...pass("top_off", 4), kept: 0 });
-    expect(view.container.textContent).toContain("4 placed");
+    expect(screen.getByRole("heading", { name: ledger.sheetTitle(3) })).toBeTruthy();
+    expect(view.container.textContent).toContain("You chose them from the last 5");
+    expect(view.container.textContent).not.toContain("placed");
   });
 
-  it("drops a card the player kept from the sheet and the count, and reports it as kept", () => {
+  it("drops a card the player kept from the sheet and the count, with no recount clause while cards are left", () => {
     const kept = { ...card("c"), auto: false };
     const view = render(
       <PassSheet
@@ -75,7 +78,7 @@ describe("PassSheet (one pass)", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: ledger.sheetTitle(2) })).toBeTruthy();
-    expect(view.container.textContent).toContain("1 now yours");
+    expect(view.container.textContent).not.toContain("now yours");
   });
 
   it("offers Done only on the seed, and says how it IS reversed in a line that is not a press", () => {

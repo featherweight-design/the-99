@@ -26,10 +26,11 @@ const ledger = topOffCopy.ledger;
 /** The pass's name in the ledger and in an undo's accessible name. Lives here rather than in
  *  `fill-passes.ts` because that module reaches for the database, and every consumer of this label is
  *  a client component. */
-export function fillPassLabel(pass: Pick<FillPassSummary, "kind" | "ordinal">): string {
+export function fillPassLabel(pass: Pick<FillPassSummary, "kind" | "number" | "origin">): string {
   return pass.kind === "seed"
     ? ledger.seedLabel
-    : ledger.passLabel(String(pass.ordinal));
+    : pass.kind === "guided" ? ledger.guidedLabel
+    : pass.origin === "create" ? ledger.bestFitsLabel : ledger.passLabel(String(pass.number));
 }
 
 /** Copies this pass still holds that the player does not own. Every `buy` figure in this ledger is a
@@ -269,7 +270,7 @@ function LedgerLine({
           in three rows. One DOM, one set of controls, one tab order. */}
       <div className="flex items-baseline gap-[8px] md:contents">
         <span
-          className="flex-none md:w-[66px] font-mono text-[9.5px] tracking-[0.1em] uppercase whitespace-nowrap"
+          className="flex-none md:w-[84px] font-mono text-[9.5px] tracking-[0.1em] uppercase whitespace-nowrap"
           style={{ color: gone ? "var(--fg-locked)" : newest ? "var(--accent-text)" : "var(--fg-faint)" }}
         >
           {label}
@@ -366,19 +367,21 @@ export function passEnded(p: Pick<FillPassSummary, "live" | "kept">): "undone" |
 }
 
 /**
- * The line's sentence (#477). Every line leads with two figures in `--fg` 600: what the pass placed
- * and what of it is still here. The still-here figures of all lines sum to the header.
+ * The line's sentence (#477, R2). Every line leads with one figure in `--fg` 600: the cards still here,
+ * counting down as cards leave. The still-here figures of all lines sum to the header.
  *
- * What follows is `--fg-locked` after a `·` (kept and removed, or `undone`), or a plain clause after
- * a colon (the seed's and a top-off's description). A recount REPLACES the description rather than
- * joining it: quoting a buy figure for cards that have since left would state a cost that is gone.
+ * What follows is a plain clause after a colon (the pass's description), or, once nothing is still
+ * here, `--fg-locked` after a `·` (`all N now yours` or `undone`). `counted` false is the pass sheet's
+ * lead: its title already counts, so the lead is the description alone, capitalized.
  * The undo and Show beside the line count survivors, because that is what they act on.
  */
-export function lineSentence(pass: FillPassSummary, buy: number, gone = false) {
+export function lineSentence(pass: FillPassSummary, buy: number, gone = false, counted = true) {
   const placed = String(pass.live + pass.kept + pass.removed);
   const here = pass.live === 0 ? null : String(pass.live);
-  const lead = here === null ? ledger.leadNone(placed) : ledger.lead(placed, here);
+  const lead = here === null ? ledger.leadNone(placed) : ledger.lead(here);
   const quiet = quietText(pass);
+  // The pass sheet's title already states the count, so its lead is the description alone, capitalized.
+  if (!counted && quiet == null) { const t = baseText(pass, buy); return <>{t[0]!.toUpperCase() + t.slice(1)}</>; }
   return (
     <>
       <span className="font-semibold" style={{ color: gone ? "var(--fg-muted)" : "var(--fg)" }}>{lead}</span>
@@ -393,19 +396,23 @@ export function lineSentence(pass: FillPassSummary, buy: number, gone = false) {
 
 /** The quiet clause after the `·`, or null for an untouched line (which takes the description). */
 function quietText(pass: FillPassSummary): string | null {
-  if (pass.kept > 0 && pass.removed > 0)
-    return ledger.passRecountedBoth(String(pass.kept), String(pass.removed));
+  // R2 (Hugh, 2026-12-20): a card leaving only counts the line down. The quiet clause is for a line with nothing left.
   const ended = passEnded(pass);
   if (ended === "kept") return ledger.passAllKept(String(pass.kept));
   if (ended === "undone") return ledger.passUndone;
-  if (pass.kept > 0) return ledger.passRecountedKept(String(pass.kept));
-  if (pass.removed > 0) return ledger.passRecounted(String(pass.removed));
   return null;
 }
 
 function baseText(pass: FillPassSummary, buy: number): string {
   if (pass.kind === "seed") {
     return buy > 0 ? ledger.seedLine(String(buy)) : ledger.seedLineNoBuy;
+  }
+  if (pass.kind === "top_off" && pass.origin === "create") {
+    return buy > 0 ? ledger.bestFitsLine(String(buy)) : ledger.bestFitsLineNoBuy;
+  }
+  if (pass.kind === "guided") {
+    const s = pass.strategyLabel ?? "";
+    return buy > 0 ? ledger.guidedLine(s, String(buy)) : ledger.guidedLineNoBuy(s);
   }
   const slots = String(pass.openSlots);
   return buy > 0 ? ledger.passLine(slots, String(buy)) : ledger.passLineNoBuy(slots);

@@ -178,7 +178,7 @@ describe("the to-do card's foot", () => {
     let reject!: (e: Error) => void;
     vi.mocked(undoFillPass).mockImplementation(() => new Promise((_, r) => { reject = r; }));
     const cards = [{ oracleId: "a", name: "Card a", typeLine: "Artifact", cardTypeGroup: "Artifacts", role: "ramp", owned: true, quantity: 1, auto: true, availability: null } as DeckDetailCard];
-    const pass = { id: "p1", kind: "top_off" as const, ordinal: 1, createdAt: new Date("2026-01-01"), live: 1, kept: 0, removed: 0, openSlots: 5, liveCards: [{ oracleId: "a", quantity: 1 }] };
+    const pass = { id: "p1", kind: "top_off" as const, ordinal: 1, number: 1, createdAt: new Date("2026-01-01"), live: 1, kept: 0, removed: 0, openSlots: 5, liveCards: [{ oracleId: "a", quantity: 1 }] };
     const ledgerPanel = <ProvenanceLedger deckId="d" bodySize={99} cards={cards} total={1} passes={[pass]} onShow={vi.fn()} onAnnounce={vi.fn()} />;
     draw({ ...NONE, provenance: { count: 1, panel: ledgerPanel } }, { ...QUIET, unresolved: 2 });
     const toggle = () => screen.getByRole("button", { name: topOffCopy.ledger.header("1") });

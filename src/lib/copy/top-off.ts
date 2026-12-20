@@ -324,24 +324,31 @@ export const topOffCopy = {
     /** One pass, so 'passes' would be wrong and the count is not worth saying. */
     headerMetaOne: (buy: string) => `one pass · ${buy} to buy`,
 
-    /** Pass labels. Ordinals are STABLE and never renumber when a pass is
-     *  undone — '3rd top-off' can exist with no '1st top-off' above it.
-     *
-     *  An ordinal WORD, not a bare numeral after the noun: 'top-off 1' sat beside
-     *  '50 cards you chose…' and read as a count of one (Hugh, 2026-09-28). */
-    seedLabel: 'the seed',
+    /** Pass labels. R1b (Hugh, 2026-12-20): the create writes two passes, and neither is the player's choice, so
+     *  each is named for what it is. The player's own top-offs number among themselves, and the number is STABLE:
+     *  it never renumbers when a pass is undone, so '3rd top-off' can exist with no '1st top-off' above it. An
+     *  ordinal WORD, not a bare numeral after the noun: 'top-off 1' read as a count of one (Hugh, 2026-09-28). */
+    seedLabel: 'foundation',
+    /** The create's second pass (top_off #1, the synergy residual): placed by the app, never chosen. */
+    bestFitsLabel: 'best fits',
+    /** A guided build's swaps, one line after the create's passes. */
+    guidedLabel: 'guided',
     // The app's one ordinal formatter (`deck-analysis.ts`), not a second one to drift from it.
     passLabel: (passNumberText: string) => `${ordinal(Number(passNumberText))} top-off`,
 
-    /** The two figures every line leads with (#477): what the pass placed, then what of it is
-     *  still here. The still-here figures sum to the header. Equal reads `all {n}`; zero `none`. */
-    lead: (placed: string, here: string) =>
-      here === placed ? `${placed} placed, all ${here} still here` : `${placed} placed, ${here} still here`,
+    /** The figure every line leads with (R2, Hugh 2026-12-20): the cards still here, summing to the header. It
+     *  counts down as cards leave; at zero the line says what the pass placed and that none is still here. */
+    lead: (here: string) => (here === '1' ? '1 card' : `${here} cards`),
     leadNone: (placed: string) => `${placed} placed, none still here`,
 
     /** The seed's clause, after the colon that follows the two figures. */
-    seedLine: (buy: string) => `the roles and the mana base, ${buy} to buy.`,
-    seedLineNoBuy: 'the roles and the mana base.',
+    seedLine: (buy: string) => `the roles and the mana base, from your cards first, ${buy} to buy.`,
+    seedLineNoBuy: 'the roles and the mana base, from your cards first.',
+    bestFitsLine: (buy: string) => `what EDHREC decks for this commander play most, ${buy} to buy.`,
+    bestFitsLineNoBuy: 'what EDHREC decks for this commander play most.',
+    /** The guided build's line: what it swapped in, toward the strategy picked on its sheet. */
+    guidedLine: (strategy: string, buy: string) => `swapped in by the guided build, toward ${strategy}. ${buy} to buy.`,
+    guidedLineNoBuy: (strategy: string) => `swapped in by the guided build, toward ${strategy}.`,
     /** The seed NAMES its reversal rather than growing a button for it: that
      *  control is a rule and a row away in the toolbar, and duplicating it here
      *  would put two destructive controls in one box.
@@ -355,19 +362,10 @@ export const topOffCopy = {
     passLine: (slotCountText: string, buy: string) =>
       `you chose them from the last ${slotCountText}, ${buy} to buy.`,
     passLineNoBuy: (slotCountText: string) => `you chose them from the last ${slotCountText}.`,
-    /** A pass is a SET OF ROWS, not a transaction. A row leaves it two ways and
-     *  the line NAMES WHICH, because they mean opposite things: 'removed' is a
-     *  rejection, 'now yours' is an endorsement — the shipped keep control
-     *  cleared the auto flag, so the card is the player's and this ledger stops
-     *  claiming it. Blurring the two into one 'gone' count would be worse than
-     *  counting nothing. At zero survivors the whole line goes, either way.
-     *
-     *  'now yours' rather than 'kept': the ledger's voice is the app accounting
-     *  for what it did, so the clause that hands a card over should sound like
-     *  handing it over. 'kept' is the CONTROL's word and stays its own. */
-    passRecounted: (removed: string) => `${removed} removed since`,
-    passRecountedKept: (kept: string) => `${kept} now yours`,
-    passRecountedBoth: (kept: string, removed: string) => `${kept} now yours, ${removed} removed since`,
+    /** A pass is a SET OF ROWS, not a transaction. While cards are left, its one figure counts down as
+     *  they leave (R2, Hugh 2026-12-20). With none left, the quiet line names how it ended: 'now yours' is
+     *  an endorsement (the keep control cleared the auto flag), 'undone' a reversal. 'now yours' rather than
+     *  'kept': 'kept' is the CONTROL's word and stays its own. */
     /** A pass with nothing still here, which keeps a quiet line: undone from its own control, or
      *  every card kept. */
     passUndone: 'undone',
@@ -390,11 +388,10 @@ export const topOffCopy = {
     markOne: 'Show this 1',
     markAria: (cardCountText: string, pass: string) => `Show the ${plural(cardCountText, 'card', 'cards')} from ${pass}`,
 
-    /** The pass sheet (deck messages PR 3, copy-review rows 28 to 30). Its eyebrow, and the way back
-     *  from a card stacked on it (`← 1st top-off`): the seed's label capitalized, because the shipped
-     *  `seedLabel` is lowercase for mid-sentence use and `← the seed` would be wrong as a head. */
-    sheetLabel: (pass: { kind: 'seed' | 'top_off'; ordinal: number }) =>
-      pass.kind === 'seed' ? 'The seed' : `${ordinal(pass.ordinal)} top-off`,
+    /** The pass sheet (deck messages PR 3, copy-review rows 28 to 30). Its eyebrow: the line's label
+     *  capitalized as a head (Foundation, Best fits, Guided, `1st top-off`). */
+    sheetLabel: (pass: { kind: 'seed' | 'guided' | 'top_off'; number: number; origin?: 'create' | 'player' | null }) =>
+      pass.kind === 'seed' ? 'Foundation' : pass.kind === 'guided' ? 'Guided' : pass.origin === 'create' ? 'Best fits' : `${ordinal(pass.number)} top-off`,
     sheetTitle: (cardCount: number) => (cardCount === 1 ? '1 card' : `${cardCount} cards`),
     sheetDone: 'Done',
     sheetCloseAria: (label: string) => `Close ${label}`,

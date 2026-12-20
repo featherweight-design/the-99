@@ -47,7 +47,7 @@ const stub = vi.hoisted(() => {
     // fill_passes rows. Read two ways: as the highest ordinal a deck+kind has
     // used (recordFillPass's aggregate) and as the deck's passes in full
     // (undoFillPass, which needs every one of them to attribute a card).
-    fillPasses: [] as { id: string; deckId: string; kind: string; ordinal: number }[],
+    fillPasses: [] as { id: string; deckId: string; kind: string; ordinal: number; cuts?: unknown }[],
     // fill_pass_cards rows — the membership attribution is computed from
     fillPassMembers: [] as { passId: string; oracleId: string; quantity?: number }[],
     // { table } per delete, so a delete can be asserted on what it targeted
@@ -213,7 +213,7 @@ const stub = vi.hoisted(() => {
     const taken = takeable
       ? state.deckCards
         .filter((r) => r.auto !== false)
-        .map((r) => ({ quantity: shrunk ?? r.quantity }))
+        .map((r) => ({ oracleId: r.oracleId, quantity: shrunk ?? r.quantity }))
       : [];
     return {
       // Awaited directly by the sweep and with `.returning()` by the undo, so
@@ -354,7 +354,7 @@ describe("commitTopOff", () => {
       ]);
     // openSlots is the gap the lock found, which is what the ledger line states.
     expect(stub.state.insertCalls.find((c) => c.table === "fill_passes")!.values)
-      .toMatchObject({ kind: "top_off", openSlots: 2, ordinal: 1 });
+      .toMatchObject({ kind: "top_off", openSlots: 2, ordinal: 1, origin: "player" });
   });
 
   // The list is the plan here, so an unowned card is a deliberate choice rather
@@ -491,6 +491,40 @@ describe("undoFillPass", () => {
 
   // The membership record is immutable, and the line goes on its own: with no
   // live rows left the pass summarises to nothing and drops out of the ledger.
+  // Guided polish B3: a guided pass's undo puts back each cut whose add came out, as its row stood before the run.
+  it("puts back a guided pass's cuts at their stored quantity and auto flag, only for adds that came out", async () => {
+    stub.state.fillPasses = [{
+      id: passId, deckId: "deck-1", kind: "guided", ordinal: 1,
+      cuts: [
+        { addId: uuid(1), cutId: uuid(11), quantity: 2, auto: false },
+        { addId: uuid(2), cutId: uuid(12), quantity: 1, auto: true },
+        // Its add was kept by the player, so it stays and its cut stays out.
+        { addId: uuid(3), cutId: uuid(13), quantity: 1, auto: false },
+      ],
+    }];
+    stub.state.fillPassMembers = [{ passId, oracleId: uuid(1) }, { passId, oracleId: uuid(2) }, { passId, oracleId: uuid(3) }];
+    stub.state.deckCards = [
+      { oracleId: uuid(1), quantity: 1 },
+      { oracleId: uuid(2), quantity: 1 },
+      { oracleId: uuid(3), quantity: 1, auto: false },
+    ];
+    const { undoFillPass } = await import("./actions");
+    await undoFillPass("deck-1", passId);
+    expect(stub.state.insertCalls.filter((c) => c.table === "deck_cards").map((c) => c.values)).toEqual([[
+      { deckId: "deck-1", oracleId: uuid(11), quantity: 2, auto: false },
+      { deckId: "deck-1", oracleId: uuid(12), quantity: 1, auto: true },
+    ]]);
+  });
+
+  it("puts nothing back for a top-off's undo", async () => {
+    pass();
+    stub.state.fillPassMembers = [{ passId, oracleId: uuid(1) }];
+    stub.state.deckCards = [{ oracleId: uuid(1), quantity: 1 }];
+    const { undoFillPass } = await import("./actions");
+    await undoFillPass("deck-1", passId);
+    expect(stub.state.insertCalls.some((c) => c.table === "deck_cards")).toBe(false);
+  });
+
   it("deletes neither the pass row nor its membership", async () => {
     pass();
     stub.state.fillPassMembers = [{ passId, oracleId: uuid(1) }];

@@ -145,10 +145,10 @@ describe("finishGuided and reapGuided", () => {
 
   it("applies a done run's pairs to the deck in the same transaction, and a failed run changes nothing", async () => {
     const pair = { cutId: "a", addId: "b" };
-    h.updateRows = [{ id: "run-1", userId: "u", deckId: "d" }];
+    h.updateRows = [{ id: "run-1", userId: "u", deckId: "d", strategyLabel: "Elves" }];
     await finishGuided(handle, { ...done, pairs: [pair] as never }, undefined, NOW);
     expect(h.apply).toHaveBeenCalledOnce();
-    expect(h.apply.mock.calls[0].slice(1)).toEqual(["u", "d", [pair]]);
+    expect(h.apply.mock.calls[0].slice(1)).toEqual(["u", "d", [pair], "Elves"]);
     await finishGuided(handle, { status: "failed", errorClass: "model" }, undefined, NOW);
     expect(h.apply).toHaveBeenCalledOnce();
   });

@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { deckCards, decks, fillPassCards, fillPasses } from "../../db/schema";
+import { deckCards, decks, fillPassCards, fillPasses, type GuidedCut } from "../../db/schema";
 
 /** The transaction handle every caller here already holds. Taken as a parameter
  *  rather than reaching for `db`, because a pass must be recorded in the same
@@ -8,7 +8,7 @@ import { deckCards, decks, fillPassCards, fillPasses } from "../../db/schema";
  *  pass would leave auto rows the ledger cannot explain. */
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-export type FillPassKind = "seed" | "top_off";
+export type FillPassKind = "seed" | "guided" | "top_off";
 
 export interface FillPassRow {
   id: string;
@@ -16,6 +16,10 @@ export interface FillPassRow {
   ordinal: number;
   openSlots: number;
   createdAt: Date;
+  /** A top_off the create wrote (the residual, `best fits`) or one the player chose (B1). Null on a guided pass and on rows read without it. */
+  origin?: "create" | "player" | null;
+  /** A guided pass's strategy name, from its run (B4): its line says what it swapped toward. */
+  strategyLabel?: string | null;
 }
 
 export interface FillPassMember {
@@ -39,6 +43,9 @@ export interface FillPassSummary extends FillPassRow {
   kept: number;
   /** Cards the pass placed that are no longer in the deck at all. */
   removed: number;
+  /** The number a player top-off is named by (`1st top-off`): they number among themselves, so the create's
+      residual (`best fits`, ordinal 1 of the kind) does not make the player's first one the 2nd. The ordinal elsewhere. */
+  number: number;
   /** The live cards themselves, with the number of copies this pass still holds
       — which is not always the deck row's quantity, because a player can stack
       copies of their own on top of a basic the pass placed. The ledger needs the
@@ -77,8 +84,19 @@ export function summariseFillPasses(args: {
   // what `Undo these {n}` deletes. So the ties are broken all the way down: a
   // seed is older than any top-off, ordinals are monotonic within a kind, and
   // the id is the last resort, arbitrary but stable across reads.
-  const age = (p: FillPassRow) => (p.kind === "seed" ? 0 : 1);
-  const newestFirst = [...args.passes].sort((a, b) =>
+  // A guided pass lands after the create's two and before any Choose the last N, so it ranks between them on a tie.
+  const age = (p: FillPassRow) => (p.kind === "seed" ? 0 : p.kind === "guided" ? 1 : 2);
+  // A top-off with no origin was written by code older than migration 0311 after its backfill ran (the deploy window):
+  // read it as the backfill would have, the create's own when it shares its seed's transaction stamp.
+  const seedStamps = new Set(args.passes.filter((p) => p.kind === "seed").map((p) => p.createdAt.getTime()));
+  const passes = args.passes.map((p) => (p.kind === "top_off" && p.origin == null
+    ? { ...p, origin: seedStamps.has(p.createdAt.getTime()) ? "create" as const : "player" as const }
+    : p));
+  // A player top-off numbers among the player's own: its ordinal less the create's top-offs that came before it.
+  const numberOf = (p: FillPassRow) => (p.kind === "top_off" && p.origin === "player"
+    ? Math.max(1, p.ordinal - passes.filter((c) => c.kind === "top_off" && c.origin === "create" && c.ordinal < p.ordinal).length)
+    : p.ordinal);
+  const newestFirst = [...passes].sort((a, b) =>
     b.createdAt.getTime() - a.createdAt.getTime()
     || age(b) - age(a)
     || b.ordinal - a.ordinal
@@ -128,7 +146,7 @@ export function summariseFillPasses(args: {
     // A pass with nothing live still keeps its line (#477): the ledger states what it placed and
     // that none is still here, so the record stays whole. Only a pass with no membership at all
     // has nothing to state.
-    if (live + kept + removed > 0) summaries.set(pass.id, { ...pass, live, kept, removed, liveCards });
+    if (live + kept + removed > 0) summaries.set(pass.id, { ...pass, number: numberOf(pass), live, kept, removed, liveCards });
   }
 
   // Oldest first: the ledger is read top-down as the deck's history, so the
@@ -151,6 +169,11 @@ export function summariseFillPasses(args: {
 export async function recordFillPass(tx: Tx, args: {
   deckId: string;
   kind: FillPassKind;
+  /** Who placed it (B1): the create's seed and residual are 'create', Choose the last N is 'player'; a guided pass has none. */
+  origin: "create" | "player" | null;
+  /** A guided pass's strategy (B4) and the swaps it applied (B3), which its undo and Clear all auto put back. */
+  strategyLabel?: string | null;
+  cuts?: GuidedCut[] | null;
   openSlots: number;
   rows: { oracleId: string; quantity: number }[];
 }): Promise<string | null> {
@@ -167,7 +190,7 @@ export async function recordFillPass(tx: Tx, args: {
   const ordinal = highest + 1;
 
   const [pass] = await tx.insert(fillPasses)
-    .values({ deckId: args.deckId, kind: args.kind, ordinal, openSlots: args.openSlots })
+    .values({ deckId: args.deckId, kind: args.kind, ordinal, openSlots: args.openSlots, origin: args.origin, strategyLabel: args.strategyLabel ?? null, cuts: args.cuts ?? null })
     .returning({ id: fillPasses.id });
 
   // Deduplicated rather than left to `on conflict do nothing`, because the pass
@@ -194,6 +217,8 @@ export function fillPassesQuery(deckId: string, userId: string) {
     ordinal: fillPasses.ordinal,
     openSlots: fillPasses.openSlots,
     createdAt: fillPasses.createdAt,
+    origin: fillPasses.origin,
+    strategyLabel: fillPasses.strategyLabel,
   }).from(fillPasses)
     .innerJoin(decks, eq(decks.id, fillPasses.deckId))
     .where(and(eq(fillPasses.deckId, deckId), eq(decks.userId, userId)))
@@ -226,7 +251,7 @@ export async function readFillPasses(deckId: string, userId: string): Promise<Fi
   ]);
 
   return summariseFillPasses({
-    passes: passes.map((p) => ({ ...p, kind: p.kind as FillPassKind })),
+    passes: passes.map((p) => ({ ...p, kind: p.kind as FillPassKind, origin: p.origin as FillPassRow["origin"] })),
     members,
     deckCards: rows,
   });

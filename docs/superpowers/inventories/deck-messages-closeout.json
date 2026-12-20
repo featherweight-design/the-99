@@ -256,7 +256,7 @@
     },
     {
       "id": "3-sheet-seed",
-      "label": "/decks/[id], Show these N on the seed: eyebrow The seed",
+      "label": "/decks/[id], Show these N on the seed: eyebrow Foundation",
       "view": "src/components/decks/pass-sheet.tsx",
       "steps": [
         {
@@ -270,7 +270,7 @@
         },
         {
           "clickRole": "button",
-          "name": "from the seed$"
+          "name": "from foundation$"
         },
         {
           "wait": "[role=dialog][aria-modal=true]",

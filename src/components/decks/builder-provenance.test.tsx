@@ -80,6 +80,7 @@ function makePass(id: string, ordinal: number, oracleIds: string[]): FillPassSum
   return {
     id,
     kind: "top_off",
+    number: ordinal,
     ordinal,
     createdAt: new Date("2026-01-01"),
     live: oracleIds.length,
@@ -146,8 +147,8 @@ describe("BuilderShell — the pass sheet (deck messages PR 3)", () => {
     await show("2", "1", "3");
     const dialog = sheet();
     expect(dialog).toHaveAccessibleName(ledger.sheetTitle(2));
-    expect(within(dialog).getByText(ledger.sheetLabel({ kind: "top_off", ordinal: 1 }))).toBeInTheDocument();
-    expect(within(dialog).getByText(/you chose them from the last 5/)).toBeInTheDocument();
+    expect(within(dialog).getByText(ledger.sheetLabel({ kind: "top_off", number: 1 }))).toBeInTheDocument();
+    expect(within(dialog).getByText(/you chose them from the last 5/i)).toBeInTheDocument();
     // `DecklistRow` itself: the row's own remove press, named as in the list.
     expect(within(dialog).getByRole("button", { name: addPanelCopy.row.removeAria("Card 0") })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: addPanelCopy.row.removeAria("Card 1") })).toBeInTheDocument();
@@ -176,7 +177,7 @@ describe("BuilderShell — the pass sheet (deck messages PR 3)", () => {
     await act(async () => {
       fireEvent.click(within(sheet()).getByText("Card 0").closest("button")!);
     });
-    const label = ledger.sheetLabel({ kind: "top_off", ordinal: 1 });
+    const label = ledger.sheetLabel({ kind: "top_off", number: 1 });
     expect(await screen.findByTestId("card-modal-back-mobile")).toHaveAccessibleName(cardSheetCopy.back.a11y(label));
   });
 
