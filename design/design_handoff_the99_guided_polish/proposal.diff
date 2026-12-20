@@ -1,0 +1,600 @@
+diff --git a/src/components/decks/guided/guided-run-view.tsx b/src/components/decks/guided/guided-run-view.tsx
+index 89d07dbf..80f18b37 100644
+--- a/src/components/decks/guided/guided-run-view.tsx
++++ b/src/components/decks/guided/guided-run-view.tsx
+@@ -19,6 +19,9 @@ import { useAiSweepRef } from "../../ui/use-ai-sweep";
+ import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
+ import { PendingReporter } from "../../shell/pending-reporter";
+ import { StrategyIcon } from "../strategy-icon";
++import { GamePlan } from "../synopsis-stages";
++import type { FindingArt } from "../receipt-modal";
++import type { CheckedSynopsis } from "../../../lib/synopsis/types";
+ import { useClock } from "../precons/upgrade/wait-view";
+ import type { GuidedRun } from "./use-guided-run";
+ import { directionShown } from "../../../lib/guided/sheet";
+@@ -152,12 +155,70 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
+ }
+ const SUB = "font-mono text-[12px] font-normal text-[color:var(--fg-body)]";
+ 
+-function ResultView({ run }: { run: GuidedState }) {
++const KICK = "font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]";
++type BuiltPart = { kind: "foundation" | "best" | "guided" | "open"; n: number; buy: number };
++type RunPlan = { stages: string[]; cards: Record<string, { oracleId: string; name: string; imageUri: string | null }> };
++/** The bar's ink per source, quiet to loud: what the build added for the strategy is the accent. Open slots are a dashed gap. */
++const PART_INK: Record<BuiltPart["kind"], string> = { foundation: "var(--border-strong)", best: "var(--fg-faint)", guided: "var(--accent)", open: "transparent" };
++
++/** Where the ready deck's 99 came from: one bar split by source, then a row per source with its swatch, figure and line. */
++function Built({ parts, strategy }: { parts: BuiltPart[]; strategy: string }) {
++  const b = copy.result.built;
++  const total = parts.reduce((n, p) => n + p.n, 0);
++  const head = (p: BuiltPart) => p.kind === "foundation" ? b.foundation(p.n) : p.kind === "best" ? b.best(p.n) : p.kind === "guided" ? b.guided(p.n, strategy) : b.open(p.n);
++  const line = (p: BuiltPart) => (p.kind === "foundation" ? b.foundationLine : p.kind === "best" ? b.bestLine : p.kind === "guided" ? b.guidedLine : b.openLine) + (p.buy > 0 ? b.buy(p.buy) : "");
++  return (
++    <section className="flex flex-col gap-[10px] rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px] md:p-[16px]">
++      <div className="flex items-baseline justify-between gap-[12px]">
++        <span className={KICK}>{b.label}</span>
++        <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{b.total(total)}</span>
++      </div>
++      <div aria-hidden className="flex h-[10px] w-full gap-[2px] overflow-hidden rounded-full">
++        {parts.map((p) => (
++          <span key={p.kind} className="h-full first:rounded-l-full last:rounded-r-full" style={{ flex: `${p.n} 1 0`, background: PART_INK[p.kind], ...(p.kind === "open" ? { outline: "1px dashed var(--border-strong)", outlineOffset: "-1px" } : {}) }} />
++        ))}
++      </div>
++      <ul className="m-0 grid list-none grid-cols-1 gap-[10px] p-0 md:grid-cols-3 md:gap-[14px]">
++        {parts.map((p) => (
++          <li key={p.kind} className="grid grid-cols-[10px_minmax(0,1fr)] items-start gap-x-[10px] gap-y-[2px]">
++            <span aria-hidden className="mt-[5px] h-[10px] w-[10px] rounded-[3px]" style={{ background: PART_INK[p.kind], ...(p.kind === "open" ? { outline: "1px dashed var(--border-strong)", outlineOffset: "-1px" } : {}) }} />
++            <span className="text-[13.5px] font-semibold leading-[1.35] text-[color:var(--fg)]">{head(p)}</span>
++            <span className="col-start-2 font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-muted)]">{line(p)}</span>
++          </li>
++        ))}
++      </ul>
++    </section>
++  );
++}
++
++/** How the deck plays (Hugh 2026-12-20: the deck's name, not the strategy's): the Overview's own Game plan (three stages, each led by its card), drawn from the run's plan. */
++function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: string; strategyKey: string }) {
++  const art: FindingArt = new Map(Object.values(plan.cards).map((c) => [c.oracleId, { name: c.name, imageUri: c.imageUri }]));
++  const content = { primer: { strategy: plan.stages }, cards: plan.cards, alternate: null, backup: null } as unknown as CheckedSynopsis;
++  const text = (t: string) => t.replace(/\[\[([^\[\]]+)\]\]/g, "$1");
++  return (
++    <section className="flex flex-col gap-[12px]">
++      <div className="flex items-center gap-[10px]">
++        <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]"><StrategyIcon strategy={strategyKey as StrategyKey} size={18} /></span>
++        <span className="flex min-w-0 flex-col gap-[2px]">
++          <span className="font-sans text-[15px] font-semibold text-[color:var(--fg)]">{copy.result.plays(deckName)}</span>
++          <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.result.playsLine}</span>
++        </span>
++      </div>
++      <GamePlan content={content} art={art} text={text} basedOn={() => null} alternateBasedOn={null} />
++    </section>
++  );
++}
++
++function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
+   const p = runPicks(run);
+   const short = run.state === "short";
+   const buy = run.buyTotalCents ? dollars(run.buyTotalCents) : null;
+   const words = wordsOf(run);
+   const h = run.heldBuys;
++  // R1 2026-12-20 (eng: `built` from the deck's fill passes, `plan` a new field on the run's own reply, no extra call).
++  const built = (run as GuidedState & { built?: BuiltPart[] }).built ?? null;
++  const plan = (run as GuidedState & { plan?: RunPlan }).plan ?? null;
+   const held = !h || h.decks.length === 0 ? null : h.decks.length === 1 ? copy.result.heldIn(h.count, h.decks[0]) : copy.result.heldAcross(h.count, h.decks.length);
+   return (
+     <div className="flex flex-col gap-[16px]">
+@@ -171,6 +232,8 @@ function ResultView({ run }: { run: GuidedState }) {
+       {/* Held copies L3 (H6): the run's buys that another deck holds, named. Under the facts, above the short line. */}
+       {held && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{held}</p>}
+       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
++      {built && <Built parts={built} strategy={run.strategyLabel} />}
++      {plan && <Plays plan={plan} deckName={deckName} strategyKey={run.strategyKey} />}
+     </div>
+   );
+ }
+@@ -211,7 +274,7 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
+           <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
+             {stage === "wait" && <WaitView run={run} />}
+             {stage === "failed" && <FailedView run={run} deckName={deckName} />}
+-            {stage === "result" && <ResultView run={run} />}
++            {stage === "result" && <ResultView run={run} deckName={deckName} />}
+           </div>
+         </div>
+         {heldLine && (
+diff --git a/src/components/decks/guided/guided-sheet.tsx b/src/components/decks/guided/guided-sheet.tsx
+index dd944b3d..b5e1c89a 100644
+--- a/src/components/decks/guided/guided-sheet.tsx
++++ b/src/components/decks/guided/guided-sheet.tsx
+@@ -21,6 +21,8 @@ import { useTaggedField } from "../../cards/use-tagged-field";
+ import { InfoTip } from "../../ui/info-tip";
+ import { BRACKET_TARGETS, type BracketTarget } from "../../../lib/precons/upgrade/targets";
+ import { CreditsText } from "../../ui/credits-text";
++import { waiting } from "../../ui/pending-mark";
++import { SteadyLabel } from "../../ui/steady-label";
+ import { useSheetDrag } from "../../ui/sheet-drag";
+ import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
+ import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
+@@ -32,11 +34,11 @@ import { ACCENT_PRESS, FOOT, FOOT_LINE, GHOST_PRESS } from "./guided-run-view";
+ const copy = guidedBuildCopy.sheet;
+ const OPTION = "flex w-full cursor-pointer gap-[12px] rounded-[10px] border border-solid p-[12px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] ";
+ const ON = "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]";
+-const OFF = "border-[color:var(--border)] bg-[color:var(--surface)]";
++const OFF = "border-[color:var(--border-strong)] bg-[color:var(--surface)]";
+ 
+ function Radio({ on }: { on: boolean }) {
+   return (
+-    <span aria-hidden className="mt-[2px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)]" style={on ? { borderColor: "var(--accent)" } : undefined}>
++    <span aria-hidden className="mt-[2px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border-[1.5px] border-solid border-[color:var(--fg-faint)]" style={on ? { borderColor: "var(--accent)" } : undefined}>
+       {on && <span className="h-[10px] w-[10px] rounded-full" style={{ background: "var(--accent)" }} />}
+     </span>
+   );
+@@ -308,7 +310,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+                       onChange={(e) => set({ budgetText: e.target.value })}
+                       aria-invalid={picks.budgetText !== "" && !stepDone(picks, "cards")}
+                       aria-describedby="guided-budget-error"
+-                      className="h-[44px] w-full max-w-[200px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[12px] font-mono text-[16px] [@media(pointer:fine)]:text-[14px] text-[color:var(--fg)] md:h-[40px]"
++                      className="h-[44px] w-full rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[12px] font-mono text-[16px] [@media(pointer:fine)]:text-[14px] text-[color:var(--fg)] md:h-[40px]"
+                     />
+                     <span id="guided-budget-error" role="status" className="font-mono text-[11px]" style={{ color: "var(--warning)" }}>
+                       {picks.budgetText !== "" && !stepDone(picks, "cards") ? copy.cards.budgetError : ""}
+@@ -332,8 +334,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+         <div className={FOOT}>
+           <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
+             {last ? (
+-              <button type="button" disabled={out === null || pending} aria-busy={pending || undefined} onClick={() => out && onConfirm(out)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
+-                {copy.confirm.press(chosen?.label ?? "")}
++              <button type="button" disabled={out === null} {...waiting(pending)} onClick={() => !pending && out && onConfirm(out)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
++                <SteadyLabel hold={[copy.confirm.press(chosen?.label ?? ""), copy.confirm.pressing]}>{pending ? copy.confirm.pressing : copy.confirm.press(chosen?.label ?? "")}</SteadyLabel>
+               </button>
+             ) : (
+               <button type="button" disabled={!stepDone(picks, step)} onClick={() => setStep(SHEET_STEPS[idx + 1])} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{nextLabel}</button>
+diff --git a/src/components/decks/pass-sheet.tsx b/src/components/decks/pass-sheet.tsx
+index 61aa9d2a..e0624fa8 100644
+--- a/src/components/decks/pass-sheet.tsx
++++ b/src/components/decks/pass-sheet.tsx
+@@ -105,7 +105,7 @@ function OnePassSheet({
+       eyebrow={label}
+       backKind={cardSheetCopy.back.kinds.topOff}
+       title={ledger.sheetTitle(count)}
+-      lead={lineSentence(shown, passBuyCount(shown, cards))}
++      lead={lineSentence(shown, passBuyCount(shown, cards), false, false)}
+       closeLabel={ledger.sheetCloseAria(label)}
+       onClose={onClose}
+       // The seed has no Undo in the ledger either, so its sheet offers Done only, and says how it IS reversed in
+diff --git a/src/components/decks/precons/upgrade/pick-steps.tsx b/src/components/decks/precons/upgrade/pick-steps.tsx
+index c5cc7b76..71f60e97 100644
+--- a/src/components/decks/precons/upgrade/pick-steps.tsx
++++ b/src/components/decks/precons/upgrade/pick-steps.tsx
+@@ -31,7 +31,7 @@ const OPTION = "flex w-full cursor-pointer gap-[12px] rounded-[10px] border bord
+ 
+ function Radio({ on, ink }: { on: boolean; ink?: string }) {
+   return (
+-    <span aria-hidden className="mt-[2px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)]" style={on ? { borderColor: ink ?? "var(--accent)" } : undefined}>
++    <span aria-hidden className="mt-[2px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border-[1.5px] border-solid border-[color:var(--fg-faint)]" style={on ? { borderColor: ink ?? "var(--accent)" } : undefined}>
+       {on && <span className="h-[10px] w-[10px] rounded-full" style={{ background: ink ?? "var(--accent)" }} />}
+     </span>
+   );
+@@ -53,7 +53,7 @@ export function CommanderStep({ options, art, picked, onPick }: { options: Offer
+               role="radio"
+               aria-checked={on}
+               onClick={() => onPick(o.key)}
+-              className={`${OPTION}md:flex-1 ${on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border)] bg-[color:var(--surface)]"}`}
++              className={`${OPTION}md:flex-1 ${on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border-strong)] bg-[color:var(--surface)]"}`}
+             >
+               {uri ? (
+                 // eslint-disable-next-line @next/next/no-img-element
+@@ -97,7 +97,7 @@ export function BracketStep({ boxBracket, picked, onPick }: { boxBracket: number
+               aria-checked={on}
+               onClick={() => onPick(b)}
+               data-bracket={b}
+-              className={`grid min-h-[44px] cursor-pointer gap-[7px] rounded-[8px] border border-solid px-[11px] py-[10px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:grid-cols-[186px_1fr] md:items-center md:gap-[14px] md:px-[12px] ${on ? "" : "border-[color:var(--border)]"}`}
++              className={`grid min-h-[44px] cursor-pointer gap-[7px] rounded-[8px] border border-solid px-[11px] py-[10px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:grid-cols-[186px_1fr] md:items-center md:gap-[14px] md:px-[12px] ${on ? "" : "border-[color:var(--border-strong)]"}`}
+               // The rung takes its rank's ink (`--bracket-N`, a runtime pick of one of three), and has no hover state to kill.
+               // eslint-disable-next-line no-restricted-syntax -- background and border follow the picked rank's ink; genuinely dynamic
+               style={on ? { background: `color-mix(in oklab, ${ink} 12%, var(--surface))`, borderColor: ink } : undefined}
+@@ -140,7 +140,7 @@ export function StrategyStep({ lead, bracket, options, art, picked, onPick }: {
+               role="radio"
+               aria-checked={on}
+               onClick={() => onPick(s.key)}
+-              className={`${OPTION}flex-col ${on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border)] bg-[color:var(--surface)]"}`}
++              className={`${OPTION}flex-col ${on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border-strong)] bg-[color:var(--surface)]"}`}
+             >
+               <span className="flex items-start gap-[10px]">
+                 <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]">
+diff --git a/src/components/decks/provenance-line.test.tsx b/src/components/decks/provenance-line.test.tsx
+index 93c04d3c..afa7aa27 100644
+--- a/src/components/decks/provenance-line.test.tsx
++++ b/src/components/decks/provenance-line.test.tsx
+@@ -114,7 +114,7 @@ describe("ProvenanceLedger", () => {
+       [makeCard("a", { auto: true, owned: false }), makeCard("b", { auto: true })],
+       [makePass("p1", { oracleIds: ["a", "b"], openSlots: 5 })],
+     );
+-    expect(sentences()).toContain(`${ledger.lead("2", "2")}: ${ledger.passLine("5", "1")}`);
++    expect(sentences()).toContain(`${ledger.lead("2")}: ${ledger.passLine("5", "1")}`);
+   });
+ 
+   it("counts copies, not cards, in a stacked pass's buy figure", () => {
+@@ -128,7 +128,7 @@ describe("ProvenanceLedger", () => {
+         liveCards: [{ oracleId: "a", quantity: 4 }],
+       })],
+     );
+-    expect(sentences()).toContain(`${ledger.lead("4", "4")}: ${ledger.passLine("5", "4")}`);
++    expect(sentences()).toContain(`${ledger.lead("4")}: ${ledger.passLine("5", "4")}`);
+   });
+ 
+   it("drops the buy clause when the pass bought nothing", () => {
+@@ -136,17 +136,17 @@ describe("ProvenanceLedger", () => {
+       [makeCard("a", { auto: true }), makeCard("b", { auto: true })],
+       [makePass("p1", { oracleIds: ["a", "b"], openSlots: 5 })],
+     );
+-    expect(sentences()).toContain(`${ledger.lead("2", "2")}: ${ledger.passLineNoBuy("5")}`);
++    expect(sentences()).toContain(`${ledger.lead("2")}: ${ledger.passLineNoBuy("5")}`);
+   });
+ 
+-  it("states the recount instead of the base sentence once cards have moved", () => {
++  it("counts down to the cards still here once cards have moved, with no recount clause", () => {
+     mount(
+       [makeCard("a", { auto: true })],
+       [makePass("p1", { oracleIds: ["a"], live: 1, kept: 1, removed: 1 })],
+     );
+-    // Two figures: 3 placed, 1 still here, then the quiet clause in place of the description.
+-    expect(sentences()).toContain(`${ledger.lead("3", "1")} · ${ledger.passRecountedBoth("1", "1")}`);
+-    expect(sentences().join(" ")).not.toContain("you chose them from the last");
++    // One figure: the 1 still here, then the pass's own sentence (R1b: no "removed since" recount).
++    expect(sentences().some((s) => s.startsWith(`${ledger.lead("1")}: `))).toBe(true);
++    expect(sentences().join(" ")).not.toContain(ledger.passRecountedBoth("1", "1"));
+   });
+ 
+   it("states a fully undone pass as a quiet line with no Show and no Undo", () => {
+diff --git a/src/components/decks/provenance-line.tsx b/src/components/decks/provenance-line.tsx
+index 7eea405e..3b201771 100644
+--- a/src/components/decks/provenance-line.tsx
++++ b/src/components/decks/provenance-line.tsx
+@@ -26,10 +26,11 @@ const ledger = topOffCopy.ledger;
+ /** The pass's name in the ledger and in an undo's accessible name. Lives here rather than in
+  *  `fill-passes.ts` because that module reaches for the database, and every consumer of this label is
+  *  a client component. */
+-export function fillPassLabel(pass: Pick<FillPassSummary, "kind" | "ordinal">): string {
++export function fillPassLabel(pass: Pick<FillPassSummary, "kind" | "ordinal" | "origin">): string {
+   return pass.kind === "seed"
+     ? ledger.seedLabel
+-    : ledger.passLabel(String(pass.ordinal));
++    : pass.kind === "guided" ? ledger.guidedLabel
++    : pass.origin === "create" ? ledger.bestFitsLabel : ledger.passLabel(String(pass.ordinal));
+ }
+ 
+ /** Copies this pass still holds that the player does not own. Every `buy` figure in this ledger is a
+@@ -269,7 +270,7 @@ function LedgerLine({
+           in three rows. One DOM, one set of controls, one tab order. */}
+       <div className="flex items-baseline gap-[8px] md:contents">
+         <span
+-          className="flex-none md:w-[66px] font-mono text-[9.5px] tracking-[0.1em] uppercase whitespace-nowrap"
++          className="flex-none md:w-[84px] font-mono text-[9.5px] tracking-[0.1em] uppercase whitespace-nowrap"
+           style={{ color: gone ? "var(--fg-locked)" : newest ? "var(--accent-text)" : "var(--fg-faint)" }}
+         >
+           {label}
+@@ -374,11 +375,13 @@ export function passEnded(p: Pick<FillPassSummary, "live" | "kept">): "undone" |
+  * joining it: quoting a buy figure for cards that have since left would state a cost that is gone.
+  * The undo and Show beside the line count survivors, because that is what they act on.
+  */
+-export function lineSentence(pass: FillPassSummary, buy: number, gone = false) {
++export function lineSentence(pass: FillPassSummary, buy: number, gone = false, counted = true) {
+   const placed = String(pass.live + pass.kept + pass.removed);
+   const here = pass.live === 0 ? null : String(pass.live);
+-  const lead = here === null ? ledger.leadNone(placed) : ledger.lead(placed, here);
++  const lead = here === null ? ledger.leadNone(placed) : ledger.lead(here);
+   const quiet = quietText(pass);
++  // The pass sheet's title already states the count, so its lead is the description alone, capitalized.
++  if (!counted && quiet == null) { const t = baseText(pass, buy); return <>{t[0]!.toUpperCase() + t.slice(1)}</>; }
+   return (
+     <>
+       <span className="font-semibold" style={{ color: gone ? "var(--fg-muted)" : "var(--fg)" }}>{lead}</span>
+@@ -393,13 +396,10 @@ export function lineSentence(pass: FillPassSummary, buy: number, gone = false) {
+ 
+ /** The quiet clause after the `·`, or null for an untouched line (which takes the description). */
+ function quietText(pass: FillPassSummary): string | null {
+-  if (pass.kept > 0 && pass.removed > 0)
+-    return ledger.passRecountedBoth(String(pass.kept), String(pass.removed));
++  // R2 (Hugh, 2026-12-20): a card leaving only counts the line down. The quiet clause is for a line with nothing left.
+   const ended = passEnded(pass);
+   if (ended === "kept") return ledger.passAllKept(String(pass.kept));
+   if (ended === "undone") return ledger.passUndone;
+-  if (pass.kept > 0) return ledger.passRecountedKept(String(pass.kept));
+-  if (pass.removed > 0) return ledger.passRecounted(String(pass.removed));
+   return null;
+ }
+ 
+@@ -407,6 +407,13 @@ function baseText(pass: FillPassSummary, buy: number): string {
+   if (pass.kind === "seed") {
+     return buy > 0 ? ledger.seedLine(String(buy)) : ledger.seedLineNoBuy;
+   }
++  if (pass.kind === "top_off" && pass.origin === "create") {
++    return buy > 0 ? ledger.bestFitsLine(String(buy)) : ledger.bestFitsLineNoBuy;
++  }
++  if (pass.kind === "guided") {
++    const s = pass.strategyLabel ?? "";
++    return buy > 0 ? ledger.guidedLine(s, String(buy)) : ledger.guidedLineNoBuy(s);
++  }
+   const slots = String(pass.openSlots);
+   return buy > 0 ? ledger.passLine(slots, String(buy)) : ledger.passLineNoBuy(slots);
+ }
+diff --git a/src/components/decks/strategy-icon.tsx b/src/components/decks/strategy-icon.tsx
+index c2f706fd..83bc110a 100644
+--- a/src/components/decks/strategy-icon.tsx
++++ b/src/components/decks/strategy-icon.tsx
+@@ -9,7 +9,17 @@ import type { LabelTheme } from "@/lib/labels/types";
+ import type { FixedAxis } from "@/lib/strategy/axes";
+ import type { StrategyKey } from "@/lib/strategy/score";
+ 
+-type Glyph = LabelTheme | JudgedTheme | FixedAxis | "typal" | "fallback";
++type Glyph = LabelTheme | JudgedTheme | FixedAxis | "typal" | "graveyard" | "fallback";
++
++/**
++ * The guided build and precon Upgrade offer EDHREC theme slugs (`upgrade/detect.ts`), not ring keys: each draws the ring glyph
++ * that reads the same, so no offered strategy falls to the dashed fallback. A slug that is a creature type (`elves`) draws the spears.
++ */
++const SLUG_GLYPHS: Record<string, Glyph> = {
++  graveyard: "graveyard", reanimator: "recursion", sacrifice: "sacOutlet", flying: "evasion",
++  "1-1-counters": "counters", "-1-1-counters": "minusCounters", ramp: "bigMana", lands: "landfall",
++  equipment: "voltron", auras: "enchantments", wheels: "draw", group: "groupHug",
++};
+ 
+ /** The spears every creature type is drawn with, and the `tribal` theme a creature type replaces. */
+ const SPEARS = <path d="M7 4l-2.5 15M12 3v17M17 4l2.5 15" />;
+@@ -40,6 +50,8 @@ export const STRATEGY_GLYPHS: Record<Glyph, ReactNode> = {
+   lifegain: (<><path d="M12 20s-7.5-4.5-7.5-10A4 4 0 0 1 12 7.5 4 4 0 0 1 19.5 10c0 5.5-7.5 10-7.5 10z" /><path d="M12 9.5v5M9.5 12h5" /></>),
+   drain: (<><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" /><path d="M9.5 14.5h5" /></>),
+   landfall: <path d="M2.5 19l6.5-11 4 6.5 3-4.5 5.5 9z" />,
++  // The graveyard strategy: graveyardHate's stone without its strike, two lines cut in it.
++  graveyard: (<><path d="M7 20V9.5a5 5 0 0 1 10 0V20" /><path d="M4 20h16" /><path d="M10 11.5h4M10 15h4" /></>),
+   graveyardHate: (<><path d="M7 20V9.5a5 5 0 0 1 10 0V20" /><path d="M4 20h16" /><path d="M4 4l16 16" /></>),
+   discard: (<><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9.5 9.5l5 5M14.5 9.5l-5 5" /></>),
+   stax: (<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>),
+@@ -82,7 +94,11 @@ export const STRATEGY_GLYPHS: Record<Glyph, ReactNode> = {
+ /** The glyph a strategy draws: a creature type shares the spears. */
+ export function glyphOf(key: StrategyKey): Glyph {
+   if (key.startsWith("typal:")) return "typal";
+-  return key in STRATEGY_GLYPHS ? (key as Glyph) : "fallback";
++  if (key in SLUG_GLYPHS) return SLUG_GLYPHS[key]!;
++  if (key in STRATEGY_GLYPHS) return key as Glyph;
++  // Every theme slug `detect.ts` reads is matched above, so a bare word left over is its tribal slug (`elves`).
++  if (/^[a-z]{4,}$/.test(key)) return "typal";
++  return "fallback";
+ }
+ 
+ export function StrategyIcon({ strategy, size = 16, className }: { strategy: StrategyKey; size?: number; className?: string }) {
+diff --git a/src/components/decks/todo-foot.tsx b/src/components/decks/todo-foot.tsx
+index 795cb3b8..45c2008e 100644
+--- a/src/components/decks/todo-foot.tsx
++++ b/src/components/decks/todo-foot.tsx
+@@ -10,7 +10,7 @@
+ // The version segment is where a commit or a discard lands focus, which `PendingBanner` did before
+ // the foot replaced it.
+ 
+-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
++import { Fragment, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+ import { availabilityCopy } from "../../lib/copy/availability";
+ import { combosCloseCopy } from "../../lib/copy/combos-close";
+ import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
+@@ -72,6 +72,7 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
+   const zone = useZone();
+   const [open, setOpen] = useState(false);
+   const ids = useId();
++  const rowRef = useLineStartDots();
+   // A segment that leaves while open (the last auto card kept) takes its disclosure with it, so it
+   // does not come back open. Adjusted during render, so the stale panel never paints.
+   if (open && !facts.provenance) setOpen(false);
+@@ -97,7 +98,7 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
+         d && open ? "text-[color:var(--fg)]" : "text-[color:var(--fg-body)]"
+       }`}
+     >
+-      <span className="[border-bottom:1px_dotted_var(--fg-faint)]">
++      <span className="inline-flex items-center [border-bottom:1px_dotted_var(--fg-faint)]">
+         <span>{label}</span>
+         {/* The card's foot sets the glyph in the label's ink (`.ft`); the quiet strip in R1's smaller,
+             fainter caret (`.sl .ds .car`). */}
+@@ -143,17 +144,20 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
+   return (
+     <>
+       <div
++        ref={rowRef}
+         data-todo-foot
+-        className={`flex flex-wrap items-start gap-x-[5px] ${ground} ${pad} ${
++        className={`flex flex-wrap items-center gap-x-[5px] ${ground} ${pad} ${
+           quiet ? "" : "[border-top:1px_solid_var(--border)]"
+         } font-mono text-[11px] leading-[1.7] text-[color:var(--fg-faint)]`}
+       >
+         {/* Each segment after the first carries its own leading `·`, joined to it by a no-break space, and never
+-            breaks inside (Small items 7, addendum 7, `Dates.dc.html`): a wrap starts the next line with `· 2 proxies`
+-            rather than leaving the dot dangling at the end of the line before. The 5px before the dot is the row's
++            breaks inside (Small items 7, addendum 7, `Dates.dc.html`), and a segment that wraps drops its dot (R1b,
++            `useLineStartDots`), so no line starts or ends with one. The 5px before the dot is the row's
+             column gap, which a wrapped line does not draw at its start. */}
+         {segments.map((s, i) => (
+-          <span key={s.key} data-foot-segment className="flex items-start whitespace-nowrap">
++          <Fragment key={s.key}>
++          {i > 0 && <span aria-hidden data-foot-break className="h-0 basis-full" style={{ display: "none" }} />}
++          <span data-foot-segment className="flex items-center whitespace-nowrap">
+             {i > 0 && (
+               <span aria-hidden data-foot-separator className={`${cell} text-[color:var(--fg-locked)]`}>
+                 {`${copy.footSeparator}\u00a0`}
+@@ -161,6 +165,7 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
+             )}
+             {s.node}
+           </span>
++          </Fragment>
+         ))}
+       </div>
+       {/* The ledger panel stays MOUNTED while closed, `hidden` (out of the accessibility tree and the tab
+@@ -176,6 +181,45 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
+   );
+ }
+ 
++/**
++ * R1b (Hugh, 2026-12-20): a segment that wraps to a new line drops its leading `·`; the dot only ever sits between two
++ * items on the same line. Measured after layout and on every resize: every dot is shown, the segments' tops are read,
++ * and a dot whose segment starts lower than the one before it is hidden. Showing all first keeps the answer stable.
++ */
++function useLineStartDots() {
++  const ref = useRef<HTMLDivElement>(null);
++  useLayoutEffect(() => {
++    const row = ref.current;
++    if (!row) return;
++    const place = () => {
++      const segs = [...row.querySelectorAll<HTMLElement>("[data-foot-segment]")];
++      const dots = segs.map((s) => s.querySelector<HTMLElement>("[data-foot-separator]"));
++      const breaks = segs.map((s) => s.previousElementSibling as HTMLElement | null);
++      dots.forEach((d) => { if (d) d.style.display = ""; });
++      breaks.forEach((b) => { if (b?.dataset.footBreak !== undefined) b.style.display = "none"; });
++      // In order, since each change moves the segments after it: a segment its dot pushes to a new
++      // line drops the dot; if it would then fit back on the line above, a zero-height break keeps
++      // it below, so the dot never decides the wrap and no line starts with one.
++      // Segments differ in height (a glyph, a press's padding) and sit centred, so a line is read off
++      // each segment's middle, not its top.
++      const mid = (el: HTMLElement) => el.offsetTop + el.offsetHeight / 2;
++      const below = (i: number) => mid(segs[i]) > mid(segs[i - 1]) + 4;
++      for (let i = 1; i < segs.length; i++) {
++        const d = dots[i];
++        if (!d || !below(i)) continue;
++        d.style.display = "none";
++        const b = breaks[i];
++        if (!below(i) && b?.dataset.footBreak !== undefined) b.style.display = "";
++      }
++    };
++    place();
++    const ro = new ResizeObserver(place);
++    ro.observe(row);
++    return () => ro.disconnect();
++  });
++  return ref;
++}
++
+ /**
+  * `∞ 5 combos one piece away ›` (combos close, call 1; `Deck-Page.dc.html` `.sl .cbs`): the glyph at
+  * 13px in `--fact` with its glow, the words in body ink, a faint caret, one dotted rule under all
+diff --git a/src/lib/copy/guided-build.ts b/src/lib/copy/guided-build.ts
+index 94e19a6d..2d34fa7d 100644
+--- a/src/lib/copy/guided-build.ts
++++ b/src/lib/copy/guided-build.ts
+@@ -77,10 +77,10 @@ export const guidedBuildCopy = {
+     },
+     cards: {
+       q: "Which cards can it use?",
+-      sub: "The fill and the sharpening both follow this.",
+-      own: { name: "Only cards I own", line: "Takes only cards with a copy free, and finishes with basics." },
+-      buy: { name: "Buy some cards", line: "Adds cards you don’t own, each under $12. They land in Shopping." },
+-      budget: { name: "Buy within a budget", line: "Adds cards you don’t own, up to the total you set. They land in Shopping." },
++      sub: "All three start from your cards. A card already in another deck counts as a buy.",
++      own: { name: "Only cards I own", line: "Buys nothing. Basics fill what your cards can’t." },
++      buy: { name: "Buy some cards", line: "Buys what’s missing, up to $12 a card. They land in Shopping." },
++      budget: { name: "Buy within a budget", line: "Buys what’s missing, up to $12 a card and a total you set. They land in Shopping." },
+       budgetLabel: "Budget in dollars",
+       budgetError: "Enter a whole-dollar budget from $1 to $5,000.",
+       keeps: "It keeps",
+@@ -94,7 +94,7 @@ export const guidedBuildCopy = {
+     },
+     next: { bracket: "Next · Bracket", cards: "Next · Cards" },
+     back: "Back",
+-    confirm: { press: (strategyName: string) => `Build toward ${strategyName}`, line: "Uses 2 credits, held until the run is done." },
++    confirm: { press: (strategyName: string) => `Build toward ${strategyName}`, pressing: "Building…", line: "Uses 2 credits, held until the run is done." },
+   },
+   /** The run's window (R1 to R5): the title, the picks line, the wait, the result and the failed run. */
+   run: {
+@@ -137,6 +137,22 @@ export const guidedBuildCopy = {
+       ? `No cards could be sharpened at bracket ${bracket}, so both credits are back.`
+       : `Only ${cardCount} ${cardCount === 1 ? "card" : "cards"} could be sharpened at bracket ${bracket}, so both credits are back. ${cardCount === 1 ? "It is" : `The ${cardCount} are`} in the deck.`),
+       open: (deck: string) => `Open ${deck}`,
++      /** R1b 2026-12-20: the overview before the deck. Where its 99 came from (the ledger's passes, same names), then the plan. */
++      built: {
++        label: "How it was built",
++        total: (n: number) => `${n} cards`,
++        foundation: (n: number) => `${n} for the roles and the mana base`,
++        foundationLine: "Foundation · from your cards first",
++        best: (n: number) => `${n} best fits for the commander`,
++        bestLine: "Best fits · what EDHREC decks play most",
++        guided: (n: number, strategy: string) => `${n} swapped in toward ${strategy}`,
++        guidedLine: "Guided · picked by this build",
++        open: (n: number) => `${n} ${n === 1 ? "slot" : "slots"} still open`,
++        openLine: "Choose them on the deck",
++        buy: (n: number) => ` · ${n} to buy`,
++      },
++      plays: (deckName: string) => `How ${deckName} plays`,
++      playsLine: "The game plan this build aimed at. Analyze the deck for the full Overview.",
+       /** Held copies L3 (H6): the run's buys that another deck holds, named. */
+       heldIn: (cardCount: number, deck: string) => (cardCount === 1
+         ? `1 card to buy is in ${deck}. Pull it from the deck instead.`
+diff --git a/src/lib/copy/top-off.ts b/src/lib/copy/top-off.ts
+index 3e4fb78b..dbf8c56b 100644
+--- a/src/lib/copy/top-off.ts
++++ b/src/lib/copy/top-off.ts
+@@ -329,19 +329,29 @@ export const topOffCopy = {
+      *
+      *  An ordinal WORD, not a bare numeral after the noun: 'top-off 1' sat beside
+      *  '50 cards you chose…' and read as a count of one (Hugh, 2026-09-28). */
+-    seedLabel: 'the seed',
++    /** R1b (Hugh, 2026-12-20): the create writes two passes, and neither is the player's choice, so each is named for what it is. */
++    seedLabel: 'foundation',
++    /** The create's second pass (top_off #1, the synergy residual): placed by the app, never chosen. */
++    bestFitsLabel: 'best fits',
++    /** A guided build's swaps, one line after the create's passes. */
++    guidedLabel: 'guided',
+     // The app's one ordinal formatter (`deck-analysis.ts`), not a second one to drift from it.
+     passLabel: (passNumberText: string) => `${ordinal(Number(passNumberText))} top-off`,
+ 
+     /** The two figures every line leads with (#477): what the pass placed, then what of it is
+      *  still here. The still-here figures sum to the header. Equal reads `all {n}`; zero `none`. */
+-    lead: (placed: string, here: string) =>
+-      here === placed ? `${placed} placed, all ${here} still here` : `${placed} placed, ${here} still here`,
++    /** R2 (Hugh, 2026-12-20): one figure, the cards still here. It counts down as cards leave; no second figure, no recount clause. */
++    lead: (here: string) => (here === '1' ? '1 card' : `${here} cards`),
+     leadNone: (placed: string) => `${placed} placed, none still here`,
+ 
+     /** The seed's clause, after the colon that follows the two figures. */
+-    seedLine: (buy: string) => `the roles and the mana base, ${buy} to buy.`,
+-    seedLineNoBuy: 'the roles and the mana base.',
++    seedLine: (buy: string) => `the roles and the mana base, from your cards first, ${buy} to buy.`,
++    seedLineNoBuy: 'the roles and the mana base, from your cards first.',
++    bestFitsLine: (buy: string) => `what EDHREC decks for this commander play most, ${buy} to buy.`,
++    bestFitsLineNoBuy: 'what EDHREC decks for this commander play most.',
++    /** The guided build's line: what it swapped in, toward the strategy picked on its sheet. */
++    guidedLine: (strategy: string, buy: string) => `swapped in by the guided build, toward ${strategy}. ${buy} to buy.`,
++    guidedLineNoBuy: (strategy: string) => `swapped in by the guided build, toward ${strategy}.`,
+     /** The seed NAMES its reversal rather than growing a button for it: that
+      *  control is a rule and a row away in the toolbar, and duplicating it here
+      *  would put two destructive controls in one box.
+@@ -393,8 +403,8 @@ export const topOffCopy = {
+     /** The pass sheet (deck messages PR 3, copy-review rows 28 to 30). Its eyebrow, and the way back
+      *  from a card stacked on it (`← 1st top-off`): the seed's label capitalized, because the shipped
+      *  `seedLabel` is lowercase for mid-sentence use and `← the seed` would be wrong as a head. */
+-    sheetLabel: (pass: { kind: 'seed' | 'top_off'; ordinal: number }) =>
+-      pass.kind === 'seed' ? 'The seed' : `${ordinal(pass.ordinal)} top-off`,
++    sheetLabel: (pass: { kind: 'seed' | 'guided' | 'top_off'; ordinal: number; origin?: 'create' | 'player' | null }) =>
++      pass.kind === 'seed' ? 'Foundation' : pass.kind === 'guided' ? 'Guided' : pass.origin === 'create' ? 'Best fits' : `${ordinal(pass.ordinal)} top-off`,
+     sheetTitle: (cardCount: number) => (cardCount === 1 ? '1 card' : `${cardCount} cards`),
+     sheetDone: 'Done',
+     sheetCloseAria: (label: string) => `Close ${label}`,
+diff --git a/src/lib/decks/fill-passes.ts b/src/lib/decks/fill-passes.ts
+index 7f415ca2..ffe802d0 100644
+--- a/src/lib/decks/fill-passes.ts
++++ b/src/lib/decks/fill-passes.ts
+@@ -8,7 +8,7 @@ import { deckCards, decks, fillPassCards, fillPasses } from "../../db/schema";
+  *  pass would leave auto rows the ledger cannot explain. */
+ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+ 
+-export type FillPassKind = "seed" | "top_off";
++export type FillPassKind = "seed" | "guided" | "top_off";
+ 
+ export interface FillPassRow {
+   id: string;
+@@ -39,6 +39,10 @@ export interface FillPassSummary extends FillPassRow {
+   kept: number;
+   /** Cards the pass placed that are no longer in the deck at all. */
+   removed: number;
++  /** A guided pass's strategy name (its line says what it swapped toward). Null on the others. */
++  strategyLabel?: string | null;
++  /** A top_off the create wrote (the residual, `best fits`) or one the player chose. Player passes number from 1 among themselves. */
++  origin?: "create" | "player" | null;
+   /** The live cards themselves, with the number of copies this pass still holds
+       — which is not always the deck row's quantity, because a player can stack
+       copies of their own on top of a basic the pass placed. The ledger needs the
