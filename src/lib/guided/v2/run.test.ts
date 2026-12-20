@@ -20,7 +20,7 @@ vi.mock("../../decks/revalidate-claims", () => ({ revalidateClaims: vi.fn() }));
 vi.mock("../../cards/tagged-text", () => ({ resolveTaggedText: async (t: string) => ({ text: t, body: t }) }));
 
 import type { DraftPoolCard } from "./pool";
-import { beginGuidedV2, type CriticCall, type DraftCall } from "./run";
+import { beginGuidedV2, topUpFree, type CriticCall, type DraftCall } from "./run";
 
 const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
   oracleId: `o${i}`, name: `Card ${i}`, manaCost: "{1}{G}", typeLine: "Creature", oracleText: null, cmc: 2, roles: [], inclusion: null,
@@ -28,6 +28,31 @@ const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
 });
 const usage = { inputTokens: 1000, outputTokens: 500, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const picks = { strategyKey: "elves", bracket: 2 as const, poolMode: "cap" as const, budgetCents: null, kept: [], direction: "go wide" };
+
+describe("topUpFree", () => {
+  const card = (oracleId: string, quantity = 1, land = false) => ({ oracleId, quantity, land, role: land ? "land" : "ramp", reason: null });
+  const free = (oracleId: string, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
+    oracleId, name: oracleId, manaCost: "{1}", typeLine: "Creature", oracleText: null, cmc: 1, roles: ["draw"], inclusion: 10,
+    gameChanger: false, fastMana: false, theme: false, land: false, source: "spare", inDeck: false, cents: 0, keep: false, ...over,
+  });
+
+  it("tops a short draft up with the pool's free spells it did not take, best ranked first", () => {
+    const pool = [free("drafted"), free("dear", { cents: 900, source: "buy" }), free("land", { land: true }), free("a"), free("b"), free("c")];
+    const out = topUpFree([card("drafted"), card("forest", 6, true)], 9, pool, []);
+    expect(out.map((c) => c.oracleId)).toEqual(["drafted", "forest", "a", "b"]);
+  });
+
+  it("counts a pinned stack at its deck quantity, so the gap is what the apply will really have", () => {
+    const out = topUpFree([card("rats"), card("forest", 5, true)], 11, [free("a"), free("b"), free("c")], [{ oracleId: "rats", quantity: 4, auto: false }]);
+    expect(out.map((c) => c.oracleId)).toEqual(["rats", "forest", "a", "b"]);
+  });
+
+  it("leaves a full draft as it is, and keeps what free cards cannot cover for the fill", () => {
+    const full = [card("x"), card("forest", 9, true)];
+    expect(topUpFree(full, 10, [free("a")], [])).toBe(full);
+    expect(topUpFree([card("x")], 10, [free("a")], [])).toHaveLength(2);
+  });
+});
 
 describe("beginGuidedV2", () => {
   beforeEach(() => { finish.mockClear(); start.mockClear(); poolLoad.mockReset(); });

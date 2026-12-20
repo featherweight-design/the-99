@@ -209,3 +209,63 @@
 {"at":"2026-12-20T22:26:46.505Z","runId":"v2-a-2026-12-20T21:27:39.809Z","source":"realtime:guided","usd":0.153796,"requests":2,"settles":"v2-a-2026-12-20T21:27:39.809Z:marwyn/cap/bare/0"}
 {"at":"2026-12-20T22:26:46.506Z","runId":"v2-a-2026-12-20T21:27:39.809Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a-2026-12-20T21:27:39.809Z:marwyn/budget/bare/0","note":"worst case"}
 {"at":"2026-12-20T22:27:41.361Z","runId":"v2-a-2026-12-20T21:27:39.809Z","source":"realtime:guided","usd":0.161404,"requests":2,"settles":"v2-a-2026-12-20T21:27:39.809Z:marwyn/budget/bare/0"}
+{"at":"2026-12-20T22:50:40.719Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:yuriko/owned/bare/0","note":"worst case"}
+{"at":"2026-12-20T22:51:39.905Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.160606,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:yuriko/owned/bare/0"}
+{"at":"2026-12-20T22:51:39.905Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:yuriko/cap/bare/0","note":"worst case"}
+{"at":"2026-12-20T22:52:29.851Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.153866,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:yuriko/cap/bare/0"}
+{"at":"2026-12-20T22:52:29.852Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:yuriko/budget/bare/0","note":"worst case"}
+{"at":"2026-12-20T22:53:26.979Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.16250599999999998,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:yuriko/budget/bare/0"}
+{"at":"2026-12-20T22:53:26.979Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:gods/owned/bare/0","note":"worst case"}
+{"at":"2026-12-20T22:54:28.120Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.16928,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:gods/owned/bare/0"}
+{"at":"2026-12-20T22:54:28.121Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:gods/cap/bare/0","note":"worst case"}
+{"at":"2026-12-20T22:55:27.240Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.16983,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:gods/cap/bare/0"}
+{"at":"2026-12-20T22:55:27.241Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:gods/budget/bare/0","note":"worst case"}
+{"at":"2026-12-20T22:56:31.563Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.177402,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:gods/budget/bare/0"}
+{"at":"2026-12-20T22:56:31.564Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:dogmeat/owned/bare/0","note":"worst case"}
+{"at":"2026-12-20T22:57:28.482Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.164682,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:dogmeat/owned/bare/0"}
+{"at":"2026-12-20T22:57:28.482Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:dogmeat/cap/bare/0","note":"worst case"}
+{"at":"2026-12-20T22:58:29.522Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.169232,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:dogmeat/cap/bare/0"}
+{"at":"2026-12-20T22:58:29.522Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:dogmeat/budget/bare/0","note":"worst case"}
+{"at":"2026-12-20T22:59:36.497Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.181904,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:dogmeat/budget/bare/0"}
+{"at":"2026-12-20T22:59:36.497Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:brago/owned/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:00:33.866Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.157798,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:brago/owned/bare/0"}
+{"at":"2026-12-20T23:00:33.866Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:brago/cap/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:01:24.678Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.14477,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:brago/cap/bare/0"}
+{"at":"2026-12-20T23:01:24.679Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:brago/budget/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:02:17.472Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.153522,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:brago/budget/bare/0"}
+{"at":"2026-12-20T23:02:17.473Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:baral/owned/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:03:13.537Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.158416,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:baral/owned/bare/0"}
+{"at":"2026-12-20T23:03:13.538Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:baral/cap/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:04:15.182Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.15320999999999999,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:baral/cap/bare/0"}
+{"at":"2026-12-20T23:04:15.182Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":1.55,"requests":2,"pending":"v2-a5-2026-12-20T22:50:40.719Z:baral/budget/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:05:08.593Z","runId":"v2-a5-2026-12-20T22:50:40.719Z","source":"realtime:guided","usd":0.15073799999999998,"requests":2,"settles":"v2-a5-2026-12-20T22:50:40.719Z:baral/budget/bare/0"}
+{"at":"2026-12-20T23:09:52.455Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:yuriko/owned/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:10:52.937Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.27178199999999997,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:yuriko/owned/bare/0"}
+{"at":"2026-12-20T23:10:52.938Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:yuriko/cap/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:11:45.784Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.24888,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:yuriko/cap/bare/0"}
+{"at":"2026-12-20T23:11:45.784Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:yuriko/budget/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:13:02.045Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.30846399999999996,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:yuriko/budget/bare/0"}
+{"at":"2026-12-20T23:13:02.046Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:gods/owned/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:13:53.976Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.249896,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:gods/owned/bare/0"}
+{"at":"2026-12-20T23:13:53.977Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:gods/cap/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:14:55.417Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.278058,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:gods/cap/bare/0"}
+{"at":"2026-12-20T23:14:55.417Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:gods/budget/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:16:15.546Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.32358,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:gods/budget/bare/0"}
+{"at":"2026-12-20T23:16:15.546Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:dogmeat/owned/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:17:16.232Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.265648,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:dogmeat/owned/bare/0"}
+{"at":"2026-12-20T23:17:16.232Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:dogmeat/cap/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:18:20.997Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.270132,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:dogmeat/cap/bare/0"}
+{"at":"2026-12-20T23:18:20.997Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:dogmeat/budget/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:19:27.245Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.291434,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:dogmeat/budget/bare/0"}
+{"at":"2026-12-20T23:19:27.245Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:brago/owned/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:20:28.984Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.27175,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:brago/owned/bare/0"}
+{"at":"2026-12-20T23:20:28.985Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:brago/cap/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:21:18.753Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.242814,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:brago/cap/bare/0"}
+{"at":"2026-12-20T23:21:18.753Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:brago/budget/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:22:27.747Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.277126,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:brago/budget/bare/0"}
+{"at":"2026-12-20T23:22:27.748Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:baral/owned/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:23:17.528Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.233804,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:baral/owned/bare/0"}
+{"at":"2026-12-20T23:23:17.528Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:baral/cap/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:24:13.485Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.24803,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:baral/cap/bare/0"}
+{"at":"2026-12-20T23:24:13.486Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":2.48,"requests":2,"pending":"v2-b-2026-12-20T23:09:52.455Z:baral/budget/bare/0","note":"worst case"}
+{"at":"2026-12-20T23:25:27.284Z","runId":"v2-b-2026-12-20T23:09:52.455Z","source":"realtime:guided","usd":0.281314,"requests":2,"settles":"v2-b-2026-12-20T23:09:52.455Z:baral/budget/bare/0"}

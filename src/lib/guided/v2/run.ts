@@ -17,6 +17,7 @@ import { guidedStrategies, loadGuidedDeck } from "../inputs";
 import { finishGuided, reapGuided, startGuided, type GuidedHandle } from "../store";
 import { buildCriticPrompt, criticNumbering, criticReplySchema, takeCritic, type CriticReply } from "./critic";
 import { planManaBase, type Basic } from "./mana";
+import type { DraftPoolCard } from "./pool";
 import { loadDraftPool } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
 import { checkDraft, type DraftChecked } from "./validate";
@@ -68,6 +69,29 @@ export function liveCriticCall(model: string): CriticCall {
 }
 
 const BASIC_COLOR: Record<string, string> = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G", Wastes: "C" };
+
+/**
+ * A draft short of the body (the model drafted fewer than the slots, `checkDraft`'s `short`) leaves the apply to keep fill cards
+ * in the gap (`draft.ts`), and a kept fill card can be a buy no budget counted. This tops it up with the pool's FREE spells the
+ * draft did not take, best ranked first (the pool is ranked), so the gap costs nothing and stays honest. The gap is counted
+ * after the deck rows the apply keeps as they are (`pinned`: the player's own and kept rows) at their full deck quantity, since
+ * a pinned stack the draft lists once still fills its copies. What free cards cannot cover stays the fill's, as before.
+ */
+export function topUpFree(draft: DraftCard[], body: number, pool: readonly DraftPoolCard[], pinnedRows: readonly StartRow[]): DraftCard[] {
+  const inDraft = new Map(draft.map((c) => [c.oracleId, c.quantity]));
+  const pinnedExtra = pinnedRows.reduce((n, r) => n + Math.max(0, r.quantity - (inDraft.get(r.oracleId) ?? 0)), 0);
+  let short = body - draft.reduce((n, c) => n + c.quantity, 0) - pinnedExtra;
+  if (short <= 0) return draft;
+  const pinnedIds = new Set(pinnedRows.map((r) => r.oracleId));
+  const adds: DraftCard[] = [];
+  for (const p of pool) {
+    if (short <= 0) break;
+    if (p.land || p.cents !== 0 || inDraft.has(p.oracleId) || pinnedIds.has(p.oracleId)) continue;
+    adds.push({ oracleId: p.oracleId, quantity: 1, land: false, role: p.roles[0] ?? null, reason: null });
+    short--;
+  }
+  return adds.length === 0 ? draft : [...draft, ...adds];
+}
 
 export async function beginGuidedV2(userId: string, deckId: string, picks: V2Picks, chips: readonly WordsChip[], env: NodeJS.ProcessEnv, deps: {
   models?: V2Models;
@@ -152,6 +176,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       // The mana base is code over a catalog read; if that read fails, the draft goes in without it and the fill's own lands
       // stay (a short draft leaves the fill's cards it does not replace, `draft.ts`), rather than losing the paid draft.
       let mana: { rows: { oracleId: string; quantity: number }[]; spentCents: number } = { rows: [], spentCents: 0 };
+      let manaBuilt = false;
       try {
         const taken = new Set(checked.picks.map((p) => p.oracleId));
         const basics: Basic[] = (await loadCatalogBasics()).flatMap((b) => (BASIC_COLOR[b.name] ? [{ oracleId: b.oracleId, name: b.name, color: BASIC_COLOR[b.name] }] : []));
@@ -165,13 +190,16 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           basics,
           budgetLeftCents: budgetCents === null ? null : budgetCents - checked.spentCents,
         });
+        manaBuilt = true;
       } catch (err) {
         console.warn("guided v2 mana base failed; the fill's lands stay", err);
       }
-      const draft: DraftCard[] = [
+      const drafted: DraftCard[] = [
         ...checked.picks.map((p): DraftCard => ({ oracleId: p.oracleId, quantity: 1, land: p.land, role: p.role, reason: p.reason || null })),
         ...mana.rows.map((r): DraftCard => ({ oracleId: r.oracleId, quantity: r.quantity, land: true, role: "land", reason: null })),
       ];
+      // Without a mana base the gap is the fill's lands, which must stay: only a built deck is topped up with free spells.
+      const draft = manaBuilt ? topUpFree(drafted, body, pool, startDeck.filter((r) => pinned.has(r.oracleId))) : drafted;
       const written = await finishGuided(handle, {
         status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
         calls, refunded: false, plan: checked.plan, draft,
