@@ -2,13 +2,13 @@
  * The guided-build eval set (plan "Guided build v2", Phase 1, 2026-12-20). HELD FIXED across arms: an arm is only
  * comparable to another on the same cases, modes and words.
  *
- * Sixteen commanders: the shapes the four test builds showed broken (typal, spells), the shapes a guided build must
- * handle (graveyard, voltron, group slug, artifacts, mono and five colours, a thin-EDHREC new commander), and Hugh's
- * five reference decks (Yuriko, Gods, Scrappy Survivors, Brago, Soldiers), rebuilt from scratch with the real deck
- * parked so its cards do not read as held. Commanders are named, never ids: the run resolves them on the branch it
- * reads and refuses a name it cannot find.
+ * Seventeen commanders: the shapes the four test builds showed broken (typal, spells), the shapes a guided build must
+ * handle (graveyard, voltron, group slug, artifacts, mono and five colours, a thin-EDHREC new commander), and ten of
+ * Hugh's own decks (Yuriko, Gods, Scrappy Survivors, Brago, Wizards, Eldrazi, Tovolar, Aang, and the style reads Soldiers
+ * and Elves), rebuilt from scratch with the real deck parked so its cards do not read as held. Commanders are named,
+ * never ids: the run resolves them on the branch it reads and refuses a name it cannot find.
  *
- * Each case runs in every pool mode (Only cards I own, Buy some cards, $200 budget). Four carry words, and those run
+ * Each case runs in every pool mode (Only cards I own, Buy some cards, $200 budget). Five carry words, and those run
  * twice per mode: with the words and without, so the eval can say what the words changed.
  *
  * After the baseline review (2026-12-20) Hugh described his decks, and the set grew: Wizards, Eldrazi, Tovolar and Aang
@@ -73,14 +73,14 @@ export const CASES: readonly GuidedCase[] = [
   // Hugh: a heavily tuned spellslinger; self-mill is the main win, other Wizards defend; largely an interrupt deck.
   { id: "baral", commander: "Baral, Chief of Compliance", strategyHint: "wizard", bracket: 3, reference: "Wizards", checks: [
     { id: "12+ counterspells", kind: "text", pattern: "counter target", min: 12 },
-    { id: "a self-mill win", kind: "text", pattern: "win the game", min: 1 },
+    { id: "a self-mill win", kind: "text", pattern: "library[^.]*(\\.[^.]*)?win the game", min: 1 },
     { id: "15+ Wizards", kind: "type", pattern: "\\bWizard\\b", min: 15 },
   ] },
   // Hugh: ramps fast, gets big, always a threat; responses are weak and artifact hate hurts.
   { id: "zhulodok", commander: "Zhulodok, Void Gorger", strategyHint: "eldrazi", bracket: 3, reference: "Eldrazi", checks: [
     { id: "12+ ramp", kind: "text", pattern: "add \\{|search your library for .*land", min: 12 },
     { id: "8+ Eldrazi", kind: "type", pattern: "\\bEldrazi\\b", min: 8 },
-    { id: "6+ instant-speed answers", kind: "text", pattern: "counter target|destroy target|exile target", min: 6 },
+    { id: "6+ targeted answers (counter, destroy, exile)", kind: "text", pattern: "counter target|destroy target|exile target", min: 6 },
   ] },
   // Hugh: synergistic typal, strong creatures, good responses; never won, second consistently. An "improve it" case.
   { id: "tovolar", commander: "Tovolar, Dire Overlord // Tovolar, the Midnight Scourge", strategyHint: "werewolf", bracket: 3, reference: "Tovolar", checks: [

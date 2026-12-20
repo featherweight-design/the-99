@@ -113,7 +113,7 @@ const checkRows = cases.flatMap((c) => {
 const report = [
   `# Guided eval: ${args.arm}`,
   "",
-  `${scores.length} scored runs, ${new Date().toISOString().slice(0, 10)}. Whole-deck money, held copies at a new copy's price.`,
+  `${scored.length} scored runs, ${new Date().toISOString().slice(0, 10)}. Whole-deck money, held copies at a new copy's price.`,
   "",
   ...(raised.length === 0 ? [] : [`Bracket raised to the free fill's own on ${raised.length} runs, judged at that bracket: ${raised.join(", ")}.`, ""]),
   ...(scored.length === scores.length ? [] : [`Style reads (${scores.length - scored.length} runs) are left out of the roll-up below.`, ""]),
