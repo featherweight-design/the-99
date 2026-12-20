@@ -10,10 +10,11 @@
 //   BACKFILL_TARGET_URL=<url> BACKFILL_TARGET_BRANCH=br-... pnpm db:backfill:rules-moves [--dry-run]
 //
 // WHAT IT WRITES. Free: no model call, no credit. Each deck goes through the same quiet rebuild a player's own visit
-// starts (`readStoredReading`): only a clean, legal deck whose list is the one it last analyzed is re-read, its notice
+// starts (`readStoredReading`): only a clean, legal deck whose list is the one it last analyzed takes a range, its notice
 // marks, date and pin are kept (so the deck's Bracket rules notice still shows), and the reading is replaced only when
 // an older PROFILE_VERSION wrote it. Then `bracket_rules_moves.to_permits` takes the range the deck now holds. A deck
-// that cannot be re-read (edited, short, or dirty) keeps its old reading and no new range, and the page leaves it out.
+// edited since (short, dirty, or any read that is not fresh) gets no new range, and the page leaves it out: its reading
+// is rebuilt stale from the list it analyzed (`rebuildStale`), and an edit, not the rules, is what moved it.
 //
 // FAILS CLOSED, the `pull:staging` rule: the target is never defaulted, and the database must report exactly the
 // branch the caller named, by `neon.branch_id`, or the run exits 2 having read and written nothing. `--dry-run` counts,
@@ -103,11 +104,17 @@ async function main() {
           flagsOf.set(row.user_id, env);
         }
         const owner = env;
-        await readStoredReading(row.deck_id, row.user_id, {
+        const reading = await readStoredReading(row.deck_id, row.user_id, {
           generation: readCatalogGeneration,
           compute: (deckId, userId) => loadDeckProfile(deckId, userId, owner),
           env: owner,
         });
+        // An edited deck's reading is rebuilt STALE (`rebuildStale`), over the list it analyzed and still clean when the
+        // row predates `dirty`: its move is the edit's, never the rules', so it takes no new range.
+        if (!reading?.fresh) {
+          left += 1;
+          continue;
+        }
         const written = await pool.query(
           `update bracket_rules_moves m set to_permits = p.permits
              from deck_profiles p

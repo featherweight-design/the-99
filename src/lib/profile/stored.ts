@@ -9,7 +9,7 @@ import { deckBodySize } from "../decks/deck-size";
 import { newestVersion, versionCards } from "../decks/versions";
 import { analyzedOracleIds, LOG_HEAD_SQL, readLogHead } from "../notices/log";
 import { listFingerprint, profileFingerprint } from "./fingerprint";
-import { cachedDeckProfile, loadDeckProfile, readProfileHead, type ProfileHead } from "./load";
+import { cachedDeckProfile, loadDeckProfile, loadDeckProfileFromHead, readProfileHead, type ProfileHead } from "./load";
 import { readingMoved } from "../notices/read";
 import { PROFILE_VERSION } from "./version";
 import type { RoleBasis } from "./build";
@@ -29,7 +29,9 @@ import type { DeckProfile } from "./types";
 //     shape, though, and version.ts records what reading an old shape costs: fields the type
 //     says exist, absent, and NaN wherever arithmetic touches them. So an old document is never
 //     shown. On a clean legal deck the next read recomputes it quietly (deterministic, no model
-//     call, no banner); otherwise it reads as nothing until the next press.
+//     call, no banner). On an edited deck it is rebuilt from the list it analyzed, read off the
+//     document itself, and shown STALE (Hugh, 2026-12-20: a deploy must never turn an analyzed deck
+//     into a never-analyzed one). Only a document that cannot say its list reads as nothing.
 //   · Analysis runs only on a LEGAL deck: the body at `deckBodySize` exactly (ruling 1).
 //   · A re-analyze of an unchanged list answers from the store, without computing (ruling 5).
 //   · A commit pins the reading to the version it committed (ruling 2), through `versionId`.
@@ -191,7 +193,8 @@ const SNAPSHOT = { isolationLevel: "repeatable read" } as const;
  * The stored reading for the Analysis tab, fresh or stale, or null — and never a press.
  *
  * A head read (~120ms on staging, `measure:profile-cost`) and one primary-key lookup. The one
- * computation it can start is the quiet rebuild of a document an older PROFILE_VERSION wrote,
+ * computation it can start is the rebuild of a document an older PROFILE_VERSION wrote (quiet over
+ * the analyzed list, stale over an edited one: `rebuildStale`),
  * which is not the reader's analysis being re-run: the list is the one they analyzed, and the
  * answer is the one the current code gives for it.
  */
@@ -208,7 +211,11 @@ export async function readStoredReading(
   if (row.profileVersion < PROFILE_VERSION) {
     // Rebuilt only over the list the reader analyzed. `dirty` alone cannot say so: a row written
     // before this column existed arrives clean however the deck was edited before the deploy.
-    if (row.dirty || !deckLegality(head).legal || !sameList(row, head)) return null;
+    // Over any other list the document is still the player's reading, only stale: rebuilt from the
+    // list it analyzed, never withdrawn (Hugh, 2026-12-20, `rebuildStale`).
+    if (row.dirty || !deckLegality(head).legal || !sameList(row, head)) {
+      return rebuildStale(deckId, userId, head, row, deps);
+    }
     // Rebuilt ONLY over the list this read saw, and keeping its pin: a version bump changes the
     // document, never which version the list belongs to.
     const rebuilt = await computeAndStoreProfile(deckId, userId, deps, {
@@ -232,6 +239,80 @@ export async function readStoredReading(
 }
 
 /**
+ * The list an older `PROFILE_VERSION`'s document analyzed, read back off the document itself: its
+ * `cards` (commanders included, each with its quantity) less its `commanderOracleIds`, which the
+ * loader appended. Null unless that list fingerprints to the row's own `fingerprint`, so a document
+ * whose shape cannot say it (a commander that was also a `deck_cards` row, a legacy row whose
+ * fingerprint carries its version) is never rebuilt as some other list.
+ */
+export function analyzedListOf(
+  deckId: string,
+  userId: string,
+  row: { profile: DeckProfile; fingerprint: string; profileVersion: number },
+  declaredBracket: number | null,
+): ProfileHead | null {
+  if (row.profileVersion === 0) return null;
+  const [commanderOracleId, partnerOracleId = null] = row.profile?.commanderOracleIds ?? [];
+  if (!commanderOracleId || !Array.isArray(row.profile.cards)) return null;
+  const commanders = new Set(row.profile.commanderOracleIds);
+  const analyzed: ProfileHead = {
+    deckId, userId, commanderOracleId, partnerOracleId, declaredBracket,
+    cards: row.profile.cards
+      .filter((c) => !commanders.has(c.oracleId))
+      .map((c) => ({ oracleId: c.oracleId, quantity: c.quantity })),
+  };
+  return listFingerprint(analyzed) === row.fingerprint ? analyzed : null;
+}
+
+/**
+ * An older `PROFILE_VERSION`'s reading of a deck EDITED since (or now illegal), rebuilt under the
+ * current builder from the list it analyzed (`analyzedListOf`) and shown stale. Hugh, 2026-12-20:
+ * Kratos read as never analyzed after #3952's bump, its overview hidden with it; a deploy must never
+ * turn an analyzed deck into a never-analyzed one.
+ *
+ * The write moves the document and nothing else: fingerprint, pin, marks, date and `dirty` are kept
+ * (REBUILD RULES 2), so it stays the player's analysis of that list, stale against the draft. It is
+ * guarded on the row as read (REBUILD RULES 3): when a press, or a second read's rebuild, wrote the
+ * row first, this answers with what the store now holds rather than its own discarded result. The
+ * write is best-effort like every rebuild's: a failed write still answers with the rebuilt reading.
+ */
+export async function rebuildStale(
+  deckId: string,
+  userId: string,
+  head: ProfileHead,
+  row: NonNullable<Awaited<ReturnType<typeof readHeadAndRow>>["row"]>,
+  deps: StoredProfileDeps,
+): Promise<StoredReading | null> {
+  const analyzed = analyzedListOf(deckId, userId, row, head.declaredBracket);
+  if (!analyzed) return null;
+  const profile = await loadDeckProfileFromHead(analyzed, deps.env);
+  const permits = [...slotDeck(profile).permits].sort((a, b) => a - b);
+  try {
+    const written = await db
+      .update(deckProfiles)
+      .set({ profile, permits, profileVersion: PROFILE_VERSION })
+      .where(and(
+        eq(deckProfiles.deckId, deckId),
+        eq(deckProfiles.userId, userId),
+        eq(deckProfiles.profileVersion, row.profileVersion),
+        eq(deckProfiles.fingerprint, row.fingerprint),
+      ))
+      .returning({ deckId: deckProfiles.deckId });
+    // Superseded: the row moved past the version this read saw, so the read cannot land here again.
+    if (written.length === 0) return readStoredReading(deckId, userId, deps);
+  } catch (error) {
+    console.warn("stale deck profile not rebuilt in the store; shown from this read", error);
+  }
+  return {
+    profile,
+    analyzedAt: row.computedAt,
+    fresh: sameList(row, head) && !row.dirty,
+    versionId: row.versionId,
+    versionNumber: row.versionNumber,
+  };
+}
+
+/**
  * A deck's stored reading as ANOTHER player's read sees it (Rule 0's table, readiness gaps 2, 8 and 9), on a
  * transaction the caller holds so every seat comes from one snapshot. Unlike `readStoredReading` it never computes:
  * a seat at a table is drawn from what its owner has, and the one write another player's read may cause is
@@ -241,7 +322,9 @@ export async function readStoredReading(
  * - `none`: no row at all.
  * - `rebuildable`: an older PROFILE_VERSION over the list it analyzed, clean and legal: the rebuild
  *   `readStoredReading` makes, deterministic and model-free.
- * - `unreadable`: a row a newer deployment wrote, or an older one over a dirty or changed list.
+ * - `unreadable`: a row a newer deployment wrote, or an older one over a dirty or changed list. The
+ *   owner's own read rebuilds the latter stale (`rebuildStale`), after which the seat reads `stale`;
+ *   until then the table keeps its approved `needsAnalysis` seat rather than drawing a new state.
  * - a reading: the current version, with whether it still describes the list.
  *
  * Null when the deck is not that owner's.

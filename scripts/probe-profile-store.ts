@@ -15,8 +15,9 @@
 //     (ruling 4).
 //   A VERSION BUMP IS NOT AN EDIT (Hugh's condition at plan approval). A row an older
 //     PROFILE_VERSION wrote, over an unchanged list, reads back FRESH: rebuilt quietly, never
-//     marked dirty. The same row on a dirty or illegal deck reads as nothing, because an old
-//     document's shape is never shown.
+//     marked dirty. The same row on an edited deck is rebuilt from the list it analyzed, read off
+//     the document, and reads STALE (Hugh, 2026-12-20). A document that cannot say its list reads
+//     as nothing, because an old document's shape is never shown.
 //   A COMMIT PINS THE READING (ruling 2) to the version it wrote, and a pin for a list the deck
 //     no longer holds writes nothing.
 //   ANOTHER READER CANNOT READ IT, a result overtaken by an edit is not written, the check
@@ -235,13 +236,27 @@ async function run() {
   check("stored at the current version, not dirty, same list fingerprint",
     rebuilt && { v: rebuilt.profile_version, dirty: rebuilt.dirty, same: rebuilt.fingerprint === listBefore },
     { v: PROFILE_VERSION, dirty: false, same: true });
-  // The same old row on a DIRTY deck reads as nothing: an old document's shape is never shown,
-  // and rebuilding it would describe a list the reader never analyzed.
+  // The same old row on a DIRTY deck (Hugh, 2026-12-20: Kratos) is rebuilt from the list it
+  // analyzed, read off the document, and reads STALE with its date kept; nothing goes through
+  // `deps`, since the draft is not the list it describes.
   await fixture.execute(sql`
     update deck_profiles set profile_version = ${PROFILE_VERSION - 1}, dirty = true where deck_id = ${deck.id}::uuid`);
-  check("an old version on a dirty deck reads as nothing", await readStoredReading(deck.id, USER, deps), null);
-  check("and computes nothing", computes, 2);
+  const dirtyBefore = await storedRow(deck.id);
+  const dirtyRead = await readStoredReading(deck.id, USER, deps);
+  check("an old version on a dirty deck reads back STALE, not nothing", dirtyRead && { fresh: dirtyRead.fresh, has: !!dirtyRead.profile }, { fresh: false, has: true });
+  const dirtyAfter = await storedRow(deck.id);
+  check("rebuilt at this version, keeping dirty, list and date",
+    dirtyAfter && { v: dirtyAfter.profile_version, dirty: dirtyAfter.dirty,
+      list: dirtyAfter.fingerprint === dirtyBefore?.fingerprint, date: dirtyAfter.computed_at === dirtyBefore?.computed_at },
+    { v: PROFILE_VERSION, dirty: true, list: true, date: true });
+  check("and computes nothing through the draft", computes, 2);
   check("while the chip still holds its bracket", await readStoredPermits(deck.id, USER), first?.permits);
+  // A document that cannot say its list (its fingerprint names another) still reads as nothing.
+  await fixture.execute(sql`
+    update deck_profiles set profile_version = ${PROFILE_VERSION - 1}, fingerprint = 'another-list'
+    where deck_id = ${deck.id}::uuid`);
+  check("an old document that cannot say its list reads as nothing", await readStoredReading(deck.id, USER, deps), null);
+  check("and computes nothing", computes, 2);
   await computeAndStoreProfile(deck.id, USER, deps);
   check("a press rebuilds it", computes, 3);
 
