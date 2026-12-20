@@ -59,7 +59,7 @@ export type FreeRow = { id: (typeof welcomeFreeCopy.rows)[number]["id"]; name: s
 /**
  * The sheet's list, by the reader's deck state (README R2, "Try it"):
  *   locked  no collection yet: nothing can run, so no Try it, and the shipped lock line once, over every row.
- *   noDeck  cards, no deck: Help me choose and Upgrade this precon (a precon is its own deck) lead with their Try it, then the shipped reason line once, over the rest.
+ *   noDeck  cards, no deck: Help me choose, Upgrade this precon (a precon is its own deck) and the Guided build (it starts one) lead with their Try it, then the shipped reason line once, over the rest.
  *   decks   About's order, with Try it wherever the shipped resolver gives a landing.
  */
 export type WelcomeSheet = {

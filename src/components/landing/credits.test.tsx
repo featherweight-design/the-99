@@ -126,10 +126,13 @@ describe("Credits", () => {
       fireEvent.click(screen.getByRole("button", { name: landingCopy.tip.open(landingCopy.guidedTool.name) }));
       expect(screen.getByText(landingCopy.guidedTool.tip)).toBeInTheDocument();
     });
-    it("draws the cost strip, never the three-times picture; a grant of 18 says twice", () => {
-      render(<Credits claims={{ ...UP, welcome: { units: 18, days: 30 } }} />);
+    it("draws the cost strip, never the three-times picture, and no twice sentence for the shipped grant of 15 (18 covers twice)", () => {
+      const { unmount } = render(<Credits claims={UP} />);
       expect(screen.getByText(c.costStrip)).toBeInTheDocument();
-      expect(screen.queryByText(c.threeTimes(18))).toBeNull();
+      expect(screen.queryByText(c.threeTimes(15))).toBeNull();
+      expect(screen.queryByText(/at least twice/)).toBeNull();
+      unmount();
+      render(<Credits claims={{ ...UP, welcome: { units: 18, days: 30 } }} />);
       expect(screen.getByText(new RegExp(c.twiceV2.replace(/[()]/g, "\\$&")))).toBeInTheDocument();
       expect(screen.queryByText(/three times over/)).toBeNull();
     });

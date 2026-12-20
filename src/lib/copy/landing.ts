@@ -300,7 +300,7 @@ export const landingCopy = {
    *  R2, G7). Its tip is the in-app Where credits work row's words (`writtenForYouCopy`), as Upgrade's is. */
   guidedTool: {
     id: "guided", short: "Guided", name: "Guided build", icon: "guided",
-    tip: "Fills the 99 from your cards and sharpens 12 to 18 of them toward a strategy you pick.",
+    tip: "Fills the 99 and sharpens 12 to 18 cards toward a strategy you pick.",
     example: { ask: "Thranduil · Elves · bracket 3", rows: [["+", "Elvish Archdruid", "a green mana per elf"], ["+", "Heritage Druid", "three elves, three mana"], ["−", "Gilded Lotus", "off the plan"]] },
   },
   tip: {
