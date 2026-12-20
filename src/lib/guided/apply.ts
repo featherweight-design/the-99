@@ -1,4 +1,4 @@
-import { and, eq, inArray, TransactionRollbackError } from "drizzle-orm";
+import { and, eq, inArray, or, TransactionRollbackError } from "drizzle-orm";
 
 import type { db } from "../../db";
 import { deckCards, decks, type GuidedCut } from "../../db/schema";
@@ -83,13 +83,11 @@ export async function applyGuidedDraftIn(
     // Grouped by the copies each cut held, so one predicate carries its quantity (undoFillPass's shape).
     const byQuantity = new Map<number, string[]>();
     for (const c of plan.cuts) byQuantity.set(c.quantity, [...(byQuantity.get(c.quantity) ?? []), c.cutId]);
-    const cutIds = new Set<string>();
-    for (const [quantity, ids] of byQuantity) {
-      const gone = await sp.delete(deckCards).where(and(
-        eq(deckCards.deckId, deckId), eq(deckCards.auto, true), eq(deckCards.quantity, quantity), inArray(deckCards.oracleId, ids), notLiveLocked(),
-      )).returning({ oracleId: deckCards.oracleId });
-      for (const r of gone) cutIds.add(r.oracleId);
-    }
+    const gone = await sp.delete(deckCards).where(and(
+      eq(deckCards.deckId, deckId), eq(deckCards.auto, true), notLiveLocked(),
+      or(...[...byQuantity].map(([quantity, ids]) => and(eq(deckCards.quantity, quantity), inArray(deckCards.oracleId, ids)))),
+    )).returning({ oracleId: deckCards.oracleId });
+    const cutIds = new Set(gone.map((r) => r.oracleId));
     // A cut the player changed in the meantime frees no room, so the adds planned for it would carry the deck past its body.
     // Rare enough to drop the draft whole (the run is refunded) rather than re-plan under the race.
     if (cutIds.size < plan.cuts.length) sp.rollback();
@@ -101,6 +99,11 @@ export async function applyGuidedDraftIn(
     // A cut whose add lost the race is paired again with one that landed, so Undo these still puts it back.
     const cuts = plan.cuts
       .map((c, i): GuidedCut => (insertedIds.has(c.addId) ? c : { ...c, addId: adds[i % adds.length].oracleId }));
+    // Inside the savepoint, after the adds: the reconcile reads the deck as this draft leaves it.
+    if (cuts.length > 0) {
+      await pruneOrphanProxies(sp, deckId);
+      await pruneOrphanLocks(sp, deckId);
+    }
     return { adds, cuts };
   }).catch((err: unknown) => {
     if (err instanceof TransactionRollbackError) return null;
@@ -109,9 +112,5 @@ export async function applyGuidedDraftIn(
   if (!landed) return none;
 
   await recordFillPass(tx, { deckId, kind: "guided", origin: null, strategyLabel, cuts: landed.cuts, openSlots: 0, rows: landed.adds });
-  if (landed.cuts.length > 0) {
-    await pruneOrphanProxies(tx, deckId);
-    await pruneOrphanLocks(tx, deckId);
-  }
   return { ...none, added: landed.adds.reduce((n, a) => n + a.quantity, 0), cut: landed.cuts.reduce((n, c) => n + c.quantity, 0) };
 }

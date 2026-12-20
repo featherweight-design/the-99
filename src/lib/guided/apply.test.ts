@@ -97,9 +97,9 @@ describe("applyGuidedDraftIn", () => {
     const fill = [auto("a"), auto("b"), auto("forest", 97)];
     const out = await applyGuidedDraftIn(draftTx(fill), "u", "d", { start: fill, kept: [], draft: [draftCard("a"), draftCard("x"), draftCard("forest", 97, true)] }, "Elves");
     expect(out).toEqual({ added: 1, cut: 1, trimmed: [], heldBack: [] });
-    expect(calls.map((c) => c.op)).toEqual(["delete", "insert", "pass", "pruneProxies", "pruneLocks"]);
+    expect(calls.map((c) => c.op)).toEqual(["delete", "insert", "pruneProxies", "pruneLocks", "pass"]);
     expect(calls[1].arg).toEqual([{ deckId: "d", oracleId: "x", quantity: 1, auto: true }]);
-    expect(calls[2].arg).toEqual({
+    expect(calls[4].arg).toEqual({
       deckId: "d", kind: "guided", origin: null, strategyLabel: "Elves", openSlots: 0,
       rows: [{ oracleId: "x", quantity: 1 }], cuts: [{ addId: "x", cutId: "b", quantity: 1, auto: true }],
     });
