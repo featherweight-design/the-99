@@ -17,6 +17,8 @@ import type { FindingArt } from "../receipt-modal";
 import { ReadNotes } from "./read-notes";
 import { StrategyIcon } from "../strategy-icon";
 import { CardImage } from "../synopsis-stages";
+import { TILE_ART_RATIO } from "../../ui/card-tile-caption";
+import { HydratedImg } from "../../ui/hydrated-art";
 
 const copy = guidedBuildCopy.run.result;
 const landsLine = (avg: number, reveals: number) => {
@@ -106,8 +108,8 @@ function KeyCardRow({ role, card, siblings }: { role: string; card: KeyCard; sib
   const id = useId();
   const art: FindingArt = new Map([[card.oracleId, { name: card.name, imageUri: card.imageUri }]]);
   return (
-    <li className={`grid items-start gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[10px] ${broken ? "" : "grid-cols-[52px_minmax(0,1fr)]"}`}>
-      {!broken && <CardImage oracleId={card.oracleId} name={card.name} art={art} onFail={() => setBroken(true)} className="h-[72px] w-[52px]" />}
+    <li className={`grid items-start gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[10px] ${broken ? "" : "grid-cols-[auto_minmax(0,1fr)]"}`}>
+      {!broken && <CardImage oracleId={card.oracleId} name={card.name} art={art} siblings={siblings} onFail={() => setBroken(true)} className="h-[123px] w-[88px] md:h-[140px] md:w-[100px]" />}
       <span className="flex min-w-0 flex-col gap-[3px]">
         <span className="flex items-center justify-between gap-[8px]"><span className={KICK}>{(copy.roles.one as Record<string, string>)[role] ?? roleName(role)}</span><Marks card={card} id={`${id}-marks`} /></span>
         <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} siblings={siblings} preview describedBy={`${id}-why${card.buy || card.kept ? ` ${id}-marks` : ""}`} className="max-w-full self-start truncate text-left text-[13.5px] font-semibold text-[color:var(--fg)]">{card.name}</CardDetailTrigger>
@@ -137,29 +139,23 @@ export function KeyCards({ roles, shown }: { roles: readonly ReadyRole[]; /** Th
   );
 }
 
-/** A sheet row: the card's image, name and reason, then its marks. A card without an image is text alone. */
-function RoleRow({ card, siblings }: { card: ReadyCard; siblings: readonly Sibling[] }) {
+/** A sheet tile: the card's image over its name and marks. The image is large enough to know the card by, so the tile carries no reason. */
+function RoleTile({ card, siblings }: { card: ReadyCard; siblings: readonly Sibling[] }) {
   const copies = card.quantity ?? 1;
-  const [broken, setBroken] = useState(false);
   const id = useId();
-  const body = (
-    <>
-      {card.imageUri && (broken
-        ? <span aria-hidden className="block h-[56px] w-[40px] rounded-[4.5%/3.2%] bg-[color:var(--elevated)]" />
-        // eslint-disable-next-line @next/next/no-img-element
-        : <img src={card.imageUri} alt="" loading="lazy" onError={() => setBroken(true)} className="block h-[56px] w-[40px] rounded-[4.5%/3.2%] bg-[color:var(--elevated)] object-cover" />)}
-      <span className="flex min-w-0 flex-col gap-[2px]">
-        <span className="truncate text-[13.5px] font-semibold text-[color:var(--fg)]">{card.name}{copies > 1 && <span className="font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">{` ×${copies}`}</span>}</span>
-        {card.reason && <span id={`${id}-why`} className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{card.reason}</span>}
+  return (
+    <li className="flex min-w-0 flex-col gap-[6px]">
+      <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri ?? undefined} siblings={siblings} describedBy={card.buy || card.kept ? `${id}-marks` : undefined} className="relative block w-full overflow-hidden rounded-[4.5%/3.2%] bg-[color:var(--elevated)]" style={{ aspectRatio: TILE_ART_RATIO }}>
+        {card.imageUri
+          ? <HydratedImg src={card.imageUri} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          : <span className="flex h-full items-center justify-center p-[6px] text-center text-[11px] leading-[1.35] text-[color:var(--fg-muted)]">{card.name}</span>}
+      </CardDetailTrigger>
+      <span className="flex min-w-0 flex-col items-start gap-[4px]">
+        <span aria-hidden className="flex max-w-full items-baseline gap-[5px] text-[12px] leading-[1.35] text-[color:var(--fg)]"><span className="truncate">{card.name}</span>{copies > 1 && <span className="flex-none font-mono text-[11px] text-[color:var(--fg-muted)]">{`×${copies}`}</span>}</span>
+        <Marks card={card} id={`${id}-marks`} />
       </span>
-      <Marks card={card} id={`${id}-marks`} />
-    </>
+    </li>
   );
-  const grid = `grid min-h-[44px] w-full items-center gap-[12px] text-left ${card.imageUri ? "grid-cols-[40px_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"}`;
-  const pad = { padding: "8px 0" };
-  // The trigger's name is the card's alone, so its reason and marks are its description.
-  const describedBy = [card.reason && `${id}-why`, (card.buy || card.kept) && `${id}-marks`].filter(Boolean).join(" ") || undefined;
-  return <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri ?? undefined} siblings={siblings} preview describedBy={describedBy} className={grid} style={pad}>{body}</CardDetailTrigger>;
 }
 
 /** One role's cards in the shipped role sheet's frame (`RoleCardsSheet`), so the page under it never changes height. */
@@ -168,13 +164,11 @@ function RoleSheet({ role, cards, count, lead, onClose }: { role: string; cards:
   const siblings = cards.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri }));
   return (
     <SheetFrame eyebrow={name} title={copy.roles.sheetTitle(count)} lead={lead} closeLabel={copy.roles.sheetClose(name)} onClose={onClose} backLabel={name} fit>
-      {cards.length > 0 && <HoverPreviewProvider waitForMove className="flex flex-col px-[14px] py-[4px] md:px-[16px]">
-        <ul className="m-0 flex list-none flex-col p-0">
-          {cards.map((c) => (
-            <li key={c.oracleId} className="border-0 border-t border-solid border-[color:var(--border)] first:border-t-0"><RoleRow card={c} siblings={siblings} /></li>
-          ))}
+      {cards.length > 0 && (
+        <ul className="m-0 grid list-none grid-cols-3 gap-x-[10px] gap-y-[16px] px-[14px] py-[14px] md:grid-cols-4 md:gap-x-[14px] md:px-[16px]">
+          {cards.map((c) => <RoleTile key={c.oracleId} card={c} siblings={siblings} />)}
         </ul>
-      </HoverPreviewProvider>}
+      )}
     </SheetFrame>
   );
 }

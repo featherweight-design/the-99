@@ -6,7 +6,7 @@ import { synopsisCopy } from "../../lib/copy/synopsis";
 import { normalizeName } from "../../lib/synopsis/facts";
 import { landFigure, markedCards, splitSeverity, type SeverityWord } from "../../lib/synopsis/stages-view";
 import type { CheckedSynopsis } from "../../lib/synopsis/types";
-import { CardDetailTrigger } from "../cards/card-detail-context";
+import { CardDetailTrigger, type Sibling } from "../cards/card-detail-context";
 import { NavIcon } from "../shell/nav-icons";
 import { usePreviewRow } from "./hover-preview";
 import type { FindingArt } from "./receipt-modal";
@@ -33,11 +33,13 @@ const IMG = "block flex-none rounded-[4.5%/3.2%] object-cover shadow-[0_3px_10px
  * giving the button its card's bounds (the fanned tip cards).
  */
 export function CardImage({
-  oracleId, name, art, className, style, triggerClassName = "", triggerStyle, onFail,
+  oracleId, name, art, siblings, className, style, triggerClassName = "", triggerStyle, onFail,
 }: {
   oracleId: string;
   name: string;
   art: FindingArt;
+  /** The cards drawn beside it, so its details page through them. */
+  siblings?: readonly Sibling[];
   className: string;
   style?: React.CSSProperties;
   triggerClassName?: string;
@@ -51,7 +53,7 @@ export function CardImage({
   return (
     // As `CardName`: a press closes the hover box, which would otherwise sit above the card sheet.
     <span {...preview} onClickCapture={preview.onMouseLeave} className="block flex-none" data-testid="synopsis-card-image">
-      <CardDetailTrigger oracleId={oracleId} name={name} imageUri={imageUri} className={`block ${triggerClassName}`} style={triggerStyle}>
+      <CardDetailTrigger oracleId={oracleId} name={name} imageUri={imageUri} siblings={siblings} className={`block ${triggerClassName}`} style={triggerStyle}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={imageUri} alt="" onError={() => { setBroken(true); onFail?.(oracleId); }} className={`${IMG} ${className}`} style={style} />
       </CardDetailTrigger>
@@ -119,8 +121,8 @@ export function GamePlan({
           return (
             <div key={i} data-testid="synopsis-stage" className="relative pl-[22px] md:flex md:flex-col md:pl-0 md:pt-[23px]">
               <i aria-hidden className={`absolute left-0 top-[4px] block h-[10px] w-[10px] rotate-45 shadow-[0_0_0_4px_var(--surface-raised)] md:top-[1.5px] ${last ? "bg-[var(--accent)]" : "bg-[var(--fg-faint)]"}`} />
-              <div className={`relative min-w-0 flex-1 rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] px-[12px] py-[11px] md:p-[12px] ${image ? "grid grid-cols-[52px_minmax(0,1fr)] gap-[12px] md:flex md:flex-col md:gap-[10px]" : ""}`}>
-                {image ? <CardImage oracleId={lead.oracleId} name={lead.name} art={art} onFail={onFail} className="h-[72px] w-[52px] md:h-[100px] md:w-[72px]" /> : null}
+              <div className={`relative min-w-0 flex-1 rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] px-[12px] py-[11px] md:p-[12px] ${image ? "grid grid-cols-[72px_minmax(0,1fr)] gap-[12px] md:flex md:flex-col md:gap-[10px]" : ""}`}>
+                {image ? <CardImage oracleId={lead.oracleId} name={lead.name} art={art} onFail={onFail} className="h-[100px] w-[72px] md:h-[134px] md:w-[96px]" /> : null}
                 <div className="min-w-0">
                   <div className="md:absolute md:left-[18px] md:right-[-14px] md:top-[-24px] md:flex md:items-center md:gap-[8px]">
                     <span className="mb-[5px] block font-mono text-[10px] font-medium uppercase leading-[13px] tracking-[0.14em] text-[var(--fg-body)] md:relative md:z-[1] md:mb-0 md:bg-[var(--surface-raised)] md:pr-[8px]">{labels[i]}</span>
@@ -135,8 +137,8 @@ export function GamePlan({
       </div>
       {backup ? (
         <div data-testid="synopsis-backup" className="pl-[22px] md:pl-0">
-          <div className={`rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] px-[12px] py-[11px] md:p-[12px] ${backupImage ? "grid grid-cols-[52px_minmax(0,1fr)] gap-[12px]" : ""}`}>
-            {backupImage ? <CardImage oracleId={backupLead.oracleId} name={backupLead.name} art={art} onFail={onFail} className="h-[72px] w-[52px]" /> : null}
+          <div className={`rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] px-[12px] py-[11px] md:p-[12px] ${backupImage ? "grid grid-cols-[72px_minmax(0,1fr)] gap-[12px]" : ""}`}>
+            {backupImage ? <CardImage oracleId={backupLead.oracleId} name={backupLead.name} art={art} onFail={onFail} className="h-[100px] w-[72px]" /> : null}
             <div className="min-w-0">
               <span className="relative z-[1] mb-[5px] flex items-center gap-[8px] font-mono text-[10px] font-medium uppercase leading-[13px] tracking-[0.14em] text-[var(--fg-body)]">
                 <i aria-hidden className="block h-[8px] w-[8px] flex-none rotate-45 border border-[var(--fg-faint)] bg-[var(--surface-raised)]" />

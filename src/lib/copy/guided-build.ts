@@ -283,11 +283,11 @@ export const guidedBuildCopy = {
       /** Guided v2 (R3): the 99 by the role the build gave each card; a tile opens its cards and their reasons. */
       roles: {
         label: (n: number) => `What’s in the ${n}`,
-        hint: "Open a role for each card and why it’s in.",
+        hint: "Open a role to see its cards.",
         key: "Key cards",
         keyHint: "Cards this build added that carry the plan.",
         sheetTitle: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
-        sheetLead: "Why each card is in the deck.",
+        sheetLead: "Open a card for its details.",
         sheetClose: (role: string) => `Close ${role}`,
         names: { lands: "Lands", ramp: "Ramp", draw: "Card draw", removal: "Removal", wipe: "Board wipes", protection: "Protection", engine: "Engines", payoff: "Payoffs", wincon: "Win conditions", theme: "Theme", reveal: "Reveals", utility: "Utility" },
         /** One card's role, on Key cards. */
