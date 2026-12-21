@@ -164,7 +164,7 @@ export async function markGuidedSeenAction(runId: string): Promise<void> {
   await markGuidedSeenWrite(userId, runId).catch((err: unknown) => console.warn("guided seen mark failed", err));
 }
 
-/** Guided v2 How it works' Hide (H4): folds it from the next open on. The panel folds on the press either way. */
+/** Guided v2 How it works' Hide (H4): folds it from the next open on. The panel folds on the press either way; `ok` is false only when the write throws (a mark already there is ok). */
 export async function hideGuidedIntroAction(): Promise<{ ok: boolean }> {
   const userId = await requireUserId();
   return { ok: await markGuidedIntroSeen(userId).then(() => true, () => false) };

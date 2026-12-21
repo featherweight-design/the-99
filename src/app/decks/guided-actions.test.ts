@@ -139,8 +139,10 @@ describe("markGuidedSeenAction and hideGuidedIntroAction (addendum-guided-wait G
     await expect(markGuidedSeenAction(CMDR)).resolves.toBeUndefined();
   });
 
-  it("reports whether Hide's mark was written", async () => {
+  it("answers ok when the mark is written or was already there, and not ok when the write throws", async () => {
     h.introMark.mockResolvedValueOnce(true);
+    expect(await hideGuidedIntroAction()).toEqual({ ok: true });
+    h.introMark.mockResolvedValueOnce(false);
     expect(await hideGuidedIntroAction()).toEqual({ ok: true });
     h.introMark.mockRejectedValueOnce(new Error("db"));
     expect(await hideGuidedIntroAction()).toEqual({ ok: false });
