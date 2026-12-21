@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two-face cost rows</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1000px;min-height:3200px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Two-face cards: one row per face, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">The card viewer's head, rendered from current main with real Scryfall art at 360 (Kamigawa theme, as on your phone) and 1300. Today the two costs share one line under the name because together they are about 265px wide; proposed, each face gets its own row with its cost top right.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One row per face.</b> A card whose name and cost both split in two (split, adventure, omen, modal double-faced) draws each face's name with that face's cost at the row's right, the way the printed card does. The cost sits top right, like every other card's.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The second row starts with a muted //.</b> Same display type and size as the name; the // takes --fg-muted, as the cost separator did. A long face name wraps inside its own row (Valki // Tibalt, Cosmic Impostor) and its cost stays on that row's first line.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Nothing else moves.</b> The type line, set line, price and the rest of the sheet are unchanged. Cards with one cost (Anje, Sol Ring) are untouched. A face with no cost (a land back face) keeps its row with no pips.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Same at both widths.</b> Phone 24px regular, desktop 29px bold, and the desktop close button keeps its reserve. Screen readers hear the full name once, then the full cost once, as today.</p>
+</div>
+</section><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Purging Stormbrood, phone 360</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Your screenshot 3.</p></div><div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:360px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/sc-base-storm-360.webp" alt="Today" style="width:360px;height:800px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Name on two lines, both costs on a third line with //.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:360px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">R1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed</p></div>
+<img src="art/sc-prop-storm-360.webp" alt="Proposed" style="width:360px;height:800px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Purging Stormbrood with 4B, then // Absorb Essence with 1W.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">More two-face cards, phone 360 (sheet head)</h2></div><div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:360px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Find // Finality today</p></div>
+<img src="art/sc-base-find-head.webp" alt="Find // Finality today" style="width:360px;height:210px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Fits one line today; the costs drop below.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:360px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">R1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Find // Finality proposed</p></div>
+<img src="art/sc-prop-find-head.webp" alt="Find // Finality proposed" style="width:360px;height:210px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Split card: one row each.</figcaption>
+</figure></div><div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:360px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Valki // Tibalt today</p></div>
+<img src="art/sc-base-valki-head.webp" alt="Valki // Tibalt today" style="width:360px;height:210px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Modal double-faced card.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:360px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">R2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Valki // Tibalt proposed</p></div>
+<img src="art/sc-prop-valki-head.webp" alt="Valki // Tibalt proposed" style="width:360px;height:210px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The long back-face name wraps in its row; its cost stays on the row's first line.</figcaption>
+</figure></div><div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:360px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Bonecrusher Giant // Stomp today</p></div>
+<img src="art/sc-base-bone-head.webp" alt="Bonecrusher Giant // Stomp today" style="width:360px;height:210px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Adventure.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:360px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">R1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Bonecrusher Giant // Stomp proposed</p></div>
+<img src="art/sc-prop-bone-head.webp" alt="Bonecrusher Giant // Stomp proposed" style="width:360px;height:210px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:360px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">R3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Anje Falkenrath (one cost)</p></div>
+<img src="art/sc-prop-anje-head.webp" alt="Anje Falkenrath (one cost)" style="width:360px;height:210px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Unchanged: a one-face card keeps the name and cost as today.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":3200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

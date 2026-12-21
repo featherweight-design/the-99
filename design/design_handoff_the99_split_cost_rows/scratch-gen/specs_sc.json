@@ -1,0 +1,10 @@
+[
+{"id":"storm-360","w":360,"h":800,"fix":{},"click":["[data-testid=t-purging-stormbrood]"]},
+{"id":"find-360","w":360,"h":800,"fix":{},"click":["[data-testid=t-find]"]},
+{"id":"bone-360","w":360,"h":800,"fix":{},"click":["[data-testid=t-bonecrusher-giant]"]},
+{"id":"valki-360","w":360,"h":800,"fix":{},"click":["[data-testid=t-valki-god-of-lies]"]},
+{"id":"anje-360","w":360,"h":800,"fix":{},"click":["[data-testid=t-anje-falkenrath]"]},
+{"id":"storm-1300","w":1300,"h":900,"fix":{},"click":["[data-testid=t-purging-stormbrood]"]},
+{"id":"find-1300","w":1300,"h":900,"fix":{},"click":["[data-testid=t-find]"]},
+{"id":"valki-1300","w":1300,"h":900,"fix":{},"click":["[data-testid=t-valki-god-of-lies]"]}
+]
