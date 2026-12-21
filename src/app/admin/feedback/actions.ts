@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { requireAdmin } from "../../../lib/admin/access";
 import { markFeedbackRead, readFeedback } from "../../../lib/admin/feedback";
 import type { FeedbackRow } from "../../../lib/admin/feedback-rule";
@@ -16,6 +17,8 @@ export async function markRead(id: unknown): Promise<{ ok: boolean }> {
   try {
     if (!feedbackEnabled(await requestFlags(userId))) return { ok: false };
     const res = await markFeedbackRead(id);
+    // The admin layout draws Feedback's unread count and Today's ◆; a shared layout is not refetched on a tab move.
+    if (res.ok) revalidatePath("/admin", "layout");
     return { ok: res.ok };
   } catch {
     return { ok: false };

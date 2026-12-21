@@ -45,13 +45,13 @@ describe("AdminHead on a group's page", () => {
   const groups = [{ id: T, name: "testers", description: "Hugh plus one friend." }];
   const tabs = () => within(screen.getByRole("navigation", { name: adminCopy.tabsLabel })).getAllByRole("link").map((t) => [t.textContent, t.getAttribute("aria-current")]);
 
-  it("titles itself with the group's name and description, with Groups selected and a back link", () => {
+  it("titles itself with the group's name and description, with People selected and a back link", () => {
     path = `/admin/groups/${T}`;
     render(<AdminHead env="staging" groups={groups} />);
     expect(screen.getByRole("heading", { level: 1, name: "testers" })).toBeInTheDocument();
     expect(screen.getByText("Hugh plus one friend.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: adminCopy.groups.back })).toHaveAttribute("href", "/admin/groups");
-    expect(tabs()).toEqual([["Costs", null], [adminCopy.tabs.flags, null], ["Groups", "page"], ["Accounts", null], ["Models", null], ["Invites", null], ["Payments", null], ["Feedback", null], ["Lore", null]]);
+    expect(tabs()).toEqual([["Today", null], ["Money", null], ["Feedback", null], ["Flags", null], ["People", "page"], ["Lore", null]]);
   });
 
   it("draws no sub for a group with no description, and New group on the new page", () => {
@@ -64,10 +64,10 @@ describe("AdminHead on a group's page", () => {
     expect(screen.getByRole("heading", { level: 1, name: adminCopy.groups.newTitle })).toBeInTheDocument();
   });
 
-  it("draws the plain Groups head on the list", () => {
+  it("draws the People head with Groups' own sub on the list", () => {
     path = "/admin/groups";
     render(<AdminHead env="staging" groups={groups} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Groups" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: adminCopy.places.people.title })).toBeInTheDocument();
     expect(screen.getByText(adminCopy.groups.sub)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: adminCopy.groups.back })).toBeNull();
   });

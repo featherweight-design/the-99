@@ -1,5 +1,5 @@
-// The Costs detail's blocks (admin PR 3), drawn from real summaries and details, including STATES
-// C3 (a month with no runs keeps only the eval ledgers) and C8 (a pending eval entry).
+// Money › Breakdown's blocks (admin redesign C3, D3–D5), drawn from real summaries and details, including STATES C3
+// (a month with no runs draws no table, the keys still drawn). Label runs and eval ledgers were cut from the page.
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { costDetail, type CallRow, type DetailRows, type LabelRunRow } from "../../lib/admin/costs-detail-rule";
@@ -7,8 +7,8 @@ import { costSummary, type CostRows } from "../../lib/admin/costs-rule";
 import { usdToMicro } from "../../lib/model/spend-rule";
 import { adminCopy } from "../../lib/copy/admin";
 
-vi.mock("../../app/admin/actions", () => ({ setOrgCap: vi.fn(), setAccountCap: vi.fn(), setSystemCeiling: vi.fn() }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/admin" }));
+vi.mock("../../app/admin/actions", () => ({ setOrgCap: vi.fn(), setAccountCap: vi.fn() }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/admin/money" }));
 
 const { CostsView } = await import("./costs-view");
 const { segWidths } = await import("./costs-detail");
@@ -33,7 +33,7 @@ function draw(detailRows: Partial<DetailRows>, opts: { env?: "staging" | "produc
     days, playerAccounts: 1, ownerMicro: 0, ownerShareMicro: usdToMicro(5), previous: { runs: 0, micro: 0 }, settings: {}, anthropic: { ok: false, kind: "no_key" },
     outside: { batchMicro: d.series.labels - d.labelCallsMicro, evalsMicro: d.series.evals, labelCallsMicro: d.labelCallsMicro, labelsIncomplete: d.labelsIncomplete, evalsUnreadable: d.ledgersUnreadable.length > 0 },
   };
-  return render(<CostsView s={costSummary(rows, month, NOW)} detail={d} names={{ user_hugh: "Hugh H." }} viewerId={opts.viewerId} env={opts.env} month={month} current={OCT} />);
+  return render(<CostsView s={costSummary(rows, month, NOW)} detail={d} names={{ user_hugh: "Hugh H." }} viewerId={opts.viewerId} env={opts.env} month={month} current={OCT} part="breakdown" />);
 }
 
 const headings = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
@@ -46,88 +46,83 @@ describe("CostsDetail, a month with runs", () => {
     call({ feature: "synopsis", origin: "system", model: "claude-sonnet-5-5", micro: 60_000, userId: "system" }),
   ];
 
-  it("draws every block in the canvas's order", () => {
+  it("draws every block in the canvas's order, with no label runs or eval ledgers", () => {
     draw({ calls, labelRuns: [labelRun] });
     expect(headings()).toEqual([
-      adminCopy.costs.caps, adminCopy.costs.keys.title, adminCopy.costs.trendPlayer, adminCopy.costs.byModel, adminCopy.costs.split, adminCopy.costs.byFeature,
-      "Refunds", adminCopy.costs.reserved, adminCopy.costs.perAccount, adminCopy.costs.labels, adminCopy.costs.evals,
+      adminCopy.costs.byModel, adminCopy.costs.keys.title, adminCopy.costs.byFeature, adminCopy.costs.split,
+      adminCopy.costs.perAccount, adminCopy.costs.refunds, adminCopy.costs.reserved,
     ]);
   });
 
-  it("names a composite model as one and leaves its effort not recorded (locked rule 13)", () => {
+  it("names a composite model as one, with its parts written out", () => {
     const { container } = draw({ calls });
     const composite = container.querySelector('[data-model="claude-haiku-5-5+claude-sonnet-5-5"]') as HTMLElement;
     expect(composite).toHaveTextContent(adminCopy.costs.modelSub.composite);
-    const table = screen.getByRole("table", { name: adminCopy.costs.byFeature });
-    const row = within(table).getByText(adminCopy.costs.featureNames.intake).closest("[role=row]") as HTMLElement;
-    expect(row).toHaveTextContent("haiku-5-5+sonnet-5-5");
-    expect(row).toHaveTextContent(adminCopy.costs.effortUnknown);
-    // A system synopsis row is the free rewrite, on its own row.
-    expect(within(table).getByText("Overview rewrite, free")).toBeInTheDocument();
+    expect(composite).toHaveTextContent("Haiku 5.5 + Sonnet 5.5");
   });
 
-  it("draws the split with its three series and the refunds line", () => {
+  it("ranks By feature biggest first, each with its model chip and labelled runs, average and p90", () => {
+    const { container } = draw({ calls });
+    const table = screen.getByRole("table", { name: adminCopy.costs.byFeature });
+    const rows = [...table.querySelectorAll<HTMLElement>("[data-feature]")];
+    // The desktop Month cell is the row's last child; its figure is the feature's spend.
+    const figs = rows.map((r) => Number((r.lastElementChild!.textContent ?? "").replace(/^\$/, "")));
+    expect(figs.length).toBeGreaterThan(1);
+    expect(figs.every((f) => Number.isFinite(f))).toBe(true);
+    expect(figs).toEqual([...figs].sort((a, b) => b - a));
+    const intake = container.querySelector<HTMLElement>('[data-feature="intake"]')!;
+    expect(within(intake).getAllByText("Haiku 5.5 + Sonnet 5.5").length).toBeGreaterThan(0);
+    const h = adminCopy.costs.featureHead;
+    for (const label of [h.runs, h.perRun, h.p90]) expect(within(intake).getByText(label)).toBeInTheDocument();
+    expect(within(table).getByText(adminCopy.costs.callsRow)).toBeInTheDocument();
+  });
+
+  it("draws the split with its three series", () => {
     const { container } = draw({ calls, labelRuns: [labelRun] });
     expect([...container.querySelectorAll("[data-series]")].map((el) => el.getAttribute("data-series"))).toEqual(["player", "labels", "rewrites"]);
     expect(container.querySelector('[data-series="labels"]')).toHaveTextContent("$59.48");
-    expect(screen.getByText((_c, el) => el?.tagName === "P" && /^One run was refunded: the player got the credit back, and the cost still counts\. Suggested changes 1 run, \$0\.050\.$/.test(el.textContent ?? ""))).toBeInTheDocument();
+  });
+
+  it("lists refunds as a row per feature, with the rule below", () => {
+    draw({ calls });
+    const refunds = screen.getByRole("table", { name: adminCopy.costs.refunds });
+    expect(within(refunds).getAllByRole("row")).toHaveLength(1);
+    expect(within(refunds).getByText("$0.050")).toBeInTheDocument();
+    expect(screen.getByText(adminCopy.costs.refundsRule)).toBeInTheDocument();
+  });
+
+  it("says no runs were refunded when none were", () => {
+    draw({ calls: [call({ micro: 39_000 })] });
+    expect(screen.getByText(adminCopy.costs.noRefunds)).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: adminCopy.costs.refunds })).toBeNull();
   });
 
   it("holds each feature's mean against its reservation", () => {
     const { container } = draw({ calls });
-    expect(container.querySelector('[data-feature="tuning"]')).toHaveTextContent(/\$0\.045 of \$0\.\d{3}/);
-    expect(container.querySelector('[data-feature="proposed_cuts"]')).toHaveTextContent(adminCopy.costs.noPress);
+    expect(container.querySelector('[data-feature="tuning"]:not([role=row])')).toHaveTextContent(/\$0\.045 of \$0\.\d{3}/);
+    expect(container.querySelector('[data-feature="proposed_cuts"]:not([role=row])')).toHaveTextContent(adminCopy.costs.noPress);
   });
 
   it("says a run with no cost yet is a run, not none", () => {
     const { container } = draw({ calls: [...calls, call({ feature: "proposed_cuts", status: "reserved", micro: null })] });
-    expect(container.querySelector('[data-feature="proposed_cuts"]')).toHaveTextContent("1 run, none priced yet");
+    expect(container.querySelector('[data-feature="proposed_cuts"]:not([role=row])')).toHaveTextContent("1 run, none priced yet");
   });
 
-  it("marks label figures so far while chunks are still collecting", () => {
+  it("marks label figures so far while chunks are still collecting, and draws no share of a floor", () => {
     const { container } = draw({ calls, labelRuns: [{ ...labelRun, batches: 2678, open: 1 }] });
     expect(container.querySelector('[data-series="labels"]')).toHaveTextContent("$59.48 so far");
-    const labels = screen.getByRole("table", { name: adminCopy.costs.labels });
-    expect(within(labels).getAllByText("$59.48 so far")).toHaveLength(2);
     expect(container.querySelector('[data-model="claude-sonnet-4-5"]')).toHaveTextContent(adminCopy.costs.labelsPartial);
-    expect(container.querySelector('[data-model="claude-sonnet-4-5"]')).toHaveTextContent("$59.48 so far");
-    // The caps hold system spend too: the ceiling and the account figures read so far as well.
-    expect(screen.getByText("$59.53 so far · not set")).toBeInTheDocument();
-    // A share of a total that is only a floor is not drawn, and the headline says it is a floor.
     expect(container.querySelector('[data-model="claude-sonnet-4-5"]')?.textContent).toContain("—");
-    expect(container.querySelector('[data-model="claude-sonnet-4-5"]')?.textContent).not.toMatch(/\d%/);
     expect(container.querySelector('[data-series="player"]')?.textContent).not.toMatch(/\d%/);
     expect(screen.getByText(/^System is at least [\d.]+% of October, with some of its spend not in yet\.$/)).toBeInTheDocument();
-    // Unread here (no key), the workspace row is this environment's ledger alone, so far as well.
-    expect(screen.getByText("$59.65 so far here · workspace not read")).toBeInTheDocument();
   });
 
-  it("lists accounts by masked name, never the Clerk id (Admin R3, C5), and the label runs by run", () => {
+  it("lists accounts by masked name, never the Clerk id (Admin R3, C5)", () => {
     draw({ calls, labelRuns: [labelRun] });
     const accounts = screen.getByRole("table", { name: adminCopy.costs.perAccount });
     expect(within(accounts).getByText("Hugh H.")).toBeInTheDocument();
     expect(within(accounts).queryByText("user_hugh")).toBeNull();
     expect(within(accounts).queryByText("system")).toBeNull();
-    const labels = screen.getByRole("table", { name: adminCopy.costs.labels });
-    expect(within(labels).getByText("Oct 3 · backfill-2026-10-03")).toBeInTheDocument();
-    expect(within(labels).getByText("13.86M / 5.16M")).toBeInTheDocument();
-  });
-
-  it("names staging for label runs on production, and says none ran on staging", () => {
-    const onProduction = adminCopy.costs.labelsOnStaging;
-    const { unmount } = draw({ calls }, { env: "production" });
-    expect(screen.getByText(onProduction)).toBeInTheDocument();
-    expect(screen.queryByText("No label runs in October.")).toBeNull();
-    unmount();
-    draw({ calls }, { env: "staging" });
-    expect(screen.getByText("No label runs in October.")).toBeInTheDocument();
-    expect(screen.queryByText(onProduction)).toBeNull();
-  });
-
-  it("gives the phone card the same p90 as the desktop cell, a dash under five runs", () => {
-    const { container } = draw({ calls });
-    const metas = [...container.querySelectorAll(".md\\:hidden span.font-mono")].map((el) => el.textContent ?? "");
-    expect(metas.some((m) => m.endsWith(" a run, p90 —"))).toBe(true);
   });
 
   it("reads an unpriceable model's spend as not priced in By model, never $0", () => {
@@ -147,16 +142,6 @@ describe("CostsDetail, a month with runs", () => {
     const metas = [...container.querySelectorAll(".md\\:hidden span.font-mono")].map((el) => el.textContent);
     expect(metas).toContain("1 run · 1 credit used");
     expect(metas).toContain("2 runs · 2 credits used");
-  });
-
-  it("draws a top border on every phone card, the first included", () => {
-    const { container } = draw({ calls });
-    const cards = [...container.querySelectorAll(".md\\:hidden > div")];
-    expect(cards.length).toBeGreaterThan(0);
-    for (const c of cards) {
-      expect(c.className).toContain("border-t");
-      expect(c.className).not.toContain("first:border-t-0");
-    }
   });
 
   it("spaces the split legend 28px between its columns", () => {
@@ -183,86 +168,11 @@ describe("CostsDetail, the split headline", () => {
   });
 });
 
-describe("CostsDetail, the eval ledgers", () => {
-  it("shows a pending entry beside settled, in warning ink (C8)", () => {
-    draw({
-      calls: [call({})],
-      ledgers: [{ file: "ledger-cuts.jsonl", entries: [{ at: "2026-10-10T08:21:54Z", usd: 0.1, requests: 1 }, { at: "2026-10-11T08:00:00Z", usd: 2, requests: 24, pending: "r/a2" }] }],
-    });
-    const table = screen.getByRole("table", { name: adminCopy.costs.evals });
-    const row = within(table).getByText("Cuts").closest("[role=row]") as HTMLElement;
-    expect(row).toHaveTextContent("$0.100$2.00 pending");
-    const pending = within(row).getByText("$2.00 pending");
-    expect(pending.className).toContain("text-[color:var(--warning)]");
-  });
-
-  it("draws the canvas's columns: the limit the scripts enforce, and the ledger's window", () => {
-    draw({
-      calls: [call({})],
-      ledgers: [
-        settledLedger,
-        { file: "ledger-help-me-choose.jsonl", entries: [{ at: "2026-10-10T19:00:00Z", usd: 0.5, requests: 3 }, { at: "2026-10-11T21:00:00Z", usd: 0.5, requests: 3 }] },
-        { file: "ledger-tuning-lists.jsonl", entries: [{ at: "2026-09-30T19:00:00Z", usd: 0.2, requests: 1 }, { at: "2026-10-11T21:00:00Z", usd: 0.2, requests: 1 }] },
-        { file: "ledger-new.jsonl", entries: [{ at: "2026-10-02T19:00:00Z", usd: 0.1, requests: 1 }] },
-      ],
-    });
-    const table = screen.getByRole("table", { name: adminCopy.costs.evals });
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Ledger", "Requests", "Settled", "Limit", "Window"]);
-    const row = (name: string) => within(table).getByText(name).closest("[role=row]") as HTMLElement;
-    const cells = (name: string) => within(row(name)).getAllByRole("cell").map((c) => c.textContent);
-    expect(cells(adminCopy.costs.originalLedger).slice(3)).toEqual(["$25 hard · ask at $15", "Sep 24"]);
-    // The row is the campaign's own, though none of it fell in October; the footer is October's.
-    expect(cells(adminCopy.costs.originalLedger).slice(1, 3)).toEqual(["12", "$0.229"]);
-    expect(cells(adminCopy.costs.featureNames.intake).slice(3)).toEqual(["$5 hard", "Oct 10–11"]);
-    expect(cells("Tuning lists").slice(3)).toEqual(["$3 hard · ask at $2.50", "Sep 30–Oct 11"]);
-    expect(cells("New").slice(3)).toEqual([adminCopy.costs.noLimit, "Oct 2"]);
-    expect(cells("October").slice(3)).toEqual([adminCopy.costs.nothingPending, ""]);
-  });
-
-  it("draws the month's evals in their own block, apart from the split and By model", () => {
-    const { container } = draw({
-      calls: [call({ origin: "system", feature: "synopsis", userId: "system", micro: 500_000 })],
-      ledgers: [{ file: "ledger-cuts.jsonl", entries: [{ at: "2026-10-10T08:21:54Z", usd: 21.48, requests: 40 }] }],
-    });
-    const block = container.querySelector("[data-evals-apart]") as HTMLElement;
-    expect(block).toHaveTextContent("Evals (all environments, from the repo)$21.48");
-    expect(block).toHaveTextContent("1 ledger. Every deployment reads the same files, so none of this counts toward System or a cap here.");
-    expect(container.querySelector('[data-series="evals"]')).toBeNull();
-    expect(container.querySelector('[data-model="evals"]')).toBeNull();
-    // System is the rewrite alone: 100% of a month with no player spend, and $0.500.
-    expect(screen.getByText("System").parentElement).toHaveTextContent("$0.500");
-  });
-
-  it("says nothing pending when every worst case has settled", () => {
-    draw({ calls: [call({})] });
-    expect(within(screen.getByRole("table", { name: adminCopy.costs.evals })).getByText(adminCopy.costs.nothingPending)).toBeInTheDocument();
-  });
-});
-
-describe("CostsDetail, an eval ledger that could not be read", () => {
-  it("says which, and reads the eval figure as partial rather than complete", () => {
-    const { container } = draw({ calls: [call({})], ledgersUnreadable: ["ledger-cuts.jsonl"] });
-    expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t read ledger-cuts.jsonl, so the eval figures leave that out.");
-    expect(container.querySelector("[data-evals-apart]")).toHaveTextContent("Evals (all environments, from the repo)$0 so far");
-    expect(container.querySelector('[data-model="evals"]')).toBeNull();
-    // System is this environment's alone, so an unreadable ledger leaves it whole.
-    expect(screen.queryByText(/not in yet/)).toBeNull();
-  });
-});
-
 describe("CostsDetail, a month with no runs (C3)", () => {
-  it("hides every table but the eval ledgers", () => {
-    draw({});
-    expect(headings()).toEqual([adminCopy.costs.caps, adminCopy.costs.keys.title, adminCopy.costs.trendPlayer, adminCopy.costs.evals]);
-    expect(screen.getByRole("table", { name: adminCopy.costs.evals })).toBeInTheDocument();
-    expect(within(screen.getByRole("table", { name: adminCopy.costs.evals })).getByText(adminCopy.costs.originalLedger)).toBeInTheDocument();
-  });
-  it("still draws the month's evals, and an unreadable ledger's figure, with nothing else run", () => {
-    const { container, unmount } = draw({ ledgers: [{ file: "ledger-cuts.jsonl", entries: [{ at: "2026-10-10T08:21:54Z", usd: 21.48, requests: 40 }] }] });
-    expect(container.querySelector("[data-evals-apart]")).toHaveTextContent("Evals (all environments, from the repo)$21.48");
-    unmount();
-    const empty = draw({ ledgers: [], ledgersUnreadable: ["ledger-cuts.jsonl"] });
-    expect(empty.container.querySelector("[data-evals-apart]")).toHaveTextContent("$0 so far");
+  it("says so and draws only the keys", () => {
+    draw({ calls: [] });
+    expect(headings()).toEqual([adminCopy.costs.keys.title]);
+    expect(screen.getByText(adminCopy.costs.empty("October 2026"))).toBeInTheDocument();
   });
 });
 

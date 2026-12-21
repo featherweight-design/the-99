@@ -140,3 +140,15 @@ export async function loadPaymentsMonth(start: Date, end: Date): Promise<Payment
     blocked: blocked.map((b) => ({ userId: b.userId, at: b.at! })),
   };
 }
+
+/**
+ * Today's payment lines (admin redesign A2): disputes still open and accounts whose buying is paused. Two counts, no
+ * account ids: the admin head reads this on every admin page for Today's ◆.
+ */
+export async function paymentAttention(): Promise<{ openDisputes: number; paused: number }> {
+  const [[open], [paused]] = await Promise.all([
+    db.select({ n: sql<number>`count(*)::int` }).from(paymentDisputes).where(eq(paymentDisputes.status, "open")),
+    db.select({ n: sql<number>`count(*)::int` }).from(stripeCustomers).where(isNotNull(stripeCustomers.purchaseBlockedAt)),
+  ]);
+  return { openDisputes: open?.n ?? 0, paused: paused?.n ?? 0 };
+}

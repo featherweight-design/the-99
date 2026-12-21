@@ -97,8 +97,8 @@ describe("AccountsList (A1 to A3)", () => {
     expect(rows[1]).not.toHaveTextContent("3 of 5 left");
     expect(rows[0]).toHaveTextContent(adminCopy.accounts.noGroup);
     // The phone's meta line names the group as the desktop column does, `No group` included.
-    expect(rows[0]).toHaveTextContent("No group · 7 of 10");
-    expect(rows[1]).toHaveTextContent("friends · 3 of 5");
+    expect(rows[0]).toHaveTextContent("No group · 7 of 10 credits");
+    expect(rows[1]).toHaveTextContent("friends · 3 of 5 credits");
     expect(within(rows[0]).getByTestId("account-spend-phone")).toHaveTextContent("$2.10");
   });
 
@@ -114,9 +114,9 @@ describe("AccountsList (A1 to A3)", () => {
     expect(within(mara).getByTestId("account-invites-cell").className).not.toContain("--fg-faint");
     expect(within(mara).getByTestId("account-invited-by")).toHaveTextContent(/^Invited by Hugh H.$/);
     expect(within(theo).getByTestId("account-invited-by")).toHaveTextContent(/^Invited by deleted account$/);
-    expect(hugh).toHaveTextContent("No group · 7 of 10 · 0 invites · founder");
-    expect(mara).toHaveTextContent("friends · 3 of 5 · 2 · 1 waiting · by Hugh H.");
-    expect(theo).toHaveTextContent("No group · 5 of 5 · 3 invites · by deleted account");
+    expect(hugh).toHaveTextContent("No group · 7 of 10 credits · 0 invites · founder");
+    expect(mara).toHaveTextContent("friends · 3 of 5 credits · 2 invites (1 waiting) · by Hugh H.");
+    expect(theo).toHaveTextContent("No group · 5 of 5 credits · 3 invites · by deleted account");
     expect(screen.getAllByText(adminCopy.invites.colInvitedBy, { selector: "[aria-hidden] span" })).toHaveLength(1);
   });
 
@@ -387,12 +387,12 @@ describe("AccountsList (A1 to A3)", () => {
 describe("AdminHead on the Accounts pages", () => {
   const tabs = () => within(screen.getByRole("navigation", { name: adminCopy.tabsLabel })).getAllByRole("link").map((t) => [t.textContent, t.getAttribute("aria-current")]);
 
-  it("selects Accounts, after Groups, and titles the list with no sub of its own", () => {
+  it("selects People (admin redesign A5) and titles the list with no sub of its own", () => {
     path = "/admin/accounts";
     const { container } = render(<AdminHead env="staging" />);
-    expect(screen.getByRole("heading", { level: 1, name: "Accounts" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: adminCopy.places.people.title })).toBeInTheDocument();
     expect(container.querySelector("header p")).toBeNull();
-    expect(tabs()).toEqual([["Costs", null], [adminCopy.tabs.flags, null], ["Groups", null], ["Accounts", "page"], ["Models", null], ["Invites", null], ["Payments", null], ["Feedback", null], ["Lore", null]]);
+    expect(tabs()).toEqual([["Today", null], ["Money", null], ["Feedback", null], ["Flags", null], ["People", "page"], ["Lore", null]]);
   });
 
   it("draws the back link and no title on an account's page, which titles itself", () => {
@@ -400,7 +400,7 @@ describe("AdminHead on the Accounts pages", () => {
     render(<AdminHead env="staging" />);
     expect(screen.getByRole("link", { name: adminCopy.accounts.back })).toHaveAttribute("href", "/admin/accounts");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-    expect(tabs().at(-6)).toEqual(["Accounts", "page"]);
+    expect(tabs().at(-2)).toEqual([adminCopy.places.people.title, "page"]);
   });
 });
 

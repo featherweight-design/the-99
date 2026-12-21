@@ -125,7 +125,6 @@ export function accountTiles(input: {
     { key: "credits", label: copy.tiles.credits, figure: copy.creditsLeft(left, input.credits.limit), sub: reset },
     { key: "spent", label: copy.tiles.spent(input.month), figure: usd(input.spentMicro), sub: share },
     { key: "presses", label: copy.tiles.presses, figure: String(input.presses), sub: null },
-    { key: "hub", label: copy.tiles.hub, figure: input.hub.drawn ? copy.hub.drawn : copy.hub.notDrawn, sub: copy.hub.tools(input.hub.tools) },
   ];
 }
 

@@ -85,13 +85,17 @@ export function switchRows({ env, overrides, verdicts }: SwitchesInput): SwitchR
   });
 }
 
-export type SwitchFilter = "all" | "overridden" | "offForAnyone" | "model";
-export const SWITCH_FILTERS: readonly SwitchFilter[] = ["all", "overridden", "offForAnyone", "model"];
+export type SwitchFilter = "all" | "launch" | "overridden" | "offForAnyone" | "model";
+export const SWITCH_FILTERS: readonly SwitchFilter[] = ["all", "launch", "offForAnyone", "model"];
+/** R3: the switches the poster launch leans on, the first ones reached for when something breaks. */
+export const LAUNCH_SWITCHES: readonly SwitchName[] = ["MODEL_CALLS_ENABLED", "PAYMENTS_ENABLED", "WELCOME_CREDITS_ENABLED", "FLYER_TRIAL_ENABLED", "FEEDBACK_ENABLED", "PUSH_ENABLED"];
 
 export function matchesFilter(row: SwitchRow, filter: SwitchFilter): boolean {
   switch (filter) {
     case "all":
       return true;
+    case "launch":
+      return (LAUNCH_SWITCHES as readonly string[]).includes(row.name);
     case "overridden":
       return row.app !== null || row.groups + row.accounts > 0;
     case "offForAnyone":

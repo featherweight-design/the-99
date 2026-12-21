@@ -80,14 +80,12 @@ export const COLLECTION_ROUTES: CollectionRoute[] = [
   // The Accounts pages (admin plan 9b) read the same switch state, the account list and model_calls.
   { path: "/admin/accounts", dynamic: false },
   { path: "/admin/accounts/[clerkId]", dynamic: true },
-  // Models (admin plan 10) reads model_calls through the Costs reads, for the same schema import.
-  { path: "/admin/models", dynamic: false },
+  // Money (admin redesign A5) holds Costs, Payments and Models' reads, for the same schema import.
+  { path: "/admin/money", dynamic: false },
   // The Invites tab (invites plan PR 6b) reads the account list and the invite tables, for the same schema import.
   { path: "/admin/invites", dynamic: false },
   // A flyer code's print page (flyer trial 4c) reads the flyer tables, for the same schema import.
   { path: "/admin/invites/flyers/[code]", dynamic: true },
-  // The Payments tab (admin plan A2b) reads the Costs reads and the payment tables, for the same schema import.
-  { path: "/admin/payments", dynamic: false },
   // The Feedback tab (flyer trial admin Feedback) reads the feedback table and the account list, for the same schema import.
   { path: "/admin/feedback", dynamic: false },
   // The Lore tab (Card of the week, Admin › Lore) reads the lore tables and the catalog, for the same schema import.

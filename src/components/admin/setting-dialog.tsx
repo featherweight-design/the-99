@@ -2,7 +2,7 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useId, useRef, useState, useTransition, type FormEvent } from "react";
-import { setAccountCap, setOrgCap, setSystemCeiling, type SettingResult } from "../../app/admin/actions";
+import { setAccountCap, setOrgCap, type SettingResult } from "../../app/admin/actions";
 import { useRouter } from "next/navigation";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../lib/a11y/inert-page";
@@ -11,14 +11,13 @@ import { adminCopy } from "../../lib/copy/admin";
 import { held, waiting } from "../ui/pending-mark";
 
 // The settings dialog (admin STATES C7): Change the cap and Change the org cap take an amount and a
-// note; Change the ceiling takes an amount, the month it starts (this UTC month or a later one) and
-// a note. A small dialog at 900, a sheet at 390, as the
+// note (the System ceiling and its dialog were cut, admin redesign C1). A small dialog at 900, a sheet at 390, as the
 // app's confirm modal draws them. Nothing is written until Save.
 //
 // The form submits through `onSubmit`, never `<form action>`: React 19 resets a form when its action
 // returns, so a refused save would show its alert over emptied fields.
 
-export type SettingKind = "cap" | "org" | "ceiling";
+export type SettingKind = "cap" | "org";
 
 const copy = adminCopy.setting;
 const FIELD =
@@ -44,12 +43,7 @@ function SettingDialog({ kind, title, onClose }: { kind: SettingKind; title: str
     start(async () => {
       let result: SettingResult;
       try {
-        result =
-          kind === "cap"
-            ? await setAccountCap({ amount, note })
-            : kind === "org"
-              ? await setOrgCap({ amount, note })
-              : await setSystemCeiling({ amount, start: String(form.get("start") ?? ""), note });
+        result = kind === "cap" ? await setAccountCap({ amount, note }) : await setOrgCap({ amount, note });
       } catch (e) {
         captureClientError("admin.setting", e);
         // A rejected action (a dropped connection, an expired session) may have committed before the
@@ -64,9 +58,7 @@ function SettingDialog({ kind, title, onClose }: { kind: SettingKind; title: str
     });
   }
 
-  // The current UTC month, as the action reads it: a ceiling starts no earlier.
-  const thisMonth = new Date().toISOString().slice(0, 7);
-  const message = error === "amount" ? copy.badAmount : error === "month" ? copy.badMonth : error === "note" ? copy.badNote : error === "failed" ? copy.saveFailed : error === "unknown" ? copy.unknown : null;
+  const message = error === "amount" ? copy.badAmount : error === "note" ? copy.badNote : error === "failed" ? copy.saveFailed : error === "unknown" ? copy.unknown : null;
   return (
     <div ref={inertHost} role="presentation" style={visible} className={`fixed inset-0 ${VV_FRAME} z-50 flex items-end justify-center bg-[color-mix(in_oklab,var(--bg)_72%,transparent)] md:items-center`}>
       <div
@@ -87,12 +79,6 @@ function SettingDialog({ kind, title, onClose }: { kind: SettingKind; title: str
               {copy.amount}
               <input name="amount" inputMode="decimal" autoComplete="off" required className={`${FIELD} font-mono`} />
             </label>
-            {kind === "ceiling" && (
-              <label className="flex flex-col gap-[6px] text-[13px] text-[color:var(--fg-body)]">
-                {copy.starts}
-                <input name="start" type="month" required min={thisMonth} defaultValue={thisMonth} className={`${FIELD} font-mono`} />
-              </label>
-            )}
             <label className="flex flex-col gap-[6px] text-[13px] text-[color:var(--fg-body)]">
               {copy.note}
               <input name="note" maxLength={500} autoComplete="off" className={FIELD} />

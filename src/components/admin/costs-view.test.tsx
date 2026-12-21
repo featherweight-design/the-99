@@ -3,20 +3,19 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { SettingResult } from "../../app/admin/actions";
 import { describe, expect, it, vi } from "vitest";
 import { costSummary, type CostRows, type DayRow } from "../../lib/admin/costs-rule";
+import { costDetail } from "../../lib/admin/costs-detail-rule";
 import { usdToMicro } from "../../lib/model/spend-rule";
 import { adminCopy } from "../../lib/copy/admin";
 
 const setOrgCap = vi.fn(async (_input: unknown): Promise<SettingResult> => ({ ok: true }));
 const setAccountCap = vi.fn(async (_input: unknown): Promise<SettingResult> => ({ ok: true }));
-const setSystemCeiling = vi.fn(async (_input: unknown): Promise<SettingResult> => ({ ok: true }));
 vi.mock("../../app/admin/actions", () => ({
   setOrgCap: (i: unknown) => setOrgCap(i),
   setAccountCap: (i: unknown) => setAccountCap(i),
-  setSystemCeiling: (i: unknown) => setSystemCeiling(i),
 }));
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ usePathname: () => "/admin", useRouter: () => ({ refresh }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/admin/money", useRouter: () => ({ refresh }) }));
 
 const { CostsView } = await import("./costs-view");
 const { AdminHead } = await import("./admin-head");
@@ -34,6 +33,7 @@ const PROD_KEY = { name: "Production app", hint: "sk-ant-api03-R2D...igAA", stat
 const billed = (v: number, other = 40, keys: Keys = { ok: true, rows: [PROD_KEY] }): Pick<CostRows, "anthropic"> => ({
   anthropic: { ok: true, asOf: "2026-10-11T14:55:00.000Z", workspaceMicro: usdToMicro(v), otherMicro: usdToMicro(other), orgMicro: usdToMicro(v + other), keys },
 });
+const emptyDetail = () => costDetail({ calls: [], parts: [], labelRuns: [], ledgers: [], ledgersUnreadable: [] }, OCT);
 const HATCH = "repeating-linear-gradient(135deg, var(--fg-faint) 0 3px, transparent 3px 6px)";
 
 function draw(r: CostRows, month = OCT) {
@@ -46,7 +46,7 @@ describe("CostsView, the current month (C1)", () => {
     expect(screen.getByText("October 2026")).toBeInTheDocument();
     expect(screen.getByText("Oct 1 to 11 · UTC · day 11 of 31")).toBeInTheDocument();
     expect(screen.getByText("September: $0.813 in 19 runs.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: adminCopy.costs.period.previous })).toHaveAttribute("href", "/admin?month=2026-09");
+    expect(screen.getByRole("link", { name: adminCopy.costs.period.previous })).toHaveAttribute("href", "/admin/money?month=2026-09");
     expect(screen.queryByRole("link", { name: adminCopy.costs.period.next })).toBeNull();
 
     expect(screen.getByText(adminCopy.costs.tiles.calls).parentElement).toHaveTextContent("$1.135");
@@ -58,8 +58,10 @@ describe("CostsView, the current month (C1)", () => {
     expect(screen.queryByText("$0.884 of $10")).toBeNull();
     expect(screen.queryByText(/hard stop|plan/)).toBeNull();
     expect(screen.getByText("$0.884 of $5")).toBeInTheDocument();
-    // One row from code, one from this page and two from Anthropic; the source label sits LEFT of the row's name.
-    for (const [source, n] of [[adminCopy.costs.capSource.code, 1], [adminCopy.costs.capSource.here, 1], [adminCopy.costs.capSource.anthropic, 2]] as const) {
+    // One row from code and two from Anthropic (the System ceiling, the one row set here, is cut: admin redesign C1);
+    // the source label sits LEFT of the row's name.
+    expect(screen.queryByText(adminCopy.costs.capSource.here)).toBeNull();
+    for (const [source, n] of [[adminCopy.costs.capSource.code, 1], [adminCopy.costs.capSource.anthropic, 2]] as const) {
       const tags = screen.getAllByText(source);
       expect(tags).toHaveLength(n);
       for (const tag of tags) expect(tag.previousElementSibling).toBeNull();
@@ -71,7 +73,8 @@ describe("CostsView, the current month (C1)", () => {
     // The org row is read with the workspace, so it is not read either, and says so without repeating the reason.
     expect(screen.getAllByText(/ANTHROPIC_ADMIN_KEY is not set/)).toHaveLength(1);
     expect(capRow(adminCopy.costs.capRows.org).row).toHaveTextContent(adminCopy.costs.orgUnread);
-    expect(screen.getByText(adminCopy.costs.keys.unread)).toBeInTheDocument();
+    // The keys moved to Breakdown (admin redesign C3).
+    expect(screen.queryByText(adminCopy.costs.keys.unread)).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -80,7 +83,6 @@ describe("CostsView, the current month (C1)", () => {
       ...billed(19.4),
       settings: {
         account_cap_usd: { micro: usdToMicro(150), asOf: "2026-10-01", note: null },
-        system_ceiling_usd: { micro: usdToMicro(15), asOf: "2026-10-01", note: null },
         // A retired elsewhere row never reaches the summary: `loadCosts` drops it (`isSettingKey`).
         ...({ elsewhere_usd: { micro: usdToMicro(99), asOf: "2026-10-09", note: "stale" } } as object),
       },
@@ -89,13 +91,12 @@ describe("CostsView, the current month (C1)", () => {
     const { row, segs, ticks } = capRow(adminCopy.costs.capRows.workspace);
     expect(row).toHaveTextContent(adminCopy.costs.capSource.anthropic);
     expect(row).toHaveTextContent(
-      "Mirrors Anthropic’s console. This environment’s ledger, then elsewhere hatched. Elsewhere $18.40: the other environment and anything else on this workspace. Read from Anthropic at 14:55 UTC, about five minutes behind.",
+      "What Anthropic bills The 99 this month. Hatched: staging and anything else on this workspace, $18.40. Read at 14:55 UTC, about five minutes behind.",
     );
     expect(row).not.toHaveTextContent("stale");
     expect(segs.map((el) => el.style.background)).toEqual(["var(--accent)", HATCH]);
     expect(ticks).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /elsewhere/i })).toBeNull();
-    expect(screen.getByText("$0 of $15")).toBeInTheDocument();
   });
 });
 
@@ -131,27 +132,16 @@ describe("CostsView, caps not set", () => {
     expect(ticks).toEqual([]);
   });
 
-  it("draws the system ceiling's bare track when system spend has no ceiling", () => {
-    draw(rows([p(2, 1), sys(3, 0.5)]));
-    expect(screen.getByText("$0.500 · not set")).toBeInTheDocument();
-    const { segs, ticks } = capRow(adminCopy.costs.capRows.ceiling);
-    expect(segs).toEqual([]);
-    expect(ticks).toEqual([]);
-  });
-
   it("fills the bars once the caps are set", () => {
     draw(rows([p(2, 1), sys(3, 0.5)], {
       ...billed(3),
       settings: {
         account_cap_usd: { micro: usdToMicro(250), asOf: "2026-10-01", note: null },
-        system_ceiling_usd: { micro: usdToMicro(15), asOf: "2026-10-01", note: null },
       },
     }));
     // The account cap counts every origin: its bar carries the system segment beside the player's.
     const inks = capRow(adminCopy.costs.capRows.workspace).segs.map((el) => el.style.background);
     expect(inks).toEqual(["var(--accent)", "var(--success)", HATCH]);
-    expect(capRow(adminCopy.costs.capRows.ceiling).segs.map((el) => el.style.background)).toEqual(["var(--success)"]);
-    expect(capRow(adminCopy.costs.capRows.ceiling).ticks).toHaveLength(1);
   });
 
   it("splits system spend into labels and rewrites, each in its own ink, and leaves the evals out", () => {
@@ -159,63 +149,21 @@ describe("CostsView, caps not set", () => {
       ...billed(130),
       settings: {
         account_cap_usd: { micro: usdToMicro(250), asOf: "2026-10-01", note: null },
-        system_ceiling_usd: { micro: usdToMicro(150), asOf: "2026-10-01", note: null },
       },
       // $0.25 of the system rows is the manual collector's labels; batches $120.95; evals $14.76.
       outside: { batchMicro: usdToMicro(120.95), evalsMicro: usdToMicro(14.76), labelCallsMicro: usdToMicro(0.25) },
     }));
     expect(screen.getByText("System").parentElement).toHaveTextContent("$121.70");
-    expect(screen.getByText("System").parentElement).toHaveTextContent("81% of the $150 ceiling");
-    expect(screen.getByText("$121.70 of $150")).toBeInTheDocument();
-    expect(capRow(adminCopy.costs.capRows.ceiling).segs.map((el) => el.style.background)).toEqual(["var(--fact)", "var(--success)"]);
+    // No ceiling line under the tile: it went with the System ceiling (admin redesign C1).
+    expect(screen.getByText("System").parentElement).not.toHaveTextContent("ceiling");
     // The workspace cap: Anthropic's bill; the player's, then the two system inks, then elsewhere ($7.30); no eval ink.
     expect(screen.getByText("$130.00 of $250")).toBeInTheDocument();
     expect(capRow(adminCopy.costs.capRows.workspace).segs.map((el) => el.style.background)).toEqual(["var(--accent)", "var(--fact)", "var(--success)", HATCH]);
-    expect(capRow(adminCopy.costs.capRows.workspace).row).toHaveTextContent("Elsewhere $7.30:");
+    expect(capRow(adminCopy.costs.capRows.workspace).row).toHaveTextContent("Hatched: staging and anything else on this workspace, $7.30.");
     // Every line is reference only, and the page says so.
     expect(screen.getByText(adminCopy.costs.capsReference)).toBeInTheDocument();
     // The Model calls tile stays model_calls alone.
     expect(screen.getByText(adminCopy.costs.tiles.calls).parentElement).toHaveTextContent("$1.750");
-  });
-});
-
-describe("CostsView, a ceiling that starts later", () => {
-  const ceilingFrom = (asOf: string) => ({ system_ceiling_usd: { micro: usdToMicro(15), asOf, note: null } });
-
-  it("does not apply before the month it starts, and says when it does", () => {
-    draw(rows([p(2, 1), sys(3, 0.5)], { settings: ceilingFrom("2026-11-01") }));
-    expect(screen.getByText("$0.500 · not set")).toBeInTheDocument();
-    expect(screen.queryByText(/of \$15/)).toBeNull();
-    const { row, segs, ticks } = capRow(adminCopy.costs.capRows.ceiling);
-    expect(row).toHaveTextContent("Starts November.");
-    expect(segs).toEqual([]);
-    expect(ticks).toEqual([]);
-    expect(screen.getByText("System").parentElement).toHaveTextContent(adminCopy.costs.tileSub.system);
-  });
-
-  it("applies from the month it starts on", () => {
-    draw(rows([p(2, 1), sys(3, 0.5)], { settings: ceilingFrom("2026-10-01") }));
-    expect(screen.getByText("$0.500 of $15")).toBeInTheDocument();
-    expect(capRow(adminCopy.costs.capRows.ceiling).row).toHaveTextContent(adminCopy.costs.capSub.ceiling);
-    expect(capRow(adminCopy.costs.capRows.ceiling).ticks).toHaveLength(1);
-    expect(screen.getByText("System").parentElement).toHaveTextContent("3% of the $15 ceiling");
-  });
-
-  it("calls the ceiling share a floor, and the figure so far, while system spend is still coming in", () => {
-    draw(rows([p(2, 1), sys(3, 0.5)], { settings: ceilingFrom("2026-10-01"), outside: { batchMicro: 0, evalsMicro: 0, labelCallsMicro: 0, labelsIncomplete: true } }));
-    const tile = screen.getByText("System").parentElement as HTMLElement;
-    expect(tile).toHaveTextContent("$0.500 so far");
-    expect(tile).toHaveTextContent("at least 3% of the $15 ceiling");
-  });
-
-  it("floors the ceiling share of a partial figure: 99.6% known is at least 99%, not at least 100%", () => {
-    draw(rows([sys(3, 14.94)], { settings: ceilingFrom("2026-10-01"), outside: { batchMicro: 0, evalsMicro: 0, labelCallsMicro: 0, labelsIncomplete: true } }));
-    expect(screen.getByText("System").parentElement).toHaveTextContent("at least 99% of the $15 ceiling");
-  });
-
-  it("names the year when it starts in another one", () => {
-    draw(rows([sys(3, 0.5)], { settings: ceilingFrom("2027-01-01") }));
-    expect(capRow(adminCopy.costs.capRows.ceiling).row).toHaveTextContent("Starts January 2027.");
   });
 });
 
@@ -242,24 +190,28 @@ describe("CostsView, other months", () => {
   it("draws a past month to its end, with › live and no pace (C4)", () => {
     draw(rows([p(30, 4), p(1, 0.5)]), { year: 2026, month: 8 });
     expect(screen.getByText("Sep 1 to 30 · UTC")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: adminCopy.costs.period.next })).toHaveAttribute("href", "/admin");
+    expect(screen.getByRole("link", { name: adminCopy.costs.period.next })).toHaveAttribute("href", "/admin/money");
     expect(screen.queryByText(adminCopy.costs.trend.onPace)).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByText("$4.50 by Sep 30")).toBeInTheDocument();
+    // R4 D2: a whole month reads its total above the plot, under Month total, never "so far".
+    const head = screen.getByText(adminCopy.costs.trend.totalHead);
+    expect(head.parentElement).toHaveTextContent("$4.50");
+    expect(screen.queryByText(adminCopy.costs.trend.soFarHead)).toBeNull();
   });
 });
 
 describe("the settings actions belong to the current month", () => {
   it("offers no setting action on a past month, whose rows they could not change", () => {
     draw(rows([p(2, 1)]), { year: 2026, month: 8 });
-    for (const name of [adminCopy.costs.changeCap, adminCopy.costs.changeCeiling, adminCopy.costs.changeOrgCap]) {
+    for (const name of [adminCopy.costs.changeCap, adminCopy.costs.changeOrgCap]) {
       expect(screen.queryByRole("button", { name })).toBeNull();
     }
   });
 
-  it("offers all three on the current month, and no elsewhere entry", () => {
+  it("offers both on the current month, and no elsewhere or ceiling entry", () => {
     draw(rows([p(2, 1)]));
-    for (const name of [adminCopy.costs.changeCap, adminCopy.costs.changeCeiling, adminCopy.costs.changeOrgCap]) {
+    expect(screen.queryByRole("button", { name: /ceiling/i })).toBeNull();
+    for (const name of [adminCopy.costs.changeCap, adminCopy.costs.changeOrgCap]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
     expect(screen.queryByRole("button", { name: /elsewhere/i })).toBeNull();
@@ -280,20 +232,20 @@ describe("the workspace cap row", () => {
     const { row, segs } = capRow(adminCopy.costs.capRows.workspace);
     expect(row).toHaveTextContent("This environment’s ledger reads more than the workspace bill, so elsewhere reads $0.");
     expect(row).toHaveTextContent("Spend from before a key moved to this workspace stays billed where it ran.");
-    expect(row).not.toHaveTextContent("Elsewhere $");
+    expect(row).not.toHaveTextContent("Hatched: staging");
     expect(segs.map((el) => el.style.width).at(-1)).toBe("0%");
   });
 
   it("says elsewhere is $0 with no remark inside the tolerance", () => {
     draw(rows([p(2, 1.04)], { ...billed(1), settings: cap }));
     const { row } = capRow(adminCopy.costs.capRows.workspace);
-    expect(row).toHaveTextContent("Elsewhere $0: the other environment");
+    expect(row).toHaveTextContent("Hatched: staging and anything else on this workspace, $0.");
     expect(row).not.toHaveTextContent("reads more than");
   });
 
   it("dates a read from another day", () => {
     render(<CostsView s={costSummary(rows([p(2, 1)], billed(5)), OCT, NOW)} names={{}} month={OCT} current={OCT} now={new Date("2026-10-12T00:10:00Z")} />);
-    expect(capRow(adminCopy.costs.capRows.workspace).row).toHaveTextContent("Read from Anthropic at Oct 11, 14:55 UTC, about five minutes behind.");
+    expect(capRow(adminCopy.costs.capRows.workspace).row).toHaveTextContent("Read at Oct 11, 14:55 UTC, about five minutes behind.");
   });
 
   it.each([
@@ -309,7 +261,7 @@ describe("the workspace cap row", () => {
     expect(screen.getByText("$1.500 here · workspace not read")).toBeInTheDocument();
     const { row, segs, ticks } = capRow(adminCopy.costs.capRows.workspace);
     expect(row).toHaveTextContent(reason);
-    expect(row).not.toHaveTextContent("Read from Anthropic");
+    expect(row).not.toHaveTextContent(adminCopy.models.jobCols.readAt);
     expect(segs).toEqual([]);
     expect(ticks).toEqual([]);
   });
@@ -326,7 +278,7 @@ describe("the org cap row", () => {
     expect(screen.getByText("$133.54 of $250")).toBeInTheDocument();
     const { row, segs, ticks } = capRow(adminCopy.costs.capRows.org);
     expect(row).toHaveTextContent(adminCopy.costs.capSource.anthropic);
-    expect(row).toHaveTextContent("The 99 $124.54, other workspaces $9.00 hatched, the default workspace included.");
+    expect(row).toHaveTextContent("The 99 $124.54. Hatched: your other apps' workspaces, $9.00.");
     expect(row).toHaveTextContent("Note: console, Oct");
     expect(segs.map((el) => el.style.background)).toEqual(["var(--accent)", HATCH]);
     expect(parseFloat(segs[0].style.width)).toBeCloseTo((124.54 / 250) * 100, 3);
@@ -340,7 +292,7 @@ describe("the org cap row", () => {
     draw(rows([p(2, 1)], { ...billed(100, -20), settings: caps }));
     expect(screen.getByText("$80.00 of $250")).toBeInTheDocument();
     const { row, segs } = capRow(adminCopy.costs.capRows.org);
-    expect(row).toHaveTextContent("The 99 $100.00, other workspaces −$20.00 hatched");
+    expect(row).toHaveTextContent("The 99 $100.00. Hatched: your other apps' workspaces, −$20.00.");
     expect(segs.map((el) => el.style.width).at(-1)).toBe("0%");
   });
 
@@ -375,7 +327,9 @@ describe("the org cap row", () => {
   });
 });
 
-describe("the keys on The 99", () => {
+describe("the keys on The 99, under Breakdown (admin redesign C3)", () => {
+  const draw = (r: CostRows) =>
+    render(<CostsView part="breakdown" s={costSummary(r, OCT, NOW)} detail={emptyDetail()} names={{}} month={OCT} current={OCT} now={NOW} />);
   const list = () => screen.getByRole("heading", { name: adminCopy.costs.keys.title }).parentElement!.nextElementSibling as HTMLElement;
 
   it("lists each key's name, hint and status", () => {
@@ -403,7 +357,6 @@ describe("the keys on The 99", () => {
   it("says the list was not read, beside figures that were", () => {
     draw(rows([p(2, 1)], billed(5, 2, { ok: false, kind: "upstream" })));
     expect(within(list()).getByText(adminCopy.costs.keys.unread)).toBeInTheDocument();
-    expect(screen.getByText("$7.00 · not set")).toBeInTheDocument();
   });
 });
 
@@ -433,21 +386,6 @@ describe("the settings dialog", () => {
     expect(within(dialog).getByRole("alert")).not.toHaveTextContent(/Nothing changed/);
     expect(refresh).toHaveBeenCalled();
     expect(within(dialog).getByLabelText(adminCopy.setting.amount)).toHaveValue("100");
-  });
-
-  it("takes the month a ceiling starts, from this UTC month on", async () => {
-    draw(rows([p(2, 1)]));
-    fireEvent.click(screen.getByRole("button", { name: adminCopy.costs.changeCeiling }));
-    const dialog = screen.getByRole("dialog", { name: adminCopy.costs.changeCeiling });
-    const start = within(dialog).getByLabelText("Starts");
-    const thisMonth = new Date().toISOString().slice(0, 7);
-    expect(start).toHaveAttribute("type", "month");
-    expect(start).toHaveValue(thisMonth);
-    expect(start).toHaveAttribute("min", thisMonth);
-    fireEvent.change(within(dialog).getByLabelText(adminCopy.setting.amount), { target: { value: "15" } });
-    fireEvent.change(start, { target: { value: "2099-11" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(setSystemCeiling).toHaveBeenCalledWith({ amount: "15", start: "2099-11", note: "" }));
   });
 
   it("is 16px on any touch screen, and 14px only for a fine pointer at md, so iOS does not zoom on focus", () => {
@@ -504,7 +442,7 @@ describe("the pinned head and month bar", () => {
     vi.spyOn(window, "matchMedia").mockReturnValue({ matches: false, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList);
     // The head is 160.4px tall and its tab strip starts 117.6px down it: unrounded, as a 20.8px line leaves it.
     const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      return (this.tagName === "NAV" ? { top: 117.6, height: 42.8 } : { top: 0, height: 160.4 }) as DOMRect;
+      return (this.hasAttribute("data-admin-tabs") ? { top: 117.6, height: 42.8 } : { top: 0, height: 160.4 }) as DOMRect;
     });
     const head = render(<AdminHead env="staging" />);
     const header = head.container.querySelector("header")!;
@@ -547,24 +485,26 @@ describe("AdminHead", () => {
   it.each([
     ["staging", "var(--warning)"],
     ["production", "var(--danger)"],
-  ] as const)("names %s with its dot, titles the page and marks the Costs tab", (env, ink) => {
+  ] as const)("names %s with its dot, titles the page and marks the Money tab", (env, ink) => {
     render(<AdminHead env={env} />);
     const chip = screen.getByText(env);
     expect(chip.querySelector("[aria-hidden]")?.className).toContain(ink);
-    expect(screen.getByRole("heading", { level: 1, name: "Costs" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Money" })).toBeInTheDocument();
     const tabs = within(screen.getByRole("navigation", { name: adminCopy.tabsLabel })).getAllByRole("link");
-    // Only pages that exist are listed, so no tab is a 404.
-    // Costs first (Hugh's ruling), then Feature flags (admin PR 8a), then Groups (9a).
+    // Admin redesign A5: six tabs by job, Today first; Money and People hold the old tabs under their switches.
     expect(tabs.map((t) => [t.textContent, t.getAttribute("href"), t.getAttribute("aria-current")])).toEqual([
-      ["Costs", "/admin", "page"],
-      [adminCopy.tabs.flags, "/admin/flags", null],
-      ["Groups", "/admin/groups", null],
-      ["Accounts", "/admin/accounts", null],
-      ["Models", "/admin/models", null],
-      ["Invites", "/admin/invites", null],
-      ["Payments", "/admin/payments", null],
+      ["Today", "/admin", null],
+      ["Money", "/admin/money", "page"],
       ["Feedback", "/admin/feedback", null],
+      ["Flags", "/admin/flags", null],
+      ["People", "/admin/accounts", null],
       ["Lore", "/admin/lore", null],
     ]);
+  });
+
+  it("draws Feedback's unread count and Today's diamond", () => {
+    render(<AdminHead env="production" counts={{ feedback: 4, needs: true }} />);
+    expect(screen.getByTestId("admin-tab-feedback-count")).toHaveTextContent("4");
+    expect(screen.getByTestId("admin-tab-today-waits")).toBeInTheDocument();
   });
 });

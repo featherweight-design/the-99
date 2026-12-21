@@ -250,16 +250,17 @@ export function FeedbackList({ filter, read, nowMs }: { filter: FeedbackFilter; 
             );
           })}
         </nav>
+        <span aria-live="polite" data-testid="feedback-summary" className="font-mono text-[11px] text-[color:var(--fg-faint)] md:ml-auto">
+          {summary}
+        </span>
+        {/* Admin redesign C7: a quiet link beside the summary, not a pill beside the filters it is not one of. */}
         <button
           type="button"
           onClick={() => setPreviewing(true)}
-          className="relative inline-flex h-[32px] cursor-pointer items-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent px-[12px] text-[13px] text-[color:var(--fg-body)] before:absolute before:inset-x-0 before:-inset-y-[7px] before:content-['']"
+          className="relative ml-auto cursor-pointer border-0 bg-transparent p-0 text-[12.5px] text-[color:var(--accent-text)] before:absolute before:-inset-[10px] before:content-[''] md:ml-[16px]"
         >
           {copy.previewCheckIn}
         </button>
-        <span aria-live="polite" data-testid="feedback-summary" className="basis-full font-mono text-[11px] text-[color:var(--fg-faint)] md:ml-auto md:basis-auto">
-          {summary}
-        </span>
       </div>
       {/* Outside the pin bar: its z-[1] stacking context would hold the sheet under the header (z-[2]), hiding the sheet's top. */}
       {previewing && <CheckInForm preview onClose={() => setPreviewing(false)} />}

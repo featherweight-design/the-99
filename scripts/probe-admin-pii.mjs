@@ -187,9 +187,9 @@ try {
   report("accounts to open", accounts.length > 1, String(accounts.length));
   for (const href of accounts) await visit(href);
   await visit("/admin/invites");
-  // Payments (admin plan A2b): the grants table and the gifts list name accounts, and Grant credits' picker draws every
-  // account a search letter matches.
-  await visit("/admin/payments", async () => {
+  // Money › Revenue (admin redesign B5): the gifts list and the disputes name accounts, and Grant credits' picker draws
+  // every account a search letter matches.
+  await visit("/admin/money?view=revenue", async () => {
     await onPage(page, "[data-testid='gift-form'] input[type='search']").fill("a");
     report("Grant credits lists its account picker", (await onPage(page, "[data-testid='gift-form'] [role='radio']").count()) > 0);
   });
@@ -218,8 +218,10 @@ try {
       await check.selectOption({ index: 1 });
     });
   }
-  // Costs: the month view at /admin, the per-model view at /admin/models.
-  await visit("/admin", async () => {
+  // Today names the newest feedback's senders, dispute holders and who changed a flag, masked (admin redesign A1).
+  await visit("/admin");
+  // Money › Breakdown: per account and the background jobs.
+  await visit("/admin/money?view=breakdown", async () => {
     // Costs per account names each account masked, never by its Clerk id (Admin R3, C5).
     const table = onPageRole(page, "table", /Per account/).first();
     // Absent when the month has no player run: seed:admin-pii-fixture writes one.
@@ -228,7 +230,6 @@ try {
     const text = await table.innerText();
     report("Costs per account lists accounts by masked name, no Clerk id", cells > 0 && !/\buser_[A-Za-z0-9]{6,}/.test(text), `${cells} rows`);
   });
-  await visit("/admin/models");
 
   await drain();
   for (const n of find) {

@@ -13,7 +13,7 @@ import { clearPurchaseBlock, type ClearBlockResult } from "../../../lib/payments
 export async function grantCredits(input: { accountId: string; units: number; note: string; actionId: string }): Promise<GiftResult> {
   const { userId } = await requireAdmin();
   const result = await grantGift(userId, input);
-  if (result.ok) revalidatePath("/admin/payments");
+  if (result.ok) revalidatePath("/admin/money");
   return result;
 }
 
@@ -21,6 +21,7 @@ export async function grantCredits(input: { accountId: string; units: number; no
 export async function clearBlock(accountId: string): Promise<ClearBlockResult> {
   const { userId } = await requireAdmin();
   const result = await clearPurchaseBlock(userId, accountId);
-  if (result.ok && result.cleared) revalidatePath("/admin/payments");
+  // A cleared block also lowers Today's paused line and the head's ◆, which the shared admin layout draws.
+  if (result.ok && result.cleared) revalidatePath("/admin", "layout");
   return result;
 }

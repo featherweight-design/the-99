@@ -24,20 +24,20 @@ const payments = {
   blocked: [] as PaymentsMonth["blocked"],
 };
 const view = (month = OCT) =>
-  render(<PaymentsView month={month} current={OCT} payments={payments} spendMicro={28_000} names={{ u_mara: "Mara K.", u_hugh: "Hugh H." }} accounts={[]} clerk="ok" />);
+  render(<PaymentsView month={month} current={OCT} payments={payments} names={{ u_mara: "Mara K.", u_hugh: "Hugh H." }} accounts={[]} clerk="ok" />);
 
 describe("PaymentsView", () => {
   it("names the month it reads (MonthKey months count from 0), and steps back but not past now", () => {
     view();
     expect(screen.getByTestId("payments-month")).toHaveTextContent("October 2026");
-    expect(screen.getByRole("link", { name: adminCopy.costs.period.previous })).toHaveAttribute("href", "/admin/payments?month=2026-09");
+    expect(screen.getByRole("link", { name: adminCopy.costs.period.previous })).toHaveAttribute("href", "/admin/money?view=revenue&month=2026-09");
     expect(screen.queryByRole("link", { name: adminCopy.costs.period.next })).toBeNull();
   });
 
-  it("draws USD's paid, tax and net beside model spend, and another currency apart, never added in", () => {
+  it("draws USD's paid, tax and net (no model spend tile), and another currency apart, never added in", () => {
     view();
     const tiles = within(screen.getByTestId("payments-tiles")).getAllByText(/^\$/).map((e) => e.textContent);
-    expect(tiles).toEqual(["$20.00", "$1.50", "$18.50", "$0.028"]);
+    expect(tiles).toEqual(["$20.00", "$1.50", "$18.50"]);
     expect(screen.getByTestId("payments-tiles")).toHaveTextContent("2 payments · 1 unattributed");
     expect(screen.getByText("In EUR")).toBeInTheDocument();
     expect(screen.getAllByText("5.00 EUR")).toHaveLength(2); // paid and net; no tax
@@ -48,7 +48,7 @@ describe("PaymentsView", () => {
       { currency: "eur", payments: 1, grossCents: 50_000, taxCents: 0, unattributed: 0, refundedCents: 0, refundedTaxCents: 0, netCents: 50_000 },
       { currency: "usd", payments: 1, grossCents: 400, taxCents: 0, unattributed: 0, refundedCents: 0, refundedTaxCents: 0, netCents: 400 },
     ] };
-    render(<PaymentsView month={OCT} current={OCT} payments={eurBigger} spendMicro={0} names={{}} accounts={[]} clerk="ok" />);
+    render(<PaymentsView month={OCT} current={OCT} payments={eurBigger} names={{}} accounts={[]} clerk="ok" />);
     expect(within(screen.getByTestId("payments-tiles")).getAllByText("$4.00")).toHaveLength(2);
     expect(screen.getByText("In EUR")).toBeInTheDocument();
     expect(screen.queryByText("In USD")).toBeNull();
@@ -64,7 +64,7 @@ describe("PaymentsView", () => {
       ],
       blocked: [{ userId: "u_mara", at: new Date("2026-10-15T00:00:00Z") }],
     };
-    render(<PaymentsView month={OCT} current={OCT} payments={withDisputes} spendMicro={0} names={{ u_mara: "Mara K." }} accounts={[]} clerk="ok" />);
+    render(<PaymentsView month={OCT} current={OCT} payments={withDisputes} names={{ u_mara: "Mara K." }} accounts={[]} clerk="ok" />);
     expect(screen.getByTestId("payments-tiles")).toHaveTextContent("2 payments · 1 unattributed · $5.40 refunded");
     const disputes = within(screen.getByTestId("payments-disputes")).getAllByRole("listitem").map((li) => li.textContent);
     expect(disputes).toEqual([
@@ -74,9 +74,9 @@ describe("PaymentsView", () => {
     expect(within(screen.getByTestId("payments-blocked")).getByText("Mara K. · since Oct 15")).toBeInTheDocument();
   });
 
-  it("names lots and gifts masked, with what was taken back and why", () => {
+  it("names gifts masked, with why, and no longer lists credit lots", () => {
     view();
-    expect(screen.getAllByText("3 · 1 taken back").length).toBeGreaterThan(0);
+    expect(screen.queryByText("3 · 1 taken back")).toBeNull();
     expect(screen.getByText("Hugh H. gave Mara K. 3 credits")).toBeInTheDocument();
     expect(screen.getByText("“a failed run”")).toBeInTheDocument();
   });

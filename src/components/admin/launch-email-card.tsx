@@ -24,7 +24,7 @@ function refusalLine(r: Extract<LaunchEmailActionResult, { ok: false }>): string
   return copy.refused[r.reason];
 }
 
-export function LaunchEmailCard() {
+export function LaunchEmailCard({ sent }: { sent?: { count: number; on: string } | null } = {}) {
   const [pending, setPending] = useState(false);
   const [waiting, setWaiting] = useState<number | null>(null);
   const [count, setCount] = useState(MAX);
@@ -63,7 +63,7 @@ export function LaunchEmailCard() {
       <div className="grid min-h-[56px] grid-cols-[minmax(0,1fr)] items-center gap-[4px] px-[14px] pb-[4px] pt-[12px] md:grid-cols-[minmax(0,1fr)_auto] md:gap-[14px] md:py-[10px] md:pl-[16px] md:pr-[10px]">
         <span className="flex flex-col gap-[4px] md:gap-[3px]">
           <b className="text-[14px] font-semibold text-[color:var(--fg)]">{copy.title}</b>
-          <span className={MONO_FAINT}>{copy.meta}</span>
+          <span className={MONO_FAINT}>{sent ? copy.sentMeta(sent.count, sent.on) : copy.meta}</span>
         </span>
         <span className="-ml-[6px] flex justify-start md:m-0 md:justify-end">
           <button type="button" data-testid="launch-email-dry-run" {...(pending && !confirming ? waitingProps(true) : held(pending))} onClick={() => run(launchEmailDryRun)} className={TEXT_BUTTON}>
