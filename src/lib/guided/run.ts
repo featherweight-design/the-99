@@ -22,6 +22,7 @@ import { resolveTaggedText } from "../cards/tagged-text";
 import { READ_TAGS_MAX, READ_WORDS_MAX_CHARS, READ_WORDS_URL_MAX, wordsLength } from "../intake/limits";
 import { readerStoreForPage } from "../stores/preference";
 import { finishGuided, guidedStartBlocked, reapGuided, startGuided, type GuidedHandle } from "./store";
+import type { ReadyTheme } from "./ready-v2";
 
 /**
  * Guided build's run: Upgrade this precon's engine over the new deck's free fill (READINESS G2). SERVER-ONLY. The actions
@@ -48,6 +49,9 @@ export type GuidedPicks = {
    * matches the words sent, and then only for the catalog creature types its theme chips name (`wordsThemeTypes`).
    */
   words?: { read: WordsRead; removed: readonly string[] } | null;
+  /** Guided v2 (addendum-ready-trust S1): the themes the player kept from the commander read, lead first (the lead is `strategyKey`
+   *  when it names an offered strategy). Absent: the shipped single pick. */
+  themes?: readonly ReadyTheme[] | null;
 };
 
 /** A deck holds 99 cards: more kept ids than that is not a deck's list. */
