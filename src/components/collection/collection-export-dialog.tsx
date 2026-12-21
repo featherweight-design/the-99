@@ -23,9 +23,9 @@ import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
 import { TOUCH_HIT } from "../ui/touch-hit";
 
 export const SLOW_MS = 2000;
-/** Saved with its skipped-tokens line, the tallest state: the dialog opens at it. */
-const SAVED_WIDE = 374;
-const SAVED_PHONE = 390;
+/** Saved with its skipped-tokens line, the tallest state, which the dialog opens at; `filtered` adds a line of its own. */
+const SAVED_WIDE = { all: 374, filtered: 401 };
+const SAVED_PHONE = { all: 390, filtered: 437 };
 
 type State = { at: "idle" } | { at: "busy"; slow: boolean } | { at: "saved"; saved: SavedExport } | { at: "refused" };
 export type ExportCounts = { cards: number; tokens: number };
@@ -47,8 +47,9 @@ export function CollectionExportDialog({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const wideRef = useRef<HTMLDivElement | null>(null);
   const phoneRef = useRef<HTMLDivElement | null>(null);
-  useTallest(wideRef, true, SAVED_WIDE);
-  useTallest(phoneRef, true, SAVED_PHONE);
+  const holds = filtered ? "filtered" : "all";
+  useTallest(wideRef, true, SAVED_WIDE[holds]);
+  useTallest(phoneRef, true, SAVED_PHONE[holds]);
   const flight = useRef<AbortController | null>(null);
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [state, setState] = useState<State>({ at: "idle" });

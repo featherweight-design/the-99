@@ -47,9 +47,9 @@ content changes; too small a number only means the sheet grows once. The number 
 
 | Sheet | Opens at |
 | --- | --- |
-| Add a friend (Friends) | 524 phone, 464 desktop: the invite QR. Email only has one screen. |
-| Friend link | 1080 phone, 950 desktop, so the cap on most windows: the link with Reset's question open |
-| Collection export | 390 phone, 374 desktop: the saved line |
+| Add a friend (Friends) | 529 phone, the friend link with its Share button; 464 desktop, the invite QR. Email only has one screen. |
+| Friend link | 1130 phone, 950 desktop, so the cap on most windows: the link with Reset's question open |
+| Collection export | 390 phone, 374 desktop: the saved line. 437 and 401 when Cards is filtered, which adds a line. |
 | Notices | `fitMin` 360 at both widths, not `tallest`: its rows can all leave before it opens |
 | Delete account, Check-in, Report a problem, You have this (desktop), Where this copy goes, a pass's cards, a role's cards | Its first state, which is its tallest |
 

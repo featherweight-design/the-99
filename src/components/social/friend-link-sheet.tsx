@@ -33,7 +33,7 @@ type Entry =
   | { kind: "sent" | "alreadyFriends" | "nowFriends"; owner: RequestOwner };
 
 /** The link with Reset's question open, the tallest state, `[phone, desktop]`: the sheet opens at it, as its link loads. */
-const RESET_ASKED = [1080, 950] as const;
+const RESET_ASKED = [1130, 950] as const;
 
 type Reset = "idle" | "confirm" | "busy" | "done";
 

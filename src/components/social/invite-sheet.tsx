@@ -33,8 +33,9 @@ const d = socialCopy.dialog;
 export type InviteScreen = "choose" | "link" | "new" | "qr";
 export type SheetLink = { url: string; expiresAt: Date; now: Date; timeZone: string | undefined };
 
-/** The invite QR's screen, the tallest of the four, measured with an iPhone's 34px home bar: the sheet opens at it. */
-const QR_SCREEN = [524, 464] as const;
+/** The tallest of the four screens, which the sheet opens at, `[phone, desktop]`: the friend link with a phone's Share
+ *  button, and the invite QR on desktop. */
+const TALLEST_SCREEN = [529, 464] as const;
 
 export function InviteSheet({
   screen,
@@ -165,7 +166,7 @@ export function InviteSheet({
       onBack={back}
       backLabel={ch.back}
       screen={screen}
-      tallest={emailOnly ? true : QR_SCREEN}
+      tallest={emailOnly ? true : TALLEST_SCREEN}
     >
       {screen === "link" && link ? (
         <AddFriendBody {...link} />

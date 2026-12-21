@@ -197,7 +197,7 @@ export function InviteQr({
 }
 
 function Footer({ children }: { children: React.ReactNode }) {
-  return <div className="mt-[16px] flex md:mt-[14px] md:justify-end">{children}</div>;
+  return <div className="mt-auto flex pt-[16px] md:justify-end md:pt-[14px]">{children}</div>;
 }
 
 /** The claimed screen's card back: FriendCard's back face, small, with INVITATION for its word. */
