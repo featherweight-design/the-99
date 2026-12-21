@@ -29,6 +29,19 @@ describe("commander read", () => {
     expect(cleanRead({ themes: [], notes: [], wins: ["x", " ", "y", "z"] }).wins).toEqual(["x", "y"]);
   });
 
+  it("keeps each note's short line beside it, and drops a line that is empty or over ten words", () => {
+    const read = cleanRead({
+      themes: [],
+      notes: ["Reveals the top card for damage.", " ", "Must keep the commander alive.", "Wins by combat."],
+      notesShort: ["Reveals cards for damage", "lost with its note", "", "one two three four five six seven eight nine ten eleven"],
+    });
+    expect(read.notes).toEqual(["Reveals the top card for damage.", "Must keep the commander alive.", "Wins by combat."]);
+    // Lined up with the notes it was written for: the empty note's line goes with it.
+    expect(read.notesShort).toEqual(["Reveals cards for damage", null, null]);
+    expect(cleanRead({ themes: [], notes: ["a"] }).notesShort).toEqual([null]);
+    expect(buildCommanderReadPrompt([]).system).toContain(`"notesShort"`);
+  });
+
   it("counts a theme by the word on the type line and reports what falls short", () => {
     const read = { themes: [{ label: "Auras", key: null, cardWord: "Aura", target: 3, why: "" }, { label: "Equipment", key: null, cardWord: "Equipment", target: 1, why: "" }, { label: "Blink", key: null, cardWord: null, target: 8, why: "" }], notes: [] };
     const nonland = [{ typeLine: "Enchantment — Aura" }, { typeLine: "Artifact — Equipment" }, { typeLine: "Creature — Aurochs" }];

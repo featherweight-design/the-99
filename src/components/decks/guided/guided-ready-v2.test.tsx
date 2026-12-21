@@ -16,7 +16,7 @@ const facts: GuidedFacts = {
   criticSwaps: 0,
   notes: [],
 };
-const card = (name: string, reason: string | null, more: Partial<{ kept: boolean; buy: boolean }> = {}) => ({ name, reason, kept: false, buy: false, ...more });
+const card = (name: string, reason: string | null, more: Partial<{ kept: boolean; buy: boolean }> = {}) => ({ oracleId: name, name, imageUri: null, reason, kept: false, buy: false, price: null, ...more });
 
 describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
   it("leads the Themes fact with the first theme, the rest after it (R4)", () => {

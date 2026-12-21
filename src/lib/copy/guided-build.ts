@@ -287,6 +287,8 @@ export const guidedBuildCopy = {
         names: { lands: "Lands", ramp: "Ramp", draw: "Card draw", removal: "Removal", wipe: "Board wipes", protection: "Protection", engine: "Engines", payoff: "Payoffs", wincon: "Win conditions", theme: "Theme", reveal: "Reveals", utility: "Utility" },
         kept: "stays in",
         buy: "buy",
+        /** A free spell code added to fill a short draft (`topUpFree`): it has no model's reason, so this is its line. */
+        topUp: "A card you own that fills out the deck.",
         /** The Lands tile's line: `{basics} and {others}, set from the curve.` */
         lands: (basics: string, others: string) => `${basics} and ${others}, set from the curve.`,
         basicOne: "1 basic",

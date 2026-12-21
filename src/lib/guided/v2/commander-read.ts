@@ -34,6 +34,8 @@ export const commanderReadSchema = z.object({
     why: z.string(),
   })),
   notes: z.array(z.string()),
+  /** Each note again in ten words or fewer, in the same order: what Ready shows (Hugh, 2026-12-21: the full notes ran long there). */
+  notesShort: z.array(z.string()).nullish(),
   /** How the deck closes games: the draft must carry a card for each, so a theme count never crowds out the win. */
   wins: z.array(z.string()).nullish(),
   /** The commander gets value from cards' mana value without casting them (it reveals them, or puts them into play free). */
@@ -47,7 +49,11 @@ export type ReadTheme = { label: string; key: string | null; cardWord: string | 
 /** A strategy the Strategy step offers: a theme may name it by key. */
 export type OfferedStrategy = { key: string; label: string };
 /** `wins` is absent on a read made before it existed. */
-export type CommanderRead = { themes: ReadTheme[]; notes: string[]; wins?: string[]; uncast?: boolean; protect?: boolean };
+/** `notesShort` lines up with `notes` (null where the read gave none); absent on a read made before it existed. */
+export type CommanderRead = { themes: ReadTheme[]; notes: string[]; notesShort?: (string | null)[]; wins?: string[]; uncast?: boolean; protect?: boolean };
+
+/** A short line's word cap: what Built around draws, on the Strategy step and on Ready. */
+export const READ_SHORT_WORDS = 10;
 
 export const COMMANDER_READ_SYSTEM = `You read a Magic: The Gathering commander's rules text and say what a Commander deck built around it must carry. You see only the commander (two, when they are partners).
 
@@ -57,10 +63,11 @@ export const COMMANDER_READ_SYSTEM = `You read a Magic: The Gathering commander'
 - Give "target": about how many of the deck's roughly 62 nonland cards should be that theme's cards, as a whole number. Leave room for ramp, card draw and removal.
 - Give "why": one short sentence, at most 20 words, naming the words of the commander's text that ask for it.
 - Give "notes": up to ${READ_NOTES_MAX} short sentences, at most 25 words each, on how the commander plays that a deckbuilder could miss. Say when the commander gets value from cards it reveals or puts into play without casting them, so their mana value is a payoff and not a cost (a commander that deals damage equal to a revealed card's mana value wants a few very expensive cards it never casts). Say when the deck must protect the commander or a single win condition. Never advise on the land count: code sets it from the curve.
+- Give "notesShort": each note again, in the same order, in ${READ_SHORT_WORDS} words or fewer, as a plain phrase a player reads at a glance (for example "Reveals cards for damage: big spells pay off unseen").
 - Give "uncast": true only when the commander's own text reveals cards and pays off their mana value, so any expensive card is a payoff whether or not it is ever cast; else false. A commander that puts only some kinds of cards into play for free is false.
 - Give "protect": true when the deck must keep its commander or its own creatures alive to win (the commander must attack or connect, or one piece carries the whole plan); else false.
 - Give "wins": one or two short sentences, at most 25 words each, on how a deck around this commander closes out games. Name the kind of card that does it (an alternate win condition, a mass pump, a drain, a self-mill win such as a card that wins with an empty library) when the commander's colours and text support one.
-- Reply with one JSON object and nothing else, no code fence: {"themes": [{"label": "Equipment", "key": "equipment", "cardWord": "Equipment", "target": 12, "why": "<short>"}], "notes": ["<short>"], "wins": ["<short>"], "uncast": false, "protect": true}`;
+- Reply with one JSON object and nothing else, no code fence: {"themes": [{"label": "Equipment", "key": "equipment", "cardWord": "Equipment", "target": 12, "why": "<short>"}], "notes": ["<short>"], "notesShort": ["<ten words>"], "wins": ["<short>"], "uncast": false, "protect": true}`;
 
 const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 
@@ -90,9 +97,19 @@ export function cleanRead(reply: CommanderReadReply, offeredKeys: ReadonlySet<st
     const key = t.key && offeredKeys.has(t.key) ? t.key : null;
     themes.push({ label, key, cardWord, target: Math.min(READ_TARGET_MAX, Math.max(0, t.target)), why: clip(t.why, TEXT_MAX) });
   }
-  const notes = reply.notes.map((n) => clip(n, TEXT_MAX)).filter(Boolean).slice(0, READ_NOTES_MAX);
+  // Notes and their short lines are kept as pairs, so a dropped empty note never shifts the lines after it onto the wrong note.
+  const pairs = reply.notes.map((n, i) => ({ note: clip(n, TEXT_MAX), line: shortLine(reply.notesShort?.[i]) })).filter((x) => x.note).slice(0, READ_NOTES_MAX);
+  const notes = pairs.map((x) => x.note);
+  const notesShort = pairs.map((x) => x.line);
   const wins = (reply.wins ?? []).map((n) => clip(n, TEXT_MAX)).filter(Boolean).slice(0, READ_WINS_MAX);
-  return { themes, notes, wins, uncast: reply.uncast === true, protect: reply.protect === true };
+  return { themes, notes, notesShort, wins, uncast: reply.uncast === true, protect: reply.protect === true };
+}
+
+/** A short line as Built around draws it: trimmed, and null when empty or over `READ_SHORT_WORDS` (the full note then stands). */
+function shortLine(s: string | null | undefined): string | null {
+  const line = clip(s ?? "", TEXT_MAX);
+  if (!line) return null;
+  return line.split(" ").length > READ_SHORT_WORDS ? null : line;
 }
 
 /** The card word on a type line, as written or as its singular (a read may say "Auras" or "Ninjas"; type lines say Aura, Ninja). */

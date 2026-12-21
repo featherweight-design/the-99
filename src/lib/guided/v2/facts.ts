@@ -46,6 +46,7 @@ export function draftFacts(i: {
     wordsHeld: i.chips.filter((c) => c.hard).map((c) => c.label),
     criticSwaps: i.criticSwaps,
     notes: i.read?.notes ?? [],
+    notesShort: i.read ? i.read.notes.map((_, n) => i.read!.notesShort?.[n] ?? null) : [],
   };
 }
 
