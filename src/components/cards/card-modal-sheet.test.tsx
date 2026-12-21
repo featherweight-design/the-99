@@ -3,7 +3,7 @@ import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { BrowseCard } from "../../lib/collection/browse";
-import { CardModalSheet, type CardModalSheetProps } from "./card-modal-sheet";
+import { CardModalSheet, faceRowsOf, type CardModalSheetProps } from "./card-modal-sheet";
 import { cardModalCopy } from "../../lib/copy/card-carousel";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 
@@ -242,5 +242,44 @@ describe("CardModalSheet: not legal in Commander (banned mark handoff, B1)", () 
     render(<CardModalSheet {...props({ card: { ...card, commanderLegal: false, layout: "planar", typeLine: "Plane — Dominaria" } as BrowseCard })} />);
     expect(line()).toBeNull();
     cleanup();
+  });
+
+  it("draws a two-cost card as one row per face, each cost at its row's right, named once", () => {
+    const split = { ...card, name: "Purging Stormbrood // Absorb Essence", typeLine: "Creature — Dragon // Instant — Omen", manaCost: "{4}{B} // {1}{W}" } as BrowseCard;
+    render(<CardModalSheet {...props({ card: split, preview: split })} />);
+    const heading = screen.getByRole("heading", { name: "Purging Stormbrood // Absorb Essence" });
+    // Two rows of name + cost: the costs are art inside the heading, so it is named by the faces alone.
+    expect(heading.children).toHaveLength(4);
+    expect(heading.querySelectorAll("[aria-hidden]").length).toBeGreaterThanOrEqual(2);
+    expect(heading.contains(screen.getByTestId("modal-mana-cost"))).toBe(true);
+    expect(screen.getAllByTestId("modal-mana-cost")).toHaveLength(1);
+  });
+
+  it("keeps a one-cost card's cost beside the heading, outside it", () => {
+    render(<CardModalSheet {...props()} />);
+    const heading = screen.getByRole("heading", { name: "Smothering Tithe" });
+    expect(heading.contains(screen.getByTestId("modal-mana-cost"))).toBe(false);
+  });
+});
+
+describe("faceRowsOf", () => {
+  it("splits a two-cost card into its faces", () => {
+    expect(faceRowsOf("Find // Finality", "{B/G}{B/G} // {4}{B}{G}")).toEqual([
+      { name: "Find", cost: "{B/G}{B/G}" }, { name: "Finality", cost: "{4}{B}{G}" },
+    ]);
+  });
+
+  it("keeps a costless face's row with no cost", () => {
+    expect(faceRowsOf("Valki, God of Lies // Tibalt, Cosmic Impostor", "{1}{B} // {5}{B}{R}")).toHaveLength(2);
+    expect(faceRowsOf("Shatterskull Smashing // Shatterskull, the Hammer Pass", "{X}{R}{R} // ")).toEqual([
+      { name: "Shatterskull Smashing", cost: "{X}{R}{R}" }, { name: "Shatterskull, the Hammer Pass", cost: null },
+    ]);
+  });
+
+  it("leaves one-cost cards, transform cards and costless cards alone", () => {
+    expect(faceRowsOf("Smothering Tithe", "{3}{W}")).toBeNull();
+    expect(faceRowsOf("Delver of Secrets // Insectile Aberration", "{U}")).toBeNull();
+    expect(faceRowsOf("Asmoranomardicadaistinaculdacar", "")).toBeNull();
+    expect(faceRowsOf("Forest", null)).toBeNull();
   });
 });
