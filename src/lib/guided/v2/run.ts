@@ -48,11 +48,12 @@ export const CRITIC_MAX_TOKENS = 8_000;
 /** The commander read: a small call on the commander's text alone, the same for every player. */
 export const READ_MODEL = "claude-sonnet-5-5";
 export const READ_MAX_TOKENS = 2_000;
-export const READ_DEADLINE_MS = 30_000;
+export const READ_DEADLINE_MS = 20_000;
 /** Rounds of combo breaking: a piece swapped in from the ranked spares can complete another combo. */
 export const COMBO_ROUNDS = 3;
-/** One deadline per call. The run is in `after()`, under the create's 300 s; two calls must fit in it. */
-export const DRAFT_DEADLINE_MS = 170_000;
+/** One deadline per call. The run is in `after()`, under the create's 300 s; the read, the draft and the critic must fit in it
+ * (20 + 160 + 90 s) with room left for the combo reads, the mana base and the write. */
+export const DRAFT_DEADLINE_MS = 160_000;
 export const CRITIC_DEADLINE_MS = 90_000;
 
 export type V2Picks = {
@@ -88,17 +89,23 @@ export function liveCriticCall(model: string): CriticCall {
 
 /**
  * The checked deck as a ranked reply again, for a re-check: its nonland picks in order (the critic's swaps in place), then the
- * draft's own ranked cards it did not hold as spares to fill a slot, then its utility lands. Win conditions and roles carry over.
+ * draft's own ranked cards it did not hold (nor the critic took out) as spares to fill a slot, then its utility lands. Win conditions and roles carry over.
  */
-export function rankedReply(checked: DraftChecked, draft: DraftReply, pool: readonly DraftPoolCard[]): DraftReply {
+export function rankedReply(checked: DraftChecked, draft: DraftReply, pool: readonly DraftPoolCard[], opts: {
+  /** Cards the critic took out: never spares, so a freed slot cannot undo its swap. */
+  removed?: ReadonlySet<string>;
+  /** False lists no spares at all: a freed slot stays empty, so nothing new can arrive. */
+  spares?: boolean;
+} = {}): DraftReply {
   const indexOf = new Map(pool.map((p, i) => [p.oracleId, i + 1]));
   const held = new Set(checked.picks.map((p) => p.oracleId));
+  const spare = (id: string | undefined) => opts.spares !== false && id !== undefined && !held.has(id) && !opts.removed?.has(id);
   const line = (p: DraftChecked["picks"][number]) => ({ n: indexOf.get(p.oracleId)!, role: p.role, reason: p.reason });
   const protectedNs = checked.picks.filter((p) => p.protected).map((p) => indexOf.get(p.oracleId)!);
   return {
     cards: [
       ...checked.picks.filter((p) => !p.land).map(line),
-      ...draft.cards.filter((c) => { const id = pool[c.n - 1]?.oracleId; return id !== undefined && !held.has(id) && !pool[c.n - 1].land; }),
+      ...draft.cards.filter((c) => spare(pool[c.n - 1]?.oracleId) && !pool[c.n - 1].land),
       ...checked.picks.filter((p) => p.land).map(line),
     ],
     winCons: [...new Set([...draft.winCons.filter((n) => held.has(pool[n - 1]?.oracleId ?? "")), ...protectedNs])],
@@ -207,6 +214,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       const byPoolId = new Map(pool.map((p) => [p.oracleId, p]));
       const nonlandOf = (c: DraftChecked) => c.picks.filter((p) => !p.land).map((p) => byPoolId.get(p.oracleId)!);
 
+      const preCritic = new Set(checked.picks.map((p) => p.oracleId));
       if (models.critic) {
         // The critic is polish on a paid draft: any way it fails, the checked draft stands as it was.
         try {
@@ -241,7 +249,9 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
             });
             if (fresh.length === 0) break;
             for (const id of fresh) banned.add(id);
-            checked = checkDraft(rankedReply(checked, draftOut.value, pool), pool, { ...checkOpts, banned });
+            // The last round lists no spares, so its freed slots cannot bring in a piece of a combo no one checked.
+            const removed = new Set([...preCritic].filter((id) => !checked.picks.some((p) => p.oracleId === id)));
+            checked = checkDraft(rankedReply(checked, draftOut.value, pool, { removed, spares: round < COMBO_ROUNDS - 1 }), pool, { ...checkOpts, banned });
           }
           report.combosBroken = banned.size;
         } catch (err) {

@@ -136,5 +136,8 @@ describe("rankedReply", () => {
       winCons: [2],
       plan: null,
     });
+    // A card the critic took out is no spare, and the last round lists none.
+    expect(rankedReply(checked, draft, pool, { removed: new Set(["o1"]) }).cards.map((c) => c.n)).toEqual([2, 3, 4]);
+    expect(rankedReply(checked, draft, pool, { spares: false }).cards.map((c) => c.n)).toEqual([2, 4]);
   });
 });
