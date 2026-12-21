@@ -215,7 +215,7 @@ describe("a friend's page group", () => {
   it("draws the spares tab: wishlist cards marked and first, each with its count", async () => {
     const html = renderToString(await FriendSparesPage({ params: params() }));
     expect(html).toContain(plain(friendShareCopy.empty.line(false, [named("Thursday pod")])!));
-    expect(m.loadFriendSpareList).toHaveBeenCalledWith("user_viewer", COLIN.publicId, true);
+    expect(m.loadFriendSpareList).toHaveBeenCalledWith("user_viewer", COLIN.publicId, true, true);
     expect(html.indexOf("Fixture Card")).toBeLessThan(html.indexOf("Sol Ring"));
     expect(html).toContain("2 spares");
     expect(html).toContain(p.spares.count(1));
@@ -229,8 +229,8 @@ describe("a friend's page group", () => {
     m.loadFriendSpareList.mockClear();
     await FriendSparesPage({ params: params() });
     renderToString(await FriendPageLayout({ children: null, params: params() }));
-    expect(m.loadFriendSpareList).toHaveBeenCalledWith("user_viewer", COLIN.publicId, true);
-    expect(m.loadFriendSpareList).not.toHaveBeenCalledWith("user_viewer", COLIN.publicId, false);
+    expect(m.loadFriendSpareList).toHaveBeenCalledWith("user_viewer", COLIN.publicId, true, true);
+    expect(m.loadFriendSpareList).not.toHaveBeenCalledWith("user_viewer", COLIN.publicId, false, true);
   });
 
   it("says a friend who shares nothing with the reader is not sharing, and an empty share is empty", async () => {

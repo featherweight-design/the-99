@@ -44,20 +44,24 @@ export async function loadDeckNeed(userId: string): Promise<Record<string, numbe
   }
 }
 
+/** One of the reader's own decks, as the Spares tab names and links it. */
+export type DeckRef = { id: string; name: string };
+/** The reader's decks that need each card, and every deck of theirs, both in the house order (`lower(name)` then id). */
+export type DecksNeeding = { byCard: Record<string, DeckRef[]>; decks: DeckRef[] };
+
 /**
- * Pure half of the names read: the reader's decks that need each card, by name, in the order `slots` come in (the house
- * order, `lower(name)` then id). Two decks may share a name; each is kept, so the line stays honest. Same skip rules as
- * `deckNeedByCard`.
+ * Pure half of the decks read: the reader's decks that need each card, in the order `slots` come in. Two decks may share
+ * a name; each is kept. Same skip rules as `deckNeedByCard`.
  */
-export function deckNamesByCard(rows: readonly DeckBuyRow[], slots: readonly NamedDeckSlots[]): Record<string, string[]> {
-  return Object.fromEntries([...decksNeedingCard(rows, slots)].map(([oracleId, ids]) => [oracleId, slots.filter((d) => ids.has(d.id)).map((d) => d.name)]));
+export function decksByCard(rows: readonly DeckBuyRow[], slots: readonly NamedDeckSlots[]): Record<string, DeckRef[]> {
+  return Object.fromEntries([...decksNeedingCard(rows, slots)].map(([oracleId, ids]) => [oracleId, slots.filter((d) => ids.has(d.id)).map((d) => ({ id: d.id, name: d.name }))]));
 }
 
 /**
- * The same read as `loadDeckNeed`, with each deck's name: the Spares sheet's deck line. The reader's own decks only, so no
- * read here crosses users. A failed read is `{}`: the sheet then draws no line.
+ * The same read as `loadDeckNeed`, with the decks themselves: the Spares sheet's deck line and the wanted boxes. The
+ * reader's own decks only, so no read here crosses users. A failed read is empty: no line and no box is then drawn.
  */
-export async function loadDeckNeedNames(userId: string): Promise<Record<string, string[]>> {
+export async function loadDecksNeeding(userId: string): Promise<DecksNeeding> {
   try {
     const [rows, slots] = await Promise.all([
       loadDeckBuyRows(userId),
@@ -67,9 +71,9 @@ export async function loadDeckNeedNames(userId: string): Promise<Record<string, 
         .where(eq(decks.userId, userId))
         .orderBy(asc(sql`lower(${decks.name})`), asc(decks.id)),
     ]);
-    return deckNamesByCard(rows, slots);
+    return { byCard: decksByCard(rows, slots), decks: slots.map((d) => ({ id: d.id, name: d.name })) };
   } catch (error) {
     captureServerError("deck-need", error);
-    return {};
+    return { byCard: {}, decks: [] };
   }
 }

@@ -10,6 +10,7 @@ import { AVAILABLE_TYPES, matchesSearch } from "../collection/browse";
 import { COLOR_NAMES, PIPS } from "../collection/color-filter";
 import { isColorless, readPips } from "../colour-pips";
 import { matchesColors, type JoinMode } from "../commanders/filter";
+import type { DeckRef, DecksNeeding } from "../decks/deck-need";
 import type { FriendSpareLine } from "./spares";
 
 /** A spare as the tab filters it: the loader's line, plus how many of the reader's decks still need the card. */
@@ -17,11 +18,9 @@ export type SpareBrowseLine = FriendSpareLine & {
   deckNeed: number;
   /** Those decks by name, for the spares sheet's deck line (spare sheet decks R1); empty when none, or the names' read failed. */
   deckNames: readonly string[];
-  /** The same decks with their ids, for the wanted boxes and their Open deck. */
+  /** The decks whose wanted box the card sits in: those, and any deck that put it on the reader's wishlist (a commander). */
   decks: readonly DeckRef[];
 };
-
-export type DeckRef = { id: string; name: string };
 
 export type SpareWanted = "wishlist" | "deck";
 export const SPARE_WANTED: readonly SpareWanted[] = ["wishlist", "deck"];
@@ -46,10 +45,17 @@ export const NO_SPARE_FILTERS: SpareFilters = { search: "", colors: [], match: "
 export function withDeckNeed(
   lines: readonly FriendSpareLine[],
   need: Readonly<Record<string, number>>,
-  names: Readonly<Record<string, readonly string[]>> = {},
-  refs: Readonly<Record<string, readonly DeckRef[]>> = {},
 ): SpareBrowseLine[] {
-  return lines.map((l) => ({ ...l, deckNeed: need[l.oracleId] ?? 0, deckNames: names[l.oracleId] ?? [], decks: refs[l.oracleId] ?? [] }));
+  return lines.map((l) => ({ ...l, deckNeed: need[l.oracleId] ?? 0, deckNames: [], decks: [] }));
+}
+
+/** The same join from the read that carries the decks themselves (`loadDecksNeeding`), in that read's order. */
+export function withDecks(lines: readonly FriendSpareLine[], { byCard, decks }: DecksNeeding): SpareBrowseLine[] {
+  return lines.map((l) => {
+    const need = byCard[l.oracleId] ?? [];
+    const boxed = new Set([...need.map((d) => d.id), ...(l.wish?.deckIds ?? [])]);
+    return { ...l, deckNeed: need.length, deckNames: need.map((d) => d.name), decks: boxed.size > 0 ? decks.filter((d) => boxed.has(d.id)) : [] };
+  });
 }
 
 /** True when any dimension (search included) narrows the list. */
@@ -137,22 +143,20 @@ export function sortSpares(lines: readonly SpareBrowseLine[], sort: SpareSort): 
   return [...lines].sort(COMPARATORS[sort]);
 }
 
-/** A box of the wanted spares, as on the reader's own Wishlist: `Added by you` (deck null) or one deck's. */
+/** A box of the wanted spares: the cards the reader added to their wishlist (deck null), or one deck's. */
 export type SpareBox = { key: string; deck: DeckRef | null; lines: SpareBrowseLine[] };
 
 /**
- * The wanted spares in the Wishlist tab's boxes and order (`groupTiles`): `Added by you`, then the decks by name, each
- * box keeping the order the lines come in. One difference: a card added by hand that a deck also needs is in that
- * deck's box too, since a deck's box here answers what this friend has for it. Null when no line names a deck.
+ * The wanted spares in the Wishlist tab's boxes and order (`groupTiles`): the hand-added cards, then the decks in the
+ * order given, each box keeping the order the lines come in. A box with no card is left out. One difference: a card
+ * added by hand that a deck also wants is in that deck's box too, since a deck's box here answers what this friend has for it.
  */
-export function boxSpares(lines: readonly SpareBrowseLine[]): SpareBox[] | null {
-  const decks = [...new Map(lines.flatMap((l) => l.decks).map((d) => [d.id, d])).values()].sort((a, b) => a.name.localeCompare(b.name, "en") || (a.id < b.id ? -1 : 1));
-  if (decks.length === 0) return null;
+export function boxSpares(lines: readonly SpareBrowseLine[], decks: readonly DeckRef[]): SpareBox[] {
   const hand = lines.filter((l) => l.onWishlist && (l.wish?.source !== "deck" || l.decks.length === 0));
   return [
-    ...(hand.length > 0 ? [{ key: "hand", deck: null, lines: hand }] : []),
+    { key: "hand", deck: null, lines: hand },
     ...decks.map((deck) => ({ key: deck.id, deck, lines: lines.filter((l) => l.decks.some((d) => d.id === deck.id)) })),
-  ];
+  ].filter((b) => b.lines.length > 0);
 }
 
 /** The Wishlist's Newest: last added first, then the cards not on it by name. */

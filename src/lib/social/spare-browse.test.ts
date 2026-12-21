@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  NO_SPARE_FILTERS, activeSpareDimensions, buildSpareTypeOptions, buildWantedOptions, filterSpares, parseSpareParams, sortSpares,
-  withDeckNeed, writeSpareParams, type SpareBrowseLine,
+  NO_SPARE_FILTERS, activeSpareDimensions, boxSpares, buildSpareTypeOptions, buildWantedOptions, filterSpares, newestWanted, parseSpareParams, sortSpares,
+  withDeckNeed, withDecks, writeSpareParams, type SpareBrowseLine,
 } from "./spare-browse";
 import type { FriendSpareLine } from "./spares";
 
@@ -98,5 +98,36 @@ describe("Colorless in the Spares filter", () => {
 
   it("keeps only empty-identity lines under C", () => {
     expect(names(filterSpares(LINES, { ...NO_SPARE_FILTERS, colors: ["C"] }))).toEqual(["Sol Ring", "Plains"]);
+  });
+});
+
+describe("the wanted boxes", () => {
+  const [ELVES, WIZARDS] = [{ id: "d1", name: "Elves" }, { id: "d2", name: "Wizards" }];
+  const wish = (source: "hand" | "deck", addedAt: string, deckIds: string[] = []) => ({ onWishlist: true, wish: { source, addedAt, deckIds } });
+  const lines = withDecks([
+    line("Both", wish("hand", "2026-12-03T00:00:00.000Z")),
+    line("Hand", wish("hand", "2026-12-01T00:00:00.000Z")),
+    line("Synced", wish("deck", "2026-12-02T00:00:00.000Z", ["d1"])),
+    line("Commander", wish("deck", "2026-12-04T00:00:00.000Z", ["d2"])),
+    line("Orphan", wish("deck", "2026-11-01T00:00:00.000Z", ["gone"])),
+    line("Off list"),
+  ], { byCard: { both: [WIZARDS], synced: [ELVES], "off-list": [ELVES, WIZARDS] }, decks: [ELVES, WIZARDS] });
+  const drawn = (l: SpareBrowseLine[]) => boxSpares(l, [ELVES, WIZARDS]).map((b) => [b.key, names(b.lines)]);
+
+  it("puts hand-added cards first, then each deck's in the order given, and a card in every box that wants it", () => {
+    expect(drawn(lines)).toEqual([
+      ["hand", ["Both", "Hand", "Orphan"]],
+      ["d1", ["Synced", "Off list"]],
+      ["d2", ["Both", "Commander", "Off list"]],
+    ]);
+  });
+  it("counts only the decks still short of a card as needing it, though a commander sits in its deck's box", () => {
+    expect(lines.find((l) => l.name === "Commander")).toMatchObject({ deckNeed: 0, deckNames: [], decks: [WIZARDS] });
+  });
+  it("leaves out a box with no card", () => {
+    expect(drawn(lines.filter((l) => l.name === "Synced"))).toEqual([["d1", ["Synced"]]]);
+  });
+  it("orders by the last added, then the cards off the wishlist by name", () => {
+    expect(names(newestWanted([line("Zed"), ...lines].map((l) => ({ deckNeed: 0, deckNames: [], decks: [], ...l }))))).toEqual(["Commander", "Both", "Synced", "Hand", "Orphan", "Off list", "Zed"]);
   });
 });

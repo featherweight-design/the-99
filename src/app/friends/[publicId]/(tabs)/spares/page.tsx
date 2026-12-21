@@ -9,7 +9,7 @@ import { isUuid } from "../../../../../lib/social/rules";
 import { catalogCardName, friendShareBox, friendSpareList } from "../../../../../lib/social/friend-page-data";
 import { loadPrices } from "../../../../../lib/decks/price-query";
 import { readerStoreForPage } from "../../../../../lib/stores/preference";
-import { loadDeckNeedNames } from "../../../../../lib/decks/deck-need";
+import { loadDecksNeeding } from "../../../../../lib/decks/deck-need";
 import { parseSpareParams } from "../../../../../lib/social/spare-browse";
 import { loadAskedOf, loadOfferedTo, loadOwnSparesFor, loadPromisedTo, loadTrade, loadTradesWith, tradePricesOf } from "../../../../../lib/social/trade-reads";
 import { resolveTradeBack } from "../../../../../lib/social/trade-back";
@@ -51,7 +51,7 @@ export default async function FriendSparesPage({
   const offered = spare !== null && (spares?.lines.some((l) => l.oracleId === spare) ?? false);
   // The modal's buy tag prices the card as Shopping does (`loadPrices`: one printing per card, cheapest live first).
   // A failed read degrades to the bare tag, never the page.
-  // `deckNeed` (the decks of the reader's that still need each card) is one more read beside them; it fails soft to {}.
+  // `decks` (the reader's decks, and which still need each card) is one more read beside them; it fails soft to none.
   // The trade sheet: `?trade=<id>` opens a trade with THIS friend on landing; the picker prices both sides and marks the
   // reader's spares already in another offer (Q9).
   // One price read serves both: the modal's tags (the friend's spares) and the trade sheet's (both sides' spares).
@@ -61,10 +61,10 @@ export default async function FriendSparesPage({
   const tradeId = isUuid(query.trade) ? query.trade.toLowerCase() : null;
   // `?from=` (Open the trade from a deck or All shopping, FromDeck D4): the head's way back, a closed set the server
   // checks; a deck not the reader's own draws `‹ Friends`.
-  const [goneName, read, deckNames, offeredTo, promisedTo, asked, landing, back] = await Promise.all([
+  const [goneName, read, decks, offeredTo, promisedTo, asked, landing, back] = await Promise.all([
     spare !== null && !offered ? catalogCardName(spare) : null,
     loadPrices(tradeIds, [], [], store).catch(() => null),
-    spares && spares.lines.length > 0 ? loadDeckNeedNames(userId) : ({} as Record<string, string[]>),
+    spares && spares.lines.length > 0 ? loadDecksNeeding(userId) : { byCard: {}, decks: [] },
     loadOfferedTo(userId, ownIds, now),
     loadPromisedTo(userId, yours.filter((l) => l.committed > 0).map((l) => l.oracleId)),
     // The picker's Asked chip (addendum-agreed C6): the reader's open asks to this friend, as the trade sheet reads them.
@@ -73,8 +73,6 @@ export default async function FriendSparesPage({
     // A failed read draws the plain Friends link rather than failing the page, and is reported.
     resolveTradeBack(userId, query.from, publicId).catch((e: unknown) => { captureServerError("trades.back", e); return null; }),
   ]);
-  // The count is the name list's length: each deck appears once per card.
-  const deckNeed = Object.fromEntries(Object.entries(deckNames).map(([id, names]) => [id, names.length]));
   const theirSet = new Set(theirIds);
   const priced = read
     ? { prices: new Map([...read.prices].filter(([id]) => theirSet.has(id))), newestAsOf: read.newestAsOf }
@@ -84,8 +82,7 @@ export default async function FriendSparesPage({
   return (
     <FriendSparesTab
       back={back}
-      deckNeed={deckNeed}
-      deckNames={deckNames}
+      decks={decks}
       initial={view}
       name={friend.displayName}
       spares={spares}
