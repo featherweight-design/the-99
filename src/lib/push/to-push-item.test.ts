@@ -79,8 +79,12 @@ describe("a feed view as a push item", () => {
   it("a Wizards post: its title, summary, hero and out route (Announcements UI 3b)", () => {
     const post = { title: "Secret Lair x Jaws", summary: "A drop of five.", hero: "https://images.ctfassets.net/h.jpg", lists: null };
     expect(toPushItem(view({ kind: "secret-lair", key: "post:abc", card: null, post, outbound: "/out/wizards/abc" }), "b")).toEqual({
-      kind: "secret-lair", key: "post:abc", batch: "b", title: "Secret Lair x Jaws", excerpt: "A drop of five.", image: "https://images.ctfassets.net/h.jpg", href: "/out/wizards/abc",
+      kind: "secret-lair", key: "post:abc", batch: "b", title: "Secret Lair x Jaws", excerpt: "A drop of five.", image: "https://images.ctfassets.net/h.jpg", href: "/out/wizards/abc", drop: null,
     });
+    // A drop's announced sale rides along for its words (Hugh, 2026-12-21); another kind's never does.
+    const sale = { date: "2026-12-16", at: "2026-12-16T17:00:00.000Z", preQueueAt: "2026-12-16T16:00:00.000Z", zone: "America/Los_Angeles" };
+    expect(toPushItem(view({ kind: "secret-lair", key: "post:abc", card: null, post: { ...post, sale }, outbound: "/out/wizards/abc" }), "b")).toMatchObject({ drop: sale });
+    expect(toPushItem(view({ kind: "wizards-news", key: "post:n", card: null, post: { ...post, sale }, outbound: "/out/wizards/n" }), "b")).toMatchObject({ drop: null });
     expect(toPushItem(view({ kind: "wizards-news", key: "post:n", card: null, post: { ...post, summary: null, hero: null }, outbound: "/out/wizards/n" }), "b")).toMatchObject({ excerpt: null, image: null });
   });
   it("a Wizards post with no press (an address off magic.wizards.com) is dropped, never sent landing nowhere", () => {
