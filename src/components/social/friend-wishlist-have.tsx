@@ -98,7 +98,7 @@ function ProposeAnother({ held: cap, busy, locked, onPropose }: { held: boolean;
           {...held(locked)}
           {...waiting(busy)}
           onClick={() => { if (!locked) onPropose(); }}
-          className={`${ACTION_SIZE} ${BUSY_HOST} flex-none self-start font-medium md:self-auto`}
+          className={`${ACTION_SIZE} ${BUSY_HOST} flex-none self-start font-medium aria-disabled:cursor-default md:self-auto`}
         >
           {tradeCopy.proposeAnother}
           <BusyEdge busy={busy} />
