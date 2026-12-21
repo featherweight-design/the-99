@@ -35,6 +35,10 @@ export type ExcludedReport = {
   /** The commander page the `hidden` and `built` causes' CTA opens. Null for every other cause, and for
       a match no list holds a slug for: the surface then draws no CTA rather than a link that 404s. */
   slug: string | null;
+  /** Every `built` or `hidden` match of the report's cause that a page opens for, by name, so a held
+      state naming several offers one press per commander rather than one press for the first (Hugh,
+      2026-12-21). Empty for every other cause. */
+  pages: { name: string; slug: string }[];
 };
 
 /** A match the CLIENT removed: it is in the payload, so the colour answer needs
@@ -109,6 +113,7 @@ export function resolveExcludedReport(input: {
       cta: built.length === 1 ? copy.hiddenCta : copy.hiddenCtaNamed(first.name),
       aside,
       slug: first.slug ?? null,
+      pages: pagesOf(built),
     };
   }
 
@@ -137,6 +142,7 @@ export function resolveExcludedReport(input: {
       cta: hidden.length === 1 ? copy.hiddenCta : copy.hiddenCtaNamed(first.name),
       aside,
       slug: first.slug ?? null,
+      pages: pagesOf(hidden),
     };
   }
 
@@ -172,6 +178,7 @@ export function resolveExcludedReport(input: {
       cta: tier2.mode ? copy.joinCta : copy.colorsCta,
       aside,
       slug: null,
+      pages: [],
     };
   }
 
@@ -190,6 +197,7 @@ export function resolveExcludedReport(input: {
       cta: copy.floorCta,
       aside,
       slug: null,
+      pages: [],
     };
   }
 
@@ -209,5 +217,11 @@ export function resolveExcludedReport(input: {
     cta: copy.floorCta,
     aside,
     slug: null,
+    pages: [],
   };
+}
+
+/** The matches a page opens for, in the server's order (by name), each with its slug. */
+function pagesOf(matches: ExcludedMatch[]): { name: string; slug: string }[] {
+  return matches.flatMap((m) => (m.slug ? [{ name: m.name, slug: m.slug }] : []));
 }

@@ -57,7 +57,7 @@ import { ExclusionLine } from "./exclusion-line";
 import { resolveExclusionLine } from "../../lib/commanders/exclusion-line";
 import { ZERO_PRIMARY, ZERO_SECONDARY, ZeroState } from "../ui/zero-state";
 import { GhostButton, PrimaryButton } from "../ui/button";
-import { ExcludedMatchAside } from "./excluded-match";
+import { ExcludedMatchAside, HeldPagePresses, heldFoot } from "./excluded-match";
 import { AllHiddenEmpty } from "./all-hidden-empty";
 import { HIDDEN_PATH } from "../../lib/commanders/place-paths";
 import { FLOOR_PCT } from "../../lib/discovery/floor";
@@ -819,28 +819,27 @@ export function DiscoveryView({
           // would fill from the colour filter's vocabulary replaced: the heading
           // names the commander, the body names the one control holding it, and
           // the button undoes that control rather than clearing the pips. The
-          // aside keeps its figures beside the button, inert.
+          // aside keeps its figures under the presses, inert (Hugh, 2026-12-21).
           <ZeroState
             heading={report.heading ?? planeCopy.search.noneHeading(trimmedQuery)}
             body={report.body}
             primary={
               report.cause === "built" || report.cause === "hidden" ? (
-                pageHref ? (
-                  <PrimaryButton href={pageHref} className={ZERO_PRIMARY}>
-                    {report.cta}
-                  </PrimaryButton>
-                ) : undefined
+                <HeldPagePresses
+                  report={report}
+                  hrefFor={(slug) => commanderDetailHref(slug, "all")}
+                  primaryClass={ZERO_PRIMARY}
+                  secondaryClass={ZERO_SECONDARY}
+                />
               ) : (
                 <PrimaryButton onClick={correct} className={ZERO_PRIMARY}>
                   {report.cta}
                 </PrimaryButton>
               )
             }
-            secondary={
-              report.aside ? (
-                <span className="self-center font-mono text-[11.5px] text-[color:var(--fg-faint)]">
-                  {report.aside}
-                </span>
+            foot={
+              heldFoot(report) ? (
+                <span className="font-mono text-[11.5px] text-[color:var(--fg-faint)]">{heldFoot(report)}</span>
               ) : undefined
             }
           />
@@ -978,6 +977,7 @@ export function DiscoveryView({
                   report={report}
                   onCorrect={correct}
                   href={pageHref}
+                  hrefFor={(slug) => commanderDetailHref(slug, "all")}
                 />
               </div>
             ) : null}

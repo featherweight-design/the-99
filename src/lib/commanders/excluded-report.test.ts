@@ -133,6 +133,26 @@ describe("resolveExcludedReport", () => {
     expect(out?.body).toBe(planeCopy.search.heldMany(1, planeCopy.excluded.control.scope));
   });
 
+  // One press per commander, never one press for the first of several (Hugh, 2026-12-21).
+  it("lists a page for every built match that has one", () => {
+    const out = resolve({
+      server: [
+        server({ cause: "built", pct: null, name: "Ghalta, Primal Hunger", slug: "ghalta-primal-hunger" }),
+        server({ oracleId: "b", cause: "built", pct: null, name: "Ghalta, Stampede Tyrant", slug: "ghalta-stampede-tyrant" }),
+        server({ oracleId: "c", cause: "built", pct: null, name: "Ghalta, No Slug" }),
+      ],
+      listHasRows: false,
+    });
+    expect(out?.pages).toEqual([
+      { name: "Ghalta, Primal Hunger", slug: "ghalta-primal-hunger" },
+      { name: "Ghalta, Stampede Tyrant", slug: "ghalta-stampede-tyrant" },
+    ]);
+  });
+
+  it("offers no pages for a cause no page answers", () => {
+    expect(resolve({ server: [server()] })?.pages).toEqual([]);
+  });
+
   it("says every match is built when every one is", () => {
     const out = resolve({
       server: [server({ cause: "built", pct: null }), server({ oracleId: "b", name: "Meren", cause: "built", pct: null })],

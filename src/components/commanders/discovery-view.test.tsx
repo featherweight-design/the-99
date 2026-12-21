@@ -1016,6 +1016,29 @@ describe("DiscoveryView", () => {
   // The same correction above a live list, where the aside draws it rather than
   // the zero state. Both call sites, because the link is the whole fix and a
   // button here would be the bug again.
+  // Two commanders a deck holds: one press each, never one press for the first (Hugh, 2026-12-21), with
+  // the count under the presses.
+  it("offers each built match its own page when several are held back", async () => {
+    findExcluded.mockResolvedValue([
+      { oracleId: "g1", name: "Ghalta, Primal Hunger", cause: "built", pct: null, slug: "ghalta-primal-hunger" },
+      { oracleId: "g2", name: "Ghalta, Stampede Tyrant", cause: "built", pct: null, slug: "ghalta-stampede-tyrant" },
+    ]);
+    render(<DiscoveryView basis="classifier" encoded={list({ items: named(), candidateCount: 2 })} />);
+    fireEvent.change(field(), { target: { value: "ghalta" } });
+
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: excluded.hiddenCtaNamed("Ghalta, Primal Hunger") })).toHaveAttribute(
+        "href",
+        "/commanders/ghalta-primal-hunger",
+      ),
+    );
+    expect(screen.getByRole("link", { name: excluded.hiddenCtaNamed("Ghalta, Stampede Tyrant") })).toHaveAttribute(
+      "href",
+      "/commanders/ghalta-stampede-tyrant",
+    );
+    expect(screen.getByText(search.heldAside(2))).toBeInTheDocument();
+  });
+
   it("links the aside’s correction to the commander’s page when a deck already holds the match", async () => {
     findExcluded.mockResolvedValue([
       { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null, slug: "atraxa-praetors-voice" },

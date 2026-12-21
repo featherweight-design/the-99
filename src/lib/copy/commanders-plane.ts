@@ -190,6 +190,10 @@ export const planeCopy = {
     hiddenCta: "Open its page",
     /** With several hidden matches the CTA opens one of them, so it says which. */
     hiddenCtaNamed: (name: string) => `Open ${name}`,
+    /** Several built or hidden matches each get a press, up to `HELD_PAGES_SHOWN`; the rest are
+        counted, and narrowing the search is the way to them. */
+    pagesMore: (more: number) =>
+      more === 1 ? "1 more match. Keep typing to find it." : `${n(more)} more matches. Keep typing to narrow them down.`,
     heldFloor: (ownedPercent: number, floorPct: number) =>
       `It matches, but Something new only shows commanders you could build, and you own ${ownedPercent}% of the cards decks with it play, against the ${floorPct}% floor.`,
 

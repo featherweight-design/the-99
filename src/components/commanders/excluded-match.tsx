@@ -12,6 +12,8 @@ import Link from "next/link";
 import type { ExcludedReport } from "../../lib/commanders/excluded-report";
 import { Emphasised } from "./emphasis";
 import { PendingReporter } from "../shell/pending-reporter";
+import { GhostButton, PrimaryButton } from "../ui/button";
+import { planeCopy } from "../../lib/copy/commanders-plane";
 
 const CORRECTION =
   "font-mono text-[11.5px] cursor-pointer bg-transparent border-0 p-0 text-[color:var(--accent-text)] hover:underline";
@@ -28,11 +30,15 @@ export function ExcludedMatchAside({
   report,
   onCorrect,
   href,
+  hrefFor,
 }: {
   report: ExcludedReport;
   onCorrect: () => void;
   href?: string;
+  /** Where each of several built or hidden matches opens: one link per commander, as the held state. */
+  hrefFor?: (slug: string) => string;
 }) {
+  const several = hrefFor && report.pages.length > 1 ? report.pages.slice(0, HELD_PAGES_SHOWN) : null;
   return (
     <div
       role="status"
@@ -52,7 +58,14 @@ export function ExcludedMatchAside({
             color="var(--fg)"
           />
         </span>
-        {href ? (
+        {several && hrefFor ? (
+          several.map((p) => (
+            <Link key={p.slug} href={hrefFor(p.slug)} className={CORRECTION}>
+              {planeCopy.excluded.hiddenCtaNamed(p.name)}
+              <PendingReporter href={hrefFor(p.slug)} />
+            </Link>
+          ))
+        ) : href ? (
           <Link href={href} className={CORRECTION}>
             {report.cta}
             <PendingReporter href={href} />
@@ -65,4 +78,52 @@ export function ExcludedMatchAside({
       </p>
     </div>
   );
+}
+
+/** The most commanders a held state offers a press for; the rest are counted (`pagesMore`). */
+export const HELD_PAGES_SHOWN = 3;
+
+/**
+ * The held state's presses for a `built` or `hidden` report: the commander's page, one press per
+ * commander (Hugh, 2026-12-21: two Ghaltas found and one button for the first was the wrong offer).
+ * One match keeps the single primary `Open its page`; several stack one ghost press each, named, up to
+ * `HELD_PAGES_SHOWN` (the rest are counted by `heldFoot`). Nothing when no page opens for any of them.
+ */
+export function HeldPagePresses({
+  report,
+  hrefFor,
+  primaryClass,
+  secondaryClass,
+}: {
+  report: ExcludedReport;
+  hrefFor: (slug: string) => string;
+  primaryClass: string;
+  secondaryClass: string;
+}) {
+  const pages = report.pages;
+  if (pages.length === 0) return null;
+  if (pages.length === 1) {
+    return (
+      <PrimaryButton href={hrefFor(pages[0].slug)} className={primaryClass}>
+        {report.cta}
+      </PrimaryButton>
+    );
+  }
+  const shown = pages.slice(0, HELD_PAGES_SHOWN);
+  return (
+    <div className="flex w-full flex-col gap-[9px] sm:w-auto sm:items-center">
+      {shown.map((p) => (
+        <GhostButton key={p.slug} href={hrefFor(p.slug)} className={`${secondaryClass} sm:w-full`}>
+          {planeCopy.excluded.hiddenCtaNamed(p.name)}
+        </GhostButton>
+      ))}
+    </div>
+  );
+}
+
+/** The quiet line under a held state's presses: the report's own count, or, past `HELD_PAGES_SHOWN`
+    pages, how many have no press and that typing narrows them (one line, never two). */
+export function heldFoot(report: ExcludedReport): string | null {
+  const more = report.pages.length - HELD_PAGES_SHOWN;
+  return more > 0 ? planeCopy.excluded.pagesMore(more) : report.aside;
 }
