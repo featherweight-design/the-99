@@ -150,6 +150,7 @@ export function ChangeCommanderSheet({
       backKind={cardSheetCopy.back.kinds.commander}
       onClose={onClose}
       width={700}
+      hold
     >
       <div ref={bodyRef} className="flex flex-col gap-[16px] px-[18px] pt-[16px] pb-[22px]">
         {phase.kind === "loading" ? <Loading pair={pair} /> : null}
@@ -871,7 +872,7 @@ function Confirm({
         ) : null}
         <p className="font-mono text-[10.5px] leading-[1.6] text-pretty" style={{ color: "var(--fg-faint)" }}>{lands}</p>
       </div>
-      <div className="mt-auto flex flex-col gap-[8px] md:mt-0 md:flex-row md:items-center md:gap-[10px] md:pt-[4px]">
+      <div className="mt-auto flex flex-col gap-[8px] md:flex-row md:items-center md:gap-[10px] md:pt-[4px]">
         <PrimaryButton
           // A write: full ink and the busy edge, never disabled and never dimmed (K1), and the label swaps to its waiting
           // word at a held width (K2, Hugh 2026-12-19).

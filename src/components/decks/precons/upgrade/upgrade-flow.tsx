@@ -22,6 +22,7 @@ import type { SuggestedChangesPress } from "../../suggested-changes-run";
 import { picksOf, type UpgradeActionDeps } from "./upgrade-lines";
 import { markUpgradeSeenAction, pickUpgradeLineAction, upgradeSetBracketAction } from "../../../../lib/precons/upgrade/actions";
 import { CreditsText } from "../../../ui/credits-text";
+import { HELD_WIDE } from "../../../ui/held-height";
 import { useSheetDrag } from "../../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../../ui/sheet-grabber";
 import { captureClientError } from "../../../../lib/sentry/capture-client";
@@ -267,7 +268,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
         aria-labelledby={titleId}
         tabIndex={-1}
         style={drag.style}
-        className="anim-sheet-in-phone relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_16px_16px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]"
+        className={`anim-sheet-in-phone relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_16px_16px] ${HELD_WIDE} md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]`}
       >
         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
         <div className="flex flex-none items-start justify-between gap-[12px]">

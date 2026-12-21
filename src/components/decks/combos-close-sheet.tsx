@@ -172,9 +172,9 @@ export function CombosCloseSheet({
       lead={copy.lead(n, deckName)}
       closeLabel={copy.closeAria}
       onClose={onClose}
-      // The mock draws the combo at 760 (`How-It-Works.dc.html` `.md`), the list at 900.
-      width={open ? 760 : 900}
-      fit
+      // One size for the list and the combo pushed in it (docs/agents/sheet-height.md, S1 and S5).
+      width={900}
+      hold
       doneLabel={copy.done}
       back={open ? { label: detailCopy.back(n), aria: detailCopy.backAria(n), onBack: pop } : undefined}
       // A card stacked on the combo goes back to the combo (`← Avatar Aang + Searing Touch`).
@@ -253,7 +253,11 @@ function ComboDetail({
   }
 
   return (
-    <div data-combo-detail={combo.variantId}>
+    <div
+      data-combo-detail={combo.variantId}
+      // The sheet holds its height, so the combo fills it and its foot (the Add) stays at the bottom.
+      className="flex grow flex-col [&>section]:flex [&>section]:grow [&>section]:flex-col [&_[data-combo-foot]]:mt-auto"
+    >
       <ComboBody
         // Held pieces first, the missing one last (the board's plates and title read "what you have + what it needs").
         combo={nearComboModal({ ...combo, pieces: heldFirst(combo.pieces) })}

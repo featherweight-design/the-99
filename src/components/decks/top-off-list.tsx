@@ -668,7 +668,8 @@ export function TopOffList({
       bulk={bulk}
       onClearTicks={() => onTickedChange(new Set())}
       onRestoreAll={restoreAll}
-      wrapRows={(group) => <HoverPreviewProvider>{group}</HoverPreviewProvider>}
+      // The wrapper passes the sheet's free height through to the rows' own scroll box.
+      wrapRows={(group) => <HoverPreviewProvider className="md:flex md:min-h-[240px] md:flex-1 md:flex-col">{group}</HoverPreviewProvider>}
       emptyNote={emptyNote}
       buyCount={buyCount}
       buyTotal={buyMoney.pricedCopies > 0 ? formatCents(buyMoney.totalCents) : null}

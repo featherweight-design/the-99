@@ -9,6 +9,7 @@ import { SPELLBOOK_SOURCE } from "../../lib/bracket/sources";
 import { comboModal } from "../../lib/bracket/combo-modal";
 import type { MissingPieceWhere, NearCombo, NearComboCard, NearCombos } from "../../lib/combos/near-combos";
 import type { DeckMutationResult } from "../../lib/decks/mutation-result";
+import { HELD_WIDE } from "../ui/held-height";
 
 // What a card stacked on the sheet calls it: `registerSheet`'s first argument.
 // The card details over the sheet, if any: shown (`open`) or still loading (`pending`).
@@ -203,13 +204,13 @@ describe("CombosCloseSheet", () => {
     expect(row("Exquisite Blood").textContent).toContain("Infinite lifeloss");
   });
 
-  it("ends the list with where it comes from, and the sheet sizes to its rows in the 900 modal", () => {
+  it("ends the list with where it comes from, and the sheet holds its height in the 900 modal", () => {
     draw();
     expect(screen.getByText(copy.foot)).toBeTruthy();
     const dialog = screen.getByRole("dialog");
     expect(dialog.className).toContain("md:w-[900px]");
-    expect(dialog.className).toContain("max-h-[calc(100%-52px)]");
-    expect(dialog.className).toContain("rounded-t-[18px]");
+    expect(dialog.className).toContain(" h-[calc(100%-52px)]");
+    expect(dialog.className).toContain(HELD_WIDE);
     expect(screen.getByRole("button", { name: copy.done })).toBeTruthy();
   });
 });
@@ -240,9 +241,10 @@ describe("a row opens its combo inside the sheet", () => {
     optimisticAdd.mockReset();
   });
 
-  it("pushes the combo on the row's press, under ← N combos, at 760 with no Done", () => {
+  it("pushes the combo on the row's press, under ← N combos, in the same box with no Done", () => {
     draw();
     expect(shownDetail()).toBeNull();
+    const box = screen.getByRole("dialog").className;
     fireEvent.click(press("Searing Touch"));
     expect(shownDetail()?.dataset.comboDetail).toBe("3");
     expect(document.querySelector("[data-combos-close-list]")).toHaveAttribute("hidden");
@@ -250,7 +252,8 @@ describe("a row opens its combo inside the sheet", () => {
     expect(back.textContent).toBe("←" + detail.back(5));
     expect(back).toHaveFocus();
     const dialog = screen.getByRole("dialog");
-    expect(dialog.className).toContain("md:w-[760px]");
+    // Neither the height nor the width moves (docs/agents/sheet-height.md).
+    expect(dialog.className).toBe(box);
     expect(screen.queryByRole("button", { name: copy.done })).toBeNull();
     // The close stays, beside the way back.
     expect(screen.getByRole("button", { name: copy.closeAria })).toBeTruthy();
