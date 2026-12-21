@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin redesign R2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:3600px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Admin redesign, R2</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Your R1 notes: tabs like the app's, full width together, and more to look at than boxes and text. Same real admin from current main (3d2f03aa) with the proposal on top, sample data, at 390 and 1300. R1 stays below for reference.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">What changed in R2</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Admin tabs are the app's tab strip</b> (<code>PlaceStrip</code>, as on Collection and Decks): accent underline, mono counts, and on phones the six tabs share the full width (measured 390 of 390, no scroll). Today carries the accent diamond when something needs you; Feedback carries its new count. From 768 each tab takes its own width, as in the app.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Icons say what a line is before you read it.</b> One small set drawn in the nav icons' style (20 grid, 1.5 stroke), each on a tinted square: amber for problems, red for disputes, accent for Lore and model spend, green for money in, grey for costs elsewhere. The same glyph means the same thing on Today, Feedback and the push.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The money tiles draw their month:</b> a day-by-day spark (today's bar full ink), a pace mark on the cap bar, and ▲/▼ against last month. Feedback rows show check-in ratings as ◆ diamonds.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Elsewhere is a grid of link tiles</b> grouped by Sentry, PostHog and Costs, each with its icon, name, what it shows and ↗ (opens a new tab).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Money</b> = Spend · Revenue · Breakdown on the app's segmented switch under the tabs. Spend is today's Costs page as it is; Revenue is Payments, with its count when a dispute is open; Breakdown takes Costs' detail tables and Models' jobs.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>People</b> = Accounts · Groups · Invites on the same switch, each page as it is today. Counts are the whole list.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The admin push</b> (your Q1 yes): to your account only, at most one an hour, grouping whatever arrived since the last one. It names counts and a masked name, never what the player wrote. Tapping it opens Today. It rides the existing quiet hours: overnight reports wait for the 9:00 waiting-on-you slot, so one push, not a pile.</p>
+</div>
+</section><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Phone 390 and desktop 1300.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">B1 B2 B3 B4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390</p></div>
+<img src="/_blob/cfeaa85582b03ba4d5b5b2757b9ba37f" alt="Phone 390" style="width:390px;height:2004px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Tabs share the width; icons lead every line.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1000px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">B1 B3 B4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop 1300</p></div>
+<img src="/_blob/47e1d782943421b908bda431bdae9e63" alt="Desktop 1300" style="width:1000px;height:868px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Two columns from 1024; tabs take their own width.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The admin push</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Drawn as it lands on a phone. Left: a report in the day. Middle: a dispute. Right: what overnight looks like, one push in the 9:00 slot.</p></div><div style="padding:28px;border-radius:18px;background:linear-gradient(160deg,#3a3f52,#1d1f29)"><div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap"><div style="width:360px;box-sizing:border-box;display:flex;gap:12px;padding:14px 16px;border-radius:22px;background:rgba(48,46,44,.92);font-family:-apple-system,'IBM Plex Sans',sans-serif">
+<div style="flex:none;width:38px;height:38px;border-radius:9px;background:#151311;display:flex;align-items:center;justify-content:center;font:700 13px 'Chakra Petch',sans-serif;color:#D98A3D">99</div>
+<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:13px;color:#BDB6AE"><span>THE 99</span><span>now</span></div>
+<div style="font-weight:600;font-size:15px;color:#F2EEE9;margin-top:2px"><span style="color:#E3A33B">▲</span> 2 new problem reports</div>
+<div style="font-size:14px;line-height:1.4;color:#D8D2CB;margin-top:1px">Newest from Dana K., testers. Opens Today.</div></div></div>
+<div style="width:360px;box-sizing:border-box;display:flex;gap:12px;padding:14px 16px;border-radius:22px;background:rgba(48,46,44,.92);font-family:-apple-system,'IBM Plex Sans',sans-serif">
+<div style="flex:none;width:38px;height:38px;border-radius:9px;background:#151311;display:flex;align-items:center;justify-content:center;font:700 13px 'Chakra Petch',sans-serif;color:#D98A3D">99</div>
+<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:13px;color:#BDB6AE"><span>THE 99</span><span>12m ago</span></div>
+<div style="font-weight:600;font-size:15px;color:#F2EEE9;margin-top:2px"><span style="color:#E5604C">◆</span> 1 new dispute</div>
+<div style="font-size:14px;line-height:1.4;color:#D8D2CB;margin-top:1px">$9.99 from Lee W. Buying is paused. Opens Today.</div></div></div>
+<div style="width:360px;box-sizing:border-box;display:flex;gap:12px;padding:14px 16px;border-radius:22px;background:rgba(48,46,44,.92);font-family:-apple-system,'IBM Plex Sans',sans-serif">
+<div style="flex:none;width:38px;height:38px;border-radius:9px;background:#151311;display:flex;align-items:center;justify-content:center;font:700 13px 'Chakra Petch',sans-serif;color:#D98A3D">99</div>
+<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;font-size:13px;color:#BDB6AE"><span>THE 99</span><span>9:00 AM</span></div>
+<div style="font-weight:600;font-size:15px;color:#F2EEE9;margin-top:2px"><span style="color:#E3A33B">▲</span> 3 new problem reports, 1 dispute</div>
+<div style="font-size:14px;line-height:1.4;color:#D8D2CB;margin-top:1px">Since 9 PM. Opens Today.</div></div></div></div></div><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px">Sent by the push path every reminder uses, as a new kind <code>admin_attention</code> in the 9:00 waiting-on-you slot. A new report inside the hour folds into the next push instead of sending another.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":3600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

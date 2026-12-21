@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin redesign R4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1500px;min-height:5500px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Admin redesign, R4: Money, made readable</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Your notes on R3: the Player runs chart and the text-heavy Breakdown sections. Same real admin with the proposal on top; sample data; R3 below.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Player runs: the figures leave the plot.</b> <i>So far</i> and <i>On pace by Dec 31</i> sit above it as two labelled numbers, so nothing is drawn over the line at month end. The plot holds marks only: the month's area to today with a dot, a dashed pace line to a hollow end dot, and a round-dollar scale ($0, $30, $60) in a left gutter.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Month end draws clean.</b> Each day sits mid-column, so the line, the dots and the day bars line up; the end labels (Dec 1, Dec 31) align inward and can't run off. On the last day the pace line and its figure go and the head reads <i>Month total</i>. Each day bar shows its date and spend on hover.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>By feature and model is a ranked table.</b> Biggest first, each feature with a model chip (Sonnet 5.5, not claude-sonnet-5-5), effort only when recorded, a <i>free rewrite</i> chip, a bar for its share of model calls, then Runs, Avg run, p90 run, Month. On a phone the three figures sit in a labelled strip under the bar. No more "sonnet-5-5 · not recorded · 120 runs · $0.110 a run, p90 $0.143".</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Refunds are rows:</b> feature, a bar, runs, dollars, under a head that totals them (12 runs · $1.05 · 3% of model calls). The rule (credit back, cost still counts) is one faint line under the card, said once.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Features and jobs splits.</b> Player features already show their model in By feature, so Breakdown keeps only <i>Background jobs</i> (card labels, commander prose, precon overviews), each one line with chips; the code paths are gone from the phone and a single truncated line on desktop. Found while drawing: the Models list on main is missing Guided build, Suggested changes v2 and Upgrade this precon, so it had drifted; By feature reads the real calls and can't.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>By model</b> names models the same way (Sonnet 5.5) and says <i>255 calls · 5 features</i> instead of listing them.</p>
+</div>
+</section><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Player runs</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Phone 390 on day 20, day 30 and day 31 (the last day), then desktop 1300 on day 20.</p></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Day 20</p></div>
+<img src="/_blob/17a1a7a96230c17f92c0d1df47a262ef" alt="Day 20" style="width:390px;height:370px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Day 30</p></div>
+<img src="/_blob/5473a1b3da4f05ff95899ba97201e387" alt="Day 30" style="width:390px;height:370px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Pace dot hides when it would touch today's.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Day 31</p></div>
+<img src="/_blob/5687cbc11c0cb19fd42e2cbf715de913" alt="Day 31" style="width:390px;height:370px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Month total, no pace.</figcaption>
+</figure></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D1 D2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop 1300, day 20</p></div>
+<img src="/_blob/24bb22a8834fdc8bd312d121197933d8" alt="Desktop 1300, day 20" style="width:1300px;height:360px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Money › Breakdown</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Phone drawn smaller to fit the board.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:320px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D3 D4 D5 D6</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390</p></div>
+<img src="/_blob/dc607e967dc3e1d18e7fa4be6d817943" alt="Phone 390" style="width:320px;height:3314px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1000px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">D3 D4 D5 D6</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop 1300</p></div>
+<img src="/_blob/d351b980b2fded25726a4332e615278b" alt="Desktop 1300" style="width:1000px;height:2593px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":5500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

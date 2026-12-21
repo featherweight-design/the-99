@@ -1,0 +1,90 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-20T23:30:00Z"
+ },
+ "title": "Admin redesign R4",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "R4.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1500,
+   "h": 5500,
+   "title": "R4: Money, made readable"
+  },
+  "R3Money.dc.html": {
+   "x": 0,
+   "y": 5740,
+   "w": 1600,
+   "h": 7500,
+   "title": "R3: Money"
+  },
+  "R3Tabs.dc.html": {
+   "x": 1680,
+   "y": 5740,
+   "w": 1700,
+   "h": 7500,
+   "title": "R3: Flags, Feedback, People"
+  },
+  "R2.dc.html": {
+   "x": 0,
+   "y": 13480,
+   "w": 1600,
+   "h": 3600,
+   "title": "R2 (approved): Today, icons and the push"
+  },
+  "MoneyPeople.dc.html": {
+   "x": 1680,
+   "y": 13480,
+   "w": 1450,
+   "h": 3300,
+   "title": "R2: Money and People"
+  },
+  "FeedbackR2.dc.html": {
+   "x": 3210,
+   "y": 13480,
+   "w": 1450,
+   "h": 2900,
+   "title": "R2: Feedback"
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 17320,
+   "w": 1600,
+   "h": 2800,
+   "title": "R1 (reference): Today and the calls"
+  },
+  "Tabs.dc.html": {
+   "x": 1680,
+   "y": 17320,
+   "w": 1450,
+   "h": 2050,
+   "title": "Tabs and structure"
+  },
+  "Feedback.dc.html": {
+   "x": 3210,
+   "y": 17320,
+   "w": 1450,
+   "h": 4300,
+   "title": "Feedback"
+  }
+ },
+ "order": [
+  "R4.dc.html",
+  "R3Money.dc.html",
+  "R3Tabs.dc.html",
+  "R2.dc.html",
+  "MoneyPeople.dc.html",
+  "FeedbackR2.dc.html",
+  "Main.dc.html",
+  "Tabs.dc.html",
+  "Feedback.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
