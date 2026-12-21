@@ -1857,6 +1857,42 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
     await waitFor(() => expect(prefetchCard.mock.calls.map((c) => c[0])).toEqual(["o-c", "o-a"]));
   });
 
+  it("reads TWO cards forward, then the previous one, so a swipe before a cell read answers has one in hand", async () => {
+    const D = card("o-d", "Card D");
+    const E = card("o-e", "Card E");
+    const all: Record<string, BrowseCard> = { ...byId, "o-d": D, "o-e": E };
+    const prefetchCard = vi.fn(async (id: string) => all[id] ?? null);
+    render(
+      <CardDetailProvider fetchCard={async (id) => all[id] ?? null} prefetchCard={prefetchCard}>
+        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c", "o-d", "o-e"]}>open</CardDetailTrigger>
+      </CardDetailProvider>,
+    );
+    await press();
+    await waitFor(() => expect(prefetchCard.mock.calls.map((c) => c[0])).toEqual(["o-c", "o-d", "o-a"]));
+  });
+
+  it("pages onto a card whose read-ahead is still out by waiting on it past PREFETCH_WAIT_MS, not by reading again", async () => {
+    // A cell connection: the next card's read-ahead is still out when the reader swipes. A second read from zero
+    // held the swipe on the card being left for a whole round trip more (Hugh, 2026-12-20).
+    let releaseC!: () => void;
+    const prefetchCard = vi.fn((id: string) =>
+      id === "o-c" ? new Promise<BrowseCard | null>((r) => { releaseC = () => r(C); }) : Promise.resolve(byId[id] ?? null));
+    const fetchCard = vi.fn(async (id: string) => byId[id] ?? null);
+    render(
+      <CardDetailProvider fetchCard={fetchCard} prefetchCard={prefetchCard}>
+        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c"]}>open</CardDetailTrigger>
+      </CardDetailProvider>,
+    );
+    await press();
+    await waitFor(() => expect(prefetchCard.mock.calls.map((c) => c[0])).toContain("o-c"));
+    await click(footer(cardCarouselCopy.nextAria));
+    await act(() => new Promise((r) => setTimeout(r, PREFETCH_WAIT_MS + 50)));
+    expect(fetchCard.mock.calls.map((c) => c[0])).not.toContain("o-c");
+    await act(async () => { releaseC(); });
+    await waitFor(() => expect(document.getElementById("card-modal-title")).toHaveTextContent("Card C"));
+    expect(fetchCard.mock.calls.map((c) => c[0])).not.toContain("o-c");
+  });
+
   it("reads only the one neighbor a card at an end has", async () => {
     const prefetchCard = vi.fn(async (id: string) => byId[id] ?? null);
     mount("o-c", ["o-a", "o-b", "o-c"], prefetchCard);

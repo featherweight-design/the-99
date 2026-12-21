@@ -11,7 +11,7 @@ vi.mock("../../db", () => ({
 vi.mock("./prices", () => ({ loadOwnedPrintingPrices: async () => stub.prices }));
 vi.mock("../cache/soft-failure", () => ({ recordSoftFailure: vi.fn() }));
 
-const { liveCents, loadOpeningPrintings, openingScryfallId } = await import("./opening-printing");
+const { foilOnlyLive, liveCents, loadOpeningPrintings, openingScryfallId } = await import("./opening-printing");
 import type { OpeningCandidate } from "./opening-printing";
 
 const c = (scryfallId: string, liveCents: number | null, ownArt = true): OpeningCandidate => ({ scryfallId, ownArt, liveCents });
@@ -39,9 +39,43 @@ describe("openingScryfallId", () => {
     expect(openingScryfallId([c("a", null), c("b", 100), c("c", 100)], "a")).toBe("b");
   });
 
+  it("opens on the oracle's own printing when it is live in foil alone (Anje Falkenrath C19 #37, made only in foil)", () => {
+    const foil = (id: string): OpeningCandidate => ({ scryfallId: id, ownArt: true, liveCents: null, foilOnlyLive: true });
+    expect(openingScryfallId([foil("c19"), foil("oc19"), c("sld", 175)], "c19")).toBe("c19");
+  });
+
+  it("keeps non-foil stock first in the fallback: a foil-only printing that is not the default never wins it", () => {
+    const foil = (id: string): OpeningCandidate => ({ scryfallId: id, ownArt: true, liveCents: null, foilOnlyLive: true });
+    expect(openingScryfallId([c("a", null), foil("b"), c("c", 900)], "a")).toBe("c");
+  });
+
   it("names the cheapest live printing when the oracle default is not among the printings at all", () => {
     expect(openingScryfallId([c("b", 300), c("c", 120)], "gone")).toBe("c");
     expect(openingScryfallId([c("b", 300), c("c", 120)], null)).toBe("c");
+  });
+});
+
+describe("foilOnlyLive", () => {
+  const newest = new Date("2026-10-12T09:00:00Z");
+  const prices = {
+    newestAsOf: newest,
+    byScryfallId: {
+      foil: { cents: null, foilCents: 60, etchedCents: null, asOf: newest },
+      etched: { cents: null, foilCents: null, etchedCents: 80, asOf: newest },
+      nonfoil: { cents: 150, foilCents: 300, etchedCents: null, asOf: newest },
+      stale: { cents: null, foilCents: 60, etchedCents: null, asOf: new Date("2026-10-01T09:00:00Z") },
+      empty: { cents: null, foilCents: null, etchedCents: null, asOf: newest },
+    },
+  } as unknown as PrintingPrices;
+
+  it("is a live foil or etched price with no non-foil one", () => {
+    expect(foilOnlyLive(prices, "foil")).toBe(true);
+    expect(foilOnlyLive(prices, "etched")).toBe(true);
+    expect(foilOnlyLive(prices, "nonfoil")).toBe(false);
+    expect(foilOnlyLive(prices, "stale")).toBe(false);
+    expect(foilOnlyLive(prices, "empty")).toBe(false);
+    expect(foilOnlyLive(prices, "unknown")).toBe(false);
+    expect(foilOnlyLive(null, "foil")).toBe(false);
   });
 });
 

@@ -177,12 +177,22 @@ const READ_ATTEMPTS = 3;
 export const PREFETCH_WAIT_MS = 180;
 
 /**
+ * How long a PAGE (Prev, Next, a peek, a swipe) waits on the read-ahead already reading its card. Not
+ * `PREFETCH_WAIT_MS`: that is a local `next start` p90, and on a phone's cell connection the read-ahead for the next
+ * card is routinely still out at 180ms. Giving up on it there sent a second, fresh read for the same card from zero,
+ * so the swipe held on the card being left for a whole round trip more (Hugh, 2026-12-20: pauses between cards on a
+ * deck, fewer on Collection, whose reads carry no deck scope). The read-ahead started first, so it answers first; the
+ * cap is only for a read that has hung.
+ */
+export const PAGE_PREFETCH_WAIT_MS = 4000;
+
+/**
  * The prefetch's answer if it arrives within `PREFETCH_WAIT_MS`, else `undefined`. A failed
  * prefetch (`undefined`) is no answer either. The timer is cleared either way.
  */
-function withinWait<T>(read: Promise<T | undefined>): Promise<T | undefined> {
+function withinWait<T>(read: Promise<T | undefined>, ms: number = PREFETCH_WAIT_MS): Promise<T | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const expiry = new Promise<undefined>((r) => { timer = setTimeout(() => r(undefined), PREFETCH_WAIT_MS); });
+  const expiry = new Promise<undefined>((r) => { timer = setTimeout(() => r(undefined), ms); });
   return Promise.race([read, expiry]).finally(() => clearTimeout(timer));
 }
 
@@ -792,7 +802,7 @@ export function CardDetailProvider({
             attempt === 0 && ahead && ahead.oracleId === oracleId && ahead.scope === comboScope &&
             ahead.evictedAt === evictedAtStart &&
             ahead.answeredAt === (answers.current.get(oracleId) ?? 0)
-              ? await withinWait(ahead.read)
+              ? await withinWait(ahead.read, page ? PAGE_PREFETCH_WAIT_MS : PREFETCH_WAIT_MS)
               : undefined;
           if (latest.current !== request) return;
           next = joined !== undefined ? joined : await (comboCommanders ? fetchCard(oracleId, comboScope, comboCommanders) : fetchCard(oracleId, comboScope));
@@ -1449,12 +1459,16 @@ export function CardDetailProvider({
   // exactly as `show(hit)` set it, with nothing else to re-run the effect.
   // The live card's list: with a card held under a sheet, that is the TOP card's, which pages its
   // own list (carousel PR 4, call #9). The held card pages nothing and reads nothing ahead.
+  // TWO cards forward, then one back (Hugh, 2026-12-20): with one, a swipe made before the next card's read had
+  // answered (a cell connection's round trip is longer than a reading-pace swipe) held on the card being left. Two
+  // keep a read in hand while the next one goes out, and still one read per page in the steady state.
   const nextId = index >= 0 && index < siblingIds.length - 1 ? siblingIds[index + 1] : null;
+  const afterNextId = index >= 0 && index < siblingIds.length - 2 ? siblingIds[index + 2] : null;
   const prevId = index > 0 ? siblingIds[index - 1] : null;
   useEffect(() => {
     if (!card || (nextId === null && prevId === null)) return;
     const shownId = card.oracleId;
-    const order = [nextId, prevId].filter((id): id is string => id !== null);
+    const order = [nextId, afterNextId, prevId].filter((id): id is string => id !== null);
     let cancelled = false;
     void (async () => {
       for (const id of order) {
@@ -1474,7 +1488,7 @@ export function CardDetailProvider({
       }
     })();
     return () => { cancelled = true; };
-  }, [card, nextId, prevId, prefetch, settleTick]);
+  }, [card, nextId, afterNextId, prevId, prefetch, settleTick]);
   // See `openAt`: the printing applies to one card, and the card on screen is not always
   // the one that was asked for.
   const openAtPrinting = card && openAt?.oracleId === card.oracleId ? openAt.printing : null;
