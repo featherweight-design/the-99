@@ -36,9 +36,23 @@ d = head("Desktop 1300", "The details column of the card modal, top. Same rule a
 for n, lab in [("storm", "Purging Stormbrood"), ("find", "Find // Finality"), ("valki", "Valki // Tibalt")]:
     d += row(f(f"sc-base-{n}-1300", f"{lab} today", "", show=470), f(f"sc-prop-{n}-1300", f"{lab} proposed", "", "R4", show=470), gap=48)
 DESK = page("Desktop", 1100, 1100, d)
+PCALLS = [
+ ("P1", "<b>Same rule as card details.</b> On the public card page and the commander page, a two-cost card draws the front face's cost beside its name and the back face's cost beside the // back-face line. The cost line under the name goes away."),
+ ("P2", "<b>The head keeps its shape.</b> Name 24px bold, back face 16px muted with its // mark, as today; only the costs move. A modal double-faced card with a land back draws no cost on the back row."),
+ ("P3", "<b>One-cost cards are unchanged.</b> Anje keeps her cost beside the name. A one-face cost wider than five symbols still drops under the name, as today."),
+]
+pb = head("Public card and commander pages, R1", "The signed-out card page (/card/...) at 390 and 1300, rendered from current main with real art. The commander page uses the same head, so it changes the same way.")
+pb += panel("The calls", "\n".join(rule(c, t) for c, t in PCALLS))
+pb += h2("Phone 390 (page head)")
+for n, lab in [("storm","Purging Stormbrood // Absorb Essence"),("find","Find // Finality"),("valki","Valki // Tibalt"),("bone","Bonecrusher Giant // Stomp"),("anje","Anje Falkenrath (one cost)")]:
+    pb += row(f(f"pb-base-{n}-390", f"{lab} today", ""), f(f"pb-prop-{n}-390", f"{lab} proposed", "", "P3" if n == "anje" else "P1"), gap=48)
+pb += h2("Desktop 1300 (left column head)")
+for n, lab in [("storm","Purging Stormbrood"),("valki","Valki // Tibalt")]:
+    pb += row(f(f"pb-base-{n}-1300", f"{lab} today", "", show=430), f(f"pb-prop-{n}-1300", f"{lab} proposed", "", "P1", show=430), gap=48)
+PUBLIC = page("Public pages", 1000, 3400, pb)
 os.makedirs(out, exist_ok=True)
-for k, v in {"Main.dc.html": MAIN, "Desktop.dc.html": DESK}.items(): open(os.path.join(out, k), "w").write(v)
+for k, v in {"Main.dc.html": MAIN, "Desktop.dc.html": DESK, "Public.dc.html": PUBLIC}.items(): open(os.path.join(out, k), "w").write(v)
 json.dump({"v":3,"createdOnFiles":{"v":1,"at":"2026-12-21T03:55:00Z"},"title":"Two-face cost rows","launch":{"view":"canvas"},"pages":[],
- "boards":{"Main.dc.html":{"x":0,"y":0,"w":1000,"h":3200,"title":"Phone"},"Desktop.dc.html":{"x":1080,"y":0,"w":1100,"h":1100,"title":"Desktop"}},
- "order":["Main.dc.html","Desktop.dc.html"],"notes":{},"designSystems":[]}, open(os.path.join(out,"canvas.json"),"w"))
+ "boards":{"Main.dc.html":{"x":0,"y":0,"w":1000,"h":3200,"title":"Phone"},"Desktop.dc.html":{"x":1080,"y":0,"w":1100,"h":1100,"title":"Desktop"},"Public.dc.html":{"x":2260,"y":0,"w":1000,"h":3400,"title":"Public pages"}},
+ "order":["Main.dc.html","Desktop.dc.html","Public.dc.html"],"notes":{},"designSystems":[]}, open(os.path.join(out,"canvas.json"),"w"))
 print("ok")

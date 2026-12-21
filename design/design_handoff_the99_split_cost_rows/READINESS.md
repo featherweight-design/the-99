@@ -15,3 +15,7 @@ press-registry row. Phone and desktop ship together in one PR.
   alone; the spoken cost follows the heading.
 - `probe:mana-symbols` measures the cost's top against the title's: with face rows the first row's cost sits on the
   title's first line, so the check should hold; confirm in CI.
+
+## Addendum R2 (public pages), 2026-12-21: 🟢 Green
+`proposal-public.diff` applies to main; `check:public-reads` passes (page-shell imports only the pure face-rows lib).
+No data, route, copy or press change.
