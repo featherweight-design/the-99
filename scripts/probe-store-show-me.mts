@@ -1,9 +1,9 @@
 // probe:store-show-me — the store choice announcement's Show me opens Settings at the store section (not About), at
 // 390x844 and 1300x900, and pressing it answers the line.
 //
-// With STORE_PREFERENCE_ENABLED on for the sign-in account (a per-user `flag_overrides` row marked `probe:store-show-me`,
-// removed in `finally`) and every other About unit seen, the one launch is the store sentence on Shopping's total. The
-// probe presses Show me and asserts: it lands on /settings with `#settings-store`, the store section is in the viewport
+// With every other About unit seen (the store choice is on for everyone: its switch, STORE_PREFERENCE_ENABLED, was
+// retired 2026-12-21, and with it the per-user `flag_overrides` row this probe wrote), the one launch is the store
+// sentence on Shopping's total. The probe presses Show me and asserts: it lands on /settings with `#settings-store`, the store section is in the viewport
 // (not clipped, top inside the window), and Back to Home draws no line while `user_prefs.about_seen_ids` holds the
 // sentence's key. On main the link goes to /about/shopping and the line comes back. The account's `user_prefs` row is
 // read first and put back exactly. Local-dev or a scratch branch only (production and staging refused by branch id).
@@ -35,7 +35,6 @@ if (!EMAIL.includes("+clerk_test") && !PASSWORD) throw new Error("Set E2E_AUDIT_
 if (!CLERK_SECRET_KEY.startsWith("sk_test_")) throw new Error("refusing: CLERK_SECRET_KEY is not a development instance's");
 const sql = neon(DATABASE_URL);
 
-const MARK = "probe:store-show-me";
 const REGION = "section[aria-label='New in the app']";
 const STORE_KEY = sentenceKey("shopping/deck-shopping/total", "STORE_PREFERENCE_ENABLED");
 const ALL_ON = Object.fromEntries(SWITCH_NAMES.map((n) => [n, "true"])) as unknown as NodeJS.ProcessEnv;
@@ -188,14 +187,8 @@ try {
   if (!account?.id) throw new Error(`no Clerk account for ${EMAIL}`);
   userId = account.id as string;
   prior = await readPrior(userId);
-  const [own] = await sql`select 1 from flag_overrides where "switch" = 'STORE_PREFERENCE_ENABLED' and scope = 'user' and user_id = ${userId}`;
-  if (own) throw new Error("the account already holds its own STORE_PREFERENCE_ENABLED row: refusing to overwrite it");
-  await sql`insert into flag_overrides ("switch", scope, user_id, value, updated_by) values ('STORE_PREFERENCE_ENABLED', 'user', ${userId}, 'on', ${MARK})`;
   for (const w of WIDTHS) await walk(browser, w, userId);
 } finally {
-  await sql`delete from flag_overrides where updated_by = ${MARK}`;
-  const [{ n }] = await sql`select count(*)::int as n from flag_overrides where updated_by = ${MARK}`;
-  check(n === 0, "the probe's flag row is removed", n);
   if (userId && prior) await restorePrior(userId, prior);
   await browser.close();
 }

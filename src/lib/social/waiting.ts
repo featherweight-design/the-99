@@ -81,7 +81,7 @@ export async function loadWaitingOnYou(viewerId: string, env: NodeJS.ProcessEnv,
     loadIncomingAsks(viewerId, env, now),
     loadIncomingOffers(viewerId, now),
     loadTradeMatchRows(viewerId, env, now),
-    loadIncomingFriendRequests(viewerId, env),
+    loadIncomingFriendRequests(viewerId),
   ]);
   const requests = asks.map((ask): SpareRequestRow => ({ key: ask.id, kind: "spare-request", createdAt: ask.createdAt, unseen: true, ask }));
   // Friend requests first, newest first (call 1), then the spare requests and trade matches in the feed's order.

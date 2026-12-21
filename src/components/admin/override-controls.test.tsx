@@ -92,7 +92,7 @@ describe("AppWideControl", () => {
 
   it("opens the confirm on a rise and sends the confirmed count and note back (F3)", async () => {
     clear.mockResolvedValueOnce({ ok: false, error: "confirm", preview: PREVIEW }).mockResolvedValueOnce({ ok: true });
-    render(<AppWideControl name="SUGGESTED_CHANGES_V2_ENABLED" label={"Fixture v2 flag"} value="off" stopped={false} who={WHO} />);
+    render(<AppWideControl name="PRECON_UPGRADE_ENABLED" label={"Fixture v2 flag"} value="off" stopped={false} who={WHO} />);
     await act(async () => fireEvent.click(radio(adminCopy.flag.appOpts.notSet)));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading").textContent).toBe("Turn Fixture v2 flag on for 2 more accounts?");
@@ -101,14 +101,14 @@ describe("AppWideControl", () => {
     expect(radio("Off")).toHaveAttribute("aria-checked", "true");
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "evals settled" } });
     await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Turn on for 2" })));
-    expect(clear).toHaveBeenLastCalledWith({ switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "app", expected: "off", note: "evals settled", confirmed: 2 });
+    expect(clear).toHaveBeenLastCalledWith({ switchName: "PRECON_UPGRADE_ENABLED", scope: "app", expected: "off", note: "evals settled", confirmed: 2 });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("writes nothing when the confirm is cancelled", async () => {
     set.mockResolvedValueOnce({ ok: false, error: "confirm", preview: PREVIEW });
-    render(<AppWideControl name="SUGGESTED_CHANGES_V2_ENABLED" label={"Fixture v2 flag"} value={null} stopped={false} who={WHO} />);
+    render(<AppWideControl name="PRECON_UPGRADE_ENABLED" label={"Fixture v2 flag"} value={null} stopped={false} who={WHO} />);
     await act(async () => fireEvent.click(radio("On")));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();

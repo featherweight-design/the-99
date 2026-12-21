@@ -10,8 +10,6 @@ import { requireUserId } from "../../../lib/auth";
 import { setterZone } from "../../../lib/rule-zero/rules";
 import { tableRoster } from "../../../lib/social/rule-zero-result";
 import { loadTableWith } from "../../../lib/social/rule-zero-table";
-import { requestFlags } from "../../../lib/flags/request";
-import { friendLinksEnabled } from "../../../lib/friend-links/flag";
 import { ownHeaderFace } from "../../../lib/social/friends";
 import { loadPlaySetup, type PlayDeck } from "../../../lib/tracker/play-setup";
 import { closeTable, friendsSetup, friendsTablePicks, podSetup, reseatTable, setFriendsTable, setTable, tableSetup, type FriendsSetupFriend, type PodSetup, type TableSetup } from "../../../lib/social/rule-zero";
@@ -89,8 +87,7 @@ export async function loadFriendsTableSeatsAction(tableId: unknown): Promise<Fri
   const userId = await requireUserId();
   const picks = await friendsTablePicks(userId, tableId);
   if (!picks) return null;
-  const face = requestFlags(userId).then((flags) => (friendLinksEnabled(flags) ? ownHeaderFace(userId) : null));
-  const [{ decks }, friends, ownFace] = await Promise.all([loadPlaySetup(userId), friendsSetup(userId), face]);
+  const [{ decks }, friends, ownFace] = await Promise.all([loadPlaySetup(userId), friendsSetup(userId), ownHeaderFace(userId)]);
   return {
     decks,
     friends,

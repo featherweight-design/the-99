@@ -1,13 +1,11 @@
 // /play's wiring (#3564, #3565): the seat starts on a deck only when `?deck=` names one of the viewer's, Close goes to that
-// deck's Games tab, and the signature card reaches the seat only with the friend links switch on.
+// deck's Games tab, and the signature card reaches the seat.
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const DECK = vi.hoisted(() => "11111111-1111-4111-8111-111111111111");
-const flags = vi.hoisted(() => ({ on: false }));
 const ownHeaderFace = vi.hoisted(() => vi.fn(async () => ({ name: "Hugh", art: "sig-art", commander: null })));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "u1" }));
-vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => ({ FRIEND_LINKS_ENABLED: flags.on ? "true" : undefined }) }));
 vi.mock("../../lib/social/friends", () => ({ ownHeaderFace }));
 vi.mock("../../lib/social/play-pods", () => ({ playPods: async () => [] }));
 vi.mock("../../lib/social/rule-zero", () => ({ friendsSetup: async () => [] }));
@@ -26,7 +24,6 @@ const props = async (query: Record<string, string>) => {
 };
 
 beforeEach(() => {
-  flags.on = false;
   ownHeaderFace.mockClear();
 });
 
@@ -44,10 +41,8 @@ describe("/play", () => {
     expect(p.closeHref).toBe("/");
   });
 
-  it("draws the signature card only with the friend links switch on", async () => {
-    expect((await props({})).ownArt).toBeNull();
-    expect(ownHeaderFace).not.toHaveBeenCalled();
-    flags.on = true;
+  it("draws the signature card", async () => {
     expect((await props({})).ownArt).toBe("sig-art");
+    expect(ownHeaderFace).toHaveBeenCalledWith("u1");
   });
 });

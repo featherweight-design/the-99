@@ -12,7 +12,7 @@ import { listFriendDecks, listPickerFriends, listPickerPods, listPodSeats, type 
 
 /**
  * The commanders an "anyone" seat can name, by card name. Catalog data, but still behind sign-in. Each hit's art is
- * the printing the reader's store carries (store choice), resolved from their switches for this request.
+ * the printing the reader's store carries (store choice), read for this request.
  */
 export async function searchOpponentCommandersAction(query: string): Promise<OpponentCommanderHit[]> {
   const userId = await requireUserId();

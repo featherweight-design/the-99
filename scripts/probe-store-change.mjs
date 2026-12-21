@@ -10,8 +10,7 @@
 // Fails on main: no `[data-store-door]` link and no `#settings-store` section exist.
 //
 // FIXTURE: a scratch branch of local-dev, which the worktree's `.env` DATABASE_URL and the dev server both read, where
-// the audit account has a user STORE_PREFERENCE_ENABLED override 'on' and PROBE_DECK is one of its decks with cards to
-// buy. It WRITES the audit account's user_prefs.preferred_store through the page, and puts the starting store back.
+// PROBE_DECK is one of the audit account's decks with cards to buy. It WRITES the audit account's user_prefs.preferred_store through the page, and puts the starting store back.
 //
 //   PROBE_BASE=http://localhost:3158 PROBE_DECK=<deck id> pnpm probe:store-change
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";

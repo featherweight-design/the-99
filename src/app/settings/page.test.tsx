@@ -1,5 +1,5 @@
 // /settings (menu and Home PR 3 and 4): Notifications comes first, then Spares, Your decks and Account, with Store
-// above them all while the store switch is on (store choice, call 1); the collection list is read only when a card is
+// above them all (store choice, call 1); the collection list is read only when a card is
 // kept back.
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
@@ -75,31 +75,23 @@ beforeEach(() => {
 });
 
 describe("/settings", () => {
-  it("draws news first, then Spares, then Wishlist, then Your decks, then Account", async () => {
+  it("draws Store first, then news, then Spares, then Wishlist, then Your decks, then Account", async () => {
     const el = await SettingsPage();
-    expect(sections(el).map((c) => c.type)).toEqual([NewsSection, SparesSection, WishlistSection, FriendDecksSection, Suspense]);
+    expect(sections(el).map((c) => c.type)).toEqual([StoreSection, NewsSection, SparesSection, WishlistSection, FriendDecksSection, Suspense]);
     // Account streams in behind its own boundary: the page never waits on Clerk's read.
-    expect((sections(el)[4].props.children as El).type).toBe(AccountSlot);
+    expect((sections(el)[5].props.children as El).type).toBe(AccountSlot);
     expect(m.currentUser).not.toHaveBeenCalled();
     expect(news(el)!.props.kinds).toEqual([{ kind: "new-set", on: true }]);
   });
 
-  it("draws Store first, at the reader's store, while the store switch is on for them (store choice, call 1)", async () => {
-    m.env = { STORE_PREFERENCE_ENABLED: "true" };
+  it("draws Store at the reader's store (store choice, call 1)", async () => {
     m.readerStore.mockResolvedValueOnce("tcgplayer");
     const el = await SettingsPage();
     expect(sections(el).map((c) => c.type)).toEqual([StoreSection, NewsSection, SparesSection, WishlistSection, FriendDecksSection, Suspense]);
     expect(sections(el)[0].props.store).toBe("tcgplayer");
   });
 
-  it("draws no Store section and reads no store for it while the switch is off", async () => {
-    const el = await SettingsPage();
-    expect(sections(el).some((c) => c.type === StoreSection)).toBe(false);
-    expect(m.readerStore).not.toHaveBeenCalled();
-  });
-
   it("draws no Store section, rather than Mana Pool checked, when the store read fails", async () => {
-    m.env = { STORE_PREFERENCE_ENABLED: "true" };
     m.readerStore.mockRejectedValueOnce(new Error("db down"));
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const el = await SettingsPage();

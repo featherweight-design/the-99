@@ -25,8 +25,6 @@ import type { RateBucket } from "../rate/rules";
 import { named } from "../person-name/mint";
 import type { ThirdPartyName } from "../person-name/brand";
 import { commanderCard, commanderColumns, facePrinting, faceJoin, toCommander, type ProfileCommander } from "./commander";
-import { friendLinksEnabled } from "../friend-links/flag";
-import { resolveFlagsStrict } from "../flags/snapshot";
 import { holdLiveKeyIn, liveCodeKeyIn, liveLinkKeyIn } from "./friend-link-keys";
 import { befriendIn, createProfileIn, friendPairLockIn } from "./friends";
 import { isUuid } from "./rules";
@@ -117,14 +115,9 @@ export function decideSend(
 export async function sendFriendRequest(
   viewerId: string,
   target: SendTarget,
-  env: NodeJS.ProcessEnv,
   secret: string | null,
   now: Date = new Date(),
-  ownerFlags?: (userId: string) => Promise<NodeJS.ProcessEnv>,
 ): Promise<SendResult> {
-  // A typed code is entered in the reader's own Add a friend, so it rides their switch. An opened link rides its OWNER's:
-  // the link exists only while theirs is on, and whoever opens it may have no switch of their own (checked below).
-  if (target.via === "code" && !friendLinksEnabled(env)) return { ok: false, reason: "notFound" };
   if (!secret) return { ok: false, reason: "unconfigured" };
   if (target.via === "code") {
     const wait = await limited(viewerId, ["friend-code", "friend-code-day"], now);
@@ -134,8 +127,6 @@ export async function sendFriendRequest(
   if (key === null) return { ok: false, reason: "notFound" };
   const ownerId = key.userId;
   if (ownerId === viewerId) return { ok: false, reason: "self" };
-  // The owner's switch, read fresh for a write decided on another account's switch (`resolveFlagsStrict`).
-  if (target.via === "link" && !friendLinksEnabled(await (ownerFlags ?? resolveFlagsStrict)(ownerId))) return { ok: false, reason: "notFound" };
 
   return db.transaction(async (tx): Promise<SendResult> => {
     await pairLock(tx, viewerId, ownerId);
@@ -213,10 +204,8 @@ export async function answerFriendRequest(
   viewerId: string,
   requesterPublicId: unknown,
   answer: "accept" | "decline",
-  env: NodeJS.ProcessEnv,
   now: Date = new Date(),
 ): Promise<boolean> {
-  if (!friendLinksEnabled(env)) return false;
   return db.transaction(async (tx) => {
     const requesterId = await requesterOn(tx, viewerId, requesterPublicId, ["waiting"]);
     if (requesterId === null) return false;
@@ -240,8 +229,7 @@ export async function answerFriendRequest(
 }
 
 /** Put back on a Decline (H2): the owner alone, within `DECLINE_UNDO_MS` of it, makes the request waiting again. */
-export async function undoDecline(viewerId: string, requesterPublicId: unknown, env: NodeJS.ProcessEnv, now: Date = new Date()): Promise<boolean> {
-  if (!friendLinksEnabled(env)) return false;
+export async function undoDecline(viewerId: string, requesterPublicId: unknown, now: Date = new Date()): Promise<boolean> {
   return db.transaction(async (tx) => {
     const requesterId = await requesterOn(tx, viewerId, requesterPublicId, ["declined"]);
     if (requesterId === null) return false;
@@ -316,8 +304,7 @@ export type IncomingFriendRequest = {
 };
 
 /** The requests waiting on the viewer, newest first (Waiting on you, F1 to F3). Named only through `named()`. */
-export async function loadIncomingFriendRequests(viewerId: string, env: NodeJS.ProcessEnv): Promise<IncomingFriendRequest[]> {
-  if (!friendLinksEnabled(env)) return [];
+export async function loadIncomingFriendRequests(viewerId: string): Promise<IncomingFriendRequest[]> {
   const rows = await db
     .select({
       publicId: socialProfiles.publicId,
@@ -349,8 +336,7 @@ export async function loadIncomingFriendRequests(viewerId: string, env: NodeJS.P
  * lists (a requester whose profile is gone, or who is a friend already, is in neither), so the badge and Waiting on you
  * agree once both are drawn (PR 4 puts both on screen together). The badge counts what waits, as a spare ask does; the 30-day quiet governs the unseen diamond (`noticedAt`).
  */
-export async function waitingFriendRequestsCount(viewerId: string, env: NodeJS.ProcessEnv): Promise<number> {
-  if (!friendLinksEnabled(env)) return 0;
+export async function waitingFriendRequestsCount(viewerId: string): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(friendRequests)
@@ -377,8 +363,7 @@ export async function requestOnSignUpIn(tx: Tx, ownerId: string, newcomerId: str
  * The owner a newcomer's first request went to (S3, Q1), for their receipt band on `/friends`: read through the
  * newcomer's own waiting request, so it names nobody they did not ask. Null once answered or withdrawn.
  */
-export async function sentRequestTo(viewerId: string, ownerUserId: string, env: NodeJS.ProcessEnv): Promise<{ publicId: string; displayName: ThirdPartyName } | null> {
-  if (!friendLinksEnabled(env)) return null;
+export async function sentRequestTo(viewerId: string, ownerUserId: string): Promise<{ publicId: string; displayName: ThirdPartyName } | null> {
   const [row] = await db
     .select({ publicId: socialProfiles.publicId, displayName: socialProfiles.displayName })
     .from(friendRequests)
@@ -390,12 +375,11 @@ export async function sentRequestTo(viewerId: string, ownerUserId: string, env: 
 /**
  * A `/friends` visit's half for friend requests: moves the reader's Friends cursor (`friends_seen_at`) to now when a waiting
  * request lit its diamond after it, so the diamond is drawn once (F3: "a seen one loses its diamond but still counts").
- * True when it wrote. Nothing to write with the switch off.
+ * True when it wrote.
  */
 export async function markFriendRequestsSeen(
-  viewerId: string, env: NodeJS.ProcessEnv, now: Date = new Date(), q: Pick<typeof db, "execute"> = db,
+  viewerId: string, now: Date = new Date(), q: Pick<typeof db, "execute"> = db,
 ): Promise<boolean> {
-  if (!friendLinksEnabled(env)) return false;
   const done = await q.execute(markFriendRequestsSeenQuery(viewerId, now));
   return (done.rowCount ?? 0) > 0;
 }

@@ -79,8 +79,8 @@ describe("SwitchesList", () => {
   it("searches the name and the variable, and offers Show all when nothing matches (L2, L3)", () => {
     draw({});
     const search = screen.getByRole("searchbox", { name: adminCopy.flags.search });
-    fireEvent.change(search, { target: { value: "suggested" } });
-    expect([...document.querySelectorAll("[data-switch]")].map((e) => e.getAttribute("data-switch"))).toEqual(["SUGGESTED_CHANGES_V2_ENABLED"]);
+    fireEvent.change(search, { target: { value: "upgrade" } });
+    expect([...document.querySelectorAll("[data-switch]")].map((e) => e.getAttribute("data-switch"))).toEqual(["PRECON_UPGRADE_ENABLED"]);
     fireEvent.change(search, { target: { value: "list_cache" } });
     expect([...document.querySelectorAll("[data-switch]")].map((e) => e.getAttribute("data-switch"))).toEqual(["LIST_CACHE_ENABLED"]);
     fireEvent.change(search, { target: { value: "zzzz" } });
@@ -165,8 +165,8 @@ describe("SwitchesList", () => {
   // At 390 a row with two tags wrapped the pill onto a line of its own at the left (8a contact sheet).
   // The pill must sit outside the wrapping name-and-tags group, as a fixed sibling after it. No row carries two tags
   // since the Analysis tab's switch retired (Proposed cuts and Suggested changes were model AND needs), so the shape is
-  // pinned on the two model rows and on the one compound row, a tag each.
-  it.each(["PRECON_UPGRADE_ENABLED", "SUGGESTED_CHANGES_V2_ENABLED", "WELCOME_CREDITS_ENABLED"] as const)(
+  // pinned on the model row and on the one compound row, a tag each.
+  it.each(["PRECON_UPGRADE_ENABLED", "WELCOME_CREDITS_ENABLED"] as const)(
     "keeps the phone's resolved pill out of %s's wrapping title group",
     (name) => {
       draw({});

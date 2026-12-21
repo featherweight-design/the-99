@@ -76,7 +76,7 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
   // The reader first: the switches are theirs (`requestFlags`).
   const userId = await requireUserId();
   const env = await requestFlags(userId);
-  const store = await readerStoreForPage(userId, env);
+  const store = await readerStoreForPage(userId);
   // On the Commanders place the strip is the way out, so the form draws no "back to New deck" link.
   const chooseAt = choosePath(true);
   const rawQuery = await searchParams;

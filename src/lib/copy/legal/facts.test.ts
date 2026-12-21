@@ -126,7 +126,7 @@ describe("the words", () => {
   });
 
   it("says US cards the way Checkout does", () => {
-    expect(creditsPageCopy.sub + JSON.stringify(creditsPageCopy)).toContain("US cards");
+    expect(JSON.stringify(creditsPageCopy)).toContain("US cards");
     expect(terms).toContain("takes US cards only");
   });
 

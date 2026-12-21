@@ -31,7 +31,9 @@ const FRIEND = `${PREFIX}-friend`;
 // Two waiting requests: a sheet runs once per width and a held Accept consumes one, so each width needs its own.
 const REQUESTERS = [`${PREFIX}-requester`, `${PREFIX}-requester-2`];
 const PLAN_LOT = `${PREFIX}-plan-lot`;
-const SWITCHES = ["PAYMENTS_ENABLED", "FRIEND_LINKS_ENABLED"];
+// FRIEND_LINKS_ENABLED was seeded too until its switch retired (2026-12-21; friend links are always on). `clearMarkers`
+// still clears a row an older run left.
+const SWITCHES = ["PAYMENTS_ENABLED"];
 const MARKER = "probe-fixtures";
 
 const { purgeAccount } = await import("../src/lib/account/purge");

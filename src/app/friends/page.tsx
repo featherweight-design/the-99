@@ -5,7 +5,6 @@
 // `?accepted=<publicId>` is the receipt after Accept (E10), resolved through the reader's own friends, so a
 // forged or stale id draws nothing.
 
-import { friendLinksEnabled } from "../../lib/friend-links/flag";
 import { sentRequestTo } from "../../lib/social/friend-requests";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -99,7 +98,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   });
   // The reader's store (store choice) prices the trade ask's cards. Started here, after any re-read of the switches
   // above, and read beside the rest; it never rejects (Mana Pool when unreadable).
-  const storeRead = readerStoreForPage(userId, env);
+  const storeRead = readerStoreForPage(userId);
   // Friends and open links from one snapshot, so a redraw never drops a redeemed link before its friend's row.
   // Rule 0's pod rows (plan decision 6): read fresh beside the pods, since this page caches nothing.
   const [profile, { friends, links }, pods, shared, tables, waiting, deckPrefs, mine, hasHistory, sparable, wantedCounts, trades, notices, toursSeen] = await Promise.all([
@@ -145,7 +144,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   const inviterPublicId = pendingInviter === null ? null : await friendPublicId(userId, pendingInviter);
   // A newcomer who joined through a friend link is not the owner's friend yet (Q1): their band names the request instead.
   // Read before the receipt is taken, so a failed read leaves it for the retry.
-  const requestTo = pendingInviter !== null && inviterPublicId === null ? await sentRequestTo(userId, pendingInviter, env) : null;
+  const requestTo = pendingInviter !== null && inviterPublicId === null ? await sentRequestTo(userId, pendingInviter) : null;
   // Drawn only when THIS request consumed it: two renders can both read the pending inviter, and one update wins.
   const consumed = pendingInviter !== null && (await takeReceipt(userId)) !== null;
   const requestSent = consumed ? requestTo : null;
@@ -208,7 +207,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
       maxLinks={MAX_OPEN_INVITES}
       invites={invites}
       decksSeen={deckPrefs}
-      friendLinks={friendLinksEnabled(env)}
+      friendLinks
       requestSent={requestSent}
     />
     </TradeSheetHost>

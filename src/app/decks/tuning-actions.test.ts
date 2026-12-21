@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 
-// The reader's resolved switches: a sentinel holding no variable (the flag is mocked below), so a write is
+// The reader's resolved switches: a sentinel holding no variable, so a write is
 // seen to receive exactly the env the action resolved, and a failing diff prints nothing real.
 const ENV = vi.hoisted(() => ({ SENTINEL: "resolved" }) as unknown as NodeJS.ProcessEnv);
 vi.mock("../../lib/flags/request", () => ({ requestFlags: vi.fn(async () => ENV) }));
@@ -34,15 +34,12 @@ const calls = vi.hoisted(() => ({ stateOpts: undefined as { runId?: string | nul
   headerUpdates: [] as { set: unknown }[], headerUpdateRows: [{ id: "deck_1" }] as { id: string }[],
   // The WHERE condition passed to `saveDeckHeader`'s update, one per call — rendered to SQL
   // in the test itself, the same way `combo-map-action.test.ts` proves its own scoping.
-  headerWhere: [] as unknown[],
-  // `SUGGESTED_CHANGES_V2_ENABLED` (plan P5): on by default so the v2 branch's tests reach it; one test turns it off.
-  v2Enabled: true }));
+  headerWhere: [] as unknown[] }));
 
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 // The reader's zone is read in the request (the run settles in after(), where no cookie is readable) and handed on.
 vi.mock("../../lib/zone/server", () => ({ resolveZone: async () => "America/Denver" }));
-// Suggested changes has no switch: its own retired 2026-11-01, and so did the Analysis tab's it mounts on. Only v2 has one.
-vi.mock("../../lib/tuning/flag", () => ({ suggestedChangesV2Enabled: () => calls.v2Enabled }));
+// Suggested changes has no switch: its own retired 2026-11-01, the Analysis tab's it mounts on too, and v2's 2026-12-21.
 // The catalog read behind a tag: the real module would reach the (stubbed) database. The stand-in knows only the
 // ids a test puts in `catalog`; any other id is unknown to it, so its tag degrades to the name it carried, and
 // every ask is recorded with whether it was the Commander-legal lookup.
@@ -108,8 +105,7 @@ vi.mock("../../lib/decks/price-query", () => ({
 const envs = vi.hoisted(() => ({ seen: {} as Record<string, unknown[]> }));
 const sawEnv = (name: string, env: unknown) => { (envs.seen[name] ??= []).push(env); };
 vi.mock("../../lib/decks/tuning-read", () => ({
-  tuningInputs: async (_d: string, _u: string, env?: unknown) => {
-    sawEnv("tuningInputs", env);
+  tuningInputs: async () => {
     calls.inputs += 1;
     return {
       head: calls.head, games: [], intent: null, declared: null, fingerprint: "fp", locked: calls.lockedIds, allLocked: calls.allLocked,
@@ -250,7 +246,6 @@ beforeEach(() => {
   calls.ownedCandidates = [{ oracleId: "own0", name: "Own 0", typeLine: "Artifact" }];
   calls.candidateArgs = undefined;
   calls.limits = { capCents: null, sets: [], ownedOnly: false };
-  calls.v2Enabled = true;
   calls.stateOpts = undefined;
   later.queue.length = 0;
   intro.marks = [];
@@ -440,7 +435,8 @@ describe("runTuning's 6-asked/5-kept slice, per list", () => {
     await runTuning(DECK, { anyway: true });
     expect(calls.persisted).toHaveLength(1);
     await readTuningPanel(DECK);
-    const names = ["tuningInputs", "readTuningState", "profileOfHead", "withBracketAfter"];
+    // `tuningInputs` took it too until the store choice's switch retired (2026-12-21): it reads no switch now.
+    const names = ["readTuningState", "profileOfHead", "withBracketAfter"];
     for (const name of names) {
       const seen = envs.seen[name] ?? [];
       expect(seen.length, name).toBeGreaterThan(0);
@@ -1131,17 +1127,6 @@ describe("runTuning's v2 branch (plan 2026-10-27, P1 and PR 3)", () => {
     // v10's own reads never ran for it: no gate, no `unchanged`.
     expect(calls.inputs).toBe(0);
     expect(calls.started).toBe(0);
-  });
-
-  it("refuses a count while the reader's SUGGESTED_CHANGES_V2_ENABLED is off, before anything is reserved, and never falls through to v10", async () => {
-    calls.v2Enabled = false;
-    expect(await press({ requestedCount: 5 })).toEqual({ ok: false, message: deckTuningCopy.run.refused });
-    expect(v2.starts).toEqual([]);
-    expect(v2.worked).toBe(0);
-    expect(calls.inputs).toBe(0);
-    expect(calls.started).toBe(0);
-    expect(later.queue).toEqual([]);
-    expect(intro.marks).toEqual([]);
   });
 
   it("writes the Tuning intro's seen mark once a v2 run has started", async () => {

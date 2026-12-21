@@ -51,7 +51,7 @@ describe("Store", () => {
   });
 
   it("puts the last saved store back and says so when the save is refused", async () => {
-    m.save.mockResolvedValueOnce({ ok: false, reason: "off" });
+    m.save.mockResolvedValueOnce({ ok: false, reason: "invalid" });
     render(<StoreSection store="tcgplayer" />);
     await act(async () => fireEvent.click(radio("Mana Pool")));
     expect(radio("TCGplayer").checked).toBe(true);

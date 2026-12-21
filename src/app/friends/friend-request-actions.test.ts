@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ log: [] as string[], answered: true, undone: true }));
 vi.mock("next/cache", () => ({ revalidatePath: (p: string) => h.log.push(p) }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "me" }));
-vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => ({ FRIEND_LINKS_ENABLED: "true" }) }));
 vi.mock("../../lib/social/friend-requests", () => ({
   answerFriendRequest: async () => h.answered,
   undoDecline: async () => h.undone,

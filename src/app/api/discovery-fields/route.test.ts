@@ -15,10 +15,10 @@ vi.mock("../../../lib/discovery/payload", () => ({ loadDiscoveryPayload: stub.lo
 // them, untouched (LABEL_ROLE_COUNTS retired, Hugh 2026-10-31: no basis is written over them).
 const RESOLVED = vi.hoisted(() => ({ FEEDBACK_ENABLED: "true" }) as unknown as NodeJS.ProcessEnv);
 vi.mock("../../../lib/flags/request", () => ({ requestFlags: async () => RESOLVED }));
-// The reader's store, read under the same switches the page reads it under.
+// The reader's store, read the same way the page reads it.
 vi.mock("../../../lib/stores/preference", async (actual) => ({
   parseStore: (await actual<typeof import("../../../lib/stores/preference")>()).parseStore,
-  readerStoreForPage: async (userId: string, env: unknown) => (stub.storeWith.push([userId, env]), stub.store),
+  readerStoreForPage: async (userId: string) => (stub.storeWith.push([userId]), stub.store),
 }));
 
 import { GET } from "./route";
@@ -62,7 +62,7 @@ describe("GET /api/discovery-fields", () => {
 
   // Store preference: the page keys its payload on the reader's store, so the route must read the same entry, or a
   // TCGplayer page's withheld rows would rebuild and read a Mana Pool payload.
-  it("reads the payload at the reader's store, decided under their switches", async () => {
+  it("reads the payload at the reader's store", async () => {
     stub.store = "tcgplayer";
     stub.storeWith.length = 0;
     try {
@@ -70,7 +70,7 @@ describe("GET /api/discovery-fields", () => {
       expect(res.status).toBe(200);
       expect(Object.keys((await res.json()).fields)).toEqual(["a"]);
       expect(stub.load).toHaveBeenCalledWith("user_1", "fit", RESOLVED, "tcgplayer");
-      expect(stub.storeWith).toEqual([["user_1", RESOLVED]]);
+      expect(stub.storeWith).toEqual([["user_1"]]);
     } finally {
       stub.store = "manapool";
     }

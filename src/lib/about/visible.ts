@@ -1,11 +1,9 @@
 // What the About pages need from a reader's switches and seen state: `lineKept` (the one reading of a switch gating a
 // label, rule or sentence), `SeenState` and `isFirstRun`. The entry catalog this once resolved is retired.
 
-import { suggestedChangesV2Enabled } from "../tuning/flag";
 import { paymentsEnabled, welcomeCreditsEnabled } from "../payments/flag";
 import { type AboutLineSwitch, type AboutLineSwitchOne, type AboutSwitch } from "../copy/about";
 import { pushEnabled } from "../push/flag";
-import { storePreferenceEnabled } from "../stores/flag";
 
 /**
  * Each switch read through its feature's OWN flag function, never restated here: an About
@@ -37,7 +35,9 @@ const SWITCHES: Record<AboutSwitch, (env: NodeJS.ProcessEnv) => boolean> = {
   // Retired: Suggested changes followed its parent, the Analysis tab, which is retired too (always on). The name stays as
   // its entry's and lines' historical identity.
   TUNING_ENABLED: () => true,
-  SUGGESTED_CHANGES_V2_ENABLED: suggestedChangesV2Enabled,
+  // Retired (always on, 2026-12-21): Suggested changes v2. The name stays as its label's and the credits rule's sentences'
+  // historical identity, and their seen-state keys.
+  SUGGESTED_CHANGES_V2_ENABLED: () => true,
   // Retired (always on): Stats. The name stays as the entry's and the section's historical identity.
   DECK_STATS_ENABLED: () => true,
   // Retired (always on): collection editing. The name stays as the entries', variants' and sentences' historical identity.
@@ -101,8 +101,9 @@ const SWITCHES: Record<AboutSwitch, (env: NodeJS.ProcessEnv) => boolean> = {
   // switch alone, as its flag reads it: the VAPID check (`pushAvailable`) parses keys with `node:crypto`, and this module
   // is imported by `proxy.ts`.
   PUSH_ENABLED: pushEnabled,
-  // Store choice: read through its own flag, so a reader sees the sentence while the choice is offered to them.
-  STORE_PREFERENCE_ENABLED: storePreferenceEnabled,
+  // Retired (always on, 2026-12-21): store choice. The name stays as the Shopping total sentence's historical identity
+  // and its seen-state key.
+  STORE_PREFERENCE_ENABLED: () => true,
   // Retired (always on): signature card, a CAPTION line only, the friends entry's face sentence. The name stays the
   // line's historical identity.
   SIGNATURE_CARD_ENABLED: () => true,

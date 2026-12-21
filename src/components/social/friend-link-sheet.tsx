@@ -120,7 +120,7 @@ export function FriendLinkSheet({
       return null;
     });
     if (out?.ok) setEntry({ kind: out.outcome, owner: out.owner });
-    else setEntry({ kind: out ? (out.reason === "off" ? "failed" : out.reason) : "failed", chars });
+    else setEntry({ kind: out ? out.reason : "failed", chars });
   }
 
   const confirming = reset === "confirm" || reset === "busy";

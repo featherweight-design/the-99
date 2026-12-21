@@ -11,8 +11,8 @@
 // Fails on main: no `[data-copy-list]` control exists, and the strip still links to Mana Pool.
 //
 // FIXTURE (read only; it writes nothing but the browser's clipboard): a scratch branch of local-dev, which the
-// worktree's `.env` DATABASE_URL and the dev server both read, where the audit account has a user
-// STORE_PREFERENCE_ENABLED override 'on', user_prefs.preferred_store = PROBE_STORE, and printing_store_prices rows for
+// worktree's `.env` DATABASE_URL and the dev server both read, where the audit account has
+// user_prefs.preferred_store = PROBE_STORE, and printing_store_prices rows for
 // that store (no store ingest has run anywhere yet). PROBE_DECK is one of its decks with cards to buy.
 //
 //   PROBE_BASE=http://localhost:3158 PROBE_STORE=tcgplayer PROBE_DECK=<deck id> pnpm probe:store-paste

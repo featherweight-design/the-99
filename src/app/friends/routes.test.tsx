@@ -169,12 +169,11 @@ describe("/friends", () => {
     expect(m.noticeTradeMatches.mock.invocationCallOrder[0]).toBeLessThan(m.markFriendsSeen.mock.invocationCallOrder[0]);
   });
 
-  // Store choice: the trade ask's prices are the reader's store's, resolved under the page's own switches.
+  // Store choice: the trade ask's prices are the reader's store's.
   it("prices the trade ask at the reader's store", async () => {
     m.readerStoreForPage.mockClear().mockResolvedValueOnce("tcgplayer");
     render(await FriendsPage({ searchParams: query() }));
-    const [, env] = m.loadWaitingOnYou.mock.calls.at(-1)!;
-    expect(m.readerStoreForPage).toHaveBeenCalledWith("user_1", env);
+    expect(m.readerStoreForPage).toHaveBeenCalledWith("user_1");
     expect(m.loadTradeAsk.mock.calls.at(-1)![1]).toBe("tcgplayer");
   });
 

@@ -6,8 +6,8 @@
 // /api/discovery-fields after a press of "Show 25 more commanders", are priced at the same store. Fails on main:
 // every row is stamped `manapool` and speaks "in stock at Mana Pool".
 //
-// FIXTURE (read only): a scratch branch of local-dev, which the dev server reads, where the audit account has a user
-// STORE_PREFERENCE_ENABLED override 'on', user_prefs.preferred_store = 'tcgplayer' and printing_store_prices rows
+// FIXTURE (read only): a scratch branch of local-dev, which the dev server reads, where the audit account has
+// user_prefs.preferred_store = 'tcgplayer' and printing_store_prices rows
 // for tcgplayer.
 //
 //   PROBE_BASE=http://localhost:3161 pnpm probe:store-discover

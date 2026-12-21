@@ -53,7 +53,7 @@ export async function readGuidedStateAction(deckId: string): Promise<GuidedState
     // Guided build v2: a draft run's buys are the whole deck's, read live as Shopping reads them (D1), and its held copies likewise.
     if (run.kind === "draft") {
       const [heldBuys, ready, toBuy] = await Promise.all([
-        heldBuysOfDeck(userId, deckId), readGuidedReady(userId, deckId, run.id), readDeckToBuy(userId, deckId, env),
+        heldBuysOfDeck(userId, deckId), readGuidedReady(userId, deckId, run.id), readDeckToBuy(userId, deckId),
       ]);
       return { ...run, heldBuys, built: ready.built, plan: ready.plan, toBuy };
     }
@@ -64,9 +64,9 @@ export async function readGuidedStateAction(deckId: string): Promise<GuidedState
 }
 
 /** The deck's whole bill at the reader's store, the roll-up Shopping and the deck tile draw. Null when the read failed. */
-async function readDeckToBuy(userId: string, deckId: string, env: NodeJS.ProcessEnv): Promise<GuidedState["toBuy"]> {
+async function readDeckToBuy(userId: string, deckId: string): Promise<GuidedState["toBuy"]> {
   try {
-    const rollup = await loadShoppingRollup(userId, [deckId], await readerStoreForPage(userId, env));
+    const rollup = await loadShoppingRollup(userId, [deckId], await readerStoreForPage(userId));
     // A deck with nothing to buy is absent from the roll-up, not zero.
     return rollup.byDeck.get(deckId) ?? { copies: 0, cents: 0, pricedCopies: 0 };
   } catch {

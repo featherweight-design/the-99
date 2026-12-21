@@ -32,7 +32,6 @@ import { WishlistSection } from "../../components/settings/wishlist-section";
 import { loadWishlistSyncSettings } from "../../lib/wishlist/sync-settings";
 import { captureServerError } from "../../lib/sentry/capture";
 import { StoreSection } from "../../components/settings/store-section";
-import { storePreferenceEnabled } from "../../lib/stores/flag";
 
 export default async function SettingsPage() {
   const userId = await requireUserId();
@@ -42,12 +41,10 @@ export default async function SettingsPage() {
   // and the PUBLIC key a browser subscribes with. Unavailable, the section is as shipped. The private key never leaves
   // the server.
   const config = pushAvailable(env) ? pushConfig(env) : null;
-  // Store (store choice handoff, call 1): first, and only while the reader's switch is on; off, the page is as shipped.
-  const storeOn = storePreferenceEnabled(env);
   const [news, pushOn, spares, wishlist, deckPrefs, store] = await Promise.all([
     loadNewsSettings(userId, env),
     config ? loadPushKinds(userId, pushableFeedKinds(env)) : null,
-    loadSpares(userId, env),
+    loadSpares(userId),
     // Wishlist (cart on your wishlist, call 1): the switch and every deck; the counts only while it is on. A failed
     // read is reported and costs the page that section, nothing else.
     loadWishlistSyncSettings(userId).catch((error) => {
@@ -55,13 +52,12 @@ export default async function SettingsPage() {
       return null;
     }),
     loadFriendDeckPrefs(userId),
-    // Strict: a failed read draws no section rather than Mana Pool checked over a store the reader chose.
-    storeOn
-      ? readerStore(userId, env).catch((error: unknown) => {
-          console.error("[store] settings store read failed; drawing no Store section", error);
-          return null;
-        })
-      : null,
+    // Store (store choice handoff, call 1), drawn first. Strict: a failed read draws no section rather than Mana Pool
+    // checked over a store the reader chose.
+    readerStore(userId).catch((error: unknown) => {
+      console.error("[store] settings store read failed; drawing no Store section", error);
+      return null;
+    }),
   ]);
   const push = config && pushOn ? { publicKey: config.publicKey, on: pushOn, kinds: pushableFeedKinds(env) } : null;
   return (
@@ -78,11 +74,11 @@ export default async function SettingsPage() {
   );
 }
 
-async function loadSpares(userId: string, env: NodeJS.ProcessEnv) {
+async function loadSpares(userId: string) {
   const [spareMin, whoSees, kept] = await Promise.all([readSpareMin(userId), loadWhoSees(userId, new Date(), (await resolveZone()) ?? undefined), loadKeptBack(userId)]);
   // The kept rows are the shipped collection rows, so they draw from the reader's own cached collection list; it is
   // read only when something is kept back.
   // At the reader's store, the list every other collection surface reads (its cache files one entry per store).
-  const collection = kept.length > 0 ? (await loadCollectionList(userId, await readerStoreForPage(userId, env))).cards : [];
+  const collection = kept.length > 0 ? (await loadCollectionList(userId, await readerStoreForPage(userId))).cards : [];
   return { spareMin, whoSees, kept: keptRows(kept, collection) };
 }

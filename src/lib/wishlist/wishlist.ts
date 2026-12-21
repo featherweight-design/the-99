@@ -16,17 +16,14 @@ import { priceOf, priceState, type PriceFact } from "../decks/price";
 import { heldCopies } from "./held";
 import { wishlistSyncLock } from "./collected";
 import { ownerLinesQuery, type LineSource, type UnionRow } from "./lines";
-import { requestFlags } from "../flags/request";
 import { readerStore } from "../stores/preference";
 import type { Store } from "../stores/rows";
 
 /**
- * The store a line's baseline is read in: the reader's (store preference, design #3200), Mana Pool while their switch is
- * off. Switches come from the request unless the caller already resolved them: a script has no request (`headers()`
- * throws outside one), so it passes `resolveFlagsStrict`'s.
+ * The store a line's baseline is read in: the reader's (store preference, design #3200). It reads no request, so a
+ * script (which has none: `headers()` throws outside one) writes a want the same way.
  */
-const baselineStore = async (viewerId: string, flags?: NodeJS.ProcessEnv): Promise<Store> =>
-  readerStore(viewerId, flags ?? (await requestFlags(viewerId)));
+const baselineStore = (viewerId: string): Promise<Store> => readerStore(viewerId);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MAX_WISHLIST_QUANTITY = 99;
@@ -176,12 +173,10 @@ export async function setWishlistQuantity(
   viewerId: string,
   oracleId: unknown,
   rawQuantity: unknown,
-  /** The reader's resolved switches, for a caller outside a request (a script); the request's otherwise. */
-  flags?: NodeJS.ProcessEnv,
 ): Promise<WantResult | null> {
   const quantity = cleanQuantity(rawQuantity);
   if (typeof oracleId !== "string" || !UUID.test(oracleId) || quantity === null) return null;
-  return writeWant(viewerId, oracleId, (held, current) => wantFloor(quantity, held, current), false, flags);
+  return writeWant(viewerId, oracleId, (held, current) => wantFloor(quantity, held, current), false);
 }
 
 /**
@@ -200,11 +195,9 @@ export function wantFloor(requested: number, held: number, current: number | nul
 export async function wantOneMore(
   viewerId: string,
   oracleId: unknown,
-  /** The reader's resolved switches, for a caller outside a request (a script); the request's otherwise. */
-  flags?: NodeJS.ProcessEnv,
 ): Promise<WantResult | null> {
   if (typeof oracleId !== "string" || !UUID.test(oracleId)) return null;
-  return writeWant(viewerId, oracleId, (held) => Math.min(held + 1, MAX_WISHLIST_QUANTITY), true, flags);
+  return writeWant(viewerId, oracleId, (held) => Math.min(held + 1, MAX_WISHLIST_QUANTITY), true);
 }
 
 /**
@@ -217,13 +210,12 @@ async function writeWant(
   want: (held: number, current: number | null) => number,
   /** Add to wishlist's press: the player asked for the card again, so an earlier Remove no longer keeps it off. */
   clearsSkip = false,
-  flags?: NodeJS.ProcessEnv,
 ): Promise<WantResult | null> {
   // The price-drop baseline (menu and Home G2): today's cheapest, as every buy tag draws it, read before the lock so
   // the collection lock is held no longer than it was. Written only by a NEW line; a quantity change keeps the
   // line's own. Null when the card has no live price, which the price job fills on its next run. Read in the reader's
   // store and recorded with it (`price_store`), so the job compares the line at once, never across two stores.
-  const store = await baselineStore(viewerId, flags);
+  const store = await baselineStore(viewerId);
   const atAdd = cheapestNow(await loadPrices([oracleId], [], [], store), oracleId);
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${viewerId}, 0))`);
@@ -275,11 +267,11 @@ async function writeWant(
  *
  * The baseline is read in the reader's store and recorded with it (`price_store`, store preference, design #3200).
  */
-export async function setWishlistPrinting(viewerId: string, oracleId: unknown, rawPrintingId: unknown, flags?: NodeJS.ProcessEnv): Promise<WantResult | null> {
+export async function setWishlistPrinting(viewerId: string, oracleId: unknown, rawPrintingId: unknown): Promise<WantResult | null> {
   if (typeof oracleId !== "string" || !UUID.test(oracleId)) return null;
   const printingId = rawPrintingId === null ? null : typeof rawPrintingId === "string" && UUID.test(rawPrintingId) ? rawPrintingId : undefined;
   if (printingId === undefined) return null;
-  const store = await baselineStore(viewerId, flags);
+  const store = await baselineStore(viewerId);
   const read = await loadPrices([oracleId], [], printingId ? [printingId] : [], store);
   const fact = printingId ? read.named?.get(printingId) : undefined;
   const atAdd = printingId ? (fact ? priceOf(fact, priceState(fact, read.newestAsOf)) : null) : cheapestNow(read, oracleId);

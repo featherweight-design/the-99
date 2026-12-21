@@ -4,7 +4,6 @@ import { publicPagesEnabled } from "../public/flag";
 import type { LandingClaims } from "../public/landing-claims";
 import { UPGRADE_UNITS } from "../precons/upgrade/constants";
 import { preconUpgradeEnabled } from "../precons/upgrade/flag";
-import { suggestedChangesV2Enabled } from "../tuning/flag";
 
 /**
  * The landing's promises from the app-wide switches (`resolveFlags(null)`) and the shipped constants. The welcome count
@@ -18,7 +17,8 @@ export function landingClaims(env: NodeJS.ProcessEnv, welcome: { units: number; 
     buying: paymentsEnabled(env) && packsConfigured(priceIds) && plansConfigured(priceIds)
       ? { pack: { units: PACKS.pack40.units, priceCents: PACKS.pack40.priceCents }, plan: { units: PLANS.monthly.units, priceCents: PLANS.monthly.priceCents } }
       : null,
-    suggestedTwo: suggestedChangesV2Enabled(env),
+    // Suggested changes v2 can cost 2 credits (its switch retired 2026-12-21).
+    suggestedTwo: true,
     upgrade: preconUpgradeEnabled(env) ? { units: UPGRADE_UNITS } : null,
     publicPages: publicPagesEnabled(env),
   };

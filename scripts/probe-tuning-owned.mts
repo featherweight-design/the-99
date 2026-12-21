@@ -60,7 +60,7 @@ const [deck] = (await db.execute(sql`select user_id, name from decks where id = 
 if (!deck) throw new Error(`no staging deck ${deckId}`);
 const userId = deck.user_id;
 const flags = await resolveFlagsStrict(userId);
-const inputs = await tuningInputs(deckId, userId, flags);
+const inputs = await tuningInputs(deckId, userId);
 if (!inputs) throw new Error("deck not readable");
 const { head, games, intent, locked } = inputs;
 const limits = values.limits ? (JSON.parse(values.limits) as typeof inputs.limits) : inputs.limits;

@@ -19,7 +19,13 @@
  * sorted, so a sort rule cannot put a name back where it sat; the anchor can. An anchor may itself be pending,
  * listed earlier here.
  */
-const PENDING_DROPS: readonly { name: string; after: string | null }[] = [];
+const PENDING_DROPS: readonly { name: string; after: string | null }[] = [
+  // Retired 2026-12-21 (on app-wide in production since Nov 13, Nov 28 and Oct 31). Their rows are deleted, and the CHECK
+  // narrowed, by a follow-up migration once the owner approves it.
+  { name: "FRIEND_LINKS_ENABLED", after: "FLYER_TRIAL_ENABLED" },
+  { name: "STORE_PREFERENCE_ENABLED", after: "SCAN_LAB_ENABLED" },
+  { name: "SUGGESTED_CHANGES_V2_ENABLED", after: "STORE_PREFERENCE_ENABLED" },
+];
 
 /** The switches deleted from the registry that `flag_overrides_switch_check` still accepts. */
 export const PENDING_DROP_SWITCHES: readonly string[] = PENDING_DROPS.map((d) => d.name);

@@ -11,7 +11,6 @@ import Link from "next/link";
 import { requireUserId } from "../../../../../lib/auth";
 import { requestFlags } from "../../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../../lib/stores/preference";
-import { storePreferenceEnabled } from "../../../../../lib/stores/flag";
 import { StoreProvider } from "../../../../../components/stores/store-provider";
 import { cacheForUser } from "../../../../../lib/cache/user-lists";
 import { loadSetGrid } from "../../../../../lib/sets/read";
@@ -52,9 +51,9 @@ export default async function SetGridPage({
   // modal a front with no back, which is exactly the printing mismatch this shape closes.
   //
   // The reader's store (store preference) prices the grid and keys the entry, so a store change can never serve
-  // another store's figures from a warm cache. Mana Pool while the switch is off for them or the read fails.
+  // another store's figures from a warm cache. Mana Pool when they chose none or the read fails.
   const env = await requestFlags(userId);
-  const store = await readerStoreForPage(userId, env);
+  const store = await readerStoreForPage(userId);
   const colourRelease = colourFitsRelease(code, env, new Date());
   const [grid, deckFits] = await Promise.all([
     cacheForUser(userId, ["set-grid-3", code.toLowerCase(), store], () => loadSetGrid(userId, code, store)),
@@ -111,7 +110,7 @@ export default async function SetGridPage({
           which printing is owned. `SetGridClient` turns that signal into the recheck the
           delta strip needs, including when the reader closes the modal before the write
           returns. */}
-      <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
+      <StoreProvider store={store} canChange>
       <SetGridClient
         code={grid.set.code}
         name={grid.set.name}

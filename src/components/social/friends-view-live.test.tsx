@@ -30,6 +30,8 @@ const fetchMock = vi.fn();
 
 const MO: Friend = { publicId: "p-mo", displayName: named("Mo"), since: NOW, commander: null };
 type Link = { token: string; createdAt: Date; expiresAt: Date };
+// friendLinks={false}: the pre-links single-use flow these cases cover. FRIEND_LINKS_ENABLED retired 2026-12-21 and the
+// component defaults to the links flow; this flow stays in the component until it is removed with these cases.
 const view = (friends: Friend[] = [DAVE], links: Link[] = []) => (
   <FriendsView
     profile={{ publicId: "p-me", displayName: "Hugh", commander: null }}
@@ -39,6 +41,7 @@ const view = (friends: Friend[] = [DAVE], links: Link[] = []) => (
     origin="https://the-99.dev"
     nowMs={NOW.getTime()}
     maxLinks={10}
+    friendLinks={false}
   />
 );
 function draw() {

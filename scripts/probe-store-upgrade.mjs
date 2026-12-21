@@ -11,7 +11,7 @@
 // Fails on main: there is no line.
 //
 // FIXTURE: a scratch branch of local-dev, which the dev server reads, where the audit account has a user
-// STORE_PREFERENCE_ENABLED and PRECON_UPGRADE_ENABLED overrides 'on', user_prefs.preferred_store = 'tcgplayer' and
+// PRECON_UPGRADE_ENABLED override 'on', user_prefs.preferred_store = 'tcgplayer' and
 // printing_store_prices rows for tcgplayer. The probe writes one model_calls row and one precon_upgrades row of the
 // signed-in account (first clearing any an earlier run left), and deletes both in its
 // `finally`; `assertScratchBranch` refuses production, staging and local-dev before the first write.

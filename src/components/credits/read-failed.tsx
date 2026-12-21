@@ -8,12 +8,11 @@ import { CreditsHead, PAGE } from "./credits-head";
 
 const c = creditsPageCopy.read;
 
-/** `suggestedV2` is the reader's `suggestedChangesV2Enabled(env)`, for the sub (`CreditsHead`). */
-export function CreditsReadFailed({ suggestedV2 }: { suggestedV2: boolean }) {
+export function CreditsReadFailed() {
   const router = useRouter();
   return (
     <div className={PAGE}>
-      <CreditsHead suggestedV2={suggestedV2} />
+      <CreditsHead />
       <div role="alert" className="flex flex-col items-start gap-[12px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[16px] py-[18px]">
         <span className="flex items-center gap-[10px] text-[14.5px] font-semibold text-[color:var(--fg)]">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="var(--danger)" className="flex-none">

@@ -20,7 +20,6 @@ import { userPrefs } from "../../db/schema";
 import { availableFeedKinds } from "./flag";
 import { FEED_KINDS, isDefaultOn, isFeedKind, type FeedKind } from "./kinds";
 import { markSeenQuery } from "./read";
-import { storePreferenceEnabled } from "../stores/flag";
 import { markFriendRequestsSeen } from "../social/friend-requests";
 import { markAnswersSeen } from "../social/spare-requests";
 
@@ -217,7 +216,7 @@ type Executor = Pick<typeof db, "execute">;
  * render stays unseen. Returns whether it wrote.
  */
 export async function markFeedSeen(userId: string, env: NodeJS.ProcessEnv, now = new Date(), q: Executor = db): Promise<boolean> {
-  return wrote(markSeenQuery(userId, availableFeedKinds(env), now, "feed_seen_at", storePreferenceEnabled(env)), q);
+  return wrote(markSeenQuery(userId, availableFeedKinds(env), now, "feed_seen_at", true), q);
 }
 
 /**
@@ -229,7 +228,7 @@ export async function markFriendsSeen(userId: string, env: NodeJS.ProcessEnv, no
   const matches = await wrote(markSeenQuery(userId, availableFeedKinds(env).filter((k) => k === "trade-match"), now, "friends_seen_at"), q);
   const answers = await markAnswersSeen(userId, env, now, q);
   // Friend requests (friend links R1) light the same cursor's diamond, from their own table rather than the feed.
-  const requests = await markFriendRequestsSeen(userId, env, now, q);
+  const requests = await markFriendRequestsSeen(userId, now, q);
   return matches || answers || requests;
 }
 

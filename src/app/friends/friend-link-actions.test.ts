@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  env: { FRIEND_LINKS_ENABLED: "true" } as Record<string, string>,
+  env: {} as Record<string, string>,
   origin: "https://the-99.dev" as string | null,
   log: [] as string[],
   send: null as unknown,
@@ -26,7 +26,7 @@ vi.mock("./sender-profile", () => ({ ensureSenderProfile: async () => h.log.push
 import { loadFriendLinkAction, resetFriendLinkAction, sendCodeRequestAction } from "./friend-link-actions";
 
 beforeEach(() => {
-  h.env = { FRIEND_LINKS_ENABLED: "true" };
+  h.env = {};
   h.origin = "https://the-99.dev";
   h.log = [];
   h.send = null;
@@ -34,14 +34,6 @@ beforeEach(() => {
 });
 
 describe("friend link actions", () => {
-  it("answers off and writes nothing with the switch off", async () => {
-    h.env = {};
-    expect(await loadFriendLinkAction()).toEqual({ ok: false, reason: "off" });
-    expect(await resetFriendLinkAction()).toEqual({ ok: false, reason: "off" });
-    expect(await sendCodeRequestAction("K7Q4XM")).toEqual({ ok: false, reason: "off" });
-    expect(h.log).toEqual([]);
-  });
-
   it("hands back the link at the request's origin, with its code", async () => {
     expect(await loadFriendLinkAction()).toEqual({ ok: true, link: { url: `https://the-99.dev/friend/${"T".repeat(22)}`, code: "K7Q4XM" } });
   });

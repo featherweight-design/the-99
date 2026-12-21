@@ -37,7 +37,7 @@ export default async function DiscoverPage({
   const env = await requestFlags(userId);
   const params = parseLaneParams(searchParamsToQuery(await searchParams), "discover");
   // The reader's store, started beside the stats read: it never rejects (Mana Pool on a failed read).
-  const storeRead = readerStoreForPage(userId, env);
+  const storeRead = readerStoreForPage(userId);
   const stats = await perf.timed("stats", () => getCollectionStats(userId));
 
   if (stats.uniqueCards === 0) {

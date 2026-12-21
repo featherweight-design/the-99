@@ -100,7 +100,7 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   type ModelUsage = import("../../../src/lib/model/client").ModelUsage;
 
   const env = await resolveFlagsStrict(userId);
-  const store = await readerStore(userId, env);
+  const store = await readerStore(userId);
   const usd = (model: string, u: ModelUsage) => costMicroUsd(model, u) / 1_000_000;
 
   async function commanderRow(name: string) {

@@ -13,8 +13,8 @@
 //     heading showing, washed on arrival, and the wash lets go.
 // Fails on main: there is no `[data-first-run-store]` row.
 //
-// FIXTURE: a scratch branch of local-dev, which the worktree's `.env` DATABASE_URL and the dev server both read, where
-// the audit account has a user STORE_PREFERENCE_ENABLED override 'on'. First run needs no cards and no decks, so the
+// FIXTURE: a scratch branch of local-dev, which the worktree's `.env` DATABASE_URL and the dev server both read (the
+// store choice needs no switch row since STORE_PREFERENCE_ENABLED retired, 2026-12-21). First run needs no cards and no decks, so the
 // probe PARKS the account's collection_items and decks under another user id for the run and puts them back in a
 // finally. It also writes the account's user_prefs.preferred_store through the page, and puts the starting store back,
 // and closes the account's news offer (`feed_offer_closed_at`) so Choose your news is the Settings link, put back too.

@@ -133,7 +133,7 @@ export function readFreeAllowance(userId: string): Promise<number> {
  */
 export function welcomeSheetFor(env: NodeJS.ProcessEnv, facts: { cards: number; decks: readonly DeckListItem[] }): WelcomeSheet | null {
   const isOn = (name: SwitchName) => SWITCH_FLAGS[name](env);
-  const written = writtenForYou(isOn("SUGGESTED_CHANGES_V2_ENABLED"), isOn("PRECON_UPGRADE_ENABLED"));
+  const written = writtenForYou(isOn("PRECON_UPGRADE_ENABLED"));
   const tools = LIST_TOOLS.filter((id) => {
     const tool = TOOLS.find((t) => t.id === id);
     return tool !== undefined && (tool.switch === null || isOn(tool.switch));

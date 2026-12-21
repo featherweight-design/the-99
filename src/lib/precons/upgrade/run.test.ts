@@ -106,7 +106,9 @@ describe("readUpgrade", () => {
       buyTotalCents: 210, bracketBefore: 2, bracketAfter: 3, bracketTarget: 3, listFp: "x",
     }];
     const facts = async (ids: readonly string[]) => new Map(ids.filter((i) => i === "new-1").map((i) => [i, { cmc: 1, identity: ["U"] }]));
-    const panel = await readUpgrade("u1", "boss.json", { ...d, facts, decks: async () => new Map([["r1", { id: "d1", name: "Rootha Upgraded" }]]), owned: async (_u: string, ids: readonly string[]) => new Set(ids.filter((i) => i === "new-2")) }, ENV_VIEW);
+    // The adds priced now at the reader's store as they were stored, so the run's figures stand.
+    const prices = vi.fn(async () => ({ cents: new Map<string, number | null>([["new-1", 120], ["new-2", 90]]), asOf: null }));
+    const panel = await readUpgrade("u1", "boss.json", { ...d, prices, facts, decks: async () => new Map([["r1", { id: "d1", name: "Rootha Upgraded" }]]), owned: async (_u: string, ids: readonly string[]) => new Set(ids.filter((i) => i === "new-2")) }, ENV_VIEW);
     expect(panel!.runs[0].themes).toEqual({ [backed.oracleId]: first!.commanders[0].strategies[0].label });
     expect(panel!.cards["new-1"]).toEqual({ cmc: 1, identity: ["U"], owned: false });
     expect(panel!.cards["new-2"]).toEqual({ owned: true });
@@ -114,15 +116,15 @@ describe("readUpgrade", () => {
     store.runs = [];
   });
 
-  it("reprices every run's adds at the reader's store as it draws, with the store switch on (ruling A)", async () => {
+  it("reprices every run's adds at the reader's store as it draws (ruling A)", async () => {
     const { d } = deps(swaps(12));
     const pair = (addId: string, addCents: number, position: number) => ({ cutId: `n${position}`, cut: "Native", addId, add: addId, addCents, reason: "r", cutReason: null, position });
     store.runs = [{ id: "r1", status: "done", strategyKey: "cmd/3/overview:0", strategyLabel: "Plan", refunded: false, createdAt: NOW, pairs: [pair("p0", 300, 1), pair("p1", 300, 2), pair("p2", 300, 3)], buyTotalCents: 900, bracketBefore: 2, bracketAfter: 3, bracketTarget: 3, listFp: "x" }];
     preference.readerStoreForPage.mockResolvedValueOnce("tcgplayer");
     // p1 has no price at that store: no tag and nothing toward the total, though it is still a card to buy.
     const prices = vi.fn(async (ids: readonly string[]) => ({ cents: new Map<string, number | null>(ids.map((id) => [id, id === "p0" ? 450 : id === "p1" ? null : 125])), asOf: TODAY }));
-    const panel = await readUpgrade("u1", "boss.json", { ...d, prices }, { ...ENV_VIEW, STORE_PREFERENCE_ENABLED: "true" });
-    expect(preference.readerStoreForPage).toHaveBeenCalledWith("u1", expect.objectContaining({ STORE_PREFERENCE_ENABLED: "true" }));
+    const panel = await readUpgrade("u1", "boss.json", { ...d, prices }, ENV_VIEW);
+    expect(preference.readerStoreForPage).toHaveBeenCalledWith("u1");
     expect(prices).toHaveBeenCalledTimes(1);
     expect(prices).toHaveBeenCalledWith(["p0", "p1", "p2"], "tcgplayer");
     expect(panel!.runs[0].pairs.map((p) => p.addCents)).toEqual([450, 0, 125]);
@@ -133,19 +135,15 @@ describe("readUpgrade", () => {
     store.runs = [];
   });
 
-  it("draws the runs' stored prices with the store switch off, or when the price read fails", async () => {
+  it("draws the runs' stored prices when the price read fails", async () => {
     const { d } = deps(swaps(12));
     const old = { cutId: "n6", cut: "Native 6", addId: "p0", add: "Pool 0", addCents: 300, reason: "r", cutReason: null, position: 1 };
     store.runs = [{ id: "r1", status: "done", strategyKey: "cmd/3/overview:0", strategyLabel: "Plan", refunded: false, createdAt: NOW, pairs: [old], buyTotalCents: 300, bracketBefore: 2, bracketAfter: 3, bracketTarget: 3, listFp: "x" }];
     const prices = vi.fn(async (): Promise<RepricedAdds> => { throw new Error("down"); });
-    const off = await readUpgrade("u1", "boss.json", { ...d, prices }, ENV_VIEW);
-    expect(prices).not.toHaveBeenCalled();
-    expect(off!.runs[0]).toMatchObject({ toBuy: { cards: 1, cents: 300, priced: 1 } });
-    // Stored figures carry no store: the price line is not drawn for them.
-    expect(off!.priceStore).toBeNull();
-    const failed = await readUpgrade("u1", "boss.json", { ...d, prices }, { ...ENV_VIEW, STORE_PREFERENCE_ENABLED: "true" });
+    const failed = await readUpgrade("u1", "boss.json", { ...d, prices }, ENV_VIEW);
     expect(prices).toHaveBeenCalledTimes(1);
     expect(failed!.runs[0].pairs).toEqual([old]);
+    // Stored figures carry no store: the price line is not drawn for them.
     expect(failed!.priceStore).toBeNull();
     expect(failed!.runs[0]).toMatchObject({ toBuy: { cards: 1, cents: 300 }, buyTotalCents: 300, pricesAsOf: NOW });
     expect(recordSoftFailure).toHaveBeenCalled();
@@ -155,7 +153,7 @@ describe("readUpgrade", () => {
   it("reads no prices when the runs name no adds", async () => {
     const { d } = deps(swaps(12));
     store.runs = [{ id: "r1", status: "done", strategyKey: "cmd/3/overview:0", strategyLabel: "Plan", refunded: false, createdAt: NOW, pairs: [], buyTotalCents: 0, bracketBefore: 2, bracketAfter: 3, bracketTarget: 3, listFp: "x" }];
-    await readUpgrade("u1", "boss.json", d, { ...ENV_VIEW, STORE_PREFERENCE_ENABLED: "true" });
+    await readUpgrade("u1", "boss.json", d, ENV_VIEW);
     expect(d.prices).not.toHaveBeenCalled();
     store.runs = [];
   });
@@ -165,7 +163,9 @@ describe("readUpgrade", () => {
     const old = { cutId: "n6", cut: "Native 6", addId: "p0", add: "Pool 0", addCents: 300, reason: "r", cutReason: null, position: 1 };
     const fresh = { ...old, cutId: "n7", addId: "p1", position: 2, cutCombo: null, addCombo: { oracleId: "n1", name: "Native 1", otherPartners: 2 } };
     store.runs = [{ id: "r1", status: "done", strategyKey: "cmd/3/overview:0", strategyLabel: "Plan", refunded: false, createdAt: NOW, pairs: [old, fresh], buyTotalCents: 600, bracketBefore: 2, bracketAfter: 3, bracketTarget: 3, listFp: "x" }];
-    const panel = await readUpgrade("u1", "boss.json", d, ENV_VIEW);
+    // The adds priced now at the reader's store as they were stored, so the pairs read back unchanged.
+    const prices = vi.fn(async () => ({ cents: new Map<string, number | null>([["p0", 300], ["p1", 300]]), asOf: null }));
+    const panel = await readUpgrade("u1", "boss.json", { ...d, prices }, ENV_VIEW);
     expect(panel!.runs[0].pairs).toEqual([old, fresh]);
     expect(panel!.runs[0]).toMatchObject({ toBuy: { cards: 2, cents: 600 }, owned: 0 });
     store.runs = [];
@@ -256,7 +256,7 @@ describe("pressUpgrade", () => {
     preference.readerStoreForPage.mockResolvedValueOnce("tcgplayer");
     store.runs = [{ id: "run-1", status: "done", createdAt: NOW, pairs: [], strategyKey: "cmd/3/overview:0" }];
     expect((await pressUpgrade("u1", "boss.json", "cmd", 3, "overview:0", { ...d, loadFor: spy }, ENV_VIEW)).ok).toBe(true);
-    expect(preference.readerStoreForPage).toHaveBeenCalledWith("u1", ENV_VIEW);
+    expect(preference.readerStoreForPage).toHaveBeenCalledWith("u1");
     expect(spy.mock.calls[0][3]).toBe("tcgplayer");
   });
 
@@ -267,7 +267,7 @@ describe("pressUpgrade", () => {
     const pair = { cutId: "n6", cut: "Native 6", addId: "p0", add: "Pool 0", addCents: 300, reason: "r", cutReason: null, position: 1 };
     store.runs = [{ id: "run-1", status: "done", strategyKey: "cmd/3/overview:0", strategyLabel: "Plan", refunded: false, createdAt: NOW, pairs: [pair], buyTotalCents: 300, bracketBefore: 2, bracketAfter: 3, bracketTarget: 3, listFp: "x" }];
     const prices = vi.fn(async () => ({ cents: new Map<string, number | null>([["p0", 450]]), asOf: TODAY }));
-    const out = await pressUpgrade("u1", "boss.json", "cmd", 3, "overview:0", { ...d, prices }, { ...ENV_VIEW, STORE_PREFERENCE_ENABLED: "true" });
+    const out = await pressUpgrade("u1", "boss.json", "cmd", 3, "overview:0", { ...d, prices }, ENV_VIEW);
     expect(out.ok && out.run.pairs[0].addCents).toBe(450);
     expect(preference.readerStoreForPage).toHaveBeenCalledTimes(1);
     expect(prices).toHaveBeenCalledWith(["p0"], "tcgplayer");

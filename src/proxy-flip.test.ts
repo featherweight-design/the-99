@@ -3,8 +3,10 @@
 // the copy model and the response is the code that ships.
 //
 // What it proves that the pure tests cannot: since the gate and the sheet retired (About visual PR 6b) the proxy says
-// nothing about About on any load, and Home's banner tells a current reader each flipped unit once: after the visit
-// that answers it, a second flip tells only the new one. The same walk in a browser is `probe:about-banner`.
+// nothing about About on any load, and Home's banner tells a current reader a flipped unit once, until the visit that
+// answers it. (A second flip telling only the new unit was walked here too until Suggested changes v2 retired,
+// 2026-12-21: payments' credits sentences are the only About text a live switch still gates, so no second switch is
+// left to flip.) The same walk in a browser is `probe:about-banner`.
 
 import type { NextResponse } from "next/server";
 import { NextRequest } from "next/server";
@@ -47,7 +49,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete process.env.PAYMENTS_ENABLED;
-  delete process.env.SUGGESTED_CHANGES_V2_ENABLED;
 });
 
 describe("a switch flipped on", () => {
@@ -58,7 +59,7 @@ describe("a switch flipped on", () => {
     stored.ids = [...new Set([...stored.ids, ...after.ids])];
   };
 
-  it("is told once on Home, and a later flip tells only the new unit; the proxy says nothing throughout", async () => {
+  it("is told once on Home and settled by a visit; the proxy says nothing throughout", async () => {
     expect(line()).toBeNull();
     quiet(await load());
 
@@ -74,13 +75,9 @@ describe("a switch flipped on", () => {
     // The reader opens Decks (Show me lands there), which records that page's keys.
     visit("decks");
     expect(line()).toBeNull();
-
-    // Suggested changes v2 switched on LATER (Suggested changes itself was the example until TUNING_ENABLED retired: it
-    // now draws with the tab). The floor would call this reader current; the label's v2 sentence is still new.
-    process.env.SUGGESTED_CHANGES_V2_ENABLED = "true";
-    const second = line();
-    expect(second?.ids).toContain("decks/analysis/suggested@SUGGESTED_CHANGES_V2_ENABLED");
-    expect(second?.ids.some((k) => k.endsWith("@PAYMENTS_ENABLED"))).toBe(false);
+    // A later flip telling only its own unit was shown here with Suggested changes v2 until its switch retired
+    // (2026-12-21). PAYMENTS_ENABLED, flipped above, is now the only live switch gating About text (the credits rule's
+    // sentences), so there is no second one to flip; `pages-visible.test.ts` keeps the rule.
     quiet(await load());
   });
 });

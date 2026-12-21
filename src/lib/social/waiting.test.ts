@@ -109,7 +109,7 @@ describe("loadWaitingOnYou", () => {
         sentAt: new Date(NOW.getTime() - 48 * 3_600_000), noticedAt: NOW, unseen: true,
       }]);
       const rows = await loadWaitingOnYou("user_viewer", ENV, NOW);
-      expect(m.friendAsks).toHaveBeenCalledWith("user_viewer", ENV);
+      expect(m.friendAsks).toHaveBeenCalledWith("user_viewer");
       expect(rows[0]).toMatchObject({ key: "friend:p-colin", kind: "friend-request", unseen: true });
       expect(rows.map((r) => r.key).slice(1, 2)).toEqual(["req-new"]);
     });

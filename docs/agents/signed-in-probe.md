@@ -40,12 +40,12 @@ local-dev holds no paid plan, no friend, no waiting friend request, and an empty
 | Seeded row | Marker | What it unlocks |
 | --- | --- | --- |
 | `user_prefs.about_version_seen = ABOUT_VERSION` | none (not restored by `--clear`) | no redirect to `/about` |
-| user-scope `flag_overrides` rows, `on`: `PAYMENTS_ENABLED`, `FRIEND_LINKS_ENABLED` | `updated_by = 'probe-fixtures'` | plan and credits surfaces, friend invites |
+| a user-scope `flag_overrides` row, `on`: `PAYMENTS_ENABLED` | `updated_by = 'probe-fixtures'` | plan and credits surfaces |
 | one `plan` credit lot, 50 units, 30 days | `external_id = 'probe-fixture-plan-lot'` | a paid reader |
 | one friend, through `createInvite` and `redeemInvite` | user id `probe-fixture-friend` | friends list, friend page |
 | two `waiting` friend requests | requesters `probe-fixture-requester`, `probe-fixture-requester-2` | the incoming-request surfaces; two so a held Accept at each width finds one |
 
-Only those two switches are seeded. A surface behind another switch (`PUSH_ENABLED`, `STORE_PREFERENCE_ENABLED`, `WELCOME_CREDITS_ENABLED`, `ANNOUNCEMENTS_ENABLED`, `FEEDBACK_ENABLED`, `SUGGESTED_CHANGES_V2_ENABLED`, `PRECON_UPGRADE_ENABLED`) stays off: add its row by hand on the scratch branch, never on local-dev. `MODEL_CALLS_ENABLED` is on by default; a sheet never presses a model-backed control.
+Only that switch is seeded (`FRIEND_LINKS_ENABLED` was seeded too until it was retired, 2026-12-21; friend links, the store choice and Suggested changes v2 are always on now). A surface behind another switch (`PUSH_ENABLED`, `WELCOME_CREDITS_ENABLED`, `ANNOUNCEMENTS_ENABLED`, `FEEDBACK_ENABLED`, `PRECON_UPGRADE_ENABLED`) stays off: add its row by hand on the scratch branch, never on local-dev. `MODEL_CALLS_ENABLED` is on by default; a sheet never presses a model-backed control.
 
 **Scratch-only, not local-dev.** The script refuses production, staging and local-dev by `neon.branch_id` (`assertScratchBranch`). Its rows are keyed to the viewer and to `probe-fixture-*` ids, but the About write changes a real row of the viewer, so it does not run on local-dev, and a dev server pointed at local-dev never sees seeded rows. A lane uses it like this:
 

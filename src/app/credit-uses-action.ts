@@ -11,13 +11,12 @@ import { lotFacts } from "../lib/payments/welcome-sheet";
 import { readFreeAllowance, readWelcomeState, welcomeSheetFor } from "../lib/payments/welcome-read";
 import { UPGRADE_UNITS } from "../lib/precons/upgrade/constants";
 import { preconUpgradeEnabled } from "../lib/precons/upgrade/flag";
-import { suggestedChangesV2Enabled } from "../lib/tuning/flag";
 import type { CreditUses } from "../components/credits/credit-uses-context";
 
 /**
  * What the one credits modal needs to draw itself for this reader (D9, E1), read on the press that opens it: the two
- * switch claims (whether Suggested changes can cost 2 credits, what Upgrade this precon charges, null while it is off for
- * them), the welcome lot, the standing line's figures, whether buying is on, and the Try it rows.
+ * cost claims (Suggested changes can cost 2 credits, its switch retired 2026-12-21; what Upgrade this precon charges, null
+ * while it is off for them), the welcome lot, the standing line's figures, whether buying is on, and the Try it rows.
  *
  * Resolved per reader through `requestFlags`. "Out of credits" is the credit line's own rule (`creditLineKind`, which
  * asks `allowance-rule.ts`), never a comparison here. The deck list is read only for a reader with cards (the rows' Try it
@@ -36,7 +35,7 @@ export async function getCreditUses(): Promise<CreditUses> {
   const decks = stats.uniqueCards > 0 ? await listDecksWithStats(userId, "name") : [];
   const spent = creditLineKind(allowance) === "spent";
   return {
-    suggestedTwo: suggestedChangesV2Enabled(env),
+    suggestedTwo: true,
     upgradeUnits: preconUpgradeEnabled(env) ? UPGRADE_UNITS : null,
     lot: lotFacts(state, now, free),
     standing: spent ? { total: allowance.limit, nextAtMs: (allowance.reopensAt ?? allowance.nextAt)?.getTime() ?? null } : null,

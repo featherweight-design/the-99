@@ -18,8 +18,6 @@ import { recordSoftFailure } from "../lib/cache/soft-failure";
 import { announcementsEnabled } from "../lib/announcements/flag";
 import { requestFlags } from "../lib/flags/request";
 import { readerStoreOrNull } from "../lib/stores/preference";
-import { storePreferenceEnabled } from "../lib/stores/flag";
-import { friendLinksEnabled } from "../lib/friend-links/flag";
 import { faceAskPlaces, facePromptDone } from "../lib/discovery/face-prompt";
 import { SignatureRow, SignatureStrip } from "../components/home/signature-ask";
 import { loadHomeTables } from "../lib/social/rule-zero-home";
@@ -213,7 +211,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   // The reader's store (store choice) prices the Commitments row's To buy figure and keys the entry, so a store
   // change never serves another store's total. An unreadable preference prices in Mana Pool, the default, and draws no
   // first-run store row, which would otherwise hold Mana Pool over the store the reader chose.
-  const chosenStore = await readerStoreOrNull(userId, env);
+  const chosenStore = await readerStoreOrNull(userId);
   const store = chosenStore ?? "manapool";
   const data = await cachePageForUser(userId, "home", [now.toISOString().slice(0, 10), store], async (): Promise<PageLoad<HomePayload>> => {
     const [stats, decks, seen, tourSeen] = await Promise.all([
@@ -457,9 +455,9 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       <FirstRunChecklist
         about={about}
         welcome={welcome && <WelcomeStrip facts={welcome} sheet={welcomeSheet} place="first-run" afterAbout={about !== null} />}
-        friends={homeFriends && { friends: homeFriends.friends, links: homeFriends.links, now: now.toISOString(), invites, friendLinks: friendLinksEnabled(env) }}
+        friends={homeFriends && { friends: homeFriends.friends, links: homeFriends.links, now: now.toISOString(), invites, friendLinks: true }}
         signature={signatureRow}
-        store={storePreferenceEnabled(env) ? chosenStore : null}
+        store={chosenStore}
         tables={
           <>
             <HomeTrackerCard marker={playMarker(userId)} show="live" />
@@ -519,7 +517,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       tables={homeTables}
       logGames={homeLogGames}
       trackerMarker={playMarker(userId)}
-      friends={homeFriends && { you: homeFriends.you, friends: homeFriends.friends, links: homeFriends.links, invites, friendLinks: friendLinksEnabled(env) }}
+      friends={homeFriends && { you: homeFriends.you, friends: homeFriends.friends, links: homeFriends.links, invites, friendLinks: true }}
       // One clock for the whole page, read on the server, so every relative
       // date below agrees.
       now={now.toISOString()}

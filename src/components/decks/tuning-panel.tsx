@@ -108,8 +108,8 @@ export type TuningDeps = {
 };
 
 /**
- * Suggested changes v2 (plan 2026-10-27, UI PR 5), present only while the reader's `SUGGESTED_CHANGES_V2_ENABLED` is on.
- * Absent, the panel is v10 exactly as shipped.
+ * Suggested changes v2 (plan 2026-10-27, UI PR 5), present whenever the deck page draws the panel (its switch,
+ * `SUGGESTED_CHANGES_V2_ENABLED`, retired 2026-12-21). Absent, the panel is v10 exactly as shipped.
  */
 export type TuningV2 = {
   /** The deck's count on the tool's 99 scale (99 with one commander or two, `built + 99 − bodySize`), for the lines that

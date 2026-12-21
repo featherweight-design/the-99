@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 
 const tileOf = (tool: string) => document.querySelector(`[data-tool-tile="${tool}"]`) as HTMLElement;
-const suggested = (v2: { at: number; over: number; onTopOff?: () => void } | null): HubToolSpec => ({
+const suggested = (v2: { at: number; over: number; onTopOff?: () => void }): HubToolSpec => ({
   tool: "suggested", panel: <h2 id="tuning-heading">Suggested changes</h2>, v2,
 });
 const cuts = (over: number): HubToolSpec => ({ tool: "cuts", panel: <h2 id="cuts-heading">Proposed cuts</h2>, over, total: 100 + over });
@@ -39,14 +39,6 @@ describe("TuningHub, Suggested changes v2's tile", () => {
     expect(tileOf("suggested").textContent).toContain(tile.purpose);
     expect(tileOf("suggested").textContent).toContain(tuningHubCopy.tools.suggested.costV2);
     expect(tileOf("suggested").textContent).not.toContain(tuningHubCopy.tools.suggested.cost);
-  });
-
-  it("v2 off: the shipped purpose line and the shipped cost, never v2's", async () => {
-    render(<TuningHub deckId="d" drawn tools={[suggested(null), cuts(0)]} />);
-    await waitFor(() => expect(read).toHaveBeenCalled());
-    expect(tileOf("suggested").textContent).toContain(tuningHubCopy.tools.suggested.purpose);
-    expect(tileOf("suggested").textContent).toContain(tuningHubCopy.tools.suggested.cost);
-    expect(tileOf("suggested").textContent).not.toContain(tuningHubCopy.tools.suggested.costV2);
   });
 
   it("under 99: inert, says the count, and its one link goes to Top off on Your deck", async () => {
@@ -190,12 +182,5 @@ describe("TuningHub, Suggested changes v2's tile", () => {
     await waitFor(() => expect(tileOf("suggested").hasAttribute("data-running")).toBe(true));
     expect(tileOf("suggested").textContent).toContain(tuningHubCopy.runningWords.suggested);
     expect(tileOf("suggested").textContent).not.toContain(suggestedChangesV2Copy.history.choosingCuts);
-  });
-
-  it("v2 off: a run in flight keeps the shipped tile, cost and all", async () => {
-    read.mockResolvedValue({ suggested_changes: { kind: "running", startedAt: new Date().toISOString() }, proposed_cuts: null });
-    render(<TuningHub deckId="d" drawn tools={[suggested(null), cuts(0)]} />);
-    await waitFor(() => expect(tileOf("suggested").hasAttribute("data-running")).toBe(true));
-    expect(tileOf("suggested").textContent).toContain(tuningHubCopy.tools.suggested.cost);
   });
 });

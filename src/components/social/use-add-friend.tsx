@@ -44,7 +44,8 @@ export type AddFriendInput = {
   now: string;
   /** SOCIAL_FRIENDS_ENABLED (invites follow friends) with the reader's invite count: Add a friend opens the chooser. Null: it makes a link. */
   invites: InviteCount | null;
-  /** FRIEND_LINKS_ENABLED for the reader (friend links R1): Add a friend opens the reusable link's sheet instead (G7). */
+  /** Friend links R1: Add a friend opens the reusable link's sheet instead (G7). FRIEND_LINKS_ENABLED was retired
+   *  2026-12-21, so this defaults to true; false keeps the pre-links single-use flow, which only tests still draw. */
   friendLinks?: boolean;
 };
 
@@ -73,7 +74,7 @@ export type AddFriend = {
 
 type Shown = { token: string; url: string; expiresAt: Date; friendsBefore: Set<string> };
 
-export function useAddFriend({ friends, links, now, invites, friendLinks = false }: AddFriendInput): AddFriend {
+export function useAddFriend({ friends, links, now, invites, friendLinks = true }: AddFriendInput): AddFriend {
   const [linkSheet, setLinkSheet] = useState(false);
   // The link the sheet read, kept for this page's life so a return from the email screen draws it at once.
   const linkCache = useRef<FriendLinkView | null>(null);

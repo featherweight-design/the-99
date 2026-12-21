@@ -9,8 +9,8 @@
 //   - `· market price` paints beside the figure, and the tag's spoken sentence names TCGplayer's market price.
 // Fails on main: the link reads `Buy any printing at Mana Pool` and opens manapool.com, and there is no note.
 //
-// FIXTURE (read only): a scratch branch of local-dev, which the dev server reads, where the audit account has a user
-// STORE_PREFERENCE_ENABLED override 'on', user_prefs.preferred_store = 'tcgplayer', printing_store_prices rows for
+// FIXTURE (read only): a scratch branch of local-dev, which the dev server reads, where the audit account has
+// user_prefs.preferred_store = 'tcgplayer', printing_store_prices rows for
 // tcgplayer, owns PROBE_CARD (default `Aggravated Assault`) with a TCGplayer figure, and has price-drop on in user_prefs.feed_kinds and a price-drop feed item with data.store 'tcgplayer'
 // for PROBE_FEED_CARD (default `Smothering Tithe`). Home's press is checked the same way.
 //

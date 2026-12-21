@@ -8,8 +8,6 @@
 import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { db } from "../../db";
 import { friendLinkKeys, friendLinks, friendRequests, socialProfiles } from "../../db/schema";
-import { friendLinksEnabled } from "../friend-links/flag";
-import { resolveFlagsStrict } from "../flags/snapshot";
 import { loadInviteCount } from "../invites/read";
 import { named } from "../person-name/mint";
 import type { ThirdPartyName } from "../person-name/brand";
@@ -44,9 +42,6 @@ export async function readLinkLanding(viewerId: string | null, token: unknown, s
     .where(and(eq(friendLinkKeys.tokenHash, linkTokenHash(secret, token)), isNotNull(friendLinkKeys.userId), isNull(friendLinkKeys.retiredAt)));
   if (!row?.ownerId) return null;
   const ownerId = row.ownerId;
-  // The owner's own switch decides whether their link works; the visitor's may be anything, or nothing. A fresh read: a
-  // page deciding on ANOTHER account's switch has no request header to resolve it from (`requestFlags` is the reader's).
-  if (!friendLinksEnabled(await resolveFlagsStrict(ownerId))) return null;
   const owner = { publicId: row.publicId, displayName: named(row.displayName), commander: toCommander(row) };
   if (viewerId === null) {
     const count = await loadInviteCount(ownerId).catch(() => null);

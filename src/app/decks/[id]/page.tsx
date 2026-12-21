@@ -85,7 +85,6 @@ import { captureServerError } from "../../../lib/sentry/capture";
 import { tablePrefill } from "../../../lib/social/rule-zero-log";
 import { logPrefillGame, logPrefillTable } from "../../../lib/rule-zero/table-view";
 import { gameLandingId, quickLogPrefill } from "../../../lib/games/landing";
-import { suggestedChangesV2Enabled } from "../../../lib/tuning/flag";
 import { loadDeckNotices } from "../../../lib/notices/read";
 import { NOTICES_PARAM, readNoticesArrival } from "../../../lib/notices/arrival";
 import { SwapToolsProvider } from "../../../lib/swaps/context";
@@ -105,7 +104,6 @@ import { isUuid } from "../../../lib/uuid";
 import { requestFlags } from "../../../lib/flags/request";
 import { publicDeckLinksEnabled } from "../../../lib/decks/public-link-flag";
 import { readerStoreForPage } from "../../../lib/stores/preference";
-import { storePreferenceEnabled } from "../../../lib/stores/flag";
 import { StoreProvider } from "../../../components/stores/store-provider";
 import { preconUpgradeEnabled } from "../../../lib/precons/upgrade/flag";
 import { GuidedRunLine } from "../../../components/decks/guided/guided-run-line";
@@ -222,10 +220,10 @@ async function DeckBuilderBody({
   // fatal in Node. The marking does not swallow anything: the promise itself still rejects for
   // the `Promise.all` that awaits it.
   const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => {}); return p; };
-  // The reader's store (store choice, design #3200): Mana Pool unless the switch is on and they chose another. The
+  // The reader's store (store choice, design #3200): Mana Pool unless they chose another. The
   // deck's prices and its tokens' are read in it, and every price surface below draws its name. An
   // unreadable preference prices in Mana Pool, the default, rather than failing the page.
-  const storeRead = readerStoreForPage(userId, env);
+  const storeRead = readerStoreForPage(userId);
   // ONE availability read for the page, from this deck's vantage over the whole collection.
   // `getDeckDetail` (its own rows and commanders) and the candidate pool below both used to run
   // the claim model separately, ~150ms each on staging, the second only after the detail had
@@ -847,7 +845,7 @@ async function DeckBuilderBody({
       gameLanding={gameLandingId(query)}
       // A game from /play's result (`?tab=games&players=N&result=...`): validated here, filled in by the Games tab.
       gameQuick={quickLogPrefill(query)}
-      suggestedChangesV2={suggestedChangesV2Enabled(env)}
+      suggestedChangesV2
       recentSet={recentSet ? { name: recentSet.name, lastDay: recentSet.lastDay } : null}
       initialNotices={notices}
       // The tile's `!` asks for the sheet (`noticesHref`). The shell opens it on arrival and strips
@@ -913,7 +911,7 @@ async function DeckBuilderBody({
       {preconUpgradeEnabled(env) && <GuidedRunLine deckId={id} deckName={detail.name} refused={query[GUIDED_REFUSED_PARAM] === GUIDED_REFUSED_VALUE} />}
       {/* The deck tour, from its own uncached read like the guided line: the cached payload never carries it. */}
       <DeckTour due={toursSeen !== null && toursSeen.deck === null} />
-      <StoreProvider store={await storeRead} canChange={storePreferenceEnabled(env)}>
+      <StoreProvider store={await storeRead} canChange>
         <ZoneProvider zone={await resolveZone()}>
           {/* The Maybeboard's box, outside the deck: only the reader's own deck has one. */}
           <DeckMaybeProvider key={id} deckId={id} cards={deckMaybe}>

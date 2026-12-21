@@ -31,7 +31,6 @@ import { waitingAsksCount } from "../../lib/social/spare-requests";
 import { waitingOffersCount } from "../../lib/social/spare-offers";
 import { waitingFriendRequestsCount } from "../../lib/social/friend-requests";
 import { ownHeaderFace } from "../../lib/social/friends";
-import { friendLinksEnabled } from "../../lib/friend-links/flag";
 import { noticeTradeMatches } from "../../lib/social/trade-match";
 import { liveMoments } from "../../lib/moments/live";
 import { readShellPrefs } from "../../lib/shell/prefs";
@@ -96,18 +95,16 @@ export default async function Shell({
   const openLock = locked ? { hasDecks: await perfRead("shell.hasAnyDeck", () => hasAnyDeck(userId)) } : null;
   // The menu's credit chip (M1b), read PER REQUEST here and never inside a cached page payload (plan E10), with the tier
   // error monitoring tags the reader with, decided by the same reads.
-  // The account button's face (friends link G9): the display name and signature card Home and Friends draw, under the
-  // friend links switch, read beside the chip. Off, or on a failed read, the menu keeps Clerk's name.
+  // The account button's face (friends link G9): the display name and signature card Home and Friends draw, read beside
+  // the chip. On a failed read, the menu keeps Clerk's name.
   // The reader's one `user_prefs` row (moments spent, install stamp), read beside the chip. A failed read degrades: no
   // moment is handed out (a spent one could not be told from a live one) and the Install slot asks as before.
   const [chipAndTier, face, prefs] = await Promise.all([
     perfRead("shell.creditChip", () => readChipAndTier(userId, env)),
-    friendLinksEnabled(env)
-      ? perfRead("shell.headerFace", () => ownHeaderFace(userId)).catch((error: unknown) => {
-          console.error("shell: header face read failed", error);
-          return null;
-        })
-      : null,
+    perfRead("shell.headerFace", () => ownHeaderFace(userId)).catch((error: unknown) => {
+      console.error("shell: header face read failed", error);
+      return null;
+    }),
     perfRead("shell.prefs", () => readShellPrefs(userId)).catch((error: unknown) => {
       console.error("shell: user_prefs read failed", error instanceof Error ? error.message : "");
       return null;
@@ -157,7 +154,7 @@ export default async function Shell({
       return 0;
     }),
     // Friend requests wait on this reader's answer too (friend links G8), read on their own so one failing keeps the other.
-    perfRead("shell.friendRequests", () => waitingFriendRequestsCount(userId, env)).catch((error: unknown) => {
+    perfRead("shell.friendRequests", () => waitingFriendRequestsCount(userId)).catch((error: unknown) => {
       console.error("shell: the friend requests count could not be read", error instanceof Error ? error.message : "");
       return 0;
     }),
@@ -221,7 +218,7 @@ export default async function Shell({
             {children}
           </ShellMain>
           {/* The notice credits the reader's price store; a failed prefs read leaves Mana Pool. */}
-          <FanContentNotice store={storeOf(env, prefs?.preferredStore)} />
+          <FanContentNotice store={storeOf(prefs?.preferredStore)} />
         </div>
         <TabBar
           locked={locked}

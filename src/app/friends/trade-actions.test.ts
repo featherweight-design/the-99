@@ -142,12 +142,10 @@ describe("the other presses", () => {
 
 describe("openTradeAction", () => {
   it("loads the sheet as the reader, priced at the reader's own store", async () => {
-    const ENV = { SENTINEL: "reader" };
-    m.requestFlags.mockResolvedValue(ENV);
     m.readerStoreForPage.mockResolvedValue("tcgplayer");
     m.loadTrade.mockResolvedValue({ id: T });
     expect(await openTradeAction(T)).toEqual({ id: T });
-    expect(m.readerStoreForPage).toHaveBeenCalledWith("user_1", ENV);
+    expect(m.readerStoreForPage).toHaveBeenCalledWith("user_1");
     expect(m.loadTrade).toHaveBeenCalledWith("user_1", T, "tcgplayer");
     expect(m.revalidatePath).not.toHaveBeenCalled();
   });

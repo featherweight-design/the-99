@@ -59,7 +59,7 @@ async function main() {
     (await db.execute<{ group_id: string }>(sql`select group_id from flag_group_members where user_id = ${userId}`)).rows.map((r) => r.group_id);
   const nameA = `probe-a-${run}`;
   const nameB = `probe-b-${run}`;
-  const H = "SUGGESTED_CHANGES_V2_ENABLED";
+  const H = "PRECON_UPGRADE_ENABLED"; // Suggested changes v2 until its switch retired, 2026-12-21
   const savedH = process.env[H];
 
   try {

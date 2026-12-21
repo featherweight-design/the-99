@@ -3,7 +3,6 @@
 // copy from `discovery-r2 · copy strings.ts` after /copy-review. Each PR of the line adds the strings it ships.
 
 import type { AboutScreen, DeckView } from './about';
-import type { SwitchName } from '../flags/registry';
 import { suggestedChangesV2Cost } from './suggested-changes-v2-price';
 import { creditsCopy } from './credits';
 
@@ -59,9 +58,6 @@ export const aboutShapeCopy = {
 export type ToolCopy = {
   name: string;
   line: string;
-  /** The line's form while a switch is on for the reader, in place of `line` (Small items 6, item 3, call c). Resolved
-   *  per reader by `toolCardOf`, as a label's sentences are; the first switch on wins. */
-  lineWhen?: Partial<Record<SwitchName, string>>;
   /** Where Try it goes for a tool that opens no deck, drawn as the card's footer (an arrow ring follows it). */
   press?: string;
   /** What the tool needs when no deck fits it. */
@@ -73,8 +69,8 @@ export type ToolCopy = {
 /** Find a deck and Stats for your decks open a page, but read the reader's decks: with none, they say so. */
 const NEEDS_A_DECK = 'Needs a deck, and you have none yet.';
 const NEEDS_A_FULL_DECK = 'Needs a full deck. None of yours is full yet.';
-/** What Suggested changes does while the reader's SUGGESTED_CHANGES_V2_ENABLED is on: the Written for you row's `what`,
- *  swapped in where the switch is decided (`showcase.ts`). v2 asks how many, up to 20. The tool card's v2 line is its `lineWhen`. */
+/** What Suggested changes v2 does: the Written for you row's `what`, swapped in by `writtenForYou` (`showcase.ts`; its
+ *  switch, SUGGESTED_CHANGES_V2_ENABLED, retired 2026-12-21). v2 asks how many, up to 20. The tool card's line is its own. */
 const SUGGESTED_V2_LINE = 'Up to 20 swaps, as many as you ask for. Your words lead, then your games, your notes and the list.';
 
 export const showcaseCopy = {
@@ -93,10 +89,9 @@ export const showcaseCopy = {
     'proposed-cuts': { name: 'Proposed cuts', line: 'Counts where a deck runs long. Name the cuts to see which cards.', none: 'Needs a deck that runs long. None of yours does.' },
     'suggested-changes': {
       name: 'Suggested changes',
-      line: 'Up to five swaps, read from your games, your notes and the list.',
       // Suggested changes v2's Try it line, verbatim from its handoff (`suggested-changes-v2 · copy strings.ts`,
-      // about.tryIt), as the About-Errata board draws it.
-      lineWhen: { SUGGESTED_CHANGES_V2_ENABLED: 'Say what to change. Pick from more cards to add and to cut than you need.' },
+      // about.tryIt), as the About-Errata board draws it. v10's line went with v2's switch (retired 2026-12-21).
+      line: 'Say what to change. Pick from more cards to add and to cut than you need.',
       none: NEEDS_A_FULL_DECK,
     },
     'mana-balance': { name: 'Mana Balance', line: 'Counts every source of each color against what your spells ask for.', none: NEEDS_A_FULL_DECK },
@@ -134,7 +129,7 @@ export const writtenForYouCopy = {
     // Upgrade's switch, so it is listed with it, last. Its words follow the choice row's line (`guidedBuildCopy.choice.guided.line`): a run can add cards you don't own.
     { id: 'guided', name: 'Guided build', where: 'New deck, or a commander’s page', what: 'Fills the 99 and sharpens 12 to 18 cards toward a strategy you pick.', cost: '2 credits per build', short: '2 per build', tour: '2 per build', tourCost: '2 credits per build' },
   ],
-  /** The `suggested` row's words while the reader's SUGGESTED_CHANGES_V2_ENABLED is on (Hugh 2026-10-30): v2 asks how many
+  /** The `suggested` row's words for Suggested changes v2 (Hugh 2026-10-30; its switch retired 2026-12-21): v2 asks how many
    *  cards to change, up to 20 (`MAX_COUNT`), and costs 1 credit for 1 to 10 changes and 2 for more than 10.
    *  `writtenForYou` swaps them in. */
   suggestedV2: {

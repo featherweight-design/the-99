@@ -42,10 +42,9 @@ const creditWord = (n: number) => `${n} plan ${n === 1 ? "credit" : "credits"}`;
 
 export const creditsPageCopy = {
   title: "Credits",
-  sub: "1 credit is 1 run of any tool",
-  /** The sub while the reader's SUGGESTED_CHANGES_V2_ENABLED is on (Hugh 2026-10-30): a v2 run over 10 changes uses 2, so
-   *  "any tool" is no longer true. Also the loading screen's, which is drawn before any switch is read: it is true for
-   *  every reader and names no 2-credit price. Short enough to keep the phone's one line. */
+  /** The sub since Suggested changes v2 (Hugh 2026-10-30; its switch retired 2026-12-21, and the v1 sub, "1 credit is 1
+   *  run of any tool", with it): a v2 run over 10 changes uses 2, so "any tool" is no longer true. It names no 2-credit
+   *  price. Short enough to keep the phone's one line. */
   subV2: "Most runs use 1 credit",
   /** The phrase after the sub, drawn as the shared link (`CreditsText`). */
   subLink: creditsCopy.link,

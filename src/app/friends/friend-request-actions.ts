@@ -5,14 +5,13 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUserId } from "../../lib/auth";
-import { requestFlags } from "../../lib/flags/request";
 import { answerFriendRequest, undoDecline } from "../../lib/social/friend-requests";
 
-/** Accept or Decline. False: nothing was waiting (answered elsewhere, withdrawn, or the switch is off). */
+/** Accept or Decline. False: nothing was waiting (answered elsewhere or withdrawn). */
 export async function answerFriendRequestAction(requesterPublicId: unknown, answer: "accept" | "decline"): Promise<boolean> {
   const userId = await requireUserId();
   if (answer !== "accept" && answer !== "decline") return false;
-  const done = await answerFriendRequest(userId, requesterPublicId, answer, await requestFlags(userId));
+  const done = await answerFriendRequest(userId, requesterPublicId, answer);
   // A new friend shows on /friends and Home; a decline only leaves the list.
   if (done) {
     revalidatePath("/friends");
@@ -24,7 +23,7 @@ export async function answerFriendRequestAction(requesterPublicId: unknown, answ
 /** Put back on a Decline, within its short window (`DECLINE_UNDO_MS`): the request waits again. */
 export async function undoDeclineAction(requesterPublicId: unknown): Promise<boolean> {
   const userId = await requireUserId();
-  const done = await undoDecline(userId, requesterPublicId, await requestFlags(userId));
+  const done = await undoDecline(userId, requesterPublicId);
   if (done) revalidatePath("/friends");
   return done;
 }

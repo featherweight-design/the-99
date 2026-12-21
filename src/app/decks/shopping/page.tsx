@@ -14,7 +14,6 @@ import { parseQuery } from "../../../lib/decks/cart-sort";
 import { requestFlags } from "../../../lib/flags/request";
 import { hasFriend } from "../../../lib/social/has-friend";
 import { readerStoreForPage } from "../../../lib/stores/preference";
-import { storePreferenceEnabled } from "../../../lib/stores/flag";
 import { StoreProvider } from "../../../components/stores/store-provider";
 
 export const metadata: Metadata = { title: allDecksCartCopy.title };
@@ -43,7 +42,7 @@ export default async function AllDecksShoppingPage({
   // A cart whose prices could not be read is served and never stored: the next visit reads again.
   // The reader's store keys the entry as well as pricing it, so a store change can never serve another store's figures
   // (the `user_prefs` stamp retires it too). An unreadable preference prices in Mana Pool, the default.
-  const store = await readerStoreForPage(userId, env);
+  const store = await readerStoreForPage(userId);
   const cart = await cachePageForUser(userId, "cart", [store], async () => {
     const value = await loadCart(userId, store);
     return { value, store: value.priced };
@@ -60,7 +59,7 @@ export default async function AllDecksShoppingPage({
   const newest = cart.newestAsOf ? new Date(cart.newestAsOf) : null;
   const provenance = newest ? provenanceForm(newest, await readNow()) : null;
   return (
-    <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
+    <StoreProvider store={store} canChange>
     <CartView
       cart={cart}
       provenance={provenance}

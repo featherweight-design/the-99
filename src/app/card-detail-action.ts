@@ -74,7 +74,7 @@ export async function getComboSheet(variantId: string, allowMissing = false): Pr
   if (typeof variantId !== "string" || variantId.length === 0 || variantId.length > 80) return null;
   if ((await enforceHit(userId, "card-detail")) !== null) return null;
   // The reader's store (store preference): a piece's buy tag is priced there, as card details' are.
-  const combo = await loadVariantCombo({ userId, variantId, store: await readerStoreForPage(userId, await requestFlags(userId)) });
+  const combo = await loadVariantCombo({ userId, variantId, store: await readerStoreForPage(userId) });
   // Both halves owned is what the feed item said; a piece no longer held is a combo that is no longer there. `allowMissing` is
   // the Collection's Own one list, whose combos each lack a piece by definition: its sheet draws the missing one.
   return combo && combo.others.length > 0 && (allowMissing === true || combo.others.every((o) => o.state !== "notOwned")) ? combo : null;

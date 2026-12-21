@@ -10,7 +10,6 @@ import { cachePageForUser } from "../../../../lib/cache/page-cache";
 import { preconsCopy } from "../../../../lib/copy/precons";
 import { requestFlags } from "../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../lib/stores/preference";
-import { storePreferenceEnabled } from "../../../../lib/stores/flag";
 import { releaseEnabled } from "../../../../lib/releases/flag";
 import { StoreProvider } from "../../../../components/stores/store-provider";
 import { loadOpenPrecon } from "../../../../lib/precons/open-read";
@@ -67,9 +66,9 @@ export default async function OpenPreconPage({ params, searchParams }: Props) {
   const upgrade = await upgradeRead;
   // Set release R14 / C24: the buy line reads the reader's store and draws Change store, so the view sits in a provider.
   // It ships with the release (RELEASE_ENABLED): its sealed-search URLs are checked before the flag goes on.
-  const store = await readerStoreForPage(userId, env);
+  const store = await readerStoreForPage(userId);
   return (
-    <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
+    <StoreProvider store={store} canChange>
       <OpenPreconView precon={precon} fromNew={from === "new"} edition={parseEdition(edition)} overview={overview} upgrade={upgradeOffered(upgrade) ? upgrade : null} buy={releaseEnabled(env)} />
     </StoreProvider>
   );

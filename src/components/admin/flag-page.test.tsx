@@ -11,7 +11,7 @@ import { explainAccounts } from "../../lib/flags/explain";
 import { SWITCH_NAMES, switchDefaultsOn, type SwitchName } from "../../lib/flags/registry";
 import type { OverrideRow } from "../../lib/flags/resolve";
 
-const path = vi.hoisted(() => ({ current: "/admin/flags/SUGGESTED_CHANGES_V2_ENABLED" }));
+const path = vi.hoisted(() => ({ current: "/admin/flags/PRECON_UPGRADE_ENABLED" }));
 vi.mock("next/navigation", () => ({ usePathname: () => path.current, useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../../app/admin/flags/actions", () => ({ setSwitchOverride: vi.fn(), clearSwitchOverride: vi.fn() }));
 
@@ -136,19 +136,19 @@ describe("SwitchPageView", () => {
   });
 
   it("says when there is no history, with the UTC footnote (F13)", () => {
-    draw("SUGGESTED_CHANGES_V2_ENABLED", {});
+    draw("PRECON_UPGRADE_ENABLED", {});
     expect(screen.getByTestId("switch-history").textContent).toBe("No overrides yet. Times are UTC.");
   });
 
   it("lists history newest first, as handed in, with notes", () => {
     const ev: SwitchEvent = { at: AT, actorId: "u2", kind: "override_set", scope: "app", groupId: null, userId: null, oldValue: null, newValue: "on", note: "Fixture note" };
-    draw("SUGGESTED_CHANGES_V2_ENABLED", {}, [], [ev, { ...ev, actorId: "u1", kind: "override_cleared", oldValue: "on", newValue: null, note: null }]);
+    draw("PRECON_UPGRADE_ENABLED", {}, [], [ev, { ...ev, actorId: "u1", kind: "override_cleared", oldValue: "on", newValue: null, note: null }]);
     const items = within(screen.getByTestId("switch-history")).getAllByRole("listitem");
     expect(items.map((i) => i.textContent)).toEqual(["Oct 11 · 14:02Mara set app-wide: not set → onNote: “Fixture note”", "Oct 11 · 14:02You cleared app-wide (was on)"]);
   });
 
   it("warns when Clerk or the overrides could not be read", () => {
-    draw("SUGGESTED_CHANGES_V2_ENABLED", {}, [], [], { clerk: "down", overridesRead: false });
+    draw("PRECON_UPGRADE_ENABLED", {}, [], [], { clerk: "down", overridesRead: false });
     expect(screen.getByText(adminCopy.accounts.clerkDown)).toBeInTheDocument();
     expect(screen.getByText(adminCopy.flags.overridesUnread)).toBeInTheDocument();
   });

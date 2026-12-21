@@ -30,7 +30,7 @@ const cell = () => document.querySelector('[data-cell="welcome"]') as HTMLElemen
 
 describe("the Welcome cell's line", () => {
   it("says when the lot expires, in the reader's own day, then Where they work on its own line", async () => {
-    const uses: CreditUses = { suggestedTwo: false, upgradeUnits: null, lot: facts, standing: null, payments: true, sheet };
+    const uses: CreditUses = { suggestedTwo: true, upgradeUnits: null, lot: facts, standing: null, payments: true, sheet };
     render(<CreditUsesContext.Provider value={async () => uses}><main><Balance total={10} cells={cells(AT)} freeLimit={1} nextAtMs={null} welcome={{ facts, sheet }} /></main></CreditUsesContext.Provider>);
     const line = cell().querySelector("[data-welcome-expires]")!;
     expect(line.textContent).toBe(`expire ${stripDay(AT)}`);

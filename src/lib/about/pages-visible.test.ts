@@ -6,7 +6,7 @@ import { FLAGS, SWITCH_NAMES } from "../flags/registry";
 import { TOOLS } from "../discovery/tools";
 import { resolveEnv, type SwitchSnapshot } from "../flags/resolve";
 import {
-  afterVisit, answeredKeys, heldAnswer, labelKey, resolveDiagram, showMeLabel, ruleKey, seenKeysOf, sentenceKey, unitSeen, unseenUnits, visibleSections, type VisibleSection,
+  afterVisit, answeredKeys, heldAnswer, labelKey, resolveDiagram, showMeLabel, ruleKey, seenKeysOf, sentenceKey, sentenceSeen, unitSeen, unseenUnits, visibleSections, type VisibleSection,
 } from "./pages-visible";
 import { readerAt as readerAtFloor } from "@/test/about-reader";
 import { NEVER_SEEN, type SeenState } from "./visible";
@@ -110,7 +110,7 @@ describe("every gated sentence of a rule is found, word for word, in the rule's 
   });
 });
 
-describe("Suggested changes v2 follows its own switch alone", () => {
+describe("Suggested changes v2, its switch retired (2026-12-21)", () => {
   const V1 = "offers up to five cards to add and five to cut";
   const V2 = "asks how many cards to change and what you’re after";
   const OTHER_DECKS = "Include my other decks also offers cards your other decks hold";
@@ -121,20 +121,8 @@ describe("Suggested changes v2 follows its own switch alone", () => {
   // Suggested changes' own switch is retired, and so is the Analysis tab's, v2's parent until then: v2 needs nothing else.
   const PARENTS = {};
 
-  it("draws v1's label and no refund sentence with v2 off", () => {
-    const label = textOf(PARENTS, "decks/analysis/suggested")!;
-    expect(label).toContain(V1);
-    expect(label).not.toContain(V2);
-    expect(label).not.toContain(OTHER_DECKS);
-    expect(label).not.toMatch(/\btwo\b|\b2\b/);
-    const credits = textOf(PARENTS, "rule/credits")!;
-    expect(credits).toContain("So does each Suggested changes run.");
-    expect(credits).not.toContain(TWO);
-    expect(credits).not.toContain(REFUND);
-  });
-
-  it("draws v2's label and the refund sentence with v2 on", () => {
-    const on = { ...PARENTS, SUGGESTED_CHANGES_V2_ENABLED: "true" };
+  it("draws v2's label and the refund sentence with nothing set", () => {
+    const on = { ...PARENTS };
     const label = textOf(on, "decks/analysis/suggested")!;
     expect(label).toContain(V2);
     expect(label).toContain(OTHER_DECKS);
@@ -148,7 +136,7 @@ describe("Suggested changes v2 follows its own switch alone", () => {
   });
 
   it("draws v2's label and the refund sentence with the retired switches off", () => {
-    const e = { ANALYSIS_TAB_ENABLED: "off", TUNING_ENABLED: "off", SUGGESTED_CHANGES_V2_ENABLED: "true" };
+    const e = { ANALYSIS_TAB_ENABLED: "off", TUNING_ENABLED: "off", SUGGESTED_CHANGES_V2_ENABLED: "off" };
     expect(textOf(e, "decks/analysis/suggested")).toContain(V2);
     expect(textOf(e, "rule/credits")).toContain(REFUND);
   });
@@ -163,28 +151,25 @@ describe("Suggested changes v2's About errata (Small items 6, item 3)", () => {
       .flatMap((c) => c.parts)
       .flatMap((p) => (p.part === "row" ? [p.name] : []));
 
-  it("draws the pick card first in Good to know only with v2 on", () => {
-    expect(tuning(PARENTS).rules.map((r) => r.key)).not.toContain("rule/pick");
-    const on = tuning({ ...PARENTS, SUGGESTED_CHANGES_V2_ENABLED: "true" });
-    expect(on.rules[0].key).toBe("rule/pick");
+  it("draws the pick card first in Good to know", () => {
+    expect(tuning(PARENTS).rules[0].key).toBe("rule/pick");
   });
 
-  it("swaps the credits card's empty-handed row for the two v2 rows with v2 on", () => {
-    // Look deeper's switch and the Analysis tab's are retired (always on), so it sits in both lists.
-    expect(creditRows(PARENTS)).toEqual(["Read the bracket", "Suggested changes run", CUTS_ROW_NAME, "Came back empty-handed"]);
-    expect(creditRows({ ...PARENTS, SUGGESTED_CHANGES_V2_ENABLED: "true" }))
+  it("draws the two v2 rows in place of the empty-handed row", () => {
+    // Look deeper's switch and the Analysis tab's are retired (always on), so it sits in the list.
+    expect(creditRows(PARENTS))
       .toEqual(["Read the bracket", "Suggested changes run", CUTS_ROW_NAME, "Came back short or empty", "Short by your price cap"]);
   });
 
-  it("swaps the rows with v2 on whatever the retired switches say: v2 has no parent left", () => {
-    const rows = creditRows({ ANALYSIS_TAB_ENABLED: "off", TUNING_ENABLED: "off", SUGGESTED_CHANGES_V2_ENABLED: "true" });
+  it("draws the v2 rows whatever the retired switches say, its own name set off included", () => {
+    const rows = creditRows({ ANALYSIS_TAB_ENABLED: "off", TUNING_ENABLED: "off", SUGGESTED_CHANGES_V2_ENABLED: "off" });
     expect(rows).not.toContain("Came back empty-handed");
     expect(rows).toContain("Came back short or empty");
     expect(rows).toContain("Short by your price cap");
   });
 
-  it("announces the pick card as new when v2 turns on, to a reader who has seen everything else", () => {
-    const pick = tuning({ ...PARENTS, SUGGESTED_CHANGES_V2_ENABLED: "true" }).rules[0];
+  it("announces the pick card as new to a reader who has seen everything else", () => {
+    const pick = tuning(PARENTS).rules[0];
     expect(unitSeen(pick, { version: 999, ids: [] })).toBe(false);
   });
 });
@@ -228,32 +213,6 @@ describe("seen translation", () => {
     ]);
   });
 
-  it("tells Suggested changes v2's rewrite as New when its switch turns on, and only then (Small items 7 addendum 4)", () => {
-    const v2 = sentenceKey("decks/analysis/suggested", "SUGGESTED_CHANGES_V2_ENABLED");
-    const v1On = env({ ...(ALL_ON as Record<string, string>), SUGGESTED_CHANGES_V2_ENABLED: "off" });
-    // A reader who met the v1 entry, and has visited Decks since, so its v1 label is seen.
-    const met: SeenState = { version: 16, ids: ["suggested-changes", ...seenKeysOf(visibleSections(v1On), "decks")] };
-    const told = (e: NodeJS.ProcessEnv) => unseenUnits(visibleSections(e), met).map((u) => u.key);
-    expect(told(v1On)).not.toContain(v2);
-    expect(told(v1On)).not.toContain("decks/analysis/suggested");
-    expect(told(ALL_ON)).toContain(v2);
-    // Only the label: the pick rule and the credit sentence it rides with are not told.
-    expect(told(ALL_ON).filter((k) => k.includes("SUGGESTED_CHANGES_V2_ENABLED") || k === "rule/pick")).toEqual([v2]);
-    // Reading it once settles it.
-    const read: SeenState = { ...met, ids: [...met.ids, ...seenKeysOf(visibleSections(ALL_ON), "decks")] };
-    expect(unseenUnits(visibleSections(ALL_ON), read).map((u) => u.key)).not.toContain(v2);
-  });
-
-  it("tells a reader who only visited /about/decks the v2 label alone, never the pick card it rides", () => {
-    const v2 = sentenceKey("decks/analysis/suggested", "SUGGESTED_CHANGES_V2_ENABLED");
-    const v1On = env({ ...(ALL_ON as Record<string, string>), SUGGESTED_CHANGES_V2_ENABLED: "off" });
-    // Unit keys only: no Reference visit, so no "suggested-changes" id.
-    const visited: SeenState = { version: 16, ids: seenKeysOf(visibleSections(v1On), "decks") };
-    expect(visited.ids).not.toContain("suggested-changes");
-    const told = unseenUnits(visibleSections(ALL_ON), visited).map((u) => u.key);
-    expect(told.filter((k) => k.startsWith("decks/") || k === "rule/pick" || k.includes("SUGGESTED_CHANGES_V2_ENABLED"))).toEqual([v2]);
-  });
-
   it("rides only a label that exists", () => {
     const labelKeys = new Set(ABOUT_SECTIONS.flatMap((s) => s.labels.map((l) => labelKey(l))));
     for (const [id, r] of Object.entries(ABOUT_RULES)) if (r.announcedWith) expect(labelKeys, id).toContain(r.announcedWith);
@@ -261,17 +220,21 @@ describe("seen translation", () => {
 
   it("treats a switch on only through an app-wide override as heard, as production resolves it", () => {
     const snapshot: SwitchSnapshot = {
-      overrides: [{ switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "app", groupId: null, userId: null, value: "on" }],
+      overrides: [{ switchName: "PAYMENTS_ENABLED", scope: "app", groupId: null, userId: null, value: "on" }],
       groupOf: new Map(),
     };
-    // Suggested changes v2's pick card (the Analysis tab's bracket label was the example until its switch retired).
-    expect(units(visibleSections(OFF)).find((u) => u.key === "rule/pick")).toBeUndefined();
+    // The credits card's pack sentence (Suggested changes v2's pick card was the example until its switch retired,
+    // 2026-12-21; the Analysis tab's bracket label before that).
+    const credits = (e: NodeJS.ProcessEnv) => units(visibleSections(e)).find((u) => u.key === "rule/credits")!;
+    expect(credits(OFF).text).not.toContain(PACK_SENTENCE);
     const reader = resolveEnv(OFF, snapshot, "u1");
-    const visible = visibleSections(reader);
-    const limit = units(visible).find((u) => u.key === "rule/pick");
-    expect(limit).toBeDefined();
-    expect(unitSeen(limit!, readerAt(16, reader))).toBe(true);
-    expect(unitSeen(limit!, { version: limit!.since - 1, ids: ["anything"] })).toBe(false);
+    const card = credits(reader);
+    expect(card.text).toContain(PACK_SENTENCE);
+    // Heard: a reader who visited About at 16 with the switch on only through the app-wide row was written the old
+    // `buying-credits` entry, so the sentence is seen; one who visited with it off, or before it, was not.
+    expect(sentenceSeen(card, "PAYMENTS_ENABLED", readerAt(16, reader))).toBe(true);
+    expect(sentenceSeen(card, "PAYMENTS_ENABLED", readerAt(16, OFF))).toBe(false);
+    expect(sentenceSeen(card, "PAYMENTS_ENABLED", { version: card.since - 1, ids: ["anything"] })).toBe(false);
   });
 
   it("carries a legacy variant to the sentence it became", () => {
@@ -389,17 +352,13 @@ describe("seen translation", () => {
     expect(afterVisit(visible, "home", returning).version).toBe(9);
   });
 
-  it("tells the store sentence only to a reader whose store choice is on, and once (store choice)", () => {
+  it("draws the store sentence and tells it once (store choice; its switch retired 2026-12-21)", () => {
     const total = "shopping/deck-shopping/total";
     const sentence = " Pick another store in Settings and the prices follow.";
     const text = (e: NodeJS.ProcessEnv) => units(visibleSections(e)).find((u) => u.key === total)!.text;
-    // Off: the label is drawn without the sentence, and nothing announces it.
-    expect(text(OFF)).not.toContain(sentence.trim());
-    const offReader = readerAt(16, OFF);
-    expect(unseenUnits(visibleSections(OFF), offReader).map((u) => u.key)).not.toContain(sentenceKey(total, "STORE_PREFERENCE_ENABLED"));
-    // On: the sentence is drawn and announced to a reader who has already seen the label, on its own key.
-    expect(text(ALL_ON)).toContain(sentence.trim());
-    const on = visibleSections(ALL_ON);
+    // The sentence is drawn with nothing set, and announced to a reader who has already seen the label, on its own key.
+    expect(text(OFF)).toContain(sentence.trim());
+    const on = visibleSections(OFF);
     const seen: SeenState = { version: 16, ids: [...readerAt(16, OFF).ids, "placeholder"] };
     const told = unseenUnits(on, seen).filter((u) => u.key === sentenceKey(total, "STORE_PREFERENCE_ENABLED"));
     expect(told).toHaveLength(1);

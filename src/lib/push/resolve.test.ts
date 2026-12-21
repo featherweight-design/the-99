@@ -36,11 +36,10 @@ describe("resolving a stored price drop", () => {
     return statements.find((s) => s.includes(`"feed_items"`)) ?? "";
   };
 
-  it("stands in the reader's chosen store only while their switch is on, and in Mana Pool while it is off", async () => {
-    expect(await read({ STORE_PREFERENCE_ENABLED: "true" } as unknown as NodeJS.ProcessEnv)).toContain("sup.preferred_store");
-    const off = await read({} as NodeJS.ProcessEnv);
-    expect(off).toContain(`"feed_items"`);
-    expect(off).not.toContain("sup.preferred_store");
+  it("stands in the reader's chosen store", async () => {
+    const statement = await read({} as NodeJS.ProcessEnv);
+    expect(statement).toContain(`"feed_items"`);
+    expect(statement).toContain("sup.preferred_store");
   });
 });
 

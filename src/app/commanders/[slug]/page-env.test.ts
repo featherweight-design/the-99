@@ -131,7 +131,7 @@ describe("the commander page's store", () => {
     m.readerStoreForPage.mockResolvedValueOnce("tcgplayer");
     m.scoreOneCommander.mockResolvedValueOnce({ oracleId: "cmd-1", roleCards: {} } as never);
     await open();
-    expect(m.readerStoreForPage.mock.calls[0]).toEqual(["user_1", m.READER]);
+    expect(m.readerStoreForPage.mock.calls[0]).toEqual(["user_1"]);
     expect(m.loadPrices.mock.calls.at(-1)).toEqual([["syn-1"], [], [], "tcgplayer"]);
     expect(m.loadOpeningArt.mock.calls.at(-1)).toEqual([["syn-1"], "tcgplayer"]);
   });

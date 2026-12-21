@@ -65,7 +65,7 @@ export default async function DecksPage({
   const { landing, request } = pageLanding(params[TOOL_PARAM], env, "lineup");
   // The reader's store (store choice): it prices the tiles' To buy figures and the Stats values, and keys both cached
   // entries, so a store change never serves another store's figures. An unreadable preference prices in Mana Pool.
-  const store = await readerStoreForPage(userId, env);
+  const store = await readerStoreForPage(userId);
   const lineupData = view === "stats"
     ? readLineupCached(userId, env, store)
     : null;

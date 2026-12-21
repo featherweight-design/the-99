@@ -3,13 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { parseStore, preferredStoreUpsert, readerStore, storeOf, STORES } from "./preference";
 
-const env = (e: Record<string, string> = {}): NodeJS.ProcessEnv => e as unknown as NodeJS.ProcessEnv;
-const ON = env({ STORE_PREFERENCE_ENABLED: "true" });
-
 /** A select chain that resolves to `rows`, counting the reads. */
 function fakeSelect(rows: unknown[]) {
   const select = vi.fn(() => ({ from: () => ({ where: async () => rows }) }));
-  return { q: { select, insert: vi.fn() } as unknown as Parameters<typeof readerStore>[2], select };
+  return { q: { select, insert: vi.fn() } as unknown as Parameters<typeof readerStore>[1], select };
 }
 
 describe("parseStore", () => {
@@ -21,29 +18,18 @@ describe("parseStore", () => {
 });
 
 describe("storeOf", () => {
-  it("is Mana Pool while the switch is off, whatever was chosen", () => {
-    expect(storeOf(env(), "tcgplayer")).toBe("manapool");
-    expect(storeOf(env({ STORE_PREFERENCE_ENABLED: "1" }), "cardkingdom")).toBe("manapool");
-  });
-
-  it("is the chosen store while on, and Mana Pool for no choice or an unreadable one", () => {
-    expect(storeOf(ON, "tcgplayer")).toBe("tcgplayer");
-    expect(storeOf(ON, "cardkingdom")).toBe("cardkingdom");
-    expect(storeOf(ON, null)).toBe("manapool");
-    expect(storeOf(ON, "ebay")).toBe("manapool");
+  it("is the chosen store, and Mana Pool for no choice or an unreadable one", () => {
+    expect(storeOf("tcgplayer")).toBe("tcgplayer");
+    expect(storeOf("cardkingdom")).toBe("cardkingdom");
+    expect(storeOf(null)).toBe("manapool");
+    expect(storeOf("ebay")).toBe("manapool");
   });
 });
 
 describe("readerStore", () => {
-  it("reads nothing while the switch is off", async () => {
-    const { q, select } = fakeSelect([{ preferred: "tcgplayer" }]);
-    expect(await readerStore("u1", env(), q)).toBe("manapool");
-    expect(select).not.toHaveBeenCalled();
-  });
-
-  it("reads the reader's choice while on, and Mana Pool with no prefs row", async () => {
-    expect(await readerStore("u1", ON, fakeSelect([{ preferred: "cardkingdom" }]).q)).toBe("cardkingdom");
-    expect(await readerStore("u1", ON, fakeSelect([]).q)).toBe("manapool");
+  it("reads the reader's choice, and Mana Pool with no prefs row", async () => {
+    expect(await readerStore("u1", fakeSelect([{ preferred: "cardkingdom" }]).q)).toBe("cardkingdom");
+    expect(await readerStore("u1", fakeSelect([]).q)).toBe("manapool");
   });
 });
 

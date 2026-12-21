@@ -284,11 +284,8 @@ describe("/about/[area]", () => {
       const el = await draw("decks", { lit });
       expect(el.props.initialLit).toBeNull();
     }
-    // Suggested changes v2's pick card, with v2 off (the Analysis tab's labels were the example until its switch retired).
-    m.env = env({ ...(ALL_ON as Record<string, string>), SUGGESTED_CHANGES_V2_ENABLED: "off" });
-    const off = await draw("decks", { lit: "rule/pick" });
-    expect(off.props.initialLit).toBeNull();
-    expect(off.props.landable).not.toHaveProperty(["rule/pick"]);
+    // A unit switched off for the reader was the last example here (Suggested changes v2's pick card); since its switch
+    // retired (2026-12-21) no About label or rule has a live switch left.
     expect((await draw("decks")).props.initialLit).toBeNull();
   });
 });
@@ -327,17 +324,6 @@ describe("/about/[area], reached by the ? (PR 6a)", () => {
     expect(html).toContain('data-about-label="decks/your-decks/new-deck"');
     expect(html).not.toContain("data-about-new");
     expect(html).not.toContain("data-about-landing-card");
-  });
-
-  it("a unit switched off for the reader lands on its section with nothing lit (Review Focus 2)", async () => {
-    // Suggested changes v2's pick card, with v2 off (Shopping's limit was the example until SWAP_TOOLS_ENABLED retired,
-    // then Suggested changes' label, until TUNING_ENABLED and then ANALYSIS_TAB_ENABLED retired).
-    m.env = env({ ...ALL_ON, SUGGESTED_CHANGES_V2_ENABLED: "" });
-    const el = await draw("decks", { from: "/settings", lit: "rule/pick" });
-    expect(el.props.initialLit).toBeNull();
-    expect(el.props.landable).not.toHaveProperty(["rule/pick"]);
-    expect(el.props.sections.map((s) => s.id)).toContain("tuning");
-    expect(el.props.back).toEqual({ from: "/settings", screen: "Settings" });
   });
 });
 

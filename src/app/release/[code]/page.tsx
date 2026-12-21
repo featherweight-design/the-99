@@ -8,7 +8,6 @@ import { requireUserId } from "../../../lib/auth";
 import { requestFlags } from "../../../lib/flags/request";
 import { cacheForUser } from "../../../lib/cache/user-lists";
 import { readerStoreForPage } from "../../../lib/stores/preference";
-import { storePreferenceEnabled } from "../../../lib/stores/flag";
 import { releaseEnabled } from "../../../lib/releases/flag";
 import { releaseByCode, releaseMoment } from "../../../lib/releases/records";
 import { loadReleaseFriends, loadReleasePage } from "../../../lib/releases/page";
@@ -28,7 +27,7 @@ export default async function ReleaseRoute({ params }: { params: Promise<{ code:
   const record = releaseByCode(code);
   const now = new Date();
   if (!record || !releaseEnabled(env) || now < releaseMoment(record)) notFound();
-  const store = await readerStoreForPage(userId, env);
+  const store = await readerStoreForPage(userId);
   const day = now.toISOString().slice(0, 10);
   // Ten minutes, not the hour: from day 14 the read takes EDHREC's picks from `edhrec_cache`, whose writes clear no tag
   // (the set page's deck fits, same reason).
@@ -43,7 +42,7 @@ export default async function ReleaseRoute({ params }: { params: Promise<{ code:
   ]);
   return (
     <main>
-      <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
+      <StoreProvider store={store} canChange>
         <ReleasePage view={view} friends={friends} push={push} />
       </StoreProvider>
     </main>

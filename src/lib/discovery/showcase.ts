@@ -94,29 +94,27 @@ export function showcaseGroups(input: ShowcaseInput): ShowcaseGroup[] {
   })).filter((g) => g.cards.length > 0);
 }
 
-/** A tool's copy for this reader: its line in the form its first switch that is on gives it, else the plain line. */
-export function toolCopyFor(id: ToolId, isOn: (name: SwitchName) => boolean): ToolCopy {
-  const copy: ToolCopy = showcaseCopy.tools[id];
-  const switched = Object.entries(copy.lineWhen ?? {}).find(([name]) => isOn(name as SwitchName));
-  return switched ? { ...copy, line: switched[1] } : copy;
+/** A tool's copy. */
+export function toolCopyFor(id: ToolId): ToolCopy {
+  return showcaseCopy.tools[id];
 }
 
 /** One tool's card for this reader: its copy, cost chip, where its press goes and its note. Its switch is the caller's. */
 export function toolCardOf(t: Tool, input: CardInput): ToolCardModel {
-  const copy = toolCopyFor(t.id as ToolId, input.isOn);
+  const copy = toolCopyFor(t.id as ToolId);
   return {
     id: t.id as ToolId,
     copy,
-    credit: creditOf(t, input),
+    credit: creditOf(t),
     state: stateOf(t, copy, input),
     note: t.id === "collection-sync" && !input.hasSyncBase ? showcaseCopy.syncNoBase : null,
   };
 }
 
-/** The cost chip: the registry's, but Suggested changes' says what v2 costs while the reader's v2 switch is on (Hugh
- *  2026-10-30: 2 credits over 10 changes). */
-function creditOf(t: Tool, input: CardInput): string | null {
-  if (t.id === "suggested-changes" && input.isOn("SUGGESTED_CHANGES_V2_ENABLED")) return tuningHubCopy.tools.suggested.costV2;
+/** The cost chip: the registry's, but Suggested changes' says what v2 costs (Hugh 2026-10-30: 2 credits over 10 changes;
+ *  its switch retired 2026-12-21). */
+function creditOf(t: Tool): string | null {
+  if (t.id === "suggested-changes") return tuningHubCopy.tools.suggested.costV2;
   return t.credit;
 }
 
@@ -126,14 +124,14 @@ export type WrittenRow = { [K in keyof (typeof writtenForYouCopy.rows)[number]]:
 /**
  * Written for you (R2b): the spenders the welcome sheet lists, and the free line beneath them. Five are always drawn;
  * Upgrade this precon is the sixth and the Guided build, which rides its switch, the seventh (About refresh R2, G7) while
- * the reader's `preconUpgradeEnabled(env)` (`upgrade`) is on. Both switches are
+ * the reader's `preconUpgradeEnabled(env)` (`upgrade`) is on. The switch is
  * required, so a caller cannot drop the row by omission. The rows are held here rather than read from an About entry's
- * caption. `suggestedV2` is the reader's `suggestedChangesV2Enabled(env)`: on, the Suggested changes row says what v2
- * does and costs (`writtenForYouCopy.suggestedV2`).
+ * caption. The Suggested changes row says what v2 does and costs (`writtenForYouCopy.suggestedV2`; its switch,
+ * SUGGESTED_CHANGES_V2_ENABLED, retired 2026-12-21).
  */
-export function writtenForYou(suggestedV2: boolean, upgrade: boolean): { rows: WrittenRow[]; free: string } {
+export function writtenForYou(upgrade: boolean): { rows: WrittenRow[]; free: string } {
   const rows: WrittenRow[] = writtenForYouCopy.rows
     .filter((r) => upgrade || (r.id !== "upgrade" && r.id !== "guided"))
-    .map((r) => (r.id === "suggested" && suggestedV2 ? { ...r, ...writtenForYouCopy.suggestedV2 } : r));
+    .map((r) => (r.id === "suggested" ? { ...r, ...writtenForYouCopy.suggestedV2 } : r));
   return { rows, free: writtenForYouCopy.free };
 }

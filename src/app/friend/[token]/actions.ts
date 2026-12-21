@@ -8,7 +8,6 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireUserId } from "../../../lib/auth";
-import { requestFlags } from "../../../lib/flags/request";
 import { sendFriendRequest, withdrawFriendRequest } from "../../../lib/social/friend-requests";
 import { ensureSenderProfile } from "../../friends/sender-profile";
 import { openLinkJoin } from "../../../lib/invites/link-join";
@@ -38,7 +37,7 @@ export type LinkSendOutcome =
 export async function sendLinkRequestAction(token: unknown): Promise<LinkSendOutcome> {
   const userId = await requireUserId();
   await ensureSenderProfile(userId);
-  const sent = await sendFriendRequest(userId, { via: "link", token }, await requestFlags(userId), inviteSecret(mailEnv()));
+  const sent = await sendFriendRequest(userId, { via: "link", token }, inviteSecret(mailEnv()));
   if (sent.ok) {
     revalidatePath("/friends");
     return { ok: true, outcome: sent.outcome, sentAt: new Date().toISOString() };
