@@ -1,7 +1,7 @@
 // The New deck screen's partner list: the player's own first, then the ones to buy, each only where the two cards pair.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ mine: vi.fn(), sources: vi.fn(), prices: vi.fn(), rows: [] as unknown[][], capture: vi.fn() }));
+const m = vi.hoisted(() => ({ mine: vi.fn(), sources: vi.fn(), prices: vi.fn(), rows: [] as unknown[][], capture: vi.fn(), claims: vi.fn() }));
 vi.mock("../../db", () => {
   const chain = (): unknown => {
     const c: Record<string, unknown> = {};
@@ -14,6 +14,7 @@ vi.mock("../../db", () => {
 vi.mock("../sentry/capture", () => ({ captureServerError: m.capture }));
 vi.mock("../stores/preference", () => ({ readerStoreForPage: async () => "manapool" }));
 vi.mock("../commander-change/partner-add", () => ({ partnerSources: m.sources }));
+vi.mock("./availability-query", () => ({ loadAvailability: m.claims }));
 vi.mock("./price-query", () => ({ loadPrices: m.prices }));
 vi.mock("./read", async (importOriginal) => ({ ...(await importOriginal<typeof import("./read")>()), listOwnedLegalCommanders: m.mine }));
 
@@ -27,6 +28,7 @@ beforeEach(() => {
   m.mine.mockReset().mockResolvedValue([{ ...card("thrasios"), poolCount: 9 }, { ...card("sai", "Flying"), poolCount: 1 }]);
   m.sources.mockReset().mockResolvedValue([source("thrasios", 900), source("tana", 5), source("kraum", 400), source("odd", 9)]);
   m.prices.mockReset().mockResolvedValue({ prices: new Map([["kraum", { cents: 120 }]]), newestAsOf: null });
+  m.claims.mockReset().mockResolvedValue(new Map());
   m.rows = [[{ identity: ["G"], n: 3 }, { identity: ["U"], n: 4 }, { identity: [], n: 2 }], [card("tana"), card("kraum", "Partner", ["U"]), card("odd", "Flying")]];
 });
 
@@ -43,6 +45,23 @@ describe("loadPartnerChoices", () => {
     expect(out.toBuy.map((c) => [c.oracleId, c.poolCount])).toEqual([["kraum", 6], ["tana", 5]]);
     expect(out.toBuy[0].price).toEqual({ cents: 120 });
     expect(out.toBuy[1].price).toBeNull();
+  });
+
+  it("carries the claims of a partner other decks hold every copy of, and only those", async () => {
+    const claim = { owned: 1, hard: 1, soft: 0, free: 0, claims: [] };
+    m.claims.mockResolvedValue(new Map([["thrasios", claim]]));
+    expect((await loadPartnerChoices("u", TYMNA))!.yours[0].held).toBe(claim);
+    expect(m.claims).toHaveBeenCalledWith("u", { oracleIds: ["thrasios"] });
+  });
+
+  it("draws no mark for a spare copy, or when the claims cannot be read", async () => {
+    const rows = [...m.rows];
+    m.claims.mockResolvedValue(new Map([["thrasios", { owned: 2, hard: 1, soft: 0, free: 1, claims: [] }]]));
+    expect((await loadPartnerChoices("u", TYMNA))!.yours[0].held).toBeNull();
+    m.rows = rows;
+    m.claims.mockRejectedValue(new Error("down"));
+    expect((await loadPartnerChoices("u", TYMNA))!.yours.map((c) => [c.oracleId, c.held])).toEqual([["thrasios", null]]);
+    expect(m.capture).toHaveBeenCalledWith("deck.partner-claims", expect.any(Error));
   });
 
   it("keeps the partners when the prices cannot be read", async () => {

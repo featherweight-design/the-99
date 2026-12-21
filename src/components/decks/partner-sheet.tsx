@@ -8,10 +8,11 @@
 import { useState, type ReactNode } from "react";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { deckImportCopy } from "../../lib/copy/deck-import";
-import type { PartnerChoices, PartnerToBuy } from "../../lib/decks/partner-choices";
+import type { PartnerChoices, PartnerOwned, PartnerToBuy } from "../../lib/decks/partner-choices";
 import type { OwnedLegalCommander } from "../../lib/decks/read";
 import { escapeDismisses } from "../../lib/ui/search-dismiss";
 import { SocialModal } from "../social/social-modal";
+import { AvailabilityMarker } from "../ui/availability-marker";
 import { SheetGroupHeading } from "../ui/sheet-group";
 import { SearchField } from "../ui/text-field";
 import { BuyTag } from "./buy-tag";
@@ -78,7 +79,7 @@ function Line({ children }: { children: ReactNode }) {
 }
 
 function Groups({ yours, toBuy, newestAsOf, selectedId, onPick }: {
-  yours: OwnedLegalCommander[];
+  yours: PartnerOwned[];
   toBuy: PartnerToBuy[];
   newestAsOf: Date | null;
 } & Pick<PartnerSheetProps, "selectedId" | "onPick">) {
@@ -87,7 +88,15 @@ function Groups({ yours, toBuy, newestAsOf, selectedId, onPick }: {
       {yours.length > 0 && (
         <Group label={copy.partnerGroupYours(yours.length)} note={yours.length > 1 ? copy.partnerGroupYoursNote : ""}>
           {yours.map((p) => (
-            <li key={p.oracleId}><CommanderPickerRow lazy row={createRow(p)} selected={p.oracleId === selectedId} onPick={() => onPick(p.oracleId)} /></li>
+            <li key={p.oracleId}>
+              <CommanderPickerRow
+                lazy
+                row={createRow(p)}
+                selected={p.oracleId === selectedId}
+                onPick={() => onPick(p.oracleId)}
+                under={p.held && <AvailabilityMarker availability={p.held} density="row" />}
+              />
+            </li>
           ))}
         </Group>
       )}

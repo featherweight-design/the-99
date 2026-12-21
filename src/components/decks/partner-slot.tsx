@@ -39,7 +39,7 @@ export type PartnerSlotCard = {
    * paste or was picked like any other row.
    */
   ariaLabel: string;
-  /** A partner to buy carries its buy tag, under the caption. */
+  /** A partner to buy carries its buy tag, one another deck holds its marker, under the caption. */
   mark?: ReactNode;
 };
 

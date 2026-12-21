@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { addPanelCopy, renameCopy } from "../../lib/copy/decks-builder";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
+import type { PartnerOwned } from "../../lib/decks/partner-choices";
 import type { GuidedOffer } from "../../lib/guided/offer";
 
 const createDeck = vi.hoisted(() => vi.fn(async () => {}));
@@ -25,7 +26,7 @@ const copy = deckImportCopy.commander;
 const TYMNA = "0000aaaa-0000-4000-8000-00000000000c";
 const base = { oracleId: TYMNA, name: "Tymna the Weaver", typeLine: "Legendary Creature", colorIdentity: ["B", "W"], imageUri: null };
 const partner = (oracleId: string, name: string, colorIdentity = ["G", "U"]) =>
-  ({ oracleId, name, colorIdentity, imageUri: null, oracleText: "Partner", typeLine: "Legendary Creature", poolCount: 12 });
+  ({ oracleId, name, colorIdentity, imageUri: null, oracleText: "Partner", typeLine: "Legendary Creature", poolCount: 12, held: null as PartnerOwned["held"] });
 const THRASIOS = partner("thrasios", "Thrasios, Triton Hero");
 const pairing = (partners = [THRASIOS, partner("kraum", "Kraum, Ludevic's Opus", ["R", "U"])]) =>
   ({ ability: { kind: "generic" as const }, yours: partners, toBuy: [], newestAsOf: null });
@@ -115,6 +116,15 @@ describe("CreatePreFilled's partner slot", () => {
     fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Pair" } });
     await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
     expect(createDeck).toHaveBeenCalledWith(TYMNA, "Pair", undefined, "tana", null, "free");
+  });
+
+  it("names the deck that holds an owned partner, in the row and in the slot", () => {
+    const held = { owned: 1, hard: 1, soft: 0, free: 0, claims: [{ id: "d1", name: "Elves", quantity: 1, mature: true, pending: false, commander: false, senior: true }] };
+    render(<CreatePreFilled {...base} pairing={pairing([{ ...THRASIOS, held }])} />);
+    add();
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: /Thrasios/ }).textContent).toContain("Elves");
+    pick(/Thrasios/);
+    expect(screen.getAllByRole("group", { name: THRASIOS.name })[0].textContent).toContain("Elves");
   });
 
   it("searches only a long list, across both groups", () => {

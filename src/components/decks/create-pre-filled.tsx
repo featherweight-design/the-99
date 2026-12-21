@@ -48,6 +48,7 @@ import { deckImportCopy } from "../../lib/copy/deck-import";
 import { partnerAbilityLabel } from "../../lib/decks/partner";
 import type { PartnerChoices } from "../../lib/decks/partner-choices";
 import { BuyTag } from "./buy-tag";
+import { AvailabilityMarker } from "../ui/availability-marker";
 import { commanderDisplayName } from "../../lib/cards/printed-name";
 import { createRow } from "./commander-picker-row";
 import { PartnerSheet } from "./partner-sheet";
@@ -141,6 +142,7 @@ export function CreatePreFilled({
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [partnerSheet, setPartnerSheet] = useState(false);
   const partner = partnerId === null || !pairing ? null : [...pairing.yours, ...pairing.toBuy].find((p) => p.oracleId === partnerId) ?? null;
+  const partnerHeld = pairing?.yours.find((p) => p.oracleId === partnerId)?.held ?? null;
   const partnerToBuy = pairing?.toBuy.find((p) => p.oracleId === partnerId) ?? null;
   const partnerName = partner ? commanderDisplayName(partner) : null;
   const identity = partner ? inWubrgOrder([...new Set([...colorIdentity, ...partner.colorIdentity])]) : colorIdentity;
@@ -318,7 +320,8 @@ export function CreatePreFilled({
       partner={partner && partnerName ? {
         name: partnerName, colorIdentity: partner.colorIdentity, imageUri: partner.imageUri,
         caption: createRow(partner).metaDesktop, ariaLabel: partnerName,
-        mark: partnerToBuy ? <BuyTag variant="row" price={partnerToBuy.price} newestAsOf={pairing.newestAsOf} /> : undefined,
+        mark: partnerToBuy ? <BuyTag variant="row" price={partnerToBuy.price} newestAsOf={pairing.newestAsOf} />
+          : partnerHeld ? <AvailabilityMarker availability={partnerHeld} density="row" className="font-mono text-[10px]" /> : undefined,
       } : null}
       pairableCount={pairing.yours.length}
       emptyLine={partnerLine(pairing)}

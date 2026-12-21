@@ -9,11 +9,17 @@ import { cards, collectionItems } from "../../db/schema";
 import { captureServerError } from "../sentry/capture";
 import { ownedCardsWhere } from "../collection/owned-cards";
 import { partnerSources } from "../commander-change/partner-add";
+import type { Availability } from "../cards/availability";
 import { readerStoreForPage } from "../stores/preference";
+import { loadAvailability } from "./availability-query";
+import { isHeldCopy } from "./held-copy";
 import { pairablePartners, partnerAbility, type PartnerAbility } from "./partner";
 import type { PriceFact } from "./price";
 import { loadPrices } from "./price-query";
 import { colorIdentityMask, listOwnedLegalCommanders, poolCountFromMaskTally, type OwnedLegalCommander } from "./read";
+
+/** A partner the player owns. `held` is its claims when other decks list every copy (`held-copies.md` H6), else null. */
+export type PartnerOwned = OwnedLegalCommander & { held: Availability | null };
 
 /** A partner the player does not own. `price` is null when the store lists none: the tag then reads `buy` alone. */
 export type PartnerToBuy = OwnedLegalCommander & { price: PriceFact | null };
@@ -21,7 +27,7 @@ export type PartnerToBuy = OwnedLegalCommander & { price: PriceFact | null };
 export type PartnerChoices = {
   ability: PartnerAbility;
   /** The player's own, A to Z. */
-  yours: OwnedLegalCommander[];
+  yours: PartnerOwned[];
   /** The rest of the catalog's, the pair most decks run first. */
   toBuy: PartnerToBuy[];
   newestAsOf: Date | null;
@@ -47,6 +53,11 @@ export async function loadPartnerChoices(userId: string, primary: Primary): Prom
   const masks = new Map<number, number>();
   for (const t of tally) masks.set(colorIdentityMask(t.identity), (masks.get(colorIdentityMask(t.identity)) ?? 0) + t.n);
 
+  const pairs = pairablePartners(primary, mine);
+  // Claims that cannot be read cost the marks, never the partners.
+  const claimsRead = pairs.length === 0 ? null : loadAvailability(userId, { oracleIds: pairs.map((c) => c.oracleId) })
+    .catch((err: unknown) => { captureServerError("deck.partner-claims", err); return null; });
+
   const [facts, prices] = buyIds.length === 0 ? [[], null] : await Promise.all([
     db.select({
       oracleId: cards.oracleId, name: cards.name, colorIdentity: cards.colorIdentity, imageUri: cards.imageUri,
@@ -59,6 +70,10 @@ export async function loadPartnerChoices(userId: string, primary: Primary): Prom
   const toBuy = pairablePartners(primary, facts)
     .map((f): PartnerToBuy => ({ ...f, poolCount: poolCountFromMaskTally(masks, colorIdentityMask(f.colorIdentity)), price: prices?.prices.get(f.oracleId) ?? null }))
     .sort((a, b) => (decksOf.get(b.oracleId) ?? 0) - (decksOf.get(a.oracleId) ?? 0) || a.name.localeCompare(b.name, "en"));
-  const yours = pairablePartners(primary, mine);
+  const claims = await claimsRead;
+  const yours = pairs.map((c): PartnerOwned => {
+    const claim = claims?.get(c.oracleId);
+    return { ...c, held: claim && isHeldCopy(claim) ? claim : null };
+  });
   return yours.length + toBuy.length === 0 ? null : { ability, yours, toBuy, newestAsOf: prices?.newestAsOf ?? null };
 }
