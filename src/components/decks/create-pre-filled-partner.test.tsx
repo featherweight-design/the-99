@@ -68,8 +68,8 @@ describe("CreatePreFilled's partner slot", () => {
   });
 
   it("stops counting a carried pick once it is the partner", () => {
-    const carried = [THRASIOS, partner("card-1", "Sol Ring")].map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: null, owned: true }));
-    render(<CreatePreFilled {...base} pairing={pairing()} selectedOracleIds={carried.map((c) => c.oracleId)} picks={carried as never} />);
+    const carried = [THRASIOS, partner("card-1", "Sol Ring")].map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: null, owned: true, availability: null }));
+    render(<CreatePreFilled {...base} pairing={pairing()} selectedOracleIds={carried.map((c) => c.oracleId)} picks={carried} />);
     expect(screen.getByText(guidedBuildCopy.choice.picks.label(2))).toBeTruthy();
     add();
     pick(/Thrasios/);
