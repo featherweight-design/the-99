@@ -55,8 +55,9 @@ export type ReadyCard = {
 /** A role's cards. `lands` is the mana base's entry (last), with the land cards themselves. */
 export type ReadyRole = { role: string; cards: ReadyCard[] };
 
-/** The roles that carry the plan, in the order Key cards draws from them. */
-const KEY_ROLES = ["wincon", "payoff", "engine", "theme", "reveal", "draw", "protection"] as const;
+/** The roles that carry the plan, in the order Key cards draws from them: the ones whose cards the draft writes a sentence for. */
+const KEY_ROLES = ["wincon", "payoff", "engine", "theme"] as const;
+export const TOLD_ROLES: ReadonlySet<string> = new Set(KEY_ROLES);
 export const KEY_CARD_COUNT = 6;
 /** A card Key cards can draw: it has its image and a reason. */
 export type KeyCard = ReadyCard & { imageUri: string; reason: string };

@@ -6,7 +6,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
-import { avgText, keyCards, roleTiles, type GuidedFacts, type KeyCard, type ReadyCard, type ReadyRole, type ReadyTheme } from "../../../lib/guided/ready-v2";
+import { avgText, keyCards, roleTiles, TOLD_ROLES, type GuidedFacts, type ReadyCard, type ReadyRole, type ReadyTheme } from "../../../lib/guided/ready-v2";
 import type { StrategyKey } from "../../../lib/strategy/score";
 import { BracketMark } from "../bracket-mark";
 import { CardDetailTrigger, type Sibling } from "../../cards/card-detail-context";
@@ -102,18 +102,21 @@ function Marks({ card, id }: { card: ReadyCard; id: string }) {
   );
 }
 
-/** One key card: its image, role, name and reason. An image that fails to load leaves the text the whole row. */
-function KeyCardRow({ role, card, siblings }: { role: string; card: KeyCard; siblings: readonly Sibling[] }) {
+/** A card with its sentence: its image, name and marks, and its role on Key cards. No image, or one that fails to load, leaves the text the whole row. */
+function CardRow({ role, card, siblings }: { /** Drawn on Key cards; a role's own sheet names it in its head. */ role?: string; card: ReadyCard; siblings: readonly Sibling[] }) {
   const [broken, setBroken] = useState(false);
   const id = useId();
+  const image = card.imageUri !== null && !broken;
   const art: FindingArt = new Map([[card.oracleId, { name: card.name, imageUri: card.imageUri }]]);
+  const describedBy = [card.reason && `${id}-why`, (card.buy || card.kept) && `${id}-marks`].filter(Boolean).join(" ") || undefined;
   return (
-    <li className={`grid items-start gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[10px] ${broken ? "" : "grid-cols-[auto_minmax(0,1fr)]"}`}>
-      {!broken && <CardImage oracleId={card.oracleId} name={card.name} art={art} siblings={siblings} onFail={() => setBroken(true)} className="h-[123px] w-[88px] md:h-[140px] md:w-[100px]" />}
+    <li className={`grid items-start gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[10px] ${image ? "grid-cols-[auto_minmax(0,1fr)]" : ""}`}>
+      {image && <CardImage oracleId={card.oracleId} name={card.name} art={art} siblings={siblings} onFail={() => setBroken(true)} className="h-[123px] w-[88px] md:h-[140px] md:w-[100px]" />}
       <span className="flex min-w-0 flex-col gap-[3px]">
-        <span className="flex items-center justify-between gap-[8px]"><span className={KICK}>{(copy.roles.one as Record<string, string>)[role] ?? roleName(role)}</span><Marks card={card} id={`${id}-marks`} /></span>
-        <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} siblings={siblings} preview describedBy={`${id}-why${card.buy || card.kept ? ` ${id}-marks` : ""}`} className="max-w-full self-start truncate text-left text-[13.5px] font-semibold text-[color:var(--fg)]">{card.name}</CardDetailTrigger>
-        <span id={`${id}-why`} className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{card.reason}</span>
+        {role !== undefined && <span className="flex items-center justify-between gap-[8px]"><span className={KICK}>{(copy.roles.one as Record<string, string>)[role] ?? roleName(role)}</span><Marks card={card} id={`${id}-marks`} /></span>}
+        <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri ?? undefined} siblings={siblings} preview describedBy={describedBy} className="max-w-full self-start truncate text-left text-[13.5px] font-semibold text-[color:var(--fg)]">{card.name}</CardDetailTrigger>
+        {card.reason && <span id={`${id}-why`} className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{card.reason}</span>}
+        {role === undefined && (card.buy || card.kept) && <span className="mt-[3px] flex"><Marks card={card} id={`${id}-marks`} /></span>}
       </span>
     </li>
   );
@@ -132,7 +135,7 @@ export function KeyCards({ roles, shown }: { roles: readonly ReadyRole[]; /** Th
       </div>
       <HoverPreviewProvider waitForMove>
         <ul className="m-0 grid list-none grid-cols-1 gap-[8px] p-0 md:grid-cols-2">
-          {picks.map(({ role, card }) => <KeyCardRow key={card.oracleId} role={role} card={card} siblings={siblings} />)}
+          {picks.map(({ role, card }) => <CardRow key={card.oracleId} role={role} card={card} siblings={siblings} />)}
         </ul>
       </HoverPreviewProvider>
     </section>
@@ -161,10 +164,18 @@ function RoleTile({ card, siblings }: { card: ReadyCard; siblings: readonly Sibl
 /** One role's cards in the shipped role sheet's frame (`RoleCardsSheet`), so the page under it never changes height. */
 function RoleSheet({ role, cards, count, lead, onClose }: { role: string; cards: readonly ReadyCard[]; count: number; lead: string; onClose: () => void }) {
   const name = roleName(role);
+  // The roles that carry the plan have a sentence a card; the rest are known by their images.
+  const told = TOLD_ROLES.has(role);
   const siblings = cards.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri }));
   return (
     <SheetFrame eyebrow={name} title={copy.roles.sheetTitle(count)} lead={lead} closeLabel={copy.roles.sheetClose(name)} onClose={onClose} backLabel={name} fit>
-      {cards.length > 0 && (
+      {cards.length === 0 ? null : told ? (
+        <HoverPreviewProvider waitForMove>
+          <ul className="m-0 grid list-none grid-cols-1 gap-[8px] px-[14px] py-[14px] md:grid-cols-2 md:px-[16px]">
+            {cards.map((c) => <CardRow key={c.oracleId} card={c} siblings={siblings} />)}
+          </ul>
+        </HoverPreviewProvider>
+      ) : (
         <ul className="m-0 grid list-none grid-cols-3 gap-x-[10px] gap-y-[16px] px-[14px] py-[14px] md:grid-cols-4 md:gap-x-[14px] md:px-[16px]">
           {cards.map((c) => <RoleTile key={c.oracleId} card={c} siblings={siblings} />)}
         </ul>
@@ -197,7 +208,7 @@ export function Roles({ roles, lands, basics }: { roles: readonly ReadyRole[]; l
           </li>
         ))}
       </ul>
-      {tile && <RoleSheet role={tile.role} cards={roles.find((g) => g.role === tile.role)?.cards ?? []} count={tile.n} lead={tile.role === "lands" ? landsTileLine(basics, Math.max(0, lands - basics)) : r.sheetLead} onClose={() => setOpen(null)} />}
+      {tile && <RoleSheet role={tile.role} cards={roles.find((g) => g.role === tile.role)?.cards ?? []} count={tile.n} lead={tile.role === "lands" ? landsTileLine(basics, Math.max(0, lands - basics)) : (TOLD_ROLES.has(tile.role) ? r.sheetLeadTold : r.sheetLead)} onClose={() => setOpen(null)} />}
     </section>
   );
 }

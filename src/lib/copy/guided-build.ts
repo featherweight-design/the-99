@@ -288,6 +288,8 @@ export const guidedBuildCopy = {
         keyHint: "Cards this build added that carry the plan.",
         sheetTitle: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
         sheetLead: "Open a card for its details.",
+        /** A role whose cards each have a sentence. */
+        sheetLeadTold: "What each card does in this deck.",
         sheetClose: (role: string) => `Close ${role}`,
         names: { lands: "Lands", ramp: "Ramp", draw: "Card draw", removal: "Removal", wipe: "Board wipes", protection: "Protection", engine: "Engines", payoff: "Payoffs", wincon: "Win conditions", theme: "Theme", reveal: "Reveals", utility: "Utility" },
         /** One card's role, on Key cards. */
