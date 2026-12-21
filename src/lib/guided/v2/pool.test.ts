@@ -53,6 +53,13 @@ describe("shapePool", () => {
     expect(ids(shapePool(rows, rules({ bracket: 3 }))).sort()).toEqual(["gc", "x"]);
   });
 
+  it("never offers mass land denial, at any bracket, unless the player keeps it", () => {
+    const rows = [row("mld", { landDenial: true }), row("turn", { extraTurn: true }), row("x")];
+    expect(ids(shapePool(rows, rules({ bracket: 4 }))).sort()).toEqual(["turn", "x"]);
+    expect(ids(shapePool(rows, rules({ bracket: 3, chips: [chip("keep", "mld")] }))).sort()).toEqual(["mld", "turn", "x"]);
+    expect(shapePool(rows, rules()).find((c) => c.oracleId === "turn")?.extraTurn).toBe(true);
+  });
+
   it("ranks keep, then theme, then inclusion, and bounds the list", () => {
     const rows = Array.from({ length: DRAFT_POOL_MAX + 20 }, (_, i) => row(`c${i}`, { inclusion: i }));
     rows.push(row("t", { theme: true, inclusion: 0 }));
