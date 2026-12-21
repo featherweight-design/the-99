@@ -1,0 +1,127 @@
+{
+"Llanowar Elves": {
+"o": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+"f": "llanowar-elves",
+"p": "0.34"
+},
+"Lathril, Blade of the Elves": {
+"o": "9b568c34-ba0a-44a7-a0ee-bee3a37b3396",
+"f": "lathril-blade-of-the-elves",
+"p": "1.34"
+},
+"Ezuri, Renegade Leader": {
+"o": "6734497c-16f0-4c4b-ba24-337333511fc6",
+"f": "ezuri-renegade-leader",
+"p": null
+},
+"Tyvar, the Pummeler": {
+"o": "5a242eab-204c-4411-860f-c0f3582a8f38",
+"f": "tyvar-the-pummeler",
+"p": "5.98"
+},
+"Jarad, Golgari Lich Lord": {
+"o": "87e65e36-9483-49fe-b644-2caca092107f",
+"f": "jarad-golgari-lich-lord",
+"p": "3.42"
+},
+"Elvish Warmaster": {
+"o": "bda83ef4-e345-495d-878c-4da171f997ba",
+"f": "elvish-warmaster",
+"p": "3.55"
+},
+"Elvish Promenade": {
+"o": "7df3e379-c217-416e-a1c8-46338608c49e",
+"f": "elvish-promenade",
+"p": "5.88"
+},
+"Deranged Hermit": {
+"o": "b9cd714b-2ad8-4fdb-a8aa-82b17730e071",
+"f": "deranged-hermit",
+"p": null
+},
+"Elvish Archdruid": {
+"o": "6e2c2423-d854-4478-99e6-64f29851f026",
+"f": "elvish-archdruid",
+"p": "9.68"
+},
+"Priest of Titania": {
+"o": "3a198a16-17b9-481e-b516-5bc945c7e247",
+"f": "priest-of-titania",
+"p": "0.81"
+},
+"Fauna Shaman": {
+"o": "35b8fa77-4e85-418b-b335-cd1af127075c",
+"f": "fauna-shaman",
+"p": "3.98"
+},
+"Swiftfoot Boots": {
+"o": "c8b143ad-43ec-4e0d-a440-e348daa31391",
+"f": "swiftfoot-boots",
+"p": "2.65"
+},
+"Heroic Intervention": {
+"o": "24882fa2-3fe9-4c1b-aa3d-0e6488b9db27",
+"f": "heroic-intervention",
+"p": "15.48"
+},
+"Fyndhorn Elves": {
+"o": "df317532-7d36-40fd-938f-e972749c8792",
+"f": "fyndhorn-elves",
+"p": "1.60"
+},
+"Elvish Mystic": {
+"o": "3f3b2c10-21f8-4e13-be83-4ef3fa36e123",
+"f": "elvish-mystic",
+"p": "4.99"
+},
+"Sol Ring": {
+"o": "6ad8011d-3471-4369-9d68-b264cc027487",
+"f": "sol-ring",
+"p": "1.58"
+},
+"Arcane Signet": {
+"o": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+"f": "arcane-signet",
+"p": "0.58"
+},
+"Heritage Druid": {
+"o": "0b7f9c71-6f3c-4056-9bed-04b9f2296f3b",
+"f": "heritage-druid",
+"p": "3.43"
+},
+"Birchlore Rangers": {
+"o": "667c5676-7a18-4fa9-b965-b26797538e23",
+"f": "birchlore-rangers",
+"p": "0.50"
+},
+"Marwyn, the Nurturer": {
+"o": "ee35de1c-aef1-4bd4-85fd-fe77bc927790",
+"f": "marwyn-the-nurturer",
+"p": "6.38"
+},
+"Wirewood Symbiote": {
+"o": "67a52a74-9474-4f4e-8785-6ff54078a8ca",
+"f": "wirewood-symbiote",
+"p": "0.27"
+},
+"Selvala, Heart of the Wilds": {
+"o": "1d725121-e50c-42f0-9128-56802f07c89e",
+"f": "selvala-heart-of-the-wilds",
+"p": "6.79"
+},
+"Beast Whisperer": {
+"o": "5da7eea8-bb9e-47ce-a554-8a1ee058bd7a",
+"f": "beast-whisperer",
+"p": "9.33"
+},
+"Skullclamp": {
+"o": "65986c1b-8e51-4604-b685-d82fa7d1263a",
+"f": "skullclamp",
+"p": "5.44"
+},
+"Leaf-Crowned Visionary": {
+"o": "ef693b9f-11e3-49bf-8387-b8f480b9007a",
+"f": "leaf-crowned-visionary",
+"p": "5.14"
+}
+}
