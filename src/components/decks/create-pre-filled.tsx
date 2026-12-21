@@ -321,7 +321,7 @@ export function CreatePreFilled({
         name: partnerName, colorIdentity: partner.colorIdentity, imageUri: partner.imageUri,
         caption: createRow(partner).metaDesktop, ariaLabel: partnerName,
         mark: partnerToBuy ? <BuyTag variant="row" price={partnerToBuy.price} newestAsOf={pairing.newestAsOf} />
-          : partnerHeld ? <AvailabilityMarker availability={partnerHeld} density="row" className="font-mono text-[10px]" /> : undefined,
+          : partnerHeld ? <AvailabilityMarker nameless availability={partnerHeld} density="row" className="font-mono text-[10px]" /> : undefined,
       } : null}
       pairableCount={pairing.yours.length}
       emptyLine={partnerLine(pairing)}

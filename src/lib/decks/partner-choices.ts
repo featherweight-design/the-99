@@ -18,7 +18,7 @@ import type { PriceFact } from "./price";
 import { loadPrices } from "./price-query";
 import { colorIdentityMask, listOwnedLegalCommanders, poolCountFromMaskTally, type OwnedLegalCommander } from "./read";
 
-/** A partner the player owns. `held` is its claims when other decks list every copy (`held-copies.md` H6), else null. */
+/** A partner the player owns. `held` is its claims when other decks list every copy (`held-copies.md` H8), else null. */
 export type PartnerOwned = OwnedLegalCommander & { held: Availability | null };
 
 /** A partner the player does not own. `price` is null when the store lists none: the tag then reads `buy` alone. */

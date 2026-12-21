@@ -2,6 +2,7 @@
 // and the pair reaches the create, the Guided offer and the empty row's count.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { availabilityCopy } from "../../lib/copy/availability";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { addPanelCopy, renameCopy } from "../../lib/copy/decks-builder";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
@@ -118,13 +119,15 @@ describe("CreatePreFilled's partner slot", () => {
     expect(createDeck).toHaveBeenCalledWith(TYMNA, "Pair", undefined, "tana", null, "free");
   });
 
-  it("names the deck that holds an owned partner, in the row and in the slot", () => {
+  it("marks an owned partner with no free copy, in the row and in the slot, and names no deck", () => {
     const held = { owned: 1, hard: 1, soft: 0, free: 0, claims: [{ id: "d1", name: "Elves", quantity: 1, mature: true, pending: false, commander: false, senior: true }] };
     render(<CreatePreFilled {...base} pairing={pairing([{ ...THRASIOS, held }])} />);
     add();
-    expect(within(screen.getByRole("dialog")).getByRole("button", { name: /Thrasios/ }).textContent).toContain("Elves");
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: /Thrasios/ }).textContent).toContain(availabilityCopy.marker.hard);
+    expect(screen.queryByText(/Elves/)).toBeNull();
     pick(/Thrasios/);
-    expect(screen.getAllByRole("group", { name: THRASIOS.name })[0].textContent).toContain("Elves");
+    expect(screen.getAllByRole("group", { name: THRASIOS.name })[0].textContent).toContain(availabilityCopy.marker.hard);
+    expect(screen.queryByText(/Elves/)).toBeNull();
   });
 
   it("searches only a long list, across both groups", () => {

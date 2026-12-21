@@ -46,14 +46,13 @@ export function createRow(c: OwnedLegalCommander): PickerRow {
   };
 }
 
-export function CommanderPickerRow({ row, selected, onPick, mark, under, lazy = false }: {
+export function CommanderPickerRow({ row, selected, onPick, mark, lazy = false }: {
   row: PickerRow;
   selected: boolean;
   onPick: () => void;
-  /** Drawn at the end of the caption, so the name keeps the row: a partner to buy carries its buy tag. */
+  /** Drawn at the end of the caption, so the name keeps the row: a partner to buy carries its buy tag, one
+   *  other decks hold its count-only marker. */
   mark?: ReactNode;
-  /** A line under the caption, inside the thumb's height: the deck that holds an owned card, whose name needs the width. */
-  under?: ReactNode;
   /** A list opened by a press fetches a row's art as the row nears the screen. */
   lazy?: boolean;
 }) {
@@ -115,7 +114,6 @@ export function CommanderPickerRow({ row, selected, onPick, mark, under, lazy = 
           )}
           {mark && <span className="ml-[4px] flex flex-none">{mark}</span>}
         </div>
-        {under && <div className="mt-[4px] flex min-w-0 font-mono text-[10px] md:text-[11px]">{under}</div>}
       </div>
 
       {/* §Commander picker row — radio control: mobile 20×20, desktop 22×22 */}

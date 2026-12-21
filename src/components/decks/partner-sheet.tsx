@@ -2,6 +2,7 @@
 
 // The pre-filled New deck screen's partner list: New deck's own rows, in a sheet, because that screen has no commander
 // list to re-head. The player's own lead, then the partners to buy with their price. A press on a row picks and closes.
+// An owned partner other decks hold reads `none free`, never the deck's name (Hugh, 2026-12-19).
 // Past a screenful it draws the picker's search and holds one height while the list narrows (steady sheets S1); a short
 // list fits its content (S3).
 
@@ -94,7 +95,7 @@ function Groups({ yours, toBuy, newestAsOf, selectedId, onPick }: {
                 row={createRow(p)}
                 selected={p.oracleId === selectedId}
                 onPick={() => onPick(p.oracleId)}
-                under={p.held && <AvailabilityMarker availability={p.held} density="row" />}
+                mark={p.held && <AvailabilityMarker nameless availability={p.held} density="row" />}
               />
             </li>
           ))}
