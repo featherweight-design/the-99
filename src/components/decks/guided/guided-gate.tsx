@@ -52,12 +52,16 @@ export function GuidedGate({ deckId, deckName, initial, onSeen, children }: {
   return <Landed revealed={opened !== null} run={run} deckId={deckId} deckName={deckName}>{children}</Landed>;
 }
 
-/** Drops `?guided=building` from the address in place: no navigation, the page stays as it is. */
+/**
+ * Drops `?guided=building` from the address in place: no navigation, the page stays as it is. The state is null on purpose: Next's
+ * patched `replaceState` skips its router for a state that carries its own marks (`__NA`), and the router would then write the param
+ * back on its next refresh. A null state is copied over with Next's marks and the router takes the new address.
+ */
 export function dropBuildingParam(w: Pick<Window, "location" | "history"> = window): void {
   const url = new URL(w.location.href);
   if (url.searchParams.get(GUIDED_REFUSED_PARAM) !== GUIDED_BUILDING_VALUE) return;
   url.searchParams.delete(GUIDED_REFUSED_PARAM);
-  w.history.replaceState(w.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  w.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
 /** The deck under the gate. Open unmounted the press: focus goes to the deck's own heading, as other self-unmounting presses do. */

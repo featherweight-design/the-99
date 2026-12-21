@@ -93,7 +93,8 @@ describe("dropBuildingParam (Hugh, 2026-12-21: the deck flashed before the build
   it("drops ?guided=building and keeps the rest of the address", () => {
     const { w, replaceState } = fake("https://x.test/decks/d1?guided=building&tab=deck#cards");
     dropBuildingParam(w);
-    expect(replaceState).toHaveBeenCalledWith({ s: 1 }, "", "/decks/d1?tab=deck#cards");
+    // Null, never the current state: Next's router skips a state carrying its own marks and would put the param back.
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/decks/d1?tab=deck#cards");
   });
 
   it("leaves any other address alone", () => {
