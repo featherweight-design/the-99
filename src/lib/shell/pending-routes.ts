@@ -1,5 +1,5 @@
 import type { shellCopy } from "../copy/shell";
-import { GUIDED_REFUSED_PARAM } from "../guided/sheet";
+import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../guided/sheet";
 
 export type LoadingKey = keyof typeof shellCopy.loading;
 
@@ -10,7 +10,7 @@ export type LoadingKey = keyof typeof shellCopy.loading;
  * `loading.tsx` files resolved: each route's nearest boundary.
  *
  * KEPT routes keep their own `loading.tsx`, so their screen commits at press, and they get no
- * overlay (addendum, "Files and tests"). `choose` is Help me choose's own screen (`ChooseLoading`),
+ * overlay (addendum, "Files and tests"), bar the two `pendingRouteFor` names. `choose` is Help me choose's own screen (`ChooseLoading`),
  * which picks the form or the results skeleton by address, never the crown screen.
  */
 export type PendingRoute =
@@ -25,7 +25,7 @@ export function pathOf(href: string): string {
 
 /**
  * `from` is the page the press leaves, when there is one (the navigation provider has it; a direct load has none). It
- * matters for exactly one route. Help me choose keeps its own `loading.tsx`, which commits at press only while the
+ * matters for two routes. Help me choose keeps its own `loading.tsx`, which commits at press only while the
  * Commanders place's layout is already mounted. From a page outside the place that layout is new, it awaits the place
  * counts, collection stats and tour stamp, and no boundary below it can paint until it resolves: the old page stays up
  * and then jumps (#3656). Such a press takes the overlay's form screen at 400ms like every other route, and the
@@ -41,7 +41,7 @@ export function pathOf(href: string): string {
  * A deck (`/decks/<id>`) has the same gap: its `loading.tsx` commits at once from a live prefetch entry, but Next drops that
  * entry about five minutes after the list was drawn, and the next press then showed nothing for the whole server wait. Its
  * overlay is `soon` (the 120ms every navigation mark waits), not `atPress`: a hovered tile's whole page is often already
- * here, and a screen painted at the press would flash over a deck that has landed. A guided build's address keeps its own
+ * here, and a screen painted at the press would flash over a deck that has landed. A building guided deck's address keeps its own
  * boundary, which draws the wait and never the deck.
  */
 export function pendingRouteFor(href: string, from?: string): PendingRoute {
@@ -52,7 +52,7 @@ export function pendingRouteFor(href: string, from?: string): PendingRoute {
   if (route.kind === "kept" && route.screen === "choose" && from !== undefined && !isResultsAddress(href)) {
     return { kind: "overlay", key: "deckNew", atPress: true };
   }
-  if (from !== undefined && isDeckPage(href) && !queryOf(href).has(GUIDED_REFUSED_PARAM)) {
+  if (from !== undefined && isDeckPage(href) && queryOf(href).get(GUIDED_REFUSED_PARAM) !== GUIDED_BUILDING_VALUE) {
     return { kind: "overlay", key: "decks", soon: true, shape: "deck" };
   }
   return route;

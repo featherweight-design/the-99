@@ -7,7 +7,7 @@
 
 import { HAND_BUTTON, HAND_LABEL, SampleHandGlyph, UPDATE_FULL, UPDATE_SHORT } from "./sample-hand-header";
 import { sampleHandCopy } from "../../lib/copy/sample-hand";
-import { useState, useSyncExternalStore } from "react";
+import { useContext, useState, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { addPanelCopy, deckHeaderCopy, overCopy } from "../../lib/copy/decks-builder";
 import { deckImportCopy } from "../../lib/copy/deck-import";
@@ -19,6 +19,7 @@ import { deckFlipCopy, deckOpenLoadingCopy } from "../../lib/copy/deck-flip";
 import { gameLogCopy } from "../../lib/copy/game-log";
 import { TAB_PARAM, readBuilderView } from "../../lib/decks/builder-view";
 import { StallWatch } from "../shell/nav-stall";
+import { Report } from "../shell/pending-report";
 import { PendingReporter } from "../shell/pending-reporter";
 import { BAR } from "../ui/tile-skeleton";
 import Link from "next/link";
@@ -306,10 +307,19 @@ function FactsHeader({ wide, facts, strip }: { wide: boolean; facts: HeaderFacts
 }
 
 /** The band at its shipped height on the sunken ground, then what sits under it, drawn once per width. */
-function Header({ wide, facts, place }: { wide: boolean; facts: HeaderFacts | null; place: OpenPlace | null }) {
+function Header({ wide, facts, place, over }: { wide: boolean; facts: HeaderFacts | null; place: OpenPlace | null; over: boolean }) {
+  const push = useContext(Report)?.push;
   const strip = (
     <nav aria-label={deckFlipCopy.region} className={`flex w-full items-center justify-between ${wide ? "min-h-[36px]" : "min-h-[44px]"}`}>
-      <Link href="/decks" className={`flex min-h-[44px] items-center gap-[6px] text-[color:var(--fg-body)] ${wide ? "text-[14px]" : "text-[15px]"}`}>
+      <Link
+        href="/decks"
+        // In the pending overlay this press takes the overlay down, and the link with it, so the shell runs and reports it.
+        onClick={over && push ? (e) => {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          push("/decks");
+        } : undefined}
+        className={`flex min-h-[44px] items-center gap-[6px] text-[color:var(--fg-body)] ${wide ? "text-[14px]" : "text-[15px]"}`}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
         <span>{place?.caption ?? deckFlipCopy.allDecks}</span>
         <PendingReporter href="/decks" />
@@ -361,7 +371,9 @@ const serverNull = () => null;
  */
 export function DeckOpenLoading({ lean, to }: { lean?: LeanOpenFacts; to?: string }) {
   // A drafted guided build that just started owns the page (`GuidedGate`): its loading draws the wait's shape, never the deck's.
-  if (useSearchParams().get(GUIDED_REFUSED_PARAM) === GUIDED_BUILDING_VALUE) return <GuidedWaitLoading />;
+  // The overlay is never asked for one (`pendingRouteFor`), and the address it stands over is not the deck's.
+  const building = useSearchParams().get(GUIDED_REFUSED_PARAM) === GUIDED_BUILDING_VALUE;
+  if (to === undefined && building) return <GuidedWaitLoading />;
   return <DeckShapeLoading lean={lean} to={to} />;
 }
 
@@ -389,8 +401,8 @@ function DeckShapeLoading({ lean, to }: { lean?: LeanOpenFacts; to?: string }) {
     <div data-loading-screen={to === undefined ? "" : undefined}>
       <span role="status" className="sr-only">{facts ? deckOpenLoadingCopy.opening(facts.name) : deckOpenLoadingCopy.status}</span>
       {to === undefined ? <StallWatch /> : null}
-      <Header wide={false} facts={facts} place={place} />
-      <Header wide facts={facts} place={place} />
+      <Header wide={false} facts={facts} place={place} over={to !== undefined} />
+      <Header wide facts={facts} place={place} over={to !== undefined} />
       <Body wide={false} tab={tab} />
       <Body wide tab={tab} />
     </div>

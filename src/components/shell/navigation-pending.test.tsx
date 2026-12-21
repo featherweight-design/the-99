@@ -196,7 +196,7 @@ describe("NavigationPendingProvider", () => {
     expect(overlay()).toBeNull();
     state.pending.set("/commanders", false);
     press("/decks/abc");
-    expect(overlay()?.querySelector("nav")).not.toBeNull();
+    expect(overlay()!.querySelectorAll("nav").length).toBeGreaterThan(0);
   });
 
   it("never shows a screen for a kept route", () => {

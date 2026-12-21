@@ -758,7 +758,7 @@ export function DecksView({
   // The word the deck page's left link reads: the shelf the reader is standing on.
   const shelfWord =
     state.shelf === ALL_DECKS ? folderCopy.shelves.all : state.shelf === UNFILED ? folderCopy.shelves.unfiled : (serverFolders.find((f) => f.id === state.shelf)?.name ?? folderCopy.shelves.all);
-  // A phone prefetches the first two tiles it shows, and a visit spends at most two prefetches:
+  // A phone prefetches the first two tiles it shows, and at most two prefetches are out at a time:
   // each is a full deck render on the server. The budget is spent when a prefetch STARTS, not when
   // a tile is drawn, because the first draw is not the reader's order: a stored sort lands on the
   // pass after hydration, and the default order's tiles are cancelled before they ever fire. Once

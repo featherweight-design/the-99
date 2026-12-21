@@ -172,7 +172,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
     }
     running.current = true;
     // A new run owes nothing to the last one's screen, even one still fading out: it waits its
-    // own 400ms, and a run into a kept route shows none (bar Help me choose from outside its place).
+    // own 400ms, and a run into a kept route shows none (bar the two `pendingRouteFor` names).
     setShown(null);
     setOverlayBox(null);
     setLeaving(false);
