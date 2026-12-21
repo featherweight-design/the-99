@@ -5,6 +5,11 @@ const h = vi.hoisted(() => ({
   rollup: null as null | (() => Promise<{ byDeck: Map<string, unknown> }>),
   heldOfDeck: vi.fn(async () => ({ count: 2, decks: ["Elves"] })),
   heldOfPairs: vi.fn(async () => null),
+  v2: false,
+  draftReady: vi.fn(async () => ({ roles: [{ role: "ramp", cards: [] }], commanderName: "Dogmeat" })),
+  cachedRead: vi.fn(),
+  limit: null as number | null,
+  noteOk: true,
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "u1" }));
@@ -18,10 +23,19 @@ vi.mock("../../lib/guided/store", () => ({ reapGuided: async () => undefined, re
 vi.mock("../../lib/decks/revalidate-claims", () => ({ revalidateClaims: vi.fn() }));
 vi.mock("../../lib/decks/shopping-rollup", () => ({ loadShoppingRollup: () => h.rollup!() }));
 vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: async () => "tcgplayer" }));
+vi.mock("../../lib/guided/v2/flag", () => ({ guidedV2Enabled: () => h.v2 }));
+vi.mock("../../lib/guided/v2/ready-read", () => ({ readDraftReady: h.draftReady }));
+vi.mock("../../lib/guided/v2/read-cache", () => ({ cachedCommanderRead: h.cachedRead }));
+vi.mock("../../lib/guided/v2/run", () => ({ liveReadCall: () => vi.fn(), READ_MODEL: "m" }));
+vi.mock("../../lib/guided/inputs", () => ({ loadCommanderHeads: async (ids: string[]) => ids.map((id) => ({ oracleId: id, name: id, manaCost: null, typeLine: "Legendary Creature", oracleText: null })) }));
+vi.mock("../../lib/rate/observe", () => ({ enforceHit: async () => h.limit }));
+vi.mock("../../lib/guided/note-model", () => ({ noteCallAllowed: async () => h.noteOk }));
 
-import { readGuidedStateAction } from "./guided-actions";
+import { readCommanderReadAction, readGuidedStateAction } from "./guided-actions";
+import { loadGuidedOffer } from "../../lib/guided/offer";
 
 const DECK = "11111111-1111-4111-8111-111111111111";
+const CMDR = "22222222-2222-4222-8222-222222222222";
 
 describe("readGuidedStateAction, a draft run", () => {
   beforeEach(() => { h.heldOfDeck.mockClear(); h.heldOfPairs.mockClear(); });
@@ -47,5 +61,51 @@ describe("readGuidedStateAction, a draft run", () => {
     h.rollup = async () => { throw new Error("roll-up should not run"); };
     expect(await readGuidedStateAction(DECK)).not.toHaveProperty("toBuy");
     expect(h.heldOfPairs).toHaveBeenCalled();
+  });
+});
+
+describe("readGuidedStateAction (guided v2 Ready)", () => {
+  it("reads a v2 draft run's roles and commander name beside its stored facts", async () => {
+    h.run = { id: "r", state: "done", kind: "draft", pairs: [], themes: [{ label: "Equipment", key: "equipment" }] };
+    h.rollup = async () => ({ byDeck: new Map() });
+    expect(await readGuidedStateAction(DECK)).toMatchObject({ roles: [{ role: "ramp" }], commanderName: "Dogmeat" });
+  });
+});
+
+describe("readCommanderReadAction", () => {
+  it("is null with the v2 switch off or a bad id, and failed when no read comes back", async () => {
+    h.v2 = false;
+    expect(await readCommanderReadAction(CMDR, null)).toBeNull();
+    h.v2 = true;
+    expect(await readCommanderReadAction("nope", null)).toBeNull();
+    vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [{ key: "equipment", label: "Equipment" }] } as never);
+    h.cachedRead.mockResolvedValueOnce(null);
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed" });
+    h.cachedRead.mockRejectedValueOnce(new Error("timeout"));
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed" });
+  });
+
+  it("lets a read that is not cached call only past the note gate and the daily count", async () => {
+    h.v2 = true;
+    vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [] } as never);
+    h.cachedRead.mockResolvedValueOnce(null);
+    await readCommanderReadAction(CMDR, null);
+    const opts = h.cachedRead.mock.calls.at(-1)?.[4] as { mayCall: () => Promise<boolean> };
+    h.limit = 5;
+    expect(await opts.mayCall()).toBe(false);
+    h.limit = null;
+    expect(await opts.mayCall()).toBe(true);
+    h.noteOk = false;
+    expect(await opts.mayCall()).toBe(false);
+    h.noteOk = true;
+  });
+
+  it("answers the read, offering the commander's strategies as keys", async () => {
+    h.v2 = true;
+    vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [{ key: "equipment", label: "Equipment" }] } as never);
+    const read = { themes: [{ label: "Equipment", key: "equipment", cardWord: "Equipment", target: 12, why: "" }], notes: [] };
+    h.cachedRead.mockResolvedValueOnce({ read, billed: null, cached: true });
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "read", read });
+    expect(h.cachedRead.mock.calls.at(-1)?.[1]).toEqual([{ key: "equipment", label: "Equipment" }]);
   });
 });

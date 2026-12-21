@@ -15,14 +15,15 @@ import { guidedStrategies, loadGuidedDeck, loadGuidedPool } from "./inputs";
 import { noteCallAllowed, noteThemes, type NoteThemes } from "./note-model";
 import { creatureTypesNamed, isOfTypes, NOTE_TYPES_MAX, THEME_HOLD_MAX } from "./note-themes";
 import { CREATURE_TYPES } from "../strategy/creature-types.generated";
-import { wordsKey } from "../words/read";
-import { WORDS_CHIPS_MAX, type WordsRead } from "../words/rules";
+import { readWords, wordsKey } from "../words/read";
+import { WORDS_CHIPS_MAX, type WordsChip, type WordsRead } from "../words/rules";
 import { plainText, tagCount } from "../decks/notes-body";
 import { resolveTaggedText } from "../cards/tagged-text";
 import { READ_TAGS_MAX, READ_WORDS_MAX_CHARS, READ_WORDS_URL_MAX, wordsLength } from "../intake/limits";
 import { readerStoreForPage } from "../stores/preference";
 import { finishGuided, guidedStartBlocked, reapGuided, startGuided, type GuidedHandle } from "./store";
 import type { ReadyTheme } from "./ready-v2";
+import { guidedV2Enabled } from "./v2/flag";
 
 /**
  * Guided build's run: Upgrade this precon's engine over the new deck's free fill (READINESS G2). SERVER-ONLY. The actions
@@ -101,12 +102,14 @@ export function wordsThemeTypes(words: unknown, direction: string): string[] | n
 const liveCall: UpgradeCallModel = (req) =>
   callModel({ model: UPGRADE_MODEL, system: req.system, user: req.user, maxTokens: req.maxTokens, schema: guidedReplySchema, deadlineMs: req.deadlineMs });
 
-export async function beginGuided(userId: string, deckId: string, picks: GuidedPicks, env: NodeJS.ProcessEnv, deps?: Partial<GuidedDeps>): Promise<GuidedBegin> {
+export async function beginGuided(userId: string, deckId: string, picks: GuidedPicks, env: NodeJS.ProcessEnv, deps?: Partial<GuidedDeps> & { v2?: GuidedV2Start }): Promise<GuidedBegin> {
   // A wire argument whatever its type says: a crafted shape is refused, never thrown on, and the kept list is bounded.
   if (typeof picks !== "object" || picks === null || typeof picks.strategyKey !== "string" || !Array.isArray(picks.kept) || picks.kept.length > KEPT_MAX || !picks.kept.every((k) => typeof k === "string")) return { ok: false, reason: "notOffered" };
   // The words, when sent: a string within Help me choose's caps, else refused. The cheap shape and length checks run before any read; the length is checked again after tag resolution, which needs the catalog.
   const rawWords = picks.direction ?? "";
   if (typeof rawWords !== "string" || rawWords.length > READ_WORDS_URL_MAX || wordsLength(plainText(rawWords)) > READ_WORDS_MAX_CHARS || tagCount(rawWords) > READ_TAGS_MAX) return { ok: false, reason: "notOffered" };
+  // Guided build v2 (the reader's switch): the run drafts the deck. The picks were checked above for shape; the v2 run checks the rest.
+  if (guidedV2Enabled(env)) return (deps?.v2 ?? beginV2)(userId, deckId, picks, rawWords, env, deps?.now?.() ?? new Date());
   const call = deps?.call ?? liveCall;
   const now = deps?.now?.() ?? new Date();
   await reapGuided(userId, deckId, now);
@@ -204,4 +207,59 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
     }
   };
   return { ok: true, handle, run };
+}
+
+/** How the create and the retry start a v2 run; the tests pass their own. */
+export type GuidedV2Start = (userId: string, deckId: string, picks: GuidedPicks, words: string, env: NodeJS.ProcessEnv, now: Date) => Promise<GuidedBegin>;
+
+/**
+ * A v2 run from the sheet's picks. The words' chips are read again HERE, never taken from the client (`beginGuidedV2` trusts its
+ * chips): the same read the sheet made, the player's removals then applied by chip id. A press with picks the run would refuse
+ * (a bracket, pool or budget out of range, a strategy not offered) or one after a run already started is turned away before that
+ * read, so it makes no call; one short of credits, or two presses racing past that unlocked check, are refused only at the start,
+ * after it (the read is free to the player and counted per day).
+ * Past the read's own gate or daily count the words still go to the draft as text.
+ */
+export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, now) => {
+  if (!isBracketTarget(picks.bracket) || !isPoolMode(picks.poolMode)) return { ok: false, reason: "notOffered" };
+  if (picks.poolMode === "budget" && (!Number.isInteger(picks.budgetCents) || picks.budgetCents! < BUDGET_MIN_CENTS || picks.budgetCents! > BUDGET_MAX_CENTS)) return { ok: false, reason: "notOffered" };
+  // A dead pending run is reaped first, or it reads as in flight (`guidedStartBlocked`).
+  await reapGuided(userId, deckId, now);
+  const blocked = await guidedStartBlocked(userId, deckId);
+  if (blocked) return { ok: false, reason: blocked === "in_flight" ? "inFlight" : "current" };
+  let chips: WordsChip[] = [];
+  if (words.trim() !== "") {
+    const deck = await loadGuidedDeck(userId, deckId);
+    if (!deck) return { ok: false, reason: "notFound" };
+    if (!(await guidedStrategies(userId, deck.commanderIds, deck.lines)).some((s) => s.key === picks.strategyKey)) return { ok: false, reason: "notOffered" };
+    // The lead commander alone, as the sheet's read (`readWordsAction`), so the two reads see the same thing.
+    const out = await readWords(userId, words, deck.commanderIds.slice(0, 1), { allowed: await noteCallAllowed(userId, env, now), now });
+    if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);
+    if (out.ok) chips = withoutRemoved(out.read.chips, picks.words);
+  }
+  // Loaded on use: the v2 run carries its own model calls and catalog reads, which a v1 run never needs.
+  const { beginGuidedV2 } = await import("./v2/run");
+  const begun = await beginGuidedV2(userId, deckId, {
+    strategyKey: picks.strategyKey, bracket: picks.bracket, poolMode: picks.poolMode,
+    budgetCents: picks.poolMode === "budget" ? picks.budgetCents : null, kept: picks.kept, direction: words.trim() === "" ? null : words, themes: picks.themes,
+  }, chips, env, { now: () => now });
+  if (!begun.ok) return begun;
+  return { ok: true, handle: begun.handle, run: async () => { await begun.run(); } };
+};
+
+/**
+ * The server's chips less the ones the player removed on the sheet. A removal names a chip of the sheet's read by id; this read is
+ * a fresh one, so a chip it phrased a little differently is matched by its label too. Only removals are taken from the client:
+ * nothing it sends can add a chip.
+ */
+export function withoutRemoved(chips: readonly WordsChip[], words: unknown): WordsChip[] {
+  if (typeof words !== "object" || words === null) return [...chips];
+  const { read, removed } = words as { read?: { chips?: unknown }; removed?: unknown };
+  const ids = new Set(Array.isArray(removed) ? removed.filter((r): r is string => typeof r === "string").slice(0, WORDS_CHIPS_MAX) : []);
+  const sentChips = Array.isArray(read?.chips) ? read.chips.slice(0, WORDS_CHIPS_MAX) : [];
+  const labels = new Set(sentChips.flatMap((c: unknown) => {
+    const chip = c as { id?: unknown; label?: unknown } | null;
+    return chip && typeof chip.id === "string" && ids.has(chip.id) && typeof chip.label === "string" ? [chip.label.trim().toLowerCase()] : [];
+  }));
+  return chips.filter((c) => !ids.has(c.id) && !labels.has(c.label.trim().toLowerCase()));
 }

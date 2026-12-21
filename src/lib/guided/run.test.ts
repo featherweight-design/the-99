@@ -52,7 +52,7 @@ vi.mock("../cards/tagged-text", () => ({
 }));
 vi.mock("../precons/upgrade/swap-partners", () => ({ readSwapPartners: async () => new Map() }));
 
-import { beginGuided, type GuidedPicks } from "./run";
+import { withoutRemoved, beginGuided, type GuidedPicks } from "./run";
 
 const env = {} as NodeJS.ProcessEnv;
 /** Tags are stored with an oracle uuid id; anything else is not a tag. */
@@ -80,6 +80,19 @@ describe("beginGuided", () => {
     expect(await beginGuided("u", "d", { ...picks, poolMode: "budget", budgetCents: 5 }, env)).toEqual({ ok: false, reason: "notOffered" });
     expect(await beginGuided("u", "d", { ...picks, poolMode: "nope" }, env)).toEqual({ ok: false, reason: "notOffered" });
     expect(h.startArgs).toHaveLength(0);
+  });
+
+  it("hands the run to guided v2 when the reader's switch is on, with the checked words; v1 otherwise", async () => {
+    const v2 = vi.fn(async () => ({ ok: false as const, reason: "noPool" as const }));
+    const on = { ...env, PRECON_UPGRADE_ENABLED: "true", GUIDED_V2_ENABLED: "true" } as NodeJS.ProcessEnv;
+    expect(await beginGuided("u", "d", { ...picks, direction: "go wide" }, on, { v2 })).toEqual({ ok: false, reason: "noPool" });
+    expect(v2).toHaveBeenCalledWith("u", "d", expect.objectContaining({ strategyKey: "s1" }), "go wide", on, expect.any(Date));
+    // A shape the v1 checks refuse never reaches v2.
+    expect(await beginGuided("u", "d", { ...picks, direction: "x".repeat(10_000) }, on, { v2 })).toEqual({ ok: false, reason: "notOffered" });
+    expect(v2).toHaveBeenCalledTimes(1);
+    v2.mockClear();
+    await beginGuided("u", "d", picks, { ...env, PRECON_UPGRADE_ENABLED: "true" } as NodeJS.ProcessEnv, { v2 });
+    expect(v2).not.toHaveBeenCalled();
   });
 
   it("refuses an empty pool without reserving credits", async () => {
@@ -265,5 +278,19 @@ describe("beginGuided", () => {
     await b.run();
     expect(h.finish.mock.calls[0][1]).toMatchObject({ status: "failed" });
     warn.mockRestore();
+  });
+});
+
+describe("withoutRemoved", () => {
+  const chip = (id: string, label: string) => ({ id, hard: true, label, rule: { kind: "style" as const, text: label } });
+  it("drops the chips the player removed, by id or, for a fresh read's rephrasing, by the removed chip's label", () => {
+    const server = [chip("a", "No combos"), chip("b2", "More dragons"), chip("c", "Budget lands")];
+    const words = { read: { chips: [chip("a", "No combos"), chip("b", "more dragons ")] }, removed: ["b", "a"] };
+    expect(withoutRemoved(server, words).map((c) => c.id)).toEqual(["c"]);
+  });
+  it("takes only removals from the client: a bad shape removes nothing and adds nothing", () => {
+    const server = [chip("a", "No combos")];
+    expect(withoutRemoved(server, null)).toEqual(server);
+    expect(withoutRemoved(server, { read: { chips: [chip("z", "Extra")] }, removed: [7] })).toEqual(server);
   });
 });

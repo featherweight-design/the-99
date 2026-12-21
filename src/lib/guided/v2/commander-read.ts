@@ -131,7 +131,8 @@ export function readShortfalls(read: CommanderRead | null, nonland: readonly { t
 export function readBlock(read: CommanderRead | null): string {
   const wins = read?.wins ?? [];
   if (!read || (read.themes.length === 0 && read.notes.length === 0 && wins.length === 0)) return "";
-  const themes = read.themes.map((t) => `- ${t.label}: about ${t.target} cards${t.cardWord ? ` (type line says ${t.cardWord})` : ""}. ${t.why}`);
+  // A theme with no count is one the player added on the Strategy step: the read never weighed it, so no number is asked for.
+  const themes = read.themes.map((t) => `- ${t.label}: ${t.target > 0 ? `about ${t.target} cards` : "a real share of the deck"}${t.cardWord ? ` (type line says ${t.cardWord})` : ""}. ${t.why}`);
   const notes = read.notes.map((n) => `- ${n}`);
   const asks = `WHAT THE COMMANDER'S TEXT ASKS FOR (read before the draft; carry every theme listed)\n${[...themes, ...notes].join("\n")}`;
   if (wins.length === 0) return asks;

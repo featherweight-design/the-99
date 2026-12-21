@@ -47,6 +47,15 @@ export async function loadGuidedDeck(userId: string, deckId: string): Promise<Gu
   return { deckName: heads.map((h) => h.name).join(" + "), commanderIds, lines };
 }
 
+/** The commanders' own rows, for the commander read before the deck exists. Commander-legal catalog cards only. */
+export async function loadCommanderHeads(commanderIds: readonly string[]): Promise<{ oracleId: string; name: string; manaCost: string | null; typeLine: string; oracleText: string | null }[]> {
+  if (commanderIds.length === 0) return [];
+  const rows = await db.select({ oracleId: cards.oracleId, name: cards.name, manaCost: cards.manaCost, typeLine: cards.typeLine, oracleText: cards.oracleText, legal: cards.commanderLegal })
+    .from(cards).where(inArray(cards.oracleId, [...commanderIds]));
+  // In the order asked: the lead commander first, as the deck lists it.
+  return commanderIds.flatMap((id) => rows.filter((r) => r.oracleId === id && r.legal).map(({ legal: _l, ...r }) => r));
+}
+
 export type GuidedStrategy = Strategy & { backing: { oracleId: string; name: string }[] };
 
 /**

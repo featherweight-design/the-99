@@ -2185,6 +2185,13 @@
       "when": 1797824203673,
       "tag": "0314_admin_push",
       "breakpoints": true
+    },
+    {
+      "idx": 315,
+      "version": "7",
+      "when": 1797828134157,
+      "tag": "0315_guided_v2_wiring",
+      "breakpoints": true
     }
   ]
 }
