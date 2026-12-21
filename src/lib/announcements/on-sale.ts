@@ -17,6 +17,8 @@ export type OnSale = {
   zone: string | null;
   /** When the pre-queue opens, a UTC instant; null when the post has none. */
   preQueueAt: string | null;
+  /** The post names an hour that was not read (its zone label contradicts the day's offset): never filled with `USUAL_SALE`. */
+  hourRejected?: true;
 };
 
 const ZONES: Record<string, string> = {
@@ -108,7 +110,7 @@ export function parseOnSale(bodyHtml: string, publishedAt: string): OnSale | nul
   if (!sale) return dateOnly;
   const c = clockOf(sale);
   const at = zonedInstant(day.y, day.mo, day.d, c.h, c.min, c.zone);
-  if (!abbreviationHolds(sale[4], at, c.zone)) return dateOnly;
+  if (!abbreviationHolds(sale[4], at, c.zone)) return { ...dateOnly, hourRejected: true };
   const queue = firstClock(text, PRE_QUEUE_TIME, false);
   const q = queue ? clockOf(queue) : null;
   const preQueueAt = q && queue && abbreviationHolds(queue[4], zonedInstant(day.y, day.mo, day.d, q.h, q.min, q.zone), q.zone)
@@ -124,10 +126,11 @@ export function parseOnSale(bodyHtml: string, publishedAt: string): OnSale | nul
  */
 export const USUAL_SALE = { h: 9, min: 0, queueH: 8, zone: "America/Los_Angeles" } as const;
 
-/** The sale with its hours filled in: a day with no hour takes `USUAL_SALE`, flagged `assumed`. A sale with its own hour, or none, is unchanged. */
+/** The sale with its hours filled in: a day with no hour takes `USUAL_SALE`, flagged `assumed`. A sale with its own hour, one whose stated hour was rejected (`hourRejected`), or none, is unchanged. */
 export function withUsualTime(sale: OnSale | null): (OnSale & { assumed: boolean }) | null {
   if (!sale) return null;
-  if (sale.at || !sale.date) return { ...sale, assumed: false };
+  // A post whose own hour was thrown out says an hour other than the usual: it gets none rather than one it contradicts.
+  if (sale.at || !sale.date || sale.hourRejected) return { ...sale, assumed: false };
   const [y, mo, d] = sale.date.split("-").map(Number);
   return {
     date: sale.date,

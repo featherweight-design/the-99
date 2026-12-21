@@ -76,7 +76,7 @@ describe("parseOnSale", () => {
 
   it("reads no time when an explicit PST disagrees with the day's real offset", () => {
     expect(parseOnSale(p("The drop arrives on August 12, 2026. The sale goes live at 9 a.m. PST."), "2026-07-30T17:00:00.000Z"))
-      .toEqual({ date: "2026-08-12", at: null, zone: null, preQueueAt: null });
+      .toEqual({ date: "2026-08-12", at: null, zone: null, preQueueAt: null, hourRejected: true });
     expect(parseOnSale(p("The drop arrives on November 9, 2026. The sale goes live at 9 a.m. PST."), POSTED)).toMatchObject({ at: "2026-11-09T17:00:00.000Z" });
   });
 
@@ -105,5 +105,10 @@ describe("withUsualTime (Hugh, 2026-12-21)", () => {
     const own = { date: "2026-12-03", at: "2026-12-03T18:30:00.000Z", zone: "America/New_York", preQueueAt: null };
     expect(withUsualTime(own)).toEqual({ ...own, assumed: false });
     expect(withUsualTime(null)).toBeNull();
+  });
+  it("assumes nothing for a post whose stated hour was rejected (EST in August)", () => {
+    const rejected = parseOnSale(p("The drop arrives on August 12, 2026. The sale goes live at 10 a.m. EST."), "2026-07-30T17:00:00.000Z");
+    expect(rejected).toMatchObject({ date: "2026-08-12", at: null, hourRejected: true });
+    expect(withUsualTime(rejected)).toMatchObject({ at: null, preQueueAt: null, assumed: false });
   });
 });
