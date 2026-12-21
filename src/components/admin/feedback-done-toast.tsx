@@ -21,13 +21,14 @@ export function FeedbackDoneToast({ toast, onUndo, onDone }: { toast: TriageToas
   const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
-  const [phase, setPhase] = useState<"shown" | "undoing" | "undone">("shown");
+  const [phase, setPhase] = useState<"shown" | "undoing" | "undone" | "failed">("shown");
   useToastClock(ref, !hover && !focus && phase !== "undoing", onDone);
 
   async function undo() {
-    if (phase !== "shown") return;
+    if (phase !== "shown" && phase !== "failed") return;
     setPhase("undoing");
-    setPhase((await onUndo(toast.id)) ? "undone" : "shown");
+    // A refused Undo says so in the toast and keeps Undo to try again (W4: the row is off the page).
+    setPhase((await onUndo(toast.id)) ? "undone" : "failed");
   }
 
   const title =
@@ -35,6 +36,8 @@ export function FeedbackDoneToast({ toast, onUndo, onDone }: { toast: TriageToas
       ? t.refused
       : toast.kind === "reopened" || phase === "undone"
         ? t.undone
+        : phase === "failed"
+          ? t.undoRefused
         : toast.name
           ? t.done(toast.name)
           : t.doneSignedOut;
@@ -42,7 +45,7 @@ export function FeedbackDoneToast({ toast, onUndo, onDone }: { toast: TriageToas
     <ToastFrame
       onDismiss={onDone}
       frameRef={ref}
-      role={toast.kind === "refused" ? "alert" : "status"}
+      role={toast.kind === "refused" || phase === "failed" ? "alert" : "status"}
       placement="center"
       kind={`feedback-${toast.kind}`}
       onHold={(k, on) => (k === "hover" ? setHover : setFocus)(on)}

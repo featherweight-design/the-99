@@ -353,6 +353,17 @@ describe("FeedbackList", () => {
       }
     });
 
+    it("says a refused Undo in the toast and keeps Undo to try again", async () => {
+      reopen.mockResolvedValueOnce({ ok: false });
+      view(READ([problem()]));
+      await act(async () => fireEvent.click(within(rowOf(ID(1))).getByRole("button", { name: t.markDone })));
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: t.toast.undo })));
+      expect(screen.getByRole("alert")).toHaveTextContent(t.toast.undoRefused);
+      expect(rowOf(ID(1))).toBeNull();
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: t.toast.undo })));
+      expect(rowOf(ID(1))).not.toBeNull();
+    });
+
     it("says nothing is open when every row is done", () => {
       view(READ([], { counts: { all: 0, problem: 0, check_in: 0, done: 4 }, fresh: 0, avg: null }));
       expect(screen.getByText(t.emptyOpen)).toBeInTheDocument();

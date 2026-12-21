@@ -262,7 +262,8 @@ export function FeedbackList({
   const [more, setMore] = useState<FeedbackRow[]>([]);
   const [hasMore, setHasMore] = useState(read.hasMore);
   const [moreFailed, setMoreFailed] = useState(false);
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  // Rows this page opened, each with the read it was opened against (as `moved` below).
+  const [opened, setOpened] = useState<ReadonlyMap<string, FeedbackRead>>(new Map());
   const [loading, startLoading] = useTransition();
   const [previewing, setPreviewing] = useState(false);
   // Ids an open is in flight for, so a press on the dot (which bubbles to the row) sends one write.
@@ -288,19 +289,20 @@ export function FeedbackList({
     return Math.max(0, read.counts[key] + n);
   };
   const unreadOf = (r: FeedbackRow) => r.unread && !opened.has(r.id);
-  // The count falls by one per row this page opened; rows the server already counted read are never subtracted.
-  const fresh = Math.max(0, read.fresh - held.filter((r) => r.unread && (opened.has(r.id) || (filter !== "done" && moved.get(r.id) === read))).length);
+  // The count falls by one per row this page opened or marked done against the read still drawn; a refreshed read already
+  // counts those rows read, so a stale Load more copy is never subtracted twice.
+  const fresh = Math.max(0, read.fresh - held.filter((r) => r.unread && (opened.get(r.id) === read || (filter !== "done" && moved.get(r.id) === read))).length);
   const { avg } = summaryOf(fresh, read.avg);
   const summary = avg === null ? copy.summaryNoAverage(fresh) : copy.summary(fresh, avg.toFixed(1));
 
   const open = (id: string) => {
     if (sent.current.has(id)) return;
     sent.current.add(id);
-    setOpened((prev) => new Set(prev).add(id));
+    setOpened((prev) => new Map(prev).set(id, read));
     const revert = () => {
       sent.current.delete(id);
       setOpened((prev) => {
-        const next = new Set(prev);
+        const next = new Map(prev);
         next.delete(id);
         return next;
       });
@@ -360,7 +362,7 @@ export function FeedbackList({
       let res: Awaited<ReturnType<typeof loadMore>>;
       try {
         // A row moved out of this list on the server no longer counts toward the window's offset.
-        res = await loadMore(filter, held.length - gone.length, account?.id ?? null);
+        res = await loadMore(filter, rows.length, account?.id ?? null);
       } catch (e) {
         captureClientError("admin.feedback-more", e);
         res = { ok: false };

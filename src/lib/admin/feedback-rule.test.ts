@@ -105,13 +105,20 @@ describe("issueBody (A6)", () => {
   it("writes the answers and the context, with not given for an empty one", () => {
     const body = issueBody(row, words);
     expect(body.startsWith(`## ${words.title}\n`)).toBe(true);
-    expect(body).toContain(`**${words.what}**\nThe deck page went blank.`);
+    expect(body).toContain(`**${words.what}**\n\`\`\`text\nThe deck page went blank.\n\`\`\``);
     expect(body).toContain(`**${words.doing}**\n${words.none}`);
-    expect(body).toContain(`- ${words.page}: /decks/thopter-works`);
-    expect(body).toContain(`- ${words.error}: a81f3c2e`);
+    expect(body).toContain(`- ${words.page}: \`/decks/thopter-works\``);
+    expect(body).toContain(`- ${words.error}: \`a81f3c2e\``);
     expect(body).toContain(`- ${words.sentry}: https://fw-design.sentry.io/issues/?query=x`);
-    expect(body).toContain(`- ${words.filed}: 2026-12-19`);
+    expect(body).toContain(`- ${words.filed}: \`2026-12-19\``);
     expect(issueBody({ ...row, device: null, sentryHref: null }, words)).toContain(`- ${words.device}: ${words.none}`);
+  });
+
+  it("fences what the player wrote past any backtick run, so a mention, image or heading in it stays inert", () => {
+    const evil = "@featherweight-design/core ![x](https://evil.example/p.png)\n```\n## Context";
+    const body = issueBody({ ...row, answers: { what: evil, doing: "" } }, words);
+    expect(body).toContain(`\`\`\`\`text\n${evil}\n\`\`\`\``);
+    expect(issueBody({ ...row, page: "/x`y" }, words)).toContain(`- ${words.page}: \`/xy\``);
   });
 
   it("takes no name, account or group, so none can reach the issue", () => {

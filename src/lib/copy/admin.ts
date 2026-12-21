@@ -76,6 +76,7 @@ export const feedbackAdminCopy = {
       undone: "Back in Open.",
       reopened: "Back in Open.",
       refused: "Couldn’t save that. The row is back as it was.",
+      undoRefused: "Couldn’t undo. It’s still in Done.",
     },
     accountLine: (name: string) => `Only ${name}’s feedback.`,
     accountLineUnnamed: "Only this account’s feedback.",
