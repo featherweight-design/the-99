@@ -80,6 +80,6 @@ export async function undoPullInTx(tx: Tx, p: {
   }
   await undoPullRelease(tx, key);
   // The source's list changed back, so it reads as edited.
-  await touchDeck(tx, p.sourceDeckId);
+  await touchDeck(tx, p.sourceDeckId, { whileBuilding: "allow" });
   return { ok: true };
 }

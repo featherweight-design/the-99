@@ -43,7 +43,7 @@
 
 import { and, eq, sql } from "drizzle-orm";
 import type { db } from "../../db";
-import { deckProfiles, decks } from "../../db/schema";
+import { deckProfiles, decks, guidedBuilds } from "../../db/schema";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -71,7 +71,8 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
  * deck against the signed-in player through `requireDeck`; re-checking here
  * would be a second authorisation path that could disagree with the first.
  */
-export async function touchDeck(tx: Tx, deckId: string): Promise<void> {
+export async function touchDeck(tx: Tx, deckId: string, opts?: { whileBuilding?: "allow" }): Promise<void> {
+  if (opts?.whileBuilding !== "allow") await refuseWhileBuilding(tx, deckId);
   await tx.update(decks).set({ lastEditedAt: sql`clock_timestamp()` })
     .where(eq(decks.id, deckId));
   // AND THE ANALYSIS GOES STALE, in the same transaction. Every list edit comes through here, so
@@ -81,4 +82,31 @@ export async function touchDeck(tx: Tx, deckId: string): Promise<void> {
   // a rename changes no card the analysis read.
   await tx.update(deckProfiles).set({ dirty: true })
     .where(and(eq(deckProfiles.deckId, deckId), eq(deckProfiles.dirty, false)));
+}
+
+/**
+ * A deck edit made while a drafted guided build (`guided_builds.kind = 'draft'`) is still pending on that deck. The player waits on
+ * the build's page until it lands (Hugh, 2026-12-21: "keep the users on the loading page until everything is complete"), so no
+ * screen offers an edit then; this is the server's floor under that page, for a second tab or a stale one.
+ */
+export class DeckBuildingError extends Error {
+  constructor() {
+    super("This deck is still being built.");
+    this.name = "DeckBuildingError";
+  }
+}
+
+/**
+ * Throws `DeckBuildingError` when a drafted guided build is pending on the deck, which rolls back the caller's transaction and with
+ * it the edit this stamp describes. Every list edit stamps through `touchDeck`, so this is the one guard for all of them.
+ *
+ * The build's own landing is not refused: `finishGuided` marks the row done before it applies the draft, in the same transaction.
+ * A swaps run (v1) is not refused: its swaps land around the player's edits. A pull from another deck passes `whileBuilding:
+ * "allow"`: it is asked from the other deck, and the draft's landing keeps a pulled card out (`guided/draft.ts`).
+ */
+export async function refuseWhileBuilding(tx: Tx, deckId: string): Promise<void> {
+  const [row] = await tx.select({ id: guidedBuilds.id }).from(guidedBuilds)
+    .where(and(eq(guidedBuilds.deckId, deckId), eq(guidedBuilds.status, "pending"), eq(guidedBuilds.kind, "draft")))
+    .limit(1);
+  if (row) throw new DeckBuildingError();
 }

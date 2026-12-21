@@ -9,8 +9,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../db", () => ({ db: {} }));
 
 import { PgDialect } from "drizzle-orm/pg-core";
-import { deckProfiles, decks } from "../../db/schema";
-import { touchDeck } from "./touch";
+import { deckProfiles, decks, guidedBuilds } from "../../db/schema";
+import { DeckBuildingError, touchDeck } from "./touch";
 
 const dialect = new PgDialect();
 
@@ -18,9 +18,20 @@ describe("touchDeck", () => {
   // Rendered through Drizzle's own dialect rather than matched as a string on a
   // fake: the point is what Postgres receives. Every update is recorded by the
   // table it names, so the stamp and the analysis's `dirty` are read apart.
-  const emitted = () => {
+  const emitted = (pending: { id: string }[] = []) => {
     const writes: { table: unknown; values: Record<string, unknown>; where: unknown }[] = [];
+    const reads: { table: unknown; where: unknown }[] = [];
     const tx = {
+      select: () => ({
+        from: (table: unknown) => ({
+          where: (where: unknown) => ({
+            limit: async () => {
+              reads.push({ table, where });
+              return pending;
+            },
+          }),
+        }),
+      }),
       update: (table: unknown) => ({
         set: (values: Record<string, unknown>) => ({
           where: async (where: unknown) => {
@@ -30,7 +41,7 @@ describe("touchDeck", () => {
       }),
     };
     const on = (table: unknown) => writes.find((w) => w.table === table) ?? null;
-    return { tx, read: () => on(decks), profile: () => on(deckProfiles), writes };
+    return { tx, read: () => on(decks), profile: () => on(deckProfiles), writes, reads };
   };
 
   it("writes last_edited_at on decks, and no other column there", async () => {
@@ -87,5 +98,31 @@ describe("touchDeck", () => {
     expect(rendered.sql).toContain('"deck_profiles"."deck_id" = $1');
     expect(rendered.sql).toContain('"deck_profiles"."dirty" = $2');
     expect(rendered.params).toEqual(["deck-7", false]);
+  });
+
+  // Hugh, 2026-12-21: no editing the deck while a drafted guided build runs. The edit's transaction is rolled back by the throw.
+  it("refuses an edit while a drafted guided build is pending on the deck, before writing anything", async () => {
+    const { tx, writes, reads } = emitted([{ id: "run" }]);
+    await expect(touchDeck(tx as never, "deck-1")).rejects.toBeInstanceOf(DeckBuildingError);
+    expect(writes).toEqual([]);
+    expect(reads.map((r) => r.table)).toEqual([guidedBuilds]);
+    const where = dialect.sqlToQuery(reads[0].where as never);
+    expect(where.sql).toContain('"guided_builds"."status" = $');
+    expect(where.sql).toContain('"guided_builds"."kind" = $');
+    expect(where.params).toEqual(["deck-1", "pending", "draft"]);
+  });
+
+  it("stamps as before when no drafted build is pending", async () => {
+    const { tx, read, reads } = emitted([]);
+    await touchDeck(tx as never, "deck-1");
+    expect(reads).toHaveLength(1);
+    expect(read()).not.toBeNull();
+  });
+
+  it("lets a pull from another deck through without asking", async () => {
+    const { tx, read, reads } = emitted([{ id: "run" }]);
+    await touchDeck(tx as never, "deck-1", { whileBuilding: "allow" });
+    expect(reads).toEqual([]);
+    expect(read()).not.toBeNull();
   });
 });
