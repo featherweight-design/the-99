@@ -121,12 +121,12 @@ export const writtenForYouCopy = {
     { id: 'look-deeper', name: 'Proposed cuts', where: 'A deck’s Tuning tab', what: 'Names the cards to cut, not just where the deck runs long.', cost: '1 credit per run', short: 'per run', tour: '1 per run', tourCost: '1 credit per run' },
     { id: 'help-me-choose', name: 'Help me choose, with “Anything else?”', where: 'New deck', what: 'Reads what you type and ranks commanders against it.', cost: '1 credit per search', short: 'per search', tour: '1 per run', tourCost: '1 credit per run' },
     { id: 'find-a-deck-read', name: 'Which deck needs it most?', where: 'A card in no deck', what: 'Takes a card through each deck’s plan and names the ones it really helps.', cost: '1 credit per read', short: 'per read', tour: '1 per run', tourCost: '1 credit per run' },
-    // A 2-credit tool, like the Guided build below: the number leads its pill, as the Suggested changes v2 row's `1 or 2 per run`
+    // A 2-credit tool (the Guided build below is 3): the number leads its pill, as the Suggested changes v2 row's `1 or 2 per run`
     // does; the five 1-credit pills stay bare. Listed while the reader's PRECON_UPGRADE_ENABLED is on (`writtenForYou`). Run 12 to 18
     // swaps (`MIN_SWAPS`, `MAX_SWAPS`), flat 2 credits (`UPGRADE_UNITS`).
     { id: 'upgrade', name: 'Upgrade this precon', where: 'A precon’s page', what: 'Swaps 12 to 18 of a precon’s cards toward the strategy you pick.', cost: '2 credits per run', short: '2 per run', tour: '2 per run', tourCost: '2 credits per run' },
     // About refresh R2, G7 (Hugh 2026-12-20): the Guided build on New deck's build choice, flat 3 credits since guided v2 (`GUIDED_V2_UNITS`). It rides
-    // Upgrade's switch, so it is listed with it, last. Its words follow the choice row's line (`guidedBuildCopy.choice.guided.line`): a run can add cards you don't own.
+    // Upgrade's switch, so it is listed with it, last. Its words describe the v2 draft (the choice row's v2 line); this copy ships with the v2 launch, so it never states v1's price.
     { id: 'guided', name: 'Guided build', where: 'New deck, or a commander’s page', what: 'Drafts the whole 99 toward the themes you pick, then checks it against your bracket and budget.', cost: '3 credits per build', short: '3 per build', tour: '3 per build', tourCost: '3 credits per build' },
   ],
   /** The `suggested` row's words for Suggested changes v2 (Hugh 2026-10-30; its switch retired 2026-12-21): v2 asks how many

@@ -17,6 +17,8 @@ import type { WelcomeFacts, WelcomeSheet } from "../../lib/payments/welcome-shee
 import { useCreditsModal, useLocalDay } from "../credits/credits-modal";
 import { useTarget } from "../discovery/targets-provider";
 import { HOME_HEADING_ID } from "../home/home-heading";
+import { GUIDED_V2_UNITS } from "../../lib/guided/constants";
+import { UPGRADE_UNITS } from "../../lib/precons/upgrade/constants";
 import { PendingReporter } from "../shell/pending-reporter";
 
 const c = welcomeCreditsCopy.strip;
@@ -66,6 +68,14 @@ function Mark({ n, warn, dim }: { n: number; warn: boolean; dim: boolean }) {
   );
 }
 
+/** Which spends the strip names (N2): a tool the sheet lists as runnable (its Try it is live, so not the locked shape) and one run of
+ *  it within what the lot has left. Guided is priced at v2's 3 (`GUIDED_V2_UNITS`), the price the copy states. */
+export function stripSpends(sheet: WelcomeSheet | null, left: number): { guided: boolean; upgrade: boolean } {
+  if (!sheet || sheet.shape === "locked") return { guided: false, upgrade: false };
+  const listed = (id: string) => [...sheet.lead, ...sheet.rows].some((r) => r.id === id && r.tryHref !== null);
+  return { guided: listed("guided") && left >= GUIDED_V2_UNITS, upgrade: listed("upgrade") && left >= UPGRADE_UNITS };
+}
+
 export function WelcomeStrip({
   facts,
   sheet,
@@ -108,6 +118,7 @@ export function WelcomeStrip({
   const margin =
     place === "first-run" ? `mx-[16px] sm:mx-[28px] ${afterAbout ? "mt-[8px] sm:mt-[10px]" : "mt-[14px] sm:mt-[18px]"}` : "";
 
+  const spends = stripSpends(sheet, facts.left);
   return (
     <section
       aria-label={welcomeCreditsCopy.region}
@@ -143,14 +154,15 @@ export function WelcomeStrip({
           )
         ) : sheet ? (
           <>
-          {/* N2 R2 (proposal): the spends we point at, each while the lot can pay for one (guided 3, Upgrade 2), then "more" opens Where they work. */}
-          {facts.left >= 3 && (
+          {/* N2 R2 (addendum-guided-wait): the spends we point at, each only while the sheet lists it as runnable (not locked) and the
+              lot can pay for one, then "more" opens Where they work. */}
+          {spends.guided && (
             <><Link href="/decks/new" data-welcome-guided className={LINK}>{c.tryGuided}<PendingReporter href="/decks/new" /></Link>{", "}</>
           )}
-          {facts.left >= 2 && (
+          {spends.upgrade && (
             <><Link href="/decks/precons" data-welcome-upgrade className={LINK}>{c.tryUpgrade}<PendingReporter href="/decks/precons" /></Link>{", "}</>
           )}
-          {facts.left >= 2 && c.andThen}
+          {(spends.guided || spends.upgrade) && c.andThen}
           <button
             ref={where}
             type="button"
@@ -160,7 +172,7 @@ export function WelcomeStrip({
             onClick={credits.press}
             className={`${LINK} cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit]`}
           >
-            {facts.left >= 2 ? c.more2 : c.where}
+            {spends.guided || spends.upgrade ? c.more2 : c.where}
           </button>
           </>
         ) : null}
