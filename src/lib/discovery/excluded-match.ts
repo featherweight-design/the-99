@@ -17,7 +17,7 @@ export type ExcludedMatch = {
       distance the row fell short by. Null for every other cause, which has no
       figure to carry. */
   pct: number | null;
-  /** The page a `hidden` match's **Open its page** opens: the slug the commander page resolves back
+  /** The page a `hidden` or `built` match's **Open its page** opens: the slug the commander page resolves back
       to this commander. Set by the action after classification, so absent from what `classifyMatches`
       returns, and null when no list holds a slug for it (the state then offers no page). */
   slug?: string | null;
@@ -37,8 +37,8 @@ export function classifyMatches(
   const out: ExcludedMatch[] = [];
   for (const row of rows) {
     const base = { oracleId: row.oracleId, name: row.name };
-    // Tier 1. Outermost: a built commander belongs to the other lane and is not
-    // a candidate here at all, whatever the sort would have made of it. It
+    // Tier 1. Outermost: a built commander is in neither lane and is not a
+    // candidate here at all, whatever the sort would have made of it. It
     // outranks a hide too: no list would draw it unhidden, so "you hid it" would
     // name a control that does not bring it back.
     if (opts.builtOracleIds.has(row.oracleId)) {

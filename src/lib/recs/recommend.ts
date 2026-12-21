@@ -181,7 +181,8 @@ export function byScoreThenOracleId(
  * collision group's suffixes depended on which of its members had decks. Those
  * sets are all condemned by `SCORE_WRITER_CURRENT`, so every slug is recomputed
  * once — and inside a collision group a link made before that recompute can now
- * name a different member, or a built one, which has no page and 404s.
+ * name a different member, or a built one (which opens unranked through the
+ * built set, `loadBuiltSlugRows`).
  *
  * MEASURED, because the size of that is the whole question: on the production
  * catalog there are ZERO commander-legal names carried by more than one oracle

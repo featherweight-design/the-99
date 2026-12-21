@@ -8,8 +8,9 @@ const copy = planeCopy.excluded;
  * One report for a search whose matches are not all on screen (§2b, §2c).
  *
  * ONE control is named. A row can be excluded by three at once, and naming all
- * three turns a one-tap fix into a diagnosis, so the outermost wins: built, then
- * the pips or the mode, then the sort's floor. The player's own hide is reported
+ * three turns a one-tap fix into a diagnosis, so the outermost wins: built (whose
+ * CTA opens the commander's page: no list draws it), then the pips or the mode,
+ * then the sort's floor. The player's own hide is reported
  * only when it is the one cause left: its CTA opens a commander's page and puts
  * nothing back on the list, so while a pip, the mode or the floor holds another
  * match back, that correction is the one offered, and once it is taken the hide
@@ -31,9 +32,13 @@ export type ExcludedReport = {
   /** `1 match, 0 shown`, printed beside the CTA when the list is empty so the
       offer is not a guess. Null above a live list, where the rows are the count. */
   aside: string | null;
-  /** The commander page the `hidden` cause's CTA opens. Null for every other cause, and for a hidden
-      match no list holds a slug for: the surface then draws no CTA rather than a link that 404s. */
+  /** The commander page the `hidden` and `built` causes' CTA opens. Null for every other cause, and for
+      a match no list holds a slug for: the surface then draws no CTA rather than a link that 404s. */
   slug: string | null;
+  /** Every `built` or `hidden` match of the report's cause that a page opens for, by name, so a held
+      state naming several offers one press per commander rather than one press for the first (Hugh,
+      2026-12-21). Empty for every other cause. */
+  pages: { name: string; slug: string }[];
 };
 
 /** A match the CLIENT removed: it is in the payload, so the colour answer needs
@@ -78,19 +83,34 @@ export function resolveExcludedReport(input: {
     total > 1 ? planeCopy.search.heldMany(rows, control) : one;
 
   const built = server.filter((m) => m.cause === "built");
+  // A built commander is in neither list, so no control here brings it back: like a hide, the state says
+  // why in its own heading and its CTA opens the commander's page (Hugh, 2026-12-21). It outranks every
+  // other cause, as before: the one correction that would show it is no correction at all.
   if (built.length > 0) {
+    const first = built[0];
     return {
       cause: "built",
-      name: held || built.length > 1 ? null : built[0].name,
-      heading: heading(built[0].name),
+      name: held || built.length > 1 ? null : first.name,
+      // Every match built: the heading says so. Built beside other causes: the shared count heading, and
+      // the body counts the built ones, as it did before.
+      heading: held
+        ? total === 1
+          ? copy.heldBuiltHeading(first.name)
+          : built.length === total
+            ? copy.heldBuiltHeadingMany(total)
+            : planeCopy.search.heldHeadingMany(total)
+        : null,
       body: held
-        ? heldBody(built.length, copy.control.scope, copy.heldScope)
+        ? total === 1
+          ? copy.heldBuilt
+          : built.length === total
+            ? copy.heldBuiltMany
+            : planeCopy.search.heldMany(built.length, copy.control.scope)
         : built.length === 1
-          ? copy.scopeAlso(built[0].name)
-          : more(built.length, copy.control.scope),
-      cta: copy.scopeCta,
+          ? copy.builtAlso(first.name)
+          : copy.builtMore(built.length),
       aside,
-      slug: null,
+      ...pageOffer(built),
     };
   }
 
@@ -114,11 +134,8 @@ export function resolveExcludedReport(input: {
         : hidden.length === 1
           ? copy.hiddenAlso(first.name)
           : copy.hiddenMore(hidden.length),
-      // One page per report: with several hidden, the first by name, and the CTA names it, since
-      // "its page" would not say whose.
-      cta: hidden.length === 1 ? copy.hiddenCta : copy.hiddenCtaNamed(first.name),
       aside,
-      slug: first.slug ?? null,
+      ...pageOffer(hidden),
     };
   }
 
@@ -154,6 +171,7 @@ export function resolveExcludedReport(input: {
       cta: tier2.mode ? copy.joinCta : copy.colorsCta,
       aside,
       slug: null,
+      pages: [],
     };
   }
 
@@ -172,6 +190,7 @@ export function resolveExcludedReport(input: {
       cta: copy.floorCta,
       aside,
       slug: null,
+      pages: [],
     };
   }
 
@@ -191,5 +210,27 @@ export function resolveExcludedReport(input: {
     cta: copy.floorCta,
     aside,
     slug: null,
+    pages: [],
   };
+}
+
+/**
+ * The page presses for built or hidden matches, read off the matches that HAVE a page: one per page
+ * (`pages`, R2 C2/C4), and for a single page its press and the aside's link (`slug`, `cta`). The CTA
+ * says "its page" only when that page is the one match counted; otherwise it names whose page it is,
+ * so a press never reads one commander's name and opens another's.
+ */
+function pageOffer(matches: ExcludedMatch[]): Pick<ExcludedReport, "cta" | "slug" | "pages"> {
+  const pages = pagesOf(matches);
+  const first = pages[0];
+  return {
+    cta: first && matches.length > 1 ? copy.hiddenCtaNamed(first.name) : copy.hiddenCta,
+    slug: first?.slug ?? null,
+    pages,
+  };
+}
+
+/** The matches a page opens for, in the server's order (by name), each with its slug. */
+function pagesOf(matches: ExcludedMatch[]): { name: string; slug: string }[] {
+  return matches.flatMap((m) => (m.slug ? [{ name: m.name, slug: m.slug }] : []));
 }

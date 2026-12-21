@@ -22,6 +22,7 @@ export function ZeroState({
   primary,
   secondary,
   mark,
+  foot,
 }: {
   heading: string;
   body: ReactNode;
@@ -29,6 +30,8 @@ export function ZeroState({
   secondary?: ReactNode;
   /** In place of the diamond rule, for a list that is empty rather than filtered to nothing (Collection › History). */
   mark?: ReactNode;
+  /** A quiet line under the presses, at every width (a held state's `1 match, 0 shown`). */
+  foot?: ReactNode;
 }) {
   return (
     // `flex-1` + centred: the state grows into whatever the viewport left after
@@ -48,6 +51,7 @@ export function ZeroState({
           {secondary}
         </div>
       ) : null}
+      {foot}
     </div>
   );
 }

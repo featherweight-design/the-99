@@ -124,6 +124,15 @@ describe("the commander page in free mode", () => {
     // No free pool: the canonical score.
     expect(m.scoreOneCommander.mock.calls[0][3]).toBeUndefined();
   });
+
+  // A built commander is in no list, in either mode, so it draws the canonical mode too (Hugh, 2026-12-21).
+  it("draws a built commander requested in free mode canonically", async () => {
+    m.resolveCommanderSlug.mockResolvedValue({ ...shown, rank: null, hidden: false, built: true });
+    await expect(open("free")).rejects.toThrow("NOT_FOUND");
+    expect(m.rankFree).not.toHaveBeenCalled();
+    expect(m.loadFreePool).not.toHaveBeenCalled();
+    expect(m.scoreOneCommander.mock.calls[0][3]).toBeUndefined();
+  });
 });
 
 describe("the commander page's store", () => {

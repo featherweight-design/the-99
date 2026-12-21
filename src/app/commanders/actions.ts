@@ -5,6 +5,7 @@ import { requireUserId } from "../../lib/auth";
 import { isAvail, writeCommandersAvail } from "../../lib/commanders/avail-pref";
 import { revalidateUserLists } from "../../lib/cache/user-lists";
 import { loadBuiltCommanderIds } from "../../lib/decks/built";
+import { loadBuiltNameMatches, loadBuiltSlugs } from "../../lib/commanders/built-matches";
 import { loadNameMatches } from "../../lib/discovery/candidates";
 import { classifyMatches, type ExcludedMatch } from "../../lib/discovery/excluded-match";
 import { loadDiscoveryPool } from "../../lib/discovery/list";
@@ -88,7 +89,7 @@ export async function findExcludedMatches(
     : [];
   // Past the cap ownership is unknown, so no hide is claimed: the other causes still answer.
   const owned = ownedHidden === null ? null : new Set(ownedHidden.map((m) => m.oracleId));
-  return withHiddenSlugs(
+  return withPageSlugs(
     userId,
     classified.filter((m) => !(m.cause === "hidden" && (owned === null || owned.has(m.oracleId)))),
     collectionIds,
@@ -98,46 +99,66 @@ export async function findExcludedMatches(
 /**
  * For you's half of the same question, asked only when its search matched nothing it holds.
  *
- * For you's other exclusions (the pips, the mode, `Build from`) narrow rows the client already holds,
- * and a built commander is a different lane's, so a player's hide is the one thing that can take a match
- * out of this list where the client cannot see it. The answer is the same shape Discover's is, so the
- * same report draws it; every match in it is `hidden`.
+ * For you's other exclusions (the pips, the mode, `Build from`) narrow rows the client already holds, so
+ * two things can take a match out of this list where the client cannot see it: a deck the player has
+ * built around it, and the player's own hide. Built is the outer cause, as `classifyMatches` ranks it,
+ * and the two reads cannot overlap (`loadOwnedHiddenNameMatches` reads unbuilt rows only). The answer is
+ * the shape Discover's is, so the same report draws it.
  *
- * One request per settled query, as `findExcludedMatches`; null past the cap, read the same way.
+ * One request per settled query, as `findExcludedMatches`; null past either cap, read the same way.
  */
 export async function findOwnedExcludedMatches(query: string): Promise<ExcludedMatch[] | null> {
   const userId = await requireUserId();
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];
 
-  // Only this list's own hides: owned, legal and unbuilt (`loadOwnedHiddenNameMatches`). A commander
-  // hidden on Discover is not one unhiding would put here, so it is not reported as held.
-  const hidden = await loadOwnedHiddenNameMatches(userId, trimmed);
-  if (hidden === null) return null;
-  // Nothing hidden is named that: no slug to look for.
-  if (hidden.length === 0) return [];
+  // Only this list's own population: owned and built (an unowned built commander is Discover's to
+  // report), and owned, legal and unbuilt hides (`loadOwnedHiddenNameMatches`). A commander hidden on
+  // Discover is not one unhiding would put here, so it is not reported as held.
+  const [built, hidden] = await Promise.all([
+    loadBuiltNameMatches(userId, trimmed, { ownedOnly: true }),
+    loadOwnedHiddenNameMatches(userId, trimmed),
+  ]);
+  if (built === null || hidden === null) return null;
+  // Nothing held is named that: no slug to look for.
+  if (built.length === 0 && hidden.length === 0) return [];
 
   // Every match is owned, so the matched ids stand in for the collection: a slug comes from the
   // persisted scores alone, and the discovery population (unowned only) is never read for it.
-  return withHiddenSlugs(
+  return withPageSlugs(
     userId,
-    hidden.map((m) => ({ ...m, cause: "hidden" as const, pct: null })),
+    [
+      ...built.map((m) => ({ ...m, cause: "built" as const, pct: null })),
+      ...hidden.map((m) => ({ ...m, cause: "hidden" as const, pct: null })),
+    ],
     hidden.map((m) => m.oracleId),
   );
 }
 
-/** Each `hidden` match given the slug its page opens at (`loadHiddenSlugs`), or null where no list
-    holds one. Matches of any other cause pass through as they are, and with no hidden match there is
-    no read at all. */
-async function withHiddenSlugs(
+/** Each `hidden` and `built` match given the slug its page opens at (`loadHiddenSlugs`,
+    `loadBuiltSlugs`), or null where no list holds one. Matches of any other cause pass through as
+    they are, and with neither cause there is no read at all. */
+async function withPageSlugs(
   userId: string,
   matches: ExcludedMatch[],
   collectionIds: string[],
 ): Promise<ExcludedMatch[]> {
-  const ids = matches.filter((m) => m.cause === "hidden").map((m) => m.oracleId);
-  if (ids.length === 0) return matches;
-  const slugs = await loadHiddenSlugs(userId, ids, collectionIds, await requestFlags(userId));
-  return matches.map((m) => (m.cause === "hidden" ? { ...m, slug: slugs.get(m.oracleId) ?? null } : m));
+  const hiddenIds = matches.filter((m) => m.cause === "hidden").map((m) => m.oracleId);
+  const builtIds = matches.filter((m) => m.cause === "built").map((m) => m.oracleId);
+  if (hiddenIds.length === 0 && builtIds.length === 0) return matches;
+  const [hiddenSlugs, builtSlugs] = await Promise.all([
+    hiddenIds.length > 0
+      ? requestFlags(userId).then((env) => loadHiddenSlugs(userId, hiddenIds, collectionIds, env))
+      : new Map<string, string>(),
+    loadBuiltSlugs(userId, builtIds),
+  ]);
+  return matches.map((m) =>
+    m.cause === "hidden"
+      ? { ...m, slug: hiddenSlugs.get(m.oracleId) ?? null }
+      : m.cause === "built"
+        ? { ...m, slug: builtSlugs.get(m.oracleId) ?? null }
+        : m,
+  );
 }
 
 /**

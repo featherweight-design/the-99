@@ -170,7 +170,12 @@ export const planeCopy = {
       `It matches, but Exactly ${identity(
         filtered,
       )} excludes it: its identity is ${identity(own)}.`,
-    heldScope: "It matches, but you have already built a deck around it.",
+    // A commander the player has built a deck around is in neither list (Hugh, 2026-12-21), so the
+    // held state says so in its heading, as the hide does, and its CTA opens the commander's page.
+    heldBuiltHeading: (name: string) => `${name} is here. You built a deck around it`,
+    heldBuilt: "It matches, but you have already built a deck around it, so it stays out of your lists.",
+    heldBuiltHeadingMany: (matches: number) => `${n(matches)} matches are here. You built decks around them`,
+    heldBuiltMany: "They match, but you have already built decks around them, so they stay out of your lists.",
     // The player's own hide (hide-commander handoff §4). The heading names the commander, as
     // `search.heldHeading` does; a hidden commander's page still opens, so the CTA is a link to it.
     heldHiddenHeading: (name: string) => `${name} is here. You hid it`,
@@ -185,15 +190,21 @@ export const planeCopy = {
     hiddenCta: "Open its page",
     /** With several hidden matches the CTA opens one of them, so it says which. */
     hiddenCtaNamed: (name: string) => `Open ${name}`,
+    /** Several built or hidden matches each get a press, up to `HELD_PAGES_SHOWN`; the rest are
+        counted, and narrowing the search is the way to them. */
+    pagesMore: (more: number) =>
+      more === 1 ? "1 more match. Keep typing to find it." : `${n(more)} more matches. Keep typing to narrow them down.`,
     heldFloor: (ownedPercent: number, floorPct: number) =>
       `It matches, but Something new only shows commanders you could build, and you own ${ownedPercent}% of the cards decks with it play, against the ${floorPct}% floor.`,
 
-    scope: (name: string) => `${name} matches, but you have already built a deck around it.`,
-    scopeAlso: (name: string) =>
-      `${name} also matches, but you have already built a deck around it.`,
-    // The destination is the other lane, so it is named the way that lane names
-    // itself. `Commanders I own` was the deleted scope control's option label.
-    scopeCta: "Switch to your commanders",
+    builtAlso: (name: string) =>
+      `${name} also matches, but you have already built a deck around it, so it stays out of your lists.`,
+    // A deck is the player's own doing, not a control, so the count says so rather than naming a
+    // control through `search.asideMore`, as `hiddenMore` does.
+    builtMore: (built: number) =>
+      built === 1
+        ? "1 more match already has a deck of yours."
+        : `${n(built)} more matches already have decks of yours.`,
 
     colors: (name: string, filtered: string[], own: string[]) =>
       `${name} matches, but the ${identity(
@@ -256,7 +267,7 @@ export const planeCopy = {
   // NO SCOPE CLAUSE, on purpose. Under the discovery scope EVERY built commander is excluded by
   // scope on every load, so the clause would render always — against the "absent when nothing was
   // excluded" rule — and it would report the plane's own definition as a loss. The subtitle
-  // already states the population. Scope still names itself in `excluded.scope` above, where the
+  // already states the population. A built commander still names itself in `excluded.heldBuilt` / `builtAlso` above, where the
   // player searched for a specific row and it went missing: different subject, different sentence.
   exclusion: {
     colors: (excluded: number, colors: string[]) =>

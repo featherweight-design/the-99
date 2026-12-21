@@ -32,14 +32,44 @@ describe("resolveExcludedReport", () => {
     expect(resolve()).toBeNull();
   });
 
-  it("names the scope over every other cause", () => {
+  it("names a built commander over every other cause, and opens its page", () => {
     const out = resolve({
-      server: [server({ cause: "built", pct: null }), server({ oracleId: "b" })],
+      server: [server({ cause: "built", pct: null, slug: "atraxa-praetors-voice" }), server({ oracleId: "b" })],
       colour: [colour()],
       colors: ["G"],
     });
     expect(out?.cause).toBe("built");
-    expect(out?.cta).toBe(planeCopy.excluded.scopeCta);
+    // No list draws a built commander, so the correction is its page, never another lane.
+    expect(out?.cta).toBe(planeCopy.excluded.hiddenCta);
+    expect(out?.slug).toBe("atraxa-praetors-voice");
+  });
+
+  it("offers no page for a built match no slug was found for", () => {
+    expect(resolve({ server: [server({ cause: "built", pct: null })] })?.slug).toBeNull();
+  });
+
+  it("names the first built commander's page when several are built", () => {
+    const out = resolve({
+      server: [
+        server({ cause: "built", pct: null, slug: "atraxa-praetors-voice" }),
+        server({ oracleId: "b", name: "Meren", cause: "built", pct: null, slug: "meren" }),
+      ],
+    });
+    expect(out?.body).toBe(planeCopy.excluded.builtMore(2));
+    expect(out?.cta).toBe(planeCopy.excluded.hiddenCtaNamed("Atraxa, Praetors' Voice"));
+  });
+
+  // The press and its link come from the same page: the first match with none never lends its name.
+  it("names the page it opens when the first built match has none", () => {
+    const out = resolve({
+      server: [
+        server({ cause: "built", pct: null }),
+        server({ oracleId: "b", name: "Meren", cause: "built", pct: null, slug: "meren" }),
+      ],
+    });
+    expect(out?.cta).toBe(planeCopy.excluded.hiddenCtaNamed("Meren"));
+    expect(out?.slug).toBe("meren");
+    expect(out?.pages).toEqual([{ name: "Meren", slug: "meren" }]);
   });
 
   it("names the mode only when the mode is the cause", () => {
@@ -84,11 +114,12 @@ describe("resolveExcludedReport", () => {
       server: [server({ cause: "built", pct: null })],
       listHasRows: false,
     });
-    expect(out?.heading).toBe(planeCopy.search.heldHeading("Atraxa, Praetors' Voice"));
+    // A deck is not a filter: the heading says what is holding it back.
+    expect(out?.heading).toBe(planeCopy.excluded.heldBuiltHeading("Atraxa, Praetors' Voice"));
     expect(out?.aside).toBe(planeCopy.search.heldAside(1));
     // The heading has already named it, so the body opens with "It".
     expect(out?.name).toBeNull();
-    expect(out?.body).toBe(planeCopy.excluded.heldScope);
+    expect(out?.body).toBe(planeCopy.excluded.heldBuilt);
   });
 
   // The singular held pair names a commander and then diagnoses it from that one row's
@@ -114,7 +145,37 @@ describe("resolveExcludedReport", () => {
     // Two matches, one of them the outermost cause: the aside counts both, the body only
     // the ones the named control would return.
     expect(out?.aside).toBe(planeCopy.search.heldAside(2));
+    expect(out?.heading).toBe(planeCopy.search.heldHeadingMany(2));
     expect(out?.body).toBe(planeCopy.search.heldMany(1, planeCopy.excluded.control.scope));
+  });
+
+  // One press per commander, never one press for the first of several (Hugh, 2026-12-21).
+  it("lists a page for every built match that has one", () => {
+    const out = resolve({
+      server: [
+        server({ cause: "built", pct: null, name: "Ghalta, Fixture Hunger", slug: "ghalta-primal-hunger" }),
+        server({ oracleId: "b", cause: "built", pct: null, name: "Ghalta, Stampede Tyrant", slug: "ghalta-stampede-tyrant" }),
+        server({ oracleId: "c", cause: "built", pct: null, name: "Ghalta, No Slug" }),
+      ],
+      listHasRows: false,
+    });
+    expect(out?.pages).toEqual([
+      { name: "Ghalta, Fixture Hunger", slug: "ghalta-primal-hunger" },
+      { name: "Ghalta, Stampede Tyrant", slug: "ghalta-stampede-tyrant" },
+    ]);
+  });
+
+  it("offers no pages for a cause no page answers", () => {
+    expect(resolve({ server: [server()] })?.pages).toEqual([]);
+  });
+
+  it("says every match is built when every one is", () => {
+    const out = resolve({
+      server: [server({ cause: "built", pct: null }), server({ oracleId: "b", name: "Meren", cause: "built", pct: null })],
+      listHasRows: false,
+    });
+    expect(out?.heading).toBe(planeCopy.excluded.heldBuiltHeadingMany(2));
+    expect(out?.body).toBe(planeCopy.excluded.heldBuiltMany);
   });
 
   describe("a hidden match", () => {

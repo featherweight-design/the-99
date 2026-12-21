@@ -41,8 +41,7 @@ import {
 // server action uses and the client has no business bundling.
 import type { ExcludedMatch } from "../../lib/discovery/excluded-match";
 import { resolveExcludedReport } from "../../lib/commanders/excluded-report";
-import { ZERO_PRIMARY, ZeroState } from "../ui/zero-state";
-import { PrimaryButton } from "../ui/button";
+import { ZERO_PRIMARY, ZERO_SECONDARY, ZeroState } from "../ui/zero-state";
 import { SearchPending } from "./discovery-empty";
 import { AllHiddenEmpty } from "./all-hidden-empty";
 import { HIDDEN_PATH } from "../../lib/commanders/place-paths";
@@ -50,7 +49,7 @@ import { CommandersList } from "./commanders-list";
 import { CommanderUndoRow } from "./commander-undo-row";
 import { useStandingHides } from "./use-standing-hides";
 import { COMMANDER_COUNTS_STALE_EVENT } from "./counts-event";
-import { ExcludedMatchAside } from "./excluded-match";
+import { ExcludedMatchAside, HeldPagePresses, heldFoot } from "./excluded-match";
 import { commanderDetailHref } from "./list-nav";
 import { FilterRack } from "./rack/filter-rack";
 import { GuidedBanner } from "./guided-banner";
@@ -710,10 +709,12 @@ export function CommandersView({
     window.addEventListener(COMMANDER_COUNTS_STALE_EVENT, bumpHides);
     return () => window.removeEventListener(COMMANDER_COUNTS_STALE_EVENT, bumpHides);
   }, []);
-  // Nothing on this list is hidden, by the payload and by this visit: no search can find a hidden
-  // match here, so none is asked about and none waits on an answer. `hiddenCount` counts the hidden
-  // rows among this ranking's own, which is the population the lookup reports.
-  const mayHoldHidden = hiddenCount > 0 || hidesSettled > 0;
+  // Whether a search here could name a held commander (hidden or built): with nothing hidden, by the
+  // payload and by this visit, and no deck yet (`firstRun`), none could, so nothing is asked and nothing
+  // waits on an answer. `hiddenCount` counts the hidden rows among this ranking's own; a deck built
+  // around an owned commander takes it out of this list too (Hugh, 2026-12-21), so a reader with a deck
+  // asks. The `hidden*` names below cover both causes.
+  const mayHoldHidden = hiddenCount > 0 || hidesSettled > 0 || !firstRun;
   const namesNothingHeld = useCallback(
     (q: string) => {
       if (!mayHoldHidden || q.length < 2) return false;
@@ -762,6 +763,9 @@ export function CommandersView({
         : null,
     [hiddenMatches, colors, filtered.length],
   );
+  // A held commander's page: the canonical mode for a built one (no list ranks it, in either mode), the
+  // list's own mode for a hidden one.
+  const heldHref = (slug: string) => commanderDetailHref(slug, hiddenReport?.cause === "built" ? "all" : avail);
   // The query names nothing here and the answer is not in yet: every sentence this surface could
   // draw is the one still being checked, so it holds the space instead (Discover's `SearchPending`).
   const hiddenPending =
@@ -895,27 +899,26 @@ export function CommandersView({
             the reader owns no commanders — and the list's own emptiness is the
             honest thing to show. */}
         {filtered.length === 0 && hiddenReport ? (
-          // The held state (READINESS Y4): the shared zero state, naming the hidden commander and
-          // opening its page, which still opens while it is hidden. The aside keeps its figures
-          // beside the button, inert, as Discover's does.
+          // The held state (READINESS Y4): the shared zero state, naming the hidden or built commander
+          // and opening its page, which still opens for both (a built one draws the canonical mode). The aside keeps its figures
+          // under the presses, inert, as Discover's does.
           <ZeroState
             heading={hiddenReport.heading ?? ""}
             body={hiddenReport.body}
             primary={
-              hiddenReport.slug ? (
-                <PrimaryButton
-                  href={commanderDetailHref(hiddenReport.slug, avail)}
-                  className={ZERO_PRIMARY}
-                >
-                  {hiddenReport.cta}
-                </PrimaryButton>
-              ) : undefined
+              // No page for any match: no press row at all, not an empty one.
+              hiddenReport.pages.length === 0 ? undefined : (
+                <HeldPagePresses
+                  report={hiddenReport}
+                  hrefFor={heldHref}
+                  primaryClass={ZERO_PRIMARY}
+                  secondaryClass={ZERO_SECONDARY}
+                />
+              )
             }
-            secondary={
-              hiddenReport.aside ? (
-                <span className="self-center font-mono text-[11.5px] text-[color:var(--fg-faint)]">
-                  {hiddenReport.aside}
-                </span>
+            foot={
+              heldFoot(hiddenReport) ? (
+                <span className="font-mono text-[11.5px] text-[color:var(--fg-faint)]">{heldFoot(hiddenReport)}</span>
               ) : undefined
             }
           />
@@ -949,7 +952,8 @@ export function CommandersView({
                 <ExcludedMatchAside
                   report={hiddenReport}
                   onCorrect={() => {}}
-                  href={hiddenReport.slug ? commanderDetailHref(hiddenReport.slug, avail) : undefined}
+                  href={hiddenReport.slug ? heldHref(hiddenReport.slug) : undefined}
+                  hrefFor={heldHref}
                 />
               </div>
             ) : null}
