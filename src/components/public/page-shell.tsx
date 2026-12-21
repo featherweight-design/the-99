@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 
 import { identityGradient } from "../../lib/cards/gradients";
+import { faceRowsOf } from "../../lib/cards/face-rows";
 import { DecklistGroupHeader } from "../decks/decklist-group-header";
 import { ARROW_CLASS } from "../ui/chevron";
 import { PublicTopBar } from "./top-bar";
@@ -60,24 +61,47 @@ export function costWraps(manaCost: string | null): boolean {
   return manaCost.includes("//") || (manaCost.match(/\{/g)?.length ?? 0) > 5;
 }
 
-/** S2: kicker, name (and a back face), one line under it, then the identity line. The same on all three pages. */
-export function PublicHead({ kicker, title, titleNoCapture = false, back, backTestId, cost, costBelow = false, line, identity }: {
+/**
+ * Each face's cost for `PublicHead`, drawn by the page's own `draw` (its `ManaCost`), or null for a card that keeps
+ * the one cost (`faceRowsOf`).
+ */
+export function faceCostsOf(
+  faces: { name: string }[], manaCost: string | null, layout: string, draw: (cost: string) => ReactNode,
+): [ReactNode, ReactNode] | null {
+  const rows = faceRowsOf(faces.map((face) => face.name).join(" // "), manaCost, layout);
+  if (!rows || faces.length !== 2) return null;
+  return [rows[0].cost ? draw(rows[0].cost) : null, rows[1].cost ? draw(rows[1].cost) : null];
+}
+
+/**
+ * S2: kicker, name (and a back face), one line under it, then the identity line. The same on all three pages.
+ *
+ * `faceCosts`, ONE ROW PER FACE (Hugh, 2026-12-21, as card details draws it): a two-cost card hands each face's cost,
+ * and the front's sits beside the name, the back's beside the back face's line, so neither drops to a line of its own.
+ * It wins over `cost`/`costBelow`. A null face cost (a land back) draws nothing on its row.
+ */
+export function PublicHead({ kicker, title, titleNoCapture = false, back, backTestId, cost, costBelow = false, faceCosts = null, line, identity }: {
   kicker: string; title: string; titleNoCapture?: boolean; back?: string | null; backTestId?: string;
-  cost?: ReactNode; costBelow?: boolean; line: string; identity: ReactNode;
+  cost?: ReactNode; costBelow?: boolean; faceCosts?: [ReactNode, ReactNode] | null; line: string; identity: ReactNode;
 }) {
+  const frontCost = faceCosts ? faceCosts[0] : costBelow ? null : cost;
+  const below = faceCosts ? null : costBelow ? cost : null;
   return (
     <>
       <div className="flex flex-col px-[16px] pt-[20px] md:mt-[10px] md:gap-[4px] md:p-0">
         <span className="font-mono text-[10.5px] leading-[normal] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{kicker}</span>
         <div className="mt-[6px] flex items-start justify-between gap-x-[14px] md:mt-[2px]">
           <h1 className={`m-0 min-w-0 font-display font-bold text-[24px] leading-[1.15] text-[color:var(--fg)] ${titleNoCapture ? "ph-no-capture" : ""}`}>{title}</h1>
-          {cost && !costBelow ? <span className="flex-none">{cost}</span> : null}
+          {frontCost ? <span className="flex-none">{frontCost}</span> : null}
         </div>
-        {cost && costBelow ? <span className="mt-[6px] flex flex-wrap md:mt-0">{cost}</span> : null}
+        {below ? <span className="mt-[6px] flex flex-wrap md:mt-0">{below}</span> : null}
         {back ? (
-          <p data-testid={backTestId} className="m-0 mt-[2px] font-display font-semibold text-[16px] leading-[1.2] text-[color:var(--fg-muted)]">
-            <span aria-hidden className="mr-[6px] font-mono text-[12px] text-[color:var(--fg-faint)]">{"//"}</span>{back}
-          </p>
+          <div className="mt-[2px] flex items-start justify-between gap-x-[14px]">
+            <p data-testid={backTestId} className="m-0 min-w-0 font-display font-semibold text-[16px] leading-[1.2] text-[color:var(--fg-muted)]">
+              <span aria-hidden className="mr-[6px] font-mono text-[12px] text-[color:var(--fg-faint)]">{"//"}</span>{back}
+            </p>
+            {faceCosts?.[1] ? <span data-testid="public-back-cost" className="flex-none">{faceCosts[1]}</span> : null}
+          </div>
         ) : null}
         <p className="m-0 mt-[6px] text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] md:mt-0">{line}</p>
       </div>

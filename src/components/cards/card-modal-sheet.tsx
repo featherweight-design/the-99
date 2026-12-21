@@ -19,6 +19,7 @@ import { isGameCard } from "../../lib/cards/game-card";
 import { cardCarouselCopy, cardModalCopy, cardSheetCopy } from "../../lib/copy/card-carousel";
 import { deckPrintingsCopy } from "../../lib/copy/deck-printings";
 import { ManaCost } from "./mana-pips";
+import { faceRowsOf } from "../../lib/cards/face-rows";
 import { ComboPartnersDetail } from "./combo-partners-detail";
 import type { CardCombo } from "../../lib/combos/near-combos";
 import { ExternalLink } from "../ui/external-link";
@@ -128,26 +129,6 @@ export type CardModalSheetProps = {
   registerBackRef: (el: HTMLButtonElement | null) => void;
   onClose: () => void;
 };
-
-/**
- * A two-face card's head rows, each face's name beside its own cost. The printed name splits on ` // ` into exactly
- * two, and either the stored cost does too (split, adventure, omen, prepare, room, a modal double-faced card whose
- * faces are both spells; a costless front face keeps its empty half, ` // {3}{R}`), or the card is a modal
- * double-faced card whose back is a land: the ingest stores that cost as the front's alone (`joinedFaceCost`), and
- * the back keeps its row with no pips. Null for every other card (transform, flip, meld and every one-face card),
- * which keeps the one name and the one cost beside it.
- */
-export function faceRowsOf(
-  name: string, cost: string | null | undefined, layout?: string | null,
-): { name: string; cost: string | null }[] | null {
-  if (!cost) return null;
-  const names = name.split(" // ").map((face) => face.trim());
-  if (names.length !== 2) return null;
-  const costs = cost.split(" // ").map((half) => half.trim());
-  if (costs.length === 1 && layout === "modal_dfc") return [{ name: names[0], cost: costs[0] || null }, { name: names[1], cost: null }];
-  if (costs.length !== 2) return null;
-  return names.map((face, i) => ({ name: face, cost: costs[i] || null }));
-}
 
 export function CardModalSheet({
   card, preview, resolved, titleId, caption, ownedPrintings, onlyPrinting, hasPicker, isToken, tokenNoSet, pick, deckScope, total, position,

@@ -8,6 +8,7 @@ import { PHONE_PRINTINGS } from "./printings";
 import { NEW_TAB_SUFFIX } from "../ui/external-link";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { cardMarkCopy } from "../../lib/copy/card-mark";
+import { spokenFullManaCost as costAria } from "../../lib/copy/card-surfaces";
 
 const NO_BRACKET_FLAGS = { massLandDenial: false, massLandDenialSources: [], extraTurn: false, extraTurnSources: [], tutor: false };
 
@@ -37,6 +38,21 @@ const many = (n: number) => Array.from({ length: n }, (_, i) => (i === 0 ? print
 const draw = (card: PublicCard, printingsCapped = false) => render(<PublicCardPage card={{ ...card, printingsCapped }} commanderLinks />);
 
 describe("the public card page", () => {
+  it("draws a two-cost card's costs one per face: the front's beside the name, the back's beside the back face", () => {
+    draw(valki);
+    const head = screen.getByRole("heading", { level: 1 }).parentElement!;
+    expect(head.textContent).toContain(costAria("{1}{B}"));
+    const back = screen.getByTestId("public-back-cost");
+    expect(back.textContent).toContain(costAria("{5}{B}{R}"));
+    expect(back.parentElement!.contains(screen.getByTestId("public-card-back-name"))).toBe(true);
+  });
+
+  it("keeps a one-cost card's cost beside the name, with no back-face cost", () => {
+    draw(rootha);
+    expect(screen.queryByTestId("public-back-cost")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).parentElement!.textContent).toContain(costAria("{2}{U}{R}"));
+  });
+
   it("draws a single-faced card: name, type, text, facts, its one printing and the way out", () => {
     draw(rootha);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Rootha, Mastering the Moment");
