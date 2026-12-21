@@ -43,6 +43,17 @@ export function indexRows(rows: readonly EditorRow[]): RowIndex {
  * live under two keys (the editor asks which one this is).
  */
 export function matchText(index: RowIndex, visible: string): Match[] {
+  const direct = matchWhole(index, visible);
+  if (direct.length > 0) return direct;
+  // A mark the component draws beside its words ("+ Add", "More ›") is not in the row.
+  const bare = squash(visible).replace(MARKS, "");
+  return bare === squash(visible) ? [] : matchWhole(index, bare);
+}
+
+/** Glyphs drawn around a label, never part of its words: arrows, plus, check, cross and the middle dot. */
+const MARKS = /^[+‹›←→↗▾✓✕×·•\s]+|[+‹›←→↗▾✓✕×·•\s]+$/gu;
+
+function matchWhole(index: RowIndex, visible: string): Match[] {
   const text = squash(visible);
   if (!text) return [];
   const exact = (index.exact.get(text) ?? []).map((row) => ({ row, how: "exact" as const }));
@@ -63,7 +74,9 @@ export function fillValues(row: EditorRow, visible: string | undefined): Record<
   const names = [...text.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]);
   const seen = squash(visible);
   if (seen.length > MAX_PATTERN_TEXT) return {};
-  const m = new RegExp(`^${text.split(/\{[^{}]+\}/).map(escape).join("(.+?)")}$`).exec(seen);
+  const re = new RegExp(`^${text.split(/\{[^{}]+\}/).map(escape).join("(.+?)")}$`);
+  // As `matchText`: the text as drawn, then without the marks beside it.
+  const m = re.exec(seen) ?? re.exec(seen.replace(MARKS, ""));
   if (!m) return {};
   const out: Record<string, string> = {};
   names.forEach((n, i) => {

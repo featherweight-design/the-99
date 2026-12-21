@@ -182,6 +182,8 @@ export function MomentBubble({
       // Under a navigation's screen (`COVERED_WITH_MAIN`) the bubble is out of reach: its keys go to the live shell.
       if (ref.current?.closest("[inert]")) return;
       if (e.key === "Escape") {
+        // The copy editor's line editor or tray is open over the page (admin, staging): the key is its.
+        if (document.querySelector('[data-copy-editor] [role="dialog"]')) return;
         e.stopPropagation();
         e.preventDefault();
         // Focus inside the bubble would be lost with it: hand it back to the control.
@@ -216,6 +218,8 @@ export function MomentBubble({
     const onPress = (e: Event) => {
       if (e.type === "pointerdown" && (e as PointerEvent).pointerType === "touch") return;
       if (!ref.current || !(e.target instanceof Node) || ref.current.contains(e.target)) return;
+      // The copy editor's own door and chrome (admin, staging) are not a press on the page: the bubble's words are editable too.
+      if (e.target instanceof Element && e.target.closest("[data-copy-editor], [data-copy-door]")) return;
       // Its own control always closes it (the reader is using the tool); anywhere else only past the dwell, so a stray
       // tap or the press that ends a scroll never takes it before it can be read (walkthrough 12.10).
       if (anchor.contains(e.target) || Date.now() - since >= DWELL_MS) onDismiss();

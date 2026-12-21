@@ -23,6 +23,8 @@ export type TrayProps = {
   sub: Sub;
   /** The mode is on. Off, the desktop page stays usable beside the panel, so its backdrop lets clicks through. */
   modeOn: boolean;
+  /** A line editor is open over the tray: Escape is its, not the tray's. */
+  covered: boolean;
   onEdit: (key: string) => void;
   onRemove: (key: string) => void;
   onClear: () => void;
@@ -34,7 +36,7 @@ export type TrayProps = {
 const linkClass = outlineButton;
 const primaryClass = primaryButton;
 
-export function Tray({ edits, rows, sub, modeOn, onEdit, onRemove, onClear, onSubmit, onClose }: TrayProps) {
+export function Tray({ edits, rows, sub, modeOn, covered, onEdit, onRemove, onClear, onSubmit, onClose }: TrayProps) {
   const panel = useRef<HTMLDivElement>(null);
   // Focus goes in on open and back to what had it on close.
   useEffect(() => {
@@ -47,17 +49,18 @@ export function Tray({ edits, rows, sub, modeOn, onEdit, onRemove, onClear, onSu
     };
   }, []);
 
-  // Esc closes the tray wherever the focus is (a button that just went disabled drops it). An editor opened over the
-  // tray handles its own Esc first and marks the event, so this one lets it be.
+  // Esc closes the tray wherever the focus is (a button that just went disabled drops it), and no menu or sheet under it: caught on
+  // the way down, before theirs. An editor opened over the tray takes its own Esc.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (covered || e.key !== "Escape") return;
       e.preventDefault();
+      e.stopImmediatePropagation();
       onClose();
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose, covered]);
 
   const sentView = sub.phase === "sent" && edits.length === 0;
   const submitting = sub.phase === "submitting";
@@ -68,13 +71,13 @@ export function Tray({ edits, rows, sub, modeOn, onEdit, onRemove, onClear, onSu
 
   return (
     <div {...{ [OVERLAY_ATTR]: "" }}>
-      <div aria-hidden onClick={onClose} className={`fixed inset-0 z-[82] bg-[rgba(8,6,4,0.55)] md:bg-transparent ${modeOn ? "" : "md:pointer-events-none"}`} />
+      <div aria-hidden onClick={onClose} className={`fixed inset-0 z-[103] bg-[rgba(8,6,4,0.55)] md:bg-transparent ${modeOn ? "" : "md:pointer-events-none"}`} />
       <div
         ref={panel}
         tabIndex={-1}
         role="dialog"
         aria-label={t.region}
-        className="fixed inset-x-0 bottom-0 z-[83] max-h-[85dvh] overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] outline-none md:inset-x-auto md:bottom-[84px] md:right-6 md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]"
+        className="fixed inset-x-0 bottom-0 z-[104] max-h-[85dvh] overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] outline-none md:inset-x-auto md:bottom-[84px] md:right-6 md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]"
       >
         {sentView ? (
           <Sent sub={sub} onClose={onClose} />

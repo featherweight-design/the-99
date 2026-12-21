@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import { createPortal } from "react-dom";
 import { copyEditorCopy } from "../../lib/copy/copy-editor";
 import { focusDoor } from "./chrome";
+import { chromeEvents, doorEvents, installPageGuard } from "./page-guard";
 import { OVERLAY_ATTR } from "./scan";
 import { inertExemptProps } from "../../lib/a11y/inert-page";
 import { useEditSession } from "./use-edit-session";
@@ -52,8 +53,9 @@ export function CopyEditorProvider({ children }: { children: ReactNode }) {
   const [noticeOpen, setNoticeOpen] = useState(false);
   const session = useEditSession();
   const modalUp = useModalUp();
+  useEffect(() => installPageGuard(), []);
   // The door, bar and tray live in one root under <body>, marked live: a modal holds every other sibling of its host inert, and the
-  // tree the shell draws is one of them. Above the tour's scrim (z-70) and the demo dialog (z-50).
+  // tree the shell draws is one of them. Above every layer a reader can press (the release takeover, z-90, is the highest).
   const chromeHost = useSyncExternalStore(subscribeNever, () => document.body, () => null);
   const { edits, sub, submit, setTrayOpen } = session;
   const waiting = edits.length;
@@ -80,15 +82,16 @@ export function CopyEditorProvider({ children }: { children: ReactNode }) {
   return (
     <ModeContext.Provider value={mode}>
       {children}
-      {chromeHost && createPortal(<div {...inertExemptProps}>
+      {chromeHost && createPortal(<div {...inertExemptProps} {...chromeEvents}>
       {/* Desktop door: a pill, bottom right. On, the bar takes its place. */}
       {!on && (
         <button
           type="button"
           {...{ [OVERLAY_ATTR]: "", "data-copy-door": "" }}
           {...inertExemptProps}
+          {...doorEvents}
           onClick={start}
-          className={`fixed bottom-6 right-6 z-[80] ${modalUp ? "flex" : "hidden"} h-10 items-center gap-2 rounded-full border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] shadow-[var(--modal-shadow)] md:flex`}
+          className={`fixed bottom-6 right-6 z-[101] ${modalUp ? "flex" : "hidden"} h-10 items-center gap-2 rounded-full border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] shadow-[var(--modal-shadow)] md:flex`}
         >
           <Pencil size={16} />
           {copyEditorCopy.door}
@@ -100,7 +103,7 @@ export function CopyEditorProvider({ children }: { children: ReactNode }) {
           )}
         </button>
       )}
-      {loaded && <Overlay on={on} stop={stop} session={session} />}
+      {loaded && <Overlay on={on} stop={stop} session={session} modalUp={modalUp} />}
       {noticeOpen && !on && waiting > 0 && (
         <WaitingNotice
           count={waiting}
@@ -131,6 +134,7 @@ export function CopyEditorDoor() {
       aria-label={copyEditorCopy.doorLabel(mode.waiting)}
       aria-pressed={mode.on}
       data-copy-door=""
+      {...doorEvents}
       onClick={() => (mode.on ? mode.stop() : mode.start())}
       className={`relative mr-[2px] flex h-10 w-10 flex-none items-center justify-center rounded-[12px] ${
         mode.on ? "bg-[color:var(--elevated)] text-[color:var(--fg)]" : "text-[color:var(--fg-muted)]"

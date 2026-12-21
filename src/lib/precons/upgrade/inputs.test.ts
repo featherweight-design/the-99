@@ -1,3 +1,4 @@
+import { strategiesCopy } from "../../copy/strategies";
 import { describe, expect, it } from "vitest";
 
 import { alternateCommander, assembleDeck, assemblePool, mergeLines, mergeTags, optionFor, withCommanders, overviewPlans, type DeckLine, type PoolRow } from "./inputs";
@@ -50,7 +51,7 @@ describe("overviewPlans", () => {
       evidence: { strategy: [["e1"], [], ["e2"]], alternate: ["e3"] } as never,
       cards,
     } as Parameters<typeof overviewPlans>[0]);
-    expect(plans.map((p) => p.label)).toEqual(["The Overview's plan"]);
+    expect(plans.map((p) => p.label)).toEqual([strategiesCopy.overview]);
     expect(plans[0].blurb).toBe("Early: play Sol Ring. Mid: attack. Close: win.");
     expect([...plans[0].cardIds].sort()).toEqual(["e1", "e2", "sol"]);
   });

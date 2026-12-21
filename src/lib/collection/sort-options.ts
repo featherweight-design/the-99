@@ -6,6 +6,7 @@
 // live here, which is what makes them testable without rendering a panel.
 
 import { DEFAULT_SORT_DIRECTION, type SortDirection, type SortKey } from "./browse";
+import { collectionSortOrders as orders } from "../copy/collection";
 import { collectionPriceCopy } from "../copy/collection-price";
 import { collectionAddedCopy } from "../copy/collection-added";
 
@@ -25,11 +26,11 @@ export type SortOption = {
 export const SORT_KEYS = ["name", "quantity", "set", "rarity", "color", "price", "added"] as const satisfies readonly SortKey[];
 
 const SORT_LABELS: Record<SortKey, string> = {
-  name: "Name",
-  quantity: "Quantity",
-  set: "Set",
-  rarity: "Rarity",
-  color: "Color",
+  name: orders.name.label,
+  quantity: orders.quantity.label,
+  set: orders.set.label,
+  rarity: orders.rarity.label,
+  color: orders.color.label,
   price: collectionPriceCopy.sortLabel,
   added: collectionAddedCopy.sortLabel,
 };
@@ -39,11 +40,11 @@ const SORT_LABELS: Record<SortKey, string> = {
  * name and nothing at all for a rarity, so every key gets its own pair.
  */
 const DIRECTION_LABELS: Record<SortKey, Record<SortDirection, string>> = {
-  name: { asc: "A–Z", desc: "Z–A" },
-  quantity: { asc: "Fewest", desc: "Most" },
-  set: { asc: "A–Z", desc: "Z–A" },
-  rarity: { asc: "Common first", desc: "Mythic first" },
-  color: { asc: "WUBRG", desc: "Colorless first" },
+  name: orders.name,
+  quantity: orders.quantity,
+  set: orders.set,
+  rarity: orders.rarity,
+  color: orders.color,
   price: collectionPriceCopy.direction,
   added: collectionAddedCopy.direction,
 };

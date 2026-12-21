@@ -651,3 +651,12 @@ export const collectionTabsCopy = {
   sets: "Sets",
   proxies: "Proxies",
 } as const;
+
+/** The Collection's Sort menu: each order's name, and how its two directions read ("A–Z" says more than "ascending"). */
+export const collectionSortOrders = {
+  name: { label: "Name", asc: "A–Z", desc: "Z–A" },
+  quantity: { label: "Quantity", asc: "Fewest", desc: "Most" },
+  set: { label: "Set", asc: "A–Z", desc: "Z–A" },
+  rarity: { label: "Rarity", asc: "Common first", desc: "Mythic first" },
+  color: { label: "Color", asc: "WUBRG", desc: "Colorless first" },
+} as const;

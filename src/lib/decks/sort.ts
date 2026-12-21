@@ -19,11 +19,11 @@ export const DEFAULT_DECK_SORT: DeckSort = "lastPlayed";
  */
 export const DECK_SORT_LABELS: Record<DeckSort, string> = {
   lastPlayed: refreshCopy.decks.sortLastPlayed,
-  name: "Name",
-  newest: "Newest",
+  name: refreshCopy.decks.sortName,
+  newest: refreshCopy.decks.sortNewest,
   bracket: `${refreshCopy.decks.sortBracket} · ${refreshCopy.decks.sortBracketDirection.desc}`,
   bracketAsc: `${refreshCopy.decks.sortBracket} · ${refreshCopy.decks.sortBracketDirection.asc}`,
-  custom: "Custom",
+  custom: refreshCopy.decks.sortCustom,
 };
 
 /**

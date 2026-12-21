@@ -34,7 +34,7 @@ export function WaitingNotice({ count, onReview, onSend, onClose }: Props) {
     };
   }, []);
 
-  // Esc closes the notice first; an editor or tray that handled it already has marked the event.
+  // Esc closes the notice. An editor or tray over it takes the key on the way down, so it never gets here.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
@@ -51,7 +51,7 @@ export function WaitingNotice({ count, onReview, onSend, onClose }: Props) {
       role="status"
       data-copy-waiting=""
       style={{ "--notice-top": `${top}px` } as React.CSSProperties}
-      className="fixed inset-x-3 top-[var(--notice-top)] z-[81] rounded-[14px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] md:inset-x-auto md:bottom-[84px] md:right-6 md:top-auto md:w-[360px]"
+      className="fixed inset-x-3 top-[var(--notice-top)] z-[102] rounded-[14px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] md:inset-x-auto md:bottom-[84px] md:right-6 md:top-auto md:w-[360px]"
     >
       <div className="flex items-start gap-3">
         <span aria-hidden className="mt-[6px] inline-block h-2 w-2 flex-none rounded-full bg-[color:var(--accent)]" />

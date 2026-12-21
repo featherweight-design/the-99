@@ -26,6 +26,8 @@ export const copyEditorCopy = {
     loadFailed: "The copy did not load.",
     notBuilt: "This deploy has no copy rows yet.",
     retry: "Try again",
+    /** Moves the bar to the other edge of the screen, off the part of a sheet it covers. */
+    move: "Move this bar",
     region: "Copy editor",
     shortcuts: "Alt+ArrowDown Alt+ArrowUp",
   },

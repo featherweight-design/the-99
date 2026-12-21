@@ -13,7 +13,8 @@ import { Editor } from "./editor";
 import { Tray } from "./tray";
 import type { EditSession } from "./use-edit-session";
 import type { Edit } from "../../lib/copy-editor/edits";
-import { entryAt, OVERLAY_ATTR, place, scanPage, type Entry, type Placed } from "./scan";
+import { holdPage, inChrome } from "./page-guard";
+import { mostlyOnTop, entryAt, onTop, OVERLAY_ATTR, place, scanPage, type Entry, type Placed } from "./scan";
 import { inertExemptProps } from "../../lib/a11y/inert-page";
 
 type Load = { state: "loading" } | { state: "ready"; index: RowIndex; rows: EditorRow[] } | { state: "error"; notBuilt: boolean };
@@ -36,10 +37,13 @@ async function loadRows(): Promise<Load> {
   }
 }
 
-const inOverlay = (t: EventTarget | null) => t instanceof Element && t.closest(`[${OVERLAY_ATTR}]`) !== null;
+/** The line under a point that the page shows there, not one an open menu covers. */
+const lineAt = (placed: Placed[], x: number, y: number) => entryAt(placed.filter((p) => onTop(p.entry, x, y)), x, y);
+/** Attributes that open or close a menu, a fold or a hold on the page without adding a node. */
+const WATCHED = ["class", "hidden", "inert", "open", "aria-expanded", "aria-hidden", "aria-modal", "data-state", "placeholder"];
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export default function Overlay({ on, stop, session }: { on: boolean; stop: () => void; session: EditSession }) {
+export default function Overlay({ on, stop, session, modalUp }: { on: boolean; stop: () => void; session: EditSession; modalUp: boolean }) {
   const { edits, replaceEdits, saveEdits: saveToSession, sub, submit, dismiss, trayOpen, setTrayOpen } = session;
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -47,21 +51,26 @@ export default function Overlay({ on, stop, session }: { on: boolean; stop: () =
   const [targetId, setTargetId] = useState<number | null>(null);
   const [touch, setTouch] = useState(false);
   const [barTop, setBarTop] = useState(0);
-  const [editing, setEditing] = useState<number | null>(null);
+  // The bar covers a strip of a full-height sheet that no scroll can uncover (its title, its foot), so it can change edge there.
+  const [barMoved, setBarMoved] = useState(false);
+  const moved = barMoved && modalUp;
+  // The line as it was pressed: a later scan of the page must not move or close the editor open on it.
+  const [opened, setOpened] = useState<(Placed & { text: string }) | null>(null);
   // An edit reopened from the tray: its line may be on another page, so the editor opens without a target box.
   const [editRow, setEditRow] = useState<EditorRow | null>(null);
   const trayRef = useRef(false);
   useEffect(() => {
     trayRef.current = trayOpen;
   }, [trayOpen]);
-  const editingRef = useRef<number | null>(null);
+  const editorUp = opened !== null || editRow !== null;
+  const editingRef = useRef(false);
   useEffect(() => {
-    editingRef.current = editing;
-  }, [editing]);
+    editingRef.current = editorUp;
+  }, [editorUp]);
   const saveEdits = useCallback(
     (upsert: Edit[], drop: string[]) => {
       saveToSession(upsert, drop);
-      setEditing(null);
+      setOpened(null);
       setEditRow(null);
     },
     [saveToSession],
@@ -92,7 +101,7 @@ export default function Overlay({ on, stop, session }: { on: boolean; stop: () =
     const next: Placed[] = [];
     for (const entry of entries.current) {
       const p = place(entry);
-      if (p && p.box.y < window.innerHeight && p.box.y + p.box.h > 0 && p.box.x < window.innerWidth && p.box.x + p.box.w > 0) next.push(p);
+      if (p && p.box.y < window.innerHeight && p.box.y + p.box.h > 0 && p.box.x < window.innerWidth && p.box.x + p.box.w > 0 && mostlyOnTop(p)) next.push(p);
     }
     placedRef.current = next;
     setPlaced(next);
@@ -112,16 +121,24 @@ export default function Overlay({ on, stop, session }: { on: boolean; stop: () =
     };
     rescan();
     const watch = new MutationObserver((records) => {
-      if (records.every((r) => inOverlay(r.target))) return;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(rescan, 200);
+      if (timer || records.every((r) => inChrome(r.target))) return;
+      // Not pushed back by the next change: a page that never stops changing (a running timer) is still scanned.
+      timer = window.setTimeout(() => {
+        timer = 0;
+        rescan();
+      }, 200);
     });
-    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: WATCHED });
+    // A sheet or menu that slides in has moved since the scan that found it.
+    window.addEventListener("animationend", schedule, true);
+    window.addEventListener("transitionend", schedule, true);
     window.addEventListener("scroll", schedule, true);
     window.addEventListener("resize", schedule);
     return () => {
       watch.disconnect();
       window.clearTimeout(timer);
+      window.removeEventListener("animationend", schedule, true);
+      window.removeEventListener("transitionend", schedule, true);
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(frame.current);
@@ -130,66 +147,60 @@ export default function Overlay({ on, stop, session }: { on: boolean; stop: () =
       placedRef.current = [];
       setPlaced([]);
       setTargetId(null);
+      setOpened(null);
     };
   }, [on, index, measure, schedule]);
 
   // The mode's grip on the page: a click targets text, a mouse hover targets it, the keyboard walks the lines.
   useEffect(() => {
     if (!on) return;
-    const onClick = (e: MouseEvent) => {
-      if (inOverlay(e.target)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const isTouch = (e as PointerEvent).pointerType === "touch";
+    const press = (x: number, y: number, isTouch: boolean) => {
       setTouch(isTouch);
-      if (editingRef.current !== null) return;
-      const hit = entryAt(placedRef.current, e.clientX, e.clientY);
+      if (editingRef.current) return;
+      const hit = lineAt(placedRef.current, x, y);
       // Desktop: the line is already targeted by hover, so a click opens it. Phone: the first tap targets, the second opens.
       if (hit && hit.entry.id === targetRef.current) {
-        setEditing(hit.entry.id);
+        setOpened({ ...hit, text: hit.entry.visible ?? hit.entry.range.toString() });
         return;
       }
       setTargetId(hit ? hit.entry.id : null);
     };
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "touch" || editingRef.current !== null) return;
-      setTouch(false);
-      if (inOverlay(e.target)) return;
-      const hit = entryAt(placedRef.current, e.clientX, e.clientY);
-      setTargetId(hit ? hit.entry.id : null);
-    };
-    const onKey = (e: KeyboardEvent) => {
+    const key = (e: KeyboardEvent): boolean => {
+      // The line editor and the tray take their own Escape, each on its own capture listener.
+      if (editingRef.current || trayRef.current) return false;
       if (e.key === "Escape") {
-        // The first Esc lets go of the targeted line; the next one ends the mode.
-        if (e.defaultPrevented || editingRef.current !== null || trayRef.current) return;
+        // The first Esc lets go of the targeted line; the next one ends the mode. Neither reaches the sheet or menu underneath.
         if (targetRef.current === null) stop();
         else setTargetId(null);
-        return;
+        return true;
       }
-      if (editingRef.current !== null || trayRef.current) return;
-      if (!e.altKey || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
-      e.preventDefault();
+      if (!e.altKey || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return false;
       const list = [...placedRef.current].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
-      if (list.length === 0) return;
+      if (list.length === 0) return true;
       setTouch(false);
       setTargetId((cur) => {
         const at = list.findIndex((p) => p.entry.id === cur);
         const next = list[(at + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length];
         return next.entry.id;
       });
+      return true;
     };
-    document.addEventListener("click", onClick, true);
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch" || editingRef.current) return;
+      setTouch(false);
+      if (inChrome(e.target)) return;
+      const hit = lineAt(placedRef.current, e.clientX, e.clientY);
+      setTargetId(hit ? hit.entry.id : null);
+    };
+    const release = holdPage({ press, key });
     document.addEventListener("pointermove", onMove, true);
-    document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("click", onClick, true);
+      release();
       document.removeEventListener("pointermove", onMove, true);
-      document.removeEventListener("keydown", onKey);
     };
   }, [on, stop]);
 
   const target = useMemo(() => placed.find((p) => p.entry.id === targetId) ?? null, [placed, targetId]);
-  const opened = editing === null ? null : (placed.find((p) => p.entry.id === editing) ?? null);
   const editedKeys = useMemo(() => new Set(edits.map((e) => e.key)), [edits]);
 
   const hint = touch ? copyEditorCopy.bar.hintPhone : copyEditorCopy.bar.hintDesktop;
@@ -200,7 +211,7 @@ export default function Overlay({ on, stop, session }: { on: boolean; stop: () =
     <div {...{ [OVERLAY_ATTR]: "" }} {...inertExemptProps}>
       {on && (
         <>
-      <div aria-hidden className="pointer-events-none fixed inset-0 z-[35]">
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-[100]">
         {placed.map((p) => {
           const hit = target?.entry.id === p.entry.id;
           const ro = p.entry.readOnly !== "";
@@ -233,7 +244,9 @@ export default function Overlay({ on, stop, session }: { on: boolean; stop: () =
         aria-label={copyEditorCopy.bar.region}
         aria-keyshortcuts={copyEditorCopy.bar.shortcuts}
         style={{ "--bar-top": `${barTop}px` } as CSSProperties}
-        className="fixed inset-x-0 top-[var(--bar-top)] z-[80] flex h-[46px] items-center gap-3 border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-10 md:rounded-full md:shadow-[var(--modal-shadow)]"
+        className={`fixed inset-x-0 z-[101] flex h-[46px] items-center gap-3 border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] md:inset-x-auto md:right-6 md:h-10 md:rounded-full md:shadow-[var(--modal-shadow)] ${
+          moved ? "bottom-0 md:bottom-auto md:top-6" : "top-[var(--bar-top)] md:bottom-6 md:top-auto"
+        }`}
       >
         <span aria-hidden className="inline-block h-2 w-2 flex-none rounded-full bg-[color:var(--warning)]" />
         <span className="font-medium">{copyEditorCopy.bar.title}</span>
@@ -255,6 +268,17 @@ export default function Overlay({ on, stop, session }: { on: boolean; stop: () =
             {copyEditorCopy.bar.retry}
           </button>
         )}
+        {modalUp && (
+          <button
+            type="button"
+            aria-label={copyEditorCopy.bar.move}
+            title={copyEditorCopy.bar.move}
+            onClick={() => setBarMoved((m) => !m)}
+            className="-my-1 ml-auto flex h-10 w-10 flex-none items-center justify-center rounded-full text-[15px] text-[color:var(--fg-muted)] md:ml-0"
+          >
+            <span aria-hidden>⇅</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={stop}
@@ -265,7 +289,7 @@ export default function Overlay({ on, stop, session }: { on: boolean; stop: () =
       </div>
         </>
       )}
-      {opened && rows && <Editor rows={rows} matches={opened.entry.matches} visible={opened.entry.visible ?? opened.entry.range.toString()} box={opened.box} edits={edits} onSave={saveEdits} onClose={() => setEditing(null)} />}
+      {opened && rows && <Editor rows={rows} matches={opened.entry.matches} visible={opened.text} box={opened.box} edits={edits} onSave={saveEdits} onClose={() => setOpened(null)} />}
       {editRow && rows && (
         <Editor rows={rows} matches={[{ row: editRow, how: "exact" }]} box={{ x: 8, y: window.innerHeight, w: 0, h: 0 }} edits={edits} onSave={saveEdits} onClose={() => setEditRow(null)} />
       )}
@@ -275,6 +299,7 @@ export default function Overlay({ on, stop, session }: { on: boolean; stop: () =
           rows={rows}
           sub={sub}
           modeOn={on}
+          covered={editRow !== null}
           onEdit={(key) => setEditRow(rows?.find((r) => r.key === key) ?? null)}
           onRemove={(key) => replaceEdits(edits.filter((e) => e.key !== key))}
           onClear={() => {
