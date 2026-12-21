@@ -57,7 +57,7 @@ export const COMMANDER_READ_SYSTEM = `You read a Magic: The Gathering commander'
 - Give "target": about how many of the deck's roughly 62 nonland cards should be that theme's cards, as a whole number. Leave room for ramp, card draw and removal.
 - Give "why": one short sentence, at most 20 words, naming the words of the commander's text that ask for it.
 - Give "notes": up to ${READ_NOTES_MAX} short sentences, at most 25 words each, on how the commander plays that a deckbuilder could miss. Say when the commander gets value from cards it reveals or puts into play without casting them, so their mana value is a payoff and not a cost (a commander that deals damage equal to a revealed card's mana value wants a few very expensive cards it never casts). Say when the deck must protect the commander or a single win condition. Never advise on the land count: code sets it from the curve.
-- Give "uncast": true only when the commander's own text gets value from a card's mana value without that card being cast (it reveals cards and counts their mana value, or puts them into play for free); else false.
+- Give "uncast": true only when the commander's own text reveals cards and pays off their mana value, so any expensive card is a payoff whether or not it is ever cast; else false. A commander that puts only some kinds of cards into play for free is false.
 - Give "protect": true when the deck must keep its commander or its own creatures alive to win (the commander must attack or connect, or one piece carries the whole plan); else false.
 - Give "wins": one or two short sentences, at most 25 words each, on how a deck around this commander closes out games. Name the kind of card that does it (an alternate win condition, a mass pump, a drain, a self-mill win such as a card that wins with an empty library) when the commander's colours and text support one.
 - Reply with one JSON object and nothing else, no code fence: {"themes": [{"label": "Equipment", "key": "equipment", "cardWord": "Equipment", "target": 12, "why": "<short>"}], "notes": ["<short>"], "wins": ["<short>"], "uncast": false, "protect": true}`;
@@ -112,14 +112,15 @@ export function themeShortfalls(read: CommanderRead | null, nonland: readonly { 
 }
 
 /** A card that protects the commander or the player's creatures: hexproof, indestructible, protection, phasing, counters, or a tax on attacking you. */
-const PROTECTS = /\b(hexproof|indestructible|protection from|phases? out|counter target (spell|activated|ability)|can't attack you|can't be the target|unless (its|their) controller pays)/i;
-export const protects = (c: { oracleText: string | null }) => PROTECTS.test(c.oracleText ?? "");
+const PROTECTS = /\b(hexproof|shroud|ward|indestructible|protection from|phases? out|counter target ([\w-]+ )*(spell|ability)|can't attack you|can't be the target|unless (its|their) controller pays)/i;
+/** A card protects when its text says so, or when the draft picked it to protect (role "protection"). */
+export const protects = (c: { oracleText: string | null; role?: string | null }) => c.role === "protection" || PROTECTS.test(c.oracleText ?? "");
 
 /** A shortfall the critic must fix first: a theme the read counts by type line, or protection the read asks for. */
-export type Shortfall = { label: string; what: string; have: number; target: number; test: (c: { typeLine: string; oracleText: string | null }) => boolean };
+export type Shortfall = { label: string; what: string; have: number; target: number; test: (c: { typeLine: string; oracleText: string | null; role?: string | null }) => boolean };
 
 /** The read's countable needs the drafted nonland cards fall short of. */
-export function readShortfalls(read: CommanderRead | null, nonland: readonly { typeLine: string; oracleText: string | null }[]): Shortfall[] {
+export function readShortfalls(read: CommanderRead | null, nonland: readonly { typeLine: string; oracleText: string | null; role?: string | null }[]): Shortfall[] {
   const themes: Shortfall[] = themeShortfalls(read, nonland).map((t) => ({ label: t.label, what: `whose type line says ${t.cardWord}`, have: t.have, target: t.target, test: (c) => hasWord(c.typeLine, t.cardWord) }));
   if (!read?.protect) return themes;
   const have = nonland.filter(protects).length;

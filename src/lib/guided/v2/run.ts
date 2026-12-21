@@ -242,13 +242,12 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       let checked = checkDraft(draftOut.value, pool, checkOpts);
       let calls: 1 | 2 = 1;
       const byPoolId = new Map(pool.map((p) => [p.oracleId, p]));
-      const nonlandOf = (c: DraftChecked) => c.picks.filter((p) => !p.land).map((p) => byPoolId.get(p.oracleId)!);
 
       const preCritic = new Set(checked.picks.map((p) => p.oracleId));
       if (models.critic) {
         // The critic is polish on a paid draft: any way it fails, the checked draft stands as it was.
         try {
-          const short = readShortfalls(read, nonlandOf(checked));
+          const short = readShortfalls(read, checked.picks.filter((p) => !p.land).map((p) => ({ ...byPoolId.get(p.oracleId)!, role: p.role })));
           const numbered = criticNumbering(checked, pool, short.length ? (c) => short.some((t) => t.test(c)) : undefined);
           const criticOut = await (deps.criticCall ?? liveCriticCall(models.critic))(buildCriticPrompt({ commanders, strategy: `${pick.label}. ${pick.blurb}`, checked, numbered, short }));
           if (criticOut.usage) billed.push({ model: models.critic, usage: criticOut.usage, step: "critic", effort: null });

@@ -69,5 +69,8 @@ describe("commander read", () => {
     expect(short[1].test({ typeLine: "Instant", oracleText: "Target creature gains hexproof until end of turn." })).toBe(true);
     expect(readShortfalls({ ...read, protect: false }, nonland).map((s) => s.label)).toEqual(["Gods"]);
     expect(protects({ oracleText: "Draw a card." })).toBe(false);
+    expect(protects({ oracleText: "Counter target noncreature spell." })).toBe(true);
+    expect(protects({ oracleText: "Equipped creature has shroud." })).toBe(true);
+    expect(protects({ oracleText: "Draw a card.", role: "protection" })).toBe(true);
   });
 });

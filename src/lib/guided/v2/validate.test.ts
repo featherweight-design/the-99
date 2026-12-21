@@ -90,6 +90,15 @@ describe("checkDraft reveal and combo", () => {
     expect(uncast.landsToAdd).toBeLessThan(plain.landsToAdd);
   });
 
+  it("spends the reveal cap only on picks that can make the deck", () => {
+    // Three kept 10-drops lead; eight reveal picks sit past any cut (ranks 81-88).
+    const pool = [...range(1, 3).map((i) => card(i, { cmc: 10 })), ...range(4, 80).map((i) => card(i, { cmc: 2 })), ...range(81, 88).map((i) => card(i, { cmc: 12 }))];
+    const cards = range(1, 88).map((n) => ({ n, role: n >= 81 ? "reveal" : "engine", reason: "r" }));
+    const withCutReveals = checkDraft({ cards, winCons: [], plan: null }, pool, { ...opts, uncast: true });
+    const without = checkDraft({ cards: cards.slice(0, 80), winCons: [], plan: null }, pool, { ...opts, uncast: true });
+    expect(withCutReveals.landsToAdd).toBe(without.landsToAdd);
+  });
+
   it("takes a banned combo piece out, the next ranked card in, but never a Keep card", () => {
     const pool = [card(1), card(2), card(3), card(4, { keep: true })];
     const out = checkDraft(reply([1, 2, 3, 4]), pool, { ...opts, banned: new Set(["o2", "o4"]) });

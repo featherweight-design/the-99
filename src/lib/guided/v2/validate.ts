@@ -114,8 +114,10 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   const draftedLands = inBracket.filter((p) => p.land);
   // A card drafted to be revealed, never cast (role "reveal") is no part of the curve the lands pay for; a handful at most, so
   // the role cannot talk a deck out of its lands.
-  const uncastPicks = opts.uncast ? nonland.filter((p) => p.role !== "reveal" && byId.get(p.oracleId)!.cmc >= UNCAST_MV_MIN) : [];
-  const revealIds = new Set([...nonland.filter((p) => p.role === "reveal"), ...uncastPicks].slice(0, REVEAL_UNCOUNTED_MAX).map((p) => p.oracleId));
+  // Only picks that can make the deck use up the cap, so a cut reveal card cannot keep a kept one in the count.
+  const reachable = nonland.slice(0, opts.body - LANDS_MIN);
+  const uncastPicks = opts.uncast ? reachable.filter((p) => p.role !== "reveal" && byId.get(p.oracleId)!.cmc >= UNCAST_MV_MIN) : [];
+  const revealIds = new Set([...reachable.filter((p) => p.role === "reveal"), ...uncastPicks].slice(0, REVEAL_UNCOUNTED_MAX).map((p) => p.oracleId));
   const facts = (list: readonly DraftPick[]) => list.filter((p) => !revealIds.has(p.oracleId)).map((p) => byId.get(p.oracleId)!);
   let lands = landCountFor(facts(nonland.slice(0, opts.body - 36)), leanOf);
   lands = landCountFor(facts(nonland.slice(0, opts.body - lands)), leanOf);
