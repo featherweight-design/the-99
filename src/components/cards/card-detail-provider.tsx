@@ -187,7 +187,8 @@ export const PREFETCH_WAIT_MS = 180;
 export const PAGE_PREFETCH_WAIT_MS = 4000;
 
 /**
- * The prefetch's answer if it arrives within `PREFETCH_WAIT_MS`, else `undefined`. A failed
+ * The prefetch's answer if it arrives within `ms` (`PREFETCH_WAIT_MS` for a press, `PAGE_PREFETCH_WAIT_MS` for a
+ * page), else `undefined`. A failed
  * prefetch (`undefined`) is no answer either. The timer is cleared either way.
  */
 function withinWait<T>(read: Promise<T | undefined>, ms: number = PREFETCH_WAIT_MS): Promise<T | undefined> {
@@ -791,7 +792,7 @@ export function CardDetailProvider({
           // other route sends nothing and the block draws the two states that have a referent,
           // which is the `/collection` face the design specifies.
           // A prefetch already reading this card, from this side of every write, is WAITED ON for
-          // up to `PREFETCH_WAIT_MS` rather than raced. If it answers, no action is sent at all. If
+          // up to `PREFETCH_WAIT_MS` (a page: `PAGE_PREFETCH_WAIT_MS`) rather than raced. If it answers, no action is sent at all. If
           // it does not (a cold route, or a failure), the press reads for itself through the
           // action, and that answer is the one shown: the prefetch may still fill the cache, but it
           // never paints while the press's action is pending. See the header for why that rule.
@@ -1450,9 +1451,9 @@ export function CardDetailProvider({
     : card?.oracleId ?? "";
 
   // READ AHEAD BOTH WAYS once a card has arrived (carousel handoff note 2: "Today nothing reads
-  // ahead"). The next card first, since paging forward is the common press, then the previous one
-  // when that read settles. Through `prefetch` and nothing else, so a press landing mid-read waits
-  // on it for `PREFETCH_WAIT_MS` exactly as an intent prefetch is waited on, and a neighbor already
+  // ahead"). The next two cards first, since paging forward is the common press, then the previous
+  // one, each when the read before it settles. Through `prefetch` and nothing else, so a page landing
+  // mid-read waits on it (`PAGE_PREFETCH_WAIT_MS`), and a neighbor already
   // cached costs nothing. `prefetch` yields to any read in flight, so the card's own re-read of a
   // cache hit goes first: this effect retries on `settleTick` once that re-read settles, whether
   // or not it brings back a new `card` — a failed or missing correction leaves the shown card
