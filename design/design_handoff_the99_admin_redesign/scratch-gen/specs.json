@@ -1,0 +1,313 @@
+[
+ {
+  "id": "today-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "view": "today",
+   "path": "/admin",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "today-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "today",
+   "path": "/admin",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "feedback-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "view": "feedback",
+   "path": "/admin/feedback",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "feedback-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "feedback",
+   "path": "/admin/feedback",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "done-390",
+  "w": 390,
+  "h": 700,
+  "fix": {
+   "view": "done",
+   "path": "/admin/feedback",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "money-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "view": "money",
+   "path": "/admin/money",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "money-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "money",
+   "path": "/admin/money",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "people-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "view": "people",
+   "path": "/admin/accounts",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "people-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "people",
+   "path": "/admin/accounts",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "breakdown-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "view": "breakdown",
+   "path": "/admin/money",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "breakdown-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "breakdown",
+   "path": "/admin/money",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "revenue-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "view": "revenue",
+   "path": "/admin/money",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "revenue-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "revenue",
+   "path": "/admin/money",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "flags-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "view": "flags",
+   "path": "/admin/flags",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "flags-launch-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "view": "flags",
+   "path": "/admin/flags",
+   "tree": "prop"
+  },
+  "click": [
+   "[role=radio]:has-text('Launch')"
+  ]
+ },
+ {
+  "id": "flags-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "flags",
+   "path": "/admin/flags",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "account-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "view": "account",
+   "path": "/admin/accounts/user_5dana",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "account-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "account",
+   "path": "/admin/accounts/user_5dana",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "invites-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "view": "invites",
+   "path": "/admin/accounts",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "invites-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "invites",
+   "path": "/admin/accounts",
+   "tree": "prop"
+  }
+ },
+ {
+  "id": "invites-sent-390",
+  "w": 390,
+  "h": 1600,
+  "fix": {
+   "view": "invites",
+   "sent": true,
+   "path": "/admin/accounts",
+   "tree": "prop"
+  },
+  "clip": {
+   "x": 0,
+   "y": 985,
+   "width": 390,
+   "height": 120
+  }
+ },
+ {
+  "id": "invites-new-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "view": "invites",
+   "path": "/admin/accounts",
+   "tree": "prop"
+  },
+  "click": [
+   "button:has-text('New flyer code')"
+  ],
+  "clip": {
+   "x": 0,
+   "y": 0,
+   "width": 390,
+   "height": 844
+  }
+ },
+ {
+  "id": "trend-d20-390",
+  "w": 390,
+  "h": 900,
+  "fix": {
+   "view": "money",
+   "day": 20,
+   "path": "/admin/money",
+   "tree": "prop"
+  },
+  "js": "document.querySelector('h2:has(+*), h2') && [...document.querySelectorAll('h2')].find(h=>h.textContent.startsWith('Player runs')).scrollIntoView()"
+ },
+ {
+  "id": "trend-d20-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "money",
+   "day": 20,
+   "path": "/admin/money",
+   "tree": "prop"
+  },
+  "js": "document.querySelector('h2:has(+*), h2') && [...document.querySelectorAll('h2')].find(h=>h.textContent.startsWith('Player runs')).scrollIntoView()"
+ },
+ {
+  "id": "trend-d30-390",
+  "w": 390,
+  "h": 900,
+  "fix": {
+   "view": "money",
+   "day": 30,
+   "path": "/admin/money",
+   "tree": "prop"
+  },
+  "js": "document.querySelector('h2:has(+*), h2') && [...document.querySelectorAll('h2')].find(h=>h.textContent.startsWith('Player runs')).scrollIntoView()"
+ },
+ {
+  "id": "trend-d30-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "money",
+   "day": 30,
+   "path": "/admin/money",
+   "tree": "prop"
+  },
+  "js": "document.querySelector('h2:has(+*), h2') && [...document.querySelectorAll('h2')].find(h=>h.textContent.startsWith('Player runs')).scrollIntoView()"
+ },
+ {
+  "id": "trend-d31-390",
+  "w": 390,
+  "h": 900,
+  "fix": {
+   "view": "money",
+   "day": 31,
+   "path": "/admin/money",
+   "tree": "prop"
+  },
+  "js": "document.querySelector('h2:has(+*), h2') && [...document.querySelectorAll('h2')].find(h=>h.textContent.startsWith('Player runs')).scrollIntoView()"
+ },
+ {
+  "id": "trend-d31-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "view": "money",
+   "day": 31,
+   "path": "/admin/money",
+   "tree": "prop"
+  },
+  "js": "document.querySelector('h2:has(+*), h2') && [...document.querySelectorAll('h2')].find(h=>h.textContent.startsWith('Player runs')).scrollIntoView()"
+ }
+]

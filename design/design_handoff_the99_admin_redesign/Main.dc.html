@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin redesign R1</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:2800px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Admin redesign, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">From the audit and your answers: daily phone scans, weekend desktop dives, deep dives when something breaks. Every frame is the real admin from current main (3d2f03aa) with <i>proposal.diff</i> on top, rendered at 390 and 1300 with sample data. Built only from the admin's own pieces: the page head, SectionHead, the Costs tile, the detail tables' row card and the Feedback pills.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Today is the landing</b> (<code>/admin</code>), built for the daily phone scan. In order: <i>N things need you</i>, <i>This month</i>, <i>Newest feedback</i>; then <i>Flags changed lately</i> and <i>Elsewhere</i> (a right column from 1024). Every line links into the tab that holds it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Needs you lists only what wants an action:</b> new problem reports, an open dispute or paused buyer, a killed flag, Monday's Lore piece still a draft, a cap past 80%, and Anthropic or Clerk not read. A quiet day is one line: <i>Nothing needs you.</i></p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>This month, four tiles:</b> Model spend with a bar against the The 99 workspace cap ($150), Paid net, <b>Net less model spend</b> (new: the margin a paid launch raises), and <b>Every app cost</b> from fwd-costs (The 99's line against its $150 budget, from the report it commits each Monday; the admin already holds a GitHub token for Models).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Elsewhere links out,</b> in a new tab, to your real dashboards: Sentry <i>The 99: errors</i>, <i>The 99: performance</i>, Issues and Alerts; PostHog <i>Core actions</i>, <i>Funnels</i>, <i>Newcomers</i>, <i>Retention</i>; and the fwd-costs month report. The links live in one admin file, not env vars.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Six tabs: Today · Money · Feedback · Flags · People · Lore.</b> They fit a 390 phone with no sideways scroll (measured: strip 358 of 358). Feedback carries its new count in accent, the Feedback pills' own mono count. Money = Spend · Revenue · Breakdown (Costs, Payments, and Models folded into Breakdown) under one month bar; People = Accounts · Groups · Invites. Old URLs redirect.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Feedback gets a triage loop:</b> <i>Open</i> leads (not done), <i>Done</i> is a fourth pill. Each row has <i>Mark done</i> (Instant, with the Undo toast), done rows say <i>✓ Done Dec 19</i> and <i>Reopen</i>. The masked name links to the account page, the error chip opens Sentry's search for that digest, and <i>Copy as issue</i> copies a ready GitHub issue body (problem reports only).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No new spend alerts.</b> Anthropic's console already emails at $100 and $125 on the workspace and $150 and $175 on the org, and fwd-costs flags 80% of each budget. Today shows a cap past 80% in Needs you. See Q1 for the one alert I'd add.</p>
+</div>
+</section>
+<section style="width:480px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A push for new problem reports and disputes?</b> Nothing alerts you to these today. <b>My recommendation:</b> yes, to your account only, at most one push an hour ("2 new problem reports"), opening Today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A live Sentry count on Today</b> ("2 new issues in 24h" in Needs you) needs a Sentry read token in the app. <b>My recommendation:</b> yes, read-only token, but after launch; R1 links out only.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Money and People:</b> R1 draws the structure below, not the screens. <b>My recommendation:</b> approve the structure here and I draw Money's Spend/Revenue/Breakdown and People in R2.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Phone 390 and desktop 1300. Sample figures; the Sentry and PostHog links are your real dashboards.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">A1 A2 A3 A4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390</p></div>
+<img src="/_blob/68d10b76d398ee0d3593193c44ea4000" alt="Phone 390" style="width:390px;height:2055px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">One column: needs, money, feedback, flags, links.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1000px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">A1 A3 A4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop 1300</p></div>
+<img src="/_blob/6832d078eb0b023a3636717cef736d37" alt="Desktop 1300" style="width:1000px;height:806px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Two columns from 1024.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":2800}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

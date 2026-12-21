@@ -1,0 +1,1584 @@
+diff -ruN src/app/admin/invites/page.tsx src/app/admin/invites/page.tsx
+--- src/app/admin/invites/page.tsx	2026-12-20 22:40:23.859690596 +0000
++++ src/app/admin/invites/page.tsx	2026-12-20 23:37:44.818186472 +0000
+@@ -32,9 +32,10 @@
+       {/* The same padded column as the Flyer codes section above and the tree below, with the 12px gap the admin cards use. */}
+       <div className="flex flex-col gap-[12px] px-[16px] pt-[16px] md:px-[28px] md:pt-[22px]">
+         <LaunchEmailCard />
+-        <EmailPreviewCard />
+       </div>
+       <InviteTreeView roots={tree.roots} accounts={tree.accounts} invited={tree.invited} waiting={tree.waiting} clerk={tree.clerk} />
++      {/* R3: a test tool, last on the page. */}
++      <div className="px-[16px] pb-[28px] md:px-[28px]"><EmailPreviewCard /></div>
+     </>
+   );
+ }
+diff -ruN src/components/admin/account-page.tsx src/components/admin/account-page.tsx
+--- src/components/admin/account-page.tsx	2026-12-20 22:40:23.921397403 +0000
++++ src/components/admin/account-page.tsx	2026-12-20 23:36:48.597986809 +0000
+@@ -49,6 +49,7 @@
+   }
+ }
+ 
++import { IconTile } from "./admin-icons";
+ function Tiles({ page }: { page: AccountPage }) {
+   return (
+     <div data-testid="account-tiles" className="grid grid-cols-2 gap-[8px] md:grid-cols-4 md:gap-[12px] xl:grid-cols-5">
+@@ -67,6 +68,27 @@
+   );
+ }
+ 
++function FeedbackLine({ page }: { page: AccountPage }) {
++  const f = page.feedback;
++  return (
++    <section className="flex flex-col gap-[8px]">
++      <SectionHead title={copy.feedback.head} meta={f ? copy.feedback.meta(f.open) : undefined} />
++      {f ? (
++        <a href={`/admin/feedback?account=${page.id}`} className="flex items-center gap-[12px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[14px] py-[12px] no-underline">
++          <IconTile name="problem" tone="warning" size={28} />
++          <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
++            <span className="text-[13.5px] text-[color:var(--fg)]">{copy.feedback.line(f.problems, f.checkIns)}</span>
++            <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.feedback.newest(f.newest)}</span>
++          </span>
++          <span className="text-[13px] text-[color:var(--accent)]">{copy.feedback.open}</span>
++        </a>
++      ) : (
++        <p className="m-0 text-[13px] text-[color:var(--fg-muted)]">{copy.feedback.none}</p>
++      )}
++    </section>
++  );
++}
++
+ function GroupSection({ page }: { page: AccountPage }) {
+   const router = useRouter();
+   const [open, setOpen] = useState(false);
+@@ -387,6 +409,7 @@
+       </div>
+       {show && <div className="md:hidden">{show}</div>}
+       <Tiles page={page} />
++      <FeedbackLine page={page} />
+       {/* Keyed on the saved left, so a refresh after a save starts the field from what was saved. */}
+       <AccountInvitesSection key={page.invites.left} accountId={page.id} name={page.name} shownName={rev?.name ?? null} invites={page.invites} />
+       {/* Keyed on the saved group, so a refresh after a move starts the picker from where the account now is. */}
+diff -ruN src/components/admin/accounts-list.tsx src/components/admin/accounts-list.tsx
+--- src/components/admin/accounts-list.tsx	2026-12-20 22:40:23.921778840 +0000
++++ src/components/admin/accounts-list.tsx	2026-12-20 23:37:05.687695381 +0000
+@@ -53,7 +53,7 @@
+   const href = `/admin/accounts/${encodeURIComponent(row.id)}`;
+   const rev = reveal.revealed;
+   // The group as the desktop column draws it, `No group` included.
+-  const phoneHead = [row.group?.name ?? copy.noGroup, row.credits].filter(Boolean).join(" · ");
++  const phoneHead = [row.group?.name ?? copy.noGroup, row.credits ? copy.creditsPhone(row.credits) : null].filter(Boolean).join(" · ");
+   const phoneInv = phoneInviteMeta(row.invites);
+   const { left, waiting, invitedBy } = row.invites;
+   return (
+@@ -93,7 +93,7 @@
+         </div>
+         <span data-invite-meta className="pl-[45px] font-mono text-[10.5px] text-[color:var(--fg-body)] md:hidden">
+           {phoneHead} · <i className="not-italic text-[color:var(--accent-text)]">{phoneInv.figure}</i>
+-          {phoneInv.after} · {phoneInv.by} ·{" "}
++          {inv.phoneInvites}{row.invites.waiting > 0 ? inv.phoneWaiting(row.invites.waiting) : ""} · {phoneInv.by} ·{" "}
+           <span data-testid="account-spend-phone">
+             <span className="sr-only">{copy.featureCols.spent} </span>
+             {row.spend}
+diff -ruN src/components/admin/admin-head.tsx src/components/admin/admin-head.tsx
+--- src/components/admin/admin-head.tsx	2026-12-20 22:40:23.922210442 +0000
++++ src/components/admin/admin-head.tsx	2026-12-20 23:12:55.120376155 +0000
+@@ -10,6 +10,7 @@
+ import { isSwitchName, switchKind, switchParent, type SwitchName } from "../../lib/flags/registry";
+ import { SwitchTags } from "./flags-list";
+ import { RIDES_HEADER } from "../ui/under-header";
++import { PlaceStrip } from "../place/place-strip";
+ 
+ /**
+  * The page head every admin page shares (design table, Page head): eyebrow and environment chip,
+@@ -17,16 +18,12 @@
+  * Invites, Payments, Feedback, Lore; a tab is listed once its page ships, so no tab leads to a 404.
+  */
+ export const ADMIN_TABS = [
+-  { key: "costs", href: "/admin", title: adminCopy.tabs.costs, sub: adminCopy.costs.sub },
+-  { key: "flags", href: "/admin/flags", title: adminCopy.tabs.flags, sub: adminCopy.flags.sub },
+-  { key: "groups", href: "/admin/groups", title: adminCopy.tabs.groups, sub: adminCopy.groups.sub },
+-  // No sub here: the Accounts sub counts the accounts Clerk lists, which the head (in the layout, on every
+-  // admin page) does not read. The list page draws it under the tab strip instead.
+-  { key: "accounts", href: "/admin/accounts", title: adminCopy.tabs.accounts, sub: null },
+-  { key: "models", href: "/admin/models", title: adminCopy.tabs.models, sub: adminCopy.models.sub },
+-  { key: "invites", href: "/admin/invites", title: adminCopy.tabs.invites, sub: adminCopy.invites.tree.sub },
+-  { key: "payments", href: "/admin/payments", title: adminCopy.tabs.payments, sub: adminCopy.payments.sub },
++  // Admin audit R1: six tabs by job, Today first. Money holds Costs, Payments and Models; People holds Accounts, Groups and Invites.
++  { key: "today", href: "/admin", title: "Today", sub: "What needs you, this month's money, and links out to Sentry and PostHog." },
++  { key: "money", href: "/admin/money", title: "Money", sub: "Model spend against the caps, what players paid, and where each model's spend went." },
+   { key: "feedback", href: "/admin/feedback", title: adminCopy.tabs.feedback, sub: feedbackAdminCopy.sub },
++  { key: "flags", href: "/admin/flags", title: "Flags", sub: adminCopy.flags.sub },
++  { key: "people", href: "/admin/accounts", title: "People", sub: null },
+   { key: "lore", href: "/admin/lore", title: loreAdminCopy.tab, sub: loreAdminCopy.sub },
+ ] as const;
+ 
+@@ -162,7 +159,7 @@
+   }, [tabsRef, key]);
+ }
+ 
+-export function AdminHead({ env, groups = [], pieces = [] }: { env: AdminEnv; groups?: readonly GroupHeadName[]; pieces?: readonly LoreHeadName[] }) {
++export function AdminHead({ env, groups = [], pieces = [], counts = {} }: { env: AdminEnv; groups?: readonly GroupHeadName[]; pieces?: readonly LoreHeadName[]; counts?: Partial<Record<string, number>> }) {
+   const pathname = usePathname() ?? "/admin";
+   const current = tabFor(pathname);
+   // A switch's page keeps the tab strip, with Switches selected, and titles itself with the switch.
+@@ -183,7 +180,7 @@
+         : null;
+   const sub = detail ? flagCopy[detail].description : group ? group.sub : account ? null : current.sub;
+   const ref = useRef<HTMLElement>(null);
+-  const tabsRef = useRef<HTMLElement>(null);
++  const tabsRef = useRef<HTMLElement>(null) as RefObject<HTMLElement>;
+   usePinnedHead(ref, tabsRef);
+   useCurrentTabInView(tabsRef, current.key);
+   return (
+@@ -223,30 +220,24 @@
+           {sub}
+         </p>
+       )}
+-      <nav
+-        ref={tabsRef}
+-        aria-label={adminCopy.tabsLabel}
+-        className="mt-[4px] flex gap-[15px] overflow-x-auto overflow-y-hidden [scrollbar-width:none] md:gap-[24px] [&::-webkit-scrollbar]:hidden"
+-      >
+-        {ADMIN_TABS.map((tab) => {
+-          const selected = tab.key === current.key;
+-          return (
+-            <Link
+-              key={tab.key}
+-              href={tab.href}
+-              aria-current={selected ? "page" : undefined}
+-              className={`mb-[-1px] inline-flex h-[42px] flex-none items-center border-0 border-solid [border-bottom-width:2px] text-[13.5px] md:h-[40px] md:text-[14px] ${
+-                selected
+-                  ? "border-[color:var(--fg)] font-medium text-[color:var(--fg)]"
+-                  : "border-[color:transparent] text-[color:var(--fg-muted)]"
+-              }`}
+-            >
+-              {tab.title}
+-              <PendingReporter href={tab.href} />
+-            </Link>
+-          );
+-        })}
+-      </nav>
++      {/* Admin R2: the app's own place strip (Collection's, Commanders'), equal-width on a phone, accent underline, the
++          Feedback count and a waits diamond on Today while something needs you. Wrapped so the head can still measure it. */}
++      <div ref={tabsRef as RefObject<HTMLDivElement>} className="mx-[-16px] md:mx-[-28px]">
++        <PlaceStrip
++          tabs={ADMIN_TABS.map((t) => ({
++            place: t.key,
++            href: t.href,
++            label: t.title,
++            ...(counts[t.key] ? { count: counts[t.key] } : {}),
++            ...(t.key === "today" && counts.needs ? { waits: `${counts.needs} things need you` } : {}),
++          }))}
++          current={current.key}
++          ariaLabel={adminCopy.tabsLabel}
++          testIdPrefix="admin-tab"
++          frame="px-[8px] md:px-[18px] border-b-0"
++          fill
++        />
++      </div>
+     </header>
+   );
+ }
+diff -ruN src/components/admin/admin-icons.tsx src/components/admin/admin-icons.tsx
+--- src/components/admin/admin-icons.tsx	1970-01-01 00:00:00.000000000 +0000
++++ src/components/admin/admin-icons.tsx	2026-12-20 23:09:28.352546616 +0000
+@@ -0,0 +1,61 @@
++// Admin R2: the admin's glyphs, drawn like the nav's (nav-icons.tsx): a 20-unit box, currentColor, 1.5px, round caps.
++// `IconTile` frames one in the 30px tinted square the Feedback rows already draw for a problem or a check-in.
++
++export type AdminGlyph =
++  | "problem" | "checkin" | "dispute" | "lore" | "flag" | "spark" | "coin" | "scale" | "receipt"
++  | "bug" | "gauge" | "issues" | "bell" | "cursor" | "funnel" | "newcomer" | "loop" | "cap";
++
++export function AdminIcon({ name, size = 16 }: { name: AdminGlyph; size?: number }) {
++  return (
++    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
++      {PATHS[name]}
++    </svg>
++  );
++}
++
++const PATHS: Record<AdminGlyph, React.ReactNode> = {
++  problem: (<><path d="M10 2.8 17.4 16H2.6z" /><path d="M10 8v3.6" /><path d="M10 13.6v.2" /></>),
++  checkin: <path d="M3.5 4.5h13v9h-7l-3.6 2.8v-2.8H3.5z" />,
++  dispute: (<><rect x="2.8" y="4.6" width="14.4" height="10.8" rx="1.6" /><path d="M2.8 8.2h14.4" /><path d="M6 12.2h3" /></>),
++  lore: (<><path d="M10 5.6c-1.9-1.3-4.2-1.7-6.5-1.3v10.6c2.3-.4 4.6 0 6.5 1.3 1.9-1.3 4.2-1.7 6.5-1.3V4.3c-2.3-.4-4.6 0-6.5 1.3z" /><path d="M10 5.6v10.6" /></>),
++  flag: (<><path d="M5 17.2V3.2" /><path d="M5 3.8h10l-2.2 3.3L15 10.4H5" /></>),
++  spark: <path d="M10 2.8 11.7 8.3 17.2 10l-5.5 1.7L10 17.2l-1.7-5.5L2.8 10l5.5-1.7z" />,
++  coin: (<><circle cx="10" cy="10" r="7" /><path d="M12.2 7.8c-.4-.8-1.2-1.2-2.2-1.2-1.2 0-2.1.6-2.1 1.6 0 2.2 4.4 1.1 4.4 3.4 0 1-.9 1.7-2.3 1.7-1 0-1.9-.4-2.3-1.3" /><path d="M10 5.2v1.4M10 13.3v1.5" /></>),
++  scale: (<><path d="M10 3.4v13.2" /><path d="M6.4 16.6h7.2" /><path d="M4 6.2h12" /><path d="M4 6.2 2.2 11h3.6z" /><path d="M16 6.2 14.2 11h3.6z" /></>),
++  receipt: (<><path d="M5 2.8h10v14.4l-1.7-1.2-1.6 1.2-1.7-1.2-1.7 1.2-1.6-1.2L5 17.2z" /><path d="M7.6 7h4.8M7.6 10h4.8M7.6 13h2.6" /></>),
++  bug: (<><rect x="6.4" y="6.4" width="7.2" height="10" rx="3.6" /><path d="M10 9.4v7" /><path d="M3.4 9.6h3M13.6 9.6h3M3.4 13.6h3M13.6 13.6h3" /><path d="M7.6 3.6l1 2.4M12.4 3.6l-1 2.4" /></>),
++  gauge: (<><path d="M3.2 14.4a6.8 6.8 0 1 1 13.6 0" /><path d="M10 14.4l3.2-4.2" /><path d="M2.8 16.6h14.4" /></>),
++  issues: (<><path d="M7.6 5.6h9M7.6 10h9M7.6 14.4h9" /><circle cx="4.2" cy="5.6" r=".9" /><circle cx="4.2" cy="10" r=".9" /><circle cx="4.2" cy="14.4" r=".9" /></>),
++  bell: (<><path d="M5.6 8.4a4.4 4.4 0 0 1 8.8 0c0 4.2 1.8 5.8 1.8 5.8H3.8s1.8-1.6 1.8-5.8z" /><path d="M8.4 16.6a1.7 1.7 0 0 0 3.2 0" /></>),
++  cursor: <path d="M5 3.2l10.4 5.6-4.4 1.3-2.1 4.4z" />,
++  funnel: <path d="M3.2 4h13.6l-5.2 6.2v5.2l-3.2 1.6v-6.8z" />,
++  newcomer: (<><circle cx="8" cy="7" r="2.8" /><path d="M3 16.6c.5-3 2.4-4.6 5-4.6s4.5 1.6 5 4.6" /><path d="M15.4 5.6v5M12.9 8.1h5" /></>),
++  loop: (<><path d="M15.8 8A6.2 6.2 0 0 0 4.6 7" /><path d="M4.2 12a6.2 6.2 0 0 0 11.2 1" /><path d="M16 3.8V8h-4.2" /><path d="M4 16.2V12h4.2" /></>),
++  cap: (<><path d="M3 14.6h14" /><path d="M3 10.2h14" strokeDasharray="1.6 2.2" /><path d="M5 14.6V9M9 14.6V6.4M13 14.6v-3.2" /></>),
++};
++
++export type Tone = "danger" | "warning" | "accent" | "fact" | "success" | "muted";
++const INK: Record<Tone, string> = {
++  danger: "var(--danger)",
++  warning: "var(--warning)",
++  accent: "var(--accent)",
++  fact: "var(--fact)",
++  success: "var(--success)",
++  muted: "var(--fg-muted)",
++};
++
++/** The Feedback rows' 30px kind square, any glyph, any tone. */
++export function IconTile({ name, tone, size = 30 }: { name: AdminGlyph; tone: Tone; size?: number }) {
++  const ink = INK[tone];
++  return (
++    <span
++      aria-hidden
++      className="inline-flex flex-none items-center justify-center rounded-[8px] border border-solid"
++      style={{ width: size, height: size, color: ink, borderColor: `color-mix(in srgb, ${ink} 45%, var(--border-strong))`, background: `color-mix(in srgb, ${ink} 8%, transparent)` }}
++    >
++      <AdminIcon name={name} size={size >= 30 ? 16 : 14} />
++    </span>
++  );
++}
++
++export const toneInk = (t: Tone) => INK[t];
+diff -ruN src/components/admin/costs-detail.tsx src/components/admin/costs-detail.tsx
+--- src/components/admin/costs-detail.tsx	2026-12-20 22:40:23.923454683 +0000
++++ src/components/admin/costs-detail.tsx	2026-12-21 00:31:26.096583247 +0000
+@@ -147,7 +147,7 @@
+   const partial = d.labelsIncomplete;
+   const rows: { key: string; label: string; micro: number; fig: string; sub: string[]; parts: { micro: number; ink: string }[] }[] = d.models.map((m) => ({
+     key: m.model,
+-    label: m.model,
++    label: prettyModel(m.model),
+     micro: m.micro,
+     // Nothing priced at an unpriceable model is unknown, not $0; a partial figure says so.
+     fig: m.unpriced && m.micro === 0 ? copy.unpriced : m.incomplete ? copy.soFar(usd(m.micro)) : usd(m.micro),
+@@ -164,7 +164,7 @@
+       {rows.map((r) => (
+         <div key={r.key} className={ROW} data-model={r.key}>
+           <div className="flex flex-wrap items-baseline gap-[10px]">
+-            <span className="min-w-0 flex-1 font-mono text-[13px] text-[color:var(--fg)]">{r.label}</span>
++            <span className="min-w-0 flex-1 text-[14px] font-medium text-[color:var(--fg)] md:text-[13.5px]">{r.label}</span>
+             <span className="font-mono text-[13px] text-[color:var(--fg)]">{r.fig}</span>
+             <span className="w-[44px] text-right font-mono text-[11px] text-[color:var(--fg-faint)]">{partial ? "—" : share(r.micro, total)}</span>
+           </div>
+@@ -182,7 +182,7 @@
+   const sys = s.systemSplit;
+   const parts = [
+     { key: "player", t: copy.series.player, micro: s.player.micro, ink: INK.player },
+-    { key: "labels", t: copy.series.labels, micro: sys.labels, ink: INK.labels, partial: sys.labelsPartial },
++    ...(sys.labels > 0 || sys.labelsPartial ? [{ key: "labels", t: copy.series.labels, micro: sys.labels, ink: INK.labels, partial: sys.labelsPartial }] : []),
+     { key: "rewrites", t: copy.series.rewrites, micro: sys.rewrites, ink: INK.rewrites },
+   ];
+   const total = s.player.micro + sys.total;
+@@ -230,29 +230,114 @@
+   );
+ }
+ 
++/** `claude-sonnet-5-5` reads `Sonnet 5.5`; a composite run joins its parts with `+`. */
++export const prettyModel = (model: string) =>
++  model.split("+").map((m) => m.replace(/^claude-/, "").replace(/^(\w)(\w*)-(\d+)-(\d+)$/, (_x, a: string, b: string, maj: string, min: string) => `${a.toUpperCase()}${b} ${maj}.${min}`)).join(" + ");
++
++/** A small mono chip: a model, an effort, `free`. Information, never a control. */
++export function Chip({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "accent" }) {
++  return (
++    <span className={`inline-flex h-[20px] items-center whitespace-nowrap rounded-[5px] border border-solid px-[6px] font-mono text-[10.5px] ${tone === "accent" ? "border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] text-[color:var(--accent-text)]" : "border-[color:var(--border-strong)] text-[color:var(--fg-muted)]"}`}>
++      {children}
++    </span>
++  );
++}
++
++/** A labelled figure: the label small above, the value in mono. Phone stat strips and desktop cells share it. */
++function Stat({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
++  return (
++    <span className="flex min-w-0 flex-col gap-[1px]">
++      <span className="text-[10.5px] text-[color:var(--fg-faint)] md:sr-only">{label}</span>
++      <span className={`font-mono text-[12.5px] ${strong ? "text-[color:var(--fg)]" : "text-[color:var(--fg-body)]"}`}>{value}</span>
++    </span>
++  );
++}
++
++const FEATURE_GRID = "md:grid md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_64px_72px_64px_88px] md:items-center md:gap-[14px]";
++
++/**
++ * R4: By feature and model as a ranked list. Each feature: its name and chips (model, effort when recorded, free),
++ * a bar for its share of the month's model calls, then runs, average run, p90 and the month, labelled. One look on a
++ * phone (stat strip under the bar) and a desktop (columns), with the total last.
++ */
+ function ByFeature({ d }: { d: CostDetail }) {
+-  const rows: Row[] = d.features.map((f) => {
+-    const free = isFreeRewrite(f);
+-    const title = copy.featureTitle(featureName(f.feature), f.step, free);
+-    const effort = f.effort ?? copy.effortUnknown;
+-    const p90 = f.p90Micro === null ? null : usd(f.p90Micro);
+-    return {
+-      cells: [title, shortModel(f.model), effort, f.runs, usd(f.meanMicro), p90 ?? "—", usd(f.micro)],
+-      title,
+-      fig: usd(f.micro),
+-      meta: copy.featureMeta(shortModel(f.model), effort, f.runs, usd(f.meanMicro), p90 ?? "—"),
+-    };
+-  });
+-  rows.push({ cells: [copy.callsRow, "", "", copy.runsCell(d.runs), "", "", usd(d.callsMicro)], foot: true, title: copy.callsRow, fig: usd(d.callsMicro), meta: copy.runsCell(d.runs) });
+   const h = copy.featureHead;
++  const top = Math.max(1, ...d.features.map((f) => f.micro));
++  return (
++    <div role="table" aria-label={copy.byFeature} className={CARD}>
++      <div role="row" className={`hidden bg-[color:var(--surface-rail)] px-[14px] py-[9px] font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)] ${FEATURE_GRID}`}>
++        <span role="columnheader">{h.feature}</span>
++        <span role="columnheader">{h.share}</span>
++        <span role="columnheader" className="text-right">{h.runs}</span>
++        <span role="columnheader" className="text-right">{h.perRun}</span>
++        <span role="columnheader" className="text-right">{h.p90}</span>
++        <span role="columnheader" className="text-right">{h.month}</span>
++      </div>
++      {d.features.map((f, i) => {
++        const free = isFreeRewrite(f);
++        const share = d.callsMicro > 0 ? Math.round((f.micro / d.callsMicro) * 100) : 0;
++        return (
++          <div role="row" key={i} data-feature={f.feature} className={`flex flex-col gap-[7px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] py-[11px] first:border-t-0 md:py-[10px] ${FEATURE_GRID}`}>
++            <div role="cell" className="flex min-w-0 flex-col gap-[5px]">
++              <div className="flex items-baseline gap-[10px]">
++                <span className="min-w-0 flex-1 text-[14px] font-medium text-[color:var(--fg)] md:text-[13.5px]">{featureName(f.feature)}{f.step && f.step !== "call" ? <span className="font-normal text-[color:var(--fg-muted)]">{`, ${f.step}`}</span> : null}</span>
++                <span className="font-mono text-[13px] text-[color:var(--fg)] md:hidden">{usd(f.micro)}</span>
++              </div>
++              <span className="hidden flex-wrap gap-[5px] md:flex">
++                <Chip>{prettyModel(f.model)}</Chip>
++                {f.effort && <Chip>{f.effort}</Chip>}
++                {free && <Chip tone="accent">{copy.freeChip}</Chip>}
++              </span>
++            </div>
++            <div role="cell" className="flex items-center gap-[8px]">
++              <span className="flex flex-none gap-[5px] md:hidden">
++                <Chip>{prettyModel(f.model)}</Chip>
++                {f.effort && <Chip>{f.effort}</Chip>}
++                {free && <Chip tone="accent">{copy.freeChip}</Chip>}
++              </span>
++              <span aria-hidden className="relative h-[6px] min-w-0 flex-1 rounded-full bg-[color:var(--surface-sunken)]">
++                <span className="absolute inset-y-0 left-0 rounded-full bg-[color:var(--accent)]" style={{ width: `${Math.max(2, (f.micro / top) * 100)}%` }} />
++              </span>
++              <span className="w-[32px] text-right font-mono text-[10.5px] text-[color:var(--fg-muted)]">{share}%</span>
++            </div>
++            <div className="grid grid-cols-3 gap-[10px] md:contents">
++              <span role="cell" className="md:text-right"><Stat label={h.runs} value={String(f.runs)} /></span>
++              <span role="cell" className="md:text-right"><Stat label={h.perRun} value={usd(f.meanMicro)} /></span>
++              <span role="cell" className="md:text-right"><Stat label={h.p90} value={f.p90Micro === null ? "—" : usd(f.p90Micro)} /></span>
++            </div>
++            <span role="cell" className="hidden text-right font-mono text-[13px] text-[color:var(--fg)] md:block">{usd(f.micro)}</span>
++          </div>
++        );
++      })}
++      <div role="row" className="flex items-baseline justify-between gap-[10px] border-0 border-t border-solid border-[color:var(--border)] bg-[color:var(--surface-rail)] px-[14px] py-[10px]">
++        <span role="cell" className="text-[13.5px] font-semibold text-[color:var(--fg)]">{copy.callsRow}</span>
++        <span role="cell" className="font-mono text-[12px] text-[color:var(--fg-muted)]">{copy.runsCell(d.runs)}</span>
++        <span role="cell" className="ml-auto font-mono text-[13px] font-semibold text-[color:var(--fg)]">{usd(d.callsMicro)}</span>
++      </div>
++    </div>
++  );
++}
++
++/** R4: refunds as rows, one per feature, under a one-line head; the rule they follow is one faint line below. */
++function Refunds({ d }: { d: CostDetail }) {
++  if (d.refunds.runs === 0) return <p className={BODY}>{copy.noRefunds}</p>;
++  const top = Math.max(1, ...d.refunds.byFeature.map((f) => f.micro));
+   return (
+-    <Table
+-      label={copy.byFeature}
+-      head={[h.feature, h.model, h.effort, h.runs, h.perRun, h.p90, h.month]}
+-      right={[3, 4, 5, 6]}
+-      grid="minmax(0,1.5fr) minmax(0,1fr) 92px 74px 64px 56px 64px"
+-      rows={rows}
+-    />
++    <>
++      <div role="table" aria-label={copy.refunds} className={CARD}>
++        {d.refunds.byFeature.map((f) => (
++          <div role="row" key={f.feature} className="grid grid-cols-[minmax(0,1fr)_56px_64px] items-center gap-x-[12px] gap-y-[6px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] py-[10px] first:border-t-0 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_72px_72px]">
++            <span role="cell" className="min-w-0 text-[13.5px] text-[color:var(--fg)]">{featureName(f.feature)}</span>
++            <span aria-hidden className="relative col-span-3 row-start-2 h-[5px] rounded-full bg-[color:var(--surface-sunken)] md:col-span-1 md:row-start-auto">
++              <span className="absolute inset-y-0 left-0 rounded-full bg-[color:var(--fg-muted)]" style={{ width: `${Math.max(3, (f.micro / top) * 100)}%` }} />
++            </span>
++            <span role="cell" className="text-right font-mono text-[12px] text-[color:var(--fg-muted)]">{copy.runsCell(f.runs)}</span>
++            <span role="cell" className="text-right font-mono text-[12.5px] text-[color:var(--fg)]">{usd(f.micro)}</span>
++          </div>
++        ))}
++      </div>
++      <p className="m-0 text-[12px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.refundsRule}</p>
++    </>
+   );
+ }
+ 
+@@ -341,6 +426,8 @@
+   viewerId,
+   month,
+   env,
++  keys,
++  models,
+ }: {
+   s: CostSummary;
+   d: CostDetail;
+@@ -348,6 +435,9 @@
+   viewerId?: string;
+   month: MonthKey;
+   env: AdminEnv | null;
++  /** R3: the keys on The 99, drawn under By model; the models and their jobs, drawn last. */
++  keys?: ReactNode;
++  models?: ReactNode;
+ }) {
+   const monthName = monthLabel(month, "long").split(" ")[0];
+   // A month with no runs keeps the eval ledgers alone (STATES C3): they are committed, not monthly rows.
+@@ -362,45 +452,28 @@
+         <>
+           <SectionHead title={copy.byModel} meta={copy.byModelMeta} />
+           <ByModel d={d} />
+-
+-          <SectionHead title={copy.split} />
+-          <Split s={s} month={month} />
+-          {evals}
++          {keys}
+ 
+           <SectionHead title={copy.byFeature} meta={copy.byFeatureMeta} />
+           <ByFeature d={d} />
+-          <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.byFeatureNote}</p>
+-
+-          <SectionHead title={copy.refunds} meta={d.refunds.runs > 0 ? copy.refundsMeta(usd(d.refunds.micro), refundShare) : undefined} />
+-          <p className={BODY}>
+-            {d.refunds.runs > 0 ? (
+-              <CopyLines lines={[copy.refundsBody(d.refunds.runs, copy.refundLine), ...d.refunds.byFeature.map((f) => copy.refundFeature(featureName(f.feature), f.runs, usd(f.micro)))]} />
+-            ) : (
+-              copy.noRefunds
+-            )}
+-          </p>
+ 
+-          <SectionHead title={copy.reserved} meta={copy.reservedMeta} />
+-          <Reserved d={d} />
++          <SectionHead title={copy.split} />
++          <Split s={s} month={month} />
+ 
+           <SectionHead title={copy.perAccount} meta={d.accounts.length > 0 ? copy.perAccountMeta(d.accounts.length) : undefined} />
+           {d.accounts.length > 0 ? <PerAccount d={d} names={names} viewerId={viewerId} /> : <p className={BODY}>{copy.noPresses(monthName)}</p>}
+ 
+-          <SectionHead title={copy.labels} meta={copy.labelsMeta} />
+-          {d.labelRuns.length > 0 ? (
+-            <LabelRuns d={d} month={month} />
+-          ) : (
+-            <p className={BODY}>{env === "production" ? copy.labelsOnStaging : copy.noLabelRuns(monthName)}</p>
+-          )}
++          <SectionHead title={copy.refunds} meta={d.refunds.runs > 0 ? copy.refundsMeta(usd(d.refunds.micro), refundShare, d.refunds.runs) : undefined} />
++          <Refunds d={d} />
+         </>
+       )}
+-      {empty && evals}
+-
+-      <SectionHead title={copy.evals} meta={copy.evalsMeta} />
+-      {d.ledgersUnreadable.length > 0 && (
+-        <p role="alert" className="text-[13px] leading-[1.5] text-[color:var(--warning)]">{copy.ledgersUnreadable(d.ledgersUnreadable.join(", "))}</p>
++      {models}
++      {!empty && (
++        <>
++          <SectionHead title={copy.reserved} meta={copy.reservedMeta} />
++          <Reserved d={d} />
++        </>
+       )}
+-      <EvalLedgers d={d} month={month} />
+     </>
+   );
+ }
+diff -ruN src/components/admin/costs-view.tsx src/components/admin/costs-view.tsx
+--- src/components/admin/costs-view.tsx	2026-12-20 22:40:23.923784130 +0000
++++ src/components/admin/costs-view.tsx	2026-12-21 00:29:14.156698910 +0000
+@@ -125,7 +125,7 @@
+ }
+ 
+ /** The keys on The 99: the detail tables' row card, one row a key, the same at every width. */
+-function KeyListCard({ read }: { read: WorkspaceBlock["read"] }) {
++export function KeyListCard({ read }: { read: WorkspaceBlock["read"] }) {
+   const k = copy.keys;
+   const empty = (text: string) => <p className="m-0 px-[14px] py-[12px] text-[13px] text-[color:var(--fg-muted)] md:px-[16px]">{text}</p>;
+   return (
+@@ -145,70 +145,106 @@
+   );
+ }
+ 
++/** A round scale top: 1, 2 or 5 times a power of ten, at or above `v`. */
++function niceTop(v: number) {
++  if (v <= 0) return 1;
++  const p = 10 ** Math.floor(Math.log10(v));
++  return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((m) => m * p >= v) ?? 10) * p;
++}
++
++/**
++ * R4: the month's player spend. The figures sit ABOVE the plot, never inside it, so nothing overlaps the line at
++ * month end; the plot holds marks only. Cumulative area to today, a dashed pace line to the last day, today's dot;
++ * day bars below on the same x, each with its own hover line. The x labels at the two ends align inward.
++ */
+ function Trend({ s, month }: { s: CostSummary; month: MonthKey }) {
+   const n = s.daysInMonth;
+-  const max = s.trendScaleMicro;
+-  const x = (i: number) => ((i + 1) / n) * 1000;
+-  const y = (v: number) => 200 - (v / max) * 200;
+   const cum = s.playerCumulative;
+   const last = cum.length - 1;
+   const total = s.player.micro;
+-  const pts = ["0,200", ...cum.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`)].join(" ");
++  // The pace line only while days are left: on the last day the month total is the figure.
++  const pace = s.current && cum.length < n ? s.playerPaceMicro : null;
++  const dollars = (m: number) => `$${Math.round(m / 1_000_000)}`;
++  const top = niceTop(Math.max(pace ?? 0, total, 1));
++  // Day d (1-based) sits at the middle of its column, so the line and the bars line up.
++  const cx = (i: number) => ((i + 0.5) / n) * 100;
++  const cy = (v: number) => 100 - (v / top) * 100;
++  const pts = cum.map((v, i) => `${cx(i).toFixed(2)},${cy(v).toFixed(2)}`);
++  const area = last >= 0 ? `${cx(0).toFixed(2)},100 ${pts.join(" ")} ${cx(last).toFixed(2)},100` : "";
+   const tallest = Math.max(0, ...s.playerByDay);
+   const empty = s.calls.runs === 0;
+-  const endFigure = s.current ? s.playerPaceMicro ?? total : total;
++  const short = monthShort(month);
++  const ticks = [1, 8, 15, 22, n].filter((d, i, a) => a.indexOf(d) === i && (d === n || n - d >= 4));
++  const tickAt = (d: number) => (d === 1 ? { left: "0%", transform: "none" } : d === n ? { right: "0%", transform: "none" } : { left: `${cx(d - 1)}%`, transform: "translateX(-50%)" });
+   return (
+-    <div className="flex flex-col gap-[8px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[14px] pb-[12px] pt-[14px]">
+-      <p className="sr-only">{copy.trend.label(monthLong(month), usd(total), s.current && s.playerPaceMicro !== null ? usd(s.playerPaceMicro) : null)}</p>
+-      <div aria-hidden className="flex flex-wrap justify-between gap-[10px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">
+-        <span>{copy.trend.scale(usd(max))}</span>
+-        <span className="inline-flex flex-wrap gap-[14px]">
+-          <span className="inline-flex items-center gap-[6px]"><span className="h-[2px] w-[14px] bg-[color:var(--accent)]" />{copy.trend.soFar}</span>
+-          {s.current && <span className="inline-flex items-center gap-[6px]"><span className="w-[14px] border-0 border-t-2 border-dashed border-[color:var(--fg-muted)]" />{copy.trend.onPace}</span>}
++    <div className="flex flex-col gap-[14px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[14px] pb-[12px] pt-[14px] md:px-[18px] md:pt-[16px]">
++      <p className="sr-only">{copy.trend.label(monthLong(month), usd(total), pace !== null ? usd(pace) : null)}</p>
++      <div aria-hidden className="grid grid-cols-2 gap-[12px] md:flex md:items-end md:gap-[36px]">
++        <span className="flex flex-col gap-[2px]">
++          <span className="inline-flex items-center gap-[6px] text-[12px] text-[color:var(--fg-muted)]"><span className="h-[2px] w-[14px] rounded-full bg-[color:var(--accent)]" />{s.current && cum.length < n ? copy.trend.soFarHead : copy.trend.totalHead}</span>
++          <span className="font-mono text-[20px] font-medium text-[color:var(--fg)]">{usd(total)}</span>
+         </span>
+-      </div>
+-      <div aria-hidden className="relative mt-[6px] h-[130px] md:h-[160px]">
+-        <svg viewBox="0 0 1000 200" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
+-          <line x1="0" y1="200" x2="1000" y2="200" stroke="var(--border-strong)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+-          {!empty && last >= 0 && (
+-            <>
+-              <polygon points={`${pts} ${x(last).toFixed(1)},200`} fill="var(--accent)" fillOpacity="0.12" />
+-              {s.current && s.playerPaceMicro !== null && (
+-                <polyline points={`${x(last).toFixed(1)},${y(total).toFixed(1)} 1000,${y(s.playerPaceMicro).toFixed(1)}`} fill="none" stroke="var(--fg-muted)" strokeWidth="2" strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />
+-              )}
+-              <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+-            </>
+-          )}
+-        </svg>
+-        {s.current && !empty && (
+-          <span className="absolute inset-y-0 w-px bg-[color:var(--border-dashed)]" style={{ left: `${x(last) / 10}%` }} />
+-        )}
+-        {!empty && (
+-          <span className="absolute right-0 top-0 whitespace-nowrap bg-[color:var(--surface)] px-[2px] font-mono text-[11px] text-[color:var(--fg-body)]">
+-            {s.current ? `${copy.trend.today(usd(total))} · ` : ""}
+-            {copy.trend.byEnd(usd(endFigure), n, monthShort(month))}
++        {pace !== null && (
++          <span className="flex flex-col gap-[2px]">
++            <span className="inline-flex items-center gap-[6px] text-[12px] text-[color:var(--fg-muted)]"><span className="w-[14px] border-0 border-t-2 border-dashed border-[color:var(--fg-muted)]" />{copy.trend.paceHead(n, short)}</span>
++            <span className="font-mono text-[20px] font-medium text-[color:var(--fg-body)]">{usd(pace)}</span>
+           </span>
+         )}
+       </div>
+       {empty ? (
+         <p className="m-0 text-[13px] text-[color:var(--fg-muted)]">{copy.empty(monthLong(month))}</p>
+       ) : (
+-        <span className="mt-[6px] font-mono text-[10px] text-[color:var(--fg-faint)]">{copy.trend.byDay(usd(tallest))}</span>
++        <div aria-hidden className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-[8px]">
++          <div className="relative h-[120px] w-[38px] font-mono text-[10px] text-[color:var(--fg-faint)] md:h-[150px]">
++            <span className="absolute right-0 top-0 -translate-y-1/2">{dollars(top)}</span>
++            <span className="absolute right-0 top-1/2 -translate-y-1/2">{dollars(top / 2)}</span>
++            <span className="absolute bottom-0 right-0 translate-y-1/2">$0</span>
++          </div>
++          <div className="relative h-[120px] md:h-[150px]">
++            <span className="absolute inset-x-0 top-0 h-px bg-[color:var(--border)]" />
++            <span className="absolute inset-x-0 top-1/2 h-px bg-[color:var(--border)]" />
++            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
++              <line x1="0" y1="100" x2="100" y2="100" stroke="var(--border-strong)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
++              {last >= 0 && <polygon points={area} fill="var(--accent)" fillOpacity="0.14" />}
++              {pace !== null && last >= 0 && last < n - 1 && (
++                <polyline points={`${cx(last).toFixed(2)},${cy(total).toFixed(2)} ${cx(n - 1).toFixed(2)},${cy(pace).toFixed(2)}`} fill="none" stroke="var(--fg-muted)" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
++              )}
++              {last >= 0 && <polyline points={pts.join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
++            </svg>
++            {last >= 0 && (
++              <span className="absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--accent)] shadow-[0_0_0_2px_var(--surface)]" style={{ left: `${cx(last)}%`, top: `${cy(total)}%` }} />
++            )}
++            {pace !== null && last < n - 3 && (
++              <span className="absolute size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-solid border-[color:var(--fg-muted)] bg-[color:var(--surface)]" style={{ left: `${cx(n - 1)}%`, top: `${cy(pace)}%` }} />
++            )}
++          </div>
++          <span className="pt-[10px] text-right font-mono text-[10px] leading-[1.2] text-[color:var(--fg-faint)]">{copy.trend.dayHead}</span>
++          <div className="flex h-[44px] items-end gap-[2px] pt-[10px] [border-bottom:1px_solid_var(--border-strong)]">
++            {Array.from({ length: n }, (_, i) => {
++              const v = s.playerByDay[i];
++              const future = v === undefined;
++              const h = future || !v || tallest === 0 ? "2px" : `${Math.max(6, (v / tallest) * 100)}%`;
++              return (
++                <span key={i} className="group relative flex h-full min-w-0 flex-1 items-end">
++                  <span className="w-full rounded-t-[2px]" style={{ height: h, background: future ? "var(--surface-sunken)" : v ? "var(--accent)" : "var(--border-strong)" }} />
++                  {!future && (
++                    <span className={`pointer-events-none absolute bottom-full z-[2] mb-[6px] hidden whitespace-nowrap rounded-[6px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-[7px] py-[4px] font-mono text-[10.5px] text-[color:var(--fg)] group-hover:block ${i > n / 2 ? "right-0" : "left-0"}`}>
++                      {copy.trend.dayTip(short, i + 1, usd(v ?? 0))}
++                    </span>
++                  )}
++                </span>
++              );
++            })}
++          </div>
++          <span />
++          <div className="relative h-[16px] font-mono text-[10px] text-[color:var(--fg-faint)]">
++            {ticks.map((d) => (
++              <span key={d} className="absolute top-[3px] whitespace-nowrap" style={tickAt(d)}>{d === 1 || d === n ? `${short} ${d}` : d}</span>
++            ))}
++          </div>
++        </div>
+       )}
+-      <div aria-hidden className="flex h-[46px] items-end gap-[2px] border-0 [border-bottom:1px_solid_var(--border-strong)]">
+-        {Array.from({ length: n }, (_, i) => {
+-          const v = s.playerByDay[i];
+-          const future = v === undefined;
+-          const height = future || v === 0 || tallest === 0 ? "2px" : `${(v / tallest) * 100}%`;
+-          const bg = future ? "var(--surface-sunken)" : v === 0 ? "var(--border-strong)" : "var(--accent)";
+-          return <span key={i} className="min-w-0 flex-1 rounded-t-[2px]" style={{ height, background: bg, opacity: future ? 0.8 : 1 }} />;
+-        })}
+-      </div>
+-      <div aria-hidden className="relative h-[14px]">
+-        {[1, 8, 15, 22, n].map((d) => (
+-          <span key={d} className="absolute -translate-x-1/2 font-mono text-[10px] text-[color:var(--fg-faint)]" style={{ left: `${((d - 0.5) / n) * 100}%` }}>{d}</span>
+-        ))}
+-      </div>
++      <p className="m-0 border-0 border-t border-solid border-[color:var(--border)] pt-[10px] text-[12px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.trendNote}</p>
+     </div>
+   );
+ }
+@@ -222,7 +258,12 @@
+   env,
+   viewerId,
+   now = new Date(),
++  part = "spend",
++  models,
+ }: {
++  /** R3: Money's switch. Spend is the month's tiles, caps and trend; Breakdown is the detail, keys and models. */
++  part?: "spend" | "breakdown";
++  models?: ReactNode;
+   s: CostSummary;
+   month: MonthKey;
+   current: MonthKey;
+@@ -269,7 +310,7 @@
+   const tiles = [
+     { label: copy.tiles.calls, fig: usd(s.calls.micro), sub: <CopyLines lines={[copy.tileSub.runs(s.calls.runs), s.callsPaceMicro !== null && s.calls.runs > 0 ? copy.tileSub.pace(usd(s.callsPaceMicro)) : null]} sep=" · " /> },
+     { label: copy.tiles.player, fig: usd(s.player.micro), sub: <CopyLines lines={[copy.tileSub.runs(s.player.runs), s.playerPaceMicro !== null && s.player.runs > 0 ? copy.tileSub.pace(usd(s.playerPaceMicro)) : null]} sep=" · " /> },
+-    { label: copy.tiles.system, fig: sysUsd(sys.total), sub: <CopyLines lines={[ceiling && ceiling.micro > 0 ? (sys.incomplete ? copy.tileSub.ofCeilingAtLeast(pctFloor(sys.total, ceiling.micro), capMicro(ceiling.micro)) : copy.tileSub.ofCeiling(pct(sys.total, ceiling.micro), capMicro(ceiling.micro))) : copy.tileSub.system, sys.incomplete ? copy.systemPartial : null]} sep=" · " /> },
++    { label: copy.tiles.system, fig: sysUsd(sys.total), sub: copy.tileSub.system },
+     { label: copy.tiles.perAccount, fig: usd(s.perAccountMicro ?? 0), sub: copy.tileSub.accounts(s.accounts) },
+   ];
+ 
+@@ -299,6 +340,7 @@
+       </div>
+ 
+       <div className="flex flex-col gap-[12px] px-[16px] pb-[28px] pt-[16px] md:px-[28px] md:pb-[40px] md:pt-[22px]">
++        {part === "breakdown" ? (detail && <CostsDetail s={s} d={detail} names={names} viewerId={viewerId} month={month} env={env ?? null} keys={<><SectionHead title={copy.keys.title} meta={copy.keys.meta} /><KeyListCard read={wsRead} /></>} models={models} />) : (<>
+         <div className="grid grid-cols-2 gap-[8px] md:grid-cols-4 md:gap-[12px]">
+           {tiles.map((t) => (
+             <div key={t.label} className="flex min-w-0 flex-col gap-[4px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[12px] py-[11px] md:px-[14px] md:py-[13px]">
+@@ -319,24 +361,6 @@
+             <CapBar scale={share} segs={[{ micro: s.ownerMicro ?? 0, ink: INK.player }]} ticks={[{ micro: share, label: capMicro(share), ink: "var(--fg-muted)" }]} />
+           </CapRow>
+           <CapRow
+-            label={copy.capRows.ceiling}
+-            source="here"
+-            figure={ceiling ? copy.of(sysUsd(sys.total), capMicro(ceiling.micro)) : copy.notSet(sysUsd(sys.total))}
+-            sub={
+-              <>
+-                <span>{ceilingSub}</span>
+-                {note(storedCeiling?.note)}
+-              </>
+-            }
+-            actions={s.current && <SettingAction kind="ceiling" label={copy.changeCeiling} />}
+-          >
+-            <CapBar
+-              scale={Math.max(ceiling?.micro ?? 0, sys.total, 1)}
+-              segs={ceiling ? systemSegs : []}
+-              ticks={ceiling ? [{ micro: ceiling.micro, label: capMicro(ceiling.micro), ink: "var(--danger)" }] : []}
+-            />
+-          </CapRow>
+-          <CapRow
+             label={copy.capRows.workspace}
+             source="anthropic"
+             figure={wsRead.ok
+@@ -393,13 +417,10 @@
+         </div>
+         <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.capsReference}</p>
+ 
+-        <SectionHead title={copy.keys.title} meta={copy.keys.meta} />
+-        <KeyListCard read={wsRead} />
+ 
+         <SectionHead title={copy.trendPlayer} />
+         <Trend s={s} month={month} />
+-        <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.trendNote}</p>
+-        {detail && <CostsDetail s={s} d={detail} names={names} viewerId={viewerId} month={month} env={env ?? null} />}
++        </>)}
+       </div>
+     </>
+   );
+diff -ruN src/components/admin/feedback-list.tsx src/components/admin/feedback-list.tsx
+--- src/components/admin/feedback-list.tsx	2026-12-20 22:40:23.924327230 +0000
++++ src/components/admin/feedback-list.tsx	2026-12-20 23:35:53.584383591 +0000
+@@ -30,10 +30,12 @@
+ 
+ const PIN_HEIGHT_VAR = "--admin-pin-h";
+ const NO_CAPTURE = "ph-no-capture";
++// Admin audit R1: Open (not done) leads, Done is the fourth pill.
+ const PILLS: { filter: FeedbackFilter; label: string; count: keyof FeedbackRead["counts"] }[] = [
+-  { filter: "all", label: copy.pills.all, count: "all" },
++  { filter: "all", label: "Open", count: "all" },
+   { filter: "problem", label: copy.pills.problems, count: "problem" },
+   { filter: "check_in", label: copy.pills.checkIns, count: "check_in" },
++  { filter: "done" as FeedbackFilter, label: "Done", count: "done" as keyof FeedbackRead["counts"] },
+ ];
+ 
+ const ICON = { width: 16, height: 16, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+@@ -136,7 +138,13 @@
+       </span>
+       <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
+         <div className="flex flex-wrap items-baseline gap-[8px]">
+-          <b className={`${NO_CAPTURE} text-[14px] font-semibold text-[color:var(--fg)] [overflow-wrap:anywhere]`}>{row.name ?? copy.signedOut}</b>
++          {(row as any).accountHref ? (
++            <Link href={(row as any).accountHref} className={`${NO_CAPTURE} text-[14px] font-semibold text-[color:var(--fg)] underline decoration-[color:var(--border-strong)] underline-offset-[3px] [overflow-wrap:anywhere]`}>
++              {row.name}
++            </Link>
++          ) : (
++            <b className={`${NO_CAPTURE} text-[14px] font-semibold text-[color:var(--fg)] [overflow-wrap:anywhere]`}>{row.name ?? copy.signedOut}</b>
++          )}
+           <small className="font-mono text-[11px] text-[color:var(--fg-faint)]">{problem ? copy.kinds.problem : copy.kinds.checkIn}</small>
+           {row.name !== null && row.group && (
+             <span className={`${NO_CAPTURE} inline-flex h-[22px] items-center rounded-[6px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-rail)] px-[9px] font-mono text-[11px] text-[color:var(--fg-body)]`}>
+@@ -150,7 +158,12 @@
+         </dl>
+         {chips.length > 0 && (
+           <div data-feedback-chips="" className="flex flex-wrap gap-[6px]">
+-            {chips.map((c, i) => (
++            {chips.map((c, i) => row.digest && c === copy.errorDigest(row.digest) ? (
++              // Admin audit R1: the error chip opens Sentry's search for that digest.
++              <a key={i} href="#sentry" className="inline-flex h-[22px] items-center rounded-[5px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[7px] font-mono text-[10.5px] text-[color:var(--accent-text)] no-underline">
++                {c} ↗
++              </a>
++            ) : (
+               <span
+                 key={i}
+                 className={`${NO_CAPTURE} inline-flex h-[22px] items-center rounded-[5px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[7px] font-mono text-[10.5px] text-[color:var(--fg-muted)] [overflow-wrap:anywhere]`}
+@@ -160,6 +173,19 @@
+             ))}
+           </div>
+         )}
++        <div className="flex flex-wrap items-center gap-[14px] pt-[2px]">
++          {(row as any).doneAt ? (
++            <>
++              <span className="font-mono text-[11px] text-[color:var(--success)]">✓ Done {(row as any).doneAt}</span>
++              <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[color:var(--accent-text)]">Reopen</button>
++            </>
++          ) : (
++            <>
++              <button type="button" className="inline-flex h-[30px] cursor-pointer items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[12px] text-[13px] text-[color:var(--fg)]">Mark done</button>
++              {problem && <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[color:var(--accent-text)]">Copy as issue</button>}
++            </>
++          )}
++        </div>
+       </div>
+     </li>
+   );
+@@ -250,16 +276,16 @@
+             );
+           })}
+         </nav>
++        <span aria-live="polite" data-testid="feedback-summary" className="font-mono text-[11px] text-[color:var(--fg-faint)] md:ml-auto">
++          {summary}
++        </span>
+         <button
+           type="button"
+           onClick={() => setPreviewing(true)}
+-          className="relative inline-flex h-[32px] cursor-pointer items-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent px-[12px] text-[13px] text-[color:var(--fg-body)] before:absolute before:inset-x-0 before:-inset-y-[7px] before:content-['']"
++          className="relative ml-auto cursor-pointer border-0 bg-transparent p-0 text-[12.5px] text-[color:var(--accent)] before:absolute before:-inset-[10px] before:content-[''] md:ml-[16px]"
+         >
+           {copy.previewCheckIn}
+         </button>
+-        <span aria-live="polite" data-testid="feedback-summary" className="basis-full font-mono text-[11px] text-[color:var(--fg-faint)] md:ml-auto md:basis-auto">
+-          {summary}
+-        </span>
+       </div>
+       {/* Outside the pin bar: its z-[1] stacking context would hold the sheet under the header (z-[2]), hiding the sheet's top. */}
+       {previewing && <CheckInForm preview onClose={() => setPreviewing(false)} />}
+diff -ruN src/components/admin/launch-email-card.tsx src/components/admin/launch-email-card.tsx
+--- src/components/admin/launch-email-card.tsx	2026-12-20 22:40:23.928294551 +0000
++++ src/components/admin/launch-email-card.tsx	2026-12-20 23:37:44.817473493 +0000
+@@ -24,7 +24,7 @@
+   return copy.refused[r.reason];
+ }
+ 
+-export function LaunchEmailCard() {
++export function LaunchEmailCard({ sent }: { sent?: { count: number; on: string } | null } = {}) {
+   const [pending, setPending] = useState(false);
+   const [waiting, setWaiting] = useState<number | null>(null);
+   const [count, setCount] = useState(MAX);
+@@ -63,7 +63,7 @@
+       <div className="grid min-h-[56px] grid-cols-[minmax(0,1fr)] items-center gap-[4px] px-[14px] pb-[4px] pt-[12px] md:grid-cols-[minmax(0,1fr)_auto] md:gap-[14px] md:py-[10px] md:pl-[16px] md:pr-[10px]">
+         <span className="flex flex-col gap-[4px] md:gap-[3px]">
+           <b className="text-[14px] font-semibold text-[color:var(--fg)]">{copy.title}</b>
+-          <span className={MONO_FAINT}>{copy.meta}</span>
++          <span className={MONO_FAINT}>{sent ? copy.sentMeta(sent.count, sent.on) : copy.meta}</span>
+         </span>
+         <span className="-ml-[6px] flex justify-start md:m-0 md:justify-end">
+           <button type="button" data-testid="launch-email-dry-run" {...(pending && !confirming ? waitingProps(true) : held(pending))} onClick={() => run(launchEmailDryRun)} className={TEXT_BUTTON}>
+diff -ruN src/components/admin/models-view.tsx src/components/admin/models-view.tsx
+--- src/components/admin/models-view.tsx	2026-12-20 22:40:23.929183095 +0000
++++ src/components/admin/models-view.tsx	2026-12-21 00:31:19.789109320 +0000
+@@ -2,6 +2,7 @@
+ import type { JobValues } from "../../lib/admin/github-variables";
+ import { JOB_VARIABLES, type ModelRowDef } from "../../lib/admin/models";
+ import { usd } from "../../lib/admin/costs-rule";
++import { Chip, prettyModel } from "./costs-detail";
+ import { adminCopy } from "../../lib/copy/admin";
+ import { SectionHead } from "./costs-detail";
+ 
+@@ -21,7 +22,7 @@
+ 
+ const modelText = (r: ModelRowDef) => (r.batch ? copy.batch(r.model) : r.model);
+ const effortText = (r: ModelRowDef) => r.effort ?? copy.noEffort;
+-const spentText = (r: ModelsRow) => (r.partial ? copy.partial(usd(r.micro)) : usd(r.micro));
++const spentText = (r: ModelsRow) => (r.micro < 0 ? "" : r.partial ? copy.partial(usd(r.micro)) : usd(r.micro));
+ 
+ /** A value with its column's name before it, for a screen reader: the visible column heads are `aria-hidden`. */
+ function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
+@@ -35,36 +36,26 @@
+ 
+ const DOT = <span aria-hidden>{" · "}</span>;
+ 
+-/** One feature or job: a card on a phone, a grid row with its location line under it from `md` up. */
++/**
++ * R4: one feature or job. Its name, then chips for the model, Batch and the effort; where its constant lives is one
++ * faint line, truncated on a desktop (the whole path on hover) and folded behind "Where it lives" on a phone.
++ */
+ function ModelLine({ row, first, month }: { row: ModelsRow; first: boolean; month: string }) {
+   const h = copy.cols;
+   const name = copy.rows[row.key];
+-  const origin = copy.origin[row.origin];
++  const spent = spentText(row);
+   return (
+-    <li data-model-row={row.key} className={first ? undefined : ROW_LINE}>
+-      <div data-form="phone" className="flex flex-col gap-[4px] px-[14px] py-[11px] md:hidden">
+-        <div className="flex items-baseline justify-between gap-[10px]">
+-          <span className="min-w-0 text-[14px] font-medium text-[color:var(--fg)]"><Labeled label={h.feature}>{name}</Labeled></span>
+-          <span className="flex-none font-mono text-[13px] text-[color:var(--fg)]"><Labeled label={month}>{spentText(row)}</Labeled></span>
+-        </div>
+-        <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)] [overflow-wrap:anywhere]">
+-          <Labeled label={h.model}>{modelText(row)}</Labeled>
+-          {DOT}
+-          <Labeled label={h.effort}>{effortText(row)}</Labeled>
+-          {DOT}
+-          <Labeled label={h.origin}>{origin}</Labeled>
+-          {DOT}
+-          <Labeled label={h.at}>{row.at}</Labeled>
+-        </span>
+-      </div>
+-      <div data-form="desktop" className={`hidden items-baseline px-[14px] pb-[11px] pt-[11px] md:grid ${MODEL_GRID}`}>
+-        <span className="min-w-0 text-[13.5px] font-medium text-[color:var(--fg)]"><Labeled label={h.feature}>{name}</Labeled></span>
+-        <span className="min-w-0 font-mono text-[12.5px] text-[color:var(--fg-body)]"><Labeled label={h.origin}>{origin}</Labeled></span>
+-        <span className="min-w-0 font-mono text-[12.5px] text-[color:var(--fg-body)] [overflow-wrap:anywhere]"><Labeled label={h.model}>{modelText(row)}</Labeled></span>
+-        <span className="min-w-0 font-mono text-[12.5px] text-[color:var(--fg-body)]"><Labeled label={h.effort}>{effortText(row)}</Labeled></span>
+-        <span className="min-w-0 text-right font-mono text-[12.5px] text-[color:var(--fg)]"><Labeled label={month}>{spentText(row)}</Labeled></span>
+-        <span className="col-span-full mt-[-6px] font-mono text-[10.5px] text-[color:var(--fg-faint)] [overflow-wrap:anywhere]"><Labeled label={h.at}>{row.at}</Labeled></span>
+-      </div>
++    <li data-model-row={row.key} className={`${first ? "" : ROW_LINE} flex flex-wrap items-center justify-between gap-x-[10px] gap-y-[6px] px-[14px] py-[11px] md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] md:items-center md:gap-[14px]`}>
++      <span className="flex items-baseline justify-between gap-[10px]">
++        <span className="min-w-0 text-[14px] font-medium text-[color:var(--fg)] md:text-[13.5px]"><Labeled label={h.feature}>{name}</Labeled></span>
++        {spent && <span className="font-mono text-[13px] text-[color:var(--fg)] md:hidden"><Labeled label={month}>{spent}</Labeled></span>}
++      </span>
++      <span className="flex flex-wrap items-center gap-[5px]">
++        <Chip><Labeled label={h.model}>{prettyModel(row.model)}</Labeled></Chip>
++        {row.batch && <Chip>{copy.batchChip}</Chip>}
++        {row.effort ? <Chip><Labeled label={h.effort}>{row.effort}</Labeled></Chip> : null}
++      </span>
++      <span className="hidden min-w-0 max-w-[340px] truncate text-right font-mono text-[10.5px] text-[color:var(--fg-faint)] md:block" title={row.at}><Labeled label={h.at}>{row.at.split(" · ")[0]}</Labeled></span>
+     </li>
+   );
+ }
+@@ -89,48 +80,31 @@
+   );
+ }
+ 
+-export function ModelsView({ rows, jobs, month, env }: { rows: readonly ModelsRow[]; jobs: JobValues; month: string; env: AdminEnv }) {
++export function ModelsView({ rows, jobs, month, env, embedded = false }: { rows: readonly ModelsRow[]; jobs: JobValues; month: string; env: AdminEnv; embedded?: boolean }) {
+   const h = copy.cols;
+   const j = copy.jobCols;
+   return (
+-    <div className="flex flex-col gap-[12px] px-[16px] pb-[28px] pt-[16px] md:px-[28px] md:pb-[40px] md:pt-[22px]">
+-      <SectionHead title={copy.features} meta={copy.featuresMeta(month, env)} />
+-      <div data-testid="model-rows" className={CARD}>
+-        <div aria-hidden className={`${HEAD} ${MODEL_GRID}`}>
+-          <span>{h.feature}</span>
+-          <span>{h.origin}</span>
+-          <span>{h.model}</span>
+-          <span>{h.effort}</span>
+-          <span className="text-right">{month}</span>
+-        </div>
+-        <ul className="m-0 list-none border-0 border-solid border-[color:var(--border)] p-0 md:[border-top-width:1px]">
+-          {rows.map((r, i) => (
+-            <ModelLine key={r.key} row={r} first={i === 0} month={month} />
+-          ))}
+-        </ul>
+-      </div>
+-      <p className={FOOT}>{copy.featuresFoot}</p>
++    <div className={embedded ? "contents" : "flex flex-col gap-[12px] px-[16px] pb-[28px] pt-[16px] md:px-[28px] md:pb-[40px] md:pt-[22px]"}>
++      <SectionHead title={embedded ? copy.jobsHead : copy.features} meta={embedded ? copy.featuresMetaEmbedded : copy.featuresMeta(month, env)} />
++      {(embedded ? (["system"] as const) : (["player", "system"] as const)).map((o) => {
++        const group = rows.filter((r) => r.origin === o);
++        return (
++          <div key={o} className="flex flex-col gap-[6px]">
++            {!embedded && <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{copy.originHead[o](group.length)}</span>}
++            <ul data-testid={`model-rows-${o}`} className={`${CARD} m-0 list-none p-0`}>
++              {group.map((r, i) => (
++                <ModelLine key={r.key} row={embedded ? { ...r, micro: -1 } : r} first={i === 0} month={embedded ? "" : month} />
++              ))}
++            </ul>
++          </div>
++        );
++      })}
++      <p className={FOOT}>{copy.featuresFootShort}</p>
+       <SectionHead title={copy.jobs} meta={copy.jobsMeta} />
+-      {jobs.values === null && <p className="m-0 text-pretty text-[13px] leading-[1.6] text-[color:var(--fg-muted)]">{copy.noToken}</p>}
+-      <div data-testid="job-rows" className={CARD}>
+-        <div aria-hidden className={`${HEAD} ${JOB_GRID}`}>
+-          <span>{j.variable}</span>
+-          <span>{j.value}</span>
+-          <span>{j.readAt}</span>
+-        </div>
+-        <ul className="m-0 list-none border-0 border-solid border-[color:var(--border)] p-0 md:[border-top-width:1px]">
+-          {JOB_VARIABLES.map((v, i) => (
+-            <JobLine
+-              key={v.name}
+-              name={v.name}
+-              readAt={v.readAt}
+-              value={jobs.values === null ? "—" : (jobs.values[v.name] ?? copy.unset)}
+-              first={i === 0}
+-            />
+-          ))}
+-        </ul>
+-      </div>
+-      <p className={FOOT}>{copy.jobsFoot}</p>
++      <p className={FOOT}>
++        {jobs.values === null ? copy.noToken : copy.jobsSet(JOB_VARIABLES.filter((v) => jobs.values?.[v.name] != null).length, JOB_VARIABLES.length)}{" "}
++        <a href="https://github.com/featherweight-design/the-99/settings/variables/actions" target="_blank" rel="noreferrer" className="text-[color:var(--accent)]">{copy.jobsLink}</a>
++      </p>
+     </div>
+   );
+ }
+diff -ruN src/components/admin/payments-view.tsx src/components/admin/payments-view.tsx
+--- src/components/admin/payments-view.tsx	2026-12-20 22:40:23.929953466 +0000
++++ src/components/admin/payments-view.tsx	2026-12-20 23:35:28.734747124 +0000
+@@ -68,7 +68,7 @@
+     { label: copy.tiles.tax, fig: money(r?.taxCents ?? 0, currency), sub: copy.tileSub.tax },
+     { label: copy.tiles.net, fig: money(r?.netCents ?? 0, currency), sub: copy.tileSub.net },
+   ];
+-  const tiles = [...tilesFor(usdRow, "usd"), { label: copy.tiles.spend, fig: usd(spendMicro), sub: copy.tileSub.spend }];
++  const tiles = tilesFor(usdRow, "usd");
+ 
+   return (
+     <>
+@@ -88,7 +88,7 @@
+ 
+       <div className="flex flex-col gap-[22px] px-[16px] pb-[28px] pt-[16px] md:px-[28px] md:pb-[40px] md:pt-[22px]">
+         <div className="flex flex-col gap-[8px]">
+-          <div data-testid="payments-tiles" className="grid grid-cols-2 gap-[8px] md:grid-cols-4 md:gap-[12px]">
++          <div data-testid="payments-tiles" className="grid grid-cols-3 gap-[8px] md:gap-[12px]">
+             {tiles.map((t) => (
+               <div key={t.label} className={TILE}>
+                 <span className="text-[12px] text-[color:var(--fg-muted)]">{t.label}</span>
+@@ -148,31 +148,6 @@
+           />
+         </section>
+ 
+-        <GiftForm accounts={accounts} clerkDown={clerk === "down"} />
+-
+-        <section className="flex flex-col gap-[10px]">
+-          <SectionHead title={copy.grantsHead} meta={copy.grantsMeta(payments.grants.length, payments.grantsTotal)} />
+-          {payments.grants.length === 0 ? (
+-            <p className={EMPTY}>{copy.noGrants}</p>
+-          ) : (
+-            <Table
+-              label={copy.grantsHead}
+-              head={[copy.grantsCols.account, copy.grantsCols.source, copy.grantsCols.units, copy.grantsCols.when]}
+-              right={[2]}
+-              grid="minmax(0,1.6fr) minmax(0,0.8fr) minmax(0,0.8fr) minmax(0,0.8fr)"
+-              rows={payments.grants.map((g) => {
+-                const units = g.revokedUnits > 0 ? `${g.units} · ${copy.revoked(g.revokedUnits)}` : String(g.units);
+-                return {
+-                  cells: [nameOf(g.userId), copy.sources[g.source], units, day(g.createdAt)],
+-                  title: nameOf(g.userId),
+-                  fig: units,
+-                  meta: `${copy.sources[g.source]} · ${day(g.createdAt)}`,
+-                };
+-              })}
+-            />
+-          )}
+-        </section>
+-
+         <section className="flex flex-col gap-[10px]">
+           <SectionHead title={copy.giftsHead} />
+           {payments.gifts.length === 0 ? (
+@@ -189,6 +164,8 @@
+             </ul>
+           )}
+         </section>
++
++        <GiftForm accounts={accounts} clerkDown={clerk === "down"} />
+       </div>
+     </>
+   );
+diff -ruN src/components/admin/today-view.tsx src/components/admin/today-view.tsx
+--- src/components/admin/today-view.tsx	2026-12-20 22:41:35.521577471 +0000
++++ src/components/admin/today-view.tsx	2026-12-20 23:10:38.996550815 +0000
+@@ -3,18 +3,20 @@
+ import Link from "next/link";
+ import type { ReactNode } from "react";
+ import { SectionHead } from "./costs-detail";
++import { AdminIcon, IconTile, toneInk, type AdminGlyph, type Tone } from "./admin-icons";
++import { LinkOutIcon } from "../ui/link-out-icon";
+ 
+-// Admin audit R1: the Today page, the admin's landing. A daily scan on a phone: what needs you first, then the month's
+-// money in four tiles, the newest feedback, the flags changed lately, and the dashboards that live elsewhere. Every
+-// line links into the tab that holds it. Built from the admin's own pieces: SectionHead, the Costs tile, the detail
+-// tables' row card, the cap bar.
+-
+-export type NeedRow = { tone: "danger" | "warning" | "accent"; text: string; meta: string; href: string; external?: boolean };
+-export type Tile = { label: string; fig: string; sub: string; bar?: { pct: number; tone: "ok" | "warning" } };
+-export type FeedbackLine = { kind: "problem" | "check_in"; name: string; text: string; ago: string; unread: boolean };
+-export type FlagLine = { label: string; change: string; when: string; href: string };
+-export type OutLink = { label: string; meta: string; href: string };
+-export type OutGroup = { title: string; links: OutLink[] };
++// Admin R2: the Today page, the admin's landing. A daily scan on a phone: what needs you first, then the month's money,
++// the newest feedback, the flags changed lately, and the dashboards that live elsewhere. Every line links into the tab
++// that holds it. R2 gives each line a glyph in the Feedback rows' tinted square, the money tiles a sparkline, the flags a
++// state chip, and the dashboards a grid of link tiles, so a glance reads the kind before the words.
++
++export type NeedRow = { icon: AdminGlyph; tone: Tone; text: string; meta: string; href: string };
++export type Tile = { icon: AdminGlyph; tone: Tone; label: string; fig: string; sub: string; bar?: { pct: number; mark?: number }; spark?: number[]; delta?: { text: string; up: boolean } };
++export type FeedbackLine = { kind: "problem" | "check_in"; name: string; text: string; ago: string; unread: boolean; rating?: number };
++export type FlagLine = { label: string; state: "on" | "off" | "killed"; scope: string; when: string; href: string };
++export type OutLink = { icon: AdminGlyph; label: string; meta: string; href: string };
++export type OutGroup = { title: string; tone: Tone; links: OutLink[] };
+ 
+ export type TodayData = {
+   asOf: string;
+@@ -27,20 +29,19 @@
+ };
+ 
+ const CARD = "overflow-hidden rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]";
+-const ROW = "flex items-center gap-[12px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] py-[12px] no-underline first:border-t-0 md:px-[16px]";
+-const TONE = { danger: "var(--danger)", warning: "var(--warning)", accent: "var(--accent)" } as const;
++const ROW = "flex items-center gap-[12px] border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[11px] no-underline first:border-t-0 md:px-[14px]";
+ 
+-const Chevron = ({ external }: { external?: boolean }) => (
++const Chevron = () => (
+   <span aria-hidden className="flex-none font-mono text-[13px] text-[color:var(--fg-faint)]">
+-    {external ? "↗" : "›"}
++    ›
+   </span>
+ );
+ 
+ function Needs({ rows }: { rows: NeedRow[] }) {
+   if (rows.length === 0) {
+     return (
+-      <div className={`${CARD} flex items-center gap-[12px] px-[14px] py-[14px] md:px-[16px]`}>
+-        <span aria-hidden className="h-[8px] w-[8px] flex-none rounded-full bg-[color:var(--success)]" />
++      <div className={`${CARD} flex items-center gap-[12px] px-[12px] py-[12px] md:px-[14px]`}>
++        <IconTile name="spark" tone="success" />
+         <span className="text-[14px] text-[color:var(--fg)]">Nothing needs you.</span>
+       </div>
+     );
+@@ -50,12 +51,12 @@
+       {rows.map((r) => (
+         <li key={r.text} className="contents">
+           <Link href={r.href} className={ROW}>
+-            <span aria-hidden className="h-[8px] w-[8px] flex-none rounded-full" style={{ background: TONE[r.tone] }} />
++            <IconTile name={r.icon} tone={r.tone} />
+             <span className="flex min-w-0 flex-1 flex-col gap-[2px] md:flex-row md:items-baseline md:gap-[10px]">
+               <span className="text-[14px] font-medium text-[color:var(--fg)]">{r.text}</span>
+               <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{r.meta}</span>
+             </span>
+-            <Chevron external={r.external} />
++            <Chevron />
+           </Link>
+         </li>
+       ))}
+@@ -63,45 +64,83 @@
+   );
+ }
+ 
++/** Day bars for the month so far, the Costs trend's By day in small, the last bar (today) at full ink. */
++function Spark({ values, ink }: { values: number[]; ink: string }) {
++  const max = Math.max(...values, 1);
++  return (
++    <div aria-hidden className="flex h-[26px] items-end gap-[2px]">
++      {values.map((v, i) => (
++        <span
++          key={i}
++          className="min-w-0 flex-1 rounded-[1.5px]"
++          style={{ height: `${Math.max(8, (v / max) * 100)}%`, background: ink, opacity: i === values.length - 1 ? 1 : 0.45 }}
++        />
++      ))}
++    </div>
++  );
++}
++
+ function Tiles({ tiles }: { tiles: Tile[] }) {
+   return (
+     <div className="grid grid-cols-2 gap-[8px] md:gap-[12px]">
+-      {tiles.map((t) => (
+-        <div key={t.label} className="flex min-w-0 flex-col gap-[4px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[12px] py-[11px] md:px-[14px] md:py-[13px]">
+-          <span className="text-[12px] text-[color:var(--fg-muted)]">{t.label}</span>
+-          <span className="whitespace-nowrap font-mono text-[19px] font-medium text-[color:var(--fg)] md:text-[22px]">{t.fig}</span>
+-          {t.bar && (
+-            <div className="relative mt-[2px] h-[6px] rounded-[3px] bg-[color:var(--surface-sunken)]">
+-              <span
+-                className="absolute inset-y-0 left-0 rounded-[2px]"
+-                style={{ width: `${Math.min(t.bar.pct, 100)}%`, background: t.bar.tone === "warning" ? "var(--warning)" : "var(--accent)" }}
+-              />
+-            </div>
+-          )}
+-          <span className="font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-faint)]">{t.sub}</span>
+-        </div>
+-      ))}
++      {tiles.map((t) => {
++        const ink = toneInk(t.tone);
++        return (
++          <div key={t.label} className="flex min-w-0 flex-col gap-[6px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[12px] py-[11px] md:px-[14px] md:py-[13px]">
++            <span className="flex items-center gap-[7px] text-[12px] text-[color:var(--fg-muted)]">
++              <span style={{ color: ink }} className="inline-flex">
++                <AdminIcon name={t.icon} size={14} />
++              </span>
++              {t.label}
++            </span>
++            <span className="flex flex-wrap items-baseline gap-x-[8px]">
++              <span className="whitespace-nowrap font-mono text-[19px] font-medium text-[color:var(--fg)] md:text-[22px]">{t.fig}</span>
++              {t.delta && (
++                <span className="whitespace-nowrap font-mono text-[11px]" style={{ color: t.delta.up ? "var(--success)" : "var(--warning)" }}>
++                  {t.delta.up ? "▲" : "▼"} {t.delta.text}
++                </span>
++              )}
++            </span>
++            {t.spark && <Spark values={t.spark} ink={ink} />}
++            {t.bar && (
++              <div className="relative my-[4px] h-[6px] rounded-[3px] bg-[color:var(--surface-sunken)]">
++                <span className="absolute inset-y-0 left-0 rounded-[2px]" style={{ width: `${Math.min(t.bar.pct, 100)}%`, background: ink }} />
++                {t.bar.mark !== undefined && (
++                  <span className="absolute top-[-3px] h-[12px] w-[2px] bg-[color:var(--fg-muted)]" style={{ left: `${t.bar.mark}%` }} />
++                )}
++              </div>
++            )}
++            <span className="font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-faint)]">{t.sub}</span>
++          </div>
++        );
++      })}
+     </div>
+   );
+ }
+ 
++function Stars({ n }: { n: number }) {
++  return (
++    <span aria-label={`${n} of 5`} className="font-mono text-[10px] tracking-[1px] text-[color:var(--fact)]">
++      {"◆".repeat(n)}
++      <span className="text-[color:var(--border-strong)]">{"◆".repeat(5 - n)}</span>
++    </span>
++  );
++}
++
+ function Feedback({ rows }: { rows: FeedbackLine[] }) {
+   return (
+     <ul className={`${CARD} m-0 list-none p-0`}>
+       {rows.map((r, i) => (
+         <li key={i} className="contents">
+           <Link href="/admin/feedback" className={`${ROW} items-start`}>
+-            <span
+-              aria-hidden
+-              className="mt-[6px] h-[8px] w-[8px] flex-none rounded-full"
+-              style={{ background: r.unread ? "var(--accent)" : "transparent", boxShadow: r.unread ? undefined : "inset 0 0 0 1px var(--border-strong)" }}
+-            />
++            <span className="relative flex">
++              <IconTile name={r.kind === "problem" ? "problem" : "checkin"} tone={r.kind === "problem" ? "warning" : "fact"} />
++              {r.unread && <span className="absolute right-[-3px] top-[-3px] h-[8px] w-[8px] rounded-full bg-[color:var(--accent)] shadow-[0_0_0_2px_var(--surface)]" />}
++            </span>
+             <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
+               <span className="flex items-baseline gap-[8px]">
+                 <b className="ph-no-capture text-[13.5px] font-semibold text-[color:var(--fg)]">{r.name}</b>
+-                <small className={`font-mono text-[11px] ${r.kind === "problem" ? "text-[color:var(--warning)]" : "text-[color:var(--fg-faint)]"}`}>
+-                  {r.kind === "problem" ? "Problem" : "Check-in"}
+-                </small>
++                {r.rating !== undefined && <Stars n={r.rating} />}
+                 <small className="ml-auto font-mono text-[11px] text-[color:var(--fg-faint)]">{r.ago}</small>
+               </span>
+               <span className="ph-no-capture line-clamp-1 text-[13px] leading-[1.5] text-[color:var(--fg-body)]">{r.text}</span>
+@@ -113,43 +152,69 @@
+   );
+ }
+ 
++const STATE: Record<FlagLine["state"], { text: string; ink: string }> = {
++  on: { text: "On", ink: "var(--success)" },
++  off: { text: "Off", ink: "var(--fg-muted)" },
++  killed: { text: "Killed", ink: "var(--danger)" },
++};
++
+ function Flags({ rows }: { rows: FlagLine[] }) {
+   return (
+     <ul className={`${CARD} m-0 list-none p-0`}>
+-      {rows.map((r) => (
+-        <li key={r.label + r.when} className="contents">
+-          <Link href={r.href} className={ROW}>
+-            <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
+-              <span className="text-[13.5px] font-medium text-[color:var(--fg)]">{r.label}</span>
+-              <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">
+-                {r.change} · {r.when}
++      {rows.map((r) => {
++        const s = STATE[r.state];
++        return (
++          <li key={r.label + r.when} className="contents">
++            <Link href={r.href} className={ROW}>
++              <IconTile name="flag" tone={r.state === "on" ? "success" : r.state === "killed" ? "danger" : "muted"} />
++              <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
++                <span className="text-[13.5px] font-medium text-[color:var(--fg)]">{r.label}</span>
++                <span className="flex flex-wrap items-center gap-[8px]">
++                  <span
++                    className="inline-flex h-[20px] items-center gap-[5px] rounded-full border border-solid px-[8px] font-mono text-[10.5px]"
++                    style={{ color: s.ink, borderColor: `color-mix(in srgb, ${s.ink} 45%, var(--border-strong))` }}
++                  >
++                    <i aria-hidden className="block h-[6px] w-[6px] rounded-full" style={{ background: s.ink }} />
++                    {s.text} · {r.scope}
++                  </span>
++                  <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{r.when}</span>
++                </span>
+               </span>
+-            </span>
+-            <Chevron />
+-          </Link>
+-        </li>
+-      ))}
++              <Chevron />
++            </Link>
++          </li>
++        );
++      })}
+     </ul>
+   );
+ }
+ 
+ function Elsewhere({ groups }: { groups: OutGroup[] }) {
+   return (
+-    <div className="flex flex-col gap-[10px]">
++    <div className="flex flex-col gap-[14px]">
+       {groups.map((g) => (
+-        <div key={g.title} className={CARD}>
+-          <div className="border-0 border-b border-solid border-[color:var(--border)] bg-[color:var(--surface-rail)] px-[14px] py-[8px] font-mono text-[10.5px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)] md:px-[16px]">
++        <div key={g.title} className="flex flex-col gap-[8px]">
++          <span className="flex items-center gap-[8px] font-mono text-[10.5px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">
++            <i aria-hidden className="block h-[6px] w-[6px] rotate-45" style={{ background: toneInk(g.tone) }} />
+             {g.title}
+-          </div>
+-          <ul className="m-0 list-none p-0">
++          </span>
++          <ul className="m-0 grid list-none grid-cols-2 gap-[8px] p-0">
+             {g.links.map((l) => (
+               <li key={l.label} className="contents">
+-                <a href={l.href} target="_blank" rel="noreferrer" className={ROW}>
+-                  <span className="flex min-w-0 flex-1 flex-col gap-[2px] md:flex-row md:items-baseline md:gap-[10px]">
+-                    <span className="text-[13.5px] text-[color:var(--fg)]">{l.label}</span>
+-                    <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{l.meta}</span>
++                <a
++                  href={l.href}
++                  target="_blank"
++                  rel="noreferrer"
++                  className="flex min-h-[92px] flex-col gap-[6px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[12px] py-[11px] no-underline"
++                >
++                  <span className="flex items-start justify-between">
++                    <IconTile name={l.icon} tone={g.tone} size={28} />
++                    <span className="text-[13px] text-[color:var(--fg-faint)]">
++                      <LinkOutIcon />
++                    </span>
+                   </span>
+-                  <Chevron external />
++                  <span className="text-[13.5px] font-medium leading-[1.3] text-[color:var(--fg)]">{l.label}</span>
++                  <span className="font-mono text-[10.5px] leading-[1.4] text-[color:var(--fg-faint)]">{l.meta}</span>
+                 </a>
+               </li>
+             ))}
+@@ -163,10 +228,10 @@
+ function Block({ title, meta, more, children }: { title: string; meta?: string; more?: { text: string; href: string }; children: ReactNode }) {
+   return (
+     <section className="flex flex-col gap-[10px]">
+-      <div className="flex items-baseline">
++      <div className="flex items-baseline gap-[10px]">
+         <SectionHead title={title} meta={meta} />
+         {more && (
+-          <Link href={more.href} className="ml-auto pt-[10px] text-[13px] text-[color:var(--accent-text)]">
++          <Link href={more.href} className="ml-auto whitespace-nowrap pt-[10px] text-[13px] text-[color:var(--accent-text)]">
+             {more.text}
+           </Link>
+         )}
+@@ -188,7 +253,7 @@
+           <Block title="This month" meta={d.month} more={{ text: "Money ›", href: "/admin/money" }}>
+             <Tiles tiles={d.tiles} />
+           </Block>
+-          <Block title="Newest feedback" meta={d.feedback.meta} more={{ text: "All feedback ›", href: "/admin/feedback" }}>
++          <Block title="Newest feedback" meta={d.feedback.meta} more={{ text: "Feedback ›", href: "/admin/feedback" }}>
+             <Feedback rows={d.feedback.rows} />
+           </Block>
+         </div>
+diff -ruN src/lib/admin/account-page-rule.ts src/lib/admin/account-page-rule.ts
+--- src/lib/admin/account-page-rule.ts	2026-12-20 22:40:24.152955241 +0000
++++ src/lib/admin/account-page-rule.ts	2026-12-20 23:36:48.597331864 +0000
+@@ -125,7 +125,6 @@
+     { key: "credits", label: copy.tiles.credits, figure: copy.creditsLeft(left, input.credits.limit), sub: reset },
+     { key: "spent", label: copy.tiles.spent(input.month), figure: usd(input.spentMicro), sub: share },
+     { key: "presses", label: copy.tiles.presses, figure: String(input.presses), sub: null },
+-    { key: "hub", label: copy.tiles.hub, figure: input.hub.drawn ? copy.hub.drawn : copy.hub.notDrawn, sub: copy.hub.tools(input.hub.tools) },
+   ];
+ }
+ 
+diff -ruN src/lib/admin/account-page.ts src/lib/admin/account-page.ts
+--- src/lib/admin/account-page.ts	2026-12-20 22:40:24.153092790 +0000
++++ src/lib/admin/account-page.ts	2026-12-20 23:36:48.597777266 +0000
+@@ -115,6 +115,8 @@
+ }
+ 
+ export type AccountPage = {
++  /** R3: this account's feedback, counts only (no player text here); null when it sent none. */
++  feedback?: { problems: number; checkIns: number; open: number; newest: string } | null;
+   id: string;
+   name: string;
+   email: string | null;
+diff -ruN src/lib/admin/flags-rule.ts src/lib/admin/flags-rule.ts
+--- src/lib/admin/flags-rule.ts	2026-12-20 22:40:24.155938588 +0000
++++ src/lib/admin/flags-rule.ts	2026-12-20 23:36:06.957129084 +0000
+@@ -85,13 +85,17 @@
+   });
+ }
+ 
+-export type SwitchFilter = "all" | "overridden" | "offForAnyone" | "model";
+-export const SWITCH_FILTERS: readonly SwitchFilter[] = ["all", "overridden", "offForAnyone", "model"];
++export type SwitchFilter = "all" | "launch" | "overridden" | "offForAnyone" | "model";
++export const SWITCH_FILTERS: readonly SwitchFilter[] = ["all", "launch", "offForAnyone", "model"];
++/** R3: the switches the poster launch leans on, the first ones reached for when something breaks. */
++export const LAUNCH_SWITCHES: readonly string[] = ["MODEL_CALLS_ENABLED", "PAYMENTS_ENABLED", "WELCOME_CREDITS_ENABLED", "FLYER_TRIAL_ENABLED", "FEEDBACK_ENABLED", "PUSH_ENABLED"];
+ 
+ export function matchesFilter(row: SwitchRow, filter: SwitchFilter): boolean {
+   switch (filter) {
+     case "all":
+       return true;
++    case "launch":
++      return LAUNCH_SWITCHES.includes(row.name);
+     case "overridden":
+       return row.app !== null || row.groups + row.accounts > 0;
+     case "offForAnyone":
+diff -ruN src/lib/copy/admin.ts src/lib/copy/admin.ts
+--- src/lib/copy/admin.ts	2026-12-20 22:40:24.206757626 +0000
++++ src/lib/copy/admin.ts	2026-12-21 00:31:19.789559650 +0000
+@@ -35,7 +35,7 @@
+   fields: { what: "What happened", doing: "What I was doing", rating: "Working for you", uses: "Uses most", pod: "Tell the pod", more: "Anything else" },
+   notGiven: "not given",
+   /** The admin's preview of the check-in: it opens the form and records nothing. */
+-  previewCheckIn: "Show me the check-in",
++  previewCheckIn: "Preview the check-in",
+   // Placeholders (not in the handoff's strings file):
+   off: "Feedback is off here.",
+   signedOut: "Signed out",
+@@ -121,7 +121,7 @@
+       units: "Credits",
+       unitsHelp: (max: number) => `A whole number from 1 to ${max}. A gift never expires.`,
+       note: "Why",
+-      noteHelp: "Required. Shown in Gifts below.",
++      noteHelp: "Required. Shown in Gifts above.",
+       pending: (units: number, whom: string) => `Saving gives ${whom} ${plural(units, "credit", "credits")}, spent after plan credits and before packs.`,
+       undo: "Undo",
+       press: "Grant",
+@@ -156,35 +156,35 @@
+       pace: (projectedSpend: string) => `on pace for ${projectedSpend}`,
+       ofCeiling: (ceilingPercent: number, cap: string) => `${ceilingPercent}% of the ${cap} ceiling`,
+       ofCeilingAtLeast: (ceilingPercent: number, cap: string) => `at least ${ceilingPercent}% of the ${cap} ceiling`,
+-      system: "labels, rewrites and prose",
++      system: "free rewrites and commander prose",
+       accounts: (accountCount: number) => (accountCount === 0 ? "no accounts with runs" : `${plural(accountCount, "account", "accounts")} with runs`),
+     },
+     caps: "Against the caps",
+-    capsMeta: "set in code and read only, except the rows recorded here",
+-    capsReference: "The system ceiling and the Anthropic caps are reference lines. None of them blocks a call.",
++    capsMeta: "your testing allowance, then Anthropic's spend limits",
++    capsReference: "Your allowance stops your own runs at its limit. Anthropic stops every call at its limits; this page mirrors them, and Change only records the figure here.",
+     // `here` names a figure typed in on this page, not read from code; `anthropic`, one read from
+     // Anthropic's cost report. Owed to /copy-review.
+     capSource: { code: "in code", here: "recorded here", anthropic: "from Anthropic" },
+-    capRows: { owner: "Owner testing share", ceiling: "System ceiling", workspace: "The 99 workspace cap", org: "Anthropic org cap" },
++    capRows: { owner: "Your testing allowance", ceiling: "System ceiling", workspace: "The 99 workspace", org: "Whole org" },
+     of: (figure: string, cap: string) => `${figure} of ${cap}`,
+     notSet: (figure: string) => `${figure} · not set`,
+     capSub: {
+-      owner: "MODEL_OWNER_MONTHLY_USD, or OWNER_SHARE_USD in spend-rule.ts when it is unset.",
++      owner: "What your own runs may spend each month, apart from players' credits.",
+       noOwner: "MODEL_OWNER_USER_ID is not set, so no account has a share.",
+       ceiling: "System rows in model_calls and card label batches. Evals are not counted.",
+       noCeiling: "No ceiling is set.",
+       startsIn: (month: string) => `Starts ${month}.`,
+-      workspace: "Mirrors Anthropic’s console. This environment’s ledger, then elsewhere hatched.",
+-      elsewhere: (spendText: string) => ` Elsewhere ${spendText}: the other environment and anything else on this workspace.`,
++      workspace: "What Anthropic bills The 99 this month.",
++      elsewhere: (spendText: string) => ` Hatched: staging and anything else on this workspace, ${spendText}.`,
+       ledgerAhead:
+         " This environment’s ledger reads more than the workspace bill, so elsewhere reads $0. Spend from before a key moved to this workspace stays billed where it ran.",
+-      org: (here: string, others: string) => `The 99 ${here}, other workspaces ${others} hatched, the default workspace included.`,
++      org: (here: string, others: string) => `The 99 ${here}. Hatched: your other apps' workspaces, ${others}.`,
+       // The org is read with the workspace, whose row already gives the reason (copy-reviewed: keep).
+       orgUnread: "Read with the workspace above, so not read either.",
+     },
+     orgUnread: "not read",
+     /** `time` is `14:05 UTC`, or `Oct 17, 14:05 UTC` when not today. */
+-    asOf: (time: string) => ` Read from Anthropic at ${time}, about five minutes behind.`,
++    asOf: (time: string) => ` Read at ${time}, about five minutes behind.`,
+     workspaceUnread: (figure: string) => `${figure} here · workspace not read`,
+     // Why the workspace was not read, one per `CostUnread` kind. No upstream text ever reaches these.
+     unread: {
+@@ -217,6 +217,11 @@
+       today: (spendText: string) => `${spendText} today`,
+       byEnd: (spendText: string, day: number, monthName: string) => `${spendText} by ${monthName} ${day}`,
+       byDay: (tallestSpend: string) => `By day · tallest ${tallestSpend}`,
++      soFarHead: "So far",
++      totalHead: "Month total",
++      paceHead: (day: number, monthName: string) => `On pace by ${monthName} ${day}`,
++      dayHead: "a day",
++      dayTip: (monthName: string, day: number, spendText: string) => `${monthName} ${day} · ${spendText}`,
+       label: (month: string, spendText: string, pace: string | null) =>
+         `Player runs in ${month}: ${spendText}${pace === null ? "." : `, on pace for ${pace} by month end.`}`,
+     },
+@@ -224,9 +229,12 @@
+ 
+     // The detail (admin PR 3), below the trend in the canvas's order.
+     byModel: "By model",
+-    byModelMeta: "model calls and card labels",
++    byModelMeta: "model calls",
+     modelSub: {
+-      calls: (callCount: number, featureNames: string) => `${plural(callCount, "call", "calls")} · ${featureNames}`,
++      calls: (callCount: number, featureNames: string) => {
++        const n = featureNames.split(", ").length;
++        return n === 1 ? `${plural(callCount, "call", "calls")} · ${featureNames}` : `${plural(callCount, "call", "calls")} · ${n} features`;
++      },
+       batches: (batchCount: number) => `card labels, Batch API · ${plural(batchCount, "batch", "batches")}`,
+       composite: "a composite run from before the parts table, not split",
+     },
+@@ -240,8 +248,10 @@
+         `${plural(ledgerCount, "ledger", "ledgers")}. Every deployment reads the same files, so none of this counts toward System or a cap here.`,
+     },
+     byFeature: "By feature and model",
+-    byFeatureMeta: "per run is the month’s mean of its priced runs",
+-    featureHead: { feature: "Feature", model: "Model", effort: "Effort", runs: "Runs", perRun: "Per run", p90: "p90", month: "Month" },
++    byFeatureMeta: "biggest first",
++    featureHead: { feature: "Feature", model: "Model", effort: "Effort", share: "Share of model calls", runs: "Runs", perRun: "Avg run", p90: "p90 run", month: "Month" },
++    freeChip: "free rewrite",
++    refundsRule: "A refunded run gives the player the credit back; its cost still counts above.",
+     featureNames: {
+       tuning: "Suggested changes",
+       synopsis: "Overview",
+@@ -263,7 +273,7 @@
+       `${model} · ${effort} · ${plural(runs, "run", "runs")} · ${perRun} a run, p90 ${p90Spend}`,
+     byFeatureNote: "Effort is recorded per call from the parts table on. An earlier run reads not recorded rather than a guess.",
+     refunds: "Refunds",
+-    refundsMeta: (refundedSpend: string, refundedPercent: number) => `${refundedSpend} · ${refundedPercent}% of model calls`,
++    refundsMeta: (refundedSpend: string, refundedPercent: number, runs?: number) => `${runs !== undefined ? `${runs} runs · ` : ""}${refundedSpend} · ${refundedPercent}% of model calls`,
+     refundLine: "the player got the credit back, and the cost still counts",
+     refundsBody: (runCount: number, line: string) => `${runCount === 1 ? "One run was" : `${runCount} runs were`} refunded: ${line}.`,
+     refundFeature: (name: string, runs: number, refundedSpend: string) => `${name} ${plural(runs, "run", "runs")}, ${refundedSpend}.`,
+@@ -462,6 +472,7 @@
+     creditsLeft: (left: number, limit: number) => `${left} of ${limit} left`,
+     /** A list row's credits, under the `Credits now` head (Admin R3 boards, A1). */
+     creditsRow: (left: number, limit: number) => `${left} of ${limit}`,
++    creditsPhone: (row: string) => `${row} credits`,
+     resetAt: (time: string) => `reset at ${time} UTC`,
+     ownerShare: (sharePercent: number, share: string) => `${sharePercent}% of the ${share} testing share`,
+     hub: { drawn: "Drawn", notDrawn: "Not drawn", tools: (toolCount: number) => `${toolCount} of its tools on` },
+@@ -477,6 +488,14 @@
+     pickGroup: "Move to",
+     save: "Save",
+     cancel: "Cancel",
++    feedback: {
++      head: "Feedback",
++      meta: (open: number) => `${open} open`,
++      line: (problems: number, checkIns: number) => [problems ? plural(problems, "problem report", "problem reports") : null, checkIns ? plural(checkIns, "check-in", "check-ins") : null].filter(Boolean).join(" · "),
++      newest: (ago: string) => `newest ${ago}`,
++      open: "Open in Feedback ›",
++      none: "No feedback from this account.",
++    },
+     spendByFeature: "Spend by feature",
+     spendMeta: (spendText: string) => `${spendText} so far`,
+     featureCols: { feature: "Feature", presses: "Runs", spent: "Spent" },
+@@ -501,6 +520,7 @@
+     /** The phone row's meta pieces (Admin-Phone M1): `5 invites`, `by Hugh`. (new, for /copy-review) */
+     phoneInvites: " invites",
+     phoneBy: (name: string) => `by ${name}`,
++    phoneWaiting: (waiting: number) => ` (${waiting} waiting)`,
+     /** M2's fifth tile. (new, for /copy-review) */
+     tile: "Invites",
+     tileSub: (waiting: number, spent: number) => `${waiting} waiting · ${spent} spent`,
+@@ -586,6 +606,8 @@
+     sub: "Which feature or job calls which model, at which effort, and where the constant lives. A model change shows here first.",
+     features: "Features and jobs",
+     featuresMeta: (month: string, env: string) => `${month} so far, ${env}`,
++    featuresMetaEmbedded: "model calls the app makes on a schedule, not a player’s press",
++    jobsHead: "Background jobs",
+     cols: { feature: "Feature or job", origin: "Origin", model: "Model", effort: "Effort", at: "Where it lives" },
+     rows: {
+       overview8: "Overview, contract 8",
+@@ -603,11 +625,17 @@
+     noEffort: "none set",
+     partial: (figure: string) => `${figure} so far`,
+     featuresFoot: "Overview’s free rewrite runs on the contract-8 model as system. Mana Balance makes no model call. Evals call whatever model they test and are under Costs, by ledger.",
++    originHead: { player: (n: number) => `Player features · ${n}`, system: (n: number) => `Background jobs · ${n}` },
++    batchChip: "Batch",
++    whereLives: "Where it lives ›",
++    featuresFootShort: "Mana Balance makes no model call. Overview’s free rewrite runs on its model, as system spend.",
+     jobs: "Job flags",
+     jobsMeta: "GitHub repository variables · read only",
+     jobCols: { variable: "Variable", value: "Value", readAt: "Read at" },
+     unset: "not set",
+     jobsFoot: "Change these in the repository’s variables on GitHub. The admin only reads them.",
++    jobsSet: (setCount: number, total: number) => `${setCount} of ${total} set. They change only on GitHub.`,
++    jobsLink: "Repository variables ↗",
+     noToken: "Values need a GitHub token; names and locations are from the repo.",
+   },
+ 
+@@ -616,9 +644,9 @@
+   // `Admin R2.dc.html`).
+   flags: {
+     title: "Feature flags",
+-    sub: "The app-wide value is each flag’s default. Account beats group beats app-wide; Killed beats them all. Each server picks up a change after 30 seconds and one more request.",
++    sub: "What’s on, for whom. Launch holds the switches to reach for first when something breaks.",
+     search: "Search by name or variable",
+-    chips: { all: "All", overridden: "Overridden", offForAnyone: "Off for anyone", model: "Model features" },
++    chips: { all: "All", launch: "Launch", overridden: "Overridden", offForAnyone: "Off for anyone", model: "Model features" },
+     chipsLabel: "Show",
+     heads: { features: "Features", plumbing: "Plumbing", plumbingNote: "app-wide only, not features a friend tries" },
+     cols: { name: "Flag", app: "App-wide", overrides: "Overrides", resolved: "Resolved" },
+@@ -854,7 +882,7 @@
+   group: "Group",
+   groupNew: (name: string) => `New group: ${name}`,
+   groupHelp: "Its sign-ups and the people they invite join it.",
+-  facts: ["50 sign-ups", "1 free run a day", "15 welcome credits", "3 invites each", "ends at launch"],
++  facts: ["50 sign-ups", "1 free run a day", "15 welcome credits", "3 invites each", "ends when you turn the trial off"],
+   spends: "Each sign-up spends one of your invites.",
+   make: "Make code",
+   cancel: "Cancel",
+@@ -947,6 +975,7 @@
+ export const launchEmailAdminCopy = {
+   title: "Launch email",
+   meta: "One email to everyone on the launch list, sent in batches.",
++  sentMeta: (count: number, on: string) => `Sent to ${count} on ${on}. Nobody on the list is waiting.`,
+   check: "Dry run",
+   checking: "Checking…",
+   waiting: (addressCount: number) => (addressCount === 1 ? "1 address waiting." : `${addressCount} addresses waiting.`),
