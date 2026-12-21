@@ -33,7 +33,7 @@ import { plainText } from "../../lib/decks/notes-body";
 import { hasOverviewContent, newSetFacts } from "../../lib/tuning/v2/intake";
 import { TuningHub, type HubRequest } from "./tuning-hub";
 import { TuningWaiting } from "./tuning-waiting";
-import type { ComboMarks } from "../../lib/combos/attach";
+import { withComboMarks, type ComboMarks } from "../../lib/combos/attach";
 import { pressNote } from "./synopsis-note";
 import { SynopsisOverview } from "./synopsis-overview";
 import { OVERVIEW_HOLD_MS, useDeckSynopsis } from "./synopsis-state";
@@ -1306,11 +1306,10 @@ export function BuilderShell({
   // calling addOptimisticCard directly. (`announcement` itself is declared above,
   // beside the lock state that also speaks into it.)
 
-  // The list's rows with the combo marks that arrived behind them.
-  const listCards = useMemo(
-    () => (comboMarks === NO_MARKS ? cards : cards.map((c) => (comboMarks[c.oracleId] ? { ...c, ...comboMarks[c.oracleId] } : c))),
-    [cards, comboMarks],
-  );
+  // The drawn rows and commanders with the combo marks that arrived behind them: the list, and the two sheets that draw its rows.
+  const listCards = useMemo(() => (comboMarks === NO_MARKS ? cards : cards.map((c) => withComboMarks(c, comboMarks))), [cards, comboMarks]);
+  const listCommander = useMemo(() => withComboMarks(deck.commander, comboMarks), [deck.commander, comboMarks]);
+  const listPartner = useMemo(() => deck.partner && withComboMarks(deck.partner, comboMarks), [deck.partner, comboMarks]);
 
   // Composed from the pre-add list plus this card. `useOptimistic` state is not
   // readable synchronously here, and reading it a render later would announce
@@ -2600,8 +2599,8 @@ export function BuilderShell({
                 cards={listCards}
                 unresolvedRows={unresolvedRows}
                 commanderOracleId={deck.commander.oracleId}
-                commander={deck.commander}
-                partner={deck.partner}
+                commander={listCommander}
+                partner={listPartner}
                 deckOracleIds={deckOracleIds}
                 built={built}
                 bodySize={bodySize}
@@ -2738,7 +2737,7 @@ export function BuilderShell({
                 <PassSheet
                   target={passSheet}
                   deckId={deck.id}
-                  cards={cards}
+                  cards={listCards}
                   passes={fillPasses}
                   bodySize={bodySize}
                   newestAsOf={newestAsOf}
@@ -2758,7 +2757,7 @@ export function BuilderShell({
                   label={mix.cells[roleSheet].label}
                   target={mix.cells[roleSheet].target}
                   deckId={deck.id}
-                  cards={cards}
+                  cards={listCards}
                   spentSlots={spentSlotCards}
                   labelRows={labelRows}
                   newestAsOf={newestAsOf}

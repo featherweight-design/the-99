@@ -510,7 +510,9 @@ async function DeckBuilderBody({
     const dropped = (versionShape ?? []).flatMap((c) => (c.oracleId !== undefined && !inDeck.has(c.oracleId) ? [{ oracleId: c.oracleId, typeLine: c.typeLine }] : []));
     const droppedRows = base && dropped.length > 0 ? await perf.timed("labelRowsVersion", () => loadJobRows(dropped)) : {};
     const settled = settleLabelRead([base, droppedRows], [...inDeck, ...dropped.map((c) => c.oracleId)]);
-    return { rows: settled.rows, queried: settled.queried, wasCounts: versionShape ? roleCounterFor(settled.rows)(versionShape) : undefined };
+    // Counted again by the rest over the rows it settles on, so the strip and its `was n` line never count two ways.
+    const wasCounts = (rows: typeof settled.rows) => (versionShape ? roleCounterFor(rows)(versionShape) : undefined);
+    return { rows: settled.rows, queried: settled.queried, wasCounts };
   })());
 
   // EVERYTHING BEHIND THE LIST: what Tuning offers, the last N's pool, the combo marks and the status line's near combos.
@@ -739,6 +741,7 @@ async function DeckBuilderBody({
       mix: all.classifierTargets ? await loadDeckMix(id, userId, "classifier") : mix,
       labelRows: all.rows,
       labelQueried: all.queried,
+      wasCounts: labels.wasCounts(all.rows),
     };
   })());
 
@@ -826,7 +829,7 @@ async function DeckBuilderBody({
       commanderIdentity={commanderIdentity}
       fillPasses={fillPasses}
       draft={draft}
-      wasCounts={labels.wasCounts}
+      wasCounts={labels.wasCounts(labels.rows)}
       games={games}
       gameOpponents={deckOpponents ? opponentsWire(deckOpponents) : null}
       gameSummary={gameSummary}

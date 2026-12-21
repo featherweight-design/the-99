@@ -39,4 +39,15 @@ describe("the deck page sends its card list first", () => {
     }
     expect(text.slice(turn)).toMatch(/^ {2}listReady\(\);\n {2}return \(/);
   });
+
+  it("draws the late combo marks on the list, both commanders and the two sheets that share its rows", () => {
+    const shell = readFileSync(join(process.cwd(), "src/components/decks/builder-shell.tsx"), "utf8");
+    expect(shell).toContain("commander={listCommander}");
+    expect(shell).toContain("partner={listPartner}");
+    for (const sheet of ["<Decklist", "<PassSheet", "<RoleCardsSheet"]) {
+      const at = shell.search(new RegExp(`${sheet}\\s`));
+      expect(at, sheet).toBeGreaterThan(-1);
+      expect(shell.slice(at, shell.indexOf("/>", at)), sheet).toContain("cards={listCards}");
+    }
+  });
 });

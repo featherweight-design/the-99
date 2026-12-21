@@ -8,9 +8,9 @@ export type DeckRest = Required<Pick<
   BuilderShellProps,
   | "suggestions" | "degraded" | "shoppingFigures" | "printedInSets" | "candidates" | "candidatesAllNegative"
   | "strategy" | "recentSet" | "nearCombos" | "comboMarks" | "mix" | "labelRows" | "labelQueried"
->>;
+>> & Pick<BuilderShellProps, "wasCounts">;
 
-/** What the rest is while it is on its way. The mix and the label rows are not here: the list's own frame brings its own. */
+/** What the rest is while it is on its way. The mix, the label rows and the `was n` counts are not here: the list's own frame brings its own. */
 const WAITING = { suggestions: [], degraded: false } satisfies Partial<DeckRest>;
 
 type Landed = { value: DeckRest } | { error: unknown };
@@ -59,7 +59,7 @@ function useAnswer(rest: Promise<DeckRest> | null): Landed | null {
  *
  * A rest that fails throws here, to the route's error page, as the page's own reads do.
  */
-export function DeckStage({ rest, ...list }: Omit<BuilderShellProps, Exclude<keyof DeckRest, "mix" | "labelRows" | "labelQueried"> | "waiting"> & {
+export function DeckStage({ rest, ...list }: Omit<BuilderShellProps, Exclude<keyof DeckRest, "mix" | "labelRows" | "labelQueried" | "wasCounts"> | "waiting"> & {
   rest: DeckRest | Promise<DeckRest>;
 }) {
   const [opened] = useState(() => (isThenable(rest) ? rest : null));

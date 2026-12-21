@@ -70,3 +70,9 @@ export type ComboMarks = Record<string, ReturnType<typeof deckComboFields>>;
 export function deckComboMarks(partners: ReadonlyMap<string, ComboPartner> | null): ComboMarks {
   return Object.fromEntries([...(partners?.keys() ?? [])].map((id) => [id, deckComboFields(id, partners)]));
 }
+
+/** A deck row or commander with its marks, or the same object when it has none. */
+export function withComboMarks<T extends { oracleId: string }>(card: T, marks: ComboMarks): T {
+  const mark = marks[card.oracleId];
+  return mark ? { ...card, ...mark } : card;
+}

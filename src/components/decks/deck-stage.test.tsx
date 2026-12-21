@@ -57,9 +57,12 @@ describe("DeckStage", () => {
   });
 
   it("prints the waiting list on the server, so hydration meets the markup it was sent", async () => {
+    // The answer is recorded first, so only the server snapshot can still say waiting.
     const r = later();
-    r.land(rest(1));
-    await r.promise;
+    const client = render(<DeckStage {...list()} rest={r.promise} />);
+    await act(async () => { r.land(rest(1)); });
+    expect(shell()).toBe("Zimone whole 1 #1");
+    client.unmount();
     expect(renderToString(<DeckStage {...list()} rest={r.promise} />)).toContain("waiting");
   });
 
