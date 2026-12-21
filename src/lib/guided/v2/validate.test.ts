@@ -99,13 +99,13 @@ describe("checkDraft reveal and combo", () => {
     ];
     const draft = { cards: range(1, 59).map((n) => ({ n, role: "payoff", reason: "r" })), winCons: [], plan: null };
     const plain = checkDraft(draft, pool, opts);
-    const free = checkDraft(draft, pool, { ...opts, free: { kinds: ["Angel", "Demon", "Dragon"], commanderMv: 3 } });
+    const free = checkDraft(draft, pool, { ...opts, freeKinds: ["Angel", "Demon", "Dragon"] });
     expect(plain.landsToAdd).toBe(LANDS_MAX);
     expect(free.landsToAdd).toBeGreaterThanOrEqual(34);
     expect(free.landsToAdd).toBeLessThanOrEqual(37);
     // A kind none of the cards carries, or no kinds at all, leaves the count as cast.
-    expect(checkDraft(draft, pool, { ...opts, free: { kinds: ["Ninja"], commanderMv: 3 } }).landsToAdd).toBe(LANDS_MAX);
-    expect(checkDraft(draft, pool, { ...opts, free: { kinds: [], commanderMv: 3 } }).landsToAdd).toBe(LANDS_MAX);
+    expect(checkDraft(draft, pool, { ...opts, freeKinds: ["Ninja"] }).landsToAdd).toBe(LANDS_MAX);
+    expect(checkDraft(draft, pool, { ...opts, freeKinds: [] }).landsToAdd).toBe(LANDS_MAX);
   });
 
   it("spends the reveal cap only on picks that can make the deck", () => {

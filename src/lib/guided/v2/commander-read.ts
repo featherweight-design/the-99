@@ -42,8 +42,8 @@ export const commanderReadSchema = z.object({
   wins: z.array(z.string()).nullish(),
   /** The commander gets value from cards' mana value without casting them (it reveals them, or puts them into play free). */
   uncast: z.boolean().nullish(),
-  /** Words on the type line of the cards the commander's own text puts onto the battlefield without casting them (Kaalia: Angel,
-   *  Demon, Dragon): their mana value is mostly not paid, so the land count reads them near the commander's own. */
+  /** Words on the type line of the cards the commander's own text puts onto the battlefield from hand or library in place of a
+   *  cast (Kaalia: Angel, Demon, Dragon): their mana value is mostly not paid, so the land count weighs them as mid-curve cards. */
   freeKinds: z.array(z.string()).nullish(),
   /** The deck needs cards that protect the commander and its own creatures (it must attack, or one piece carries the plan). */
   protect: z.boolean().nullish(),
@@ -70,7 +70,7 @@ export const COMMANDER_READ_SYSTEM = `You read a Magic: The Gathering commander'
 - Give "notes": up to ${READ_NOTES_MAX} short sentences, at most 25 words each, on how the commander plays that a deckbuilder could miss. Say when the commander gets value from cards it reveals or puts into play without casting them, so their mana value is a payoff and not a cost (a commander that deals damage equal to a revealed card's mana value wants a few very expensive cards it never casts). Say when the deck must protect the commander or a single win condition. Never advise on the land count: code sets it from the curve.
 - Give "notesShort": each note again, in the same order, in ${READ_SHORT_WORDS} words or fewer, as a plain phrase a player reads at a glance (for example "Reveals cards for damage: big spells pay off unseen").
 - Give "uncast": true only when the commander's own text reveals cards and pays off their mana value, so any expensive card is a payoff whether or not it is ever cast; else false. A commander that puts only some kinds of cards into play for free is false.
-- Give "freeKinds": the words on the type line of the cards the commander's own text puts onto the battlefield without casting them, at most ${READ_FREE_KINDS_MAX} (for example ["Angel", "Demon", "Dragon"] for a commander that puts one of those from your hand onto the battlefield attacking, or ["Creature"] for any creature); [] when its text puts no cards into play this way.
+- Give "freeKinds": the words on the type line of the cards the commander's own text puts onto the battlefield from your hand or library IN PLACE OF casting them, at most ${READ_FREE_KINDS_MAX} (for example ["Angel", "Demon", "Dragon"] for a commander that puts one of those from your hand onto the battlefield attacking); [] when its text does not. Returning cards from the graveyard, or blinking cards already in play, does not count: those were cast first.
 - Give "protect": true when the deck must keep its commander or its own creatures alive to win (the commander must attack or connect, or one piece carries the whole plan); else false.
 - Give "wins": one or two short sentences, at most 25 words each, on how a deck around this commander closes out games. Name the kind of card that does it (an alternate win condition, a mass pump, a drain, a self-mill win such as a card that wins with an empty library) when the commander's colours and text support one.
 - Reply with one JSON object and nothing else, no code fence: {"themes": [{"label": "Equipment", "key": "equipment", "cardWord": "Equipment", "target": 12, "why": "<short>"}], "notes": ["<short>"], "notesShort": ["<ten words>"], "wins": ["<short>"], "uncast": false, "freeKinds": [], "protect": true}`;

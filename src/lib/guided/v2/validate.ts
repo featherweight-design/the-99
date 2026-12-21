@@ -39,11 +39,12 @@ export const REVEAL_UNCOUNTED_MAX = 8;
 /** With an `uncast` commander, nonland cards of this mana value or more count as revealed, not cast, for the land count (within `REVEAL_UNCOUNTED_MAX`, so the land count cannot collapse). */
 export const UNCAST_MV_MIN = 7;
 /**
- * A card a commander puts into play for free (the read's `freeKinds`) counts for the land count at the commander's own mana value
- * plus this: the deck mostly pays for the commander, not the card, and casts one now and then (Kaalia, 2026-12-21: 40 lands at an
- * average mana value of 4.4, about 36 with this).
+ * A card a commander puts into play for free (the read's `freeKinds`) weighs at most this for the land count: a mid-curve card,
+ * since the deck mostly pays for the commander, not the card, and casts one now and then. Above 3, so a free card never turns into cheap
+ * ramp (Kaalia, 2026-12-21: 40 lands at an average mana value of 4.4,
+ * about 36 with this).
  */
-export const FREE_MV_OVER = 0.5;
+export const FREE_MV = 3.5;
 
 /**
  * Lands for a nonland list: rises with the curve, falls with cheap ramp. Fitted to two decks a player plays: a two-drop ninja
@@ -79,8 +80,8 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   banned?: ReadonlySet<string>;
   /** The commander read says the commander gets value from cards it never casts: its most expensive cards leave the land count too. */
   uncast?: boolean;
-  /** The read's `freeKinds` and the commander's mana value (the higher of a pair): those cards count near it for the land count. */
-  free?: { kinds: readonly string[]; commanderMv: number };
+  /** The read's `freeKinds`: cards of those kinds weigh `FREE_MV` at most for the land count. */
+  freeKinds?: readonly string[];
 }): DraftChecked {
   const drops: DraftDrop[] = [];
   const wins = new Set(reply.winCons);
@@ -129,10 +130,11 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   const reachable = nonland.slice(0, opts.body - LANDS_MIN);
   const uncastPicks = opts.uncast ? reachable.filter((p) => p.role !== "reveal" && byId.get(p.oracleId)!.cmc >= UNCAST_MV_MIN) : [];
   const revealIds = new Set([...reachable.filter((p) => p.role === "reveal"), ...uncastPicks].slice(0, REVEAL_UNCOUNTED_MAX).map((p) => p.oracleId));
-  const freeMv = opts.free && opts.free.kinds.length > 0 ? opts.free.commanderMv + FREE_MV_OVER : null;
-  const isFree = (c: DraftPoolCard) => freeMv !== null && opts.free!.kinds.some((k) => hasWord(c.typeLine, k));
+  const kinds = opts.freeKinds ?? [];
+  const isFree = (c: DraftPoolCard) => c.cmc > FREE_MV && kinds.some((k) => hasWord(c.typeLine, k));
+  // A free card past `FREE_MV` weighs it; at 3.5 it is never cheap ramp (`landCountFor` counts ramp at 3 or less).
   const facts = (list: readonly DraftPick[]) => list.filter((p) => !revealIds.has(p.oracleId)).map((p) => byId.get(p.oracleId)!)
-    .map((c) => (isFree(c) && c.cmc > freeMv! ? { ...c, cmc: freeMv! } : c));
+    .map((c) => (isFree(c) ? { ...c, cmc: FREE_MV } : c));
   let lands = landCountFor(facts(nonland.slice(0, opts.body - 36)), leanOf);
   lands = landCountFor(facts(nonland.slice(0, opts.body - lands)), leanOf);
   const utility = draftedLands.slice(0, Math.max(0, lands - 20));
