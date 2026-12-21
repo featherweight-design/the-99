@@ -45,12 +45,15 @@ export type ReadCall = (req: { system: string; user: string }) => Promise<ModelO
 /** The two-card combos a deck assembles (`loadAssembledCombos`), as their pieces' oracle ids. */
 export type CombosOf = (deckIds: readonly string[], commanderIds: readonly string[]) => Promise<string[][]>;
 
-/** A cost-trim arm (eval only, 2026-12-21): the draft's effort, the reasons' word cap and the pool's nonland cap. Absent, the
- *  shipped run: the model's default effort, `DRAFT_REASON_WORDS`, `DRAFT_POOL_MAX`. */
+/** The draft's effort, the reasons' word cap and the pool's nonland cap. Absent, the model's default effort,
+ *  `DRAFT_REASON_WORDS` and `DRAFT_POOL_MAX` (the eval's untrimmed arms). */
 export type V2Trim = { draftEffort?: "low" | "medium" | "high"; reasonWords?: number; poolMax?: number };
 export type V2Models = { draft: string; critic: string | null; trim?: V2Trim };
-/** Arm B, the model arms' pick (Hugh, 2026-12-20): Opus drafts, Sonnet takes the second look. */
-export const V2_DEFAULT_MODELS: V2Models = { draft: "claude-opus-5-5", critic: "claude-sonnet-5-5" };
+/** The cost trim (eval arm v2-trim, 2026-12-21): about $0.19 a build instead of $0.28 and 38 s instead of 67 s, with
+ *  per-deck checks at 25 of 27 against 26 of 27 untrimmed. */
+export const V2_TRIM: V2Trim = { draftEffort: "low", reasonWords: 12, poolMax: 180 };
+/** Arm B, the model arms' pick (Hugh, 2026-12-20): Opus drafts, Sonnet takes the second look, trimmed for cost. */
+export const V2_DEFAULT_MODELS: V2Models = { draft: "claude-opus-5-5", critic: "claude-sonnet-5-5", trim: V2_TRIM };
 
 export const DRAFT_MAX_TOKENS = 24_000;
 export const CRITIC_MAX_TOKENS = 8_000;
