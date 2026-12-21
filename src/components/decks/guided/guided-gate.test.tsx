@@ -1,0 +1,74 @@
+import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { GuidedState } from "../../../lib/guided/store";
+import { guidedBuildCopy } from "../../../lib/copy/guided-build";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("./use-guided-run", () => ({ useGuidedRun: (_deckId: string, run: GuidedState) => ({ run, starting: false, refused: false, retry: () => {}, lost: false }) }));
+vi.mock("./guided-run-view", () => ({
+  GuidedRunPage: ({ g, onOpenDeck }: { g: { run: GuidedState }; onOpenDeck: () => void }) => (
+    <section data-testid="gate">{g.run.state}<button type="button" onClick={onOpenDeck}>open</button></section>
+  ),
+  GuidedRunDialog: ({ revisit, onClose }: { revisit?: boolean; onClose: () => void }) => (
+    <div role="dialog" data-revisit={revisit ? "yes" : "no"}><button type="button" onClick={onClose}>back</button></div>
+  ),
+}));
+vi.mock("../../cards/card-detail-provider", () => ({ CardDetailProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+
+const { GuidedGate, gateShows, markShows, useGuidedBuildOverview } = await import("./guided-gate");
+
+const run = (over: Partial<GuidedState> = {}): GuidedState => ({
+  id: "r1", kind: "draft", draftApplied: null, readySeenAt: null, state: "running", strategyKey: "landfall", strategyLabel: "Lands matter",
+  createdAt: new Date("2026-12-21T05:00:00Z"), pairs: [], buyTotalCents: null, bracketBefore: null, bracketAfter: null, bracketTarget: 3,
+  poolMode: "cap", budgetCents: null, kept: [], direction: null, errorClass: null, ...over,
+});
+
+function MenuRow() {
+  const open = useGuidedBuildOverview();
+  return open ? <button type="button" onClick={open}>{guidedBuildCopy.menu.row}</button> : <span>no row</span>;
+}
+
+describe("gateShows and markShows (addendum-guided-wait G1, G3, M1)", () => {
+  it("gates a drafted run while it runs and until its result is opened; never a swaps run", () => {
+    expect(gateShows(run())).toBe(true);
+    expect(gateShows(run({ state: "done" }))).toBe(true);
+    expect(gateShows(run({ state: "failed" }))).toBe(true);
+    expect(gateShows(run({ state: "done", readySeenAt: new Date() }))).toBe(false);
+    expect(gateShows(run({ kind: "swaps" }))).toBe(false);
+    expect(gateShows(null)).toBe(false);
+  });
+
+  it("offers How it was built only on a seen drafted run that landed cards", () => {
+    const seen = { readySeenAt: new Date() };
+    expect(markShows(run({ state: "done", ...seen }))).toBe(true);
+    expect(markShows(run({ state: "short", ...seen }))).toBe(true);
+    expect(markShows(run({ state: "failed", ...seen }))).toBe(false);
+    expect(markShows(run({ state: "done" }))).toBe(false);
+    expect(markShows(run({ kind: "swaps", state: "done", ...seen }))).toBe(false);
+  });
+});
+
+describe("GuidedGate", () => {
+  it("draws the wait in the deck's place, and Open reveals the deck, marks it seen and offers the overview again", () => {
+    const onSeen = vi.fn();
+    render(<GuidedGate deckId="d1" deckName="Zimone" initial={run({ state: "done" })} onSeen={onSeen}><p>the deck</p><MenuRow /></GuidedGate>);
+    expect(screen.getByTestId("gate").textContent).toContain("done");
+    expect(screen.queryByText("the deck")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    expect(onSeen).toHaveBeenCalledWith("r1");
+    expect(screen.getByText("the deck")).toBeTruthy();
+    act(() => { fireEvent.click(screen.getByRole("button", { name: guidedBuildCopy.menu.row })); });
+    expect(screen.getByRole("dialog").getAttribute("data-revisit")).toBe("yes");
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("draws the deck with no menu row for a swaps run or a failed one already seen", () => {
+    const { unmount } = render(<GuidedGate deckId="d1" deckName="Zimone" initial={run({ kind: "swaps", state: "running" })} onSeen={() => {}}><p>the deck</p><MenuRow /></GuidedGate>);
+    expect(screen.getByText("the deck")).toBeTruthy();
+    expect(screen.getByText("no row")).toBeTruthy();
+    unmount();
+    render(<GuidedGate deckId="d1" deckName="Zimone" initial={run({ state: "failed", readySeenAt: new Date() })} onSeen={() => {}}><p>the deck</p><MenuRow /></GuidedGate>);
+    expect(screen.getByText("no row")).toBeTruthy();
+  });
+});

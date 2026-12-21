@@ -1,4 +1,4 @@
-import { freeCount, heldCredits, needsMoreCredits } from "../model/allowance-rule";
+import { freeCount, heldCredits, needsMoreCredits, runFunding } from "../model/allowance-rule";
 import { GUIDED_UNITS, GUIDED_V2_UNITS } from "./constants";
 import type { GuidedOffer } from "./offer";
 
@@ -11,12 +11,19 @@ export type GuidedChoice = {
   have: number;
   /** Whether Get more credits can be offered. */
   payments: boolean;
+  /** Addendum-guided-wait N1: what the welcome lot holds, while the run would be paid from it (`runFunding`); 0 otherwise. */
+  welcomeLeft: number;
+  /** Guided v2 for this reader: the drafted build, at `GUIDED_V2_UNITS`, and its words on the row. */
+  v2: boolean;
 };
 
 /** Pure. Any other refusal (the owner's share, a pause, a race) is the server's, drawn on the deck's page as the refused line. */
 export function guidedChoice(offer: GuidedOffer): GuidedChoice {
   const a = offer.allowance;
   const have = freeCount(a) + heldCredits(a);
-  const state = offer.strategies.length === 0 ? "none" : needsMoreCredits(a, offer.v2 ? GUIDED_V2_UNITS : GUIDED_UNITS) ? "short" : "ready";
-  return { state, have, payments: a.payments };
+  const units = offer.v2 ? GUIDED_V2_UNITS : GUIDED_UNITS;
+  const state = offer.strategies.length === 0 ? "none" : needsMoreCredits(a, units) ? "short" : "ready";
+  // Q1 (Hugh 2026-12-21): the welcome line shows whenever the welcome lot pays for the run. Said, never pre-picked.
+  const welcomeLeft = state === "ready" && runFunding(a, units).source === "welcome" ? a.welcome ?? 0 : 0;
+  return { state, have, payments: a.payments, welcomeLeft, v2: offer.v2 === true };
 }

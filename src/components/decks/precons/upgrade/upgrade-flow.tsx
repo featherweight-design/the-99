@@ -325,7 +325,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
           {stage === "history" && <HistoryView panel={panel} art={art} onOpen={(id) => { setOpened(id); setFromHistory(true); setFromStart(false); setHistory(false); }} />}
           {/* The start screen (call 2): the newest kept run above the intro's lead, when one is kept; the intro below is unchanged. */}
           {stage === "pick" && step === "intro" && newest && <LastRun panel={panel} art={art} run={newest} onOpen={() => { setOpened(newest.id); setFromStart(true); setFromHistory(false); }} />}
-          {stage === "pick" && step === "intro" && <IntroStep versions={apply ? preconUpgradeDeckCopy.introVersions(apply.nextVersion) : undefined} short={short ? { payments } : undefined} onMore={toCredits} />}
+          {stage === "pick" && step === "intro" && <IntroStep versions={apply ? preconUpgradeDeckCopy.introVersions(apply.nextVersion) : undefined} short={short ? { payments } : undefined} onMore={toCredits} welcomeLeft={funding.source === "welcome" ? panel.allowance.welcome ?? 0 : 0} />}
           {stage === "pick" && step === "commander" && <CommanderStep options={panel.commanders} art={art} picked={picks.commander} onPick={(k) => pick("commander", k)} />}
           {stage === "pick" && step === "bracket" && <BracketStep boxBracket={panel.boxBracket} picked={picks.bracket} onPick={(b) => pick("bracket", b)} />}
           {stage === "pick" && step === "strategy" && lead && picks.bracket !== null && (

@@ -35,14 +35,17 @@ import { guidedChoice } from "../../lib/guided/choice";
 import type { GuidedOffer } from "../../lib/guided/offer";
 import type { GuidedPicks } from "../../lib/guided/run";
 import { GuidedSheet } from "./guided/guided-sheet";
-import { useCommanderRead } from "./guided/use-commander-read";
-import { readWordsAction } from "../../app/decks/guided-actions";
+import { foldIntroForVisit, useCommanderRead } from "./guided/use-commander-read";
+import { hideGuidedIntroAction, readWordsAction } from "../../app/decks/guided-actions";
 import type { WordsReadState } from "../../lib/words/state";
 import type { SelectedPick } from "../../lib/decks/selected-picks";
 import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { rethrowAfterRedirect } from "../../lib/analytics/engagement-redirect";
 import { ArrowLabel } from "../ui/chevron";
+
+/** How it works' Hide (addendum-guided-wait H4): the panel folds on the press; a failed mark only leaves it open next visit. */
+const hideGuidedIntro = () => { foldIntroForVisit(); void hideGuidedIntroAction().catch((err: unknown) => captureClientError("guided.intro-hide", err)); };
 
 // ---------------------------------------------------------------------------
 // Props
@@ -258,6 +261,7 @@ export function CreatePreFilled({
           onReadPutBack={() => setRead((r) => (r.at === "read" ? { ...r, removed: [] } : r))}
           onReadRetry={() => startRead(readFor.current)}
           commanderRead={commanderRead}
+          onIntroHide={hideGuidedIntro}
         />
       )}
       {/* ── Page header ── */}

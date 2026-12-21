@@ -4,7 +4,7 @@
 // the wait, the failed run or the result. It is the engine's view only: the picks steps are PR D's. The window reads the run through
 // `useGuidedRun`; closing it leaves the run going (the deck holds it, and its page says so).
 import Link from "next/link";
-import { useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
@@ -14,7 +14,8 @@ import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { GuidedState } from "../../../lib/guided/store";
 import type { StrategyKey } from "../../../lib/strategy/score";
 import { CreditsText } from "../../ui/credits-text";
-import { waiting } from "../../ui/pending-mark";
+import { PendingMark, waiting } from "../../ui/pending-mark";
+import { GUIDED_SLOW_MS, GUIDED_STAGES, STAGE_SECONDS, stageRow, type StageFacts } from "../../../lib/guided/stages";
 import { SteadyLabel } from "../../ui/steady-label";
 import { useSheetDrag } from "../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
@@ -62,18 +63,10 @@ export function runPicks(run: GuidedState) {
   };
 }
 
-function PicksLine({ run }: { run: GuidedState }) {
-  const p = runPicks(run);
-  const parts = [p.strategy, copy.bracket(p.bracket), p.pool];
+/** The player's words above the wait (Hugh R5: the picks themselves are already in the tracker above, so no picks line). */
+function WordsLine({ run }: { run: GuidedState }) {
   const words = wordsOf(run);
-  return (
-    <div className="flex flex-col gap-[10px]">
-      <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">
-        {parts.map((part, i) => <span key={part}>{i > 0 ? " · " : ""}<b className="font-semibold text-[color:var(--fg-body)]">{part}</b></span>)}
-      </p>
-      {words && <YouWrote text={words} clamp={2} />}
-    </div>
-  );
+  return words ? <YouWrote text={words} clamp={2} /> : null;
 }
 
 /** The tracker under the title while a run is out: every step done, the player's pick inside each cell. Not pressable: the picks of a run that has started do not change. */
@@ -122,7 +115,7 @@ function WaitView({ run }: { run: GuidedState }) {
   const s = run.strategyLabel;
   return (
     <div className="flex flex-col gap-[12px]" aria-busy="true">
-      <PicksLine run={run} />
+      <WordsLine run={run} />
       {/* One live region for the whole wait: the clock ticks inside it, so it is `off` and the phase is announced by the rows' own text. */}
       <div ref={sweepRef} role="status" className="ai-sweep flex flex-col gap-[8px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px]">
         <p className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[13px] text-[color:var(--fg-body)]">
@@ -141,11 +134,99 @@ function WaitView({ run }: { run: GuidedState }) {
   );
 }
 
+type StepKey = (typeof GUIDED_STAGES)[number];
+const STEP_INK = { done: "var(--accent)", now: "var(--accent)", next: "var(--border-strong)" } as const;
+
+/** What a finished step found, in its row's words, or null when the run wrote nothing for it. */
+function foundOf(step: StepKey, f: StageFacts): string | null {
+  const w = copy.staged.found;
+  if (step === "pool") return f.candidates == null ? null : [w.pool(f.candidates), ...(f.spare ? [w.poolSpare(f.spare)] : [])].join(" · ");
+  if (step === "reading") return f.themes && f.themes.length > 0 ? w.reading(f.themes) : null;
+  if (step === "drafting") return f.cards == null ? null : w.drafting(f.cards);
+  if (step === "checking") {
+    if (f.swaps == null) return null;
+    const swaps = f.swaps === 0 ? w.checkingNone : f.swaps === 1 ? w.checkingOne : w.checking(f.swaps);
+    return f.combosBroken ? `${swaps} · ${f.combosBroken === 1 ? w.combosOne : w.combos(f.combosBroken)}` : swaps;
+  }
+  return f.lands == null ? null : w.lands(f.lands);
+}
+
+/** The clock's milliseconds, for the slow line: ticks with the shown clock. */
+function useElapsed(startedAt: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now - startedAt;
+}
+
+/**
+ * Guided v2's wait (addendum-guided-wait W1 to W6): one box with the clock, the run's head and the bar, then a row per step. A done row
+ * says what the step found, so the deck takes shape on screen; the step it is on says why it takes the time it does. The bar's segments
+ * are each step's usual share, filled as steps finish: it never runs ahead of the run. Lost (two reads failed) adds one quiet line; the
+ * run itself is never in doubt, it runs on the server.
+ */
+function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: string; lost: boolean }) {
+  const startedAt = run.createdAt.getTime();
+  const clock = useClock(startedAt);
+  const slow = useElapsed(startedAt) > GUIDED_SLOW_MS;
+  const sweepRef = useAiSweepRef();
+  const s = copy.staged;
+  const at = GUIDED_STAGES.indexOf(stageRow(run.stage!));
+  const facts = run.stageFacts ?? {};
+  const commander = run.commanderName ?? s.commander;
+  const stateOf = (i: number): RowState => (i < at ? "done" : i === at ? "now" : "next");
+  const nowName = (k: StepKey) => (k === "reading" ? s.steps.reading.now(commander) : s.steps[k].now);
+  return (
+    <div className="flex flex-col gap-[14px]" aria-busy="true">
+      <WordsLine run={run} />
+      <div ref={sweepRef} className="ai-sweep flex flex-col gap-[10px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px]">
+        <p className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[13px] text-[color:var(--fg-body)]">
+          <span aria-hidden className="font-mono text-[13px] font-semibold text-[color:var(--fg)]">{clock}</span>
+          <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{slow ? s.slow : s.usual}</span>
+        </p>
+        {/* The bar: one segment per step at its usual share. Done segments fill; the one the run is on shows a quarter, never a guess past it. */}
+        <span aria-hidden className="flex h-[4px] w-full gap-[3px]">
+          {GUIDED_STAGES.map((k, i) => (
+            <span key={k} className="relative h-full overflow-hidden rounded-full bg-[color:var(--border)]" style={{ flex: `${STAGE_SECONDS[k]} 1 0` }}>
+              {i <= at && <span className="absolute inset-y-0 left-0 rounded-full bg-[color:var(--accent)]" style={{ width: i < at ? "100%" : "25%" }} />}
+            </span>
+          ))}
+        </span>
+        <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{s.leave(deckName)}</p>
+        {lost && <p role="status" className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{s.lost}</p>}
+      </div>
+      {/* The live region is the steps: a step reached or finished is read out once, by its own row's text. The clock stays out of it. */}
+      <ol role="status" className="m-0 flex list-none flex-col gap-[2px] p-0">
+        {GUIDED_STAGES.map((k, i) => {
+          const st = stateOf(i);
+          const found = st === "done" ? foundOf(k, facts) : null;
+          return (
+            <li key={k} aria-current={st === "now" ? "step" : undefined} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-[12px] gap-y-[2px] py-[7px]">
+              <span aria-hidden className={"mt-[1px] flex h-[18px] w-[18px] items-center justify-center rounded-full font-mono text-[10px] "
+                + (st === "done" ? "bg-[color:var(--accent)] text-[color:var(--bg)]" : st === "now" ? "text-[color:var(--accent-text)]" : "border border-solid")}
+                style={st === "next" ? { borderColor: STEP_INK.next } : undefined}>
+                {st === "done" ? "✓" : st === "now" ? <PendingMark /> : null}
+              </span>
+              <span className={"text-[13.5px] leading-[1.4] " + (st === "next" ? "text-[color:var(--fg-faint)]" : st === "now" ? "font-semibold text-[color:var(--fg)]" : "text-[color:var(--fg-body)]")}>
+                {nowName(k)}<span className="sr-only">{copy.stateSr[st]}</span>
+              </span>
+              {found && <span className="col-start-2 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{found}</span>}
+              {st === "now" && <span className="col-start-2 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{s.steps[k].why}</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 function FailedView({ run, deckName }: { run: GuidedState; deckName: string }) {
   return (
     <div className="flex flex-col gap-[10px]">
-      <PicksLine run={run} />
-      <p role="alert" className="m-0 font-mono text-[11.5px] leading-[1.55]" style={{ color: "var(--danger)" }}>{copy.failed.line}</p>
+      <WordsLine run={run} />
+      <p role="alert" className="m-0 font-mono text-[11.5px] leading-[1.55]" style={{ color: "var(--danger)" }}>{run.kind === "draft" ? copy.failed.v2.line : copy.failed.line}</p>
       <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.failed.kept(deckName)}</p>
     </div>
   );
@@ -247,7 +328,7 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
       </div>
       {/* Held copies L3 (H6): the run's buys that another deck holds, named. Under the facts, above the short line. */}
       {held && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{held}</p>}
-      {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
+      {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{run.kind === "draft" ? copy.result.shortV2 : copy.result.short(run.pairs.length, p.bracket)}</p>}
       {!v2 && built && <Built parts={built} strategy={run.strategyLabel} />}
       {plan && <Plays plan={plan} deckName={deckName} strategyKey={playsKey} />}
       {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? null} bracket={p.bracket} money={money} />}
@@ -256,14 +337,15 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   );
 }
 
-export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
+export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false }: {
   deckId: string;
   deckName: string;
   /** The run as the caller reads it (`useGuidedRun`): the page's line and this window share one read. */
   g: GuidedRun;
   onClose: () => void;
+  /** Opened again from the deck's Guided build mark (M2): titled as a look back, dated, and its press closes onto the deck. */
+  revisit?: boolean;
 }) {
-  const { run } = g;
   const dialog = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -271,36 +353,80 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
   const drag = useSheetDrag(true, onClose);
   const inertRef = useInertWhileOpen(true);
   const visible = useVisualViewportFrame();
-
-  // The window's stage: a run out is a wait; a run that finished (kept its charge or short) is the result. No Overview is written for it
-  // (Hugh, 2026-11-21), so there is no stage between.
-  const stage: "wait" | "failed" | "result" = run.state === "running" ? "wait" : run.state === "failed" ? "failed" : "result";
-  const heldLine = stage === "wait";
-  const openHref = `/decks/${deckId}`;
-
   return (
     <div ref={inertRef} className={`fixed inset-0 ${VV_FRAME} z-50 flex flex-col justify-end md:justify-center md:px-[16px]`} style={visible}>
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[rgba(16,13,10,0.74)]" />
       <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={drag.style} className="relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]">
         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
+        <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} revisit={revisit} onOpenDeck={revisit ? onClose : undefined}
+          close={<button ref={closeRef} type="button" onClick={onClose} aria-label={copy.close} className="-mr-[10px] -mt-[10px] flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[15px] text-[color:var(--fg-muted)]">{"✕"}</button>} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Guided v2 (addendum-guided-wait G1 to G4, proposal): the run in the deck's place. While a drafted build runs, the deck's page IS
+ * the wait: no deck to edit underneath, nothing for the build to fit around. The shell stays, so the player can go anywhere and
+ * come back to the same step. A finished build shows its result here once; `onOpenDeck` reveals the deck.
+ */
+export function GuidedRunPage({ deckId, deckName, g, onOpenDeck }: { deckId: string; deckName: string; g: GuidedRun; onOpenDeck: () => void }) {
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId} data-guided-page={g.run.state} className="mx-auto flex w-full max-w-[720px] flex-1 flex-col gap-[14px] px-[16px] pt-[18px] pb-[24px] md:px-[24px] md:pt-[32px]">
+      <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} onOpenDeck={onOpenDeck} page />
+    </section>
+  );
+}
+
+/** The retry's cost line: a drafted run (v2) retries at `GUIDED_V2_UNITS`, a swaps run at `GUIDED_UNITS`. */
+function retryLine(run: GuidedState): string {
+  const f = run.kind === "draft" ? copy.failed.v2 : copy.failed;
+  return wordsOf(run) ? f.retryLineWords : f.retryLine;
+}
+
+/** M3's date: "Dec 21", in the reader's own zone (the window draws on the client only, after a press). */
+const BUILT_ON = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
+function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, page = false, revisit = false }: {
+  deckId: string; deckName: string; g: GuidedRun; titleId: string; close?: ReactNode; onOpenDeck?: () => void; page?: boolean; revisit?: boolean;
+}) {
+  const { run } = g;
+  // The window's stage: a run out is a wait; a run that finished (kept its charge or short) is the result. No Overview is written for it
+  // (Hugh, 2026-11-21), so there is no stage between.
+  const stage: "wait" | "failed" | "result" = run.state === "running" ? "wait" : run.state === "failed" ? "failed" : "result";
+  const heldLine = stage === "wait";
+  const openHref = `/decks/${deckId}`;
+  // On the page the deck is under this frame: its open press reveals it rather than navigating to the same address.
+  const openDeck = (label: ReactNode, cls: string) => onOpenDeck
+    ? <button type="button" onClick={onOpenDeck} className={`${cls} cursor-pointer`}>{label}</button>
+    : <Link href={openHref} className={cls}>{label}<PendingReporter href={openHref} /></Link>;
+  const Title = page ? "h1" : "h2";
+  return (
+    <>
         <div className="flex flex-none items-start justify-between gap-[12px]">
-          <h2 id={titleId} className="m-0 min-w-0 flex-1 font-display text-[20px] font-normal text-[color:var(--fg)]">{stage === "result" ? copy.result.title(deckName) : copy.title(deckName)}</h2>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label={copy.close} className="-mr-[10px] -mt-[10px] flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[15px] text-[color:var(--fg-muted)]">{"✕"}</button>
+          <Title id={titleId} className={`m-0 min-w-0 flex-1 font-display font-normal text-[color:var(--fg)] ${page ? "text-[24px] md:text-[28px]" : "text-[20px]"}`}>{stage !== "result" ? copy.title(deckName) : revisit ? copy.result.revisit.title(deckName) : copy.result.title(deckName)}</Title>
+          {close}
         </div>
+        {/* M3: the overview is the build as it landed; the deck may have moved on since. */}
+        {revisit && stage === "result" && <p className="mb-0 -mt-[8px] flex-none font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.result.revisit.since(BUILT_ON.format(run.createdAt))}</p>}
         {stage !== "result" && <RunTracker run={run} />}
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
-            {stage === "wait" && <WaitView run={run} />}
+        <div className={page ? "flex flex-col" : "relative flex min-h-0 flex-1 flex-col"}>
+          <div className={page ? "flex flex-col gap-[16px]" : "-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]"}>
+            {stage === "wait" && (run.stage ? <StagedWait run={run} deckName={deckName} lost={g.lost} /> : <WaitView run={run} />)}
             {stage === "failed" && <FailedView run={run} deckName={deckName} />}
             {stage === "result" && <ResultView run={run} deckName={deckName} />}
           </div>
         </div>
         {heldLine && (
           <div className={FOOT}>
-            <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
-              <button type="button" disabled className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.wait.pressing(run.strategyLabel)}</button>
-            </div>
-            <p className={FOOT_LINE}>{copy.wait.held}</p>
+            {/* On the page nothing is pressable while it runs: the press only stood for the build in the window. */}
+            {!page && (
+              <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
+                <button type="button" disabled className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.wait.pressing(run.strategyLabel)}</button>
+              </div>
+            )}
+            <p className={FOOT_LINE}>{run.stage ? copy.staged.held : copy.wait.held}</p>
           </div>
         )}
         {stage === "failed" && (
@@ -309,20 +435,19 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
               <button type="button" onClick={() => !g.starting && g.retry()} {...waiting(g.starting)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
                 <SteadyLabel hold={[copy.failed.retry, guidedBuildCopy.sheet.confirm.pressing]}>{g.starting ? guidedBuildCopy.sheet.confirm.pressing : copy.failed.retry}</SteadyLabel>
               </button>
-              <Link href={openHref} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.failed.open}<PendingReporter href={openHref} /></Link>
+              {openDeck(copy.failed.open, `${GHOST_PRESS} flex-1 md:flex-none`)}
             </div>
             <div className="flex flex-col gap-[4px] md:order-1 md:min-w-0 md:flex-1">
-              <p className={FOOT_LINE.replace("md:order-1 ", "")}><CreditsText text={wordsOf(run) ? copy.failed.retryLineWords : copy.failed.retryLine} /></p>
+              <p className={FOOT_LINE.replace("md:order-1 ", "")}><CreditsText text={retryLine(run)} /></p>
               {g.refused && <p role="alert" className="m-0 font-mono text-[10.5px] leading-[1.5]" style={{ color: "var(--danger)" }}>{copy.failed.retryRefused}</p>}
             </div>
           </div>
         )}
         {stage === "result" && (
           <div className="flex flex-none md:justify-end">
-            <Link href={openHref} className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.result.open(deckName)}<PendingReporter href={openHref} /></Link>
+            {openDeck(revisit ? copy.result.revisit.back : copy.result.open(deckName), `${revisit ? GHOST_PRESS : ACCENT_PRESS} flex-1 md:flex-none`)}
           </div>
         )}
-      </div>
-    </div>
+    </>
   );
 }

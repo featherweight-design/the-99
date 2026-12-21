@@ -42,7 +42,8 @@ export function GuidedRunLine({ deckId, deckName, refused = false }: { deckId: s
   return (
     <>
       {refused && read && !initial && <RefusedLine />}
-      {initial ? <Line key={initial.id} deckId={deckId} deckName={deckName} initial={initial} /> : null}
+      {/* Guided v2 (addendum-guided-wait G1): a drafted build owns the page through `GuidedGate`, so it draws no line. */}
+      {initial && initial.kind !== "draft" ? <Line key={initial.id} deckId={deckId} deckName={deckName} initial={initial} /> : null}
     </>
   );
 }

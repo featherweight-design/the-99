@@ -11,6 +11,7 @@ import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { CarryIn } from "../../../lib/guided/carry-in";
 import type { GuidedStrategy } from "../../../lib/guided/inputs";
 import type { GuidedPicks } from "../../../lib/guided/run";
+import { GuidedIntro } from "./guided-intro";
 import { directionShown, initialPicks, SHEET_STEPS, stepDone, toGuidedPicks, type SheetPicks, type SheetStep } from "../../../lib/guided/sheet";
 import { DIRECTION_MAX_CHARS, DIRECTION_TAGS_MAX } from "../../../lib/guided/constants";
 import type { NoteCardHit } from "../../../lib/decks/notes-store";
@@ -172,7 +173,9 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
 }
 
 /** Guided v2 (addendum-ready-trust S1 to S5): the commander read as the parent holds it. Absent or failed: the shipped single pick. */
-export type CommanderReadState = { at: "reading" } | { at: "read"; read: CommanderRead } | { at: "failed" };
+export type CommanderReadState = { at: "reading" } | { at: "read"; read: CommanderRead; intro?: GuidedIntroState } | { at: "failed"; intro?: GuidedIntroState };
+/** How it works' facts (H4, A1), carried by the commander read whether or not the read itself could be made. */
+export type GuidedIntroState = { seen: boolean; art: string | null };
 /** S3: a run builds toward three themes at most. */
 export const THEMES_MAX = 3;
 /** A theme's own id: its strategy key, or its label for a plain theme the offered strategies do not name. */
@@ -239,7 +242,7 @@ function ReadThemes({ commanderName, state, themes, removed, onRemove, onPutBack
   );
 }
 
-export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {}, commanderRead }: {
+export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {}, commanderRead, onIntroHide = () => {} }: {
   /** The commander's short name, for the strategy line. */
   commanderName: string;
   deckName: string;
@@ -271,6 +274,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   onReadRetry?: () => void;
   /** Guided v2: the commander read, held by the parent (cached per commander). Absent or failed: the shipped single pick. */
   commanderRead?: CommanderReadState;
+  /** How it works' Hide (addendum-guided-wait H4): writes the account's mark. The panel itself rides the commander read. */
+  onIntroHide?: () => void;
 }) {
   const [picks, setPicks] = useState(() => {
     const p = initialPicks(carry);
@@ -357,6 +362,9 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
         <Tracker picks={effective} step={step} labels={labels} onGo={setStep} />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
+            {step === "strategy" && (commanderRead?.at === "read" || commanderRead?.at === "failed") && commanderRead.intro && (
+              <GuidedIntro initiallyOpen={!commanderRead.intro.seen} commanderName={commanderName} art={commanderRead.intro.art} onHide={onIntroHide} />
+            )}
             {step === "strategy" && (
               <Step q={copy.strategy.q} sub={v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>
                 {live && (
@@ -502,7 +510,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
             )}
             {idx > 0 && <button type="button" {...held(pending)} onClick={() => !pending && setStep(SHEET_STEPS[idx - 1])} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.back}</button>}
           </div>
-          <p className={FOOT_LINE}>{last ? (reading ? wordsReadCopy.footReading : <CreditsText text={copy.confirm.line} />) : null}</p>
+          <p className={FOOT_LINE}>{last ? (reading ? wordsReadCopy.footReading : <CreditsText text={v2 ? copy.confirm.lineV2 : copy.confirm.line} />) : null}</p>
         </div>
       </div>
     </div>

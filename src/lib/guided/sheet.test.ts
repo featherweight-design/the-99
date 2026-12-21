@@ -68,6 +68,16 @@ describe("a refused start is never silent", () => {
     expect(guidedChoice({ ...offer(2, { used: 0, limit: 3 }), v2: true }).state).toBe("ready");
   });
 
+  it("names the welcome lot only while it would pay for the run, and says which build the row starts (N1, Q1)", () => {
+    const paid = { used: 2, limit: 2 };
+    expect(guidedChoice({ ...offer(2, { ...paid, welcome: 15 }), v2: true })).toMatchObject({ state: "ready", welcomeLeft: 15, v2: true });
+    // Free credits pay first: the welcome lot is not what funds this run.
+    expect(guidedChoice({ ...offer(2, { used: 0, limit: 5, welcome: 15 }), v2: true }).welcomeLeft).toBe(0);
+    // Too little in the lot for the whole run: another lot pays it.
+    expect(guidedChoice({ ...offer(2, { ...paid, welcome: 2, pack: 40 }), v2: true }).welcomeLeft).toBe(0);
+    expect(guidedChoice(offer(2, { ...paid, welcome: 2 }))).toMatchObject({ welcomeLeft: 2, v2: false });
+  });
+
   it("draws the row off with its reason when no strategy is backed", () => {
     expect(guidedChoice(offer(0)).state).toBe("none");
   });

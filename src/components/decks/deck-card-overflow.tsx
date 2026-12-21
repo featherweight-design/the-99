@@ -46,6 +46,8 @@ let latestExport = 0;
 import { folderCopy } from "../../lib/copy/folders";
 import { decksStatsCopy } from "../../lib/copy/decks-stats";
 import { MENU_ITEM } from "../ui/menu-item";
+import { guidedBuildCopy } from "../../lib/copy/guided-build";
+import { useGuidedBuildOverview } from "./guided/guided-gate";
 
 /** One menu row (`MENU_ITEM`, shared with a card's ⋮ menu). */
 const ITEM = MENU_ITEM;
@@ -253,6 +255,8 @@ export function DeckCardOverflow({
   share,
 }: DeckCardOverflowProps) {
   const header = placement === "header";
+  // Guided v2 M1: a guided-built deck's header menu opens its Ready overview again. Tiles never sit under the provider.
+  const guidedOverview = useGuidedBuildOverview();
   const closeAfterCreate = move?.closeAfterCreate ?? null;
   const keepsFocus = move?.keepsFocus ?? true;
   const [open, setOpen] = useState(false);
@@ -536,6 +540,11 @@ export function DeckCardOverflow({
     return true;
   }
 
+  function handleGuided() {
+    handleClose();
+    guidedOverview?.();
+  }
+
   function handleAmong() {
     handleClose();
     onAmong?.();
@@ -575,6 +584,22 @@ export function DeckCardOverflow({
     const leaving = sheet ? { onClickCapture: () => leaveDialogsForNavigation() } : {};
 
     const actions: ReactNode[] = [];
+    if (header && guidedOverview) {
+      actions.push(
+        <button
+          key="guided"
+          type="button"
+          data-guided-overview-row
+          aria-haspopup="dialog"
+          onClick={handleGuided}
+          disabled={busy}
+          className={`${row.replace(" transition-colors", "")} text-[color:var(--fg)]`}
+          {...sheetRow}
+        >
+          <span className="truncate">{guidedBuildCopy.menu.row}</span>
+        </button>,
+      );
+    }
     if (!header && built > 0) {
       actions.push(
         <Link
