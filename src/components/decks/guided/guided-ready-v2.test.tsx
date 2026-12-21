@@ -39,6 +39,12 @@ describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
     expect(screen.getByText(copy.weighed.critic(2))).toBeTruthy();
   });
 
+  it("keeps the Lands tile to its line when the roles carry the lands entry", () => {
+    render(<Roles roles={[{ role: "lands", cards: [card("Forest", null, {}), card("Temple of the False God", null)] }]} lands={31} basics={30} />);
+    fireEvent.click(screen.getByRole("button", { name: /Lands/ }));
+    expect(screen.queryByText("Temple of the False God")).toBeNull();
+  });
+
   it("opens one role at a time, closed on arrival, with each card's reason and tags (R3)", () => {
     const roles: ReadyRole[] = [
       { role: "ramp", cards: [card("Sol Ring", "Fast mana for an early Yuriko.", { kept: true })] },

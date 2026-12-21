@@ -34,7 +34,7 @@ export const commanderReadSchema = z.object({
     why: z.string(),
   })),
   notes: z.array(z.string()),
-  /** Each note again in ten words or fewer, in the same order: what Ready shows (Hugh, 2026-12-21: the full notes ran long there). */
+  /** Each note again in ten words or fewer, in the same order, for Built around to draw (Hugh, 2026-12-21: the full notes ran long on Ready). */
   notesShort: z.array(z.string()).nullish(),
   /** How the deck closes games: the draft must carry a card for each, so a theme count never crowds out the win. */
   wins: z.array(z.string()).nullish(),
@@ -52,7 +52,7 @@ export type OfferedStrategy = { key: string; label: string };
 /** `notesShort` lines up with `notes` (null where the read gave none); absent on a read made before it existed. */
 export type CommanderRead = { themes: ReadTheme[]; notes: string[]; notesShort?: (string | null)[]; wins?: string[]; uncast?: boolean; protect?: boolean };
 
-/** A short line's word cap: what Built around draws, on the Strategy step and on Ready. */
+/** A short line's word cap, for Built around on the Strategy step and on Ready. */
 export const READ_SHORT_WORDS = 10;
 
 export const COMMANDER_READ_SYSTEM = `You read a Magic: The Gathering commander's rules text and say what a Commander deck built around it must carry. You see only the commander (two, when they are partners).
@@ -105,7 +105,7 @@ export function cleanRead(reply: CommanderReadReply, offeredKeys: ReadonlySet<st
   return { themes, notes, notesShort, wins, uncast: reply.uncast === true, protect: reply.protect === true };
 }
 
-/** A short line as Built around draws it: trimmed, and null when empty or over `READ_SHORT_WORDS` (the full note then stands). */
+/** A short line, trimmed: null when empty or over `READ_SHORT_WORDS`, so a reader falls back to the full note. */
 function shortLine(s: string | null | undefined): string | null {
   const line = clip(s ?? "", TEXT_MAX);
   if (!line) return null;

@@ -84,7 +84,8 @@ export function Roles({ roles, lands, basics }: { roles: readonly ReadyRole[]; l
   const panelId = useId();
   const tiles = roleTiles(roles, lands);
   const total = tiles.reduce((n, t) => n + t.n, 0);
-  const group = roles.find((g) => g.role === open) ?? null;
+  // The lands entry (the mana base's cards) is for the Ready cards round's own Lands panel; the Lands tile here keeps its line.
+  const group = roles.find((g) => g.role === open && g.role !== "lands") ?? null;
   return (
     <section data-testid="guided-roles" className="flex flex-col gap-[10px]">
       <div className="flex flex-col gap-[2px]">

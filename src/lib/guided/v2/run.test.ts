@@ -43,6 +43,9 @@ describe("topUpFree", () => {
     const pool = [free("drafted"), free("dear", { cents: 900, source: "buy" }), free("land", { land: true }), free("a"), free("b"), free("c")];
     const out = topUpFree([card("drafted"), card("forest", 6, true)], 9, pool, []);
     expect(out.map((c) => c.oracleId)).toEqual(["drafted", "forest", "a", "b"]);
+    // Code's own adds carry no model reason: Ready gives them their own line by this mark.
+    expect(out.slice(2).every((c) => c.by === "topUp")).toBe(true);
+    expect(out[0]!.by).toBeUndefined();
   });
 
   it("counts a pinned stack at its deck quantity, so the gap is what the apply will really have", () => {
