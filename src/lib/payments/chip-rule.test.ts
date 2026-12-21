@@ -26,7 +26,7 @@ describe("the menu chip (M1b)", () => {
   });
 
   it("kept for a live plan with no grant yet and payments off: the entry that links to /credits", () => {
-    expect(chip(a(), false, false, true)).toMatchObject({ kind: "credits", label: "3 credits" });
+    expect(chip(a(), false, false, true)).toMatchObject({ kind: "credits", label: creditsCopy.chip.credits(3) });
     expect(chip(a(), false, false, false)).toBeNull();
   });
 

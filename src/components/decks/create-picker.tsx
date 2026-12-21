@@ -43,7 +43,7 @@ import { rethrowAfterRedirect } from "../../lib/analytics/engagement-redirect";
 import { ArrowLabel } from "../ui/chevron";
 import { BuildChoice } from "./build-choice";
 import { GuidedSheet } from "./guided/guided-sheet";
-import { useCommanderRead } from "./guided/use-commander-read";
+import { foldIntroForVisit, useCommanderRead } from "./guided/use-commander-read";
 import { Sheet, SheetHeader } from "../ui/sheet";
 import { HANDLE_BAR } from "./deck-menu-sheet";
 import { MutationError } from "../ui/mutation-error";
@@ -53,8 +53,16 @@ import { guidedChoice, type GuidedChoice } from "../../lib/guided/choice";
 import type { GuidedOffer } from "../../lib/guided/offer";
 import type { GuidedPicks } from "../../lib/guided/run";
 import { carryIn } from "../../lib/guided/carry-in";
-import { guidedOfferAction } from "../../app/decks/guided-actions";
+import { hideGuidedIntroAction, guidedOfferAction } from "../../app/decks/guided-actions";
 import { searchTagCards } from "../../app/cards/tag-actions";
+
+/** How it works' Hide (addendum-guided-wait H4): the panel folds on the press; a failed mark only leaves it open next visit. */
+const hideGuidedIntro = () => {
+  foldIntroForVisit();
+  void hideGuidedIntroAction()
+    .then((r) => { if (!r.ok) captureClientError("guided.intro-hide", new Error("intro mark not written")); })
+    .catch((err: unknown) => captureClientError("guided.intro-hide", err));
+};
 
 const copy = deckImportCopy.commander;
 
@@ -93,7 +101,7 @@ type CreateModeProps = {
 /** A stable lookup for the guided sheet's `[[` picker: a new function each render would reset the field's search. */
 const searchGuidedCards = (query: string) => searchTagCards("guided", query);
 /** The Guided row while its offer for the picked commander is on its way (C2). */
-const READING: GuidedChoice = { state: "reading", have: 0, payments: false };
+const READING: GuidedChoice = { state: "reading", have: 0, payments: false, welcomeLeft: 0, v2: false };
 /** Where the build sheet gives way to the Selected box (Tailwind's md). */
 const WIDE = "(min-width: 48rem)";
 /** How long a pick must stand before its guided offer is read (N6). */
@@ -516,6 +524,7 @@ export function CreatePicker(props: CreatePickerProps) {
           onConfirm={confirmGuided}
           onClose={() => { if (!isPending) setGuidedSheet(false); }}
           commanderRead={commanderRead}
+          onIntroHide={hideGuidedIntro}
         />
       )}
       {/* The phone asks how to build on the dock's press (N3): rows drawn in the flow would move the list under the thumb. */}

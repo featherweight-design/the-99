@@ -107,6 +107,9 @@ import { readerStoreForPage } from "../../../lib/stores/preference";
 import { StoreProvider } from "../../../components/stores/store-provider";
 import { preconUpgradeEnabled } from "../../../lib/precons/upgrade/flag";
 import { GuidedRunLine } from "../../../components/decks/guided/guided-run-line";
+import { GuidedGate } from "../../../components/decks/guided/guided-gate";
+import { guidedV2Enabled } from "../../../lib/guided/v2/flag";
+import { markGuidedSeenAction, readGuidedStateAction } from "../../decks/guided-actions";
 import { GUIDED_REFUSED_PARAM, GUIDED_REFUSED_VALUE } from "../../../lib/guided/sheet";
 import { SWITCH_FLAGS } from "../../../lib/flags/flags";
 import { TOOL_PARAM, deckToolLanding } from "../../../lib/discovery/tools";
@@ -893,6 +896,9 @@ async function DeckBuilderBody({
   // as an arrival from another route does. Keyed per deck too.
   const landed = <LandingKeyed key={id} request={landingRequest}>{page}</LandingKeyed>;
   // The deck's tokens reach the decklist through a context, outermost so no wrap above has to know of them.
+  // The guided gate's run, read beside the rest so the first paint is already the wait (never the deck, then the wait).
+  // Only a guided v2 reader can have a drafted run the gate holds the page for; a v1 reader's line reads its own run on the client.
+  const guidedGateRead = preconUpgradeEnabled(env) && guidedV2Enabled(env) ? readGuidedStateAction(id).catch(() => null) : Promise.resolve(null);
   const deckTokens = await tokensRead;
   const deckMaybe = await maybeRead;
   const deckCardTags = await tagsRead;
@@ -915,7 +921,10 @@ async function DeckBuilderBody({
         <ZoneProvider zone={await resolveZone()}>
           {/* The Maybeboard's box, outside the deck: only the reader's own deck has one. */}
           <DeckMaybeProvider key={id} deckId={id} cards={deckMaybe}>
-            <DeckCardTagsProvider key={id} deckId={id} read={deckCardTags}>{landed}</DeckCardTagsProvider>
+            <DeckCardTagsProvider key={id} deckId={id} read={deckCardTags}>
+              {/* Guided v2 (addendum-guided-wait G1): a drafted build owns the page while it runs, and shows its result once. */}
+              <GuidedGate deckId={id} deckName={detail.name} initial={await guidedGateRead} onSeen={markGuidedSeenAction}>{landed}</GuidedGate>
+            </DeckCardTagsProvider>
           </DeckMaybeProvider>
         </ZoneProvider>
       </StoreProvider>
