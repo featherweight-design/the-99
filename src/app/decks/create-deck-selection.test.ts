@@ -273,6 +273,22 @@ describe("createDeck with a selection", () => {
     expect(insertedIds()).toEqual([VALID]);
   });
 
+  // One rule for the pair at every door (`pairLegal`): the partner list offers a Background, so the create takes it.
+  it("takes a Background beside a commander that chooses one, and refuses it beside any other", async () => {
+    const BACKGROUND = "b0000000-0000-4000-8000-0000000000bb";
+    const lead = stub.state.cards.find((c) => c.oracleId === CMDR)!;
+    stub.state.cards.push({ ...lead, oracleId: BACKGROUND, name: "Cultist of the Absolute", typeLine: "Legendary Enchantment — Background", oracleText: null, commanderLegal: true });
+    await expect(createDeck(CMDR, "No", [], BACKGROUND, null, "empty")).rejects.toThrow("card is not a legal commander");
+    lead.oracleText = "Choose a Background (You can have a Background as a second commander.)";
+    try {
+      await createDeck(CMDR, "Pair", [], BACKGROUND, null, "empty");
+    } catch {
+      // `createDeck` ends in the stubbed `redirect`, which throws.
+    }
+    const deck = stub.state.insertCalls.find((c) => c.table === "decks");
+    expect(deck?.values).toMatchObject({ commanderOracleId: CMDR, partnerOracleId: BACKGROUND });
+  });
+
   it("refuses a build kind it does not know", async () => {
     stub.state.cards.push(commanderRow());
     await expect(createDeck(CMDR, "Nope", [], null, null, "bogus" as never)).rejects.toThrow("unknown build kind");

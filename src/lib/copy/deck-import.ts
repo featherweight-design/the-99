@@ -15,6 +15,7 @@
 //   - §Locked decisions     → sideboard/maybeboard, dedupe and re-import are silent;
 //                             quantity > 1 on a non-basic is the only parse note
 
+import type { SecondNoun } from "../decks/partner";
 import { DECK_IMPORT_FILE_MAX_LABEL } from "../upload-limits";
 import { preconsCopy } from "./precons";
 
@@ -265,10 +266,11 @@ export const deckImportCopy = {
     // new word on a shipped surface for no gain, and it is the label pair that
     // carries the order in text.
     primaryLabel: "Commander",
-    partnerLabel: "Partner",
+    // The second half's name, by what the commander's own card asks for.
+    partnerLabel: (noun: SecondNoun) =>
+      noun === "doctor" ? "Doctor" : noun === "companion" ? "Companion" : noun === "background" ? "Background" : "Partner",
 
-    // State B, the empty plate. A verb, not a noun: the plate is a button.
-    addPartner: "Add a partner",
+    // State B, the empty plate, says `partnerAddCopy.section.title`: a verb, not a noun, because the plate is a button.
 
     // State B's caption. `ability` is printed VERBATIM from
     // partnerAbility(oracleText) — `Partner`, `Partner—Father & son`,
@@ -281,18 +283,22 @@ export const deckImportCopy = {
     // At commanderCount === 0 the ability still prints and the plate is still drawn: the
     // commander CAN pair, the player just owns nothing to pair it with, and that
     // is a collection fact rather than a disabled control.
-    partnerAvailable: (ability: string, commanderCount: number) =>
-      commanderCount === 1
+    partnerAvailable: (ability: string, commanderCount: number, noun: SecondNoun) =>
+      noun === "background" ? `${ability} · ${commanderCount} of your Backgrounds`
+      : commanderCount === 1
         ? `${ability} · 1 of your commanders can pair`
         : `${ability} · ${commanderCount} of your commanders can pair`,
-    // The New deck screen a commander's page opens lists partners to buy as well (Hugh, 2026-12-21), so its slot counts both.
+    // A new deck lists partners to buy as well (Hugh, 2026-12-21), so its slot counts both.
     partnerYoursAndBuy: (ability: string, ownedCount: number, buyCount: number) => `${ability} · ${ownedCount} yours, ${buyCount} to buy`,
     partnerBuyOnly: (ability: string, buyCount: number) => `${ability} · ${buyCount} to buy`,
     partnerGroupYours: (commanderCount: number) => `Yours · ${commanderCount}`,
     partnerGroupBuy: (commanderCount: number) => `To buy · ${commanderCount}`,
     partnerGroupYoursNote: "A to Z",
     partnerGroupBuyNote: "most played first",
-    partnerNoneOwned: (ability: string) => `${ability} · none of your commanders can pair`,
+    partnerNoneOwned: (ability: string, noun: SecondNoun) =>
+      noun === "background" ? `${ability} · no Backgrounds here` : `${ability} · none of your commanders can pair`,
+    // The list could not be read and the player owns none: the press on the slot reads it again.
+    partnerUnread: (ability: string) => `${ability} · couldn’t load the list, press to try again`,
 
     // State C, the import proposal. `line` is the source line number the
     // importer already tracks (`sourceLine`), which is what makes the proposal
@@ -314,10 +320,12 @@ export const deckImportCopy = {
     // view on a phone, so this strip is the only thing naming what you are
     // pairing. Short rather than full because the strip also carries the count
     // and a Cancel, and the full name is 27 characters of a 358px row.
-    pairingFor: (short: string, commanderCount: number) => `Partners for ${short} · ${commanderCount}`,
+    pairingFor: (short: string, commanderCount: number, noun: SecondNoun) =>
+      `${noun === "doctor" ? "Doctors" : noun === "companion" ? "Companions" : noun === "background" ? "Backgrounds" : "Partners"} for ${short} · ${commanderCount}`,
     pairingCancel: "Cancel",
-    // The partner sheet's title on the pre-filled New deck screen. No count: the slot that opened it just gave one.
-    pairingSheet: (short: string) => `Partners for ${short}`,
+    // The partner sheet's title. No count: the slot that opened it just gave one.
+    pairingSheet: (short: string, noun: SecondNoun) =>
+      `${noun === "doctor" ? "Doctors" : noun === "companion" ? "Companions" : noun === "background" ? "Backgrounds" : "Partners"} for ${short}`,
 
     // ---- The header's second card trigger ----------------------------------
     //
@@ -340,7 +348,7 @@ export const deckImportCopy = {
       copyCount === 1 ? "1 copy to buy" : `${copyCount} copies to buy`,
     // The empty plate's accessible name, since `Add a partner` alone does not say
     // a partner for WHAT once the list has scrolled.
-    addPartnerAria: (primary: string) => `Add a partner for ${primary}`,
+    addPartnerAria: (add: string, primary: string) => `${add} for ${primary}`,
     // The proposal's, so a screen reader hears that it is reversible before it
     // hears the name.
     proposedAria: (partner: string) =>

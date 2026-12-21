@@ -13,6 +13,7 @@ import {
 import { parsePasteList } from "../manabox/paste";
 import { SECTION_MARKERS, normalizeHeader } from "../manabox/section-headers";
 import { isCommanderCandidate } from "../recs/score";
+import { isBackground } from "./partner";
 import { isBasicLand } from "./grouping";
 
 /** A catalog row widened with what the pipeline needs beyond matching. */
@@ -74,6 +75,8 @@ export type DeckImport = {
     /** Read for the same: a Time Lord Doctor pairs by its type line, not its text. */
     typeLine: string;
   }[];
+  /** The list's Backgrounds, in the same shape: never a commander, offered only beside one that chooses a Background. */
+  backgroundCandidates: DeckImport["legendaryCandidates"];
   /**
    * Set when the source names its own commander — `*CMDR*`, a trailing
    * `(Commander)`, or a `Commander` section. When it is set the picker is
@@ -316,6 +319,7 @@ export function buildDeckImport(input: DeckImportInput): DeckImport {
   const declaredIds = new Set<string>();
   const quantities = new Map<string, { quantity: number; firstLine: number }>();
   const legendaryCandidates: DeckImport["legendaryCandidates"] = [];
+  const backgroundCandidates: DeckImport["legendaryCandidates"] = [];
 
   // A deck holds one of each commander, so `2 <name>` under a Commander header
   // is clamped the same way a duplicate in the 99 is — and says so, rather than
@@ -368,13 +372,12 @@ export function buildDeckImport(input: DeckImportInput): DeckImport {
     // commanderLegal as well as the type check: the picker's whole output is submitted
     // straight back, and the server action rejects an illegal commander by throwing.
     // Offering a banned legendary here would turn a pick into an unexplained error.
-    if (
-      card &&
-      card.commanderLegal &&
-      isCommanderCandidate(card) &&
-      !legendaryCandidates.some((c) => c.oracleId === oracleId)
-    ) {
-      legendaryCandidates.push({
+    const list = !card || !card.commanderLegal ? null
+      : isCommanderCandidate(card) ? legendaryCandidates
+      : isBackground(card.typeLine) ? backgroundCandidates
+      : null;
+    if (card && list && !list.some((c) => c.oracleId === oracleId)) {
+      list.push({
         oracleId,
         name: card.name,
         sourceLine: row.line,
@@ -384,6 +387,12 @@ export function buildDeckImport(input: DeckImportInput): DeckImport {
         typeLine: card.typeLine,
       });
     }
+  }
+
+  // A source may name the Background first (an A to Z export does), and a Background never leads.
+  const typeOf = (d: DeclaredCommander) => byOracleId.get(d.oracleId)?.typeLine ?? null;
+  if (declaredCommander && declaredPartner && isBackground(typeOf(declaredCommander)) && !isBackground(typeOf(declaredPartner))) {
+    [declaredCommander, declaredPartner] = [declaredPartner, declaredCommander];
   }
 
   // A declared commander appearing later in the list would otherwise have been
@@ -421,6 +430,7 @@ export function buildDeckImport(input: DeckImportInput): DeckImport {
       sourceLine: row.line,
     })),
     legendaryCandidates,
+    backgroundCandidates,
     declaredCommander,
     declaredPartner,
     // Matched plus unmatched, never rows.length: matchRows also drops tokens, emblems

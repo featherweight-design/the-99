@@ -1,19 +1,21 @@
-// The partners the pre-filled New deck screen offers: the player's own first, then every other legal one to buy (Hugh,
+// The partners a new deck offers, whichever way in: the player's own first, then every other legal one to buy (Hugh,
 // 2026-12-21: a new deck may want a commander the player has yet to buy). SERVER-ONLY. Reads only.
 //
-// Both groups pass `canPair`, the rule `createDeck` checks. A Background is not offered, as in New deck's own picker.
+// Both groups pass `canAddSecond`, the rule `createDeck` checks, so a commander that chooses a Background is offered them.
 
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, collectionItems } from "../../db/schema";
 import { captureServerError } from "../sentry/capture";
 import { ownedCardsWhere } from "../collection/owned-cards";
+import { resolveOwnedPrintings } from "../collection/owned-printings";
+import { commanderDisplayName } from "../cards/printed-name";
 import { partnerSources } from "../commander-change/partner-add";
 import type { Availability } from "../cards/availability";
 import { readerStoreForPage } from "../stores/preference";
 import { loadAvailability } from "./availability-query";
 import { isHeldCopy } from "./held-copy";
-import { pairablePartners, partnerAbility, type PartnerAbility } from "./partner";
+import { addAbility, pairablePartners, type PartnerAbility } from "./partner";
 import type { PriceFact } from "./price";
 import { loadPrices } from "./price-query";
 import { colorIdentityMask, listOwnedLegalCommanders, poolCountFromMaskTally, type OwnedLegalCommander } from "./read";
@@ -37,7 +39,7 @@ type Primary = { oracleId: string; name: string; typeLine: string; oracleText: s
 
 /** Null when the commander cannot pair, or nothing legal pairs with it. `primary.name` is the oracle name. */
 export async function loadPartnerChoices(userId: string, primary: Primary): Promise<PartnerChoices | null> {
-  const ability = partnerAbility(primary.oracleText, primary.typeLine);
+  const ability = addAbility(primary.oracleText, primary.typeLine);
   if (ability === null) return null;
   const [mine, sources, tally] = await Promise.all([
     listOwnedLegalCommanders(userId),
@@ -46,14 +48,17 @@ export async function loadPartnerChoices(userId: string, primary: Primary): Prom
       .from(collectionItems).innerJoin(cards, eq(collectionItems.oracleId, cards.oracleId))
       .where(ownedCardsWhere(userId, { commanderLegalOnly: true })).groupBy(cards.colorIdentity),
   ]);
-  const owned = new Set(mine.map((c) => c.oracleId));
-  const decksOf = new Map(sources.map((s) => [s.ids[1], s.deckCount]));
-  const buyIds = [...decksOf.keys()].filter((id) => !owned.has(id));
-
   const masks = new Map<number, number>();
   for (const t of tally) masks.set(colorIdentityMask(t.identity), (masks.get(colorIdentityMask(t.identity)) ?? 0) + t.n);
 
-  const pairs = pairablePartners(primary, mine);
+  const decksOf = new Map(sources.map((s) => [s.ids[1], s.deckCount]));
+  // A Background leads nothing, so the owned commanders' list never holds one: the player's are read here.
+  const pairs = ability.kind === "chooseBackground"
+    ? await ownedBackgrounds(userId, [...decksOf.keys()], masks)
+    : pairablePartners(primary, mine);
+  const owned = new Set([...mine, ...pairs].map((c) => c.oracleId));
+  const buyIds = [...decksOf.keys()].filter((id) => !owned.has(id));
+
   // Claims that cannot be read cost the marks, never the partners.
   const claimsRead = pairs.length === 0 ? null : loadAvailability(userId, { oracleIds: pairs.map((c) => c.oracleId) })
     .catch((err: unknown) => { captureServerError("deck.partner-claims", err); return null; });
@@ -76,4 +81,26 @@ export async function loadPartnerChoices(userId: string, primary: Primary): Prom
     return { ...c, held: claim && isHeldCopy(claim) ? claim : null };
   });
   return yours.length + toBuy.length === 0 ? null : { ability, yours, toBuy, newestAsOf: prices?.newestAsOf ?? null };
+}
+
+/** The Backgrounds of `ids` the player owns, as `listOwnedLegalCommanders` gives a commander: their own printing, A to Z. */
+async function ownedBackgrounds(userId: string, ids: string[], masks: Map<number, number>): Promise<OwnedLegalCommander[]> {
+  if (ids.length === 0) return [];
+  const rows = await db.selectDistinctOn([cards.oracleId], {
+    oracleId: cards.oracleId, name: cards.name, colorIdentity: cards.colorIdentity, imageUri: cards.imageUri,
+    oracleText: cards.oracleText, typeLine: cards.typeLine,
+  }).from(collectionItems).innerJoin(cards, eq(collectionItems.oracleId, cards.oracleId))
+    .where(and(ownedCardsWhere(userId, { commanderLegalOnly: true }), inArray(cards.oracleId, ids))).orderBy(cards.oracleId);
+  if (rows.length === 0) return [];
+  const printings = await resolveOwnedPrintings(userId, rows.map((r) => r.oracleId));
+  return rows
+    .map((r) => {
+      const own = printings.get(r.oracleId);
+      return {
+        ...r, printedName: own?.printedName ?? null, imageUri: own?.imageUri ?? r.imageUri,
+        // Less the Background itself, which is one of the cards counted.
+        poolCount: poolCountFromMaskTally(masks, colorIdentityMask(r.colorIdentity)) - 1,
+      };
+    })
+    .sort((a, b) => commanderDisplayName(a).localeCompare(commanderDisplayName(b), "en"));
 }

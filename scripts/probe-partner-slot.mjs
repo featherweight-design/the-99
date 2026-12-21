@@ -1,6 +1,6 @@
 // #364 decisions 17 and 20: the picker's second slot. Walks /decks/new at both
 // widths and reports what the slot draws for a commander that can pair, for one
-// that cannot, and for the re-headed pairing list.
+// that cannot, and for the partner sheet.
 //
 // Anchored to the copy the slot renders rather than to class names: the plate is
 // a bare element with no text of its own, so the eyebrow and the caption are the
@@ -116,20 +116,21 @@ console.log(
   `    Commander eyebrow present: ${await page.locator('p:text-is("Commander"):visible').first().isVisible().catch(() => false)}`,
 );
 
-// (c) the re-headed list: only commanders that `canPair` survive.
+// (c) the partner sheet, over the player's own and those to buy.
 await page.locator('button[aria-label^="Add a partner"]:visible').first().click();
-await page.waitForTimeout(350);
-const strip = await page
+const sheet = page.locator("[role='dialog']");
+await sheet.locator("[data-picker-row]").first().waitFor({ timeout: 15_000 });
+const title = await sheet
   .locator("text=/^Partners for /")
   .first()
   .innerText()
-  .catch(() => "no strip");
-console.log(`  pairing strip: ${strip}`);
-const listed = await page.locator("ul li button .font-display, ul li button p").allInnerTexts();
-console.log(`  pairing list (${listed.length}): ${listed.slice(0, 12).join(" | ")}`);
+  .catch(() => "no title");
+console.log(`  partner sheet: ${title}`);
+const listed = await sheet.locator("[data-picker-row] .font-display").allInnerTexts();
+console.log(`  partner rows (${listed.length}): ${listed.slice(0, 12).join(" | ")}`);
 
 // (d) tab order reaches the plate, then fill it.
-await page.locator(`li button:has-text("${PARTNER}")`).first().click();
+await sheet.locator(`li button:has-text("${PARTNER}")`).first().click();
 await page.waitForTimeout(350);
 await report(page, "filled slot");
 const dock = await page

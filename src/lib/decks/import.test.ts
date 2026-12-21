@@ -344,7 +344,7 @@ describe("buildDeckImport — locked decision: re-importing the same list create
     const second = build(text);
     expect(second).toEqual(first);
     expect(Object.keys(first).sort()).toEqual([
-      "cards", "declaredCommander", "declaredPartner", "legendaryCandidates", "lineCount",
+      "backgroundCandidates", "cards", "declaredCommander", "declaredPartner", "legendaryCandidates", "lineCount",
       // `printings` is the list's own content (deck printings), not a key an importer could
       // match a deck on: two decks from one list name the same printings.
       "notes", "printings", "unresolved",
@@ -692,5 +692,24 @@ describe("resolveDeckListInput", () => {
     if (resolved.kind !== "rows") throw new Error("expected rows");
     const result = buildDeckImport({ rows: resolved.rows, catalog: [...CATALOG, SOL_RING] });
     expect(shape(result.cards)).toEqual([{ oracleId: SOL_RING.oracleId, quantity: 1 }]);
+  });
+});
+
+describe("buildDeckImport — a Background", () => {
+  const WILSON = card({ name: "Wilson, Refined Grizzly", typeLine: "Legendary Creature — Bear Warrior", colorIdentity: ["G"], oracleText: "Choose a Background (You can have a Background as a second commander.)" });
+  const CULTIST = card({ name: "Cultist of the Absolute", typeLine: "Legendary Enchantment — Background", colorIdentity: ["B"] });
+  const catalog = [...CATALOG, WILSON, CULTIST];
+
+  it("lists it apart from the legends, since it can never lead", () => {
+    const result = build("1 Wilson, Refined Grizzly\n1 Cultist of the Absolute\n1 Sol Ring", catalog);
+    expect(result.legendaryCandidates.map((c) => c.name)).toEqual([WILSON.name]);
+    expect(result.backgroundCandidates.map((c) => [c.name, c.sourceLine])).toEqual([[CULTIST.name, 2]]);
+  });
+
+  it("leads with the commander when the source names the Background first", () => {
+    const result = build("Commander\n1 Cultist of the Absolute\n1 Wilson, Refined Grizzly\n\nDeck\n1 Sol Ring", catalog);
+    expect(result.declaredCommander?.oracleId).toBe(WILSON.oracleId);
+    expect(result.declaredPartner?.oracleId).toBe(CULTIST.oracleId);
+    expect(result.backgroundCandidates).toEqual([]);
   });
 });

@@ -18,9 +18,9 @@ export type PartnerAbility =
   // so that side is read off its type line.
   | { kind: "doctorsCompanion" }
   | { kind: "doctor" }
-  // "Choose a Background" (CR 702.124k): the commander may be paired with one Background. Only the
-  // Add a partner offer reads this; `partnerAbility` and `canPair` never return or match it, so the
-  // EDHREC pair sweep and every other pairing caller keep their rule (#491 PR6).
+  // "Choose a Background" (CR 702.124k): the commander may be paired with one Background. Every
+  // surface that offers a second commander reads this through `addAbility`; `partnerAbility` and `canPair`
+  // never return or match it, so the EDHREC pair sweep keeps its rule (#491 PR6).
   | { kind: "chooseBackground" };
 
 // The ability is always its own line on a printed card, so anchoring to a line
@@ -95,14 +95,24 @@ export function canPair(a: PartnerSide, b: PartnerSide): boolean {
   return false;
 }
 
-/** The cards of `pool` that can lead a deck beside `primary`, each side read off its own oracle name, text and type line. */
+/** The cards of `pool` that can join `primary` as a second commander, a Background beside a commander that chooses one included. */
 export function pairablePartners<T extends { oracleId: string; name: string; oracleText: string | null; typeLine: string | null }>(
   primary: { oracleId: string; name: string; oracleText: string | null; typeLine: string | null },
   pool: readonly T[],
 ): T[] {
-  const side = { name: primary.name, ability: partnerAbility(primary.oracleText, primary.typeLine) };
-  if (!side.ability) return [];
-  return pool.filter((c) => c.oracleId !== primary.oracleId && canPair(side, { name: c.name, ability: partnerAbility(c.oracleText, c.typeLine) }));
+  if (!addAbility(primary.oracleText, primary.typeLine)) return [];
+  return pool.filter((c) => c.oracleId !== primary.oracleId && canAddSecond(primary, c));
+}
+
+/** What the second commander is called, by the ability that asks for it: every partner slot and list words itself from this. */
+export type SecondNoun = "partner" | "doctor" | "companion" | "background";
+export function secondNoun(ability: PartnerAbility): SecondNoun {
+  switch (ability.kind) {
+    case "doctorsCompanion": return "doctor";
+    case "doctor": return "companion";
+    case "chooseBackground": return "background";
+    default: return "partner";
+  }
 }
 
 export function partnerAbilityLabel(ability: PartnerAbility): string {

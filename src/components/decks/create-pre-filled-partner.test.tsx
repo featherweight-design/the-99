@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { addPanelCopy, renameCopy } from "../../lib/copy/decks-builder";
+import { partnerAddCopy } from "../../lib/copy/partner-add";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
 import type { PartnerOwned } from "../../lib/decks/partner-choices";
 import type { GuidedOffer } from "../../lib/guided/offer";
@@ -24,6 +25,7 @@ const { CreatePreFilled } = await import("./create-pre-filled");
 const { PARTNER_SEARCH_OVER } = await import("./partner-sheet");
 
 const copy = deckImportCopy.commander;
+const ADD = partnerAddCopy.section.title("generic");
 const TYMNA = "0000aaaa-0000-4000-8000-00000000000c";
 const base = { oracleId: TYMNA, name: "Tymna the Weaver", typeLine: "Legendary Creature", colorIdentity: ["B", "W"], imageUri: null };
 const partner = (oracleId: string, name: string, colorIdentity = ["G", "U"]) =>
@@ -32,7 +34,7 @@ const THRASIOS = partner("thrasios", "Thrasios, Triton Hero");
 const pairing = (partners = [THRASIOS, partner("kraum", "Kraum, Ludevic's Opus", ["R", "U"])]) =>
   ({ ability: { kind: "generic" as const }, yours: partners, toBuy: [], newestAsOf: null });
 // The slot is drawn twice, for each width; both open the one sheet.
-const add = () => fireEvent.click(screen.getAllByRole("button", { name: copy.addPartnerAria(base.name) })[0]);
+const add = () => fireEvent.click(screen.getAllByRole("button", { name: copy.addPartnerAria(ADD, base.name) })[0]);
 const pick = (name: RegExp) => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
 
 beforeEach(() => { createDeck.mockClear(); guidedOfferAction.mockReset(); });
@@ -40,13 +42,13 @@ beforeEach(() => { createDeck.mockClear(); guidedOfferAction.mockReset(); });
 describe("CreatePreFilled's partner slot", () => {
   it("draws none for a commander that cannot pair", () => {
     render(<CreatePreFilled {...base} />);
-    expect(screen.queryByText(copy.addPartner)).toBeNull();
+    expect(screen.queryByText(ADD)).toBeNull();
   });
 
   it("picks a partner from the sheet, closes it, and creates the deck with the pair and the picks", async () => {
     render(<CreatePreFilled {...base} pairing={pairing()} selectedOracleIds={["card-1"]} />);
     add();
-    expect(screen.getByRole("dialog", { name: copy.pairingSheet(base.name) })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: copy.pairingSheet(base.name, "partner") })).toBeTruthy();
     pick(/Thrasios/);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getAllByRole("group", { name: THRASIOS.name })).toHaveLength(2);
@@ -63,8 +65,8 @@ describe("CreatePreFilled's partner slot", () => {
     add();
     pick(/Thrasios/);
     fireEvent.click(screen.getAllByRole("button", { name: copy.remove })[0]);
-    expect(screen.getAllByText(copy.addPartner)).toHaveLength(2);
-    expect(document.activeElement?.getAttribute("aria-label")).toBe(copy.addPartnerAria(base.name));
+    expect(screen.getAllByText(ADD)).toHaveLength(2);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(copy.addPartnerAria(ADD, base.name));
     fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Solo" } });
     await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
     expect(createDeck).toHaveBeenCalledWith(TYMNA, "Solo", undefined, null, null, "free");
@@ -85,7 +87,7 @@ describe("CreatePreFilled's partner slot", () => {
     render(<CreatePreFilled {...base} pairing={pairing()} />);
     fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Solo" } });
     await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
-    expect(screen.getAllByRole("button", { name: copy.addPartnerAria(base.name) })[0].getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getAllByRole("button", { name: copy.addPartnerAria(ADD, base.name) })[0].getAttribute("aria-disabled")).toBe("true");
     add();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -146,5 +148,13 @@ describe("CreatePreFilled's partner slot", () => {
     expect(screen.getAllByText(copy.partnerBuyOnly("Partner", 2))).toHaveLength(2);
     add();
     expect(screen.queryByLabelText(addPanelCopy.createPicker.searchAria)).toBeNull();
+  });
+
+  it("words itself for a Background, as Change commander does", () => {
+    const cultist = { ...partner("cultist", "Cultist of the Absolute", ["B"]), typeLine: "Legendary Enchantment — Background", oracleText: null, price: null };
+    render(<CreatePreFilled {...base} pairing={{ ability: { kind: "chooseBackground" }, yours: [], toBuy: [cultist], newestAsOf: null }} />);
+    expect(screen.getAllByText(copy.partnerLabel("background"))).toHaveLength(2);
+    fireEvent.click(screen.getAllByRole("button", { name: copy.addPartnerAria(partnerAddCopy.section.title("chooseBackground"), base.name) })[0]);
+    expect(screen.getByRole("dialog", { name: copy.pairingSheet(base.name, "background") })).toBeTruthy();
   });
 });

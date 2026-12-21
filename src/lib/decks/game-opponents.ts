@@ -21,7 +21,7 @@ import { savedName } from "../social/opponent-names";
 import type { ThirdPartyName } from "../person-name/brand";
 import type { TableSeatResolution } from "../social/rule-zero-log";
 import { cleanName, isUuid } from "../social/rules";
-import { pairLegal } from "../commander-change/write";
+import { pairLegal } from "./pair-legal";
 
 export const OPPONENT_LABEL_MAX = 30;
 

@@ -16,7 +16,7 @@ import { loadCardChip, type CardChip } from "../../../lib/intake/rows";
 import { isCommanderCandidate } from "../../../lib/recs/score";
 import { validateCardForDeck } from "../../../lib/decks/add-validation";
 import { isBasicLand } from "../../../lib/decks/grouping";
-import { pairablePartners } from "../../../lib/decks/partner";
+import { pairLegal } from "../../../lib/decks/pair-legal";
 import { isUuid } from "../../../lib/uuid";
 import { sanitizeSelection } from "../../../lib/decks/selection-param";
 
@@ -51,7 +51,7 @@ export async function handOffBracketReach(
   const [commander] = await db.select().from(cards).where(eq(cards.oracleId, commanderOracleId));
   if (!commander || !commander.commanderLegal || !isCommanderCandidate(commander)) throw new Error("commander not found");
   const partner = partnerOracleId === null ? null : (await db.select().from(cards).where(eq(cards.oracleId, partnerOracleId)))[0] ?? null;
-  if (partnerOracleId !== null && (!partner || !partner.commanderLegal || !isCommanderCandidate(partner) || pairablePartners(commander, [partner]).length === 0)) {
+  if (partnerOracleId !== null && (!partner || !partner.commanderLegal || !pairLegal(commander, partner))) {
     throw new Error("commanders cannot be paired");
   }
 

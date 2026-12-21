@@ -159,6 +159,13 @@ const catalog = vi.hoisted(() => {
       colorIdentity: ["W", "U"],
       oracleText: "Flying\nPartner (You can have two commanders if both have partner.)",
     }),
+    card({
+      name: "Wilson, Refined Grizzly",
+      typeLine: "Legendary Creature — Bear Warrior",
+      colorIdentity: ["G"],
+      oracleText: "Choose a Background (You can have a Background as a second commander.)",
+    }),
+    card({ name: "Cultist of the Absolute", typeLine: "Legendary Enchantment — Background", colorIdentity: ["B"] }),
   ];
 });
 
@@ -332,6 +339,16 @@ describe("importDeck — a declared pair", () => {
     });
     const deckInsert = stub.state.inserts.find((i) => "commanderOracleId" in i.values);
     expect(deckInsert?.values.partnerOracleId).toBe(ISHAI);
+  });
+
+  it("takes a declared Background beside a commander that chooses one, with no note", async () => {
+    seedCards();
+    const result = await run("Commander\n1 Cultist of the Absolute\n1 Wilson, Refined Grizzly\n\nDeck\n1 Sol Ring");
+    expect(result.ok).toBe(true);
+    expect(result.notes.some((n) => n.kind === "illegalPairDeclared")).toBe(false);
+    const deckInsert = stub.state.inserts.find((i) => "commanderOracleId" in i.values);
+    expect(deckInsert?.values.commanderOracleId).toBe("a0000000-0000-4000-8000-000000000005");
+    expect(deckInsert?.values.partnerOracleId).toBe("a0000000-0000-4000-8000-000000000006");
   });
 
   // A pair the *user* picked is refused, because the picker never offered it —

@@ -18,7 +18,8 @@ import {
 } from "../../lib/decks/import";
 import { isBasicLand } from "../../lib/decks/grouping";
 import { heldKey, importPicks, type ImportPrintingPick } from "../../lib/decks/import-printings";
-import { canPair, partnerAbility } from "../../lib/decks/partner";
+import { isBackground } from "../../lib/decks/partner";
+import { pairLegal } from "../../lib/decks/pair-legal";
 import { deckSurfaces } from "../../lib/decks/revalidate";
 import { revalidateClaims } from "../../lib/decks/revalidate-claims";
 import { touchDeck } from "../../lib/decks/touch";
@@ -99,6 +100,8 @@ export type ImportDeckResult =
       ok: false;
       reason: "commanderNeeded";
       candidates: ImportCommanderCandidate[];
+      /** The list's Backgrounds: never a commander, only the second half beside one that chooses a Background. */
+      backgrounds: ImportCommanderCandidate[];
       /** State 12's copy renders the total it found no commander among. */
       lineCount: number;
       notes: ImportNote[];
@@ -231,10 +234,12 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
   if (!commanderOracleId) {
     // decks.commander_oracle_id is notNull, so a commander-less deck is a schema
     // impossibility as well as a product one. Nothing is written either way.
+    const listed = await withOwnership(userId, [...result.legendaryCandidates, ...result.backgroundCandidates]);
     return {
       ok: false,
       reason: "commanderNeeded",
-      candidates: await withOwnership(userId, result.legendaryCandidates),
+      candidates: listed.slice(0, result.legendaryCandidates.length),
+      backgrounds: listed.slice(result.legendaryCandidates.length),
       lineCount: result.lineCount,
       notes: result.notes,
     };
@@ -284,15 +289,10 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
     // Named for the partner rather than reusing the primary's wording: the two
     // ids fail for different reasons and a shared message hides which one did.
     if (!partner) throw new Error("partner not found");
-    if (!partner.commanderLegal || !isCommanderCandidate(partner)) {
+    if (!partner.commanderLegal || !(isCommanderCandidate(partner) || isBackground(partner.typeLine))) {
       throw new Error("partner is not a legal commander");
     }
-    if (
-      !canPair(
-        { name: commander.name, ability: partnerAbility(commander.oracleText, commander.typeLine) },
-        { name: partner.name, ability: partnerAbility(partner.oracleText, partner.typeLine) },
-      )
-    ) {
+    if (!pairLegal(commander, partner)) {
       // A pair the *player* picked is refused, because the picker never offered
       // it — only a crafted request reaches that. A pair the *paste* declared is
       // kept with a note, because the paste is the record of a deck that exists,
