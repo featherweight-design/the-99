@@ -292,10 +292,9 @@ export const adminCopy = {
     byModel: "By model",
     byModelMeta: "model calls and card labels",
     modelSub: {
-      calls: (callCount: number, featureNames: string) => {
-        const n = featureNames.split(", ").length;
-        return n === 1 ? `${plural(callCount, "call", "calls")} · ${featureNames}` : `${plural(callCount, "call", "calls")} · ${n} features`;
-      },
+      calls: (callCount: number, featureNames: string) => `${plural(callCount, "call", "calls")} · ${featureNames}`,
+      /** More than one feature on a model (so two calls at least): the count; the names are in By feature. */
+      callsFeatures: (callCount: number, features: number) => `${callCount} calls · ${features} features`,
       batches: (batchCount: number) => `card labels, Batch API · ${plural(batchCount, "batch", "batches")}`,
       composite: "a composite run from before the parts table, not split",
     },
@@ -334,7 +333,7 @@ export const adminCopy = {
       `${model} · ${effort} · ${plural(runs, "run", "runs")} · ${perRun} a run, p90 ${p90Spend}`,
     byFeatureNote: "Effort is recorded per call from the parts table on. An earlier run reads not recorded rather than a guess.",
     refunds: "Refunds",
-    refundsMeta: (refundedSpend: string, refundedPercent: number, runs?: number) => `${runs !== undefined ? `${runs} runs · ` : ""}${refundedSpend} · ${refundedPercent}% of model calls`,
+    refundsMeta: (refundedSpend: string, refundedPercent: number) => `${refundedSpend} · ${refundedPercent}% of model calls`,
     refundLine: "the player got the credit back, and the cost still counts",
     refundsBody: (runCount: number, line: string) => `${runCount === 1 ? "One run was" : `${runCount} runs were`} refunded: ${line}.`,
     refundFeature: (name: string, runs: number, refundedSpend: string) => `${name} ${plural(runs, "run", "runs")}, ${refundedSpend}.`,

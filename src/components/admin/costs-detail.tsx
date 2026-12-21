@@ -150,7 +150,7 @@ function ByModel({ d }: { d: CostDetail }) {
     // Nothing priced at an unpriceable model is unknown, not $0; a partial figure says so.
     fig: m.unpriced && m.micro === 0 ? copy.unpriced : m.incomplete ? copy.soFar(usd(m.micro)) : usd(m.micro),
     sub: [
-      m.calls > 0 ? copy.modelSub.calls(m.calls, m.features.map(featureName).join(", ")) : null,
+      m.calls > 0 ? (m.features.length === 1 ? copy.modelSub.calls(m.calls, featureName(m.features[0])) : copy.modelSub.callsFeatures(m.calls, m.features.length)) : null,
       m.batches > 0 ? copy.modelSub.batches(m.batches) : null,
       m.composite ? copy.modelSub.composite : null,
       m.incomplete ? copy.labelsPartial : null,
@@ -401,7 +401,7 @@ export function CostsDetail({
           <SectionHead title={copy.perAccount} meta={d.accounts.length > 0 ? copy.perAccountMeta(d.accounts.length) : undefined} />
           {d.accounts.length > 0 ? <PerAccount d={d} names={names} viewerId={viewerId} /> : <p className={BODY}>{copy.noPresses(monthName)}</p>}
 
-          <SectionHead title={copy.refunds} meta={d.refunds.runs > 0 ? copy.refundsMeta(usd(d.refunds.micro), refundShare, d.refunds.runs) : undefined} />
+          <SectionHead title={copy.refunds} meta={d.refunds.runs > 0 ? copy.refundsMeta(usd(d.refunds.micro), refundShare) : undefined} />
           <Refunds d={d} />
         </>
       )}
