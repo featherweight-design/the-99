@@ -32,6 +32,8 @@ import { localDay } from "../../lib/copy/credits";
 import { plainText } from "../../lib/decks/notes-body";
 import { hasOverviewContent, newSetFacts } from "../../lib/tuning/v2/intake";
 import { TuningHub, type HubRequest } from "./tuning-hub";
+import { TuningWaiting } from "./tuning-waiting";
+import type { ComboMarks } from "../../lib/combos/attach";
 import { pressNote } from "./synopsis-note";
 import { SynopsisOverview } from "./synopsis-overview";
 import { OVERVIEW_HOLD_MS, useDeckSynopsis } from "./synopsis-state";
@@ -363,6 +365,12 @@ interface BuilderShellProps {
   /** `loadNearCombos` (two pieces): the combos this deck is one piece away from, for the status line's
    *  segment and its list (combos close). Null when the read failed or never ran: no segment. */
   nearCombos?: NearCombos | null;
+  /** Each row's combo partner in this deck, by oracle id, when it arrives apart from the rows (`DeckStage`). Drawn onto the
+   *  rows at the list, never merged into `deck.cards`: a new list there reads as a server answer, and settles receipts. */
+  comboMarks?: ComboMarks;
+  /** The card list is up and the rest is on its way (`DeckStage`): the last N's row waits for its pool, and Tuning draws
+   *  its waiting shape. Nothing says "ran out" or "nothing to consider" while this is true. */
+  waiting?: boolean;
 }
 
 /** The deck tour's four tab stops (walkthroughs plan, PR D). Versions is not a stop. */
@@ -384,6 +392,9 @@ const NO_GAMES: GameSummary = {
   fix: [],
   mixed: [],
 };
+
+/** No combo marks apart from the rows' own: one object, so the list keeps its identity. */
+const NO_MARKS: ComboMarks = {};
 
 /** One empty list for every render, so the host's art map is not rebuilt each time. */
 const NO_ART: [string, string | null][] = [];
@@ -446,6 +457,8 @@ export function BuilderShell({
   landing = null,
   landingRequest = null,
   nearCombos = null,
+  comboMarks = NO_MARKS,
+  waiting = false,
 }: BuilderShellProps) {
   // A printing picked in the card details paints on the deck's rows at the press, not when the pick's
   // server refresh lands (the same pattern as `CollectionClient`). A FRESH SERVER PAYLOAD ALWAYS WINS and
@@ -1293,6 +1306,12 @@ export function BuilderShell({
   // calling addOptimisticCard directly. (`announcement` itself is declared above,
   // beside the lock state that also speaks into it.)
 
+  // The list's rows with the combo marks that arrived behind them.
+  const listCards = useMemo(
+    () => (comboMarks === NO_MARKS ? cards : cards.map((c) => (comboMarks[c.oracleId] ? { ...c, ...comboMarks[c.oracleId] } : c))),
+    [cards, comboMarks],
+  );
+
   // Composed from the pre-add list plus this card. `useOptimistic` state is not
   // readable synchronously here, and reading it a render later would announce
   // the previous add.
@@ -2036,7 +2055,8 @@ export function BuilderShell({
                 cards: cards.length,
                 unresolved: unresolvedRows.length,
                 openSlots: bodySize - counts.total,
-                candidates: candidates.length,
+                // The pool still on its way is not an empty pool: the row stands, waiting, and never says it ran out.
+                candidates: waiting ? 1 : candidates.length,
                 // A committed deck whose list differs from its newest version. A brew has no version
                 // to be pending against: its offer is `Commit as v1`, in the header.
                 pending: draft !== null && draft.version !== null && draftHasChanges,
@@ -2081,6 +2101,7 @@ export function BuilderShell({
                   ? { count: commitments.softClaimed, onOpen: () => setPassSheet({ kind: "drafts" }) }
                   : null,
                 nearCombos: nearComboCount > 0 ? { count: nearComboCount, onOpen: () => setCombosSheet(true) } : null,
+                nearCombosWaiting: waiting,
                 tokens: tokensFact,
               }}
               renderRow={(row) =>
@@ -2104,6 +2125,9 @@ export function BuilderShell({
                     onAnnounce={setAnnouncement}
                     onInflight={setFillInflight}
                     openRequest={topOffRequest}
+                    // Its cards are on their way: a press is kept, and the list opens when they land.
+                    waiting={waiting}
+                    onWaitingPress={() => setTopOffRequest((topOffNonce.current += 1))}
                     onOpenRequestAnswered={() => setTopOffRequest(null)}
                     figures={roleFigures}
                   />
@@ -2281,7 +2305,7 @@ export function BuilderShell({
                 {/* Tool discovery B2: the Tuning hub in a tab of its own, with Consider its first tool. The hub draws
                     for any deck (Mana Balance and Consider need no reading). */}
                 <HoverPreviewProvider>
-                  <TuningHub
+                  {waiting ? <TuningWaiting introOpen={introOpen} /> : <TuningHub
                     // Per deck: the shell survives a move between decks, and the hub's open tool,
                     // tiles and first-read latch belong to the deck they were read for.
                     key={deck.id}
@@ -2359,7 +2383,7 @@ export function BuilderShell({
                       // History is part of the hub, not a switch of its own: last, whenever the hub draws.
                       { tool: "history" as const },
                     ]}
-                  />
+                  />}
                 </HoverPreviewProvider>
               </div>
             ) : view === "games" ? (
@@ -2573,7 +2597,7 @@ export function BuilderShell({
               onLogGame={() => setView("games")}
               mix={mix}
                 deckId={deck.id}
-                cards={cards}
+                cards={listCards}
                 unresolvedRows={unresolvedRows}
                 commanderOracleId={deck.commander.oracleId}
                 commander={deck.commander}

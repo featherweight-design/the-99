@@ -63,3 +63,10 @@ export function deckComboFields(
     ...(hit.otherPartners ? { comboOtherPartners: hit.otherPartners } : {}),
   };
 }
+
+/** A deck row's combo fields by oracle id, for the cards that have a partner: what `/decks/[id]` streams behind its list. */
+export type ComboMarks = Record<string, ReturnType<typeof deckComboFields>>;
+
+export function deckComboMarks(partners: ReadonlyMap<string, ComboPartner> | null): ComboMarks {
+  return Object.fromEntries([...(partners?.keys() ?? [])].map((id) => [id, deckComboFields(id, partners)]));
+}

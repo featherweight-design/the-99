@@ -175,6 +175,33 @@ describe("LastSlotsStrip", () => {
     expect(document.activeElement?.getAttribute("tabindex")).toBe("-1");
   });
 
+  // The page sends the deck's list before the candidates are read (`DeckStage`): the row must not say the pool is empty.
+  it("stands with its press while the candidates are on their way, and opens for a press made meanwhile", async () => {
+    const onWaitingPress = vi.fn();
+    const out = { ...base, candidates: [], waiting: true, onWaitingPress };
+    const { rerender } = render(<LastSlotsStrip {...out} />);
+    expect(screen.getByText(topOffCopy.strip.open("3"))).toBeInTheDocument();
+    expect(screen.queryByText(topOffCopy.strip.rowBodyNoneOwned("0"))).toBeNull();
+    expect(screen.getByTestId("last-slots-waiting")).toBeInTheDocument();
+    const press = screen.getByRole("button", { name: doorName("3") });
+    expect(press).toBeEnabled();
+    expect(press).not.toHaveAttribute("aria-busy");
+    await click(press);
+    expect(onWaitingPress).toHaveBeenCalledTimes(1);
+
+    // The shell holds the press as an `openRequest`: the same button waits, and nothing opens or is answered yet.
+    const answered = vi.fn();
+    await act(async () => { rerender(<LastSlotsStrip {...out} openRequest={1} onOpenRequestAnswered={answered} />); });
+    expect(press).toHaveAttribute("aria-busy", "true");
+    expect(press).not.toBeDisabled();
+    expect(answered).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await act(async () => { rerender(<LastSlotsStrip {...base} openRequest={1} onOpenRequestAnswered={answered} />); });
+    expect(answered).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("titles the row for the open slots and names the press in full", () => {
     render(<LastSlotsStrip {...base} />);
     expect(screen.getByText(topOffCopy.strip.open("3"))).toBeInTheDocument();

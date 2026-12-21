@@ -20,6 +20,7 @@ import { topOffCopy } from "../../lib/copy/top-off";
 import { formatDeckDate, formatPlayed } from "../../lib/decks/format";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { ComboGlyph } from "../cards/combo-glyph";
+import { BAR } from "../ui/tile-skeleton";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { TokenGlyph } from "./token-glyph";
 import { COMMIT_RECEIPT_HASH, DISCARD_RECEIPT_HASH } from "./draft-announcer";
@@ -43,6 +44,8 @@ export interface TodoFootFacts {
   /** The combos this deck is one piece away from (combos close, `Deck-Page.dc.html` `.cbs`), and the
    *  press that opens their list. Null or absent when there are none: no segment at zero. */
   nearCombos?: { count: number; onOpen: () => void } | null;
+  /** The combos are still being counted (`DeckStage`): their place in the line is held, so what follows does not move. */
+  nearCombosWaiting?: boolean;
   /** The tokens this deck makes and the cards that make them (the read's `ok` state with at least one token), and the press
    *  that lands on the Tokens group. Null or absent otherwise: no segment at zero, none for an absent or failed read. */
   tokens?: { count: number; makers: number; onOpen: () => void } | null;
@@ -52,6 +55,7 @@ export function footHasSegments(f: TodoFootFacts, quiet: boolean): boolean {
   return (
     f.version !== null
     || (!quiet && f.noVersion === true)
+    || f.nearCombosWaiting === true
     || hasNearCombos(f)
     || hasTokens(f)
     || f.proxies > 0
@@ -120,6 +124,7 @@ export function TodoFoot({ facts, quiet }: { facts: TodoFootFacts; quiet: boolea
   if (hasNearCombos(facts)) {
     segments.push({ key: "combos", node: <NearCombosSegment className={cell} quiet={quiet} count={facts.nearCombos.count} onOpen={facts.nearCombos.onOpen} /> });
   }
+  else if (facts.nearCombosWaiting) segments.push({ key: "combos", node: <NearCombosWaiting className={cell} quiet={quiet} /> });
   if (hasTokens(facts)) {
     segments.push({ key: "tokens", node: <TokensSegment className={cell} quiet={quiet} count={facts.tokens.count} makers={facts.tokens.makers} onOpen={facts.tokens.onOpen} /> });
   }
@@ -269,6 +274,17 @@ function LinkSegment({ glyph, label, short, caret, onOpen, className, quiet, mar
 
 function NearCombosSegment({ count, onOpen, className, quiet }: { count: number; onOpen: () => void; className: string; quiet: boolean }) {
   return <LinkSegment glyph={<ComboGlyph size={13} />} label={combosCloseCopy.segment(count)} short={combosCloseCopy.segmentShort(count)} caret={combosCloseCopy.caret} onOpen={onOpen} className={className} quiet={quiet} marker="data-combos-close" popup />;
+}
+
+/** The segment's glyph and a shape for its words, in the segment's own box. */
+function NearCombosWaiting({ className, quiet }: { className: string; quiet: boolean }) {
+  return (
+    <span aria-hidden data-combos-waiting="" className={`${className} ${quiet ? "" : CARD_FOOT_TOUCH} anim-skeleton inline-flex items-center gap-[6px]`}>
+      <ComboGlyph size={13} />
+      <span className={`${BAR} inline-block h-[9px] w-[70px] md:w-[158px]`} />
+      {"\u00a0"}
+    </span>
+  );
 }
 
 /**
