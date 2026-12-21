@@ -1912,7 +1912,12 @@ export function BuilderShell({
               // around it mid-edit.
               status={serverStatus}
               bracket={headerBracket}
-              onOpenBracket={() => setView("analysis")}
+              // Header chips R2 (T2): the press lands on the Analysis tab, not only switches to it. On a phone the tab row
+              // sits a screen below the header, so a bare switch changed nothing the reader could see. `?tab=analysis`'s landing.
+              onOpenBracket={() => {
+                setView("analysis");
+                requestAnimationFrame(() => landOnTabPanel("panel-analysis"));
+              }}
               notice={headerNoticeTag}
               onOpenNotices={openNoticesSheet}
               // State 2: a list that has never been committed and has reached a
