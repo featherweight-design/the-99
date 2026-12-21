@@ -37,6 +37,7 @@ import { WordsReadBack } from "../words-read-back";
 import { wordsReadCopy } from "../../../lib/copy/words-read";
 import type { WordsReadState } from "../../../lib/words/state";
 import type { CommanderRead } from "../../../lib/guided/v2/commander-read";
+import { ReadNotes } from "./read-notes";
 import type { ReadyTheme } from "../../../lib/guided/ready-v2";
 
 const copy = guidedBuildCopy.sheet;
@@ -224,9 +225,7 @@ function ReadThemes({ commanderName, state, themes, removed, onRemove, onPutBack
           {state.read.notes.length > 0 && (
             <div className="flex flex-col gap-[4px] md:flex-row md:gap-[10px]">
               <span className={ROW_LABEL}>{r.notes}</span>
-              <ul className="m-0 flex min-w-0 flex-1 list-none flex-col gap-[3px] p-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] md:pt-[3px]">
-                {state.read.notes.map((n) => <li key={n}>{n}</li>)}
-              </ul>
+              <span className="min-w-0 flex-1 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] md:pt-[3px]"><ReadNotes notes={state.read.notes} short={state.read.notesShort} /></span>
             </div>
           )}
           <p className="m-0 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{r.line}</p>
@@ -439,7 +438,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                       <button key={b} type="button" role="radio" aria-checked={on} onClick={() => set({ bracket: b })} data-bracket={b} className={`${OPTION}items-start ${on ? "" : OFF}`}
                         // eslint-disable-next-line no-restricted-syntax -- background and border follow the picked rank's ink; genuinely dynamic
                         style={on ? { background: `color-mix(in oklab, ${ink} 12%, var(--surface))`, borderColor: ink } : undefined}>
-                        <BracketMark bracket={b} px={on ? 26 : 22} />
+                        <BracketMark bracket={b} px={26} />
                         <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                           <span className="text-[13px] font-semibold text-[color:var(--fg)]">{BRACKET_NAMES[b]}{on && carried.bracket && <Source />}</span>
                           <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.bracket.blurbs[b]}</span>

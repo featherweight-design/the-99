@@ -25,6 +25,15 @@ function sheet(commanderRead: CommanderReadState | undefined, onConfirm: (p: Gui
 const next = () => screen.getByRole("button", { name: copy.next.bracket }) as HTMLButtonElement;
 
 describe("GuidedSheet commander read (addendum-ready-trust S1 to S5)", () => {
+  it("draws Built around in the read's short lines where it has them (addendum-ready-cards K7)", () => {
+    const at = read([{ label: "Equipment", key: "equipment" }], ["Dogmeat rewards both auras and equipment."]);
+    if (at.at !== "read") throw new Error("fixture");
+    sheet({ ...at, read: { ...at.read, notesShort: ["Auras count too."] } });
+    const box = screen.getByTestId("commander-read");
+    expect(box.textContent).toContain("Auras count too.");
+    expect(box.textContent).not.toContain("Dogmeat rewards both auras and equipment.");
+  });
+
   it("draws the read's themes as removable chips, lead first, and its notes under Built around (S1, S2)", () => {
     sheet(read([{ label: "Equipment", key: "equipment" }, { label: "Auras", key: "auras" }], ["Dogmeat rewards both auras and equipment."]));
     const box = screen.getByTestId("commander-read");

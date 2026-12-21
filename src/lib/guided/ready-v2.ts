@@ -55,6 +55,26 @@ export type ReadyCard = {
 /** A role's cards. `lands` is the mana base's entry (last), with the land cards themselves. */
 export type ReadyRole = { role: string; cards: ReadyCard[] };
 
+/** The roles that carry the plan, in the order Key cards draws from them. */
+const KEY_ROLES = ["wincon", "payoff", "engine", "theme", "reveal", "draw", "protection"] as const;
+export const KEY_CARD_COUNT = 6;
+/** A card Key cards can draw: it has its image and a reason. */
+export type KeyCard = ReadyCard & { imageUri: string; reason: string };
+
+/**
+ * Key cards: up to six cards the build added, one role at a time so no role takes the section. A card the player kept, one the game
+ * plan above already shows, and one with no reason or no image are passed over.
+ */
+export function keyCards(roles: readonly ReadyRole[], shown: ReadonlySet<string>): { role: string; card: KeyCard }[] {
+  const qualifies = (c: ReadyCard): c is KeyCard => !c.kept && !!c.reason && !!c.imageUri && !shown.has(c.oracleId);
+  const lists = KEY_ROLES.map((role) => ({ role, cards: (roles.find((r) => r.role === role)?.cards ?? []).filter(qualifies) }));
+  const out: { role: string; card: KeyCard }[] = [];
+  for (let i = 0; out.length < KEY_CARD_COUNT && lists.some((l) => l.cards.length > i); i++) {
+    for (const l of lists) if (l.cards[i] && out.length < KEY_CARD_COUNT) out.push({ role: l.role, card: l.cards[i]! });
+  }
+  return out;
+}
+
 /** The role tiles in draw order (R3): Lands first, then the draft's roles in `READY_ROLE_ORDER`, empty roles left out, a role this list does not know drawn last. */
 export function roleTiles(roles: readonly ReadyRole[], lands: number): { role: string; n: number }[] {
   const by = new Map(roles.map((r) => [r.role, r.cards.length]));

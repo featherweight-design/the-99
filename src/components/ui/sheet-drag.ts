@@ -123,6 +123,7 @@ export function useSheetDrag(open: boolean, onDismiss: () => void): SheetDrag {
     head,
     gestured,
     reset,
-    style: gestured ? { transform: `translateY(${dragY}px)`, animation: "none" } : undefined,
+    // At rest the transform is `none`, not a zero offset: any transform makes the panel the box a fixed sheet inside it is held to.
+    style: gestured ? { transform: dragY > 0 ? `translateY(${dragY}px)` : "none", animation: "none" } : undefined,
   };
 }
