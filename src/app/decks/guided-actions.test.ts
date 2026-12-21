@@ -102,6 +102,7 @@ describe("readCommanderReadAction", () => {
 
   it("answers the read, offering the commander's strategies as keys", async () => {
     h.v2 = true;
+    vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [{ key: "equipment", label: "Equipment" }] } as never);
     const read = { themes: [{ label: "Equipment", key: "equipment", cardWord: "Equipment", target: 12, why: "" }], notes: [] };
     h.cachedRead.mockResolvedValueOnce({ read, billed: null, cached: true });
     expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "read", read });
