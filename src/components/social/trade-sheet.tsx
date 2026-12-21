@@ -48,7 +48,7 @@ import {
   answerTradeAction, counterTradeAction, markTradedAction, openTradeAction, proposeTradeAction, rescindTradeAction,
   reviseTradeAction, withdrawTradeAction,
 } from "../../app/friends/trade-actions";
-import { COMPOSING, TradeBox, TradeCardPress, shortName, sideSum, type BoxBusy, type BoxCard, type BoxState } from "./trade-tab";
+import { TradeBox, TradeCardPress, shortName, sideSum, type BoxBusy, type BoxCard, type BoxState } from "./trade-tab";
 
 /**
  * What the sheet opens on: a new trade (its first card from the friend, when a tile's Trade opened it), a trade, or
@@ -243,13 +243,12 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
     fromYou = marks(view.cards.yours.map((c) => c.oracleId), prev ? prev.yours.map((c) => c.oracleId) : null, view.gone);
     if (prev) was = { them: priced(prev.theirs.map((c) => c.oracleId)), you: priced(prev.yours.map((c) => c.oracleId)), day: view.previousAt ? tradeDay(view.previousAt, timeZone) : "" };
   }
-  const composing = state !== null && COMPOSING.has(state);
   const title = <PersonText text={t.sheet.title(name)} />;
 
   return (
     <ModalChrome title="" titleNode={title} pendingName={undefined} closeLabel={t.sheet.close} closeHeld={busy !== null} onClose={onClose} width={640} back={sent ? undefined : back} backLabel={cardSheetCopy.back.kinds.trade} backKind={cardSheetCopy.back.kinds.trade}
-      eyebrow={t.feed.kicker} stand={composing && !sent} fit={!composing || sent !== null}>
-      <div data-testid="trade-sheet" className="flex flex-col px-[14px] pb-[22px] pt-[12px] md:px-[18px] md:pb-[18px]">
+      eyebrow={t.feed.kicker} stand>
+      <div data-testid="trade-sheet" className="flex grow flex-col px-[14px] pb-[22px] pt-[12px] md:px-[18px] md:pb-[18px]">
         {sent ? (
           <Sent friend={friend} theirs={sent.theirs} yours={sent.yours} onDone={onClose} onOpen={() => { const id = sent.id; setSent(null); onOpen({ kind: "trade", id }); }} />
         ) : state === null ? (
@@ -544,7 +543,7 @@ function Sent({ friend, theirs, yours, onDone, onOpen }: {
 }) {
   const name = friend.displayName;
   return (
-    <div data-testid="trade-sent" className="flex flex-col gap-[14px] pb-[6px] pt-[2px]">
+    <div data-testid="trade-sent" className="flex grow flex-col gap-[14px] pb-[6px] pt-[2px]">
       <div className="flex items-center gap-[16px] rounded-[10px] px-[14px] py-[14px] [border:1px_solid_color-mix(in_oklab,var(--success)_35%,var(--border))] bg-[color:color-mix(in_oklab,var(--success)_7%,var(--surface-inset))]">
         <TradePicture theirs={theirs} yours={yours} friend={friend} className="ml-[6px] flex-none" />
         <span className="flex min-w-0 flex-col gap-[4px]">
@@ -553,7 +552,7 @@ function Sent({ friend, theirs, yours, onDone, onOpen }: {
           <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]"><PersonText text={t.sheet.sentBody(name)} /></span>
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-[10px]">
+      <div className="mt-auto flex flex-wrap items-center gap-[10px]">
         <PrimaryButton data-testid="trade-sent-done" onClick={onDone} className={`${ACTION_SIZE} font-medium`}>{t.sheet.done}</PrimaryButton>
         <GhostButton data-testid="trade-sent-open" onClick={onOpen} className={`${ACTION_SIZE} font-medium`}>{t.sheet.openTrade}</GhostButton>
       </div>

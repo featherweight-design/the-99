@@ -3,7 +3,7 @@ import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { missingNamedFiles } from "../../../scripts/lib/named-files.mjs";
-import { HELD_NARROW, HELD_WIDE } from "./held-height";
+import { HELD_NARROW, HELD_PHONE, HELD_WIDE } from "./held-height";
 
 // A sheet whose content can change holds one height from open to close (Hugh, 2026-12-21; docs/agents/sheet-height.md).
 // Each such sheet is named here with the way it holds: a shell's `hold` or `steady` prop, or a held class on its own box.
@@ -13,9 +13,13 @@ type Held = {
   name: string;
   file: string;
   /** The element that is the sheet's box or its shell. */
-  tag: "ModalChrome" | "SheetFrame" | "SocialModal" | "dialog";
+  tag: "ModalChrome" | "SheetFrame" | "SocialModal" | "Sheet" | "Shell" | "dialog";
   /** The bare prop that holds the height, for a shell. A hand-built dialog names its class constant instead. */
-  by: "hold" | "steady" | "HELD_WIDE" | "HELD_NARROW";
+  by: "hold" | "stand" | "steady" | "HELD_WIDE" | "HELD_NARROW";
+  /** The phone sheet fitted its content before, so its box names `HELD_PHONE` too. */
+  phone?: true;
+  /** Only the boxes inside this function: the file's other dialogs cannot change, so they fit. */
+  within?: string;
 };
 
 export const HELD: Held[] = [
@@ -27,6 +31,18 @@ export const HELD: Held[] = [
   { name: "TopOffFrame", file: "src/components/decks/top-off-frame.tsx", tag: "ModalChrome", by: "hold" },
   { name: "WhoSheet", file: "src/components/tracker/who-sheet.tsx", tag: "SocialModal", by: "steady" },
   { name: "SetupSheet", file: "src/components/rule-zero/setup-sheet.tsx", tag: "SocialModal", by: "steady" },
+  { name: "FitsPicker", file: "src/components/cards/fits-picker.tsx", tag: "ModalChrome", by: "hold" },
+  { name: "SparesSheet", file: "src/components/social/spare-markers.tsx", tag: "ModalChrome", by: "hold" },
+  { name: "ChangeDeck modal (from md)", file: "src/components/rule-zero/change-deck.tsx", tag: "ModalChrome", by: "hold" },
+  { name: "ConfirmSheet (after a trade)", file: "src/components/social/trade-confirm.tsx", tag: "ModalChrome", by: "hold" },
+  { name: "TradeSheet", file: "src/components/social/trade-sheet.tsx", tag: "ModalChrome", by: "stand" },
+  { name: "JumpSheet (phone)", file: "src/components/announcements/jump-sheet.tsx", tag: "ModalChrome", by: "hold" },
+  { name: "SignaturePicker", file: "src/components/social/signature-picker.tsx", tag: "SocialModal", by: "steady" },
+  { name: "SeatPicker (phone)", file: "src/components/decks/seat-picker.tsx", tag: "Sheet", by: "hold" },
+  { name: "DeckSheet and GamesFilterSheet (phone)", file: "src/components/decks/games-filter-controls.tsx", tag: "Sheet", by: "hold" },
+  { name: "LinkPicker", file: "src/components/decks/precons/precon-link-dialogs.tsx", tag: "Shell", by: "hold", within: "LinkPicker" },
+  { name: "GotItConfirm", file: "src/components/decks/got-it-confirm.tsx", tag: "dialog", by: "HELD_NARROW", phone: true },
+  { name: "ExportGuides", file: "src/components/collection/export-guides.tsx", tag: "dialog", by: "HELD_NARROW", phone: true },
 ];
 
 /** Why `held` no longer holds its height, or null. Pass `text` to check a fixture instead of the file. */
@@ -35,11 +51,12 @@ export function heldFailure(held: Held, text = readFileSync(join(process.cwd(), 
   const boxes: (ts.JsxOpeningElement | ts.JsxSelfClosingElement)[] = [];
   const attr = (n: ts.JsxOpeningElement | ts.JsxSelfClosingElement, name: string) =>
     n.attributes.properties.find((a): a is ts.JsxAttribute => ts.isJsxAttribute(a) && a.name.getText() === name);
-  const visit = (n: ts.Node) => {
-    if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {
+  const visit = (n: ts.Node, on = !held.within) => {
+    if (ts.isFunctionDeclaration(n) && n.name?.text === held.within) on = true;
+    if (on && (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n))) {
       if (held.tag === "dialog" ? attr(n, "role")?.initializer?.getText() === '"dialog"' : n.tagName.getText() === held.tag) boxes.push(n);
     }
-    ts.forEachChild(n, visit);
+    ts.forEachChild(n, (c) => visit(c, on));
   };
   visit(sf);
   if (boxes.length === 0) return `${held.file}: no ${held.tag} in it; update HELD`;
@@ -48,9 +65,12 @@ export function heldFailure(held: Held, text = readFileSync(join(process.cwd(), 
       const prop = attr(box, held.by);
       // Bare only: a held height that turns on and off is the resize this rule removes.
       if (!prop || prop.initializer) return `${held.file}: ${held.tag} does not take a bare \`${held.by}\``;
+      // `fit` and `cap` win over `stand` on the phone, and size the sheet to its content.
+      if (held.by === "stand" && (attr(box, "fit") || attr(box, "cap"))) return `${held.file}: ${held.tag} fits its content beside \`stand\``;
     } else {
       const classes = attr(box, "className")?.initializer?.getText() ?? "";
       if (!classes.includes("${" + held.by + "}")) return `${held.file}: the dialog's box does not take ${held.by}`;
+      if (held.phone && !classes.includes("${HELD_PHONE}")) return `${held.file}: the dialog's box does not take HELD_PHONE`;
       if (/(?<![\w-])md:(?:h-|max-h-|min-h-)/.test(classes)) return `${held.file}: the dialog's box also sets its own md: height`;
     }
   }
@@ -63,9 +83,17 @@ describe("a sheet whose content can change holds one height", () => {
     expect(HELD.map((h) => heldFailure(h)).filter(Boolean)).toEqual([]);
   });
 
-  it("the held heights are 760 and 640, never past 85dvh", () => {
+  it("a filter's phone sheet holds when it can be searched, and the cart's always does", () => {
+    const read = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
+    expect(read("src/components/ui/filter-panel.tsx")).toContain("${searchable ? `${HELD_PHONE} ${HELD_NARROW}` :");
+    // One frame for every width under 1000px, so its height carries no `md:` half.
+    expect(read("src/components/decks/cart/cart-filter-sheet.tsx")).toContain("flex h-[calc(var(--vv-h,100dvh)-52px)] flex-col");
+  });
+
+  it("the held heights are 760 and 640, never past 85dvh, and 52px under the top on a phone", () => {
     expect(HELD_WIDE).toBe("md:h-[min(760px,85dvh)]");
     expect(HELD_NARROW).toBe("md:h-[min(640px,85dvh)]");
+    expect(HELD_PHONE).toBe("max-md:h-[calc(var(--vv-h,100dvh)-52px)]");
   });
 
   it("names a shell without the prop, a conditional one, and a box that sizes to its content", () => {
@@ -73,6 +101,10 @@ describe("a sheet whose content can change holds one height", () => {
     expect(heldFailure(shell, "<ModalChrome title={t} hold>x</ModalChrome>")).toBeNull();
     expect(heldFailure(shell, "<ModalChrome title={t} fit>x</ModalChrome>")).toContain("does not take a bare `hold`");
     expect(heldFailure(shell, "<ModalChrome title={t} hold={open}>x</ModalChrome>")).toContain("does not take a bare `hold`");
+    const one: Held = { name: "f", file: "f.tsx", tag: "Shell", by: "hold", within: "Picker" };
+    const file = (picker: string) => `function Confirm() { return <Shell>x</Shell>; } function Picker() { return ${picker}; }`;
+    expect(heldFailure(one, file("<Shell hold>x</Shell>"))).toBeNull();
+    expect(heldFailure(one, file("<Shell>x</Shell>"))).toContain("does not take a bare `hold`");
     const box: Held = { name: "f", file: "f.tsx", tag: "dialog", by: "HELD_WIDE" };
     expect(heldFailure(box, '<div role="dialog" className={`flex ${HELD_WIDE}`} />')).toBeNull();
     expect(heldFailure(box, '<div role="dialog" className="flex md:h-auto md:max-h-[88dvh]" />')).toContain("does not take HELD_WIDE");

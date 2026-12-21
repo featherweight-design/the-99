@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../lib/a11y/inert-page";
 import { allGuideApps, collectionSources, type GuideApp, type GuideText } from "../../lib/copy/collection-sources";
+import { HELD_NARROW, HELD_PHONE } from "../ui/held-height";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
 import { MoxfieldNote } from "./moxfield-note";
@@ -61,7 +62,7 @@ function Dialog({ onClose, returnFocusRef, openApp }: { onClose: () => void; ret
         data-testid="export-guides"
         style={drag.style}
         onClick={(e) => e.stopPropagation()}
-        className="anim-sheet-in-phone relative flex max-h-[92dvh] w-full flex-col gap-[6px] overflow-hidden rounded-[18px_18px_0_0] border border-solid border-[color:var(--border-strong)] max-md:border-b-0 bg-[color:var(--surface-raised)] px-[18px] pb-[24px] pt-[10px] outline-none md:w-[520px] md:rounded-[14px] md:px-[24px] md:pb-[18px] md:pt-[22px]"
+        className={`anim-sheet-in-phone relative flex ${HELD_PHONE} ${HELD_NARROW} w-full flex-col gap-[6px] overflow-hidden rounded-[18px_18px_0_0] border border-solid border-[color:var(--border-strong)] max-md:border-b-0 bg-[color:var(--surface-raised)] px-[18px] pb-[24px] pt-[10px] outline-none md:w-[520px] md:rounded-[14px] md:px-[24px] md:pb-[18px] md:pt-[22px]`}
       >
         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} barClassName="mb-[2px]" />
         <div className="flex flex-none items-start justify-between gap-[12px]">

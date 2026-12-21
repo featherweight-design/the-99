@@ -23,8 +23,8 @@
 // layer that already had it.
 //
 // WHAT IT ALSO DOES NOT OWN, FOR NOW: the box. Two vocabularies are in the
-// tree — `filter-panel` and the rack draw 16px on `--surface-rail` at 78dvh,
-// while the deck and collection sheets draw 22px on `--surface-inset` at 86dvh —
+// tree — `filter-panel` and the rack draw 16px on `--surface-rail`,
+// while the deck and collection sheets draw 22px on `--surface-inset` —
 // and the chassis handoff specifies only the ANCHORED panel (280px,
 // `--surface-rail`, 16px), never the sheet. So the difference is an undrawn
 // detail answered twice rather than a spec violation, and picking one here
@@ -50,14 +50,22 @@
 import { useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { inertExemptProps, useInertPage } from "@/lib/a11y/inert-page";
+import { HELD_NARROW, HELD_PHONE } from "./held-height";
 import { DRAG_DISMISS_PX, useSheetDrag } from "./sheet-drag";
 import { useSheetHost } from "./sheet-host";
 import { TOUCH_HIT } from "./touch-hit";
 import { useVisualViewportFrame, VV_BOTTOM, VV_FRAME } from "./visual-viewport";
 
+const PANEL_AT = `fixed inset-x-0 bottom-0 ${VV_BOTTOM} z-50`;
+const PANEL_LOOK =
+  "rounded-t-[16px] border-x-0 border-b-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-in";
+
 /** Exported for a caller whose board redraws the box's radius, ink or shadow (`twMerge` over it). */
 export const PANEL =
-  `fixed inset-x-0 bottom-0 ${VV_BOTTOM} z-50 flex max-h-[78dvh] max-md:max-h-[min(78dvh,calc(var(--vv-h,100dvh)*0.78))] flex-col rounded-t-[16px] border-x-0 border-b-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-in`;
+  `${PANEL_AT} flex max-h-[78dvh] max-md:max-h-[min(78dvh,calc(var(--vv-h,100dvh)*0.78))] flex-col ${PANEL_LOOK}`;
+
+/** The same box at one held height (`hold`): 52px below the top on a phone, 640px where a sheet still draws past `md`. */
+const PANEL_HELD = `${PANEL_AT} flex ${HELD_PHONE} ${HELD_NARROW} flex-col ${PANEL_LOOK}`;
 
 const SCRIM = "fixed inset-0 z-40 bg-[color-mix(in_oklab,var(--bg)_72%,transparent)]";
 
@@ -142,6 +150,12 @@ export type SheetProps = {
    * of two tabs, one of which is not on screen when it opens.
    */
   height?: number;
+  /**
+   * One height from open to close, for a sheet whose content can change: a search, a list that loads
+   * (docs/agents/sheet-height.md, S1). For the default panel; a caller with its own `panelClassName` puts the held class
+   * in it.
+   */
+  hold?: boolean;
 };
 
 export function Sheet({
@@ -157,7 +171,8 @@ export function Sheet({
   inert,
   children,
   footer,
-  panelClassName = PANEL,
+  hold = false,
+  panelClassName = hold ? PANEL_HELD : PANEL,
   scrimClassName = SCRIM,
   handleClassName = HANDLE,
   handleBarClassName = HANDLE_BAR,

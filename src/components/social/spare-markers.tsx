@@ -516,7 +516,7 @@ export function SparesSheet({
 }) {
   return (
     <HoverPreviewProvider waitForMove>
-      <ModalChrome title={spareCopy.modalTitleSpares} closeLabel={spareCopy.close} onClose={onClose} width={640}>
+      <ModalChrome title={spareCopy.modalTitleSpares} closeLabel={spareCopy.close} onClose={onClose} width={640} hold>
         <SparesSheetBody card={card} spares={spares} newestAsOf={newestAsOf} kicker={kicker} decks={decks} first={first} />
       </ModalChrome>
     </HoverPreviewProvider>

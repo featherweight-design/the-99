@@ -38,7 +38,7 @@ export type BoxCard = TradeCard & {
 /** The sheet's states (`sheetState`), and the three a press opens while the reader composes. */
 export type BoxState = SheetState | "draft" | "askBack" | "counterDraft" | "revise";
 /** `revise`: Counter on the reader's own offer while a card on it needs a look (lookYours), changing it in place. */
-export const COMPOSING: ReadonlySet<BoxState> = new Set(["draft", "askBack", "counterDraft", "revise"]);
+const COMPOSING: ReadonlySet<BoxState> = new Set(["draft", "askBack", "counterDraft", "revise"]);
 
 /** Which press is in flight, so it alone reads busy and every other press holds. */
 export type BoxBusy = "send" | "yes" | "no" | "withdraw" | "rescind" | "mark" | null;

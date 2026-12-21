@@ -183,6 +183,7 @@ export function FitsPicker({ card, onClose }: { card: BrowseCard; onClose: () =>
       closeLabel={swapToolsCopy.sheet.backToCardAria(name)}
       onClose={onClose}
       width={560}
+      hold
       // 16px at both widths, line-height 1.2 (the picker's head, §2.2), where the chrome's default is 15px on a phone.
       titleClassName="truncate text-[16px] leading-[1.2]"
       overCard={{ name, backAria: swapToolsCopy.sheet.backToCardAria(name) }}

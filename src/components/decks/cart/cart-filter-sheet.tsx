@@ -90,14 +90,37 @@ function SheetBody({ open, onDismiss, shown, of, offer, friend, onFriend, owned,
       scrimClassName="absolute inset-0 bg-[rgba(8,6,4,0.62)]"
       handleClassName="flex touch-none justify-center pt-[10px] pb-0"
       handleBarClassName="h-[4px] w-[38px] rounded-[2px] bg-[color:var(--border-dashed)]"
-      panelClassName="relative z-10 flex max-h-[86dvh] flex-col rounded-t-[18px] border-x-0 border-b-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-raised)]"
-    >
-      <div className="flex flex-col gap-[14px] overflow-y-auto px-[18px] pt-[14px] pb-[26px]">
-        <div className="flex items-baseline justify-between">
+      // Held (docs/agents/sheet-height.md, S1): the friends arrive while it is open. No `md:` height, since this frame draws
+      // a bottom sheet at every width under 1000px.
+      panelClassName="relative z-10 flex h-[calc(var(--vv-h,100dvh)-52px)] flex-col rounded-t-[18px] border-x-0 border-b-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-raised)]"
+      header={
+        <div className="flex flex-none items-baseline justify-between px-[18px] pt-[14px] pb-[4px]">
           <h2 className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)]">{collectionChassisCopy.sheet.trigger}</h2>
           <small data-sheet-match className="font-mono text-[11px] text-[color:var(--fg-muted)]">{copy.filters.sheetMatch(shown, of)}</small>
         </div>
-
+      }
+      footer={
+        <div className="flex flex-none items-center gap-[14px] px-[18px] pt-[14px] pb-[26px]">
+          <button
+            type="button"
+            // Dismiss only: every press already applied, so there is nothing pending.
+            onClick={onDismiss}
+            className="flex h-[44px] flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-[10px] border-0 bg-[color:var(--fg)] px-[16px] font-sans text-[14px] font-medium text-[color:var(--bg)]"
+          >
+            {copy.filters.show(shown)}
+          </button>
+          <button
+            type="button"
+            onClick={onClearAll}
+            aria-label={chassisCopy.chips.clearAllAria}
+            className="flex min-h-[44px] cursor-pointer items-center whitespace-nowrap border-0 bg-transparent p-0 font-sans text-[13.5px] font-medium text-[color:var(--accent-text)]"
+          >
+            {chassisCopy.chips.clearAll}
+          </button>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-[14px] px-[18px] pt-[10px] pb-[14px]">
         {offer.kind === "none" ? null : (
           <fieldset role="group" aria-label={copy.filters.friendHead} className={GROUP}>
             <legend className={HEADING}>{copy.filters.friendHead}</legend>
@@ -174,25 +197,6 @@ function SheetBody({ open, onDismiss, shown, of, offer, friend, onFriend, owned,
             ))}
           </div>
         </fieldset>
-
-        <div className="mt-[4px] flex items-center gap-[14px]">
-          <button
-            type="button"
-            // Dismiss only: every press already applied, so there is nothing pending.
-            onClick={onDismiss}
-            className="flex h-[44px] flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-[10px] border-0 bg-[color:var(--fg)] px-[16px] font-sans text-[14px] font-medium text-[color:var(--bg)]"
-          >
-            {copy.filters.show(shown)}
-          </button>
-          <button
-            type="button"
-            onClick={onClearAll}
-            aria-label={chassisCopy.chips.clearAllAria}
-            className="flex min-h-[44px] cursor-pointer items-center whitespace-nowrap border-0 bg-transparent p-0 font-sans text-[13.5px] font-medium text-[color:var(--accent-text)]"
-          >
-            {chassisCopy.chips.clearAll}
-          </button>
-        </div>
       </div>
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{said}</span>
     </Sheet>

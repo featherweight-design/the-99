@@ -157,7 +157,7 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
     </div>
   );
   return (
-    <ModalChrome title={t.title} closeLabel={t.close} closeHeld={busy} onClose={onClose} width={520} cap capEdge
+    <ModalChrome title={t.title} closeLabel={t.close} closeHeld={busy} onClose={onClose} width={520} hold
       eyebrow={<PersonText text={t.eyebrow(target.friend, target.day)} />} foot={foot}>
       <div data-testid="trade-confirm" className="flex flex-col px-[14px] md:px-[18px] [&>section+section]:mt-[20px]">
         {/* The cut edges: the sheet's ground fades the cards where they pass under the head and the foot. Invisible at rest, over padding. */}

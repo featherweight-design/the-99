@@ -154,7 +154,6 @@ export function ModalChrome({
   fit = false,
   fitMin,
   cap = false,
-  capEdge = false,
   stand = false,
   hold = false,
   back,
@@ -208,11 +207,6 @@ export function ModalChrome({
    * under a head and foot that stay. Not combined with `fit`, `stand` or `overCard`. Unset, the sheet is as shipped.
    */
   cap?: boolean;
-  /**
-   * With `cap`: the sheet may grow to 48px under the top on the phone and 64px from the window edges on desktop, then its
-   * head and foot stay and the body scrolls (confirm card previews, L5), in place of the confirmation cap's 88% and 640px.
-   */
-  capEdge?: boolean;
   /**
    * Desktop: the sheet stands at its cap (85dvh, or the over-a-card cap) whether its body is loading or loaded, rather
    * than hugging its content, so the answer arriving moves nothing (Hugh, 2026-10-27, the stand-ins sheet: its loader
@@ -339,14 +333,14 @@ export function ModalChrome({
           // Phone: a sheet from 52px down, over a card too (stacked sheets R1, call 7: the card under
           // it no longer steps down to 52, so neither does this sheet to 96). Desktop: centered.
           "flex flex-col w-full border-t anim-sheet-in-phone "
-          + (hold ? "rounded-t-[14px] h-[calc(100%-52px)] " : cap ? "rounded-t-[18px] " + (capEdge ? "max-h-[calc(100%-48px)] " : "max-h-[88%] ") : fit ? "rounded-t-[18px] max-h-[calc(100%-52px)] " + (fitMin ? "max-md:min-h-[min(var(--sheet-min),calc(100%-52px))] " : "") : "rounded-t-[14px] h-[calc(100%-52px)] ")
+          + (hold ? "rounded-t-[14px] h-[calc(100%-52px)] " : cap ? "rounded-t-[18px] max-h-[88%] " : fit ? "rounded-t-[18px] max-h-[calc(100%-52px)] " + (fitMin ? "max-md:min-h-[min(var(--sheet-min),calc(100%-52px))] " : "") : "rounded-t-[14px] h-[calc(100%-52px)] ")
           + "md:rounded-[14px] md:border overflow-hidden "
           // Over a card its top is pushed down, so its height is capped to end 20px above the fold. A sheet that
           // `stand`s is that cap tall; any other hugs its content up to it.
           + (hold ? (onCard ? HELD_OVER_CARD : width >= 700 ? HELD_WIDE : HELD_NARROW) + " "
             : onCard
             ? (stand ? "md:h-[calc((100dvh+min(620px,85dvh))/2-60px)] " : "md:h-auto ") + "md:max-h-[calc((100dvh+min(620px,85dvh))/2-60px)] "
-            : cap ? "md:h-auto " + (capEdge ? "md:max-h-[calc(100dvh-128px)] " : "md:max-h-[min(640px,calc(100dvh-96px))] ")
+            : cap ? "md:h-auto md:max-h-[min(640px,calc(100dvh-96px))] "
             : (stand ? "md:h-[85dvh] " : "md:h-auto ") + "md:max-h-[85dvh] ")
           + WIDTH_CLASS[width]
           // Behind a card its edge steps down with its ground, as the addendum's §5a draws it.
