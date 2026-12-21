@@ -97,7 +97,7 @@ describe("beginGuidedV2", () => {
     expect(write.draft.reduce((n, d) => n + d.quantity, 0)).toBe(2 + report.checked!.landsToAdd);
     // The read, the draft and the critic are all billed; the read reached the report.
     expect(finish.mock.calls[0][2]).toHaveLength(3);
-    expect(report.read).toEqual({ themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"] });
+    expect(report.read).toEqual({ themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"], wins: [] });
   });
 
   it("below bracket 4, takes out the lower-ranked piece of a two-card combo and fills its slot from the ranked spares", async () => {

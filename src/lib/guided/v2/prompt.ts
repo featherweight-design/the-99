@@ -74,7 +74,7 @@ How to build:
 - Shape the curve to the plan. A fast deck stays low and lean; a big-mana deck ramps early. The land count follows the curve you draft.
 - A card the commander only reveals or puts into play without casting it (its mana value is a payoff, as when the commander deals damage equal to a revealed card's mana value) takes the role "reveal": code leaves it out of the land count, so draft such cards only where the commander's text pays them off.
 - Hold the roles a deck needs, scaled to the plan: about 10 ramp, 10 card draw, 8 targeted removal, 2 to 3 sweepers, and protection for the key pieces. A low-curve deck needs less ramp.
-- Know how the deck wins. List the cards that close games in "winCons"; code never trims them. Keep alternate win conditions the strategy supports.
+- Know how the deck wins. List the cards that close games in "winCons"; code never trims them. Keep alternate win conditions the strategy supports, even when a theme falls short of its count: a theme never crowds out the win.
 - Use the pool numbers. Never use a card outside the pool, and never use a card twice.
 - Rank the cards: the most important first. Code keeps a prefix of your list sized to the land count, so the last cards are the ones it drops.
 - Give each card a role (one of: ${DRAFT_ROLES.join(", ")}) and one short reason, at most 20 words.
