@@ -3,10 +3,9 @@
 
 export const guidedBuildCopy = {
   /** Guided v2 How it works (addendum-guided-wait H1 to H5): at the top of the sheet's first step, open until the first build. Its steps are the wait's rows. */
-  /** Guided v2 (addendum-guided-wait M1, proposal): the deck's chip that opens its Ready overview again. */
-  mark: {
-    label: "Guided build",
-    aria: (deck: string) => `See how ${deck} was built`,
+  /** Guided v2 (addendum-guided-wait M1, proposal): the deck header's ⋯ menu row that opens its Ready overview again. */
+  menu: {
+    row: "How it was built",
   },
   intro: {
     kicker: "How it works",

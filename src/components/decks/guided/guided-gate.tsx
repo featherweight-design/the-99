@@ -6,7 +6,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { guidedBuildCopy } from "../../../lib/copy/guided-build";
+import { CardDetailProvider } from "../../cards/card-detail-provider";
 import type { GuidedState } from "../../../lib/guided/store";
 import { GuidedRunDialog, GuidedRunPage } from "./guided-run-view";
 import { useGuidedRun, type GuidedRun } from "./use-guided-run";
@@ -16,14 +16,14 @@ export function gateShows(run: GuidedState | null): run is GuidedState {
   return run !== null && run.kind === "draft" && (run.state === "running" || !run.readySeenAt);
 }
 
-/** Pure: whether the deck's chips row carries the Guided build mark (M1). A drafted run that landed cards (done or short) and whose
+/** Pure: whether the deck's ⋯ menu carries How it was built (M1). A drafted run that landed cards (done or short) and whose
  *  result the player has opened: until then the gate shows it. A failed run built nothing to look back on. */
 export function markShows(run: GuidedState | null): run is GuidedState {
   return run !== null && run.kind === "draft" && (run.state === "done" || run.state === "short") && !gateShows(run);
 }
 
-/** The deck's drafted run, for the mark in the spine's chips row (both widths) without threading it through the deck shell. */
-const GuidedBuildContext = createContext<{ run: GuidedState; deckId: string; deckName: string } | null>(null);
+/** The look-back window's opener, for the header's ⋯ menu (both widths) without threading it through the deck shell. */
+const GuidedBuildContext = createContext<{ open: () => void } | null>(null);
 
 export function GuidedGate({ deckId, deckName, initial, onSeen, children }: {
   deckId: string;
@@ -41,33 +41,33 @@ export function GuidedGate({ deckId, deckName, initial, onSeen, children }: {
   }
   const run = opened ?? initial;
   if (!markShows(run)) return <>{children}</>;
-  return <GuidedBuildContext.Provider value={{ run, deckId, deckName }}>{children}</GuidedBuildContext.Provider>;
+  return <OverviewProvider run={run} deckId={deckId} deckName={deckName}>{children}</OverviewProvider>;
 }
 
-/** M1: the deck header's Guided build mark, in the chips row after the bracket chip. A quiet press (the notice tag's read face, its
- *  glyph the builder's own Guided build drawing) that opens the Ready overview again as a look back (M2, M3). Nothing outside a
- *  guided-built deck. */
-export function GuidedBuildMark() {
-  const ctx = useContext(GuidedBuildContext);
+/** M1 (R5): the deck header's ⋯ menu reads this for its How it was built row; null outside a guided-built deck (and on every tile). */
+export function useGuidedBuildOverview(): (() => void) | null {
+  return useContext(GuidedBuildContext)?.open ?? null;
+}
+
+/** Holds the look-back window (M2, M3) for the deck under it. */
+function OverviewProvider({ run, deckId, deckName, children }: { run: GuidedState; deckId: string; deckName: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  if (!ctx) return null;
   // A finished run reads nothing more: the window draws the stored result, and its retry is never on screen.
-  const g: GuidedRun = { run: ctx.run, starting: false, refused: false, retry: () => {}, lost: false };
+  const g: GuidedRun = { run, starting: false, refused: false, retry: () => {}, lost: false };
   return (
-    <>
-      <button type="button" data-guided-mark aria-haspopup="dialog" aria-label={guidedBuildCopy.mark.aria(ctx.deckName)} onClick={() => setOpen(true)}
-        className="relative inline-flex h-[22px] flex-none cursor-pointer items-center gap-[6px] whitespace-nowrap rounded-[6px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] pr-[8px] pl-[6px] font-mono text-[10px] text-[color:var(--fg-muted)] after:absolute after:inset-x-0 after:-inset-y-[11px] after:content-[''] hover:text-[color:var(--fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:h-[24px] md:bg-transparent md:pr-[9px] md:pl-[7px] md:text-[11px] md:after:-inset-y-[10px]">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="flex-none text-[color:var(--accent-text)]">
-          <rect x="4" y="6" width="11" height="14" rx="2" /><path d="M18.5 3v6M15.5 6h6" />
-        </svg>
-        {guidedBuildCopy.mark.label}
-      </button>
-      {/* Portalled: the chips row sits in the header's stacking context, which the deck's sticky bars paint over. */}
-      {open && createPortal(<GuidedRunDialog deckId={ctx.deckId} deckName={ctx.deckName} g={g} revisit onClose={() => setOpen(false)} />, document.body)}
-    </>
+    <GuidedBuildContext.Provider value={{ open: () => setOpen(true) }}>
+      {children}
+      {/* Portalled: the menu sits in the header's stacking context, which the deck's sticky bars paint over. */}
+      {/* Its own CardDetailProvider: this provider sits above the deck shell's, so the plan's cards need one to open. */}
+      {open && createPortal(
+        <CardDetailProvider deckId={deckId} deckName={deckName}>
+          <GuidedRunDialog deckId={deckId} deckName={deckName} g={g} revisit onClose={() => setOpen(false)} />
+        </CardDetailProvider>,
+        document.body,
+      )}
+    </GuidedBuildContext.Provider>
   );
 }
-
 function Gate({ deckId, deckName, initial, onOpen }: { deckId: string; deckName: string; initial: GuidedState; onOpen: (run: GuidedState) => void }) {
   const g = useGuidedRun(deckId, initial);
   const router = useRouter();
@@ -77,5 +77,10 @@ function Gate({ deckId, deckName, initial, onOpen }: { deckId: string; deckName:
     if (was.current === "running" && g.run.state !== "running") router.refresh();
     was.current = g.run.state;
   }, [g.run.state, router]);
-  return <GuidedRunPage deckId={deckId} deckName={deckName} g={g} onOpenDeck={() => onOpen(g.run)} />;
+  // The deck's own CardDetailProvider is inside the deck shell this replaces: the result's card names and plan art open details too.
+  return (
+    <CardDetailProvider deckId={deckId} deckName={deckName}>
+      <GuidedRunPage deckId={deckId} deckName={deckName} g={g} onOpenDeck={() => onOpen(g.run)} />
+    </CardDetailProvider>
+  );
 }

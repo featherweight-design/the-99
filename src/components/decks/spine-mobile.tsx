@@ -36,7 +36,6 @@ import { StatusPillBadge } from "./status-pill";
 import { SpineBracketChip } from "./bracket-chip";
 import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
 import { PublicLinkMark } from "./public-link-mark";
-import { GuidedBuildMark } from "./guided/guided-gate";
 import { HeaderNoticeTag } from "./notice-tag";
 import { verdictHead } from "../../lib/bracket/verdict-head";
 
@@ -163,7 +162,6 @@ export function SpineMobile({
       ) : (
         <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
       )}
-      <GuidedBuildMark />
       {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
             {publicLink?.token ? <PublicLinkMark /> : null}
       {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
