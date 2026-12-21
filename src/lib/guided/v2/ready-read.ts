@@ -9,10 +9,11 @@ import { withOwnedCardArt } from "../../collection/owned-printings";
 import { loadPrices } from "../../decks/price-query";
 import { readerStoreForPage } from "../../stores/preference";
 import type { DraftCard, StartRow } from "../draft";
+import { KEY_REASON_WORDS } from "./prompt";
 import type { ReadyCard, ReadyRole } from "../ready-v2";
 
-/** A card's reason as Ready shows it: twelve words at most (Hugh, 2026-12-21: some ran to a sentence, some to a few words). */
-export const READY_REASON_WORDS = 12;
+/** A card's reason as Ready shows it: a key-role card's sentence is 15 to 25 words (`KEY_REASON_WORDS`); a longer one is cut. */
+export const READY_REASON_WORDS = KEY_REASON_WORDS.max;
 
 /** The catalog facts a Ready card draws: its name and image (the player's own printing where they own one). */
 export type ReadyCardInfo = { name: string; imageUri: string | null };

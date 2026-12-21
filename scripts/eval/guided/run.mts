@@ -40,7 +40,7 @@ const { values: args } = parseArgs({
     "draft-model": { type: "string", default: "claude-sonnet-5-5" },
     // A model id, or "none" for a run with no critic.
     "critic-model": { type: "string", default: "claude-sonnet-5-5" },
-    // v2 only, the cost-trim arm (2026-12-21): draft at low effort with 12-word reasons, the full pool, as the app ships it
+    // v2 only, the cost-trim arm (2026-12-21): draft at low effort, key-role sentences (15 to 25 words) and no reason elsewhere, the full pool, as the app ships it
     // (`V2_TRIM`, src/lib/guided/v2/run.ts). Without this flag an arm runs untrimmed, as the arms before it did.
     trim: { type: "boolean", default: false },
     // With --trim, a smaller nonland pool cap to try (the v2-trim arm tried 180 and lost staples); empty keeps the full pool.
@@ -54,7 +54,7 @@ if (trimPool !== null && !(Number.isInteger(trimPool) && trimPool > 0)) throw ne
 const v2 = args.engine === "v2" ? {
   draft: args["draft-model"]!, critic: args["critic-model"] === "none" ? null : args["critic-model"]!,
   // Mirrors `V2_TRIM` (imported lazily below, after the env is set, so it is written out here).
-  ...(args.trim ? { trim: { draftEffort: "low" as const, reasonWords: 12, ...(trimPool ? { poolMax: trimPool } : {}) } } : {}),
+  ...(args.trim ? { trim: { draftEffort: "low" as const, reasonWords: 12, keySentences: true, ...(trimPool ? { poolMax: trimPool } : {}) } } : {}),
 } : null;
 const out = args.out;
 mkdirSync(out, { recursive: true });

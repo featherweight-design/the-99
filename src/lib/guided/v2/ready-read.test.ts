@@ -37,15 +37,15 @@ describe("rolesOf", () => {
     ]);
   });
 
-  it("gives a free top-up its own line and holds every reason to twelve words", () => {
-    const long = "This card draws a great many cards over the course of a long game for you";
+  it("gives a free top-up its own line and holds every reason to 25 words", () => {
+    const long = "This card draws a great many cards over the course of a long game for you, and it keeps on drawing them every single turn after that";
     const draft = [
       { oracleId: "spare", quantity: 1, land: false, role: "draw", reason: null, by: "topUp" as const },
       { oracleId: "odd", quantity: 1, land: false, role: "draw", reason: long },
     ];
     const [draw] = rolesOf(draft, info, new Set());
     expect(draw!.cards[0]!.reason).toBe(guidedBuildCopy.run.result.roles.topUp);
-    expect(draw!.cards[1]!.reason).toBe("This card draws a great many cards over the course of a…");
+    expect(draw!.cards[1]!.reason).toBe("This card draws a great many cards over the course of a long game for you, and it keeps on drawing them every single turn…");
   });
 });
 
@@ -57,7 +57,8 @@ describe("readyReason", () => {
   });
 
   it("cuts a longer one at the cap, without a trailing comma, and marks it cut", () => {
-    expect(readyReason("one two three four five six seven eight nine ten eleven twelve, thirteen")).toBe("one two three four five six seven eight nine ten eleven twelve…");
+    const words = Array.from({ length: 24 }, (_, i) => `w${i + 1}`).join(" ");
+    expect(readyReason(`${words} w25, w26`)).toBe(`${words} w25…`);
   });
 });
 
