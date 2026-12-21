@@ -98,8 +98,9 @@ describe("FeedbackList", () => {
     expect(within(row).getByText("2h ago")).toBeInTheDocument();
     expect(within(row).getByText(feedbackAdminCopy.fields.what).nextElementSibling).toHaveTextContent("The deck page went blank.");
     expect(within(row).getByText(feedbackAdminCopy.fields.doing).nextElementSibling).toHaveTextContent("Trying Suggested changes.");
-    const chips = [...row.querySelectorAll("[data-feedback-chips] > span")].map((c) => c.textContent);
-    expect(chips).toEqual(["/decks/thopter-works", "error a81f3c2e", "iPhone · Safari", feedbackAdminCopy.contextSource.error]);
+    const chips = [...row.querySelectorAll("[data-feedback-chips] > *")].map((c) => c.textContent);
+    // The error chip is the Sentry link (A6), marked ↗.
+    expect(chips).toEqual(["/decks/thopter-works", "error a81f3c2e ↗", "iPhone · Safari", feedbackAdminCopy.contextSource.error]);
   });
 
   it("says `from About` for the About source, and draws no chip for a source or field it lacks", () => {
@@ -153,8 +154,9 @@ describe("FeedbackList", () => {
     const evil = "<img src=x onerror=alert(1)> <a href=\"https://x.test\">click</a> **bold** https://x.test";
     view(READ([problem({ answers: { what: evil, doing: evil } })]));
     const row = rowOf(ID(1));
-    expect(row.querySelector("img")).toBeNull();
-    expect(row.querySelector("a")).toBeNull();
+    // The answers' list holds no element from the text (the row's own name and Sentry links sit outside it).
+    expect(row.querySelector("dl img")).toBeNull();
+    expect(row.querySelector("dl a")).toBeNull();
     expect(within(row).getByText(feedbackAdminCopy.fields.what).nextElementSibling!.textContent).toBe(evil);
     expect(within(row).getByText(feedbackAdminCopy.fields.what).nextElementSibling!.children).toHaveLength(0);
   });
