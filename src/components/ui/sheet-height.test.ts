@@ -25,6 +25,8 @@ export const HELD: Held[] = [
   { name: "Change commander", file: "src/components/decks/change-commander-sheet.tsx", tag: "ModalChrome", by: "hold" },
   { name: "Combos you're close to", file: "src/components/decks/combos-close-sheet.tsx", tag: "SheetFrame", by: "hold" },
   { name: "Choose the last N", file: "src/components/decks/top-off-frame.tsx", tag: "ModalChrome", by: "hold" },
+  { name: "Who's playing", file: "src/components/tracker/who-sheet.tsx", tag: "SocialModal", by: "steady" },
+  { name: "Rule 0 setup", file: "src/components/rule-zero/setup-sheet.tsx", tag: "SocialModal", by: "steady" },
 ];
 
 /** Why `held` no longer holds its height, or null. Pass `text` to check a fixture instead of the file. */
@@ -49,7 +51,7 @@ export function heldFailure(held: Held, text = readFileSync(join(process.cwd(), 
     } else {
       const classes = attr(box, "className")?.initializer?.getText() ?? "";
       if (!classes.includes("${" + held.by + "}")) return `${held.file}: the dialog's box does not take ${held.by}`;
-      if (/(?<![\w-])md:(?:h-auto|max-h-)/.test(classes)) return `${held.file}: the dialog's box also sets its own md: height`;
+      if (/(?<![\w-])md:(?:h-|max-h-|min-h-)/.test(classes)) return `${held.file}: the dialog's box also sets its own md: height`;
     }
   }
   return null;
@@ -74,6 +76,7 @@ describe("a sheet whose content can change holds one height", () => {
     const box: Held = { name: "f", file: "f.tsx", tag: "dialog", by: "HELD_WIDE" };
     expect(heldFailure(box, '<div role="dialog" className={`flex ${HELD_WIDE}`} />')).toBeNull();
     expect(heldFailure(box, '<div role="dialog" className="flex md:h-auto md:max-h-[88dvh]" />')).toContain("does not take HELD_WIDE");
-    expect(heldFailure(box, '<div role="dialog" className={`flex ${HELD_WIDE} md:max-h-[50dvh]`} />')).toContain("its own md: height");
+    for (const own of ["md:max-h-[50dvh]", "md:h-[500px]", "md:min-h-[90dvh]"])
+      expect(heldFailure(box, `<div role="dialog" className={\`flex \${HELD_WIDE} ${own}\`} />`)).toContain("its own md: height");
   });
 });

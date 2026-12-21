@@ -188,7 +188,7 @@ const FOOT_BUTTON = `flex-1 md:flex-none ${FOOT_BUTTON_BASE}`;
  * The pass sheet's frame (`Pass Sheet.dc.html` `.bs`/`.md`): `ModalChrome` with the `.hd2` head
  * (eyebrow, title, lead), the body as given, and the `.sf` foot (an optional Undo or note, then
  * Done). Shared with the combos-one-piece-away list (`combos-close-sheet.tsx`), which adds the 900
- * modal and the phone sheet that sizes to its rows; the pass sheet's own props leave both unset.
+ * modal and one held height.
  */
 export function SheetFrame({
   eyebrow,

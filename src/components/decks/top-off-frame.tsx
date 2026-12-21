@@ -373,7 +373,7 @@ export function TopOffFrame({
         // it here buys the always-visible primary the note wanted, without the
         // gesture ambiguity it was avoiding.
         //
-        // 480px is the synergy panel's own box on `/commanders/[slug]`, which is
+        // Outside the sheet, 480px is the synergy panel's own box on `/commanders/[slug]`, which is
         // the other long EDHREC list in this app. `max-h`, so a list shorter than
         // the box is its own height and no reader is given a scrollbar for six
         // rows. Whether the POOL should be this long at all is a question for
@@ -393,7 +393,7 @@ export function TopOffFrame({
             and what the probe measures, so nothing here would have caught it.
 
             Sticky, because a header that scrolled away with the rows would leave a
-            480px box of unlabelled figures. It carries the strip's own background
+            box of unlabelled figures. It carries the strip's own background
             so rows pass under it rather than through it. */}
         <div
           aria-hidden

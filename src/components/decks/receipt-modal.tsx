@@ -192,7 +192,7 @@ export function ModalChrome({
   width: 480 | 520 | 560 | 600 | 640 | 700 | 760 | 900;
   /**
    * The phone sheet sizes to its rows, up to the usual 52px from the top, with the 18px top radius
-   * (combos close, `The-List.dc.html` `.bs`), rather than standing at that full height. Unset, the
+   * (the credits modal), rather than standing at that full height. Unset, the
    * sheet is as shipped.
    */
   fit?: boolean;
@@ -223,7 +223,7 @@ export function ModalChrome({
   /**
    * One height from open to close, for a sheet whose content can change: steps, tabs, a search, folds, a loading list
    * (Hugh, 2026-12-21; docs/agents/sheet-height.md, S1 and S2). Desktop: 760px at 700 wide and up, else 640px, never past
-   * 85dvh, nor past the over-a-card cap. Phone: 52px below the top. Wins over `fit`, `cap` and `stand`.
+   * 85dvh; over a card it is 640px at every width, inside that cap. Phone: 52px below the top. Wins over `fit`, `cap` and `stand`.
    */
   hold?: boolean;
   /** A mono kicker over the title, and a sentence under it (the pass sheet's head, `Pass Sheet.dc.html`

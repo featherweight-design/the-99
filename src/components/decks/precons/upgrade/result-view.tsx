@@ -228,7 +228,8 @@ export function ResultView({ panel, run, fileName = "", press = null, after = nu
   const noPrices = !demo && panel.priceStore !== null && run.toBuy.cards > 0 && run.toBuy.priced === 0;
   return (
     // The lists' bar pins to the sheet's own foot, never lifted over the app's tab bar or the deck page's dock (fresh start R2).
-    <div className="flex flex-col gap-[16px]" style={{ ["--tabbar-h" as string]: "0px", ["--deck-foot-h" as string]: "0px" }}>
+    // The window holds one height (docs/agents/sheet-height.md), so a short run fills it and the bar keeps to the bottom.
+    <div className="flex grow flex-col gap-[16px] [&>[data-sc-run]]:grow [&_[data-sc-bar]]:mt-auto" style={{ ["--tabbar-h" as string]: "0px", ["--deck-foot-h" as string]: "0px" }}>
       <div className="flex items-center gap-[10px]">
         <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--accent)] text-[color:var(--accent-text)]">
           <StrategyIcon strategy={key as StrategyKey} size={18} />

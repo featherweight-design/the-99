@@ -7,7 +7,7 @@
 // and never a re-sort. A group with no rows is not drawn.
 //
 // UI-2 (call 4, R1b; `How-It-Works.dc.html`): a row opens its combo INSIDE this sheet, the shipped
-// combo body (`ComboBody`) under a `← N combos` bar, at 760 from md where the list is 900. The one
+// combo body (`ComboBody`) under a `← N combos` bar, in the same box at the same size. The one
 // other control inside a row is the other deck's name, a link, which is why the row is a plain
 // container and not a button: a link may not sit inside a button. Its press is the chevron, a real
 // button a keyboard reaches; a pointer press anywhere else on the row (but the link) is the same press.

@@ -872,6 +872,8 @@ function Confirm({
         ) : null}
         <p className="font-mono text-[10.5px] leading-[1.6] text-pretty" style={{ color: "var(--fg-faint)" }}>{lands}</p>
       </div>
+      {/* Pressed in the sheet, so the reason shows in it, in the one error look (W1), above the buttons so it never moves them. */}
+      {failed ? <MutationError message={(pair ? copy.confirm.failedPair : copy.confirm.failed)(oldShort)} /> : null}
       <div className="mt-auto flex flex-col gap-[8px] md:flex-row md:items-center md:gap-[10px] md:pt-[4px]">
         <PrimaryButton
           // A write: full ink and the busy edge, never disabled and never dimmed (K1), and the label swaps to its waiting
@@ -893,8 +895,6 @@ function Confirm({
           {copy.confirm.backList}
         </GhostButton>
       </div>
-      {/* Pressed in the sheet, so the reason shows in it, in the one error look (W1). */}
-      {failed ? <MutationError message={(pair ? copy.confirm.failedPair : copy.confirm.failed)(oldShort)} /> : null}
     </div>
   );
 }

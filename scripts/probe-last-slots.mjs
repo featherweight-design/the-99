@@ -192,7 +192,7 @@ async function run() {
       if (width === 1300) {
         report(
           `${width}px · the list is bounded`,
-          m.overflowY === "auto" && m.boxHeight <= 481 && m.scrollHeight > m.boxHeight,
+          m.overflowY === "auto" && m.boxHeight < m.viewportH && m.scrollHeight > m.boxHeight,
           `overflow-y ${m.overflowY}, box ${Math.round(m.boxHeight)}px of ${m.scrollHeight}px of rows`,
         );
         report(
