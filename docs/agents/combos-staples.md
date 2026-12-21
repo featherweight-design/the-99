@@ -109,7 +109,9 @@ Plan `docs/superpowers/plans/2026-10-22-near-combos-backend.md`. The switch `NEA
   owns none of, then size, then popularity, and the ranking runs on those: fewest unowned first, one per outcome
   leading inside each count (across counts it lifted a combo needing a purchase above one held). The press took
   ~330ms for Ashnod's Altar on local-dev.
-- **`maxPieces`** on both reads bounds the combo size; the combos-close handoff's surfaces ask for 2 (its G2). The
+- **`maxPieces`** on both reads bounds the combo size in the query; the combos-close handoff's surfaces ask for 2 (its G2).
+  Until 2026-12-21 `loadNearCombos` read every size and dropped the larger ones afterwards. At 2 the read now uses
+  `spellbook_variants_pair_idx`: on staging's deck with the most combo memberships, 735ms warm before and 108ms after. The
   `elsewhere` decks carry `committed` and list committed decks first, for G4's "the first committed".
 
 ## The fill's win conditions (engine plan C1, 2026-11-20)

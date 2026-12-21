@@ -210,8 +210,9 @@ export async function loadNearCombos(args: {
   const identity = deckIdentity(identityOf(deck.commander), deck.partner ? identityOf(deck.partner) : null);
   const present = [...new Set([...list.map((c) => c.oracleId), ...commanders])];
 
-  const rows = (await db.execute(anySizeComboQuery(present, commanders))).rows as ComboPieceRow[];
-  const candidates = shapeNearCombos(rows, identity, commanders).filter((c) => c.pieces.length <= (args.maxPieces ?? MAX_COMBO_PIECES));
+  // Bounded in the query: a list of pairs never reads the larger combos.
+  const rows = (await db.execute(anySizeComboQuery(present, commanders, args.maxPieces ?? MAX_COMBO_PIECES))).rows as ComboPieceRow[];
+  const candidates = shapeNearCombos(rows, identity, commanders);
   if (candidates.length === 0) return EMPTY;
 
   const missingIds = [...new Set(candidates.map((c) => c.missing.oracleId))];

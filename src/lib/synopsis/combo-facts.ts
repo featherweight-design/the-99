@@ -53,16 +53,19 @@ export function countedOutcomeSql() {
  * that must be a commander counts only when it is one. Card count is never the test: what the
  * variant PRODUCES is. `count(*) = card_count` guards the table's deduped rows against a variant
  * naming one card twice, as the Add panel's query does.
+ *
+ * `maxPieces` bounds the size in the query. At 2 (the deck page's near combos) the test is written as the literal predicate of
+ * `spellbook_variants_pair_idx`, so the read touches the 4,000 pairs and not the 120,000 variants (`spellbook-pair-index.test.ts`).
  */
-export function anySizeComboQuery(present: readonly string[], commanders: readonly string[]) {
+export function anySizeComboQuery(present: readonly string[], commanders: readonly string[], maxPieces: number = MAX_COMBO_PIECES) {
+  const size = maxPieces === 2 ? sql`v.card_count = 2` : sql`v.card_count between 2 and ${Math.min(maxPieces, MAX_COMBO_PIECES)}`;
   const presentP = sql.param([...present]);
   const commandersP = sql.param([...commanders]);
   return sql`
     with cand as (
       select v.variant_id
       from ${spellbookVariants} v
-      where v.card_count between 2 and ${MAX_COMBO_PIECES}
-        and cardinality(v.requires_template_ids) = 0
+      where ${size} and cardinality(v.requires_template_ids) = 0
         and ${countedOutcomeSql()}
         and exists (select 1 from ${spellbookVariantCards} vc0
                     where vc0.variant_id = v.variant_id and vc0.oracle_id = any(${presentP}::uuid[]))
