@@ -16,7 +16,7 @@ import { LinkOutLabel } from "../ui/link-out-icon";
 import { PublicCardArt } from "./card-art";
 import { commanderPagePath, scryfallArtistUrl, scryfallCardUrl } from "./links";
 import { PublicPrintings } from "./printings";
-import { costWraps, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
+import { costWraps, faceCostsOf, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
 import { guildLabel } from "../../lib/copy/color-labels";
 
 const c = publicPagesCopy.card;
@@ -222,6 +222,7 @@ export function PublicCardPage({
             backTestId="public-card-back-name"
             cost={card.manaCost ? <ManaCost cost={card.manaCost} /> : null}
             costBelow={costWraps(card.manaCost)}
+            faceCosts={faceCostsOf(card.faces, card.manaCost, card.layout, (cost) => <ManaCost cost={cost} />)}
             line={card.faces.map((f) => f.typeLine).join(" // ")}
             identity={<IdentityLine identity={card.colorIdentity} text={card.colorIdentity.length === 0 ? c.colorless : guildLabel(card.colorIdentity.map((x) => x.toUpperCase()))} testId="public-card-identity" />}
           />

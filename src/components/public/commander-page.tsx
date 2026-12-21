@@ -7,7 +7,7 @@ import type { PublicCommander } from "../../lib/public/commander";
 import { BracketMark } from "../decks/bracket-mark";
 import { PublicCardArt } from "./card-art";
 import { cardPagePath, commanderPagePath } from "./links";
-import { costWraps, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
+import { costWraps, faceCostsOf, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
 import { PublicLinkRows, PublicLinkTiles } from "./deck-list";
 import { StoryBox } from "./card-page";
 import type { CardStory } from "../../lib/public/card-story";
@@ -213,6 +213,7 @@ export function PublicCommanderPage({ commander, story = null }: { commander: Pu
             backTestId="public-commander-back-name"
             cost={commander.manaCost ? <ManaCost cost={commander.manaCost} /> : null}
             costBelow={costWraps(commander.manaCost)}
+            faceCosts={faceCostsOf(faces, commander.manaCost, commander.layout, (cost) => <ManaCost cost={cost} />)}
             line={commander.typeLine}
             identity={<IdentityLine identity={commander.colorIdentity} text={commander.outOn ? `${identity} · ${publicPagesCopy.card.out(preconDate(commander.outOn))}` : identity} testId="public-commander-identity" />}
           />
