@@ -16,7 +16,7 @@ const facts: GuidedFacts = {
   criticSwaps: 0,
   notes: [],
 };
-const card = (name: string, reason: string | null, more: Partial<{ kept: boolean; buy: boolean }> = {}) => ({ name, reason, kept: false, buy: false, ...more });
+const card = (name: string, reason: string | null, more: Partial<{ kept: boolean; buy: boolean }> = {}) => ({ oracleId: name, name, imageUri: null, reason, kept: false, buy: false, price: null, ...more });
 
 describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
   it("leads the Themes fact with the first theme, the rest after it (R4)", () => {
@@ -37,6 +37,12 @@ describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
     expect(rows()).toHaveLength(7);
     expect(screen.getByText(copy.weighed.read("Yuriko"))).toBeTruthy();
     expect(screen.getByText(copy.weighed.critic(2))).toBeTruthy();
+  });
+
+  it("keeps the Lands tile to its line when the roles carry the lands entry", () => {
+    render(<Roles roles={[{ role: "lands", cards: [card("Forest", null, {}), card("Temple of the False God", null)] }]} lands={31} basics={30} />);
+    fireEvent.click(screen.getByRole("button", { name: /Lands/ }));
+    expect(screen.queryByText("Temple of the False God")).toBeNull();
   });
 
   it("opens one role at a time, closed on arrival, with each card's reason and tags (R3)", () => {

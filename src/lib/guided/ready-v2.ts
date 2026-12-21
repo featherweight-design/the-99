@@ -3,6 +3,8 @@
  * the finished draft ("What we weighed"), and the draft's cards by role with their one-line reasons ("What's in the 99").
  * CLIENT-SAFE types and pure helpers only: the run stores the facts (guided build v2 wiring), never a model's say-so.
  */
+import type { PriceFact } from "../cards/price-fact";
+
 /** A theme the run built toward, lead first. `key` names an offered strategy (its icon), or null for the plain chip. */
 export type ReadyTheme = { label: string; key: string | null };
 
@@ -24,6 +26,8 @@ export type GuidedFacts = {
   criticSwaps: number;
   /** The commander read's notes: up to three sentences on how the commander plays. */
   notes: string[];
+  /** Each note in ten words or fewer, lined up with `notes`; null where the read gave none. Absent on a run stored before it. */
+  notesShort?: (string | null)[];
 };
 
 /**
@@ -32,7 +36,24 @@ export type GuidedFacts = {
  */
 export const READY_ROLE_ORDER = ["ramp", "draw", "removal", "wipe", "protection", "engine", "payoff", "wincon", "theme", "reveal", "utility"] as const;
 export type DraftRole = (typeof READY_ROLE_ORDER)[number];
-export type ReadyRole = { role: string; cards: { name: string; reason: string | null; kept: boolean; buy: boolean }[] };
+/** A card on Ready (Ready cards round, 2026-12-21). Read when Ready is, from the run's stored draft, so every run carries every field. */
+export type ReadyCard = {
+  oracleId: string;
+  name: string;
+  /** The player's own printing where they own one, else the catalog's. */
+  imageUri: string | null;
+  /** Twelve words at most (`READY_REASON_WORDS`). Every drafted spell has one, a free top-up its own line; null for a land, the
+   *  player's own card the draft gave none, and a card of a run stored before the draft wrote reasons. */
+  reason: string | null;
+  kept: boolean;
+  buy: boolean;
+  /** The card's price at the reader's store, read when Ready is: null when the store has none, `soldOut` when it is no longer live. */
+  price: PriceFact | null;
+  /** Copies, set only when more than one (a stack of basics). */
+  quantity?: number;
+};
+/** A role's cards. `lands` is the mana base's entry (last), with the land cards themselves. */
+export type ReadyRole = { role: string; cards: ReadyCard[] };
 
 /** The role tiles in draw order (R3): Lands first, then the draft's roles in `READY_ROLE_ORDER`, empty roles left out, a role this list does not know drawn last. */
 export function roleTiles(roles: readonly ReadyRole[], lands: number): { role: string; n: number }[] {

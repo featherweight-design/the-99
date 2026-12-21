@@ -43,6 +43,9 @@ describe("topUpFree", () => {
     const pool = [free("drafted"), free("dear", { cents: 900, source: "buy" }), free("land", { land: true }), free("a"), free("b"), free("c")];
     const out = topUpFree([card("drafted"), card("forest", 6, true)], 9, pool, []);
     expect(out.map((c) => c.oracleId)).toEqual(["drafted", "forest", "a", "b"]);
+    // Code's own adds carry no model reason: Ready gives them their own line by this mark.
+    expect(out.slice(2).every((c) => c.by === "topUp")).toBe(true);
+    expect(out[0]!.by).toBeUndefined();
   });
 
   it("counts a pinned stack at its deck quantity, so the gap is what the apply will really have", () => {
@@ -106,7 +109,7 @@ describe("beginGuidedV2", () => {
     expect(finish.mock.calls[0][2]).toHaveLength(3);
     // The shipped draft runs at low effort (V2_TRIM), billed as such.
     expect(finish.mock.calls[0][2]).toContainEqual(expect.objectContaining({ step: "draft", effort: "low" }));
-    expect(report.read).toEqual({ themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"], wins: [], uncast: false, protect: false });
+    expect(report.read).toEqual({ themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"], notesShort: [null], wins: [], uncast: false, protect: false });
     // Guided v2 costs 3 credits, reserved with the row.
     expect(start.mock.calls[0][2]).toMatchObject({ units: 3 });
     // The wait's steps, in the run's order, each with what the step before it found.

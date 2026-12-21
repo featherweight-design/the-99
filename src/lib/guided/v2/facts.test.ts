@@ -25,7 +25,7 @@ describe("draftFacts", () => {
     { oracleId: "forest", quantity: 20, land: true, role: "land", reason: null }, { oracleId: "grove", quantity: 1, land: true, role: "land", reason: null },
   ];
   const facts = draftFacts({
-    checked, draft, pool, basicIds: new Set(["forest"]), read: { themes: [], notes: ["Plays wide."] }, bracket: 3,
+    checked, draft, pool, basicIds: new Set(["forest"]), read: { themes: [], notes: ["Plays wide.", "Protect the commander."], notesShort: ["Goes wide"] }, bracket: 3,
     chips: [{ id: "k", hard: true, label: "Keep Sol Ring", rule: { kind: "keep", oracleId: "sol", name: "Sol Ring" } }, { id: "s", hard: false, label: "Fast", rule: { kind: "style", text: "fast" } }],
     criticSwaps: 2, combos: true,
   });
@@ -39,7 +39,7 @@ describe("draftFacts", () => {
     // A kept card is protected too, but it is no win condition.
     expect(facts.winCons).toEqual(["b"]);
     expect(facts.wordsHeld).toEqual(["Keep Sol Ring"]);
-    expect(facts).toMatchObject({ criticSwaps: 2, notes: ["Plays wide."] });
+    expect(facts).toMatchObject({ criticSwaps: 2, notes: ["Plays wide.", "Protect the commander."], notesShort: ["Goes wide", null] });
   });
 
   it("says a combo stays only at bracket 4", () => {

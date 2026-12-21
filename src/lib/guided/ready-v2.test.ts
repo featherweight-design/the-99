@@ -8,7 +8,7 @@ describe("ready-v2", () => {
   });
 
   it("draws Lands first, then roles in draft order, leaving out empty roles and drawing an unknown one last", () => {
-    const card = { name: "x", reason: null, kept: false, buy: false };
+    const card = { oracleId: "x", name: "x", imageUri: null, reason: null, kept: false, buy: false, price: null };
     const tiles = roleTiles([
       { role: "theme", cards: [card, card] },
       { role: "ramp", cards: [card] },

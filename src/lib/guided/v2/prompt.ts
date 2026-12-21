@@ -83,6 +83,7 @@ How to build:
 - Rank the cards: the most important first. Code keeps a prefix of your list sized to the land count, so the last cards are the ones it drops.
 - Give each card a role (one of: ${DRAFT_ROLES.join(", ")}) and one short reason, at most ${reasonWords} words.
 - Give "plan": exactly three sentences, at most 30 words each: the early game, the mid game, and how it closes out a game. Name the cards that carry each stage in double square brackets, like [[Card Name]].
+- The plan says what is particular to THIS deck. Never name a staple any Commander deck plays (Sol Ring, Arcane Signet, Command Tower, Signets, Talismans, Commander's Sphere, Lightning Greaves and the like) as what carries a stage: the early game names the first pieces of this deck's own plan it sets up.
 - Reply with one JSON object and nothing else, no code fence.
 
 ${PLAYER_TEXT_SYSTEM_RULE}

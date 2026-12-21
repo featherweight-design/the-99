@@ -191,7 +191,7 @@ export function topUpFree(draft: DraftCard[], body: number, pool: readonly Draft
   for (const p of pool) {
     if (short <= 0) break;
     if (p.land || p.cents !== 0 || inDraft.has(p.oracleId) || pinnedIds.has(p.oracleId) || skip.has(p.oracleId)) continue;
-    adds.push({ oracleId: p.oracleId, quantity: 1, land: false, role: p.roles[0] ?? null, reason: null });
+    adds.push({ oracleId: p.oracleId, quantity: 1, land: false, role: p.roles[0] ?? null, reason: null, by: "topUp" });
     short--;
   }
   return adds.length === 0 ? draft : [...draft, ...adds];
