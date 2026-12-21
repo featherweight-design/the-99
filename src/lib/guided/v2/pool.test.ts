@@ -53,6 +53,14 @@ describe("shapePool", () => {
     expect(ids(shapePool(rows, rules({ bracket: 3 }))).sort()).toEqual(["gc", "x"]);
   });
 
+  it("offers mass land denial only at Unlimited and extra turns only from High-Power, unless the player keeps one", () => {
+    const rows = [row("mld", { landDenial: true }), row("turn", { extraTurn: true }), row("x")];
+    expect(ids(shapePool(rows, rules({ bracket: 3 })))).toEqual(["x"]);
+    expect(ids(shapePool(rows, rules({ bracket: 4 }))).sort()).toEqual(["turn", "x"]);
+    expect(ids(shapePool(rows, rules({ bracket: 5 }))).sort()).toEqual(["mld", "turn", "x"]);
+    expect(ids(shapePool(rows, rules({ bracket: 3, chips: [chip("keep", "mld"), chip("keep", "turn")] }))).sort()).toEqual(["mld", "turn", "x"]);
+  });
+
   it("ranks keep, then theme, then inclusion, and bounds the list", () => {
     const rows = Array.from({ length: DRAFT_POOL_MAX + 20 }, (_, i) => row(`c${i}`, { inclusion: i }));
     rows.push(row("t", { theme: true, inclusion: 0 }));

@@ -32,6 +32,10 @@ export type PoolInRow = {
   cents: number | null;
   /** Scryfall's `edhrec_rank` (1 the most played anywhere): ranks the cards this commander's index does not list. */
   edhrecRank?: number | null;
+  /** Mass land denial (`card_bracket_flags`): out below Unlimited, so not offered there unless the player keeps it. */
+  landDenial?: boolean;
+  /** An extra-turn card (`card_bracket_flags`): not offered below High-Power unless the player keeps it. */
+  extraTurn?: boolean;
 };
 
 export type DraftPoolCard = {
@@ -105,6 +109,11 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
     const kept = keep.has(r.oracleId);
     if (!kept && rules.inSets && !land && !rules.inSets.has(r.oracleId)) continue;
     if (!kept && r.gameChanger && gcAllowed === 0) continue;
+    // Mass land denial is out below Unlimited (`MASS_LAND_DENIAL_LIMIT`): a drafted Harbinger of the Seas read a Clash deck as
+    // High-Power. Extra turns allow one card below High-Power (`EXTRA_TURN_LIMIT`), but the commander can be that card and
+    // code's top-up adds pool cards after the draft, so the pool offers none there rather than counting them.
+    if (!kept && r.landDenial && rules.bracket < 5) continue;
+    if (!kept && r.extraTurn && rules.bracket < 4) continue;
     const source = sourceOf(r);
     // A Keep card is the player's call: it stays at its price, past the per-card cap. Two limits still hold: an unpriced buy cannot
     // be costed, and Only cards I own never takes a card the player has no free copy of.

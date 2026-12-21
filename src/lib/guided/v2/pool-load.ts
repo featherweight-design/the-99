@@ -1,7 +1,7 @@
 import { and, arrayContained, eq, gt, inArray, notInArray, sql } from "drizzle-orm";
 
 import { db } from "../../../db";
-import { cards, collectionItems, commanderSupportCards } from "../../../db/schema";
+import { cardBracketFlags, cards, collectionItems, commanderSupportCards } from "../../../db/schema";
 import type { Availability } from "../../cards/availability";
 import { loadAvailability } from "../../decks/availability-query";
 import { oracleIdsPrintedIn } from "../../decks/fill-plan";
@@ -100,11 +100,18 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   const factOf = new Map(facts.map((f) => [f.oracleId, f]));
 
   const setsChip = opts.chips.find((c) => c.rule.kind === "sets")?.rule;
-  const [seen, prices, inSets] = await Promise.all([
+  const [seen, prices, inSets, flagRows] = await Promise.all([
     loadAvailability(userId, { oracleIds: ids, excludeDeckId: deckId }),
     loadPrices(ids, [], [], opts.store),
     setsChip && setsChip.kind === "sets" ? oracleIdsPrintedIn(ids, setsChip.setCodes) : Promise.resolve(null),
+    // The bracket's card flags the profile reads (`profile/load.ts`): mass land denial and extra turns, by the same table, so
+    // the draft keeps the bracket the deck's own read will judge it by.
+    ids.length === 0 ? Promise.resolve([]) : db
+      .select({ oracleId: cardBracketFlags.oracleId, landDenial: cardBracketFlags.massLandDenial, extraTurn: cardBracketFlags.extraTurn })
+      .from(cardBracketFlags)
+      .where(and(inArray(cardBracketFlags.oracleId, ids), sql`(${cardBracketFlags.massLandDenial} or ${cardBracketFlags.extraTurn})`)),
   ]);
+  const flagOf = new Map(flagRows.map((f) => [f.oracleId, f]));
 
   const inDeck = new Set(deckIds);
   // The index reads leave the deck's own cards out, so their inclusion is read here: ranked by it like any card, not last.
@@ -122,6 +129,7 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
       oracleId: id, name: f.name, manaCost: f.manaCost, typeLine: f.typeLine, oracleText: f.oracleText, keywords: f.keywords, cmc: f.cmc,
       inclusion: inclusion.get(id) ?? null, gameChanger: f.gameChanger === true, fastMana: f.gameChanger === true && f.gameChangerCategory === "fastmana",
       theme: themeSet.has(id) || (inDeck.has(id) && isOfTypes(f, opts.themeTypes)), inDeck: inDeck.has(id), ...poolOwnership(a, inDeck.has(id)), cents: cheapestNow(prices, id), edhrecRank: f.edhrecRank,
+      landDenial: flagOf.get(id)?.landDenial === true, extraTurn: flagOf.get(id)?.extraTurn === true,
     }];
   });
   return shapePool(rows, { mode: opts.mode, bracket: opts.bracket, chips: opts.chips, inSets, pinned: opts.pinned });
