@@ -32,7 +32,7 @@ const COLIN = named("Colin");
 const line = (id: string, name: string) => ({ oracleId: id, quantity: 1, name, imageUri: null, layout: "normal", backImageUri: null });
 const LINES = [line("a", "Rhystic Study"), line("b", "Sol Ring")];
 const HAVE: HaveItCard = { oracleId: "a", spare: 2, mark: null, requestId: null, daysLeft: null, copies: null } as HaveItCard;
-const FREE: WishlistTradeFacts = { held: false, open: 0, yoursLive: {} };
+const FREE: WishlistTradeFacts = { held: false, yoursLive: {} };
 const draw = (haves: HaveItCard[] = [HAVE], trade: WishlistTradeFacts | null = null) =>
   render(<FriendWishlist name={COLIN} friendPublicId="pub-1" lines={LINES} haves={haves} trade={trade} />);
 
@@ -159,12 +159,13 @@ describe("You have it on a friend's wishlist", () => {
       expect(m.open).toHaveBeenCalledWith("pub-1", { kind: "new", side: "you" }, "new");
     });
 
-    it("W1: no Trade on the call-out while an offer is held or a trade with this friend is live", () => {
+    it("W1: no Trade on the call-out while the reader's offer is held; any other live trade with this friend keeps it", () => {
       draw([HAVE], { ...FREE, held: true });
       expect(within(screen.getByTestId("have-callout")).queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
       cleanup();
-      draw([HAVE], { ...FREE, open: 1 });
-      expect(within(screen.getByTestId("have-callout")).queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
+      draw([HAVE], { ...FREE, yoursLive: { b: { oracleId: "b", friendPublicId: "pub-1", tradeId: "t1", state: "accepted" } } });
+      fireEvent.click(within(screen.getByTestId("have-callout")).getByRole("button", { name: tradeCopy.sheet.press }));
+      expect(m.open).toHaveBeenCalledWith("pub-1", { kind: "new", side: "you" }, "new");
     });
 
     it("Q1: spares all under the threshold get no Trade on the call-out, and a failed read draws the tab as shipped", () => {
@@ -221,7 +222,7 @@ describe("You have it on a friend's wishlist", () => {
     });
 
     it("W2: a card in a live trade with this friend draws Open the trade, never Trade (Q9 only blocks THIS friend)", () => {
-      draw([HAVE], { ...FREE, open: 1, yoursLive: { a: { oracleId: "a", friendPublicId: "pub-1", tradeId: "t1", state: "open" } } });
+      draw([HAVE], { ...FREE, yoursLive: { a: { oracleId: "a", friendPublicId: "pub-1", tradeId: "t1", state: "open" } } });
       fireEvent.click(screen.getByTestId("have-press"));
       const sheet = screen.getByTestId("have-sheet");
       expect(within(sheet).queryByTestId("have-trade")).toBeNull();

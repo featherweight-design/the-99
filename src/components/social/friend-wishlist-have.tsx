@@ -39,12 +39,11 @@ const SETTINGS_SPARES = "/settings#settings-spares";
 
 /**
  * What a friend's Wishlist tab can do about a trade (handoff `addendum-wishlist-trade`, W1 and W2). `held` is the reader's
- * own open offer cap, `open` the live trades with this friend; `live` is the reader's live trade carrying a card on the
- * reader's side. `pending` is the press whose sheet is being read (none, once the visit's prime has landed).
+ * own open offer cap; `live` is the reader's live trade carrying a card on the reader's side. `pending` is the press whose
+ * sheet is being read (none, once the visit's prime has landed).
  */
 export type HaveTrade = {
   held: boolean;
-  open: number;
   live: (oracleId: string) => TradeMarkLine | null;
   onPropose: () => void;
   onTrade: (oracleId: string) => void;
@@ -93,7 +92,7 @@ export function HaveCallout({ haves, total, filter, onFilter, trade }: {
   const under = haves.filter((c) => c.under);
   const min = under[0]?.under ?? 0;
   const marks = new Set(offerable.map((c) => c.mark));
-  const press = trade && offerable.length > 0 && !trade.held && trade.open === 0
+  const press = trade && offerable.length > 0 && !trade.held
     ? { label: tradeCopy.sheet.press, name: tradeCopy.sheet.press, onPress: trade.onPropose, disabled: trade.pending !== null }
     : undefined;
   const key: Array<{ label: string; mark: SpareMark | "under" }> = [
@@ -118,8 +117,9 @@ export function HaveCallout({ haves, total, filter, onFilter, trade }: {
           body={offerable.length
             ? `${h.callout.body}${under.length ? ` ${h.under.more(under.length)}` : ""}`
             : h.under.body(min)}
-          // The Spares tab's rule: no Trade while an offer is held or any trade with this friend is live; none when every
-          // spare is under the reader's threshold (Q1).
+          // No Trade while the reader's own offer to this friend waits unanswered (Q10), or when every spare is under the
+          // reader's threshold (Q1). Any other live trade keeps it: this tab has no trades box, so unlike the Spares tab's
+          // call-out nothing else here says Propose another trade.
           press={press}
         />
       </div>

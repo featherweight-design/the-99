@@ -589,11 +589,10 @@ export function tradeYoursLiveQuery(viewerId: string, friendPublicId: string): S
 
 /**
  * What a friend's Wishlist tab needs to start a trade (wishlist trade W1, W2), read with the page: whether an offer of
- * the reader's holds the cap (Q10), how many trades with this friend are live (the call-out's Trade hides while any is,
- * as the Spares tab's does), and the reader's live trade with this friend that already carries each card on the
+ * the reader's holds the cap (Q10), and the reader's live trade with this friend that already carries each card on the
  * READER's side, by oracle id (accepted before open). Null for anyone who is not a current friend.
  */
-export type WishlistTradeFacts = { held: boolean; open: number; yoursLive: Readonly<Record<string, TradeMarkLine>> };
+export type WishlistTradeFacts = { held: boolean; yoursLive: Readonly<Record<string, TradeMarkLine>> };
 
 export async function loadWishlistTrade(viewerId: string, friendPublicId: unknown, now = new Date()): Promise<WishlistTradeFacts | null> {
   if (!isUuid(friendPublicId)) return null;
@@ -608,9 +607,7 @@ export async function loadWishlistTrade(viewerId: string, friendPublicId: unknow
   // Accepted first, then open: the first line per card wins.
   const yoursLive: Record<string, TradeMarkLine> = {};
   for (const l of foldMarkLines(cardRows, now)) yoursLive[l.oracleId] ??= l;
-  const facts = rows.map(factsOf);
-  const open = facts.filter((f) => { const s = tradeStatus(f, now); return s === "open" || s === "accepted"; }).length;
-  return { held: offerHeld(facts, viewerId, now), open, yoursLive };
+  return { held: offerHeld(rows.map(factsOf), viewerId, now), yoursLive };
 }
 
 /**

@@ -476,7 +476,7 @@ describe("tradeYoursLiveQuery / loadWishlistTrade", () => {
     expect(await loadWishlistTrade("v", PF)).toBeNull();
   });
 
-  it("carries the cap, the live count and each card's live trade, accepted before open, expired dropped", async () => {
+  it("carries the cap and each card's live trade, accepted before open, expired dropped", async () => {
     vi.mocked(resolveFriend).mockResolvedValue("f");
     const fresh = new Date(NOW.getTime() - 86_400_000).toISOString();
     exec
@@ -487,7 +487,6 @@ describe("tradeYoursLiveQuery / loadWishlistTrade", () => {
         { id: "t-expired", status: "open", created_at: tradeOpenFloor(NOW).toISOString(), oracle_id: B, public_id: PF },
       ]));
     const facts = await loadWishlistTrade("v", PF.toUpperCase(), NOW);
-    expect(facts?.open).toBe(2);
     expect(facts?.yoursLive).toEqual({ [A]: { oracleId: A, friendPublicId: PF, tradeId: "t-acc", state: "accepted" } });
     // The reader proposed the fresh open trade (round 1), so their offer is unanswered: the cap holds.
     expect(facts?.held).toBe(true);
@@ -500,6 +499,6 @@ describe("tradeYoursLiveQuery / loadWishlistTrade", () => {
       .mockResolvedValueOnce(rows([head({ id: "t-open", created_at: fresh, proposer_user_id: "f", recipient_user_id: "v" })]))
       .mockResolvedValueOnce(rows([]));
     const facts = await loadWishlistTrade("v", PF, NOW);
-    expect(facts).toEqual({ held: false, open: 1, yoursLive: {} });
+    expect(facts).toEqual({ held: false, yoursLive: {} });
   });
 });
