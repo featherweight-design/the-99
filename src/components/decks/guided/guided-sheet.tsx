@@ -273,7 +273,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   /** Guided v2: the commander read, held by the parent (cached per commander). Absent or failed: the shipped single pick. */
   commanderRead?: CommanderReadState;
   /** Guided v2 How it works (addendum-guided-wait H1): open while the account has no build and no Hide; absent draws none. */
-  intro?: { open: boolean; onHide: () => void };
+  intro?: { open: boolean; art: string | null; onHide: () => void };
 }) {
   const [picks, setPicks] = useState(() => {
     const p = initialPicks(carry);
@@ -360,7 +360,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
         <Tracker picks={effective} step={step} labels={labels} onGo={setStep} />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
-            {step === "strategy" && v2 && intro && <GuidedIntro initiallyOpen={intro.open} commanderName={commanderName} onHide={intro.onHide} />}
+            {step === "strategy" && v2 && intro && <GuidedIntro initiallyOpen={intro.open} commanderName={commanderName} art={intro.art} onHide={intro.onHide} />}
             {step === "strategy" && (
               <Step q={copy.strategy.q} sub={v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>
                 {live && (

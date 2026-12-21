@@ -345,12 +345,14 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   );
 }
 
-export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
+export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false }: {
   deckId: string;
   deckName: string;
   /** The run as the caller reads it (`useGuidedRun`): the page's line and this window share one read. */
   g: GuidedRun;
   onClose: () => void;
+  /** Opened again from the deck's Guided build mark (M2): titled as a look back, dated, and its press closes onto the deck. */
+  revisit?: boolean;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -364,7 +366,7 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[rgba(16,13,10,0.74)]" />
       <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={drag.style} className="relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]">
         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
-        <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId}
+        <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} revisit={revisit} onOpenDeck={revisit ? onClose : undefined}
           close={<button ref={closeRef} type="button" onClick={onClose} aria-label={copy.close} className="-mr-[10px] -mt-[10px] flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[15px] text-[color:var(--fg-muted)]">{"✕"}</button>} />
       </div>
     </div>
@@ -385,8 +387,11 @@ export function GuidedRunPage({ deckId, deckName, g, onOpenDeck }: { deckId: str
   );
 }
 
-function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, page = false }: {
-  deckId: string; deckName: string; g: GuidedRun; titleId: string; close?: ReactNode; onOpenDeck?: () => void; page?: boolean;
+/** M3's date: "Dec 21", in the reader's own zone (the window draws on the client only, after a press). */
+const BUILT_ON = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
+function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, page = false, revisit = false }: {
+  deckId: string; deckName: string; g: GuidedRun; titleId: string; close?: ReactNode; onOpenDeck?: () => void; page?: boolean; revisit?: boolean;
 }) {
   const { run } = g;
   // The window's stage: a run out is a wait; a run that finished (kept its charge or short) is the result. No Overview is written for it
@@ -402,9 +407,11 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, page
   return (
     <>
         <div className="flex flex-none items-start justify-between gap-[12px]">
-          <Title id={titleId} className={`m-0 min-w-0 flex-1 font-display font-normal text-[color:var(--fg)] ${page ? "text-[24px] md:text-[28px]" : "text-[20px]"}`}>{stage === "result" ? copy.result.title(deckName) : copy.title(deckName)}</Title>
+          <Title id={titleId} className={`m-0 min-w-0 flex-1 font-display font-normal text-[color:var(--fg)] ${page ? "text-[24px] md:text-[28px]" : "text-[20px]"}`}>{stage !== "result" ? copy.title(deckName) : revisit ? copy.result.revisit.title(deckName) : copy.result.title(deckName)}</Title>
           {close}
         </div>
+        {/* M3: the overview is the build as it landed; the deck may have moved on since. */}
+        {revisit && stage === "result" && <p className="mb-0 -mt-[8px] flex-none font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.result.revisit.since(BUILT_ON.format(run.createdAt))}</p>}
         {stage !== "result" && <RunTracker run={run} />}
         <div className={page ? "flex flex-col" : "relative flex min-h-0 flex-1 flex-col"}>
           <div className={page ? "flex flex-col gap-[16px]" : "-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]"}>
@@ -440,7 +447,7 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, page
         )}
         {stage === "result" && (
           <div className="flex flex-none md:justify-end">
-            {openDeck(copy.result.open(deckName), `${ACCENT_PRESS} flex-1 md:flex-none`)}
+            {openDeck(revisit ? copy.result.revisit.back : copy.result.open(deckName), `${revisit ? GHOST_PRESS : ACCENT_PRESS} flex-1 md:flex-none`)}
           </div>
         )}
     </>

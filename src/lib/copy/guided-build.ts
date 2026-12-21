@@ -3,6 +3,11 @@
 
 export const guidedBuildCopy = {
   /** Guided v2 How it works (addendum-guided-wait H1 to H5): at the top of the sheet's first step, open until the first build. Its steps are the wait's rows. */
+  /** Guided v2 (addendum-guided-wait M1, proposal): the deck's chip that opens its Ready overview again. */
+  mark: {
+    label: "Guided build",
+    aria: (deck: string) => `See how ${deck} was built`,
+  },
   intro: {
     kicker: "How it works",
     title: "We draft the whole 99 toward your picks",
@@ -210,6 +215,12 @@ export const guidedBuildCopy = {
       ? `No cards could be sharpened at bracket ${bracket}, so all 3 credits are back.`
       : `Only ${cardCount} ${cardCount === 1 ? "card" : "cards"} could be sharpened at bracket ${bracket}, so all 3 credits are back. ${cardCount === 1 ? "It is" : `The ${cardCount} are`} in the deck.`),
       open: (deck: string) => `Open ${deck}`,
+      /** Guided v2 (addendum-guided-wait M1 to M3, proposal): the same overview opened again from the deck's Guided build mark. */
+      revisit: {
+        title: (deck: string) => `How ${deck} was built`,
+        since: (date: string) => `Built ${date}. Changes you've made since aren't shown here.`,
+        back: "Back to the deck",
+      },
       /** R1b 2026-12-20: the overview before the deck. Where its 99 came from (the ledger's passes, same names), then the plan. */
       built: {
         label: "How it was built",

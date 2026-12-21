@@ -30,6 +30,7 @@ import { SpineBracketChip } from "./bracket-chip";
 import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
 import { PublicLinkMark } from "./public-link-mark";
 import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
+import { GuidedBuildMark } from "./guided/guided-gate";
 import { HeaderNoticeTag, type HeaderNotice } from "./notice-tag";
 import type { TileBracket } from "../../lib/decks/read";
 import { useDeckHeaderEdit } from "./use-deck-header-edit";
@@ -541,6 +542,7 @@ export function SpineDesktop({
               className="flex flex-none items-center rounded-[6px] px-[8px] py-[3px] font-mono text-[11px]"
             />
             <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
+            <GuidedBuildMark />
             {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
             {publicLink?.token ? <PublicLinkMark /> : null}
             {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
