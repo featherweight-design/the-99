@@ -12,7 +12,7 @@ import type { DraftCard, StartRow } from "../draft";
 import { KEY_REASON_WORDS } from "./prompt";
 import type { ReadyCard, ReadyRole } from "../ready-v2";
 
-/** A card's reason as Ready shows it: a key-role card's sentence is 15 to 25 words (`KEY_REASON_WORDS`); a longer one is cut. */
+/** A card's reason as Ready shows it: a key-role card's sentence is at most 25 words (`KEY_REASON_WORDS`); a longer one is cut. */
 export const READY_REASON_WORDS = KEY_REASON_WORDS.max;
 
 /** The catalog facts a Ready card draws: its name and image (the player's own printing where they own one). */

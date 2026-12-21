@@ -40,7 +40,7 @@ const { values: args } = parseArgs({
     "draft-model": { type: "string", default: "claude-sonnet-5-5" },
     // A model id, or "none" for a run with no critic.
     "critic-model": { type: "string", default: "claude-sonnet-5-5" },
-    // v2 only, the cost-trim arm (2026-12-21): draft at low effort, key-role sentences (15 to 25 words) and no reason elsewhere, the full pool, as the app ships it
+    // v2 only, the cost-trim arm (2026-12-21): draft at low effort, key-role sentences (at most 25 words) and no reason elsewhere, the full pool, as the app ships it
     // (`V2_TRIM`, src/lib/guided/v2/run.ts). Without this flag an arm runs untrimmed, as the arms before it did.
     trim: { type: "boolean", default: false },
     // With --trim, a smaller nonland pool cap to try (the v2-trim arm tried 180 and lost staples); empty keeps the full pool.

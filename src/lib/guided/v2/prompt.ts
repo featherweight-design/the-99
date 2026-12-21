@@ -43,8 +43,8 @@ export type DraftInput = {
  *  `winCons` (Ready's Win conditions section, Hugh 2026-12-21); every other role's
  *  cards are drawn as images alone, so the draft writes them no reason. */
 export const KEY_REASON_ROLES = ["wincon", "payoff", "engine", "theme", "reveal"] as const;
-/** A key-role card's sentence: Hugh asked for 15 to 25 words (2026-12-21: 12-word reasons read too terse). */
-export const KEY_REASON_WORDS = { min: 15, max: 25 } as const;
+/** A key-role card's sentence: at most 25 words, short is fine when complete (Hugh 2026-12-21: no floor, to avoid padding). */
+export const KEY_REASON_WORDS = { max: 25 } as const;
 
 /** Ranked cards asked for past the target: the land count is set from the curve after the draft, so the trim needs room. */
 export const DRAFT_SPARE = 8;
@@ -80,7 +80,7 @@ const MODE_RULE = (i: DraftInput): string => {
 export const DRAFT_REASON_WORDS = 20;
 
 const reasonRule = (reasonWords: number, keySentences: boolean) => keySentences
-  ? `Give each card a role (one of: ${DRAFT_ROLES.join(", ")}). For a card whose role is ${KEY_REASON_ROLES.join(", ")}, or that you list in "winCons", give "reason": one full sentence of ${KEY_REASON_WORDS.min} to ${KEY_REASON_WORDS.max} words, never fewer than ${KEY_REASON_WORDS.min}, on what it does in THIS deck: how it uses the commander, the theme or the plan, never what the card does in general. For a card in "winCons", the sentence says how it ends the game. For every other card, give "reason": "" (nobody reads it).`
+  ? `Give each card a role (one of: ${DRAFT_ROLES.join(", ")}). For a card whose role is ${KEY_REASON_ROLES.join(", ")}, or that you list in "winCons", give "reason": one complete sentence, at most ${KEY_REASON_WORDS.max} words, saying what it does for THIS deck: how it uses the commander, the theme or the plan, never what the card does in general. For a card in "winCons", the sentence says how it ends the game. For every other card, give "reason": "" (nobody reads it).`
   : `Give each card a role (one of: ${DRAFT_ROLES.join(", ")}) and one short reason, at most ${reasonWords} words.`;
 
 const draftSystem = (reasonWords: number, keySentences = false) => `You build Magic: The Gathering Commander decks. You are given the commander, the strategy the player chose, the bracket, and a numbered pool of the only cards you may use. Code adds the lands afterwards, so you draft the nonland cards only (a land in the pool may be drafted only for what it does beyond mana).
