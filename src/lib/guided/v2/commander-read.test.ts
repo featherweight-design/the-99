@@ -42,6 +42,12 @@ describe("commander read", () => {
     expect(buildCommanderReadPrompt([]).system).toContain(`"notesShort"`);
   });
 
+  it("keeps the free kinds as single type-line words, at most three, and none when the read gave none", () => {
+    expect(cleanRead({ themes: [], notes: [], freeKinds: ["Angel", " Demon ", "Angel", "big dragons", "Dragon", "Horror"] }).freeKinds).toEqual(["Angel", "Demon", "Dragon"]);
+    expect(cleanRead({ themes: [], notes: [] }).freeKinds).toEqual([]);
+    expect(buildCommanderReadPrompt([]).system).toContain(`"freeKinds"`);
+  });
+
   it("counts a theme by the word on the type line and reports what falls short", () => {
     const read = { themes: [{ label: "Auras", key: null, cardWord: "Aura", target: 3, why: "" }, { label: "Equipment", key: null, cardWord: "Equipment", target: 1, why: "" }, { label: "Blink", key: null, cardWord: null, target: 8, why: "" }], notes: [] };
     const nonland = [{ typeLine: "Enchantment — Aura" }, { typeLine: "Artifact — Equipment" }, { typeLine: "Creature — Aurochs" }];
