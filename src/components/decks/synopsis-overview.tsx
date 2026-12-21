@@ -12,7 +12,7 @@ import { MethodNotice } from "./method-notice";
 import { SynopsisModal } from "./synopsis-body";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "./deck-box";
 import { Press, RefusedSlot, WriteRow } from "./synopsis-controls";
-import { SynopsisText } from "./synopsis-text";
+import { MarkedCardSet, SynopsisText } from "./synopsis-text";
 import { WorkPulse } from "./work-pulse";
 import { hasCredit } from "../../lib/model/allowance-rule";
 import { creditFirst, creditSpent } from "../../lib/model/credit-line";
@@ -275,7 +275,7 @@ export function SynopsisOverview({
         ) : null}
         {/* Keyed on the overview, so a new one replaces the held one in place, fading in (1c). */}
         <p key={synopsis.id} className={`${replaced ? "anim-overview-in " : ""}text-[13.5px] leading-[1.65] md:text-[15px] md:leading-[1.7] md:max-w-[760px] text-[var(--fg-body)] [text-wrap:pretty]`}>
-          <SynopsisText text={content.overview} cards={content.cards} art={named} />
+          <MarkedCardSet lines={[content.overview]} cards={content.cards} art={named}><SynopsisText text={content.overview} cards={content.cards} art={named} /></MarkedCardSet>
         </p>
         {followUp}
       </>

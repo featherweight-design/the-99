@@ -4,7 +4,7 @@
 // (Thumb, Mark, the figure button, the group headings), so a row here is a shipped row.
 
 import { useId, useState, type ReactNode } from "react";
-import { CardDetailTrigger } from "../cards/card-detail-provider";
+import { CardDetailTrigger, CardSet } from "../cards/card-detail-provider";
 import { CostPips } from "../ui/cost-pips";
 import { Chevron } from "../ui/chevron";
 import { GhostButton } from "../ui/button";
@@ -99,7 +99,6 @@ function PartnerRow({
             <CardDetailTrigger
               oracleId={h.oracleId}
               name={h.name}
-              siblings={[]}
               imageUri={h.imageUri}
               preview
               className="min-w-0 text-left text-[14px] leading-[1.3] font-semibold"
@@ -187,6 +186,11 @@ export function AddPartnerSection({
   ];
   const buyAll = add.toBuy.map((o: PartnerOption) => ({ c: o as Candidate, opens: o.opens }));
   const shown = <T,>(rows: T[], all: boolean) => (all ? rows : rows.slice(0, GROUP_SHOWN));
+  const partnerCards = [...shown(yoursAll, allYours), ...shown(buyAll, allBuy)].map(({ c }) => {
+    const id = partnerOf(c);
+    const h = c.halves.find((x) => x.oracleId === id) ?? c.halves[c.halves.length - 1];
+    return { oracleId: h.oracleId, name: h.name, imageUri: h.imageUri };
+  });
   const row = ({ c, opens }: { c: Candidate; opens: string[] }) => (
     <PartnerRow
       key={c.key}
@@ -204,6 +208,7 @@ export function AddPartnerSection({
       <SheetGroupToggle all={all} onToggle={set} label={cc.sheet.showAll(total)} fewer={cc.sheet.showFewer} className="pl-[68px]" />
     ) : null;
   return (
+    <CardSet cards={partnerCards}>
     <div data-partner-section="" className="flex flex-col gap-[16px]">
       <SectionHead title={copy.section.title(ability.kind)}>
         <Para>{copy.section.lede(short, add.needsCut)} {copy.section.rule(ability)}</Para>
@@ -226,5 +231,6 @@ export function AddPartnerSection({
         </section>
       ) : null}
     </div>
+    </CardSet>
   );
 }

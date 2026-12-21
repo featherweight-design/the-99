@@ -1,9 +1,11 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { normalizeName } from "../../lib/synopsis/facts";
+import { markedCards } from "../../lib/synopsis/stages-view";
 import type { CheckedSynopsis } from "../../lib/synopsis/types";
+import { CardSet } from "../cards/card-detail-context";
 import { CardDetailFlowTrigger } from "../cards/card-detail-flow-trigger";
 import { usePreviewRow } from "./hover-preview";
 import type { FindingArt } from "./receipt-modal";
@@ -39,6 +41,18 @@ export function SynopsisText({
   }
   if (last < text.length) parts.push(text.slice(last));
   return <>{parts}</>;
+}
+
+/** The cards a stretch of the Overview names, as one set to page through: `first`, then every mark of `lines` in reading order. */
+export function MarkedCardSet({ lines, first = [], cards, art, children }: {
+  lines: readonly (string | null | undefined)[];
+  first?: readonly { oracleId: string; name?: string }[];
+  cards: CheckedSynopsis["cards"];
+  art: FindingArt;
+  children: ReactNode;
+}) {
+  const named = [...first, ...lines.flatMap((line) => (line ? markedCards(line, cards) : []))];
+  return <CardSet cards={named.map((c) => ({ oracleId: c.oracleId, name: art.get(c.oracleId)?.name ?? c.name, imageUri: art.get(c.oracleId)?.imageUri ?? null }))}>{children}</CardSet>;
 }
 
 export function CardName({ oracleId, name, imageUri }: { oracleId: string; name: string; imageUri: string | null }) {

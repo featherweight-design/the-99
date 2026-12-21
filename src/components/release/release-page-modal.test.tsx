@@ -26,9 +26,9 @@ const view: ReleaseView = {
 };
 
 describe("ReleasePage's card modal", () => {
-  it("wraps itself in the card modal, so pressing a cell opens its card", () => {
+  it("wraps itself in the card modal, so pressing a cell opens its card on its box's cards", () => {
     const { container } = render(<ReleasePage view={view} />);
     fireEvent.click(container.querySelector("[data-release-cell] button")!);
-    expect(open).toHaveBeenCalledWith("o-9");
+    expect(open).toHaveBeenCalledWith("o-9", [{ oracleId: "o-9", name: "Nine", imageUri: "9.jpg" }]);
   });
 });

@@ -149,7 +149,7 @@ export function SuggestedChangesPickLine({
         >
           {isAdd ? "+" : "−"}
         </span>
-        <Thumb item={item} />
+        <Thumb item={item} siblings={siblings} />
         {isAdd ? <OwnershipDot owned={item.owned} size={8} /> : null}
         <span className="flex min-w-0 flex-wrap items-center gap-[8px]">
           {/* Only a cut that is made strikes its name (Wait `.ln2.apd .nm.c`); a pending cut reads plain. */}

@@ -45,7 +45,7 @@ import { chassisCopy } from "../../../lib/copy/filter-chassis";
 import type { FriendSpare, SpareFriend } from "../../../lib/social/spares";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { HoverPreviewProvider } from "../hover-preview";
-import { CardDetailProvider } from "../../cards/card-detail-provider";
+import { CardDetailProvider, CardSet } from "../../cards/card-detail-provider";
 import { TOUCH_HIT } from "../../ui/touch-hit";
 import { RIDES_HEADER, UNDER_HEADER } from "../../ui/under-header";
 import { PageMark } from "../../ui/empty-marks";
@@ -104,6 +104,7 @@ function ByCardList({
   const spares = usePageSpares();
   return (
     <NameFitProvider>
+      <CardSet cards={drawn.lines.filter((l) => !drawn.held.has(l.oracleId))}>
       <ul className="m-0 list-none p-0">
         {drawn.lines.map((line) => {
           const added = drawn.held.get(line.oracleId);
@@ -121,6 +122,7 @@ function ByCardList({
             );
         })}
       </ul>
+      </CardSet>
     </NameFitProvider>
   );
 }

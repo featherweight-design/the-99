@@ -10,9 +10,10 @@ import type { SynopsisRow } from "../../lib/synopsis/generate";
 import type { CheckedSynopsis, SectionId, SectionVerdict } from "../../lib/synopsis/types";
 import { ModalChrome, type FindingArt } from "./receipt-modal";
 import { RefusedSlot } from "./synopsis-controls";
-import { CardName, SynopsisText } from "./synopsis-text";
+import { CardSet } from "../cards/card-detail-context";
+import { CardName, MarkedCardSet, SynopsisText } from "./synopsis-text";
 import { GamePlan, KeyCardGrid, LandLine, OverviewWithCommander, TipCards, WeaknessLine } from "./synopsis-stages";
-import { bySeverity, usesStagesShape } from "../../lib/synopsis/stages-view";
+import { bySeverity, markedCards, usesStagesShape } from "../../lib/synopsis/stages-view";
 import { formatDeckDate } from "../../lib/decks/format";
 import { analyzedWhen } from "./verdict-block";
 import { CreditsText } from "../ui/credits-text";
@@ -256,8 +257,10 @@ export function SynopsisSections({
     />
   );
   const text = (t: string) => <SynopsisText text={t} cards={content.cards} art={art} />;
+  // Each group of lines pages its own cards; the stages shape's pieces hold their own sets inside.
+  const set = (lines: readonly (string | null | undefined)[], node: ReactNode) => <MarkedCardSet lines={lines} cards={content.cards} art={art}>{node}</MarkedCardSet>;
   const basedOn = (kind: EvidenceKind, index: number, line: string, except?: string) => (
-    <BasedOn ids={basedOnIds(content, kind, index, line, except)} names={evidenceNames} art={art} />
+    <BasedOn ids={basedOnIds(content, kind, index, line, except)} beside={[...Object.values(content.cards).filter((c) => c.oracleId === except), ...markedCards(line, content.cards)]} names={evidenceNames} art={art} />
   );
   const body = "text-[13px] leading-[1.6] md:text-[13.5px] text-[var(--fg-body)]";
   // Contract 13 and later, holding what the shape needs (three stages, two tips): the stages shape.
@@ -265,7 +268,7 @@ export function SynopsisSections({
   const stages = usesStagesShape(contractVersion, content);
   const landKeep = stages ? content.landKeep : undefined;
   const flatBasedOn = (kind: "landKeep" | "alternate", line: string) => (
-    <BasedOn ids={flatBasedOnIds(content, kind, line)} names={evidenceNames} art={art} />
+    <BasedOn ids={flatBasedOnIds(content, kind, line)} beside={markedCards(line, content.cards)} names={evidenceNames} art={art} />
   );
 
   return (
@@ -274,7 +277,7 @@ export function SynopsisSections({
         {content.overview && stages
           ? <OverviewWithCommander content={content} art={art} text={text} commanderId={commanderId} />
           : content.overview
-          ? <p className="text-[13.5px] leading-[1.65] md:text-[14.5px] md:leading-[1.7] text-[var(--fg-body)] [text-wrap:pretty]">{text(content.overview)}</p>
+          ? set([content.overview], <p className="text-[13.5px] leading-[1.65] md:text-[14.5px] md:leading-[1.7] text-[var(--fg-body)] [text-wrap:pretty]">{text(content.overview)}</p>)
           : refused(verdict("overview"))}
       </Section>
 
@@ -282,7 +285,7 @@ export function SynopsisSections({
         {content.primer ? (
           <div className="flex flex-col gap-[18px]">
             <Sub title={stages ? synopsisCopy.modal.plan.title : synopsisCopy.modal.primer.strategy}>
-              {stages ? <GamePlan content={content} art={art} text={text} basedOn={(i, line) => basedOn("strategy", i, line)} alternateBasedOn={content.alternate ? flatBasedOn("alternate", content.alternate) : null} /> : (
+              {stages ? <GamePlan content={content} art={art} text={text} basedOn={(i, line) => basedOn("strategy", i, line)} alternateBasedOn={content.alternate ? flatBasedOn("alternate", content.alternate) : null} /> : set(content.primer.strategy,
               <ol className="flex list-none flex-col gap-[8px] p-0 m-0">
                 {content.primer.strategy.map((step, i) => (
                   <li key={i} className="grid grid-cols-[22px_minmax(0,1fr)] items-baseline">
@@ -294,6 +297,7 @@ export function SynopsisSections({
               )}
             </Sub>
             <Sub title={synopsisCopy.modal.primer.mulligan}>
+              <MarkedCardSet lines={[landKeep, ...content.primer.mulligan.keep, ...content.primer.mulligan.sendBack]} cards={content.cards} art={art}>
               {landKeep ? <LandLine line={landKeep} text={text} basedOn={flatBasedOn("landKeep", landKeep)} /> : null}
               <div className="grid grid-cols-1 gap-[8px] md:grid-cols-2 md:gap-[12px]">
                 <Hand
@@ -315,9 +319,10 @@ export function SynopsisSections({
                   basedOn={(i, line) => basedOn("sendBack", i, line)}
                 />
               </div>
+              </MarkedCardSet>
             </Sub>
             <Sub title={synopsisCopy.modal.primer.tips}>
-              {stages ? <TipCards content={content} art={art} text={text} basedOn={(i, line) => basedOn("tips", i, line)} /> : (
+              {stages ? <TipCards content={content} art={art} text={text} basedOn={(i, line) => basedOn("tips", i, line)} /> : set(content.primer.tips.map((tip) => tip.text),
               <div className="flex flex-col gap-[10px]">
                 {content.primer.tips.map((tip, i) => (
                   <div key={i} className={`border-l border-[var(--border-strong)] pl-[12px] ${body}`}>
@@ -336,6 +341,7 @@ export function SynopsisSections({
         {content.keyCards && stages ? (
           <KeyCardGrid content={content} art={art} text={text} basedOn={(i, line, except) => basedOn("keyCards", i, line, except)} />
         ) : content.keyCards ? (
+          <MarkedCardSet lines={content.keyCards.map((k) => k.job)} first={content.keyCards.flatMap((k) => content.cards[normalizeName(k.card)] ?? [])} cards={content.cards} art={art}>
           <div className="overflow-hidden rounded-[10px] border border-[var(--border)]">
             {content.keyCards.map((k, i) => {
               // The key card's own name is resolved by the contract like any mark, under the same key.
@@ -355,17 +361,18 @@ export function SynopsisSections({
               );
             })}
           </div>
+          </MarkedCardSet>
         ) : refused(verdict("keyCards"))}
       </Section>
 
       <Section id="weaknesses">
-        {content.weaknesses && stages ? (
+        {content.weaknesses && stages ? set(bySeverity(content.weaknesses),
           <div className="flex flex-col gap-[10px]">
             {bySeverity(content.weaknesses).map((w, i) => (
               <WeaknessLine key={i} line={w} text={text} />
             ))}
           </div>
-        ) : content.weaknesses ? (
+        ) : content.weaknesses ? set(content.weaknesses,
           <div className="flex flex-col gap-[10px]">
             {content.weaknesses.map((w, i) => (
               <p key={i} className={`m-0 grid grid-cols-[14px_minmax(0,1fr)] items-baseline ${body}`}>
@@ -454,15 +461,17 @@ function Hand({
  * the shared preview. It says what the claim is ABOUT and nothing of whether it is true (plan 3.4),
  * so there is no verified mark. A card with no name read draws nothing; a claim with none, no line.
  */
-function BasedOn({ ids, names, art }: { ids: string[]; names: Record<string, string>; art: FindingArt }) {
+function BasedOn({ ids, beside, names, art }: { ids: string[]; /** The cards the claim itself names: a press here pages them too. */ beside: readonly { oracleId: string; name: string }[]; names: Record<string, string>; art: FindingArt }) {
   const shown = ids.filter((id) => names[id]);
   if (shown.length === 0) return null;
   return (
     <span data-testid="synopsis-based-on" className="mt-[3px] flex flex-wrap items-baseline gap-x-[10px] gap-y-[2px] text-[12px] leading-[1.5]">
       <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[var(--fg-faint)]">{synopsisCopy.modal.basedOn}</span>
-      {shown.map((id) => (
-        <CardName key={id} oracleId={id} name={names[id]} imageUri={art.get(id)?.imageUri ?? null} />
-      ))}
+      <CardSet cards={[...beside, ...shown.map((id) => ({ oracleId: id, name: names[id] }))].map((c) => ({ ...c, imageUri: art.get(c.oracleId)?.imageUri ?? null }))}>
+        {shown.map((id) => (
+          <CardName key={id} oracleId={id} name={names[id]} imageUri={art.get(id)?.imageUri ?? null} />
+        ))}
+      </CardSet>
     </span>
   );
 }

@@ -13,7 +13,7 @@ import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { HydratedImg } from "../ui/hydrated-art";
 import { held as heldMark, waiting } from "../ui/pending-mark";
-import { CardDetailActionsContext, CardDetailTrigger } from "../cards/card-detail-context";
+import { CardDetailActionsContext, CardDetailTrigger, CardSet } from "../cards/card-detail-context";
 import { CopyLines } from "../copy-lines";
 import { PersonText, personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { formatCents } from "../../lib/decks/price";
@@ -470,6 +470,8 @@ export function TradeBox(props: TradeBoxProps) {
   const received = state === "theirs" || state === "theirCounter";
   const wash = state === "traded" ? "bg-[color:color-mix(in_oklab,var(--success)_6%,var(--surface-inset))]" : "";
   return (
+    // Both sides as one set, theirs first: a card opened from either pages through the whole trade, the +N tile's cards too.
+    <CardSet cards={[...fromThem, ...fromYou]}>
     <DeckBox className={`!mt-0 md:!mt-0 ${wash}`} data-testid="trade-box" data-trade-state={state}>
       <DeckBoxBand title={<PersonText text={band(state, props.status, friend)} />}
         aside={aside ? <span className="min-w-0 truncate font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">{aside}</span> : undefined} />
@@ -498,5 +500,6 @@ export function TradeBox(props: TradeBoxProps) {
       ) : null}
       {foot ? <DeckBoxFoot className={received ? "!py-[10px]" : ""}>{foot}</DeckBoxFoot> : null}
     </DeckBox>
+    </CardSet>
   );
 }

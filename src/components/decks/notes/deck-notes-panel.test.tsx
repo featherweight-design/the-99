@@ -24,7 +24,10 @@ vi.mock("../../../lib/ui/reveal", async (importOriginal) => ({
   reveal: vi.fn(),
   appScrolling: vi.fn(() => false),
 }));
-vi.mock("../../cards/card-detail-provider", () => ({ useCardDetail: () => ({ open: stub.open }) }));
+vi.mock("../../cards/card-detail-provider", () => ({
+  useCardDetail: () => ({ open: stub.open }),
+  CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
+}));
 
 const { DeckNotesPanel } = await import("./deck-notes-panel");
 const { reveal, appScrolling } = await import("../../../lib/ui/reveal");

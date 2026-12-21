@@ -18,7 +18,7 @@ import { useZone } from "../zone-context";
 import { formatShortDeckDate } from "../../lib/decks/format";
 import type { HistoryCursor, HistoryDirection, HistoryEntry } from "../../lib/social/request-history";
 import { daysLeft } from "../../lib/social/spare-request-rules";
-import { CardDetailTrigger } from "../cards/card-detail-context";
+import { CardDetailTrigger, CardSet } from "../cards/card-detail-context";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { FadingImg } from "../ui/hydrated-art";
 import { waiting } from "../ui/pending-mark";
@@ -91,7 +91,7 @@ function Rows({ entries, tab, nowMs }: { entries: readonly HistoryEntry[]; tab: 
     groups.at(-1)!.rows.push(e);
   }
   return (
-    <>
+    <CardSet cards={entries.map((e) => ({ oracleId: e.oracleId, name: e.card.name, imageUri: e.card.imageUri }))}>
       {groups.map((g, gi) => (
         <section key={g.label} className={`${PANEL} ${gi === 0 ? "mt-[18px]!" : "mt-[16px]!"}`}>
           <h2 className={BAND}>
@@ -126,7 +126,7 @@ function Rows({ entries, tab, nowMs }: { entries: readonly HistoryEntry[]; tab: 
           </ul>
         </section>
       ))}
-    </>
+    </CardSet>
   );
 }
 

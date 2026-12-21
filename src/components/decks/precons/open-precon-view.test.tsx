@@ -19,6 +19,7 @@ vi.mock("../../cards/card-detail-provider", () => ({
   ),
 }));
 vi.mock("../../cards/card-detail-context", () => ({
+  CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
   CardDetailProvider: ({ children, deckPrintingPicks, viewPrintings }: { children: React.ReactNode; deckPrintingPicks?: unknown; viewPrintings?: unknown }) => {
     providerProps.picks = deckPrintingPicks;
     providerProps.views = viewPrintings;

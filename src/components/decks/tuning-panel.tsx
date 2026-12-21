@@ -71,6 +71,7 @@ import { BUY_HREF } from "../ui/get-more-link";
 import { PendingReporter } from "../shell/pending-reporter";
 import { freeCount, runFunding } from "../../lib/model/allowance-rule";
 import { creditAgain, creditFirst, creditShortStanding, creditSpent, creditTwo } from "../../lib/model/credit-line";
+import { CardSet } from "../cards/card-detail-context";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { held, waiting } from "../ui/pending-mark";
 
@@ -1372,6 +1373,10 @@ export function TuningPanel({
         {v2 ? <AnalysisBanner variant="note" sentence={v2Copy.pastRun} /> : null}
         {pairs.length > 0 ? (
           // A v10 set once Suggested changes v2 is on is read-only (spec §10): a pair's answers are gone, its cards still open.
+          <CardSet cards={pairs.filter((p) => p.applies && p.verdict === "pending").flatMap((p) => [
+            { oracleId: p.cutOracleId, name: p.cutName, imageUri: p.cutImageUri },
+            { oracleId: p.addOracleId, name: p.addName, imageUri: p.addImageUri },
+          ])}>
           <ul className={`mt-[14px] flex flex-col ${answered ? "gap-[6px]" : "gap-[12px] md:gap-[8px]"}`}>
             <ArrivalOrder>{pairs.map((item) => (
               <li key={item.id}>
@@ -1386,6 +1391,7 @@ export function TuningPanel({
               </li>
             ))}</ArrivalOrder>
           </ul>
+          </CardSet>
         ) : null}
         {lists ? (
           <SuggestionLists

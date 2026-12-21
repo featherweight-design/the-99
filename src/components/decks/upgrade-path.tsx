@@ -19,7 +19,7 @@ import type { CardRef } from "../../lib/bracket/types";
 import { BRACKET_NAMES, bracketPhrase, deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { upgradePathCopy } from "../../lib/copy/upgrade-path";
-import { CardDetailTrigger } from "../cards/card-detail-context";
+import { CardDetailTrigger, CardSet } from "../cards/card-detail-context";
 import { CardFactMark } from "../cards/card-fact-mark";
 import { ComboMark } from "../cards/combo-mark";
 import { FactTooltip } from "../cards/fact-tooltip";
@@ -82,6 +82,7 @@ export function UpgradePathSheet({
       : upgradePathCopy.heading(target, thingsToGo(path));
   return (
     <PathArt.Provider value={art}>
+    <CardSet cards={(path.blocked ? path.items.filter((i) => i === shortCount(path)) : path.items).flatMap((item) => (item.rule === "twoCardCombos" ? item.combos.flatMap((c) => c.candidates) : lockedLast(item.candidates, locked))).map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: art.get(c.oracleId)?.imageUri ?? null }))}>
     <ModalChrome
       mark={<BracketMark bracket={target} px={22} />}
       title={title}
@@ -115,6 +116,7 @@ export function UpgradePathSheet({
         )}
       </div>
     </ModalChrome>
+    </CardSet>
     </PathArt.Provider>
   );
 }
@@ -431,6 +433,14 @@ function Satisfied({ target, verdict }: { target: Target; verdict: BracketVerdic
  * "impossible". What can come out is still listed, and the commander is shown on a dashed edge
  * as the card that cannot.
  */
+/** The count rule that blocks: its candidates fall short of what must come out. A blocked path draws this item's cards alone. */
+function shortCount(path: UpgradePath) {
+  return path.items.find(
+    (i): i is Extract<UpgradeItem, { removeCount: number }> =>
+      i.rule !== "twoCardCombos" && i.candidates.length < i.removeCount,
+  );
+}
+
 function Blocked({
   path,
   profile,
@@ -443,10 +453,7 @@ function Blocked({
   const target = path.target;
   const commanders = new Set(profile.commanderOracleIds);
   // The item that blocks: a count whose candidates fall short, or a combo no removal breaks.
-  const count = path.items.find(
-    (i): i is Extract<UpgradeItem, { removeCount: number }> =>
-      i.rule !== "twoCardCombos" && i.candidates.length < i.removeCount,
-  );
+  const count = shortCount(path);
   const combo = path.items.find(
     (i): i is Extract<UpgradeItem, { rule: "twoCardCombos" }> =>
       i.rule === "twoCardCombos" && i.combos.some((c) => c.candidates.length === 0),

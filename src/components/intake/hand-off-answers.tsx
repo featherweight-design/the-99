@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
-import { CardDetailProvider, CardDetailTrigger } from "../cards/card-detail-provider";
+import { CardDetailProvider, CardDetailTrigger, CardSet } from "../cards/card-detail-provider";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { CopyLines } from "../copy-lines";
 import { CardValue } from "./read-as-bar";
@@ -346,5 +346,5 @@ function WithCards({ text, cards }: { text: string; cards: readonly CardChip[] }
     );
     rest = rest.slice(at + hit.name.length + tail.length);
   }
-  return <>{parts}</>;
+  return <CardSet cards={cards}>{parts}</CardSet>;
 }

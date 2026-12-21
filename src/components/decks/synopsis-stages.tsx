@@ -10,7 +10,7 @@ import { CardDetailTrigger } from "../cards/card-detail-context";
 import { NavIcon } from "../shell/nav-icons";
 import { usePreviewRow } from "./hover-preview";
 import type { FindingArt } from "./receipt-modal";
-import { CardName } from "./synopsis-text";
+import { CardName, MarkedCardSet } from "./synopsis-text";
 
 /**
  * The Overview modal's stages shape (lane e7, PR 3; `design_handoff_the99_overview_stages`, option
@@ -25,7 +25,7 @@ import { CardName } from "./synopsis-text";
 const IMG = "block flex-none rounded-[4.5%/3.2%] object-cover shadow-[0_3px_10px_rgba(0,0,0,0.5)]";
 
 /**
- * A full card image that opens the card. Draws nothing without art, or when the art fails to load;
+ * A full card image that opens the card, on the `CardSet` around it. Draws nothing without art, or when the art fails to load;
  * `onFail` tells the caller, whose layout then drops the image column (`useArtFailures`).
  *
  * `className` sizes the image; `triggerClassName` and `triggerStyle` place the BUTTON, so a caller
@@ -87,12 +87,14 @@ export function OverviewWithCommander({ content, art, text, commanderId }: Draw 
   const { has, onFail } = useArtFailures(art);
   const show = !!commanderId && has(commanderId);
   return (
+    <MarkedCardSet lines={[content.overview]} first={show ? [{ oracleId: commanderId, name }] : []} cards={content.cards} art={art}>
     <div className={show ? "grid grid-cols-[72px_minmax(0,1fr)] items-start gap-[14px] md:grid-cols-[96px_minmax(0,1fr)] md:gap-[18px]" : ""} data-testid="synopsis-overview-head">
       {show ? (
         <CardImage oracleId={commanderId} name={name} art={art} onFail={onFail} className="mt-[4px] h-[100px] w-[72px] -rotate-3 md:h-[134px] md:w-[96px]" />
       ) : null}
       <p className="text-[13.5px] leading-[1.65] md:text-[14.5px] md:leading-[1.7] text-[var(--fg-body)] [text-wrap:pretty] [overflow-wrap:anywhere]">{text(content.overview ?? "")}</p>
     </div>
+    </MarkedCardSet>
   );
 }
 
@@ -108,6 +110,7 @@ export function GamePlan({
   const backupLead = backup ? markedCards(backup, content.cards, 1)[0] : undefined;
   const backupImage = !!backupLead && has(backupLead.oracleId);
   return (
+    <MarkedCardSet lines={[...stages, backup, alternate]} cards={content.cards} art={art}>
     <div className="flex flex-col gap-[9px]">
       <div data-testid="synopsis-plan" className="relative flex flex-col gap-[12px] md:grid md:grid-cols-3 md:gap-[16px]">
         {/* The line the diamonds sit on: a vertical rail on a phone. From md each stage draws its own segment after its label, to the next diamond. */}
@@ -159,6 +162,7 @@ export function GamePlan({
         </div>
       ) : null}
     </div>
+    </MarkedCardSet>
   );
 }
 
@@ -190,6 +194,7 @@ export function TipCards({
   const tips = content.primer?.tips ?? [];
   const { has, onFail } = useArtFailures(art);
   return (
+    <MarkedCardSet lines={tips.map((tip) => tip.text)} cards={content.cards} art={art}>
     <div className="grid grid-cols-1 gap-[12px] md:grid-cols-2">
       {tips.map((tip, i) => {
         const fan = markedCards(tip.text, content.cards).filter((c) => has(c.oracleId)).slice(0, 2);
@@ -217,6 +222,7 @@ export function TipCards({
         );
       })}
     </div>
+    </MarkedCardSet>
   );
 }
 
@@ -225,7 +231,9 @@ export function KeyCardGrid({
   content, art, text, basedOn,
 }: Draw & { basedOn: (index: number, line: string, except?: string) => React.ReactNode }) {
   const { has, onFail } = useArtFailures(art);
+  const keys = (content.keyCards ?? []).flatMap((k) => content.cards[normalizeName(k.card)] ?? []);
   return (
+    <MarkedCardSet lines={(content.keyCards ?? []).map((k) => k.job)} first={keys} cards={content.cards} art={art}>
     <div className="grid grid-cols-3 gap-x-[10px] gap-y-[12px] md:gap-[14px]">
       {(content.keyCards ?? []).map((k, i) => {
         // The key card's own name is resolved by the contract like any mark, under the same key.
@@ -246,6 +254,7 @@ export function KeyCardGrid({
         );
       })}
     </div>
+    </MarkedCardSet>
   );
 }
 

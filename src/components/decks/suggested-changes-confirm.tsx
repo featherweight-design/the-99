@@ -133,15 +133,15 @@ function Side({ label, sign, lines, held }: { label: string; sign: "+" | "−"; 
       <h3 className="m-0 mb-[6px] font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--fg-faint)" }}>{label}</h3>
       <ul className="m-0 flex list-none flex-col p-0">
         {lines.map((l) => held && heldInOtherDecks(l, held.ownedFromOtherDecks) ? (
-          <HeldRow key={l.id} line={l} held={held} />
+          <HeldRow key={l.id} line={l} held={held} siblings={lines} />
         ) : (
           <li key={l.id} className="flex min-h-[30px] items-center gap-[8px]">
             <span aria-hidden className="w-[10px] flex-none font-mono text-[13px] font-semibold" style={{ color: sign === "+" ? "var(--accent-text)" : "var(--fg-faint)" }}>
               {sign}
             </span>
-            <Thumb item={l} small />
+            <Thumb item={l} small siblings={lines} />
             {/* The thumbnail is pointer-only (`Thumb`): the name is the keyboard's way to the card, as on the line. */}
-            <span className="min-w-0 truncate"><Name item={l} strike={false} /></span>
+            <span className="min-w-0 truncate"><Name item={l} strike={false} siblings={lines} /></span>
           </li>
         ))}
       </ul>
@@ -161,7 +161,7 @@ const UNSTAGE_BUTTON =
  * decks`) with Review changes' Pull, which stages the choice; staged, the line reads `pulls from {deck}` in the accent
  * and Undo takes the choice back. A commander or locked copy draws the Pull's own guard and no control.
  */
-function HeldRow({ line: l, held }: { line: LineItem; held: HeldProps }) {
+function HeldRow({ line: l, held, siblings }: { line: LineItem; held: HeldProps; siblings: readonly LineItem[] }) {
   const { claim, claims, choosable } = pullOffer(l);
   const chosen = held.staged.get(l.id) ?? null;
   // The pressed control unmounts as the row redraws (Pull it becomes Undo, and back), so focus follows the row to its
@@ -190,10 +190,10 @@ function HeldRow({ line: l, held }: { line: LineItem; held: HeldProps }) {
   return (
     <li data-sc-held={l.id} className="flex min-h-[52px] items-center gap-[8px] py-[6px] md:min-h-[44px] md:py-[5px]">
       <span aria-hidden className="w-[10px] flex-none font-mono text-[13px] font-semibold" style={{ color: "var(--accent-text)" }}>+</span>
-      <Thumb item={l} small />
+      <Thumb item={l} small siblings={siblings} />
       <span className="flex min-w-0 flex-1 flex-col gap-[2px] py-[3px]">
         {guard ? <span id={guardId} data-sc-held-guard="" className="sr-only">{guard}</span> : null}
-        <span className="min-w-0 truncate"><Name item={l} strike={false} describedBy={guard ? guardId : undefined} /></span>
+        <span className="min-w-0 truncate"><Name item={l} strike={false} describedBy={guard ? guardId : undefined} siblings={siblings} /></span>
         {sub ? (
           <span data-sc-held-sub={chosen ? "staged" : "held"} className="self-start font-mono text-[10.5px]" style={{ color: chosen ? "var(--accent-text)" : "var(--fg-muted)" }}>
             {sub}

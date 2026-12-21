@@ -18,6 +18,7 @@ import { figures, narrowOptions, orderLine, type Labels } from "../../lib/intake
 import type { ReadPhase } from "../../lib/intake/read-phase";
 import type { ResultRow, ResultsPage } from "../../lib/intake/rows";
 import { TOO_NARROW_BELOW } from "../../lib/intake/vocabulary";
+import { CardSet } from "../cards/card-detail-context";
 import { ChooseRowView, reasonDrawable, type RowDoorProps, type Trial } from "./choose-row-view";
 import { NarrowNote } from "./narrow-note";
 import { HoverPreviewProvider } from "../decks/hover-preview";
@@ -165,6 +166,7 @@ export function ChooseResultsView({
       {narrow && <NarrowNote count={rows.length} options={options} changeHref={changeHref} />}
 
       {/* One reading order across the best fits and the rest (`ArrivalOrder`). */}
+      <CardSet cards={rows}>
       <ArrivalOrder>
       {/* A past run whose picks all went: the group heads the results, before any free row. */}
       {gone && !picked ? gone : null}
@@ -190,6 +192,7 @@ export function ChooseResultsView({
         {gone && picked && restAt === -1 ? <li key="gone-picks" className="list-none">{gone}</li> : null}
       </ol>
       </ArrivalOrder>
+      </CardSet>
 
       {hasMore && (
         <div className="flex flex-wrap items-center justify-center gap-[14px]">

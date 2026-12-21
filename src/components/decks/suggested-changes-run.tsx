@@ -33,6 +33,7 @@ import { MutationError } from "../ui/mutation-error";
 import { SuggestedChangesConfirm } from "./suggested-changes-confirm";
 import { DriftLine, leadSentence, LINK, NOTICE_BOX, noticeStyle } from "./suggested-changes-intake";
 import { CardName } from "./synopsis-text";
+import { CardSet } from "../cards/card-detail-context";
 import { SuggestedChangesPickLine } from "./suggested-changes-pick-line";
 import { useDeckMaybe } from "./deck-maybe-handle";
 import { historyDay } from "./tuning-history-day";
@@ -441,7 +442,7 @@ export function SuggestedChangesRun({
             </span>
           )}
         </div>
-        {whyHeld ? <WhySideLine side={side} parts={null} art={whyArt} /> : why?.[side] ? <WhySideLine side={side} parts={why[side]} art={whyArt} /> : null}
+        {whyHeld ? <WhySideLine side={side} parts={null} art={whyArt} list={drawn} /> : why?.[side] ? <WhySideLine side={side} parts={why[side]} art={whyArt} list={drawn} /> : null}
         {!started ? null : groups ? (
           groups.map((g, gi) => (
             <div key={g.key} data-sc-group={g.key} className={`flex flex-col gap-[8px] ${gi > 0 ? "mt-[4px]" : ""}`}>
@@ -929,10 +930,12 @@ function WhyBox({ lead }: { lead: string | null }) {
 
 /** A list's own line under its count (Why-These `.sline`): the side's glyph, then its line with up to two card links, or
  *  the held line while the run streams (`parts` null). */
-function WhySideLine({ side, parts, art }: {
+function WhySideLine({ side, parts, art, list }: {
   side: "add" | "cut";
   parts: readonly V2WhyPart[] | null;
   art: ReadonlyMap<string, string | null>;
+  /** The list the line sits over, in the order drawn: a link pages it, as the rows do. */
+  list: readonly LineItem[];
 }) {
   return (
     <p
@@ -949,10 +952,10 @@ function WhySideLine({ side, parts, art }: {
         {side === "add" ? "+" : "−"}
       </span>
       <span>
-        {parts === null ? sc.whyBox.heldSide : parts.map((part, i) => ("card" in part ? (
+        {parts === null ? sc.whyBox.heldSide : <CardSet cards={list.map((l) => ({ oracleId: l.cardOracleId, name: l.cardName, imageUri: l.cardImageUri }))}>{parts.map((part, i) => ("card" in part ? (
           // The link is 13px against the line's 12.5 (Why-These `.cn`).
           <span key={i} className="text-[13px]"><CardName oracleId={part.oracleId} name={part.card} imageUri={art.get(part.oracleId) ?? null} /></span>
-        ) : <Fragment key={i}>{part.text}</Fragment>))}
+        ) : <Fragment key={i}>{part.text}</Fragment>))}</CardSet>}
       </span>
     </p>
   );
