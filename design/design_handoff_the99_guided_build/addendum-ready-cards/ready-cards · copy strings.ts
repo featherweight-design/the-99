@@ -10,7 +10,9 @@ export const readyCards = {
   hint: "Open a role to see its cards.",
   again: (row: string) => `Come back to this any time: “${row}” in the deck’s ⋯ menu.`,
   winHint: "How this deck ends a game.",
-  winRest: (names: readonly string[]) => `Also: ${names.join(" · ")}`,
+  winAlso: "Also:",
+  /** With win conditions drawn above. */
+  labelOther: (n: number) => `What’s in the other ${n}`,
   sheetClose: (role: string) => `Close ${role}`,
   winConsMore: (n: number) => `${n} more`,
 };
