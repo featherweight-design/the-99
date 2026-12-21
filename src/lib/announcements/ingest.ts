@@ -22,7 +22,7 @@ import { htmlToText } from "./html";
 import { parseDecklists, promisedDeckCount, type ParsedDeck } from "./decklists";
 import { buildNameIndex, matchCardName } from "./match-names";
 import { secondLineRole, type CommanderFacts } from "./pairing";
-import { parseOnSale } from "./on-sale";
+import { parseOnSale, withUsualTime } from "./on-sale";
 import { parsePost, type AnnouncementPost } from "./post";
 import { announcementPostsOf, parseSitemap, SITEMAP_URL, type SitemapEntry } from "./sitemap";
 import { storyDue, type StoryPostRecord } from "./story";
@@ -75,6 +75,8 @@ export type AnnouncementRecord = {
   onSaleAt: string | null;
   onSaleZone: string | null;
   preQueueAt: string | null;
+  /** The hours are Secret Lair's usual ones (`USUAL_SALE`), not the post's own: a re-read keeps a stored hour of the same day over them. */
+  onSaleAssumed: boolean;
   /** The run that first saved it started then (never the insert's own clock), so the first run's start is the baseline cutoff. Kept on a re-read. */
   firstSeenAt: string;
 };
@@ -324,7 +326,7 @@ export function announcementRecord(
   at: { now: Date; firstRunAt: string; startedAt: string },
 ): AnnouncementRecord {
   const promised = promisedDeckCount([post.excerpt]);
-  const sale = kind === "secret-lair" ? parseOnSale(post.bodyHtml, post.publishedDate) : null;
+  const sale = kind === "secret-lair" ? withUsualTime(parseOnSale(post.bodyHtml, post.publishedDate)) : null;
   return {
     contentfulId: post.contentfulId,
     url: entry.url,
@@ -343,6 +345,7 @@ export function announcementRecord(
     onSaleAt: sale?.at ?? null,
     onSaleZone: sale?.zone ?? null,
     preQueueAt: sale?.preQueueAt ?? null,
+    onSaleAssumed: sale?.assumed ?? false,
     firstSeenAt: at.startedAt,
   };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { collapse, messagesFor, postRank, RULES_RANK, toMessage, type PushItem } from "./message";
 import { pushCopy } from "../copy/push";
+import type { DropSale } from "../feed/drop-lines";
 
 const set = (key: string, name: string, batch = "run-1"): PushItem => ({ kind: "new-set", key, batch, name, cards: 281, href: `/collection/sets/${key}` });
 const precon = (key: string, name: string, batch = "run-1"): PushItem => ({ kind: "new-precon", key, batch, name, owned: 31, of: 100, href: `/decks/precons/${key}` });
@@ -9,7 +10,7 @@ const drop = (key: string, card: string, batch = "run-1"): PushItem => ({ kind: 
 const match = (key: string, friend: string, publicId: string, card = "Ghoulcaller Gisa", batch = "w-1"): PushItem => ({ kind: "trade-match", key, batch, friend, publicId, oracleId: `o-${key}`, card, image: `img-${key}`, askable: false });
 const ask = (key: string, friend = "Peter"): PushItem => ({ kind: "spare-request", key, batch: key, friend, card: "Lathliss, Dragon Queen", image: null });
 const answer = (key: string, friend: string, said: "yes" | "no"): PushItem => ({ kind: "spare-request", key, batch: key, friend, card: "Lathliss, Dragon Queen", image: null, answer: said });
-const post = (key: string, title: string, kind: "secret-lair" | "commander-decklists" | "wizards-news" = "secret-lair", over: Partial<{ excerpt: string | null; image: string | null }> = {}): PushItem =>
+const post = (key: string, title: string, kind: "secret-lair" | "commander-decklists" | "wizards-news" = "secret-lair", over: Partial<{ excerpt: string | null; image: string | null; drop: { date: string | null; at: string | null; preQueueAt: string | null; zone: string | null } | null }> = {}): PushItem =>
   ({ kind, key: `post:${key}`, batch: `${kind}:2026-10-29`, title, excerpt: "A drop of five.", image: "https://images.ctfassets.net/h.jpg", href: `/out/wizards/${key}`, ...over });
 const combo = (key: string, batch = "u-1"): PushItem => ({ kind: "combo", key, batch, oracleId: `o-${key}`, variantId: "1-2", a: "Thassa's Oracle", b: "Demonic Consultation", added: "Demonic Consultation", image: `img-${key}` });
 
@@ -79,6 +80,29 @@ describe("one item of each kind (the handoff's table)", () => {
     expect(toMessage([combo("c1")])).toMatchObject({
       title: pushCopy.one.combo.title, body: "Thassa's Oracle + Demonic Consultation. You added Demonic Consultation.", route: "/", openCard: "o-c1", openCombo: true, openVariant: "1-2",
     });
+  });
+});
+
+describe("a Secret Lair drop's announcement names its sale (Hugh, 2026-12-21)", () => {
+  // Doomsdrop: Wed Dec 16, 9 a.m. PT (17:00Z), pre-queue 8 a.m. PT.
+  const DOOM: DropSale = { date: "2026-12-16", at: "2026-12-16T17:00:00.000Z", preQueueAt: "2026-12-16T16:00:00.000Z", zone: "America/Los_Angeles" };
+  const doom = (over: Partial<DropSale> = {}) => post("doom", "Secret Lair Announces: Doomsdrop", "secret-lair", { drop: { ...DOOM, ...over } });
+  const DENVER = { zone: "America/Denver", now: new Date("2026-12-14T17:30:00Z") };
+  it("leads with the day and hour in the device's zone, then the summary", () => {
+    expect(toMessage([doom()], DENVER)).toMatchObject({
+      title: "Secret Lair Announces: Doomsdrop", body: "On sale Wed Dec 16 at 10 a.m. on the US store. A drop of five.", tag: "secret-lair:post:doom",
+    });
+  });
+  it("labels the store's zone for a device that never said its zone", () => {
+    expect(toMessage([doom()], { zone: null, now: DENVER.now }).body).toBe("On sale Wed Dec 16 at 9 a.m. PT on the US store. A drop of five.");
+  });
+  it("names the day alone when no hour is stored, and only the summary once the sale has begun", () => {
+    expect(toMessage([doom({ at: null, zone: null, preQueueAt: null })], DENVER).body).toBe("On sale Wed Dec 16 on the US store. A drop of five.");
+    expect(toMessage([doom()], { zone: "America/Denver", now: new Date("2026-12-16T17:00:00Z") }).body).toBe("A drop of five.");
+  });
+  it("leaves a post with no sale, and every other kind, on its summary", () => {
+    expect(toMessage([post("x", "Secret Lair x Jaws")], DENVER).body).toBe("A drop of five.");
+    expect(toMessage([post("n", "News", "wizards-news", { drop: DOOM })], DENVER).body).toBe("A drop of five.");
   });
 });
 

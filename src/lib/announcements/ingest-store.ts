@@ -12,9 +12,13 @@ import { ANNOUNCED_SET_TYPE, utcDay } from "../precons/upcoming";
 import type { AnnouncementFeedKind } from "../feed/kinds";
 import type { CollectingStore, IngestStore, KnownPost, ParseStatus, StoredDecklist, StoryStore } from "./ingest";
 
-/** A sale column a re-read leaves alone unless it brings an hour or a new day (see `save`). */
-const keepTime = (col: SQL) =>
-  sql`case when excluded.on_sale_at is null and (excluded.on_sale_date is null or excluded.on_sale_date = wizards_announcements.on_sale_date) then wizards_announcements.${col} else excluded.${col} end`;
+/**
+ * A sale column a re-read leaves alone unless it brings an hour or a new day (see `save`). Hours assumed for a day with
+ * none (`USUAL_SALE`) count as no hour against a stored hour of the same day, so the post's own hour, once read, stays.
+ */
+const keepTime = (col: SQL, assumed: boolean) => assumed
+  ? sql`case when wizards_announcements.on_sale_at is not null and excluded.on_sale_date = wizards_announcements.on_sale_date then wizards_announcements.${col} else excluded.${col} end`
+  : sql`case when excluded.on_sale_at is null and (excluded.on_sale_date is null or excluded.on_sale_date = wizards_announcements.on_sale_date) then wizards_announcements.${col} else excluded.${col} end`;
 
 export const announcementsStore: IngestStore = {
   async readKnown(): Promise<KnownPost[]> {
@@ -47,8 +51,9 @@ export const announcementsStore: IngestStore = {
   },
 
   async save(post, decklists) {
+    const { onSaleAssumed, ...row } = post;
     const values = {
-      ...post,
+      ...row,
       publishedAt: new Date(post.publishedAt),
       lastFetchedAt: new Date(post.lastFetchedAt),
       onSaleAt: post.onSaleAt ? new Date(post.onSaleAt) : null,
@@ -70,9 +75,9 @@ export const announcementsStore: IngestStore = {
             // A re-read keeps what was stored when it finds no sale date, or the same date with no hour (an edit that
             // dropped the words, a changed layout); a changed date replaces the whole sale.
             onSaleDate: sql`coalesce(excluded.on_sale_date, wizards_announcements.on_sale_date)`,
-            onSaleAt: keepTime(sql`on_sale_at`),
-            onSaleZone: keepTime(sql`on_sale_zone`),
-            preQueueAt: keepTime(sql`pre_queue_at`),
+            onSaleAt: keepTime(sql`on_sale_at`, onSaleAssumed),
+            onSaleZone: keepTime(sql`on_sale_zone`, onSaleAssumed),
+            preQueueAt: keepTime(sql`pre_queue_at`, onSaleAssumed),
           },
         })
         .returning({ id: wizardsAnnouncements.id });

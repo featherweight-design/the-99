@@ -17,6 +17,8 @@ export type OnSale = {
   zone: string | null;
   /** When the pre-queue opens, a UTC instant; null when the post has none. */
   preQueueAt: string | null;
+  /** The post names an hour that was not read (no zone, a zone label that contradicts the day's offset, only a pre-queue hour): never filled with `USUAL_SALE`. */
+  hourRejected?: true;
 };
 
 const ZONES: Record<string, string> = {
@@ -37,6 +39,10 @@ const MONTH_WORD = `${MONTHS.map((m) => m[0].toUpperCase() + m.slice(1)).join("|
 const DATE_WORDS = new RegExp(String.raw`\b(${MONTH_WORD})\b\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b`, "g");
 /** A date counts as the sale's when the words just before it speak of the sale. */
 const SALE_CONTEXT = /(arriv(?:es|ing)|launch(?:es|ing)?\b|on sale|goes live|go live|available)[^.]{0,60}$/i;
+/** A date that ends something ("available until December 31", "through", "ends"): never the sale's start. */
+const END_CONTEXT = /\b(?:until|till|through|thru|ends?|ending|ended|while)\s+(?:on\s+)?$/i;
+/** Any clock time near sale or pre-queue words, read or not: a post that states an hour is never given the usual one. */
+const ANY_SALE_CLOCK = /(?:goes live|go live|on sale|sale (?:begins|starts|opens)|launch(?:es)?|available|pre-?queue)[^.]{0,40}?\b\d{1,2}(?::\d{2})?\s*[ap]\.?\s?m\b/i;
 
 /** The UTC offset of `zone` at instant `ts`, in ms (a negative number west of Greenwich). */
 function offsetMs(ts: number, zone: string): number {
@@ -82,7 +88,8 @@ function abbreviationHolds(abbr: string, instant: string, zone: string): boolean
 /** The sale day: the first date written near sale words, in the year the post names, else the post's own year or the next. */
 function saleDate(text: string, publishedAt: string): { y: number; mo: number; d: number } | null {
   for (const m of text.matchAll(DATE_WORDS)) {
-    if (!SALE_CONTEXT.test(text.slice(Math.max(0, m.index - 80), m.index))) continue;
+    const before = text.slice(Math.max(0, m.index - 80), m.index);
+    if (!SALE_CONTEXT.test(before) || END_CONTEXT.test(before)) continue;
     const mo = MONTHS.findIndex((name) => name.startsWith(m[1].toLowerCase())) + 1;
     const d = Number(m[2]);
     if (mo < 1 || d < 1 || d > 31) continue;
@@ -105,13 +112,37 @@ export function parseOnSale(bodyHtml: string, publishedAt: string): OnSale | nul
   const date = `${String(day.y).padStart(4, "0")}-${String(day.mo).padStart(2, "0")}-${String(day.d).padStart(2, "0")}`;
   const dateOnly = { date, at: null, zone: null, preQueueAt: null };
   const sale = firstClock(text, SALE_TIME, true);
-  if (!sale) return dateOnly;
+  // An hour is written but not read (no zone, "Pacific", only the pre-queue's): no hour, and none assumed (`withUsualTime`).
+  if (!sale) return ANY_SALE_CLOCK.test(text) ? { ...dateOnly, hourRejected: true } : dateOnly;
   const c = clockOf(sale);
   const at = zonedInstant(day.y, day.mo, day.d, c.h, c.min, c.zone);
-  if (!abbreviationHolds(sale[4], at, c.zone)) return dateOnly;
+  if (!abbreviationHolds(sale[4], at, c.zone)) return { ...dateOnly, hourRejected: true };
   const queue = firstClock(text, PRE_QUEUE_TIME, false);
   const q = queue ? clockOf(queue) : null;
   const preQueueAt = q && queue && abbreviationHolds(queue[4], zonedInstant(day.y, day.mo, day.d, q.h, q.min, q.zone), q.zone)
     ? zonedInstant(day.y, day.mo, day.d, q.h, q.min, q.zone) : null;
   return { date, at, zone: c.zone, preQueueAt };
+}
+
+/**
+ * Secret Lair's usual hours, Pacific: the sale at 9 a.m., the pre-queue an hour before (every drop post that named its hours
+ * did so: Set Phasers, My Arrakis). Hugh, 2026-12-21: a post that names its day and no hour (Doomsdrop, Dec 16) is taken to
+ * keep them, so both pushes still send (the announcement naming the time, the pre-queue heads-up); a later read that finds
+ * the post's own hour replaces them (`ingest-store.ts`).
+ */
+export const USUAL_SALE = { h: 9, min: 0, queueH: 8, zone: "America/Los_Angeles" } as const;
+
+/** The sale with its hours filled in: a day with no hour takes `USUAL_SALE`, flagged `assumed`. A sale with its own hour, one whose stated hour was rejected (`hourRejected`), or none, is unchanged. */
+export function withUsualTime(sale: OnSale | null): (OnSale & { assumed: boolean }) | null {
+  if (!sale) return null;
+  // A post whose own hour was thrown out says an hour other than the usual: it gets none rather than one it contradicts.
+  if (sale.at || !sale.date || sale.hourRejected) return { ...sale, assumed: false };
+  const [y, mo, d] = sale.date.split("-").map(Number);
+  return {
+    date: sale.date,
+    at: zonedInstant(y, mo, d, USUAL_SALE.h, USUAL_SALE.min, USUAL_SALE.zone),
+    zone: USUAL_SALE.zone,
+    preQueueAt: zonedInstant(y, mo, d, USUAL_SALE.queueH, USUAL_SALE.min, USUAL_SALE.zone),
+    assumed: true,
+  };
 }
