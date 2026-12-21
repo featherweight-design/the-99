@@ -49,9 +49,10 @@ export type CombosOf = (deckIds: readonly string[], commanderIds: readonly strin
  *  `DRAFT_REASON_WORDS` and `DRAFT_POOL_MAX` (the eval's untrimmed arms). */
 export type V2Trim = { draftEffort?: "low" | "medium" | "high"; reasonWords?: number; poolMax?: number };
 export type V2Models = { draft: string; critic: string | null; trim?: V2Trim };
-/** The cost trim (eval arm v2-trim, 2026-12-21): about $0.19 a build instead of $0.28 and 38 s instead of 67 s, with
- *  per-deck checks at 25 of 27 against 26 of 27 untrimmed. */
-export const V2_TRIM: V2Trim = { draftEffort: "low", reasonWords: 12, poolMax: 180 };
+/** The cost trim (eval arms v2-trim and v2-trim250, 2026-12-21): the draft at low effort with 12-word reasons, about $0.21 a
+ *  build instead of $0.28 and 37 s instead of 67 s. The pool stays at `DRAFT_POOL_MAX`: a 180-card pool lost Baral's Wizards
+ *  (Glen Elendra Archmage, Windrider Wizard) and other staples, and the full pool brought them back (Baral 9 of 9 checks). */
+export const V2_TRIM: V2Trim = { draftEffort: "low", reasonWords: 12 };
 /** Arm B, the model arms' pick (Hugh, 2026-12-20): Opus drafts, Sonnet takes the second look, trimmed for cost. */
 export const V2_DEFAULT_MODELS: V2Models = { draft: "claude-opus-5-5", critic: "claude-sonnet-5-5", trim: V2_TRIM };
 

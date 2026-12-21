@@ -88,8 +88,8 @@ describe("beginGuidedV2", () => {
     expect(begun.ok).toBe(true);
     if (!begun.ok) return;
     expect(poolLoad.mock.calls[0][3]).toMatchObject({ pinned: new Set(["mine"]) });
-    // The shipped run is trimmed for cost (V2_TRIM): a 180-card nonland pool and 12-word reasons.
-    expect(poolLoad.mock.calls[0][3]).toMatchObject({ poolMax: 180 });
+    // The shipped run is trimmed for cost (V2_TRIM): 12-word reasons, the full pool.
+    expect((poolLoad.mock.calls[0][3] as { poolMax?: number }).poolMax).toBeUndefined();
     expect(start.mock.calls[0][2]).toMatchObject({ draft: { startDeck: [{ oracleId: "fill1", quantity: 1, auto: true }, { oracleId: "mine", quantity: 1, auto: false }] } });
     const report = await begun.run();
     expect(prompts[0].system).toContain("at most 12 words");
