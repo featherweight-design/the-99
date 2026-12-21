@@ -17,7 +17,11 @@ export type SpareBrowseLine = FriendSpareLine & {
   deckNeed: number;
   /** Those decks by name, for the spares sheet's deck line (spare sheet decks R1); empty when none, or the names' read failed. */
   deckNames: readonly string[];
+  /** The same decks with their ids, for the wanted boxes and their Open deck. */
+  decks: readonly DeckRef[];
 };
+
+export type DeckRef = { id: string; name: string };
 
 export type SpareWanted = "wishlist" | "deck";
 export const SPARE_WANTED: readonly SpareWanted[] = ["wishlist", "deck"];
@@ -43,8 +47,9 @@ export function withDeckNeed(
   lines: readonly FriendSpareLine[],
   need: Readonly<Record<string, number>>,
   names: Readonly<Record<string, readonly string[]>> = {},
+  refs: Readonly<Record<string, readonly DeckRef[]>> = {},
 ): SpareBrowseLine[] {
-  return lines.map((l) => ({ ...l, deckNeed: need[l.oracleId] ?? 0, deckNames: names[l.oracleId] ?? [] }));
+  return lines.map((l) => ({ ...l, deckNeed: need[l.oracleId] ?? 0, deckNames: names[l.oracleId] ?? [], decks: refs[l.oracleId] ?? [] }));
 }
 
 /** True when any dimension (search included) narrows the list. */
@@ -130,6 +135,29 @@ const COMPARATORS: Record<SpareSort, (a: SpareBrowseLine, b: SpareBrowseLine) =>
 
 export function sortSpares(lines: readonly SpareBrowseLine[], sort: SpareSort): SpareBrowseLine[] {
   return [...lines].sort(COMPARATORS[sort]);
+}
+
+/** A box of the wanted spares, as on the reader's own Wishlist: `Added by you` (deck null) or one deck's. */
+export type SpareBox = { key: string; deck: DeckRef | null; lines: SpareBrowseLine[] };
+
+/**
+ * The wanted spares in the Wishlist tab's boxes and order (`groupTiles`): `Added by you`, then the decks by name, each
+ * box keeping the order the lines come in. One difference: a card added by hand that a deck also needs is in that
+ * deck's box too, since a deck's box here answers what this friend has for it. Null when no line names a deck.
+ */
+export function boxSpares(lines: readonly SpareBrowseLine[]): SpareBox[] | null {
+  const decks = [...new Map(lines.flatMap((l) => l.decks).map((d) => [d.id, d])).values()].sort((a, b) => a.name.localeCompare(b.name, "en") || (a.id < b.id ? -1 : 1));
+  if (decks.length === 0) return null;
+  const hand = lines.filter((l) => l.onWishlist && (l.wish?.source !== "deck" || l.decks.length === 0));
+  return [
+    ...(hand.length > 0 ? [{ key: "hand", deck: null, lines: hand }] : []),
+    ...decks.map((deck) => ({ key: deck.id, deck, lines: lines.filter((l) => l.decks.some((d) => d.id === deck.id)) })),
+  ];
+}
+
+/** The Wishlist's Newest: last added first, then the cards not on it by name. */
+export function newestWanted(lines: readonly SpareBrowseLine[]): SpareBrowseLine[] {
+  return [...lines].sort((a, b) => (b.wish?.addedAt ?? "").localeCompare(a.wish?.addedAt ?? "") || byName(a, b));
 }
 
 /** `?q=&colors=WU&match=exactly&types=Creature,Land&wanted=wishlist,deck&sort=name`; absent is the rest state. */

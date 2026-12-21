@@ -52,6 +52,11 @@ export function wantedKind(line: { onWishlist: boolean; deckNeed: number }): "wi
   return line.onWishlist ? "wishlist" : line.deckNeed > 0 ? "deck" : null;
 }
 
+/** In a wanted box, whose title says why the card is wanted: only the other decks that need it too, else nothing. */
+export function OtherDecksChip({ others }: { others: number }) {
+  return others > 0 ? <TileChip tone="muted" testId="spare-other-decks" glyph={<DeckDot />} label={tradeCopy.chipOtherDecks(others)} /> : null;
+}
+
 /** The Wishlist chip, or the A deck chip. Null when nothing wants the card. */
 export function WantedChip({ line, size = "tile", hug = false }: { line: { onWishlist: boolean; deckNeed: number }; size?: keyof typeof CHIP_SIZE; hug?: boolean }) {
   const kind = wantedKind(line);

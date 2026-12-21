@@ -35,7 +35,7 @@ function sheet({ theirs = [], yours = [], promised = {}, asked = {}, open = { ki
   open?: TradeOpen; onClose?: () => void;
 }) {
   return render(
-    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, deckNames: [], ...l }))} yourSpares={yours} offered={{}} promised={promised} asked={asked}
+    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, deckNames: [], decks: [], ...l }))} yourSpares={yours} offered={{}} promised={promised} asked={asked}
       prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onOpen={() => {}} />,
   );
 }

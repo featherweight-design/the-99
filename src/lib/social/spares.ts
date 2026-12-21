@@ -542,6 +542,8 @@ export type FriendSpareLine = {
   spare: number;
   /** The viewer wants this card (a line on their own wishlist). */
   onWishlist: boolean;
+  /** That line on the viewer's own Wishlist: added by hand or by their decks, and when. Absent when there is none. */
+  wish?: { source: "hand" | "deck"; addedAt: string };
   /**
    * Of `spare`, the copies a Yes of the holder's already committed, to the viewer or any other friend (`committedQuery`):
    * drawn as committed and never added to a trade. `addableCopies` is what is left.
@@ -745,18 +747,18 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
     }).from(cards).where(inArray(cards.oracleId, ids)),
     wishlist
       // The viewer's own still-wanted lines, both sides (cart on your wishlist): a card a deck put there counts too.
-      ? db.execute<{ oracle_id: string }>(ownerLinesQuery(viewerId, ids)).then((r) => r.rows.map((w) => ({ oracleId: w.oracle_id })))
+      ? db.execute<{ oracle_id: string; source: "hand" | "deck"; added_at: Date | string }>(ownerLinesQuery(viewerId, ids)).then((r) => r.rows.map((w) => ({ oracleId: w.oracle_id, wish: { source: w.source, addedAt: new Date(w.added_at).toISOString() } })))
       : Promise.resolve([]),
   ]);
   const byId = new Map(info.map((c) => [c.oracleId, c]));
-  const onList = new Set(wanted.map((w) => w.oracleId));
+  const onList = new Map(wanted.map((w) => [w.oracleId, w.wish]));
   const lines = read.offered.flatMap((o) => {
     const c = byId.get(o.oracleId);
     const held = committed[o.oracleId];
     const copies = Math.min(held?.copies ?? 0, o.spare);
     return c ? [{
       oracleId: o.oracleId, name: c.name, imageUri: c.imageUri, spare: o.spare, committed: copies, committedToReader: readerShare(held, copies),
-      onWishlist: onList.has(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity, ...notLegalFlag(c),
+      onWishlist: onList.has(o.oracleId), wish: onList.get(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity, ...notLegalFlag(c),
     }] : [];
   });
   lines.sort(spareLineOrder);

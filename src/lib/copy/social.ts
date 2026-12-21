@@ -651,7 +651,7 @@ export const sparesSearchCopy = {
     deck: "A deck needs it",
     panelAria: "Filter by what you want",
   },
-  sort: { trigger: (current: string) => `Sort · ${current}`, wantedFirst: "Wanted first", name: "Name", most: "Most spares", panelAria: "Sort spares" },
+  sort: { trigger: (current: string) => `Sort · ${current}`, wantedFirst: "Wanted first", newest: "Newest", name: "Name", most: "Most spares", panelAria: "Sort spares" },
   sheet: { title: "Filter spares", colourHeading: "Color identity", typeHeading: "Type", wantedHeading: "Wanted", show: (spareCount: number) => (spareCount === 1 ? "Show 1 spare" : `Show ${spareCount} spares`), match: (shown: number, total: number) => `${shown} of ${total} match` },
   chip: { search: (query: string) => `“${query}”`, colours: (colorCount: number) => (colorCount === 1 ? "1 color" : `${colorCount} colors`), types: (typeCount: number, first: string) => (typeCount === 1 ? first : `${typeCount} types`), wanted: (wantedCount: number, first: string) => (wantedCount === 1 ? first : `${wantedCount} wanted`) },
   tile: { deck: (deckCount: number) => (deckCount === 1 ? "a deck needs it" : `${deckCount} decks need it`) },
