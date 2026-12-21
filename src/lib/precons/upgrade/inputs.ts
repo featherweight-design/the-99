@@ -6,6 +6,7 @@ import { classifyRoles } from "../../recs/roles";
 import { normalizeName } from "../../synopsis/facts";
 import type { CheckedSynopsis } from "../../synopsis/types";
 import type { DeckCardFact, OverviewPlan } from "./detect";
+import { strategiesCopy } from "../../copy/strategies";
 import { poolForPrompt, type PoolCard, type PromptCard } from "./prompt";
 import type { DeckEntry, PoolEntry } from "./validate";
 
@@ -96,7 +97,7 @@ export function overviewPlans(content: Pick<CheckedSynopsis, "primer" | "evidenc
   const lines = content.primer?.strategy ?? [];
   if (lines.length > 0) {
     out.push({
-      label: "The Overview's plan",
+      label: strategiesCopy.overview,
       blurb: lines.map(plain).join(" "),
       cardIds: [...new Set([...(content.evidence?.strategy ?? []).flat(), ...lines.flatMap((l) => named(content, l))])],
     });

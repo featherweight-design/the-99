@@ -31,6 +31,8 @@ export const strategiesCopy = {
     theft: { label: "Theft", blurb: "Take and cast other players' cards." },
     group: { label: "Group hug", blurb: "Give every player something and benefit from it." },
   },
+  /** The plan a precon's stored Overview already names, offered beside the ones above. */
+  overview: "The Overview's plan",
   /** A creature type's strategy ("Dragons"), which has no entry above. */
   tribal: (typeName: string) => `Play many ${typeName} and reward each one.`,
 };

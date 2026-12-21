@@ -55,7 +55,7 @@ export function CopyEditorProvider({ children }: { children: ReactNode }) {
   const modalUp = useModalUp();
   useEffect(() => installPageGuard(), []);
   // The door, bar and tray live in one root under <body>, marked live: a modal holds every other sibling of its host inert, and the
-  // tree the shell draws is one of them. Above every layer the app draws (the release takeover, z-90, is the highest).
+  // tree the shell draws is one of them. Above every layer a reader can press (the release takeover, z-90, is the highest).
   const chromeHost = useSyncExternalStore(subscribeNever, () => document.body, () => null);
   const { edits, sub, submit, setTrayOpen } = session;
   const waiting = edits.length;

@@ -49,8 +49,8 @@ export function Tray({ edits, rows, sub, modeOn, covered, onEdit, onRemove, onCl
     };
   }, []);
 
-  // Esc closes the tray wherever the focus is (a button that just went disabled drops it), and nothing under it: caught on
-  // the way down, so a menu or sheet on the page never sees the key. An editor opened over the tray takes its own Esc.
+  // Esc closes the tray wherever the focus is (a button that just went disabled drops it), and no menu or sheet under it: caught on
+  // the way down, before theirs. An editor opened over the tray takes its own Esc.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (covered || e.key !== "Escape") return;

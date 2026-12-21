@@ -118,7 +118,7 @@ const stop = (e: { stopPropagation: () => void; nativeEvent: Event }) => {
 export const chromeEvents = {
   onMouseDown: stop,
   onKeyDown: (e: React.KeyboardEvent) => {
-    // The notice and the tray close on Escape from their own document listeners.
+    // The notice closes on Escape from its own document listener.
     if (e.key !== "Escape") stop(e);
   },
 };

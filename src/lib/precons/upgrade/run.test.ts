@@ -1,3 +1,4 @@
+import { strategiesCopy } from "../../copy/strategies";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ENV_VIEW } from "@/test/env-view";
 import { recommendedMix } from "../../decks/mix";
@@ -64,7 +65,7 @@ const base = (opts: { alternate?: boolean } = {}): UpgradeBase => {
   return {
     fileName: "boss.json", deckName: "Boss Deck", lines: deckLines,
     options: [optionFor(deckLines, ["cmd"], true, new Map()), ...(opts.alternate ? [optionFor(deckLines, ["alt"], false, meta)] : [])],
-    overview: [{ label: "The Overview's plan", blurb: "Play the natives.", cardIds: ["n0", "n1", "n2", "n3", "n4", "n5"] }],
+    overview: [{ label: strategiesCopy.overview, blurb: "Play the natives.", cardIds: ["n0", "n1", "n2", "n3", "n4", "n5"] }],
   };
 };
 const loadFor = async (b: UpgradeBase, option: CommanderOption, _bracket?: number, _store?: string): Promise<UpgradeLoad> => {
@@ -213,7 +214,7 @@ describe("pressUpgrade", () => {
     const out = await pressUpgrade("u1", "boss.json", "cmd", 3, "overview:0", d, ENV_VIEW);
     expect(out.ok).toBe(true);
     expect(call).toHaveBeenCalledTimes(1);
-    expect(store.start).toHaveBeenCalledWith("u1", "boss.json", { key: "cmd/3/overview:0", label: "The Overview's plan", bracketTarget: 3, listFp: expect.any(String) }, expect.any(String), NOW);
+    expect(store.start).toHaveBeenCalledWith("u1", "boss.json", { key: "cmd/3/overview:0", label: strategiesCopy.overview, bracketTarget: 3, listFp: expect.any(String) }, expect.any(String), NOW);
     const { write, billed } = store.finished[0];
     expect(write).toMatchObject({ status: "done", refunded: false, calls: 1, bracketBefore: 2, bracketAfter: 3, buyTotalCents: 3600 });
     expect((write.pairs as unknown[]).length).toBe(12);

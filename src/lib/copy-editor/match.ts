@@ -74,7 +74,9 @@ export function fillValues(row: EditorRow, visible: string | undefined): Record<
   const names = [...text.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]);
   const seen = squash(visible);
   if (seen.length > MAX_PATTERN_TEXT) return {};
-  const m = new RegExp(`^${text.split(/\{[^{}]+\}/).map(escape).join("(.+?)")}$`).exec(seen);
+  const re = new RegExp(`^${text.split(/\{[^{}]+\}/).map(escape).join("(.+?)")}$`);
+  // As `matchText`: the text as drawn, then without the marks beside it.
+  const m = re.exec(seen) ?? re.exec(seen.replace(MARKS, ""));
   if (!m) return {};
   const out: Record<string, string> = {};
   names.forEach((n, i) => {

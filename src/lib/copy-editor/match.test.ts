@@ -32,6 +32,7 @@ describe("matchText", () => {
     expect(keys("12 picks ›")).toEqual(["a#picks"]);
     expect(matchText(indexRows([row("a#next", "Zzyzx ›"), row("b#next", "Zzyzx")]), "Zzyzx ›").map((m) => m.row.key)).toEqual(["a#next"]);
     expect(keys("+")).toEqual([]);
+    expect(fillValues(row("a#picks", "{n} picks", ["n"]), "12 picks ›")).toEqual({ n: "12" });
   });
 
   it("reads a template as a pattern", () => {
