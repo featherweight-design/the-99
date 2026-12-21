@@ -1,0 +1,1149 @@
+diff --git a/src/app/commanders/[slug]/page-env.test.ts b/src/app/commanders/[slug]/page-env.test.ts
+index 0cc8b4ea..5f00a2cf 100644
+--- a/src/app/commanders/[slug]/page-env.test.ts
++++ b/src/app/commanders/[slug]/page-env.test.ts
+@@ -124,6 +124,15 @@ describe("the commander page in free mode", () => {
+     // No free pool: the canonical score.
+     expect(m.scoreOneCommander.mock.calls[0][3]).toBeUndefined();
+   });
++
++  // A built commander is in no list, in either mode, so it draws the canonical mode too (Hugh, 2026-12-21).
++  it("draws a built commander requested in free mode canonically", async () => {
++    m.resolveCommanderSlug.mockResolvedValue({ ...shown, rank: null, hidden: false, built: true });
++    await expect(open("free")).rejects.toThrow("NOT_FOUND");
++    expect(m.rankFree).not.toHaveBeenCalled();
++    expect(m.loadFreePool).not.toHaveBeenCalled();
++    expect(m.scoreOneCommander.mock.calls[0][3]).toBeUndefined();
++  });
+ });
+ 
+ describe("the commander page's store", () => {
+diff --git a/src/app/commanders/[slug]/page.tsx b/src/app/commanders/[slug]/page.tsx
+index 9ec41617..9fe0e8cc 100644
+--- a/src/app/commanders/[slug]/page.tsx
++++ b/src/app/commanders/[slug]/page.tsx
+@@ -84,7 +84,8 @@ export default async function CommanderDetailPage({
+   // A hidden commander draws the canonical mode, with no rank: there is no free rank to pair a free score
+   // with while it is hidden. Rendered, NOT redirected: pressing Hide on a `?avail=free` page re-renders this
+   // route inside the action's response, and a redirect there would refuse the action or navigate away.
+-  if (requested === "free" && !hidden) {
++  // A built commander draws the canonical mode too: no list ranks it, in either mode.
++  if (requested === "free" && !hidden && !found.built) {
+     const [{ items: ranked }, ids] = await Promise.all([getRankedList(userId, env), readHiddenIds()]);
+     // Only what the list shows is re-ranked, as `loadCommanderRankings` does, so a hidden row ahead of this one
+     // takes no free place either.
+diff --git a/src/app/commanders/actions.test.ts b/src/app/commanders/actions.test.ts
+index 637a868d..72ad56cf 100644
+--- a/src/app/commanders/actions.test.ts
++++ b/src/app/commanders/actions.test.ts
+@@ -28,6 +28,13 @@ const loadHiddenSlugs = vi.hoisted(() =>
+   vi.fn<(...a: unknown[]) => Promise<Map<string, string>>>(async () => new Map()),
+ );
+ vi.mock("../../lib/commanders/hidden-matches", () => ({ loadOwnedHiddenNameMatches, loadHiddenSlugs }));
++const loadBuiltNameMatches = vi.hoisted(() =>
++  vi.fn<(...a: unknown[]) => Promise<{ oracleId: string; name: string }[] | null>>(async () => []),
++);
++const loadBuiltSlugs = vi.hoisted(() =>
++  vi.fn<(...a: unknown[]) => Promise<Map<string, string>>>(async () => new Map()),
++);
++vi.mock("../../lib/commanders/built-matches", () => ({ loadBuiltNameMatches, loadBuiltSlugs }));
+ vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => ({}) }));
+ vi.mock("../../lib/recs/store", () => ({}));
+ const hideCommander = vi.fn(async () => {});
+@@ -120,6 +127,23 @@ describe("findExcludedMatches", () => {
+     expect(out?.some((m) => m.oracleId === "h1" && m.cause === "floor")).toBe(false);
+   });
+ 
++  // A built commander is in neither list, so its report opens its page (Hugh, 2026-12-21).
++  it("gives a built match the slug its page opens at", async () => {
++    classifyMatches.mockReturnValue([{ oracleId: "b1", name: "Asmoranomardicadaistinaculdacar", cause: "built", pct: null }]);
++    loadBuiltSlugs.mockResolvedValueOnce(new Map([["b1", "asmoranomardicadaistinaculdacar"]]));
++    expect(await findExcludedMatches("asmor", { sort: "fit" })).toEqual([
++      {
++        oracleId: "b1",
++        name: "Asmoranomardicadaistinaculdacar",
++        cause: "built",
++        pct: null,
++        slug: "asmoranomardicadaistinaculdacar",
++      },
++    ]);
++    expect(loadBuiltSlugs).toHaveBeenCalledWith("user_1", ["b1"]);
++    expect(loadHiddenSlugs).not.toHaveBeenCalled();
++  });
++
+   it("reads no owned hides when no match is hidden", async () => {
+     loadOwnedHiddenNameMatches.mockClear();
+     classifyMatches.mockReturnValue([{ oracleId: "f1", name: "Ghave", cause: "floor", pct: 12 }]);
+@@ -150,7 +174,30 @@ describe("findOwnedExcludedMatches", () => {
+   beforeEach(() => {
+     loadOwnedHiddenNameMatches.mockReset();
+     loadOwnedHiddenNameMatches.mockResolvedValue([]);
++    loadBuiltNameMatches.mockReset();
++    loadBuiltNameMatches.mockResolvedValue([]);
+     loadHiddenSlugs.mockClear();
++    loadBuiltSlugs.mockClear();
++  });
++
++  // An owned commander a deck is built around is out of For you, and Discover lists unowned ones only.
++  it("reports an owned built match ahead of a hidden one, each with its page's slug", async () => {
++    loadBuiltNameMatches.mockResolvedValue([{ oracleId: "b1", name: "Ghalta, Primal Hunger" }]);
++    loadOwnedHiddenNameMatches.mockResolvedValue([{ oracleId: "h1", name: "Ghalta, Stampede Tyrant" }]);
++    loadBuiltSlugs.mockResolvedValueOnce(new Map([["b1", "ghalta-primal-hunger"]]));
++    loadHiddenSlugs.mockResolvedValueOnce(new Map([["h1", "ghalta-stampede-tyrant"]]));
++    expect(await findOwnedExcludedMatches("ghal")).toEqual([
++      { oracleId: "b1", name: "Ghalta, Primal Hunger", cause: "built", pct: null, slug: "ghalta-primal-hunger" },
++      { oracleId: "h1", name: "Ghalta, Stampede Tyrant", cause: "hidden", pct: null, slug: "ghalta-stampede-tyrant" },
++    ]);
++    expect(loadBuiltNameMatches).toHaveBeenCalledWith("user_1", "ghal", { ownedOnly: true });
++    // The built ids never reach the hidden slug lookup, whose collection stand-in is the hidden ids alone.
++    expect(loadHiddenSlugs.mock.calls[0].slice(0, 3)).toEqual(["user_1", ["h1"], ["h1"]]);
++  });
++
++  it("answers null when the built matches pass the cap", async () => {
++    loadBuiltNameMatches.mockResolvedValue(null);
++    expect(await findOwnedExcludedMatches("ghal")).toBeNull();
+   });
+ 
+   it("asks nothing of a query under two characters", async () => {
+diff --git a/src/app/commanders/actions.ts b/src/app/commanders/actions.ts
+index 5120755c..9fd68a1e 100644
+--- a/src/app/commanders/actions.ts
++++ b/src/app/commanders/actions.ts
+@@ -5,6 +5,7 @@ import { requireUserId } from "../../lib/auth";
+ import { isAvail, writeCommandersAvail } from "../../lib/commanders/avail-pref";
+ import { revalidateUserLists } from "../../lib/cache/user-lists";
+ import { loadBuiltCommanderIds } from "../../lib/decks/built";
++import { loadBuiltNameMatches, loadBuiltSlugs } from "../../lib/commanders/built-matches";
+ import { loadNameMatches } from "../../lib/discovery/candidates";
+ import { classifyMatches, type ExcludedMatch } from "../../lib/discovery/excluded-match";
+ import { loadDiscoveryPool } from "../../lib/discovery/list";
+@@ -88,7 +89,7 @@ export async function findExcludedMatches(
+     : [];
+   // Past the cap ownership is unknown, so no hide is claimed: the other causes still answer.
+   const owned = ownedHidden === null ? null : new Set(ownedHidden.map((m) => m.oracleId));
+-  return withHiddenSlugs(
++  return withPageSlugs(
+     userId,
+     classified.filter((m) => !(m.cause === "hidden" && (owned === null || owned.has(m.oracleId)))),
+     collectionIds,
+@@ -98,46 +99,66 @@ export async function findExcludedMatches(
+ /**
+  * For you's half of the same question, asked only when its search matched nothing it holds.
+  *
+- * For you's other exclusions (the pips, the mode, `Build from`) narrow rows the client already holds,
+- * and a built commander is a different lane's, so a player's hide is the one thing that can take a match
+- * out of this list where the client cannot see it. The answer is the same shape Discover's is, so the
+- * same report draws it; every match in it is `hidden`.
++ * For you's other exclusions (the pips, the mode, `Build from`) narrow rows the client already holds, so
++ * two things can take a match out of this list where the client cannot see it: a deck the player has
++ * built around it, and the player's own hide. Built is the outer cause, as `classifyMatches` ranks it,
++ * and the two reads cannot overlap (`loadOwnedHiddenNameMatches` reads unbuilt rows only). The answer is
++ * the shape Discover's is, so the same report draws it.
+  *
+- * One request per settled query, as `findExcludedMatches`; null past the cap, read the same way.
++ * One request per settled query, as `findExcludedMatches`; null past either cap, read the same way.
+  */
+ export async function findOwnedExcludedMatches(query: string): Promise<ExcludedMatch[] | null> {
+   const userId = await requireUserId();
+   const trimmed = query.trim();
+   if (trimmed.length < 2) return [];
+ 
+-  // Only this list's own hides: owned, legal and unbuilt (`loadOwnedHiddenNameMatches`). A commander
+-  // hidden on Discover is not one unhiding would put here, so it is not reported as held.
+-  const hidden = await loadOwnedHiddenNameMatches(userId, trimmed);
+-  if (hidden === null) return null;
+-  // Nothing hidden is named that: no slug to look for.
+-  if (hidden.length === 0) return [];
++  // Only this list's own population: owned and built (an unowned built commander is Discover's to
++  // report), and owned, legal and unbuilt hides (`loadOwnedHiddenNameMatches`). A commander hidden on
++  // Discover is not one unhiding would put here, so it is not reported as held.
++  const [built, hidden] = await Promise.all([
++    loadBuiltNameMatches(userId, trimmed, { ownedOnly: true }),
++    loadOwnedHiddenNameMatches(userId, trimmed),
++  ]);
++  if (built === null || hidden === null) return null;
++  // Nothing held is named that: no slug to look for.
++  if (built.length === 0 && hidden.length === 0) return [];
+ 
+   // Every match is owned, so the matched ids stand in for the collection: a slug comes from the
+   // persisted scores alone, and the discovery population (unowned only) is never read for it.
+-  return withHiddenSlugs(
++  return withPageSlugs(
+     userId,
+-    hidden.map((m) => ({ ...m, cause: "hidden" as const, pct: null })),
++    [
++      ...built.map((m) => ({ ...m, cause: "built" as const, pct: null })),
++      ...hidden.map((m) => ({ ...m, cause: "hidden" as const, pct: null })),
++    ],
+     hidden.map((m) => m.oracleId),
+   );
+ }
+ 
+-/** Each `hidden` match given the slug its page opens at (`loadHiddenSlugs`), or null where no list
+-    holds one. Matches of any other cause pass through as they are, and with no hidden match there is
+-    no read at all. */
+-async function withHiddenSlugs(
++/** Each `hidden` and `built` match given the slug its page opens at (`loadHiddenSlugs`,
++    `loadBuiltSlugs`), or null where no list holds one. Matches of any other cause pass through as
++    they are, and with neither cause there is no read at all. */
++async function withPageSlugs(
+   userId: string,
+   matches: ExcludedMatch[],
+   collectionIds: string[],
+ ): Promise<ExcludedMatch[]> {
+-  const ids = matches.filter((m) => m.cause === "hidden").map((m) => m.oracleId);
+-  if (ids.length === 0) return matches;
+-  const slugs = await loadHiddenSlugs(userId, ids, collectionIds, await requestFlags(userId));
+-  return matches.map((m) => (m.cause === "hidden" ? { ...m, slug: slugs.get(m.oracleId) ?? null } : m));
++  const hiddenIds = matches.filter((m) => m.cause === "hidden").map((m) => m.oracleId);
++  const builtIds = matches.filter((m) => m.cause === "built").map((m) => m.oracleId);
++  if (hiddenIds.length === 0 && builtIds.length === 0) return matches;
++  const [hiddenSlugs, builtSlugs] = await Promise.all([
++    hiddenIds.length > 0
++      ? requestFlags(userId).then((env) => loadHiddenSlugs(userId, hiddenIds, collectionIds, env))
++      : new Map<string, string>(),
++    loadBuiltSlugs(userId, builtIds),
++  ]);
++  return matches.map((m) =>
++    m.cause === "hidden"
++      ? { ...m, slug: hiddenSlugs.get(m.oracleId) ?? null }
++      : m.cause === "built"
++        ? { ...m, slug: builtSlugs.get(m.oracleId) ?? null }
++        : m,
++  );
+ }
+ 
+ /**
+diff --git a/src/components/commanders/commanders-view.test.tsx b/src/components/commanders/commanders-view.test.tsx
+index bfbe49fc..a6e5561d 100644
+--- a/src/components/commanders/commanders-view.test.tsx
++++ b/src/components/commanders/commanders-view.test.tsx
+@@ -113,6 +113,8 @@ type Over = {
+   printedIn?: LanePrintedIn;
+   /** Ranked rows the player has hidden, which the list leaves out. */
+   hiddenCount?: number;
++  /** No deck yet. False by default: most readers here have built something. */
++  firstRun?: boolean;
+ };
+ 
+ // The mode is the URL's alone now, so a test that opens in `free` says so by
+@@ -139,7 +141,7 @@ function el(list: CommanderRowItem[], over: Over = {}) {
+       uniqueCardsRead={1418}
+       candidateCount={list.length}
+       hiddenCount={over.hiddenCount}
+-      firstRun={false}
++      firstRun={over.firstRun ?? false}
+       // The tests state the free ranking as the list it is, and it reaches the
+       // view the way the server sends it — through the diff. Every free-mode
+       // assertion below therefore also asserts the round-trip.
+@@ -525,6 +527,24 @@ describe("CommandersView · hidden commanders", () => {
+     expect(screen.queryByText("Fixture Commander is here. You hid it")).toBeNull();
+   });
+ 
++  // A deck built around an owned commander takes it out of For you, and Discover lists unowned ones
++  // only, so this list says why it is missing and opens its page (Hugh, 2026-12-21).
++  it("names a commander a deck is built around, and opens its page", async () => {
++    findOwnedExcludedMatches.mockResolvedValue([
++      { oracleId: "g", name: "Fixture Commander", cause: "built", pct: null, slug: "fixture-commander" },
++    ]);
++    view(results(3));
++    searchFor("fixture c");
++    expect(await screen.findByText(planeCopy.excluded.heldBuiltHeading("Fixture Commander"))).toBeInTheDocument();
++    expect(screen.getByText(planeCopy.excluded.heldBuilt)).toBeInTheDocument();
++    // The canonical page: no list ranks a built commander, in either mode.
++    expect(screen.getByRole("link", { name: planeCopy.excluded.hiddenCta })).toHaveAttribute(
++      "href",
++      "/commanders/fixture-commander",
++    );
++    expect(screen.queryByText(commandersCopy.emptySearch.heading)).toBeNull();
++  });
++
+   it("falls back to the list's own search state when nothing hidden is named that", async () => {
+     view(results(3), { hiddenCount: 1 });
+     searchFor("jodah");
+@@ -532,10 +552,10 @@ describe("CommandersView · hidden commanders", () => {
+     expect(findOwnedExcludedMatches).toHaveBeenCalledWith("jodah");
+   });
+ 
+-  // Nothing hidden on this list: no search can find a hidden match, so nothing is asked and nothing
+-  // waits on an answer.
+-  it("asks nothing, and draws the miss at once, when nothing on the list is hidden", async () => {
+-    view(results(3));
++  // Nothing hidden on this list and no deck built: no search can find a held match, so nothing is
++  // asked and nothing waits on an answer.
++  it("asks nothing, and draws the miss at once, when nothing is hidden and no deck is built", async () => {
++    view(results(3), { firstRun: true });
+     searchFor("jodah");
+     expect(screen.getByText(commandersCopy.emptySearch.heading)).toBeInTheDocument();
+     await new Promise((r) => setTimeout(r, 400));
+diff --git a/src/components/commanders/commanders-view.tsx b/src/components/commanders/commanders-view.tsx
+index aa2ef162..0e07e20f 100644
+--- a/src/components/commanders/commanders-view.tsx
++++ b/src/components/commanders/commanders-view.tsx
+@@ -41,8 +41,7 @@ import {
+ // server action uses and the client has no business bundling.
+ import type { ExcludedMatch } from "../../lib/discovery/excluded-match";
+ import { resolveExcludedReport } from "../../lib/commanders/excluded-report";
+-import { ZERO_PRIMARY, ZeroState } from "../ui/zero-state";
+-import { PrimaryButton } from "../ui/button";
++import { ZERO_PRIMARY, ZERO_SECONDARY, ZeroState } from "../ui/zero-state";
+ import { SearchPending } from "./discovery-empty";
+ import { AllHiddenEmpty } from "./all-hidden-empty";
+ import { HIDDEN_PATH } from "../../lib/commanders/place-paths";
+@@ -50,7 +49,7 @@ import { CommandersList } from "./commanders-list";
+ import { CommanderUndoRow } from "./commander-undo-row";
+ import { useStandingHides } from "./use-standing-hides";
+ import { COMMANDER_COUNTS_STALE_EVENT } from "./counts-event";
+-import { ExcludedMatchAside } from "./excluded-match";
++import { ExcludedMatchAside, HeldPagePresses, heldFoot } from "./excluded-match";
+ import { commanderDetailHref } from "./list-nav";
+ import { FilterRack } from "./rack/filter-rack";
+ import { GuidedBanner } from "./guided-banner";
+@@ -713,7 +712,9 @@ export function CommandersView({
+   // Nothing on this list is hidden, by the payload and by this visit: no search can find a hidden
+   // match here, so none is asked about and none waits on an answer. `hiddenCount` counts the hidden
+   // rows among this ranking's own, which is the population the lookup reports.
+-  const mayHoldHidden = hiddenCount > 0 || hidesSettled > 0;
++  // A deck built around an owned commander takes it out of this list too (Hugh, 2026-12-21), and the
++  // page knows whether any deck exists (`firstRun` is "no deck yet"), so a reader with a deck asks.
++  const mayHoldHidden = hiddenCount > 0 || hidesSettled > 0 || !firstRun;
+   const namesNothingHeld = useCallback(
+     (q: string) => {
+       if (!mayHoldHidden || q.length < 2) return false;
+@@ -762,6 +763,9 @@ export function CommandersView({
+         : null,
+     [hiddenMatches, colors, filtered.length],
+   );
++  // A held commander's page: the canonical mode for a built one (no list ranks it, in either mode), the
++  // list's own mode for a hidden one.
++  const heldHref = (slug: string) => commanderDetailHref(slug, hiddenReport?.cause === "built" ? "all" : avail);
+   // The query names nothing here and the answer is not in yet: every sentence this surface could
+   // draw is the one still being checked, so it holds the space instead (Discover's `SearchPending`).
+   const hiddenPending =
+@@ -895,27 +899,23 @@ export function CommandersView({
+             the reader owns no commanders — and the list's own emptiness is the
+             honest thing to show. */}
+         {filtered.length === 0 && hiddenReport ? (
+-          // The held state (READINESS Y4): the shared zero state, naming the hidden commander and
+-          // opening its page, which still opens while it is hidden. The aside keeps its figures
+-          // beside the button, inert, as Discover's does.
++          // The held state (READINESS Y4): the shared zero state, naming the hidden or built commander
++          // and opening its page, which still opens for both (a built one draws the canonical mode). The aside keeps its figures
++          // under the presses, inert, as Discover's does.
+           <ZeroState
+             heading={hiddenReport.heading ?? ""}
+             body={hiddenReport.body}
+             primary={
+-              hiddenReport.slug ? (
+-                <PrimaryButton
+-                  href={commanderDetailHref(hiddenReport.slug, avail)}
+-                  className={ZERO_PRIMARY}
+-                >
+-                  {hiddenReport.cta}
+-                </PrimaryButton>
+-              ) : undefined
++              <HeldPagePresses
++                report={hiddenReport}
++                hrefFor={heldHref}
++                primaryClass={ZERO_PRIMARY}
++                secondaryClass={ZERO_SECONDARY}
++              />
+             }
+-            secondary={
+-              hiddenReport.aside ? (
+-                <span className="self-center font-mono text-[11.5px] text-[color:var(--fg-faint)]">
+-                  {hiddenReport.aside}
+-                </span>
++            foot={
++              heldFoot(hiddenReport) ? (
++                <span className="font-mono text-[11.5px] text-[color:var(--fg-faint)]">{heldFoot(hiddenReport)}</span>
+               ) : undefined
+             }
+           />
+@@ -949,7 +949,8 @@ export function CommandersView({
+                 <ExcludedMatchAside
+                   report={hiddenReport}
+                   onCorrect={() => {}}
+-                  href={hiddenReport.slug ? commanderDetailHref(hiddenReport.slug, avail) : undefined}
++                  href={hiddenReport.slug ? heldHref(hiddenReport.slug) : undefined}
++                  hrefFor={heldHref}
+                 />
+               </div>
+             ) : null}
+diff --git a/src/components/commanders/discovery-view.test.tsx b/src/components/commanders/discovery-view.test.tsx
+index f591d89a..b8ad35c1 100644
+--- a/src/components/commanders/discovery-view.test.tsx
++++ b/src/components/commanders/discovery-view.test.tsx
+@@ -913,7 +913,7 @@ describe("DiscoveryView", () => {
+   // The row is not in the payload at all, so only the server can say why.
+   it("reports a match the server held back, once the typing settles", async () => {
+     findExcluded.mockResolvedValue([
+-      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null },
++      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null, slug: "atraxa-praetors-voice" },
+     ]);
+     const { container } = render(
+       <DiscoveryView basis="classifier" encoded={list({ items: named(), candidateCount: 2 })} />,
+@@ -925,14 +925,14 @@ describe("DiscoveryView", () => {
+     expect(container.textContent).not.toContain(search.noneHeading("atraxa"));
+ 
+     await waitFor(() =>
+-      expect(container.textContent).toContain(search.heldHeading("Atraxa, Praetors' Voice")),
++      expect(container.textContent).toContain(excluded.heldBuiltHeading("Atraxa, Praetors' Voice")),
+     );
+-    expect(container.textContent).toContain(excluded.heldScope);
+-    // The one cause this lane cannot undo in place: the owned list is another
+-    // route, so the correction is a link carrying the search, not a control.
+-    expect(screen.getByRole("link", { name: excluded.scopeCta })).toHaveAttribute(
++    expect(container.textContent).toContain(excluded.heldBuilt);
++    // A built commander is in neither lane, so the correction is its own page: a
++    // link, not a control, and never the owned lane, which does not list it either.
++    expect(screen.getByRole("link", { name: excluded.hiddenCta })).toHaveAttribute(
+       "href",
+-      "/commanders?q=atraxa",
++      "/commanders/atraxa-praetors-voice",
+     );
+     // No `avail` in the ask: this lane scores the whole collection, so the
+     // lookup has only one pool it could be asking about.
+@@ -1016,17 +1016,40 @@ describe("DiscoveryView", () => {
+   // The same correction above a live list, where the aside draws it rather than
+   // the zero state. Both call sites, because the link is the whole fix and a
+   // button here would be the bug again.
+-  it("links the aside’s correction to the owned lane when a deck already holds the match", async () => {
++  // Two commanders a deck holds: one press each, never one press for the first (Hugh, 2026-12-21), with
++  // the count under the presses.
++  it("offers each built match its own page when several are held back", async () => {
++    findExcluded.mockResolvedValue([
++      { oracleId: "g1", name: "Ghalta, Primal Hunger", cause: "built", pct: null, slug: "ghalta-primal-hunger" },
++      { oracleId: "g2", name: "Ghalta, Stampede Tyrant", cause: "built", pct: null, slug: "ghalta-stampede-tyrant" },
++    ]);
++    render(<DiscoveryView basis="classifier" encoded={list({ items: named(), candidateCount: 2 })} />);
++    fireEvent.change(field(), { target: { value: "ghalta" } });
++
++    await waitFor(() =>
++      expect(screen.getByRole("link", { name: excluded.hiddenCtaNamed("Ghalta, Primal Hunger") })).toHaveAttribute(
++        "href",
++        "/commanders/ghalta-primal-hunger",
++      ),
++    );
++    expect(screen.getByRole("link", { name: excluded.hiddenCtaNamed("Ghalta, Stampede Tyrant") })).toHaveAttribute(
++      "href",
++      "/commanders/ghalta-stampede-tyrant",
++    );
++    expect(screen.getByText(search.heldAside(2))).toBeInTheDocument();
++  });
++
++  it("links the aside’s correction to the commander’s page when a deck already holds the match", async () => {
+     findExcluded.mockResolvedValue([
+-      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null },
++      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null, slug: "atraxa-praetors-voice" },
+     ]);
+     render(<DiscoveryView basis="classifier" encoded={list({ items: named(), candidateCount: 2 })} />);
+     fireEvent.change(field(), { target: { value: "the" } });
+ 
+     await waitFor(() =>
+-      expect(screen.getByRole("link", { name: excluded.scopeCta })).toHaveAttribute(
++      expect(screen.getByRole("link", { name: excluded.hiddenCta })).toHaveAttribute(
+         "href",
+-        "/commanders?q=the",
++        "/commanders/atraxa-praetors-voice",
+       ),
+     );
+     expect(screen.getAllByText("Yarok, the Desecrated").length).toBeGreaterThan(0);
+@@ -1103,7 +1126,7 @@ describe("DiscoveryView", () => {
+   // commander the reader is no longer asking about.
+   it("drops the server’s answer when the query changes", async () => {
+     findExcluded.mockResolvedValue([
+-      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null },
++      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null, slug: "atraxa-praetors-voice" },
+     ]);
+     const { container } = render(
+       <DiscoveryView basis="classifier" encoded={list({ items: named(), candidateCount: 2 })} />,
+diff --git a/src/components/commanders/discovery-view.tsx b/src/components/commanders/discovery-view.tsx
+index 6421244c..ce49da13 100644
+--- a/src/components/commanders/discovery-view.tsx
++++ b/src/components/commanders/discovery-view.tsx
+@@ -57,7 +57,7 @@ import { ExclusionLine } from "./exclusion-line";
+ import { resolveExclusionLine } from "../../lib/commanders/exclusion-line";
+ import { ZERO_PRIMARY, ZERO_SECONDARY, ZeroState } from "../ui/zero-state";
+ import { GhostButton, PrimaryButton } from "../ui/button";
+-import { ExcludedMatchAside } from "./excluded-match";
++import { ExcludedMatchAside, HeldPagePresses, heldFoot } from "./excluded-match";
+ import { AllHiddenEmpty } from "./all-hidden-empty";
+ import { HIDDEN_PATH } from "../../lib/commanders/place-paths";
+ import { FLOOR_PCT } from "../../lib/discovery/floor";
+@@ -724,17 +724,16 @@ export function DiscoveryView({
+     [discovery, items, inSets, inThemes, colors, params.match],
+   );
+ 
+-  // Where the owned lane's copy of this search lives. The `scope` cause is the
+-  // one exclusion this lane cannot undo from here — the commander is missing
+-  // because a deck is already built around it, and the list that shows those is
+-  // the other route — so its correction is a link rather than a control, and
+-  // `correct` below has no case for it.
++  // Where the owned lane's copy of this search lives.
+   const ownedHref = laneHref("owned", trimmedQuery, place);
+-  // The hidden cause's correction is the commander's own page, which opens while it is hidden. A
+-  // route, so a link. Absent when no list holds a slug for it: the state then offers no page. The
+-  // default scope, as every row link here carries: this lane has no availability control.
+-  const hiddenHref =
+-    report?.cause === "hidden" && report.slug ? commanderDetailHref(report.slug, "all") : undefined;
++  // The built and hidden causes' correction is the commander's own page: no list here draws either, and
++  // the page opens for both (a built commander is in neither lane; Hugh, 2026-12-21). A route, so a
++  // link. Absent when no list holds a slug for it: the state then offers no page. The default scope, as
++  // every row link here carries: this lane has no availability control.
++  const pageHref =
++    (report?.cause === "hidden" || report?.cause === "built") && report.slug
++      ? commanderDetailHref(report.slug, "all")
++      : undefined;
+ 
+   // The one control that would bring the named row back, per cause. One each,
+   // because the report names one cause: a correction that flipped two controls
+@@ -820,32 +819,27 @@ export function DiscoveryView({
+           // would fill from the colour filter's vocabulary replaced: the heading
+           // names the commander, the body names the one control holding it, and
+           // the button undoes that control rather than clearing the pips. The
+-          // aside keeps its figures beside the button, inert.
++          // aside keeps its figures under the presses, inert (Hugh, 2026-12-21).
+           <ZeroState
+             heading={report.heading ?? planeCopy.search.noneHeading(trimmedQuery)}
+             body={report.body}
+             primary={
+-              report.cause === "built" ? (
+-                <PrimaryButton href={ownedHref} className={ZERO_PRIMARY}>
+-                  {report.cta}
+-                </PrimaryButton>
+-              ) : report.cause === "hidden" ? (
+-                hiddenHref ? (
+-                  <PrimaryButton href={hiddenHref} className={ZERO_PRIMARY}>
+-                    {report.cta}
+-                  </PrimaryButton>
+-                ) : undefined
++              report.cause === "built" || report.cause === "hidden" ? (
++                <HeldPagePresses
++                  report={report}
++                  hrefFor={(slug) => commanderDetailHref(slug, "all")}
++                  primaryClass={ZERO_PRIMARY}
++                  secondaryClass={ZERO_SECONDARY}
++                />
+               ) : (
+                 <PrimaryButton onClick={correct} className={ZERO_PRIMARY}>
+                   {report.cta}
+                 </PrimaryButton>
+               )
+             }
+-            secondary={
+-              report.aside ? (
+-                <span className="self-center font-mono text-[11.5px] text-[color:var(--fg-faint)]">
+-                  {report.aside}
+-                </span>
++            foot={
++              heldFoot(report) ? (
++                <span className="font-mono text-[11.5px] text-[color:var(--fg-faint)]">{heldFoot(report)}</span>
+               ) : undefined
+             }
+           />
+@@ -982,7 +976,8 @@ export function DiscoveryView({
+                 <ExcludedMatchAside
+                   report={report}
+                   onCorrect={correct}
+-                  href={report.cause === "built" ? ownedHref : report.cause === "hidden" ? hiddenHref : undefined}
++                  href={pageHref}
++                  hrefFor={(slug) => commanderDetailHref(slug, "all")}
+                 />
+               </div>
+             ) : null}
+diff --git a/src/components/commanders/excluded-match.tsx b/src/components/commanders/excluded-match.tsx
+index 1c9e348e..713cedcc 100644
+--- a/src/components/commanders/excluded-match.tsx
++++ b/src/components/commanders/excluded-match.tsx
+@@ -12,27 +12,33 @@ import Link from "next/link";
+ import type { ExcludedReport } from "../../lib/commanders/excluded-report";
+ import { Emphasised } from "./emphasis";
+ import { PendingReporter } from "../shell/pending-reporter";
++import { GhostButton, PrimaryButton } from "../ui/button";
++import { planeCopy } from "../../lib/copy/commanders-plane";
+ 
+ const CORRECTION =
+   "font-mono text-[11.5px] cursor-pointer bg-transparent border-0 p-0 text-[color:var(--accent-text)] hover:underline";
+ 
+ /**
+- * `href` is the correction for the two causes this lane cannot undo in place:
+- * the commander is already built, and the list that shows it is another route;
+- * or the player hid it, and its own page is where it still opens. A route is a
+- * link, so it middle-clicks and opens in a new tab like any other. A hidden match
+- * with no `href` has no page any list holds a slug for, so the sentence stands
++ * `href` is the correction for the two causes no list can undo in place: the
++ * commander is already built, or the player hid it, and either way its own page
++ * is where it still opens. A route is a link, so it middle-clicks and opens in a
++ * new tab like any other. A built or hidden match with no `href` has no page any
++ * list holds a slug for, so the sentence stands
+  * alone rather than offering a control that does nothing.
+  */
+ export function ExcludedMatchAside({
+   report,
+   onCorrect,
+   href,
++  hrefFor,
+ }: {
+   report: ExcludedReport;
+   onCorrect: () => void;
+   href?: string;
++  /** Where each of several built or hidden matches opens: one link per commander, as the held state. */
++  hrefFor?: (slug: string) => string;
+ }) {
++  const several = hrefFor && report.pages.length > 1 ? report.pages.slice(0, HELD_PAGES_SHOWN) : null;
+   return (
+     <div
+       role="status"
+@@ -52,12 +58,19 @@ export function ExcludedMatchAside({
+             color="var(--fg)"
+           />
+         </span>
+-        {href ? (
++        {several && hrefFor ? (
++          several.map((p) => (
++            <Link key={p.slug} href={hrefFor(p.slug)} className={CORRECTION}>
++              {planeCopy.excluded.hiddenCtaNamed(p.name)}
++              <PendingReporter href={hrefFor(p.slug)} />
++            </Link>
++          ))
++        ) : href ? (
+           <Link href={href} className={CORRECTION}>
+             {report.cta}
+             <PendingReporter href={href} />
+           </Link>
+-        ) : report.cause === "hidden" ? null : (
++        ) : report.cause === "hidden" || report.cause === "built" ? null : (
+           <button type="button" onClick={onCorrect} className={CORRECTION}>
+             {report.cta}
+           </button>
+@@ -66,3 +79,51 @@ export function ExcludedMatchAside({
+     </div>
+   );
+ }
++
++/** The most commanders a held state offers a press for; the rest are counted (`pagesMore`). */
++export const HELD_PAGES_SHOWN = 3;
++
++/**
++ * The held state's presses for a `built` or `hidden` report: the commander's page, one press per
++ * commander (Hugh, 2026-12-21: two Ghaltas found and one button for the first was the wrong offer).
++ * One match keeps the single primary `Open its page`; several stack one ghost press each, named, up to
++ * `HELD_PAGES_SHOWN` (the rest are counted by `heldFoot`). Nothing when no page opens for any of them.
++ */
++export function HeldPagePresses({
++  report,
++  hrefFor,
++  primaryClass,
++  secondaryClass,
++}: {
++  report: ExcludedReport;
++  hrefFor: (slug: string) => string;
++  primaryClass: string;
++  secondaryClass: string;
++}) {
++  const pages = report.pages;
++  if (pages.length === 0) return null;
++  if (pages.length === 1) {
++    return (
++      <PrimaryButton href={hrefFor(pages[0].slug)} className={primaryClass}>
++        {report.cta}
++      </PrimaryButton>
++    );
++  }
++  const shown = pages.slice(0, HELD_PAGES_SHOWN);
++  return (
++    <div className="flex w-full flex-col gap-[9px] sm:w-auto sm:items-center">
++      {shown.map((p) => (
++        <GhostButton key={p.slug} href={hrefFor(p.slug)} className={`${secondaryClass} sm:w-full`}>
++          {planeCopy.excluded.hiddenCtaNamed(p.name)}
++        </GhostButton>
++      ))}
++    </div>
++  );
++}
++
++/** The quiet line under a held state's presses: the report's own count, or, past `HELD_PAGES_SHOWN`
++    pages, how many have no press and that typing narrows them (one line, never two). */
++export function heldFoot(report: ExcludedReport): string | null {
++  const more = report.pages.length - HELD_PAGES_SHOWN;
++  return more > 0 ? planeCopy.excluded.pagesMore(more) : report.aside;
++}
+diff --git a/src/components/ui/zero-state.tsx b/src/components/ui/zero-state.tsx
+index 493cc7ec..412066c0 100644
+--- a/src/components/ui/zero-state.tsx
++++ b/src/components/ui/zero-state.tsx
+@@ -22,6 +22,7 @@ export function ZeroState({
+   primary,
+   secondary,
+   mark,
++  foot,
+ }: {
+   heading: string;
+   body: ReactNode;
+@@ -29,6 +30,8 @@ export function ZeroState({
+   secondary?: ReactNode;
+   /** In place of the diamond rule, for a list that is empty rather than filtered to nothing (Collection › History). */
+   mark?: ReactNode;
++  /** A quiet line under the presses, at every width (a held state's `1 match, 0 shown`). */
++  foot?: ReactNode;
+ }) {
+   return (
+     // `flex-1` + centred: the state grows into whatever the viewport left after
+@@ -48,6 +51,7 @@ export function ZeroState({
+           {secondary}
+         </div>
+       ) : null}
++      {foot}
+     </div>
+   );
+ }
+diff --git a/src/lib/commanders/built-matches.ts b/src/lib/commanders/built-matches.ts
+new file mode 100644
+index 00000000..3be3d7f5
+--- /dev/null
++++ b/src/lib/commanders/built-matches.ts
+@@ -0,0 +1,74 @@
++import { and, eq, ilike, inArray, or, sql } from "drizzle-orm";
++import { db } from "../../db";
++import { cards, collectionItems, decks } from "../../db/schema";
++import { escapeLike } from "../discovery/candidates";
++import { assignDiscoverySlugs } from "../discovery/slugs";
++
++// A commander the player has already built a deck around is in neither list: For you lists owned
++// commanders not yet built, Discover lists unowned ones not yet built. Its page still opens (Hugh,
++// 2026-12-21: Asmoranomardicadaistinaculdacar, built but never owned, was unreachable from both), so a
++// search that names it says why it is missing and opens that page. Kept beside `hidden-matches.ts` and
++// for its reason: only the lists' server actions and the detail page's resolver reach this module.
++
++/** The most built name matches one lookup answers, the cap `loadOwnedHiddenNameMatches` holds. */
++const BUILT_MATCH_LIMIT = 200;
++
++/**
++ * The commanders this player has built a deck around whose name contains `query`, by name. Either half
++ * of a pair counts, as `notBuiltBy` counts it. With `ownedOnly`, only those in the reader's collection:
++ * For you's half of the question, since an unowned one was never its to list. Null past the cap.
++ */
++export async function loadBuiltNameMatches(
++  userId: string,
++  query: string,
++  opts: { ownedOnly: boolean },
++): Promise<{ oracleId: string; name: string }[] | null> {
++  const rows = await builtNameQuery(userId, query, opts);
++  return rows.length > BUILT_MATCH_LIMIT ? null : rows;
++}
++
++/** The statement `loadBuiltNameMatches` runs, apart so a test can read the SQL it emits. */
++export function builtNameQuery(userId: string, query: string, opts: { ownedOnly: boolean }) {
++  // Either half of a pair helms its deck (`notBuiltBy`). Ownership is an `exists` on the reader's
++  // `collection_items`, never a join: a commander held in several printings has a row for each.
++  const helms = or(eq(decks.commanderOracleId, cards.oracleId), eq(decks.partnerOracleId, cards.oracleId));
++  const owned = sql`exists (select 1 from ${collectionItems} ci where ci.user_id = ${userId} and ci.oracle_id = ${cards}.oracle_id)`;
++  return db
++    .selectDistinct({ oracleId: cards.oracleId, name: cards.name })
++    .from(cards)
++    .innerJoin(decks, and(eq(decks.userId, userId), helms))
++    .where(and(ilike(cards.name, `%${escapeLike(query)}%`), opts.ownedOnly ? owned : undefined))
++    .orderBy(cards.name)
++    .limit(BUILT_MATCH_LIMIT + 1);
++}
++
++/**
++ * Every commander this player has built around, with the slug its page opens at. The slugs are assigned
++ * over the whole built set, keyed on oracle id (`assignDiscoverySlugs`), so a match and the resolver agree
++ * whichever ids were asked about: a set narrower than the resolver's would hand a duplicate name the slug
++ * of the commander beside it.
++ *
++ * Only reached once the persisted scores missed (`resolveCommanderSlug`), and those hold no built row, so
++ * a built commander's slug is never one a ranked list is already using under the same name.
++ */
++export async function loadBuiltSlugRows(userId: string): Promise<{ oracleId: string; slug: string }[]> {
++  const helmed = await db
++    .select({ oracleId: decks.commanderOracleId, partnerOracleId: decks.partnerOracleId })
++    .from(decks)
++    .where(eq(decks.userId, userId));
++  const ids = [...new Set(helmed.flatMap((r) => (r.partnerOracleId ? [r.oracleId, r.partnerOracleId] : [r.oracleId])))];
++  if (ids.length === 0) return [];
++  const named = await db
++    .select({ oracleId: cards.oracleId, name: cards.name })
++    .from(cards)
++    .where(inArray(cards.oracleId, ids));
++  return assignDiscoverySlugs(named).map(({ oracleId, slug }) => ({ oracleId, slug }));
++}
++
++/** The slug each of `oracleIds` opens at, for those the player has built around. */
++export async function loadBuiltSlugs(userId: string, oracleIds: string[]): Promise<Map<string, string>> {
++  if (oracleIds.length === 0) return new Map();
++  const wanted = new Set(oracleIds);
++  const rows = await loadBuiltSlugRows(userId);
++  return new Map(rows.filter((r) => wanted.has(r.oracleId)).map((r) => [r.oracleId, r.slug]));
++}
+diff --git a/src/lib/commanders/excluded-report.test.ts b/src/lib/commanders/excluded-report.test.ts
+index 1a60c1a9..e938b623 100644
+--- a/src/lib/commanders/excluded-report.test.ts
++++ b/src/lib/commanders/excluded-report.test.ts
+@@ -32,14 +32,28 @@ describe("resolveExcludedReport", () => {
+     expect(resolve()).toBeNull();
+   });
+ 
+-  it("names the scope over every other cause", () => {
++  it("names a built commander over every other cause, and opens its page", () => {
+     const out = resolve({
+-      server: [server({ cause: "built", pct: null }), server({ oracleId: "b" })],
++      server: [server({ cause: "built", pct: null, slug: "atraxa-praetors-voice" }), server({ oracleId: "b" })],
+       colour: [colour()],
+       colors: ["G"],
+     });
+     expect(out?.cause).toBe("built");
+-    expect(out?.cta).toBe(planeCopy.excluded.scopeCta);
++    // No list draws a built commander, so the correction is its page, never another lane.
++    expect(out?.cta).toBe(planeCopy.excluded.hiddenCta);
++    expect(out?.slug).toBe("atraxa-praetors-voice");
++  });
++
++  it("offers no page for a built match no slug was found for", () => {
++    expect(resolve({ server: [server({ cause: "built", pct: null })] })?.slug).toBeNull();
++  });
++
++  it("names the first built commander's page when several are built", () => {
++    const out = resolve({
++      server: [server({ cause: "built", pct: null }), server({ oracleId: "b", name: "Meren", cause: "built", pct: null })],
++    });
++    expect(out?.body).toBe(planeCopy.excluded.builtMore(2));
++    expect(out?.cta).toBe(planeCopy.excluded.hiddenCtaNamed("Atraxa, Praetors' Voice"));
+   });
+ 
+   it("names the mode only when the mode is the cause", () => {
+@@ -84,11 +98,12 @@ describe("resolveExcludedReport", () => {
+       server: [server({ cause: "built", pct: null })],
+       listHasRows: false,
+     });
+-    expect(out?.heading).toBe(planeCopy.search.heldHeading("Atraxa, Praetors' Voice"));
++    // A deck is not a filter: the heading says what is holding it back.
++    expect(out?.heading).toBe(planeCopy.excluded.heldBuiltHeading("Atraxa, Praetors' Voice"));
+     expect(out?.aside).toBe(planeCopy.search.heldAside(1));
+     // The heading has already named it, so the body opens with "It".
+     expect(out?.name).toBeNull();
+-    expect(out?.body).toBe(planeCopy.excluded.heldScope);
++    expect(out?.body).toBe(planeCopy.excluded.heldBuilt);
+   });
+ 
+   // The singular held pair names a commander and then diagnoses it from that one row's
+@@ -114,9 +129,39 @@ describe("resolveExcludedReport", () => {
+     // Two matches, one of them the outermost cause: the aside counts both, the body only
+     // the ones the named control would return.
+     expect(out?.aside).toBe(planeCopy.search.heldAside(2));
++    expect(out?.heading).toBe(planeCopy.search.heldHeadingMany(2));
+     expect(out?.body).toBe(planeCopy.search.heldMany(1, planeCopy.excluded.control.scope));
+   });
+ 
++  // One press per commander, never one press for the first of several (Hugh, 2026-12-21).
++  it("lists a page for every built match that has one", () => {
++    const out = resolve({
++      server: [
++        server({ cause: "built", pct: null, name: "Ghalta, Primal Hunger", slug: "ghalta-primal-hunger" }),
++        server({ oracleId: "b", cause: "built", pct: null, name: "Ghalta, Stampede Tyrant", slug: "ghalta-stampede-tyrant" }),
++        server({ oracleId: "c", cause: "built", pct: null, name: "Ghalta, No Slug" }),
++      ],
++      listHasRows: false,
++    });
++    expect(out?.pages).toEqual([
++      { name: "Ghalta, Primal Hunger", slug: "ghalta-primal-hunger" },
++      { name: "Ghalta, Stampede Tyrant", slug: "ghalta-stampede-tyrant" },
++    ]);
++  });
++
++  it("offers no pages for a cause no page answers", () => {
++    expect(resolve({ server: [server()] })?.pages).toEqual([]);
++  });
++
++  it("says every match is built when every one is", () => {
++    const out = resolve({
++      server: [server({ cause: "built", pct: null }), server({ oracleId: "b", name: "Meren", cause: "built", pct: null })],
++      listHasRows: false,
++    });
++    expect(out?.heading).toBe(planeCopy.excluded.heldBuiltHeadingMany(2));
++    expect(out?.body).toBe(planeCopy.excluded.heldBuiltMany);
++  });
++
+   describe("a hidden match", () => {
+     const hidden = (over: Partial<ExcludedMatch> = {}) =>
+       server({ name: "Fixture Card", cause: "hidden", pct: null, slug: "fixture-card", ...over });
+diff --git a/src/lib/commanders/excluded-report.ts b/src/lib/commanders/excluded-report.ts
+index 89eedc0e..4f9162c1 100644
+--- a/src/lib/commanders/excluded-report.ts
++++ b/src/lib/commanders/excluded-report.ts
+@@ -8,8 +8,9 @@ const copy = planeCopy.excluded;
+  * One report for a search whose matches are not all on screen (§2b, §2c).
+  *
+  * ONE control is named. A row can be excluded by three at once, and naming all
+- * three turns a one-tap fix into a diagnosis, so the outermost wins: built, then
+- * the pips or the mode, then the sort's floor. The player's own hide is reported
++ * three turns a one-tap fix into a diagnosis, so the outermost wins: built (whose
++ * CTA opens the commander's page: no list draws it), then the pips or the mode,
++ * then the sort's floor. The player's own hide is reported
+  * only when it is the one cause left: its CTA opens a commander's page and puts
+  * nothing back on the list, so while a pip, the mode or the floor holds another
+  * match back, that correction is the one offered, and once it is taken the hide
+@@ -31,9 +32,13 @@ export type ExcludedReport = {
+   /** `1 match, 0 shown`, printed beside the CTA when the list is empty so the
+       offer is not a guess. Null above a live list, where the rows are the count. */
+   aside: string | null;
+-  /** The commander page the `hidden` cause's CTA opens. Null for every other cause, and for a hidden
+-      match no list holds a slug for: the surface then draws no CTA rather than a link that 404s. */
++  /** The commander page the `hidden` and `built` causes' CTA opens. Null for every other cause, and for
++      a match no list holds a slug for: the surface then draws no CTA rather than a link that 404s. */
+   slug: string | null;
++  /** Every `built` or `hidden` match of the report's cause that a page opens for, by name, so a held
++      state naming several offers one press per commander rather than one press for the first (Hugh,
++      2026-12-21). Empty for every other cause. */
++  pages: { name: string; slug: string }[];
+ };
+ 
+ /** A match the CLIENT removed: it is in the payload, so the colour answer needs
+@@ -78,19 +83,37 @@ export function resolveExcludedReport(input: {
+     total > 1 ? planeCopy.search.heldMany(rows, control) : one;
+ 
+   const built = server.filter((m) => m.cause === "built");
++  // A built commander is in neither list, so no control here brings it back: like a hide, the state says
++  // why in its own heading and its CTA opens the commander's page (Hugh, 2026-12-21). It outranks every
++  // other cause, as before: the one correction that would show it is no correction at all.
+   if (built.length > 0) {
++    const first = built[0];
+     return {
+       cause: "built",
+-      name: held || built.length > 1 ? null : built[0].name,
+-      heading: heading(built[0].name),
++      name: held || built.length > 1 ? null : first.name,
++      // Every match built: the heading says so. Built beside other causes: the shared count heading, and
++      // the body counts the built ones, as it did before.
++      heading: held
++        ? total === 1
++          ? copy.heldBuiltHeading(first.name)
++          : built.length === total
++            ? copy.heldBuiltHeadingMany(total)
++            : planeCopy.search.heldHeadingMany(total)
++        : null,
+       body: held
+-        ? heldBody(built.length, copy.control.scope, copy.heldScope)
++        ? total === 1
++          ? copy.heldBuilt
++          : built.length === total
++            ? copy.heldBuiltMany
++            : planeCopy.search.heldMany(built.length, copy.control.scope)
+         : built.length === 1
+-          ? copy.scopeAlso(built[0].name)
+-          : more(built.length, copy.control.scope),
+-      cta: copy.scopeCta,
++          ? copy.builtAlso(first.name)
++          : copy.builtMore(built.length),
++      // One page per report, as the hide's: with several, the first by name, and the CTA names it.
++      cta: built.length === 1 ? copy.hiddenCta : copy.hiddenCtaNamed(first.name),
+       aside,
+-      slug: null,
++      slug: first.slug ?? null,
++      pages: pagesOf(built),
+     };
+   }
+ 
+@@ -119,6 +142,7 @@ export function resolveExcludedReport(input: {
+       cta: hidden.length === 1 ? copy.hiddenCta : copy.hiddenCtaNamed(first.name),
+       aside,
+       slug: first.slug ?? null,
++      pages: pagesOf(hidden),
+     };
+   }
+ 
+@@ -154,6 +178,7 @@ export function resolveExcludedReport(input: {
+       cta: tier2.mode ? copy.joinCta : copy.colorsCta,
+       aside,
+       slug: null,
++      pages: [],
+     };
+   }
+ 
+@@ -172,6 +197,7 @@ export function resolveExcludedReport(input: {
+       cta: copy.floorCta,
+       aside,
+       slug: null,
++      pages: [],
+     };
+   }
+ 
+@@ -191,5 +217,11 @@ export function resolveExcludedReport(input: {
+     cta: copy.floorCta,
+     aside,
+     slug: null,
++    pages: [],
+   };
+ }
++
++/** The matches a page opens for, in the server's order (by name), each with its slug. */
++function pagesOf(matches: ExcludedMatch[]): { name: string; slug: string }[] {
++  return matches.flatMap((m) => (m.slug ? [{ name: m.name, slug: m.slug }] : []));
++}
+diff --git a/src/lib/copy/commanders-plane.ts b/src/lib/copy/commanders-plane.ts
+index 1d132c06..ffa7b667 100644
+--- a/src/lib/copy/commanders-plane.ts
++++ b/src/lib/copy/commanders-plane.ts
+@@ -170,7 +170,12 @@ export const planeCopy = {
+       `It matches, but Exactly ${identity(
+         filtered,
+       )} excludes it: its identity is ${identity(own)}.`,
+-    heldScope: "It matches, but you have already built a deck around it.",
++    // A commander the player has built a deck around is in neither list (Hugh, 2026-12-21), so the
++    // held state says so in its heading, as the hide does, and its CTA opens the commander's page.
++    heldBuiltHeading: (name: string) => `${name} is here. You built a deck around it`,
++    heldBuilt: "It matches, but you have already built a deck around it, so it stays out of your lists.",
++    heldBuiltHeadingMany: (matches: number) => `${n(matches)} matches are here. You built decks around them`,
++    heldBuiltMany: "They match, but you have already built decks around them, so they stay out of your lists.",
+     // The player's own hide (hide-commander handoff §4). The heading names the commander, as
+     // `search.heldHeading` does; a hidden commander's page still opens, so the CTA is a link to it.
+     heldHiddenHeading: (name: string) => `${name} is here. You hid it`,
+@@ -185,15 +190,21 @@ export const planeCopy = {
+     hiddenCta: "Open its page",
+     /** With several hidden matches the CTA opens one of them, so it says which. */
+     hiddenCtaNamed: (name: string) => `Open ${name}`,
++    /** Several built or hidden matches each get a press, up to `HELD_PAGES_SHOWN`; the rest are
++        counted, and narrowing the search is the way to them. */
++    pagesMore: (more: number) =>
++      more === 1 ? "1 more match. Keep typing to find it." : `${n(more)} more matches. Keep typing to narrow them down.`,
+     heldFloor: (ownedPercent: number, floorPct: number) =>
+       `It matches, but Something new only shows commanders you could build, and you own ${ownedPercent}% of the cards decks with it play, against the ${floorPct}% floor.`,
+ 
+-    scope: (name: string) => `${name} matches, but you have already built a deck around it.`,
+-    scopeAlso: (name: string) =>
+-      `${name} also matches, but you have already built a deck around it.`,
+-    // The destination is the other lane, so it is named the way that lane names
+-    // itself. `Commanders I own` was the deleted scope control's option label.
+-    scopeCta: "Switch to your commanders",
++    builtAlso: (name: string) =>
++      `${name} also matches, but you have already built a deck around it, so it stays out of your lists.`,
++    // A deck is the player's own doing, not a control, so the count says so rather than naming a
++    // control through `search.asideMore`, as `hiddenMore` does.
++    builtMore: (built: number) =>
++      built === 1
++        ? "1 more match already has a deck of yours."
++        : `${n(built)} more matches already have decks of yours.`,
+ 
+     colors: (name: string, filtered: string[], own: string[]) =>
+       `${name} matches, but the ${identity(
+diff --git a/src/lib/discovery/excluded-match.ts b/src/lib/discovery/excluded-match.ts
+index 141a8ad0..21acb647 100644
+--- a/src/lib/discovery/excluded-match.ts
++++ b/src/lib/discovery/excluded-match.ts
+@@ -17,7 +17,7 @@ export type ExcludedMatch = {
+       distance the row fell short by. Null for every other cause, which has no
+       figure to carry. */
+   pct: number | null;
+-  /** The page a `hidden` match's **Open its page** opens: the slug the commander page resolves back
++  /** The page a `hidden` or `built` match's **Open its page** opens: the slug the commander page resolves back
+       to this commander. Set by the action after classification, so absent from what `classifyMatches`
+       returns, and null when no list holds a slug for it (the state then offers no page). */
+   slug?: string | null;
+@@ -37,8 +37,8 @@ export function classifyMatches(
+   const out: ExcludedMatch[] = [];
+   for (const row of rows) {
+     const base = { oracleId: row.oracleId, name: row.name };
+-    // Tier 1. Outermost: a built commander belongs to the other lane and is not
+-    // a candidate here at all, whatever the sort would have made of it. It
++    // Tier 1. Outermost: a built commander is in neither lane and is not a
++    // candidate here at all, whatever the sort would have made of it. It
+     // outranks a hide too: no list would draw it unhidden, so "you hid it" would
+     // name a control that does not bring it back.
+     if (opts.builtOracleIds.has(row.oracleId)) {
+diff --git a/src/lib/discovery/resolve-slug.test.ts b/src/lib/discovery/resolve-slug.test.ts
+index 22b7576d..c49264bb 100644
+--- a/src/lib/discovery/resolve-slug.test.ts
++++ b/src/lib/discovery/resolve-slug.test.ts
+@@ -1,8 +1,9 @@
+ import { beforeEach, describe, expect, it, vi } from "vitest";
+ import { ENV_VIEW } from "@/test/env-view";
+ 
+-const { findScoredCommander, getRankedList, loadDiscoveryPool, loadCandidateSlugRows, loadHiddenIds } =
++const { findScoredCommander, getRankedList, loadDiscoveryPool, loadCandidateSlugRows, loadHiddenIds, loadBuiltSlugRows } =
+   vi.hoisted(() => ({
++    loadBuiltSlugRows: vi.fn(),
+     findScoredCommander: vi.fn(),
+     getRankedList: vi.fn(),
+     loadDiscoveryPool: vi.fn(),
+@@ -20,6 +21,7 @@ vi.mock("./list", () => ({ loadDiscoveryPool }));
+ vi.mock("./candidates", () => ({ loadCandidateSlugRows }));
+ // The hidden ids are a database read: mocked so no case here reaches one.
+ vi.mock("../commanders/hidden", () => ({ loadHiddenIds }));
++vi.mock("../commanders/built-matches", () => ({ loadBuiltSlugRows }));
+ 
+ const { resolveCommanderSlug } = await import("./resolve-slug");
+ 
+@@ -29,6 +31,7 @@ beforeEach(() => {
+   loadDiscoveryPool.mockReset().mockResolvedValue({ collection: [] });
+   loadCandidateSlugRows.mockReset().mockResolvedValue([]);
+   loadHiddenIds.mockReset().mockResolvedValue([]);
++  loadBuiltSlugRows.mockReset().mockResolvedValue([]);
+ });
+ 
+ describe("resolveCommanderSlug", () => {
+@@ -41,6 +44,21 @@ describe("resolveCommanderSlug", () => {
+     expect(loadHiddenIds).not.toHaveBeenCalled();
+   });
+ 
++  // A commander the player has built around is in no ranking, and its page opens all the same, with no
++  // rank, before either expensive ranking is read (Hugh, 2026-12-21).
++  it("resolves a built commander after a store miss, with no rank", async () => {
++    loadBuiltSlugRows.mockResolvedValue([{ oracleId: "b", slug: "asmoranomardicadaistinaculdacar" }]);
++    expect(await resolveCommanderSlug("user", "asmoranomardicadaistinaculdacar", ENV_VIEW)).toEqual({
++      oracleId: "b",
++      rank: null,
++      hidden: false,
++      built: true,
++      anyDegraded: false,
++    });
++    expect(getRankedList).not.toHaveBeenCalled();
++    expect(loadCandidateSlugRows).not.toHaveBeenCalled();
++  });
++
+   it("falls through to the computed owned ranking on a store miss", async () => {
+     getRankedList.mockResolvedValue({ items: [{ slug: "zur", oracleId: "z" }, { slug: "meren", oracleId: "m" }] });
+     expect(await resolveCommanderSlug("user", "meren", ENV_VIEW))
+diff --git a/src/lib/discovery/resolve-slug.ts b/src/lib/discovery/resolve-slug.ts
+index 88864e91..2dcf72ae 100644
+--- a/src/lib/discovery/resolve-slug.ts
++++ b/src/lib/discovery/resolve-slug.ts
+@@ -1,3 +1,4 @@
++import { loadBuiltSlugRows } from "../commanders/built-matches";
+ import { loadHiddenIds } from "../commanders/hidden";
+ import { rankAmongShown } from "../commanders/shown-rows";
+ import { getRankedList } from "../recs/ranked-list";
+@@ -13,6 +14,9 @@ export type ResolvedCommander = {
+   /** Its place in the list it was clicked from. Null while the player has it hidden: no list draws it. */
+   rank: number | null;
+   hidden: boolean;
++  /** A commander the player has built a deck around: no list draws it, so it has no rank either, and
++   *  nothing on its page re-ranks it. Absent (false) for every other row. */
++  built?: boolean;
+   anyDegraded: boolean;
+   /** The player's hidden ids, when a fallback below already read them: handed on so the page's own
+    *  re-ranks do not read them a second time. Absent when the store answered. */
+@@ -30,7 +34,11 @@ export type ResolvedCommander = {
+  *    no persisted score and no place in the owned list, but the discovery list
+  *    links to it all the same — roughly 3,100 rows resolve nowhere else.
+  *
+- * A HIDDEN COMMANDER RESOLVES, with no rank: its page still opens. The hidden ids are read only when a
++ * 4. A commander the player has built a deck around, which every ranking above leaves out. Asked
++ *    straight after the store, because it is one small read and the two rankings below are not.
++ *
++ * A HIDDEN COMMANDER RESOLVES, with no rank: its page still opens. So does a BUILT one, for the same
++ * reason (Hugh, 2026-12-21): a search that names it opens its page. The hidden ids are read only when a
+  * fallback runs; the store answers the flag in its own statement.
+  *
+  * Shared with `retryCoverageFigures` rather than inlined in the page: the retry
+@@ -47,6 +55,9 @@ export async function resolveCommanderSlug(
+   const found = await findScoredCommander(userId, slug, env);
+   if (found) return found;
+ 
++  const built = (await loadBuiltSlugRows(userId)).find((r) => r.slug === slug);
++  if (built) return { oracleId: built.oracleId, rank: null, hidden: false, built: true, anyDegraded: false };
++
+   // Read once, beside the owned list, and shared with the discovery fallback below. Schema lag reads as
+   // nothing hidden, as `findScoredCommander` reads it as a miss: a late migration slows the page rather
+   // than failing it.
