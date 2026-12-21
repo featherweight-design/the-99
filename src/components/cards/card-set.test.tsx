@@ -64,7 +64,8 @@ describe("CardSet", () => {
   it("opens a card no set holds alone, and a trigger's own list wins over the set", async () => {
     draw(<CardSet cards={[of("a"), of("b"), of("c")]}>{trigger("z")}</CardSet>);
     await press(screen.getByText("open z"));
-    await shows("z", 1, 1);
+    await waitFor(() => expect(screen.getByRole("dialog")).toHaveAccessibleName("Card z"));
+    expect(screen.queryByText(/^\d+ of \d+$/)).toBeNull();
     cleanup();
     draw(<CardSet cards={[of("a"), of("b"), of("c")]}>{trigger("a", ["a", "z"])}</CardSet>);
     await press(screen.getByText("open a"));

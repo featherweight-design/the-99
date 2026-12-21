@@ -87,7 +87,7 @@ export function OverviewWithCommander({ content, art, text, commanderId }: Draw 
   const { has, onFail } = useArtFailures(art);
   const show = !!commanderId && has(commanderId);
   return (
-    <MarkedCardSet lines={[content.overview]} first={commanderId ? [{ oracleId: commanderId, name }] : []} cards={content.cards} art={art}>
+    <MarkedCardSet lines={[content.overview]} first={show ? [{ oracleId: commanderId, name }] : []} cards={content.cards} art={art}>
     <div className={show ? "grid grid-cols-[72px_minmax(0,1fr)] items-start gap-[14px] md:grid-cols-[96px_minmax(0,1fr)] md:gap-[18px]" : ""} data-testid="synopsis-overview-head">
       {show ? (
         <CardImage oracleId={commanderId} name={name} art={art} onFail={onFail} className="mt-[4px] h-[100px] w-[72px] -rotate-3 md:h-[134px] md:w-[96px]" />
@@ -233,7 +233,7 @@ export function KeyCardGrid({
   const { has, onFail } = useArtFailures(art);
   const keys = (content.keyCards ?? []).flatMap((k) => content.cards[normalizeName(k.card)] ?? []);
   return (
-    <MarkedCardSet lines={[]} first={keys} cards={content.cards} art={art}>
+    <MarkedCardSet lines={(content.keyCards ?? []).map((k) => k.job)} first={keys} cards={content.cards} art={art}>
     <div className="grid grid-cols-3 gap-x-[10px] gap-y-[12px] md:gap-[14px]">
       {(content.keyCards ?? []).map((k, i) => {
         // The key card's own name is resolved by the contract like any mark, under the same key.

@@ -120,7 +120,7 @@ in one payload when the set of parameters is small enough to precompute.
 
 Wherever a surface shows more than one card, a press on any of them opens card details on that set, so Prev/Next and the phone's swipe walk it without closing the card (Hugh, 2026-12-21: on Key cards the name paged and the picture beside it opened alone). A flat list passes `siblings` to its triggers. A set whose triggers sit apart from the list (a picture and a name, a card named in a sentence) wraps itself in `CardSet` (`src/components/cards/card-detail-context.tsx`), and a card opened by hand asks `useCardSet()`. Every control that opens the same card opens the same list: check the picture as well as the name.
 
-Sets nest: a trigger pages the nearest set that holds its card beside at least one other, and a trigger's own `siblings` win over both. Left alone on purpose: a sheet about one card, a press that opens something other than card details (a combo, a friend's page), the combo partners inside card details (they keep the step-back trail), and the public pages, whose cards are links. `card-set.test.tsx` holds the rule.
+Sets nest: a trigger pages the nearest set that holds its card beside at least one other, and a trigger's own `siblings` win over both. Left alone on purpose: a sheet about one card, a What’s new item (each is its own story), a deck note that tags one card (a note pages its own tags), a press that opens something other than card details (a combo, a friend's page), the combo partners inside card details (they keep the step-back trail), and the public pages, whose cards are links. `card-set.test.tsx` holds the rule.
 
 ## A light press is optimistic
 

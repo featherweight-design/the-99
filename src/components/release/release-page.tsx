@@ -46,7 +46,8 @@ function Block({ id, title, count, children }: { id: string; title: string; coun
 type Grid = { prices: Map<string, PriceFact>; newest: Date | null; onOpen?: (oracleId: string, siblings: readonly SiblingCard[]) => void };
 
 function Cells({ cells, foot, cap = false, prices, newest, onOpen }: Grid & { cells: Cell[]; foot?: (cell: Cell) => ReactNode; cap?: boolean }) {
-  const siblings = cells.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri }));
+  // The whole box, also on a phone, where a capped box draws its first three: the swipe goes on through that deck's cards.
+  const siblings = cells.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri ?? c.imageUriSmall }));
   return (
     <div className={`grid ${CARD_GRID_TRACKS} gap-x-[8px] gap-y-[18px] md:gap-x-[20px]`}>
       {cells.map((cell, i) => (
