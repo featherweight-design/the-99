@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
     return Response.json({ dormant: true });
   }
   try {
-    const report = await flushPush({ config, now: new Date(), send: sendWebPush, resolveEnv: resolveFlagsStrict });
+    const report = await flushPush({ config, now: new Date(), send: sendWebPush, resolveEnv: resolveFlagsStrict, queueAdmin: true });
     // Counts only, never an id, an endpoint or a word.
     console.info(`[push-flush] rows ${report.rows}, readers ${report.readers}, sent ${report.sent}, held ${report.held}, gone ${report.gone}, failed ${report.failed}, abandoned ${report.abandoned}, pruned ${report.pruned}, queued ${report.queued}`);
     await pingHeartbeat(process.env.BETTERSTACK_HEARTBEAT_PUSH_FLUSH);

@@ -4,9 +4,12 @@
  * (`ADMIN_PUSH_KIND`), outside the feed's kinds: the master push switch and a device are its only gates. It keeps the
  * overnight hold and its 09:00 slot (`slotOf` reads it as waiting on you), so a night's reports are one push in the morning.
  *
- * The row holds no words, like every outbox row. Its `item_key` is the window it stands for, `window:<since ms>:<until ms>`:
- * `since` is the previous row's `until` (24 hours back with none), `until` the moment it was queued. Windows never overlap, so
- * rows merged in the morning release add up. The flush counts the window's problem reports and disputes and names the newest
+ * The row holds no words, like every outbox row. Its `batch_key` is the window it stands for, `window:<since ms>:<until ms>`:
+ * `since` is the previous row's `until` (24 hours back with none), `until` the moment it was queued. Its `item_key` is the
+ * window's start alone (`window:<since ms>`), so two callers racing from the same last row (two reports a second apart, or a
+ * nudge and the cron) hit the unique index and only one row is written: windows never overlap, and rows merged in the
+ * morning release add up. (A dispute whose transaction is still open when a window closes can fall before the next window's
+ * start and go uncounted; the dispute still shows on Today.) The flush counts the window's problem reports and disputes and names the newest
  * one by the admin's masked name: counts and a name, never what a player wrote.
  *
  * Queued two ways: at once after a problem report is filed or a dispute opens (`nudgeAdminAttention`, which kicks the flush),
@@ -33,10 +36,13 @@ export const ADMIN_FIRST_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const PREFIX = "window:";
 
-/** The outbox `item_key` of the window `(since, until]`, both in whole milliseconds. */
-export const adminItemKey = (since: Date, until: Date): string => `${PREFIX}${since.getTime()}:${until.getTime()}`;
+/** The outbox `item_key` of the window starting at `since`: one row per start, whatever its end. */
+export const adminItemKey = (since: Date): string => `${PREFIX}${since.getTime()}`;
 
-/** The window inside an admin row's `item_key`, or null for a key that is not one. */
+/** The outbox `batch_key` of the window `(since, until]`, both in whole milliseconds. */
+export const adminBatchKey = (since: Date, until: Date): string => `${PREFIX}${since.getTime()}:${until.getTime()}`;
+
+/** The window inside an admin row's `batch_key`, or null for a key that is not one. */
 export function parseAdminKey(key: string): { since: Date; until: Date } | null {
   if (!key.startsWith(PREFIX)) return null;
   const parts = key.slice(PREFIX.length).split(":");
@@ -49,19 +55,19 @@ export function parseAdminKey(key: string): { since: Date; until: Date } | null 
  * When the next window may be queued, from the last admin row (or none): `due` false while that row is under an hour old;
  * `since` is where the next window starts. Pure, for its test.
  */
-export function nextWindow(last: { itemKey: string; createdAt: Date } | null, now: Date): { due: boolean; since: Date } {
+export function nextWindow(last: { batchKey: string; createdAt: Date } | null, now: Date): { due: boolean; since: Date } {
   if (!last) return { due: true, since: new Date(now.getTime() - ADMIN_FIRST_WINDOW_MS) };
-  const window = parseAdminKey(last.itemKey);
+  const window = parseAdminKey(last.batchKey);
   const since = window ? window.until : last.createdAt;
   return { due: now.getTime() - last.createdAt.getTime() >= ADMIN_PUSH_GAP_MS, since };
 }
 
 type Q = Pick<typeof db, "execute" | "select">;
 
-/** The statement that queues one window for the owner, only while the owner has a device; a repeat of the key is free. */
+/** The statement that queues one window for the owner, only while the owner has a device; a second window from the same start is refused. */
 export function enqueueAdminQuery(ownerId: string, since: Date, now: Date): SQL {
   return sql`insert into ${pushOutbox} (user_id, kind, item_key, batch_key, payload, created_at)
-    select ${ownerId}, ${ADMIN_PUSH_KIND}, ${adminItemKey(since, now)}, ${ADMIN_PUSH_KIND}, '{}'::jsonb, ${now.toISOString()}::timestamptz
+    select ${ownerId}, ${ADMIN_PUSH_KIND}, ${adminItemKey(since)}, ${adminBatchKey(since, now)}, '{}'::jsonb, ${now.toISOString()}::timestamptz
     where exists (select 1 from ${pushSubscriptions} aps where aps.user_id = ${ownerId})
     on conflict (user_id, kind, item_key) do nothing
     returning id`;
@@ -92,7 +98,7 @@ export async function queueAdminAttention(now: Date, q: Q = db): Promise<boolean
   const ownerId = modelOwnerUserId();
   if (!ownerId) return false;
   const [last] = await q
-    .select({ itemKey: pushOutbox.itemKey, createdAt: pushOutbox.createdAt })
+    .select({ batchKey: pushOutbox.batchKey, createdAt: pushOutbox.createdAt })
     .from(pushOutbox)
     .where(and(eq(pushOutbox.userId, ownerId), eq(pushOutbox.kind, ADMIN_PUSH_KIND)))
     .orderBy(desc(pushOutbox.createdAt))
@@ -129,7 +135,7 @@ export function nudgeAdminAttention(): void {
 export type AdminAttention = {
   problems: number;
   disputes: number;
-  /** The newest arrival in the window: a report (its masked name or null signed out, and group) or a dispute (amount, masked name). */
+  /** Who the body names: the newest dispute when the window holds one (buying is paused), else the newest report (its masked name or null signed out, and group). */
   newest: { kind: "problem"; name: string | null; group: string | null } | { kind: "dispute"; amount: string | null; name: string | null } | null;
 };
 
@@ -137,7 +143,7 @@ export type AdminAttention = {
 export async function readAdminAttention(since: Date, until: Date, q: Q = db): Promise<AdminAttention | null> {
   const [problems, disputes] = await Promise.all([problemsBetween(since, until, q), disputesOpenedBetween(since, until)]);
   if (problems.count === 0 && disputes.count === 0) return null;
-  // The newest of the two; a dispute wins a tie, since buying is paused.
+  // Any dispute is named over the reports, however much newer they are: buying is paused until it is answered.
   const disputeNewest = disputes.count > 0 ? disputes.newest : null;
   const ids = [problems.newest?.userId, disputeNewest?.userId].filter((id): id is string => typeof id === "string");
   const names = ids.length === 0 ? {} : namesFor(ids, (await listAccounts()).accounts);

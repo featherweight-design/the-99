@@ -18,7 +18,7 @@ vi.mock("../admin/accounts", () => ({ listAccounts: m.listAccounts }));
 vi.mock("./kick", () => ({ kickPush: m.kick }));
 vi.mock("../sentry/capture", () => ({ captureServerError: m.capture }));
 
-const { adminItemKey, parseAdminKey, nextWindow, enqueueAdminQuery, queueAdminAttention, readAdminAttention, nudgeAdminAttention, ADMIN_PUSH_GAP_MS } = await import("./admin-attention");
+const { adminItemKey, adminBatchKey, parseAdminKey, nextWindow, enqueueAdminQuery, queueAdminAttention, readAdminAttention, nudgeAdminAttention, ADMIN_PUSH_GAP_MS } = await import("./admin-attention");
 
 const text = (q: SQL) => new PgDialect().sqlToQuery(q);
 const NOW = new Date("2026-12-21T15:00:00Z");
@@ -46,10 +46,15 @@ beforeEach(() => {
 });
 
 describe("the window key", () => {
-  it("round-trips, and refuses anything else", () => {
-    const key = adminItemKey(ago(3_600_000), NOW);
+  it("round-trips the window in the batch key, and refuses anything else", () => {
+    const key = adminBatchKey(ago(3_600_000), NOW);
     expect(parseAdminKey(key)).toEqual({ since: ago(3_600_000), until: NOW });
     for (const bad of ["", "window:", "window:1", "window:2:1", "window:a:b", "game:1:2", "window:1:2:3"]) expect(parseAdminKey(bad)).toBeNull();
+  });
+
+  it("keys the row by its start alone, so two windows from one start collide on the unique index", () => {
+    expect(adminItemKey(ago(3_600_000))).toBe(`window:${ago(3_600_000).getTime()}`);
+    expect(parseAdminKey(adminItemKey(ago(3_600_000)))).toBeNull();
   });
 });
 
@@ -59,20 +64,21 @@ describe("nextWindow: at most one an hour", () => {
   });
 
   it("waits while the last push is under an hour old, and starts where its window ended", () => {
-    const last = { itemKey: adminItemKey(ago(5 * 3_600_000), ago(59 * 60_000)), createdAt: ago(59 * 60_000) };
+    const last = { batchKey: adminBatchKey(ago(5 * 3_600_000), ago(59 * 60_000)), createdAt: ago(59 * 60_000) };
     expect(nextWindow(last, NOW)).toEqual({ due: false, since: ago(59 * 60_000) });
     expect(nextWindow({ ...last, createdAt: ago(ADMIN_PUSH_GAP_MS) }, NOW).due).toBe(true);
   });
 });
 
 describe("the queue statement", () => {
-  it("writes the owner's window only while the owner has a device, and a repeat is free", () => {
+  it("writes the owner's window only while the owner has a device, keyed by its start so a racing second window is refused", () => {
     const q = text(enqueueAdminQuery(OWNER, ago(3_600_000), NOW));
     expect(q.sql).toContain("where exists (select 1 from \"push_subscriptions\" aps where aps.user_id = $");
     expect(q.sql).toContain("on conflict (user_id, kind, item_key) do nothing");
     expect(q.params).toContain(OWNER);
     expect(q.params).toContain("admin_attention");
-    expect(q.params).toContain(adminItemKey(ago(3_600_000), NOW));
+    expect(q.params).toContain(adminItemKey(ago(3_600_000)));
+    expect(q.params).toContain(adminBatchKey(ago(3_600_000), NOW));
   });
 });
 
@@ -85,7 +91,7 @@ describe("queueAdminAttention", () => {
   });
 
   it("does nothing inside the hour after the last push", async () => {
-    const q = fakeQ([[{ itemKey: adminItemKey(ago(2 * 3_600_000), ago(10 * 60_000)), createdAt: ago(10 * 60_000) }]]);
+    const q = fakeQ([[{ batchKey: adminBatchKey(ago(2 * 3_600_000), ago(10 * 60_000)), createdAt: ago(10 * 60_000) }]]);
     expect(await queueAdminAttention(NOW, q as never)).toBe(false);
     expect(q.execute).not.toHaveBeenCalled();
   });
@@ -98,11 +104,11 @@ describe("queueAdminAttention", () => {
 
   it("queues the window from the last push's end when a report or a dispute arrived", async () => {
     const lastEnd = ago(2 * 3_600_000);
-    const q = fakeQ([[{ itemKey: adminItemKey(ago(5 * 3_600_000), lastEnd), createdAt: lastEnd }], [{ n: 0 }], []]);
+    const q = fakeQ([[{ batchKey: adminBatchKey(ago(5 * 3_600_000), lastEnd), createdAt: lastEnd }], [{ n: 0 }], []]);
     m.disputes.mockResolvedValue({ count: 1, newest: { amountCents: 999, currency: "usd", userId: null } });
     expect(await queueAdminAttention(NOW, q as never)).toBe(true);
     expect(m.disputes).toHaveBeenCalledWith(lastEnd, NOW);
-    expect(text(q.execute.mock.calls[0][0]).params).toContain(adminItemKey(lastEnd, NOW));
+    expect(text(q.execute.mock.calls[0][0]).params).toEqual(expect.arrayContaining([adminItemKey(lastEnd), adminBatchKey(lastEnd, NOW)]));
   });
 });
 

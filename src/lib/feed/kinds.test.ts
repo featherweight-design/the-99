@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ANNOUNCEMENT_KINDS, CATALOG_KINDS, DEFAULT_ON_KINDS, FEED_KINDS, FEED_WINDOW_DAYS, LEAD_PRIORITY, NEVER_LEADS, LOG_PUSH_KIND, PUSH_OUTBOX_ALL_KINDS, PUSH_OUTBOX_KINDS, SEAT_PUSH_KIND, STORED_KINDS,
-  feedOrder, isAnnouncementKind, isDefaultOn, isFeedKind, isStoredKind, leadStory, windowFloor, type FeedKind,
+  feedOrder, isAnnouncementKind, isDefaultOn, isFeedKind, isNonFeedPushKind, isStoredKind, ADMIN_PUSH_KIND, leadStory, windowFloor, type FeedKind,
 } from "./kinds";
 
 const at = (iso: string) => new Date(iso);
@@ -63,7 +63,7 @@ describe("the feed's kinds", () => {
 describe("the seat notice's push kind (Rule 0 revisions, item 6)", () => {
   it("is an outbox kind and NOT a feed kind: no feed row, no Settings checkbox, no preference key", () => {
     expect(SEAT_PUSH_KIND).toBe("rule_zero_seat");
-    expect(PUSH_OUTBOX_ALL_KINDS).toEqual([...PUSH_OUTBOX_KINDS, "rule_zero_seat", "rule_zero_log"]);
+    expect(PUSH_OUTBOX_ALL_KINDS).toEqual([...PUSH_OUTBOX_KINDS, "rule_zero_seat", "rule_zero_log", "admin_attention"]);
     expect((FEED_KINDS as readonly string[]).includes(SEAT_PUSH_KIND)).toBe(false);
     expect((PUSH_OUTBOX_KINDS as readonly string[]).includes(SEAT_PUSH_KIND)).toBe(false);
     expect(isFeedKind(SEAT_PUSH_KIND)).toBe(false);
@@ -170,5 +170,12 @@ describe("windowFloor", () => {
     const answer = { ...item("spare-request", "2026-10-22T11:00:00Z", false), key: "a", answer: "yes" };
     const set = { ...item("new-set", "2026-10-22T11:00:00Z", false), key: "s" };
     expect(leadStory([answer, set], new Set(["a", "s"]))).toBeNull();
+  });
+});
+
+describe("the outbox kinds outside the feed", () => {
+  it("are the seat notice, the log reminder and the admin push, and no feed kind", () => {
+    expect(PUSH_OUTBOX_ALL_KINDS.filter(isNonFeedPushKind)).toEqual([SEAT_PUSH_KIND, LOG_PUSH_KIND, ADMIN_PUSH_KIND]);
+    for (const k of FEED_KINDS) expect(isNonFeedPushKind(k), k).toBe(false);
   });
 });

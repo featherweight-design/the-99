@@ -75,8 +75,6 @@ export const pushCopy = {
       body: (deck: string | null) => (deck === null ? "Pick your deck at the table." : `You\u2019re seated with ${deck}.`),
       splitBody: (pod: string, deck: string | null) => (deck === null ? `At ${pod}\u2019s table. Pick your deck there.` : `At ${pod}\u2019s table, with ${deck}.`),
     },
-    // Copy-reviewed (log reminder, push). The board's words (log reminder handoff, N1), kept verbatim, with `unknown` (a winner the
-    // card does not draw) filled from the nearest drawn pattern. `winner` is `You`, a player's name, or null for a draw.
     /**
      * The admin push (admin redesign B7): counts in the title, the newest arrival in the body by its masked name, never what a
      * player wrote. Overnight, or a report and a dispute together, the body says since when instead.
@@ -94,7 +92,11 @@ export const pushCopy = {
       newestDisputeUnnamed: (amount: string) => `${amount}. Buying is paused.`,
       disputePaused: "Buying is paused.",
       since: (time: string) => `Since ${time}.`,
+      /** A start more than 20 hours back: `Since Mon 3 p.m.` */
+      sinceDay: (weekday: string, time: string) => `Since ${weekday} ${time}.`,
     },
+    // Copy-reviewed (log reminder, push). The board's words (log reminder handoff, N1), kept verbatim, with `unknown` (a winner the
+    // card does not draw) filled from the nearest drawn pattern. `winner` is `You`, a player's name, or null for a draw.
     // A title of 40 characters or fewer is the shipped one; longer, the title is `{winner} won. Log your game` and the pod moves to the body.
     // A winner alone past 40 is cut with an ellipsis, the only cut.
     log: {

@@ -69,7 +69,7 @@ export async function resolvePushItems(
   for (const ref of refs) {
     if (ref.kind === ADMIN_PUSH_KIND) {
       // The owner's alone (B7): any other reader's row, or a window nothing in which still stands, is dropped.
-      const window = userId === modelOwnerUserId() ? parseAdminKey(ref.key) : null;
+      const window = userId === modelOwnerUserId() ? parseAdminKey(ref.batch) : null;
       const attention = window ? await readAdminAttention(window.since, window.until, q) : null;
       if (window && attention) items.push({ kind: ADMIN_PUSH_KIND, key: ref.key, batch: ref.batch, since: window.since, attention });
       else dropped.push(ref);

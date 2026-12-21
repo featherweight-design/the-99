@@ -24,7 +24,7 @@ import { eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { pushOutbox, pushSubscriptions } from "../../db/schema";
 import { availableFeedKinds } from "../feed/flag";
-import { ADMIN_PUSH_KIND, isFeedKind, LOG_PUSH_KIND, SEAT_PUSH_KIND } from "../feed/kinds";
+import { isFeedKind, isNonFeedPushKind } from "../feed/kinds";
 import { queueAdminAttention } from "./admin-attention";
 import { enqueueCatalogArrivals } from "./catalog";
 import type { PushConfig } from "./config";
@@ -40,7 +40,7 @@ import { resolvePushItems, type OutboxRef } from "./resolve";
 import { payloadFor, type PushSender } from "./send";
 
 /** The outbox kinds that are not feed kinds: no per-kind preference, the master switch alone. */
-const notFeedKind = (kind: string): boolean => kind === SEAT_PUSH_KIND || kind === LOG_PUSH_KIND || kind === ADMIN_PUSH_KIND;
+
 
 export const STALE_MS = 24 * 60 * 60_000;
 export const RETAIN_MS = 7 * 24 * 60 * 60_000;
@@ -64,6 +64,11 @@ export type FlushDeps = {
   resolveEnv: (userId: string) => Promise<NodeJS.ProcessEnv>;
   /** One reader's rows only, and no pruning: the kick after a write in a request (`kick.ts`). The cron passes nothing. */
   onlyUser?: string;
+  /**
+   * Queue the admin push's window too (B7): the cron route's job alone. Off by default, so a probe or script flushing a
+   * fork never writes a row under the real owner's id.
+   */
+  queueAdmin?: boolean;
   q?: typeof db;
 };
 
@@ -92,7 +97,7 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
       report.failed += sale.failed;
     }
     // The admin push (B7): what arrived inside the hour after the last one is queued here, once that hour has passed.
-    try {
+    if (deps.queueAdmin) try {
       if (await queueAdminAttention(now, q)) report.queued += 1;
     } catch (error) {
       report.failed += 1;
@@ -159,7 +164,7 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
       const prefs = await readPushPrefs(userId, q);
       const available = availableFeedKinds(env);
       // The seat notice, the log reminder and the admin push have no kind preference to judge (the master switch above is their only gate); every other row is a feed kind.
-      const fresh = young.filter((r) => notFeedKind(r.kind) || (isFeedKind(r.kind) && stillWanted(prefs, r.kind, r.createdAt, available)));
+      const fresh = young.filter((r) => isNonFeedPushKind(r.kind) || (isFeedKind(r.kind) && stillWanted(prefs, r.kind, r.createdAt, available)));
       const unwanted = young.filter((r) => !fresh.includes(r));
       await settle(unwanted.map((r) => r.id), "off");
       report.abandoned += unwanted.length;
@@ -168,7 +173,7 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
       const devices = await q.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, userId)).orderBy(pushSubscriptions.createdAt);
       if (devices.length === 0) { await settle(fresh.map((r) => r.id), "no-device"); report.abandoned += fresh.length; continue; }
 
-      const refs: OutboxRef[] = fresh.flatMap((r) => (notFeedKind(r.kind) || isFeedKind(r.kind) ? [{ kind: r.kind as OutboxRef["kind"], key: r.itemKey, batch: r.batchKey }] : []));
+      const refs: OutboxRef[] = fresh.flatMap((r) => (isNonFeedPushKind(r.kind) || isFeedKind(r.kind) ? [{ kind: r.kind as OutboxRef["kind"], key: r.itemKey, batch: r.batchKey }] : []));
       const { items: resolved, dropped } = await resolvePushItems(userId, refs, env, now, q);
       const dropKeys = new Set(dropped.map((d) => `${d.kind}\u0000${d.key}`));
       const live = fresh.filter((r) => !dropKeys.has(`${r.kind}\u0000${r.itemKey}`));

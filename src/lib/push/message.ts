@@ -14,7 +14,7 @@
 import { formatCents } from "../decks/price";
 import { pushCopy, type LogResult } from "../copy/push";
 import { NO_DEVICE, saleWords, type SaleDevice } from "./sale-words";
-import { clockWords } from "../time/clock";
+import { clockWords, weekdayWords } from "../time/clock";
 import type { AdminAttention } from "./admin-attention";
 import { isAnnouncementKind, type AnnouncementFeedKind, type ADMIN_PUSH_KIND, type LOG_PUSH_KIND, type SEAT_PUSH_KIND, type SpareShareEvent, type TradeEvent } from "../feed/kinds";
 import { isRulesTitle } from "../announcements/classify";
@@ -109,6 +109,9 @@ const home = (tag: string, keys: string[], title: string, body: string, extra: P
 const distinct = <T,>(xs: readonly T[]): T[] => [...new Set(xs)];
 
 /** One notification for a group of items of one kind. */
+/** How far back an admin push's "Since" may reach as a clock time alone (last night's 9 p.m. at 9 a.m. is 12 hours). */
+const ADMIN_CLOCK_ONLY_MS = 20 * 60 * 60 * 1000;
+
 export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DEVICE): PushMessage {
   const first = group[0];
   if (!first) throw new Error("toMessage: an empty group");
@@ -175,7 +178,7 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
       return home(`spare-share:${first.key}`, keys, words.title(first.event, first.friend), words.body(first.event, first.friend), { route: first.event === "granted" ? `${page}/spares` : `${page}#${SHARE_ROW_HASH}` });
     }
     case "admin_attention": {
-      // Windows never overlap, so the morning release's rows add up; the newest arrival is the last window's.
+      // Windows never overlap (one row per start, admin-attention.ts), so the morning release's rows add up; the newest arrival is the last window's.
       const windows = [...(group as (typeof first)[])].sort((a, b) => a.since.getTime() - b.since.getTime());
       const problems = windows.reduce((sum, w) => sum + w.attention.problems, 0);
       const disputes = windows.reduce((sum, w) => sum + w.attention.disputes, 0);
@@ -185,9 +188,12 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
         : problems > 0 ? count(a.problems, problems) : count(a.disputes, disputes);
       const newest = windows[windows.length - 1]!.attention.newest;
       const zone = device.zone ?? "UTC";
-      const sinceText = `${clockWords(windows[0]!.since, zone)}${device.zone ? "" : " UTC"}`;
+      const start = windows[0]!.since;
+      const sinceClock = `${clockWords(start, zone)}${device.zone ? "" : " UTC"}`;
+      // A clock time alone reads as today or last night; a start further back (nothing arrived for days) takes its weekday.
+      const sinceText = device.now && device.now.getTime() - start.getTime() >= ADMIN_CLOCK_ONLY_MS ? a.sinceDay(weekdayWords(start, zone), sinceClock) : a.since(sinceClock);
       // One kind in one window names its newest arrival; a night's windows, or reports and disputes together, say since when.
-      const body = n > 1 || (problems > 0 && disputes > 0) || newest === null ? a.since(sinceText)
+      const body = n > 1 || (problems > 0 && disputes > 0) || newest === null ? sinceText
         : newest.kind === "dispute" ? (newest.amount === null ? a.disputePaused : newest.name === null ? a.newestDisputeUnnamed(newest.amount) : a.newestDispute(newest.amount, newest.name))
         : newest.name === null ? a.newestSignedOut
         : newest.group ? a.newestProblemGroup(newest.name, newest.group) : a.newestProblem(newest.name);

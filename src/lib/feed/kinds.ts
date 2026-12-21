@@ -66,6 +66,9 @@ export const ADMIN_PUSH_KIND = "admin_attention" as const;
 /** Every kind `push_outbox_kind_check` allows: the feed kinds' pushes, then the seat notice, the log reminder and the admin push (appended, so the constraint's earlier text is unchanged). */
 export const PUSH_OUTBOX_ALL_KINDS = [...PUSH_OUTBOX_KINDS, SEAT_PUSH_KIND, LOG_PUSH_KIND, ADMIN_PUSH_KIND] as const;
 
+/** The outbox kinds outside the feed (seat notice, log reminder, admin push): no Settings row, so the flush never settles them as unwanted. */
+export const isNonFeedPushKind = (kind: string): boolean => kind === SEAT_PUSH_KIND || kind === LOG_PUSH_KIND || kind === ADMIN_PUSH_KIND;
+
 /**
  * The kinds ON for a reader who never chose (spare requests G4): "a friend wants your spare" waits on the reader's
  * answer, so it is heard of by default, and Wizards' own announcements start on (handoff README, call 7). A default-on kind is on while it is stamped in `feed_kinds` or absent from both

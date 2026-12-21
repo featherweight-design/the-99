@@ -350,6 +350,15 @@ describe("the admin push (admin redesign B7)", () => {
     expect(msg).toMatchObject({ title: a.both(a.problems.many(3), a.disputesAfter.one), body: a.since("9 p.m."), keys: ["w1", "w2"] });
   });
 
+  it("names the weekday when the window started more than 20 hours back", () => {
+    const items = [
+      admin("w1", { problems: 1, disputes: 0, newest: null }, new Date("2026-12-14T21:00:00Z")),
+      admin("w2", { problems: 0, disputes: 1, newest: null }, new Date("2026-12-21T12:00:00Z")),
+    ];
+    const [msg] = messagesFor(items, "release", { zone: "America/Chicago", now: new Date("2026-12-21T15:00:00Z") });
+    expect(msg!.body).toBe(a.sinceDay("Mon", "3 p.m."));
+  });
+
   it("never carries what a player wrote: only counts and a name reach the words", () => {
     const msg = toMessage([admin("w1", { problems: 1, disputes: 0, newest: { kind: "problem", name: null, group: null } })]);
     expect(msg).toMatchObject({ title: a.problems.one, body: a.newestSignedOut });
