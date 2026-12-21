@@ -108,6 +108,7 @@ import { StoreProvider } from "../../../components/stores/store-provider";
 import { preconUpgradeEnabled } from "../../../lib/precons/upgrade/flag";
 import { GuidedRunLine } from "../../../components/decks/guided/guided-run-line";
 import { GuidedGate } from "../../../components/decks/guided/guided-gate";
+import { guidedV2Enabled } from "../../../lib/guided/v2/flag";
 import { markGuidedSeenAction, readGuidedStateAction } from "../../decks/guided-actions";
 import { GUIDED_REFUSED_PARAM, GUIDED_REFUSED_VALUE } from "../../../lib/guided/sheet";
 import { SWITCH_FLAGS } from "../../../lib/flags/flags";
@@ -896,7 +897,8 @@ async function DeckBuilderBody({
   const landed = <LandingKeyed key={id} request={landingRequest}>{page}</LandingKeyed>;
   // The deck's tokens reach the decklist through a context, outermost so no wrap above has to know of them.
   // The guided gate's run, read beside the rest so the first paint is already the wait (never the deck, then the wait).
-  const guidedGateRead = preconUpgradeEnabled(env) ? readGuidedStateAction(id).catch(() => null) : Promise.resolve(null);
+  // Only a guided v2 reader can have a drafted run the gate holds the page for; a v1 reader's line reads its own run on the client.
+  const guidedGateRead = preconUpgradeEnabled(env) && guidedV2Enabled(env) ? readGuidedStateAction(id).catch(() => null) : Promise.resolve(null);
   const deckTokens = await tokensRead;
   const deckMaybe = await maybeRead;
   const deckCardTags = await tagsRead;

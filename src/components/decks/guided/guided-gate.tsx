@@ -3,10 +3,11 @@
 // Guided v2 (addendum-guided-wait G1 to G4, proposal; Hugh 2026-12-20: no editing while it builds). While a drafted build runs, the
 // deck's page shows the wait in the deck's place, so the player never sees, edits or reads a half-built deck. Its result (done,
 // short or failed) shows here once; the open press reveals the deck and marks it seen, so the next visit opens straight on the deck.
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CardDetailProvider } from "../../cards/card-detail-provider";
+import { captureClientError } from "../../../lib/sentry/capture-client";
 import type { GuidedState } from "../../../lib/guided/store";
 import { GuidedRunDialog, GuidedRunPage } from "./guided-run-view";
 import { useGuidedRun, type GuidedRun } from "./use-guided-run";
@@ -31,15 +32,31 @@ export function GuidedGate({ deckId, deckName, initial, onSeen, children }: {
   /** The run as the page's server read found it: drawn from the first paint, so the deck never flashes underneath. */
   initial: GuidedState | null;
   /** Writes the run's `readySeenAt` mark (G3); a failed write only means the result shows once more. */
-  onSeen: (runId: string) => void;
+  onSeen: (runId: string) => Promise<void> | void;
   children: ReactNode;
 }) {
   // The run as the gate last read it: opening the result reveals the deck with its mark, from the finished read, not the first one.
   const [opened, setOpened] = useState<GuidedState | null>(null);
   if (gateShows(initial) && !opened) {
-    return <Gate key={initial.id} deckId={deckId} deckName={deckName} initial={initial} onOpen={(run) => { onSeen(run.id); setOpened({ ...run, readySeenAt: new Date() }); }} />;
+    const open = (run: GuidedState) => {
+      void Promise.resolve(onSeen(run.id)).catch((err: unknown) => captureClientError("guided.seen", err));
+      setOpened({ ...run, readySeenAt: new Date() });
+    };
+    return <Gate key={initial.id} deckId={deckId} deckName={deckName} initial={initial} onOpen={open} />;
   }
   const run = opened ?? initial;
+  return <Landed revealed={opened !== null} run={run} deckId={deckId} deckName={deckName}>{children}</Landed>;
+}
+
+/** The deck under the gate. Open unmounted the press: focus goes to the deck's own heading, as other self-unmounting presses do. */
+function Landed({ revealed, run, deckId, deckName, children }: { revealed: boolean; run: GuidedState | null; deckId: string; deckName: string; children: ReactNode }) {
+  useEffect(() => {
+    if (!revealed) return;
+    const h = document.querySelector<HTMLElement>("main h1");
+    if (!h) return;
+    if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
+    h.focus();
+  }, [revealed]);
   if (!markShows(run)) return <>{children}</>;
   return <OverviewProvider run={run} deckId={deckId} deckName={deckName}>{children}</OverviewProvider>;
 }
@@ -73,14 +90,20 @@ function Gate({ deckId, deckName, initial, onOpen }: { deckId: string; deckName:
   const router = useRouter();
   // The deck under the gate was read before the build finished: a fresh read, so the open press reveals the built deck.
   const was = useRef(g.run.state);
+  const [refreshing, startRefresh] = useTransition();
+  const [asked, setAsked] = useState(false);
   useEffect(() => {
-    if (was.current === "running" && g.run.state !== "running") router.refresh();
+    if (was.current === "running" && g.run.state !== "running") startRefresh(() => router.refresh());
     was.current = g.run.state;
   }, [g.run.state, router]);
+  // Open pressed before the fresh read landed waits for it, so the deck it reveals is the built one, never the free build (G1).
+  useEffect(() => {
+    if (asked && !refreshing) onOpen(g.run);
+  }, [asked, refreshing, onOpen, g.run]);
   // The deck's own CardDetailProvider is inside the deck shell this replaces: the result's card names and plan art open details too.
   return (
     <CardDetailProvider deckId={deckId} deckName={deckName}>
-      <GuidedRunPage deckId={deckId} deckName={deckName} g={g} onOpenDeck={() => onOpen(g.run)} />
+      <GuidedRunPage deckId={deckId} deckName={deckName} g={g} onOpenDeck={() => setAsked(true)} opening={asked && refreshing} />
     </CardDetailProvider>
   );
 }

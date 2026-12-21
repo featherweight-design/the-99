@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { GuidedState } from "../../../lib/guided/store";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("../../../lib/sentry/capture-client", () => ({ captureClientError: capture }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./use-guided-run", () => ({ useGuidedRun: (_deckId: string, run: GuidedState) => ({ run, starting: false, refused: false, retry: () => {}, lost: false }) }));
 vi.mock("./guided-run-view", () => ({
@@ -61,6 +63,15 @@ describe("GuidedGate", () => {
     expect(screen.getByRole("dialog").getAttribute("data-revisit")).toBe("yes");
     fireEvent.click(screen.getByRole("button", { name: "back" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("catches a mark that rejects, and hands focus to the deck's heading once Open reveals it", async () => {
+    const onSeen = vi.fn(() => Promise.reject(new Error("offline")));
+    render(<main><GuidedGate deckId="d1" deckName="Zimone" initial={run({ state: "done" })} onSeen={onSeen}><h1>Zimone</h1></GuidedGate></main>);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "open" })); });
+    expect(onSeen).toHaveBeenCalledWith("r1");
+    expect(capture).toHaveBeenCalledWith("guided.seen", expect.any(Error));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Zimone" }));
   });
 
   it("draws the deck with no menu row for a swaps run or a failed one already seen", () => {

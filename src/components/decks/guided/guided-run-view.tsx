@@ -173,7 +173,8 @@ function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: strin
   const slow = useElapsed(startedAt) > GUIDED_SLOW_MS;
   const sweepRef = useAiSweepRef();
   const s = copy.staged;
-  const at = GUIDED_STAGES.indexOf(stageRow(run.stage!));
+  // No step written yet (the run has just begun, or the stage write failed): the first row is the one running.
+  const at = run.stage ? GUIDED_STAGES.indexOf(stageRow(run.stage)) : 0;
   const facts = run.stageFacts ?? {};
   const commander = run.commanderName ?? s.commander;
   const stateOf = (i: number): RowState => (i < at ? "done" : i === at ? "now" : "next");
@@ -370,11 +371,15 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false 
  * the wait: no deck to edit underneath, nothing for the build to fit around. The shell stays, so the player can go anywhere and
  * come back to the same step. A finished build shows its result here once; `onOpenDeck` reveals the deck.
  */
-export function GuidedRunPage({ deckId, deckName, g, onOpenDeck }: { deckId: string; deckName: string; g: GuidedRun; onOpenDeck: () => void }) {
+export function GuidedRunPage({ deckId, deckName, g, onOpenDeck, opening = false }: {
+  deckId: string; deckName: string; g: GuidedRun; onOpenDeck: () => void;
+  /** Open was pressed while the built deck is still being read: the press keeps its look with the busy edge (Waits). */
+  opening?: boolean;
+}) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} data-guided-page={g.run.state} className="mx-auto flex w-full max-w-[720px] flex-1 flex-col gap-[14px] px-[16px] pt-[18px] pb-[24px] md:px-[24px] md:pt-[32px]">
-      <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} onOpenDeck={onOpenDeck} page />
+      <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} onOpenDeck={onOpenDeck} opening={opening} page />
     </section>
   );
 }
@@ -388,8 +393,8 @@ function retryLine(run: GuidedState): string {
 /** M3's date: "Dec 21", in the reader's own zone (the window draws on the client only, after a press). */
 const BUILT_ON = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
-function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, page = false, revisit = false }: {
-  deckId: string; deckName: string; g: GuidedRun; titleId: string; close?: ReactNode; onOpenDeck?: () => void; page?: boolean; revisit?: boolean;
+function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, opening = false, page = false, revisit = false }: {
+  deckId: string; deckName: string; g: GuidedRun; titleId: string; close?: ReactNode; onOpenDeck?: () => void; opening?: boolean; page?: boolean; revisit?: boolean;
 }) {
   const { run } = g;
   // The window's stage: a run out is a wait; a run that finished (kept its charge or short) is the result. No Overview is written for it
@@ -399,7 +404,7 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, page
   const openHref = `/decks/${deckId}`;
   // On the page the deck is under this frame: its open press reveals it rather than navigating to the same address.
   const openDeck = (label: ReactNode, cls: string) => onOpenDeck
-    ? <button type="button" onClick={onOpenDeck} className={`${cls} cursor-pointer`}>{label}</button>
+    ? <button type="button" onClick={() => !opening && onOpenDeck()} {...waiting(opening)} className={`${cls} cursor-pointer`}>{label}</button>
     : <Link href={openHref} className={cls}>{label}<PendingReporter href={openHref} /></Link>;
   const Title = page ? "h1" : "h2";
   return (
@@ -413,7 +418,7 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, page
         {stage !== "result" && <RunTracker run={run} />}
         <div className={page ? "flex flex-col" : "relative flex min-h-0 flex-1 flex-col"}>
           <div className={page ? "flex flex-col gap-[16px]" : "-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]"}>
-            {stage === "wait" && (run.stage ? <StagedWait run={run} deckName={deckName} lost={g.lost} /> : <WaitView run={run} />)}
+            {stage === "wait" && (run.kind === "draft" ? <StagedWait run={run} deckName={deckName} lost={g.lost} /> : <WaitView run={run} />)}
             {stage === "failed" && <FailedView run={run} deckName={deckName} />}
             {stage === "result" && <ResultView run={run} deckName={deckName} />}
           </div>
@@ -426,7 +431,7 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, page
                 <button type="button" disabled className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.wait.pressing(run.strategyLabel)}</button>
               </div>
             )}
-            <p className={FOOT_LINE}>{run.stage ? copy.staged.held : copy.wait.held}</p>
+            <p className={FOOT_LINE}>{run.kind === "draft" ? copy.staged.held : copy.wait.held}</p>
           </div>
         )}
         {stage === "failed" && (

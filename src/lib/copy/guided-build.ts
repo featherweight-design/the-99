@@ -307,15 +307,23 @@ export const guidedBuildCopy = {
   },
   /** On the deck's page while the run is going, and after it came up short or failed (G6). */
   line: {
-    running: (strategyName: string, clock: string) => `Building toward ${strategyName} · ${clock}`,
+    running: (strategyName: string, clock: string) => `Sharpening toward ${strategyName} · ${clock}`,
     short: (strategyName: string) => `The guided build toward ${strategyName} found fewer than 12 cards. Both credits are back.`,
     failed: (strategyName: string) => `The guided build toward ${strategyName} didn’t come through. Both credits are back.`,
     open: "See the build",
     /** The deck was created but its guided run did not start (the start refused after the sheet's own check passed): said on the deck's page, never silent. */
     refused: "The guided build didn’t start. The deck has the free build.",
     /** Home's resume row has room for the clock alone. */
-    runningStamp: (clock: string) => `Building · ${clock}`,
+    runningStamp: (clock: string) => `Sharpening · ${clock}`,
     /** A tile's accessible name: the running line without the clock, which would change its name every second. */
-    runningSpoken: (strategyName: string) => `Building toward ${strategyName}`,
+    runningSpoken: (strategyName: string) => `Sharpening toward ${strategyName}`,
+    /** Guided v2 (addendum-guided-wait R3): a drafted run's tile and Home stamp. Its page never draws the line: the gate holds it. */
+    v2: {
+      running: (strategyName: string, clock: string) => `Building toward ${strategyName} · ${clock}`,
+      runningStamp: (clock: string) => `Building · ${clock}`,
+      runningSpoken: (strategyName: string) => `Building toward ${strategyName}`,
+      short: (strategyName: string) => `The guided build toward ${strategyName} couldn’t land in the deck. All 3 credits are back.`,
+      failed: (strategyName: string) => `The guided build toward ${strategyName} didn’t come through. All 3 credits are back.`,
+    },
   },
 } as const;

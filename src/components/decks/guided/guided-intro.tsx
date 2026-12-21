@@ -4,7 +4,7 @@
 // Open until the player has built once or pressed Hide (an account mark, like Help me choose's intro); folded to one line after.
 // Opening it again is this visit's own state: the mark never clears. Its steps are the wait's own rows, so the wait reads as the
 // promise kept.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import { ART_CROP_TRIM } from "../../ui/art-crop-trim";
 import { FadingImg } from "../../ui/hydrated-art";
@@ -25,9 +25,18 @@ export function GuidedIntro({ initiallyOpen, commanderName, art, onHide }: {
   onHide: () => void;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
+  // Both presses unmount the button pressed: focus goes to what replaced it, the folded line or the panel's Hide (only after a press).
+  const pressed = useRef(false);
+  const folded = useRef<HTMLButtonElement>(null);
+  const hide = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    (open ? hide : folded).current?.focus();
+  }, [open]);
   if (!open) {
     return (
-      <button type="button" aria-expanded={false} aria-label={copy.foldedAria} onClick={() => setOpen(true)} data-guided-intro="folded"
+      <button ref={folded} type="button" aria-expanded={false} aria-label={copy.foldedAria} onClick={() => { pressed.current = true; setOpen(true); }} data-guided-intro="folded"
         className={`${PANEL} flex min-h-[44px] w-full flex-none cursor-pointer items-center gap-[10px] p-[8px_12px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]`}>
         {art ? (
           <FadingImg src={art} alt="" aria-hidden className="h-[22px] w-[32px] flex-none rounded-[3px] object-cover" />
@@ -44,7 +53,7 @@ export function GuidedIntro({ initiallyOpen, commanderName, art, onHide }: {
   }
   return (
     <section aria-labelledby="guided-intro-title" data-guided-intro="open" className={`${PANEL} flex-none p-[14px_14px_12px] md:p-[16px_18px_14px]`}>
-      <button type="button" onClick={() => { setOpen(false); onHide(); }}
+      <button ref={hide} type="button" onClick={() => { pressed.current = true; setOpen(false); onHide(); }}
         className="absolute top-0 right-0 flex h-[44px] min-w-[44px] cursor-pointer items-center justify-center border-0 bg-transparent px-[12px] font-mono text-[10.5px] text-[color:var(--fg-muted)] focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-[color:var(--accent)]">
         {copy.hide}
       </button>

@@ -2,7 +2,8 @@
 
 // The guided build's line on the deck's page (G6, STATES "Deck tile / page"): `Sharpening toward X · 0:05` while the run is going, after the
 // player left the window, and a short or failed run's line for a day after it. It reads the run itself, so the deck page's cached payload
-// never carries it; a deck with no run, or a run that kept its charge, draws nothing. A press opens the run's window.
+// never carries it; a deck with no run, or a run that kept its charge, draws nothing. A press opens the run's window. A v1 swaps run
+// only: a drafted v2 run's page is held by `GuidedGate` until it is done.
 import { useEffect, useState } from "react";
 import { readGuidedStateAction } from "../../../app/decks/guided-actions";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";

@@ -8,6 +8,7 @@ vi.mock("./plan-read", () => ({ readPlanFacts: m.plan }));
 vi.mock("../model/allowance", () => ({ readAllowance: m.allowance }));
 
 import { readChip, readChipAndTier } from "./chip";
+import { creditsCopy } from "../copy/credits";
 
 const NOW = new Date("2026-11-14T12:00:00Z");
 const live = { status: "incomplete", cancelAtPeriodEnd: false, currentPeriodEnd: new Date("2026-12-14T00:00:00Z") };
@@ -27,7 +28,7 @@ describe("readChip", () => {
 
   it("is the chip for a live plan with no grant yet and the switch off", async () => {
     m.plan.mockResolvedValue(live);
-    expect(await readChip("u", {} as NodeJS.ProcessEnv, NOW)).toMatchObject({ kind: "credits", label: "3 credits" });
+    expect(await readChip("u", {} as NodeJS.ProcessEnv, NOW)).toMatchObject({ kind: "credits", label: creditsCopy.chip.credits(3) });
   });
 
   it("an ended plan does not keep it", async () => {

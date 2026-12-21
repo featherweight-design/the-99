@@ -45,7 +45,12 @@ import { rethrowAfterRedirect } from "../../lib/analytics/engagement-redirect";
 import { ArrowLabel } from "../ui/chevron";
 
 /** How it works' Hide (addendum-guided-wait H4): the panel folds on the press; a failed mark only leaves it open next visit. */
-const hideGuidedIntro = () => { foldIntroForVisit(); void hideGuidedIntroAction().catch((err: unknown) => captureClientError("guided.intro-hide", err)); };
+const hideGuidedIntro = () => {
+  foldIntroForVisit();
+  void hideGuidedIntroAction()
+    .then((r) => { if (!r.ok) captureClientError("guided.intro-hide", new Error("intro mark not written")); })
+    .catch((err: unknown) => captureClientError("guided.intro-hide", err));
+};
 
 // ---------------------------------------------------------------------------
 // Props

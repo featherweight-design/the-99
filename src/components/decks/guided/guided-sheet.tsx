@@ -283,6 +283,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   });
   const carried = { strategy: carry.strategyKey !== null && picks.strategyKey === carry.strategyKey, bracket: carry.bracket !== null && picks.bracket === carry.bracket, pool: carry.poolMode !== null && picks.poolMode === carry.poolMode };
   const [step, setStep] = useState<SheetStep>("strategy");
+  // How it works unmounts off the strategy step: a Hide pressed in this sheet keeps it folded on the way back (H4).
+  const [introHidden, setIntroHidden] = useState(false);
   // Guided v2 (S1, S3): the read's themes start kept, lead first; an offered strategy can be added, three at most. Order is weight.
   const live = commanderRead?.at === "reading" || commanderRead?.at === "read" ? commanderRead : null;
   // Null until the player changes them: the read's own themes stand, so a read that lands after the sheet opens still seeds them.
@@ -363,7 +365,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
             {step === "strategy" && (commanderRead?.at === "read" || commanderRead?.at === "failed") && commanderRead.intro && (
-              <GuidedIntro initiallyOpen={!commanderRead.intro.seen} commanderName={commanderName} art={commanderRead.intro.art} onHide={onIntroHide} />
+              <GuidedIntro initiallyOpen={!commanderRead.intro.seen && !introHidden} commanderName={commanderName} art={commanderRead.intro.art} onHide={() => { setIntroHidden(true); onIntroHide(); }} />
             )}
             {step === "strategy" && (
               <Step q={copy.strategy.q} sub={v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>

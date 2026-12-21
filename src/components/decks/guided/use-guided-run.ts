@@ -45,6 +45,9 @@ export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {
   // The run, while it is going.
   const runId = run.id;
   const going = run.state === "running";
+  // The step last drawn, read by the poll without restarting it: the watch cap and the lost count run over the whole wait.
+  const stageNow = useRef(run.stage);
+  useEffect(() => { stageNow.current = run.stage; }, [run.stage]);
   useEffect(() => {
     if (!going) return;
     const began = Date.now();
@@ -56,10 +59,10 @@ export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {
       misses = next ? 0 : misses + 1;
       setLost(misses >= GUIDED_LOST_AFTER);
       // A v2 run moves through its steps while it is still running: each step it reaches is news for the wait.
-      if (next && (next.id !== runId || next.state !== "running" || next.stage !== run.stage)) setRun(next);
+      if (next && (next.id !== runId || next.state !== "running" || next.stage !== stageNow.current)) setRun(next);
     }, GUIDED_POLL_MS);
     return () => clearInterval(t);
-  }, [deckId, runId, going, run.stage]);
+  }, [deckId, runId, going]);
 
   const retry = useCallback(() => {
     if (starting) return;

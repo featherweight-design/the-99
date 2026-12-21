@@ -30,8 +30,11 @@ describe("GuidedIntro (addendum-guided-wait H1 to H4, A1, A2)", () => {
     expect(onHide).toHaveBeenCalledTimes(1);
     const folded = screen.getByRole("button", { name: copy.foldedAria });
     expect(folded.getAttribute("aria-expanded")).toBe("false");
+    // Each press unmounts the button pressed: focus goes to what replaced it.
+    expect(document.activeElement).toBe(folded);
     fireEvent.click(folded);
     expect(screen.getByRole("heading", { name: copy.title })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: copy.hide }));
     expect(onHide).toHaveBeenCalledTimes(1);
   });
 
