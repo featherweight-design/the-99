@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { SectionHead } from "./costs-detail";
 import { AdminIcon, IconTile, toneInk, type AdminGlyph, type Tone } from "./admin-icons";
 import { LinkOutIcon } from "../ui/link-out-icon";
+import { PendingReporter } from "../shell/pending-reporter";
 import { adminCopy } from "../../lib/copy/admin";
 import type { OutGroup } from "../../lib/admin/elsewhere";
 
@@ -57,6 +58,7 @@ function Needs({ rows }: { rows: NeedRow[] }) {
               <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{r.meta}</span>
             </span>
             <Chevron />
+            <PendingReporter href={r.href} />
           </Link>
         </li>
       ))}
@@ -146,6 +148,7 @@ function Feedback({ rows }: { rows: FeedbackLine[] }) {
               </span>
               <span className="ph-no-capture line-clamp-1 text-[13px] leading-[1.5] text-[color:var(--fg-body)]">{r.text}</span>
             </span>
+            <PendingReporter href={"/admin/feedback"} />
           </Link>
         </li>
       ))}
@@ -184,6 +187,7 @@ function Flags({ rows }: { rows: FlagLine[] }) {
                 </span>
               </span>
               <Chevron />
+              <PendingReporter href={r.href} />
             </Link>
           </li>
         );
@@ -236,6 +240,7 @@ function Block({ title, meta, more, children }: { title: string; meta?: string; 
         {more && (
           <Link href={more.href} className="ml-auto whitespace-nowrap pt-[10px] text-[13px] text-[color:var(--accent-text)]">
             {more.text}
+            <PendingReporter href={more.href} />
           </Link>
         )}
       </div>
