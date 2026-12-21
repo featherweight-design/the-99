@@ -21,7 +21,7 @@ const NOW = Date.parse("2026-11-21T12:00:00Z");
 const ago = (ms: number) => new Date(NOW - ms);
 const MIN = 60_000;
 const HOUR = 60 * MIN;
-const run = (deckId: string, over: Record<string, unknown>) => ({ deckId, strategyLabel: "Artifacts", status: "done", refunded: false, createdAt: ago(HOUR), ...over });
+const run = (deckId: string, over: Record<string, unknown>) => ({ deckId, strategyLabel: "Artifacts", status: "done", refunded: false, createdAt: ago(HOUR), kind: "swaps", ...over });
 
 beforeEach(() => { h.rows = []; h.selects = 0; });
 
@@ -34,7 +34,10 @@ describe("loadGuidedTiles", () => {
   it("draws a pending run as running, with its start and strategy", async () => {
     const at = ago(2 * MIN);
     h.rows = [run("a", { status: "pending", createdAt: at })];
-    expect((await loadGuidedTiles(["a"], NOW)).get("a")).toEqual({ startedAt: at, status: "running", strategyLabel: "Artifacts" });
+    expect((await loadGuidedTiles(["a"], NOW)).get("a")).toEqual({ startedAt: at, status: "running", strategyLabel: "Artifacts", draft: false });
+    // A drafted v2 run says so, so its tile draws v2's words (addendum-guided-wait R3).
+    h.rows = [run("a", { status: "pending", createdAt: at, kind: "draft" })];
+    expect((await loadGuidedTiles(["a"], NOW)).get("a")?.draft).toBe(true);
   });
 
   it("draws nothing for a pending run past the reaper's limit: it is dead, not running", async () => {
