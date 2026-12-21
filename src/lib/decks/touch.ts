@@ -103,7 +103,8 @@ export class DeckBuildingError extends Error {
  * and Undo) calls it directly.
  *
  * Only a LIVE run refuses: a pending row older than the reap window (`UPGRADE_REAP_MS`) is a run whose process died, which
- * `reapGuided` refunds the next time anything reads the deck's runs. Its age is read on the database's clock, as the row was stamped.
+ * `reapGuided` refunds the next time anything reads the deck's runs. Its age is read on the app's clock, as `startGuided` stamped
+ * the row (`created_at` has no time zone) and as `reapGuided` reads it.
  *
  * Not refused: the build's own landing (`finishGuided` marks the row done before it applies the draft, in the same transaction); a
  * swaps run (v1), whose swaps land around the player's edits; and a pull from another deck, which passes `whileBuilding: "allow"`
@@ -112,11 +113,11 @@ export class DeckBuildingError extends Error {
  * A plain read, not under `startGuided`'s lock: an edit whose check ran just before a start committed still lands, and the draft
  * rule (edits during the wait stand) covers it.
  */
-export async function refuseWhileBuilding(tx: Tx, deckId: string): Promise<void> {
+export async function refuseWhileBuilding(tx: Tx, deckId: string, now = Date.now()): Promise<void> {
   const [row] = await tx.select({ id: guidedBuilds.id }).from(guidedBuilds)
     .where(and(
       eq(guidedBuilds.deckId, deckId), eq(guidedBuilds.status, "pending"), eq(guidedBuilds.kind, "draft"),
-      gt(guidedBuilds.createdAt, sql`now() - make_interval(secs => ${UPGRADE_REAP_MS / 1000})`),
+      gt(guidedBuilds.createdAt, new Date(now - UPGRADE_REAP_MS)),
     ))
     .limit(1);
   if (row) throw new DeckBuildingError();

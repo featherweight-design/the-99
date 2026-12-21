@@ -63,9 +63,9 @@ export async function applyUpgradeOnDeck(userId: string, deckId: string, runId: 
         builtFromPrecon: decks.builtFromPrecon, commanderOracleId: decks.commanderOracleId, partnerOracleId: decks.partnerOracleId,
         createdAt: decks.createdAt, builtFromUpgradeId: decks.builtFromUpgradeId,
       }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId))).for("update");
+      if (!deck?.builtFromPrecon) return { ok: false, reason: "closed" };
       // The list is rewritten whole, without a stamp: refused here while a drafted guided build is landing on this deck.
       await refuseWhileBuilding(tx, deckId);
-      if (!deck?.builtFromPrecon) return { ok: false, reason: "closed" };
       const box = await boxIn(tx, deck.builtFromPrecon);
       if (!box) return { ok: false, reason: "closed" };
 
@@ -138,11 +138,11 @@ export async function undoUpgradeOnDeck(userId: string, deckId: string, runId: s
       commanderOracleId: decks.commanderOracleId, partnerOracleId: decks.partnerOracleId,
       builtFromUpgradeId: decks.builtFromUpgradeId, undo: decks.preconUpgradeUndo,
     }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId))).for("update");
-    await refuseWhileBuilding(tx, deckId);
     const snap = deck?.undo;
     // Matched on the snapshot, not on `built_from_upgrade_id`: that link is set null if the run row goes, and the snapshot
     // still holds everything Undo needs.
     if (!deck || !snap || snap.runId !== runId) return { ok: false };
+    await refuseWhileBuilding(tx, deckId);
 
     // Exactly as Apply left it, or the snapshot no longer describes what to undo and writing it would destroy an edit.
     const [newest] = await tx.select({ id: deckVersions.id }).from(deckVersions)

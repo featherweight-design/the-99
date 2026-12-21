@@ -110,8 +110,11 @@ describe("touchDeck", () => {
     const where = dialect.sqlToQuery(reads[0].where as never);
     expect(where.sql).toContain('"guided_builds"."status" = $');
     expect(where.sql).toContain('"guided_builds"."kind" = $');
-    expect(where.sql).toContain('"guided_builds"."created_at" > now() - make_interval(secs => $');
-    expect(where.params).toEqual(["deck-1", "pending", "draft", UPGRADE_REAP_MS / 1000]);
+    expect(where.sql).toContain('"guided_builds"."created_at" > $');
+    expect(where.params.slice(0, 3)).toEqual(["deck-1", "pending", "draft"]);
+    const cutoff = where.params[3] as string;
+    expect(Date.now() - new Date(cutoff.endsWith("Z") ? cutoff : `${cutoff}Z`).getTime()).toBeGreaterThanOrEqual(UPGRADE_REAP_MS);
+    expect(Date.now() - new Date(cutoff.endsWith("Z") ? cutoff : `${cutoff}Z`).getTime()).toBeLessThan(UPGRADE_REAP_MS + 60_000);
   });
 
   it("stamps as before when no drafted build is pending", async () => {
