@@ -1,0 +1,49 @@
+/**
+ * Guided build v2's Ready read (handoff addendum-ready-trust, R1b): the themes a draft run built toward, the facts code checked on
+ * the finished draft ("What we weighed"), and the draft's cards by role with their one-line reasons ("What's in the 99").
+ * CLIENT-SAFE types and pure helpers only: the run stores the facts (guided build v2 wiring), never a model's say-so.
+ */
+/** A theme the run built toward, lead first. `key` names an offered strategy (its icon), or null for the plain chip. */
+export type ReadyTheme = { label: string; key: string | null };
+
+/** What code checked on the finished draft (R2). Every figure comes from the checked draft and the run's report. */
+export type GuidedFacts = {
+  lands: { count: number; avg: number; reveals: number; basics: number };
+  /** Game Changers the deck holds, by name, and the bracket's ceiling. */
+  gameChangers: string[];
+  gcMax: number;
+  /** The deck holds a two-card combo (only ever at bracket 4). */
+  combos: boolean;
+  /** Cards that came from the player's spare copies, at no cost. */
+  spares: number;
+  /** The cards the deck wins with: code never trims them. */
+  winCons: string[];
+  /** The hard word chips the build held (D9), by label. */
+  wordsHeld: string[];
+  /** Swaps the second look made after the draft. */
+  criticSwaps: number;
+  /** The commander read's notes: up to three sentences on how the commander plays. */
+  notes: string[];
+};
+
+/**
+ * The draft's roles in tile order: `DRAFT_ROLES` (v2/prompt.ts, server-side: it carries the prompt), copied so the client bundle
+ * stays free of it. `ready-v2.test.ts` holds the two lists equal.
+ */
+export const READY_ROLE_ORDER = ["ramp", "draw", "removal", "wipe", "protection", "engine", "payoff", "wincon", "theme", "reveal", "utility"] as const;
+export type DraftRole = (typeof READY_ROLE_ORDER)[number];
+export type ReadyRole = { role: string; cards: { name: string; reason: string | null; kept: boolean; buy: boolean }[] };
+
+/** The role tiles in draw order (R3): Lands first, then the draft's roles in `READY_ROLE_ORDER`, empty roles left out, a role this list does not know drawn last. */
+export function roleTiles(roles: readonly ReadyRole[], lands: number): { role: string; n: number }[] {
+  const by = new Map(roles.map((r) => [r.role, r.cards.length]));
+  const out: { role: string; n: number }[] = lands > 0 ? [{ role: "lands", n: lands }] : [];
+  for (const r of READY_ROLE_ORDER) { const n = by.get(r) ?? 0; if (n > 0) out.push({ role: r, n }); }
+  // A role the draft names that this list does not know still counts: drawn last, under its own name.
+  const known = new Set<string>(READY_ROLE_ORDER);
+  for (const r of roles) if (!known.has(r.role) && r.role !== "lands" && r.cards.length > 0) out.push({ role: r.role, n: r.cards.length });
+  return out;
+}
+
+/** The weighed rows' average mana value, one decimal. */
+export const avgText = (avg: number) => avg.toFixed(1);

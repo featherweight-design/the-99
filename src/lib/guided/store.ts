@@ -12,6 +12,7 @@ import { GUIDED_UNITS, type PoolMode } from "./constants";
 import type { DraftApplied, DraftCard, StartRow } from "./draft";
 import type { HeldBuys } from "./held-buys";
 import type { BuiltPart, RunPlan } from "./ready";
+import type { GuidedFacts, ReadyRole, ReadyTheme } from "./ready-v2";
 
 /**
  * Guided build's writes and reads. SERVER-ONLY: it imports the database. The shape is Upgrade this precon's store
@@ -198,6 +199,13 @@ export type GuidedState = {
   /** Guided build v2: what the whole deck still has to buy, read live as Shopping reads it (`loadShoppingRollup`), never stored.
    *  Read for a finished draft run only. Absent or null: not read, or the read failed. */
   toBuy?: { copies: number; cents: number; pricedCopies: number } | null;
+  /** Guided v2 Ready (addendum-ready-trust): the themes a draft run built toward (lead first), what code checked on the draft, and
+   *  the draft's cards by role. Absent or null on a swaps run, an older run, or a failed read: Ready draws the v1 sections. */
+  themes?: ReadyTheme[] | null;
+  facts?: GuidedFacts | null;
+  roles?: ReadyRole[] | null;
+  /** The commander's short name, for the weighed row's head. */
+  commanderName?: string | null;
 };
 
 /**

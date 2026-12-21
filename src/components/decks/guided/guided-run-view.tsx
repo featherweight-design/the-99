@@ -9,6 +9,7 @@ import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
 import { dollars } from "../../../lib/copy/credits-page";
+import { CARD_CAP_CENTS } from "../../../lib/precons/upgrade/constants";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { GuidedState } from "../../../lib/guided/store";
 import type { StrategyKey } from "../../../lib/strategy/score";
@@ -21,6 +22,8 @@ import { useAiSweepRef } from "../../ui/use-ai-sweep";
 import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { StrategyIcon } from "../strategy-icon";
+import { BracketMark } from "../bracket-mark";
+import { Roles, ThemesFact, Weighed } from "./guided-ready-v2";
 import { GamePlan } from "../synopsis-stages";
 import type { FindingArt } from "../receipt-modal";
 import type { BuiltPart, RunPlan } from "../../../lib/guided/ready";
@@ -215,27 +218,40 @@ function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: strin
 function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   const p = runPicks(run);
   const short = run.state === "short";
-  const buy = run.buyTotalCents ? dollars(run.buyTotalCents) : null;
   const words = wordsOf(run);
   const h = run.heldBuys;
   // Guided polish T2: `built` from the deck's fill passes, `plan` from the run's own reply (no extra call), read beside a finished run.
   const built = run.built ?? null;
   const plan = run.plan ?? null;
   const held = !h || h.decks.length === 0 ? null : h.decks.length === 1 ? copy.result.heldIn(h.count, h.decks[0]) : copy.result.heldAcross(h.count, h.decks.length);
+  // Guided v2 (addendum-ready-trust): a draft run that stored its themes reads them instead of Sharpened and Built; What we weighed
+  // needs its facts, What's in the 99 its roles (an older v2 run may hold neither: STATES "no facts stored").
+  const v2 = run.themes && run.themes.length > 0 ? { themes: run.themes, facts: run.facts ?? null, roles: run.roles ?? null } : null;
+  // A draft makes the whole deck, so its To buy is the whole deck's, read live as Shopping reads it (D1); the run's own total otherwise.
+  const buyCents = v2 && run.toBuy ? run.toBuy.cents : (run.buyTotalCents ?? 0);
+  const buy = buyCents > 0 ? dollars(buyCents) : null;
+  const w = copy.result.weighed;
+  const money = run.poolMode === "owned" ? w.moneyOwned
+    : run.poolMode === "budget" && run.budgetCents ? w.moneyBudget(dollars(buyCents), dollars(run.budgetCents))
+    : w.money(dollars(buyCents), dollars(CARD_CAP_CENTS));
+  const playsKey = v2 ? (v2.themes[0]!.key ?? run.strategyKey) : run.strategyKey;
   return (
     <div className="flex flex-col gap-[16px]">
       <div className="grid grid-cols-2 gap-[2px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[3px] md:grid-cols-4">
-        <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>
-        <Fact label={copy.result.facts.bracket}>{p.bracket} <span className={SUB}>{BRACKET_NAMES[p.bracket]}</span></Fact>
-        <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>
+        {v2 ? <ThemesFact themes={v2.themes} fallbackKey={run.strategyKey} /> : <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>}
+        {/* Hugh 2026-12-20: the bracket's mark, then its name; no numeral. */}
+        <Fact label={copy.result.facts.bracket}><span className="self-center"><BracketMark bracket={p.bracket} px={22} /></span>{BRACKET_NAMES[p.bracket]}</Fact>
+        {!v2 && <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>}
         <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
         {words && <YouWrote text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
       </div>
       {/* Held copies L3 (H6): the run's buys that another deck holds, named. Under the facts, above the short line. */}
       {held && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{held}</p>}
       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
-      {built && <Built parts={built} strategy={run.strategyLabel} />}
-      {plan && <Plays plan={plan} deckName={deckName} strategyKey={run.strategyKey} />}
+      {!v2 && built && <Built parts={built} strategy={run.strategyLabel} />}
+      {plan && <Plays plan={plan} deckName={deckName} strategyKey={playsKey} />}
+      {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? null} bracket={p.bracket} money={money} />}
+      {v2?.roles && <Roles roles={v2.roles} lands={v2.facts?.lands.count ?? 0} basics={v2.facts?.lands.basics ?? 0} />}
     </div>
   );
 }

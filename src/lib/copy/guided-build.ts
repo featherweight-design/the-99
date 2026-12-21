@@ -52,6 +52,24 @@ export const guidedBuildCopy = {
     steps: { label: "Your picks", strategy: "Strategy", bracket: "Bracket", cards: "Cards" },
     choosing: " (choosing)",
     source: "from your answers",
+    /** Guided v2 (addendum-ready-trust S1–S5): the commander read first, as up to three themes the player keeps or removes, then its notes. */
+    read: {
+      sub: (commanderName: string) => `We read ${commanderName}’s text and your cards. Keep up to three themes.`,
+      head: (commanderName: string) => `We read ${commanderName} as`,
+      themes: "Themes",
+      notes: "Built around",
+      line: "The first theme leads. Remove any we got wrong.",
+      add: "Add a theme",
+      addPress: "Add",
+      addAria: (label: string) => `Add ${label}`,
+      full: "Three themes at most. Remove one to add another.",
+      none: "Keep at least one theme to build toward.",
+      reading: (commanderName: string) => `Reading ${commanderName}’s text…`,
+      removed: (labels: readonly string[]) => `Removed: ${labels.join(", ")}`,
+      putBack: "Put back",
+      removeAria: (label: string) => `Remove ${label}`,
+      tracker: (lead: string, more: number) => (more > 0 ? `${lead} +${more}` : lead),
+    },
     strategy: {
       q: "Where should it go?",
       sub: (commanderName: string) => `Worked out for ${commanderName} from the cards you own.`,
@@ -156,6 +174,50 @@ export const guidedBuildCopy = {
         openOne: "1 slot still open",
         openLine: "Choose them on the deck",
         buy: (n: number) => ` · ${n} to buy`,
+      },
+      /** Guided v2 (R4): the themes fact, the lead's icon then every theme. */
+      themesFact: "Themes",
+      /** Guided v2 (R2): what code held the draft to, each a head and one line. */
+      weighed: {
+        label: "What we weighed",
+        read: (commanderName: string) => `Built around ${commanderName}’s text`,
+        lands: (n: number) => `${n} lands for this curve`,
+        landsLine: (avg: string) => `Average mana value ${avg}.`,
+        /** After landsLine, with a space, when the draft holds reveal cards. */
+        revealsOne: "1 card is a reveal you rarely pay for, so it doesn’t add lands.",
+        reveals: (n: number) => `${n} cards are reveals you rarely pay for, so they don’t add lands.`,
+        /** After the bracket mark: the name alone (Hugh, R1b). */
+        bracket: (name: string) => `${name}, as a ceiling`,
+        bracketLine: (gc: readonly string[], max: number, bracket: number, combos: boolean) => {
+          const g = gc.length === 0 ? "No Game Changers." : `${gc.length} of ${max} Game Changers: ${gc.join(", ")}.`;
+          const c = bracket < 4 ? " No two-card combos." : combos ? " Two-card combos allowed." : "";
+          return g + c;
+        },
+        money: (spent: string, cap: string) => `${spent} to buy, no card over ${cap}`,
+        moneyBudget: (spent: string, budget: string) => `${spent} of your ${budget} budget`,
+        moneyOwned: "Only cards you own",
+        moneyLine: (spares: number) => (spares === 1 ? "1 card comes from your spare copies first, at no cost." : `${spares} cards come from your spare copies first, at no cost.`),
+        winCons: "Its win conditions stay in",
+        winConsLine: (names: readonly string[]) => names.join(" · "),
+        words: "Your words held",
+        wordsLine: (labels: readonly string[]) => labels.join(" · "),
+        criticOne: "A second look swapped 1 card",
+        critic: (n: number) => `A second look swapped ${n} cards`,
+        criticLine: "For the curve and protection, after the first draft.",
+      },
+      /** Guided v2 (R3): the 99 by the role the build gave each card; a tile opens its cards and their reasons. */
+      roles: {
+        label: (n: number) => `What’s in the ${n}`,
+        hint: "Open a role for each card and why it’s in.",
+        names: { lands: "Lands", ramp: "Ramp", draw: "Card draw", removal: "Removal", wipe: "Board wipes", protection: "Protection", engine: "Engines", payoff: "Payoffs", wincon: "Win conditions", theme: "Theme", reveal: "Reveals", utility: "Utility" },
+        kept: "stays in",
+        buy: "buy",
+        /** The Lands tile's line: `{basics} and {others}, set from the curve.` */
+        lands: (basics: string, others: string) => `${basics} and ${others}, set from the curve.`,
+        basicOne: "1 basic",
+        basics: (n: number) => `${n} basics`,
+        otherOne: "1 other land",
+        others: (n: number) => `${n} other lands`,
       },
       plays: (deckName: string) => `How ${deckName} plays`,
       playsLine: "The game plan this build aimed at. Analyze the deck for the full Overview.",
