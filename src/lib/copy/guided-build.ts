@@ -15,11 +15,11 @@ export const guidedBuildCopy = {
       { title: "We draft the 99", line: "Each card picked for a role and for the plan, from your cards first, within your bracket and budget." },
       { title: "We check it", line: "A second look against your picks and words, then a mana base set from the deck's curve." },
     ],
-    get: { head: "What you get:", line: "the deck, how it plays, and a reason for every card. Undo puts the free build back." },
+    get: { head: "What you get:", line: "the deck, how it plays, and what its key cards do. Undo puts the free build back." },
     cost: "3 credits · all 3 come back if it doesn't come through",
     hide: "Hide",
     folded: "How Guided build works",
-    foldedTail: "3 credits · a reason for every card",
+    foldedTail: "3 credits · what its key cards do",
     foldedAria: "Show how Guided build works",
   },
   /** The commander page's one action: it starts a deck and promises nothing about how it is built. */
