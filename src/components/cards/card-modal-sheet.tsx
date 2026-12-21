@@ -306,6 +306,9 @@ export function CardModalSheet({
                two-line name. The costs are art: hidden from the heading's name, and spoken once after it. */
             <h3
               id={titleId}
+              // The rows are grid cells, and an accessible name built from cells drops the spaces around ` // `
+              // ("Stormbrood//Absorb"): name the heading with the printed name as written.
+              aria-label={printedNameOf(preview)}
               data-face-rows=""
               className="font-display font-normal md:font-bold text-[24px] md:text-[29px] m-0 leading-[1.15] md:leading-[1.1] grid grid-cols-[minmax(0,1fr)_auto] gap-x-[12px] gap-y-[2px] items-start"
               style={{ color: "var(--fg)" }}
