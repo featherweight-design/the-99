@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCommanderReadPrompt, cleanRead, readBlock, READ_TARGET_MAX, READ_THEMES_MAX, themeShortfalls } from "./commander-read";
+import { buildCommanderReadPrompt, cleanRead, hasWord, readBlock, READ_TARGET_MAX, READ_THEMES_MAX, themeShortfalls } from "./commander-read";
 
 describe("commander read", () => {
   it("sends only the commanders' catalog lines", () => {
@@ -37,5 +37,12 @@ describe("commander read", () => {
       .toBe("WHAT THE COMMANDER'S TEXT ASKS FOR (read before the draft; carry every theme listed)\n- Ninjas: about 14 cards (type line says Ninja). Ninjutsu.\n- Big cards are revealed, never cast.");
     expect(readBlock({ themes: [], notes: [] })).toBe("");
     expect(readBlock(null)).toBe("");
+  });
+
+  it("matches a plural card word against the singular type line", () => {
+    expect(hasWord("Enchantment — Aura", "Auras")).toBe(true);
+    expect(hasWord("Legendary Creature — Elf Druid", "Elves")).toBe(true);
+    expect(hasWord("Artifact — Equipment", "Equipment")).toBe(true);
+    expect(hasWord("Creature — Aurochs", "Auras")).toBe(false);
   });
 });

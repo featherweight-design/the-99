@@ -20,7 +20,7 @@ vi.mock("../../decks/revalidate-claims", () => ({ revalidateClaims: vi.fn() }));
 vi.mock("../../cards/tagged-text", () => ({ resolveTaggedText: async (t: string) => ({ text: t, body: t }) }));
 
 import type { DraftPoolCard } from "./pool";
-import { beginGuidedV2, rankedReply, topUpFree, type CombosOf, type CriticCall, type DraftCall, type ReadCall } from "./run";
+import { beginGuidedV2, dropCodeAdded, piecesToBan, rankedReply, topUpFree, type CombosOf, type CriticCall, type DraftCall, type ReadCall } from "./run";
 
 const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
   oracleId: `o${i}`, name: `Card ${i}`, manaCost: "{1}{G}", typeLine: "Creature", oracleText: null, cmc: 2, roles: [], inclusion: null,
@@ -53,6 +53,25 @@ describe("topUpFree", () => {
     const full = [card("x"), card("forest", 9, true)];
     expect(topUpFree(full, 10, [free("a")], [])).toBe(full);
     expect(topUpFree([card("x")], 10, [free("a")], [])).toHaveLength(2);
+  });
+});
+
+describe("combo breaking", () => {
+  it("takes the piece shared by the most combos, ties to the lowest ranked, and skips ineligible pieces", () => {
+    const combos = [["a", "b"], ["b", "c"], ["d", "e"]];
+    expect(piecesToBan(combos, ["a", "b", "c", "d", "e"], () => true)).toEqual(["b", "e"]);
+    expect(piecesToBan(combos, ["a", "b", "c", "d", "e"], (id) => id !== "b")).toEqual(["e", "c", "a"]);
+    expect(piecesToBan([["cmd", "keep"]], ["cmd", "keep"], () => false)).toEqual([]);
+  });
+
+  it("drops only code-added pieces, moving a lost land to the largest basic row", () => {
+    const row = (oracleId: string, quantity = 1, land = false, role: string | null = land ? "land" : "ramp") => ({ oracleId, quantity, land, role, reason: null });
+    const draft = [row("pick"), row("topup"), row("utility", 1, true), row("island", 6, true), row("swamp", 9, true)];
+    const picked = new Set(["pick"]);
+    const out = dropCodeAdded(draft, [["pick", "topup"], ["pick", "utility"]], picked, new Set());
+    expect(out.map((d) => d.oracleId)).toEqual(["pick", "island", "swamp"]);
+    expect(out.find((d) => d.oracleId === "swamp")?.quantity).toBe(10);
+    expect(dropCodeAdded(draft, [["pick", "cmd"]], picked, new Set(["cmd"]))).toBe(draft);
   });
 });
 

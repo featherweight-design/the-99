@@ -113,6 +113,36 @@ export function rankedReply(checked: DraftChecked, draft: DraftReply, pool: read
   };
 }
 
+/**
+ * The pieces to take out so no combo stays whole: greedily the eligible piece in the most unbroken combos, ties to the lowest
+ * ranked (latest in `order`), until each combo has lost one. A combo with no eligible piece (both commanders, or Keep cards) stays.
+ */
+export function piecesToBan(combos: readonly (readonly string[])[], order: readonly string[], eligible: (id: string) => boolean): string[] {
+  const out: string[] = [];
+  let open = combos.filter((c) => c.some(eligible));
+  while (open.length > 0) {
+    const count = new Map<string, number>();
+    for (const c of open) for (const id of new Set(c)) if (eligible(id)) count.set(id, (count.get(id) ?? 0) + 1);
+    const best = [...count].sort((a, b) => b[1] - a[1] || order.indexOf(b[0]) - order.indexOf(a[0]))[0][0];
+    out.push(best);
+    open = open.filter((c) => !c.includes(best));
+  }
+  return out;
+}
+
+/** Code's own adds (rows not drafted) that complete a combo come out; a land's quantity moves to the deck's largest basic row. */
+export function dropCodeAdded(draft: DraftCard[], combos: readonly (readonly string[])[], picked: ReadonlySet<string>, commanders: ReadonlySet<string>): DraftCard[] {
+  // Code added a row when the critic's picks don't hold it and it is no commander: a mana-base land or a free top-up.
+  const added = (id: string) => !picked.has(id) && !commanders.has(id);
+  const out = piecesToBan(combos, draft.map((d) => d.oracleId), added);
+  if (out.length === 0) return draft;
+  const gone = new Set(out);
+  const landsLost = draft.filter((d) => gone.has(d.oracleId) && d.land).reduce((n, d) => n + d.quantity, 0);
+  const kept = draft.filter((d) => !gone.has(d.oracleId));
+  const basicAt = kept.reduce((best, d, i) => (d.land && d.role === "land" && d.quantity > 1 && (best < 0 || d.quantity > kept[best].quantity) ? i : best), -1);
+  return basicAt < 0 || landsLost === 0 ? kept : kept.map((d, i) => (i === basicAt ? { ...d, quantity: d.quantity + landsLost } : d));
+}
+
 const BASIC_COLOR: Record<string, string> = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G", Wastes: "C" };
 
 /**
@@ -122,7 +152,7 @@ const BASIC_COLOR: Record<string, string> = { Plains: "W", Island: "U", Swamp: "
  * after the deck rows the apply keeps as they are (`pinned`: the player's own and kept rows) at their full deck quantity, since
  * a pinned stack the draft lists once still fills its copies. What free cards cannot cover stays the fill's, as before.
  */
-export function topUpFree(draft: DraftCard[], body: number, pool: readonly DraftPoolCard[], pinnedRows: readonly StartRow[]): DraftCard[] {
+export function topUpFree(draft: DraftCard[], body: number, pool: readonly DraftPoolCard[], pinnedRows: readonly StartRow[], skip: ReadonlySet<string> = new Set()): DraftCard[] {
   const inDraft = new Map(draft.map((c) => [c.oracleId, c.quantity]));
   const pinnedExtra = pinnedRows.reduce((n, r) => n + Math.max(0, r.quantity - (inDraft.get(r.oracleId) ?? 0)), 0);
   let short = body - draft.reduce((n, c) => n + c.quantity, 0) - pinnedExtra;
@@ -131,7 +161,7 @@ export function topUpFree(draft: DraftCard[], body: number, pool: readonly Draft
   const adds: DraftCard[] = [];
   for (const p of pool) {
     if (short <= 0) break;
-    if (p.land || p.cents !== 0 || inDraft.has(p.oracleId) || pinnedIds.has(p.oracleId)) continue;
+    if (p.land || p.cents !== 0 || inDraft.has(p.oracleId) || pinnedIds.has(p.oracleId) || skip.has(p.oracleId)) continue;
     adds.push({ oracleId: p.oracleId, quantity: 1, land: false, role: p.roles[0] ?? null, reason: null });
     short--;
   }
@@ -235,18 +265,15 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
 
       // Below bracket 4 a deck holds no two-card combo (Hugh, 2026-12-20, the bracket rules): for each one the deck assembles,
       // the lower-ranked piece that is not a commander (nor a Keep card) comes out and the ranked list fills its slot, a few rounds over.
+      const banned = new Set<string>();
+      const combosOf = deps.combosOf ?? liveCombos;
       if (picks.bracket < 4) {
         try {
-          const banned = new Set<string>();
           for (let round = 0; round < COMBO_ROUNDS; round++) {
-            const combos = await (deps.combosOf ?? liveCombos)(checked.picks.map((p) => p.oracleId), deck.commanderIds);
-            const order = checked.picks.map((p) => p.oracleId);
-            const fresh = combos.flatMap((pieces) => {
-              // The bracket outranks a named win condition (D5); only a card the player kept by name stays.
-              const out = pieces.filter((id) => !deck.commanderIds.includes(id) && !byPoolId.get(id)?.keep)
-                .sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
-              return out && !banned.has(out) ? [out] : [];
-            });
+            const combos = await combosOf(checked.picks.map((p) => p.oracleId), deck.commanderIds);
+            // The bracket outranks a named win condition (D5); only a commander or a card the player kept by name stays.
+            const fresh = piecesToBan(combos, checked.picks.map((p) => p.oracleId), (id) => !deck.commanderIds.includes(id) && !byPoolId.get(id)?.keep)
+              .filter((id) => !banned.has(id));
             if (fresh.length === 0) break;
             for (const id of fresh) banned.add(id);
             // The last round lists no spares, so its freed slots cannot bring in a piece of a combo no one checked.
@@ -271,7 +298,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         mana = planManaBase({
           landsToAdd: checked.landsToAdd,
           draftedLands: checked.picks.filter((p) => p.land).length,
-          lands: pool.filter((p) => p.land && !taken.has(p.oracleId)),
+          lands: pool.filter((p) => p.land && !taken.has(p.oracleId) && !banned.has(p.oracleId)),
           costs: [...commanders.map((c) => c.manaCost), ...checked.picks.map((p) => byId.get(p.oracleId)?.manaCost ?? null)],
           identity: [...new Set(commanders.flatMap((c) => c.colorIdentity))],
           basics,
@@ -286,7 +313,18 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         ...mana.rows.map((r): DraftCard => ({ oracleId: r.oracleId, quantity: r.quantity, land: true, role: "land", reason: null })),
       ];
       // Without a mana base the gap is the fill's lands, which must stay: only a built deck is topped up with free spells.
-      const draft = manaBuilt ? topUpFree(drafted, body, pool, startDeck.filter((r) => pinned.has(r.oracleId))) : drafted;
+      let draft = manaBuilt ? topUpFree(drafted, body, pool, startDeck.filter((r) => pinned.has(r.oracleId)), banned) : drafted;
+      // Code's own adds (the mana base's nonbasics, the free top-up) were never in the combo check: one more look, and a combo
+      // they complete loses the piece code added, a land's slot going to a basic.
+      if (picks.bracket < 4 && manaBuilt) {
+        try {
+          const picked = new Set(checked.picks.map((p) => p.oracleId));
+          const combos = await combosOf(draft.map((d) => d.oracleId), deck.commanderIds);
+          draft = dropCodeAdded(draft, combos, picked, new Set(deck.commanderIds));
+        } catch (err) {
+          console.warn("guided v2 final combo check failed; the deck stands", err);
+        }
+      }
       const written = await finishGuided(handle, {
         status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
         calls, refunded: false, plan: checked.plan, draft,

@@ -69,7 +69,11 @@ export function cleanRead(reply: CommanderReadReply): CommanderRead {
   return { themes, notes };
 }
 
-export const hasWord = (typeLine: string, word: string) => new RegExp(`(^|[^A-Za-z])${word}([^A-Za-z]|$)`, "i").test(typeLine);
+/** The card word on a type line, as written or as its singular (a read may say "Auras" or "Ninjas"; type lines say Aura, Ninja). */
+export const hasWord = (typeLine: string, word: string) => {
+  const forms = [word, word.replace(/ves$/i, "f"), word.replace(/es$/i, ""), word.replace(/s$/i, "")].filter((w) => w.length >= 2);
+  return forms.some((w) => new RegExp(`(^|[^A-Za-z])${w}([^A-Za-z]|$)`, "i").test(typeLine));
+};
 
 /** The read's countable themes the drafted nonland cards fall short of: what the critic must fix first. */
 export function themeShortfalls(read: CommanderRead | null, nonland: readonly { typeLine: string }[]): { label: string; cardWord: string; have: number; target: number }[] {
