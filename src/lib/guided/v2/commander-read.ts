@@ -16,6 +16,7 @@ import { z } from "zod";
 
 export const READ_THEMES_MAX = 3;
 export const READ_NOTES_MAX = 3;
+export const READ_WINS_MAX = 2;
 export const READ_TARGET_MAX = 30;
 const TEXT_MAX = 200;
 
@@ -31,13 +32,16 @@ export const commanderReadSchema = z.object({
     why: z.string(),
   })),
   notes: z.array(z.string()),
+  /** How the deck closes games: the draft must carry a card for each, so a theme count never crowds out the win. */
+  wins: z.array(z.string()).nullish(),
 });
 export type CommanderReadReply = z.infer<typeof commanderReadSchema>;
 
 export type ReadTheme = { label: string; key: string | null; cardWord: string | null; target: number; why: string };
 /** A strategy the Strategy step offers: a theme may name it by key. */
 export type OfferedStrategy = { key: string; label: string };
-export type CommanderRead = { themes: ReadTheme[]; notes: string[] };
+/** `wins` is absent on a read made before it existed. */
+export type CommanderRead = { themes: ReadTheme[]; notes: string[]; wins?: string[] };
 
 export const COMMANDER_READ_SYSTEM = `You read a Magic: The Gathering commander's rules text and say what a Commander deck built around it must carry. You see only the commander (two, when they are partners).
 
@@ -46,8 +50,9 @@ export const COMMANDER_READ_SYSTEM = `You read a Magic: The Gathering commander'
 - For each theme give "cardWord": ONE word that appears on the type line of that theme's cards (for example Aura, Equipment, Ninja, Wizard, God, Artifact, Enchantment, Instant), or null when the theme is not a kind of card (blink, tokens, card draw).
 - Give "target": about how many of the deck's roughly 62 nonland cards should be that theme's cards, as a whole number. Leave room for ramp, card draw and removal.
 - Give "why": one short sentence, at most 20 words, naming the words of the commander's text that ask for it.
-- Give "notes": up to ${READ_NOTES_MAX} short sentences, at most 25 words each, on how the commander plays that a deckbuilder could miss. Say when the commander gets value from cards it reveals or puts into play without casting them, so their mana value is a payoff and not a cost (a commander that deals damage equal to a revealed card's mana value wants a few very expensive cards it never casts). Say when the deck must protect the commander or a single win condition.
-- Reply with one JSON object and nothing else, no code fence: {"themes": [{"label": "Equipment", "key": "equipment", "cardWord": "Equipment", "target": 12, "why": "<short>"}], "notes": ["<short>"]}`;
+- Give "notes": up to ${READ_NOTES_MAX} short sentences, at most 25 words each, on how the commander plays that a deckbuilder could miss. Say when the commander gets value from cards it reveals or puts into play without casting them, so their mana value is a payoff and not a cost (a commander that deals damage equal to a revealed card's mana value wants a few very expensive cards it never casts). Say when the deck must protect the commander or a single win condition. Never advise on the land count: code sets it from the curve.
+- Give "wins": one or two short sentences, at most 25 words each, on how a deck around this commander closes out games. Name the kind of card that does it (an alternate win condition, a mass pump, a drain, a self-mill win such as a card that wins with an empty library) when the commander's colours and text support one.
+- Reply with one JSON object and nothing else, no code fence: {"themes": [{"label": "Equipment", "key": "equipment", "cardWord": "Equipment", "target": 12, "why": "<short>"}], "notes": ["<short>"], "wins": ["<short>"]}`;
 
 const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 
@@ -78,7 +83,8 @@ export function cleanRead(reply: CommanderReadReply, offeredKeys: ReadonlySet<st
     themes.push({ label, key, cardWord, target: Math.min(READ_TARGET_MAX, Math.max(0, t.target)), why: clip(t.why, TEXT_MAX) });
   }
   const notes = reply.notes.map((n) => clip(n, TEXT_MAX)).filter(Boolean).slice(0, READ_NOTES_MAX);
-  return { themes, notes };
+  const wins = (reply.wins ?? []).map((n) => clip(n, TEXT_MAX)).filter(Boolean).slice(0, READ_WINS_MAX);
+  return { themes, notes, wins };
 }
 
 /** The card word on a type line, as written or as its singular (a read may say "Auras" or "Ninjas"; type lines say Aura, Ninja). */
@@ -99,8 +105,11 @@ export function themeShortfalls(read: CommanderRead | null, nonland: readonly { 
 
 /** The read as the draft prompt shows it; empty when there is nothing to show. */
 export function readBlock(read: CommanderRead | null): string {
-  if (!read || (read.themes.length === 0 && read.notes.length === 0)) return "";
+  const wins = read?.wins ?? [];
+  if (!read || (read.themes.length === 0 && read.notes.length === 0 && wins.length === 0)) return "";
   const themes = read.themes.map((t) => `- ${t.label}: about ${t.target} cards${t.cardWord ? ` (type line says ${t.cardWord})` : ""}. ${t.why}`);
   const notes = read.notes.map((n) => `- ${n}`);
-  return `WHAT THE COMMANDER'S TEXT ASKS FOR (read before the draft; carry every theme listed)\n${[...themes, ...notes].join("\n")}`;
+  const asks = `WHAT THE COMMANDER'S TEXT ASKS FOR (read before the draft; carry every theme listed)\n${[...themes, ...notes].join("\n")}`;
+  if (wins.length === 0) return asks;
+  return `${asks}\nHOW IT WINS (carry at least one pool card for each, and list it in "winCons")\n${wins.map((w) => `- ${w}`).join("\n")}`;
 }

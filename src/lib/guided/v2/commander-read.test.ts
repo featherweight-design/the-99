@@ -25,6 +25,8 @@ describe("commander read", () => {
     expect(read.themes[1]).toEqual({ label: "Auras", key: null, cardWord: null, target: READ_TARGET_MAX, why: "enchanted creature" });
     expect(read.themes[2]).toMatchObject({ label: "Tokens", target: 0 });
     expect(read.notes).toEqual(["a", "b", "c"]);
+    expect(read.wins).toEqual([]);
+    expect(cleanRead({ themes: [], notes: [], wins: ["x", " ", "y", "z"] }).wins).toEqual(["x", "y"]);
   });
 
   it("counts a theme by the word on the type line and reports what falls short", () => {
@@ -38,6 +40,8 @@ describe("commander read", () => {
     expect(readBlock({ themes: [{ label: "Ninjas", key: null, cardWord: "Ninja", target: 14, why: "Ninjutsu." }], notes: ["Big cards are revealed, never cast."] }))
       .toBe("WHAT THE COMMANDER'S TEXT ASKS FOR (read before the draft; carry every theme listed)\n- Ninjas: about 14 cards (type line says Ninja). Ninjutsu.\n- Big cards are revealed, never cast.");
     expect(readBlock({ themes: [], notes: [] })).toBe("");
+    expect(readBlock({ themes: [], notes: [], wins: ["Mills itself and wins with an empty library."] }))
+      .toBe("WHAT THE COMMANDER'S TEXT ASKS FOR (read before the draft; carry every theme listed)\n\nHOW IT WINS (carry at least one pool card for each, and list it in \"winCons\")\n- Mills itself and wins with an empty library.");
     expect(readBlock(null)).toBe("");
   });
 
