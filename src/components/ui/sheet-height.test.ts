@@ -86,6 +86,7 @@ const TALLEST: { file: string; takes: string; boxes: number }[] = [
   { file: "src/components/feedback/report-form.tsx", takes: "tallest", boxes: 1 },
   { file: "src/components/social/friend-wishlist-have.tsx", takes: "tallest", boxes: 1 },
   { file: "src/components/decks/role-cards-sheet.tsx", takes: "tallest", boxes: 1 },
+  { file: "src/components/decks/guided/guided-ready-v2.tsx", takes: "tallest", boxes: 1 },
   { file: "src/components/decks/pass-sheet.tsx", takes: "tallest", boxes: 2 },
   { file: "src/components/decks/copy-chooser-dialog.tsx", takes: "useTallest(dialogRef, true)", boxes: 1 },
   { file: "src/components/decks/copy-chooser-dialog.tsx", takes: "min-h-[min(var(--sheet-min,0px),", boxes: 1 },

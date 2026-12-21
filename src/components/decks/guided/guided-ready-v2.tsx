@@ -161,13 +161,13 @@ export function KeyCards({ roles, shown }: { roles: readonly ReadyRole[]; /** Th
   );
 }
 
-/** One role's cards in the shipped role sheet's frame (`RoleCardsSheet`), so the page under it never changes height. */
+/** One role's cards in the shipped role sheet's frame (`RoleCardsSheet`), so the page under it never changes height. It fits its cards (S3) and keeps that height if an image fails and its row shortens (S4). */
 function RoleSheet({ role, cards, count, lead, onClose }: { role: string; cards: readonly ReadyCard[]; count: number; lead: string; onClose: () => void }) {
   const name = roleName(role);
   // The roles that carry the plan have a sentence a card; the rest are known by their images.
   const told = TOLD_ROLES.has(role);
   return (
-    <SheetFrame eyebrow={name} title={copy.roles.sheetTitle(count)} lead={lead} closeLabel={copy.roles.sheetClose(name)} onClose={onClose} backLabel={name} fit>
+    <SheetFrame eyebrow={name} title={copy.roles.sheetTitle(count)} lead={lead} closeLabel={copy.roles.sheetClose(name)} onClose={onClose} backLabel={name} fit tallest>
       {cards.length === 0 ? null : told ? (
         <HoverPreviewProvider waitForMove>
           <CardSet cards={setOf(cards)}>
