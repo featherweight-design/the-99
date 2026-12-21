@@ -64,12 +64,12 @@ export function BracketChip({
         <BracketMark key={b} bracket={b} px={CHIP_MARK_PX} dim={i > 0} />
       ))}
       {face && (
-        <span className={`font-mono text-[10px] ${compact ? "" : "md:text-[11px]"}`} style={{ color: ink }}>
+        <span data-chip-face className={`font-mono text-[10px] ${compact ? "" : "md:text-[11px]"}`} style={{ color: ink }}>
           {head.face}
         </span>
       )}
       {press && (
-        <span aria-hidden className={`font-mono text-[11px] leading-none ${face ? "-ml-[1px]" : "pr-[4px]"}`} style={{ color: ink }}>
+        <span data-chip-press aria-hidden className={`font-mono text-[11px] leading-none ${face ? "-ml-[1px]" : "pr-[4px]"}`} style={{ color: ink }}>
           ›
         </span>
       )}

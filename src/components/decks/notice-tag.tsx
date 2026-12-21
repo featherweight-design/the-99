@@ -114,7 +114,7 @@ export function HeaderNoticeTag({ notice, onOpen }: { notice: HeaderNotice; onOp
       }`}
     >
       {dot && <span data-notice-dot className="size-[6px] flex-none rounded-full" style={{ background: `var(${ink})` }} />}
-      {legal ? deckNoticesCopy.tag.notLegal : deckNoticesCopy.tag.count(notice.count)}
+      <span data-notice-words>{legal ? deckNoticesCopy.tag.notLegal : deckNoticesCopy.tag.count(notice.count)}</span>
       {/* A press, said the credit chip's way (header chips R1, C2). */}
       <span aria-hidden className="-ml-[1px] leading-none">›</span>
     </button>

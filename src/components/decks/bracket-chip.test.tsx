@@ -18,6 +18,16 @@ describe("SpineBracketChip", () => {
     fireEvent.click(button);
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
+
+  // Deck header chips C2: a press ends in `›`, drawn for the eye only; a chip with nothing to open draws none.
+  it("ends in › when it opens something, and not otherwise", () => {
+    const { container, rerender } = render(<SpineBracketChip bracket={{ permits: [1, 2], answered: null }} onOpen={() => {}} />);
+    const press = container.querySelector("[data-chip-press]")!;
+    expect(press.textContent).toBe("›");
+    expect(press.getAttribute("aria-hidden")).toBe("true");
+    rerender(<SpineBracketChip bracket={{ permits: [1, 2], answered: null }} />);
+    expect(container.querySelector("[data-chip-press]")).toBeNull();
+  });
 });
 
 describe("chipAnswer", () => {
