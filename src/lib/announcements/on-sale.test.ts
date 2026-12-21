@@ -36,7 +36,7 @@ describe("parseOnSale", () => {
 
   it("never places a clock time in a zone by guess", () => {
     expect(parseOnSale(p("The drop arrives on December 6, 2026 and the sale goes live at 9 a.m."), "2026-11-20T17:00:00.000Z"))
-      .toEqual({ date: "2026-12-06", at: null, zone: null, preQueueAt: null });
+      .toEqual({ date: "2026-12-06", at: null, zone: null, preQueueAt: null, hourRejected: true });
   });
 
   it("is null when the post states no sale date", () => {
@@ -110,5 +110,13 @@ describe("withUsualTime (Hugh, 2026-12-21)", () => {
     const rejected = parseOnSale(p("The drop arrives on August 12, 2026. The sale goes live at 10 a.m. EST."), "2026-07-30T17:00:00.000Z");
     expect(rejected).toMatchObject({ date: "2026-08-12", at: null, hourRejected: true });
     expect(withUsualTime(rejected)).toMatchObject({ at: null, preQueueAt: null, assumed: false });
+  });
+  it("assumes nothing when the post writes an hour it gives no zone, or only the pre-queue's", () => {
+    expect(withUsualTime(parseOnSale(p("The drop arrives on December 6, 2026 and the sale goes live at 10 a.m."), "2026-11-20T17:00:00.000Z"))).toMatchObject({ at: null, assumed: false });
+    expect(withUsualTime(parseOnSale(p("The drop arrives on December 6, 2026. Pre-queue opens at 7 a.m. PT."), "2026-11-20T17:00:00.000Z"))).toMatchObject({ at: null, assumed: false });
+  });
+  it("never takes a date that ends something as the sale day", () => {
+    expect(parseOnSale(p("The drop is available until December 31, 2026."), "2026-12-01T17:00:00.000Z")).toBeNull();
+    expect(parseOnSale(p("The drop is available until December 31, 2026. It arrives on December 16, 2026."), "2026-12-01T17:00:00.000Z")).toMatchObject({ date: "2026-12-16" });
   });
 });
