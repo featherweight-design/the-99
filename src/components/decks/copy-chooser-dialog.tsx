@@ -17,6 +17,7 @@ import { ContestedCardRow } from "./contested-card-row";
 import { GhostButton } from "../ui/button";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
+import { useTallest } from "../ui/tallest";
 
 const c = gotItCopy.receipt;
 
@@ -50,6 +51,7 @@ export function CopyChooserDialog({
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  useTallest(dialogRef, true);
   useDialogA11y(dialogRef, onClose);
   const drag = useSheetDrag(true, onClose);
   const inertRef = useInertWhileOpen(true);
@@ -70,7 +72,7 @@ export function CopyChooserDialog({
         aria-labelledby={titleId}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full flex-col overflow-hidden anim-sheet-in-phone rounded-[22px_22px_0_0] p-[12px_22px_26px] outline-none [border-top:1px_solid_var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,.5)] md:w-[520px] md:rounded-2xl md:p-[28px_32px] md:[border:1px_solid_var(--border-strong)] md:shadow-[0_40px_100px_rgba(0,0,0,.7)]"
+        className="flex max-h-[88dvh] min-h-[min(var(--sheet-min,0px),88dvh)] w-full flex-col overflow-hidden anim-sheet-in-phone rounded-[22px_22px_0_0] p-[12px_22px_26px] outline-none [border-top:1px_solid_var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,.5)] md:w-[520px] md:rounded-2xl md:p-[28px_32px] md:[border:1px_solid_var(--border-strong)] md:shadow-[0_40px_100px_rgba(0,0,0,.7)]"
         style={{ background: "var(--surface-rail)", ...drag.style }}
       >
         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} barClassName="mb-[16px]" />

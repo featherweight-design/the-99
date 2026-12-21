@@ -32,6 +32,9 @@ type Entry =
   | { kind: "wrong" | "own" | "limited" | "failed"; chars: string }
   | { kind: "sent" | "alreadyFriends" | "nowFriends"; owner: RequestOwner };
 
+/** The link with Reset's question open, the tallest state, `[phone, desktop]`: the sheet opens at it, as its link loads. */
+const RESET_ASKED = [1080, 950] as const;
+
 type Reset = "idle" | "confirm" | "busy" | "done";
 
 /**
@@ -127,7 +130,7 @@ export function FriendLinkSheet({
   // The sheet opens only on a press, so it never renders on the server: the share check can run at first render.
   const [canShare] = useState(() => typeof navigator !== "undefined" && typeof navigator.share === "function");
   return (
-    <SocialModal title={d.title} sub={c.sheet.sub} closeLabel={d.close} onClose={onClose} returnFocusRef={returnFocusRef} overlay={toast}>
+    <SocialModal title={d.title} sub={c.sheet.sub} closeLabel={d.close} onClose={onClose} returnFocusRef={returnFocusRef} overlay={toast} tallest={RESET_ASKED}>
       <div aria-hidden={confirming || undefined}>
         {link ? <OwnLink link={link} left={left} fresh={reset === "done"} canShare={canShare} /> : <LinkPending failed={loadFailed} retry={() => void load()} />}
       </div>

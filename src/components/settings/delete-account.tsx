@@ -274,12 +274,13 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
         onBack={back}
         backLabel={a.back}
         screen="d2"
+        tallest
         returnFocusRef={returnFocusRef}
       >
         <p className="m-0 mb-[14px] text-[13px] leading-[1.5] text-[color:var(--fg-muted)]"><Sub parts={sub} /></p>
         <form
           noValidate
-          className="flex flex-col"
+          className="flex grow flex-col"
           onSubmit={(e) => {
             e.preventDefault();
             void confirm();
@@ -319,6 +320,7 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
               {d2Line ? <p role="alert" className={CODE_ERR}>{d2Line}</p> : null}
             </div>
           )}
+          <span aria-hidden className="mt-auto" />
           <button
             type="submit"
             disabled={!canConfirm}
@@ -352,7 +354,7 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
     : [];
   const money = held !== null || facts.planLive;
   return (
-    <SocialModal title={a.title} closeLabel={a.close} onClose={close} screen="d1" returnFocusRef={returnFocusRef}>
+    <SocialModal title={a.title} closeLabel={a.close} onClose={close} screen="d1" returnFocusRef={returnFocusRef} tallest>
       <div data-delete-screen="d1" className="flex flex-col gap-[12px] pt-[2px]">
         {note ? <p role="status" className="m-0 font-mono text-[11px] text-[color:var(--fg-muted)]">{note}</p> : null}
         <p className="m-0 text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{a.intro}</p>

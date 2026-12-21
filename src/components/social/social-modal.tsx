@@ -21,6 +21,7 @@ import { useDialogA11y } from "../../lib/a11y/dialog";
 import { PersonText, type PersonParts } from "../../lib/person-name";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { SheetGrabber } from "../ui/sheet-grabber";
+import { useTallest, type TallestFloor } from "../ui/tallest";
 import { useSheetHost } from "../ui/sheet-host";
 import { useVisualViewportFrame, VV_FRAME } from "../ui/visual-viewport";
 
@@ -32,6 +33,7 @@ export function SocialModal({
   initialFocusRef,
   returnFocusRef,
   steady = false,
+  tallest,
   width = 440,
   onBack,
   backLabel,
@@ -50,6 +52,9 @@ export function SocialModal({
   returnFocusRef?: RefObject<HTMLElement | null>;
   /** One height from open to close, for a sheet whose content can change (Who's playing, Rule 0's setup, the signature picker): 86% of the visible window on the phone and min(640px, 80dvh) on desktop, so a short list leaves room and a long one scrolls inside. */
   steady?: boolean;
+  /** A sheet that swaps one state for another keeps the greatest height it has reached; a number, or `[phone, desktop]`, is
+   *  the height it opens at when a later screen is the tallest (docs/agents/sheet-height.md, S4). Not with `steady`. */
+  tallest?: true | TallestFloor;
   /** The desktop dialog's width: 420 for a pod's Add friends, 440 for Add a friend, 520 for the picker, 640 for Rule 0's setup. */
   width?: 420 | 440 | 520 | 640;
   /** A ‹ before the title, returning to the previous screen. */
@@ -78,6 +83,7 @@ export function SocialModal({
     shownScreen.current = screen;
     (back.current ?? close.current)?.focus();
   }, [screen]);
+  useTallest(panel, tallest !== undefined, tallest === true ? 0 : tallest);
   useDialogA11y(panel, onClose, { initialFocusRef: initialFocusRef ?? heading, returnFocusRef });
   const drag = useSheetDrag(true, onClose);
   // The phone sheet frames the VISIBLE window, which a keyboard shrinks (ui/visual-viewport.ts).
@@ -107,7 +113,7 @@ export function SocialModal({
         data-social-modal=""
         tabIndex={-1}
         style={drag.style}
-        className={`flex w-full flex-col overflow-hidden rounded-[20px_20px_0_0] bg-[color:var(--surface-raised)] outline-none [border-top:1px_solid_var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-in-phone md:rounded-[14px] md:[border:1px_solid_var(--border-strong)] md:shadow-[0_30px_70px_rgba(0,0,0,0.6)] ${steady ? "max-md:h-[calc(var(--vv-h,100dvh)*0.86)] md:h-[min(640px,80dvh)]" : "max-md:max-h-[calc(var(--vv-h,100dvh)*0.92)] md:max-h-[calc(90dvh-24px)]"} ${width === 640 ? "md:w-[640px]" : width === 520 ? "md:w-[520px]" : width === 420 ? "md:w-[420px]" : "md:w-[440px]"}`}
+        className={`flex w-full flex-col overflow-hidden rounded-[20px_20px_0_0] bg-[color:var(--surface-raised)] outline-none [border-top:1px_solid_var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-in-phone md:rounded-[14px] md:[border:1px_solid_var(--border-strong)] md:shadow-[0_30px_70px_rgba(0,0,0,0.6)] ${steady ? "max-md:h-[calc(var(--vv-h,100dvh)*0.86)] md:h-[min(640px,80dvh)]" : "max-md:max-h-[calc(var(--vv-h,100dvh)*0.92)] md:max-h-[calc(90dvh-24px)]"} ${tallest !== undefined ? "max-md:min-h-[min(var(--sheet-min,0px),calc(var(--vv-h,100dvh)*0.92))] md:min-h-[min(var(--sheet-min,0px),calc(90dvh-24px))]" : ""} ${width === 640 ? "md:w-[640px]" : width === 520 ? "md:w-[520px]" : width === 420 ? "md:w-[420px]" : "md:w-[440px]"}`}
       >
         <SheetGrabber handlers={drag.handle} className="touch-none cursor-grab" />
         <div className={`flex items-center gap-[4px] px-[18px] md:pt-[12px] ${setup ? "md:px-[24px]" : "md:px-[20px]"}`}>

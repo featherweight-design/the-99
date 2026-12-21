@@ -17,11 +17,16 @@ import { EXPORT_HEADER } from "../../lib/collection/export-csv";
 import { downloadCollection as defaultDownload, type SavedExport } from "../../lib/collection/export-client";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { MutationError } from "../ui/mutation-error";
+import { useTallest } from "../ui/tallest";
 import { PrimaryButton } from "../ui/button";
 import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
 import { TOUCH_HIT } from "../ui/touch-hit";
 
 export const SLOW_MS = 2000;
+/** Saved with its skipped-tokens line, the tallest state: the dialog opens at it. */
+const SAVED_WIDE = 374;
+const SAVED_PHONE = 390;
+
 type State = { at: "idle" } | { at: "busy"; slow: boolean } | { at: "saved"; saved: SavedExport } | { at: "refused" };
 export type ExportCounts = { cards: number; tokens: number };
 
@@ -40,6 +45,10 @@ export function CollectionExportDialog({
   download?: (signal: AbortSignal) => Promise<SavedExport>;
 }) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const wideRef = useRef<HTMLDivElement | null>(null);
+  const phoneRef = useRef<HTMLDivElement | null>(null);
+  useTallest(wideRef, true, SAVED_WIDE);
+  useTallest(phoneRef, true, SAVED_PHONE);
   const flight = useRef<AbortController | null>(null);
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [state, setState] = useState<State>({ at: "idle" });
@@ -121,7 +130,8 @@ export function CollectionExportDialog({
         <p className="m-0 mt-[8px] text-[12.5px] leading-[1.45] text-[color:var(--fg-muted)]">{x.typeNote}</p>
       </div>
       <div className="flex-none" style={{ borderTop: "1px solid var(--border)", padding: phone ? "14px 18px" : "16px 24px" }}>
-        <div className="flex flex-col gap-[10px] md:flex-row md:items-center md:gap-[14px]">
+        {/* The phone draws a line above the button, into the sheet's spare room, so the button never moves. */}
+        <div className="flex flex-col-reverse gap-[10px] md:flex-row md:items-center md:gap-[14px]">
           <PrimaryButton
             type="button"
             data-testid={phone ? "collection-export-download-phone" : "collection-export-download"}
@@ -150,9 +160,7 @@ export function CollectionExportDialog({
             </div>
           ) : null}
           {state.at === "refused" ? (
-            <div className="-mt-[6px] md:mt-0">
-              <MutationError message={x.refused} />
-            </div>
+            <MutationError message={x.refused} />
           ) : null}
         </div>
       </div>
@@ -163,10 +171,10 @@ export function CollectionExportDialog({
     <>
       <div className="fixed inset-0 z-40 bg-[color-mix(in_oklab,var(--bg)_60%,transparent)] md:bg-[color-mix(in_oklab,var(--bg)_68%,transparent)]" onClick={close} aria-hidden {...inertExemptProps} />
       <div ref={host} role="dialog" aria-modal="true" aria-label={x.title} data-testid="collection-export-dialog" className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center">
-        <div className="pointer-events-auto hidden md:flex md:flex-col" style={{ width: 560, maxHeight: "min(85dvh, 760px)", background: "var(--surface-rail)", border: "1px solid var(--border-strong)", borderRadius: 16, boxShadow: "var(--modal-shadow)", overflow: "hidden" }}>
+        <div ref={wideRef} className="pointer-events-auto hidden min-h-[min(var(--sheet-min,0px),85dvh,760px)] md:flex md:flex-col" style={{ width: 560, maxHeight: "min(85dvh, 760px)", background: "var(--surface-rail)", border: "1px solid var(--border-strong)", borderRadius: 16, boxShadow: "var(--modal-shadow)", overflow: "hidden" }}>
           {body(false)}
         </div>
-        <div className="anim-sheet-in-phone pointer-events-auto absolute bottom-0 left-0 right-0 flex flex-col md:hidden" style={{ background: "var(--surface-rail)", borderTop: "1px solid var(--border-strong)", borderRadius: "22px 22px 0 0", boxShadow: "0 -20px 50px rgba(0,0,0,0.5)" }}>
+        <div ref={phoneRef} className="anim-sheet-in-phone pointer-events-auto absolute bottom-0 left-0 right-0 flex max-h-[calc(100dvh-52px)] min-h-[min(var(--sheet-min,0px),calc(100dvh-52px))] flex-col md:hidden" style={{ background: "var(--surface-rail)", borderTop: "1px solid var(--border-strong)", borderRadius: "22px 22px 0 0", boxShadow: "0 -20px 50px rgba(0,0,0,0.5)" }}>
           {body(true)}
         </div>
       </div>

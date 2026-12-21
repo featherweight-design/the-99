@@ -75,6 +75,7 @@ export function RoleCardsSheet({
       title={roleCardsCopy.title(count)}
       lead={roleCardsCopy.lead(label)}
       closeLabel={roleCardsCopy.closeAria(label)}
+      tallest
       onClose={onClose}
       // The card detail's aria-label names the role, not the eyebrow with its target; the pill reads `← Back`.
       backLabel={label}

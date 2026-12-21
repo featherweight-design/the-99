@@ -111,6 +111,7 @@ function OnePassSheet({
       // The seed has no Undo in the ledger either, so its sheet offers Done only, and says how it IS reversed in
       // Undo's place (the ledger's own words; a line, never a press).
       note={pass.kind === "seed" ? ledger.seedReversal : undefined}
+      tallest
       undo={pass.kind === "seed" ? undefined : (
         <>
           {error && <div className="w-full"><MutationError message={error} /></div>}
@@ -165,6 +166,7 @@ function DraftsSheet({ deckId, cards, newestAsOf, onClose }: Common) {
       title={ledger.sheetTitle(soft.length)}
       lead={availabilityCopy.deckRollup.softBody}
       closeLabel={availabilityCopy.deckRollup.sheetCloseAria}
+      tallest
       onClose={onClose}
     >
       <RowsBody>
@@ -201,6 +203,7 @@ export function SheetFrame({
   width = 600,
   fit = false,
   hold = false,
+  tallest,
   doneLabel = ledger.sheetDone,
   back,
   backLabel,
@@ -221,6 +224,8 @@ export function SheetFrame({
   fit?: boolean;
   /** One height from open to close (`ModalChrome`'s `hold`). */
   hold?: boolean;
+  /** Its rows can leave: keep the height it opened at (`ModalChrome`'s `tallest`). */
+  tallest?: true;
   doneLabel?: string;
   /** A body pushed inside the sheet: the header is its way back (`ModalChrome`'s `back`), and Done goes. */
   back?: SheetBack;
@@ -244,6 +249,7 @@ export function SheetFrame({
       width={width}
       fit={fit}
       hold={hold}
+      tallest={tallest}
       ground="var(--surface)"
       back={back}
       foot={back ? undefined : (

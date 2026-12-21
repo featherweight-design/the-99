@@ -34,3 +34,23 @@ Then check the two things a held height does not give by itself:
    (`min-h-0 flex-1`), as Choose the last N does.
 
 `src/components/ui/sheet-height.test.ts` names every sheet that holds and fails when one stops. Add a new S1 sheet there.
+
+## A short sheet that swaps one state (S4)
+
+`tallest` on `ModalChrome`, `SheetFrame` and `SocialModal`, or `useTallest` (`ui/tallest.ts`) on a dialog's own box whose
+classes read `min-h-[min(var(--sheet-min,0px),<its max-height>)]`. The sheet keeps the greatest height it has reached, so a
+form keeps its height when it becomes a thank-you, and a list keeps it when rows leave.
+
+A sheet that opens on a shorter state than one it reaches later passes that state's measured height, `tallest={464}` or
+`tallest={[phone, desktop]}`. Measure it in a browser at 1300 by 900 and 390 by 844, and measure again when the tall state's
+content changes; too small a number only means the sheet grows once. The number stays inside the sheet's cap.
+
+| Sheet | Opens at |
+| --- | --- |
+| Add a friend (Friends) | 524 phone, 464 desktop: the invite QR. Email only has one screen. |
+| Friend link | 1080 phone, 950 desktop, so the cap on most windows: the link with Reset's question open |
+| Collection export | 390 phone, 374 desktop: the saved line |
+| Notices | `fitMin` 360 at both widths, not `tallest`: its rows can all leave before it opens |
+| Delete account, Check-in, Report a problem, You have this (desktop), Where this copy goes, a pass's cards, a role's cards | Its first state, which is its tallest |
+
+The shorter state fills the box: its button goes to the bottom (`mt-auto` in a `grow` column).
