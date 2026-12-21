@@ -41,9 +41,10 @@
 //     arrives already stamped and an explicit call here would be a second
 //     writer for the same instant.
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import type { db } from "../../db";
 import { deckProfiles, decks, guidedBuilds } from "../../db/schema";
+import { UPGRADE_REAP_MS } from "../precons/upgrade/constants";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -86,8 +87,8 @@ export async function touchDeck(tx: Tx, deckId: string, opts?: { whileBuilding?:
 
 /**
  * A deck edit made while a drafted guided build (`guided_builds.kind = 'draft'`) is still pending on that deck. The player waits on
- * the build's page until it lands (Hugh, 2026-12-21: "keep the users on the loading page until everything is complete"), so no
- * screen offers an edit then; this is the server's floor under that page, for a second tab or a stale one.
+ * the build's page until it lands (Hugh, 2026-12-21), so no screen offers an edit then: this is the server's floor under that page,
+ * for a second tab or a stale one. No caller maps it to a refusal value, so it reaches the client as a failed server action.
  */
 export class DeckBuildingError extends Error {
   constructor() {
@@ -98,15 +99,25 @@ export class DeckBuildingError extends Error {
 
 /**
  * Throws `DeckBuildingError` when a drafted guided build is pending on the deck, which rolls back the caller's transaction and with
- * it the edit this stamp describes. Every list edit stamps through `touchDeck`, so this is the one guard for all of them.
+ * it the edit. List edits stamp through `touchDeck`, which calls this; a list write that does not stamp (a precon upgrade's Apply
+ * and Undo) calls it directly.
  *
- * The build's own landing is not refused: `finishGuided` marks the row done before it applies the draft, in the same transaction.
- * A swaps run (v1) is not refused: its swaps land around the player's edits. A pull from another deck passes `whileBuilding:
- * "allow"`: it is asked from the other deck, and the draft's landing keeps a pulled card out (`guided/draft.ts`).
+ * Only a LIVE run refuses: a pending row older than the reap window (`UPGRADE_REAP_MS`) is a run whose process died, which
+ * `reapGuided` refunds the next time anything reads the deck's runs. Its age is read on the database's clock, as the row was stamped.
+ *
+ * Not refused: the build's own landing (`finishGuided` marks the row done before it applies the draft, in the same transaction); a
+ * swaps run (v1), whose swaps land around the player's edits; and a pull from another deck, which passes `whileBuilding: "allow"`
+ * because it is asked from that other deck, and the draft's landing holds back a card the player's side removed (`guided/draft.ts`).
+ *
+ * A plain read, not under `startGuided`'s lock: an edit whose check ran just before a start committed still lands, and the draft
+ * rule (edits during the wait stand) covers it.
  */
 export async function refuseWhileBuilding(tx: Tx, deckId: string): Promise<void> {
   const [row] = await tx.select({ id: guidedBuilds.id }).from(guidedBuilds)
-    .where(and(eq(guidedBuilds.deckId, deckId), eq(guidedBuilds.status, "pending"), eq(guidedBuilds.kind, "draft")))
+    .where(and(
+      eq(guidedBuilds.deckId, deckId), eq(guidedBuilds.status, "pending"), eq(guidedBuilds.kind, "draft"),
+      gt(guidedBuilds.createdAt, sql`now() - make_interval(secs => ${UPGRADE_REAP_MS / 1000})`),
+    ))
     .limit(1);
   if (row) throw new DeckBuildingError();
 }

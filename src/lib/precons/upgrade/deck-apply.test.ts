@@ -7,6 +7,8 @@ const locked = { now: new Set<string>() };
 
 vi.mock("../../../db", () => ({ db: { transaction: (fn: (tx: unknown) => unknown) => fn(holder.tx) } }));
 vi.mock("../../decks/versions", () => ({ commitVersion: vi.fn() }));
+const building = vi.hoisted(() => ({ refuse: vi.fn(async (_tx: unknown, _deck: string) => {}) }));
+vi.mock("../../decks/touch", () => ({ refuseWhileBuilding: building.refuse }));
 vi.mock("../../recs/score", () => ({ isCommanderCandidate: () => true }));
 vi.mock("../../decks/prune-proxies", () => ({ pruneOrphanProxies: vi.fn(async () => { log.push({ op: "pruneProxies" }); }) }));
 vi.mock("../../decks/locks", () => ({
@@ -94,6 +96,15 @@ describe("applyUpgradeOnDeck (G17)", () => {
     const deck = writesTo(schema.decks).find((w) => w.op === "update")!.values as Record<string, unknown>;
     expect(deck).toMatchObject({ commanderOracleId: "muddle", partnerOracleId: null, builtFromUpgradeId: RUN });
     expect(writesTo(schema.deckVersions)).toEqual([]);
+  });
+
+  it("asks the build guard on the deck, and a refusal there writes nothing", async () => {
+    await applyStarted();
+    expect(building.refuse).toHaveBeenCalledWith(expect.anything(), DECK);
+    log.length = 0;
+    building.refuse.mockRejectedValueOnce(new Error("building"));
+    await expect(applyStarted()).rejects.toThrow("building");
+    expect(log).toEqual([]);
   });
 
   it("refuses when a cut is a card the player locked, and writes nothing", async () => {

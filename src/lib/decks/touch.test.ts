@@ -10,6 +10,7 @@ vi.mock("../../db", () => ({ db: {} }));
 
 import { PgDialect } from "drizzle-orm/pg-core";
 import { deckProfiles, decks, guidedBuilds } from "../../db/schema";
+import { UPGRADE_REAP_MS } from "../precons/upgrade/constants";
 import { DeckBuildingError, touchDeck } from "./touch";
 
 const dialect = new PgDialect();
@@ -100,7 +101,7 @@ describe("touchDeck", () => {
     expect(rendered.params).toEqual(["deck-7", false]);
   });
 
-  // Hugh, 2026-12-21: no editing the deck while a drafted guided build runs. The edit's transaction is rolled back by the throw.
+  // No editing the deck while a drafted guided build runs: the guard reads before any write, so a throw leaves nothing written.
   it("refuses an edit while a drafted guided build is pending on the deck, before writing anything", async () => {
     const { tx, writes, reads } = emitted([{ id: "run" }]);
     await expect(touchDeck(tx as never, "deck-1")).rejects.toBeInstanceOf(DeckBuildingError);
@@ -109,7 +110,8 @@ describe("touchDeck", () => {
     const where = dialect.sqlToQuery(reads[0].where as never);
     expect(where.sql).toContain('"guided_builds"."status" = $');
     expect(where.sql).toContain('"guided_builds"."kind" = $');
-    expect(where.params).toEqual(["deck-1", "pending", "draft"]);
+    expect(where.sql).toContain('"guided_builds"."created_at" > now() - make_interval(secs => $');
+    expect(where.params).toEqual(["deck-1", "pending", "draft", UPGRADE_REAP_MS / 1000]);
   });
 
   it("stamps as before when no drafted build is pending", async () => {

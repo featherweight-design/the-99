@@ -8,6 +8,7 @@ import {
 import { isForeignKeyViolation } from "../../db-error";
 import { liveLockedIds, pruneOrphanLocks, reviveDormantLocks } from "../../decks/locks";
 import { pruneOrphanProxies } from "../../decks/prune-proxies";
+import { refuseWhileBuilding } from "../../decks/touch";
 import { preparePreconDeckIn } from "../start";
 import { isStartVersion } from "../start-version";
 import { insertDeckList, prepareUpgradeIn, upgradedDeck, type UpgradePicks, type UpgradeRefusal } from "./apply";
@@ -62,6 +63,8 @@ export async function applyUpgradeOnDeck(userId: string, deckId: string, runId: 
         builtFromPrecon: decks.builtFromPrecon, commanderOracleId: decks.commanderOracleId, partnerOracleId: decks.partnerOracleId,
         createdAt: decks.createdAt, builtFromUpgradeId: decks.builtFromUpgradeId,
       }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId))).for("update");
+      // The list is rewritten whole, without a stamp: refused here while a drafted guided build is landing on this deck.
+      await refuseWhileBuilding(tx, deckId);
       if (!deck?.builtFromPrecon) return { ok: false, reason: "closed" };
       const box = await boxIn(tx, deck.builtFromPrecon);
       if (!box) return { ok: false, reason: "closed" };
@@ -135,6 +138,7 @@ export async function undoUpgradeOnDeck(userId: string, deckId: string, runId: s
       commanderOracleId: decks.commanderOracleId, partnerOracleId: decks.partnerOracleId,
       builtFromUpgradeId: decks.builtFromUpgradeId, undo: decks.preconUpgradeUndo,
     }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId))).for("update");
+    await refuseWhileBuilding(tx, deckId);
     const snap = deck?.undo;
     // Matched on the snapshot, not on `built_from_upgrade_id`: that link is set null if the run row goes, and the snapshot
     // still holds everything Undo needs.

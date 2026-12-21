@@ -332,6 +332,8 @@ const stub = vi.hoisted(() => {
             return [{ highest: state.fillPasses.reduce((n, p) => Math.max(n, p.ordinal), 0) }];
           }
           if (tableName === "decks") return state.decks;
+          // touchDeck's build guard: no drafted guided build is pending here.
+          if (tableName === "guided_builds") return [];
           // The commit reads type lines to keep basics off the buy list.
           if (tableName === "cards") return state.cards;
           // An aggregate, so always exactly one row.
