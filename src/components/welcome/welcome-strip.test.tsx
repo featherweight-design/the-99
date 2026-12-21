@@ -9,7 +9,7 @@ import { CreditUsesContext, type CreditUses } from "../credits/credit-uses-conte
 const dismiss = vi.hoisted(() => vi.fn(async () => ({ dismissed: true })));
 vi.mock("../../app/welcome-actions", () => ({ dismissWelcomeStripAction: dismiss }));
 
-const { WelcomeStrip, resetWelcomeStripClosed } = await import("./welcome-strip");
+const { WelcomeStrip, resetWelcomeStripClosed, stripSpends } = await import("./welcome-strip");
 
 const AT = new Date("2026-11-20T18:00:00Z");
 const DAY = stripDay(AT);
@@ -136,5 +136,29 @@ describe("WelcomeStrip, presses", () => {
     fireEvent.click(within(s).getByRole("button", { name: welcomeCreditsCopy.strip.where }));
     await screen.findByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
     expect(loader).toHaveBeenCalledWith("panel_foot");
+  });
+});
+
+describe("the strip's named spends (addendum-guided-wait N2)", () => {
+  const DECKS: WelcomeSheet = welcomeSheet({ written: writtenForYouCopy.rows, cards: 40, decks: 2, groups: [] })!;
+
+  it("names a spend only when the sheet lists it as runnable and the lot can pay for one run", () => {
+    expect(DECKS.shape).toBe("decks");
+    expect(stripSpends(DECKS, 15)).toEqual({ guided: true, upgrade: true });
+    expect(stripSpends(DECKS, 2)).toEqual({ guided: false, upgrade: true });
+    expect(stripSpends(DECKS, 1)).toEqual({ guided: false, upgrade: false });
+    expect(stripSpends(SHEET, 15)).toEqual({ guided: false, upgrade: false });
+    expect(stripSpends(null, 15)).toEqual({ guided: false, upgrade: false });
+    const noUpgrade: WelcomeSheet = { ...DECKS, lead: DECKS.lead.filter((r) => r.id !== "upgrade" && r.id !== "guided"), rows: DECKS.rows.filter((r) => r.id !== "upgrade" && r.id !== "guided") };
+    expect(stripSpends(noUpgrade, 15)).toEqual({ guided: false, upgrade: false });
+  });
+
+  it("draws Build a deck and Upgrade a precon, then more opens Where credits work", () => {
+    render(<WelcomeStrip facts={facts()} sheet={DECKS} place="dashboard" />);
+    const s = strip()!;
+    expect(within(s).getByRole("link", { name: welcomeCreditsCopy.strip.tryGuided }).getAttribute("href")).toBe("/decks/new");
+    expect(within(s).getByRole("link", { name: welcomeCreditsCopy.strip.tryUpgrade }).getAttribute("href")).toBe("/decks/precons");
+    expect(within(s).getByRole("button", { name: welcomeCreditsCopy.strip.more2 })).toBeTruthy();
+    expect(within(s).queryByRole("button", { name: welcomeCreditsCopy.strip.where })).toBeNull();
   });
 });

@@ -64,11 +64,12 @@ describe("CreditsModal", () => {
     for (const row of welcomeFreeCopy.rows) expect(free.textContent).toContain(row.name);
   });
 
-  it("costs read 1 credit, 1–2 credits for Suggested changes and N credits for Upgrade", () => {
+  it("costs read 1 credit, 1–2 credits for Suggested changes, N credits for Upgrade and 3 for the Guided build (guided v2)", () => {
     const d = open(12, 2);
     expect(d.textContent).toContain(landingCopy.credits.suggestedV2);
     expect(d.textContent).toContain(landingCopy.credits.many(2));
-    expect(d.textContent).toContain(landingCopy.credits.paid.chip);
+    expect(d.textContent).toContain(landingCopy.credits.many(3));
+    expect(d.textContent).toContain(landingCopy.credits.paid.chipGuided);
   });
 
   it("before a collection: the lock line once and no links", () => {

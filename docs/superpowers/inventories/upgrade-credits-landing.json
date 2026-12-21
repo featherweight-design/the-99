@@ -32,7 +32,7 @@
     },
     {
       "id": "column",
-      "label": "L1: With credits, chip 1–2 per run, Upgrade this precon last at 2 credits",
+      "label": "L1: With credits, chip 1–3 per run (the Guided build rides Upgrade's switch), Upgrade this precon last at 2 credits",
       "view": "src/components/landing/credit-tips.tsx",
       "steps": [
         {

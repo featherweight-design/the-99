@@ -254,6 +254,8 @@ export const landingCopy = {
       sub: "Each time one of these writes for you. Select ⓘ for what each one does.",
       /** The shipped "per run" style, as a chip: Suggested changes can take 2 under the v2 rule. */
       chip: "1–2 per run",
+      /** While the Guided build is listed (it rides Upgrade's switch): its run is the dearest, at 3 (`GUIDED_V2_UNITS`). */
+      chipGuided: "1–3 per run",
       chipOne: "1 per run",
     },
     one: "1 credit",
@@ -300,7 +302,7 @@ export const landingCopy = {
    *  R2, G7). Its tip is the in-app Where credits work row's words (`writtenForYouCopy`), as Upgrade's is. */
   guidedTool: {
     id: "guided", short: "Guided", name: "Guided build", icon: "guided",
-    tip: "Fills the 99 and sharpens 12 to 18 cards toward a strategy you pick.",
+    tip: "Drafts the whole 99 toward the themes you pick, then checks it against your bracket and budget.",
     example: { ask: "Thranduil · Elves · bracket 3", rows: [["+", "Elvish Archdruid", "a green mana per elf"], ["+", "Heritage Druid", "three elves, three mana"], ["−", "Gilded Lotus", "off the plan"]] },
   },
   tip: {

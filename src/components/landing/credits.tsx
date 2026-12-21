@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { CopyLines } from "../copy-lines";
 import { landingCopy } from "../../lib/copy/landing";
-import { GUIDED_UNITS } from "../../lib/guided/constants";
+import { GUIDED_V2_UNITS } from "../../lib/guided/constants";
 import type { LandingClaims } from "../../lib/public/landing-claims";
 import { CountUp } from "../ui/count-up";
 import { CostSheet } from "./cost-sheet";
@@ -18,9 +18,9 @@ export function listedTools(upgrade: LandingClaims["upgrade"]): readonly Tool[] 
   return upgrade ? [...TOOLS, landingCopy.upgradeTool, landingCopy.guidedTool] : TOOLS;
 }
 /** What one run of a tool takes at its low cost, and whether some runs take one more (Suggested changes past 10 under v2).
- *  Upgrade this precon charges what the claims carry (`UPGRADE_UNITS`) and the Guided build `GUIDED_UNITS`, never a figure typed here. */
+ *  Upgrade this precon charges what the claims carry (`UPGRADE_UNITS`) and the Guided build `GUIDED_V2_UNITS` (the launch build), never a figure typed here. */
 function runCost(tool: Tool, suggestedTwo: boolean, upgradeUnits: number): { low: number; more: boolean } {
-  return { low: tool.id === "upgrade" ? upgradeUnits : tool.id === "guided" ? GUIDED_UNITS : 1, more: tool.id === "suggested" && suggestedTwo };
+  return { low: tool.id === "upgrade" ? upgradeUnits : tool.id === "guided" ? GUIDED_V2_UNITS : 1, more: tool.id === "suggested" && suggestedTwo };
 }
 /** The picture claims three runs of each of the five tools: it is drawn only when the grant is exactly that. */
 const RUNS = 3;
@@ -179,7 +179,7 @@ export function Credits({ claims }: { claims: LandingClaims }) {
             {c.paid.title}
             <span className="inline-flex h-[22px] items-center gap-[5px] whitespace-nowrap rounded-[6px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_50%,transparent)] px-[8px] font-mono text-[10.5px] font-medium tracking-[0.04em] text-[color:var(--accent-text)]">
               <i aria-hidden="true" className="block h-[6px] w-[6px] rotate-45 bg-[color:var(--accent)]" />
-              {claims.suggestedTwo || claims.upgrade !== null ? c.paid.chip : c.paid.chipOne}
+              {claims.upgrade !== null ? c.paid.chipGuided : claims.suggestedTwo ? c.paid.chip : c.paid.chipOne}
             </span>
           </h3>
           <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">{c.paid.sub}</p>

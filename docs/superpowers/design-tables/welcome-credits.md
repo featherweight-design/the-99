@@ -71,6 +71,7 @@ Board-local token aliasing (R2 stylesheet line 527-528): `--accent-dim: var(--ac
 | Dimensions | link hit area `u::after` | `content:''; position:absolute; left:-6px; right:-6px; top:-12px; bottom:-12px` | |
 | String | structure (held) | `<b>{count} welcome credits</b>` + until-date sentence + `<u>Where they work</u>` (opens the sheet) | |
 | String | structure (partly spent) | `<b>{left} of your {granted} welcome credits</b>` + left-until-date sentence + `<u>Where they work</u>` | |
+| String | named spends (addendum-guided-wait N2, ships with guided v2) | With a runnable Guided build (3 left or more) or Upgrade this precon (2 or more) on the sheet: `<u>Build a deck</u>, <u>Upgrade a precon</u>, and <u>more</u>`, where `more` opens the sheet in place of `Where they work`; each spend only while the lot covers one run (`stripSpends`) | |
 
 ### 1d · Close `.wsx` (`aria-label="Close"`, glyph `✕`)
 

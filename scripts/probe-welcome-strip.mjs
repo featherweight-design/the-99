@@ -128,7 +128,8 @@ async function homeStrip(page, w, label) {
 // WELCOME_PROBE_SHOTS=<dir> photographs each open modal there (`<label>-<width>.png`) for the PR's contact sheet.
 const SHOTS = process.env.WELCOME_PROBE_SHOTS;
 async function openSheetFrom(page, scope, label) {
-  await scope.getByRole("button", { name: "Where they work" }).click();
+  // With a runnable spend the strip names it and the sheet's opener reads "more" (addendum-guided-wait N2).
+  await scope.getByRole("button", { name: /^(Where they work|more)$/ }).click();
   // The modal is portaled to <body> (its openers sit in a <p>), so it is found on the page, not inside <main>.
   const dialog = page.locator(DIALOG);
   await dialog.waitFor({ timeout: 15_000 });
