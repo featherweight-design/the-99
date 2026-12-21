@@ -231,9 +231,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
     bracket: picks.bracket, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34,
   });
 
-  // The read is keyed on the strategies the Strategy step offered, which it reads before the deck exists (`loadGuidedOffer`: the
-  // commanders alone), so the run reads the same offer and finds the sheet's read in the cache. Its theme keys stay offers.
-  const offered = (await guidedStrategies(userId, deck.commanderIds, [])).map((x) => ({ key: x.key, label: x.label }));
+  const offered = strategies.map((x) => ({ key: x.key, label: x.label }));
   const started = await startGuided(userId, deckId, {
     strategy: { key: pick.key, label: pick.label }, bracketTarget: picks.bracket, poolMode: picks.poolMode, poolCapCents: null, budgetCents, kept,
     direction: resolved?.body.trim() || null, draft: { startDeck }, units: GUIDED_V2_UNITS,
@@ -368,14 +366,16 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           console.warn("guided v2 final combo check failed; the deck stands", err);
         }
       }
-      await stage(handle, "saving", { lands: draft.filter((d) => d.land).reduce((n, d) => n + d.quantity, 0) });
+      // Without a mana base the fill's lands stay and the body holds only the drafted ones: no land count is said, and no facts
+      // are stored (Ready then draws without What we weighed), rather than a count the deck does not have.
+      await stage(handle, "saving", manaBuilt ? { lands: draft.filter((d) => d.land).reduce((n, d) => n + d.quantity, 0) } : {});
       // At bracket 4 a combo may stay, and Ready says when the deck holds one: one more read, a help like the rest.
       let combos = false;
       if (picks.bracket >= 4) {
         try { combos = (await combosOf(draft.map((d) => d.oracleId), deck.commanderIds)).length > 0; } catch { combos = false; }
       }
       const basicIds = new Set(mana.rows.filter((r) => basicNames.has(r.oracleId)).map((r) => r.oracleId));
-      const facts = draftFacts({ checked, draft, pool, basicIds, read, bracket: picks.bracket, chips, criticSwaps: report.applied.length, combos });
+      const facts = !manaBuilt ? null : draftFacts({ checked, draft, pool, basicIds, read, bracket: picks.bracket, chips, criticSwaps: report.applied.length, combos });
       const written = await finishGuided(handle, {
         status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
         calls, refunded: false, plan: checked.plan, draft, facts, themes,

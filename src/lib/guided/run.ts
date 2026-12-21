@@ -16,7 +16,7 @@ import { noteCallAllowed, noteThemes, type NoteThemes } from "./note-model";
 import { creatureTypesNamed, isOfTypes, NOTE_TYPES_MAX, THEME_HOLD_MAX } from "./note-themes";
 import { CREATURE_TYPES } from "../strategy/creature-types.generated";
 import { readWords, wordsKey } from "../words/read";
-import { liveChips, WORDS_CHIPS_MAX, type WordsChip, type WordsRead } from "../words/rules";
+import { WORDS_CHIPS_MAX, type WordsChip, type WordsRead } from "../words/rules";
 import { plainText, tagCount } from "../decks/notes-body";
 import { resolveTaggedText } from "../cards/tagged-text";
 import { READ_TAGS_MAX, READ_WORDS_MAX_CHARS, READ_WORDS_URL_MAX, wordsLength } from "../intake/limits";
@@ -222,6 +222,8 @@ export type GuidedV2Start = (userId: string, deckId: string, picks: GuidedPicks,
 export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, now) => {
   if (!isBracketTarget(picks.bracket) || !isPoolMode(picks.poolMode)) return { ok: false, reason: "notOffered" };
   if (picks.poolMode === "budget" && (!Number.isInteger(picks.budgetCents) || picks.budgetCents! < BUDGET_MIN_CENTS || picks.budgetCents! > BUDGET_MAX_CENTS)) return { ok: false, reason: "notOffered" };
+  // A dead pending run is reaped first, or it reads as in flight (`guidedStartBlocked`).
+  await reapGuided(userId, deckId, now);
   const blocked = await guidedStartBlocked(userId, deckId);
   if (blocked) return { ok: false, reason: blocked === "in_flight" ? "inFlight" : "current" };
   let chips: WordsChip[] = [];
@@ -229,11 +231,10 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
     const deck = await loadGuidedDeck(userId, deckId);
     if (!deck) return { ok: false, reason: "notFound" };
     if (!(await guidedStrategies(userId, deck.commanderIds, deck.lines)).some((s) => s.key === picks.strategyKey)) return { ok: false, reason: "notOffered" };
-    const out = await readWords(userId, words, deck.commanderIds, { allowed: await noteCallAllowed(userId, env, now), now });
+    // The lead commander alone, as the sheet's read (`readWordsAction`), so the two reads see the same thing.
+    const out = await readWords(userId, words, deck.commanderIds.slice(0, 1), { allowed: await noteCallAllowed(userId, env, now), now });
     if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);
-    const sent = picks.words && typeof picks.words === "object" && Array.isArray(picks.words.removed) ? picks.words.removed : [];
-    const removed = sent.filter((r): r is string => typeof r === "string").slice(0, WORDS_CHIPS_MAX);
-    if (out.ok) chips = liveChips(out.read, removed);
+    if (out.ok) chips = withoutRemoved(out.read.chips, picks.words);
   }
   // Loaded on use: the v2 run carries its own model calls and catalog reads, which a v1 run never needs.
   const { beginGuidedV2 } = await import("./v2/run");
@@ -244,3 +245,20 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
   if (!begun.ok) return begun;
   return { ok: true, handle: begun.handle, run: async () => { await begun.run(); } };
 };
+
+/**
+ * The server's chips less the ones the player removed on the sheet. A removal names a chip of the sheet's read by id; this read is
+ * a fresh one, so a chip it phrased a little differently is matched by its label too. Only removals are taken from the client:
+ * nothing it sends can add a chip.
+ */
+export function withoutRemoved(chips: readonly WordsChip[], words: unknown): WordsChip[] {
+  if (typeof words !== "object" || words === null) return [...chips];
+  const { read, removed } = words as { read?: { chips?: unknown }; removed?: unknown };
+  const ids = new Set(Array.isArray(removed) ? removed.filter((r): r is string => typeof r === "string").slice(0, WORDS_CHIPS_MAX) : []);
+  const sentChips = Array.isArray(read?.chips) ? read.chips.slice(0, WORDS_CHIPS_MAX) : [];
+  const labels = new Set(sentChips.flatMap((c: unknown) => {
+    const chip = c as { id?: unknown; label?: unknown } | null;
+    return chip && typeof chip.id === "string" && ids.has(chip.id) && typeof chip.label === "string" ? [chip.label.trim().toLowerCase()] : [];
+  }));
+  return chips.filter((c) => !ids.has(c.id) && !labels.has(c.label.trim().toLowerCase()));
+}

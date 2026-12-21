@@ -4404,8 +4404,8 @@ export const guidedBuilds = pgTable("guided_builds", {
 
 /**
  * Guided v2's commander read, cached (migration 0315): what a commander's text says a deck around it must carry, the same for
- * every player. Keyed on the commanders, the strategies the Strategy step offered (a theme may name one by key) and the read's
- * prompt version (`commanderReadKey`), so a new prompt reads afresh. Written once per key; a race keeps the first.
+ * every player. Keyed on the commanders and the read's prompt version (`commanderReadKey`), so a new prompt reads afresh; a theme's
+ * strategy key is checked against each reader's own offers when read. Written once per key; a race keeps the first.
  */
 export const commanderReads = pgTable("commander_reads", {
   key: text("key").primaryKey(),
