@@ -19,7 +19,7 @@ export default async function AdminLorePage({ searchParams }: Props) {
     <>
       <LoreList page={page} />
       {/* A deleted draft's toast (readiness clarification 9). */}
-      <DeletedGroupToast name={deletedParam(deleted)} title={loreAdminCopy.deleted} kind="lore-deleted" />
+      <DeletedGroupToast name={deletedParam(deleted)} variant="lore" />
     </>
   );
 }

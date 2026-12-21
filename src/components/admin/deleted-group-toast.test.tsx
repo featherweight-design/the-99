@@ -7,6 +7,7 @@ const mirror = vi.fn();
 vi.mock("../../lib/url/mirror", () => ({ mirrorUrl: (u: URL) => mirror(String(u)) }));
 
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
+import { loreAdminCopy } from "../../lib/copy/admin-lore";
 
 const { DeletedGroupToast } = await import("./deleted-group-toast");
 
@@ -37,5 +38,12 @@ describe("DeletedGroupToast", () => {
     expect(screen.queryByText("Deleted testers.")).toBeNull();
     rerender(<DeletedGroupToast name="founders" />);
     expect(screen.getByText("Deleted founders.")).toBeTruthy();
+  });
+
+  // Admin › Lore is a Server Component: it names its toast by a string, since a title function can't cross into a
+  // Client Component as a prop (the page crashed on that).
+  it("draws the Lore draft toast from a serializable variant name", () => {
+    render(<DeletedGroupToast name="The Ocean Mother" variant="lore" />);
+    expect(screen.getByRole("status")).toHaveTextContent(loreAdminCopy.deleted("The Ocean Mother"));
   });
 });
