@@ -10,6 +10,7 @@ import type { CreateBuildKind } from "../../lib/decks/build-kind";
 import { CreditsText } from "../ui/credits-text";
 import { creditsCopy } from "../../lib/copy/credits";
 import type { GuidedChoice } from "../../lib/guided/choice";
+import { deckBodySize } from "../../lib/decks/deck-size";
 import type { SelectedPick } from "../../lib/decks/selected-picks";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { drawsMarker } from "../../lib/cards/availability";
@@ -29,6 +30,12 @@ const ICONS: Record<CreateBuildKind, ReactNode> = {
 /** The welcome lot's mark at line size: the strip's turned square, empty (the line carries the count). */
 export function WelcomeMark() {
   return <i aria-hidden className="mt-[4.5px] block h-[8px] w-[8px] flex-none rotate-45 rounded-[1.5px] border-[1.5px] border-solid border-[color:var(--accent)] bg-[color:color-mix(in_srgb,var(--accent)_18%,var(--surface))]" />;
+}
+
+/** Just the commander, for a pair with picks carried in: a full page of picks can pass the pair's body, so the count stops at 0. */
+function pairWithPicks(commander: string, partner: string, picks: number): string {
+  const slots = Math.max(0, deckBodySize(true) - picks);
+  return picks === 1 ? copy.withPicks.emptyPairOne(commander, partner, slots) : copy.withPicks.emptyPairMany(commander, partner, picks, slots);
 }
 
 export function BuildChoice({ value, onChange, commander, partner, picks, commanderHref, disabled, guided = null }: {
@@ -63,7 +70,7 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
   const rows: { kind: CreateBuildKind; name: string; cost: string; line: string; off?: boolean; busy?: boolean; reason?: string | null; welcome?: number | null }[] = [
     { kind: "free", name: copy.free.name, cost: copy.free.cost, line: n > 0 ? copy.withPicks.free(n) : copy.free.line },
     ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: gc.cost, line: `${gc.line} ${gc.back}`, off: guidedOff, busy: reading, reason: guidedReason, welcome: welcomeLine }]),
-    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? (partner ? copy.withPicks.emptyPair(commander, partner, n) : copy.withPicks.empty(commander, n)) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
+    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? (partner ? pairWithPicks(commander, partner, n) : copy.withPicks.empty(commander, n)) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
   ];
   return (
     <div className="mb-[24px] md:mb-[28px]">

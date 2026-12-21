@@ -74,7 +74,7 @@ describe("CreatePreFilled's partner slot", () => {
     add();
     pick(/Thrasios/);
     expect(screen.getByText(guidedBuildCopy.choice.picks.label(1))).toBeTruthy();
-    expect(screen.getByText(guidedBuildCopy.choice.withPicks.emptyPair(base.name, "Thrasios", 1))).toBeTruthy();
+    expect(screen.getByText(guidedBuildCopy.choice.withPicks.emptyPairOne(base.name, "Thrasios", 97))).toBeTruthy();
   });
 
   it("holds the slot while the deck is being created", async () => {

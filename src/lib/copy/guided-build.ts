@@ -66,8 +66,9 @@ export const guidedBuildCopy = {
     withPicks: {
       free: (pickCount: number) => `We fill the rest of the 99 around your ${pickCount === 1 ? "pick" : `${pickCount} picks`}, as far as your collection reaches.`,
       empty: (commanderName: string, pickCount: number) => `${commanderName}, your ${pickCount === 1 ? "pick" : `${pickCount} picks`} and ${99 - pickCount} empty slots. Build it your way.`,
-      /** The same with a partner: two commanders leave 98, which a full page of picks can already pass. */
-      emptyPair: (commanderName: string, partnerName: string, pickCount: number) => `${commanderName} and ${partnerName}, your ${pickCount === 1 ? "pick" : `${pickCount} picks`} and ${Math.max(0, 98 - pickCount)} empty slots. Build it your way.`,
+      /** The same with a partner. */
+      emptyPairOne: (commanderName: string, partnerName: string, slotCount: number) => `${commanderName} and ${partnerName}, your pick and ${slotCount} empty slots. Build it your way.`,
+      emptyPairMany: (commanderName: string, partnerName: string, pickCount: number, slotCount: number) => `${commanderName} and ${partnerName}, your ${pickCount} picks and ${slotCount} empty slots. Build it your way.`,
     },
     picks: {
       label: (pickCount: number) => `Your picks · ${pickCount}`,
