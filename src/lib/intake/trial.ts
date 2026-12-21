@@ -148,7 +148,8 @@ async function bracketFigure(
 export async function handOffTrial(
   userId: string,
   store: Store,
-  commander: { oracleId: string; name: string; colorIdentity: string[]; manaCost: string | null },
+  /** The deck's commander, and its partner when it has one. */
+  commanders: { oracleId: string; name: string; colorIdentity: string[]; manaCost: string | null }[],
   answers: DeckAnswers,
   env: NodeJS.ProcessEnv,
   ownedOnly: boolean,
@@ -164,7 +165,7 @@ export async function handOffTrial(
   budgetLeftCents: number | null;
 }> {
   const placed = [...new Set([...(answers.cardOracleId ? [answers.cardOracleId] : []), ...placedIds])];
-  const plan = await buildFillPlan(userId, [commander], new Set(placed), {
+  const plan = await buildFillPlan(userId, commanders, new Set(placed), {
     answers, selected: await placedCardsOf(placed), env, store,
     ...(ownedOnly ? { pool: "sleeveable" as const, failClosed: true } : {}),
   });

@@ -9,6 +9,7 @@ import { searchTagCards } from "../../app/cards/tag-actions";
 import Link from "next/link";
 import { commanderGradient } from "../../lib/cards/gradients";
 import { WUBRG_COLOR } from "../../lib/collection/browse";
+import { inWubrgOrder } from "../../lib/cards/colors";
 import { createDeck } from "../../app/decks/actions";
 import { colorLabel } from "../../lib/decks/format";
 import { GhostButton, PrimaryButton } from "@/components/ui/button";
@@ -21,7 +22,7 @@ import {
 } from "../intake/hand-off-answers";
 import { handOffBracketReach } from "../../app/decks/new/hand-off-actions";
 import { fromMineBracket } from "../../lib/intake/hand-off-reach";
-import { addPanelCopy, createPreFilledCopy, renameCopy } from "../../lib/copy/decks-builder";
+import { addPanelCopy, createPreFilledCopy, renameCopy, shortCommanderName } from "../../lib/copy/decks-builder";
 import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
 import type { CreateAnswers } from "../../lib/intake/answers";
 import type { HandOffAnswers } from "../../lib/intake/hand-off-load";
@@ -31,18 +32,27 @@ import { BuildChoice } from "./build-choice";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
 import type { CreateBuildKind } from "../../lib/decks/build-kind";
 import { carryIn } from "../../lib/guided/carry-in";
-import { guidedChoice } from "../../lib/guided/choice";
+import { guidedChoice, GUIDED_READING, OFFER_SETTLE_MS, type GuidedChoice } from "../../lib/guided/choice";
 import type { GuidedOffer } from "../../lib/guided/offer";
 import type { GuidedPicks } from "../../lib/guided/run";
 import { GuidedSheet } from "./guided/guided-sheet";
 import { foldIntroForVisit, useCommanderRead } from "./guided/use-commander-read";
-import { hideGuidedIntroAction, readWordsAction } from "../../app/decks/guided-actions";
+import { guidedOfferAction, hideGuidedIntroAction, readWordsAction } from "../../app/decks/guided-actions";
 import type { WordsReadState } from "../../lib/words/state";
 import type { SelectedPick } from "../../lib/decks/selected-picks";
 import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { rethrowAfterRedirect } from "../../lib/analytics/engagement-redirect";
 import { ArrowLabel } from "../ui/chevron";
+import { deckImportCopy } from "../../lib/copy/deck-import";
+import { partnerAbilityLabel } from "../../lib/decks/partner";
+import type { PartnerChoices } from "../../lib/decks/partner-choices";
+import { BuyTag } from "./buy-tag";
+import { AvailabilityMarker } from "../ui/availability-marker";
+import { commanderDisplayName } from "../../lib/cards/printed-name";
+import { createRow } from "./commander-picker-row";
+import { PartnerSheet } from "./partner-sheet";
+import { PartnerSlot } from "./partner-slot";
 
 /** How it works' Hide (addendum-guided-wait H4): the panel folds on the press; a failed mark only leaves it open next visit. */
 const hideGuidedIntro = () => {
@@ -69,6 +79,8 @@ interface CreatePreFilledProps {
   /** Those picks as the screen draws them (name, image, owned), and the commander's own page where they are changed. */
   picks?: SelectedPick[];
   commanderHref?: string | null;
+  /** Who can lead beside the commander, the player's own and those to buy; null draws no partner slot. */
+  pairing?: PartnerChoices | null;
   /**
    * Set when a Help me choose result brought the player here (HANDOFF §6): every way back leads to
    * those results, the subs say the deck is built from the answers, the answers block is drawn
@@ -99,6 +111,15 @@ const handOffCopy = helpMeChooseCopy.handOff;
 // Component
 // ---------------------------------------------------------------------------
 
+/** The empty slot's line: both groups' counts, or the one there is (the slot's own line when nothing is left to buy). */
+function partnerLine({ ability, yours, toBuy }: PartnerChoices): string | undefined {
+  if (toBuy.length === 0) return undefined;
+  const label = partnerAbilityLabel(ability);
+  return yours.length === 0
+    ? deckImportCopy.commander.partnerBuyOnly(label, toBuy.length)
+    : deckImportCopy.commander.partnerYoursAndBuy(label, yours.length, toBuy.length);
+}
+
 /** A stable lookup for the sheet's `[[` picker: a new function each render would reset the field's search. */
 const searchGuidedCards = (query: string) => searchTagCards("guided", query);
 
@@ -109,20 +130,48 @@ export function CreatePreFilled({
   colorIdentity,
   imageUri,
   selectedOracleIds,
-  picks = [],
+  picks: carried = [],
   commanderHref = null,
-  guided = null,
+  pairing = null,
+  guided: soloGuided = null,
   handOff,
 }: CreatePreFilledProps) {
   const backHref = handOff?.resultsHref ?? "/decks/new";
   const [deckName, setDeckName] = useState("");
+  // The second commander (New deck's partner slot): picked in a sheet, since this screen has no commander list.
+  const [partnerId, setPartnerId] = useState<string | null>(null);
+  const [partnerSheet, setPartnerSheet] = useState(false);
+  const partner = partnerId === null || !pairing ? null : [...pairing.yours, ...pairing.toBuy].find((p) => p.oracleId === partnerId) ?? null;
+  const partnerHeld = pairing?.yours.find((p) => p.oracleId === partnerId)?.held ?? null;
+  const partnerToBuy = pairing?.toBuy.find((p) => p.oracleId === partnerId) ?? null;
+  const partnerName = partner ? commanderDisplayName(partner) : null;
+  const identity = partner ? inWubrgOrder([...new Set([...colorIdentity, ...partner.colorIdentity])]) : colorIdentity;
+  // The page read the Guided offer for the commander alone; a pair's strategies are its own, so a partner reads them again. Keyed on
+  // the partner, so a reply for an earlier pick never lands on a later one.
+  const [pairOffer, setPairOffer] = useState<{ partnerId: string; offer: GuidedOffer | null } | null>(null);
+  const guidedOn = soloGuided !== null;
+  // A pick carried from the commander's page that now leads the deck is no longer one of the 98: the create drops it, so the count does.
+  const picks = carried.filter((p) => p.oracleId !== partnerId);
+  useEffect(() => {
+    if (partnerId === null || !guidedOn) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      guidedOfferAction(oracleId, partnerId)
+        .catch((err: unknown) => { captureClientError("deck.guided-offer", err); return null; })
+        .then((offer) => { if (live) setPairOffer({ partnerId, offer }); });
+    }, OFFER_SETTLE_MS);
+    return () => { live = false; clearTimeout(timer); };
+  }, [oracleId, partnerId, guidedOn]);
+  const guidedReading = guidedOn && partnerId !== null && pairOffer?.partnerId !== partnerId;
+  const guided = partnerId === null ? soloGuided : guidedReading ? null : pairOffer?.offer ?? null;
+  const guidedRow: GuidedChoice | null = guidedReading ? GUIDED_READING : guided ? guidedChoice(guided) : null;
   // Today's fill is the default and is pre-marked; the reader chooses to leave it.
   const [picked, setBuild] = useState<CreateBuildKind>("free");
   // A Guided pick whose row has since gone off (credits spent in another tab) reads as the free build, which is what the row then shows.
   const build: CreateBuildKind = picked === "guided" && !(guided && guidedChoice(guided).state === "ready") ? "free" : picked;
   const [sheet, setSheet] = useState(false);
   // Guided v2 (S1): the commander read, asked once the sheet opens on a v2 offer.
-  const commanderRead = useCommanderRead(oracleId, null, sheet && guided?.v2 === true);
+  const commanderRead = useCommanderRead(oracleId, partnerId, sheet && guided?.v2 === true);
   // The typed direction lives here, not in the sheet: closing the sheet keeps the words (C11/E7), leaving the screen drops them.
   const [direction, setDirection] = useState<string | undefined>(undefined);
   // Decision 9: the words read back as chips. Read when Next leaves the Strategy step with words that changed since the last read;
@@ -136,7 +185,7 @@ export function CreatePreFilled({
     const seq = ++readSeq.current;
     if (words.trim() === "") { setRead({ at: "idle" }); return; }
     setRead({ at: "reading" });
-    readWordsAction(oracleId, words)
+    readWordsAction(oracleId, words, partnerId)
       .then((a) => { if (seq === readSeq.current) setRead(a.at === "read" ? { at: "read", read: a.read, removed: [] } : a); })
       .catch((e) => { captureClientError("deck.words-read", e); if (seq === readSeq.current) setRead({ at: "failed" }); });
   };
@@ -145,17 +194,36 @@ export function CreatePreFilled({
     if (words === readFor.current && read.at !== "failed" && read.at !== "idle") return;
     startRead(words);
   };
+  /** Set or clear the partner. The words' chips are bounded by the deck's colors, so they are read again for the new pair. */
+  const pickPartner = (id: string | null) => {
+    setPartnerSheet(false);
+    if (id === partnerId) return;
+    slotFocus.current = true;
+    setPartnerId(id);
+    readSeq.current++;
+    readFor.current = "";
+    setRead({ at: "idle" });
+  };
+  // Picking and Remove each unmount the button pressed (or the one that opened the sheet), so focus goes to the slot's first
+  // button in what replaced it, in the copy of the slot this width draws.
+  const slotFocus = useRef(false);
+  useEffect(() => {
+    if (!slotFocus.current) return;
+    slotFocus.current = false;
+    const slots = [...document.querySelectorAll<HTMLElement>("[data-pre-filled-partner]")];
+    (slots.find((s) => s.getClientRects().length > 0) ?? slots[0])?.querySelector("button")?.focus();
+  }, [partnerId]);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const readReach = handOff?.readReach === true && handOff.drawBlock;
   // The Bracket row's reach, read for the inputs the create is handed. A failed read falls back to
   // today's ceiling line and leaves *Create deck* live: the create still builds to the answers.
   //
-  // THE RESULT AND THE PICK ARE KEYED ON THOSE INPUTS (the commander, the answers, the picks). A
+  // THE RESULT AND THE PICK ARE KEYED ON THOSE INPUTS (the commanders, the answers, the picks). A
   // same-route change of any of them makes the stored pair someone else's, so it is read as pending
   // with no pick DURING RENDER, never corrected in an effect: a stale "Hit" must not submit even once.
   const create = handOff?.create;
-  const readKey = readReach && create ? JSON.stringify([oracleId, create, selectedOracleIds ?? []]) : null;
+  const readKey = readReach && create ? JSON.stringify([oracleId, create, selectedOracleIds ?? [], partnerId]) : null;
   const [stored, setStored] = useState<{ key: string | null; reach: BracketReachState | undefined; choice: BracketChoice }>(
     { key: readKey, reach: readKey ? { status: "pending" } : undefined, choice: null },
   );
@@ -169,14 +237,14 @@ export function CreatePreFilled({
     if (readKey === null) return;
     let live = true;
     // The inputs come back out of the key, so the read is exactly the one the key names.
-    const [id, asked, picks] = JSON.parse(readKey) as [string, CreateAnswers, string[]];
+    const [id, asked, picks, second] = JSON.parse(readKey) as [string, CreateAnswers, string[], string | null];
     const land = (r: BracketReachState) => {
       if (!live) return;
       // The pick stays only when it was made for these same inputs.
       setStored((prev) => ({ key: readKey, reach: r, choice: prev.key === readKey ? prev.choice : null }));
     };
     // The picks the create places too: the read must see the deck the create builds.
-    handOffBracketReach(id, asked, picks)
+    handOffBracketReach(id, asked, picks, second)
       .then((r) => land({ status: "done", reach: r }))
       .catch((e) => { captureClientError("deck.bracket-reach", e); land({ status: "failed" }); });
     return () => { live = false; };
@@ -209,7 +277,7 @@ export function CreatePreFilled({
       : handOff?.create ?? null;
     startTransition(async () => {
       try {
-        await createDeck(oracleId, trimmed, selectedOracleIds, null, build === "empty" ? null : asked, build);
+        await createDeck(oracleId, trimmed, selectedOracleIds, partnerId, build === "empty" ? null : asked, build);
       } catch (err) {
         // See create-picker.tsx: the action's closing `redirect()` throws, and
         // without this the success path paints a failure on its way out.
@@ -227,7 +295,7 @@ export function CreatePreFilled({
         // The answers steer the free fill under the run as they do for the free build; the picks go to the guided start, which re-checks each.
         // The read goes with the words it answers; the server re-checks the pairing (its key) and uses it only then.
         const words = read.at === "read" && readFor.current === (picksOut.direction ?? "") ? { read: read.read, removed: [...read.removed] } : null;
-        await createDeck(oracleId, trimmed, selectedOracleIds, null, handOff?.create ?? null, "guided", { ...picksOut, words });
+        await createDeck(oracleId, trimmed, selectedOracleIds, partnerId, handOff?.create ?? null, "guided", { ...picksOut, words });
       } catch (err) {
         rethrowAfterRedirect(err, () => captureEngagement("deck_created", { source: "guided" }));
         captureClientError("deck.create-guided", err);
@@ -244,18 +312,47 @@ export function CreatePreFilled({
     ...(picks.length > 0 ? [guidedBuildCopy.sheet.cards.picks(picks.length)] : []),
   ];
 
+  const openPartners = () => { if (!isPending) setPartnerSheet(true); };
+  const partnerSlot = pairing ? (
+    <PartnerSlot
+      primaryName={name}
+      ability={pairing.ability}
+      partner={partner && partnerName ? {
+        name: partnerName, colorIdentity: partner.colorIdentity, imageUri: partner.imageUri,
+        caption: createRow(partner).metaDesktop, ariaLabel: partnerName,
+        mark: partnerToBuy ? <BuyTag variant="row" price={partnerToBuy.price} newestAsOf={pairing.newestAsOf} />
+          : partnerHeld ? <AvailabilityMarker nameless availability={partnerHeld} density="row" className="font-mono text-[10px]" /> : undefined,
+      } : null}
+      pairableCount={pairing.yours.length}
+      emptyLine={partnerLine(pairing)}
+      onAdd={openPartners}
+      onChange={openPartners}
+      held={isPending}
+      onRemove={() => { if (!isPending) pickPartner(null); }}
+    />
+  ) : null;
+
   return (
     <section>
+      {partnerSheet && pairing && (
+        <PartnerSheet
+          primaryShort={shortCommanderName(name)}
+          choices={pairing}
+          selectedId={partnerId}
+          onPick={pickPartner}
+          onClose={() => setPartnerSheet(false)}
+        />
+      )}
       {sheet && guided && guidedPick && (
         <GuidedSheet
-          commanderName={name.split(",")[0]}
+          commanderName={partnerName ? `${shortCommanderName(name)} and ${shortCommanderName(partnerName)}` : shortCommanderName(name)}
           deckName={deckName.trim()}
           strategies={guided.strategies}
           carry={guidedPick}
           direction={direction}
           onDirection={setDirection}
           searchCards={searchGuidedCards}
-          extraKept={selectedOracleIds ?? []}
+          extraKept={(selectedOracleIds ?? []).filter((id) => id !== partnerId)}
           keeps={guidedKeeps}
           pending={isPending}
           onConfirm={confirmGuided}
@@ -326,9 +423,10 @@ export function CreatePreFilled({
         <div className="md:shrink-0">
           {/* Mobile: thumbnail row §Commander card thumbnail */}
           <div
-            className="md:hidden flex gap-[14px] rounded-[12px] p-[14px] mb-[24px]"
+            className="md:hidden rounded-[12px] p-[14px] mb-[24px]"
             style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
           >
+            <div className="flex gap-[14px]">
             {/* §Commander art thumb mobile — the summary thumb: this flow's
                 commander is already chosen, so it takes the same box the
                 picker's selected summary does. */}
@@ -349,6 +447,8 @@ export function CreatePreFilled({
                 {typeLine}
               </p>
             </div>
+            </div>
+            {partnerSlot && <div data-pre-filled-partner="">{partnerSlot}</div>}
           </div>
 
           {/* Desktop: full card §Commander full card: 220px wide, 63/88 aspect, br 12px */}
@@ -389,6 +489,7 @@ export function CreatePreFilled({
             >
               {typeLine}
             </p>
+            {partnerSlot && <div data-pre-filled-partner="" className="w-[220px]">{partnerSlot}</div>}
           </div>
         </div>
 
@@ -431,7 +532,7 @@ export function CreatePreFilled({
             </p>
             <div className="flex items-center" style={{ gap: 8 }}>
               {/* §Color identity locked row — pip chips: 22×22px */}
-              {colorIdentity.map((color) => (
+              {identity.map((color) => (
                 <span
                   key={color}
                   className="rounded-full"
@@ -448,7 +549,7 @@ export function CreatePreFilled({
                 className="font-mono"
                 style={{ fontSize: 12, color: "var(--fg-muted)", marginLeft: 4 }}
               >
-                {colorLabel(colorIdentity)}
+                {colorLabel(identity)}
               </span>
             </div>
           </div>
@@ -502,11 +603,12 @@ export function CreatePreFilled({
             <BuildChoice
               value={build}
               onChange={setBuild}
-              commander={name.split(",")[0]}
+              commander={shortCommanderName(name)}
+              partner={partnerName ? shortCommanderName(partnerName) : undefined}
               picks={picks}
               commanderHref={commanderHref}
               disabled={isPending}
-              guided={guided ? guidedChoice(guided) : null}
+              guided={guidedRow}
             />
 
             {/* The two CTAs are a flex row (column on mobile) with an explicit
@@ -539,7 +641,7 @@ export function CreatePreFilled({
               className="mt-[20px] text-[12.5px] md:text-[13px] leading-[1.55] md:leading-[1.6] md:border-t md:border-[color:var(--border)] md:pt-[16px]"
               style={{ color: "var(--fg-faint)" }}
             >
-              {createPreFilledCopy.note}
+              {partner ? createPreFilledCopy.notePair : createPreFilledCopy.note}
             </p>
           </form>
         </div>

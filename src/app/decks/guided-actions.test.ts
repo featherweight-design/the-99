@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   cachedRead: vi.fn(),
   limit: null as number | null,
   noteOk: true,
+  readWords: vi.fn(async (..._a: unknown[]) => ({ ok: false, reason: "empty", billed: null })),
   seenWrite: vi.fn(async (_u: string, _r: string) => undefined),
   introSeen: vi.fn(async (_u: string): Promise<Date | null> => null),
   introMark: vi.fn(async (_u: string) => true),
@@ -33,14 +34,27 @@ vi.mock("../../lib/guided/v2/ready-read", () => ({ readDraftReady: h.draftReady 
 vi.mock("../../lib/guided/v2/read-cache", () => ({ cachedCommanderRead: h.cachedRead }));
 vi.mock("../../lib/guided/v2/run", () => ({ liveReadCall: () => vi.fn(), READ_MODEL: "m" }));
 vi.mock("../../lib/guided/inputs", () => ({ loadCommanderArt: h.art, loadCommanderHeads: async (ids: string[]) => ids.map((id) => ({ oracleId: id, name: id, manaCost: null, typeLine: "Legendary Creature", oracleText: null })) }));
+vi.mock("../../lib/words/read", async (original) => ({ ...(await original<typeof import("../../lib/words/read")>()), readWords: h.readWords }));
 vi.mock("../../lib/rate/observe", () => ({ enforceHit: async () => h.limit }));
 vi.mock("../../lib/guided/note-model", () => ({ noteCallAllowed: async () => h.noteOk }));
 
-import { hideGuidedIntroAction, markGuidedSeenAction, readCommanderReadAction, readGuidedStateAction } from "./guided-actions";
+import { hideGuidedIntroAction, markGuidedSeenAction, readCommanderReadAction, readGuidedStateAction, readWordsAction } from "./guided-actions";
 import { loadGuidedOffer } from "../../lib/guided/offer";
 
 const DECK = "11111111-1111-4111-8111-111111111111";
 const CMDR = "22222222-2222-4222-8222-222222222222";
+
+describe("readWordsAction, a pair", () => {
+  it("reads the words against both commanders' colors, and refuses a partner id of the wrong shape", async () => {
+    h.readWords.mockClear();
+    await readWordsAction(CMDR, "keep Rhystic Study", DECK);
+    expect(h.readWords.mock.calls[0][2]).toEqual([CMDR, DECK]);
+    await readWordsAction(CMDR, "keep Rhystic Study");
+    expect(h.readWords.mock.calls[1][2]).toEqual([CMDR]);
+    expect(await readWordsAction(CMDR, "keep Rhystic Study", "nope")).toEqual({ at: "idle" });
+    expect(h.readWords).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe("readGuidedStateAction, a draft run", () => {
   beforeEach(() => { h.heldOfDeck.mockClear(); h.heldOfPairs.mockClear(); });

@@ -683,4 +683,5 @@ export const createPreFilledCopy = {
   creating: "Creating…",
   changeCommander: "Change commander",
   note: "Cards outside your commander’s color identity won’t be suggested.",
+  notePair: "Cards outside your commanders’ color identity won’t be suggested.",
 } as const;

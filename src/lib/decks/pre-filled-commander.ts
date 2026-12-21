@@ -16,6 +16,9 @@ export type PreFilledCommander = {
   typeLine: string;
   colorIdentity: string[];
   imageUri: string | null;
+  /** The oracle name and text, which the partner rule reads (`pairablePartners`); `name` is the one drawn. */
+  oracleName: string;
+  oracleText: string | null;
 };
 
 /**
@@ -42,5 +45,7 @@ export async function loadPreFilledCommander(
     typeLine: row.typeLine,
     colorIdentity: row.colorIdentity,
     imageUri: owned?.imageUri ?? row.imageUri,
+    oracleName: row.name,
+    oracleText: row.oracleText,
   };
 }

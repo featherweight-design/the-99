@@ -87,7 +87,7 @@ describe("handOffTrial (bracket reach PR 3b)", () => {
       bracketReach: { target: 3, kind: "collection", raisers: ["gc"] },
       bracketAfter: { permits: [3], buyCents: null }, budgetLeftCents: 5000,
     } as never);
-    const t = await handOffTrial("u", "manapool", commanderC, answers, ENV_VIEW, true);
+    const t = await handOffTrial("u", "manapool", [commanderC], answers, ENV_VIEW, true);
     // Own-only: the create's own options, so the choice is drawn over the create's deck.
     expect(vi.mocked(buildFillPlan).mock.calls.at(-1)![3]).toMatchObject({ pool: "sleeveable", failClosed: true });
     expect(t).toEqual({ permits: [3], placedRaisers: ["gc"], reach: { target: 3, kind: "collection", raisers: ["gc"] }, budgetLeftCents: 5000 });
@@ -96,7 +96,7 @@ describe("handOffTrial (bracket reach PR 3b)", () => {
   it("places the ?select= picks beside the plan with the build-around card, as the create does (round 3)", async () => {
     vi.mocked(buildFillPlan).mockResolvedValueOnce({ rows: [], bracketReach: { target: 3, kind: "fixed" }, bracketAfter: { permits: [3], buyCents: null } } as never);
     vi.mocked(placedCardsOf).mockClear();
-    await handOffTrial("u", "manapool", commanderC, { ...answers, cardOracleId: "card-1" }, ENV_VIEW, false, ["card-1", "pick-gc"]);
+    await handOffTrial("u", "manapool", [commanderC], { ...answers, cardOracleId: "card-1" }, ENV_VIEW, false, ["card-1", "pick-gc"]);
     const call = vi.mocked(buildFillPlan).mock.calls.at(-1)!;
     // Excluded from the pool (so fixed in the reach and charged to the budget) and held (so slots count them).
     expect([...(call[2] ?? [])]).toEqual(["card-1", "pick-gc"]);
@@ -105,7 +105,7 @@ describe("handOffTrial (bracket reach PR 3b)", () => {
 
   it("fills from any cards when not own-only, and reads no reach under bracket 3", async () => {
     vi.mocked(buildFillPlan).mockResolvedValueOnce({ rows: [], bracketReach: { target: 2, kind: "fixed" }, bracketAfter: { permits: [1, 2], buyCents: null } } as never);
-    const t = await handOffTrial("u", "manapool", commanderC, { ...answers, bracket: 2 }, ENV_VIEW, false);
+    const t = await handOffTrial("u", "manapool", [commanderC], { ...answers, bracket: 2 }, ENV_VIEW, false);
     expect(vi.mocked(buildFillPlan).mock.calls.at(-1)![3].pool).toBeUndefined();
     expect(t.permits).toBeNull();
   });

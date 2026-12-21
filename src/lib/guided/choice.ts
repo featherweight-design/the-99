@@ -17,6 +17,13 @@ export type GuidedChoice = {
   v2: boolean;
 };
 
+/** The row while the offer for the picked commander, or pair, is on its way (C2). */
+export const GUIDED_READING: GuidedChoice = { state: "reading", have: 0, payments: false, welcomeLeft: 0, v2: false };
+
+/** How long a picked commander or pair must stand before its offer is read (N6): Server Actions run one at a time, so a read per
+ *  pick would queue ahead of the create press. */
+export const OFFER_SETTLE_MS = 250;
+
 /** Pure. Any other refusal (the owner's share, a pause, a race) is the server's, drawn on the deck's page as the refused line. */
 export function guidedChoice(offer: GuidedOffer): GuidedChoice {
   const a = offer.allowance;

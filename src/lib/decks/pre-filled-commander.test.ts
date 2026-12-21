@@ -54,6 +54,8 @@ describe("loadPreFilledCommander", () => {
 
     expect(commander?.name).toBe("Freya, Queen of the Valkyries");
     expect(commander?.imageUri).toBe("owned.jpg");
+    // The partner rule matches oracle names ("Partner with"), so the renamed copy keeps its own beside the drawn one.
+    expect(commander).toMatchObject({ oracleName: "Iroas, God of Victory", oracleText: "Indestructible" });
   });
 
   // The ordinary case: this door is reached from a synergy link, so the commander is often

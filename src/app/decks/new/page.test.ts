@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const COMMANDER = "0000aaaa-0000-4000-8000-00000000000c";
-const stub = vi.hoisted(() => ({ answers: vi.fn(), listable: vi.fn() }));
+const stub = vi.hoisted(() => ({ answers: vi.fn(), listable: vi.fn(), text: null as string | null, mine: vi.fn(), choices: vi.fn() }));
 vi.mock("../../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 vi.mock("../../../lib/flags/request", async () => {
   const { ENV_VIEW } = await import("@/test/env-view");
@@ -13,9 +13,10 @@ vi.mock("../../../lib/flags/request", async () => {
 });
 vi.mock("../../../lib/stores/preference", () => ({ readerStoreForPage: async () => "manapool" }));
 vi.mock("../../../lib/decks/pre-filled-commander", () => ({
-  loadPreFilledCommander: async (_u: string, id: string) => ({ oracleId: id, name: "Gishath", typeLine: "Legendary Creature", colorIdentity: ["R", "G", "W"], imageUri: null }),
+  loadPreFilledCommander: async (_u: string, id: string) => ({ oracleId: id, name: "Gishath", typeLine: "Legendary Creature", colorIdentity: ["R", "G", "W"], imageUri: null, oracleName: "Gishath", oracleText: stub.text }),
 }));
-vi.mock("../../../lib/decks/read", () => ({ listOwnedLegalCommanders: async () => [] }));
+vi.mock("../../../lib/decks/read", () => ({ listOwnedLegalCommanders: stub.mine }));
+vi.mock("../../../lib/decks/partner-choices", () => ({ loadPartnerChoices: stub.choices }));
 vi.mock("../../../lib/intake/history-read", () => ({ hasListableRun: stub.listable }));
 vi.mock("../../../lib/intake/hand-off-load", () => ({
   loadHandOffAnswers: stub.answers,
@@ -28,11 +29,27 @@ type Props = { handOff?: { resultsHref: string; drawBlock: boolean; create: unkn
 const props = async (sp: Record<string, string>) => ((await NewDeckPage({ searchParams: Promise.resolve(sp) })) as { props: Props }).props;
 
 beforeEach(() => {
+  stub.text = null;
+  stub.mine.mockReset().mockResolvedValue([]);
+  stub.choices.mockReset().mockResolvedValue(null);
   stub.listable.mockReset().mockResolvedValue(true);
   stub.answers.mockReset().mockResolvedValue({ themes: [{ slug: "dinosaurs", label: "Dinosaurs", pct: 14 }], themeJoin: "all", sets: [], pool: "any", card: null, budgetDollars: 150, bracket: null });
 });
 
 describe("/decks/new", () => {
+  it("hands the screen the partners read for the commander, and none when the read fails", async () => {
+    const pairing = async () => (await props({ commander: COMMANDER }) as { pairing?: unknown }).pairing;
+    expect(await pairing()).toBeNull();
+    const choices = { ability: { kind: "generic" }, yours: [], toBuy: [], newestAsOf: null };
+    stub.choices.mockResolvedValue(choices);
+    stub.text = "Partner";
+    expect(await pairing()).toBe(choices);
+    expect(stub.choices).toHaveBeenLastCalledWith("user_1", expect.objectContaining({ oracleId: COMMANDER, oracleText: "Partner" }));
+    // A list that cannot be read draws no slot, and the page still draws.
+    stub.choices.mockRejectedValue(new Error("db down"));
+    expect(await pairing()).toBeNull();
+  });
+
   it("reads a result's press as a hand-off, going back to those results", async () => {
     const p = await props({ commander: COMMANDER, t: "dinosaurs", b: "150", v: "results" });
     expect(p.handOff?.resultsHref).toBe("/commanders/choose?t=dinosaurs&b=150&v=results");

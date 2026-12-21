@@ -285,6 +285,13 @@ export const deckImportCopy = {
       commanderCount === 1
         ? `${ability} · 1 of your commanders can pair`
         : `${ability} · ${commanderCount} of your commanders can pair`,
+    // The New deck screen a commander's page opens lists partners to buy as well (Hugh, 2026-12-21), so its slot counts both.
+    partnerYoursAndBuy: (ability: string, ownedCount: number, buyCount: number) => `${ability} · ${ownedCount} yours, ${buyCount} to buy`,
+    partnerBuyOnly: (ability: string, buyCount: number) => `${ability} · ${buyCount} to buy`,
+    partnerGroupYours: (commanderCount: number) => `Yours · ${commanderCount}`,
+    partnerGroupBuy: (commanderCount: number) => `To buy · ${commanderCount}`,
+    partnerGroupYoursNote: "A to Z",
+    partnerGroupBuyNote: "most played first",
     partnerNoneOwned: (ability: string) => `${ability} · none of your commanders can pair`,
 
     // State C, the import proposal. `line` is the source line number the
@@ -309,6 +316,8 @@ export const deckImportCopy = {
     // and a Cancel, and the full name is 27 characters of a 358px row.
     pairingFor: (short: string, commanderCount: number) => `Partners for ${short} · ${commanderCount}`,
     pairingCancel: "Cancel",
+    // The partner sheet's title on the pre-filled New deck screen. No count: the slot that opened it just gave one.
+    pairingSheet: (short: string) => `Partners for ${short}`,
 
     // ---- The header's second card trigger ----------------------------------
     //

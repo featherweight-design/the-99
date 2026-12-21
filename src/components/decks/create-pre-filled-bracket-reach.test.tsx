@@ -64,7 +64,7 @@ describe("the hand-off's Bracket row, read", () => {
     nameIt();
     expect(screen.getByTestId("hand-off-reach-pending").getAttribute("aria-busy")).toBe("true");
     expect(createButton().getAttribute("aria-disabled")).toBe("true");
-    expect(readReach).toHaveBeenCalledWith(COMMANDER, handOff().create, []);
+    expect(readReach).toHaveBeenCalledWith(COMMANDER, handOff().create, [], null);
   });
 
   it("reached: names the owned Game Changer, which opens like any card, and Create is live", async () => {
@@ -205,7 +205,7 @@ describe("the hand-off's Bracket row, read", () => {
   it("hands the ?select= picks to the read, as the create gets them (round 3)", async () => {
     readReach.mockResolvedValueOnce(null);
     await act(async () => { render(<CreatePreFilled {...base} selectedOracleIds={["0000aaaa-0000-4000-8000-0000000000aa"]} handOff={handOff()} />); });
-    expect(readReach).toHaveBeenCalledWith(COMMANDER, handOff().create, ["0000aaaa-0000-4000-8000-0000000000aa"]);
+    expect(readReach).toHaveBeenCalledWith(COMMANDER, handOff().create, ["0000aaaa-0000-4000-8000-0000000000aa"], null);
   });
 
   it("own-only: Hit names the card from outside the collection, and the budget line never says nothing is bought", async () => {
@@ -274,6 +274,6 @@ describe("the hand-off's Bracket row, read", () => {
     fireEvent.click(screen.getByTestId("bracket-choice-mine"));
     await submit();
     expect(createDeck).toHaveBeenCalledWith(COMMANDER, "Sai’s Workshop", undefined, null, { ...next.create, bracket: 2, bracketBuys: false }, "free");
-    expect(readReach).toHaveBeenLastCalledWith(COMMANDER, next.create, []);
+    expect(readReach).toHaveBeenLastCalledWith(COMMANDER, next.create, [], null);
   });
 });
