@@ -59,7 +59,9 @@ const HEADING = "m-0 px-[14px] pb-[4px] pt-[10px] font-mono text-[9.5px] upperca
 // meets this scroller's edge (globals.css's `:focus-visible`). No side gutter: the rows run to the panel's own
 // clipped edge, so one would only push the scrollbar outside the panel. The top is a margin, not a negative one,
 // so the body never overlaps the field above it and takes its presses. In the phone sheet nothing caps it.
-const SCROLL_BODY = "-mb-[4px] mt-[4px] min-h-0 overflow-y-auto py-[4px]";
+const SCROLL_BODY = "-mb-[4px] mt-[4px] min-h-0 overflow-y-auto py-[4px] max-md:flex max-md:flex-1 max-md:flex-col";
+/** A step fills the phone's sheet, which holds one height (docs/agents/sheet-height.md); the anchored panel fits its rows. */
+const STEP = "flex min-h-0 flex-col max-md:flex-1";
 
 /** The catalog search for one query: nothing under two letters, and a reply for an older keystroke is dropped. */
 function useCommanderSearch(query: string, run: (q: string) => Promise<OpponentCommanderHit[]> = searchOpponentCommandersAction) {
@@ -180,7 +182,7 @@ function Decks({ friend, onPick, onCommander, onBack, describedBy }: {
   const who = asFriend(friend);
   const none = decks.state === "done" && decks.items.length === 0;
   return (
-    <div className="flex min-h-0 flex-col">
+    <div className={STEP}>
       <div className="flex shrink-0 items-center gap-[10px] px-[12px] pt-[12px] md:pt-[10px]">
         <button type="button" onClick={onBack} aria-label={copy.back} autoFocus className="flex h-[32px] w-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--border)] bg-transparent text-[14px] text-[color:var(--fg-muted)]">
           ‹
@@ -282,7 +284,7 @@ function BackgroundStep({ commander, background, onChoose, onSeat, onBack, input
   const searching = background === null || changing;
   const change = (next: string) => { reset(); setQuery(next); };
   return (
-    <div className="flex min-h-0 flex-col">
+    <div className={STEP}>
       <div className="flex shrink-0 items-center gap-[10px] px-[12px] pt-[12px] md:pt-[10px]">
         <button type="button" onClick={onBack} aria-label={copy.backToCommanders} className="flex h-[32px] w-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--border)] bg-transparent text-[14px] text-[color:var(--fg-muted)]">
           ‹
@@ -326,7 +328,7 @@ function BackgroundStep({ commander, background, onChoose, onSeat, onBack, input
             </>
           )}
         </ul>
-        <div className="px-[14px] pb-[12px] pt-[4px]">
+        <div className="px-[14px] pb-[12px] pt-[4px] max-md:mt-auto">
           <PrimaryButton data-seat-pair onClick={onSeat} className="w-full min-h-[44px] md:min-h-[38px]">
             {background ? copy.seatPair(short, shortName(background.name)) : copy.seat(short)}
           </PrimaryButton>
@@ -435,7 +437,7 @@ function Body({
   const placeholder = friend || list.length === 0 ? copy.placeholder : copy.placeholderFriends;
   const asking = q.length >= 2;
   return (
-    <div className="flex min-h-0 flex-col">
+    <div className={STEP}>
       <Field inputRef={inputRef} value={query} onChange={change} placeholder={placeholder} describedBy={describedBy} />
       <div data-seat-body className={SCROLL_BODY}>
       <ul className="m-0 list-none p-0 pb-[6px]">

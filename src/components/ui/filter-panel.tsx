@@ -799,7 +799,7 @@ export function FilterPanel({
     const posOf = new Map(flat.map((o, i) => [o.code, i + 1]));
     return (
       // A flex column that may shrink, so the list gives up height when the panel meets its cap: the popover's
-      // measured room, or the sheet's 78dvh, where the list takes whatever the header and footer leave.
+      // measured room, or the sheet's height, where the list takes whatever the header and footer leave.
       <div className={`relative flex min-h-0 flex-col ${bp("", "flex-1")}`}>
         <ul
           ref={listRef}

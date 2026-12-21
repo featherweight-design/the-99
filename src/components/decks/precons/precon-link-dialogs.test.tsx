@@ -52,7 +52,7 @@ describe("the precon link picker's list", () => {
   it("is a self-scrolling box in a dialog of one height, so neither grows with the catalog", () => {
     mount();
     const list = screen.getByRole("radiogroup", { name: "Precons" });
-    expect(screen.getByRole("dialog").className).toContain("md:h-[min(640px,85dvh)]");
+    expect(screen.getByRole("dialog").className).toContain("max-md:h-[calc(var(--vv-h,100dvh)-52px)] md:h-[min(640px,85dvh)]");
     expect(list.className).toMatch(/(^|\s)min-h-0 flex-1(\s|$)/);
     expect(list.className).toContain("overflow-y-auto");
   });

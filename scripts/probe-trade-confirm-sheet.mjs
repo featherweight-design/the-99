@@ -8,7 +8,7 @@
 //  - C10: the Traded trade sheet's foot draws an Update collection press; it closes the trade sheet and opens the confirm.
 //  - C4/C6: Confirm writes the entry, closes the sheet and draws the receipt toast with Undo.
 //  - C6: Undo reverts the entry in place (Undone toast, no action), and the foot offers Update collection again.
-//  - confirm previews (addendum-confirm-previews): each line is a 63:88 card tile, 3 columns phone / 4 desktop, "SET · #N", "No set listed" for a name-only holding (seed: Y[2], R[2]), spoken whole, the foot note pinned, the sheet capped 48px / 64px from the edges.
+//  - confirm previews (addendum-confirm-previews): each line is a 63:88 card tile, 3 columns phone / 4 desktop, "SET · #N", "No set listed" for a name-only holding (seed: Y[2], R[2]), spoken whole, the foot note pinned, the sheet held at 52px under the top (phone) / min(640px, 85dvh) (desktop).
 //  - nothing wider than the page with the sheet open.
 // On main none of this exists (no confirm sheet, no Update press), so every leg fails there.
 //
@@ -186,7 +186,7 @@ async function run(page, touch, tag) {
     return { scrolls: true, goBottom: go.bottom, vh: innerHeight, headStill: Math.abs(head - head2) < 1 };
   });
   report(`${tag}: many cards scroll between a pinned head and foot`, !!pinned && pinned.scrolls && pinned.goBottom <= pinned.vh && pinned.headStill, JSON.stringify(pinned));
-  report(`${tag}: the sheet stays inside the window (48px from the top phone, 64px desktop)`, !!pin && pin.top >= (touch ? 47 : 63) && pin.bottom <= pin.vh + 1, JSON.stringify(pin));
+  report(`${tag}: the sheet holds its height (52px under the top phone, min(640px, 85dvh) desktop)`, !!pin && (touch ? Math.abs(pin.top - 52) <= 1 : Math.abs(pin.bottom - pin.top - Math.min(640, pin.vh * 0.85)) <= 1) && pin.bottom <= pin.vh + 1, JSON.stringify(pin));
   await shot(page, `${tag}-confirm-sheet`);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   report(`${tag}: nothing wider than the page with the confirm open`, wide <= 0, `overflow ${wide}px`);

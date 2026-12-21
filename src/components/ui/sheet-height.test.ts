@@ -16,6 +16,8 @@ type Held = {
   tag: "ModalChrome" | "SheetFrame" | "SocialModal" | "Sheet" | "Shell" | "dialog";
   /** The bare prop that holds the height, for a shell. A hand-built dialog names its class constant instead. */
   by: "hold" | "stand" | "steady" | "HELD_WIDE" | "HELD_NARROW";
+  /** The phone sheet fitted its content before, so its box names `HELD_PHONE` too. */
+  phone?: true;
   /** Only the boxes inside this function: the file's other dialogs cannot change, so they fit. */
   within?: string;
 };
@@ -39,8 +41,8 @@ export const HELD: Held[] = [
   { name: "SeatPicker (phone)", file: "src/components/decks/seat-picker.tsx", tag: "Sheet", by: "hold" },
   { name: "DeckSheet and GamesFilterSheet (phone)", file: "src/components/decks/games-filter-controls.tsx", tag: "Sheet", by: "hold" },
   { name: "LinkPicker", file: "src/components/decks/precons/precon-link-dialogs.tsx", tag: "Shell", by: "hold", within: "LinkPicker" },
-  { name: "GotItConfirm", file: "src/components/decks/got-it-confirm.tsx", tag: "dialog", by: "HELD_NARROW" },
-  { name: "ExportGuides", file: "src/components/collection/export-guides.tsx", tag: "dialog", by: "HELD_NARROW" },
+  { name: "GotItConfirm", file: "src/components/decks/got-it-confirm.tsx", tag: "dialog", by: "HELD_NARROW", phone: true },
+  { name: "ExportGuides", file: "src/components/collection/export-guides.tsx", tag: "dialog", by: "HELD_NARROW", phone: true },
 ];
 
 /** Why `held` no longer holds its height, or null. Pass `text` to check a fixture instead of the file. */
@@ -63,9 +65,12 @@ export function heldFailure(held: Held, text = readFileSync(join(process.cwd(), 
       const prop = attr(box, held.by);
       // Bare only: a held height that turns on and off is the resize this rule removes.
       if (!prop || prop.initializer) return `${held.file}: ${held.tag} does not take a bare \`${held.by}\``;
+      // `fit` and `cap` win over `stand` on the phone, and size the sheet to its content.
+      if (held.by === "stand" && (attr(box, "fit") || attr(box, "cap"))) return `${held.file}: ${held.tag} fits its content beside \`stand\``;
     } else {
       const classes = attr(box, "className")?.initializer?.getText() ?? "";
       if (!classes.includes("${" + held.by + "}")) return `${held.file}: the dialog's box does not take ${held.by}`;
+      if (held.phone && !classes.includes("${HELD_PHONE}")) return `${held.file}: the dialog's box does not take HELD_PHONE`;
       if (/(?<![\w-])md:(?:h-|max-h-|min-h-)/.test(classes)) return `${held.file}: the dialog's box also sets its own md: height`;
     }
   }

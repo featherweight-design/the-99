@@ -362,6 +362,13 @@ describe("Sheet with a phone keyboard up", () => {
   };
   const vvOf = (el: HTMLElement) => ({ top: el.style.getPropertyValue("--vv-top"), h: el.style.getPropertyValue("--vv-h") });
 
+  it("holds one height when asked, with no cap left to shrink it", () => {
+    render(<Sheet {...props} open hold />);
+    const { className } = screen.getByRole("dialog");
+    expect(className).toContain("max-md:h-[calc(var(--vv-h,100dvh)-52px)] md:h-[min(640px,85dvh)]");
+    expect(className).not.toContain("max-h-");
+  });
+
   it("lifts the default panel to the visible window's bottom and caps it by that window, at the phone", () => {
     stub(60, 420);
     try {

@@ -281,8 +281,8 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
   }
   return (
     <section aria-label={spareCopy.modalTitleSpares} data-testid="friend-spares" className="flex flex-col">
-      {/* The head anchors the ⓘ's tip (`.tip`, 26px down from the head's top). From md the modal is only as tall as its
-          rows, so a tip drawn down would be cut at the modal's foot: there it opens up, over the Replacing box. */}
+      {/* The head anchors the ⓘ's tip (`.tip`, 26px down from the head's top). From md the tip opens up, over
+          the Replacing box, so it never covers the friends' rows. */}
       <div className="relative flex items-center justify-between gap-[12px] pb-[6px] font-mono text-[10.5px] uppercase tracking-[0.16em] text-[color:var(--fg-faint)]">
         <span className="flex items-center">
           {spareCopy.section(rows.length)}

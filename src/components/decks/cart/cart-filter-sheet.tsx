@@ -93,6 +93,12 @@ function SheetBody({ open, onDismiss, shown, of, offer, friend, onFriend, owned,
       // Held (docs/agents/sheet-height.md, S1): the friends arrive while it is open. No `md:` height, since this frame draws
       // a bottom sheet at every width under 1000px.
       panelClassName="relative z-10 flex h-[calc(var(--vv-h,100dvh)-52px)] flex-col rounded-t-[18px] border-x-0 border-b-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-raised)]"
+      header={
+        <div className="flex flex-none items-baseline justify-between px-[18px] pt-[14px] pb-[4px]">
+          <h2 className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)]">{collectionChassisCopy.sheet.trigger}</h2>
+          <small data-sheet-match className="font-mono text-[11px] text-[color:var(--fg-muted)]">{copy.filters.sheetMatch(shown, of)}</small>
+        </div>
+      }
       footer={
         <div className="flex flex-none items-center gap-[14px] px-[18px] pt-[14px] pb-[26px]">
           <button
@@ -114,12 +120,7 @@ function SheetBody({ open, onDismiss, shown, of, offer, friend, onFriend, owned,
         </div>
       }
     >
-      <div className="flex flex-col gap-[14px] px-[18px] pt-[14px] pb-[14px]">
-        <div className="flex items-baseline justify-between">
-          <h2 className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)]">{collectionChassisCopy.sheet.trigger}</h2>
-          <small data-sheet-match className="font-mono text-[11px] text-[color:var(--fg-muted)]">{copy.filters.sheetMatch(shown, of)}</small>
-        </div>
-
+      <div className="flex flex-col gap-[14px] px-[18px] pt-[10px] pb-[14px]">
         {offer.kind === "none" ? null : (
           <fieldset role="group" aria-label={copy.filters.friendHead} className={GROUP}>
             <legend className={HEADING}>{copy.filters.friendHead}</legend>

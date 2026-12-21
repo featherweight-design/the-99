@@ -57,7 +57,7 @@ function useLinkWrite(onDone: () => void) {
 }
 
 /**
- * The three dialogs' shell. The box is capped at 90dvh; the title row and the `footer` (the failed line and the
+ * The three dialogs' shell. The two confirms fit their words up to 90dvh and the picker holds one height (`hold`); the title row and the `footer` (the failed line and the
  * buttons) stay put while `children` scroll between them.
  */
 function Shell({ title, pending, onDismiss, initialFocusRef, hold = false, children, footer }: {
