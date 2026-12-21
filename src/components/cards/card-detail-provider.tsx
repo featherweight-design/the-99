@@ -20,7 +20,9 @@
 // so another card pressed 400ms after closing one took 815ms to open, every run (315ms before).
 // With 2.5s between presses the effect vanished. The mechanism inside Next was not pinned down;
 // the rule that avoids it is: wait on the prefetch for a bounded time, and if it has not
-// answered, send the action and show ONLY the action's answer.
+// answered, send the action and show ONLY the action's answer. A PAGE hedges instead (`hedged`,
+// `PAGE_HEDGE_MS`): its second read goes through the same GET route, never the action, so the
+// race it runs leaves no action pending either.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { landOnDeckTokens } from "../decks/deck-tokens-landing";
@@ -200,22 +202,27 @@ function withinWait<T>(read: Promise<T | undefined>, ms: number = PREFETCH_WAIT_
 }
 
 /**
- * A page's read: the read-ahead's answer if it lands within `PAGE_HEDGE_MS`; else the first answer of the read-ahead
- * and a fresh `own()` read, raced. A read-ahead that fails (`undefined`) leaves the answer to `own`; an `own` that
- * throws defers to the read-ahead, and throws only if that has no answer either.
+ * A page's read: the read-ahead's answer if it lands within `ms`; else the first answer of the read-ahead and a second
+ * read through the same GET route (`route`), raced. The hedge is never the server action, so no action is left pending
+ * when the read-ahead wins (the header's rule). A read-ahead that fails (`undefined`) leaves the answer to the route
+ * read. If the route read fails, the action reads (`action`) and ITS answer is the one shown, alone. Undefined only
+ * when the page has been left (`alive`), and then nothing more is sent.
  */
-async function hedged<T>(ahead: Promise<T | undefined>, own: () => Promise<T>, ms: number = PAGE_HEDGE_MS): Promise<T> {
+async function hedged<T>(
+  ahead: Promise<T | undefined>, route: () => Promise<T>, action: () => Promise<T>, alive: () => boolean,
+  ms: number = PAGE_HEDGE_MS,
+): Promise<T | undefined> {
   const early = await withinWait(ahead, ms);
   if (early !== undefined) return early;
-  const mine = own();
-  return Promise.race([
-    ahead.then((answer) => (answer === undefined ? mine : answer), () => mine),
-    mine.catch(async (e: unknown) => {
-      const answer = await ahead.catch(() => undefined);
-      if (answer === undefined) throw e;
-      return answer;
-    }),
-  ]);
+  if (!alive()) return undefined;
+  const mine = route();
+  try {
+    return await Promise.race([ahead.then((answer) => (answer === undefined ? mine : answer)), mine]);
+  } catch (e) {
+    captureClientError("cards.detail-read.hedge", e);
+    if (!alive()) return undefined;
+    return action();
+  }
 }
 
 /**
@@ -825,10 +832,14 @@ export function CardDetailProvider({
             attempt === 0 && ahead && ahead.oracleId === oracleId && ahead.scope === comboScope &&
             ahead.evictedAt === evictedAtStart &&
             ahead.answeredAt === (answers.current.get(oracleId) ?? 0);
-          // A page HEDGES (`PAGE_HEDGE_MS`): past the wait it reads for itself beside the read-ahead, which is not
-          // thrown away, and takes the first answer. Both started on this side of every write (`evictedAt` above).
-          if (joinable && page) {
-            next = await hedged(ahead.read, own);
+          // A page HEDGES (`PAGE_HEDGE_MS`): past the wait it reads again through the read-ahead's own GET route beside
+          // it, which is not thrown away, and takes the first answer; only if that route read fails does the action
+          // read, and then its answer alone is shown. Both reads started on this side of every write (`evictedAt`).
+          if (joinable && page && prefetchCard) {
+            const route = () => (comboCommanders ? prefetchCard(oracleId, comboScope, comboCommanders) : prefetchCard(oracleId, comboScope));
+            const answer = await hedged(ahead.read, route, own, () => latest.current === request);
+            if (answer === undefined || latest.current !== request) return;
+            next = answer;
           } else {
             const joined = joinable ? await withinWait(ahead.read, PREFETCH_WAIT_MS) : undefined;
             if (latest.current !== request) return;
@@ -885,7 +896,7 @@ export function CardDetailProvider({
         }
       }
     },
-    [fetchCard, show, comboScope, comboCommanders, setSiblings, file, setEnterFrom, setEnterOffset, setEnterProgress, setEnterLeftFace],
+    [fetchCard, prefetchCard, show, comboScope, comboCommanders, setSiblings, file, setEnterFrom, setEnterOffset, setEnterProgress, setEnterLeftFace],
   );
   useEffect(() => { loadRef.current = load; }, [load]);
   useEffect(

@@ -1893,43 +1893,94 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
     expect(fetchCard.mock.calls.map((c) => c[0])).not.toContain("o-c");
   });
 
-  it("past PAGE_HEDGE_MS reads for itself beside a hung read-ahead, and shows its own answer", async () => {
-    const prefetchCard = vi.fn((id: string) =>
-      id === "o-c" ? new Promise<BrowseCard | null>(() => {}) : Promise.resolve(byId[id] ?? null));
-    const fetchCard = vi.fn(async (id: string) => byId[id] ?? null);
+  // The read-ahead's first GET for o-c hangs; the hedge's second GET through the same route answers.
+  const hungFirst = (answer: () => Promise<BrowseCard | null>) => {
+    let calls = 0;
+    return vi.fn((id: string) => {
+      if (id !== "o-c") return Promise.resolve(byId[id] ?? null);
+      calls += 1;
+      return calls === 1 ? new Promise<BrowseCard | null>(() => {}) : answer();
+    });
+  };
+  const mountB = (fetchCard: (id: string) => Promise<BrowseCard | null>, prefetchCard: (id: string) => Promise<BrowseCard | null>) =>
     render(
       <CardDetailProvider fetchCard={fetchCard} prefetchCard={prefetchCard}>
         <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c"]}>open</CardDetailTrigger>
       </CardDetailProvider>,
     );
+  const readsOf = (fn: { mock: { calls: unknown[][] } }, id: string) => fn.mock.calls.filter((c) => c[0] === id).length;
+
+  it("past PAGE_HEDGE_MS reads again through the GET route beside a hung read-ahead, never the action, and shows that answer", async () => {
+    const prefetchCard = hungFirst(async () => C);
+    const fetchCard = vi.fn(async (id: string) => byId[id] ?? null);
+    mountB(fetchCard, prefetchCard);
     await press();
-    await waitFor(() => expect(prefetchCard.mock.calls.map((c) => c[0])).toContain("o-c"));
+    await waitFor(() => expect(readsOf(prefetchCard, "o-c")).toBe(1));
     await click(footer(cardCarouselCopy.nextAria));
-    await act(() => new Promise((r) => setTimeout(r, PAGE_HEDGE_MS - 100)));
-    expect(fetchCard.mock.calls.map((c) => c[0])).not.toContain("o-c");
-    await act(() => new Promise((r) => setTimeout(r, 150)));
+    await act(() => new Promise((r) => setTimeout(r, PAGE_HEDGE_MS / 2)));
+    expect(readsOf(prefetchCard, "o-c")).toBe(1);
+    await act(() => new Promise((r) => setTimeout(r, PAGE_HEDGE_MS)));
     await waitFor(() => expect(document.getElementById("card-modal-title")).toHaveTextContent("Card C"));
-    expect(fetchCard.mock.calls.map((c) => c[0])).toContain("o-c");
+    expect(readsOf(prefetchCard, "o-c")).toBe(2);
+    expect(readsOf(fetchCard, "o-c")).toBe(0);
   });
 
-  it("keeps the read-ahead past PAGE_HEDGE_MS: if it lands before the page's own read, it is the one shown", async () => {
+  it("keeps the read-ahead past PAGE_HEDGE_MS: if it lands before the hedge, it is the one shown", async () => {
     let releaseC!: () => void;
-    const prefetchCard = vi.fn((id: string) =>
-      id === "o-c" ? new Promise<BrowseCard | null>((r) => { releaseC = () => r({ ...C, name: "Card C (read ahead)" }); }) : Promise.resolve(byId[id] ?? null));
-    // The page's own read hangs: only the read-ahead can answer.
-    const fetchCard = vi.fn((id: string) => (id === "o-c" ? new Promise<BrowseCard | null>(() => {}) : Promise.resolve(byId[id] ?? null)));
+    let calls = 0;
+    const prefetchCard = vi.fn((id: string) => {
+      if (id !== "o-c") return Promise.resolve(byId[id] ?? null);
+      calls += 1;
+      // The read-ahead answers late; the hedge's read hangs, so only the read-ahead can answer.
+      return calls === 1 ? new Promise<BrowseCard | null>((r) => { releaseC = () => r({ ...C, name: "Card C (read ahead)" }); }) : new Promise<BrowseCard | null>(() => {});
+    });
+    const fetchCard = vi.fn(async (id: string) => byId[id] ?? null);
+    mountB(fetchCard, prefetchCard);
+    await press();
+    await waitFor(() => expect(readsOf(prefetchCard, "o-c")).toBe(1));
+    await click(footer(cardCarouselCopy.nextAria));
+    await act(() => new Promise((r) => setTimeout(r, PAGE_HEDGE_MS + 100)));
+    expect(readsOf(prefetchCard, "o-c")).toBe(2);
+    await act(async () => { releaseC(); });
+    await waitFor(() => expect(document.getElementById("card-modal-title")).toHaveTextContent("Card C (read ahead)"));
+    expect(readsOf(fetchCard, "o-c")).toBe(0);
+  });
+
+  it("falls back to the action when the hedge's route read fails beside a hung read-ahead, and shows its answer", async () => {
+    const prefetchCard = hungFirst(async () => { throw new Error("offline"); });
+    const fetchCard = vi.fn(async (id: string) => byId[id] ?? null);
+    mountB(fetchCard, prefetchCard);
+    await press();
+    await waitFor(() => expect(readsOf(prefetchCard, "o-c")).toBe(1));
+    await click(footer(cardCarouselCopy.nextAria));
+    await act(() => new Promise((r) => setTimeout(r, PAGE_HEDGE_MS + 100)));
+    await waitFor(() => expect(document.getElementById("card-modal-title")).toHaveTextContent("Card C"));
+    expect(readsOf(fetchCard, "o-c")).toBe(1);
+  });
+
+  it("sends no hedge for a page the reader has already left", async () => {
+    const D = card("o-d", "Card D");
+    const all: Record<string, BrowseCard> = { ...byId, "o-d": D };
+    let calls = 0;
+    const prefetchCard = vi.fn((id: string) => {
+      if (id !== "o-c") return Promise.resolve(all[id] ?? null);
+      calls += 1;
+      return calls === 1 ? new Promise<BrowseCard | null>(() => {}) : Promise.resolve(C);
+    });
+    const fetchCard = vi.fn(async (id: string) => all[id] ?? null);
     render(
       <CardDetailProvider fetchCard={fetchCard} prefetchCard={prefetchCard}>
-        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c"]}>open</CardDetailTrigger>
+        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c", "o-d"]}>open</CardDetailTrigger>
       </CardDetailProvider>,
     );
     await press();
-    await waitFor(() => expect(prefetchCard.mock.calls.map((c) => c[0])).toContain("o-c"));
+    await waitFor(() => expect(readsOf(prefetchCard, "o-c")).toBe(1));
     await click(footer(cardCarouselCopy.nextAria));
-    await act(() => new Promise((r) => setTimeout(r, PAGE_HEDGE_MS + 50)));
-    expect(fetchCard.mock.calls.map((c) => c[0])).toContain("o-c");
-    await act(async () => { releaseC(); });
-    await waitFor(() => expect(document.getElementById("card-modal-title")).toHaveTextContent("Card C (read ahead)"));
+    // Back to A (already read) before C's hedge is due: the page onto C is left, so it sends nothing more.
+    await click(footer(cardCarouselCopy.prevAria));
+    await act(() => new Promise((r) => setTimeout(r, PAGE_HEDGE_MS + 100)));
+    expect(readsOf(prefetchCard, "o-c")).toBe(1);
+    expect(readsOf(fetchCard, "o-c")).toBe(0);
   });
 
   it("reads only the one neighbor a card at an end has", async () => {
