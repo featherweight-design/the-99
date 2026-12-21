@@ -7,7 +7,7 @@ export const GUIDED_UNITS = UPGRADE_UNITS;
 export const POOL_MODES = ["owned", "cap", "budget"] as const;
 export type PoolMode = (typeof POOL_MODES)[number];
 
-/** A short or failed run's line, and its tile's, stays this long (it has no "seen" mark to retire it): derived from the run's start, never stored. */
+/** A short or failed run's line, and its tile's, stays this long (a v1 run has no "seen" mark to retire it; a drafted v2 run's is `guided_builds.ready_seen_at`): derived from the run's start, never stored. */
 export const GUIDED_LINE_HOURS = 24;
 
 /** The total a budget run may be given, in cents: the sheet and the start both refuse outside it. */

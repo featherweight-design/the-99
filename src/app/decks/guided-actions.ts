@@ -8,7 +8,8 @@ import { loadGuidedOffer, type GuidedOffer } from "../../lib/guided/offer";
 import { beginGuided, type GuidedBegin, type GuidedPicks } from "../../lib/guided/run";
 import { heldBuysOf, heldBuysOfDeck } from "../../lib/guided/held-buys";
 import { readGuidedReady } from "../../lib/guided/ready";
-import { readGuidedState, reapGuided, type GuidedState } from "../../lib/guided/store";
+import { markGuidedSeenWrite, readGuidedState, reapGuided, type GuidedState } from "../../lib/guided/store";
+import { markGuidedIntroSeen, readGuidedIntroSeen } from "../../lib/guided/intro-seen";
 import { revalidateClaims } from "../../lib/decks/revalidate-claims";
 import { loadShoppingRollup } from "../../lib/decks/shopping-rollup";
 import { readerStoreForPage } from "../../lib/stores/preference";
@@ -24,7 +25,7 @@ import { readDraftReady } from "../../lib/guided/v2/ready-read";
 import { cachedCommanderRead } from "../../lib/guided/v2/read-cache";
 import { liveReadCall, READ_MODEL } from "../../lib/guided/v2/run";
 import type { CommanderRead } from "../../lib/guided/v2/commander-read";
-import { loadCommanderHeads } from "../../lib/guided/inputs";
+import { loadCommanderArt, loadCommanderHeads } from "../../lib/guided/inputs";
 import { enforceHit } from "../../lib/rate/observe";
 
 /**
@@ -116,7 +117,10 @@ export async function readWordsAction(commanderOracleId: string, words: string):
 }
 
 /** The Strategy step's commander read (guided v2, S1/S4): the themes and how the commander plays, or why there are none. */
-export type CommanderReadAnswer = { at: "read"; read: CommanderRead } | { at: "failed" };
+export type CommanderReadAnswer = { at: "read"; read: CommanderRead; intro: GuidedIntroFacts } | { at: "failed"; intro?: GuidedIntroFacts };
+/** What How it works (addendum-guided-wait H4, A1) needs, read with the commander read: whether the account is done with it, and the
+ *  lead commander's art crop. */
+export type GuidedIntroFacts = { seen: boolean; art: string | null };
 
 /**
  * Guided v2's commander read for the Strategy step: cached per commander (`commander_reads`), so most opens are a row read. Free to
@@ -137,9 +141,37 @@ export async function readCommanderReadAction(commanderOracleId: string, partner
       mayCall: async () => (await noteCallAllowed(userId, env, now)) && (await enforceHit(userId, "commander-read", now)) === null,
     });
     if (got?.billed) console.info(`[commander-read] model=${got.billed.model} in=${got.billed.usage.inputTokens} out=${got.billed.usage.outputTokens}`);
-    return got && got.read.themes.length > 0 ? { at: "read", read: got.read } : { at: "failed" };
+    // How it works rides the read (H4, A1), and a read that could not be made still carries it: the sheet is v2 either way.
+    const intro = await introFacts(userId, commanderOracleId);
+    if (!got || got.read.themes.length === 0) return { at: "failed", intro };
+    return { at: "read", read: got.read, intro };
   } catch (err) {
     console.warn("commander read failed", err);
     return { at: "failed" };
   }
+}
+
+/** A failed side read draws How it works open, without art, rather than failing the commander read. */
+async function introFacts(userId: string, commanderOracleId: string): Promise<GuidedIntroFacts> {
+  const [seen, art] = await Promise.all([
+    readGuidedIntroSeen(userId).then((at) => at !== null, () => false),
+    loadCommanderArt(commanderOracleId).catch(() => null),
+  ]);
+  return { seen, art };
+}
+
+/**
+ * Guided v2 (addendum-guided-wait G3): the player opened the run's result on the deck's page, so the next visit opens on the deck.
+ * Writes only the reader's own finished draft run, once. A failed write only means the result shows once more.
+ */
+export async function markGuidedSeenAction(runId: string): Promise<void> {
+  const userId = await requireUserId();
+  if (!isUuid(runId)) return;
+  await markGuidedSeenWrite(userId, runId).catch((err: unknown) => console.warn("guided seen mark failed", err));
+}
+
+/** Guided v2 How it works' Hide (H4): folds it from the next open on. The panel folds on the press either way; `ok` is false only when the write throws (a mark already there is ok). */
+export async function hideGuidedIntroAction(): Promise<{ ok: boolean }> {
+  const userId = await requireUserId();
+  return { ok: await markGuidedIntroSeen(userId).then(() => true, () => false) };
 }

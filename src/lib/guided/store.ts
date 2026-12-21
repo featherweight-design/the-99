@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, ne, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { decks, guidedBuilds } from "../../db/schema";
@@ -193,6 +193,8 @@ export type GuidedState = {
   kind: "swaps" | "draft";
   /** A draft run's landing (`guided/draft.ts`); null on a swaps run or while it runs. */
   draftApplied: DraftApplied | null;
+  /** Guided v2 (addendum-guided-wait G3, proposal): when the player first opened the result; until then it owns the deck's page. */
+  readySeenAt?: Date | null;
   state: "running" | "done" | "short" | "failed";
   strategyKey: string;
   strategyLabel: string;
@@ -243,7 +245,7 @@ export async function readGuidedState(userId: string, deckId: string): Promise<G
     bracketBefore: guidedBuilds.bracketBefore, bracketAfter: guidedBuilds.bracketAfter, bracketTarget: guidedBuilds.bracketTarget,
     poolMode: guidedBuilds.poolMode, budgetCents: guidedBuilds.budgetCents, kept: guidedBuilds.kept, direction: guidedBuilds.direction, errorClass: guidedBuilds.errorClass,
     kind: guidedBuilds.kind, draftApplied: guidedBuilds.draftApplied, stage: guidedBuilds.stage, stageFacts: guidedBuilds.stageFacts,
-    themes: guidedBuilds.themes, facts: guidedBuilds.facts,
+    themes: guidedBuilds.themes, facts: guidedBuilds.facts, readySeenAt: guidedBuilds.readySeenAt,
   })
     .from(guidedBuilds)
     .innerJoin(decks, eq(decks.id, guidedBuilds.deckId))
@@ -259,8 +261,20 @@ export async function readGuidedState(userId: string, deckId: string): Promise<G
     kept: r.kept, direction: r.direction, errorClass: r.errorClass,
     ...(r.kind === "draft" ? {
       stage: isStage(r.stage) ? r.stage : null, stageFacts: r.stageFacts ?? null, themes: r.themes ?? null, facts: r.facts ?? null,
+      readySeenAt: r.readySeenAt ? new Date(r.readySeenAt) : null,
     } : {}),
   };
+}
+
+/**
+ * Guided v2 (addendum-guided-wait G3): the player opened a finished draft run's result, so the deck's page opens on the deck from now
+ * on. The reader's own run only, finished only, and only once (a second press, or a second tab, changes nothing). Apart so a test can
+ * render its SQL.
+ */
+export function markGuidedSeenWrite(userId: string, runId: string) {
+  return db.update(guidedBuilds)
+    .set({ readySeenAt: sql`now()` })
+    .where(and(eq(guidedBuilds.id, runId), eq(guidedBuilds.userId, userId), eq(guidedBuilds.kind, "draft"), ne(guidedBuilds.status, "pending"), isNull(guidedBuilds.readySeenAt)));
 }
 
 const isStage = (v: string | null): v is GuidedStage => v === "saving" || GUIDED_STAGES.some((s) => s === v);
