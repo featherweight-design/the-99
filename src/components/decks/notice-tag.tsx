@@ -101,7 +101,7 @@ export function HeaderNoticeTag({ notice, onOpen }: { notice: HeaderNotice; onOp
       // Classes rather than an inline style: on a button, an inline colour outranks every hover
       // utility (the repo's lint rule). The three inks are fixed, so each is a literal class.
       className={`relative inline-flex h-[22px] flex-none items-center whitespace-nowrap rounded-[6px] border font-mono text-[10px] after:absolute after:inset-x-0 after:-inset-y-[11px] after:content-[''] md:h-[24px] md:text-[11px] md:after:-inset-y-[10px] ${
-        dot ? "gap-[6px] pr-[8px] pl-[7px] md:pr-[9px] md:pl-[8px]" : "px-[8px] md:px-[9px]"
+        dot ? "gap-[6px] pr-[8px] pl-[7px] md:pr-[9px] md:pl-[8px]" : "gap-[6px] px-[8px] md:px-[9px]"
       } ${
         // On the phone the chips row sits on the art band, so every face takes an opaque ground
         // there (P39): `--bg` for the data faces, and the legal tint mixed INTO `--bg` rather than
@@ -115,6 +115,8 @@ export function HeaderNoticeTag({ notice, onOpen }: { notice: HeaderNotice; onOp
     >
       {dot && <span data-notice-dot className="size-[6px] flex-none rounded-full" style={{ background: `var(${ink})` }} />}
       {legal ? deckNoticesCopy.tag.notLegal : deckNoticesCopy.tag.count(notice.count)}
+      {/* A press, said the credit chip's way (header chips R1, C2). */}
+      <span aria-hidden className="-ml-[1px] leading-none">›</span>
     </button>
   );
 }

@@ -33,19 +33,10 @@ import { momentsCopy } from "../../lib/copy/moments";
 import { sampleHandCopy } from "../../lib/copy/sample-hand";
 import { SampleHandGlyph } from "./sample-hand-header";
 import { StatusPillBadge } from "./status-pill";
-import { SpineBracketChip } from "./bracket-chip";
-import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
-import { PublicLinkMark } from "./public-link-mark";
+import { SpineBracketChip, F18_FACED, F18_MARKS } from "./bracket-chip";
 import { HeaderNoticeTag } from "./notice-tag";
 import { verdictHead } from "../../lib/bracket/verdict-head";
 
-/**
- * F18's yield on the phone header: below this row width a range beside a notice draws its marks
- * alone. MEASURED by `probe:notices-sheet` from the widest forms the code produces (`Unresolved`,
- * `Exhibition or Core`, `● 99 notices`), never derived.
- */
-const F18_FACED = "@max-[344px]:hidden";
-const F18_MARKS = "hidden @max-[344px]:contents";
 import { useDeckHeaderEdit } from "./use-deck-header-edit";
 import { CardTagList } from "../cards/card-tag-picker";
 import { TaggedBox } from "../cards/tagged-box";
@@ -162,8 +153,6 @@ export function SpineMobile({
       ) : (
         <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
       )}
-      {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
-            {publicLink?.token ? <PublicLinkMark /> : null}
       {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
     </div>
   );
@@ -514,7 +503,6 @@ export function SpineMobile({
               {/* SECOND in the order (placement addendum r3, E2b), on the art like the name. */}
               <DeckIntentLine intent={deck.intent ?? null} width="phone" />
               {metaRow(true)}
-              {chipsRow}
             </>
           )}
         </div>
@@ -534,12 +522,10 @@ export function SpineMobile({
         }}
       >
         {flipStrip && !renaming ? <DeckFlipStrip flipState={flipStrip} width="phone" /> : null}
-        {renaming ? (
-          <>
-            {metaRow(false)}
-            {chipsRow}
-          </>
-        ) : null}
+        {/* Header chips R1 (C4): the chips row stands under the art at every moment, not only while renaming, so the
+            art keeps the name, the intent and the commander line alone. The tile's footer order: chips, then the bar. */}
+        {renaming ? metaRow(false) : null}
+        {chipsRow}
         {/* The bar and its figure on one row, the figure to the bar's right: the
             count is what the bar is a picture of, and stacking them made the
             reader carry a number down to the thing it describes. */}

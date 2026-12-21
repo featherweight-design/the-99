@@ -26,9 +26,8 @@ import type { StatusPill } from "../../lib/decks/status";
 import { STATUS_TOKEN, statusBarStyle } from "../../lib/decks/status-style";
 import { FirstCommitOffer } from "./first-commit-offer";
 import { StatusPillBadge } from "./status-pill";
-import { SpineBracketChip } from "./bracket-chip";
-import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
-import { PublicLinkMark } from "./public-link-mark";
+import { SpineBracketChip, F18_FACED, F18_MARKS } from "./bracket-chip";
+import { verdictHead } from "../../lib/bracket/verdict-head";
 import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
 import { HeaderNoticeTag, type HeaderNotice } from "./notice-tag";
 import type { TileBracket } from "../../lib/decks/read";
@@ -532,7 +531,10 @@ export function SpineDesktop({
               line of their own under the commander line, in one order at both widths. It wraps,
               so a chip that does not fit beside the pill takes a second line rather than
               squeezing the names. */}
-          <div data-spine-chips className="flex flex-wrap items-center" style={{ gap: 8, marginTop: 8 }}>
+          {/* Header chips R1: the row is the tile's footer row, status, bracket, notice and nothing else. Hidden from
+              friends and Public link are settings the deck ⋯ menu already states (On ›); the /decks tile keeps their
+              glyphs. The row is its own container for F18's yield, as the phone's is. */}
+          <div data-spine-chips className="@container flex w-full flex-wrap items-center" style={{ gap: 8, marginTop: 8 }}>
             {/* Geometry only; `statusPillStyle` still owns the colour. The prop
                 replaces the tile's class outright, so every box property §B8
                 names has to be restated here — there is no merge. */}
@@ -540,9 +542,18 @@ export function SpineDesktop({
               status={status}
               className="flex flex-none items-center rounded-[6px] px-[8px] py-[3px] font-mono text-[11px]"
             />
-            <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
-            {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
-            {publicLink?.token ? <PublicLinkMark /> : null}
+            {bracket && notice && verdictHead(bracket.permits, bracket.answered).split ? (
+              <>
+                <span className={`contents ${F18_FACED}`}>
+                  <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
+                </span>
+                <span className={`contents ${F18_MARKS}`}>
+                  <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} face={false} />
+                </span>
+              </>
+            ) : (
+              <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
+            )}
             {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
           </div>
 
