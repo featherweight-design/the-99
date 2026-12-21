@@ -22,6 +22,10 @@ now and looks a little awkward on mobile already."
 | W3 | **Tabs: Decks, Spares, Wishlist.** Decks stays first and the default. The friend page tour plays its stops in strip order (Decks, Spares, Wishlist); the one catch-up per open keeps Decks, then Spares. |
 | W4 | **The call-out names no cards, at any count.** Today it lists up to four names, or three and `N more`, and full names carry their own commas, so on a phone it runs three or four lines. Now: the count title and one short line, `You have 12 to spare` / `Offer one from its tile, or trade.` The tiles' marks and the `You can spare · N` filter list the cards. Under-threshold spares keep `N more are under your threshold.`; the all-under row drops its names the same way. |
 
+**Amended 2026-12-21 (Hugh):** W1 follows the Spares tab's trades box. While a trade with the friend is open or accepted the call-out
+carries that box's foot with Propose another trade; while the reader's offer waits unanswered the button is unavailable beside
+"Resolve your open trade before proposing another." With no live trade, Trade stays on the row.
+
 Decided with approval: **Q1** a spare under the reader's Offer threshold gets no Trade either (the threshold reads as "I part with a
 card only from N copies"). **Q2** (follow-up, not in this addendum): the Spares tab's Wanted call-out should drop its names the same way.
 

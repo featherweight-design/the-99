@@ -589,8 +589,8 @@ export function tradeYoursLiveQuery(viewerId: string, friendPublicId: string): S
 
 /**
  * What a friend's Wishlist tab needs to start a trade (wishlist trade W1, W2), read with the page: whether an offer of
- * the reader's holds the cap (Q10), how many trades with this friend are live (the call-out's Trade hides while any is,
- * as the Spares tab's does), and the reader's live trade with this friend that already carries each card on the
+ * the reader's holds the cap (Q10), how many trades with this friend are live (the call-out then
+ * reads Propose another trade, as the Spares tab does), and the reader's live trade with this friend that already carries each card on the
  * READER's side, by oracle id (accepted before open). Null for anyone who is not a current friend.
  */
 export type WishlistTradeFacts = { held: boolean; open: number; yoursLive: Readonly<Record<string, TradeMarkLine>> };

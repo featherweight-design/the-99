@@ -159,12 +159,18 @@ describe("You have it on a friend's wishlist", () => {
       expect(m.open).toHaveBeenCalledWith("pub-1", { kind: "new", side: "you" }, "new");
     });
 
-    it("W1: no Trade on the call-out while an offer is held or a trade with this friend is live", () => {
-      draw([HAVE], { ...FREE, held: true });
-      expect(within(screen.getByTestId("have-callout")).queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
+    it("W1: a live trade turns the call-out's press into Propose another trade, held with its line while the reader's offer waits", () => {
+      draw([HAVE], { ...FREE, held: true, open: 1 });
+      const box = () => within(screen.getByTestId("have-callout"));
+      expect(box().queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
+      expect((box().getByRole("button", { name: tradeCopy.proposeAnother }) as HTMLButtonElement).disabled).toBe(true);
+      expect(box().getByText(tradeCopy.capLine)).toBeTruthy();
       cleanup();
       draw([HAVE], { ...FREE, open: 1 });
-      expect(within(screen.getByTestId("have-callout")).queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
+      expect(box().queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
+      expect(box().queryByText(tradeCopy.capLine)).toBeNull();
+      fireEvent.click(box().getByRole("button", { name: tradeCopy.proposeAnother }));
+      expect(m.open).toHaveBeenCalledWith("pub-1", { kind: "new", side: "you" }, "new");
     });
 
     it("Q1: spares all under the threshold get no Trade on the call-out, and a failed read draws the tab as shipped", () => {
