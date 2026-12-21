@@ -110,13 +110,12 @@ describe("roleLine (A4)", () => {
 describe("accountTiles (A4, A6, A7)", () => {
   const base = { owner: false, shareMicro: 5_000_000, spentMicro: 1_420_000, presses: 34, hub: { drawn: true, tools: 2 }, month: "October" };
 
-  it("draws credits left, spend, presses and the hub, with no reset while credits remain", () => {
+  it("draws credits left, spend and presses (no hub tile, admin redesign C8), with no reset while credits remain", () => {
     const tiles = accountTiles({ ...base, credits: { used: 2, limit: 5, reopensAt: null } });
     expect(tiles.map((t) => [t.label, t.figure, t.sub])).toEqual([
       [adminCopy.accounts.tiles.credits, "3 of 5 left", null],
       ["Spent in October", "$1.420", null],
       ["Runs", "34", null],
-      [adminCopy.accounts.tiles.hub, "Drawn", "2 of its tools on"],
     ]);
   });
 
@@ -133,9 +132,9 @@ describe("accountTiles (A4, A6, A7)", () => {
     expect(spent.sub).toBe("42% of the $5 testing share");
   });
 
-  it("draws $0 and 0 for a month with no presses (A6), and a hub that is not drawn", () => {
-    const tiles = accountTiles({ ...base, spentMicro: 0, presses: 0, hub: { drawn: false, tools: 1 }, credits: { used: 0, limit: 5, reopensAt: null } });
-    expect(tiles.slice(1).map((t) => [t.figure, t.sub])).toEqual([["$0", null], ["0", null], [adminCopy.accounts.hub.notDrawn, "1 of its tools on"]]);
+  it("draws $0 and 0 for a month with no presses (A6)", () => {
+    const tiles = accountTiles({ ...base, spentMicro: 0, presses: 0, credits: { used: 0, limit: 5, reopensAt: null } });
+    expect(tiles.slice(1).map((t) => [t.figure, t.sub])).toEqual([["$0", null], ["0", null]]);
   });
 });
 

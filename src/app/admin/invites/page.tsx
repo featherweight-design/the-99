@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { AdminSubSwitch } from "../../../components/admin/admin-sub-switch";
+import { PEOPLE_VIEWS } from "../../../lib/admin/places";
 import { FlyerCodes } from "../../../components/admin/flyer-codes";
 import { InviteTreeView } from "../../../components/admin/invite-tree";
 import { EmailPreviewCard } from "../../../components/admin/email-preview-card";
 import { LaunchEmailCard } from "../../../components/admin/launch-email-card";
 import { adminMetadata, requireAdmin } from "../../../lib/admin/access";
-import { readFlyerCodes } from "../../../lib/admin/flyers";
+import { readFlyerCodes, readLaunchSent } from "../../../lib/admin/flyers";
 import { flyersView } from "../../../lib/admin/flyers-rule";
 import { loadGroupHeads } from "../../../lib/admin/groups";
 import { loadInviteTree } from "../../../lib/admin/invite-tree";
@@ -24,17 +26,24 @@ export const generateMetadata = (): Promise<Metadata> => adminMetadata<Metadata>
 export default async function AdminInvitesPage() {
   const { userId } = await requireAdmin();
   const showFlyers = flyerTrialEnabled(await requestFlags(userId));
-  const [tree, flyers, groups] = await Promise.all([loadInviteTree(), showFlyers ? readFlyerCodes(userId) : null, showFlyers ? loadGroupHeads() : []]);
+  const [tree, flyers, groups, sent] = await Promise.all([
+    loadInviteTree(),
+    showFlyers ? readFlyerCodes(userId) : null,
+    showFlyers ? loadGroupHeads() : [],
+    readLaunchSent().catch(() => null),
+  ]);
   return (
     <>
+      <AdminSubSwitch label={adminCopy.peopleViews.label} views={PEOPLE_VIEWS} current="invites" />
       {flyers && <FlyerCodes view={flyersView(flyers, new Date())} groups={groups.map((g) => ({ id: g.id, name: g.name })).sort((a, b) => a.name.localeCompare(b.name))} />}
       {/* Whatever the flyer switch says: at launch the trial is off and the list is still to be emailed. */}
       {/* The same padded column as the Flyer codes section above and the tree below, with the 12px gap the admin cards use. */}
       <div className="flex flex-col gap-[12px] px-[16px] pt-[16px] md:px-[28px] md:pt-[22px]">
-        <LaunchEmailCard />
-        <EmailPreviewCard />
+        <LaunchEmailCard sent={sent} />
       </div>
       <InviteTreeView roots={tree.roots} accounts={tree.accounts} invited={tree.invited} waiting={tree.waiting} clerk={tree.clerk} />
+      {/* R3: a test tool, last on the page. */}
+      <div className="px-[16px] pb-[28px] md:px-[28px]"><EmailPreviewCard /></div>
     </>
   );
 }

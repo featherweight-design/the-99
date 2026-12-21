@@ -53,7 +53,7 @@ function Row({ row, reveal }: { row: AccountRow; reveal: RowReveal }) {
   const href = `/admin/accounts/${encodeURIComponent(row.id)}`;
   const rev = reveal.revealed;
   // The group as the desktop column draws it, `No group` included.
-  const phoneHead = [row.group?.name ?? copy.noGroup, row.credits].filter(Boolean).join(" · ");
+  const phoneHead = [row.group?.name ?? copy.noGroup, row.credits ? copy.creditsPhone(row.credits) : null].filter(Boolean).join(" · ");
   const phoneInv = phoneInviteMeta(row.invites);
   const { left, waiting, invitedBy } = row.invites;
   return (
@@ -93,7 +93,7 @@ function Row({ row, reveal }: { row: AccountRow; reveal: RowReveal }) {
         </div>
         <span data-invite-meta className="pl-[45px] font-mono text-[10.5px] text-[color:var(--fg-body)] md:hidden">
           {phoneHead} · <i className="not-italic text-[color:var(--accent-text)]">{phoneInv.figure}</i>
-          {phoneInv.after} · {phoneInv.by} ·{" "}
+          {inv.phoneInvites}{row.invites.waiting > 0 ? inv.phoneWaiting(row.invites.waiting) : ""} · {phoneInv.by} ·{" "}
           <span data-testid="account-spend-phone">
             <span className="sr-only">{copy.featureCols.spent} </span>
             {row.spend}

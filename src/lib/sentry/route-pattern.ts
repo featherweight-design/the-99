@@ -31,6 +31,7 @@ export const ROUTE_PATTERNS: readonly string[] = [
   "/admin/lore/[id]",
   "/admin/lore/new",
   "/admin/models",
+  "/admin/money",
   "/admin/payments",
   "/announcements",
   "/api/card-detail",

@@ -1,11 +1,12 @@
+import { moneyHref } from "../../lib/admin/places";
 import Link from "next/link";
-import { monthParam, shiftMonth, usd, type MonthKey } from "../../lib/admin/costs-rule";
+import { shiftMonth, type MonthKey } from "../../lib/admin/costs-rule";
 import { adminCopy } from "../../lib/copy/admin";
 import { CopyLines } from "../copy-lines";
 import { money } from "../../lib/payments/admin-read-rule";
 import type { PaymentsMonth } from "../../lib/payments/admin-read";
 import { PendingReporter } from "../shell/pending-reporter";
-import { SectionHead, Table } from "./costs-detail";
+import { SectionHead } from "./costs-detail";
 import { BlockedList } from "./blocked-list";
 import { GiftForm, type PickAccount } from "./gift-form";
 import { RIDES_HEADER } from "../ui/under-header";
@@ -18,8 +19,7 @@ const copy = adminCopy.payments;
 const fmt = (m: MonthKey, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "UTC" }).format(new Date(Date.UTC(m.year, m.month, 1)));
 const monthLong = (m: MonthKey) => fmt(m, { month: "long", year: "numeric" });
-const hrefFor = (m: MonthKey, current: MonthKey) =>
-  m.year === current.year && m.month === current.month ? "/admin/payments" : `/admin/payments?month=${monthParam(m)}`;
+const hrefFor = (m: MonthKey, current: MonthKey) => moneyHref("revenue", m, current);
 const day = (d: Date) => new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", timeZone: "UTC" }).format(d);
 const TILE = "flex min-w-0 flex-col gap-[4px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[12px] py-[11px] md:px-[14px] md:py-[13px]";
 const EMPTY = "m-0 rounded-[12px] border border-dashed border-[color:var(--border-dashed)] px-[14px] py-[14px] text-[13px] text-[color:var(--fg-muted)]";
@@ -28,7 +28,6 @@ export function PaymentsView({
   month,
   current,
   payments,
-  spendMicro,
   names,
   accounts,
   clerk,
@@ -36,8 +35,6 @@ export function PaymentsView({
   month: MonthKey;
   current: MonthKey;
   payments: PaymentsMonth;
-  /** This environment's model spend for the month, the Costs page's own figure. */
-  spendMicro: number;
   /** The masked name of each account id the page draws (`namesFor`). */
   names: Readonly<Record<string, string>>;
   accounts: readonly PickAccount[];
@@ -68,7 +65,7 @@ export function PaymentsView({
     { label: copy.tiles.tax, fig: money(r?.taxCents ?? 0, currency), sub: copy.tileSub.tax },
     { label: copy.tiles.net, fig: money(r?.netCents ?? 0, currency), sub: copy.tileSub.net },
   ];
-  const tiles = [...tilesFor(usdRow, "usd"), { label: copy.tiles.spend, fig: usd(spendMicro), sub: copy.tileSub.spend }];
+  const tiles = tilesFor(usdRow, "usd");
 
   return (
     <>
@@ -88,7 +85,7 @@ export function PaymentsView({
 
       <div className="flex flex-col gap-[22px] px-[16px] pb-[28px] pt-[16px] md:px-[28px] md:pb-[40px] md:pt-[22px]">
         <div className="flex flex-col gap-[8px]">
-          <div data-testid="payments-tiles" className="grid grid-cols-2 gap-[8px] md:grid-cols-4 md:gap-[12px]">
+          <div data-testid="payments-tiles" className="grid grid-cols-3 gap-[8px] md:gap-[12px]">
             {tiles.map((t) => (
               <div key={t.label} className={TILE}>
                 <span className="text-[12px] text-[color:var(--fg-muted)]">{t.label}</span>
@@ -148,31 +145,6 @@ export function PaymentsView({
           />
         </section>
 
-        <GiftForm accounts={accounts} clerkDown={clerk === "down"} />
-
-        <section className="flex flex-col gap-[10px]">
-          <SectionHead title={copy.grantsHead} meta={copy.grantsMeta(payments.grants.length, payments.grantsTotal)} />
-          {payments.grants.length === 0 ? (
-            <p className={EMPTY}>{copy.noGrants}</p>
-          ) : (
-            <Table
-              label={copy.grantsHead}
-              head={[copy.grantsCols.account, copy.grantsCols.source, copy.grantsCols.units, copy.grantsCols.when]}
-              right={[2]}
-              grid="minmax(0,1.6fr) minmax(0,0.8fr) minmax(0,0.8fr) minmax(0,0.8fr)"
-              rows={payments.grants.map((g) => {
-                const units = g.revokedUnits > 0 ? `${g.units} · ${copy.revoked(g.revokedUnits)}` : String(g.units);
-                return {
-                  cells: [nameOf(g.userId), copy.sources[g.source], units, day(g.createdAt)],
-                  title: nameOf(g.userId),
-                  fig: units,
-                  meta: `${copy.sources[g.source]} · ${day(g.createdAt)}`,
-                };
-              })}
-            />
-          )}
-        </section>
-
         <section className="flex flex-col gap-[10px]">
           <SectionHead title={copy.giftsHead} />
           {payments.gifts.length === 0 ? (
@@ -189,6 +161,8 @@ export function PaymentsView({
             </ul>
           )}
         </section>
+
+        <GiftForm accounts={accounts} clerkDown={clerk === "down"} />
       </div>
     </>
   );

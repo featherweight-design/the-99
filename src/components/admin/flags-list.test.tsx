@@ -3,7 +3,7 @@
 // (flags-in-DB plan PR 2), as `switchEnvValues` hands it; the list draws no env column (small items 9, item 4).
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { switchRows } from "../../lib/admin/flags-rule";
+import { LAUNCH_SWITCHES, switchRows } from "../../lib/admin/flags-rule";
 import { flagCopy, adminCopy } from "../../lib/copy/admin";
 import { explainAccounts } from "../../lib/flags/explain";
 import type { OverrideRow } from "../../lib/flags/resolve";
@@ -56,13 +56,13 @@ describe("SwitchesList", () => {
     expect(chip(/^All/).textContent).toBe(`All ${SWITCH_NAMES.length}`);
     expect(chip(/^All/)).toHaveAttribute("aria-checked", "true");
     expect(chip(/^Model features/).textContent).toBe(`Model features ${MODEL}`);
-    expect(chip(/^Overridden/).textContent).toBe("Overridden 1");
-    fireEvent.click(chip(/^Overridden/));
-    expect(chip(/^Overridden/)).toHaveAttribute("aria-checked", "true");
-    expect([...document.querySelectorAll("[data-switch]")].map((e) => e.getAttribute("data-switch"))).toEqual(["FLYER_TRIAL_ENABLED"]);
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(`Features${FEATURES}`);
-    // The Plumbing head hides when it has no rows (L3).
-    expect(screen.queryByTestId("switches-plumbing-head")).toBeNull();
+    // Admin redesign C6: Launch replaces Overridden, which on production matched nearly every switch.
+    expect(within(screen.getByRole("radiogroup", { name: "Show" })).queryByRole("radio", { name: /^Overridden/ })).toBeNull();
+    expect(chip(/^Launch/).textContent).toBe(`Launch ${LAUNCH_SWITCHES.length}`);
+    fireEvent.click(chip(/^Launch/));
+    expect(chip(/^Launch/)).toHaveAttribute("aria-checked", "true");
+    expect([...document.querySelectorAll("[data-switch]")].map((e) => e.getAttribute("data-switch")).sort()).toEqual([...LAUNCH_SWITCHES].sort());
+    expect(screen.getAllByRole("heading", { level: 2 })[0].textContent).toMatch(/^Features/);
   });
 
   // Segmented switch 3b: Show is the shared switch, a radiogroup, so the arrows move the filter with the focus.
@@ -71,9 +71,9 @@ describe("SwitchesList", () => {
     expect(screen.getByRole("radiogroup", { name: "Show" }).querySelector("[aria-pressed]")).toBeNull();
     chip(/^All/).focus();
     fireEvent.keyDown(chip(/^All/), { key: "ArrowRight" });
-    expect(chip(/^Overridden/)).toHaveAttribute("aria-checked", "true");
-    expect(document.activeElement).toBe(chip(/^Overridden/));
-    expect([...document.querySelectorAll("[data-switch]")].map((e) => e.getAttribute("data-switch"))).toEqual(["FLYER_TRIAL_ENABLED"]);
+    expect(chip(/^Launch/)).toHaveAttribute("aria-checked", "true");
+    expect(document.activeElement).toBe(chip(/^Launch/));
+    expect(document.querySelectorAll("[data-switch]")).toHaveLength(LAUNCH_SWITCHES.length);
   });
 
   it("searches the name and the variable, and offers Show all when nothing matches (L2, L3)", () => {

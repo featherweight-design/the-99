@@ -35,7 +35,7 @@ export const feedbackAdminCopy = {
   fields: { what: "What happened", doing: "What I was doing", rating: "Working for you", uses: "Uses most", pod: "Tell the pod", more: "Anything else" },
   notGiven: "not given",
   /** The admin's preview of the check-in: it opens the form and records nothing. */
-  previewCheckIn: "Show me the check-in",
+  previewCheckIn: "Preview the check-in",
   // Placeholders (not in the handoff's strings file):
   off: "Feedback is off here.",
   signedOut: "Signed out",
@@ -63,6 +63,73 @@ export const adminCopy = {
   eyebrow: "Admin",
   tabs: { costs: "Costs", flags: "Feature flags", groups: "Groups", accounts: "Accounts", models: "Models", invites: "Invites", payments: "Payments", feedback: feedbackAdminCopy.tab },
   tabsLabel: "Admin pages",
+  // Admin redesign R1/R2 (design/design_handoff_the99_admin_redesign): six tabs by job, Today first.
+  places: {
+    today: { title: "Today", sub: "What needs you, this month's money, and links out to Sentry and PostHog." },
+    money: { title: "Money", sub: "Model spend against the caps, what players paid, and where each model's spend went." },
+    flags: { title: "Flags" },
+    people: { title: "People" },
+  },
+  needsDiamond: "Something needs you",
+  moneyViews: { label: "Money view", spend: "Spend", revenue: "Revenue", breakdown: "Breakdown" },
+  peopleViews: { label: "People view", accounts: "Accounts", groups: "Groups", invites: "Invites" },
+
+  today: {
+    needsHead: (n: number) => (n === 0 ? "Needs you" : n === 1 ? "1 thing needs you" : `${n} things need you`),
+    nothing: "Nothing needs you.",
+    asOf: (time: string) => `as of ${time}`,
+    month: (name: string, day: number, days: number) => `${name}, day ${day} of ${days}`,
+    monthHead: "This month",
+    moneyMore: "Money ›",
+    feedbackHead: "Newest feedback",
+    feedbackMore: "Feedback ›",
+    feedbackMeta: (unread: number, average: string | null) =>
+      [unread === 0 ? "all read" : `${unread} new`, average ? `check-ins average ${average} of 5` : null].filter(Boolean).join(" · "),
+    feedbackNone: "No feedback yet.",
+    flagsHead: "Flags changed lately",
+    flagsMeta: "last 7 days",
+    flagsMore: "Flags ›",
+    flagsNone: "No flag changed this week.",
+    flagWhen: (who: string, day: string) => `${who}, ${day}`,
+    outHead: "Elsewhere",
+    outMeta: "opens in a new tab",
+    rating: (n: number) => `${n} of 5`,
+    flagState: { on: "On", off: "Off", killed: "Killed" },
+    flagScope: { app: "app-wide", user: "one account" },
+    needs: {
+      problems: (n: number) => (n === 1 ? "1 new problem report" : `${n} new problem reports`),
+      newest: (ago: string) => `newest ${ago}`,
+      disputes: (n: number) => (n === 1 ? "1 open dispute" : `${n} open disputes`),
+      disputeMeta: (amount: string, name: string | null) => [amount, name, "answer it in Stripe"].filter(Boolean).join(" · "),
+      paused: (n: number) => (n === 1 ? "1 buyer paused" : `${n} buyers paused`),
+      pausedMeta: "buying stays off until you clear it",
+      killed: (n: number) => (n === 1 ? "1 flag killed" : `${n} flags killed`),
+      lore: "Monday's Lore piece is a draft",
+      loreEmpty: "Monday's Lore piece isn't written",
+      loreMeta: (day: string) => `goes out ${day}`,
+      cap: (name: string, pct: number) => `${name} at ${pct}% of its cap`,
+      capMeta: (spent: string, cap: string) => `${spent} of ${cap}`,
+      anthropic: "Anthropic's spend wasn't read",
+      anthropicMeta: "Money shows this environment only",
+      clerk: "Clerk wasn't read",
+      clerkMeta: "names show as account ids",
+    },
+    tiles: {
+      spend: "Model spend",
+      spendSub: (pace: string | null, pct: number, cap: string) => [pace ? `on pace for ${pace}` : null, `${pct}% of the ${cap} cap`].filter(Boolean).join(" · "),
+      spendSubNoCap: (pace: string | null) => (pace ? `on pace for ${pace}` : "this environment"),
+      paid: "Paid, net",
+      paidSub: (payments: number) => (payments === 1 ? "1 payment" : `${payments} payments`),
+      delta: (amount: string, month: string) => `${amount} on ${month}`,
+      margin: "Net less model spend",
+      marginSub: (pct: number | null) => (pct === null ? "nothing paid yet" : `${pct}% of net kept`),
+      costs: "Every app cost",
+      costsSub: (budget: string, day: string) => `of the ${budget} budget · fwd-costs, ${day}`,
+      costsUnread: "Not read",
+      costsUnreadSub: "fwd-costs' month file wasn't read",
+    },
+  },
+
 
   payments: {
     sub: "What players paid, by UTC month, beside what the model features cost. Grant credits gives an account a gift that never expires.",
@@ -121,7 +188,7 @@ export const adminCopy = {
       units: "Credits",
       unitsHelp: (max: number) => `A whole number from 1 to ${max}. A gift never expires.`,
       note: "Why",
-      noteHelp: "Required. Shown in Gifts below.",
+      noteHelp: "Required. Shown in Gifts above.",
       pending: (units: number, whom: string) => `Saving gives ${whom} ${plural(units, "credit", "credits")}, spent after plan credits and before packs.`,
       undo: "Undo",
       press: "Grant",
@@ -154,37 +221,32 @@ export const adminCopy = {
     tileSub: {
       runs: (runs: number) => plural(runs, "run", "runs"),
       pace: (projectedSpend: string) => `on pace for ${projectedSpend}`,
-      ofCeiling: (ceilingPercent: number, cap: string) => `${ceilingPercent}% of the ${cap} ceiling`,
-      ofCeilingAtLeast: (ceilingPercent: number, cap: string) => `at least ${ceilingPercent}% of the ${cap} ceiling`,
-      system: "labels, rewrites and prose",
+      system: "free rewrites and commander prose",
       accounts: (accountCount: number) => (accountCount === 0 ? "no accounts with runs" : `${plural(accountCount, "account", "accounts")} with runs`),
     },
     caps: "Against the caps",
-    capsMeta: "set in code and read only, except the rows recorded here",
-    capsReference: "The system ceiling and the Anthropic caps are reference lines. None of them blocks a call.",
+    capsMeta: "your testing allowance, then Anthropic's spend limits",
+    capsReference: "Your allowance stops your own runs at its limit. Anthropic stops every call at its limits; this page mirrors them, and Change only records the figure here.",
     // `here` names a figure typed in on this page, not read from code; `anthropic`, one read from
     // Anthropic's cost report. Owed to /copy-review.
     capSource: { code: "in code", here: "recorded here", anthropic: "from Anthropic" },
-    capRows: { owner: "Owner testing share", ceiling: "System ceiling", workspace: "The 99 workspace cap", org: "Anthropic org cap" },
+    capRows: { owner: "Your testing allowance", workspace: "The 99 workspace", org: "Whole org" },
     of: (figure: string, cap: string) => `${figure} of ${cap}`,
     notSet: (figure: string) => `${figure} · not set`,
     capSub: {
-      owner: "MODEL_OWNER_MONTHLY_USD, or OWNER_SHARE_USD in spend-rule.ts when it is unset.",
+      owner: "What your own runs may spend each month, apart from players' credits.",
       noOwner: "MODEL_OWNER_USER_ID is not set, so no account has a share.",
-      ceiling: "System rows in model_calls and card label batches. Evals are not counted.",
-      noCeiling: "No ceiling is set.",
-      startsIn: (month: string) => `Starts ${month}.`,
-      workspace: "Mirrors Anthropic’s console. This environment’s ledger, then elsewhere hatched.",
-      elsewhere: (spendText: string) => ` Elsewhere ${spendText}: the other environment and anything else on this workspace.`,
+      workspace: "What Anthropic bills The 99 this month.",
+      elsewhere: (spendText: string) => ` Hatched: staging and anything else on this workspace, ${spendText}.`,
       ledgerAhead:
         " This environment’s ledger reads more than the workspace bill, so elsewhere reads $0. Spend from before a key moved to this workspace stays billed where it ran.",
-      org: (here: string, others: string) => `The 99 ${here}, other workspaces ${others} hatched, the default workspace included.`,
+      org: (here: string, others: string) => `The 99 ${here}. Hatched: your other apps' workspaces, ${others}.`,
       // The org is read with the workspace, whose row already gives the reason (copy-reviewed: keep).
       orgUnread: "Read with the workspace above, so not read either.",
     },
     orgUnread: "not read",
     /** `time` is `14:05 UTC`, or `Oct 17, 14:05 UTC` when not today. */
-    asOf: (time: string) => ` Read from Anthropic at ${time}, about five minutes behind.`,
+    asOf: (time: string) => ` Read at ${time}, about five minutes behind.`,
     workspaceUnread: (figure: string) => `${figure} here · workspace not read`,
     // Why the workspace was not read, one per `CostUnread` kind. No upstream text ever reaches these.
     unread: {
@@ -207,7 +269,6 @@ export const adminCopy = {
       unread: "The key list was not read.",
       status: { active: "active", archived: "archived", expired: "expired", inactive: "inactive" },
     },
-    changeCeiling: "Change the ceiling",
     trendPlayer: "Player runs, month to date",
     trendNote: "Free rewrites are system spend and not in this line.",
     trend: {
@@ -217,6 +278,11 @@ export const adminCopy = {
       today: (spendText: string) => `${spendText} today`,
       byEnd: (spendText: string, day: number, monthName: string) => `${spendText} by ${monthName} ${day}`,
       byDay: (tallestSpend: string) => `By day · tallest ${tallestSpend}`,
+      soFarHead: "So far",
+      totalHead: "Month total",
+      paceHead: (day: number, monthName: string) => `On pace by ${monthName} ${day}`,
+      dayHead: "a day",
+      dayTip: (monthName: string, day: number, spendText: string) => `${monthName} ${day} · ${spendText}`,
       label: (month: string, spendText: string, pace: string | null) =>
         `Player runs in ${month}: ${spendText}${pace === null ? "." : `, on pace for ${pace} by month end.`}`,
     },
@@ -224,9 +290,12 @@ export const adminCopy = {
 
     // The detail (admin PR 3), below the trend in the canvas's order.
     byModel: "By model",
-    byModelMeta: "model calls and card labels",
+    byModelMeta: "model calls",
     modelSub: {
-      calls: (callCount: number, featureNames: string) => `${plural(callCount, "call", "calls")} · ${featureNames}`,
+      calls: (callCount: number, featureNames: string) => {
+        const n = featureNames.split(", ").length;
+        return n === 1 ? `${plural(callCount, "call", "calls")} · ${featureNames}` : `${plural(callCount, "call", "calls")} · ${n} features`;
+      },
       batches: (batchCount: number) => `card labels, Batch API · ${plural(batchCount, "batch", "batches")}`,
       composite: "a composite run from before the parts table, not split",
     },
@@ -240,8 +309,10 @@ export const adminCopy = {
         `${plural(ledgerCount, "ledger", "ledgers")}. Every deployment reads the same files, so none of this counts toward System or a cap here.`,
     },
     byFeature: "By feature and model",
-    byFeatureMeta: "per run is the month’s mean of its priced runs",
-    featureHead: { feature: "Feature", model: "Model", effort: "Effort", runs: "Runs", perRun: "Per run", p90: "p90", month: "Month" },
+    byFeatureMeta: "biggest first",
+    featureHead: { feature: "Feature", model: "Model", effort: "Effort", share: "Share of model calls", runs: "Runs", perRun: "Avg run", p90: "p90 run", month: "Month" },
+    freeChip: "free rewrite",
+    refundsRule: "A refunded run gives the player the credit back; its cost still counts above.",
     featureNames: {
       tuning: "Suggested changes",
       synopsis: "Overview",
@@ -263,7 +334,7 @@ export const adminCopy = {
       `${model} · ${effort} · ${plural(runs, "run", "runs")} · ${perRun} a run, p90 ${p90Spend}`,
     byFeatureNote: "Effort is recorded per call from the parts table on. An earlier run reads not recorded rather than a guess.",
     refunds: "Refunds",
-    refundsMeta: (refundedSpend: string, refundedPercent: number) => `${refundedSpend} · ${refundedPercent}% of model calls`,
+    refundsMeta: (refundedSpend: string, refundedPercent: number, runs?: number) => `${runs !== undefined ? `${runs} runs · ` : ""}${refundedSpend} · ${refundedPercent}% of model calls`,
     refundLine: "the player got the credit back, and the cost still counts",
     refundsBody: (runCount: number, line: string) => `${runCount === 1 ? "One run was" : `${runCount} runs were`} refunded: ${line}.`,
     refundFeature: (name: string, runs: number, refundedSpend: string) => `${name} ${plural(runs, "run", "runs")}, ${refundedSpend}.`,
@@ -306,12 +377,10 @@ export const adminCopy = {
 
   setting: {
     amount: "Amount ($)",
-    starts: "Starts",
     note: "Note (optional)",
     save: "Save",
     cancel: "Cancel",
     badAmount: "Enter dollars, like 18.40.",
-    badMonth: "Pick this month or a later one.",
     badNote: "Keep the note to 500 characters.",
     unknown: "The page lost touch with the server, so it may have saved. Check the figure above before saving again.",
     saveFailed: "Didn’t save. Nothing changed.",
@@ -462,6 +531,7 @@ export const adminCopy = {
     creditsLeft: (left: number, limit: number) => `${left} of ${limit} left`,
     /** A list row's credits, under the `Credits now` head (Admin R3 boards, A1). */
     creditsRow: (left: number, limit: number) => `${left} of ${limit}`,
+    creditsPhone: (row: string) => `${row} credits`,
     resetAt: (time: string) => `reset at ${time} UTC`,
     ownerShare: (sharePercent: number, share: string) => `${sharePercent}% of the ${share} testing share`,
     hub: { drawn: "Drawn", notDrawn: "Not drawn", tools: (toolCount: number) => `${toolCount} of its tools on` },
@@ -477,6 +547,14 @@ export const adminCopy = {
     pickGroup: "Move to",
     save: "Save",
     cancel: "Cancel",
+    feedback: {
+      head: "Feedback",
+      meta: (open: number) => `${open} open`,
+      line: (problems: number, checkIns: number) => [problems ? plural(problems, "problem report", "problem reports") : null, checkIns ? plural(checkIns, "check-in", "check-ins") : null].filter(Boolean).join(" · "),
+      newest: (ago: string) => `newest ${ago}`,
+      open: "Open in Feedback ›",
+      none: "No feedback from this account.",
+    },
     spendByFeature: "Spend by feature",
     spendMeta: (spendText: string) => `${spendText} so far`,
     featureCols: { feature: "Feature", presses: "Runs", spent: "Spent" },
@@ -501,6 +579,7 @@ export const adminCopy = {
     /** The phone row's meta pieces (Admin-Phone M1): `5 invites`, `by Hugh`. (new, for /copy-review) */
     phoneInvites: " invites",
     phoneBy: (name: string) => `by ${name}`,
+    phoneWaiting: (waiting: number) => ` (${waiting} waiting)`,
     /** M2's fifth tile. (new, for /copy-review) */
     tile: "Invites",
     tileSub: (waiting: number, spent: number) => `${waiting} waiting · ${spent} spent`,
@@ -586,6 +665,8 @@ export const adminCopy = {
     sub: "Which feature or job calls which model, at which effort, and where the constant lives. A model change shows here first.",
     features: "Features and jobs",
     featuresMeta: (month: string, env: string) => `${month} so far, ${env}`,
+    featuresMetaEmbedded: "model calls the app makes on a schedule, not a player’s press",
+    jobsHead: "Background jobs",
     cols: { feature: "Feature or job", origin: "Origin", model: "Model", effort: "Effort", at: "Where it lives" },
     rows: {
       overview8: "Overview, contract 8",
@@ -603,11 +684,17 @@ export const adminCopy = {
     noEffort: "none set",
     partial: (figure: string) => `${figure} so far`,
     featuresFoot: "Overview’s free rewrite runs on the contract-8 model as system. Mana Balance makes no model call. Evals call whatever model they test and are under Costs, by ledger.",
+    originHead: { player: (n: number) => `Player features · ${n}`, system: (n: number) => `Background jobs · ${n}` },
+    batchChip: "Batch",
+    whereLives: "Where it lives ›",
+    featuresFootShort: "Mana Balance makes no model call. Overview’s free rewrite runs on its model, as system spend.",
     jobs: "Job flags",
     jobsMeta: "GitHub repository variables · read only",
     jobCols: { variable: "Variable", value: "Value", readAt: "Read at" },
     unset: "not set",
     jobsFoot: "Change these in the repository’s variables on GitHub. The admin only reads them.",
+    jobsSet: (setCount: number, total: number) => `${setCount} of ${total} set. They change only on GitHub.`,
+    jobsLink: "Repository variables ↗",
     noToken: "Values need a GitHub token; names and locations are from the repo.",
   },
 
@@ -616,9 +703,9 @@ export const adminCopy = {
   // `Admin R2.dc.html`).
   flags: {
     title: "Feature flags",
-    sub: "The app-wide value is each flag’s default. Account beats group beats app-wide; Killed beats them all. Each server picks up a change after 30 seconds and one more request.",
+    sub: "What’s on, for whom. Launch holds the switches to reach for first when something breaks.",
     search: "Search by name or variable",
-    chips: { all: "All", overridden: "Overridden", offForAnyone: "Off for anyone", model: "Model features" },
+    chips: { all: "All", launch: "Launch", overridden: "Overridden", offForAnyone: "Off for anyone", model: "Model features" },
     chipsLabel: "Show",
     heads: { features: "Features", plumbing: "Plumbing", plumbingNote: "app-wide only, not features a friend tries" },
     cols: { name: "Flag", app: "App-wide", overrides: "Overrides", resolved: "Resolved" },
@@ -854,7 +941,7 @@ export const flyerAdminCopy = {
   group: "Group",
   groupNew: (name: string) => `New group: ${name}`,
   groupHelp: "Its sign-ups and the people they invite join it.",
-  facts: ["50 sign-ups", "1 free run a day", "15 welcome credits", "3 invites each", "ends at launch"],
+  facts: ["50 sign-ups", "1 free run a day", "15 welcome credits", "3 invites each", "ends when you turn the trial off"],
   spends: "Each sign-up spends one of your invites.",
   make: "Make code",
   cancel: "Cancel",
@@ -947,6 +1034,7 @@ export const emailPreviewAdminCopy = {
 export const launchEmailAdminCopy = {
   title: "Launch email",
   meta: "One email to everyone on the launch list, sent in batches.",
+  sentMeta: (count: number, on: string) => `Sent to ${count} on ${on}. Nobody on the list is waiting.`,
   check: "Dry run",
   checking: "Checking…",
   waiting: (addressCount: number) => (addressCount === 1 ? "1 address waiting." : `${addressCount} addresses waiting.`),

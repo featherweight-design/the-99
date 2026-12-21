@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
+import { launchList } from "../../db/schema";
 import type { InviteKind, ReservationState } from "../invites/rules";
 import type { FlyersRead } from "./flyers-rule";
 import { readStoredLaunchDate } from "../flyer/launch-date";
@@ -52,4 +53,21 @@ export async function readFlyerCodes(viewerId: string): Promise<FlyersRead> {
     holds: row.holds.map((t) => utc(t)!),
     launchDate,
   };
+}
+
+/**
+ * The launch email once it has gone out to the whole list (admin redesign C9): how many addresses it reached and the
+ * day of the last send. Null while any address is still waiting, or before the first send.
+ */
+export async function readLaunchSent(): Promise<{ count: number; on: string } | null> {
+  const [row] = await db
+    .select({
+      sent: sql<number>`(count(*) filter (where ${launchList.sentAt} is not null))::int`,
+      waiting: sql<number>`(count(*) filter (where ${launchList.sentAt} is null))::int`,
+      last: sql<string | null>`max(${launchList.sentAt})`,
+    })
+    .from(launchList);
+  if (!row || row.sent === 0 || row.waiting > 0 || !row.last) return null;
+  const on = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(row.last));
+  return { count: row.sent, on };
 }

@@ -3,6 +3,7 @@ import { AdminHead } from "../../components/admin/admin-head";
 import { adminMetadata, requireAdmin } from "../../lib/admin/access";
 import { loadGroupHeads } from "../../lib/admin/groups";
 import { loadLoreHeads } from "../../lib/admin/lore-read";
+import { adminHeadCounts } from "../../lib/admin/today";
 import { arcById } from "../../lib/lore/arcs";
 import { isOut, mondayOf } from "../../lib/lore/schedule";
 import { shortDay } from "../../lib/lore/view";
@@ -26,7 +27,8 @@ export const generateMetadata = (): Promise<Metadata> => adminMetadata<Metadata>
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { env } = await requireAdmin();
-  const [groups, lore] = await Promise.all([loadGroupHeads(), loadLoreHeads()]);
+  // The head's counts (admin redesign B1): Feedback's unread rows and Today's ◆, two small reads that never throw.
+  const [groups, lore, counts] = await Promise.all([loadGroupHeads(), loadLoreHeads(), adminHeadCounts()]);
   // A Lore piece's page titles itself with the piece (addendum M4): its title and `arc · Week n of m · Mon {date}` (`out
   // {date}` once it has gone out, as the drawn frame shows).
   const now = new Date();
@@ -41,7 +43,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   });
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <AdminHead env={env} groups={groups} pieces={pieces} />
+      <AdminHead env={env} groups={groups} pieces={pieces} counts={counts} />
       {children}
     </div>
   );

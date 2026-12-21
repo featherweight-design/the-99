@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { isFreeRewrite, ledgerName, shortModel, type CostDetail } from "../../lib/admin/costs-detail-rule";
+import { isFreeRewrite, type CostDetail } from "../../lib/admin/costs-detail-rule";
 import { usd, type CostSummary, type MonthKey } from "../../lib/admin/costs-rule";
 import type { AdminEnv } from "../../lib/admin/environment";
 import { adminCopy } from "../../lib/copy/admin";
@@ -39,7 +39,6 @@ export function fmtWindow(first: string | null, last: string | null): string {
   // Written out rather than `formatRange`, whose spaced dash outgrows the 92px column.
   return a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear() ? `${fmtDay(a)}–${b.getUTCDate()}` : `${fmtDay(a)}–${fmtDay(b)}`;
 }
-const usdLimit = (v: number) => (Number.isInteger(v) ? `$${v}` : `$${v.toFixed(2)}`);
 const monthLabel = (m: MonthKey, month: "long" | "short") =>
   new Intl.DateTimeFormat("en-US", { month, ...(month === "long" ? { year: "numeric" } : {}), timeZone: "UTC" }).format(new Date(Date.UTC(m.year, m.month, 1)));
 /**
@@ -63,7 +62,6 @@ const pctFloorOf = (part: number, whole: number) => {
   const p = (part / whole) * 100;
   return p < 10 || p > 90 ? clamped(Math.floor(p * 10) / 10, 1) : String(Math.floor(p));
 };
-const millions = (n: number) => `${(n / 1e6).toFixed(2)}M`;
 const featureName = (f: string) => copy.featureNames[f] ?? f;
 
 /**
@@ -147,7 +145,7 @@ function ByModel({ d }: { d: CostDetail }) {
   const partial = d.labelsIncomplete;
   const rows: { key: string; label: string; micro: number; fig: string; sub: string[]; parts: { micro: number; ink: string }[] }[] = d.models.map((m) => ({
     key: m.model,
-    label: m.model,
+    label: prettyModel(m.model),
     micro: m.micro,
     // Nothing priced at an unpriceable model is unknown, not $0; a partial figure says so.
     fig: m.unpriced && m.micro === 0 ? copy.unpriced : m.incomplete ? copy.soFar(usd(m.micro)) : usd(m.micro),
@@ -164,7 +162,7 @@ function ByModel({ d }: { d: CostDetail }) {
       {rows.map((r) => (
         <div key={r.key} className={ROW} data-model={r.key}>
           <div className="flex flex-wrap items-baseline gap-[10px]">
-            <span className="min-w-0 flex-1 font-mono text-[13px] text-[color:var(--fg)]">{r.label}</span>
+            <span className="min-w-0 flex-1 text-[14px] font-medium text-[color:var(--fg)] md:text-[13.5px]">{r.label}</span>
             <span className="font-mono text-[13px] text-[color:var(--fg)]">{r.fig}</span>
             <span className="w-[44px] text-right font-mono text-[11px] text-[color:var(--fg-faint)]">{partial ? "—" : share(r.micro, total)}</span>
           </div>
@@ -182,7 +180,7 @@ function Split({ s, month }: { s: CostSummary; month: MonthKey }) {
   const sys = s.systemSplit;
   const parts = [
     { key: "player", t: copy.series.player, micro: s.player.micro, ink: INK.player },
-    { key: "labels", t: copy.series.labels, micro: sys.labels, ink: INK.labels, partial: sys.labelsPartial },
+    ...(sys.labels > 0 || sys.labelsPartial ? [{ key: "labels", t: copy.series.labels, micro: sys.labels, ink: INK.labels, partial: sys.labelsPartial }] : []),
     { key: "rewrites", t: copy.series.rewrites, micro: sys.rewrites, ink: INK.rewrites },
   ];
   const total = s.player.micro + sys.total;
@@ -210,49 +208,114 @@ function Split({ s, month }: { s: CostSummary; month: MonthKey }) {
   );
 }
 
-/**
- * The month's eval spend, on its own: the ledgers are committed files every deployment reads, so it
- * is no environment's System figure and sits under no cap. An unreadable ledger keeps it `so far`.
- */
-function EvalsApart({ s, d }: { s: CostSummary; d: CostDetail }) {
-  const ledgers = d.ledgers.filter((l) => l.settledMicro + l.pendingMicro > 0).length;
+/** `claude-sonnet-5-5` reads `Sonnet 5.5`; a composite run joins its parts with `+`. */
+export const prettyModel = (model: string) =>
+  model.split("+").map((m) => m.replace(/^claude-/, "").replace(/^(\w)(\w*)-(\d+)-(\d+)$/, (_x, a: string, b: string, maj: string, min: string) => `${a.toUpperCase()}${b} ${maj}.${min}`)).join(" + ");
+
+/** A small mono chip: a model, an effort, `free`. Information, never a control. */
+export function Chip({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "accent" }) {
   return (
-    <div className={CARD} data-evals-apart>
-      <div className={ROW}>
-        <div className="flex flex-wrap items-baseline gap-[8px]">
-          <span aria-hidden className="h-[9px] w-[9px] flex-none self-center rounded-[2px]" style={{ background: INK.evals }} />
-          <span className="min-w-0 flex-1 text-[13.5px] font-medium text-[color:var(--fg)]">{copy.evalsApart.title}</span>
-          <span className="font-mono text-[13px] text-[color:var(--fg)]">{s.evals.partial ? copy.soFar(usd(s.evals.micro)) : usd(s.evals.micro)}</span>
-        </div>
-        <span className="text-pretty text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.evalsApart.sub(ledgers)}</span>
+    <span className={`inline-flex h-[20px] items-center whitespace-nowrap rounded-[5px] border border-solid px-[6px] font-mono text-[10.5px] ${tone === "accent" ? "border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] text-[color:var(--accent-text)]" : "border-[color:var(--border-strong)] text-[color:var(--fg-muted)]"}`}>
+      {children}
+    </span>
+  );
+}
+
+/** A labelled figure: the label small above, the value in mono. Phone stat strips and desktop cells share it. */
+function Stat({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <span className="flex min-w-0 flex-col gap-[1px]">
+      <span className="text-[10.5px] text-[color:var(--fg-faint)] md:sr-only">{label}</span>
+      <span className={`font-mono text-[12.5px] ${strong ? "text-[color:var(--fg)]" : "text-[color:var(--fg-body)]"}`}>{value}</span>
+    </span>
+  );
+}
+
+const FEATURE_GRID = "md:grid md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_64px_72px_64px_88px] md:items-center md:gap-[14px]";
+
+/**
+ * R4: By feature and model as a ranked list. Each feature: its name and chips (model, effort when recorded, free),
+ * a bar for its share of the month's model calls, then runs, average run, p90 and the month, labelled. One look on a
+ * phone (stat strip under the bar) and a desktop (columns), with the total last.
+ */
+function ByFeature({ d }: { d: CostDetail }) {
+  const h = copy.featureHead;
+  const top = Math.max(1, ...d.features.map((f) => f.micro));
+  return (
+    <div role="table" aria-label={copy.byFeature} className={CARD}>
+      <div role="row" className={`hidden bg-[color:var(--surface-rail)] px-[14px] py-[9px] font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)] ${FEATURE_GRID}`}>
+        <span role="columnheader">{h.feature}</span>
+        <span role="columnheader">{h.share}</span>
+        <span role="columnheader" className="text-right">{h.runs}</span>
+        <span role="columnheader" className="text-right">{h.perRun}</span>
+        <span role="columnheader" className="text-right">{h.p90}</span>
+        <span role="columnheader" className="text-right">{h.month}</span>
+      </div>
+      {d.features.map((f, i) => {
+        const free = isFreeRewrite(f);
+        const share = d.callsMicro > 0 ? Math.round((f.micro / d.callsMicro) * 100) : 0;
+        return (
+          <div role="row" key={i} data-feature={f.feature} className={`flex flex-col gap-[7px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] py-[11px] first:border-t-0 md:py-[10px] ${FEATURE_GRID}`}>
+            <div role="cell" className="flex min-w-0 flex-col gap-[5px]">
+              <div className="flex items-baseline gap-[10px]">
+                <span className="min-w-0 flex-1 text-[14px] font-medium text-[color:var(--fg)] md:text-[13.5px]">{featureName(f.feature)}{f.step && f.step !== "call" ? <span className="font-normal text-[color:var(--fg-muted)]">{`, ${f.step}`}</span> : null}</span>
+                <span className="font-mono text-[13px] text-[color:var(--fg)] md:hidden">{usd(f.micro)}</span>
+              </div>
+              <span className="hidden flex-wrap gap-[5px] md:flex">
+                <Chip>{prettyModel(f.model)}</Chip>
+                {f.effort && <Chip>{f.effort}</Chip>}
+                {free && <Chip tone="accent">{copy.freeChip}</Chip>}
+              </span>
+            </div>
+            <div role="cell" className="flex items-center gap-[8px]">
+              <span className="flex flex-none gap-[5px] md:hidden">
+                <Chip>{prettyModel(f.model)}</Chip>
+                {f.effort && <Chip>{f.effort}</Chip>}
+                {free && <Chip tone="accent">{copy.freeChip}</Chip>}
+              </span>
+              <span aria-hidden className="relative h-[6px] min-w-0 flex-1 rounded-full bg-[color:var(--surface-sunken)]">
+                <span className="absolute inset-y-0 left-0 rounded-full bg-[color:var(--accent)]" style={{ width: `${Math.max(2, (f.micro / top) * 100)}%` }} />
+              </span>
+              <span className="w-[32px] text-right font-mono text-[10.5px] text-[color:var(--fg-muted)]">{share}%</span>
+            </div>
+            <div className="grid grid-cols-3 gap-[10px] md:contents">
+              <span role="cell" className="md:text-right"><Stat label={h.runs} value={String(f.runs)} /></span>
+              <span role="cell" className="md:text-right"><Stat label={h.perRun} value={usd(f.meanMicro)} /></span>
+              <span role="cell" className="md:text-right"><Stat label={h.p90} value={f.p90Micro === null ? "—" : usd(f.p90Micro)} /></span>
+            </div>
+            <span role="cell" className="hidden text-right font-mono text-[13px] text-[color:var(--fg)] md:block">{usd(f.micro)}</span>
+          </div>
+        );
+      })}
+      <div role="row" className="flex items-baseline justify-between gap-[10px] border-0 border-t border-solid border-[color:var(--border)] bg-[color:var(--surface-rail)] px-[14px] py-[10px]">
+        <span role="cell" className="text-[13.5px] font-semibold text-[color:var(--fg)]">{copy.callsRow}</span>
+        <span role="cell" className="font-mono text-[12px] text-[color:var(--fg-muted)]">{copy.runsCell(d.runs)}</span>
+        <span role="cell" className="ml-auto font-mono text-[13px] font-semibold text-[color:var(--fg)]">{usd(d.callsMicro)}</span>
       </div>
     </div>
   );
 }
 
-function ByFeature({ d }: { d: CostDetail }) {
-  const rows: Row[] = d.features.map((f) => {
-    const free = isFreeRewrite(f);
-    const title = copy.featureTitle(featureName(f.feature), f.step, free);
-    const effort = f.effort ?? copy.effortUnknown;
-    const p90 = f.p90Micro === null ? null : usd(f.p90Micro);
-    return {
-      cells: [title, shortModel(f.model), effort, f.runs, usd(f.meanMicro), p90 ?? "—", usd(f.micro)],
-      title,
-      fig: usd(f.micro),
-      meta: copy.featureMeta(shortModel(f.model), effort, f.runs, usd(f.meanMicro), p90 ?? "—"),
-    };
-  });
-  rows.push({ cells: [copy.callsRow, "", "", copy.runsCell(d.runs), "", "", usd(d.callsMicro)], foot: true, title: copy.callsRow, fig: usd(d.callsMicro), meta: copy.runsCell(d.runs) });
-  const h = copy.featureHead;
+/** R4: refunds as rows, one per feature, under a one-line head; the rule they follow is one faint line below. */
+function Refunds({ d }: { d: CostDetail }) {
+  if (d.refunds.runs === 0) return <p className={BODY}>{copy.noRefunds}</p>;
+  const top = Math.max(1, ...d.refunds.byFeature.map((f) => f.micro));
   return (
-    <Table
-      label={copy.byFeature}
-      head={[h.feature, h.model, h.effort, h.runs, h.perRun, h.p90, h.month]}
-      right={[3, 4, 5, 6]}
-      grid="minmax(0,1.5fr) minmax(0,1fr) 92px 74px 64px 56px 64px"
-      rows={rows}
-    />
+    <>
+      <div role="table" aria-label={copy.refunds} className={CARD}>
+        {d.refunds.byFeature.map((f) => (
+          <div role="row" key={f.feature} className="grid grid-cols-[minmax(0,1fr)_56px_64px] items-center gap-x-[12px] gap-y-[6px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] py-[10px] first:border-t-0 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_72px_72px]">
+            <span role="cell" className="min-w-0 text-[13.5px] text-[color:var(--fg)]">{featureName(f.feature)}</span>
+            <span aria-hidden className="relative col-span-3 row-start-2 h-[5px] rounded-full bg-[color:var(--surface-sunken)] md:col-span-1 md:row-start-auto">
+              <span className="absolute inset-y-0 left-0 rounded-full bg-[color:var(--fg-muted)]" style={{ width: `${Math.max(3, (f.micro / top) * 100)}%` }} />
+            </span>
+            <span role="cell" className="text-right font-mono text-[12px] text-[color:var(--fg-muted)]">{copy.runsCell(f.runs)}</span>
+            <span role="cell" className="text-right font-mono text-[12.5px] text-[color:var(--fg)]">{usd(f.micro)}</span>
+          </div>
+        ))}
+      </div>
+      <p className="m-0 text-[12px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.refundsRule}</p>
+    </>
   );
 }
 
@@ -296,51 +359,14 @@ function PerAccount({ d, names, viewerId }: { d: CostDetail; names: Readonly<Rec
   return <Table label={copy.perAccount} head={[h.account, h.presses, h.credits, h.spent]} right={[1, 2, 3]} grid="minmax(0,1fr) 90px 110px 90px" rows={rows} />;
 }
 
-function LabelRuns({ d, month }: { d: CostDetail; month: MonthKey }) {
-  const h = copy.labelHead;
-  const rows: Row[] = d.labelRuns.map((r) => {
-    const title = `${fmtDay(r.firstAt)} · ${r.runId ?? copy.labelSource.collector}`;
-    const tokens = r.tokens ? `${millions(r.tokens.in)} / ${millions(r.tokens.out)}` : null;
-    const fig = r.unpriced ? copy.unpriced : r.uncollected ? copy.soFar(usd(r.micro)) : usd(r.micro);
-    return { cells: [title, r.batches ?? "—", tokens ?? "—", fig], title, fig, meta: copy.labelMeta(r.batches, tokens) };
-  });
-  const batches = d.labelRuns.reduce((n, r) => n + (r.batches ?? 0), 0);
-  const micro = d.labelRuns.reduce((n, r) => n + r.micro, 0);
-  const name = monthLabel(month, "long").split(" ")[0];
-  const total = d.labelsIncomplete ? copy.soFar(usd(micro)) : usd(micro);
-  rows.push({ cells: [name, batches, "", total], foot: true, title: name, fig: total, meta: copy.labelMeta(batches, null) });
-  return <Table label={copy.labels} head={[h.run, h.batches, h.tokens, h.cost]} right={[1, 2, 3]} grid="minmax(0,1fr) 90px 150px 80px" rows={rows} />;
-}
-
-function Pending({ micro }: { micro: number }) {
-  return <span className="ml-[6px] whitespace-nowrap text-[color:var(--warning)]">{copy.pending(usd(micro))}</span>;
-}
-
-function EvalLedgers({ d, month }: { d: CostDetail; month: MonthKey }) {
-  const h = copy.ledgerHead;
-  const rows: Row[] = d.ledgers.map((l) => {
-    const title = ledgerName(l.file, copy.originalLedger);
-    const limit = l.limits ? copy.limit(usdLimit(l.limits.hardCapUsd), l.limits.askAtUsd === null ? null : usdLimit(l.limits.askAtUsd)) : copy.noLimit;
-    const window = fmtWindow(l.firstAt, l.lastAt);
-    // The campaign's own totals, against its all-time limit and window; only the footer is the month's.
-    const c = l.campaign;
-    const settled = <>{usd(c.settledMicro)}{c.pendingMicro > 0 && <Pending micro={c.pendingMicro} />}</>;
-    return { cells: [title, c.requests, settled, limit, window], title, fig: settled, meta: copy.ledgerMeta(c.requests, limit, window) };
-  });
-  const t = d.ledgers.reduce((n, l) => ({ requests: n.requests + l.requests, settled: n.settled + l.settledMicro, pending: n.pending + l.pendingMicro }), { requests: 0, settled: 0, pending: 0 });
-  const name = monthLabel(month, "long").split(" ")[0];
-  const pendingNote = t.pending > 0 ? <span className="text-[color:var(--warning)]">{copy.pending(usd(t.pending))}</span> : copy.nothingPending;
-  rows.push({ cells: [name, t.requests, usd(t.settled), pendingNote, ""], foot: true, title: name, fig: usd(t.settled), meta: pendingNote });
-  return <Table label={copy.evals} head={[h.ledger, h.requests, h.settled, h.limit, h.window]} right={[1, 2]} grid="minmax(0,1.4fr) 76px 76px minmax(0,1fr) 92px" rows={rows} />;
-}
-
 export function CostsDetail({
   s,
   d,
   names,
   viewerId,
   month,
-  env,
+  keys,
+  models,
 }: {
   s: CostSummary;
   d: CostDetail;
@@ -348,59 +374,44 @@ export function CostsDetail({
   viewerId?: string;
   month: MonthKey;
   env: AdminEnv | null;
+  /** R3: the keys on The 99, drawn under By model; the models and their jobs, drawn last. */
+  keys?: ReactNode;
+  models?: ReactNode;
 }) {
   const monthName = monthLabel(month, "long").split(" ")[0];
-  // A month with no runs keeps the eval ledgers alone (STATES C3): they are committed, not monthly rows.
+  // A month with no runs draws no table (STATES C3); the eval ledgers and label runs were cut (admin redesign C3).
   const empty = s.calls.runs === 0 && d.labelRuns.length === 0;
-  // Drawn whether or not the environment ran anything: a month of evals alone, or an unreadable
-  // ledger in an empty month, still owes its figure.
-  const evals = (s.evals.micro > 0 || s.evals.partial) && <EvalsApart s={s} d={d} />;
   const refundShare = s.calls.micro > 0 ? Math.round((d.refunds.micro / s.calls.micro) * 100) : 0;
   return (
     <>
+      {empty && <p className={BODY}>{copy.empty(monthLabel(month, "long"))}</p>}
+      {empty && keys}
       {!empty && (
         <>
           <SectionHead title={copy.byModel} meta={copy.byModelMeta} />
           <ByModel d={d} />
-
-          <SectionHead title={copy.split} />
-          <Split s={s} month={month} />
-          {evals}
+          {keys}
 
           <SectionHead title={copy.byFeature} meta={copy.byFeatureMeta} />
           <ByFeature d={d} />
-          <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.byFeatureNote}</p>
 
-          <SectionHead title={copy.refunds} meta={d.refunds.runs > 0 ? copy.refundsMeta(usd(d.refunds.micro), refundShare) : undefined} />
-          <p className={BODY}>
-            {d.refunds.runs > 0 ? (
-              <CopyLines lines={[copy.refundsBody(d.refunds.runs, copy.refundLine), ...d.refunds.byFeature.map((f) => copy.refundFeature(featureName(f.feature), f.runs, usd(f.micro)))]} />
-            ) : (
-              copy.noRefunds
-            )}
-          </p>
-
-          <SectionHead title={copy.reserved} meta={copy.reservedMeta} />
-          <Reserved d={d} />
+          <SectionHead title={copy.split} />
+          <Split s={s} month={month} />
 
           <SectionHead title={copy.perAccount} meta={d.accounts.length > 0 ? copy.perAccountMeta(d.accounts.length) : undefined} />
           {d.accounts.length > 0 ? <PerAccount d={d} names={names} viewerId={viewerId} /> : <p className={BODY}>{copy.noPresses(monthName)}</p>}
 
-          <SectionHead title={copy.labels} meta={copy.labelsMeta} />
-          {d.labelRuns.length > 0 ? (
-            <LabelRuns d={d} month={month} />
-          ) : (
-            <p className={BODY}>{env === "production" ? copy.labelsOnStaging : copy.noLabelRuns(monthName)}</p>
-          )}
+          <SectionHead title={copy.refunds} meta={d.refunds.runs > 0 ? copy.refundsMeta(usd(d.refunds.micro), refundShare, d.refunds.runs) : undefined} />
+          <Refunds d={d} />
         </>
       )}
-      {empty && evals}
-
-      <SectionHead title={copy.evals} meta={copy.evalsMeta} />
-      {d.ledgersUnreadable.length > 0 && (
-        <p role="alert" className="text-[13px] leading-[1.5] text-[color:var(--warning)]">{copy.ledgersUnreadable(d.ledgersUnreadable.join(", "))}</p>
+      {models}
+      {!empty && (
+        <>
+          <SectionHead title={copy.reserved} meta={copy.reservedMeta} />
+          <Reserved d={d} />
+        </>
       )}
-      <EvalLedgers d={d} month={month} />
     </>
   );
 }

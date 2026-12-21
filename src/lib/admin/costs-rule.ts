@@ -128,6 +128,8 @@ export type CostSummary = {
   /** Cumulative player spend at the end of each elapsed day. */
   playerCumulative: number[];
   playerByDay: number[];
+  /** Every origin's spend on each elapsed day (Today's Model spend spark). */
+  callsByDay: number[];
   /** Month-end projections at the month's own daily rate. Current month only. */
   callsPaceMicro: number | null;
   playerPaceMicro: number | null;
@@ -151,6 +153,7 @@ export function costSummary(rows: CostRows, month: MonthKey, now: Date): CostSum
   const elapsed = current ? now.getUTCDate() : n;
 
   const byDay = Array.from({ length: elapsed }, () => 0);
+  const allByDay = Array.from({ length: elapsed }, () => 0);
   const player = { runs: 0, micro: 0 };
   const system = { runs: 0, micro: 0 };
   for (const r of rows.days) {
@@ -158,6 +161,7 @@ export function costSummary(rows: CostRows, month: MonthKey, now: Date): CostSum
     into.runs += r.runs;
     into.micro += r.micro;
     if (r.origin === "player" && r.day >= 1 && r.day <= elapsed) byDay[r.day - 1] += r.micro;
+    if (r.day >= 1 && r.day <= elapsed) allByDay[r.day - 1] += r.micro;
   }
   const calls = { runs: player.runs + system.runs, micro: player.micro + system.micro };
   const cumulative: number[] = [];
@@ -205,6 +209,7 @@ export function costSummary(rows: CostRows, month: MonthKey, now: Date): CostSum
     accounts: rows.playerAccounts,
     playerCumulative: cumulative,
     playerByDay: byDay,
+    callsByDay: allByDay,
     callsPaceMicro: pace(calls.micro),
     playerPaceMicro,
     ownerMicro: rows.ownerMicro,

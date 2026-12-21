@@ -3,15 +3,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../../app/admin/actions", () => ({ setAccountCap: vi.fn(), setOrgCap: vi.fn(), setSystemCeiling: vi.fn() }));
+vi.mock("../../app/admin/actions", () => ({ setAccountCap: vi.fn(), setOrgCap: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 import { SettingAction } from "./setting-dialog";
 import { adminCopy } from "../../lib/copy/admin";
 
 describe("SettingDialog's capped column", () => {
   it("scrolls the fields between a pinned title and pinned buttons", () => {
-    render(<SettingAction kind="ceiling" label={adminCopy.costs.changeCeiling} />);
-    fireEvent.click(screen.getByRole("button", { name: adminCopy.costs.changeCeiling }));
+    render(<SettingAction kind="cap" label={adminCopy.costs.changeCap} />);
+    fireEvent.click(screen.getByRole("button", { name: adminCopy.costs.changeCap }));
     const dialog = screen.getByRole("dialog");
     const cls = dialog.className.split(/\s+/);
     expect(cls).toEqual(expect.arrayContaining(["flex", "flex-col", "overflow-hidden", "max-h-[88dvh]"]));

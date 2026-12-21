@@ -97,8 +97,8 @@ describe("AccountsList (A1 to A3)", () => {
     expect(rows[1]).not.toHaveTextContent("3 of 5 left");
     expect(rows[0]).toHaveTextContent(adminCopy.accounts.noGroup);
     // The phone's meta line names the group as the desktop column does, `No group` included.
-    expect(rows[0]).toHaveTextContent("No group · 7 of 10");
-    expect(rows[1]).toHaveTextContent("friends · 3 of 5");
+    expect(rows[0]).toHaveTextContent("No group · 7 of 10 credits");
+    expect(rows[1]).toHaveTextContent("friends · 3 of 5 credits");
     expect(within(rows[0]).getByTestId("account-spend-phone")).toHaveTextContent("$2.10");
   });
 
@@ -114,8 +114,8 @@ describe("AccountsList (A1 to A3)", () => {
     expect(within(mara).getByTestId("account-invites-cell").className).not.toContain("--fg-faint");
     expect(within(mara).getByTestId("account-invited-by")).toHaveTextContent(/^Invited by Hugh H.$/);
     expect(within(theo).getByTestId("account-invited-by")).toHaveTextContent(/^Invited by deleted account$/);
-    expect(hugh).toHaveTextContent("No group · 7 of 10 · 0 invites · founder");
-    expect(mara).toHaveTextContent("friends · 3 of 5 · 2 · 1 waiting · by Hugh H.");
+    expect(hugh).toHaveTextContent("No group · 7 of 10 credits · 0 invites · founder");
+    expect(mara).toHaveTextContent("friends · 3 of 5 credits · 2 invites (1 waiting) · by Hugh H.");
     expect(theo).toHaveTextContent("No group · 5 of 5 · 3 invites · by deleted account");
     expect(screen.getAllByText(adminCopy.invites.colInvitedBy, { selector: "[aria-hidden] span" })).toHaveLength(1);
   });

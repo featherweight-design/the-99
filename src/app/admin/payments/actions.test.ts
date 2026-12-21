@@ -33,7 +33,7 @@ describe("grantCredits", () => {
     grantGift.mockResolvedValueOnce({ ok: true, id: "lot-1", repeated: false }).mockResolvedValueOnce({ ok: false, error: "unknown" });
     expect(await grantCredits(input)).toEqual({ ok: true, id: "lot-1", repeated: false });
     expect(grantGift).toHaveBeenCalledWith("u_admin", input);
-    expect(revalidatePath).toHaveBeenCalledWith("/admin/payments");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/money");
     revalidatePath.mockReset();
     expect(await grantCredits(input)).toEqual({ ok: false, error: "unknown" });
     expect(revalidatePath).not.toHaveBeenCalled();
@@ -52,7 +52,7 @@ describe("clearBlock", () => {
     clearPurchaseBlock.mockResolvedValueOnce({ ok: true, cleared: true }).mockResolvedValueOnce({ ok: true, cleared: false });
     expect(await clearBlock("u_mara")).toEqual({ ok: true, cleared: true });
     expect(clearPurchaseBlock).toHaveBeenCalledWith("u_admin", "u_mara");
-    expect(revalidatePath).toHaveBeenCalledWith("/admin/payments");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/money");
     revalidatePath.mockReset();
     expect(await clearBlock("u_mara")).toEqual({ ok: true, cleared: false });
     expect(revalidatePath).not.toHaveBeenCalled();

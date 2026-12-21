@@ -12,7 +12,7 @@ import { parseDollars, type SettingKey } from "../../lib/admin/costs-rule";
 // the app's 404 (STATES D4); `actions.test.ts` reads this file and fails on an export that does
 // not. Each write is ONE transaction: the setting, then its `setting_set` row in `admin_events`.
 
-export type SettingResult = { ok: true } | { ok: false; error: "amount" | "month" | "note" | "failed" };
+export type SettingResult = { ok: true } | { ok: false; error: "amount" | "note" | "failed" };
 
 const NOTE_MAX = 500;
 
@@ -24,15 +24,6 @@ function noteOf(value: unknown): string | null | false {
 }
 
 const todayUtc = (now: Date) => now.toISOString().slice(0, 10);
-
-/**
- * A month written `YYYY-MM`, this UTC month or a later one, as the first day it applies from
- * (`YYYY-MM-01`): the day a setting that starts later is stored under.
- */
-function startOf(value: unknown, now: Date): string | null {
-  if (typeof value !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return null;
-  return value < todayUtc(now).slice(0, 7) ? null : `${value}-01`;
-}
 
 const dollars = (micro: number) => (micro / 1_000_000).toFixed(2);
 
@@ -75,6 +66,8 @@ async function writeSetting(actorId: string, key: SettingKey, micro: number, asO
     console.error("admin setting write failed", key, err);
     return { ok: false, error: "failed" };
   }
+  // Money draws the caps; Today reads them for its spend tile and the "near a cap" line.
+  revalidatePath("/admin/money");
   revalidatePath("/admin");
   return { ok: true };
 }
@@ -98,19 +91,4 @@ export async function setAccountCap(input: { amount: unknown; note?: unknown }):
 export async function setOrgCap(input: { amount: unknown; note?: unknown }): Promise<SettingResult> {
   const { userId } = await requireAdmin();
   return writeCap(userId, "org_cap_usd", input);
-}
-
-/**
- * The monthly ceiling on system spend (labels, prose, free rewrites; never the repo's evals), from the month it
- * starts: this UTC month or a later one, stored as that month's first day.
- */
-export async function setSystemCeiling(input: { amount: unknown; start: unknown; note?: unknown }): Promise<SettingResult> {
-  const { userId } = await requireAdmin();
-  const micro = typeof input?.amount === "string" ? parseDollars(input.amount) : null;
-  if (micro === null) return { ok: false, error: "amount" };
-  const asOf = startOf(input.start, new Date());
-  if (!asOf) return { ok: false, error: "month" };
-  const note = noteOf(input.note);
-  if (note === false) return { ok: false, error: "note" };
-  return writeSetting(userId, "system_ceiling_usd", micro, asOf, note);
 }

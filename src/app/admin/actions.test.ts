@@ -163,14 +163,15 @@ describe("the settings writes", () => {
   });
 
   it("refuses an amount that is not dollars, writing nothing", async () => {
-    await expect(actions.setSystemCeiling({ amount: "-3", start: thisMonth() })).resolves.toEqual({ ok: false, error: "amount" });
+    await expect(actions.setOrgCap({ amount: "-3" })).resolves.toEqual({ ok: false, error: "amount" });
     await expect(actions.setAccountCap({ amount: 100 })).resolves.toEqual({ ok: false, error: "amount" });
     expect(transaction).not.toHaveBeenCalled();
   });
 
   it("has no elsewhere writer: the figure is Anthropic's own since the cost report (the plan's decision 3)", () => {
     expect(actions).not.toHaveProperty("setElsewhere");
-    expect(Object.keys(actions).sort()).toEqual(["setAccountCap", "setOrgCap", "setSystemCeiling"]);
+    // The System ceiling's writer went with its row and dialog (admin redesign C1).
+    expect(Object.keys(actions).sort()).toEqual(["setAccountCap", "setOrgCap"]);
   });
 
   it("writes the setting, then its setting_set event, in one transaction", async () => {
@@ -223,23 +224,6 @@ describe("the settings writes", () => {
     expect(writes[1].values).toMatchObject({ oldValue: "150.00 as of 2026-01-02", newValue: `150.00 as of ${new Date().toISOString().slice(0, 10)}` });
   });
 
-  it("refuses a ceiling start that is not this month or a later one, writing nothing", async () => {
-    for (const start of ["2026-13", "2026-1", "2020-01", "", undefined, `${thisMonth()}-01`, monthFrom(-1)]) {
-      await expect(actions.setSystemCeiling({ amount: "15", start })).resolves.toEqual({ ok: false, error: "month" });
-    }
-    expect(gate).toHaveBeenCalledTimes(7);
-    expect(transaction).not.toHaveBeenCalled();
-  });
-
-  it("stores a ceiling under the first day of the month it starts", async () => {
-    await expect(actions.setSystemCeiling({ amount: "15", start: monthFrom(1), note: "from next month" })).resolves.toEqual({ ok: true });
-    expect(writes[0].values).toMatchObject({ key: "system_ceiling_usd", month: monthFrom(1), valueMicroUsd: 15_000_000, asOf: `${monthFrom(1)}-01`, note: "from next month" });
-    expect(writes[1].values).toMatchObject({ settingKey: "system_ceiling_usd", settingMonth: monthFrom(1), newValue: `15.00 as of ${monthFrom(1)}-01` });
-    writes.length = 0;
-    await expect(actions.setSystemCeiling({ amount: "15", start: thisMonth() })).resolves.toEqual({ ok: true });
-    expect(writes[0].values).toMatchObject({ asOf: `${thisMonth()}-01` });
-  });
-
   it("takes a lock on the (key, month) pair before reading the prior value, so two first saves serialise", async () => {
     await actions.setAccountCap({ amount: "100" });
     expect(executed).toHaveLength(1);
@@ -250,7 +234,6 @@ describe("the settings writes", () => {
   it("refuses a note past 500 characters rather than cutting it short, writing nothing", async () => {
     const long = "x".repeat(501);
     await expect(actions.setAccountCap({ amount: "100", note: long })).resolves.toEqual({ ok: false, error: "note" });
-    await expect(actions.setSystemCeiling({ amount: "15", start: thisMonth(), note: long })).resolves.toEqual({ ok: false, error: "note" });
     await expect(actions.setOrgCap({ amount: "250", note: long })).resolves.toEqual({ ok: false, error: "note" });
     expect(writes).toHaveLength(0);
     await expect(actions.setAccountCap({ amount: "100", note: ` ${"x".repeat(500)} ` })).resolves.toEqual({ ok: true });
@@ -260,7 +243,7 @@ describe("the settings writes", () => {
   it("says nothing changed when the transaction fails", async () => {
     transaction.mockRejectedValueOnce(new Error("boom"));
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(actions.setSystemCeiling({ amount: "15", start: thisMonth() })).resolves.toEqual({ ok: false, error: "failed" });
+    await expect(actions.setOrgCap({ amount: "15" })).resolves.toEqual({ ok: false, error: "failed" });
     spy.mockRestore();
   });
 });

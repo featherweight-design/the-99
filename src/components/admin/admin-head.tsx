@@ -10,6 +10,7 @@ import { loreAdminCopy } from "../../lib/copy/admin-lore";
 import { isSwitchName, switchKind, switchParent, type SwitchName } from "../../lib/flags/registry";
 import { SwitchTags } from "./flags-list";
 import { RIDES_HEADER } from "../ui/under-header";
+import { PlaceStrip } from "../place/place-strip";
 
 /**
  * The page head every admin page shares (design table, Page head): eyebrow and environment chip,
@@ -17,18 +18,19 @@ import { RIDES_HEADER } from "../ui/under-header";
  * Invites, Payments, Feedback, Lore; a tab is listed once its page ships, so no tab leads to a 404.
  */
 export const ADMIN_TABS = [
-  { key: "costs", href: "/admin", title: adminCopy.tabs.costs, sub: adminCopy.costs.sub },
-  { key: "flags", href: "/admin/flags", title: adminCopy.tabs.flags, sub: adminCopy.flags.sub },
-  { key: "groups", href: "/admin/groups", title: adminCopy.tabs.groups, sub: adminCopy.groups.sub },
-  // No sub here: the Accounts sub counts the accounts Clerk lists, which the head (in the layout, on every
-  // admin page) does not read. The list page draws it under the tab strip instead.
-  { key: "accounts", href: "/admin/accounts", title: adminCopy.tabs.accounts, sub: null },
-  { key: "models", href: "/admin/models", title: adminCopy.tabs.models, sub: adminCopy.models.sub },
-  { key: "invites", href: "/admin/invites", title: adminCopy.tabs.invites, sub: adminCopy.invites.tree.sub },
-  { key: "payments", href: "/admin/payments", title: adminCopy.tabs.payments, sub: adminCopy.payments.sub },
-  { key: "feedback", href: "/admin/feedback", title: adminCopy.tabs.feedback, sub: feedbackAdminCopy.sub },
-  { key: "lore", href: "/admin/lore", title: loreAdminCopy.tab, sub: loreAdminCopy.sub },
+  // Admin redesign R1 (A5): six tabs by job, Today first. Money holds Costs, Payments and Models; People holds
+  // Accounts, Groups and Invites, each under its own switch. `also` are the paths a tab holds besides its own.
+  { key: "today", href: "/admin", title: adminCopy.places.today.title, sub: adminCopy.places.today.sub, also: [] },
+  { key: "money", href: "/admin/money", title: adminCopy.places.money.title, sub: adminCopy.places.money.sub, also: ["/admin/payments", "/admin/models"] },
+  { key: "feedback", href: "/admin/feedback", title: adminCopy.tabs.feedback, sub: feedbackAdminCopy.sub, also: [] },
+  { key: "flags", href: "/admin/flags", title: adminCopy.places.flags.title, sub: adminCopy.flags.sub, also: [] },
+  // No sub on Accounts: its sub counts the accounts Clerk lists, which the head does not read; the page draws it.
+  { key: "people", href: "/admin/accounts", title: adminCopy.places.people.title, sub: null, also: ["/admin/groups", "/admin/invites"] },
+  { key: "lore", href: "/admin/lore", title: loreAdminCopy.tab, sub: loreAdminCopy.sub, also: [] },
 ] as const;
+
+/** People's own pages keep the sub each had as a tab. */
+const PEOPLE_SUBS: Readonly<Record<string, string>> = { "/admin/groups": adminCopy.groups.sub, "/admin/invites": adminCopy.invites.tree.sub };
 
 /** A Lore piece's title and place, for the head's detail mode on its editor (Admin › Lore addendum M4). */
 export type LoreHeadName = { id: string; title: string; meta: string | null };
@@ -45,11 +47,15 @@ function loreOf(pathname: string, pieces: readonly LoreHeadName[]): { title: str
 /** A group's name and description, for the head's detail mode on its page. */
 export type GroupHeadName = { id: string; name: string; description: string | null };
 
+const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
 function tabFor(pathname: string) {
   // The longest href that prefixes the path, so a later `/admin/flags` beats `/admin`.
-  return [...ADMIN_TABS]
-    .sort((a, b) => b.href.length - a.href.length)
-    .find((t) => pathname === t.href || pathname.startsWith(`${t.href}/`)) ?? ADMIN_TABS[0];
+  return (
+    [...ADMIN_TABS]
+      .sort((a, b) => b.href.length - a.href.length)
+      .find((t) => under(pathname, t.href) || t.also.some((h) => under(pathname, h))) ?? ADMIN_TABS[0]
+  );
 }
 
 /** The switch a `/admin/flags/<VARIABLE>` path names, for the head's detail mode (design table, Page head). */
@@ -162,7 +168,18 @@ function useCurrentTabInView(tabsRef: RefObject<HTMLElement | null>, key: string
   }, [tabsRef, key]);
 }
 
-export function AdminHead({ env, groups = [], pieces = [] }: { env: AdminEnv; groups?: readonly GroupHeadName[]; pieces?: readonly LoreHeadName[] }) {
+export function AdminHead({
+  env,
+  groups = [],
+  pieces = [],
+  counts = { feedback: 0, needs: false },
+}: {
+  env: AdminEnv;
+  groups?: readonly GroupHeadName[];
+  pieces?: readonly LoreHeadName[];
+  /** Feedback's unread count and whether Today has something that needs the owner (`adminHeadCounts`). */
+  counts?: { feedback: number; needs: boolean };
+}) {
   const pathname = usePathname() ?? "/admin";
   const current = tabFor(pathname);
   // A switch's page keeps the tab strip, with Switches selected, and titles itself with the switch.
@@ -181,9 +198,9 @@ export function AdminHead({ env, groups = [], pieces = [] }: { env: AdminEnv; gr
       : account
         ? { href: "/admin/accounts", text: adminCopy.accounts.back }
         : null;
-  const sub = detail ? flagCopy[detail].description : group ? group.sub : account ? null : current.sub;
+  const sub = detail ? flagCopy[detail].description : group ? group.sub : account ? null : (PEOPLE_SUBS[pathname] ?? current.sub);
   const ref = useRef<HTMLElement>(null);
-  const tabsRef = useRef<HTMLElement>(null);
+  const tabsRef = useRef<HTMLElement>(null) as RefObject<HTMLElement>;
   usePinnedHead(ref, tabsRef);
   useCurrentTabInView(tabsRef, current.key);
   return (
@@ -223,30 +240,24 @@ export function AdminHead({ env, groups = [], pieces = [] }: { env: AdminEnv; gr
           {sub}
         </p>
       )}
-      <nav
-        ref={tabsRef}
-        aria-label={adminCopy.tabsLabel}
-        className="mt-[4px] flex gap-[15px] overflow-x-auto overflow-y-hidden [scrollbar-width:none] md:gap-[24px] [&::-webkit-scrollbar]:hidden"
-      >
-        {ADMIN_TABS.map((tab) => {
-          const selected = tab.key === current.key;
-          return (
-            <Link
-              key={tab.key}
-              href={tab.href}
-              aria-current={selected ? "page" : undefined}
-              className={`mb-[-1px] inline-flex h-[42px] flex-none items-center border-0 border-solid [border-bottom-width:2px] text-[13.5px] md:h-[40px] md:text-[14px] ${
-                selected
-                  ? "border-[color:var(--fg)] font-medium text-[color:var(--fg)]"
-                  : "border-[color:transparent] text-[color:var(--fg-muted)]"
-              }`}
-            >
-              {tab.title}
-              <PendingReporter href={tab.href} />
-            </Link>
-          );
-        })}
-      </nav>
+      {/* Admin R2: the app's own place strip (Collection's, Commanders'), equal-width on a phone, accent underline, the
+          Feedback count and a waits diamond on Today while something needs you. Wrapped so the head can still measure it. */}
+      <div ref={tabsRef as RefObject<HTMLDivElement>} data-admin-tabs className="mx-[-16px] md:mx-[-28px]">
+        <PlaceStrip
+          tabs={ADMIN_TABS.map((t) => ({
+            place: t.key,
+            href: t.href,
+            label: t.title,
+            ...(t.key === "feedback" && counts.feedback > 0 ? { count: counts.feedback } : {}),
+            ...(t.key === "today" && counts.needs ? { waits: adminCopy.needsDiamond } : {}),
+          }))}
+          current={current.key}
+          ariaLabel={adminCopy.tabsLabel}
+          testIdPrefix="admin-tab"
+          frame="px-[8px] md:px-[18px] border-b-0"
+          fill
+        />
+      </div>
     </header>
   );
 }

@@ -1,3 +1,4 @@
+import { moneyHref } from "../../lib/admin/places";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { WORKSPACE_NAME } from "../../lib/admin/anthropic-cost-rule";
@@ -6,9 +7,7 @@ import type { AdminEnv } from "../../lib/admin/environment";
 import {
   capMicro,
   daysIn,
-  monthParam,
   shiftMonth,
-  startsAfter,
   usd,
   type CostSummary,
   type MonthKey,
@@ -38,10 +37,8 @@ const fmt = (m: MonthKey, opts: Intl.DateTimeFormatOptions) =>
 const monthLong = (m: MonthKey) => fmt(m, { month: "long", year: "numeric" });
 const monthName = (m: MonthKey) => fmt(m, { month: "long" });
 const monthShort = (m: MonthKey) => fmt(m, { month: "short" });
-const hrefFor = (m: MonthKey, current: MonthKey) => (m.year === current.year && m.month === current.month ? "/admin" : `/admin?month=${monthParam(m)}`);
-const pct = (part: number, whole: number) => Math.round((part / whole) * 100);
-/** A floor of a share, for a figure that is itself a floor: never rounded up past what is known. */
-const pctFloor = (part: number, whole: number) => Math.floor((part / whole) * 100);
+// Money keeps its view as the month steps (admin redesign A5).
+const hrefFor = (m: MonthKey, current: MonthKey, part: "spend" | "breakdown" = "spend") => moneyHref(part, m, current);
 /** When the workspace was read: `14:05 UTC` today, `Oct 17, 14:05 UTC` on another day. */
 function readAt(asOf: string, now: Date): string {
   const at = new Date(asOf);
@@ -125,7 +122,7 @@ function CapRow({ label, source = "code", figure, children, sub, actions }: { la
 }
 
 /** The keys on The 99: the detail tables' row card, one row a key, the same at every width. */
-function KeyListCard({ read }: { read: WorkspaceBlock["read"] }) {
+export function KeyListCard({ read }: { read: WorkspaceBlock["read"] }) {
   const k = copy.keys;
   const empty = (text: string) => <p className="m-0 px-[14px] py-[12px] text-[13px] text-[color:var(--fg-muted)] md:px-[16px]">{text}</p>;
   return (
@@ -145,70 +142,106 @@ function KeyListCard({ read }: { read: WorkspaceBlock["read"] }) {
   );
 }
 
+/** A round scale top: 1, 2 or 5 times a power of ten, at or above `v`. */
+function niceTop(v: number) {
+  if (v <= 0) return 1;
+  const p = 10 ** Math.floor(Math.log10(v));
+  return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((m) => m * p >= v) ?? 10) * p;
+}
+
+/**
+ * R4: the month's player spend. The figures sit ABOVE the plot, never inside it, so nothing overlaps the line at
+ * month end; the plot holds marks only. Cumulative area to today, a dashed pace line to the last day, today's dot;
+ * day bars below on the same x, each with its own hover line. The x labels at the two ends align inward.
+ */
 function Trend({ s, month }: { s: CostSummary; month: MonthKey }) {
   const n = s.daysInMonth;
-  const max = s.trendScaleMicro;
-  const x = (i: number) => ((i + 1) / n) * 1000;
-  const y = (v: number) => 200 - (v / max) * 200;
   const cum = s.playerCumulative;
   const last = cum.length - 1;
   const total = s.player.micro;
-  const pts = ["0,200", ...cum.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`)].join(" ");
+  // The pace line only while days are left: on the last day the month total is the figure.
+  const pace = s.current && cum.length < n ? s.playerPaceMicro : null;
+  const dollars = (m: number) => `$${Math.round(m / 1_000_000)}`;
+  const top = niceTop(Math.max(pace ?? 0, total, 1));
+  // Day d (1-based) sits at the middle of its column, so the line and the bars line up.
+  const cx = (i: number) => ((i + 0.5) / n) * 100;
+  const cy = (v: number) => 100 - (v / top) * 100;
+  const pts = cum.map((v, i) => `${cx(i).toFixed(2)},${cy(v).toFixed(2)}`);
+  const area = last >= 0 ? `${cx(0).toFixed(2)},100 ${pts.join(" ")} ${cx(last).toFixed(2)},100` : "";
   const tallest = Math.max(0, ...s.playerByDay);
   const empty = s.calls.runs === 0;
-  const endFigure = s.current ? s.playerPaceMicro ?? total : total;
+  const short = monthShort(month);
+  const ticks = [1, 8, 15, 22, n].filter((d, i, a) => a.indexOf(d) === i && (d === n || n - d >= 4));
+  const tickAt = (d: number) => (d === 1 ? { left: "0%", transform: "none" } : d === n ? { right: "0%", transform: "none" } : { left: `${cx(d - 1)}%`, transform: "translateX(-50%)" });
   return (
-    <div className="flex flex-col gap-[8px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[14px] pb-[12px] pt-[14px]">
-      <p className="sr-only">{copy.trend.label(monthLong(month), usd(total), s.current && s.playerPaceMicro !== null ? usd(s.playerPaceMicro) : null)}</p>
-      <div aria-hidden className="flex flex-wrap justify-between gap-[10px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">
-        <span>{copy.trend.scale(usd(max))}</span>
-        <span className="inline-flex flex-wrap gap-[14px]">
-          <span className="inline-flex items-center gap-[6px]"><span className="h-[2px] w-[14px] bg-[color:var(--accent)]" />{copy.trend.soFar}</span>
-          {s.current && <span className="inline-flex items-center gap-[6px]"><span className="w-[14px] border-0 border-t-2 border-dashed border-[color:var(--fg-muted)]" />{copy.trend.onPace}</span>}
+    <div className="flex flex-col gap-[14px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[14px] pb-[12px] pt-[14px] md:px-[18px] md:pt-[16px]">
+      <p className="sr-only">{copy.trend.label(monthLong(month), usd(total), pace !== null ? usd(pace) : null)}</p>
+      <div aria-hidden className="grid grid-cols-2 gap-[12px] md:flex md:items-end md:gap-[36px]">
+        <span className="flex flex-col gap-[2px]">
+          <span className="inline-flex items-center gap-[6px] text-[12px] text-[color:var(--fg-muted)]"><span className="h-[2px] w-[14px] rounded-full bg-[color:var(--accent)]" />{s.current && cum.length < n ? copy.trend.soFarHead : copy.trend.totalHead}</span>
+          <span className="font-mono text-[20px] font-medium text-[color:var(--fg)]">{usd(total)}</span>
         </span>
-      </div>
-      <div aria-hidden className="relative mt-[6px] h-[130px] md:h-[160px]">
-        <svg viewBox="0 0 1000 200" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
-          <line x1="0" y1="200" x2="1000" y2="200" stroke="var(--border-strong)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-          {!empty && last >= 0 && (
-            <>
-              <polygon points={`${pts} ${x(last).toFixed(1)},200`} fill="var(--accent)" fillOpacity="0.12" />
-              {s.current && s.playerPaceMicro !== null && (
-                <polyline points={`${x(last).toFixed(1)},${y(total).toFixed(1)} 1000,${y(s.playerPaceMicro).toFixed(1)}`} fill="none" stroke="var(--fg-muted)" strokeWidth="2" strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />
-              )}
-              <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-            </>
-          )}
-        </svg>
-        {s.current && !empty && (
-          <span className="absolute inset-y-0 w-px bg-[color:var(--border-dashed)]" style={{ left: `${x(last) / 10}%` }} />
-        )}
-        {!empty && (
-          <span className="absolute right-0 top-0 whitespace-nowrap bg-[color:var(--surface)] px-[2px] font-mono text-[11px] text-[color:var(--fg-body)]">
-            {s.current ? `${copy.trend.today(usd(total))} · ` : ""}
-            {copy.trend.byEnd(usd(endFigure), n, monthShort(month))}
+        {pace !== null && (
+          <span className="flex flex-col gap-[2px]">
+            <span className="inline-flex items-center gap-[6px] text-[12px] text-[color:var(--fg-muted)]"><span className="w-[14px] border-0 border-t-2 border-dashed border-[color:var(--fg-muted)]" />{copy.trend.paceHead(n, short)}</span>
+            <span className="font-mono text-[20px] font-medium text-[color:var(--fg-body)]">{usd(pace)}</span>
           </span>
         )}
       </div>
       {empty ? (
         <p className="m-0 text-[13px] text-[color:var(--fg-muted)]">{copy.empty(monthLong(month))}</p>
       ) : (
-        <span className="mt-[6px] font-mono text-[10px] text-[color:var(--fg-faint)]">{copy.trend.byDay(usd(tallest))}</span>
+        <div aria-hidden className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-[8px]">
+          <div className="relative h-[120px] w-[38px] font-mono text-[10px] text-[color:var(--fg-faint)] md:h-[150px]">
+            <span className="absolute right-0 top-0 -translate-y-1/2">{dollars(top)}</span>
+            <span className="absolute right-0 top-1/2 -translate-y-1/2">{dollars(top / 2)}</span>
+            <span className="absolute bottom-0 right-0 translate-y-1/2">$0</span>
+          </div>
+          <div className="relative h-[120px] md:h-[150px]">
+            <span className="absolute inset-x-0 top-0 h-px bg-[color:var(--border)]" />
+            <span className="absolute inset-x-0 top-1/2 h-px bg-[color:var(--border)]" />
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
+              <line x1="0" y1="100" x2="100" y2="100" stroke="var(--border-strong)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              {last >= 0 && <polygon points={area} fill="var(--accent)" fillOpacity="0.14" />}
+              {pace !== null && last >= 0 && last < n - 1 && (
+                <polyline points={`${cx(last).toFixed(2)},${cy(total).toFixed(2)} ${cx(n - 1).toFixed(2)},${cy(pace).toFixed(2)}`} fill="none" stroke="var(--fg-muted)" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+              )}
+              {last >= 0 && <polyline points={pts.join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
+            </svg>
+            {last >= 0 && (
+              <span className="absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--accent)] shadow-[0_0_0_2px_var(--surface)]" style={{ left: `${cx(last)}%`, top: `${cy(total)}%` }} />
+            )}
+            {pace !== null && last < n - 3 && (
+              <span className="absolute size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-solid border-[color:var(--fg-muted)] bg-[color:var(--surface)]" style={{ left: `${cx(n - 1)}%`, top: `${cy(pace)}%` }} />
+            )}
+          </div>
+          <span className="pt-[10px] text-right font-mono text-[10px] leading-[1.2] text-[color:var(--fg-faint)]">{copy.trend.dayHead}</span>
+          <div className="flex h-[44px] items-end gap-[2px] pt-[10px] [border-bottom:1px_solid_var(--border-strong)]">
+            {Array.from({ length: n }, (_, i) => {
+              const v = s.playerByDay[i];
+              const future = v === undefined;
+              const h = future || !v || tallest === 0 ? "2px" : `${Math.max(6, (v / tallest) * 100)}%`;
+              return (
+                <span key={i} className="group relative flex h-full min-w-0 flex-1 items-end">
+                  <span className="w-full rounded-t-[2px]" style={{ height: h, background: future ? "var(--surface-sunken)" : v ? "var(--accent)" : "var(--border-strong)" }} />
+                  {!future && (
+                    <span className={`pointer-events-none absolute bottom-full z-[2] mb-[6px] hidden whitespace-nowrap rounded-[6px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-[7px] py-[4px] font-mono text-[10.5px] text-[color:var(--fg)] group-hover:block ${i > n / 2 ? "right-0" : "left-0"}`}>
+                      {copy.trend.dayTip(short, i + 1, usd(v ?? 0))}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+          <span />
+          <div className="relative h-[16px] font-mono text-[10px] text-[color:var(--fg-faint)]">
+            {ticks.map((d) => (
+              <span key={d} className="absolute top-[3px] whitespace-nowrap" style={tickAt(d)}>{d === 1 || d === n ? `${short} ${d}` : d}</span>
+            ))}
+          </div>
+        </div>
       )}
-      <div aria-hidden className="flex h-[46px] items-end gap-[2px] border-0 [border-bottom:1px_solid_var(--border-strong)]">
-        {Array.from({ length: n }, (_, i) => {
-          const v = s.playerByDay[i];
-          const future = v === undefined;
-          const height = future || v === 0 || tallest === 0 ? "2px" : `${(v / tallest) * 100}%`;
-          const bg = future ? "var(--surface-sunken)" : v === 0 ? "var(--border-strong)" : "var(--accent)";
-          return <span key={i} className="min-w-0 flex-1 rounded-t-[2px]" style={{ height, background: bg, opacity: future ? 0.8 : 1 }} />;
-        })}
-      </div>
-      <div aria-hidden className="relative h-[14px]">
-        {[1, 8, 15, 22, n].map((d) => (
-          <span key={d} className="absolute -translate-x-1/2 font-mono text-[10px] text-[color:var(--fg-faint)]" style={{ left: `${((d - 0.5) / n) * 100}%` }}>{d}</span>
-        ))}
-      </div>
+      <p className="m-0 border-0 border-t border-solid border-[color:var(--border)] pt-[10px] text-[12px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.trendNote}</p>
     </div>
   );
 }
@@ -222,7 +255,12 @@ export function CostsView({
   env,
   viewerId,
   now = new Date(),
+  part = "spend",
+  models,
 }: {
+  /** R3: Money's switch. Spend is the month's tiles, caps and trend; Breakdown is the detail, keys and models. */
+  part?: "spend" | "breakdown";
+  models?: ReactNode;
   s: CostSummary;
   month: MonthKey;
   current: MonthKey;
@@ -234,17 +272,8 @@ export function CostsView({
   now?: Date;
 }) {
   const prev = shiftMonth(month, -1);
-  const prevHref = hrefFor(prev, current);
-  const nextHref = hrefFor(shiftMonth(month, 1), current);
-  const storedCeiling = s.settings.system_ceiling_usd;
-  // A ceiling set to start in a later month does not apply to this one.
-  const ceilingStart = startsAfter(storedCeiling, month);
-  const ceiling = ceilingStart ? undefined : storedCeiling;
-  const ceilingSub = ceilingStart
-    ? copy.capSub.startsIn(ceilingStart.year === month.year ? monthName(ceilingStart) : monthLong(ceilingStart))
-    : ceiling
-      ? copy.capSub.ceiling
-      : copy.capSub.noCeiling;
+  const prevHref = hrefFor(prev, current, part);
+  const nextHref = hrefFor(shiftMonth(month, 1), current, part);
   const share = s.ownerShareMicro;
   const cap = s.settings.account_cap_usd;
   const orgCap = s.settings.org_cap_usd;
@@ -269,7 +298,7 @@ export function CostsView({
   const tiles = [
     { label: copy.tiles.calls, fig: usd(s.calls.micro), sub: <CopyLines lines={[copy.tileSub.runs(s.calls.runs), s.callsPaceMicro !== null && s.calls.runs > 0 ? copy.tileSub.pace(usd(s.callsPaceMicro)) : null]} sep=" · " /> },
     { label: copy.tiles.player, fig: usd(s.player.micro), sub: <CopyLines lines={[copy.tileSub.runs(s.player.runs), s.playerPaceMicro !== null && s.player.runs > 0 ? copy.tileSub.pace(usd(s.playerPaceMicro)) : null]} sep=" · " /> },
-    { label: copy.tiles.system, fig: sysUsd(sys.total), sub: <CopyLines lines={[ceiling && ceiling.micro > 0 ? (sys.incomplete ? copy.tileSub.ofCeilingAtLeast(pctFloor(sys.total, ceiling.micro), capMicro(ceiling.micro)) : copy.tileSub.ofCeiling(pct(sys.total, ceiling.micro), capMicro(ceiling.micro))) : copy.tileSub.system, sys.incomplete ? copy.systemPartial : null]} sep=" · " /> },
+    { label: copy.tiles.system, fig: sysUsd(sys.total), sub: copy.tileSub.system },
     { label: copy.tiles.perAccount, fig: usd(s.perAccountMicro ?? 0), sub: copy.tileSub.accounts(s.accounts) },
   ];
 
@@ -299,6 +328,7 @@ export function CostsView({
       </div>
 
       <div className="flex flex-col gap-[12px] px-[16px] pb-[28px] pt-[16px] md:px-[28px] md:pb-[40px] md:pt-[22px]">
+        {part === "breakdown" ? (detail && <CostsDetail s={s} d={detail} names={names} viewerId={viewerId} month={month} env={env ?? null} keys={<><SectionHead title={copy.keys.title} meta={copy.keys.meta} /><KeyListCard read={wsRead} /></>} models={models} />) : (<>
         <div className="grid grid-cols-2 gap-[8px] md:grid-cols-4 md:gap-[12px]">
           {tiles.map((t) => (
             <div key={t.label} className="flex min-w-0 flex-col gap-[4px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[12px] py-[11px] md:px-[14px] md:py-[13px]">
@@ -317,24 +347,6 @@ export function CostsView({
             sub={s.ownerMicro === null ? copy.capSub.noOwner : copy.capSub.owner}
           >
             <CapBar scale={share} segs={[{ micro: s.ownerMicro ?? 0, ink: INK.player }]} ticks={[{ micro: share, label: capMicro(share), ink: "var(--fg-muted)" }]} />
-          </CapRow>
-          <CapRow
-            label={copy.capRows.ceiling}
-            source="here"
-            figure={ceiling ? copy.of(sysUsd(sys.total), capMicro(ceiling.micro)) : copy.notSet(sysUsd(sys.total))}
-            sub={
-              <>
-                <span>{ceilingSub}</span>
-                {note(storedCeiling?.note)}
-              </>
-            }
-            actions={s.current && <SettingAction kind="ceiling" label={copy.changeCeiling} />}
-          >
-            <CapBar
-              scale={Math.max(ceiling?.micro ?? 0, sys.total, 1)}
-              segs={ceiling ? systemSegs : []}
-              ticks={ceiling ? [{ micro: ceiling.micro, label: capMicro(ceiling.micro), ink: "var(--danger)" }] : []}
-            />
           </CapRow>
           <CapRow
             label={copy.capRows.workspace}
@@ -393,13 +405,10 @@ export function CostsView({
         </div>
         <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.capsReference}</p>
 
-        <SectionHead title={copy.keys.title} meta={copy.keys.meta} />
-        <KeyListCard read={wsRead} />
 
         <SectionHead title={copy.trendPlayer} />
         <Trend s={s} month={month} />
-        <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-faint)]">{copy.trendNote}</p>
-        {detail && <CostsDetail s={s} d={detail} names={names} viewerId={viewerId} month={month} env={env ?? null} />}
+        </>)}
       </div>
     </>
   );
