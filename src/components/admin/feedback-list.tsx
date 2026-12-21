@@ -1,7 +1,7 @@
 "use client";
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 import { CheckInForm } from "../feedback/check-in-form";
@@ -20,7 +20,7 @@ import { feedbackAdminCopy as copy } from "../../lib/copy/admin";
 import { usePublishedHeight } from "./admin-head";
 import { waiting } from "../ui/pending-mark";
 import { RIDES_HEADER } from "../ui/under-header";
-import { useCopyText } from "../ui/use-copy-text";
+import { COPIED_MS, useCopyText } from "../ui/use-copy-text";
 import { FeedbackDoneToast, type TriageToast } from "./feedback-done-toast";
 
 // The Feedback tab (flyer trial, board 11; `Admin-Feedback.dc.html` F1 desktop, F2 phone). One component at both widths.
@@ -128,7 +128,14 @@ function Row({
   const chips = problem ? contextChips(row) : [];
   const errorChip = row.digest ? copy.errorDigest(row.digest) : null;
   const [copyFailed, setCopyFailed] = useState(false);
-  const { copied, copy: copyText } = useCopyText((ok) => setCopyFailed(!ok));
+  // A refused copy reads *Couldn't copy* for as long as *Copied* would have stood, then the label comes back.
+  const failTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (failTimer.current) clearTimeout(failTimer.current); }, []);
+  const { copied, copy: copyText } = useCopyText((ok) => {
+    if (failTimer.current) clearTimeout(failTimer.current);
+    setCopyFailed(!ok);
+    if (!ok) failTimer.current = setTimeout(() => setCopyFailed(false), COPIED_MS);
+  });
   return (
     <li
       data-feedback={row.id}
@@ -262,13 +269,18 @@ export function FeedbackList({
   const sent = useRef(new Set<string>());
   const pinRef = useRef<HTMLDivElement>(null);
   usePublishedHeight(pinRef, PIN_HEIGHT_VAR);
-  // Rows this page moved out of its list (done from an open pill, reopened from Done), so they leave at the press.
-  const [moved, setMoved] = useState<ReadonlySet<string>>(new Set());
-  const [toast, setToast] = useState<TriageToast | null>(null);
+  // Rows this page moved out of its list (done from an open pill, reopened from Done), so they leave at the press. Each
+  // keeps the read it was moved against: a landed write refreshes the layout, and the fresh read's counts already leave
+  // the row out, so only a move made against the read still drawn adjusts the pills and the summary.
+  const [moved, setMoved] = useState<ReadonlyMap<string, FeedbackRead>>(new Map());
+  const [toast, setToast] = useState<(TriageToast & { n: number }) | null>(null);
+  const toastN = useRef(0);
+  // The write each moved row is waiting on, so Undo never overtakes the Mark done it undoes.
+  const writes = useRef(new Map<string, Promise<unknown>>());
 
   const held = [...read.rows, ...more.filter((m) => !read.rows.some((r) => r.id === m.id))];
   const rows = held.filter((r) => !moved.has(r.id));
-  const gone = held.filter((r) => moved.has(r.id));
+  const gone = held.filter((r) => moved.get(r.id) === read);
   // The pills move with the rows: a row marked done leaves Open and its kind for Done, a reopened row the other way.
   const sign = filter === "done" ? 1 : -1;
   const countOf = (key: keyof FeedbackRead["counts"]) => {
@@ -277,7 +289,7 @@ export function FeedbackList({
   };
   const unreadOf = (r: FeedbackRow) => r.unread && !opened.has(r.id);
   // The count falls by one per row this page opened; rows the server already counted read are never subtracted.
-  const fresh = Math.max(0, read.fresh - held.filter((r) => r.unread && (opened.has(r.id) || (filter !== "done" && moved.has(r.id)))).length);
+  const fresh = Math.max(0, read.fresh - held.filter((r) => r.unread && (opened.has(r.id) || (filter !== "done" && moved.get(r.id) === read))).length);
   const { avg } = summaryOf(fresh, read.avg);
   const summary = avg === null ? copy.summaryNoAverage(fresh) : copy.summary(fresh, avg.toFixed(1));
 
@@ -298,23 +310,28 @@ export function FeedbackList({
 
   const setMovedOne = (id: string, on: boolean) =>
     setMoved((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(id);
+      const next = new Map(prev);
+      if (on) next.set(id, read);
       else next.delete(id);
       return next;
     });
+  const show = (receipt: TriageToast) => setToast({ ...receipt, n: ++toastN.current });
 
   // Instant (A6): the row leaves at the press; a refusal puts it back with the refused toast.
   const triage = (row: FeedbackRow, write: typeof markDone, receipt: TriageToast) => {
     setMovedOne(row.id, true);
-    setToast(receipt);
+    show(receipt);
     const refused = () => {
       setMovedOne(row.id, false);
-      setToast({ kind: "refused", id: row.id });
+      show({ kind: "refused", id: row.id });
     };
-    write(row.id).then((res) => (res.ok ? undefined : refused()), (e) => {
+    const pending = write(row.id).then((res) => (res.ok ? undefined : refused()), (e) => {
       captureClientError("admin.feedback-triage", e);
       refused();
+    });
+    writes.current.set(row.id, pending);
+    void pending.finally(() => {
+      if (writes.current.get(row.id) === pending) writes.current.delete(row.id);
     });
   };
   const done = (row: FeedbackRow) => triage(row, markDone, { kind: "done", id: row.id, name: row.name });
@@ -322,6 +339,7 @@ export function FeedbackList({
   // Undo puts the row back where it was; true lets the toast say so.
   const undo = async (id: string): Promise<boolean> => {
     try {
+      await writes.current.get(id);
       const res = await reopen(id);
       if (res.ok) setMovedOne(id, false);
       return res.ok;
@@ -401,7 +419,7 @@ export function FeedbackList({
       </div>
       {/* Outside the pin bar: its z-[1] stacking context would hold the sheet under the header (z-[2]), hiding the sheet's top. */}
       {previewing && <CheckInForm preview onClose={() => setPreviewing(false)} />}
-      {toast && <FeedbackDoneToast key={`${toast.kind}:${toast.id}`} toast={toast} onUndo={undo} onDone={() => setToast(null)} />}
+      {toast && <FeedbackDoneToast key={toast.n} toast={toast} onUndo={undo} onDone={() => setToast(null)} />}
       <div className="flex flex-col gap-[12px] px-[16px] pb-[28px] md:px-[28px] md:pb-[40px]">
         {account && (
           <p data-feedback-account="" className="m-0 flex flex-wrap items-baseline gap-x-[12px] text-[13px] leading-[1.6] text-[color:var(--fg-body)]">

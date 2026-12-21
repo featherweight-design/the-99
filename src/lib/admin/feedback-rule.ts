@@ -50,7 +50,7 @@ export type FeedbackRow = {
 
 /** `?account=`: a Clerk user id as the account pages take it, or null for anything else. */
 export function parseFeedbackAccount(value: unknown): string | null {
-  return typeof value === "string" && /^user_[A-Za-z0-9]{6,64}$/.test(value) ? value : null;
+  return typeof value === "string" && /^user_[A-Za-z0-9]{1,64}$/.test(value) ? value : null;
 }
 
 /**

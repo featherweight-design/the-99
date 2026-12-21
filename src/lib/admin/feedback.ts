@@ -11,7 +11,8 @@ import { utc } from "./invites";
 /**
  * The Feedback tab's read (flyer trial, admin Feedback PR A). SERVER-ONLY. The first statement is the admin check (a
  * loader re-checks even though the page does); then ONE statement returns the page, the counts, the unread count and
- * the average rating. A row carries the masked name only: the account id is used to name it here and never leaves.
+ * the average rating. A row carries the masked name, never an email; the account id leaves only inside the link to its
+ * admin account page (`accountHref`, admin redesign A6), which the admin pages already take by that id.
  */
 export type FeedbackRead = {
   rows: FeedbackRow[];

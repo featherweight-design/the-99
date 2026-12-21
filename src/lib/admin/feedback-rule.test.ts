@@ -4,7 +4,7 @@ import { sentryIssueUrl } from "./elsewhere";
 import { coerceAnswers, issueBody, parseFeedbackAccount, parseFeedbackFilter, relativeTime, summaryOf } from "./feedback-rule";
 
 describe("parseFeedbackFilter", () => {
-  it("accepts the three filters and defaults to all", () => {
+  it("accepts the four filters and defaults to all", () => {
     expect(parseFeedbackFilter("problem")).toBe("problem");
     expect(parseFeedbackFilter("check_in")).toBe("check_in");
     expect(parseFeedbackFilter("all")).toBe("all");
@@ -83,7 +83,8 @@ describe("relativeTime", () => {
 describe("parseFeedbackAccount (A6)", () => {
   it("takes a Clerk user id and nothing else", () => {
     expect(parseFeedbackAccount("user_2abcDEF123")).toBe("user_2abcDEF123");
-    for (const v of [undefined, null, 5, "", "user_", "user_ab", "abc", "user_abcdef'; drop", "user_abc def", ["user_abcdef1"]]) {
+    expect(parseFeedbackAccount("user_ab")).toBe("user_ab");
+    for (const v of [undefined, null, 5, "", "user_", "abc", "user_abcdef'; drop", "user_abc def", ["user_abcdef1"]]) {
       expect(parseFeedbackAccount(v)).toBeNull();
     }
   });

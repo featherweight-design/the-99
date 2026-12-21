@@ -309,6 +309,50 @@ describe("FeedbackList", () => {
       expect(loadMore).toHaveBeenCalledWith("problem", 1, "user_rosa1234");
     });
 
+    it("drops an unread row marked done from the new count", async () => {
+      view(READ([problem(), checkIn({ id: ID(3), unread: true })]));
+      expect(screen.getByTestId("feedback-summary")).toHaveTextContent("2 new");
+      await act(async () => fireEvent.click(within(rowOf(ID(3))).getByRole("button", { name: t.markDone })));
+      expect(screen.getByTestId("feedback-summary")).toHaveTextContent("1 new");
+    });
+
+    it("holds Undo until the Mark done it undoes has landed", async () => {
+      let land!: (v: { ok: boolean }) => void;
+      markDone.mockReturnValueOnce(new Promise((r) => (land = r)));
+      view(READ([problem()]));
+      await act(async () => fireEvent.click(within(rowOf(ID(1))).getByRole("button", { name: t.markDone })));
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: t.toast.undo })));
+      expect(reopen).not.toHaveBeenCalled();
+      await act(async () => land({ ok: true }));
+      expect(reopen).toHaveBeenCalledWith(ID(1));
+      expect(rowOf(ID(1))).not.toBeNull();
+    });
+
+    it("draws a fresh receipt with Undo when a row is marked done again after an Undo", async () => {
+      view(READ([problem()]));
+      await act(async () => fireEvent.click(within(rowOf(ID(1))).getByRole("button", { name: t.markDone })));
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: t.toast.undo })));
+      expect(screen.getByText(t.toast.undone)).toBeInTheDocument();
+      await act(async () => fireEvent.click(within(rowOf(ID(1))).getByRole("button", { name: t.markDone })));
+      expect(screen.getByText(t.toast.done("Rosa"))).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: t.toast.undo })).toBeInTheDocument();
+    });
+
+    it("says Couldn't copy when the clipboard refuses, then puts the label back", async () => {
+      vi.useFakeTimers();
+      try {
+        Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("no")) }, configurable: true });
+        Object.defineProperty(document, "execCommand", { value: () => false, configurable: true });
+        view(READ([problem()]));
+        await act(async () => fireEvent.click(within(rowOf(ID(1))).getByRole("button", { name: t.copyIssue })));
+        expect(within(rowOf(ID(1))).getByRole("button", { name: t.copyFailed })).toBeInTheDocument();
+        await act(async () => vi.advanceTimersByTime(2000));
+        expect(within(rowOf(ID(1))).getByRole("button", { name: t.copyIssue })).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("says nothing is open when every row is done", () => {
       view(READ([], { counts: { all: 0, problem: 0, check_in: 0, done: 4 }, fresh: 0, avg: null }));
       expect(screen.getByText(t.emptyOpen)).toBeInTheDocument();
