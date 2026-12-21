@@ -9,7 +9,7 @@ import { helpMeChooseHistoryCopy } from "../../lib/copy/help-me-choose-history";
 import type { GonePick } from "../../lib/intake/past-run";
 import { ArtLayer } from "../ui/art-layer";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
-import { CardDetailTrigger } from "../cards/card-detail-provider";
+import { CardDetailTrigger, CardSet } from "../cards/card-detail-provider";
 import { FailureMark } from "../decks/tuning-history";
 
 const copy = helpMeChooseHistoryCopy.past;
@@ -74,6 +74,7 @@ export function GonePicks({ picks }: { picks: readonly GonePick[] }) {
   return (
     <section aria-label={copy.goneLabel} data-testid="gone-picks" className="flex flex-col gap-[8px]">
       <h3 className="m-0 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.goneHead(picks.length)}</h3>
+      <CardSet cards={picks}>
       <ul className="m-0 grid list-none grid-cols-1 gap-[6px] p-0 md:grid-cols-2 md:max-w-[820px]">
         {picks.map((p) => (
           <li
@@ -107,6 +108,7 @@ export function GonePicks({ picks }: { picks: readonly GonePick[] }) {
           </li>
         ))}
       </ul>
+      </CardSet>
     </section>
   );
 }

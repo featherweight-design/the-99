@@ -10,7 +10,7 @@ import { useState } from "react";
 import { decksStatsCopy } from "../../../lib/copy/decks-stats";
 import { sharedView, type SharedMode } from "../../../lib/lineup/shared";
 import type { LineupDeck, LineupShared } from "../../../lib/lineup/types";
-import { CardDetailTrigger } from "../../cards/card-detail-provider";
+import { CardDetailTrigger, CardSet } from "../../cards/card-detail-provider";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { HoverPreviewProvider } from "../hover-preview";
 import { SegmentedSwitch } from "../../ui/segmented-switch";
@@ -43,6 +43,7 @@ export function SharedBody({ shared, decks }: { shared: readonly LineupShared[];
         />
       </div>
       <HoverPreviewProvider className="flex flex-col">
+        <CardSet cards={v.rows}>
         {v.rows.map((r) => {
           const short = r.decks.filter((d) => !d.held);
           // A row opens only when it has something to say: a short row always has the buy to link.
@@ -93,6 +94,7 @@ export function SharedBody({ shared, decks }: { shared: readonly LineupShared[];
             </div>
           );
         })}
+        </CardSet>
       </HoverPreviewProvider>
       {v.rows.length === 0 ? <span className="text-[13px] leading-[1.55] text-[color:var(--fg-body)]">{copy.none}</span> : null}
       {/* The house key box on Collection's grid (keys addendum, remaining surfaces A7): the squares the rows draw, at their size. */}

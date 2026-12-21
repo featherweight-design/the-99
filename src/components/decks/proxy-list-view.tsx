@@ -11,7 +11,7 @@
 import { faceCosts } from "../../lib/cards/faces";
 import Link from "next/link";
 import { CardDetailProvider } from "../cards/card-detail-provider";
-import { CardDetailTrigger } from "../cards/card-detail-provider";
+import { CardDetailTrigger, CardSet } from "../cards/card-detail-provider";
 import { CostPips } from "../ui/cost-pips";
 import { ACTION_SIZE, GhostButton, PrimaryButton } from "../ui/button";
 import { formatCents, priceOf, priceState, provenanceForm } from "../../lib/decks/price";
@@ -189,6 +189,7 @@ export function ProxyListView({
           </div>
 
           <CardDetailProvider>
+            <CardSet cards={rows}>
             <HoverPreviewProvider>
             {view === "card" ? (
               // 3.7 tiles: the card at card shape, its name, its decks and the figure, in the deck page's tile grid.
@@ -250,6 +251,7 @@ export function ProxyListView({
             </ul>
             )}
             </HoverPreviewProvider>
+            </CardSet>
           </CardDetailProvider>
         </>
       )}

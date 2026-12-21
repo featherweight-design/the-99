@@ -16,7 +16,7 @@ import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 import { bracketShift } from "../../lib/tuning/bracket-shift";
 import type { PairItem as TuningItem } from "../../lib/tuning/state";
 import type { Bracket } from "../../lib/profile/types";
-import { useCardDetail, useCardIntent } from "../cards/card-detail-context";
+import { useCardDetail, useCardSet, useCardIntent } from "../cards/card-detail-context";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { BracketChip } from "./bracket-chip";
@@ -243,14 +243,16 @@ export function Arrow({ ink }: { ink: string }) {
   return <span aria-hidden className="font-mono" style={{ color: ink }}>{"→"}</span>;
 }
 
+/** The run's `CardSet` when the list holds one, so a press pages every pair; the pair alone otherwise. */
 function useOpen(item: TuningItem, side: "cut" | "add") {
   const { open } = useCardDetail();
+  const setOf = useCardSet();
   const id = side === "cut" ? item.cutOracleId : item.addOracleId;
   const preview = usePreviewRow(side === "cut" ? item.cutImageUri : item.addImageUri);
   const intent = useCardIntent(id);
   return {
     // The pressed control names itself, so focus comes back to it on close even in Safari.
-    onClick: (event: React.MouseEvent<HTMLElement>) => open(id, [
+    onClick: (event: React.MouseEvent<HTMLElement>) => open(id, setOf(id) ?? [
       { oracleId: item.cutOracleId, name: item.cutName, imageUri: item.cutImageUri },
       { oracleId: item.addOracleId, name: item.addName, imageUri: item.addImageUri },
     ], undefined, { opener: event.currentTarget }),

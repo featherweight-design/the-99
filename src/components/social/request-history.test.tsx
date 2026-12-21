@@ -11,6 +11,7 @@ const more = vi.hoisted(() => vi.fn());
 const moreTrades = vi.hoisted(() => vi.fn());
 vi.mock("../../app/friends/request-history-actions", () => ({ loadMoreHistoryAction: more, loadMoreTradesAction: moreTrades }));
 vi.mock("../cards/card-detail-context", () => ({
+  CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
   CardDetailTrigger: ({ oracleId, children, className }: { oracleId: string; children: React.ReactNode; className?: string }) => (
     <button type="button" data-oracle={oracleId} className={className}>{children}</button>
   ),

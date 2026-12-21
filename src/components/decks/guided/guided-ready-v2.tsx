@@ -9,7 +9,7 @@ import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import { avgText, keyCards, roleTiles, type GuidedFacts, type KeyCard, type ReadyCard, type ReadyRole, type ReadyTheme } from "../../../lib/guided/ready-v2";
 import type { StrategyKey } from "../../../lib/strategy/score";
 import { BracketMark } from "../bracket-mark";
-import { CardDetailTrigger, type Sibling } from "../../cards/card-detail-context";
+import { CardDetailTrigger, CardSet, type Sibling } from "../../cards/card-detail-context";
 import { BuyTag } from "../buy-tag";
 import { HoverPreviewProvider } from "../hover-preview";
 import { SheetFrame } from "../pass-sheet";
@@ -101,7 +101,7 @@ function Marks({ card, id }: { card: ReadyCard; id: string }) {
 }
 
 /** One key card: its image, role, name and reason. An image that fails to load leaves the text the whole row. */
-function KeyCardRow({ role, card, siblings }: { role: string; card: KeyCard; siblings: readonly Sibling[] }) {
+function KeyCardRow({ role, card }: { role: string; card: KeyCard }) {
   const [broken, setBroken] = useState(false);
   const id = useId();
   const art: FindingArt = new Map([[card.oracleId, { name: card.name, imageUri: card.imageUri }]]);
@@ -110,7 +110,7 @@ function KeyCardRow({ role, card, siblings }: { role: string; card: KeyCard; sib
       {!broken && <CardImage oracleId={card.oracleId} name={card.name} art={art} onFail={() => setBroken(true)} className="h-[72px] w-[52px]" />}
       <span className="flex min-w-0 flex-col gap-[3px]">
         <span className="flex items-center justify-between gap-[8px]"><span className={KICK}>{(copy.roles.one as Record<string, string>)[role] ?? roleName(role)}</span><Marks card={card} id={`${id}-marks`} /></span>
-        <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} siblings={siblings} preview describedBy={`${id}-why${card.buy || card.kept ? ` ${id}-marks` : ""}`} className="max-w-full self-start truncate text-left text-[13.5px] font-semibold text-[color:var(--fg)]">{card.name}</CardDetailTrigger>
+        <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} preview describedBy={`${id}-why${card.buy || card.kept ? ` ${id}-marks` : ""}`} className="max-w-full self-start truncate text-left text-[13.5px] font-semibold text-[color:var(--fg)]">{card.name}</CardDetailTrigger>
         <span id={`${id}-why`} className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{card.reason}</span>
       </span>
     </li>
@@ -121,7 +121,6 @@ function KeyCardRow({ role, card, siblings }: { role: string; card: KeyCard; sib
 export function KeyCards({ roles, shown }: { roles: readonly ReadyRole[]; /** The game plan's own cards, drawn above. */ shown: ReadonlySet<string> }) {
   const picks = keyCards(roles, shown);
   if (picks.length === 0) return null;
-  const siblings = picks.map(({ card }) => ({ oracleId: card.oracleId, name: card.name, imageUri: card.imageUri }));
   return (
     <section data-testid="guided-key-cards" className="flex flex-col gap-[10px]">
       <div className="flex flex-col gap-[2px]">
@@ -129,9 +128,12 @@ export function KeyCards({ roles, shown }: { roles: readonly ReadyRole[]; /** Th
         <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.roles.keyHint}</span>
       </div>
       <HoverPreviewProvider waitForMove>
-        <ul className="m-0 grid list-none grid-cols-1 gap-[8px] p-0 md:grid-cols-2">
-          {picks.map(({ role, card }) => <KeyCardRow key={card.oracleId} role={role} card={card} siblings={siblings} />)}
-        </ul>
+        {/* One set for the image and the name alike, so either press pages through every key card. */}
+        <CardSet cards={picks.map(({ card }) => ({ oracleId: card.oracleId, name: card.name, imageUri: card.imageUri }))}>
+          <ul className="m-0 grid list-none grid-cols-1 gap-[8px] p-0 md:grid-cols-2">
+            {picks.map(({ role, card }) => <KeyCardRow key={card.oracleId} role={role} card={card} />)}
+          </ul>
+        </CardSet>
       </HoverPreviewProvider>
     </section>
   );

@@ -19,7 +19,7 @@ import type { CardRef } from "../../lib/bracket/types";
 import { BRACKET_NAMES, bracketPhrase, deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { upgradePathCopy } from "../../lib/copy/upgrade-path";
-import { CardDetailTrigger } from "../cards/card-detail-context";
+import { CardDetailTrigger, CardSet } from "../cards/card-detail-context";
 import { CardFactMark } from "../cards/card-fact-mark";
 import { ComboMark } from "../cards/combo-mark";
 import { FactTooltip } from "../cards/fact-tooltip";
@@ -82,6 +82,7 @@ export function UpgradePathSheet({
       : upgradePathCopy.heading(target, thingsToGo(path));
   return (
     <PathArt.Provider value={art}>
+    <CardSet cards={path.items.flatMap((item) => (item.rule === "twoCardCombos" ? item.combos.flatMap((c) => c.candidates) : lockedLast(item.candidates, locked))).map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: art.get(c.oracleId)?.imageUri ?? null }))}>
     <ModalChrome
       mark={<BracketMark bracket={target} px={22} />}
       title={title}
@@ -115,6 +116,7 @@ export function UpgradePathSheet({
         )}
       </div>
     </ModalChrome>
+    </CardSet>
     </PathArt.Provider>
   );
 }

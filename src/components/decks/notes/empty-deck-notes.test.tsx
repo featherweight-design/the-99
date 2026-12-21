@@ -7,7 +7,10 @@ import { deckNotesCopy } from "../../../lib/copy/deck-notes";
 vi.mock("../../../app/decks/notes-actions", () => ({
   addNote: vi.fn(), editNote: vi.fn(), setNoteDone: vi.fn(), deleteNote: vi.fn(), searchNoteCards: vi.fn(),
 }));
-vi.mock("../../cards/card-detail-provider", () => ({ useCardDetail: () => ({ open: vi.fn() }) }));
+vi.mock("../../cards/card-detail-provider", () => ({
+  useCardDetail: () => ({ open: vi.fn() }),
+  CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
+}));
 
 const { EmptyDeckNotes } = await import("./empty-deck-notes");
 

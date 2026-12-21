@@ -24,9 +24,11 @@ vi.mock("../../app/decks/tuning-actions", () => ({
 vi.mock("../../app/cards/tag-actions", () => ({ searchTagCards: async () => [] }));
 vi.mock("../cards/card-detail-provider", () => ({
   useCardDetail: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false }), useCardIntent: () => ({}),
+  CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
 }));
 vi.mock("../cards/card-detail-context", () => ({
   useCardDetail: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false }), useCardIntent: () => ({}),
+  CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
 }));
 
 const sc = suggestedChangesV2Copy;

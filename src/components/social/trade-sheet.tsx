@@ -48,6 +48,7 @@ import {
   answerTradeAction, counterTradeAction, markTradedAction, openTradeAction, proposeTradeAction, rescindTradeAction,
   reviseTradeAction, withdrawTradeAction,
 } from "../../app/friends/trade-actions";
+import { CardSet } from "../cards/card-detail-context";
 import { TradeBox, TradeCardPress, shortName, sideSum, type BoxBusy, type BoxCard, type BoxState } from "./trade-tab";
 
 /**
@@ -443,6 +444,7 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                   ]} />
                 </div>
               ) : null}
+              <CardSet cards={drawn}>
               <ul ref={list} className="m-0 mt-[12px] grid list-none grid-cols-3 gap-x-[8px] gap-y-[12px] p-0 md:grid-cols-4 md:gap-x-[12px]">
                 {drawn.map((line, i) => {
                   const inTrade = picked.has(line.oracleId);
@@ -524,6 +526,7 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                   );
                 })}
               </ul>
+              </CardSet>
               {drawn.length < lines.length ? (
                 <GhostButton type="button" data-testid="trade-pick-more" className="mx-auto mt-[18px] px-[16px] py-[9px] text-[13px]"
                   onClick={() => { focusFrom.current = drawn.length; setMore({ ...more, [side]: more[side] + PAGE }); }}>

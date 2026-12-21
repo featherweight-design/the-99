@@ -10,7 +10,7 @@ import { decksStatsCopy } from "../../../lib/copy/decks-stats";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { collectionScope, CUTS, squareUnit, wantedRows, WANTED_ROWS } from "../../../lib/lineup/collection";
 import type { LineupCollection, LineupDeck, LineupFilter } from "../../../lib/lineup/types";
-import { CardDetailTrigger } from "../../cards/card-detail-provider";
+import { CardDetailTrigger, CardSet } from "../../cards/card-detail-provider";
 import { HoverPreviewProvider } from "../hover-preview";
 import { DeckName } from "./deck-link";
 import { DeckSelect } from "./deck-select";
@@ -69,6 +69,7 @@ export function CollectionBody({ c, decks, filter, age, pick, onPick }: {
   const rows = wantedRows(c, inScope, chosen);
   const at = (pct: number) => rows.filter((r) => r.pct >= pct);
   const shown = at(cut);
+  const drawn = shown.slice(0, chosen ? shown.length : WANTED_ROWS);
   const byId = new Map(decks.map((d) => [d.id, d]));
   return (
     <>
@@ -94,7 +95,8 @@ export function CollectionBody({ c, decks, filter, age, pick, onPick }: {
         </div>
         <HoverPreviewProvider className="flex flex-col">
           {shown.length === 0 ? <span className="py-[9px] text-[12.5px] text-[color:var(--fg-body)]">{copy.none}</span> : null}
-          {shown.slice(0, chosen ? shown.length : WANTED_ROWS).map((r) => {
+          <CardSet cards={drawn}>
+          {drawn.map((r) => {
             const d = byId.get(r.deckId)!;
             return (
               <div key={r.oracleId} data-stats-wanted={r.oracleId} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-[12px] gap-y-[3px] border-b border-b-[color:var(--border)] py-[9px]">
@@ -106,6 +108,7 @@ export function CollectionBody({ c, decks, filter, age, pick, onPick }: {
               </div>
             );
           })}
+          </CardSet>
         </HoverPreviewProvider>
         {!chosen && shown.length > WANTED_ROWS ? <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.more(shown.length - WANTED_ROWS)}</span> : null}
       </div>

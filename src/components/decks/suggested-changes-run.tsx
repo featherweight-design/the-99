@@ -33,6 +33,7 @@ import { MutationError } from "../ui/mutation-error";
 import { SuggestedChangesConfirm } from "./suggested-changes-confirm";
 import { DriftLine, leadSentence, LINK, NOTICE_BOX, noticeStyle } from "./suggested-changes-intake";
 import { CardName } from "./synopsis-text";
+import { CardSet } from "../cards/card-detail-context";
 import { SuggestedChangesPickLine } from "./suggested-changes-pick-line";
 import { useDeckMaybe } from "./deck-maybe-handle";
 import { historyDay } from "./tuning-history-day";
@@ -949,10 +950,10 @@ function WhySideLine({ side, parts, art }: {
         {side === "add" ? "+" : "−"}
       </span>
       <span>
-        {parts === null ? sc.whyBox.heldSide : parts.map((part, i) => ("card" in part ? (
+        {parts === null ? sc.whyBox.heldSide : <CardSet cards={parts.flatMap((p) => ("card" in p ? [{ oracleId: p.oracleId, name: p.card, imageUri: art.get(p.oracleId) ?? null }] : []))}>{parts.map((part, i) => ("card" in part ? (
           // The link is 13px against the line's 12.5 (Why-These `.cn`).
           <span key={i} className="text-[13px]"><CardName oracleId={part.oracleId} name={part.card} imageUri={art.get(part.oracleId) ?? null} /></span>
-        ) : <Fragment key={i}>{part.text}</Fragment>))}
+        ) : <Fragment key={i}>{part.text}</Fragment>))}</CardSet>}
       </span>
     </p>
   );

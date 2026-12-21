@@ -425,6 +425,37 @@ function useIntentWith(prefetch: CardDetailContextValue["prefetch"] | null, orac
   );
 }
 
+type CardSetFor = (oracleId: string) => readonly SiblingCard[] | null;
+const CardSetContext = createContext<CardSetFor | null>(null);
+
+/**
+ * The cards a surface shows together, in the order it draws them. Every trigger inside that names no `siblings` of its own opens
+ * its card on this list, so Prev/Next and the phone's swipe walk the set without closing the card. For a set whose triggers sit
+ * apart from the list (an image and a name, a card named in a sentence); a flat list can go on passing `siblings`.
+ *
+ * Sets nest: a trigger pages the nearest one that holds its card beside at least one other, and opens alone when none does.
+ * A card drawn twice is listed once. The list is read at the press, so a changed list re-renders no trigger.
+ */
+export function CardSet({ cards, children }: { cards: readonly SiblingCard[]; children: ReactNode }) {
+  const parent = useContext(CardSetContext);
+  const latest = useRef(cards);
+  useEffect(() => {
+    latest.current = cards;
+  }, [cards]);
+  const find = useCallback<CardSetFor>((oracleId) => {
+    const once = new Map<string, SiblingCard>();
+    for (const c of latest.current) if (!once.has(c.oracleId)) once.set(c.oracleId, c);
+    return once.size > 1 && once.has(oracleId) ? [...once.values()] : parent?.(oracleId) ?? null;
+  }, [parent]);
+  return <CardSetContext.Provider value={find}>{children}</CardSetContext.Provider>;
+}
+
+/** The set a card opened by hand (not through a trigger) pages: `CardSet`'s rule, for a caller of `open`. */
+export function useCardSet(): CardSetFor {
+  const find = useContext(CardSetContext);
+  return useCallback((oracleId) => find?.(oracleId) ?? null, [find]);
+}
+
 /**
  * What every card-name trigger shares: the intent prefetch, the hover preview, the pending flag
  * and the press itself. `openFrom` takes the control the press came from, which the modal hands
@@ -444,7 +475,8 @@ export function useCardTrigger({ oracleId, siblings, door = false, imageUri, pre
   const intent = useIntentWith(prefetch, oracleId, imageUri)!;
   const hover = usePreviewRow(preview ? imageUri : null);
   const pending = useCardDetailSelect((s) => s.pendingOracleId === oracleId);
-  const openFrom = (opener: HTMLElement) => open(oracleId, siblings, undefined, { door, art: imageUri, opener });
+  const setOf = useCardSet();
+  const openFrom = (opener: HTMLElement) => open(oracleId, siblings ?? setOf(oracleId) ?? undefined, undefined, { door, art: imageUri, opener });
   return { intent, hover, pending, openFrom };
 }
 

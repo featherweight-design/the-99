@@ -154,7 +154,7 @@ export function SuggestionLine({
         >
           {isAdd ? "+" : "−"}
         </span>
-        <Thumb item={item} />
+        <Thumb item={item} siblings={siblings} />
         {isAdd ? <OwnershipDot owned={item.owned} size={7} /> : null}
         <Name item={item} siblings={siblings} />
         {addMark ? <span className="hidden md:inline-flex">{addMark}</span> : null}
@@ -283,8 +283,8 @@ export function Name({ item, strike = true, describedBy, siblings }: { item: Lin
 }
 
 /** `small`: the 20×28 thumbnail of a confirmation's name list (Apply's `.cr2 img`); the default is the line's 22×31. */
-export function Thumb({ item, small = false }: { item: LineItem; small?: boolean }) {
-  const trigger = useOpen(item);
+export function Thumb({ item, small = false, siblings }: { item: LineItem; small?: boolean; siblings?: readonly LineItem[] }) {
+  const trigger = useOpen(item, siblings);
   // Dashed only for a card that is NOT in the deck (the table's "not in deck" row): an addition
   // already made, or a cut, is a card the deck holds.
   const add = item.side === "add" && !item.inDeck;

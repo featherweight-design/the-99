@@ -18,7 +18,7 @@ import { Face } from "../social/face";
 import { BuyPrecon } from "../stores/buy-precon";
 import { PANEL } from "../social/section-panel";
 import { CARD_GRID_TRACKS } from "../ui/card-grid";
-import { CardDetailProvider, useCardDetailIfAny } from "../cards/card-detail-provider";
+import { CardDetailProvider, useCardDetailIfAny, type SiblingCard } from "../cards/card-detail-provider";
 import { ReleaseHero } from "./release-hero";
 import { ReleaseStory } from "./release-story";
 import { releaseCopy as c } from "../../lib/copy/release";
@@ -43,15 +43,16 @@ function Block({ id, title, count, children }: { id: string; title: string; coun
   );
 }
 
-type Grid = { prices: Map<string, PriceFact>; newest: Date | null; onOpen?: (oracleId: string) => void };
+type Grid = { prices: Map<string, PriceFact>; newest: Date | null; onOpen?: (oracleId: string, siblings: readonly SiblingCard[]) => void };
 
 function Cells({ cells, foot, cap = false, prices, newest, onOpen }: Grid & { cells: Cell[]; foot?: (cell: Cell) => ReactNode; cap?: boolean }) {
+  const siblings = cells.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri }));
   return (
     <div className={`grid ${CARD_GRID_TRACKS} gap-x-[8px] gap-y-[18px] md:gap-x-[20px]`}>
       {cells.map((cell, i) => (
         // A deck box keeps to one row on a phone (three); six from md, then the foot links the rest (R3).
         <div key={cell.scryfallId} data-release-cell="" className={`flex min-w-0 flex-col gap-[8px] ${cap && i >= 3 ? "max-md:hidden" : ""}`}>
-          <SetCell showcase cell={cell} price={prices.get(cell.scryfallId) ?? null} newestAsOf={newest} onOpen={onOpen} />
+          <SetCell showcase cell={cell} price={prices.get(cell.scryfallId) ?? null} newestAsOf={newest} onOpen={onOpen ? (id) => onOpen(id, siblings) : undefined} />
           {foot ? foot(cell) : null}
         </div>
       ))}
@@ -90,7 +91,7 @@ function ReleaseBody({ view, friends = [], push = null, preview }: { view: Relea
     }
     return byId;
   }, [view.prices]);
-  const g: Grid = { prices, newest: view.newestAsOf ? parseAsOf(view.newestAsOf) : null, onOpen: detail ? (id) => detail.open(id) : undefined };
+  const g: Grid = { prices, newest: view.newestAsOf ? parseAsOf(view.newestAsOf) : null, onOpen: detail ? (id, siblings) => detail.open(id, siblings) : undefined };
   const premium = view.precons.filter((p) => p.twinName !== null).length;
   return (
     <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-[36px] px-[16px] pt-[16px] pb-[48px] md:gap-[44px] md:px-[34px] md:pt-[28px]">

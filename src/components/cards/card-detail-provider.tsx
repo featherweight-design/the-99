@@ -54,9 +54,9 @@ import {
 } from "./card-detail-context";
 
 export {
-  cardDetailCopy, CardDetailTrigger, INTENT_DELAY_MS, siblingCards, useCardDetail, useCardDetailActions, useCardDetailIfAny,
+  cardDetailCopy, CardDetailTrigger, CardSet, INTENT_DELAY_MS, siblingCards, useCardDetail, useCardDetailActions, useCardDetailIfAny,
   useCardDetailSelect, useCardIntent,
-  useCardIntentIfAny, useCardTrigger,
+  useCardIntentIfAny, useCardSet, useCardTrigger,
   type CardDoor, type ReceiptLink, type SheetFooter, type SheetFooterLayout, type Sibling, type SiblingCard, type ViewFinish,
   type ViewPrinting,
 } from "./card-detail-context";

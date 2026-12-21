@@ -17,6 +17,7 @@ vi.mock("../../cards/card-detail-provider", async () => {
   const React = await import("react");
   const Mounted = React.createContext(false);
   return {
+    CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
     CardDetailProvider: ({ children }: { children: React.ReactNode }) => <Mounted.Provider value>{children}</Mounted.Provider>,
     CardDetailTrigger: ({ children, name }: { children: React.ReactNode; name: string }) => {
       if (!React.useContext(Mounted)) throw new Error("useCardDetail must be used inside a CardDetailProvider");

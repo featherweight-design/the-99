@@ -7,7 +7,7 @@ import { synopsisCopy } from "../../../lib/copy/synopsis";
 import type { PreconOverview as PreconOverviewData } from "../../../lib/precons/overview-read";
 import type { FindingArt } from "../receipt-modal";
 import { PreconSynopsisModal } from "../synopsis-body";
-import { SynopsisText } from "../synopsis-text";
+import { MarkedCardSet, SynopsisText } from "../synopsis-text";
 import { HoverPreviewProvider } from "../hover-preview";
 import { ARROW_CLASS } from "../../ui/chevron";
 
@@ -48,7 +48,7 @@ export function PreconOverview({ overview, preconName, commanderId = null, comma
         aside={<small className="font-mono text-[11px] font-normal text-[color:var(--fg-faint)]">{preconsCopy.open.overview.aside}</small>}
       />
       <p className="m-0 px-[14px] py-[12px] text-[14px] leading-[1.7] text-[color:var(--fg-body)] [text-wrap:pretty] md:px-[16px]">
-        <SynopsisText text={content.overview} cards={content.cards} art={art} />
+        <MarkedCardSet lines={[content.overview]} cards={content.cards} art={art}><SynopsisText text={content.overview} cards={content.cards} art={art} /></MarkedCardSet>
       </p>
       <DeckBoxFoot className="!py-[4px]">
         <button
