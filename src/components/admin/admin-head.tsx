@@ -14,8 +14,8 @@ import { PlaceStrip } from "../place/place-strip";
 
 /**
  * The page head every admin page shares (design table, Page head): eyebrow and environment chip,
- * the page's title and sub, and the tab strip. The tabs run Costs, Switches, Groups, Accounts, Models,
- * Invites, Payments, Feedback, Lore; a tab is listed once its page ships, so no tab leads to a 404.
+ * the page's title and sub, and the tab strip. The tabs run Today, Money, Feedback, Flags, People, Lore (admin
+ * redesign A5); a tab is listed once its page ships, so no tab leads to a 404.
  */
 export const ADMIN_TABS = [
   // Admin redesign R1 (A5): six tabs by job, Today first. Money holds Costs, Payments and Models; People holds
@@ -154,17 +154,18 @@ function usePinnedHead(headRef: RefObject<HTMLElement | null>, tabsRef: RefObjec
 }
 
 /**
- * Eight tabs pass a phone's width (handoff M4: "its tab strip scrolling"), so the strip scrolls, and the current tab is
- * brought into view on arrival. Only the strip moves: `scrollLeft`, never `scrollIntoView`, which would move the page.
+ * Six filled tabs can still pass a narrow phone's width, so the strip (PlaceStrip's own `nav`, inside the measured
+ * wrapper) scrolls, and the current tab is brought into view on arrival. Only the strip moves: `scrollLeft`, never
+ * `scrollIntoView`, which would move the page.
  */
 function useCurrentTabInView(tabsRef: RefObject<HTMLElement | null>, key: string) {
   useEffect(() => {
-    const strip = tabsRef.current;
+    const strip = tabsRef.current?.querySelector<HTMLElement>("nav") ?? tabsRef.current;
     const tab = strip?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!strip || !tab) return;
     const right = tab.offsetLeft - strip.offsetLeft + tab.offsetWidth;
-    if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth;
-    else if (tab.offsetLeft - strip.offsetLeft < strip.scrollLeft) strip.scrollLeft = tab.offsetLeft - strip.offsetLeft;
+    if (right > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: right - strip.clientWidth });
+    else if (tab.offsetLeft - strip.offsetLeft < strip.scrollLeft) strip.scrollTo({ left: tab.offsetLeft - strip.offsetLeft });
   }, [tabsRef, key]);
 }
 

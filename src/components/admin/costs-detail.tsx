@@ -7,8 +7,8 @@ import { CopyLines } from "../copy-lines";
 
 // The Costs detail (admin PR 3; design table, Costs `by-model row`, `split`, `tables`, `reserved
 // bar`; the R2 canvas's costsSparse and costsBusy scenes, in their order). Pure render over
-// `costDetail` and the core's summary. A month with no runs keeps only the eval ledgers (STATES C3);
-// a pending eval entry reads `$X pending` beside its settled figure in warning ink (C8).
+// `costDetail` and the core's summary, drawn as Money › Breakdown. A month with no runs draws its empty line and the
+// keys only (STATES C3); the label runs and eval ledgers were cut (admin redesign C3).
 
 const copy = adminCopy.costs;
 

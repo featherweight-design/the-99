@@ -151,16 +151,16 @@ export function feedbackLines(rows: readonly FeedbackRow[], nowMs: number): Feed
 
 /** One read per line of Needs you, each its own statement so one failing never drops the rest. */
 async function readAttention(now: Date) {
-  const [problems] = await db
+  const [problems] = await settle(db
     .select({
       n: sql<number>`(count(*) filter (where ${playerFeedback.kind} = 'problem'))::int`,
       fresh: sql<number>`count(*)::int`,
       newest: sql<string | null>`max(${playerFeedback.createdAt}) filter (where ${playerFeedback.kind} = 'problem')`,
     })
     .from(playerFeedback)
-    .where(isNull(playerFeedback.readAt));
-  const killed = await db.select({ name: flagOverrides.switchName }).from(flagOverrides).where(eq(flagOverrides.value, "killed"));
-  const payments = await paymentAttention();
+    .where(isNull(playerFeedback.readAt))) ?? [];
+  const killed = (await settle(db.select({ name: flagOverrides.switchName }).from(flagOverrides).where(eq(flagOverrides.value, "killed")))) ?? [];
+  const payments = (await settle(paymentAttention())) ?? { openDisputes: 0, paused: 0 };
   return {
     problems: problems?.n ?? 0,
     unread: problems?.fresh ?? 0,
@@ -221,12 +221,12 @@ export async function loadToday(now: Date = new Date()): Promise<TodayData> {
     settle(readFlagChanges(now)),
     settle(readFeedback({ limit: 3 })),
     readAppCost(monthParam(month)),
-    listAccounts(),
+    settle(listAccounts()),
   ]);
   const open = (disputes ?? []).filter((d) => d.status === "open");
   const names = namesFor(
     [...open.flatMap((d) => (d.userId ? [d.userId] : [])), ...(changes ?? []).map((c) => c.actorId)],
-    accounts.accounts,
+    accounts?.accounts ?? [],
   );
 
   const needs: NeedRow[] = [];
@@ -262,7 +262,7 @@ export async function loadToday(now: Date = new Date()): Promise<TodayData> {
     const read = costs.summary.workspace.read;
     if (!read.ok && read.kind !== "no_key") needs.push({ icon: "cap", tone: "muted", text: copy.needs.anthropic, meta: copy.needs.anthropicMeta, href: "/admin/money" });
   }
-  if (accounts.clerk === "down") needs.push({ icon: "newcomer", tone: "muted", text: copy.needs.clerk, meta: copy.needs.clerkMeta, href: "/admin/accounts" });
+  if (accounts?.clerk === "down") needs.push({ icon: "newcomer", tone: "muted", text: copy.needs.clerk, meta: copy.needs.clerkMeta, href: "/admin/accounts" });
 
   const flags: FlagLine[] = (changes ?? []).flatMap((c) => {
     if (!c.name || !isSwitchName(c.name) || (c.value !== "on" && c.value !== "off" && c.value !== "killed")) return [];

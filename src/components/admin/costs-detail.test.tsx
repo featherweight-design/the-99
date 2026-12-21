@@ -65,8 +65,11 @@ describe("CostsDetail, a month with runs", () => {
     const { container } = draw({ calls });
     const table = screen.getByRole("table", { name: adminCopy.costs.byFeature });
     const rows = [...table.querySelectorAll<HTMLElement>("[data-feature]")];
-    const figs = rows.map((r) => r.querySelector("[role=cell]:last-child")!.textContent);
-    expect(figs).toEqual([...figs].sort((a, b) => Number(b!.slice(1)) - Number(a!.slice(1))));
+    // The desktop Month cell is the row's last child; its figure is the feature's spend.
+    const figs = rows.map((r) => Number((r.lastElementChild!.textContent ?? "").replace(/^\$/, "")));
+    expect(figs.length).toBeGreaterThan(1);
+    expect(figs.every((f) => Number.isFinite(f))).toBe(true);
+    expect(figs).toEqual([...figs].sort((a, b) => b - a));
     const intake = container.querySelector<HTMLElement>('[data-feature="intake"]')!;
     expect(within(intake).getAllByText("Haiku 5.5 + Sonnet 5.5").length).toBeGreaterThan(0);
     const h = adminCopy.costs.featureHead;

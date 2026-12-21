@@ -1,5 +1,6 @@
 // Today's pure parts (admin redesign A2, A3): caps past 80% as Needs you lines, and feedback rows as Today's lines.
 import { describe, expect, it, vi } from "vitest";
+import { feedbackAdminCopy } from "../copy/admin";
 
 vi.mock("../../db", () => ({ db: {} }));
 
@@ -36,6 +37,6 @@ describe("feedbackLines", () => {
     expect(problem).toMatchObject({ id: "f1", kind: "problem", name: "Mara Q.", text: "The page froze", unread: true });
     expect(problem.rating).toBeUndefined();
     expect(checkIn).toMatchObject({ id: "f2", text: "Smooth night", rating: 4, unread: false });
-    expect(checkIn.name).not.toBe("");
+    expect(checkIn.name).toBe(feedbackAdminCopy.signedOut);
   });
 });

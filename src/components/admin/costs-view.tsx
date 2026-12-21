@@ -142,7 +142,7 @@ export function KeyListCard({ read }: { read: WorkspaceBlock["read"] }) {
   );
 }
 
-/** A round scale top: 1, 2 or 5 times a power of ten, at or above `v`. */
+/** A round scale top at or above `v`: 1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 times a power of ten. */
 function niceTop(v: number) {
   if (v <= 0) return 1;
   const p = 10 ** Math.floor(Math.log10(v));
@@ -161,8 +161,9 @@ function Trend({ s, month }: { s: CostSummary; month: MonthKey }) {
   const total = s.player.micro;
   // The pace line only while days are left: on the last day the month total is the figure.
   const pace = s.current && cum.length < n ? s.playerPaceMicro : null;
-  const dollars = (m: number) => `$${Math.round(m / 1_000_000)}`;
   const top = niceTop(Math.max(pace ?? 0, total, 1));
+  // Under $10 the scale's steps fall between whole dollars ($0.50 on a $1 top), so its labels keep the cents.
+  const dollars = (m: number) => (top < 10_000_000 ? `$${(m / 1_000_000).toFixed(2)}` : `$${Math.round(m / 1_000_000)}`);
   // Day d (1-based) sits at the middle of its column, so the line and the bars line up.
   const cx = (i: number) => ((i + 0.5) / n) * 100;
   const cy = (v: number) => 100 - (v / top) * 100;
