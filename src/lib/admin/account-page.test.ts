@@ -33,6 +33,8 @@ function select(projection: Record<string, unknown>) {
 vi.mock("../../db", () => ({ db: { select: (p: Record<string, unknown>) => select(p), execute: (q: unknown) => execute(q) } }));
 vi.mock("./accounts", async (orig) => ({ ...(await orig<typeof import("./accounts")>()), listAccounts: () => listAccounts() }));
 vi.mock("../flags/snapshot", () => ({ readSwitchSnapshot: () => readSwitchSnapshot() }));
+const readAccountFeedback = vi.fn();
+vi.mock("./feedback", () => ({ readAccountFeedback: (...a: unknown[]) => readAccountFeedback(...a) }));
 vi.mock("./groups", () => ({ loadGroupHeads: () => loadGroupHeads() }));
 // The invite reads have their own statement (`invites.ts`); here each answers an account with no invites at all.
 const readEveryInvite = vi.fn();
@@ -63,6 +65,7 @@ beforeEach(() => {
   execute.mockReset().mockResolvedValue({ rows: [] });
   readEveryInvite.mockReset().mockResolvedValue({ balances: new Map(), open: [], edges: [] });
   readAccountInvites.mockReset().mockResolvedValue({ held: undefined, open: [], edges: [], events: [], holdsUntil: [] });
+  readAccountFeedback.mockReset().mockResolvedValue(null);
 });
 
 describe("the invite figures (M1, M2)", () => {
@@ -124,6 +127,15 @@ describe("loadAccountPage", () => {
   it("draws a listed account by its Clerk name", async () => {
     const page = await loadAccountPage(HUGH.id, "user_viewer");
     expect(page).toMatchObject({ id: HUGH.id, name: "Hugh", email: "h•••@e•••.com", overridesRead: true, group: null });
+  });
+
+  it("carries the account's feedback counts with its age, or null when it sent none (C8)", async () => {
+    expect((await loadAccountPage(HUGH.id, "user_viewer"))!.feedback).toBeNull();
+    const now = new Date("2026-12-20T12:00:00Z");
+    readAccountFeedback.mockResolvedValue({ problems: 2, checkIns: 1, open: 1, newest: "2026-12-20T10:00:00.000Z", href: "/admin/feedback?account=x" });
+    const page = (await loadAccountPage(HUGH.id, "user_viewer", now))!;
+    expect(readAccountFeedback).toHaveBeenCalledWith(HUGH.id);
+    expect(page.feedback).toMatchObject({ problems: 2, checkIns: 1, open: 1, newestAgo: "2h ago" });
   });
 
   it("draws an account known only by a membership, with its group", async () => {

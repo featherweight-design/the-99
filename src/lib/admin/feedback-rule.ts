@@ -5,7 +5,11 @@
 import { CHECK_IN_PODS, CHECK_IN_USES, NOTE_MAX } from "../feedback/check-in-rule";
 import { DOING_MAX, WHAT_MAX } from "../feedback/report-rule";
 
-export const FEEDBACK_FILTERS = ["all", "problem", "check_in"] as const;
+/**
+ * Admin redesign A6: `all` is every OPEN row (not marked done), `problem` and `check_in` the open rows of that kind,
+ * and `done` the rows marked done, of either kind.
+ */
+export const FEEDBACK_FILTERS = ["all", "problem", "check_in", "done"] as const;
 export type FeedbackFilter = (typeof FEEDBACK_FILTERS)[number];
 export type FeedbackKind = "problem" | "check_in";
 
@@ -36,7 +40,72 @@ export type FeedbackRow = {
   digest: string | null;
   source: string | null;
   answers: ProblemAnswers | CheckInAnswers;
+  /** ISO instant the row was marked done, or null while it is open (A6). */
+  doneAt: string | null;
+  /** The account page the masked name links to (`/admin/accounts/<id>`), or null for a signed-out report. */
+  accountHref: string | null;
+  /** Sentry's search for this report's error (its event id, else its digest), or null with neither (A6). */
+  sentryHref: string | null;
 };
+
+/** `?account=`: a Clerk user id as the account pages take it, or null for anything else. */
+export function parseFeedbackAccount(value: unknown): string | null {
+  return typeof value === "string" && /^user_[A-Za-z0-9]{1,64}$/.test(value) ? value : null;
+}
+
+/**
+ * Copy as issue (A6): a GitHub issue body for a problem report. It carries what the player wrote about the problem, the
+ * page, the device, where it was filed from and the error code, and NEVER the player's name, account or group.
+ */
+/**
+ * What the player wrote, inert in GitHub Markdown: a fenced block whose fence outruns any backtick run in the text, so
+ * no `@mention`, image, link or heading in it renders. Null for an empty answer.
+ */
+function fenced(text: string): string | null {
+  if (!text) return null;
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
+  const fence = "`".repeat(Math.max(3, longest + 1));
+  return `${fence}text\n${text}\n${fence}`;
+}
+
+/** A context value (page, device, digest…) as inline code, its backticks dropped, so it renders as text. */
+function inline(value: string | null): string | null {
+  return value ? `\`${value.replace(/`/g, "")}\`` : null;
+}
+
+export function issueBody(row: Pick<FeedbackRow, "answers" | "page" | "device" | "digest" | "source" | "at" | "sentryHref">, words: {
+  title: string;
+  what: string;
+  doing: string;
+  context: string;
+  page: string;
+  device: string;
+  error: string;
+  source: string;
+  sentry: string;
+  filed: string;
+  none: string;
+}): string {
+  const a = row.answers as ProblemAnswers;
+  const line = (label: string, value: string | null) => `- ${label}: ${inline(value) || words.none}`;
+  return [
+    `## ${words.title}`,
+    "",
+    `**${words.what}**`,
+    fenced(a.what) ?? words.none,
+    "",
+    `**${words.doing}**`,
+    fenced(a.doing) ?? words.none,
+    "",
+    `**${words.context}**`,
+    line(words.page, row.page),
+    line(words.device, row.device),
+    line(words.error, row.digest),
+    line(words.source, row.source),
+    `- ${words.sentry}: ${row.sentryHref ?? words.none}`,
+    line(words.filed, row.at.slice(0, 10)),
+  ].join("\n");
+}
 
 const text = (value: unknown, max: number): string => (typeof value === "string" ? value.slice(0, max) : "");
 const asRecord = (raw: unknown): Record<string, unknown> =>

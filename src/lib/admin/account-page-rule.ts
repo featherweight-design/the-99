@@ -1,4 +1,5 @@
-import { adminCopy, flagCopy } from "../copy/admin";
+import { adminCopy, feedbackAdminCopy, flagCopy } from "../copy/admin";
+import { relativeTime } from "./feedback-rule";
 import { allowanceFrom, freeCount, type LedgerRow } from "../model/allowance-rule";
 import type { AccountSwitches } from "../flags/explain";
 import { FLAGS, type SwitchName } from "../flags/registry";
@@ -168,4 +169,20 @@ export function featureSpend(rows: readonly { feature: string; presses: number; 
   return [...rows]
     .sort((a, b) => b.micro - a.micro || name(a.feature).localeCompare(name(b.feature), "en-US"))
     .map((r) => ({ feature: r.feature, name: name(r.feature), presses: r.presses, spent: usd(r.micro) }));
+}
+
+/** C8's *newest* figure, in Feedback's own words for an age (`2h ago`, `yesterday`, `Dec 19`). */
+export function feedbackAgo(nowMs: number, iso: string): string {
+  const t = relativeTime(nowMs, Date.parse(iso));
+  const ago = feedbackAdminCopy.ago;
+  switch (t.kind) {
+    case "minutes":
+      return ago.minutes(t.n);
+    case "hours":
+      return ago.hours(t.n);
+    case "yesterday":
+      return ago.yesterday;
+    case "date":
+      return ago.date(t.month, t.day);
+  }
 }

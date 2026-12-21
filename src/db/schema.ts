@@ -5506,6 +5506,8 @@ export const playerFeedback = pgTable("feedback", {
   source: text("source"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   readAt: timestamp("read_at"),
+  // Admin redesign A6: when the owner marked the row handled (Feedback's Done pill); null while it is open. Reopen clears it.
+  doneAt: timestamp("done_at"),
 }, (t) => [
   check("feedback_kind_check", sql`${t.kind} in ('problem', 'check_in')`),
   index("feedback_created_idx").on(t.createdAt),

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "../../../lib/admin/access";
-import { markFeedbackRead, readFeedback } from "../../../lib/admin/feedback";
+import { markFeedbackDone, markFeedbackRead, readFeedback, reopenFeedback } from "../../../lib/admin/feedback";
 import type { FeedbackRow } from "../../../lib/admin/feedback-rule";
 import { feedbackEnabled } from "../../../lib/feedback/flag";
 import { requestFlags } from "../../../lib/flags/request";
@@ -25,12 +25,41 @@ export async function markRead(id: unknown): Promise<{ ok: boolean }> {
   }
 }
 
-/** The next page of rows for a filter, `offset` rows in. Off, or any failure, reads as `{ ok: false }`. */
-export async function loadMore(filter: unknown, offset: unknown): Promise<{ ok: true; rows: FeedbackRow[]; hasMore: boolean } | { ok: false }> {
+/**
+ * Mark done (admin redesign A6): sets `done_at` (and reads the row). Instant on the page, which takes the row away and
+ * offers Undo; `{ ok: false }` puts it back. The layout's unread count and Today's lines move with it.
+ */
+export async function markDone(id: unknown): Promise<{ ok: boolean }> {
   const { userId } = await requireAdmin();
   try {
     if (!feedbackEnabled(await requestFlags(userId))) return { ok: false };
-    const read = await readFeedback({ filter, offset: typeof offset === "number" ? offset : 0 });
+    const res = await markFeedbackDone(id);
+    if (res.ok) revalidatePath("/admin", "layout");
+    return { ok: res.ok };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** Reopen, and Mark done's Undo (A6): clears `done_at`. */
+export async function reopen(id: unknown): Promise<{ ok: boolean }> {
+  const { userId } = await requireAdmin();
+  try {
+    if (!feedbackEnabled(await requestFlags(userId))) return { ok: false };
+    const res = await reopenFeedback(id);
+    if (res.ok) revalidatePath("/admin", "layout");
+    return { ok: res.ok };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** The next page of rows for a filter (and an account, when the page is filtered to one), `offset` rows in. Off, or any failure, reads as `{ ok: false }`. */
+export async function loadMore(filter: unknown, offset: unknown, account: unknown = null): Promise<{ ok: true; rows: FeedbackRow[]; hasMore: boolean } | { ok: false }> {
+  const { userId } = await requireAdmin();
+  try {
+    if (!feedbackEnabled(await requestFlags(userId))) return { ok: false };
+    const read = await readFeedback({ filter, account, offset: typeof offset === "number" ? offset : 0 });
     return { ok: true, rows: read.rows, hasMore: read.hasMore };
   } catch {
     return { ok: false };
