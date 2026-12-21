@@ -105,6 +105,8 @@ ${PLAYER_TEXT_SYSTEM_RULE}
 export const DRAFT_SYSTEM = draftSystem(DRAFT_REASON_WORDS);
 
 const SHAPE = `{"cards": [{"n": 12, "role": "ramp", "reason": "<short reason>"}], "winCons": [40, 7], "plan": ["<early game>", "<mid game>", "<how it closes>"]}`;
+/** With key sentences, the example shows a key card's sentence and a ramp card's empty reason, so the model copies neither wrongly. */
+const KEY_SHAPE = `{"cards": [{"n": 40, "role": "payoff", "reason": "<one sentence>"}, {"n": 12, "role": "ramp", "reason": ""}], "winCons": [40, 7], "plan": ["<early game>", "<mid game>", "<how it closes>"]}`;
 
 const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 
@@ -148,7 +150,7 @@ POOL (number. name | cost | type | roles | marks and price | rules text)
 ${i.pool.map((c, n) => poolLine(c, n + 1)).join("\n")}
 
 Draft ${want} nonland cards, ranked, most important first (the deck will hold about ${i.nonlandTarget}). Reply with this JSON shape:
-${SHAPE}`;
+${i.keySentences ? KEY_SHAPE : SHAPE}`;
   const reasonWords = i.reasonWords ?? DRAFT_REASON_WORDS;
   return { system: i.keySentences || reasonWords !== DRAFT_REASON_WORDS ? draftSystem(reasonWords, i.keySentences === true) : DRAFT_SYSTEM, user };
 }

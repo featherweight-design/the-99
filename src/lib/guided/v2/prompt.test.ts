@@ -8,7 +8,9 @@ const input = (over: Partial<DraftInput> = {}): DraftInput =>
 
 describe("buildDraftPrompt reasons", () => {
   it("asks key-role cards for a sentence of at most 25 words and the rest for none", () => {
-    const { system } = buildDraftPrompt(input({ reasonWords: 12, keySentences: true }));
+    const { system, user } = buildDraftPrompt(input({ reasonWords: 12, keySentences: true }));
+    expect(user).toContain('{"n": 12, "role": "ramp", "reason": ""}');
+    expect(user).not.toContain("<short reason>");
     expect(system).toContain("wincon, payoff, engine, theme, reveal");
     expect(system).toContain("one complete sentence, at most 25 words");
     expect(system).toContain('give "reason": ""');
