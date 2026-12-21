@@ -439,7 +439,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                       <button key={b} type="button" role="radio" aria-checked={on} onClick={() => set({ bracket: b })} data-bracket={b} className={`${OPTION}items-start ${on ? "" : OFF}`}
                         // eslint-disable-next-line no-restricted-syntax -- background and border follow the picked rank's ink; genuinely dynamic
                         style={on ? { background: `color-mix(in oklab, ${ink} 12%, var(--surface))`, borderColor: ink } : undefined}>
-                        <BracketMark bracket={b} px={on ? 26 : 22} />
+                        <BracketMark bracket={b} px={26} />
                         <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                           <span className="text-[13px] font-semibold text-[color:var(--fg)]">{BRACKET_NAMES[b]}{on && carried.bracket && <Source />}</span>
                           <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.bracket.blurbs[b]}</span>

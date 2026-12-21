@@ -3,6 +3,8 @@
  * the finished draft ("What we weighed"), and the draft's cards by role with their one-line reasons ("What's in the 99").
  * CLIENT-SAFE types and pure helpers only: the run stores the facts (guided build v2 wiring), never a model's say-so.
  */
+import type { PriceFact } from "../decks/price";
+
 /** A theme the run built toward, lead first. `key` names an offered strategy (its icon), or null for the plain chip. */
 export type ReadyTheme = { label: string; key: string | null };
 
@@ -32,7 +34,37 @@ export type GuidedFacts = {
  */
 export const READY_ROLE_ORDER = ["ramp", "draw", "removal", "wipe", "protection", "engine", "payoff", "wincon", "theme", "reveal", "utility"] as const;
 export type DraftRole = (typeof READY_ROLE_ORDER)[number];
-export type ReadyRole = { role: string; cards: { name: string; reason: string | null; kept: boolean; buy: boolean }[] };
+export type ReadyCard = {
+  oracleId: string;
+  name: string;
+  /** The player's own printing where they own one, else the catalog's. */
+  imageUri: string | null;
+  /** Twelve words at most. Every card has one, whichever step added it; null only on a run stored before that. */
+  reason: string | null;
+  kept: boolean;
+  buy: boolean;
+  price: PriceFact | null;
+  /** Copies, for a basic land. */
+  quantity?: number;
+};
+export type ReadyRole = { role: string; cards: ReadyCard[] };
+
+/** The roles that carry the plan, in the order Key cards draws from them. */
+const KEY_ROLES = ["wincon", "payoff", "engine", "theme", "reveal", "draw", "protection"] as const;
+export const KEY_CARD_COUNT = 6;
+
+/**
+ * Key cards: up to six cards the build added, one role at a time so no role takes the section. A card the player kept, one the game
+ * plan above already shows, and one with no reason or no image are passed over.
+ */
+export function keyCards(roles: readonly ReadyRole[], shown: ReadonlySet<string>): { role: string; card: ReadyCard }[] {
+  const lists = KEY_ROLES.map((role) => ({ role, cards: (roles.find((r) => r.role === role)?.cards ?? []).filter((c) => !c.kept && c.reason && c.imageUri && !shown.has(c.oracleId)) }));
+  const out: { role: string; card: ReadyCard }[] = [];
+  for (let i = 0; out.length < KEY_CARD_COUNT && lists.some((l) => l.cards.length > i); i++) {
+    for (const l of lists) if (l.cards[i] && out.length < KEY_CARD_COUNT) out.push({ role: l.role, card: l.cards[i]! });
+  }
+  return out;
+}
 
 /** The role tiles in draw order (R3): Lands first, then the draft's roles in `READY_ROLE_ORDER`, empty roles left out, a role this list does not know drawn last. */
 export function roleTiles(roles: readonly ReadyRole[], lands: number): { role: string; n: number }[] {
