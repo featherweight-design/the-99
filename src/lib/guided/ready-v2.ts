@@ -55,16 +55,31 @@ export type ReadyCard = {
 /** A role's cards. `lands` is the mana base's entry (last), with the land cards themselves. */
 export type ReadyRole = { role: string; cards: ReadyCard[] };
 
-/** The roles that carry the plan, in the order Key cards draws from them: the ones whose cards the draft writes a sentence for. */
-const KEY_ROLES = ["wincon", "payoff", "engine", "theme"] as const;
-export const TOLD_ROLES: ReadonlySet<string> = new Set(KEY_ROLES);
+/** The roles that carry the plan, in the order Key cards draws from them. Win conditions have their own section above it. */
+const KEY_ROLES = ["payoff", "engine", "theme"] as const;
+/** The roles whose cards the draft writes a sentence for. */
+export const TOLD_ROLES: ReadonlySet<string> = new Set(["wincon", ...KEY_ROLES]);
+/** Win conditions drawn as cards; the rest are named under them. */
+export const WIN_CARD_COUNT = 4;
+
+/**
+ * The cards the deck wins with: the ones the build gave that job, then any other it named as a win condition (`GuidedFacts.winCons`,
+ * by name). Cards with a sentence come first, so the drawn ones say how they win.
+ */
+export function winCards(roles: readonly ReadyRole[], named: readonly string[]): ReadyCard[] {
+  const names = new Set(named);
+  const job = roles.find((r) => r.role === "wincon")?.cards ?? [];
+  const others = roles.filter((r) => r.role !== "wincon").flatMap((r) => r.cards.filter((c) => names.has(c.name)));
+  const all = [...job, ...others];
+  return [...all.filter((c) => c.reason), ...all.filter((c) => !c.reason)];
+}
 export const KEY_CARD_COUNT = 6;
 /** A card Key cards can draw: it has its image and a reason. */
 export type KeyCard = ReadyCard & { imageUri: string; reason: string };
 
 /**
  * Key cards: up to six cards the build added, one role at a time so no role takes the section. A card the player kept, one the game
- * plan above already shows, and one with no reason or no image are passed over.
+ * plan or Win conditions above already shows, and one with no reason or no image are passed over.
  */
 export function keyCards(roles: readonly ReadyRole[], shown: ReadonlySet<string>): { role: string; card: KeyCard }[] {
   const qualifies = (c: ReadyCard): c is KeyCard => !c.kept && !!c.reason && !!c.imageUri && !shown.has(c.oracleId);

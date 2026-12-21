@@ -25,13 +25,14 @@ import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { StrategyIcon } from "../strategy-icon";
 import { BracketMark } from "../bracket-mark";
-import { KeyCards, Roles, ThemesFact, Weighed } from "./guided-ready-v2";
+import { KeyCards, Roles, ThemesFact, Weighed, WinConditions } from "./guided-ready-v2";
 import { GamePlan } from "../synopsis-stages";
 import type { FindingArt } from "../receipt-modal";
 import type { BuiltPart, RunPlan } from "../../../lib/guided/ready";
 import type { CheckedSynopsis } from "../../../lib/synopsis/types";
 import { useClock } from "../precons/upgrade/wait-view";
 import type { GuidedRun } from "./use-guided-run";
+import { winCards } from "../../../lib/guided/ready-v2";
 import { directionShown } from "../../../lib/guided/sheet";
 
 /** D8: the run's words as drawn back, or null when it was given none. */
@@ -310,6 +311,7 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   // Guided v2 (addendum-ready-trust): a draft run that stored its themes reads them instead of Sharpened and Built; What we weighed
   // needs its facts, What's in the 99 its roles (an older v2 run may hold neither: STATES "no facts stored").
   const v2 = run.themes && run.themes.length > 0 ? { themes: run.themes, facts: run.facts ?? null, roles: run.roles ?? null } : null;
+  const wins = v2?.roles ? winCards(v2.roles, v2.facts?.winCons ?? []) : [];
   // A draft makes the whole deck, so its To buy is the whole deck's, read live as Shopping reads it (D1); the run's own total otherwise.
   const buyCents = v2 && run.toBuy ? run.toBuy.cents : (run.buyTotalCents ?? 0);
   const buy = buyCents > 0 ? dollars(buyCents) : null;
@@ -333,8 +335,9 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{run.kind === "draft" ? copy.result.shortV2 : copy.result.short(run.pairs.length, p.bracket)}</p>}
       {!v2 && built && <Built parts={built} strategy={run.strategyLabel} />}
       {plan && <Plays plan={plan} deckName={deckName} strategyKey={playsKey} />}
-      {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? null} bracket={p.bracket} money={money} />}
-      {v2?.roles && <KeyCards roles={v2.roles} shown={new Set(Object.values(plan?.cards ?? {}).map((c) => c.oracleId))} />}
+      <WinConditions cards={wins} />
+      {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? null} bracket={p.bracket} money={money} winsShown={wins.length > 0} />}
+      {v2?.roles && <KeyCards roles={v2.roles} shown={new Set([...Object.values(plan?.cards ?? {}), ...wins].map((c) => c.oracleId))} />}
       {v2?.roles && <Roles roles={v2.roles} lands={v2.facts?.lands.count ?? 0} basics={v2.facts?.lands.basics ?? 0} />}
     </div>
   );

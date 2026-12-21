@@ -6,7 +6,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
-import { avgText, keyCards, roleTiles, TOLD_ROLES, type GuidedFacts, type ReadyCard, type ReadyRole, type ReadyTheme } from "../../../lib/guided/ready-v2";
+import { avgText, keyCards, roleTiles, TOLD_ROLES, WIN_CARD_COUNT, type GuidedFacts, type ReadyCard, type ReadyRole, type ReadyTheme } from "../../../lib/guided/ready-v2";
 import type { StrategyKey } from "../../../lib/strategy/score";
 import { BracketMark } from "../bracket-mark";
 import { CardDetailTrigger, type Sibling } from "../../cards/card-detail-context";
@@ -50,8 +50,10 @@ export function ThemesFact({ themes, fallbackKey }: { themes: readonly ReadyThem
 }
 
 /** R2: up to seven rows, each a fact code checked on the draft. The bracket row leads with the bracket's mark, the rest with a check. */
-export function Weighed({ facts, commanderName, bracket, money }: {
+export function Weighed({ facts, commanderName, bracket, money, winsShown = false }: {
   facts: GuidedFacts;
+  /** Win conditions has its own section on the page, so the row that names them is left out. */
+  winsShown?: boolean;
   /** Null when the run did not store it: the read row then has no honest head and is left out. */
   commanderName: string | null;
   bracket: 2 | 3 | 4;
@@ -64,7 +66,7 @@ export function Weighed({ facts, commanderName, bracket, money }: {
     { head: w.lands(facts.lands.count), line: landsLine(facts.lands.avg, facts.lands.reveals) },
     { head: w.bracket(BRACKET_NAMES[bracket]), line: w.bracketLine(facts.gameChangers, facts.gcMax, bracket, facts.combos), mark: <BracketMark bracket={bracket} px={22} /> },
     { head: money, line: w.moneyLine(facts.spares) },
-    ...(facts.winCons.length > 0 ? [{ head: w.winCons, line: w.winConsLine(facts.winCons) }] : []),
+    ...(facts.winCons.length > 0 && !winsShown ? [{ head: w.winCons, line: w.winConsLine(facts.winCons) }] : []),
     ...(facts.wordsHeld.length > 0 ? [{ head: w.words, line: w.wordsLine(facts.wordsHeld) }] : []),
     ...(facts.criticSwaps > 0 ? [{ head: facts.criticSwaps === 1 ? w.criticOne : w.critic(facts.criticSwaps), line: w.criticLine }] : []),
   ];
@@ -103,14 +105,14 @@ function Marks({ card, id }: { card: ReadyCard; id: string }) {
 }
 
 /** A card with its sentence: its image, name and marks, and its role on Key cards. No image, or one that fails to load, leaves the text the whole row. */
-function CardRow({ role, card, siblings }: { /** Drawn on Key cards; a role's own sheet names it in its head. */ role?: string; card: ReadyCard; siblings: readonly Sibling[] }) {
+function CardRow({ role, card, siblings, win = false }: { /** A win condition in its own section: the accent edge sets it apart. */ win?: boolean; /** Drawn on Key cards; a role's own sheet names it in its head. */ role?: string; card: ReadyCard; siblings: readonly Sibling[] }) {
   const [broken, setBroken] = useState(false);
   const id = useId();
   const image = card.imageUri !== null && !broken;
   const art: FindingArt = new Map([[card.oracleId, { name: card.name, imageUri: card.imageUri }]]);
   const describedBy = [card.reason && `${id}-why`, (card.buy || card.kept) && `${id}-marks`].filter(Boolean).join(" ") || undefined;
   return (
-    <li className={`grid items-start gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[10px] ${image ? "grid-cols-[auto_minmax(0,1fr)]" : ""}`}>
+    <li className={`grid items-start gap-[12px] rounded-[10px] border border-solid ${win ? "border-[color:color-mix(in_oklab,var(--accent)_45%,var(--border))]" : "border-[color:var(--border)]"} bg-[color:var(--surface-sunken)] p-[10px] ${image ? "grid-cols-[auto_minmax(0,1fr)]" : ""}`}>
       {image && <CardImage oracleId={card.oracleId} name={card.name} art={art} siblings={siblings} onFail={() => setBroken(true)} className="h-[123px] w-[88px] md:h-[140px] md:w-[100px]" />}
       <span className="flex min-w-0 flex-col gap-[3px]">
         {role !== undefined && <span className="flex items-center justify-between gap-[8px]"><span className={KICK}>{(copy.roles.one as Record<string, string>)[role] ?? roleName(role)}</span><Marks card={card} id={`${id}-marks`} /></span>}
@@ -122,8 +124,30 @@ function CardRow({ role, card, siblings }: { /** Drawn on Key cards; a role's ow
   );
 }
 
+/** Win conditions, on their own above the other groups: a sentence on how each wins, the ones past the count named under them. */
+export function WinConditions({ cards }: { cards: readonly ReadyCard[] }) {
+  if (cards.length === 0) return null;
+  const drawn = cards.slice(0, WIN_CARD_COUNT);
+  const rest = cards.slice(WIN_CARD_COUNT);
+  const siblings = drawn.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri }));
+  return (
+    <section data-testid="guided-win-conditions" className="flex flex-col gap-[10px]">
+      <div className="flex flex-col gap-[2px]">
+        <h3 className="m-0 flex items-center gap-[10px] font-sans text-[15px] font-semibold text-[color:var(--fg)]"><i aria-hidden className="block h-[9px] w-[9px] flex-none rotate-45 bg-[color:var(--accent)]" />{copy.roles.names.wincon}</h3>
+        <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.roles.winHint}</span>
+      </div>
+      <HoverPreviewProvider waitForMove>
+        <ul className="m-0 grid list-none grid-cols-1 gap-[8px] p-0 md:grid-cols-2">
+          {drawn.map((c) => <CardRow key={c.oracleId} card={c} siblings={siblings} win />)}
+        </ul>
+      </HoverPreviewProvider>
+      {rest.length > 0 && <p className="m-0 text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.roles.winRest(rest.map((c) => c.name))}</p>}
+    </section>
+  );
+}
+
 /** Key cards (addendum-ready-cards K1): the cards this build added that carry the plan. Nothing to show draws nothing. */
-export function KeyCards({ roles, shown }: { roles: readonly ReadyRole[]; /** The game plan's own cards, drawn above. */ shown: ReadonlySet<string> }) {
+export function KeyCards({ roles, shown }: { roles: readonly ReadyRole[]; /** The game plan's cards and the win conditions, drawn above. */ shown: ReadonlySet<string> }) {
   const picks = keyCards(roles, shown);
   if (picks.length === 0) return null;
   const siblings = picks.map(({ card }) => ({ oracleId: card.oracleId, name: card.name, imageUri: card.imageUri }));

@@ -292,6 +292,8 @@ export const guidedBuildCopy = {
         sheetLeadTold: "What each card does in this deck.",
         sheetClose: (role: string) => `Close ${role}`,
         names: { lands: "Lands", ramp: "Ramp", draw: "Card draw", removal: "Removal", wipe: "Board wipes", protection: "Protection", engine: "Engines", payoff: "Payoffs", wincon: "Win conditions", theme: "Theme", reveal: "Reveals", utility: "Utility" },
+        winHint: "How this deck ends a game.",
+        winRest: (names: readonly string[]) => `Also: ${names.join(" · ")}`,
         /** One card's role, on Key cards. */
         one: { payoff: "Payoff", engine: "Engine", wincon: "Win condition", reveal: "Reveal" },
         kept: "stays in",
