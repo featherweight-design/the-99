@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deck header chips</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1460px;min-height:2000px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Deck header chips, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">From your note: the chips row competes with itself, hides the commander on a phone, and doesn't say which chips are presses. Rendered from main ffcadf42 plus the proposal. Fixture: Prime Time (Zimone), To buy, a High-Power or Unlimited range, one Not legal notice, hidden from friends and a live public link, which is the fullest the row gets.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:656px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The row keeps three things: status, bracket, notice.</b> The same three the /decks tile's footer draws, in the same order. <i>Hidden from friends</i> and <i>Public link</i> leave the header. They're settings you chose, and the deck ⋯ menu already says each one (<i>Share a link · On ›</i>, <i>Hidden from friends</i> selected). The /decks tile keeps their glyphs, since that's where you scan every deck at once.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Presses look like presses.</b> The bracket chip (opens Analysis) and the notice tag (opens Notices) end in a <b>›</b>, the way the credit chip in the account menu does. The status pill isn't a press, so it has none. Nothing else about the chips changes: same plates, inks, heights and 44px hit areas.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One line, both widths.</b> When a range bracket sits beside a notice and the row runs short, the range draws its two marks without the name (the tile's and the phone's existing yield, F18), and desktop now does the same. Full state fits one line from 1024 up; at 768 the notice takes a second line. A single bracket keeps its name everywhere.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Phone: the chips row moves off the art.</b> It sits under the band, right above the bar, which is the tile's footer order and where the row already goes while you rename. The art keeps the name, the intent line and the commander line, so the scrim stops climbing and the commander's face stays clear however much the deck has going on. The band stays 288; the strip under it grows 30px.</p>
+</div>
+</section>
+<section style="width:656px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">For engineering</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><code>BracketChip</code> gains <code>press</code> (draws the › in the bracket's ink); <code>SpineBracketChip</code> sets it when it has <code>onOpen</code>. <code>HeaderNoticeTag</code> draws the › always. The F18 constants move to <code>bracket-chip.tsx</code> at 372px (was 344, measured without the ›; re-measure with <code>probe:notices-sheet</code>), and the desktop chips row becomes an <code>@container</code> using them.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><code>HiddenFromFriendsMark</code> and <code>PublicLinkMark</code> (the worded header marks) are deleted; the glyphs stay for the tile and the /decks key. <code>friendHide</code> and <code>publicLink</code> still reach the ⋯ menu. Copy keys <code>hideDeck.mark</code> and <code>publicDeckCopy.menu.mark</code> stay only if the key still uses them.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Phone: <code>chipsRow</code> renders in <code>data-spine-under-band</code> at every moment, after the flip strip and before the bar; the band's block drops it. The loading skeleton (<code>deck-open-loading.tsx</code>) follows, so opening a deck doesn't jump.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390, fullest state</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Today the row takes two lines on the art and the scrim rides up over the face. Proposed: three chips, one line, under the art.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NOW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="./art/hc-b-full-390.webp" alt="Today" style="width:300px;height:258px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed</p></div>
+<img src="./art/hc-p-full-390.webp" alt="Proposed" style="width:300px;height:282px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">C1, C2, C3, C4.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed at 360</p></div>
+<img src="./art/hc-p-full-360.webp" alt="Proposed at 360" style="width:300px;height:305px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Still one line.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390, everyday decks</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">A single bracket keeps its name; an unread data notice reads the same way.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NOW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="./art/hc-b-typ-390.webp" alt="Today" style="width:300px;height:258px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed</p></div>
+<img src="./art/hc-p-typ-390.webp" alt="Proposed" style="width:300px;height:282px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">With 2 unread notices</p></div>
+<img src="./art/hc-p-data-390.webp" alt="With 2 unread notices" style="width:300px;height:282px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Hidden from friends is on here too: the header no longer says it.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1460,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

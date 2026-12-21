@@ -1,0 +1,310 @@
+diff --git a/src/components/decks/bracket-chip.tsx b/src/components/decks/bracket-chip.tsx
+index 88130351..202d5dfb 100644
+--- a/src/components/decks/bracket-chip.tsx
++++ b/src/components/decks/bracket-chip.tsx
+@@ -22,6 +22,7 @@ export function BracketChip({
+   answered = null,
+   face = true,
+   compact = false,
++  press = false,
+ }: {
+   permits: readonly Bracket[];
+   /** The declaration, passed only when `declarationAsk` read it as answered. See `lib/bracket/chip-answer`. */
+@@ -37,6 +38,11 @@ export function BracketChip({
+    * 22px chip beside a 14px name). Every other mount grows to 24/11 on desktop.
+    */
+   compact?: boolean;
++  /**
++   * True ends the plate in a `›` in the bracket's ink (deck header chips R1, C2): the header's chip is a press, and a
++   * press in a row of marks says so the way the account menu's credit chip does. The tile's chip is not a press.
++   */
++  press?: boolean;
+ }) {
+   const head = verdictHead(permits, answered);
+   const low = head.chip;
+@@ -62,6 +68,11 @@ export function BracketChip({
+           {head.face}
+         </span>
+       )}
++      {press && (
++        <span aria-hidden className={`font-mono text-[11px] leading-none ${face ? "-ml-[1px]" : "pr-[4px]"}`} style={{ color: ink }}>
++          ›
++        </span>
++      )}
+     </span>
+   );
+ }
+@@ -83,7 +94,7 @@ export function SpineBracketChip({
+ }) {
+   if (!bracket) return null;
+   const chip = (
+-    <BracketChip permits={bracket.permits} answered={bracket.answered} face={face} />
++    <BracketChip permits={bracket.permits} answered={bracket.answered} face={face} press={Boolean(onOpen)} />
+   );
+   if (!onOpen) return chip;
+   return (
+@@ -107,5 +118,13 @@ function chipName(bracket: { permits: Bracket[]; answered: Bracket | null }): st
+   return verdictHead(bracket.permits, bracket.answered).face;
+ }
+ 
++/**
++ * THE ONE YIELD in the deck header's chips row (F18, header chips R1 C3): below this row width a range beside a notice
++ * draws its marks alone, at both widths. The row is its own container. The R1 figure is the widest forms the code
++ * produces with the `›` added (`Unresolved`, `Exhibition or Core ›`, `● 99 notices ›`).
++ */
++export const F18_FACED = "@max-[372px]:hidden";
++export const F18_MARKS = "hidden @max-[372px]:contents";
++
+ /** The chip form at 22px (the handoff's `bandChip`), the sanctioned chip size. */
+ export const CHIP_MARK_PX = 22;
+diff --git a/src/components/decks/builder-shell.tsx b/src/components/decks/builder-shell.tsx
+index 44745211..a9303a3d 100644
+--- a/src/components/decks/builder-shell.tsx
++++ b/src/components/decks/builder-shell.tsx
+@@ -1912,7 +1912,12 @@ export function BuilderShell({
+               // around it mid-edit.
+               status={serverStatus}
+               bracket={headerBracket}
+-              onOpenBracket={() => setView("analysis")}
++              // Header chips R2 (T2): the press lands on the Analysis tab, not only switches to it. On a phone the tab row
++              // sits a screen below the header, so a bare switch changed nothing the reader could see. `?tab=analysis`'s landing.
++              onOpenBracket={() => {
++                setView("analysis");
++                requestAnimationFrame(() => landOnTabPanel("panel-analysis"));
++              }}
+               notice={headerNoticeTag}
+               onOpenNotices={openNoticesSheet}
+               // State 2: a list that has never been committed and has reached a
+diff --git a/src/components/decks/notice-tag.tsx b/src/components/decks/notice-tag.tsx
+index 087da814..ce5a873d 100644
+--- a/src/components/decks/notice-tag.tsx
++++ b/src/components/decks/notice-tag.tsx
+@@ -101,7 +101,7 @@ export function HeaderNoticeTag({ notice, onOpen }: { notice: HeaderNotice; onOp
+       // Classes rather than an inline style: on a button, an inline colour outranks every hover
+       // utility (the repo's lint rule). The three inks are fixed, so each is a literal class.
+       className={`relative inline-flex h-[22px] flex-none items-center whitespace-nowrap rounded-[6px] border font-mono text-[10px] after:absolute after:inset-x-0 after:-inset-y-[11px] after:content-[''] md:h-[24px] md:text-[11px] md:after:-inset-y-[10px] ${
+-        dot ? "gap-[6px] pr-[8px] pl-[7px] md:pr-[9px] md:pl-[8px]" : "px-[8px] md:px-[9px]"
++        dot ? "gap-[6px] pr-[8px] pl-[7px] md:pr-[9px] md:pl-[8px]" : "gap-[6px] px-[8px] md:px-[9px]"
+       } ${
+         // On the phone the chips row sits on the art band, so every face takes an opaque ground
+         // there (P39): `--bg` for the data faces, and the legal tint mixed INTO `--bg` rather than
+@@ -115,6 +115,8 @@ export function HeaderNoticeTag({ notice, onOpen }: { notice: HeaderNotice; onOp
+     >
+       {dot && <span data-notice-dot className="size-[6px] flex-none rounded-full" style={{ background: `var(${ink})` }} />}
+       {legal ? deckNoticesCopy.tag.notLegal : deckNoticesCopy.tag.count(notice.count)}
++      {/* A press, said the credit chip's way (header chips R1, C2). */}
++      <span aria-hidden className="-ml-[1px] leading-none">›</span>
+     </button>
+   );
+ }
+diff --git a/src/components/decks/notices-body.tsx b/src/components/decks/notices-body.tsx
+index 25f79ff7..1fd62a10 100644
+--- a/src/components/decks/notices-body.tsx
++++ b/src/components/decks/notices-body.tsx
+@@ -85,6 +85,11 @@ export function NoticesBody({
+       aside={notices.analyzedAt ? copy.sheet.since(formatShortDeckDate(new Date(notices.analyzedAt), zone)) : deckName}
+       closeLabel={copy.sheet.closeAria}
+       onClose={onClose}
++      // Phone: the sheet hugs its rows with the foot at its bottom, so no empty ground shows under Re-analyze; 360
++      // keeps it from shrinking to a sliver when a Re-analyze clears the rows (Hugh, 2026-12-21).
++      fit
++      fitMin={360}
++      foot={foot.kind !== "none" && notices.groups.length > 0 ? <Foot foot={foot} applied={allApplied} /> : undefined}
+     >
+       <div data-testid="notices-body">
+         {/* Nothing left, as after the foot's Re-analyze absorbs every entry: the sheet says so rather than drawing an
+@@ -131,7 +136,6 @@ export function NoticesBody({
+           </section>
+         ))}
+       </div>
+-      {foot.kind !== "none" && notices.groups.length > 0 && <Foot foot={foot} applied={allApplied} />}
+     </ModalChrome>
+     </HoverPreviewProvider>
+   );
+diff --git a/src/components/decks/receipt-modal.tsx b/src/components/decks/receipt-modal.tsx
+index 7973130c..bd6e28d6 100644
+--- a/src/components/decks/receipt-modal.tsx
++++ b/src/components/decks/receipt-modal.tsx
+@@ -151,6 +151,7 @@ export function ModalChrome({
+   lead,
+   foot,
+   fit = false,
++  fitMin,
+   cap = false,
+   capEdge = false,
+   stand = false,
+@@ -193,6 +194,12 @@ export function ModalChrome({
+    * sheet is as shipped.
+    */
+   fit?: boolean;
++  /**
++   * With `fit`, the least the phone sheet stands, in px (never past the 52px from the top), so a sheet whose rows
++   * leave after a press (Notices after Re-analyze) does not collapse to a sliver. The body takes the extra height and
++   * a `foot` stays at the bottom. Unset, `fit` hugs its rows.
++   */
++  fitMin?: number;
+   /**
+    * The confirmation's caps (Suggested changes v2, handoff H6 and the Apply board): min(640px, 100dvh − 96px) tall on
+    * desktop, and a phone sheet sized to its rows up to 88% of the screen, so a 20 + 20 confirmation scrolls its lists
+@@ -324,7 +331,7 @@ export function ModalChrome({
+           // Phone: a sheet from 52px down, over a card too (stacked sheets R1, call 7: the card under
+           // it no longer steps down to 52, so neither does this sheet to 96). Desktop: centered.
+           "flex flex-col w-full border-t anim-sheet-in-phone "
+-          + (cap ? "rounded-t-[18px] " + (capEdge ? "max-h-[calc(100%-48px)] " : "max-h-[88%] ") : fit ? "rounded-t-[18px] max-h-[calc(100%-52px)] " : "rounded-t-[14px] h-[calc(100%-52px)] ")
++          + (cap ? "rounded-t-[18px] " + (capEdge ? "max-h-[calc(100%-48px)] " : "max-h-[88%] ") : fit ? "rounded-t-[18px] max-h-[calc(100%-52px)] " + (fitMin ? "max-md:min-h-[min(var(--sheet-min),calc(100%-52px))] " : "") : "rounded-t-[14px] h-[calc(100%-52px)] ")
+           + "md:rounded-[14px] md:border overflow-hidden "
+           // Over a card its top is pushed down, so its height is capped to end 20px above the fold. A sheet that
+           // `stand`s is that cap tall; any other hugs its content up to it.
+@@ -339,6 +346,7 @@ export function ModalChrome({
+         style={{
+           background: behind ? "var(--surface-sunken)" : ground,
+           boxShadow: "var(--modal-shadow)",
++          ...(fit && fitMin ? ({ "--sheet-min": `${fitMin}px` } as React.CSSProperties) : null),
+           ...drag.style,
+         }}
+       >
+diff --git a/src/components/decks/spine-desktop.tsx b/src/components/decks/spine-desktop.tsx
+index 197f1209..318b09bf 100644
+--- a/src/components/decks/spine-desktop.tsx
++++ b/src/components/decks/spine-desktop.tsx
+@@ -26,9 +26,8 @@ import type { StatusPill } from "../../lib/decks/status";
+ import { STATUS_TOKEN, statusBarStyle } from "../../lib/decks/status-style";
+ import { FirstCommitOffer } from "./first-commit-offer";
+ import { StatusPillBadge } from "./status-pill";
+-import { SpineBracketChip } from "./bracket-chip";
+-import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
+-import { PublicLinkMark } from "./public-link-mark";
++import { SpineBracketChip, F18_FACED, F18_MARKS } from "./bracket-chip";
++import { verdictHead } from "../../lib/bracket/verdict-head";
+ import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
+ import { HeaderNoticeTag, type HeaderNotice } from "./notice-tag";
+ import type { TileBracket } from "../../lib/decks/read";
+@@ -268,12 +267,15 @@ export function SpineDesktop({
+         // identity block reads up from the bottom edge and the actions sit in the
+         // bottom-right corner. `items-center` floated both in the middle of a
+         // 288px band with the art's subject behind them.
+-        className={`relative flex min-h-[288px] items-end ${DECK_HEADER_LABEL_INSET}`}
++        // Header chips R2 (T1): under 880px of row (768 to ~940 of viewport) the actions can't sit beside the title
++        // column without stacking two by two, so they take their own line under the bar, left-aligned with the title,
++        // as the deck toolbar's act cluster does under its own floor. The row turns into a column there.
++        className={`relative flex min-h-[288px] items-end gap-[18px] @max-[880px]:flex-col @max-[880px]:items-stretch @max-[880px]:justify-end @max-[880px]:gap-[14px] ${DECK_HEADER_LABEL_INSET}`}
+         // `paddingRight` alone: a `padding` shorthand here would set
+         // `padding-left` too, and an inline declaration outranks the `pl-`
+         // classes above — the inset would silently stay at 24px and the title
+         // would print over the portrait.
+-        style={{ paddingRight: 24, paddingBottom: 18, gap: 18 }}
++        style={{ paddingTop: 24, paddingRight: 24, paddingBottom: 18 }}
+       >
+         {/* `basis-[280px]`, not a bare `flex-1`: with a zero basis this column
+             takes only what the action column leaves, and that column sizes to
+@@ -284,7 +286,7 @@ export function SpineDesktop({
+             taken out of the actions, which wrap, instead of out of the title,
+             which cannot. `min-w-0` stays: it is what keeps the ellipsis
+             reachable when the basis itself has to give. */}
+-        <div className="flex min-w-0 flex-1 basis-[280px] flex-col">
++        <div className="flex min-w-0 flex-1 basis-[280px] flex-col @max-[880px]:flex-none @max-[880px]:basis-auto">
+           <div className="flex items-center">
+             {renaming ? (
+               // Both fields, one width (STATES-deck-description.md §2, state 3): 560 or the
+@@ -532,7 +534,10 @@ export function SpineDesktop({
+               line of their own under the commander line, in one order at both widths. It wraps,
+               so a chip that does not fit beside the pill takes a second line rather than
+               squeezing the names. */}
+-          <div data-spine-chips className="flex flex-wrap items-center" style={{ gap: 8, marginTop: 8 }}>
++          {/* Header chips R1: the row is the tile's footer row, status, bracket, notice and nothing else. Hidden from
++              friends and Public link are settings the deck ⋯ menu already states (On ›); the /decks tile keeps their
++              glyphs. The row is its own container for F18's yield, as the phone's is. */}
++          <div data-spine-chips className="@container flex w-full flex-wrap items-center" style={{ gap: 8, marginTop: 8 }}>
+             {/* Geometry only; `statusPillStyle` still owns the colour. The prop
+                 replaces the tile's class outright, so every box property §B8
+                 names has to be restated here — there is no merge. */}
+@@ -540,9 +545,18 @@ export function SpineDesktop({
+               status={status}
+               className="flex flex-none items-center rounded-[6px] px-[8px] py-[3px] font-mono text-[11px]"
+             />
+-            <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
+-            {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
+-            {publicLink?.token ? <PublicLinkMark /> : null}
++            {bracket && notice && verdictHead(bracket.permits, bracket.answered).split ? (
++              <>
++                <span className={`contents ${F18_FACED}`}>
++                  <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
++                </span>
++                <span className={`contents ${F18_MARKS}`}>
++                  <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} face={false} />
++                </span>
++              </>
++            ) : (
++              <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
++            )}
+             {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
+           </div>
+ 
+@@ -691,7 +705,7 @@ export function SpineDesktop({
+             // row is wider than the column can be at any desktop width the app
+             // draws, so it takes a second line and stays at the band's right
+             // edge rather than pushing the title column to zero.
+-            <div className="flex flex-wrap items-center justify-end" style={{ gap: 9 }}>
++            <div className="flex flex-wrap items-center justify-end @max-[880px]:justify-start" style={{ gap: 9 }}>
+               {/* Absent on an empty deck for the same reason Export is disabled
+                   there: nothing to diff. */}
+               {built > 0 && (
+diff --git a/src/components/decks/spine-mobile.tsx b/src/components/decks/spine-mobile.tsx
+index c5095126..edeba05c 100644
+--- a/src/components/decks/spine-mobile.tsx
++++ b/src/components/decks/spine-mobile.tsx
+@@ -33,19 +33,10 @@ import { momentsCopy } from "../../lib/copy/moments";
+ import { sampleHandCopy } from "../../lib/copy/sample-hand";
+ import { SampleHandGlyph } from "./sample-hand-header";
+ import { StatusPillBadge } from "./status-pill";
+-import { SpineBracketChip } from "./bracket-chip";
+-import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
+-import { PublicLinkMark } from "./public-link-mark";
++import { SpineBracketChip, F18_FACED, F18_MARKS } from "./bracket-chip";
+ import { HeaderNoticeTag } from "./notice-tag";
+ import { verdictHead } from "../../lib/bracket/verdict-head";
+ 
+-/**
+- * F18's yield on the phone header: below this row width a range beside a notice draws its marks
+- * alone. MEASURED by `probe:notices-sheet` from the widest forms the code produces (`Unresolved`,
+- * `Exhibition or Core`, `● 99 notices`), never derived.
+- */
+-const F18_FACED = "@max-[344px]:hidden";
+-const F18_MARKS = "hidden @max-[344px]:contents";
+ import { useDeckHeaderEdit } from "./use-deck-header-edit";
+ import { CardTagList } from "../cards/card-tag-picker";
+ import { TaggedBox } from "../cards/tagged-box";
+@@ -162,8 +153,6 @@ export function SpineMobile({
+       ) : (
+         <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
+       )}
+-      {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
+-            {publicLink?.token ? <PublicLinkMark /> : null}
+       {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
+     </div>
+   );
+@@ -514,7 +503,6 @@ export function SpineMobile({
+               {/* SECOND in the order (placement addendum r3, E2b), on the art like the name. */}
+               <DeckIntentLine intent={deck.intent ?? null} width="phone" />
+               {metaRow(true)}
+-              {chipsRow}
+             </>
+           )}
+         </div>
+@@ -534,12 +522,10 @@ export function SpineMobile({
+         }}
+       >
+         {flipStrip && !renaming ? <DeckFlipStrip flipState={flipStrip} width="phone" /> : null}
+-        {renaming ? (
+-          <>
+-            {metaRow(false)}
+-            {chipsRow}
+-          </>
+-        ) : null}
++        {/* Header chips R1 (C4): the chips row stands under the art at every moment, not only while renaming, so the
++            art keeps the name, the intent and the commander line alone. The tile's footer order: chips, then the bar. */}
++        {renaming ? metaRow(false) : null}
++        {chipsRow}
+         {/* The bar and its figure on one row, the figure to the bar's right: the
+             count is what the bar is a picture of, and stacking them made the
+             reader carry a number down to the thing it describes. */}
