@@ -63,7 +63,7 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
   const rows: { kind: CreateBuildKind; name: string; cost: string; line: string; off?: boolean; busy?: boolean; reason?: string | null; welcome?: number | null }[] = [
     { kind: "free", name: copy.free.name, cost: copy.free.cost, line: n > 0 ? copy.withPicks.free(n) : copy.free.line },
     ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: gc.cost, line: `${gc.line} ${gc.back}`, off: guidedOff, busy: reading, reason: guidedReason, welcome: welcomeLine }]),
-    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? copy.withPicks.empty(commander, n) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
+    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? (partner ? copy.withPicks.emptyPair(commander, partner, n) : copy.withPicks.empty(commander, n)) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
   ];
   return (
     <div className="mb-[24px] md:mb-[28px]">

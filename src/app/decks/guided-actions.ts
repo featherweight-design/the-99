@@ -104,13 +104,13 @@ export type WordsReadAnswer = { at: "read"; read: WordsRead } | { at: "failed" }
  * answers `skipped` and the words go to the build as soft text. Its usage is logged, never charged: a Haiku read of a few hundred
  * words costs a fraction of a cent. PUBLIC ENDPOINT: session, switch, the id's shape and the words' caps are re-applied here.
  */
-export async function readWordsAction(commanderOracleId: string, words: string): Promise<WordsReadAnswer> {
+export async function readWordsAction(commanderOracleId: string, words: string, partnerOracleId: string | null = null): Promise<WordsReadAnswer> {
   const userId = await requireUserId();
   const env = await requestFlags(userId);
-  if (!preconUpgradeEnabled(env) || !isUuid(commanderOracleId) || typeof words !== "string") return { at: "idle" };
+  if (!preconUpgradeEnabled(env) || !isUuid(commanderOracleId) || (partnerOracleId !== null && !isUuid(partnerOracleId)) || typeof words !== "string") return { at: "idle" };
   if (words.length > READ_WORDS_URL_MAX || wordsLength(plainText(words)) > READ_WORDS_MAX_CHARS || tagCount(words) > READ_TAGS_MAX) return { at: "failed" };
   const now = new Date();
-  const out = await readWords(userId, words, [commanderOracleId], { allowed: await noteCallAllowed(userId, env, now), now });
+  const out = await readWords(userId, words, partnerOracleId === null ? [commanderOracleId] : [commanderOracleId, partnerOracleId], { allowed: await noteCallAllowed(userId, env, now), now });
   if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);
   if (out.ok) return { at: "read", read: out.read };
   return out.reason === "empty" ? { at: "idle" } : out.reason === "failed" ? { at: "failed" } : { at: "skipped" };

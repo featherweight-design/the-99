@@ -1,0 +1,93 @@
+// The partner slot on the New deck screen a commander's page opens: the sheet lists the player's partners, a press picks one,
+// and the pair reaches the create, the Guided offer and the empty row's count.
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { deckImportCopy } from "../../lib/copy/deck-import";
+import { addPanelCopy, renameCopy } from "../../lib/copy/decks-builder";
+import { guidedBuildCopy } from "../../lib/copy/guided-build";
+import type { GuidedOffer } from "../../lib/guided/offer";
+
+const createDeck = vi.hoisted(() => vi.fn(async () => {}));
+const guidedOfferAction = vi.hoisted(() => vi.fn());
+vi.mock("../../app/decks/actions", () => ({ createDeck }));
+vi.mock("../../app/decks/guided-actions", () => ({
+  guidedOfferAction, hideGuidedIntroAction: vi.fn(), readWordsAction: vi.fn(), readCommanderReadAction: vi.fn(),
+}));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
+const { CreatePreFilled } = await import("./create-pre-filled");
+const { PARTNER_SEARCH_OVER } = await import("./partner-sheet");
+
+const copy = deckImportCopy.commander;
+const TYMNA = "0000aaaa-0000-4000-8000-00000000000c";
+const base = { oracleId: TYMNA, name: "Tymna the Weaver", typeLine: "Legendary Creature", colorIdentity: ["B", "W"], imageUri: null };
+const partner = (oracleId: string, name: string, colorIdentity = ["G", "U"]) =>
+  ({ oracleId, name, colorIdentity, imageUri: null, oracleText: "Partner", typeLine: "Legendary Creature", poolCount: 12 });
+const THRASIOS = partner("thrasios", "Thrasios, Triton Hero");
+const pairing = (partners = [THRASIOS, partner("kraum", "Kraum, Ludevic's Opus", ["R", "U"])]) => ({ ability: { kind: "generic" as const }, partners });
+// The slot is drawn twice, for each width; both open the one sheet.
+const add = () => fireEvent.click(screen.getAllByRole("button", { name: copy.addPartnerAria(base.name) })[0]);
+const pick = (name: RegExp) => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
+
+beforeEach(() => { createDeck.mockClear(); guidedOfferAction.mockReset(); });
+
+describe("CreatePreFilled's partner slot", () => {
+  it("draws none for a commander that cannot pair", () => {
+    render(<CreatePreFilled {...base} />);
+    expect(screen.queryByText(copy.addPartner)).toBeNull();
+  });
+
+  it("picks a partner from the sheet, closes it, and creates the deck with the pair and the picks", async () => {
+    render(<CreatePreFilled {...base} pairing={pairing()} selectedOracleIds={["card-1"]} />);
+    add();
+    expect(screen.getByRole("dialog", { name: copy.pairingSheet(base.name) })).toBeTruthy();
+    pick(/Thrasios/);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getAllByRole("group", { name: THRASIOS.name })).toHaveLength(2);
+    expect(screen.getByText(guidedBuildCopy.choice.empty.pair(base.name, "Thrasios"))).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Blue Farm" } });
+    await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
+    expect(createDeck).toHaveBeenCalledWith(TYMNA, "Blue Farm", ["card-1"], "thrasios", null, "free");
+  });
+
+  it("Remove goes back to one commander", async () => {
+    render(<CreatePreFilled {...base} pairing={pairing()} />);
+    add();
+    pick(/Thrasios/);
+    fireEvent.click(screen.getAllByRole("button", { name: copy.remove })[0]);
+    expect(screen.getAllByText(copy.addPartner)).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Solo" } });
+    await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
+    expect(createDeck).toHaveBeenCalledWith(TYMNA, "Solo", undefined, null, null, "free");
+  });
+
+  it("reads the Guided offer again for the pair, waiting on the row meanwhile", async () => {
+    const offer = { strategies: [], allowance: { used: 0, limit: 3, reopensAt: null, nextAt: null, payments: false } } as unknown as GuidedOffer;
+    let answer: (o: GuidedOffer | null) => void = () => {};
+    guidedOfferAction.mockReturnValue(new Promise((r) => { answer = r; }));
+    render(<CreatePreFilled {...base} pairing={pairing()} guided={offer} />);
+    add();
+    pick(/Thrasios/);
+    expect(guidedOfferAction).toHaveBeenCalledWith(TYMNA, "thrasios");
+    expect(document.querySelector('[aria-busy="true"]')).toBeTruthy();
+    await act(async () => answer(null));
+    expect(screen.queryByRole("radio", { name: /Guided build/ })).toBeNull();
+  });
+
+  it("searches only a long list, and says when the player owns none", () => {
+    const many = Array.from({ length: PARTNER_SEARCH_OVER + 1 }, (_, i) => partner(`p${i}`, `Partner ${i}`));
+    const long = render(<CreatePreFilled {...base} pairing={pairing([...many, THRASIOS])} />);
+    add();
+    fireEvent.change(screen.getByLabelText(addPanelCopy.createPicker.searchAria), { target: { value: "thra" } });
+    expect(within(screen.getByRole("dialog")).queryByRole("button", { name: /Partner 1/ })).toBeNull();
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: /Thrasios/ })).toBeTruthy();
+    long.unmount();
+    render(<CreatePreFilled {...base} pairing={pairing([])} />);
+    add();
+    expect(screen.queryByLabelText(addPanelCopy.createPicker.searchAria)).toBeNull();
+    expect(within(screen.getByRole("dialog")).getByText(copy.partnerNoneOwned("Partner"))).toBeTruthy();
+  });
+});

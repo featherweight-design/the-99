@@ -4,7 +4,7 @@ import { envViewWith } from "@/test/env-view";
 // The hand-off read's INPUT (round 3): the `?select=` picks the create places are checked the way
 // `createDeck` checks them and reach the trial beside the build-around card. The trial is stubbed.
 const m = vi.hoisted(() => ({
-  trial: vi.fn(), rows: [] as Record<string, unknown>[], owned: [] as { oracleId: string }[], availability: vi.fn(),
+  trial: vi.fn(), rows: [] as Record<string, unknown>[], owned: [] as { oracleId: string }[], partner: null as Record<string, unknown> | null, availability: vi.fn(),
 }));
 const COMMANDER = "0000aaaa-0000-4000-8000-00000000000c";
 const GC = "0000aaaa-0000-4000-8000-0000000000aa";
@@ -27,7 +27,7 @@ vi.mock("../../../db", () => {
     db: {
       select: () => ({
         from: (t: unknown) => ({
-          where: async () => (nameOf(t) === "collection_items" ? m.owned : call++ === 0 ? [commander] : m.rows),
+          where: async () => (nameOf(t) === "collection_items" ? m.owned : call++ === 0 ? [commander] : m.partner && call === 2 ? [m.partner] : m.rows),
         }),
       }),
       reset: () => { call = 0; },
@@ -42,6 +42,8 @@ const asked = { themes: [], cardOracleId: null, budgetDollars: 50, bracket: 3, b
 beforeEach(() => {
   (db as unknown as { reset: () => void }).reset();
   m.owned = [];
+  m.partner = null;
+  commander.oracleText = "";
   m.availability.mockReset().mockResolvedValue(new Map());
   m.trial.mockReset().mockResolvedValue({ permits: null, placedRaisers: [], reach: null, budgetLeftCents: null });
   m.rows = [
@@ -59,6 +61,27 @@ describe("handOffBracketReach's sets", () => {
   it("hands none when none were asked", async () => {
     await handOffBracketReach(COMMANDER, asked, []);
     expect(m.trial.mock.calls[0][3]).not.toHaveProperty("sets");
+  });
+});
+
+describe("handOffBracketReach's partner", () => {
+  const PARTNER = "0000aaaa-0000-4000-8000-0000000000dd";
+  const card = { ...commander, oracleId: PARTNER, name: "Vial Smasher", colorIdentity: ["B", "R"], manaCost: "{1}{B}{R}" };
+
+  it("fills for both commanders, with the picks the pair's colors allow", async () => {
+    commander.oracleText = "Partner";
+    m.partner = { ...card, oracleText: "Partner" };
+    await handOffBracketReach(COMMANDER, asked, [GC, OFF_COLOR], PARTNER);
+    expect(m.trial.mock.calls[0][2].map((c: { oracleId: string }) => c.oracleId)).toEqual([COMMANDER, PARTNER]);
+    expect(m.trial.mock.calls[0][6]).toEqual([GC, OFF_COLOR]);
+  });
+
+  it("refuses a card that cannot pair, and an id of the wrong shape", async () => {
+    commander.oracleText = "Partner";
+    m.partner = { ...card, oracleText: "Flying" };
+    await expect(handOffBracketReach(COMMANDER, asked, [], PARTNER)).rejects.toThrow("cannot be paired");
+    await expect(handOffBracketReach(COMMANDER, asked, [], "nope")).rejects.toThrow("partner not found");
+    expect(m.trial).not.toHaveBeenCalled();
   });
 });
 

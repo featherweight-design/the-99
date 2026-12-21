@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const COMMANDER = "0000aaaa-0000-4000-8000-00000000000c";
-const stub = vi.hoisted(() => ({ answers: vi.fn(), listable: vi.fn() }));
+const stub = vi.hoisted(() => ({ answers: vi.fn(), listable: vi.fn(), text: null as string | null, mine: vi.fn() }));
 vi.mock("../../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 vi.mock("../../../lib/flags/request", async () => {
   const { ENV_VIEW } = await import("@/test/env-view");
@@ -13,9 +13,9 @@ vi.mock("../../../lib/flags/request", async () => {
 });
 vi.mock("../../../lib/stores/preference", () => ({ readerStoreForPage: async () => "manapool" }));
 vi.mock("../../../lib/decks/pre-filled-commander", () => ({
-  loadPreFilledCommander: async (_u: string, id: string) => ({ oracleId: id, name: "Gishath", typeLine: "Legendary Creature", colorIdentity: ["R", "G", "W"], imageUri: null }),
+  loadPreFilledCommander: async (_u: string, id: string) => ({ oracleId: id, name: "Gishath", typeLine: "Legendary Creature", colorIdentity: ["R", "G", "W"], imageUri: null, oracleName: "Gishath", oracleText: stub.text }),
 }));
-vi.mock("../../../lib/decks/read", () => ({ listOwnedLegalCommanders: async () => [] }));
+vi.mock("../../../lib/decks/read", () => ({ listOwnedLegalCommanders: stub.mine }));
 vi.mock("../../../lib/intake/history-read", () => ({ hasListableRun: stub.listable }));
 vi.mock("../../../lib/intake/hand-off-load", () => ({
   loadHandOffAnswers: stub.answers,
@@ -28,11 +28,24 @@ type Props = { handOff?: { resultsHref: string; drawBlock: boolean; create: unkn
 const props = async (sp: Record<string, string>) => ((await NewDeckPage({ searchParams: Promise.resolve(sp) })) as { props: Props }).props;
 
 beforeEach(() => {
+  stub.text = null;
+  stub.mine.mockReset().mockResolvedValue([]);
   stub.listable.mockReset().mockResolvedValue(true);
   stub.answers.mockReset().mockResolvedValue({ themes: [{ slug: "dinosaurs", label: "Dinosaurs", pct: 14 }], themeJoin: "all", sets: [], pool: "any", card: null, budgetDollars: 150, bracket: null });
 });
 
 describe("/decks/new", () => {
+  it("hands a commander that can pair the player's own partners, and reads no list for one that cannot", async () => {
+    const mine = (oracleId: string, oracleText: string) => ({ oracleId, name: oracleId, typeLine: "Legendary Creature", colorIdentity: [], imageUri: null, poolCount: 0, oracleText });
+    stub.mine.mockResolvedValue([mine("thrasios", "Partner"), mine("sai", "Flying"), mine(COMMANDER, "Partner")]);
+    expect((await props({ commander: COMMANDER }) as { pairing?: unknown }).pairing).toBeNull();
+    expect(stub.mine).not.toHaveBeenCalled();
+    stub.text = "Lifelink\nPartner (You can have two commanders if both have partner.)";
+    const p = await props({ commander: COMMANDER }) as { pairing?: { ability: unknown; partners: { oracleId: string }[] } };
+    expect(p.pairing?.ability).toEqual({ kind: "generic" });
+    expect(p.pairing?.partners.map((c) => c.oracleId)).toEqual(["thrasios"]);
+  });
+
   it("reads a result's press as a hand-off, going back to those results", async () => {
     const p = await props({ commander: COMMANDER, t: "dinosaurs", b: "150", v: "results" });
     expect(p.handOff?.resultsHref).toBe("/commanders/choose?t=dinosaurs&b=150&v=results");

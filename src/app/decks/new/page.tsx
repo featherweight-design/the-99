@@ -3,6 +3,8 @@
 import { requireUserId } from "../../../lib/auth";
 import { loadPreFilledCommander } from "../../../lib/decks/pre-filled-commander";
 import { listOwnedLegalCommanders } from "../../../lib/decks/read";
+import { pairablePartners, partnerAbility } from "../../../lib/decks/partner";
+import { captureServerError } from "../../../lib/sentry/capture";
 import { parseSelectParam } from "../../../lib/decks/selection-param";
 import { commanderPageHref, loadSelectedPicks } from "../../../lib/decks/selected-picks";
 import { CreatePreFilled } from "../../../components/decks/create-pre-filled";
@@ -81,10 +83,15 @@ export default async function NewDeckPage({
       // read draws none: the create still places them (`createDeck` re-checks each id).
       const selected = parseSelectParam(select);
       // The Guided row rides Upgrade's switch, decided for this reader; with it off, or the offer unreadable, the screen draws no row.
-      const [picks, commanderHref, guided] = await Promise.all([
+      // A commander that can pair draws New deck's partner slot; the player's list is read only then. A failed read draws no slot.
+      const ability = partnerAbility(commander.oracleText, commander.typeLine);
+      const [picks, commanderHref, guided, pairing] = await Promise.all([
         loadSelectedPicks(userId, selected).catch(() => []),
         selected.length > 0 ? commanderPageHref(userId, commander.oracleId) : null,
         requestFlags(userId).then((env) => (preconUpgradeEnabled(env) ? loadGuidedOffer(userId, [commander.oracleId], env) : null)).catch(() => null),
+        ability === null ? null : listOwnedLegalCommanders(userId)
+          .then((mine) => ({ ability, partners: pairablePartners({ ...commander, name: commander.oracleName }, mine) }))
+          .catch((err: unknown) => { captureServerError("deck.partner-list", err); return null; }),
       ]);
       return (
         <CreatePreFilled
@@ -99,6 +106,7 @@ export default async function NewDeckPage({
           selectedOracleIds={selected}
           picks={picks}
           commanderHref={commanderHref}
+          pairing={pairing}
           guided={guided}
           handOff={handOff}
         />

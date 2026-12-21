@@ -95,6 +95,16 @@ export function canPair(a: PartnerSide, b: PartnerSide): boolean {
   return false;
 }
 
+/** The cards of `pool` that can lead a deck beside `primary`, each side read off its own oracle name, text and type line. */
+export function pairablePartners<T extends { oracleId: string; name: string; oracleText: string | null; typeLine: string | null }>(
+  primary: { oracleId: string; name: string; oracleText: string | null; typeLine: string | null },
+  pool: readonly T[],
+): T[] {
+  const side = { name: primary.name, ability: partnerAbility(primary.oracleText, primary.typeLine) };
+  if (!side.ability) return [];
+  return pool.filter((c) => c.oracleId !== primary.oracleId && canPair(side, { name: c.name, ability: partnerAbility(c.oracleText, c.typeLine) }));
+}
+
 export function partnerAbilityLabel(ability: PartnerAbility): string {
   switch (ability.kind) {
     case "generic":

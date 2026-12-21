@@ -129,6 +129,10 @@ describe("a sheet whose content can change holds one height", () => {
     expect(read("src/components/decks/cart/cart-filter-sheet.tsx")).toContain("flex h-[calc(var(--vv-h,100dvh)-52px)] flex-col");
   });
 
+  it("the partner sheet holds when it can be searched and fits its rows when it cannot", () => {
+    expect(readFileSync(join(process.cwd(), "src/components/decks/partner-sheet.tsx"), "utf8")).toContain("steady={searched}");
+  });
+
   it("the held heights are 760 and 640, never past 85dvh, and 52px under the top on a phone", () => {
     expect(HELD_WIDE).toBe("md:h-[min(760px,85dvh)]");
     expect(HELD_NARROW).toBe("md:h-[min(640px,85dvh)]");

@@ -309,6 +309,8 @@ export const deckImportCopy = {
     // and a Cancel, and the full name is 27 characters of a 358px row.
     pairingFor: (short: string, commanderCount: number) => `Partners for ${short} · ${commanderCount}`,
     pairingCancel: "Cancel",
+    // The partner sheet's title on the pre-filled New deck screen. No count: the slot that opened it just gave one.
+    pairingSheet: (short: string) => `Partners for ${short}`,
 
     // ---- The header's second card trigger ----------------------------------
     //
