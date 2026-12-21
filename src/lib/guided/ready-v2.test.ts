@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DRAFT_ROLES } from "./v2/prompt";
-import { KEY_CARD_COUNT, keyCards, READY_ROLE_ORDER, roleTiles, type ReadyCard } from "./ready-v2";
+import { KEY_CARD_COUNT, keyCards, READY_ROLE_ORDER, roleTiles, winCards, type ReadyCard } from "./ready-v2";
 
 describe("ready-v2", () => {
   it("keeps the tile order equal to the draft's roles", () => {
@@ -25,16 +25,25 @@ describe("ready-v2", () => {
     it("takes one card per role before a second from any, and stops at the count", () => {
       const roles = [
         { role: "ramp", cards: [card("r1")] },
-        { role: "wincon", cards: [card("w1"), card("w2"), card("w3"), card("w4")] },
+        { role: "wincon", cards: [card("w1")] },
+        { role: "payoff", cards: [card("p1"), card("p2"), card("p3"), card("p4")] },
         { role: "engine", cards: [card("e1"), card("e2"), card("e3")] },
       ];
-      expect(ids(roles)).toEqual(["w1", "e1", "w2", "e2", "w3", "e3"]);
+      expect(ids(roles)).toEqual(["p1", "e1", "p2", "e2", "p3", "e3"]);
       expect(ids(roles)).toHaveLength(KEY_CARD_COUNT);
     });
 
     it("passes over kept cards, cards the game plan shows, and cards with no reason or image", () => {
       const cards = [card("kept", { kept: true }), card("shown"), card("mute", { reason: null }), card("bare", { imageUri: null }), card("ok")];
       expect(ids([{ role: "payoff", cards }], ["shown"])).toEqual(["ok"]);
+    });
+
+    it("reads win conditions from the role, then the named cards of other roles, those with a sentence first", () => {
+      const roles = [
+        { role: "engine", cards: [card("e1"), card("named")] },
+        { role: "wincon", cards: [card("mute", { reason: null }), card("w1")] },
+      ];
+      expect(winCards(roles, ["named", "w1"]).map((c) => c.name)).toEqual(["w1", "named", "mute"]);
     });
   });
 });
