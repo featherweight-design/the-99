@@ -5,7 +5,7 @@
 //
 // THE ACCOUNT: `E2E_AUDIT_USER_EMAIL`, built by `pnpm fixtures:about` first (`scripts/fictional-fixtures.mts`) (its decks, Alex, and the
 // cart's four friends with their spares and asks, in a SECOND stage, `pnpm fixtures:about:cart`, run only after every
-// other frame, Friends among them, is shot: then `CAPTURE_IDS=p-cart,d-cart,tour-requests,tour-wishlist`, the requests picture being Torin's open ask to the player and the wishlist picture Torin's wishlist). THE SERVER: `next start` of a build whose `.env` names the same scratch branch, started with EVERY
+// other frame, Friends among them, is shot: then `CAPTURE_IDS=p-cart,d-cart,p-friend,d-friend,p-friend-trade,d-friend-trade,tour-requests,tour-wishlist`, the requests picture being Torin's open ask to the player, the wishlist picture and the friend page frames Torin's wishlist). THE SERVER: `next start` of a build whose `.env` names the same scratch branch, started with EVERY
 // reader-facing switch on (the registry's, less the plumbing ones and the payments line but for `PAYMENTS_ENABLED` itself;
 // the all-decks cart and the Shopping buy tag each have their own; a deck's Stats and Notes tabs are always on, as are friends, Rule 0 and invites) and
 // `PAYMENTS_ENABLED` ON, so the page captures show the ?, the pod's `Rule 0 check` row and the invite count line.
@@ -24,7 +24,10 @@
 // still carries any of them, or whose account control names another identity, fails rather than ships. Clerk's user is
 // not touched.
 //
-// IT WRITES to the database only what `clearAboutSheet` writes (every About entry marked seen), and puts the row back,
+// IT WRITES to the database only what `clearAboutSheet` writes (every About entry marked seen) and `spendEveryMoment`
+// (every moment spent, so no hint covers a frame), and puts the row back; `spendEveryPageTour`'s `*_tour_seen_at` and
+// `*_stop_seen_at` stamps (not restored: the account is a scratch branch's); the `tracker_games` rows the /play "over"
+// frames save, hidden (`hidden_at`) by `hideCaptureGames` before each pass and at the end, never deleted;
 // and for `tool-collection-sync` the pending upload a file's preview writes (never confirmed), deleted in a `finally`.
 // It refuses any database that is not a scratch branch (`assertScratchBranch`) before its first write.
 // The theme is the cookie the picker writes (`the99_theme`), never a preference row.
@@ -42,6 +45,7 @@
 //
 //   PROBE_BASE=http://localhost:3417 pnpm capture:about
 //   CAPTURE_THEMES=amonkhet CAPTURE_IDS=tool-top-off,tour-decks pnpm capture:about     (a partial run merges into the set)
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { neon } from "@neondatabase/serverless";
@@ -50,7 +54,7 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 import { requireEnv } from "./lib/env.mjs";
 import { PAGE } from "./lib/surface.mjs";
-import { captureAboutSeen, clearAboutSheet, restoreAboutSeen } from "./lib/about-clear.mjs";
+import { captureAboutSeen, clearAboutSheet, restoreAboutSeen, hideCaptureGames, spendEveryMoment, spendEveryPageTour } from "./lib/about-clear.mjs";
 import { applyPairs, identityLeftovers, identityOf, identityPlan } from "./lib/about-identity.mjs";
 import { assertScratchBranch } from "./lib/scratch-branch.mjs";
 import { ABOUT_DECK_IDS } from "./lib/fictional-fixture/rng.ts";
@@ -175,9 +179,120 @@ async function fixture(userId) {
     fresh: await byRoleChecked("fresh"),
     versioned: await byRoleChecked("versioned"),
     freeCard: free.oracle_id,
+    // The player's seat at the life tracker's held game (`playEntry`): Played, with its commander's art as /play draws it.
+    playSeat: await playSeat(userId, await byRoleChecked("played")),
     // Torin, the cart stage's friend, whose wishlist is the friend page tour's picture: null before the cart stage runs.
     wishlistFriend: (await sql`select public_id::text from social_profiles where user_id = ${fixtureFriendId(userId, 2)}`)[0]?.public_id ?? null,
+    // Deck ▾'s set for Played (About refresh R2): null when no set prints a card that fits it.
+    fitSet: await fitSetFor(await byRoleChecked("played")),
   };
+}
+
+/** A frame's path with its fixture names filled in: the cart stage's friend, Deck ▾'s set, and Played. */
+function framePath(path, f) {
+  return path.replace(":friend", f.wishlistFriend ?? "").replace(":fitSet", f.fitSet ?? "").replace(":played", f.played);
+}
+
+/**
+ * Deck ▾'s set (About refresh R2, G4): of the sets that print cards Played's commander's EDHREC page names, in its
+ * colours and not in it (`loadSetDeckFits`' fit), the one with the most, newest first on a tie. Null when none.
+ */
+async function fitSetFor(deckId) {
+  const [row] = await sql`
+    with deck as (select id, commander_oracle_id, partner_oracle_id from decks where id = ${deckId}),
+    ci as (
+      select array(select distinct x from unnest(c.color_identity || coalesce(p.color_identity, '{}'::text[])) x) as ci
+      from deck d join cards c on c.oracle_id = d.commander_oracle_id left join cards p on p.oracle_id = d.partner_oracle_id
+    ),
+    names as (
+      select distinct lower(n #>> '{}') as name from deck d
+      join edhrec_cache e on e.commander_oracle_id in (d.commander_oracle_id, d.partner_oracle_id)
+      cross join lateral jsonb_path_query(e.payload, '$.container.json_dict.cardlists[*].cardviews[*].name') n
+    ),
+    fits as (
+      select distinct c.oracle_id from cards c, ci
+      where (lower(c.name) in (select name from names) or lower(split_part(c.name, ' // ', 1)) in (select name from names))
+        and c.color_identity <@ ci.ci and c.type_line not like 'Basic %'
+        and not exists (select 1 from deck_cards dc where dc.deck_id = ${deckId} and dc.oracle_id = c.oracle_id)
+    )
+    select pr.set_code, count(distinct pr.oracle_id)::int n from printings pr
+    join fits on fits.oracle_id = pr.oracle_id join sets s on s.code = pr.set_code
+    where not s.digital and s.set_type in ('expansion', 'core', 'commander', 'draft_innovation')
+    group by pr.set_code, s.released_at order by n desc, s.released_at desc nulls last limit 1`;
+  return row?.set_code ?? null;
+}
+
+/** Played as /play seats it (`seatsFrom`, the player's own seat): the deck's name and id, its commanders and their art. */
+async function playSeat(userId, deckId) {
+  const [d] = await sql`select d.name, c.name "commander", c.art_crop_uri "art", p.name "partner", p.art_crop_uri "partnerArt",
+      coalesce(p.type_line like '%Background%', false) "background"
+    from decks d join cards c on c.oracle_id = d.commander_oracle_id left join cards p on p.oracle_id = d.partner_oracle_id
+    where d.id = ${deckId} and d.user_id = ${userId}`;
+  if (!d) throw new Error("Played has no commander to seat at the tracker");
+  return {
+    seat: 1, you: true, name: "You", art: d.art, partnerArt: d.partnerArt ?? null, commander: d.commander,
+    partner: d.partner ?? null, partnerIsBackground: d.background, deck: d.name, deckId,
+  };
+}
+
+// ── the life tracker's held game ───────────────────────────────────────────────────────────────────────────────────
+//
+// /play keeps its game on the device under the account's marker (`playMarker`, `src/lib/tracker/play-marker.ts`: the
+// first 16 hex of sha256("play:" + account id)), in `the99.tracker.play.<marker>` (`src/lib/tracker/storage.ts`). The
+// frames write that entry before /play opens rather than driving Who's playing and Setup: the player and three guests
+// (guests keep the game on the device and no Rule 0 table opens; the won game's frames still save it, which
+// `hideCaptureGames` hides), a game in its second
+// round with the turn back on the player, and the same game won. The engine replays the log, so a wrong shape is
+// refused by /play (it discards a game whose layout does not fit its seats) and the frame then misses its labels.
+
+const TRACKER_KEY = (userId) => `the99.tracker.play.${createHash("sha256").update(`play:${userId}`).digest("hex").slice(0, 16)}`;
+const GUESTS = ["Peter", "Colin", "Max"];
+/** A game in its second round: a few hits, poison, commander damage, the monarch, and four End turns back to the player. */
+const GAME_LOG = [
+  { t: "life", seat: 2, delta: -7 },
+  { t: "damage", seat: 3, from: 1, cmdr: 0, delta: 6 },
+  { t: "counter", seat: 4, key: "poison", delta: 2 },
+  { t: "monarch", seat: 1 },
+  { t: "endTurn" },
+  { t: "life", seat: 1, delta: -4 },
+  { t: "endTurn" },
+  { t: "life", seat: 4, delta: -3 },
+  { t: "endTurn" },
+  { t: "endTurn" },
+  { t: "life", seat: 2, delta: -5 },
+];
+/** The same game won: each guest's life to zero, the last change the one the result's Undo names. */
+const OVER_LOG = [...GAME_LOG, { t: "life", seat: 4, delta: -37 }, { t: "life", seat: 2, delta: -28 }, { t: "life", seat: 3, delta: -34 }];
+
+/** The stored entry for `kind` at `width`, or null for `who` (no game held, so Who's playing opens). */
+function playEntry(userId, f, kind, width) {
+  if (kind === "who") return null;
+  const players = [f.playSeat, ...GUESTS.map((name, i) => ({ seat: i + 2, you: false, name, art: null, partnerArt: null, commander: "", partner: null, deck: null, guest: true }))];
+  const now = Date.now();
+  const game = {
+    config: {
+      tableId: TRACKER_KEY(userId).slice("the99.tracker.".length),
+      startingLife: 40,
+      seats: players.map((p) => ({ seat: p.seat, commanders: p.partner && !p.partnerIsBackground ? 2 : 1 })),
+      first: 1,
+      // One on each side at 390 (the player across the foot), Two and two on the 1300 frame, which /play draws as a tablet.
+      layout: width === "phone" ? "phone-4-around" : "tablet-4",
+      startedAt: now - 38 * 60_000,
+      snapshot: { players, roster: "" },
+      turns: true,
+    },
+    log: kind === "over" ? OVER_LOG : GAME_LOG,
+  };
+  return JSON.stringify({ v: 1, game, expiresAt: now + 6 * 3_600_000 });
+}
+
+/** Sets (or clears) the held game on the device, with What's what marked seen so it does not open over the table. */
+async function holdGame(page, key, entry) {
+  await page.evaluate(([k, v]) => {
+    localStorage.setItem("the99.trackerGuide.seen", "1");
+    if (v === null) localStorage.removeItem(k);
+    else localStorage.setItem(k, v);
+  }, [key, entry]);
 }
 
 // ── the page ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -478,14 +593,14 @@ async function attempt(page, theme, id, run) {
 
 /**
  * What the server's switch set must draw on a page capture before it is photographed: the ? on every capture shot from
- * the top (always on), the pod's `Rule 0 check` row and the invite count line on /friends (always on), and the lead
+ * the top (always on), the pod's `Rule 0 check` row on /friends (always on;
+ * the invite count line draws only with friend links off, so it is not required), and the lead
  * story on the feed Home. A set captured without them is refused rather than shipped.
  */
 const REQUIRED_ON_FRAME = {
   "*": [["[data-help-button]:visible", "the ?"]],
   friends: [
     ["[data-testid='pod-rule-zero']", "the pod's Rule 0 check row"],
-    ["[data-invite-count]", "the invite count line under Add a friend"],
   ],
   // The feed Home (the feed always on, the fixture's one unseen price drop): the lead story.
   "home-feed": [["[data-feed-lead]", "the lead story (the fixture account's feed kinds on and one unseen item)"]],
@@ -529,10 +644,14 @@ async function inFrame(page, selector, view = VIEW) {
   return false;
 }
 
-/** Scrolls the page the least that brings the first drawn `selector` in `<main>` fully above the bottom chrome. */
-async function revealBottom(page, selector) {
+/**
+ * Scrolls the page the least that brings the first drawn `selector` in `<main>` fully above the bottom chrome, `gap`
+ * CSS px clear of it. A region bracketed near the foot of a desktop frame needs about 20px: drawn at 340px wide, its
+ * bracket (4px out) must stay 3px inside the picture after rounding.
+ */
+async function revealBottom(page, selector, gap = 12) {
   const found = await page.evaluate(
-    ([scope, sel]) => {
+    ([scope, sel, gap]) => {
       const el = [...document.querySelectorAll(`${scope} ${sel}`)].find((e) => e.getClientRects().length > 0);
       if (!el) return false;
       const vh = innerHeight;
@@ -544,11 +663,11 @@ async function revealBottom(page, selector) {
         const r = o.getBoundingClientRect();
         if (r.height > 0 && r.width > 0 && r.bottom >= vh - 2 && r.top > vh / 2 && !o.contains(el)) floor = Math.min(floor, r.top);
       }
-      const over = el.getBoundingClientRect().bottom + 12 - floor;
+      const over = el.getBoundingClientRect().bottom + gap - floor;
       if (over > 0) window.scrollTo({ top: window.scrollY + over, behavior: "instant" });
       return true;
     },
-    [PAGE, selector],
+    [PAGE, selector, gap],
   );
   if (!found) throw new Error(`the frame's reveal target ${selector} is not drawn`);
   await page.waitForTimeout(300);
@@ -595,12 +714,22 @@ async function shoot(page, theme, f) {
     if (!want(id)) continue;
     await attempt(page, theme, id, async () => {
       await page.goto(`${BASE}/decks/${deckId}?tool=${tool}`, { waitUntil: "domcontentloaded" });
-      const found = await page.waitForSelector("[data-target-halo]", { timeout: 15_000 }).catch(() => null);
-      if (!found) throw new Error("the landing haloed nothing: the deck draws no target for it");
+      // The drawn halo: a target whose phone and desktop copies both mount haloes each, and the hidden copy has no box.
+      const handle = await page
+        .waitForFunction(() => [...document.querySelectorAll("[data-target-halo]")].find((e) => e.getClientRects().length > 0) ?? null, null, { timeout: 15_000 })
+        .catch(() => null);
+      const found = handle?.asElement();
+      if (!found) throw new Error("the landing haloed nothing drawn: the deck draws no target for it");
       // The halo is the card's to draw: photographed once the landing's 2.4s halo is down.
       await page.waitForFunction(() => document.querySelector("[data-target-halo]") === null, null, { timeout: 8_000 });
       await settle(page);
-      await shootTool(page, theme, id, found);
+      // A target whose card redraws once the landing is done (Suggested changes' tile) leaves the haloed element
+      // detached: the card the tool's crop names stands in for it.
+      const live = (await found.evaluate((e) => e.isConnected && e.getClientRects().length > 0))
+        ? found
+        : TOOL_REGIONS[tool] && (await page.locator(TOOL_REGIONS[tool].locator).first().elementHandle({ timeout: 5_000 }).catch(() => null));
+      if (!live) throw new Error("the haloed control left the page and its card is not drawn");
+      await shootTool(page, theme, id, live);
     });
   }
   for (const [tool, s] of Object.entries(routeTools(f))) {
@@ -724,10 +853,16 @@ async function firstDrawn(page, locator, view) {
 /** Why a region is not labelled: nothing drawn, or too little of it shown. */
 const notShown = (r) => (r ? `only ${Math.round(r.v.share * 100)}% of it is shown on the frame (a sliver, or behind chrome)` : "its locator draws nothing on the frame");
 
-/** `r` clipped to the frame, as fractions of it; null when nothing of it is on the frame. */
+/**
+ * `r` clipped to the frame, as fractions of it; null when nothing of it is on the frame. Its foot is held a 32nd of the
+ * frame's width above the frame's foot (12px on a phone, 31px on a desktop): the About page draws a capture as narrow as
+ * 258px (phone) or 340px (desktop), and a region that runs to the foot, like a bottom sheet, rounds its bracket past
+ * the picture's edge there (`pins.test.ts`).
+ */
 function fractionOf(r, view) {
+  const foot = view.height - Math.ceil(view.width / 32);
   const x0 = Math.max(0, r.x), y0 = Math.max(0, r.y);
-  const x1 = Math.min(view.width, r.x + r.width), y1 = Math.min(view.height, r.y + r.height);
+  const x1 = Math.min(view.width, r.x + r.width), y1 = Math.min(foot, r.y + r.height);
   if (x1 <= x0 || y1 <= y0) return null;
   return [round4(x0 / view.width), round4(y0 / view.height), round4((x1 - x0) / view.width), round4((y1 - y0) / view.height)];
 }
@@ -749,26 +884,37 @@ async function scrollToElement(page, selector) {
   );
   if (!found) throw new Error(`the frame's scroll target ${selector} is not drawn`);
   await page.waitForTimeout(300);
-  // Chrome that sticks to the frame's top once scrolled (a deck's compact head) is only stuck AFTER the scroll: read it
-  // then, and back off so the target's top edge clears it by a few px (p-deck-top's to-do card).
-  await page.evaluate(
-    ([scope, sel]) => {
-      const el = [...document.querySelectorAll(`${scope} ${sel}`)].find((e) => e.getClientRects().length > 0);
-      if (!el) return;
-      let floor = 0;
-      for (const o of document.querySelectorAll("body *")) {
-        const cs = getComputedStyle(o);
-        if (cs.position !== "fixed" && cs.position !== "sticky") continue;
-        if (o.contains(el) || el.contains(o)) continue;
-        const r = o.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0 && r.top <= 2 && r.bottom < innerHeight / 3) floor = Math.max(floor, r.bottom);
-      }
-      const short = floor + 10 - el.getBoundingClientRect().top;
-      if (short > 0) window.scrollTo({ top: window.scrollY - short, behavior: "instant" });
-    },
-    [PAGE, selector],
-  );
-  await page.waitForTimeout(200);
+  // Chrome that sticks to the frame's top once scrolled (a deck's compact head, the deck's tab strip under it) is only
+  // stuck AFTER the scroll: read it then, and back off so the target's top edge clears it by a few px (p-deck-top's
+  // to-do card). Stacked chrome counts as one floor: a sticky whose top sits on the floor so far raises it (the tab
+  // strip under the header, 2026-12-21). Backing off can bring a hide-on-scroll header back, so it reads again, at most
+  // three times.
+  for (let pass = 0; pass < 3; pass++) {
+    const moved = await page.evaluate(
+      ([scope, sel]) => {
+        const el = [...document.querySelectorAll(`${scope} ${sel}`)].find((e) => e.getClientRects().length > 0);
+        if (!el) return false;
+        const chrome = [];
+        for (const o of document.querySelectorAll("body *")) {
+          const cs = getComputedStyle(o);
+          if (cs.position !== "fixed" && cs.position !== "sticky") continue;
+          if (o.contains(el) || el.contains(o)) continue;
+          const r = o.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.bottom < innerHeight / 3) chrome.push(r);
+        }
+        chrome.sort((a, b) => a.top - b.top);
+        let floor = 0;
+        for (const r of chrome) if (r.top <= floor + 2) floor = Math.max(floor, r.bottom);
+        const short = floor + 10 - el.getBoundingClientRect().top;
+        if (short <= 0) return false;
+        window.scrollTo({ top: window.scrollY - short, behavior: "instant" });
+        return true;
+      },
+      [PAGE, selector],
+    );
+    await page.waitForTimeout(200);
+    if (!moved) break;
+  }
 }
 
 /** Opens a fixture deck's view, as the pages' deck captures do. */
@@ -780,8 +926,10 @@ async function deckView(page, view) {
 /** What the switch set must draw on a page frame: the ? on a frame shot from the top, and each surface's own rows. */
 async function requirePage(page, capture, frame, view) {
   const keys = [];
-  if (!frame.deck && !frame.scroll && !frame.reveal) keys.push("*");
-  if (frame.path === "/friends") keys.push("friends");
+  // The tracker is full screen (no ? in its frame) and a pressed frame draws a sheet or a menu over the page.
+  if (!frame.deck && !frame.scroll && !frame.reveal && !frame.play && !frame.press) keys.push("*");
+  // The phone's head frame (p-friends-head) is the top of /friends, above the pod: the frame that reveals the pod checks it.
+  if (frame.path === "/friends" && (frame.width === "desktop" || frame.reveal)) keys.push("friends");
   if (frame.rearm) keys.push("home-feed");
   for (const key of keys) {
     for (const [selector, what] of REQUIRED_ON_FRAME[key] ?? []) {
@@ -844,13 +992,33 @@ async function shootPages(page, theme, width, f) {
     if (frame.width !== width || !wantPage(capture, frame)) continue;
     await attempt(page, theme, `${width}/${capture}`, async () => {
       if (frame.rearm) await rearmFeed();
-      await open(page, frame.path ?? `/decks/${f[frame.deck]}`);
+      if (frame.path?.includes(":friend") && !f.wishlistFriend) throw new Error(`${capture} is Torin's page: run the cart stage (pnpm fixtures:about:cart) first`);
+      if (frame.play) {
+        // The page is on the app's origin (the context opened at /), so its storage is the one /play reads.
+        if (!page.url().startsWith(BASE)) await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+        await holdGame(page, TRACKER_KEY(USER_ID), playEntry(USER_ID, f, frame.play, width));
+      }
+      if (frame.path?.includes(":fitSet") && !f.fitSet) throw new Error(`${capture} needs a set with cards for Played (Deck ▾): its commander's EDHREC page names none the fixture's catalog prints`);
+      await open(page, frame.path ? framePath(frame.path, f) : `/decks/${f[frame.deck]}`);
       if (frame.deck) await deckView(page, frame.view);
+      // Pressing a view's tab scrolls it into view: a deck frame with no scroll of its own is the deck's head, unscrolled.
+      if (frame.deck && !frame.scroll && !frame.reveal) {
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await page.waitForTimeout(300);
+      }
       if (frame.scroll === "tabs") await scrollToTabs(page);
       else if (frame.scroll) await scrollToElement(page, frame.scroll);
-      if (frame.reveal) await revealBottom(page, frame.reveal);
+      if (frame.reveal) await revealBottom(page, frame.reveal, frame.revealGap);
+      if (frame.inline) {
+        await page.locator(frame.inline).first().evaluate((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
+        await page.waitForTimeout(300);
+      }
+      if (frame.press) {
+        await page.locator(frame.press).first().click();
+        await settle(page);
+      }
       // A scroll slides a row under the pointer where the last press left it, and the desktop's hover card then covers it.
-      await page.mouse.move(view.width - 4, 2);
+      if (!frame.press) await page.mouse.move(view.width - 4, 2);
       await settle(page);
       await requirePage(page, capture, frame, view);
       const png = await shot(page);
@@ -882,6 +1050,8 @@ async function shootPages(page, theme, width, f) {
       for (const [tool, rect] of crops) await saveToolCrop(theme, tool, capture, png, rect, view);
     });
   }
+  // The held game goes with the frames that wrote it: nothing after them reads a tracker on this device.
+  if (page.url().startsWith(BASE)) await holdGame(page, TRACKER_KEY(USER_ID), null).catch(() => {});
 }
 
 await clerkSetup();
@@ -929,6 +1099,9 @@ try {
     console.log(`\n── ${theme}`);
     const { context, page } = await themedPage(theme, { ...VIEW, scale: SCALE, isMobile: true });
     await clearAboutSheet(page, userId);
+    await spendEveryMoment(userId);
+    await spendEveryPageTour(userId);
+    await hideCaptureGames(userId);
     try {
       await shoot(page, theme, f);
       // The pages' 390 captures share the 390 set's page: the same viewport and scale.
@@ -937,6 +1110,8 @@ try {
       await context.close();
     }
     if (WIDTHS.includes("desktop")) {
+      // The phone pass's /play "over" frames saved games; hide them again so desktop Home draws no "Game to log" card.
+      await hideCaptureGames(userId);
       const desk = await themedPage(theme, PAGE_VIEWPORTS.desktop);
       try {
         await shootPages(desk.page, theme, "desktop", f);
@@ -947,6 +1122,8 @@ try {
     writeManifest(set);
     writePageManifest(pageSet);
   }
+  // The last theme's /play frames saved games too: hide them, so the fixture account's Home is left as the capture found it.
+  await hideCaptureGames(userId);
 } finally {
   try {
     if (about) await restoreAboutSeen(about, sql);

@@ -103,14 +103,14 @@ async function waysInWalk(browser, width) {
   report(L("W3 the ? on Upload a file lands on #upload, from the screen"), up.hash === "#upload" && up.searchParams.get("from") === "/collection/replace", up.href);
   const back = page.locator("[data-about-back] a");
   const backText = (await back.textContent().catch(() => null))?.trim();
-  report(L("W3 the back bar names the screen"), backText === "‹ Back to Upload a file", String(backText));
+  report(L("W3 the back bar names the screen"), backText === "‹ Back to Update collection", String(backText));
   const top = await back.evaluate((el) => el.getBoundingClientRect().top).catch(() => null);
   await page.mouse.wheel(0, 1600);
   await page.waitForTimeout(500);
   const held = await back.evaluate((el) => el.getBoundingClientRect().top).catch(() => null);
   report(L("W3 the back bar is held at the top while the page scrolls"), top !== null && held !== null && held >= 0 && held < 140, `${top} → ${held}`);
   await back.click();
-  report(L("W3 Back to Upload a file returns there"), (await landed("/collection/replace")).pathname === "/collection/replace");
+  report(L("W3 Back to Update collection returns there"), (await landed("/collection/replace")).pathname === "/collection/replace");
 
   // W4. The ? on History lands on Upload a file with the Replace and Add rule lit, no New tag, `lit` stripped.
   await page.goto(`${BASE}/collection/history`, { waitUntil: "networkidle" });

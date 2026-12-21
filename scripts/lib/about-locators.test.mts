@@ -39,9 +39,11 @@ describe("the About pages' region map (ABOUT_REGIONS)", () => {
     }
   });
 
-  it("resolves a header or rail locator from the page, and any other inside <main>", () => {
+  it("resolves a header, rail or body locator from the page, and any other inside <main>", () => {
     expect(fromPage("header [data-help-button='header']:visible")).toBe(true);
     expect(fromPage("aside [data-help-button='rail']")).toBe(true);
+    expect(fromPage("body [data-testid='trade-sheet']")).toBe(true);
+    expect(fromPage("bodyguard")).toBe(false);
     expect(fromPage("#panel-deck aside")).toBe(false);
     expect(fromPage("asides")).toBe(false);
     expect(fromPage("[data-feed-lead]")).toBe(false);

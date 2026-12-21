@@ -35,22 +35,40 @@ function sweepAt(floor: number, visible: readonly VisibleSection[]): string[] {
 }
 
 describe("aboutLine", () => {
-  it("tells a reader at floor 16 holding every switched id nothing but Suggested changes v2's rewrite and the cart's new labels", () => {
+  it("tells a reader at floor 16 holding every switched id nothing but version 17's labels, Suggested changes v2's rewrite and the cart's new labels", () => {
     // The Reference never wrote a v2 id (the entry has no variant), so v2 turning on is told to every reader, this one
     // too, as the one sentence (Small items 7 addendum 4). The cart's decks, views, ask and buy have no source, so their
     // switches announce them (Small items 7, item 6).
     expect(aboutLine(readerAt(16), visibleSections(ALL_ON))?.ids).toEqual([
+      // Version 17's new labels (About refresh: the life tracker, tokens, value, the Maybeboard, tags, a friend's page,
+      // the Play page and its rule), and the game log's new sentence.
+      "home/home/tracker", "collection/cards/file", "collection/cards/tokens", "collection/cards/token-tag", "collection/cards/value",
+      // About refresh R2: Deck ▾ on a set page, New deck's build choice (new words), Sample hand and Share a link.
+      "collection/cards/set-deck", "decks/your-decks/new-deck",
+      "decks/your-deck/by-tag", "decks/your-deck/maybe", "decks/your-deck/sample-hand", "decks/your-deck/share",
       sentenceKey("decks/analysis/suggested", "SUGGESTED_CHANGES_V2_ENABLED"),
+      "decks/games/log",
       // The store choice's sentence on the Shopping total (no reader met a `shopping@STORE_PREFERENCE_ENABLED` id).
       sentenceKey("shopping/deck-shopping/total", "STORE_PREFERENCE_ENABLED"),
       "shopping/all-decks/decks", "shopping/all-decks/views", "shopping/all-decks/ask", "shopping/all-decks/buy",
+      "friends/friend/spares", "friends/friend/trade",
+      "play/table/life", "play/table/strip", "play/table/sheet", "play/table/undo", "play/table/menu", "play/table/end-turn",
+      "rule/this-device", "play/who/friend", "play/who/pod", "play/who/guest", "play/after/undo", "play/after/log", "play/after/rematch",
     ]);
     // Shopping for all decks, friends, Suggested changes v2 and store choice are retired (always on), so a reader drawn
     // with every live switch off is told the same: v2's rewrite, the store sentence and the sourceless labels, Ask included.
     expect(aboutLine(readerAt(16, OFF), visibleSections(OFF))?.ids).toEqual([
+      "home/home/tracker", "collection/cards/file", "collection/cards/tokens", "collection/cards/token-tag", "collection/cards/value",
+      // Share a link rides its own switch, off here.
+      "collection/cards/set-deck", "decks/your-decks/new-deck",
+      "decks/your-deck/by-tag", "decks/your-deck/maybe", "decks/your-deck/sample-hand",
       sentenceKey("decks/analysis/suggested", "SUGGESTED_CHANGES_V2_ENABLED"),
+      "decks/games/log",
       sentenceKey("shopping/deck-shopping/total", "STORE_PREFERENCE_ENABLED"),
       "shopping/all-decks/decks", "shopping/all-decks/views", "shopping/all-decks/ask", "shopping/all-decks/buy",
+      "friends/friend/spares", "friends/friend/trade",
+      "play/table/life", "play/table/strip", "play/table/sheet", "play/table/undo", "play/table/menu", "play/table/end-turn",
+      "rule/this-device", "play/who/friend", "play/who/pod", "play/who/guest", "play/after/undo", "play/after/log", "play/after/rematch",
     ]);
   });
 

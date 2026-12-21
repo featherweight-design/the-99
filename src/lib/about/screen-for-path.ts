@@ -50,12 +50,15 @@ export function screenForPath(pathname: string, search: string | URLSearchParams
     return null;
   }
   if (path === "/friends") return "friends";
+  // The life tracker started from Home (/play): its Who's playing sheet and the game. A Rule 0 table's game stays Friends'.
+  if (path === "/play") return "play";
   if (path === "/credits") return "credits";
   // Settings (push close-out): the push column and the device row the `push` entry lives on.
   if (path === "/settings") return "settings";
   // A Rule 0 table is set from a pod on Friends, and its entries (pods, the table) live on that screen.
   if (seg[0] === "friends" && seg[1] === "table" && seg.length === 3) return "friends";
-  // A friend's page and its tabs and decks (`/friends/{publicId}/**`) are Friends' too, so the ? finds `friend-decks`.
+  // A friend's page and its tabs and decks (`/friends/{publicId}/**`) are Friends' too; the ? lands on the friend's page
+  // section by path (`questionLanding`).
   if (seg[0] === "friends" && seg[1] !== "table") return "friends";
   return null;
 }

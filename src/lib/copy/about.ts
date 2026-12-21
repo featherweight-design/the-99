@@ -12,7 +12,7 @@
  * Not a content hash any more: `about.version.json` holds this number for the probe scripts that read it (about 30 of
  * them raise `about_version_seen` to it), and the pages' seen-state keys on it. Keep the two equal and keep the file.
  */
-export const ABOUT_VERSION = 16;
+export const ABOUT_VERSION = 17;
 
 /**
  * The screens the "?" reads against the page a reader stands on, in the order a reader meets them (discovery plan
@@ -21,7 +21,7 @@ export const ABOUT_VERSION = 16;
  */
 export const ABOUT_SCREENS = [
   'home', 'collection', 'card-details', 'sets', 'proxies', 'history', 'wishlist', 'upload', 'commanders', 'discover',
-  'new-deck', 'decks', 'deck', 'cart', 'friends', 'account', 'settings', 'credits',
+  'new-deck', 'decks', 'deck', 'cart', 'friends', 'play', 'account', 'settings', 'credits',
 ] as const;
 export type AboutScreen = (typeof ABOUT_SCREENS)[number];
 
@@ -94,7 +94,12 @@ export type AboutSwitch =
   // Push notifications (close-out, handoff design_handoff_the99_push): its own entry, and `whats-new`'s news key.
   | 'PUSH_ENABLED'
   // Signature card (close-out, handoff design_handoff_the99_avatar): the friends caption's face sentence follows it.
-  | 'SIGNATURE_CARD_ENABLED';
+  | 'SIGNATURE_CARD_ENABLED'
+  // Upgrade this precon's switch, which the Guided build rides (About refresh R2, G1 and G5): New deck's Guided build
+  // sentence and the credits rule's Guided build sentence and row.
+  | 'PRECON_UPGRADE_ENABLED'
+  // Public deck links (About refresh R2, G3): Your deck's Share a link label.
+  | 'PUBLIC_DECK_LINKS_ENABLED';
 
 /**
  * A switch as a caption or key LINE names it: the bare name keeps the line while that switch is

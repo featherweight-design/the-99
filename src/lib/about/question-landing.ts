@@ -21,7 +21,7 @@ import { screenForPath } from "./screen-for-path";
 const LIT = "lit";
 const FROM = "from";
 
-type AreaId = "home" | "collection" | "commanders" | "decks" | "shopping" | "friends";
+type AreaId = "home" | "collection" | "commanders" | "decks" | "shopping" | "friends" | "play";
 type SectionRef = `${AreaId}/${string}`;
 
 /** The section a sectioned screen lands on, the first in page order that lists it; a deck by its view. */
@@ -41,6 +41,7 @@ export const SCREEN_SECTIONS: Readonly<Partial<Record<AboutScreen | `deck:${Deck
   "deck:notes": "decks/notes",
   "deck:shopping": "shopping/deck-shopping",
   friends: "friends/friends",
+  play: "play/table",
 };
 
 /** The ? on a screen with no section: the section it lands on and the one unit lit there. */
@@ -69,6 +70,9 @@ export const ABOUT_Q_LANDINGS: Readonly<Record<QuestionLandingId, QuestionLandin
   // The all-decks cart (Small items 7, item 6): its section pictures the cart but lists no screen, so the ? lights the total.
   cart: { lands: "shopping/all-decks", lit: { label: "total" } },
 };
+
+/** A friend's page's section: its screen is Friends', so it lists none, and `questionLanding` sends it here by path. */
+export const FRIEND_PAGE_SECTION: SectionRef = "friends/friend";
 
 export type QuestionLanding = { area: AreaId; section: string; lit: string | null };
 
@@ -109,6 +113,9 @@ export function questionLanding(
     screen = screenForPath(path, rest);
   }
   if (screen === null) return null;
+  // A friend's page (`/friends/{publicId}/**`) is Friends' screen, but its own section answers it (About refresh A3).
+  const seg = path.split("/");
+  if (screen === "friends" && seg.length >= 3 && seg[2] !== "table") return at(FRIEND_PAGE_SECTION, null);
   const key: AboutScreen | `deck:${DeckView}` = screen === "deck" ? `deck:${opts.deckView ?? "your-deck"}` : screen;
   const listed = SCREEN_SECTIONS[key];
   if (listed) return at(listed, null);

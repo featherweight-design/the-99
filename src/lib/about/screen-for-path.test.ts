@@ -20,6 +20,7 @@ const PATHS: Record<Exclude<AboutScreen, "account">, [string, string?]> = {
   deck: ["/decks/0b6c2f4e-1111-4222-8333-444455556666"],
   cart: ["/decks/shopping"],
   friends: ["/friends"],
+  play: ["/play"],
   credits: ["/credits"],
   settings: ["/settings"],
 };

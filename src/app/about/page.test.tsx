@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 
-// /about (About visual PR 6a): the index of the six pages. The route takes no query: the Reference (`?tab=reference`), the
+// /about (About visual PR 6a): the index of the seven pages. The route takes no query: the Reference (`?tab=reference`), the
 // Tools tab and the legacy gate's `?next=` are retired, so an old bookmark to any of them lands on the index.
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "u1" }));
 vi.mock("../../lib/flags/request", async () => {
@@ -63,9 +63,9 @@ describe("/about, the index (call 3)", () => {
     vi.unstubAllEnvs();
   });
 
-  it("draws six tiles in page order, each linking its page with a capture at each width", async () => {
+  it("draws seven tiles in page order, each linking its page with a capture at each width", async () => {
     const t = await tiles();
-    expect(t.map((x) => x.area)).toEqual(["home", "collection", "commanders", "decks", "shopping", "friends"]);
+    expect(t.map((x) => x.area)).toEqual(["home", "collection", "commanders", "decks", "shopping", "friends", "play"]);
     for (const x of t) {
       expect(x.phone?.src, x.area).toMatch(/\/about\/pages\/[a-z-]+\/phone\//);
       expect(x.desktop?.src, x.area).toMatch(/\/about\/pages\/[a-z-]+\/desktop\//);
@@ -77,6 +77,8 @@ describe("/about, the index (call 3)", () => {
     vi.stubEnv("SOCIAL_FRIENDS_ENABLED", "");
     const counts = Object.fromEntries((await tiles()).map((x) => [x.area, x.count]));
     expect(counts.home).toBe("2 screens");
-    expect(counts.friends).toBe("1 screen · 3 good to know");
+    // Friends and a friend's page; Play's table, Who's playing and the result, with its one rule.
+    expect(counts.friends).toBe("2 screens · 3 good to know");
+    expect(counts.play).toBe("3 screens · 1 good to know");
   });
 });
