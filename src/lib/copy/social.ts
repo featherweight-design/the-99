@@ -649,6 +649,8 @@ export const sparesSearchCopy = {
     label: "Wanted",
     wishlist: "On your wishlist",
     deck: "A deck needs it",
+    // The box of hand-added cards on a friend's page, where the Wishlist's own "Added by you" could read as the friend's spares.
+    added: "Added to your wishlist",
     panelAria: "Filter by what you want",
   },
   sort: { trigger: (current: string) => `Sort · ${current}`, wantedFirst: "Wanted first", newest: "Newest", name: "Name", most: "Most spares", panelAria: "Sort spares" },

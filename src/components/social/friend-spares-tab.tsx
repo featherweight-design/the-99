@@ -307,7 +307,7 @@ function AskTab({ spares, all, lines, boxes, callout, frame, none, asks, onWishl
               const id = `spare-box-${b.key}`;
               return (
                 <DeckBox key={b.key} aria-labelledby={id} data-testid="spare-box" data-folded={folded ? "true" : undefined} className="!mt-0">
-                  <WishlistBoxBand id={id} title={b.deck ? wishlistCopy.page.groups.deck(b.deck.name) : wishlistCopy.page.groups.you} count={b.lines.length}
+                  <WishlistBoxBand id={id} title={b.deck ? wishlistCopy.page.groups.deck(b.deck.name) : sparesSearchCopy.wanted.added} count={b.lines.length}
                     folded={folded} onToggle={() => folds.toggle(b.key)} bodyId={`${id}-grid`}
                     aside={b.deck ? (
                       <Link href={`/decks/${b.deck.id}`} aria-label={wishlistCopy.page.groups.openDeckAria(b.deck.name)}
