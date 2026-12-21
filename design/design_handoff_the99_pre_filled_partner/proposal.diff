@@ -1,0 +1,923 @@
+diff --git a/src/app/decks/guided-actions.ts b/src/app/decks/guided-actions.ts
+index d6bae690..a7c87eaa 100644
+--- a/src/app/decks/guided-actions.ts
++++ b/src/app/decks/guided-actions.ts
+@@ -104,13 +104,13 @@ export type WordsReadAnswer = { at: "read"; read: WordsRead } | { at: "failed" }
+  * answers `skipped` and the words go to the build as soft text. Its usage is logged, never charged: a Haiku read of a few hundred
+  * words costs a fraction of a cent. PUBLIC ENDPOINT: session, switch, the id's shape and the words' caps are re-applied here.
+  */
+-export async function readWordsAction(commanderOracleId: string, words: string): Promise<WordsReadAnswer> {
++export async function readWordsAction(commanderOracleId: string, words: string, partnerOracleId: string | null = null): Promise<WordsReadAnswer> {
+   const userId = await requireUserId();
+   const env = await requestFlags(userId);
+-  if (!preconUpgradeEnabled(env) || !isUuid(commanderOracleId) || typeof words !== "string") return { at: "idle" };
++  if (!preconUpgradeEnabled(env) || !isUuid(commanderOracleId) || (partnerOracleId !== null && !isUuid(partnerOracleId)) || typeof words !== "string") return { at: "idle" };
+   if (words.length > READ_WORDS_URL_MAX || wordsLength(plainText(words)) > READ_WORDS_MAX_CHARS || tagCount(words) > READ_TAGS_MAX) return { at: "failed" };
+   const now = new Date();
+-  const out = await readWords(userId, words, [commanderOracleId], { allowed: await noteCallAllowed(userId, env, now), now });
++  const out = await readWords(userId, words, partnerOracleId === null ? [commanderOracleId] : [commanderOracleId, partnerOracleId], { allowed: await noteCallAllowed(userId, env, now), now });
+   if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);
+   if (out.ok) return { at: "read", read: out.read };
+   return out.reason === "empty" ? { at: "idle" } : out.reason === "failed" ? { at: "failed" } : { at: "skipped" };
+diff --git a/src/app/decks/new/hand-off-actions.ts b/src/app/decks/new/hand-off-actions.ts
+index 28b39168..edcaf57f 100644
+--- a/src/app/decks/new/hand-off-actions.ts
++++ b/src/app/decks/new/hand-off-actions.ts
+@@ -16,6 +16,7 @@ import { loadCardChip, type CardChip } from "../../../lib/intake/rows";
+ import { isCommanderCandidate } from "../../../lib/recs/score";
+ import { validateCardForDeck } from "../../../lib/decks/add-validation";
+ import { isBasicLand } from "../../../lib/decks/grouping";
++import { pairablePartners } from "../../../lib/decks/partner";
+ import { isUuid } from "../../../lib/uuid";
+ import { sanitizeSelection } from "../../../lib/decks/selection-param";
+ 
+@@ -35,17 +36,24 @@ export async function handOffBracketReach(
+   /** The `?select=` picks the create places beside the fill, exactly as `CreatePreFilled` hands them
+    *  to `createDeck`: they are the deck's, so they move its bracket, its budget and its slots. */
+   selectedOracleIds: string[] = [],
++  /** The second commander, checked as the create checks it. */
++  partnerOracleId: string | null = null,
+ ): Promise<HandOffReach | null> {
+   const userId = await requireUserId();
+   const env = await requestFlags(userId);
+   const store = await readerStoreForAction(userId);
+   if (typeof commanderOracleId !== "string" || !isUuid(commanderOracleId)) throw new Error("commander not found");
++  if (partnerOracleId !== null && (typeof partnerOracleId !== "string" || !isUuid(partnerOracleId))) throw new Error("partner not found");
+   if (!Array.isArray(selectedOracleIds) || !selectedOracleIds.every((id) => typeof id === "string")) throw new Error("bad selection");
+   const asked = validateCreateAnswers({ ...create, bracketBuys: false });
+   if (asked.bracket === null || asked.bracket < 3) return null;
+ 
+   const [commander] = await db.select().from(cards).where(eq(cards.oracleId, commanderOracleId));
+   if (!commander || !commander.commanderLegal || !isCommanderCandidate(commander)) throw new Error("commander not found");
++  const partner = partnerOracleId === null ? null : (await db.select().from(cards).where(eq(cards.oracleId, partnerOracleId)))[0] ?? null;
++  if (partnerOracleId !== null && (!partner || !partner.commanderLegal || !isCommanderCandidate(partner) || pairablePartners(commander, [partner]).length === 0)) {
++    throw new Error("commanders cannot be paired");
++  }
+ 
+   // The create's own rules for what it places beside the fill (`createDeck`): the build-around card
+   // first, then the picks, shape-filtered and deduped (`sanitizeSelection`, which also bounds them),
+@@ -59,7 +67,7 @@ export async function handOffBracketReach(
+     .filter((c) => !(c.oracleId === asked.cardOracleId && isBasicLand(c.typeLine)))
+     .filter((c) => !validateCardForDeck(c, {
+       commanderOracleId, commanderColorIdentity: commander.colorIdentity,
+-      partnerOracleId: null, partnerColorIdentity: null, built: 0,
++      partnerOracleId, partnerColorIdentity: partner?.colorIdentity ?? null, built: 0,
+     }))
+     .map((c) => c.oracleId));
+   const cardOracleId = asked.cardOracleId && placed.has(asked.cardOracleId) ? asked.cardOracleId : null;
+@@ -70,7 +78,7 @@ export async function handOffBracketReach(
+   const trial = await handOffTrial(
+     userId,
+     store,
+-    { oracleId: commander.oracleId, name: commander.name, colorIdentity: commander.colorIdentity, manaCost: commander.manaCost },
++    [commander, ...(partner ? [partner] : [])].map((c) => ({ oracleId: c.oracleId, name: c.name, colorIdentity: c.colorIdentity, manaCost: c.manaCost })),
+     {
+       budgetCents, bracket: asked.bracket, cardOracleId, ...(asked.sets.length > 0 ? { sets: asked.sets } : {}),
+       // The build the create fills from (engine plan A4b): the trial is the one deck it would build.
+diff --git a/src/app/decks/new/page.tsx b/src/app/decks/new/page.tsx
+index 9dec5ef0..a2ea3cb5 100644
+--- a/src/app/decks/new/page.tsx
++++ b/src/app/decks/new/page.tsx
+@@ -3,6 +3,8 @@
+ import { requireUserId } from "../../../lib/auth";
+ import { loadPreFilledCommander } from "../../../lib/decks/pre-filled-commander";
+ import { listOwnedLegalCommanders } from "../../../lib/decks/read";
++import { pairablePartners, partnerAbility } from "../../../lib/decks/partner";
++import { captureServerError } from "../../../lib/sentry/capture";
+ import { parseSelectParam } from "../../../lib/decks/selection-param";
+ import { commanderPageHref, loadSelectedPicks } from "../../../lib/decks/selected-picks";
+ import { CreatePreFilled } from "../../../components/decks/create-pre-filled";
+@@ -81,10 +83,15 @@ export default async function NewDeckPage({
+       // read draws none: the create still places them (`createDeck` re-checks each id).
+       const selected = parseSelectParam(select);
+       // The Guided row rides Upgrade's switch, decided for this reader; with it off, or the offer unreadable, the screen draws no row.
+-      const [picks, commanderHref, guided] = await Promise.all([
++      // A commander that can pair draws New deck's partner slot; the player's list is read only then. A failed read draws no slot.
++      const ability = partnerAbility(commander.oracleText, commander.typeLine);
++      const [picks, commanderHref, guided, pairing] = await Promise.all([
+         loadSelectedPicks(userId, selected).catch(() => []),
+         selected.length > 0 ? commanderPageHref(userId, commander.oracleId) : null,
+         requestFlags(userId).then((env) => (preconUpgradeEnabled(env) ? loadGuidedOffer(userId, [commander.oracleId], env) : null)).catch(() => null),
++        ability === null ? null : listOwnedLegalCommanders(userId)
++          .then((mine) => ({ ability, partners: pairablePartners({ ...commander, name: commander.oracleName }, mine) }))
++          .catch((err: unknown) => { captureServerError("deck.partner-list", err); return null; }),
+       ]);
+       return (
+         <CreatePreFilled
+@@ -99,6 +106,7 @@ export default async function NewDeckPage({
+           selectedOracleIds={selected}
+           picks={picks}
+           commanderHref={commanderHref}
++          pairing={pairing}
+           guided={guided}
+           handOff={handOff}
+         />
+diff --git a/src/components/decks/build-choice.tsx b/src/components/decks/build-choice.tsx
+index c46899f0..9acbb8f4 100644
+--- a/src/components/decks/build-choice.tsx
++++ b/src/components/decks/build-choice.tsx
+@@ -63,7 +63,7 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
+   const rows: { kind: CreateBuildKind; name: string; cost: string; line: string; off?: boolean; busy?: boolean; reason?: string | null; welcome?: number | null }[] = [
+     { kind: "free", name: copy.free.name, cost: copy.free.cost, line: n > 0 ? copy.withPicks.free(n) : copy.free.line },
+     ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: gc.cost, line: `${gc.line} ${gc.back}`, off: guidedOff, busy: reading, reason: guidedReason, welcome: welcomeLine }]),
+-    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? copy.withPicks.empty(commander, n) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
++    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? (partner ? copy.withPicks.emptyPair(commander, partner, n) : copy.withPicks.empty(commander, n)) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
+   ];
+   return (
+     <div className="mb-[24px] md:mb-[28px]">
+diff --git a/src/components/decks/commander-picker-row.tsx b/src/components/decks/commander-picker-row.tsx
+new file mode 100644
+index 00000000..62b62930
+--- /dev/null
++++ b/src/components/decks/commander-picker-row.tsx
+@@ -0,0 +1,119 @@
++"use client";
++
++// The commander picker's row, once: the New deck and import pickers' list, and the partner sheet the pre-filled New deck
++// screen opens (`partner-sheet.tsx`).
++
++import { WUBRG_COLOR } from "../../lib/collection/browse";
++import { commanderDisplayName } from "../../lib/cards/printed-name";
++import { addPanelCopy } from "../../lib/copy/decks-builder";
++import { colorLabel } from "../../lib/decks/format";
++import type { OwnedLegalCommander } from "../../lib/decks/read";
++import { CommanderThumb } from "../ui/commander-thumb";
++
++/**
++ * What the shared row renders. Both modes normalise into this so there is exactly
++ * one row implementation — the meta line is the only thing that differs, and it
++ * arrives as finished copy rather than as a flag the row has to interpret.
++ */
++export type PickerRow = {
++  oracleId: string;
++  /**
++   * The ORACLE name, and it stays that on purpose: `canPair` matches a "Partner with"
++   * ability against the named card, which is an oracle-level rule. Display reads
++   * `printedName` through `commanderDisplayName` instead.
++   */
++  name: string;
++  /** The name on the copy the player owns, where it differs. Absent on the import door,
++      whose rows are a decklist's legends and not necessarily owned at all. */
++  printedName?: string | null;
++  colorIdentity: string[];
++  imageUri: string | null;
++  metaMobile: string;
++  metaDesktop: string;
++};
++
++export function createRow(c: OwnedLegalCommander): PickerRow {
++  const meta = addPanelCopy.createPicker.rowMeta(colorLabel(c.colorIdentity), c.poolCount);
++  return {
++    oracleId: c.oracleId,
++    name: c.name,
++    printedName: c.printedName,
++    colorIdentity: c.colorIdentity,
++    imageUri: c.imageUri,
++    metaMobile: meta,
++    metaDesktop: meta,
++  };
++}
++
++export function CommanderPickerRow({ row, selected, onPick }: { row: PickerRow; selected: boolean; onPick: () => void }) {
++  return (
++    <button
++      type="button"
++      data-picker-row={row.oracleId}
++      onClick={onPick}
++      className={[
++        "w-full flex items-center gap-[11px] md:gap-[14px] rounded-[10px] md:rounded-[11px] text-left transition-colors p-[10px_12px] md:p-[12px_15px] min-h-[44px] border border-solid",
++        selected
++          ? "bg-[color:var(--elevated-hover)] border-[color:var(--accent)]"
++          : "bg-[color:var(--surface-rail)] border-[color:var(--border)]",
++      ].join(" ")}
++      aria-pressed={selected}
++    >
++      {/* §Commander picker row — the app's row thumb, one size at
++          both widths. It drew 34×48 on a phone and 40×56 on a
++          desktop for the same job, which is a viewport choosing
++          a size rather than the thumb's purpose choosing it. */}
++      <CommanderThumb imageUri={row.imageUri} colorIdentity={row.colorIdentity} />
++
++      {/* Name + pips + meta caption */}
++      <div className="flex-1 min-w-0">
++        {/* §Commander picker row — name: Cinzel 600 14/16px var(--fg), ellipsis */}
++        <p
++          className="font-display font-semibold truncate text-[14px] md:text-[16px]"
++          style={{
++            color: "var(--fg)",
++            lineHeight: 1.3,
++            margin: 0,
++          }}
++        >
++          {commanderDisplayName(row)}
++        </p>
++
++        {/* §Commander picker row — pip + caption: mobile gap 5 mt 4 fs 10; desktop gap 6 mt 5 fs 11 */}
++        <div
++          className="flex items-center font-mono gap-[5px] md:gap-[6px] mt-[4px] md:mt-[5px] text-[10px] md:text-[11px]"
++          style={{ color: "var(--fg-muted)" }}
++        >
++          {row.colorIdentity.map((color) => (
++            <span
++              key={color}
++              className="rounded-full shrink-0 w-[9px] h-[9px] md:w-[11px] md:h-[11px]"
++              style={{
++                background: WUBRG_COLOR[color] ?? "var(--fg-faint)",
++              }}
++              aria-hidden
++            />
++          ))}
++          {row.metaMobile === row.metaDesktop ? (
++            <span>{row.metaMobile}</span>
++          ) : (
++            <>
++              <span className="md:hidden">{row.metaMobile}</span>
++              <span className="hidden md:inline">{row.metaDesktop}</span>
++            </>
++          )}
++        </div>
++      </div>
++
++      {/* §Commander picker row — radio control: mobile 20×20, desktop 22×22 */}
++      <div
++        className="shrink-0 rounded-full w-[20px] h-[20px] md:w-[22px] md:h-[22px]"
++        style={{
++          border: `2px solid ${selected ? "var(--accent)" : "var(--border-dashed)"}`,
++          background: selected ? "var(--accent)" : "transparent",
++        }}
++        aria-hidden
++      />
++    </button>
++  );
++}
+diff --git a/src/components/decks/create-picker.tsx b/src/components/decks/create-picker.tsx
+index 712b8cc4..a47c2990 100644
+--- a/src/components/decks/create-picker.tsx
++++ b/src/components/decks/create-picker.tsx
+@@ -16,15 +16,15 @@
+ import { captureClientError } from "../../lib/sentry/capture-client";
+ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+ import type { CSSProperties } from "react";
+-import { WUBRG_COLOR } from "../../lib/collection/browse";
+ import { createDeck } from "../../app/decks/actions";
+ import type { ImportCommanderCandidate } from "../../app/decks/import-actions";
+ import type { OwnedLegalCommander } from "../../lib/decks/read";
+ import { colorLabel } from "../../lib/decks/format";
+-import { canPair, partnerAbility, partnerAbilityLabel } from "../../lib/decks/partner";
++import { pairablePartners, partnerAbility, partnerAbilityLabel } from "../../lib/decks/partner";
+ import { deckImportCopy } from "../../lib/copy/deck-import";
+ import { addPanelCopy, renameCopy, shortCommanderName } from "../../lib/copy/decks-builder";
+ import { commanderDisplayName } from "../../lib/cards/printed-name";
++import { CommanderPickerRow, createRow, type PickerRow } from "./commander-picker-row";
+ import { PartnerSlot } from "./partner-slot";
+ import { PrimaryButton } from "@/components/ui/button";
+ import { waiting } from "@/components/ui/pending-mark";
+@@ -49,7 +49,7 @@ import { HANDLE_BAR } from "./deck-menu-sheet";
+ import { MutationError } from "../ui/mutation-error";
+ import { guidedBuildCopy } from "../../lib/copy/guided-build";
+ import type { CreateBuildKind } from "../../lib/decks/build-kind";
+-import { guidedChoice, type GuidedChoice } from "../../lib/guided/choice";
++import { GUIDED_READING, guidedChoice, type GuidedChoice } from "../../lib/guided/choice";
+ import type { GuidedOffer } from "../../lib/guided/offer";
+ import type { GuidedPicks } from "../../lib/guided/run";
+ import { carryIn } from "../../lib/guided/carry-in";
+@@ -100,8 +100,6 @@ type CreateModeProps = {
+ 
+ /** A stable lookup for the guided sheet's `[[` picker: a new function each render would reset the field's search. */
+ const searchGuidedCards = (query: string) => searchTagCards("guided", query);
+-/** The Guided row while its offer for the picked commander is on its way (C2). */
+-const READING: GuidedChoice = { state: "reading", have: 0, payments: false, welcomeLeft: 0, v2: false };
+ /** Where the build sheet gives way to the Selected box (Tailwind's md). */
+ const WIDE = "(min-width: 48rem)";
+ /** How long a pick must stand before its guided offer is read (N6). */
+@@ -119,28 +117,6 @@ type ImportModeProps = {
+ 
+ export type CreatePickerProps = CreateModeProps | ImportModeProps;
+ 
+-/**
+- * What the shared row renders. Both modes normalise into this so there is exactly
+- * one row implementation — the meta line is the only thing that differs, and it
+- * arrives as finished copy rather than as a flag the row has to interpret.
+- */
+-type PickerRow = {
+-  oracleId: string;
+-  /**
+-   * The ORACLE name, and it stays that on purpose: `canPair` matches a "Partner with"
+-   * ability against the named card, which is an oracle-level rule. Display reads
+-   * `printedName` through `commanderDisplayName` instead.
+-   */
+-  name: string;
+-  /** The name on the copy the player owns, where it differs. Absent on the import door,
+-      whose rows are a decklist's legends and not necessarily owned at all. */
+-  printedName?: string | null;
+-  colorIdentity: string[];
+-  imageUri: string | null;
+-  metaMobile: string;
+-  metaDesktop: string;
+-};
+-
+ function importRow(c: ImportCommanderCandidate): PickerRow {
+   const identity = colorLabel(c.colorIdentity);
+   return {
+@@ -155,19 +131,6 @@ function importRow(c: ImportCommanderCandidate): PickerRow {
+   };
+ }
+ 
+-function createRow(c: OwnedLegalCommander): PickerRow {
+-  const meta = addPanelCopy.createPicker.rowMeta(colorLabel(c.colorIdentity), c.poolCount);
+-  return {
+-    oracleId: c.oracleId,
+-    name: c.name,
+-    printedName: c.printedName,
+-    colorIdentity: c.colorIdentity,
+-    imageUri: c.imageUri,
+-    metaMobile: meta,
+-    metaDesktop: meta,
+-  };
+-}
+-
+ // ---------------------------------------------------------------------------
+ // Component
+ // ---------------------------------------------------------------------------
+@@ -259,26 +222,15 @@ export function CreatePicker(props: CreatePickerProps) {
+     return () => observer.disconnect();
+   }, []);
+ 
+-  // The commanders that may fill the second slot. Memoised on the id rather than
+-  // on the resolved ability, which is a fresh object every render and would
+-  // re-filter the player's whole legal pool on every keystroke.
++  // The commanders that may fill the second slot. Memoised on the id, or every keystroke
++  // would re-filter the player's whole legal pool.
+   const pairable = useMemo(() => {
+-    const source = selectedId ? sourceById.get(selectedId) : undefined;
+-    const ability = partnerAbility(source?.oracleText ?? null, source?.typeLine ?? null);
+-    if (!source || !ability) return [];
+-    const primary = { name: source.name, ability };
+-    return rows.filter(
+-      (r) =>
+-        r.oracleId !== selectedId &&
+-        canPair(primary, {
+-          name: r.name,
+-          ability: (() => {
+-            const s = sourceById.get(r.oracleId);
+-            return partnerAbility(s?.oracleText ?? null, s?.typeLine ?? null);
+-          })(),
+-        }),
+-    );
+-  }, [rows, selectedId, sourceById]);
++    const source: (ImportCommanderCandidate | OwnedLegalCommander)[] = candidates ?? legalCommanders ?? [];
++    const primary = source.find((c) => c.oracleId === selectedId);
++    if (!primary) return [];
++    const ids = new Set(pairablePartners(primary, source).map((c) => c.oracleId));
++    return rows.filter((r) => ids.has(r.oracleId));
++  }, [rows, selectedId, candidates, legalCommanders]);
+ 
+   // Client-side substring filter over loaded list. The import picker has no search:
+   // it lists the handful of legends one decklist contained.
+@@ -320,7 +272,7 @@ export function CreatePicker(props: CreatePickerProps) {
+   // Guided v2 (S1): the commander read, asked once the sheet opens on a v2 offer.
+   const commanderRead = useCommanderRead(selectedId, partnerId, guidedSheet && currentOffer?.v2 === true);
+   const choice: GuidedChoice | null = offerKey === null ? null
+-    : offer === null || offer.key !== offerKey ? READING
++    : offer === null || offer.key !== offerKey ? GUIDED_READING
+     : offer.offer === null ? null
+     : guidedChoice(offer.offer);
+   // A Guided pick over a row that is not ready reads as the free build, which is what the rows then show (N7).
+@@ -782,74 +734,7 @@ export function CreatePicker(props: CreatePickerProps) {
+                   : selectedId === c.oracleId;
+                 return (
+                   <li key={c.oracleId}>
+-                    <button
+-                      type="button"
+-                      data-picker-row={c.oracleId}
+-                      onClick={() => pickRow(c.oracleId)}
+-                      className={[
+-                        "w-full flex items-center gap-[11px] md:gap-[14px] rounded-[10px] md:rounded-[11px] text-left transition-colors p-[10px_12px] md:p-[12px_15px] min-h-[44px] border border-solid",
+-                        isSelected
+-                          ? "bg-[color:var(--elevated-hover)] border-[color:var(--accent)]"
+-                          : "bg-[color:var(--surface-rail)] border-[color:var(--border)]",
+-                      ].join(" ")}
+-                      aria-pressed={isSelected}
+-                    >
+-                      {/* §Commander picker row — the app's row thumb, one size at
+-                          both widths. It drew 34×48 on a phone and 40×56 on a
+-                          desktop for the same job, which is a viewport choosing
+-                          a size rather than the thumb's purpose choosing it. */}
+-                      <CommanderThumb imageUri={c.imageUri} colorIdentity={c.colorIdentity} />
+-
+-                      {/* Name + pips + meta caption */}
+-                      <div className="flex-1 min-w-0">
+-                        {/* §Commander picker row — name: Cinzel 600 14/16px var(--fg), ellipsis */}
+-                        <p
+-                          className="font-display font-semibold truncate text-[14px] md:text-[16px]"
+-                          style={{
+-                            color: "var(--fg)",
+-                            lineHeight: 1.3,
+-                            margin: 0,
+-                          }}
+-                        >
+-                          {commanderDisplayName(c)}
+-                        </p>
+-
+-                        {/* §Commander picker row — pip + caption: mobile gap 5 mt 4 fs 10; desktop gap 6 mt 5 fs 11 */}
+-                        <div
+-                          className="flex items-center font-mono gap-[5px] md:gap-[6px] mt-[4px] md:mt-[5px] text-[10px] md:text-[11px]"
+-                          style={{ color: "var(--fg-muted)" }}
+-                        >
+-                          {c.colorIdentity.map((color) => (
+-                            <span
+-                              key={color}
+-                              className="rounded-full shrink-0 w-[9px] h-[9px] md:w-[11px] md:h-[11px]"
+-                              style={{
+-                                background: WUBRG_COLOR[color] ?? "var(--fg-faint)",
+-                              }}
+-                              aria-hidden
+-                            />
+-                          ))}
+-                          {c.metaMobile === c.metaDesktop ? (
+-                            <span>{c.metaMobile}</span>
+-                          ) : (
+-                            <>
+-                              <span className="md:hidden">{c.metaMobile}</span>
+-                              <span className="hidden md:inline">{c.metaDesktop}</span>
+-                            </>
+-                          )}
+-                        </div>
+-                      </div>
+-
+-                      {/* §Commander picker row — radio control: mobile 20×20, desktop 22×22 */}
+-                      <div
+-                        className="shrink-0 rounded-full w-[20px] h-[20px] md:w-[22px] md:h-[22px]"
+-                        style={{
+-                          border: `2px solid ${isSelected ? "var(--accent)" : "var(--border-dashed)"}`,
+-                          background: isSelected ? "var(--accent)" : "transparent",
+-                        }}
+-                        aria-hidden
+-                      />
+-                    </button>
++                    <CommanderPickerRow row={c} selected={isSelected} onPick={() => pickRow(c.oracleId)} />
+                   </li>
+                 );
+               })}</ArrivalOrder>
+diff --git a/src/components/decks/create-pre-filled.tsx b/src/components/decks/create-pre-filled.tsx
+index 7233cba9..ec035b08 100644
+--- a/src/components/decks/create-pre-filled.tsx
++++ b/src/components/decks/create-pre-filled.tsx
+@@ -9,6 +9,7 @@ import { searchTagCards } from "../../app/cards/tag-actions";
+ import Link from "next/link";
+ import { commanderGradient } from "../../lib/cards/gradients";
+ import { WUBRG_COLOR } from "../../lib/collection/browse";
++import { inWubrgOrder } from "../../lib/cards/colors";
+ import { createDeck } from "../../app/decks/actions";
+ import { colorLabel } from "../../lib/decks/format";
+ import { GhostButton, PrimaryButton } from "@/components/ui/button";
+@@ -21,7 +22,7 @@ import {
+ } from "../intake/hand-off-answers";
+ import { handOffBracketReach } from "../../app/decks/new/hand-off-actions";
+ import { fromMineBracket } from "../../lib/intake/hand-off-reach";
+-import { addPanelCopy, createPreFilledCopy, renameCopy } from "../../lib/copy/decks-builder";
++import { addPanelCopy, createPreFilledCopy, renameCopy, shortCommanderName } from "../../lib/copy/decks-builder";
+ import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
+ import type { CreateAnswers } from "../../lib/intake/answers";
+ import type { HandOffAnswers } from "../../lib/intake/hand-off-load";
+@@ -31,18 +32,24 @@ import { BuildChoice } from "./build-choice";
+ import { guidedBuildCopy } from "../../lib/copy/guided-build";
+ import type { CreateBuildKind } from "../../lib/decks/build-kind";
+ import { carryIn } from "../../lib/guided/carry-in";
+-import { guidedChoice } from "../../lib/guided/choice";
++import { guidedChoice, GUIDED_READING, type GuidedChoice } from "../../lib/guided/choice";
+ import type { GuidedOffer } from "../../lib/guided/offer";
+ import type { GuidedPicks } from "../../lib/guided/run";
+ import { GuidedSheet } from "./guided/guided-sheet";
+ import { foldIntroForVisit, useCommanderRead } from "./guided/use-commander-read";
+-import { hideGuidedIntroAction, readWordsAction } from "../../app/decks/guided-actions";
++import { guidedOfferAction, hideGuidedIntroAction, readWordsAction } from "../../app/decks/guided-actions";
+ import type { WordsReadState } from "../../lib/words/state";
+ import type { SelectedPick } from "../../lib/decks/selected-picks";
+ import { SteadyLabel } from "../ui/steady-label";
+ import { captureEngagement } from "../../lib/analytics/posthog";
+ import { rethrowAfterRedirect } from "../../lib/analytics/engagement-redirect";
+ import { ArrowLabel } from "../ui/chevron";
++import type { PartnerAbility } from "../../lib/decks/partner";
++import type { OwnedLegalCommander } from "../../lib/decks/read";
++import { commanderDisplayName } from "../../lib/cards/printed-name";
++import { createRow } from "./commander-picker-row";
++import { PartnerSheet } from "./partner-sheet";
++import { PartnerSlot } from "./partner-slot";
+ 
+ /** How it works' Hide (addendum-guided-wait H4): the panel folds on the press; a failed mark only leaves it open next visit. */
+ const hideGuidedIntro = () => {
+@@ -69,6 +76,8 @@ interface CreatePreFilledProps {
+   /** Those picks as the screen draws them (name, image, owned), and the commander's own page where they are changed. */
+   picks?: SelectedPick[];
+   commanderHref?: string | null;
++  /** The commander's pair ability and the player's commanders that can pair with it; null draws no partner slot. */
++  pairing?: { ability: PartnerAbility; partners: OwnedLegalCommander[] } | null;
+   /**
+    * Set when a Help me choose result brought the player here (HANDOFF §6): every way back leads to
+    * those results, the subs say the deck is built from the answers, the answers block is drawn
+@@ -111,18 +120,40 @@ export function CreatePreFilled({
+   selectedOracleIds,
+   picks = [],
+   commanderHref = null,
+-  guided = null,
++  pairing = null,
++  guided: soloGuided = null,
+   handOff,
+ }: CreatePreFilledProps) {
+   const backHref = handOff?.resultsHref ?? "/decks/new";
+   const [deckName, setDeckName] = useState("");
++  // The second commander (New deck's partner slot): picked in a sheet, since this screen has no commander list.
++  const [partnerId, setPartnerId] = useState<string | null>(null);
++  const [partnerSheet, setPartnerSheet] = useState(false);
++  const partner = partnerId === null ? null : pairing?.partners.find((p) => p.oracleId === partnerId) ?? null;
++  const partnerName = partner ? commanderDisplayName(partner) : null;
++  const identity = partner ? inWubrgOrder([...new Set([...colorIdentity, ...partner.colorIdentity])]) : colorIdentity;
++  // The page read the Guided offer for the commander alone; a pair's strategies are its own, so a partner reads them again. Keyed on
++  // the partner, so a reply for an earlier pick never lands on a later one.
++  const [pairOffer, setPairOffer] = useState<{ partnerId: string; offer: GuidedOffer | null } | null>(null);
++  const guidedOn = soloGuided !== null;
++  useEffect(() => {
++    if (partnerId === null || !guidedOn) return;
++    let live = true;
++    guidedOfferAction(oracleId, partnerId)
++      .catch((err: unknown) => { captureClientError("deck.guided-offer", err); return null; })
++      .then((offer) => { if (live) setPairOffer({ partnerId, offer }); });
++    return () => { live = false; };
++  }, [oracleId, partnerId, guidedOn]);
++  const guidedReading = guidedOn && partnerId !== null && pairOffer?.partnerId !== partnerId;
++  const guided = partnerId === null ? soloGuided : guidedReading ? null : pairOffer?.offer ?? null;
++  const guidedRow: GuidedChoice | null = guidedReading ? GUIDED_READING : guided ? guidedChoice(guided) : null;
+   // Today's fill is the default and is pre-marked; the reader chooses to leave it.
+   const [picked, setBuild] = useState<CreateBuildKind>("free");
+   // A Guided pick whose row has since gone off (credits spent in another tab) reads as the free build, which is what the row then shows.
+   const build: CreateBuildKind = picked === "guided" && !(guided && guidedChoice(guided).state === "ready") ? "free" : picked;
+   const [sheet, setSheet] = useState(false);
+   // Guided v2 (S1): the commander read, asked once the sheet opens on a v2 offer.
+-  const commanderRead = useCommanderRead(oracleId, null, sheet && guided?.v2 === true);
++  const commanderRead = useCommanderRead(oracleId, partnerId, sheet && guided?.v2 === true);
+   // The typed direction lives here, not in the sheet: closing the sheet keeps the words (C11/E7), leaving the screen drops them.
+   const [direction, setDirection] = useState<string | undefined>(undefined);
+   // Decision 9: the words read back as chips. Read when Next leaves the Strategy step with words that changed since the last read;
+@@ -136,7 +167,7 @@ export function CreatePreFilled({
+     const seq = ++readSeq.current;
+     if (words.trim() === "") { setRead({ at: "idle" }); return; }
+     setRead({ at: "reading" });
+-    readWordsAction(oracleId, words)
++    readWordsAction(oracleId, words, partnerId)
+       .then((a) => { if (seq === readSeq.current) setRead(a.at === "read" ? { at: "read", read: a.read, removed: [] } : a); })
+       .catch((e) => { captureClientError("deck.words-read", e); if (seq === readSeq.current) setRead({ at: "failed" }); });
+   };
+@@ -145,17 +176,26 @@ export function CreatePreFilled({
+     if (words === readFor.current && read.at !== "failed" && read.at !== "idle") return;
+     startRead(words);
+   };
++  /** Set or clear the partner. The words' chips are bounded by the deck's colors, so they are read again for the new pair. */
++  const pickPartner = (id: string | null) => {
++    setPartnerSheet(false);
++    if (id === partnerId) return;
++    setPartnerId(id);
++    readSeq.current++;
++    readFor.current = "";
++    setRead({ at: "idle" });
++  };
+   const [error, setError] = useState<string | null>(null);
+   const [isPending, startTransition] = useTransition();
+   const readReach = handOff?.readReach === true && handOff.drawBlock;
+   // The Bracket row's reach, read for the inputs the create is handed. A failed read falls back to
+   // today's ceiling line and leaves *Create deck* live: the create still builds to the answers.
+   //
+-  // THE RESULT AND THE PICK ARE KEYED ON THOSE INPUTS (the commander, the answers, the picks). A
++  // THE RESULT AND THE PICK ARE KEYED ON THOSE INPUTS (the commanders, the answers, the picks). A
+   // same-route change of any of them makes the stored pair someone else's, so it is read as pending
+   // with no pick DURING RENDER, never corrected in an effect: a stale "Hit" must not submit even once.
+   const create = handOff?.create;
+-  const readKey = readReach && create ? JSON.stringify([oracleId, create, selectedOracleIds ?? []]) : null;
++  const readKey = readReach && create ? JSON.stringify([oracleId, create, selectedOracleIds ?? [], partnerId]) : null;
+   const [stored, setStored] = useState<{ key: string | null; reach: BracketReachState | undefined; choice: BracketChoice }>(
+     { key: readKey, reach: readKey ? { status: "pending" } : undefined, choice: null },
+   );
+@@ -169,14 +209,14 @@ export function CreatePreFilled({
+     if (readKey === null) return;
+     let live = true;
+     // The inputs come back out of the key, so the read is exactly the one the key names.
+-    const [id, asked, picks] = JSON.parse(readKey) as [string, CreateAnswers, string[]];
++    const [id, asked, picks, second] = JSON.parse(readKey) as [string, CreateAnswers, string[], string | null];
+     const land = (r: BracketReachState) => {
+       if (!live) return;
+       // The pick stays only when it was made for these same inputs.
+       setStored((prev) => ({ key: readKey, reach: r, choice: prev.key === readKey ? prev.choice : null }));
+     };
+     // The picks the create places too: the read must see the deck the create builds.
+-    handOffBracketReach(id, asked, picks)
++    handOffBracketReach(id, asked, picks, second)
+       .then((r) => land({ status: "done", reach: r }))
+       .catch((e) => { captureClientError("deck.bracket-reach", e); land({ status: "failed" }); });
+     return () => { live = false; };
+@@ -209,7 +249,7 @@ export function CreatePreFilled({
+       : handOff?.create ?? null;
+     startTransition(async () => {
+       try {
+-        await createDeck(oracleId, trimmed, selectedOracleIds, null, build === "empty" ? null : asked, build);
++        await createDeck(oracleId, trimmed, selectedOracleIds, partnerId, build === "empty" ? null : asked, build);
+       } catch (err) {
+         // See create-picker.tsx: the action's closing `redirect()` throws, and
+         // without this the success path paints a failure on its way out.
+@@ -227,7 +267,7 @@ export function CreatePreFilled({
+         // The answers steer the free fill under the run as they do for the free build; the picks go to the guided start, which re-checks each.
+         // The read goes with the words it answers; the server re-checks the pairing (its key) and uses it only then.
+         const words = read.at === "read" && readFor.current === (picksOut.direction ?? "") ? { read: read.read, removed: [...read.removed] } : null;
+-        await createDeck(oracleId, trimmed, selectedOracleIds, null, handOff?.create ?? null, "guided", { ...picksOut, words });
++        await createDeck(oracleId, trimmed, selectedOracleIds, partnerId, handOff?.create ?? null, "guided", { ...picksOut, words });
+       } catch (err) {
+         rethrowAfterRedirect(err, () => captureEngagement("deck_created", { source: "guided" }));
+         captureClientError("deck.create-guided", err);
+@@ -244,11 +284,37 @@ export function CreatePreFilled({
+     ...(picks.length > 0 ? [guidedBuildCopy.sheet.cards.picks(picks.length)] : []),
+   ];
+ 
++  const openPartners = () => { if (!isPending) setPartnerSheet(true); };
++  const partnerSlot = pairing ? (
++    <PartnerSlot
++      primaryName={name}
++      ability={pairing.ability}
++      partner={partner && partnerName ? {
++        name: partnerName, colorIdentity: partner.colorIdentity, imageUri: partner.imageUri,
++        caption: createRow(partner).metaDesktop, ariaLabel: partnerName,
++      } : null}
++      pairableCount={pairing.partners.length}
++      onAdd={openPartners}
++      onChange={openPartners}
++      onRemove={() => { if (!isPending) pickPartner(null); }}
++    />
++  ) : null;
++
+   return (
+     <section>
++      {partnerSheet && pairing && (
++        <PartnerSheet
++          primaryShort={shortCommanderName(name)}
++          ability={pairing.ability}
++          partners={pairing.partners}
++          selectedId={partnerId}
++          onPick={pickPartner}
++          onClose={() => setPartnerSheet(false)}
++        />
++      )}
+       {sheet && guided && guidedPick && (
+         <GuidedSheet
+-          commanderName={name.split(",")[0]}
++          commanderName={partnerName ? `${shortCommanderName(name)} and ${shortCommanderName(partnerName)}` : shortCommanderName(name)}
+           deckName={deckName.trim()}
+           strategies={guided.strategies}
+           carry={guidedPick}
+@@ -326,9 +392,10 @@ export function CreatePreFilled({
+         <div className="md:shrink-0">
+           {/* Mobile: thumbnail row §Commander card thumbnail */}
+           <div
+-            className="md:hidden flex gap-[14px] rounded-[12px] p-[14px] mb-[24px]"
++            className="md:hidden rounded-[12px] p-[14px] mb-[24px]"
+             style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
+           >
++            <div className="flex gap-[14px]">
+             {/* §Commander art thumb mobile — the summary thumb: this flow's
+                 commander is already chosen, so it takes the same box the
+                 picker's selected summary does. */}
+@@ -349,6 +416,8 @@ export function CreatePreFilled({
+                 {typeLine}
+               </p>
+             </div>
++            </div>
++            {partnerSlot}
+           </div>
+ 
+           {/* Desktop: full card §Commander full card: 220px wide, 63/88 aspect, br 12px */}
+@@ -389,6 +458,7 @@ export function CreatePreFilled({
+             >
+               {typeLine}
+             </p>
++            {partnerSlot && <div className="w-[220px]">{partnerSlot}</div>}
+           </div>
+         </div>
+ 
+@@ -431,7 +501,7 @@ export function CreatePreFilled({
+             </p>
+             <div className="flex items-center" style={{ gap: 8 }}>
+               {/* §Color identity locked row — pip chips: 22×22px */}
+-              {colorIdentity.map((color) => (
++              {identity.map((color) => (
+                 <span
+                   key={color}
+                   className="rounded-full"
+@@ -448,7 +518,7 @@ export function CreatePreFilled({
+                 className="font-mono"
+                 style={{ fontSize: 12, color: "var(--fg-muted)", marginLeft: 4 }}
+               >
+-                {colorLabel(colorIdentity)}
++                {colorLabel(identity)}
+               </span>
+             </div>
+           </div>
+@@ -502,11 +572,12 @@ export function CreatePreFilled({
+             <BuildChoice
+               value={build}
+               onChange={setBuild}
+-              commander={name.split(",")[0]}
++              commander={shortCommanderName(name)}
++              partner={partnerName ? shortCommanderName(partnerName) : undefined}
+               picks={picks}
+               commanderHref={commanderHref}
+               disabled={isPending}
+-              guided={guided ? guidedChoice(guided) : null}
++              guided={guidedRow}
+             />
+ 
+             {/* The two CTAs are a flex row (column on mobile) with an explicit
+diff --git a/src/components/decks/partner-sheet.tsx b/src/components/decks/partner-sheet.tsx
+new file mode 100644
+index 00000000..bc0caee9
+--- /dev/null
++++ b/src/components/decks/partner-sheet.tsx
+@@ -0,0 +1,76 @@
++"use client";
++
++// The pre-filled New deck screen's partner list: New deck's own rows, in a sheet, because that screen has no commander
++// list to re-head. A press on a row picks and closes. Past a screenful it draws the picker's search and holds one height
++// while the list narrows (steady sheets S1); a short list fits its content (S3).
++
++import { useState } from "react";
++import { addPanelCopy } from "../../lib/copy/decks-builder";
++import { deckImportCopy } from "../../lib/copy/deck-import";
++import { partnerAbilityLabel, type PartnerAbility } from "../../lib/decks/partner";
++import type { OwnedLegalCommander } from "../../lib/decks/read";
++import { escapeDismisses } from "../../lib/ui/search-dismiss";
++import { SocialModal } from "../social/social-modal";
++import { SearchField } from "../ui/text-field";
++import { CommanderPickerRow, createRow } from "./commander-picker-row";
++
++const copy = deckImportCopy.commander;
++/** The list is searched past this many partners. */
++export const PARTNER_SEARCH_OVER = 6;
++
++export function PartnerSheet({ primaryShort, ability, partners, selectedId, onPick, onClose }: {
++  /** The commander's short name, for the title. */
++  primaryShort: string;
++  ability: PartnerAbility;
++  /** The player's commanders that can pair with it. */
++  partners: OwnedLegalCommander[];
++  selectedId: string | null;
++  onPick: (oracleId: string) => void;
++  onClose: () => void;
++}) {
++  const [query, setQuery] = useState("");
++  const searched = partners.length > PARTNER_SEARCH_OVER;
++  const needle = query.trim().toLowerCase();
++  // Either name, as the picker's search matches.
++  const visible = needle === "" ? partners : partners.filter(
++    (p) => p.name.toLowerCase().includes(needle) || (p.printedName ?? "").toLowerCase().includes(needle),
++  );
++  return (
++    <SocialModal
++      title={copy.pairingSheet(primaryShort)}
++      closeLabel={addPanelCopy.createPicker.buildSheetClose}
++      onClose={onClose}
++      width={520}
++      steady={searched}
++    >
++      {searched && (
++        <div className="sticky top-0 z-[1] bg-[color:var(--surface-raised)] pb-[12px] pt-[4px]">
++          <SearchField
++            value={query}
++            onChange={(e) => setQuery(e.target.value)}
++            onClear={() => setQuery("")}
++            onKeyDown={(e) => escapeDismisses(e, query !== "", () => setQuery(""))}
++            placeholder={addPanelCopy.createPicker.searchPlaceholder}
++            aria-label={addPanelCopy.createPicker.searchAria}
++            autoComplete="off"
++            containerClassName="h-[46px] flex-none md:h-[44px]"
++            className="text-[16px] [@media(pointer:fine)]:md:text-[14px]"
++          />
++        </div>
++      )}
++      {visible.length === 0 ? (
++        <p className="py-[32px] text-center font-mono text-[12px]" style={{ color: "var(--fg-faint)" }}>
++          {partners.length === 0 ? copy.partnerNoneOwned(partnerAbilityLabel(ability)) : addPanelCopy.createPicker.noMatch(query)}
++        </p>
++      ) : (
++        <ul className="flex flex-col gap-[10px] pt-[4px]">
++          {visible.map((p) => (
++            <li key={p.oracleId}>
++              <CommanderPickerRow row={createRow(p)} selected={p.oracleId === selectedId} onPick={() => onPick(p.oracleId)} />
++            </li>
++          ))}
++        </ul>
++      )}
++    </SocialModal>
++  );
++}
+diff --git a/src/lib/copy/deck-import.ts b/src/lib/copy/deck-import.ts
+index 4741dc0e..58993846 100644
+--- a/src/lib/copy/deck-import.ts
++++ b/src/lib/copy/deck-import.ts
+@@ -309,6 +309,8 @@ export const deckImportCopy = {
+     // and a Cancel, and the full name is 27 characters of a 358px row.
+     pairingFor: (short: string, commanderCount: number) => `Partners for ${short} · ${commanderCount}`,
+     pairingCancel: "Cancel",
++    // The partner sheet's title on the pre-filled New deck screen. No count: the slot that opened it just gave one.
++    pairingSheet: (short: string) => `Partners for ${short}`,
+ 
+     // ---- The header's second card trigger ----------------------------------
+     //
+diff --git a/src/lib/copy/guided-build.ts b/src/lib/copy/guided-build.ts
+index 71781106..fb905088 100644
+--- a/src/lib/copy/guided-build.ts
++++ b/src/lib/copy/guided-build.ts
+@@ -66,6 +66,8 @@ export const guidedBuildCopy = {
+     withPicks: {
+       free: (pickCount: number) => `We fill the rest of the 99 around your ${pickCount === 1 ? "pick" : `${pickCount} picks`}, as far as your collection reaches.`,
+       empty: (commanderName: string, pickCount: number) => `${commanderName}, your ${pickCount === 1 ? "pick" : `${pickCount} picks`} and ${99 - pickCount} empty slots. Build it your way.`,
++      /** The same with a partner: two commanders leave 98. */
++      emptyPair: (commanderName: string, partnerName: string, pickCount: number) => `${commanderName} and ${partnerName}, your ${pickCount === 1 ? "pick" : `${pickCount} picks`} and ${98 - pickCount} empty slots. Build it your way.`,
+     },
+     picks: {
+       label: (pickCount: number) => `Your picks · ${pickCount}`,
+diff --git a/src/lib/decks/partner.ts b/src/lib/decks/partner.ts
+index 1426c456..b73abc10 100644
+--- a/src/lib/decks/partner.ts
++++ b/src/lib/decks/partner.ts
+@@ -95,6 +95,16 @@ export function canPair(a: PartnerSide, b: PartnerSide): boolean {
+   return false;
+ }
+ 
++/** The cards of `pool` that can lead a deck beside `primary`, each side read off its own oracle name, text and type line. */
++export function pairablePartners<T extends { oracleId: string; name: string; oracleText: string | null; typeLine: string | null }>(
++  primary: { oracleId: string; name: string; oracleText: string | null; typeLine: string | null },
++  pool: readonly T[],
++): T[] {
++  const side = { name: primary.name, ability: partnerAbility(primary.oracleText, primary.typeLine) };
++  if (!side.ability) return [];
++  return pool.filter((c) => c.oracleId !== primary.oracleId && canPair(side, { name: c.name, ability: partnerAbility(c.oracleText, c.typeLine) }));
++}
++
+ export function partnerAbilityLabel(ability: PartnerAbility): string {
+   switch (ability.kind) {
+     case "generic":
+diff --git a/src/lib/decks/pre-filled-commander.ts b/src/lib/decks/pre-filled-commander.ts
+index 3eb3bd59..806dee6d 100644
+--- a/src/lib/decks/pre-filled-commander.ts
++++ b/src/lib/decks/pre-filled-commander.ts
+@@ -16,6 +16,9 @@ export type PreFilledCommander = {
+   typeLine: string;
+   colorIdentity: string[];
+   imageUri: string | null;
++  /** The oracle name and text, which the partner rule reads (`pairablePartners`); `name` is the one drawn. */
++  oracleName: string;
++  oracleText: string | null;
+ };
+ 
+ /**
+@@ -42,5 +45,7 @@ export async function loadPreFilledCommander(
+     typeLine: row.typeLine,
+     colorIdentity: row.colorIdentity,
+     imageUri: owned?.imageUri ?? row.imageUri,
++    oracleName: row.name,
++    oracleText: row.oracleText,
+   };
+ }
+diff --git a/src/lib/guided/choice.ts b/src/lib/guided/choice.ts
+index b6f4fdf5..6c514788 100644
+--- a/src/lib/guided/choice.ts
++++ b/src/lib/guided/choice.ts
+@@ -17,6 +17,9 @@ export type GuidedChoice = {
+   v2: boolean;
+ };
+ 
++/** The row while the offer for the picked commander, or pair, is on its way (C2). */
++export const GUIDED_READING: GuidedChoice = { state: "reading", have: 0, payments: false, welcomeLeft: 0, v2: false };
++
+ /** Pure. Any other refusal (the owner's share, a pause, a race) is the server's, drawn on the deck's page as the refused line. */
+ export function guidedChoice(offer: GuidedOffer): GuidedChoice {
+   const a = offer.allowance;
+diff --git a/src/lib/intake/trial.ts b/src/lib/intake/trial.ts
+index 5cfe5f4d..aff659df 100644
+--- a/src/lib/intake/trial.ts
++++ b/src/lib/intake/trial.ts
+@@ -148,7 +148,8 @@ async function bracketFigure(
+ export async function handOffTrial(
+   userId: string,
+   store: Store,
+-  commander: { oracleId: string; name: string; colorIdentity: string[]; manaCost: string | null },
++  /** The deck's commander, and its partner when it has one. */
++  commanders: { oracleId: string; name: string; colorIdentity: string[]; manaCost: string | null }[],
+   answers: DeckAnswers,
+   env: NodeJS.ProcessEnv,
+   ownedOnly: boolean,
+@@ -164,7 +165,7 @@ export async function handOffTrial(
+   budgetLeftCents: number | null;
+ }> {
+   const placed = [...new Set([...(answers.cardOracleId ? [answers.cardOracleId] : []), ...placedIds])];
+-  const plan = await buildFillPlan(userId, [commander], new Set(placed), {
++  const plan = await buildFillPlan(userId, commanders, new Set(placed), {
+     answers, selected: await placedCardsOf(placed), env, store,
+     ...(ownedOnly ? { pool: "sleeveable" as const, failClosed: true } : {}),
+   });
