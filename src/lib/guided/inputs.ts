@@ -56,6 +56,12 @@ export async function loadCommanderHeads(commanderIds: readonly string[]): Promi
   return commanderIds.flatMap((id) => rows.filter((r) => r.oracleId === id && r.legal).map(({ legal: _l, ...r }) => r));
 }
 
+/** The commander's art crop (`cards.artCropUri`), for How it works (addendum-guided-wait A1); null with none. */
+export async function loadCommanderArt(commanderId: string): Promise<string | null> {
+  const [row] = await db.select({ art: cards.artCropUri }).from(cards).where(eq(cards.oracleId, commanderId)).limit(1);
+  return row?.art ?? null;
+}
+
 export type GuidedStrategy = Strategy & { backing: { oracleId: string; name: string }[] };
 
 /**

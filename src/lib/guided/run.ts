@@ -24,6 +24,7 @@ import { readerStoreForPage } from "../stores/preference";
 import { finishGuided, guidedStartBlocked, reapGuided, startGuided, type GuidedHandle } from "./store";
 import type { ReadyTheme } from "./ready-v2";
 import { guidedV2Enabled } from "./v2/flag";
+import { markGuidedIntroSeen } from "./intro-seen";
 
 /**
  * Guided build's run: Upgrade this precon's engine over the new deck's free fill (READINESS G2). SERVER-ONLY. The actions
@@ -244,6 +245,8 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
     budgetCents: picks.poolMode === "budget" ? picks.budgetCents : null, kept: picks.kept, direction: words.trim() === "" ? null : words, themes: picks.themes,
   }, chips, env, { now: () => now });
   if (!begun.ok) return begun;
+  // H4: the first drafted build folds How it works for good. A failed write only leaves it open one visit more.
+  await markGuidedIntroSeen(userId).catch(() => false);
   return { ok: true, handle: begun.handle, run: async () => { await begun.run(); } };
 };
 

@@ -2639,6 +2639,12 @@ export const userPrefs = pgTable(
      */
     tuningIntroSeenAt: timestamp("tuning_intro_seen_at", { withTimezone: true }),
     /**
+     * When this reader was done with Guided build's How it works (addendum-guided-wait H4, `lib/guided/intro-seen.ts`): their
+     * first drafted (v2) build, or the intro's Hide. Written once, only while null, because of the stamp trigger above. Null
+     * draws the intro open; set, it draws folded.
+     */
+    guidedIntroSeenAt: timestamp("guided_intro_seen_at", { withTimezone: true }),
+    /**
      * When this reader's page tours were spent (walkthroughs plan `2026-11-29-walkthroughs.md`, decision 16,
      * `lib/discovery/page-tours.ts`): Collection, their own deck, Friends, a friend's page and Commanders (discovery r4). Each is written once,
      * only while null, because of the stamp trigger above. Null is a tour never taken.
@@ -4394,6 +4400,9 @@ export const guidedBuilds = pgTable("guided_builds", {
   themes: jsonb("themes").$type<ReadyTheme[]>(),
   /** What code checked on the finished draft (Ready's What we weighed). Null on a swaps run, a failed one, or while it runs. */
   facts: jsonb("facts").$type<GuidedFacts>(),
+  /** Guided v2 (addendum-guided-wait G3, migration 0316): when the player first opened a draft run's result. Until then the run owns the
+   *  deck's page (`GuidedGate`); set, the deck opens on the deck and its ⋯ menu offers How it was built. Null on a swaps run. */
+  readySeenAt: timestamp("ready_seen_at", { withTimezone: true }),
 }, (t) => [
   check("guided_builds_status_check", sql`${t.status} in ('pending', 'done', 'failed')`),
   check("guided_builds_kind_check", sql`${t.kind} in ('swaps', 'draft')`),
