@@ -14,7 +14,8 @@
 // symbol's interior line work turns to mud, and its contrast against every theme
 // is what `probe:black-pip` measures.
 //
-// This surface also draws BOTH halves of a two-cost card, where the runs in a
+// This surface also draws BOTH halves of a two-cost card (card details hands it
+// one face's half per row when the name splits too: `faceRowsOf`), where the runs in a
 // column draw the front half alone — including a modal DFC's castable back, which
 // the ingest joins into the same `a // b` string a split card carries. A
 // `transform` back is free, so such a card draws one cost and no separator.

@@ -322,6 +322,40 @@ async function run() {
           `the modal never opened for ${SPLIT_CARD} — name another with PROBE_SPLIT_CARD`,
         );
       } else {
+        // ONE ROW PER FACE (handoff split_cost_rows, 2026-12-21): a card whose name and cost both split draws each
+        // face's name beside its own cost, inside the heading. Read every face's slot and hold each cost to its own
+        // row's first line; the old separator and "cost on its own line" readings belong to the fallback below.
+        const faceRows = await page.evaluate(() => {
+          const h3 = document.querySelector("#card-modal-title");
+          if (!h3?.hasAttribute("data-face-rows")) return null;
+          const names = [...h3.querySelectorAll("[data-face-name]")];
+          const costs = [...h3.querySelectorAll("[data-face-cost]")];
+          return names.map((name, i) => {
+            const run = costs[i]?.querySelector('[aria-hidden="true"]');
+            const pips = run ? [...run.children] : [];
+            return {
+              nameTop: Math.round(name.getBoundingClientRect().top),
+              costTop: run ? Math.round(run.getBoundingClientRect().top) : null,
+              pips: pips.length,
+              art: pips.every((el) => getComputedStyle(el).backgroundImage.includes("/mana/")),
+              marks: pips.filter((el) => (el.textContent ?? "").trim() === "//").length,
+            };
+          });
+        });
+        if (faceRows) {
+          failures += !report(
+            `${width}px · a two-cost card draws one row per face, each with its own cost`,
+            faceRows.length === 2 && faceRows.every((r) => r.pips > 0 && r.art && r.marks === 0),
+            faceRows.map((r, i) => `face ${i + 1}: ${r.pips} pip(s), ${r.marks} separator(s)`).join("; "),
+          );
+          // A cost sits on its own face's first line: within a few px of that name's top (the pip run carries a 4px
+          // phone top pad), never a line below it.
+          failures += !report(
+            `${width}px · each face's cost sits on that face's first line`,
+            faceRows.every((r) => r.costTop !== null && Math.abs(r.costTop - r.nameTop) <= 8),
+            faceRows.map((r, i) => `face ${i + 1}: cost top ${r.costTop} against name top ${r.nameTop}`).join("; "),
+          );
+        } else {
         const split = await page.evaluate(READ_COST);
         const pips = split?.pips ?? [];
         const marks = split?.marks ?? [];
@@ -396,6 +430,7 @@ async function run() {
               + ` title on ${header.titleLines} line(s)`
               + (header.costTop > header.titleTop ? " — cost on its own line" : " — sharing the line"),
         );
+        }
 
         await page.keyboard.press("Escape");
       }

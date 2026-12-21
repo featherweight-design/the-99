@@ -10,7 +10,7 @@ import { printedNameOf, WUBRG_COLOR } from "../../lib/collection/browse";
 import { ArtLayer } from "../ui/art-layer";
 import { identityGradient } from "../../lib/cards/gradients";
 import { printingBrowseCopy, printingPickerCopy } from "../../lib/copy/collection";
-import { printedNameCopy } from "../../lib/copy/card-surfaces";
+import { printedNameCopy, spokenFullManaCost } from "../../lib/copy/card-surfaces";
 import { NotLegalKeySample } from "./not-legal-mark";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 import { preconDate, preconsCopy } from "../../lib/copy/precons";
@@ -129,6 +129,26 @@ export type CardModalSheetProps = {
   onClose: () => void;
 };
 
+/**
+ * A two-face card's head rows, each face's name beside its own cost. The printed name splits on ` // ` into exactly
+ * two, and either the stored cost does too (split, adventure, omen, prepare, room, a modal double-faced card whose
+ * faces are both spells; a costless front face keeps its empty half, ` // {3}{R}`), or the card is a modal
+ * double-faced card whose back is a land: the ingest stores that cost as the front's alone (`joinedFaceCost`), and
+ * the back keeps its row with no pips. Null for every other card (transform, flip, meld and every one-face card),
+ * which keeps the one name and the one cost beside it.
+ */
+export function faceRowsOf(
+  name: string, cost: string | null | undefined, layout?: string | null,
+): { name: string; cost: string | null }[] | null {
+  if (!cost) return null;
+  const names = name.split(" // ").map((face) => face.trim());
+  if (names.length !== 2) return null;
+  const costs = cost.split(" // ").map((half) => half.trim());
+  if (costs.length === 1 && layout === "modal_dfc") return [{ name: names[0], cost: costs[0] || null }, { name: names[1], cost: null }];
+  if (costs.length !== 2) return null;
+  return names.map((face, i) => ({ name: face, cost: costs[i] || null }));
+}
+
 export function CardModalSheet({
   card, preview, resolved, titleId, caption, ownedPrintings, onlyPrinting, hasPicker, isToken, tokenNoSet, pick, deckScope, total, position,
   deckPage, deckName, buyUrl, buyLabel, min, full, zoomed, viewOpen, cramped, gentle, sheetFull, teaserHeight, closeReserve, back, backKind,
@@ -137,6 +157,9 @@ export function CardModalSheet({
   onEditCopies, receiptLink, commanderBox, onPrev, onNext, sheetRef, gripRef, doorRef, sheetBodyRef, mobileTriggerRef, desktopTriggerRef,
   prevButtonRef, nextButtonRef, registerCloseRef, registerBackRef, onClose,
 }: CardModalSheetProps) {
+  const faceRows = faceRowsOf(printedNameOf(preview), card.manaCost, card.layout);
+  // The probes' `modal-mana-cost` is the first cost drawn, so a costless front face never hands them an empty slot.
+  const firstCostRow = faceRows?.findIndex((face) => face.cost) ?? -1;
   // The Collection tile's own foil rule, read off the card's printings: the desktop "You own" field draws it beside the count.
   const ownedTally = foilTallyOfHeld(card);
   return (
@@ -262,7 +285,9 @@ export function CardModalSheet({
 
           A `flex-1` here would defeat it: a zero basis makes the row shrink
           the name instead of wrapping, which is the defect, while the class
-          below still reads correctly. `probe:mana-symbols` measures the
+          below still reads correctly. (The left block does take `flex-1` when
+          a two-face card draws its costs inside the heading, one row per face:
+          then the row has nothing beside the block to wrap.) `probe:mana-symbols` measures the
           cost's own top against the title's for that reason.
 
           BOTH widths: on the phone this row is the head of the sheet, at both
@@ -271,16 +296,50 @@ export function CardModalSheet({
         className="flex flex-wrap items-start justify-between gap-[12px] md:pr-[var(--close-reserve)]"
         style={{ "--close-reserve": `${closeReserve}px` } as React.CSSProperties}
       >
-        <div className="min-w-0">
+        <div className={faceRows ? "min-w-0 flex-1" : "min-w-0"}>
           {/* 24px at the phone's regular weight, as `PhoneHero.dc.html` draws the sheet's
               head; the desktop's 29px bold is unchanged. */}
-          <h3
-            id={titleId}
-            className="font-display font-normal md:font-bold text-[24px] md:text-[29px] m-0 leading-[1.15] md:leading-[1.1]"
-            style={{ color: "var(--fg)" }}
-          >
-            {printedNameOf(preview)}
-          </h3>
+          {faceRows ? (
+            /* ONE ROW PER FACE (Hugh, 2026-12-20): a card with two costs (split, adventure, omen, prepare, a modal
+               double-faced card) draws each face's name with its own cost at the row's right, as the printed card
+               does, so the cost sits top right like every other card's instead of on a line of its own under a
+               two-line name. The costs are art: hidden from the heading's name, and spoken once after it. */
+            <h3
+              id={titleId}
+              // The rows are grid cells, and an accessible name built from cells drops the spaces around ` // `
+              // ("Stormbrood//Absorb"): name the heading with the printed name as written.
+              aria-label={printedNameOf(preview)}
+              data-face-rows=""
+              className="font-display font-normal md:font-bold text-[24px] md:text-[29px] m-0 leading-[1.15] md:leading-[1.1] grid grid-cols-[minmax(0,1fr)_auto] gap-x-[12px] gap-y-[2px] items-start"
+              style={{ color: "var(--fg)" }}
+            >
+              {faceRows.map((face, i) => (
+                <React.Fragment key={i}>
+                  <span className="min-w-0" data-face-name="">
+                    {i > 0 ? <span style={{ color: "var(--fg-muted)" }}>{" // "}</span> : null}
+                    {face.name}
+                  </span>
+                  <span
+                    aria-hidden
+                    data-testid={i === firstCostRow ? "modal-mana-cost" : "modal-face-cost"}
+                    data-face-cost=""
+                    className="flex justify-end"
+                  >
+                    <ManaCost cost={face.cost} />
+                  </span>
+                </React.Fragment>
+              ))}
+            </h3>
+          ) : (
+            <h3
+              id={titleId}
+              className="font-display font-normal md:font-bold text-[24px] md:text-[29px] m-0 leading-[1.15] md:leading-[1.1]"
+              style={{ color: "var(--fg)" }}
+            >
+              {printedNameOf(preview)}
+            </h3>
+          )}
+          {faceRows ? <span className="sr-only">{spokenFullManaCost(card.manaCost)}</span> : null}
           {/* The oracle name — absent, not blank, when the printing prints
               its own name. A reserved empty line would spend 23px on every
               ordinary card to make the ordinary case look incomplete. The
@@ -337,9 +396,11 @@ export function CardModalSheet({
             </p>
           ) : null}
         </div>
-        <div data-testid="modal-mana-cost" className="flex-none">
-          <ManaCost cost={card.manaCost} />
-        </div>
+        {faceRows ? null : (
+          <div data-testid="modal-mana-cost" className="flex-none">
+            <ManaCost cost={card.manaCost} />
+          </div>
+        )}
       </div>
 
       {/* THE SHEET'S SECOND LINE, at both snaps (README R2 "Teaser price"): the shipped price
