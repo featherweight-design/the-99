@@ -7,14 +7,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import { adminCopy } from "../../lib/copy/admin";
+import { loreAdminCopy } from "../../lib/copy/admin-lore";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { ToastFrame, useToastClock } from "../collection/edit-toast";
 
 const copy = adminCopy.groups.delete;
 export const DELETED_PARAM = "deleted";
 
-/** `title` and `kind` default to the Groups toast; Admin › Lore passes its own for a deleted draft. */
-export function DeletedGroupToast({ name, title = copy.toast, kind = "group-deleted" }: { name: string | null; title?: (name: string) => string; kind?: string }) {
+// Which list's toast this is. A name, not the title function itself: the pages that mount this are Server
+// Components, and a function can't cross into a Client Component as a prop (Admin › Lore crashed on it).
+const VARIANTS = {
+  group: { title: copy.toast, kind: "group-deleted" },
+  lore: { title: loreAdminCopy.deleted, kind: "lore-deleted" },
+} satisfies Record<string, { title: (name: string) => string; kind: string }>;
+
+/** Groups by default; Admin › Lore passes `variant="lore"` for a deleted draft. */
+export function DeletedGroupToast({ name, variant = "group" }: { name: string | null; variant?: keyof typeof VARIANTS }) {
+  const { title, kind } = VARIANTS[variant];
   const [shown, setShown] = useState(name);
   // A later delete on a Groups page that stayed mounted brings a new name: show that one (React's
   // adjust-state-while-rendering pattern, no effect round trip).
