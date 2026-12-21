@@ -162,8 +162,11 @@ function Trend({ s, month }: { s: CostSummary; month: MonthKey }) {
   // The pace line only while days are left: on the last day the month total is the figure.
   const pace = s.current && cum.length < n ? s.playerPaceMicro : null;
   const top = niceTop(Math.max(pace ?? 0, total, 1));
-  // Under $10 the scale's steps fall between whole dollars ($0.50 on a $1 top), so its labels keep the cents.
-  const dollars = (m: number) => (top < 10_000_000 ? `$${(m / 1_000_000).toFixed(2)}` : `$${Math.round(m / 1_000_000)}`);
+  // A gridline's figure is exact: whole dollars when it falls on one, else to the cent ($0.50 on a $1 top, $7.50 on $15).
+  const dollars = (m: number) => {
+    const cents = Math.round(m / 10_000);
+    return cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
+  };
   // Day d (1-based) sits at the middle of its column, so the line and the bars line up.
   const cx = (i: number) => ((i + 0.5) / n) * 100;
   const cy = (v: number) => 100 - (v / top) * 100;

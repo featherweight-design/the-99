@@ -116,7 +116,7 @@ describe("CheckInForm", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  describe("preview (the admin's Show me the check-in)", () => {
+  describe("preview (the admin's Preview the check-in)", () => {
     it("shows the thanks on Send without calling sendCheckIn", async () => {
       render(<CheckInForm preview onClose={() => {}} />);
       fireEvent.click(screen.getByTestId("check-in-rating-4"));

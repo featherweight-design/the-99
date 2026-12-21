@@ -8,7 +8,8 @@ const readFeedback = vi.fn(async (_o: unknown) => ({ rows: [{ id: "r1" }], hasMo
 const enabled = { on: true };
 const requestFlags = vi.fn(async (_userId: string) => ({}) as NodeJS.ProcessEnv);
 
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+const revalidatePath = vi.fn();
+vi.mock("next/cache", () => ({ revalidatePath: (...a: unknown[]) => revalidatePath(...a) }));
 vi.mock("../../../lib/admin/access", () => ({ requireAdmin: () => gate() }));
 vi.mock("../../../lib/admin/feedback", () => ({
   markFeedbackRead: (id: unknown) => markFeedbackRead(id),
@@ -52,6 +53,8 @@ describe("markRead", () => {
   it("hands the id to the library untouched and answers ok", async () => {
     expect(await markRead("abc")).toEqual({ ok: true });
     expect(markFeedbackRead).toHaveBeenCalledWith("abc");
+    // The head's unread count and Today's ◆ live in the shared admin layout.
+    expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
   });
 
   it("writes nothing with the switch off", async () => {
@@ -61,8 +64,10 @@ describe("markRead", () => {
   });
 
   it("answers not ok when the library refuses the id or throws", async () => {
+    revalidatePath.mockClear();
     markFeedbackRead.mockImplementationOnce(async () => ({ ok: false }));
     expect(await markRead("x")).toEqual({ ok: false });
+    expect(revalidatePath).not.toHaveBeenCalled();
     markFeedbackRead.mockImplementationOnce(async () => {
       throw new Error("db down");
     });

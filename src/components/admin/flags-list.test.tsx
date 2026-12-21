@@ -220,21 +220,11 @@ describe("SwitchesList", () => {
 });
 
 describe("AdminHead on /admin/flags", () => {
-  it("marks the Feature flags tab, after Costs, and titles the page", () => {
+  it("marks the Flags tab, fourth of six, and titles the page", () => {
     render(<AdminHead env="staging" />);
-    expect(screen.getByRole("heading", { level: 1, name: adminCopy.tabs.flags })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: adminCopy.places.flags.title })).toBeInTheDocument();
     const tabs = within(screen.getByRole("navigation", { name: adminCopy.tabsLabel })).getAllByRole("link");
-    expect(tabs.map((t) => [t.textContent, t.getAttribute("aria-current")])).toEqual([
-      ["Costs", null],
-      [adminCopy.tabs.flags, "page"],
-      ["Groups", null],
-      ["Accounts", null],
-      ["Models", null],
-      ["Invites", null],
-      ["Payments", null],
-      ["Feedback", null],
-      ["Lore", null],
-    ]);
+    expect(tabs.map((t) => [t.textContent, t.getAttribute("aria-current")])).toEqual([["Today", null], ["Money", null], ["Feedback", null], ["Flags", "page"], ["People", null], ["Lore", null]]);
   });
 });
 

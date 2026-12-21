@@ -188,7 +188,7 @@
       "view": "src/components/admin/costs-detail.tsx",
       "steps": [
         {
-          "goto": "/admin",
+          "goto": "/admin/money?view=breakdown",
           "wait": "h1",
           "settle": 1500,
           "scrollTo": "h2:has-text(\"Per account\")"

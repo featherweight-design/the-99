@@ -178,6 +178,10 @@ describe("the settings writes", () => {
     before = [{ valueMicroUsd: 250_000_000, asOf: `${thisMonth()}-02` }];
     await expect(actions.setAccountCap({ amount: "$100", note: "  November cap  " })).resolves.toEqual({ ok: true });
     expect(transaction).toHaveBeenCalledOnce();
+    // Money draws the caps and Today reads them (admin redesign A3).
+    const { revalidatePath } = await import("next/cache");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/money");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin");
     expect(writes.map((w) => w.op)).toEqual(["admin_settings", "admin_events"]);
     expect(writes[0].values).toMatchObject({ key: "account_cap_usd", valueMicroUsd: 100_000_000, note: "November cap", updatedBy: "user_admin" });
     expect(writes[1].values).toEqual({

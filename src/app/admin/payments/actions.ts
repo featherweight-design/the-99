@@ -21,6 +21,7 @@ export async function grantCredits(input: { accountId: string; units: number; no
 export async function clearBlock(accountId: string): Promise<ClearBlockResult> {
   const { userId } = await requireAdmin();
   const result = await clearPurchaseBlock(userId, accountId);
-  if (result.ok && result.cleared) revalidatePath("/admin/money");
+  // A cleared block also lowers Today's paused line and the head's ◆, which the shared admin layout draws.
+  if (result.ok && result.cleared) revalidatePath("/admin", "layout");
   return result;
 }

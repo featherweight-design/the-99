@@ -1,10 +1,10 @@
 // probe:admin-payments (admin plan A2b): the Payments tab in a real browser, at 1300 and at 390.
 //
 // Signs in as the audit account, which the server's ADMIN_USER_IDS must name (and ADMIN_ENV_LABEL must be set). At each
-// width it loads /admin/payments and checks the month bar, the four tiles (Paid, Tax, Net, Model spend) and the tab in
+// width it loads /admin/payments and checks the month bar, the three tiles (Paid, Tax, Net) and the tab in
 // the strip; then, at 1300 only, it grants the audit account itself 3 credits through the form: the pending bar names the
 // account and the count, Grant answers `Gave …`, and the database holds exactly ONE new gift lot of 3 and ONE
-// `credits_granted` event carrying the probe's note. A reload draws the lot in Credits granted and the note in Gifts.
+// `credits_granted` event carrying the probe's note. A reload draws the note in Gifts (the Credits granted table was cut, admin redesign C4).
 // Then (A3), with a paid, half-refunded pack, an open dispute on it and the audit account's buying paused, all seeded:
 // Paid says what was refunded, Disputes names the payment, Buying paused lists the account, and Let them buy clears
 // the block (the column is null) and records one `purchase_block_cleared` event, after which the account is no longer
@@ -107,15 +107,16 @@ try {
       const page = await context.newPage();
       const me = await signIn(page);
       userId = me.id;
-      const res = await page.goto(`${BASE}/admin/payments`, { waitUntil: "load" });
-      check(res?.ok() === true && !page.url().includes("sign-in"), `${w.name} /admin/payments loads for the admin`, String(res?.status()));
+      // Payments is Money › Revenue now (admin redesign B5); /admin/payments redirects there.
+      const res = await page.goto(`${BASE}/admin/money?view=revenue`, { waitUntil: "load" });
+      check(res?.ok() === true && !page.url().includes("sign-in"), `${w.name} Money › Revenue loads for the admin`, String(res?.status()));
       await onPage(page, "[data-testid='payments-month']").waitFor({ timeout: 20_000 });
       const named = await onPage(page, "[data-testid='payments-month']").textContent();
       const now = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date());
       check(named === now, `${w.name} the month bar names this UTC month`, named);
       const tiles = await onPage(page, "[data-testid='payments-tiles'] > div > span:first-child").allTextContents();
-      check(JSON.stringify(tiles) === JSON.stringify(["Paid", "Tax", "Net", "Model spend"]), `${w.name} the four tiles`, tiles.join(", "));
-      check((await page.locator("a[href='/admin/payments']").count()) > 0, `${w.name} the tab strip lists Payments`);
+      check(JSON.stringify(tiles) === JSON.stringify(["Paid", "Tax", "Net"]), `${w.name} the three tiles`, tiles.join(", "));
+      check((await page.locator("a[href='/admin/money']").count()) > 0, `${w.name} the tab strip lists Money`);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/admin-payments-${w.name}.png`, fullPage: true });
       if (!w.grant) continue;
 
@@ -150,7 +151,6 @@ try {
       // The page streams in behind its loading screen, so wait for what it draws rather than for `load`.
       const note = onPage(page, "[data-testid='payments-gifts']").getByText(MARK);
       check(await note.waitFor({ timeout: 20_000 }).then(() => true, () => false), "Gifts lists the note after a reload");
-      check((await page.getByRole("table", { name: "Credits granted" }).getByRole("cell", { name: "Gift" }).count()) >= 1, "Credits granted lists a Gift row");
       // A3: disputes, refunds and the purchase block.
       snapshot = { row: (await sql`select row_to_json(t)::text as j from stripe_customers t where user_id = ${userId}`)[0]?.j ?? null };
       fixtureMade = true;

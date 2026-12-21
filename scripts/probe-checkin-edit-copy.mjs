@@ -1,4 +1,4 @@
-// The check-in preview (/admin/feedback > "Show me the check-in") must stay open when the copy editor's Edit copy door is
+// The check-in preview (/admin/feedback > "Preview the check-in") must stay open when the copy editor's Edit copy door is
 // pressed, so its strings can be edited in place. The preview is a modal sheet, and a modal holds the rest of the page
 // `inert`; the copy editor's door, bar and tray were held with it, so a press on the door fell through to the sheet's
 // scrim and closed the check-in. Desktop (1300): presses the real door and checks the preview is open before and after,
@@ -91,7 +91,7 @@ try {
     const page = await ctx.newPage();
     await signIn(page);
     await page.goto(`${BASE}/admin/feedback`, { waitUntil: "domcontentloaded", timeout: 180_000 });
-    const show = page.getByRole("button", { name: "Show me the check-in" });
+    const show = page.getByRole("button", { name: "Preview the check-in" });
     await show.waitFor({ timeout: 180_000 });
     await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
     // Press until the sheet opens: a press before hydration does nothing.

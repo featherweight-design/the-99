@@ -165,13 +165,13 @@ describe("AdminHead on a switch's page", () => {
     expect(screen.queryByText("model")).toBeNull();
     expect(screen.getByText("needs Buying credits")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: adminCopy.flag.back })).toHaveAttribute("href", "/admin/flags");
-    expect(screen.getByRole("link", { name: adminCopy.tabs.flags })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: adminCopy.places.flags.title })).toHaveAttribute("aria-current", "page");
   });
 
   it("stays the list's head for an unknown name", () => {
     path.current = "/admin/flags/NOPE_ENABLED";
     render(<AdminHead env="staging" />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(adminCopy.tabs.flags);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(adminCopy.places.flags.title);
     expect(screen.queryByRole("link", { name: adminCopy.flag.back })).toBeNull();
   });
 });

@@ -52,7 +52,7 @@ describe("clearBlock", () => {
     clearPurchaseBlock.mockResolvedValueOnce({ ok: true, cleared: true }).mockResolvedValueOnce({ ok: true, cleared: false });
     expect(await clearBlock("u_mara")).toEqual({ ok: true, cleared: true });
     expect(clearPurchaseBlock).toHaveBeenCalledWith("u_admin", "u_mara");
-    expect(revalidatePath).toHaveBeenCalledWith("/admin/money");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
     revalidatePath.mockReset();
     expect(await clearBlock("u_mara")).toEqual({ ok: true, cleared: false });
     expect(revalidatePath).not.toHaveBeenCalled();

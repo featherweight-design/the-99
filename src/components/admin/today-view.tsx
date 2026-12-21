@@ -16,7 +16,7 @@ const copy = adminCopy.today;
 export type NeedRow = { icon: AdminGlyph; tone: Tone; text: string; meta: string; href: string };
 export type Tile = { icon: AdminGlyph; tone: Tone; label: string; fig: string; sub: string; bar?: { pct: number; mark?: number }; spark?: number[]; delta?: { text: string; up: boolean } };
 export type FeedbackLine = { id: string; kind: "problem" | "check_in"; name: string; text: string; ago: string; unread: boolean; rating?: number };
-export type FlagLine = { label: string; state: "on" | "off" | "killed"; scope: string; when: string; href: string };
+export type FlagLine = { label: string; state: "on" | "off" | "killed" | "cleared"; scope: string; when: string; href: string };
 
 export type TodayData = {
   asOf: string;
@@ -157,6 +157,7 @@ const STATE: Record<FlagLine["state"], { text: string; ink: string }> = {
   on: { text: copy.flagState.on, ink: "var(--success)" },
   off: { text: copy.flagState.off, ink: "var(--fg-muted)" },
   killed: { text: copy.flagState.killed, ink: "var(--danger)" },
+  cleared: { text: copy.flagState.cleared, ink: "var(--fg-muted)" },
 };
 
 function Flags({ rows }: { rows: FlagLine[] }) {

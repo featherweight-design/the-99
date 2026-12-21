@@ -4,11 +4,11 @@
   "rows": [
     {
       "id": "admin-costs-current",
-      "label": "/admin: Costs, the current month (tiles, trend against the plan, by day, caps; pace banner when it applies)",
+      "label": "/admin/money: Spend, the current month (tiles, trend against the plan, by day, caps; pace banner when it applies)",
       "view": "src/components/admin/costs-view.tsx",
       "steps": [
         {
-          "goto": "/admin",
+          "goto": "/admin/money",
           "wait": "h1",
           "settle": 2000
         }
@@ -16,11 +16,11 @@
     },
     {
       "id": "admin-costs-caps",
-      "label": "/admin: Costs, scrolled to the caps (IN CODE / RECORDED HERE labels, Enter elsewhere)",
+      "label": "/admin/money: Costs, scrolled to the caps (IN CODE / RECORDED HERE labels, Enter elsewhere)",
       "view": "src/components/admin/costs-view.tsx",
       "steps": [
         {
-          "goto": "/admin",
+          "goto": "/admin/money",
           "wait": "h1",
           "settle": 1500,
           "scrollTo": "h2:has-text(\"Against the caps\")"
@@ -29,11 +29,11 @@
     },
     {
       "id": "admin-costs-past",
-      "label": "/admin?month=2026-09: a past month (no pace, › live)",
+      "label": "/admin/money?month=2026-09: a past month (no pace, › live)",
       "view": "src/components/admin/costs-view.tsx",
       "steps": [
         {
-          "goto": "/admin?month=2026-09",
+          "goto": "/admin/money?month=2026-09",
           "wait": "h1",
           "settle": 2000
         }
@@ -41,11 +41,11 @@
     },
     {
       "id": "admin-costs-dialog",
-      "label": "/admin: Enter elsewhere dialog (C7)",
+      "label": "/admin/money: Enter elsewhere dialog (C7)",
       "view": "src/components/admin/setting-dialog.tsx",
       "steps": [
         {
-          "goto": "/admin",
+          "goto": "/admin/money",
           "wait": "h1",
           "settle": 1500
         },
@@ -61,11 +61,11 @@
     },
     {
       "id": "admin-costs-by-model",
-      "label": "/admin: By model and Player against system (R2 delta 9; inks per origin)",
+      "label": "/admin/money?view=breakdown: By model and Player against system (R2 delta 9; inks per origin)",
       "view": "src/components/admin/costs-detail.tsx",
       "steps": [
         {
-          "goto": "/admin",
+          "goto": "/admin/money?view=breakdown",
           "wait": "h1",
           "settle": 1500,
           "scrollTo": "h2:has-text(\"By model\")"
@@ -74,11 +74,11 @@
     },
     {
       "id": "admin-costs-by-feature",
-      "label": "/admin: By feature and model, reserved against spent, per account",
+      "label": "/admin/money?view=breakdown: By feature and model, reserved against spent, per account",
       "view": "src/components/admin/costs-detail.tsx",
       "steps": [
         {
-          "goto": "/admin",
+          "goto": "/admin/money?view=breakdown",
           "wait": "h1",
           "settle": 1500,
           "scrollTo": "h2:has-text(\"By feature and model\")"
@@ -86,22 +86,22 @@
       ]
     },
     {
-      "id": "admin-costs-ledgers",
-      "label": "/admin: Card label runs and Eval ledgers (limit, window; C8 pending)",
-      "view": "src/components/admin/costs-detail.tsx",
+      "id": "admin-breakdown-jobs",
+      "label": "/admin/money?view=breakdown: Background jobs and the job switches line (admin redesign C3, D5)",
+      "view": "src/components/admin/models-view.tsx",
       "steps": [
         {
-          "goto": "/admin",
+          "goto": "/admin/money?view=breakdown",
           "wait": "h1",
           "settle": 1500,
-          "scrollTo": "h2:has-text(\"Eval ledgers\")"
+          "scrollTo": "h2:has-text(\"Background jobs\")"
         }
       ]
     },
     {
       "id": "admin-tabs-costs",
-      "label": "/admin: the tab strip reads Costs · Switches, Costs selected (8a)",
-      "view": "src/components/admin/admin-head.tsx",
+      "label": "/admin: Today, the six-tab strip with Today selected (admin redesign A1, A5)",
+      "view": "src/components/admin/today-view.tsx",
       "steps": [
         {
           "goto": "/admin",
@@ -485,24 +485,24 @@
     },
     {
       "id": "admin-models",
-      "label": "/admin/models: Features and jobs with location lines, footnote, Job switches (M1; M2 when ADMIN_GITHUB_TOKEN is unset) (10)",
+      "label": "/admin/money?view=breakdown: Background jobs (admin redesign D5; was /admin/models)",
       "view": "src/components/admin/models-view.tsx",
       "steps": [
         {
-          "goto": "/admin/models",
-          "wait": "[data-testid='model-rows']",
+          "goto": "/admin/money?view=breakdown",
+          "wait": "[data-testid='model-rows-system']",
           "settle": 1500
         }
       ]
     },
     {
       "id": "admin-models-jobs",
-      "label": "/admin/models: scrolled to the Job switches (M1) (10)",
+      "label": "/admin/money?view=breakdown: the job switches line (admin redesign C4; was /admin/models Job switches)",
       "view": "src/components/admin/models-view.tsx",
       "steps": [
         {
-          "goto": "/admin/models",
-          "wait": "[data-testid='job-rows']",
+          "goto": "/admin/money?view=breakdown",
+          "wait": "[data-testid='job-switches']",
           "settle": 1500
         },
         {

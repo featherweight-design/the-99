@@ -157,7 +157,7 @@
 | split | one 14px bar, gap 2; legend one column | legend two columns |
 | tables | each row a card: title 14 / 500 + figure mono 13; meta mono 10.5 `--fg-muted` | grid per table (see `Admin.dc.html`); head mono 9.5 upper on `--surface-rail`; foot row 600 on `--surface-rail` |
 | reserved bar | 12px dashed 1px `--border-dashed` box = reservation; fill `--accent` = mean | same |
-| org cap row | the caps row shape, source `from Anthropic`, label `Anthropic org cap`, after the workspace row; segments The 99 `--accent`, then other workspaces `--fg-faint` hatched; tick at the org cap `--danger`; no cap or not read: the bare track; `Change the org cap` on the current month | same |
+| org cap row | the caps row shape, source `from Anthropic`, label `Whole org` (plain caps copy, admin redesign C2), after the workspace row; segments The 99 `--accent`, then other workspaces `--fg-faint` hatched; tick at the org cap `--danger`; no cap or not read: the bare track; `Change the org cap` on the current month | same |
 | keys on The 99 | section head `Keys on The 99` + meta `name and hint only`, under the caps; the detail tables' row card, one row a key: name 14 / 500 `--fg`, status mono 11 at the right (`active` `--fg-body`, any other word `--fg-faint`), hint mono 10.5 `--fg-muted` under; none `No keys on this workspace.`, unread `The key list was not read.` 13 `--fg-muted` | same (row card, not a grid) |
 
 ## Data sources

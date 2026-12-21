@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { adminEvents, flagGroups, flagOverrides, lorePieces, playerFeedback } from "../../db/schema";
 import { adminCopy, feedbackAdminCopy, flagCopy } from "../copy/admin";
@@ -192,10 +192,10 @@ async function readLoreNeed(now: Date): Promise<NeedRow | null> {
 /** The override writes of the last week, newest first (A1 Flags changed lately). */
 async function readFlagChanges(now: Date) {
   return db
-    .select({ at: adminEvents.at, actorId: adminEvents.actorId, name: adminEvents.switchName, scope: adminEvents.scope, value: adminEvents.newValue, group: flagGroups.name })
+    .select({ at: adminEvents.at, kind: adminEvents.kind, actorId: adminEvents.actorId, name: adminEvents.switchName, scope: adminEvents.scope, value: adminEvents.newValue, group: flagGroups.name })
     .from(adminEvents)
     .leftJoin(flagGroups, eq(flagGroups.id, adminEvents.groupId))
-    .where(and(eq(adminEvents.kind, "override_set"), gte(adminEvents.at, new Date(now.getTime() - 7 * DAY_MS))))
+    .where(and(inArray(adminEvents.kind, ["override_set", "override_cleared"]), gte(adminEvents.at, new Date(now.getTime() - 7 * DAY_MS))))
     .orderBy(desc(adminEvents.at))
     .limit(5);
 }
@@ -265,9 +265,11 @@ export async function loadToday(now: Date = new Date()): Promise<TodayData> {
   if (accounts?.clerk === "down") needs.push({ icon: "newcomer", tone: "muted", text: copy.needs.clerk, meta: copy.needs.clerkMeta, href: "/admin/accounts" });
 
   const flags: FlagLine[] = (changes ?? []).flatMap((c) => {
-    if (!c.name || !isSwitchName(c.name) || (c.value !== "on" && c.value !== "off" && c.value !== "killed")) return [];
-    const scope = c.scope === "group" ? (c.group ?? "") : c.scope === "user" ? copy.flagScope.user : copy.flagScope.app;
-    return [{ label: flagCopy[c.name].label, state: c.value, scope, when: copy.flagWhen(names[c.actorId] ?? "", utcDay(c.at)), href: `/admin/flags/${c.name}` }];
+    if (!c.name || !isSwitchName(c.name)) return [];
+    const state = c.kind === "override_cleared" ? "cleared" : c.value === "on" || c.value === "off" || c.value === "killed" ? c.value : null;
+    if (!state) return [];
+    const scope = c.scope === "group" ? (c.group ?? copy.flagScope.deletedGroup) : c.scope === "user" ? copy.flagScope.user : copy.flagScope.app;
+    return [{ label: flagCopy[c.name].label, state, scope, when: copy.flagWhen(names[c.actorId] ?? "", utcDay(c.at)), href: `/admin/flags/${c.name}` }];
   });
 
   const fb = feedback ? { meta: copy.feedbackMeta(feedback.fresh, feedback.avg === null ? null : (Math.round(feedback.avg * 10) / 10).toString()), rows: feedbackLines(feedback.rows, now.getTime()) } : { meta: "", rows: [] };

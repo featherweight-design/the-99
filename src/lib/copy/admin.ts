@@ -94,8 +94,8 @@ export const adminCopy = {
     outHead: "Elsewhere",
     outMeta: "opens in a new tab",
     rating: (n: number) => `${n} of 5`,
-    flagState: { on: "On", off: "Off", killed: "Killed" },
-    flagScope: { app: "app-wide", user: "one account" },
+    flagState: { on: "On", off: "Off", killed: "Killed", cleared: "Override removed" },
+    flagScope: { app: "app-wide", user: "one account", deletedGroup: "a deleted group" },
     needs: {
       problems: (n: number) => (n === 1 ? "1 new problem report" : `${n} new problem reports`),
       newest: (ago: string) => `newest ${ago}`,
@@ -120,7 +120,7 @@ export const adminCopy = {
       spendSubNoCap: (pace: string | null) => (pace ? `on pace for ${pace}` : "this environment"),
       paid: "Paid, net",
       paidSub: (payments: number) => (payments === 1 ? "1 payment" : `${payments} payments`),
-      delta: (amount: string, month: string) => `${amount} on ${month}`,
+      delta: (amount: string, month: string) => `${amount} vs all of ${month}`,
       margin: "Net less model spend",
       marginSub: (pct: number | null) => (pct === null ? "nothing paid yet" : `${pct}% of net kept`),
       costs: "Every app cost",
@@ -290,7 +290,7 @@ export const adminCopy = {
 
     // The detail (admin PR 3), below the trend in the canvas's order.
     byModel: "By model",
-    byModelMeta: "model calls",
+    byModelMeta: "model calls and card labels",
     modelSub: {
       calls: (callCount: number, featureNames: string) => {
         const n = featureNames.split(", ").length;

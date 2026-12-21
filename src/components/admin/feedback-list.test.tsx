@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 describe("FeedbackList", () => {
-  it("opens the check-in as a preview from Show me the check-in, and closing it records nothing", () => {
+  it("opens the check-in as a preview from Preview the check-in, and closing it records nothing", () => {
     view(READ([problem()]));
     fireEvent.click(screen.getByRole("button", { name: feedbackAdminCopy.previewCheckIn }));
     expect(screen.getByTestId("check-in-send")).toBeTruthy();

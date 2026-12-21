@@ -50,7 +50,7 @@ const OFF = "border-[color:var(--border-strong)] bg-transparent text-[color:var(
 // Sending: the answers keep full ink while every control is held (aria-disabled and a click guard; the form never dims).
 
 /**
- * `preview` is the admin's look at the check-in (Show me the check-in): the form runs its own phases and calls neither action,
+ * `preview` is the admin's look at the check-in (Preview the check-in): the form runs its own phases and calls neither action,
  * so nothing reaches `check_in_state` or the feedback table, as an answer or as a snooze.
  */
 export function CheckInForm({ onClose, preview = false }: { onClose: () => void; preview?: boolean }) {
