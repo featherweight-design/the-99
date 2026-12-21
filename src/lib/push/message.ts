@@ -249,7 +249,7 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
       // Its own key only: a group handed in without `collapse` never marks another post's row as sent under these words.
       // A Secret Lair drop's announcement names its sale's day and hour in the device's zone (Hugh, 2026-12-21), while the sale is ahead.
       const when = first.kind === "secret-lair" && first.drop ? announceWords(first.drop, device) : null;
-      const body = when ? c.one.post.saleBody(when, first.excerpt) : c.one.post.body(first.excerpt);
+      const body = when ? [c.one.post.saleLine(when), first.excerpt].filter(Boolean).join(" ") : c.one.post.body(first.excerpt);
       return home(`${first.kind}:${first.key}`, [first.key], c.one.post.title(first.title), body, { route: first.href, image: httpsOnly(first.image) });
     }
   }
