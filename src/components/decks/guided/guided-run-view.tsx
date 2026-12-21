@@ -4,7 +4,7 @@
 // the wait, the failed run or the result. It is the engine's view only: the picks steps are PR D's. The window reads the run through
 // `useGuidedRun`; closing it leaves the run going (the deck holds it, and its page says so).
 import Link from "next/link";
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
@@ -212,6 +212,105 @@ function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: strin
   );
 }
 
+/** Guided v2's Ready read (proposal): the themes kept, what code held the draft to, and the draft's cards by role with their reasons. */
+export type V2Ready = {
+  commanderName: string;
+  themes: { key: string; label: string }[];
+  weighed: {
+    mechanics: string[];
+    lands: { count: number; avg: string; reveals: number; basics: number };
+    gc: string[];
+    gcMax: number;
+    combos: boolean;
+    spares: number;
+    winCons: string[];
+    words: string[];
+    critic: number;
+  };
+  roles: { role: string; cards: { name: string; reason: string; kept?: boolean; buy?: boolean }[] }[];
+};
+
+const CHECK = "mt-[1px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--accent)_22%,var(--surface))] font-mono text-[10px] text-[color:var(--accent-text)]";
+
+/** What the build held itself to: each row a check code ran on the draft, a head and one line. Never a model's say-so. */
+function Weighed({ v, run }: { v: V2Ready; run: GuidedState }) {
+  const w = copy.result.weighed;
+  const p = runPicks(run);
+  const w2 = v.weighed;
+  const money = run.poolMode === "owned" ? w.moneyOwned : run.poolMode === "budget" && run.budgetCents ? w.moneyBudget(dollars(run.buyTotalCents ?? 0), dollars(run.budgetCents)) : w.money(dollars(run.buyTotalCents ?? 0));
+  const rows: [string, string][] = [
+    [w.read(v.commanderName), w.readLine(w2.mechanics)],
+    [w.lands(w2.lands.count), w.landsLine(w2.lands.avg, w2.lands.reveals)],
+    [w.bracket(p.bracket, BRACKET_NAMES[p.bracket]), w.bracketLine(w2.gc, w2.gcMax, w2.combos)],
+    [money, w.moneyLine(w2.spares)],
+    [w.winCons, w.winConsLine(w2.winCons)],
+    ...(w2.words.length > 0 ? [[w.words, w.wordsLine(w2.words)] as [string, string]] : []),
+    ...(w2.critic > 0 ? [[w.critic(w2.critic), w.criticLine] as [string, string]] : []),
+  ];
+  return (
+    <section className="flex flex-col gap-[12px] rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px] md:p-[16px]">
+      <h3 className={`m-0 font-normal ${KICK}`}>{w.label}</h3>
+      <ul className="m-0 grid list-none grid-cols-1 gap-[12px] p-0 md:grid-cols-2 md:gap-x-[20px]">
+        {rows.map(([head, line]) => (
+          <li key={head} className="flex items-start gap-[10px]">
+            <span aria-hidden className={CHECK}>✓</span>
+            <span className="flex min-w-0 flex-col gap-[2px]">
+              <span className="text-[13.5px] font-semibold leading-[1.35] text-[color:var(--fg)]">{head}</span>
+              <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{line}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The 99 by role: a count per role, each opening its cards with the build's one-line reason. One open at a time. */
+function Roles({ v, openRole }: { v: V2Ready; openRole?: string }) {
+  const r = copy.result.roles;
+  const [open, setOpen] = useState<string | null>(openRole ?? null);
+  const total = v.roles.reduce((n, g) => n + g.cards.length, 0) + v.weighed.lands.count;
+  const tiles = [{ role: "lands", n: v.weighed.lands.count }, ...v.roles.map((g) => ({ role: g.role, n: g.cards.length }))];
+  const group = v.roles.find((g) => g.role === open) ?? null;
+  return (
+    <section className="flex flex-col gap-[10px]">
+      <div className="flex flex-col gap-[2px]">
+        <h3 className="m-0 font-sans text-[15px] font-semibold text-[color:var(--fg)]">{r.label(total)}</h3>
+        <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{r.hint}</span>
+      </div>
+      <ul className="m-0 grid list-none grid-cols-2 gap-[6px] p-0 md:grid-cols-4">
+        {tiles.map((t) => {
+          const on = open === t.role;
+          return (
+            <li key={t.role} className="flex">
+              <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : t.role)}
+                className={"flex min-h-[44px] flex-1 cursor-pointer items-center justify-between gap-[8px] rounded-[8px] border border-solid px-[12px] py-[8px] text-left md:min-h-[40px] "
+                  + (on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border-strong)] bg-[color:var(--surface)]")}>
+                <span className="text-[13px] text-[color:var(--fg)]">{r.names[t.role] ?? t.role}</span>
+                <span className="flex items-center gap-[6px] font-mono text-[12px] text-[color:var(--fg-body)]">{t.n}<span aria-hidden className="text-[10px] text-[color:var(--fg-faint)]">{on ? "▴" : "▾"}</span></span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {open === "lands" && <p className="m-0 rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{r.lands(v.weighed.lands.basics, v.weighed.lands.count - v.weighed.lands.basics)}</p>}
+      {group && (
+        <ul className="m-0 flex list-none flex-col rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-0">
+          {group.cards.map((c) => (
+            <li key={c.name} className="flex flex-col gap-[2px] border-0 border-t border-solid border-[color:var(--border)] p-[10px_14px] first:border-t-0">
+              <span className="flex flex-wrap items-baseline gap-x-[8px] text-[13.5px] font-semibold text-[color:var(--fg)]">{c.name}
+                {c.kept && <span className="font-mono text-[9.5px] font-normal uppercase tracking-[0.08em] text-[color:var(--accent-text)]">{r.kept}</span>}
+                {c.buy && <span className="font-mono text-[9.5px] font-normal uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{r.buy}</span>}
+              </span>
+              <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{c.reason}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   const p = runPicks(run);
   const short = run.state === "short";
@@ -221,21 +320,33 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   // Guided polish T2: `built` from the deck's fill passes, `plan` from the run's own reply (no extra call), read beside a finished run.
   const built = run.built ?? null;
   const plan = run.plan ?? null;
+  const v2 = (run as GuidedState & { v2?: V2Ready; openRole?: string }).v2 ?? null;
+  const openRole = (run as GuidedState & { openRole?: string }).openRole;
   const held = !h || h.decks.length === 0 ? null : h.decks.length === 1 ? copy.result.heldIn(h.count, h.decks[0]) : copy.result.heldAcross(h.count, h.decks.length);
   return (
     <div className="flex flex-col gap-[16px]">
       <div className="grid grid-cols-2 gap-[2px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[3px] md:grid-cols-4">
-        <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>
+        {v2 ? (
+          <div className="col-span-2 flex min-w-0 flex-col gap-[3px] rounded-[7px] px-[12px] py-[8px]">
+            <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{copy.result.themesFact}</span>
+            <span className="flex min-w-0 items-baseline gap-[6px] text-[14px] font-semibold text-[color:var(--fg)]">
+              <span className="self-center text-[color:var(--accent-text)]"><StrategyIcon strategy={v2.themes[0]!.key as StrategyKey} size={14} /></span>
+              <span className="min-w-0 truncate">{v2.themes[0]!.label}{v2.themes.length > 1 && <span className="font-normal text-[color:var(--fg-body)]">{` · ${v2.themes.slice(1).map((t) => t.label).join(" · ")}`}</span>}</span>
+            </span>
+          </div>
+        ) : <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>}
         <Fact label={copy.result.facts.bracket}>{p.bracket} <span className={SUB}>{BRACKET_NAMES[p.bracket]}</span></Fact>
-        <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>
+        {!v2 && <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>}
         <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
         {words && <YouWrote text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
       </div>
       {/* Held copies L3 (H6): the run's buys that another deck holds, named. Under the facts, above the short line. */}
       {held && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{held}</p>}
       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
-      {built && <Built parts={built} strategy={run.strategyLabel} />}
-      {plan && <Plays plan={plan} deckName={deckName} strategyKey={run.strategyKey} />}
+      {!v2 && built && <Built parts={built} strategy={run.strategyLabel} />}
+      {plan && <Plays plan={plan} deckName={deckName} strategyKey={v2 ? v2.themes[0]!.key : run.strategyKey} />}
+      {v2 && <Weighed v={v2} run={run} />}
+      {v2 && <Roles v={v2} openRole={openRole} />}
     </div>
   );
 }
