@@ -216,7 +216,9 @@ export function PartnerAddConfirm({
         </section>
       ) : null}
       <p className="font-mono text-[10.5px] leading-[1.6] text-pretty" style={{ color: "var(--fg-faint)" }}>{note}</p>
-      <div className="mt-auto flex flex-col gap-[8px] md:mt-0 md:flex-row md:items-center md:gap-[10px] md:pt-[4px]">
+      {/* Pressed in the sheet, so the reason shows in it, in the one error look (W1), above the buttons so it never moves them. */}
+      {failed ? <MutationError message={cc.confirm.failed(commanderShort)} /> : null}
+      <div className="mt-auto flex flex-col gap-[8px] md:flex-row md:items-center md:gap-[10px] md:pt-[4px]">
         <PrimaryButton
           className={"min-h-[44px] rounded-[8px] px-[20px] text-[14px]"}
           onClick={make}
@@ -234,8 +236,6 @@ export function PartnerAddConfirm({
           {cc.confirm.backList}
         </GhostButton>
       </div>
-      {/* Pressed in the sheet, so the reason shows in it, in the one error look (W1). */}
-      {failed ? <MutationError message={cc.confirm.failed(commanderShort)} /> : null}
     </div>
   );
 }

@@ -1,0 +1,34 @@
+# Sheet height: a modal or sheet does not resize under the reader
+
+Hugh, 2026-12-21 (design round, `design/design_handoff_the99_steady_sheets/`). Hiding How it works, or going from Strategy
+to Bracket, in the guided build moved its title, its steps and its buttons: 792px to 492px in a 1300 by 900 window.
+
+## The rule (S1–S5)
+
+- **S1** If the content can change, the height does not. A sheet with steps, tabs, a search, folds or a loading list
+  opens at one height and keeps it until it closes. The middle scrolls.
+- **S2** The held height. Desktop: 760px for a sheet 700px wide and up, 640px for a narrower one, never more than 85dvh.
+  Phone: the sheet stands 52px below the top. A sheet that already held a height before this rule keeps its own.
+- **S3** If the content cannot change, the sheet fits it, up to the same maximum, then scrolls. An error or a note line
+  that appears does not make a sheet S1.
+- **S4** A short sheet with one small swap (a form that becomes a thank-you) opens at its tallest state and stays there.
+- **S5** The title, the steps and the buttons stay put. Spare room goes above the buttons, never under them. The width
+  holds too.
+
+A popover or menu that hangs off a button is not a sheet and is out of scope.
+
+## How to ask for it
+
+| Shell | Hold a height (S1) |
+| --- | --- |
+| `ModalChrome` (`decks/receipt-modal.tsx`), `SheetFrame` (`decks/pass-sheet.tsx`) | `hold`. It picks the height from `width` (over a card, 640px inside the over-a-card cap). It wins over `fit`, `cap` and `stand`. |
+| `SocialModal` (`social/social-modal.tsx`) | `steady` (its own 86% on the phone and `min(640px,80dvh)` on desktop) |
+| A dialog with its own box | `HELD_WIDE` or `HELD_NARROW` from `ui/held-height.ts`, in place of `md:h-auto` and its max-height |
+
+Then check the two things a held height does not give by itself:
+
+1. **Buttons inside the scrolling body.** Pin them with the shell's `foot`, or `mt-auto` in a column that fills the body.
+2. **A list with its own max-height.** It leaves a gap under a short scroller. Let it fill what the sheet leaves
+   (`min-h-0 flex-1`), as Choose the last N does.
+
+`src/components/ui/sheet-height.test.ts` names every sheet that holds and fails when one stops. Add a new S1 sheet there.

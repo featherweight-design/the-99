@@ -373,12 +373,14 @@ export function TopOffFrame({
         // it here buys the always-visible primary the note wanted, without the
         // gesture ambiguity it was avoiding.
         //
-        // 480px is the synergy panel's own box on `/commanders/[slug]`, which is
+        // Outside the sheet, 480px is the synergy panel's own box on `/commanders/[slug]`, which is
         // the other long EDHREC list in this app. `max-h`, so a list shorter than
         // the box is its own height and no reader is given a scrollbar for six
         // rows. Whether the POOL should be this long at all is a question for
         // Design; this is the reading surface, not the ranking.
-        className="flex flex-col gap-[6px] md:gap-[5px] mt-[8px] md:max-h-[480px] md:overflow-y-auto"
+        //
+        // In the sheet the box fills what the held height leaves (S1), so the rows run down to the bar.
+        className={`flex flex-col gap-[6px] md:gap-[5px] mt-[8px] md:overflow-y-auto ${sheet ? "md:min-h-[240px] md:flex-1" : "md:max-h-[480px]"}`}
       >
         {/* ── Column header (§3) — desktop only ───────────────────────────── */}
         {/* INSIDE the scroll box below, and sticky to its top, rather than a
@@ -391,7 +393,7 @@ export function TopOffFrame({
             and what the probe measures, so nothing here would have caught it.
 
             Sticky, because a header that scrolled away with the rows would leave a
-            480px box of unlabelled figures. It carries the strip's own background
+            box of unlabelled figures. It carries the strip's own background
             so rows pass under it rather than through it. */}
         <div
           aria-hidden
@@ -576,11 +578,10 @@ export function TopOffFrame({
       closeHeld={inflight}
       returnFocusRef={sheet.returnFocusRef}
       width={900}
-      cap
-      capEdge
+      hold
       foot={bar}
     >
-      <div id={listId} className="px-[16px] md:px-[22px] pb-[14px]">
+      <div id={listId} className="px-[16px] md:px-[22px] pb-[14px] md:flex md:min-h-0 md:flex-col">
         {body}
       </div>
     </ModalChrome>

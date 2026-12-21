@@ -188,7 +188,7 @@ const FOOT_BUTTON = `flex-1 md:flex-none ${FOOT_BUTTON_BASE}`;
  * The pass sheet's frame (`Pass Sheet.dc.html` `.bs`/`.md`): `ModalChrome` with the `.hd2` head
  * (eyebrow, title, lead), the body as given, and the `.sf` foot (an optional Undo or note, then
  * Done). Shared with the combos-one-piece-away list (`combos-close-sheet.tsx`), which adds the 900
- * modal and the phone sheet that sizes to its rows; the pass sheet's own props leave both unset.
+ * modal and one held height.
  */
 export function SheetFrame({
   eyebrow,
@@ -200,6 +200,7 @@ export function SheetFrame({
   note,
   width = 600,
   fit = false,
+  hold = false,
   doneLabel = ledger.sheetDone,
   back,
   backLabel,
@@ -215,10 +216,11 @@ export function SheetFrame({
   /** A line of words in Undo's place when the sheet has no Undo: centred above Done at 390, at the left where Undo
    *  stands from md. Not a press. */
   note?: string;
-  /** 760 is a body pushed inside the 900 list (combos close, `How-It-Works.dc.html` `.md`). */
-  width?: 600 | 760 | 900;
+  width?: 600 | 900;
   /** The phone sheet sizes to its rows (`ModalChrome`'s `fit`). */
   fit?: boolean;
+  /** One height from open to close (`ModalChrome`'s `hold`). */
+  hold?: boolean;
   doneLabel?: string;
   /** A body pushed inside the sheet: the header is its way back (`ModalChrome`'s `back`), and Done goes. */
   back?: SheetBack;
@@ -241,6 +243,7 @@ export function SheetFrame({
       onClose={onClose}
       width={width}
       fit={fit}
+      hold={hold}
       ground="var(--surface)"
       back={back}
       foot={back ? undefined : (

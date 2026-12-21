@@ -58,6 +58,9 @@ export const SHELLS: Shell[] = [
   { name: "Collection side sheet: Edit copies", file: "src/components/collection/edit-copies-sheet.tsx", box: "className={SHEET_PANEL_CLASS}", constFiles: ["src/components/collection/sheet-frame.ts"] },
   { name: "Collection side sheet: Add cards", file: "src/components/collection/add-cards-sheet.tsx", box: "className={SHEET_PANEL_CLASS}", constFiles: ["src/components/collection/sheet-frame.ts"] },
   { name: "ConfirmFrame (ModelConfirm)", file: "src/components/admin/confirm-frame.tsx", box: 'role="dialog"' },
+  { name: "GuidedSheet", file: "src/components/decks/guided/guided-sheet.tsx", box: 'role="dialog"', constFiles: ["src/components/ui/held-height.ts"] },
+  { name: "GuidedRunDialog", file: "src/components/decks/guided/guided-run-view.tsx", box: 'role="dialog"', constFiles: ["src/components/ui/held-height.ts"] },
+  { name: "UpgradeFlow", file: "src/components/decks/precons/upgrade/upgrade-flow.tsx", box: 'role="dialog"', constFiles: ["src/components/ui/held-height.ts"] },
   { name: "PreconLinkDialogs", file: "src/components/decks/precons/precon-link-dialogs.tsx", box: 'role="dialog"' },
   { name: "GotItConfirm", file: "src/components/decks/got-it-confirm.tsx", box: 'role="dialog"' },
   { name: "RevertConfirm", file: "src/components/collection/revert-confirm.tsx", box: 'role="dialog"' },
@@ -276,6 +279,7 @@ export const KEYBOARD_SHELLS: { name: string; file: string; constFiles?: string[
   { name: "SettingDialog", file: "src/components/admin/setting-dialog.tsx", why: "amount, start and note" },
   { name: "StartPrecon", file: "src/components/decks/precons/start-precon.tsx", why: "the deck name" },
   { name: "PreconLinkDialogs", file: "src/components/decks/precons/precon-link-dialogs.tsx", why: "its deck search" },
+  { name: "GuidedSheet", file: "src/components/decks/guided/guided-sheet.tsx", why: "the player's own words, and the budget" },
   { name: "FolderCreateDialog", file: "src/components/decks/folder-create-dialog.tsx", why: "the folder name" },
   { name: "Card search (phone sheet)", file: "src/components/card-search/card-search.tsx", why: "the app's search field, up whenever the sheet is" },
 ];

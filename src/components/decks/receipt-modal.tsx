@@ -23,6 +23,7 @@ import { producesInfiniteTurns } from "../../lib/spellbook/combo-features";
 import { LinkOutLabel } from "../ui/link-out-icon";
 import { SheetGrabber } from "../ui/sheet-grabber";
 import { useSheetDrag, type SheetDrag } from "../ui/sheet-drag";
+import { HELD_NARROW, HELD_WIDE } from "../ui/held-height";
 import type { FindingArt } from "../../lib/decks/builder-figures";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
@@ -155,6 +156,7 @@ export function ModalChrome({
   cap = false,
   capEdge = false,
   stand = false,
+  hold = false,
   back,
   initialFocusRef,
   returnFocusRef,
@@ -190,7 +192,7 @@ export function ModalChrome({
   width: 480 | 520 | 560 | 600 | 640 | 700 | 760 | 900;
   /**
    * The phone sheet sizes to its rows, up to the usual 52px from the top, with the 18px top radius
-   * (combos close, `The-List.dc.html` `.bs`), rather than standing at that full height. Unset, the
+   * (the credits modal), rather than standing at that full height. Unset, the
    * sheet is as shipped.
    */
   fit?: boolean;
@@ -218,6 +220,12 @@ export function ModalChrome({
    * full height. Unset, the sheet hugs its content as shipped.
    */
   stand?: boolean;
+  /**
+   * One height from open to close, for a sheet whose content can change: steps, tabs, a search, folds, a loading list
+   * (Hugh, 2026-12-21; docs/agents/sheet-height.md, S1 and S2). Desktop: 760px at 700 wide and up, else 640px, never past
+   * 85dvh; over a card it is 640px at every width, inside that cap. Phone: 52px below the top. Wins over `fit`, `cap` and `stand`.
+   */
+  hold?: boolean;
   /** A mono kicker over the title, and a sentence under it (the pass sheet's head, `Pass Sheet.dc.html`
    *  `.hd2`): the header then grows with them rather than holding the 43px line. */
   eyebrow?: React.ReactNode;
@@ -331,11 +339,12 @@ export function ModalChrome({
           // Phone: a sheet from 52px down, over a card too (stacked sheets R1, call 7: the card under
           // it no longer steps down to 52, so neither does this sheet to 96). Desktop: centered.
           "flex flex-col w-full border-t anim-sheet-in-phone "
-          + (cap ? "rounded-t-[18px] " + (capEdge ? "max-h-[calc(100%-48px)] " : "max-h-[88%] ") : fit ? "rounded-t-[18px] max-h-[calc(100%-52px)] " + (fitMin ? "max-md:min-h-[min(var(--sheet-min),calc(100%-52px))] " : "") : "rounded-t-[14px] h-[calc(100%-52px)] ")
+          + (hold ? "rounded-t-[14px] h-[calc(100%-52px)] " : cap ? "rounded-t-[18px] " + (capEdge ? "max-h-[calc(100%-48px)] " : "max-h-[88%] ") : fit ? "rounded-t-[18px] max-h-[calc(100%-52px)] " + (fitMin ? "max-md:min-h-[min(var(--sheet-min),calc(100%-52px))] " : "") : "rounded-t-[14px] h-[calc(100%-52px)] ")
           + "md:rounded-[14px] md:border overflow-hidden "
           // Over a card its top is pushed down, so its height is capped to end 20px above the fold. A sheet that
           // `stand`s is that cap tall; any other hugs its content up to it.
-          + (onCard
+          + (hold ? (onCard ? HELD_OVER_CARD : width >= 700 ? HELD_WIDE : HELD_NARROW) + " "
+            : onCard
             ? (stand ? "md:h-[calc((100dvh+min(620px,85dvh))/2-60px)] " : "md:h-auto ") + "md:max-h-[calc((100dvh+min(620px,85dvh))/2-60px)] "
             : cap ? "md:h-auto " + (capEdge ? "md:max-h-[calc(100dvh-128px)] " : "md:max-h-[min(640px,calc(100dvh-96px))] ")
             : (stand ? "md:h-[85dvh] " : "md:h-auto ") + "md:max-h-[85dvh] ")
@@ -583,6 +592,9 @@ export type SheetBack = {
   aria: string;
   onBack: () => void;
 };
+
+/** A held sheet over a card: its top is pushed down, so it also ends 20px above the fold. */
+const HELD_OVER_CARD = "md:h-[min(640px,85dvh,calc((100dvh+min(620px,85dvh))/2-60px))]";
 
 // Literal class strings, so Tailwind sees each one.
 const WIDTH_CLASS = {
