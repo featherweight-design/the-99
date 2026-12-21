@@ -23,7 +23,7 @@ export type CriticReply = z.infer<typeof criticReplySchema>;
 
 export const CRITIC_SYSTEM = `You review a Magic: The Gathering Commander deck another builder drafted, before it is handed to the player. You see the commander, the strategy, the drafted nonland cards with their roles, the deck's counts, and a numbered list of cards that could come in.
 
-Find the few changes that matter most, at most ${CRITIC_SWAPS_MAX}. A SHORT OF line comes first: bring that theme's cards in until it is met or the list runs out, taking out the weakest cards of other kinds. Then:
+Find the few changes that matter most, at most ${CRITIC_SWAPS_MAX}. A SHORT OF line comes first: bring cards that meet it in until it is met or the list runs out, taking out the weakest cards of other kinds. Then:
 - a role the deck is short of (ramp, card draw, targeted removal, sweepers, protection for its key pieces);
 - a theme the commander's text rewards that the deck forgot;
 - a card that does nothing for this commander's plan;
@@ -54,11 +54,11 @@ export function buildCriticPrompt(args: {
   strategy: string;
   checked: DraftChecked;
   numbered: readonly DraftPoolCard[];
-  /** The commander read's themes the draft falls short of (`themeShortfalls`). */
-  short?: readonly { label: string; cardWord: string; have: number; target: number }[];
+  /** What the commander read asks for that the draft falls short of (`readShortfalls`): type-line themes, and protection. */
+  short?: readonly { label: string; what: string; have: number; target: number }[];
 }): { system: string; user: string } {
   const { checked, numbered } = args;
-  const short = (args.short ?? []).map((t) => `SHORT OF ${t.label}: ${t.have} of about ${t.target} cards whose type line says ${t.cardWord}.`).join("\n");
+  const short = (args.short ?? []).map((t) => `SHORT OF ${t.label}: ${t.have} of about ${t.target} cards ${t.what}.`).join("\n");
   const picks = checked.picks.filter((p) => !p.land);
   const roleOf = new Map(picks.map((p) => [p.oracleId, p] as const));
   const counts = new Map<string, number>();

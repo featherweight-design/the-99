@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCommanderReadPrompt, cleanRead, hasWord, readBlock, READ_TARGET_MAX, READ_THEMES_MAX, themeShortfalls } from "./commander-read";
+import { buildCommanderReadPrompt, cleanRead, hasWord, PROTECT_TARGET, protects, readBlock, readShortfalls, READ_TARGET_MAX, READ_THEMES_MAX, themeShortfalls } from "./commander-read";
 
 describe("commander read", () => {
   it("sends only the commanders' catalog lines", () => {
@@ -50,5 +50,27 @@ describe("commander read", () => {
     expect(hasWord("Legendary Creature — Elf Druid", "Elves")).toBe(true);
     expect(hasWord("Artifact — Equipment", "Equipment")).toBe(true);
     expect(hasWord("Creature — Aurochs", "Auras")).toBe(false);
+  });
+
+  it("reads the uncast and protect flags, false unless the reply says true", () => {
+    expect(cleanRead({ themes: [], notes: [], uncast: true, protect: null })).toMatchObject({ uncast: true, protect: false });
+  });
+
+  it("counts protection when the read asks for it, beside the type-line themes", () => {
+    const read = { themes: [{ label: "Gods", key: null, cardWord: "God", target: 2, why: "" }], notes: [], protect: true };
+    const nonland = [
+      { typeLine: "Legendary Enchantment Creature — God", oracleText: "Indestructible" },
+      { typeLine: "Enchantment", oracleText: "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you." },
+      { typeLine: "Instant", oracleText: "Counter target spell." },
+      { typeLine: "Sorcery", oracleText: "Draw two cards." },
+    ];
+    const short = readShortfalls(read, nonland);
+    expect(short.map((s) => [s.label, s.have, s.target])).toEqual([["Gods", 1, 2], ["Protection", 3, PROTECT_TARGET]]);
+    expect(short[1].test({ typeLine: "Instant", oracleText: "Target creature gains hexproof until end of turn." })).toBe(true);
+    expect(readShortfalls({ ...read, protect: false }, nonland).map((s) => s.label)).toEqual(["Gods"]);
+    expect(protects({ oracleText: "Draw a card." })).toBe(false);
+    expect(protects({ oracleText: "Counter target noncreature spell." })).toBe(true);
+    expect(protects({ oracleText: "Equipped creature has shroud." })).toBe(true);
+    expect(protects({ oracleText: "Draw a card.", role: "protection" })).toBe(true);
   });
 });
