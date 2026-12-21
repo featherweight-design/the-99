@@ -190,7 +190,7 @@ export const guidedBuildCopy = {
           const c = bracket < 4 ? " No two-card combos." : combos ? " Two-card combos allowed." : "";
           return g + c;
         },
-        money: (spent: string) => `${spent} to buy, no card over $12`,
+        money: (spent: string, cap: string) => `${spent} to buy, no card over ${cap}`,
         moneyBudget: (spent: string, budget: string) => `${spent} of your ${budget} budget`,
         moneyOwned: "Only cards you own",
         moneyLine: (spares: number) => (spares === 1 ? "1 card comes from your spare copies first, at no cost." : `${spares} cards come from your spare copies first, at no cost.`),

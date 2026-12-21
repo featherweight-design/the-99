@@ -3,7 +3,7 @@
 // The guided build's picks sheet (handoff G1 to G5): Upgrade's chrome (a sheet on a phone, a 720 dialog from md), a tracker of Strategy,
 // Bracket and Cards, and a confirm that starts the build. Nothing is pre-picked unless Help me choose carried an answer in, which says
 // `from your answers` beside it. It holds picks only: the confirm hands them to `createDeck`, which re-checks every one.
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
@@ -182,8 +182,10 @@ const ROW_LABEL = "font-sans text-[12px] font-medium leading-[1.3] text-[color:v
 const TEXT_PRESS = "relative cursor-pointer border-0 bg-transparent p-0 font-sans text-[12.5px] text-[color:var(--accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] pointer-coarse:after:absolute pointer-coarse:after:-inset-[12px] pointer-coarse:after:content-['']";
 
 /** S1/S2: the read-back chips' look (words-read-back.tsx R1b) for the commander read: Themes (removable, lead first), then Built around (held). */
-function ReadThemes({ commanderName, state, themes, removed, onRemove, onPutBack }: {
+function ReadThemes({ commanderName, state, themes, removed, onRemove, onPutBack, headRef }: {
   commanderName: string;
+  /** The head takes focus after a press that unmounts its own button (×, Put back, + Add), as the words read-back does. */
+  headRef: RefObject<HTMLParagraphElement | null>;
   state: { at: "reading" } | { at: "read"; read: CommanderRead };
   themes: readonly ReadyTheme[];
   removed: readonly ReadyTheme[];
@@ -193,7 +195,7 @@ function ReadThemes({ commanderName, state, themes, removed, onRemove, onPutBack
   const r = copy.read;
   return (
     <div data-testid="commander-read" className="flex flex-col gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px]">
-      <p className={HEAD}>{r.head(commanderName)}</p>
+      <p ref={headRef} tabIndex={-1} className={`${HEAD} outline-none`}>{r.head(commanderName)}</p>
       {state.at === "reading" ? (
         <span role="status" className="flex items-center gap-[10px] text-[12.5px] text-[color:var(--fg-muted)]"><span className="text-[color:var(--fg-faint)]"><PendingMark /></span>{r.reading(commanderName)}</span>
       ) : (
@@ -281,8 +283,15 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   // Null until the player changes them: the read's own themes stand, so a read that lands after the sheet opens still seeds them.
   const [themesTouched, setThemesTouched] = useState<ReadyTheme[] | null>(null);
   const [removedThemes, setRemovedThemes] = useState<ReadyTheme[]>([]);
-  const themes: ReadyTheme[] = themesTouched ?? (live?.at === "read" ? live.read.themes.slice(0, THEMES_MAX).map((t) => ({ label: t.label, key: t.key })) : []);
+  // One chip per theme: a read naming the same key (or plain label) twice keeps the first.
+  const themes: ReadyTheme[] = themesTouched ?? (live?.at === "read"
+    ? live.read.themes.map((t) => ({ label: t.label, key: t.key })).filter((t, i, all) => all.findIndex((x) => themeId(x) === themeId(t)) === i).slice(0, THEMES_MAX)
+    : []);
   const setThemes = (f: (ts: ReadyTheme[]) => ReadyTheme[]) => setThemesTouched(f(themes));
+  // ×, Put back and + Add each unmount the button pressed: focus goes to the read's head, not to the page.
+  const readHead = useRef<HTMLParagraphElement>(null);
+  const [refocusRead, setRefocusRead] = useState(0);
+  useEffect(() => { if (refocusRead > 0) readHead.current?.focus(); }, [refocusRead]);
   const dialog = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -318,9 +327,20 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   const reading = read.at === "reading" && directionShown(words) !== "";
   const out = (() => { const o = toGuidedPicks(effective); return o && { ...o, direction: words.trim() === "" ? null : words, ...(v2 ? { themes } : {}) }; })();
   const strategyDone = v2 ? live.at === "read" && themes.length > 0 && leadKey !== null : stepDone(picks, "strategy");
-  const removeTheme = (t: ReadyTheme) => { setThemes((ts) => ts.filter((x) => themeId(x) !== themeId(t))); setRemovedThemes((rs) => [...rs, t]); };
-  // Put back returns every removed theme behind the kept ones, as far as the three allow.
-  const putBack = () => { setThemes((ts) => [...ts, ...removedThemes.filter((r) => !ts.some((t) => themeId(t) === themeId(r)))].slice(0, THEMES_MAX)); setRemovedThemes([]); };
+  const removeTheme = (t: ReadyTheme) => { setThemes((ts) => ts.filter((x) => themeId(x) !== themeId(t))); setRemovedThemes((rs) => [...rs, t]); setRefocusRead((n) => n + 1); };
+  // Put back returns the removed themes behind the kept ones, as far as the three allow; any that do not fit stay removed (and listed).
+  const putBack = () => {
+    const back = removedThemes.filter((r) => !themes.some((t) => themeId(t) === themeId(r)));
+    const room = Math.max(0, THEMES_MAX - themes.length);
+    setThemes((ts) => [...ts, ...back.slice(0, room)]);
+    setRemovedThemes(back.slice(room));
+    setRefocusRead((n) => n + 1);
+  };
+  const addTheme = (s: { key: string; label: string }) => {
+    setThemes((ts) => (ts.length >= THEMES_MAX ? ts : [...ts, { key: s.key, label: s.label }]));
+    setRemovedThemes((rs) => rs.filter((r) => r.key !== s.key));
+    setRefocusRead((n) => n + 1);
+  };
   const idx = SHEET_STEPS.indexOf(step);
   const last = step === "cards";
   const nextLabel = step === "strategy" ? copy.next.bracket : copy.next.cards;
@@ -340,7 +360,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
             {step === "strategy" && (
               <Step q={copy.strategy.q} sub={v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>
                 {live && (
-                  <ReadThemes commanderName={commanderName} state={live} themes={themes} removed={removedThemes} onRemove={removeTheme} onPutBack={putBack} />
+                  <ReadThemes headRef={readHead} commanderName={commanderName} state={live} themes={themes} removed={removedThemes} onRemove={removeTheme} onPutBack={putBack} />
                 )}
                 {live?.at === "read" && (() => {
                   const offered = strategies.filter((s) => !themes.some((t) => t.key === s.key));
@@ -356,7 +376,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                         {offered.map((s) => {
                           const shown = s.backing.slice(0, 3);
                           return (
-                            <button key={s.key} type="button" disabled={full} aria-label={copy.read.addAria(s.label)} onClick={() => { setThemes((ts) => (ts.length >= THEMES_MAX ? ts : [...ts, { key: s.key, label: s.label }])); setRemovedThemes((rs) => rs.filter((r) => r.key !== s.key)); }} className={`${OPTION}flex-col ${OFF} disabled:cursor-default ${UNAVAILABLE_OUTLINED}`}>
+                            <button key={s.key} type="button" disabled={full} aria-label={copy.read.addAria(s.label)} onClick={() => addTheme(s)} className={`${OPTION}flex-col ${OFF} disabled:cursor-default ${UNAVAILABLE_OUTLINED}`}>
                               <span className="flex items-start gap-[10px]">
                                 <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]"><StrategyIcon strategy={s.key as StrategyKey} size={18} /></span>
                                 <span className="flex min-w-0 flex-1 flex-col gap-[3px]">

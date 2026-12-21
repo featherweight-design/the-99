@@ -34,7 +34,7 @@ export const READY_ROLE_ORDER = ["ramp", "draw", "removal", "wipe", "protection"
 export type DraftRole = (typeof READY_ROLE_ORDER)[number];
 export type ReadyRole = { role: string; cards: { name: string; reason: string | null; kept: boolean; buy: boolean }[] };
 
-/** The role tiles in draw order (R3): Lands first, then the draft's roles in `READY_ROLE_ORDER`, empty or unknown roles left out. */
+/** The role tiles in draw order (R3): Lands first, then the draft's roles in `READY_ROLE_ORDER`, empty roles left out, a role this list does not know drawn last. */
 export function roleTiles(roles: readonly ReadyRole[], lands: number): { role: string; n: number }[] {
   const by = new Map(roles.map((r) => [r.role, r.cards.length]));
   const out: { role: string; n: number }[] = lands > 0 ? [{ role: "lands", n: lands }] : [];

@@ -9,6 +9,7 @@ import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
 import { dollars } from "../../../lib/copy/credits-page";
+import { CARD_CAP_CENTS } from "../../../lib/precons/upgrade/constants";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { GuidedState } from "../../../lib/guided/store";
 import type { StrategyKey } from "../../../lib/strategy/score";
@@ -217,7 +218,6 @@ function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: strin
 function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   const p = runPicks(run);
   const short = run.state === "short";
-  const buy = run.buyTotalCents ? dollars(run.buyTotalCents) : null;
   const words = wordsOf(run);
   const h = run.heldBuys;
   // Guided polish T2: `built` from the deck's fill passes, `plan` from the run's own reply (no extra call), read beside a finished run.
@@ -227,10 +227,13 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   // Guided v2 (addendum-ready-trust): a draft run that stored its themes reads them instead of Sharpened and Built; What we weighed
   // needs its facts, What's in the 99 its roles (an older v2 run may hold neither: STATES "no facts stored").
   const v2 = run.themes && run.themes.length > 0 ? { themes: run.themes, facts: run.facts ?? null, roles: run.roles ?? null } : null;
+  // A draft makes the whole deck, so its To buy is the whole deck's, read live as Shopping reads it (D1); the run's own total otherwise.
+  const buyCents = v2 && run.toBuy ? run.toBuy.cents : (run.buyTotalCents ?? 0);
+  const buy = buyCents > 0 ? dollars(buyCents) : null;
   const w = copy.result.weighed;
   const money = run.poolMode === "owned" ? w.moneyOwned
-    : run.poolMode === "budget" && run.budgetCents ? w.moneyBudget(dollars(run.buyTotalCents ?? 0), dollars(run.budgetCents))
-    : w.money(dollars(run.buyTotalCents ?? 0));
+    : run.poolMode === "budget" && run.budgetCents ? w.moneyBudget(dollars(buyCents), dollars(run.budgetCents))
+    : w.money(dollars(buyCents), dollars(CARD_CAP_CENTS));
   const playsKey = v2 ? (v2.themes[0]!.key ?? run.strategyKey) : run.strategyKey;
   return (
     <div className="flex flex-col gap-[16px]">
@@ -247,7 +250,7 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
       {!v2 && built && <Built parts={built} strategy={run.strategyLabel} />}
       {plan && <Plays plan={plan} deckName={deckName} strategyKey={playsKey} />}
-      {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? deckName} bracket={p.bracket} money={money} />}
+      {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? null} bracket={p.bracket} money={money} />}
       {v2?.roles && <Roles roles={v2.roles} lands={v2.facts?.lands.count ?? 0} basics={v2.facts?.lands.basics ?? 0} />}
     </div>
   );

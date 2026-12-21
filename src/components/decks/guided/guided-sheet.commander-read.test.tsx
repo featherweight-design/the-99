@@ -58,6 +58,29 @@ describe("GuidedSheet commander read (addendum-ready-trust S1 to S5)", () => {
     expect(screen.getByText(copy.read.full)).toBeTruthy();
   });
 
+  it("moves focus to the read's head after a press that unmounts its button", () => {
+    sheet(read([{ label: "Equipment", key: "equipment" }]));
+    fireEvent.click(screen.getByRole("button", { name: copy.read.removeAria("Equipment") }));
+    expect(document.activeElement?.textContent).toBe(copy.read.head("Dogmeat"));
+  });
+
+  it("keeps a removed theme listed when Put back has no room for it", () => {
+    sheet(read([{ label: "Equipment", key: "equipment" }, { label: "Auras", key: "auras" }, { label: "Tokens", key: "tokens" }]));
+    fireEvent.click(screen.getByRole("button", { name: copy.read.removeAria("Equipment") }));
+    fireEvent.click(screen.getByRole("button", { name: copy.read.addAria("Artifacts") }));
+    fireEvent.click(screen.getByRole("button", { name: copy.read.putBack }));
+    expect(screen.queryByRole("button", { name: copy.read.removeAria("Equipment") })).toBeNull();
+    expect(screen.getByText(copy.read.removed(["Equipment"]))).toBeTruthy();
+  });
+
+  it("holds Next when the read goes out again after the player changed the themes (S4)", () => {
+    const { rerender } = sheet(read([{ label: "Equipment", key: "equipment" }]));
+    fireEvent.click(screen.getByRole("button", { name: copy.read.addAria("Auras") }));
+    expect(next().disabled).toBe(false);
+    rerender(<GuidedSheet commanderName="Dogmeat" deckName="Scrappy" strategies={strategies} carry={carry} extraKept={[]} keeps={[]} pending={false} onConfirm={() => {}} onClose={() => {}} commanderRead={{ at: "reading" }} />);
+    expect(next().disabled).toBe(true);
+  });
+
   it("holds Next while the read is out (S4)", () => {
     sheet({ at: "reading" });
     expect(screen.getByText(copy.read.reading("Dogmeat"))).toBeTruthy();

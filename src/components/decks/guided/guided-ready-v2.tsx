@@ -1,7 +1,8 @@
 "use client";
 
 // Guided build v2's Ready parts (handoff addendum-ready-trust, R1b): the Themes fact (R4), What we weighed (R2) and What's in the 99
-// (R3). Drawn only for a draft run whose facts and roles the run stored; a v1 run never reaches them.
+// (R3). A draft run that stored its themes draws the Themes fact; What we weighed needs its facts, What's in the 99 its roles. A v1 run
+// never reaches them.
 import { useId, useState, type ReactNode } from "react";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
@@ -33,14 +34,15 @@ export function ThemesFact({ themes, fallbackKey }: { themes: readonly ReadyThem
 /** R2: up to seven rows, each a fact code checked on the draft. The bracket row leads with the bracket's mark, the rest with a check. */
 export function Weighed({ facts, commanderName, bracket, money }: {
   facts: GuidedFacts;
-  commanderName: string;
+  /** Null when the run did not store it: the read row then has no honest head and is left out. */
+  commanderName: string | null;
   bracket: 2 | 3 | 4;
   /** The money row's head, as the pool mode words it. */
   money: string;
 }) {
   const w = copy.weighed;
   const rows: { head: string; line: ReactNode; mark?: ReactNode }[] = [
-    ...(facts.notes.length > 0 ? [{ head: w.read(commanderName), line: facts.notes.join(" ") }] : []),
+    ...(facts.notes.length > 0 && commanderName ? [{ head: w.read(commanderName), line: facts.notes.join(" ") }] : []),
     { head: w.lands(facts.lands.count), line: w.landsLine(avgText(facts.lands.avg), facts.lands.reveals) },
     { head: w.bracket(BRACKET_NAMES[bracket]), line: w.bracketLine(facts.gameChangers, facts.gcMax, bracket, facts.combos), mark: <BracketMark bracket={bracket} px={22} /> },
     { head: money, line: w.moneyLine(facts.spares) },
