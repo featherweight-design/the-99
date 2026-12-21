@@ -6,6 +6,7 @@ import type { LoreArcView, LorePieceData } from "../../lib/lore/view";
 import { loreCopy as copy } from "../../lib/copy/lore";
 import { PrimaryButton } from "../ui/button";
 import { ArcStrip } from "./lore-piece";
+import { LoreMark, PanelMark } from "../ui/empty-marks";
 
 const MONO = "font-mono text-[10.5px] font-medium uppercase tracking-[.14em]";
 
@@ -47,7 +48,10 @@ export function LoreIndexView({ latest, arcs }: { latest: LoreIndexLatest | null
           </div>
         </section>
       ) : (
-        <p className="m-0 max-w-[640px] rounded-[12px] [border:1px_solid_var(--border)] p-[16px] text-[14px] leading-[1.55] text-[color:var(--fg-muted)]">{copy.empty}</p>
+        <div className="flex max-w-[640px] items-center gap-[16px] rounded-[12px] [border:1px_solid_var(--border)] p-[16px] md:gap-[22px]">
+          <PanelMark mark={(s) => <LoreMark size={s} />} />
+          <p className="m-0 min-w-0 text-[14px] leading-[1.55] text-[color:var(--fg-muted)]">{copy.empty}</p>
+        </div>
       )}
 
       {first && <ArcStrip arc={first} current={lead && lead.arc.id === first.id ? lead.week : null} thisWeek={!!latest?.thisWeek} here={false} />}

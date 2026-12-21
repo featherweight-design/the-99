@@ -32,6 +32,7 @@ import { OwnershipDot } from "../ui/ownership-dot";
 import { useStoredView } from "../ui/use-stored-view";
 import { ViewToggle } from "../ui/view-toggle";
 import { Face } from "./face";
+import { GhostCards } from "../ui/empty-marks";
 
 const copy = socialCopy.friendDeck;
 const open = preconsCopy.open;
@@ -197,9 +198,12 @@ export function FriendDeckView({
             newestAsOf={null}
           />
           {empty && head && (
-            <div data-testid="friend-deck-empty" className="flex flex-col gap-[6px] rounded-[12px] border border-dashed border-[color:var(--border-dashed)] p-[22px_20px] md:p-[30px_32px]">
-              <p className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)]"><PersonText text={copy.emptyTitle(name)} /></p>
-              <p className="m-0 max-w-[600px] text-[14px] leading-[1.6] text-[color:var(--fg-muted)]"><PersonText text={copy.emptyBody(name)} /></p>
+            <div data-testid="friend-deck-empty" className="block rounded-[12px] border border-dashed border-[color:var(--border-dashed)] p-[22px_20px] md:flex md:items-center md:gap-[28px] md:p-[30px_32px]">
+              <span className="mb-[16px] flex md:mb-0"><GhostCards /></span>
+              <div className="flex min-w-0 flex-col gap-[6px]">
+                <p className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)]"><PersonText text={copy.emptyTitle(name)} /></p>
+                <p className="m-0 max-w-[600px] text-[14px] leading-[1.6] text-[color:var(--fg-muted)]"><PersonText text={copy.emptyBody(name)} /></p>
+              </div>
             </div>
           )}
           {groups.map(([label, group]) => {

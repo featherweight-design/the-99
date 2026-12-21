@@ -25,6 +25,7 @@ import { TargetBox } from "../discovery/targets-provider";
 import { BandText } from "../decks/deck-box";
 import { PendingReporter } from "../shell/pending-reporter";
 import { useMomentHold } from "../../lib/moments/hold";
+import { PanelMark, PeopleMark } from "../ui/empty-marks";
 
 const f = socialCopy.friends;
 
@@ -80,9 +81,12 @@ export function FriendsList({
       <TargetBox id="tour:friends-list" />
       <h2 id="friends-head" ref={head} tabIndex={-1} className={BAND}><BandText text={f.head(friends.length)} /></h2>
       {friends.length === 0 ? (
-        <div className="m-[12px] flex flex-col gap-[6px] rounded-[12px] px-[18px] py-[20px] md:m-[14px] md:px-[28px] md:py-[26px] [border:1px_dashed_var(--border-strong)]">
-          <p className="m-0 font-display text-[16px] font-bold text-[color:var(--fg)] md:text-[17px]">{f.emptyTitle}</p>
-          <p className="m-0 max-w-[560px] text-[13px] leading-[1.55] md:text-[13.5px] text-[color:var(--fg-muted)]">{emptyBody ?? f.emptyBody}</p>
+        <div className="m-[12px] flex items-center gap-[16px] rounded-[12px] px-[18px] py-[20px] md:m-[14px] md:gap-[24px] md:px-[28px] md:py-[26px] [border:1px_dashed_var(--border-strong)]">
+          <PanelMark mark={(s) => <PeopleMark size={s} />} />
+          <div className="flex min-w-0 flex-col gap-[6px]">
+            <p className="m-0 font-display text-[16px] font-bold text-[color:var(--fg)] md:text-[17px]">{f.emptyTitle}</p>
+            <p className="m-0 max-w-[560px] text-[13px] leading-[1.55] md:text-[13.5px] text-[color:var(--fg-muted)]">{emptyBody ?? f.emptyBody}</p>
+          </div>
         </div>
       ) : (
         <ul className="m-0 list-none p-0 [&>li:last-child]:[border-bottom:0]">

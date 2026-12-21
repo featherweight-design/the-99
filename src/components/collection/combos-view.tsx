@@ -21,6 +21,7 @@ import { quickFilterCopy } from "../../lib/copy/quick-filters";
 import { isInfiniteOrGameEnding } from "../../lib/spellbook/combo-features";
 import type { CollectionComboPair, CollectionComboSides, ComboPiece, ComboSide } from "../../lib/combos/collection-combos";
 import { expandSides, type CollectionCombosWire } from "../../lib/combos/combo-wire";
+import { ComboLoopMark, PanelMark } from "../ui/empty-marks";
 
 const copy = quickFilterCopy.combos;
 
@@ -280,7 +281,10 @@ export function CombosView({
           </button>
         </p>
       ) : load.kind === "ready" && pairs.length === 0 ? (
-        <p className="mt-[16px] text-[13px] text-[color:var(--fg-muted)]">{filtered ? copy.noMatch : side === "both" ? copy.emptyBoth : copy.emptyOne}</p>
+        <div data-combos-empty className="mt-[16px] flex items-center gap-[16px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] p-[14px] md:gap-[22px] md:px-[18px] md:py-[16px]">
+          <PanelMark mark={(s) => <ComboLoopMark size={s} />} />
+          <p className="m-0 min-w-0 text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)]">{filtered ? copy.noMatch : side === "both" ? copy.emptyBoth : copy.emptyOne}</p>
+        </div>
       ) : load.kind === "loading" ? (
         <ul aria-hidden data-combos-loading className="anim-skeleton m-0 mt-[14px] grid list-none gap-[12px] p-0" style={wide ? { gridTemplateColumns: "repeat(auto-fill, minmax(520px, 1fr))" } : undefined}>
           {Array.from({ length: wide ? 4 : 6 }, (_, i) => (

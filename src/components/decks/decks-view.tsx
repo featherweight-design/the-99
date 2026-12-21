@@ -115,6 +115,7 @@ import { GamesFailedToast } from "./games-failed-toast";
 import { LineupView } from "./lineup/lineup-view";
 import { StatsViewSwitch, viewPanelId, viewTabId } from "./lineup/stats-view-switch";
 import { ArrivalOrder } from "@/components/ui/arrival-queue";
+import { DiamondRule } from "../ui/diamond-rule";
 
 export type DecksViewProps = {
   decks: DeckListItem[];
@@ -1426,6 +1427,8 @@ export function DecksView({
             // set themselves. Conflating them makes an empty grid read as a
             // broken app.
             <div className="flex min-h-0 flex-auto flex-col items-center justify-center gap-[14px] px-[22px] py-[40px] text-center">
+              {/* The filtered-empty mark every other filtered list draws (ZeroState's diamond rule). */}
+              <DiamondRule />
               <h2 className="m-0 font-display text-[20px] font-bold text-[color:var(--fg)]">
                 {refreshCopy.filters.emptyHeading}
               </h2>

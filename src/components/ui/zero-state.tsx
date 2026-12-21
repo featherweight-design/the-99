@@ -21,18 +21,21 @@ export function ZeroState({
   body,
   primary,
   secondary,
+  mark,
 }: {
   heading: string;
   body: ReactNode;
   primary?: ReactNode;
   secondary?: ReactNode;
+  /** In place of the diamond rule, for a list that is empty rather than filtered to nothing (Collection › History). */
+  mark?: ReactNode;
 }) {
   return (
     // `flex-1` + centred: the state grows into whatever the viewport left after
     // the rack, so it sits in the middle of a tall screen rather than clinging
     // to the controls with the page empty below it.
     <div className="flex flex-1 flex-col items-center justify-center gap-[12px] px-[22px] pt-[40px] pb-[40px] text-center sm:pt-[34px] sm:pb-[38px]">
-      <DiamondRule />
+      {mark ?? <DiamondRule />}
       <h2 className="font-display m-0 text-[19px] font-semibold text-[color:var(--fg)]">
         {heading}
       </h2>

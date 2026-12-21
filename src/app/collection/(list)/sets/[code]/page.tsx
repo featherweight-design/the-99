@@ -24,6 +24,7 @@ import { EmptyState, EmptyStateBody, EmptyStateTitle } from "../../../../../comp
 import { ACTION_SIZE, PrimaryButton } from "../../../../../components/ui/button";
 import { PendingReporter } from "../../../../../components/shell/pending-reporter";
 import { captureServerError } from "../../../../../lib/sentry/capture";
+import { PageMark, SetGemMark } from "../../../../../components/ui/empty-marks";
 
 function Shell({ code, children }: { code: string; children: React.ReactNode }) {
   return (
@@ -73,6 +74,9 @@ export default async function SetGridPage({
     return (
       <Shell code={code}>
         <EmptyState>
+          <div className="mb-[22px] sm:mb-[26px]">
+            <PageMark mark={(size) => <SetGemMark size={size} />} />
+          </div>
           <EmptyStateTitle>{setPageCopy.unknownCode.heading(code)}</EmptyStateTitle>
           <EmptyStateBody>{setPageCopy.unknownCode.body}</EmptyStateBody>
           <div className="mt-[16px]">

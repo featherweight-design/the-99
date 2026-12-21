@@ -37,6 +37,7 @@ import { DeckBox, DeckBoxBand, DeckBoxFoot, splitBand } from "../decks/deck-box"
 import { ZeroState } from "../ui/zero-state";
 import { HomeSectionHead } from "../home/home-section-head";
 import { ValueBox, type ValueBoxData } from "./value-box";
+import { PanelMark, UploadMark } from "../ui/empty-marks";
 
 const c = collectionEditCopy.history;
 
@@ -654,7 +655,7 @@ export function HistoryList({
       {entries.length === 0 ? (
         // The app's one empty shape (ZeroState), in place of the hand-built dashed circle.
         <>
-          <ZeroState heading={c.emptyTitle} body={c.emptyBody(dayLabel(ship, zone))} />
+          <ZeroState mark={<PanelMark mark={(s) => <UploadMark size={s} />} />} heading={c.emptyTitle} body={c.emptyBody(dayLabel(ship, zone))} />
           <p className="m-0 max-w-[560px] text-[12.5px] leading-[1.6] text-[color:var(--fg-faint)]">{c.foot(dayLabel(reachesBack, zone))}</p>
         </>
       ) : (

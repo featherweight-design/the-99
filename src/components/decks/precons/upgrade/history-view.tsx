@@ -7,6 +7,7 @@ import { preconUpgradeCopy } from "../../../../lib/copy/precon-upgrade";
 import type { PanelRun, UpgradePanel } from "../../../../lib/precons/upgrade/run";
 import type { UpgradeArt } from "./pick-steps";
 import { KICKER, RunRow } from "./run-row";
+import { PanelMark, RunsMark } from "../../../ui/empty-marks";
 
 const copy = preconUpgradeCopy.history;
 
@@ -33,9 +34,12 @@ export function HistoryView({ panel, art, onOpen }: { panel: UpgradePanel; art: 
         <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)]">{copy.sub}</p>
       </div>
       {groups.length === 0 ? (
-        <div className="flex flex-col gap-[4px] rounded-[10px] border border-dashed border-[color:var(--border-strong)] p-[12px_14px]">
-          <p className="m-0 text-[13.5px] font-semibold text-[color:var(--fg)]">{copy.empty.head}</p>
-          <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.empty.body}</p>
+        <div className="flex items-center gap-[16px] rounded-[10px] border border-dashed border-[color:var(--border-strong)] p-[12px_14px] md:gap-[22px]">
+          <PanelMark mark={(s) => <RunsMark size={s} />} />
+          <div className="flex min-w-0 flex-col gap-[4px]">
+            <p className="m-0 text-[13.5px] font-semibold text-[color:var(--fg)]">{copy.empty.head}</p>
+            <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.empty.body}</p>
+          </div>
         </div>
       ) : (
         groups.map((g, gi) => (
