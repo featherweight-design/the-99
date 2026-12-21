@@ -12,7 +12,7 @@ import { DRAFT_REASON_MAX, type DraftReply } from "./prompt";
  */
 
 export type DraftPick = { oracleId: string; name: string; role: string; reason: string; cents: number; land: boolean; protected: boolean };
-export type DraftDropRule = "notInPool" | "duplicate" | "gameChanger" | "fastMana" | "budget" | "trimmed";
+export type DraftDropRule = "notInPool" | "duplicate" | "gameChanger" | "fastMana" | "budget" | "trimmed" | "combo";
 export type DraftDrop = { name: string; rule: DraftDropRule };
 
 export type DraftChecked = {
@@ -31,6 +31,8 @@ export const LANDS_MIN = 26;
 export const LANDS_MAX = 40;
 /** A lands-lean chip moves the count this far. */
 export const LANDS_LEAN = 2;
+/** Cards drafted as "reveal" left out of the land count, at most. */
+export const REVEAL_UNCOUNTED_MAX = 8;
 
 /**
  * Lands for a nonland list: rises with the curve, falls with cheap ramp. Fitted to two decks a player plays: a two-drop ninja
@@ -62,6 +64,8 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   /** What the mana base will cost at most, reserved from a budget before the picks spend it. */
   landReserveCents: number;
   chips: readonly WordsChip[];
+  /** Cards taken out to break a two-card combo below bracket 4 (`run.ts`); a Keep card is never taken out. */
+  banned?: ReadonlySet<string>;
 }): DraftChecked {
   const drops: DraftDrop[] = [];
   const wins = new Set(reply.winCons);
@@ -74,6 +78,7 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   for (const line of reply.cards) {
     const c = pool[line.n - 1];
     if (!c) { drops.push({ name: `#${line.n}`, rule: "notInPool" }); continue; }
+    if (opts.banned?.has(c.oracleId) && !c.keep) { if (!seen.has(c.oracleId)) drops.push({ name: c.name, rule: "combo" }); seen.add(c.oracleId); continue; }
     if (seen.has(c.oracleId)) {
       if (!c.keep) drops.push({ name: c.name, rule: "duplicate" });
       else ranked.find((p) => p.oracleId === c.oracleId)!.reason ||= clip(line.reason);
@@ -103,7 +108,10 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   const leanOf = lean && lean.kind === "lands" ? lean.lean : null;
   const nonland = inBracket.filter((p) => !p.land);
   const draftedLands = inBracket.filter((p) => p.land);
-  const facts = (list: readonly DraftPick[]) => list.map((p) => byId.get(p.oracleId)!);
+  // A card drafted to be revealed, never cast (role "reveal") is no part of the curve the lands pay for; a handful at most, so
+  // the role cannot talk a deck out of its lands.
+  const revealIds = new Set(nonland.filter((p) => p.role === "reveal").slice(0, REVEAL_UNCOUNTED_MAX).map((p) => p.oracleId));
+  const facts = (list: readonly DraftPick[]) => list.filter((p) => !revealIds.has(p.oracleId)).map((p) => byId.get(p.oracleId)!);
   let lands = landCountFor(facts(nonland.slice(0, opts.body - 36)), leanOf);
   lands = landCountFor(facts(nonland.slice(0, opts.body - lands)), leanOf);
   const utility = draftedLands.slice(0, Math.max(0, lands - 20));

@@ -1,0 +1,106 @@
+import { z } from "zod";
+
+/**
+ * Guided build v2's commander read: before the pool is drafted, one small call reads the commander's own rules text (both, beside a
+ * partner) and says what its deck must carry: one to three weighted themes, each with a card word code can count (a type or subtype
+ * on the type line: Aura, Equipment, Ninja), and short notes on how the commander plays (Yuriko reveals the top card for damage, so
+ * its big cards are revealed, never cast). PURE apart from nothing: catalog facts in, `{ system, user }` out, and the reply cleaned.
+ *
+ * The read takes NO player text and no deck name, only the commanders' catalog lines, so it is the same for every player and is
+ * meant to be cached per commander once the create calls it (the eval calls it every run).
+ *
+ * Why its own call: the draft prompt already asks the model to "carry every theme the commander rewards", and the eval showed it
+ * still built Dogmeat (Equipment AND Auras) as Equipment alone. A read with counts gives code a target it can check, and the critic
+ * a shortfall it must fix first (`themeShortfalls`).
+ */
+
+export const READ_THEMES_MAX = 3;
+export const READ_NOTES_MAX = 3;
+export const READ_TARGET_MAX = 30;
+const TEXT_MAX = 200;
+
+export const commanderReadSchema = z.object({
+  themes: z.array(z.object({
+    label: z.string(),
+    /** One of the offered strategy keys that names this theme, or null: the chips and Ready draw the strategy icon from it. */
+    key: z.string().nullish(),
+    /** One word on the type line of the theme's cards (Aura, Equipment, Ninja), or null when the theme is not a card type. */
+    cardWord: z.string().nullish(),
+    /** About how many nonland cards of the theme the deck should hold. */
+    target: z.number().int(),
+    why: z.string(),
+  })),
+  notes: z.array(z.string()),
+});
+export type CommanderReadReply = z.infer<typeof commanderReadSchema>;
+
+export type ReadTheme = { label: string; key: string | null; cardWord: string | null; target: number; why: string };
+/** A strategy the Strategy step offers: a theme may name it by key. */
+export type OfferedStrategy = { key: string; label: string };
+export type CommanderRead = { themes: ReadTheme[]; notes: string[] };
+
+export const COMMANDER_READ_SYSTEM = `You read a Magic: The Gathering commander's rules text and say what a Commander deck built around it must carry. You see only the commander (two, when they are partners).
+
+- Name one to ${READ_THEMES_MAX} themes the commander's own text rewards, most important first. Name every theme the text pays off: a commander that rewards both equipment and auras has two themes, not one.
+- For each theme give "key": the key of the STRATEGY KEYS line that names that theme, or null when none does. Use only a key listed there.
+- For each theme give "cardWord": ONE word that appears on the type line of that theme's cards (for example Aura, Equipment, Ninja, Wizard, God, Artifact, Enchantment, Instant), or null when the theme is not a kind of card (blink, tokens, card draw).
+- Give "target": about how many of the deck's roughly 62 nonland cards should be that theme's cards, as a whole number. Leave room for ramp, card draw and removal.
+- Give "why": one short sentence, at most 20 words, naming the words of the commander's text that ask for it.
+- Give "notes": up to ${READ_NOTES_MAX} short sentences, at most 25 words each, on how the commander plays that a deckbuilder could miss. Say when the commander gets value from cards it reveals or puts into play without casting them, so their mana value is a payoff and not a cost (a commander that deals damage equal to a revealed card's mana value wants a few very expensive cards it never casts). Say when the deck must protect the commander or a single win condition.
+- Reply with one JSON object and nothing else, no code fence: {"themes": [{"label": "Equipment", "key": "equipment", "cardWord": "Equipment", "target": 12, "why": "<short>"}], "notes": ["<short>"]}`;
+
+const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
+
+/** `offered` are the strategies the Strategy step offers; a cache of the read keys on the commanders AND these keys. */
+export function buildCommanderReadPrompt(
+  commanders: readonly { name: string; manaCost: string | null; typeLine: string; oracleText: string | null }[],
+  offered: readonly OfferedStrategy[] = [],
+): { system: string; user: string } {
+  const keys = offered.length > 0 ? offered.map((o) => `${o.key} (${clip(o.label, 40)})`).join(", ") : "none";
+  const user = `COMMANDER
+${commanders.map((c) => `${c.name} | ${c.manaCost ?? ""} | ${c.typeLine} | ${oracle(c.oracleText)}`).join("\n")}
+STRATEGY KEYS: ${keys}`;
+  return { system: COMMANDER_READ_SYSTEM, user };
+}
+
+const clip = (s: string, max: number) => [...s.replace(/\s+/g, " ").trim()].slice(0, max).join("");
+
+/** The reply held to its limits: at most three themes with a sane target, a single-word card word, and short notes. */
+export function cleanRead(reply: CommanderReadReply, offeredKeys: ReadonlySet<string> = new Set()): CommanderRead {
+  const themes: ReadTheme[] = [];
+  for (const t of reply.themes) {
+    if (themes.length >= READ_THEMES_MAX) break;
+    const label = clip(t.label, 40);
+    if (!label) continue;
+    const word = (t.cardWord ?? "").trim();
+    const cardWord = /^[A-Za-z][A-Za-z-]{1,19}$/.test(word) ? word : null;
+    const key = t.key && offeredKeys.has(t.key) ? t.key : null;
+    themes.push({ label, key, cardWord, target: Math.min(READ_TARGET_MAX, Math.max(0, t.target)), why: clip(t.why, TEXT_MAX) });
+  }
+  const notes = reply.notes.map((n) => clip(n, TEXT_MAX)).filter(Boolean).slice(0, READ_NOTES_MAX);
+  return { themes, notes };
+}
+
+/** The card word on a type line, as written or as its singular (a read may say "Auras" or "Ninjas"; type lines say Aura, Ninja). */
+export const hasWord = (typeLine: string, word: string) => {
+  const forms = [word, word.replace(/ves$/i, "f"), word.replace(/es$/i, ""), word.replace(/s$/i, "")].filter((w) => w.length >= 2);
+  return forms.some((w) => new RegExp(`(^|[^A-Za-z])${w}([^A-Za-z]|$)`, "i").test(typeLine));
+};
+
+/** The read's countable themes the drafted nonland cards fall short of: what the critic must fix first. */
+export function themeShortfalls(read: CommanderRead | null, nonland: readonly { typeLine: string }[]): { label: string; cardWord: string; have: number; target: number }[] {
+  if (!read) return [];
+  return read.themes.flatMap((t) => {
+    if (!t.cardWord || t.target <= 0) return [];
+    const have = nonland.filter((c) => hasWord(c.typeLine, t.cardWord!)).length;
+    return have < t.target ? [{ label: t.label, cardWord: t.cardWord, have, target: t.target }] : [];
+  });
+}
+
+/** The read as the draft prompt shows it; empty when there is nothing to show. */
+export function readBlock(read: CommanderRead | null): string {
+  if (!read || (read.themes.length === 0 && read.notes.length === 0)) return "";
+  const themes = read.themes.map((t) => `- ${t.label}: about ${t.target} cards${t.cardWord ? ` (type line says ${t.cardWord})` : ""}. ${t.why}`);
+  const notes = read.notes.map((n) => `- ${n}`);
+  return `WHAT THE COMMANDER'S TEXT ASKS FOR (read before the draft; carry every theme listed)\n${[...themes, ...notes].join("\n")}`;
+}

@@ -70,3 +70,22 @@ describe("checkDraft", () => {
     expect(out.drops).toContainEqual({ name: "Card 4", rule: "budget" });
   });
 });
+
+describe("checkDraft reveal and combo", () => {
+  it("leaves cards drafted as reveal out of the land count, so big reveal payoffs do not buy lands", () => {
+    const pool = [...range(1, 62).map((i) => card(i, { cmc: 2, roles: i <= 8 ? ["ramp"] : [] })), ...range(63, 70).map((i) => card(i, { cmc: 12 }))];
+    const ranked = { cards: [...range(63, 70), ...range(1, 62)].map((n) => ({ n, role: n >= 63 ? "reveal" : "engine", reason: "r" })), winCons: [], plan: null };
+    const counted = { ...ranked, cards: ranked.cards.map((c) => ({ ...c, role: "engine" })) };
+    const asReveal = checkDraft(ranked, pool, opts);
+    const asCast = checkDraft(counted, pool, opts);
+    expect(asReveal.landsToAdd).toBeLessThan(asCast.landsToAdd);
+    expect(asReveal.picks.filter((p) => p.role === "reveal")).toHaveLength(8);
+  });
+
+  it("takes a banned combo piece out, the next ranked card in, but never a Keep card", () => {
+    const pool = [card(1), card(2), card(3), card(4, { keep: true })];
+    const out = checkDraft(reply([1, 2, 3, 4]), pool, { ...opts, banned: new Set(["o2", "o4"]) });
+    expect(out.picks.map((p) => p.oracleId)).toEqual(["o4", "o1", "o3"]);
+    expect(out.drops).toContainEqual({ name: "Card 2", rule: "combo" });
+  });
+});

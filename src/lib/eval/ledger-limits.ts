@@ -43,10 +43,10 @@ export const LEDGER_LIMITS = {
   "ledger-landing-demo.jsonl": { hardCapUsd: 10, askAtUsd: null },
   /**
    * Guided build v2's eval (`scripts/eval/guided/run.mts`, plan 2026-12-20): every arm and the baseline on one file. Hugh
-   * pre-approved $60 and asked to be checked with before spend passes $40 (2026-12-20), so the cap stands at $40 until he
-   * says to go on; no ask line.
+   * pre-approved $60 and asked to be checked with before spend passes $40 (2026-12-20); he said to go on to the $60 for the
+   * commander-read re-run (2026-12-20, 7:45 PM CT); no ask line.
    */
-  "ledger-guided-v2.jsonl": { hardCapUsd: 40, askAtUsd: null },
+  "ledger-guided-v2.jsonl": { hardCapUsd: 60, askAtUsd: null },
 } as const satisfies Record<string, LedgerLimits>;
 
 export type LedgerFileName = keyof typeof LEDGER_LIMITS;

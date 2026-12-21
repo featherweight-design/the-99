@@ -40,8 +40,8 @@ export type RunOutcome = {
   bracketRaisedFrom?: number;
   facts: RunFacts | null;
   calls: CallUsage[];
-  /** A v2 run's own report: the critic's swaps taken, the pool's size, the error class of a call that failed, the words' chips. */
-  v2?: { criticSwaps: number; poolSize: number; failed: string | null; chips: string[] };
+  /** A v2 run's own report: the critic's swaps taken, the pool's size, the error class of a call that failed, the words' chips, the commander read, the combos broken. */
+  v2?: { criticSwaps: number; poolSize: number; failed: string | null; chips: string[]; read: string[]; combosBroken: number };
 };
 
 /** The v2 arm's models (`src/lib/guided/v2/run.ts`): the draft's, and the critic's or null for none. */
@@ -260,7 +260,8 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
       for (const b of report.billed) calls.push({ model: b.model, stage: b.step ?? "v2", ...b.usage, usd: usd(b.model, b.usage) });
       return {
         ...base, begin: "started", facts: await factsOf(deckId, c, mode, withWords, budget, before, latencyMs, calls),
-        v2: { criticSwaps: report.applied.length, poolSize: report.poolSize, failed: report.failed, chips: chips.map((x) => x.label) },
+        v2: { criticSwaps: report.applied.length, poolSize: report.poolSize, failed: report.failed, chips: chips.map((x) => x.label),
+          read: [...(report.read?.themes.map((t) => `${t.label}${t.cardWord ? ` (${t.cardWord} ${t.target})` : ""}`) ?? []), ...(report.read?.notes ?? [])], combosBroken: report.combosBroken ?? 0 },
       };
     }
     const started = Date.now();

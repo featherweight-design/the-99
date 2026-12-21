@@ -12,7 +12,7 @@ import type { DraftChecked } from "./validate";
  * reasons are the model's own, and the words already shaped the draft.
  */
 
-export const CRITIC_SWAPS_MAX = 8;
+export const CRITIC_SWAPS_MAX = 12;
 /** Pool cards the critic is shown that the draft left out: the best-ranked of them. */
 export const CRITIC_POOL_MAX = 120;
 
@@ -23,7 +23,7 @@ export type CriticReply = z.infer<typeof criticReplySchema>;
 
 export const CRITIC_SYSTEM = `You review a Magic: The Gathering Commander deck another builder drafted, before it is handed to the player. You see the commander, the strategy, the drafted nonland cards with their roles, the deck's counts, and a numbered list of cards that could come in.
 
-Find the few changes that matter most, at most ${CRITIC_SWAPS_MAX}:
+Find the few changes that matter most, at most ${CRITIC_SWAPS_MAX}. A SHORT OF line comes first: bring that theme's cards in until it is met or the list runs out, taking out the weakest cards of other kinds. Then:
 - a role the deck is short of (ramp, card draw, targeted removal, sweepers, protection for its key pieces);
 - a theme the commander's text rewards that the deck forgot;
 - a card that does nothing for this commander's plan;
@@ -33,8 +33,8 @@ Reply with one JSON object and nothing else, no code fence: {"swaps": [{"out": 3
 
 const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 
-/** The critic's numbering: the drafted cards first (1..picks), then the pool cards left out. */
-export function criticNumbering(checked: DraftChecked, pool: readonly DraftPoolCard[]): DraftPoolCard[] {
+/** The critic's numbering: the drafted cards first (1..picks), then the pool cards left out, `prefer`'s first. */
+export function criticNumbering(checked: DraftChecked, pool: readonly DraftPoolCard[], prefer?: (c: DraftPoolCard) => boolean): DraftPoolCard[] {
   const byId = new Map(pool.map((p) => [p.oracleId, p]));
   // Every pick is a pool card (`checkDraft` takes nothing else), so the drafted section lines up with the picks one for one.
   const picked = checked.picks.filter((p) => !p.land).map((p) => {
@@ -43,7 +43,10 @@ export function criticNumbering(checked: DraftChecked, pool: readonly DraftPoolC
     return c;
   });
   const taken = new Set(checked.picks.map((p) => p.oracleId));
-  return [...picked, ...pool.filter((p) => !taken.has(p.oracleId) && !p.land).slice(0, CRITIC_POOL_MAX)];
+  const left = pool.filter((p) => !taken.has(p.oracleId) && !p.land);
+  // A theme the draft is short of lists its cards first, so they are shown even when they rank low in the pool.
+  const ordered = prefer ? [...left.filter(prefer), ...left.filter((c) => !prefer(c))] : left;
+  return [...picked, ...ordered.slice(0, CRITIC_POOL_MAX)];
 }
 
 export function buildCriticPrompt(args: {
@@ -51,8 +54,11 @@ export function buildCriticPrompt(args: {
   strategy: string;
   checked: DraftChecked;
   numbered: readonly DraftPoolCard[];
+  /** The commander read's themes the draft falls short of (`themeShortfalls`). */
+  short?: readonly { label: string; cardWord: string; have: number; target: number }[];
 }): { system: string; user: string } {
   const { checked, numbered } = args;
+  const short = (args.short ?? []).map((t) => `SHORT OF ${t.label}: ${t.have} of about ${t.target} cards whose type line says ${t.cardWord}.`).join("\n");
   const picks = checked.picks.filter((p) => !p.land);
   const roleOf = new Map(picks.map((p) => [p.oracleId, p] as const));
   const counts = new Map<string, number>();
@@ -69,7 +75,7 @@ ${args.commanders.map((c) => `${c.name} | ${c.typeLine} | ${oracle(c.oracleText)
 
 STRATEGY: ${args.strategy}
 
-COUNTS: ${checked.landsToAdd + checked.picks.filter((p) => p.land).length} lands. Roles by rules text: ${["ramp", "draw", "removal", "wipes"].map((r) => `${r} ${counts.get(r) ?? 0}`).join(", ")}. Curve (mana value: cards): ${[...curve].sort((a, b) => a[0] - b[0]).map(([k, v]) => `${k === 7 ? "7+" : k}: ${v}`).join(", ")}.${checked.plan ? `\nPLAN: ${checked.plan.join(" ")}` : ""}
+COUNTS: ${checked.landsToAdd + checked.picks.filter((p) => p.land).length} lands. Roles by rules text: ${["ramp", "draw", "removal", "wipes"].map((r) => `${r} ${counts.get(r) ?? 0}`).join(", ")}. Curve (mana value: cards): ${[...curve].sort((a, b) => a[0] - b[0]).map(([k, v]) => `${k === 7 ? "7+" : k}: ${v}`).join(", ")}.${checked.plan ? `\nPLAN: ${checked.plan.join(" ")}` : ""}${short ? `\n${short}` : ""}
 
 DRAFTED (number. name | cost | type | role | marks | rules text)
 ${numbered.slice(0, picks.length).map((c, i) => line(c, i + 1)).join("\n")}
