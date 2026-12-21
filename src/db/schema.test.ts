@@ -2,6 +2,9 @@ import { getTableName } from "drizzle-orm";
 import { getTableConfig, PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
+import { GUIDED_V2_UNITS } from "@/lib/guided/constants";
+import { UPGRADE_UNITS } from "@/lib/precons/upgrade/constants";
+
 import {
   deckCutItems, deckGames, decks, deckSuggestionItems, deckSuggestionRuns, deckSynopses, deckVersionSynopses, fitsReads, friendLinkKeys, friendRequests, modelCalls, guidedBuilds, preconUpgrades,
 } from "./schema";
@@ -75,6 +78,16 @@ describe("deck tuning schema", () => {
     expect(Object.fromEntries(config.checks.map((c) => [c.name, render(c.value)])).guided_builds_pool_mode_check).toContain(`in ('owned', 'cap', 'budget')`);
     const callChecks = Object.fromEntries(getTableConfig(modelCalls).checks.map((c) => [c.name, render(c.value)]));
     expect(callChecks.model_calls_feature_check).toContain(`'guided_build'`);
+  });
+
+  it("lets model_calls.units hold the dearest run, a guided v2 build at 3 credits", () => {
+    // Migration 0317: the check stopped at 2, so every guided v2 run failed at reserve.
+    const render = (q: Parameters<PgDialect["sqlToQuery"]>[0]) => new PgDialect().sqlToQuery(q).sql.replace(/\s+/g, " ");
+    const callChecks = Object.fromEntries(getTableConfig(modelCalls).checks.map((c) => [c.name, render(c.value)]));
+    const range = /between (\d+) and (\d+)/.exec(callChecks.model_calls_units_check ?? "");
+    expect(range).not.toBeNull();
+    expect(Number(range![1])).toBe(0);
+    expect(Number(range![2])).toBeGreaterThanOrEqual(Math.max(GUIDED_V2_UNITS, UPGRADE_UNITS));
   });
 
   it("ties both of an item's card columns to the catalog, and a run to its allowance unit", () => {
