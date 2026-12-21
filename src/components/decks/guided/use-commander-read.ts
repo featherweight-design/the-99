@@ -7,6 +7,13 @@ import { captureClientError } from "../../../lib/sentry/capture-client";
 import type { CommanderReadState } from "./guided-sheet";
 
 /**
+ * Hide (H4) writes the account's mark, but an answer already kept here predates it, so the page remembers the fold too: a sheet
+ * opened again this visit draws How it works folded.
+ */
+let introFolded = false;
+export function foldIntroForVisit(): void { introFolded = true; }
+
+/**
  * Guided v2's commander read for the sheet (S1, S4): asked once the sheet opens on a v2 offer, and the answer held per commander
  * pair, so closing and reopening the sheet reads nothing again. Reading until the answer lands. Undefined while there is no v2 sheet
  * open: the sheet draws the shipped single pick. A read the server could not make, or a press that threw, is `failed`, which draws
@@ -25,5 +32,7 @@ export function useCommanderRead(commanderId: string | null, partnerId: string |
     return () => { live = false; };
   }, [key, commanderId, partnerId, answered]);
   if (key === null) return undefined;
-  return answers.get(key) ?? { at: "reading" };
+  const answer = answers.get(key);
+  if (!answer) return { at: "reading" };
+  return introFolded && answer.at !== "reading" && answer.intro && !answer.intro.seen ? { ...answer, intro: { ...answer.intro, seen: true } } : answer;
 }

@@ -20,7 +20,11 @@ export type GuidedRun = {
   /** The last retry was refused: nothing was spent, the failed run stays on screen. */
   refused: boolean;
   retry: () => void;
+  /** Guided v2's wait (proposal): the last two reads failed. The run goes on server-side; the wait says it can't see it right now. */
+  lost: boolean;
 };
+/** Two reads in a row that fail (6 s) before the wait says so: one slow read is not a lost connection. */
+export const GUIDED_LOST_AFTER = 2;
 
 /** Pure: the pick a retry sends again, from the run's own row. */
 export function picksOfRun(run: GuidedState) {
@@ -31,6 +35,7 @@ export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {
   const [run, setRun] = useState(initial);
   const [starting, setStarting] = useState(false);
   const [refused, setRefused] = useState(false);
+  const [lost, setLost] = useState(false);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -40,13 +45,21 @@ export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {
   // The run, while it is going.
   const runId = run.id;
   const going = run.state === "running";
+  // The step last drawn, read by the poll without restarting it: the watch cap and the lost count run over the whole wait.
+  const stageNow = useRef(run.stage);
+  useEffect(() => { stageNow.current = run.stage; }, [run.stage]);
   useEffect(() => {
     if (!going) return;
     const began = Date.now();
+    let misses = 0;
     const t = setInterval(async () => {
       if (Date.now() - began > GUIDED_WATCH_CAP_MS) { clearInterval(t); return; }
       const next = await readGuidedStateAction(deckId).catch((e) => { captureClientError("guided.poll", e); return null; });
-      if (alive.current && next && (next.id !== runId || next.state !== "running")) setRun(next);
+      if (!alive.current) return;
+      misses = next ? 0 : misses + 1;
+      setLost(misses >= GUIDED_LOST_AFTER);
+      // A v2 run moves through its steps while it is still running: each step it reaches is news for the wait.
+      if (next && (next.id !== runId || next.state !== "running" || next.stage !== stageNow.current)) setRun(next);
     }, GUIDED_POLL_MS);
     return () => clearInterval(t);
   }, [deckId, runId, going]);
@@ -67,5 +80,5 @@ export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {
       .finally(() => { if (alive.current) setStarting(false); });
   }, [deckId, run, starting]);
 
-  return { run, starting, refused, retry };
+  return { run, starting, refused, retry, lost };
 }

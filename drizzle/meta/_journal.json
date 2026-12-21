@@ -2192,6 +2192,13 @@
       "when": 1797828134157,
       "tag": "0315_guided_v2_wiring",
       "breakpoints": true
+    },
+    {
+      "idx": 316,
+      "version": "7",
+      "when": 1797833843287,
+      "tag": "0316_guided_ready_seen",
+      "breakpoints": true
     }
   ]
 }

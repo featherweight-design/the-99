@@ -51,8 +51,11 @@ vi.mock("../cards/tagged-text", () => ({
   },
 }));
 vi.mock("../precons/upgrade/swap-partners", () => ({ readSwapPartners: async () => new Map() }));
+const v2 = vi.hoisted(() => ({ begin: vi.fn(), introMark: vi.fn() }));
+vi.mock("./v2/run", () => ({ beginGuidedV2: (...a: unknown[]) => v2.begin(...a) }));
+vi.mock("./intro-seen", () => ({ markGuidedIntroSeen: (...a: unknown[]) => v2.introMark(...a) }));
 
-import { withoutRemoved, beginGuided, type GuidedPicks } from "./run";
+import { withoutRemoved, beginGuided, beginV2, type GuidedPicks } from "./run";
 
 const env = {} as NodeJS.ProcessEnv;
 /** Tags are stored with an oracle uuid id; anything else is not a tag. */
@@ -292,5 +295,30 @@ describe("withoutRemoved", () => {
     const server = [chip("a", "No combos")];
     expect(withoutRemoved(server, null)).toEqual(server);
     expect(withoutRemoved(server, { read: { chips: [chip("z", "Extra")] }, removed: [7] })).toEqual(server);
+  });
+});
+
+describe("beginV2 folds How it works (H4)", () => {
+  const v2Picks: GuidedPicks = { strategyKey: "s1", bracket: 3, poolMode: "owned", budgetCents: null, kept: [] };
+  beforeEach(() => { v2.begin.mockReset(); v2.introMark.mockReset(); h.blocked = null; });
+
+  it("marks the intro seen once a drafted run has begun", async () => {
+    v2.begin.mockResolvedValueOnce({ ok: true, handle: "run-1", run: async () => {} });
+    v2.introMark.mockResolvedValueOnce(true);
+    const out = await beginV2("u1", "d1", v2Picks, "", env, new Date());
+    expect(out.ok).toBe(true);
+    expect(v2.introMark).toHaveBeenCalledWith("u1");
+  });
+
+  it("leaves the intro open when the start is refused", async () => {
+    v2.begin.mockResolvedValueOnce({ ok: false, reason: "allowance" });
+    await beginV2("u1", "d1", v2Picks, "", env, new Date());
+    expect(v2.introMark).not.toHaveBeenCalled();
+  });
+
+  it("still begins the run when the mark write fails", async () => {
+    v2.begin.mockResolvedValueOnce({ ok: true, handle: "run-1", run: async () => {} });
+    v2.introMark.mockRejectedValueOnce(new Error("db"));
+    expect((await beginV2("u1", "d1", v2Picks, "", env, new Date())).ok).toBe(true);
   });
 });

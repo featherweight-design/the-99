@@ -10,6 +10,10 @@ const h = vi.hoisted(() => ({
   cachedRead: vi.fn(),
   limit: null as number | null,
   noteOk: true,
+  seenWrite: vi.fn(async (_u: string, _r: string) => undefined),
+  introSeen: vi.fn(async (_u: string): Promise<Date | null> => null),
+  introMark: vi.fn(async (_u: string) => true),
+  art: vi.fn(async (_id: string): Promise<string | null> => "https://cards.scryfall.io/art_crop/x.jpg"),
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "u1" }));
@@ -19,7 +23,8 @@ vi.mock("../../lib/guided/offer", () => ({ loadGuidedOffer: vi.fn() }));
 vi.mock("../../lib/guided/run", () => ({ beginGuided: vi.fn() }));
 vi.mock("../../lib/guided/held-buys", () => ({ heldBuysOf: h.heldOfPairs, heldBuysOfDeck: h.heldOfDeck }));
 vi.mock("../../lib/guided/ready", () => ({ readGuidedReady: async () => ({ built: null, plan: null }) }));
-vi.mock("../../lib/guided/store", () => ({ reapGuided: async () => undefined, readGuidedState: async () => h.run }));
+vi.mock("../../lib/guided/store", () => ({ reapGuided: async () => undefined, readGuidedState: async () => h.run, markGuidedSeenWrite: h.seenWrite }));
+vi.mock("../../lib/guided/intro-seen", () => ({ readGuidedIntroSeen: h.introSeen, markGuidedIntroSeen: h.introMark }));
 vi.mock("../../lib/decks/revalidate-claims", () => ({ revalidateClaims: vi.fn() }));
 vi.mock("../../lib/decks/shopping-rollup", () => ({ loadShoppingRollup: () => h.rollup!() }));
 vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: async () => "tcgplayer" }));
@@ -27,11 +32,11 @@ vi.mock("../../lib/guided/v2/flag", () => ({ guidedV2Enabled: () => h.v2 }));
 vi.mock("../../lib/guided/v2/ready-read", () => ({ readDraftReady: h.draftReady }));
 vi.mock("../../lib/guided/v2/read-cache", () => ({ cachedCommanderRead: h.cachedRead }));
 vi.mock("../../lib/guided/v2/run", () => ({ liveReadCall: () => vi.fn(), READ_MODEL: "m" }));
-vi.mock("../../lib/guided/inputs", () => ({ loadCommanderHeads: async (ids: string[]) => ids.map((id) => ({ oracleId: id, name: id, manaCost: null, typeLine: "Legendary Creature", oracleText: null })) }));
+vi.mock("../../lib/guided/inputs", () => ({ loadCommanderArt: h.art, loadCommanderHeads: async (ids: string[]) => ids.map((id) => ({ oracleId: id, name: id, manaCost: null, typeLine: "Legendary Creature", oracleText: null })) }));
 vi.mock("../../lib/rate/observe", () => ({ enforceHit: async () => h.limit }));
 vi.mock("../../lib/guided/note-model", () => ({ noteCallAllowed: async () => h.noteOk }));
 
-import { readCommanderReadAction, readGuidedStateAction } from "./guided-actions";
+import { hideGuidedIntroAction, markGuidedSeenAction, readCommanderReadAction, readGuidedStateAction } from "./guided-actions";
 import { loadGuidedOffer } from "../../lib/guided/offer";
 
 const DECK = "11111111-1111-4111-8111-111111111111";
@@ -80,7 +85,8 @@ describe("readCommanderReadAction", () => {
     expect(await readCommanderReadAction("nope", null)).toBeNull();
     vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [{ key: "equipment", label: "Equipment" }] } as never);
     h.cachedRead.mockResolvedValueOnce(null);
-    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed" });
+    // A read that could not be made still carries How it works' facts: the sheet is v2 either way.
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed", intro: { seen: false, art: "https://cards.scryfall.io/art_crop/x.jpg" } });
     h.cachedRead.mockRejectedValueOnce(new Error("timeout"));
     expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed" });
   });
@@ -105,7 +111,41 @@ describe("readCommanderReadAction", () => {
     vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [{ key: "equipment", label: "Equipment" }] } as never);
     const read = { themes: [{ label: "Equipment", key: "equipment", cardWord: "Equipment", target: 12, why: "" }], notes: [] };
     h.cachedRead.mockResolvedValueOnce({ read, billed: null, cached: true });
-    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "read", read });
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "read", read, intro: { seen: false, art: "https://cards.scryfall.io/art_crop/x.jpg" } });
     expect(h.cachedRead.mock.calls.at(-1)?.[1]).toEqual([{ key: "equipment", label: "Equipment" }]);
+  });
+
+  it("carries How it works' facts with the read: seen once marked, and open without art when either side read fails (H4, A1)", async () => {
+    h.v2 = true;
+    vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [{ key: "equipment", label: "Equipment" }] } as never);
+    const read = { themes: [{ label: "Equipment", key: "equipment", cardWord: "Equipment", target: 12, why: "" }], notes: [] };
+    h.cachedRead.mockResolvedValueOnce({ read, billed: null, cached: true });
+    h.introSeen.mockResolvedValueOnce(new Date());
+    expect(await readCommanderReadAction(CMDR, null)).toMatchObject({ at: "read", intro: { seen: true } });
+    h.cachedRead.mockResolvedValueOnce({ read, billed: null, cached: true });
+    h.introSeen.mockRejectedValueOnce(new Error("db"));
+    h.art.mockRejectedValueOnce(new Error("db"));
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "read", read, intro: { seen: false, art: null } });
+  });
+});
+
+describe("markGuidedSeenAction and hideGuidedIntroAction (addendum-guided-wait G3, H4)", () => {
+  it("marks only a run id that is a uuid, and swallows a failed write (the result shows once more)", async () => {
+    h.seenWrite.mockClear();
+    await markGuidedSeenAction("nope");
+    expect(h.seenWrite).not.toHaveBeenCalled();
+    await markGuidedSeenAction(CMDR);
+    expect(h.seenWrite).toHaveBeenCalledWith("u1", CMDR);
+    h.seenWrite.mockRejectedValueOnce(new Error("db"));
+    await expect(markGuidedSeenAction(CMDR)).resolves.toBeUndefined();
+  });
+
+  it("answers ok when the mark is written or was already there, and not ok when the write throws", async () => {
+    h.introMark.mockResolvedValueOnce(true);
+    expect(await hideGuidedIntroAction()).toEqual({ ok: true });
+    h.introMark.mockResolvedValueOnce(false);
+    expect(await hideGuidedIntroAction()).toEqual({ ok: true });
+    h.introMark.mockRejectedValueOnce(new Error("db"));
+    expect(await hideGuidedIntroAction()).toEqual({ ok: false });
   });
 });
