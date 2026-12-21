@@ -68,6 +68,7 @@ const PAGE: AccountPage = {
   features: [{ feature: "synopsis", name: "Overview", presses: 12, spent: "$0.640" }],
   featureTotal: { presses: 12, spent: "$0.640" },
   invites: { left: 2, waiting: 0, spent: 0, invitedBy: { kind: "founder" }, invitedByFace: null, invited: [], waitingLines: [], history: [], historyCut: false },
+  feedback: { problems: 2, checkIns: 1, open: 1, newest: "2026-10-20T10:00:00.000Z", newestAgo: "2h ago", href: "/admin/feedback?account=user_9mara" },
   month: "October",
   clerk: "ok",
   allFeatures: null,
@@ -467,6 +468,23 @@ describe("AccountPageView (A4 to A7)", () => {
     expect(within(section).getByRole("textbox", { name: /^Invites left/ })).toHaveValue("2");
     expect(tiles.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(section.compareDocumentPosition(screen.getByTestId("account-group")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("draws Feedback after the tiles as counts only, linking into Feedback for this account (C8)", () => {
+    render(<AccountPageView page={PAGE} />);
+    const section = screen.getByTestId("account-feedback");
+    expect(within(section).getByText(adminCopy.accounts.feedback.meta(1))).toBeInTheDocument();
+    expect(within(section).getByText(adminCopy.accounts.feedback.line(2, 1))).toBeInTheDocument();
+    expect(within(section).getByText(adminCopy.accounts.feedback.newest("2h ago"))).toBeInTheDocument();
+    expect(within(section).getByRole("link")).toHaveAttribute("href", "/admin/feedback?account=user_9mara");
+    expect(screen.getByTestId("account-tiles").compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("says so when the account sent no feedback, with no link", () => {
+    render(<AccountPageView page={{ ...PAGE, feedback: null }} />);
+    const section = screen.getByTestId("account-feedback");
+    expect(within(section).getByText(adminCopy.accounts.feedback.none)).toBeInTheDocument();
+    expect(within(section).queryByRole("link")).toBeNull();
   });
 
   it("groups the switches, inking only the kill in danger, and lists the environment's on and off", () => {

@@ -29,7 +29,8 @@ const FIND_BY_NAME = "Find an account by name";
 export const feedbackAdminCopy = {
   tab: "Feedback",
   sub: "What players told us: problem reports and check-ins, newest first.",
-  pills: { all: "All", problems: "Problems", checkIns: "Check-ins" },
+  // Admin redesign A6: Open leads (rows not marked done), Done is the fourth pill.
+  pills: { all: "Open", problems: "Problems", checkIns: "Check-ins", done: "Done" },
   kinds: { problem: "Problem", checkIn: "Check-in" },
   summary: (fresh: number, averageText: string) => `${fresh} new · check-ins average ${averageText} of 5`,
   fields: { what: "What happened", doing: "What I was doing", rating: "Working for you", uses: "Uses most", pod: "Tell the pod", more: "Anything else" },
@@ -56,6 +57,43 @@ export const feedbackAdminCopy = {
     date: (month: number, day: number) => `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][month - 1]} ${day}`,
   },
   errorDigest: (digest: string) => `error ${digest}`,
+  /** Admin redesign A6: triage. */
+  triage: {
+    markDone: "Mark done",
+    reopen: "Reopen",
+    doneOn: (day: string) => `Done ${day}`,
+    copyIssue: "Copy as issue",
+    copied: "Copied",
+    copyFailed: "Couldn’t copy",
+    sentryLabel: "Open this error in Sentry",
+    accountLabel: (name: string) => `Open ${name}’s account`,
+    emptyDone: "Nothing marked done yet.",
+    emptyOpen: "Nothing open. Every report and check-in is marked done.",
+    toast: {
+      done: (name: string) => `Marked ${name}’s feedback done.`,
+      doneSignedOut: "Marked the report done.",
+      undo: "Undo",
+      undone: "Back in Open.",
+      reopened: "Back in Open.",
+      refused: "Couldn’t save that. The row is back as it was.",
+    },
+    accountLine: (name: string) => `Only ${name}’s feedback.`,
+    accountLineUnnamed: "Only this account’s feedback.",
+    accountClear: "Show everyone’s",
+    issue: {
+      title: "Problem report",
+      what: "What happened",
+      doing: "What they were doing",
+      context: "Context",
+      page: "Page",
+      device: "Device",
+      error: "Error code",
+      source: "Filed from",
+      sentry: "Sentry",
+      filed: "Filed",
+      none: "not given",
+    },
+  },
 } as const;
 
 export const adminCopy = {

@@ -15,6 +15,15 @@ export const fwdCostsReportUrl = (month: string) => `${FWD_COSTS_REPO_URL}/blob/
 /** Sentry's issue search for a problem report's digest (the error chip on Feedback). */
 export const sentryDigestUrl = (digest: string) => `${SENTRY_ORG_URL}/issues/?query=${encodeURIComponent(`digest:${digest}`)}`;
 
+/**
+ * Where the error chip goes (A6): the report's own Sentry event when the error screen caught one (an event id in issue
+ * search opens that event), else the digest search; null with neither.
+ */
+export function sentryIssueUrl({ eventId, digest }: { eventId: string | null; digest: string | null }): string | null {
+  if (eventId && /^[0-9a-f]{32}$/i.test(eventId)) return `${SENTRY_ORG_URL}/issues/?query=${eventId}`;
+  return digest ? sentryDigestUrl(digest) : null;
+}
+
 export function elsewhereGroups(month: { param: string; name: string }): OutGroup[] {
   return [
     {

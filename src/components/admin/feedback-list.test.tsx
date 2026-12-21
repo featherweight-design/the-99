@@ -8,12 +8,19 @@ import type { FeedbackRow } from "../../lib/admin/feedback-rule";
 import { feedbackAdminCopy } from "../../lib/copy/admin";
 import { checkInCopy } from "../../lib/copy/report";
 
-vi.mock("../../app/admin/feedback/actions", () => ({ markRead: (id: unknown) => markRead(id), loadMore: (f: unknown, o: unknown) => loadMore(f, o) }));
+vi.mock("../../app/admin/feedback/actions", () => ({
+  markRead: (id: unknown) => markRead(id),
+  markDone: (id: unknown) => markDone(id),
+  reopen: (id: unknown) => reopen(id),
+  loadMore: (f: unknown, o: unknown, a: unknown) => loadMore(f, o, a),
+}));
 const sendCheckIn = vi.fn();
 const dismissCheckIn = vi.fn();
 vi.mock("../../app/check-in-actions", () => ({ sendCheckIn: (...a: unknown[]) => sendCheckIn(...a), dismissCheckIn: (...a: unknown[]) => dismissCheckIn(...a) }));
 const markRead = vi.fn<(id: unknown) => Promise<{ ok: boolean }>>();
-const loadMore = vi.fn<(f: unknown, o: unknown) => Promise<{ ok: true; rows: FeedbackRow[]; hasMore: boolean } | { ok: false }>>();
+const markDone = vi.fn<(id: unknown) => Promise<{ ok: boolean }>>();
+const reopen = vi.fn<(id: unknown) => Promise<{ ok: boolean }>>();
+const loadMore = vi.fn<(f: unknown, o: unknown, a: unknown) => Promise<{ ok: true; rows: FeedbackRow[]; hasMore: boolean } | { ok: false }>>();
 
 const { FeedbackList } = await import("./feedback-list");
 const NOW = Date.parse("2026-11-10T12:00:00Z");
@@ -23,21 +30,27 @@ const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")
 const problem = (over: Partial<FeedbackRow> = {}): FeedbackRow => ({
   id: ID(1), kind: "problem", name: "Rosa", group: "mox-boston", at: iso(2 * 3_600_000), unread: true,
   page: "/decks/thopter-works", device: "iPhone · Safari", digest: "a81f3c2e", source: "error",
-  answers: { what: "The deck page went blank.", doing: "Trying Suggested changes." }, ...over,
+  answers: { what: "The deck page went blank.", doing: "Trying Suggested changes." },
+  doneAt: null, accountHref: "/admin/accounts/user_rosa1234", sentryHref: "https://fw-design.sentry.io/issues/?query=a81f3c2e", ...over,
 });
 const checkIn = (over: Partial<FeedbackRow> = {}): FeedbackRow => ({
   id: ID(2), kind: "check_in", name: "Jun", group: "mox-boston", at: iso(5 * 3_600_000), unread: false,
   page: null, device: null, digest: null, source: null,
-  answers: { rating: 4, uses: ["Decks", "Shopping"], pod: checkInCopy.podOptions[2], note: "Wish I could see the precon." }, ...over,
+  answers: { rating: 4, uses: ["Decks", "Shopping"], pod: checkInCopy.podOptions[2], note: "Wish I could see the precon." },
+  doneAt: null, accountHref: "/admin/accounts/user_jun12345", sentryHref: null, ...over,
 });
 const READ = (rows: FeedbackRow[], over: Partial<FeedbackRead> = {}): FeedbackRead => ({
-  rows, counts: { all: 14, problem: 6, check_in: 8 }, fresh: 2, avg: 4.16, hasMore: false, ...over,
+  rows, counts: { all: 14, problem: 6, check_in: 8, done: 3 }, fresh: 2, avg: 4.16, hasMore: false, ...over,
 });
-const view = (read: FeedbackRead, filter: "all" | "problem" | "check_in" = "all") => render(<FeedbackList filter={filter} read={read} nowMs={NOW} />);
+type Filter = "all" | "problem" | "check_in" | "done";
+const view = (read: FeedbackRead, filter: Filter = "all", account: { id: string; name: string | null } | null = null) =>
+  render(<FeedbackList filter={filter} account={account} read={read} nowMs={NOW} />);
 const rowOf = (id: string) => document.querySelector<HTMLElement>(`[data-feedback="${id}"]`)!;
 
 beforeEach(() => {
   markRead.mockReset().mockResolvedValue({ ok: true });
+  markDone.mockReset().mockResolvedValue({ ok: true });
+  reopen.mockReset().mockResolvedValue({ ok: true });
   loadMore.mockReset();
 });
 
@@ -57,9 +70,14 @@ describe("FeedbackList", () => {
     view(READ([problem()]), "problem");
     const nav = screen.getByRole("navigation", { name: feedbackAdminCopy.filterLabel });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["All14", "Problems6", "Check-ins8"]);
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/admin/feedback", "/admin/feedback?filter=problem", "/admin/feedback?filter=check_in"]);
-    expect(links.map((l) => l.getAttribute("aria-current"))).toEqual([null, "page", null]);
+    expect(links.map((l) => l.textContent)).toEqual(["Open14", "Problems6", "Check-ins8", "Done3"]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/admin/feedback",
+      "/admin/feedback?filter=problem",
+      "/admin/feedback?filter=check_in",
+      "/admin/feedback?filter=done",
+    ]);
+    expect(links.map((l) => l.getAttribute("aria-current"))).toEqual([null, "page", null, null]);
   });
 
   it("words the summary with the average to one place, and drops the average when there are no check-ins", () => {
@@ -141,9 +159,11 @@ describe("FeedbackList", () => {
     expect(within(row).getByText(feedbackAdminCopy.fields.what).nextElementSibling!.children).toHaveLength(0);
   });
 
-  it("carries no account id, address or Clerk id in the markup", () => {
+  it("carries no address, and an account id only in the name's link to its account page", () => {
     const { container } = view(READ([problem(), checkIn()]));
-    expect(container.innerHTML).not.toMatch(/user_|@/);
+    expect(container.innerHTML).not.toMatch(/@/);
+    const withId = [...container.querySelectorAll("*")].filter((el) => [...el.attributes].some((a) => a.value.includes("user_")) || [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.includes("user_")));
+    expect(withId.map((el) => el.getAttribute("href"))).toEqual(["/admin/accounts/user_rosa1234", "/admin/accounts/user_jun12345"]);
   });
 
   it("clears the dot and decrements the count on a press, and sends the row's own id once", async () => {
@@ -153,7 +173,7 @@ describe("FeedbackList", () => {
     expect(markRead).toHaveBeenCalledTimes(1);
     expect(markRead).toHaveBeenCalledWith(ID(1));
     expect(rowOf(ID(1)).hasAttribute("data-unread")).toBe(false);
-    expect(within(rowOf(ID(1))).queryByRole("button")).toBeNull();
+    expect(within(rowOf(ID(1))).queryByRole("button", { name: feedbackAdminCopy.markReadLabel })).toBeNull();
     expect(screen.getByTestId("feedback-summary")).toHaveTextContent("1 new");
     // A press on the row after it is read sends nothing.
     await act(async () => fireEvent.click(rowOf(ID(1))));
@@ -190,7 +210,7 @@ describe("FeedbackList", () => {
     loadMore.mockResolvedValueOnce({ ok: true, rows: [checkIn()], hasMore: false });
     view(READ([problem()], { hasMore: true }), "problem");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: feedbackAdminCopy.loadMore })));
-    expect(loadMore).toHaveBeenCalledWith("problem", 1);
+    expect(loadMore).toHaveBeenCalledWith("problem", 1, null);
     expect(rowOf(ID(2))).not.toBeNull();
     expect(screen.queryByRole("button", { name: feedbackAdminCopy.loadMore })).toBeNull();
   });
@@ -204,8 +224,94 @@ describe("FeedbackList", () => {
   });
 
   it("draws the empty line and no list when there are no rows", () => {
-    view(READ([], { counts: { all: 0, problem: 0, check_in: 0 }, fresh: 0, avg: null }));
+    view(READ([], { counts: { all: 0, problem: 0, check_in: 0, done: 0 }, fresh: 0, avg: null }));
     expect(screen.getByText(feedbackAdminCopy.empty)).toBeInTheDocument();
     expect(screen.queryByRole("list")).toBeNull();
+  });
+  describe("triage (admin redesign A6)", () => {
+    const t = feedbackAdminCopy.triage;
+    const pill = (label: string) => within(screen.getByRole("navigation", { name: feedbackAdminCopy.filterLabel })).getByRole("link", { name: new RegExp(`^${label}`) });
+
+    it("takes the row out of Open at the press, moves the counts and offers Undo that puts it back", async () => {
+      view(READ([problem(), checkIn()]));
+      await act(async () => fireEvent.click(within(rowOf(ID(1))).getByRole("button", { name: t.markDone })));
+      expect(markDone).toHaveBeenCalledWith(ID(1));
+      expect(rowOf(ID(1))).toBeNull();
+      expect(pill("Open")).toHaveTextContent("Open13");
+      expect(pill("Problems")).toHaveTextContent("Problems5");
+      expect(pill("Done")).toHaveTextContent("Done4");
+      expect(screen.getByText(t.toast.done("Rosa"))).toBeInTheDocument();
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: t.toast.undo })));
+      expect(reopen).toHaveBeenCalledWith(ID(1));
+      expect(rowOf(ID(1))).not.toBeNull();
+      expect(pill("Open")).toHaveTextContent("Open14");
+      expect(screen.getByText(t.toast.undone)).toBeInTheDocument();
+    });
+
+    it("puts the row back with the refused toast when Mark done is refused or throws", async () => {
+      markDone.mockResolvedValueOnce({ ok: false });
+      view(READ([problem()]));
+      await act(async () => fireEvent.click(within(rowOf(ID(1))).getByRole("button", { name: t.markDone })));
+      expect(rowOf(ID(1))).not.toBeNull();
+      expect(screen.getByRole("alert")).toHaveTextContent(t.toast.refused);
+      markDone.mockRejectedValueOnce(new Error("network"));
+      await act(async () => fireEvent.click(within(rowOf(ID(1))).getByRole("button", { name: t.markDone })));
+      expect(rowOf(ID(1))).not.toBeNull();
+    });
+
+    it("draws a done row with its day and Reopen, which takes it out of Done", async () => {
+      view(READ([problem({ doneAt: iso(3 * 86_400_000), unread: false })], { counts: { all: 2, problem: 1, check_in: 1, done: 1 } }), "done");
+      const row = rowOf(ID(1));
+      expect(within(row).getByText(`✓ ${t.doneOn("Nov 7")}`)).toBeInTheDocument();
+      expect(within(row).queryByRole("button", { name: t.markDone })).toBeNull();
+      expect(within(row).queryByRole("button", { name: t.copyIssue })).toBeNull();
+      await act(async () => fireEvent.click(within(row).getByRole("button", { name: t.reopen })));
+      expect(reopen).toHaveBeenCalledWith(ID(1));
+      expect(rowOf(ID(1))).toBeNull();
+      expect(pill("Done")).toHaveTextContent("Done0");
+      expect(pill("Open")).toHaveTextContent("Open3");
+      expect(screen.getByText(t.emptyDone)).toBeInTheDocument();
+    });
+
+    it("copies a problem as an issue body that never carries the name or group, and offers no copy on a check-in", async () => {
+      const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue();
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      view(READ([problem(), checkIn()]));
+      expect(within(rowOf(ID(2))).queryByRole("button", { name: t.copyIssue })).toBeNull();
+      await act(async () => fireEvent.click(within(rowOf(ID(1))).getByRole("button", { name: t.copyIssue })));
+      const body = writeText.mock.calls[0][0];
+      expect(body).toContain("The deck page went blank.");
+      expect(body).toContain("/decks/thopter-works");
+      expect(body).toContain("a81f3c2e");
+      expect(body).not.toMatch(/Rosa|mox-boston|user_/);
+      expect(within(rowOf(ID(1))).getByRole("button", { name: t.copied })).toBeInTheDocument();
+    });
+
+    it("links the error chip to Sentry in a new tab and the name to its account page", () => {
+      view(READ([problem(), problem({ id: ID(6), sentryHref: null })]));
+      const chip = within(rowOf(ID(1))).getByRole("link", { name: new RegExp(t.sentryLabel) });
+      expect(chip).toHaveAttribute("href", "https://fw-design.sentry.io/issues/?query=a81f3c2e");
+      expect(chip).toHaveAttribute("target", "_blank");
+      expect(within(rowOf(ID(1))).getByRole("link", { name: t.accountLabel("Rosa") })).toHaveAttribute("href", "/admin/accounts/user_rosa1234");
+      // No Sentry link, the chip stays plain.
+      expect(within(rowOf(ID(6))).queryByRole("link", { name: new RegExp(t.sentryLabel) })).toBeNull();
+      expect(within(rowOf(ID(6))).getByText("error a81f3c2e")).toBeInTheDocument();
+    });
+
+    it("narrows to one account: a line naming it, a way back to everyone, pills and Load more keep the account", async () => {
+      loadMore.mockResolvedValueOnce({ ok: true, rows: [], hasMore: false });
+      view(READ([problem()], { hasMore: true }), "problem", { id: "user_rosa1234", name: "Rosa" });
+      expect(screen.getByText(t.accountLine("Rosa"))).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: t.accountClear })).toHaveAttribute("href", "/admin/feedback?filter=problem");
+      expect(pill("Open")).toHaveAttribute("href", "/admin/feedback?account=user_rosa1234");
+      expect(pill("Done")).toHaveAttribute("href", "/admin/feedback?filter=done&account=user_rosa1234");
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: feedbackAdminCopy.loadMore })));
+      expect(loadMore).toHaveBeenCalledWith("problem", 1, "user_rosa1234");
+    });
+
+    it("says nothing is open when every row is done", () => {
+      view(READ([], { counts: { all: 0, problem: 0, check_in: 0, done: 4 }, fresh: 0, avg: null }));
+      expect(screen.getByText(t.emptyOpen)).toBeInTheDocument();
+    });
   });
 });

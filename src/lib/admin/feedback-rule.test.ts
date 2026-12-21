@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { coerceAnswers, parseFeedbackFilter, relativeTime, summaryOf } from "./feedback-rule";
+import { feedbackAdminCopy } from "../copy/admin";
+import { sentryIssueUrl } from "./elsewhere";
+import { coerceAnswers, issueBody, parseFeedbackAccount, parseFeedbackFilter, relativeTime, summaryOf } from "./feedback-rule";
 
 describe("parseFeedbackFilter", () => {
   it("accepts the three filters and defaults to all", () => {
     expect(parseFeedbackFilter("problem")).toBe("problem");
     expect(parseFeedbackFilter("check_in")).toBe("check_in");
     expect(parseFeedbackFilter("all")).toBe("all");
+    expect(parseFeedbackFilter("done")).toBe("done");
     for (const v of [undefined, null, 3, [], {}, "", "PROBLEM", "x; drop table feedback", ["problem"]]) expect(parseFeedbackFilter(v)).toBe("all");
   });
 });
@@ -74,5 +77,52 @@ describe("relativeTime", () => {
     expect(relativeTime(now, now - 47 * 3_600_000)).toEqual({ kind: "yesterday" });
     expect(relativeTime(now, Date.UTC(2026, 9, 3, 23, 59))).toEqual({ kind: "date", month: 10, day: 3 });
     expect(relativeTime(now, now - 48 * 3_600_000)).toEqual({ kind: "date", month: 11, day: 8 });
+  });
+});
+
+describe("parseFeedbackAccount (A6)", () => {
+  it("takes a Clerk user id and nothing else", () => {
+    expect(parseFeedbackAccount("user_2abcDEF123")).toBe("user_2abcDEF123");
+    for (const v of [undefined, null, 5, "", "user_", "user_ab", "abc", "user_abcdef'; drop", "user_abc def", ["user_abcdef1"]]) {
+      expect(parseFeedbackAccount(v)).toBeNull();
+    }
+  });
+});
+
+describe("issueBody (A6)", () => {
+  const words = feedbackAdminCopy.triage.issue;
+  const row = {
+    answers: { what: "The deck page went blank.", doing: "" },
+    page: "/decks/thopter-works",
+    device: "iPhone · Safari",
+    digest: "a81f3c2e",
+    source: "error",
+    at: "2026-12-19T15:04:00.000Z",
+    sentryHref: "https://fw-design.sentry.io/issues/?query=x",
+  };
+
+  it("writes the answers and the context, with not given for an empty one", () => {
+    const body = issueBody(row, words);
+    expect(body.startsWith(`## ${words.title}\n`)).toBe(true);
+    expect(body).toContain(`**${words.what}**\nThe deck page went blank.`);
+    expect(body).toContain(`**${words.doing}**\n${words.none}`);
+    expect(body).toContain(`- ${words.page}: /decks/thopter-works`);
+    expect(body).toContain(`- ${words.error}: a81f3c2e`);
+    expect(body).toContain(`- ${words.sentry}: https://fw-design.sentry.io/issues/?query=x`);
+    expect(body).toContain(`- ${words.filed}: 2026-12-19`);
+    expect(issueBody({ ...row, device: null, sentryHref: null }, words)).toContain(`- ${words.device}: ${words.none}`);
+  });
+
+  it("takes no name, account or group, so none can reach the issue", () => {
+    const withExtras = { ...row, name: "Rosa", group: "mox-boston", accountHref: "/admin/accounts/user_rosa1234" };
+    expect(issueBody(withExtras, words)).not.toMatch(/Rosa|mox-boston|user_/);
+  });
+});
+
+describe("sentryIssueUrl (A6)", () => {
+  it("opens the event by id, else searches the digest, else nothing", () => {
+    expect(sentryIssueUrl({ eventId: "0123456789abcdef0123456789abcdef", digest: "a81f" })).toMatch(/\/issues\/\?query=0123456789abcdef0123456789abcdef$/);
+    expect(sentryIssueUrl({ eventId: "not-an-id", digest: "a81f" })).toMatch(/query=digest%3Aa81f$/);
+    expect(sentryIssueUrl({ eventId: null, digest: null })).toBeNull();
   });
 });

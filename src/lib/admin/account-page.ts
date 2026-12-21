@@ -14,6 +14,7 @@ import {
   creditsNow,
   featureSpend,
   featureTotal,
+  feedbackAgo,
   initials,
   roleLine,
   switchGroups,
@@ -28,6 +29,7 @@ import { loadGroupHeads } from "./groups";
 import { readAccountInvites, readEveryInvite } from "./invites";
 import { accountInvites, invitesTile, rowInvites, type AccountInvites } from "./invites-rule";
 import { accountName } from "./names";
+import { readAccountFeedback, type AccountFeedback } from "./feedback";
 import { HISTORY_LIMIT } from "./flags";
 
 /**
@@ -129,6 +131,8 @@ export type AccountPage = {
   /** Whether the account holds All features; null when the overrides could not be read. */
   allFeatures: boolean | null;
   features: FeatureSpend[];
+  /** C8: this account's feedback as counts only (never what it wrote); null when it sent none. */
+  feedback: (NonNullable<AccountFeedback> & { newestAgo: string }) | null;
   /** M2: the Invites section. */
   invites: AccountInvites;
   featureTotal: { presses: number; spent: string };
@@ -164,7 +168,7 @@ export async function loadAccountPage(userId: string, viewerId: string, now: Dat
   // it has `model_calls` rows; the list leaves it out too (`accounts.ts`).
   if (userId === "system") return null;
   const { start, end } = monthBounds(now);
-  const [{ accounts, clerk }, snapshot, heads, allowance, featureRows, called, inviteRows] = await Promise.all([
+  const [{ accounts, clerk }, snapshot, heads, allowance, featureRows, called, inviteRows, feedback] = await Promise.all([
     listAccounts(),
     readSwitchSnapshot(),
     loadGroupHeads(),
@@ -176,6 +180,7 @@ export async function loadAccountPage(userId: string, viewerId: string, now: Dat
       .groupBy(modelCalls.feature),
     db.select({ one: sql<number>`1` }).from(modelCalls).where(eq(modelCalls.userId, userId)).limit(1),
     readAccountInvites(userId, HISTORY_LIMIT),
+    readAccountFeedback(userId),
   ]);
   const listed: Account | undefined = accounts.find((a) => a.id === userId);
   // With the snapshot unread, a membership or an override still makes the account known: read the two
@@ -216,6 +221,7 @@ export async function loadAccountPage(userId: string, viewerId: string, now: Dat
     features: featureSpend(features),
     featureTotal: featureTotal(features),
     invites,
+    feedback: feedback && { ...feedback, newestAgo: feedbackAgo(now.getTime(), feedback.newest) },
     month,
     clerk,
     overridesRead: snapshot !== null,

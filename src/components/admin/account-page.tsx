@@ -19,6 +19,7 @@ import { RevealFailedToast, ShowButton } from "./show-button";
 import { useReveal, utcHourMinute } from "./use-reveal";
 import { adminMaskCopy } from "../../lib/copy/admin";
 import { SectionHead } from "./costs-detail";
+import { IconTile } from "./admin-icons";
 import { ModelConfirm } from "./model-confirm";
 import { AccountInvitesSection } from "./invites-section";
 import { AllFeaturesControl } from "./override-controls";
@@ -348,6 +349,36 @@ function FeatureSpendTable({ page }: { page: AccountPage }) {
   );
 }
 
+/**
+ * C8: the account's feedback as counts only, never what it wrote (that stays on the Feedback tab, under
+ * `ph-no-capture`), with the way into Feedback narrowed to this account.
+ */
+function FeedbackSection({ page }: { page: AccountPage }) {
+  const f = page.feedback;
+  const c = copy.feedback;
+  return (
+    <section data-testid="account-feedback" className="flex flex-col gap-[8px]">
+      <SectionHead title={c.head} meta={f ? c.meta(f.open) : undefined} />
+      {f ? (
+        <Link
+          href={f.href}
+          className="flex flex-wrap items-center gap-x-[12px] gap-y-[6px] rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[14px] py-[12px] no-underline"
+        >
+          <IconTile name={f.problems > 0 ? "problem" : "checkin"} tone={f.problems > 0 ? "warning" : "fact"} size={28} />
+          <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
+            <span className="text-[13.5px] text-[color:var(--fg)]">{c.line(f.problems, f.checkIns)}</span>
+            <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{c.newest(f.newestAgo)}</span>
+          </span>
+          <span className="text-[13px] text-[color:var(--accent-text)]">{c.open}</span>
+          <PendingReporter href={f.href} />
+        </Link>
+      ) : (
+        <p className="m-0 text-[13px] text-[color:var(--fg-muted)]">{c.none}</p>
+      )}
+    </section>
+  );
+}
+
 export function AccountPageView({ page }: { page: AccountPage }) {
   // This view's own reveal (D7): a Show made on the list does not carry here. A Show that lands refreshes the page so
   // History draws its log line at once (D8); the reveal is client state and survives the refresh.
@@ -387,6 +418,7 @@ export function AccountPageView({ page }: { page: AccountPage }) {
       </div>
       {show && <div className="md:hidden">{show}</div>}
       <Tiles page={page} />
+      <FeedbackSection page={page} />
       {/* Keyed on the saved left, so a refresh after a save starts the field from what was saved. */}
       <AccountInvitesSection key={page.invites.left} accountId={page.id} name={page.name} shownName={rev?.name ?? null} invites={page.invites} />
       {/* Keyed on the saved group, so a refresh after a move starts the picker from where the account now is. */}
