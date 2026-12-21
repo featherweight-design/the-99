@@ -245,9 +245,15 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
     budgetCents: picks.poolMode === "budget" ? picks.budgetCents : null, kept: picks.kept, direction: words.trim() === "" ? null : words, themes: picks.themes,
   }, chips, env, { now: () => now });
   if (!begun.ok) return begun;
-  // H4: the first drafted build folds How it works for good. A failed write only leaves it open one visit more.
-  await markGuidedIntroSeen(userId).catch(() => false);
-  return { ok: true, handle: begun.handle, run: async () => { await begun.run(); } };
+  // H4: the first drafted build folds How it works for good. The pool loads inside the run, so the mark waits for it: a run that
+  // found nothing to draft from leaves the intro open. A failed write only leaves it open one visit more.
+  return {
+    ok: true, handle: begun.handle,
+    run: async () => {
+      const report = await begun.run();
+      if (report.poolSize > 0) await markGuidedIntroSeen(userId).catch(() => false);
+    },
+  };
 };
 
 /**

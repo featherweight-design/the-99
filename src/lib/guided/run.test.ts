@@ -302,12 +302,22 @@ describe("beginV2 folds How it works (H4)", () => {
   const v2Picks: GuidedPicks = { strategyKey: "s1", bracket: 3, poolMode: "owned", budgetCents: null, kept: [] };
   beforeEach(() => { v2.begin.mockReset(); v2.introMark.mockReset(); h.blocked = null; });
 
-  it("marks the intro seen once a drafted run has begun", async () => {
-    v2.begin.mockResolvedValueOnce({ ok: true, handle: "run-1", run: async () => {} });
+  it("marks the intro seen once the run found a pool to draft from", async () => {
+    v2.begin.mockResolvedValueOnce({ ok: true, handle: "run-1", run: async () => ({ poolSize: 240 }) });
     v2.introMark.mockResolvedValueOnce(true);
     const out = await beginV2("u1", "d1", v2Picks, "", env, new Date());
     expect(out.ok).toBe(true);
+    // Not at the start: the pool loads inside the run.
+    expect(v2.introMark).not.toHaveBeenCalled();
+    if (out.ok) await out.run();
     expect(v2.introMark).toHaveBeenCalledWith("u1");
+  });
+
+  it("leaves the intro open when the run found nothing to draft from", async () => {
+    v2.begin.mockResolvedValueOnce({ ok: true, handle: "run-1", run: async () => ({ poolSize: 0 }) });
+    const out = await beginV2("u1", "d1", v2Picks, "", env, new Date());
+    if (out.ok) await out.run();
+    expect(v2.introMark).not.toHaveBeenCalled();
   });
 
   it("leaves the intro open when the start is refused", async () => {
@@ -316,9 +326,11 @@ describe("beginV2 folds How it works (H4)", () => {
     expect(v2.introMark).not.toHaveBeenCalled();
   });
 
-  it("still begins the run when the mark write fails", async () => {
-    v2.begin.mockResolvedValueOnce({ ok: true, handle: "run-1", run: async () => {} });
+  it("still finishes the run when the mark write fails", async () => {
+    v2.begin.mockResolvedValueOnce({ ok: true, handle: "run-1", run: async () => ({ poolSize: 240 }) });
     v2.introMark.mockRejectedValueOnce(new Error("db"));
-    expect((await beginV2("u1", "d1", v2Picks, "", env, new Date())).ok).toBe(true);
+    const out = await beginV2("u1", "d1", v2Picks, "", env, new Date());
+    expect(out.ok).toBe(true);
+    if (out.ok) await expect(out.run()).resolves.toBeUndefined();
   });
 });

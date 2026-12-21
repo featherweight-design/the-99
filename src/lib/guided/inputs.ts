@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import { db } from "../../db";
 import { cards, deckCards, decks } from "../../db/schema";
+import { withOwnedCardArt } from "../collection/owned-printings";
 import { readOwnedOracleIds } from "../decks/tuning-read";
 import { loadAvailability } from "../decks/availability-query";
 import { isSpareCopy } from "../decks/held-copy";
@@ -56,10 +57,16 @@ export async function loadCommanderHeads(commanderIds: readonly string[]): Promi
   return commanderIds.flatMap((id) => rows.filter((r) => r.oracleId === id && r.legal).map(({ legal: _l, ...r }) => r));
 }
 
-/** The commander's art crop (`cards.artCropUri`), for How it works (addendum-guided-wait A1); null with none. */
-export async function loadCommanderArt(commanderId: string): Promise<string | null> {
-  const [row] = await db.select({ art: cards.artCropUri }).from(cards).where(eq(cards.oracleId, commanderId)).limit(1);
-  return row?.art ?? null;
+/**
+ * The commander's art crop for How it works (addendum-guided-wait A1): the printing the player owns in their Collection
+ * (`withOwnedCardArt`), else the catalog's (`cards.artCropUri`); null with none. The sheet runs before the deck exists, so there
+ * is no deck printing to follow. Hugh, 2026-12-21: the catalog crop showed a printing he does not own.
+ */
+export async function loadCommanderArt(userId: string, commanderId: string): Promise<string | null> {
+  const [row] = await db.select({ art: cards.artCropUri, image: cards.imageUri }).from(cards).where(eq(cards.oracleId, commanderId)).limit(1);
+  if (!row) return null;
+  const [drawn] = await withOwnedCardArt(userId, [{ oracleId: commanderId, imageUri: row.image, artCropUri: row.art }]);
+  return drawn?.artCropUri ?? row.art ?? null;
 }
 
 export type GuidedStrategy = Strategy & { backing: { oracleId: string; name: string }[] };
