@@ -65,9 +65,17 @@ export function useNearViewport(ref: RefObject<Element | null>, enabled: boolean
 }
 
 /**
+ * How long after each failure a card image is asked for again. One dropped request used to leave its tile
+ * blank until the page was reloaded (Hugh, 2026-12-21: a deck's Card view), because a browser never retries
+ * an <img>. Three more tries, spaced out, then it stays `failed`: art that is really gone costs three more requests.
+ */
+export const ART_RETRY_MS = [1_000, 4_000, 15_000] as const;
+
+/**
  * How card art arrives (motion plan E4; Hugh, 2026-10-12: art popped in on /collection's tiles).
  * `armArtArrival` marks `el` with `data-arrival="pending"` while `image`'s bytes are on their way, `in`
- * for the one fade when they land, `failed` when they never will (a broken image is not held behind
+ * for the one fade when they land, `failed` when the request broke (final for a background, while an <img> asks
+ * again after `ART_RETRY_MS`, `pending` once more; a broken image is not held behind
  * a fade that never ends, and the foil film over a tile reads it to stay off a picture that is not
  * there: foil handoff R1, G2), and `done` when `image` had already loaded the moment it was armed, so
  * art drawn from the cache, or already painted before the page hydrated, is never faded or hidden. The CSS hides
@@ -84,27 +92,53 @@ export function armArtArrival(el: HTMLElement, image: HTMLImageElement, queue: A
   const clear = () => {
     delete el.dataset.arrival;
   };
+  // Only an <img> that is itself the art asks again (`ART_RETRY_MS`): for a background, `image` is a
+  // preload beside it, and reloading that would not redraw the background that failed.
+  let tries = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const retry = () => {
+    if (el !== image || timer !== null || tries >= ART_RETRY_MS.length) return;
+    timer = setTimeout(() => {
+      timer = null;
+      // Held again while it travels, or slow bytes would paint in part and then blink out for the fade.
+      el.dataset.arrival = "pending";
+      // Setting a source again, even to the same address, is what makes the browser fetch it again.
+      if (image.hasAttribute("src")) image.setAttribute("src", image.getAttribute("src")!);
+      else if (image.hasAttribute("srcset")) image.setAttribute("srcset", image.getAttribute("srcset")!);
+    }, ART_RETRY_MS[tries++]);
+  };
   // A complete image with no width is one that broke before it was armed.
-  if (image.complete) {
-    el.dataset.arrival = image.naturalWidth > 0 ? "done" : "failed";
+  const settled = image.complete;
+  if (settled && image.naturalWidth > 0) {
+    el.dataset.arrival = "done";
     return clear;
   }
-  el.dataset.arrival = "pending";
+  el.dataset.arrival = settled ? "failed" : "pending";
   let broke = false;
+  // Its turn in the list is taken once: a retry lands on its own, because its row went on without it.
+  let released = settled;
   const release = () => {
+    released = true;
     if (el.dataset.arrival === "pending") el.dataset.arrival = broke ? "failed" : "in";
   };
   // In a list, its fade waits its turn in reading order (`ArrivalOrder`); alone, it plays on landing.
-  const queued = queue?.join(el, release) === true;
-  const land = () => (queued ? queue!.landed(el) : release());
+  const queued = !settled && queue?.join(el, release) === true;
+  const land = () => (queued && !released ? queue!.landed(el) : release());
+  const load = () => {
+    broke = false;
+    land();
+  };
   const fail = () => {
     broke = true;
     land();
+    retry();
   };
-  image.addEventListener("load", land);
+  image.addEventListener("load", load);
   image.addEventListener("error", fail);
+  if (settled) retry();
   return () => {
-    image.removeEventListener("load", land);
+    if (timer !== null) clearTimeout(timer);
+    image.removeEventListener("load", load);
     image.removeEventListener("error", fail);
     if (queued) queue!.leave(el);
     clear();

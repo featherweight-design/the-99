@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FadingImg, HydratedImg, useHydrated } from "./hydrated-art";
+import { ArrivalOrder } from "./arrival-queue";
+import { armArtArrival, ART_RETRY_MS, FadingImg, HydratedImg, useHydrated } from "./hydrated-art";
 
 // jsdom has no IntersectionObserver; this one reports each observed element as in view when told.
 let observed: { el: Element; cb: IntersectionObserverCallback }[] = [];
@@ -169,6 +170,96 @@ describe("deferred art's arrival", () => {
     // Its source taken away (a card with no art any more): the mark goes with it, so nothing is held.
     rerender(<HydratedImg src={undefined} alt="" />);
     expect(img.dataset.arrival).toBeUndefined();
+  });
+});
+
+describe("art that failed is asked for again", () => {
+  const settled = (complete: boolean) => {
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(0);
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(complete);
+  };
+  const setup = () => {
+    const { container, unmount } = render(<FadingImg src={SRC} alt="" loading="lazy" />);
+    const img = container.querySelector("img")!;
+    const asked = vi.spyOn(img, "setAttribute");
+    return { img, asked, unmount };
+  };
+  const error = (img: HTMLElement) => act(() => void img.dispatchEvent(new Event("error")));
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("fetches the same source again, and fades it in when it lands", () => {
+    settled(false);
+    const { img, asked } = setup();
+    error(img);
+    expect(img.dataset.arrival).toBe("failed");
+    vi.advanceTimersByTime(ART_RETRY_MS[0] - 1);
+    expect(asked).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(asked).toHaveBeenCalledExactlyOnceWith("src", SRC);
+    // Held while the retry travels: slow bytes must not paint in part and then blink out for the fade.
+    expect(img.dataset.arrival).toBe("pending");
+    act(() => void img.dispatchEvent(new Event("load")));
+    expect(img.dataset.arrival).toBe("in");
+  });
+
+  it("lands a retry on its own once its row in the list has gone on without it", () => {
+    settled(false);
+    const { container } = render(<ArrivalOrder><FadingImg src={SRC} alt="" loading="lazy" /></ArrivalOrder>);
+    const img = container.querySelector("img")!;
+    error(img);
+    vi.advanceTimersByTime(ART_RETRY_MS[0]);
+    expect(img.dataset.arrival).toBe("pending");
+    act(() => void img.dispatchEvent(new Event("load")));
+    vi.advanceTimersByTime(ART_RETRY_MS[0]);
+    expect(img.dataset.arrival).toBe("in");
+  });
+
+  it("stops after its last try, so art that is gone is not asked for forever", () => {
+    settled(false);
+    const { img, asked } = setup();
+    for (const wait of ART_RETRY_MS) {
+      error(img);
+      vi.advanceTimersByTime(wait);
+    }
+    expect(asked).toHaveBeenCalledTimes(ART_RETRY_MS.length);
+    error(img);
+    vi.advanceTimersByTime(60_000);
+    expect(asked).toHaveBeenCalledTimes(ART_RETRY_MS.length);
+    expect(img.dataset.arrival).toBe("failed");
+  });
+
+  it("asks again for art that broke before the page hydrated", () => {
+    settled(true);
+    const { img, asked } = setup();
+    expect(img.dataset.arrival).toBe("failed");
+    vi.advanceTimersByTime(ART_RETRY_MS[0]);
+    expect(asked).toHaveBeenCalledExactlyOnceWith("src", SRC);
+  });
+
+  it("asks for nothing more once it has unmounted", () => {
+    settled(false);
+    const { img, asked, unmount } = setup();
+    error(img);
+    unmount();
+    vi.advanceTimersByTime(60_000);
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("leaves a background's preload alone: reloading it would not redraw the background", () => {
+    settled(false);
+    const layer = document.createElement("div");
+    const preload = new Image();
+    preload.src = SRC;
+    const asked = vi.spyOn(preload, "setAttribute");
+    armArtArrival(layer, preload);
+    error(preload);
+    vi.advanceTimersByTime(60_000);
+    expect(layer.dataset.arrival).toBe("failed");
+    expect(asked).not.toHaveBeenCalled();
   });
 });
 
