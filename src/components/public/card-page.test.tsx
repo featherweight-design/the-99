@@ -60,9 +60,10 @@ describe("the public card page", () => {
   });
 
   it("keeps a face cost too wide to sit beside a name on its own line under the name", () => {
-    draw({ ...valki, name: "Emeria's Call // Emeria, Shattered Skyclave", manaCost: "{4}{W}{W}{W}",
-      faces: [{ name: "Emeria's Call", typeLine: "Sorcery" }, { name: "Emeria, Shattered Skyclave", typeLine: "Land" }] });
-    expect(screen.getByRole("heading", { level: 1 }).parentElement!.textContent).toBe("Emeria's Call");
+    // Six symbols on one face: no printed two-face card has one today, but the head must not squeeze the name for it.
+    draw({ ...valki, name: "Wide Front // Plain Land", manaCost: "{W}{W}{U}{U}{B}{B}",
+      faces: [{ name: "Wide Front", typeLine: "Sorcery" }, { name: "Plain Land", typeLine: "Land" }] });
+    expect(screen.getByRole("heading", { level: 1 }).parentElement!.textContent).toBe("Wide Front");
     expect(screen.queryByTestId("public-back-cost")).toBeNull();
   });
 
