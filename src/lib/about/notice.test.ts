@@ -45,9 +45,11 @@ describe("aboutLine", () => {
       sentenceKey("shopping/deck-shopping/total", "STORE_PREFERENCE_ENABLED"),
       "shopping/all-decks/decks", "shopping/all-decks/views", "shopping/all-decks/ask", "shopping/all-decks/buy",
     ]);
-    // Shopping for all decks and friends are retired (always on), so a reader drawn with every live switch off is told
-    // the same sourceless labels, Ask included.
+    // Shopping for all decks, friends, Suggested changes v2 and store choice are retired (always on), so a reader drawn
+    // with every live switch off is told the same: v2's rewrite, the store sentence and the sourceless labels, Ask included.
     expect(aboutLine(readerAt(16, OFF), visibleSections(OFF))?.ids).toEqual([
+      sentenceKey("decks/analysis/suggested", "SUGGESTED_CHANGES_V2_ENABLED"),
+      sentenceKey("shopping/deck-shopping/total", "STORE_PREFERENCE_ENABLED"),
       "shopping/all-decks/decks", "shopping/all-decks/views", "shopping/all-decks/ask", "shopping/all-decks/buy",
     ]);
   });
@@ -201,8 +203,9 @@ describe("aboutDismissal, a switch turned on between the render and the ✕", ()
   const PAY_ON = env({ PAYMENTS_ENABLED: "true" });
   const PAY_OFF = env({});
   const reader: SeenState = { version: 0, ids: ["x"] };
-  // The sentences of the Analysis tab's retired switches (always on) are drawn whatever the env, and taken with the unit.
-  const ALWAYS = (["ANALYSIS_TAB_ENABLED", "TUNING_ENABLED", "PROPOSED_CUTS_ENABLED"] as const).map((sw) => sentenceKey(UNIT, sw));
+  // The sentences of retired switches (always on) are drawn whatever the env, and taken with the unit. Suggested changes
+  // v2 is retired too, so its sentence replaces the v1 one (gated TUNING_ENABLED and not v2), which no longer draws.
+  const ALWAYS = (["ANALYSIS_TAB_ENABLED", "SUGGESTED_CHANGES_V2_ENABLED", "PROPOSED_CUTS_ENABLED"] as const).map((sw) => sentenceKey(UNIT, sw));
 
   it("a base unit drawn before PAYMENTS_ENABLED turned on does not take its new sentence's key", () => {
     const line = aboutLine(reader, visibleSections(PAY_OFF));

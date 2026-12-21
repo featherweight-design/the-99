@@ -37,11 +37,12 @@ describe("About's words, rendered (Small items 7, item 6, F1)", () => {
     }
   });
 
-  it("draws the store sentence on the Shopping total only for a reader with store choice on", () => {
+  it("draws the store sentence on the Shopping total for every reader (store choice retired, always on)", () => {
     const now = aboutTextSnapshot(render);
     const base = "The total| is what this deck still needs at Mana Pool. “Buy these at Mana Pool” opens a cart with them.";
-    expect(now["cart|unit:shopping/deck-shopping/total"]).toBe(base);
-    expect(now["on|unit:shopping/deck-shopping/total"]).toBe(`${base} Pick another store in Settings and the prices follow.`);
+    for (const reader of ["on", "cart"]) {
+      expect(now[`${reader}|unit:shopping/deck-shopping/total`], reader).toBe(`${base} Pick another store in Settings and the prices follow.`);
+    }
   });
 
   it("draws text with no marker as the bare string, and each marked phrase in bold", () => {
