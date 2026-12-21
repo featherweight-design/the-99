@@ -11,6 +11,7 @@ import { captureClientError } from "../../../lib/sentry/capture-client";
 import type { GuidedState } from "../../../lib/guided/store";
 import { GuidedRunDialog, GuidedRunPage } from "./guided-run-view";
 import { useGuidedRun, type GuidedRun } from "./use-guided-run";
+import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../../../lib/guided/sheet";
 
 /** Pure: whether the run owns the deck's page. A drafted run that is going, or finished and its result not yet opened. */
 export function gateShows(run: GuidedState | null): run is GuidedState {
@@ -37,7 +38,11 @@ export function GuidedGate({ deckId, deckName, initial, onSeen, children }: {
 }) {
   // The run as the gate last read it: opening the result reveals the deck with its mark, from the finished read, not the first one.
   const [opened, setOpened] = useState<GuidedState | null>(null);
-  if (gateShows(initial) && !opened) {
+  // `?guided=building` shapes the loading screen (`landingAfterCreate`). It stays while the gate holds the page, so a reload mid-build
+  // loads on the wait's shape too, and goes once the deck shows, so a later reload loads as the deck does.
+  const holding = gateShows(initial) && !opened;
+  useEffect(() => { if (!holding) dropBuildingParam(); }, [holding]);
+  if (holding) {
     const open = (run: GuidedState) => {
       void Promise.resolve(onSeen(run.id)).catch((err: unknown) => captureClientError("guided.seen", err));
       setOpened({ ...run, readySeenAt: new Date() });
@@ -46,6 +51,18 @@ export function GuidedGate({ deckId, deckName, initial, onSeen, children }: {
   }
   const run = opened ?? initial;
   return <Landed revealed={opened !== null} run={run} deckId={deckId} deckName={deckName}>{children}</Landed>;
+}
+
+/**
+ * Drops `?guided=building` from the address in place: no navigation, the page stays as it is. The state is null on purpose: Next's
+ * patched `replaceState` skips its router for a state that carries its own marks (`__NA`), and the router would then write the param
+ * back on its next refresh. A null state is copied over with Next's marks and the router takes the new address.
+ */
+export function dropBuildingParam(w: Pick<Window, "location" | "history"> = window): void {
+  const url = new URL(w.location.href);
+  if (url.searchParams.get(GUIDED_REFUSED_PARAM) !== GUIDED_BUILDING_VALUE) return;
+  url.searchParams.delete(GUIDED_REFUSED_PARAM);
+  w.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
 /** The deck under the gate. Open unmounted the press: focus goes to the deck's own heading, as other self-unmounting presses do. */
