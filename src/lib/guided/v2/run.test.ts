@@ -81,14 +81,18 @@ describe("beginGuidedV2", () => {
 
   it("pins the player's own cards, drafts, takes the critic's swap, builds the lands and stores the whole body", async () => {
     poolLoad.mockResolvedValue([card(1), card(2), card(3), card(4, { land: true, typeLine: "Land", manaCost: null })]);
-    const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [{ n: 1, role: "engine", reason: "r" }, { n: 2, role: "ramp", reason: "r" }], winCons: [2], plan: ["a", "b", "c"] } });
+    const prompts: { system: string }[] = [];
+    const draftCall: DraftCall = async (req) => { prompts.push(req); return { ok: true, usage, value: { cards: [{ n: 1, role: "engine", reason: "r" }, { n: 2, role: "ramp", reason: "r" }], winCons: [2], plan: ["a", "b", "c"] } }; };
     const criticCall: CriticCall = async () => ({ ok: true, usage, value: { swaps: [{ out: 1, in: 3, reason: "better" }] } });
     const begun = await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv, { draftCall, criticCall, readCall, combosOf: noCombos });
     expect(begun.ok).toBe(true);
     if (!begun.ok) return;
     expect(poolLoad.mock.calls[0][3]).toMatchObject({ pinned: new Set(["mine"]) });
+    // The shipped run is trimmed for cost (V2_TRIM): 12-word reasons, the full pool.
+    expect(poolLoad.mock.calls[0][3]).not.toHaveProperty("poolMax", expect.anything());
     expect(start.mock.calls[0][2]).toMatchObject({ draft: { startDeck: [{ oracleId: "fill1", quantity: 1, auto: true }, { oracleId: "mine", quantity: 1, auto: false }] } });
     const report = await begun.run();
+    expect(prompts[0].system).toContain("at most 12 words");
     expect(report.applied).toEqual([{ out: "Card 1", in: "Card 3", reason: "better" }]);
     const write = finish.mock.calls[0][1] as { status: string; calls: number; draft: { oracleId: string; quantity: number }[] };
     expect(write).toMatchObject({ status: "done", calls: 2 });
@@ -98,6 +102,8 @@ describe("beginGuidedV2", () => {
     expect(write.draft.reduce((n, d) => n + d.quantity, 0)).toBe(2 + report.checked!.landsToAdd);
     // The read, the draft and the critic are all billed; the read reached the report.
     expect(finish.mock.calls[0][2]).toHaveLength(3);
+    // The shipped draft runs at low effort (V2_TRIM), billed as such.
+    expect(finish.mock.calls[0][2]).toContainEqual(expect.objectContaining({ step: "draft", effort: "low" }));
     expect(report.read).toEqual({ themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"], wins: [], uncast: false, protect: false });
     // Guided v2 costs 3 credits, reserved with the row.
     expect(start.mock.calls[0][2]).toMatchObject({ units: 3 });

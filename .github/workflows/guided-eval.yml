@@ -58,6 +58,15 @@ on:
         description: "v2 only: the critic's model id, or none"
         required: false
         default: claude-sonnet-5-5
+      trim:
+        description: "v2 only: the shipped cost trim (draft effort low, 12-word reasons, full pool)"
+        type: boolean
+        required: false
+        default: false
+      trim_pool:
+        description: "v2 trim only: a smaller nonland pool cap to try; empty keeps the full pool"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -137,6 +146,8 @@ jobs:
           ENGINE: ${{ github.event.inputs.engine }}
           DRAFT_MODEL: ${{ github.event.inputs.draft_model }}
           CRITIC_MODEL: ${{ github.event.inputs.critic_model }}
+          TRIM: ${{ github.event.inputs.trim }}
+          TRIM_POOL: ${{ github.event.inputs.trim_pool }}
         run: |
           mkdir -p eval-out
           if [ -f docs/superpowers/eval/ledger-guided-v2.jsonl ]; then cp docs/superpowers/eval/ledger-guided-v2.jsonl eval-out/; fi
@@ -144,6 +155,7 @@ jobs:
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
           if [ "$RAISE_BRACKET" = "true" ]; then args+=(--raise-bracket); fi
           if [ "$ENGINE" = "v2" ]; then args+=(--engine v2 --draft-model "$DRAFT_MODEL" --critic-model "$CRITIC_MODEL"); fi
+          if [ "$ENGINE" = "v2" ] && [ "$TRIM" = "true" ]; then args+=(--trim); if [ -n "$TRIM_POOL" ]; then args+=(--trim-pool "$TRIM_POOL"); fi; fi
           before=$(wc -l < eval-out/ledger-guided-v2.jsonl 2>/dev/null || echo 0)
           status=0
           NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/guided/run.mts "${args[@]}" || status=$?

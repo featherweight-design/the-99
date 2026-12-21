@@ -64,6 +64,8 @@ export type PoolRules = {
   inSets: ReadonlySet<string> | null;
   /** Deck cards that stay whatever the draft says (the player's own cards, and the ones they kept): held like a Keep chip. */
   pinned?: ReadonlySet<string>;
+  /** The nonland cap; `DRAFT_POOL_MAX` when absent (the cost-trim arm tries a leaner pool). */
+  poolMax?: number;
 };
 
 const isLand = (typeLine: string) => /\bLand\b/.test(typeLine.split("//")[0]);
@@ -132,7 +134,7 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
   const spells = ranked.filter((c) => !c.land);
   const lands = ranked.filter((c) => c.land);
   const shown = (c: DraftPoolCard) => c.keep || c.inDeck;
-  let room = DRAFT_POOL_MAX - spells.filter(shown).length;
+  let room = (rules.poolMax ?? DRAFT_POOL_MAX) - spells.filter(shown).length;
   const listed = spells.filter((c) => shown(c) || room-- > 0);
   return [
     ...listed,

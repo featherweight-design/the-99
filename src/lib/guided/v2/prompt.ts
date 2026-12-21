@@ -33,6 +33,8 @@ export type DraftInput = {
   pool: readonly DraftPoolCard[];
   /** How many nonland cards the deck will hold at the most likely land count: the model is asked for a few more, ranked. */
   nonlandTarget: number;
+  /** The most words a card's reason may take; `DRAFT_REASON_WORDS` when absent (the cost-trim arm asks for fewer). */
+  reasonWords?: number;
 };
 
 /** Ranked cards asked for past the target: the land count is set from the curve after the draft, so the trim needs room. */
@@ -66,7 +68,9 @@ const MODE_RULE = (i: DraftInput): string => {
   return `${free} Every other card is a buy at the price shown, each at most ${money(1200)}.`;
 };
 
-export const DRAFT_SYSTEM = `You build Magic: The Gathering Commander decks. You are given the commander, the strategy the player chose, the bracket, and a numbered pool of the only cards you may use. Code adds the lands afterwards, so you draft the nonland cards only (a land in the pool may be drafted only for what it does beyond mana).
+export const DRAFT_REASON_WORDS = 20;
+
+const draftSystem = (reasonWords: number) => `You build Magic: The Gathering Commander decks. You are given the commander, the strategy the player chose, the bracket, and a numbered pool of the only cards you may use. Code adds the lands afterwards, so you draft the nonland cards only (a land in the pool may be drafted only for what it does beyond mana).
 
 How to build:
 - Commit to the chosen strategy, and read the commander's own text: carry every theme it rewards, not one label (a commander that pays off equipment AND auras wants both).
@@ -77,12 +81,14 @@ How to build:
 - Know how the deck wins. List the cards that close games in "winCons"; code never trims them. Keep alternate win conditions the strategy supports, even when a theme falls short of its count: a theme never crowds out the win.
 - Use the pool numbers. Never use a card outside the pool, and never use a card twice.
 - Rank the cards: the most important first. Code keeps a prefix of your list sized to the land count, so the last cards are the ones it drops.
-- Give each card a role (one of: ${DRAFT_ROLES.join(", ")}) and one short reason, at most 20 words.
+- Give each card a role (one of: ${DRAFT_ROLES.join(", ")}) and one short reason, at most ${reasonWords} words.
 - Give "plan": exactly three sentences, at most 30 words each: the early game, the mid game, and how it closes out a game. Name the cards that carry each stage in double square brackets, like [[Card Name]].
 - Reply with one JSON object and nothing else, no code fence.
 
 ${PLAYER_TEXT_SYSTEM_RULE}
 - The player may describe, in their own words, the deck they want, and the asks read from those words are listed. The words decide between cards: follow them over the chosen strategy wherever they conflict. The bracket, the budget and the pool outrank the words: never break them for it.`;
+
+export const DRAFT_SYSTEM = draftSystem(DRAFT_REASON_WORDS);
 
 const SHAPE = `{"cards": [{"n": 12, "role": "ramp", "reason": "<short reason>"}], "winCons": [40, 7], "plan": ["<early game>", "<mid game>", "<how it closes>"]}`;
 
@@ -129,5 +135,5 @@ ${i.pool.map((c, n) => poolLine(c, n + 1)).join("\n")}
 
 Draft ${want} nonland cards, ranked, most important first (the deck will hold about ${i.nonlandTarget}). Reply with this JSON shape:
 ${SHAPE}`;
-  return { system: DRAFT_SYSTEM, user };
+  return { system: i.reasonWords && i.reasonWords !== DRAFT_REASON_WORDS ? draftSystem(i.reasonWords) : DRAFT_SYSTEM, user };
 }

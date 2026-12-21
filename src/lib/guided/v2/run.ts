@@ -45,9 +45,16 @@ export type ReadCall = (req: { system: string; user: string }) => Promise<ModelO
 /** The two-card combos a deck assembles (`loadAssembledCombos`), as their pieces' oracle ids. */
 export type CombosOf = (deckIds: readonly string[], commanderIds: readonly string[]) => Promise<string[][]>;
 
-export type V2Models = { draft: string; critic: string | null };
-/** Arm B, the model arms' pick (Hugh, 2026-12-20): Opus drafts, Sonnet takes the second look. */
-export const V2_DEFAULT_MODELS: V2Models = { draft: "claude-opus-5-5", critic: "claude-sonnet-5-5" };
+/** The draft's effort, the reasons' word cap and the pool's nonland cap. Absent, the model's default effort,
+ *  `DRAFT_REASON_WORDS` and `DRAFT_POOL_MAX` (the eval's untrimmed arms). */
+export type V2Trim = { draftEffort?: "low" | "medium" | "high"; reasonWords?: number; poolMax?: number };
+export type V2Models = { draft: string; critic: string | null; trim?: V2Trim };
+/** The cost trim (eval arms v2-trim and v2-trim250, 2026-12-21): the draft at low effort with 12-word reasons, about $0.21 a
+ *  build instead of $0.28 and 37 s instead of 67 s. The pool stays at `DRAFT_POOL_MAX`: a 180-card pool lost Baral's Wizards
+ *  (Glen Elendra Archmage, Windrider Wizard) and other staples, and the full pool brought them back (Baral 9 of 9 checks). */
+export const V2_TRIM: V2Trim = { draftEffort: "low", reasonWords: 12 };
+/** Arm B, the model arms' pick (Hugh, 2026-12-20): Opus drafts, Sonnet takes the second look, trimmed for cost. */
+export const V2_DEFAULT_MODELS: V2Models = { draft: "claude-opus-5-5", critic: "claude-sonnet-5-5", trim: V2_TRIM };
 
 export const DRAFT_MAX_TOKENS = 24_000;
 export const CRITIC_MAX_TOKENS = 8_000;
@@ -85,8 +92,11 @@ export type V2Report = {
   read?: CommanderRead | null; combosBroken?: number;
 };
 
-export function liveDraftCall(model: string): DraftCall {
-  return (req) => callModel({ model, system: req.system, user: req.user, maxTokens: DRAFT_MAX_TOKENS, schema: draftReplySchema, deadlineMs: DRAFT_DEADLINE_MS, stream: true });
+export function liveDraftCall(model: string, effort?: V2Trim["draftEffort"]): DraftCall {
+  return (req) => callModel({
+    model, system: req.system, user: req.user, maxTokens: DRAFT_MAX_TOKENS, schema: draftReplySchema, deadlineMs: DRAFT_DEADLINE_MS, stream: true,
+    ...(effort ? { effort } : {}),
+  });
 }
 export function liveReadCall(): ReadCall {
   return (req) => callModel({ model: READ_MODEL, system: req.system, user: req.user, maxTokens: READ_MAX_TOKENS, schema: commanderReadSchema, deadlineMs: READ_DEADLINE_MS });
@@ -221,14 +231,14 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   const pinned = new Set([...kept, ...startDeck.filter((r) => !r.auto).map((r) => r.oracleId)]);
   const themeTypes = chips.flatMap((c) => (c.rule.kind === "theme" && c.rule.type ? [c.rule.type] : []));
   const store = await readerStoreForPage(userId);
-  const pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned });
+  const pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, poolMax: models.trim?.poolMax });
   if (pool.length === 0) return { ok: false, reason: "noPool" };
 
   const body = deckBodySize(deck.commanderIds.length > 1);
   const commanders = deck.lines.filter((l) => l.isCommander);
   const promptFor = (read: CommanderRead | null) => buildDraftPrompt({
     commanders, read, strategy: { label: pick.label, blurb: pick.blurb }, otherThemes: strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
-    bracket: picks.bracket, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34,
+    bracket: picks.bracket, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34, reasonWords: models.trim?.reasonWords,
   });
 
   const offered = strategies.map((x) => ({ key: x.key, label: x.label }));
@@ -271,8 +281,8 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       if (read) read = steerRead(read, themes);
       report.read = read;
       await stage(handle, "drafting", { themes: themes.map((t) => t.label) });
-      const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft))(promptFor(read));
-      if (draftOut.usage) billed.push({ model: models.draft, usage: draftOut.usage, step: "draft", effort: null });
+      const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft, models.trim?.draftEffort))(promptFor(read));
+      if (draftOut.usage) billed.push({ model: models.draft, usage: draftOut.usage, step: "draft", effort: models.trim?.draftEffort ?? null });
       if (!draftOut.ok) return await fail(draftOut.errorClass);
       const checkOpts = { body, bracket: picks.bracket, mode: picks.poolMode, budgetCents, landReserveCents: 0, chips, uncast: read?.uncast === true };
       let checked = checkDraft(draftOut.value, pool, checkOpts);

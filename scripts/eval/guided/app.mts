@@ -45,7 +45,7 @@ export type RunOutcome = {
 };
 
 /** The v2 arm's models (`src/lib/guided/v2/run.ts`): the draft's, and the critic's or null for none. */
-export type V2Arm = { draft: string; critic: string | null };
+export type V2Arm = { draft: string; critic: string | null; trim?: { draftEffort?: "low" | "medium" | "high"; reasonWords?: number; poolMax?: number } };
 
 export async function openGuidedApp(opts: { url: string; userId: string; parkUserId: string }) {
   const userId = assertEvalUser(opts.userId, "EVAL_GUIDED_USER_ID");
@@ -66,11 +66,12 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
   }
   process.env.DATABASE_URL = opts.url;
   // The eval account is the model owner, with a daily allowance and a monthly share sized to the eval: a guided run
-  // reserves 2 units, and the owner's default (10 a day) would refuse the plan after five runs. The ledger's hard cap,
-  // not these, is what bounds the spend.
+  // reserves 2 units (3 for v2), and the owner's default (10 a day) would refuse the plan after a few runs. The monthly
+  // share sits well above the ledger's hard cap, so the ledger, not the share, is what bounds the spend: at $60 the
+  // share refused every run once a month's evals had passed it.
   process.env.MODEL_OWNER_USER_ID = userId;
   process.env.MODEL_OWNER_DAILY_ALLOWANCE = "1000";
-  process.env.MODEL_OWNER_MONTHLY_USD = "60";
+  process.env.MODEL_OWNER_MONTHLY_USD = "500";
   const { db } = await import("../../../src/db/index");
   const { and, eq, inArray } = await import("drizzle-orm");
 
