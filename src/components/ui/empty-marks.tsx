@@ -9,14 +9,38 @@
 
 import type { ReactNode } from "react";
 
-const BACK = { fill: "var(--elevated)", stroke: "var(--border-strong)", strokeWidth: 1.5 } as const;
-const FRONT = { fill: "color-mix(in srgb, var(--accent) 12%, var(--bg))", stroke: "var(--accent)", strokeWidth: 1.5 } as const;
+const BACK = {
+  fill: "var(--elevated)",
+  stroke: "var(--border-strong)",
+  strokeWidth: 1.5,
+} as const;
+const FRONT = {
+  fill: "color-mix(in srgb, var(--accent) 12%, var(--bg))",
+  stroke: "var(--accent)",
+  strokeWidth: 1.5,
+} as const;
 const RULE = "var(--fg-faint)";
 
-function Frame({ size, name, children }: { size: number; name: string; children: ReactNode }) {
+function Frame({
+  size,
+  name,
+  children,
+}: {
+  size: number;
+  name: string;
+  children: ReactNode;
+}) {
   const k = size / 100;
   return (
-    <svg data-empty-mark={name} width={120 * k} height={100 * k} viewBox="0 0 120 100" aria-hidden focusable="false" className="block flex-none">
+    <svg
+      data-empty-mark={name}
+      width={120 * k}
+      height={100 * k}
+      viewBox="0 0 120 100"
+      aria-hidden
+      focusable="false"
+      className="block flex-none"
+    >
       {children}
     </svg>
   );
@@ -26,27 +50,43 @@ function Frame({ size, name, children }: { size: number; name: string; children:
 function CardFace({ x, y }: { x: number; y: number }) {
   return (
     <>
-      <rect x={x + 6} y={y + 7} width={40} height={30} rx={2.5} fill="none" stroke="var(--border-strong)" strokeWidth={1} />
+      <rect
+        x={x + 6}
+        y={y + 7}
+        width={40}
+        height={30}
+        rx={2.5}
+        fill="none"
+        stroke="var(--border-strong)"
+        strokeWidth={1}
+      />
       <rect x={x + 6} y={y + 44} width={30} height={3} rx={1.5} fill={RULE} />
       <rect x={x + 6} y={y + 52} width={22} height={3} rx={1.5} fill={RULE} />
     </>
   );
 }
 
-/** Past runs: two stacked run slips, the front one carrying the History tool's clock. Tuning, Upgrade and Help me choose history. */
+/** Past runs: an hourglass, sand gone into the lower bulb. Tuning, Upgrade and Help me choose history. */
 export function RunsMark({ size = 100 }: { size?: number }) {
   return (
     <Frame size={size} name="runs">
-      <g transform="rotate(-6 64 40)">
-        <rect x={34} y={8} width={72} height={52} rx={6} {...BACK} />
-        <rect x={44} y={22} width={44} height={3} rx={1.5} fill={RULE} />
-        <rect x={44} y={31} width={30} height={3} rx={1.5} fill={RULE} />
-      </g>
-      <rect x={12} y={34} width={78} height={56} rx={6} {...FRONT} />
-      <circle cx={34} cy={62} r={12} fill="none" stroke="var(--accent)" strokeWidth={2.5} />
-      <path d="M34 55 L34 62 L39 66" fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-      <rect x={52} y={54} width={28} height={3} rx={1.5} fill={RULE} />
-      <rect x={52} y={64} width={20} height={3} rx={1.5} fill={RULE} />
+      <rect x={30} y={8} width={60} height={7} rx={3} {...BACK} />
+      <rect x={30} y={85} width={60} height={7} rx={3} {...BACK} />
+      <path
+        d="M38 15 C38 38,55 42,55 50 C55 58,38 62,38 85 H82 C82 62,65 58,65 50 C65 42,82 38,82 15 Z"
+        {...BACK}
+      />
+      <path d="M45 26 H75 C73 35,65 40,60 45 C55 40,47 35,45 26 Z" {...FRONT} />
+      <path
+        d="M60 47 V72"
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray="4 3"
+      />
+      <path d="M43 85 C48 72,72 72,77 85 Z" {...FRONT} />
     </Frame>
   );
 }
@@ -75,73 +115,112 @@ export function ComboPairMark({ size = 100 }: { size?: number }) {
   );
 }
 
-/** A page sent in: a card behind, and the upload mark's page in front with its arrow. Collection › History. */
+/** Your collection box with an upload rising out of it. Collection › History. */
 export function UploadMark({ size = 100 }: { size?: number }) {
   return (
     <Frame size={size} name="upload">
-      <g transform="rotate(-8 40 50)">
-        <rect x={14} y={10} width={52} height={74} rx={5} {...BACK} />
-        <CardFace x={14} y={10} />
-      </g>
-      <path d="M58 22 L88 22 L104 38 L104 90 Q104 93 101 93 L61 93 Q58 93 58 90 Z" {...FRONT} strokeLinejoin="round" />
-      <path d="M88 22 L88 38 L104 38" fill="none" stroke="var(--accent)" strokeWidth={1.5} strokeLinejoin="round" />
-      <path d="M81 80 L81 56 M72 65 L81 56 L90 65" fill="none" stroke="var(--accent)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M24 50 L14 36 H54 L60 50 Z" {...BACK} />
+      <path d="M96 50 L106 36 H66 L60 50 Z" {...BACK} />
+      <path
+        d="M60 70 V14 M47 28 L60 14 L73 28"
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth={4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect x={24} y={50} width={72} height={40} rx={3} {...BACK} />
+      <rect x={50} y={66} width={20} height={3} rx={1.5} fill={RULE} />
     </Frame>
   );
 }
 
-function Person({ cx, cy, r, you = false }: { cx: number; cy: number; r: number; you?: boolean }) {
-  const ink = you ? "var(--accent)" : RULE;
-  const id = `p-${cx}-${cy}`;
-  return (
-    <>
-      <circle cx={cx} cy={cy} r={r} {...(you ? FRONT : BACK)} />
-      <clipPath id={id}><circle cx={cx} cy={cy} r={r - 1} /></clipPath>
-      <g clipPath={`url(#${id})`}>
-        <circle cx={cx} cy={cy - r * 0.2} r={r * 0.3} fill={ink} />
-        <ellipse cx={cx} cy={cy + r * 0.78} rx={r * 0.6} ry={r * 0.5} fill={ink} />
-      </g>
-    </>
-  );
-}
-
-/** Two players and an open seat. Friends list and Pods. */
+/** Two speech bubbles, the accent one adding someone. Friends and Pods. */
 export function PeopleMark({ size = 100 }: { size?: number }) {
   return (
     <Frame size={size} name="people">
-      <Person cx={32} cy={44} r={22} />
-      <Person cx={62} cy={60} r={22} />
-      <circle cx={92} cy={42} r={20} fill="color-mix(in srgb, var(--accent) 12%, var(--bg))" stroke="var(--accent)" strokeWidth={1.5} strokeDasharray="4 3" />
-      <path d="M92 34 L92 50 M84 42 L100 42" stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" />
+      <path
+        d="M20 14 H66 C72 14,76 18,76 24 V46 C76 52,72 56,66 56 H34 L24 66 V56 H20 C14 56,10 52,10 46 V24 C10 18,14 14,20 14 Z"
+        {...BACK}
+      />
+      <rect x={20} y={28} width={38} height={3} rx={1.5} fill={RULE} />
+      <rect x={20} y={38} width={26} height={3} rx={1.5} fill={RULE} />
+      <path
+        d="M54 40 H100 C106 40,110 44,110 50 V74 C110 80,106 84,100 84 H96 V94 L86 84 H54 C48 84,44 80,44 74 V50 C44 44,48 40,54 40 Z"
+        {...FRONT}
+      />
+      <path
+        d="M77 52 V72 M67 62 H87"
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth={3}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </Frame>
   );
 }
 
-/** You across from two opponents. Games › Matchups. */
+/** Two crossed swords: your blade (accent) and an opponent’s. Game matchups. */
 export function MatchupsMark({ size = 100 }: { size?: number }) {
   return (
     <Frame size={size} name="matchups">
-      <Person cx={30} cy={52} r={22} you />
-      <path d="M58 30 L58 74" stroke="var(--border-strong)" strokeWidth={1.5} strokeDasharray="3 3" />
-      <Person cx={88} cy={30} r={18} />
-      <Person cx={88} cy={74} r={18} />
+      <g transform="rotate(-38 60 52)">
+        <path d="M56 66 H64 V18 L60 8 L56 18 Z" {...BACK} />
+        <rect x={46} y={66} width={28} height={6} rx={3} {...BACK} />
+        <rect x={57} y={72} width={6} height={14} rx={2} {...BACK} />
+        <circle cx={60} cy={90} r={4} {...BACK} />
+      </g>
+      <g transform="rotate(38 60 52)">
+        <path d="M56 66 H64 V18 L60 8 L56 18 Z" {...FRONT} />
+        <rect x={46} y={66} width={28} height={6} rx={3} {...FRONT} />
+        <rect x={57} y={72} width={6} height={14} rx={2} {...FRONT} />
+        <circle cx={60} cy={90} r={4} {...FRONT} />
+      </g>
     </Frame>
   );
 }
 
-/** A card frame with its art window still open and a quote mark: the week's card to come. Lore. */
+/** A book lying open, its accent ribbon marking the page. Lore. */
 export function LoreMark({ size = 100 }: { size?: number }) {
   return (
     <Frame size={size} name="lore">
-      <g transform="rotate(-8 40 50)">
-        <rect x={14} y={10} width={52} height={74} rx={5} {...BACK} />
-        <CardFace x={14} y={10} />
-      </g>
-      <g transform="rotate(6 84 52)">
-        <rect x={56} y={14} width={52} height={74} rx={5} {...FRONT} />
-        <rect x={62} y={21} width={40} height={30} rx={2.5} fill="none" stroke="var(--accent)" strokeWidth={1.2} strokeDasharray="4 3" />
-        <path d="M66 62 q0 -6 6 -7 M66 62 l0 6 l6 0 l0 -6 z M78 62 q0 -6 6 -7 M78 62 l0 6 l6 0 l0 -6 z" fill="var(--accent)" stroke="var(--accent)" strokeWidth={1.4} strokeLinejoin="round" />
-        <rect x={62} y={76} width={34} height={3} rx={1.5} fill={RULE} />
+      <path d="M60 28 C48 20,28 20,12 24 V82 C28 78,48 78,60 86 Z" {...BACK} />
+      <path d="M60 28 C72 20,92 20,108 24 V82 C92 78,72 78,60 86 Z" {...BACK} />
+      <rect x={20} y={34} width={30} height={3} rx={1.5} fill={RULE} />
+      <rect x={20} y={43} width={26} height={3} rx={1.5} fill={RULE} />
+      <rect x={20} y={52} width={30} height={3} rx={1.5} fill={RULE} />
+      <rect x={70} y={34} width={30} height={3} rx={1.5} fill={RULE} />
+      <rect x={70} y={43} width={22} height={3} rx={1.5} fill={RULE} />
+      <path d="M84 22 V62 L90 56 L96 62 V22" {...FRONT} />
+    </Frame>
+  );
+}
+
+/** A shelf of deck boxes with a dashed accent gap where a deck goes. A shelf with no decks, and Unfiled. */
+export function ShelfMark({ size = 100 }: { size?: number }) {
+  return (
+    <Frame size={size} name="shelf">
+      <rect x={8} y={84} width={104} height={6} rx={2} {...BACK} />
+      <rect x={8} y={10} width={6} height={80} rx={2} {...BACK} />
+      <rect x={106} y={10} width={6} height={80} rx={2} {...BACK} />
+      <rect x={20} y={40} width={20} height={44} rx={3} {...BACK} />
+      <rect x={42} y={34} width={20} height={50} rx={3} {...BACK} />
+      <rect
+        x={66}
+        y={38}
+        width={20}
+        height={44}
+        rx={3}
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray="4 3"
+      />
+      <g transform="rotate(10 96 84)">
+        <rect x={86} y={44} width={16} height={40} rx={3} {...BACK} />
       </g>
     </Frame>
   );
@@ -150,10 +229,16 @@ export function LoreMark({ size = 100 }: { size?: number }) {
 /** Two empty card slots, dashed and hatched: Wishlist's ghost cards, for a list that holds decks or cards to come. */
 export function GhostCards({ small = false }: { small?: boolean }) {
   const ghost =
-    (small ? "h-[64px] w-[46px] md:h-[81px] md:w-[58px]" : "h-[81px] w-[58px] md:h-[103px] md:w-[74px]") +
+    (small
+      ? "h-[64px] w-[46px] md:h-[81px] md:w-[58px]"
+      : "h-[81px] w-[58px] md:h-[103px] md:w-[74px]") +
     " flex-none rounded-[7px] border border-dashed border-[color:var(--border-dashed)] [background:repeating-linear-gradient(135deg,var(--surface)_0_3px,var(--surface-rail)_3px_6px)]";
   return (
-    <span aria-hidden data-empty-mark="ghosts" className="flex flex-none items-center gap-[10px]">
+    <span
+      aria-hidden
+      data-empty-mark="ghosts"
+      className="flex flex-none items-center gap-[10px]"
+    >
       <span className={ghost} />
       <span className={`${ghost} rotate-[4deg]`} />
     </span>
