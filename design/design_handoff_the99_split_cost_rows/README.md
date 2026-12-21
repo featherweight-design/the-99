@@ -37,3 +37,16 @@ cost below whenever name plus cost overflow the column, and a split cost almost 
 ## Files
 - `Main.dc.html`, `Desktop.dc.html`, `canvas.json`, `support.js`, `art/`: the approved boards.
 - `scratch-gen/`: `gen.py` (boards), `entry.tsx` + `specs_sc.json` (render rig), `proposal.diff`.
+
+## Addendum R2: public card and commander pages (2026-12-21)
+
+Approved by Hugh 2026-12-21 ("This LGTM."), board Public pages. Rendered from main with `scratch-gen/entry-pub.tsx`
+(`specs_pub.json`) and `scratch-gen/proposal-public.diff`, at phone 390 and desktop 1300.
+
+- P1 Same rule as card details: on `/card/...` and `/commander/...` a two-cost card draws the front face's cost beside
+  the name (h1) and the back face's cost beside the `// back face` line. The cost line under the name goes away.
+- P2 The head keeps its shape: name 24px bold, back face 16px muted with its `//`; only the costs move. A land-back
+  modal double-faced card draws no cost on the back row.
+- P3 One-cost cards are unchanged; a one-face cost wider than five symbols still drops under the name (`costWraps`).
+- Build: `faceRowsOf` moves to `src/lib/cards/face-rows.ts` (pure, shared); `PublicHead` takes `faceCosts`, filled by
+  `faceCostsOf(faces, manaCost, layout, draw)` in `page-shell.tsx`; each face's `ManaCost` speaks its own half.

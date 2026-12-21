@@ -1,0 +1,296 @@
+diff --git a/src/components/cards/card-modal-sheet.test.tsx b/src/components/cards/card-modal-sheet.test.tsx
+index 5078c0a0..9deaadd9 100644
+--- a/src/components/cards/card-modal-sheet.test.tsx
++++ b/src/components/cards/card-modal-sheet.test.tsx
+@@ -3,7 +3,7 @@ import { createRef } from "react";
+ import { describe, expect, it, vi } from "vitest";
+ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+ import type { BrowseCard } from "../../lib/collection/browse";
+-import { CardModalSheet, faceRowsOf, type CardModalSheetProps } from "./card-modal-sheet";
++import { CardModalSheet, type CardModalSheetProps } from "./card-modal-sheet";
+ import { cardModalCopy } from "../../lib/copy/card-carousel";
+ import { deckNoticesCopy } from "../../lib/copy/notices";
+ import { spokenFullManaCost } from "../../lib/copy/card-surfaces";
+@@ -276,33 +276,3 @@ describe("CardModalSheet: not legal in Commander (banned mark handoff, B1)", ()
+     expect(heading.contains(screen.getByTestId("modal-mana-cost"))).toBe(false);
+   });
+ });
+-
+-describe("faceRowsOf", () => {
+-  it("splits a two-cost card into its faces", () => {
+-    expect(faceRowsOf("Find // Finality", "{B/G}{B/G} // {4}{B}{G}")).toEqual([
+-      { name: "Find", cost: "{B/G}{B/G}" }, { name: "Finality", cost: "{4}{B}{G}" },
+-    ]);
+-  });
+-
+-  it("gives a modal double-faced card a row per face, a land back keeping its row with no cost", () => {
+-    expect(faceRowsOf("Valki, God of Lies // Tibalt, Cosmic Impostor", "{1}{B} // {5}{B}{R}", "modal_dfc")).toHaveLength(2);
+-    // The ingest stores a land back's card as the front's cost alone (`joinedFaceCost`).
+-    expect(faceRowsOf("Shatterskull Smashing // Shatterskull, the Hammer Pass", "{X}{R}{R}", "modal_dfc")).toEqual([
+-      { name: "Shatterskull Smashing", cost: "{X}{R}{R}" }, { name: "Shatterskull, the Hammer Pass", cost: null },
+-    ]);
+-  });
+-
+-  it("keeps a costless front face's empty half", () => {
+-    expect(faceRowsOf("Costless Front // Priced Back", " // {3}{R}")).toEqual([
+-      { name: "Costless Front", cost: null }, { name: "Priced Back", cost: "{3}{R}" },
+-    ]);
+-  });
+-
+-  it("leaves one-cost cards, transform cards and costless cards alone", () => {
+-    expect(faceRowsOf("Smothering Tithe", "{3}{W}")).toBeNull();
+-    expect(faceRowsOf("Delver of Secrets // Insectile Aberration", "{U}", "transform")).toBeNull();
+-    expect(faceRowsOf("Who // What // When // Where // Why", "{2}{W} // {2}{U} // {2}{B} // {2}{R} // {2}{G}", "split")).toBeNull();
+-    expect(faceRowsOf("Asmoranomardicadaistinaculdacar", "")).toBeNull();
+-    expect(faceRowsOf("Forest", null)).toBeNull();
+-  });
+-});
+diff --git a/src/components/cards/card-modal-sheet.tsx b/src/components/cards/card-modal-sheet.tsx
+index a02fadba..56ee0097 100644
+--- a/src/components/cards/card-modal-sheet.tsx
++++ b/src/components/cards/card-modal-sheet.tsx
+@@ -19,6 +19,7 @@ import { isGameCard } from "../../lib/cards/game-card";
+ import { cardCarouselCopy, cardModalCopy, cardSheetCopy } from "../../lib/copy/card-carousel";
+ import { deckPrintingsCopy } from "../../lib/copy/deck-printings";
+ import { ManaCost } from "./mana-pips";
++import { faceRowsOf } from "../../lib/cards/face-rows";
+ import { ComboPartnersDetail } from "./combo-partners-detail";
+ import type { CardCombo } from "../../lib/combos/near-combos";
+ import { ExternalLink } from "../ui/external-link";
+@@ -129,26 +130,6 @@ export type CardModalSheetProps = {
+   onClose: () => void;
+ };
+ 
+-/**
+- * A two-face card's head rows, each face's name beside its own cost. The printed name splits on ` // ` into exactly
+- * two, and either the stored cost does too (split, adventure, omen, prepare, room, a modal double-faced card whose
+- * faces are both spells; a costless front face keeps its empty half, ` // {3}{R}`), or the card is a modal
+- * double-faced card whose back is a land: the ingest stores that cost as the front's alone (`joinedFaceCost`), and
+- * the back keeps its row with no pips. Null for every other card (transform, flip, meld and every one-face card),
+- * which keeps the one name and the one cost beside it.
+- */
+-export function faceRowsOf(
+-  name: string, cost: string | null | undefined, layout?: string | null,
+-): { name: string; cost: string | null }[] | null {
+-  if (!cost) return null;
+-  const names = name.split(" // ").map((face) => face.trim());
+-  if (names.length !== 2) return null;
+-  const costs = cost.split(" // ").map((half) => half.trim());
+-  if (costs.length === 1 && layout === "modal_dfc") return [{ name: names[0], cost: costs[0] || null }, { name: names[1], cost: null }];
+-  if (costs.length !== 2) return null;
+-  return names.map((face, i) => ({ name: face, cost: costs[i] || null }));
+-}
+-
+ export function CardModalSheet({
+   card, preview, resolved, titleId, caption, ownedPrintings, onlyPrinting, hasPicker, isToken, tokenNoSet, pick, deckScope, total, position,
+   deckPage, deckName, buyUrl, buyLabel, min, full, zoomed, viewOpen, cramped, gentle, sheetFull, teaserHeight, closeReserve, back, backKind,
+diff --git a/src/components/public/card-page.test.tsx b/src/components/public/card-page.test.tsx
+index 8b213246..957af8a3 100644
+--- a/src/components/public/card-page.test.tsx
++++ b/src/components/public/card-page.test.tsx
+@@ -8,6 +8,7 @@ import { PHONE_PRINTINGS } from "./printings";
+ import { NEW_TAB_SUFFIX } from "../ui/external-link";
+ import { collectionEditCopy } from "../../lib/copy/collection-edit";
+ import { cardMarkCopy } from "../../lib/copy/card-mark";
++import { spokenFullManaCost as costAria } from "../../lib/copy/card-surfaces";
+ 
+ const NO_BRACKET_FLAGS = { massLandDenial: false, massLandDenialSources: [], extraTurn: false, extraTurnSources: [], tutor: false };
+ 
+@@ -37,6 +38,21 @@ const many = (n: number) => Array.from({ length: n }, (_, i) => (i === 0 ? print
+ const draw = (card: PublicCard, printingsCapped = false) => render(<PublicCardPage card={{ ...card, printingsCapped }} commanderLinks />);
+ 
+ describe("the public card page", () => {
++  it("draws a two-cost card's costs one per face: the front's beside the name, the back's beside the back face", () => {
++    draw(valki);
++    const head = screen.getByRole("heading", { level: 1 }).parentElement!;
++    expect(head.textContent).toContain(costAria("{1}{B}"));
++    const back = screen.getByTestId("public-back-cost");
++    expect(back.textContent).toContain(costAria("{5}{B}{R}"));
++    expect(back.parentElement!.contains(screen.getByTestId("public-card-back-name"))).toBe(true);
++  });
++
++  it("keeps a one-cost card's cost beside the name, with no back-face cost", () => {
++    draw(rootha);
++    expect(screen.queryByTestId("public-back-cost")).toBeNull();
++    expect(screen.getByRole("heading", { level: 1 }).parentElement!.textContent).toContain(costAria("{2}{U}{R}"));
++  });
++
+   it("draws a single-faced card: name, type, text, facts, its one printing and the way out", () => {
+     draw(rootha);
+     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Rootha, Mastering the Moment");
+diff --git a/src/components/public/card-page.tsx b/src/components/public/card-page.tsx
+index 02fbe827..33750a9c 100644
+--- a/src/components/public/card-page.tsx
++++ b/src/components/public/card-page.tsx
+@@ -16,7 +16,7 @@ import { LinkOutLabel } from "../ui/link-out-icon";
+ import { PublicCardArt } from "./card-art";
+ import { commanderPagePath, scryfallArtistUrl, scryfallCardUrl } from "./links";
+ import { PublicPrintings } from "./printings";
+-import { costWraps, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
++import { costWraps, faceCostsOf, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
+ import { guildLabel } from "../../lib/copy/color-labels";
+ 
+ const c = publicPagesCopy.card;
+@@ -222,6 +222,7 @@ export function PublicCardPage({
+             backTestId="public-card-back-name"
+             cost={card.manaCost ? <ManaCost cost={card.manaCost} /> : null}
+             costBelow={costWraps(card.manaCost)}
++            faceCosts={faceCostsOf(card.faces, card.manaCost, card.layout, (cost) => <ManaCost cost={cost} />)}
+             line={card.faces.map((f) => f.typeLine).join(" // ")}
+             identity={<IdentityLine identity={card.colorIdentity} text={card.colorIdentity.length === 0 ? c.colorless : guildLabel(card.colorIdentity.map((x) => x.toUpperCase()))} testId="public-card-identity" />}
+           />
+diff --git a/src/components/public/commander-page.tsx b/src/components/public/commander-page.tsx
+index 17b5fa14..8d4f79a6 100644
+--- a/src/components/public/commander-page.tsx
++++ b/src/components/public/commander-page.tsx
+@@ -7,7 +7,7 @@ import type { PublicCommander } from "../../lib/public/commander";
+ import { BracketMark } from "../decks/bracket-mark";
+ import { PublicCardArt } from "./card-art";
+ import { cardPagePath, commanderPagePath } from "./links";
+-import { costWraps, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
++import { costWraps, faceCostsOf, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
+ import { PublicLinkRows, PublicLinkTiles } from "./deck-list";
+ import { StoryBox } from "./card-page";
+ import type { CardStory } from "../../lib/public/card-story";
+@@ -213,6 +213,7 @@ export function PublicCommanderPage({ commander, story = null }: { commander: Pu
+             backTestId="public-commander-back-name"
+             cost={commander.manaCost ? <ManaCost cost={commander.manaCost} /> : null}
+             costBelow={costWraps(commander.manaCost)}
++            faceCosts={faceCostsOf(faces, commander.manaCost, commander.layout, (cost) => <ManaCost cost={cost} />)}
+             line={commander.typeLine}
+             identity={<IdentityLine identity={commander.colorIdentity} text={commander.outOn ? `${identity} · ${publicPagesCopy.card.out(preconDate(commander.outOn))}` : identity} testId="public-commander-identity" />}
+           />
+diff --git a/src/components/public/page-shell.tsx b/src/components/public/page-shell.tsx
+index fc26908c..848d2b43 100644
+--- a/src/components/public/page-shell.tsx
++++ b/src/components/public/page-shell.tsx
+@@ -5,6 +5,7 @@
+ import type { ReactNode } from "react";
+ 
+ import { identityGradient } from "../../lib/cards/gradients";
++import { faceRowsOf } from "../../lib/cards/face-rows";
+ import { DecklistGroupHeader } from "../decks/decklist-group-header";
+ import { ARROW_CLASS } from "../ui/chevron";
+ import { PublicTopBar } from "./top-bar";
+@@ -60,24 +61,47 @@ export function costWraps(manaCost: string | null): boolean {
+   return manaCost.includes("//") || (manaCost.match(/\{/g)?.length ?? 0) > 5;
+ }
+ 
+-/** S2: kicker, name (and a back face), one line under it, then the identity line. The same on all three pages. */
+-export function PublicHead({ kicker, title, titleNoCapture = false, back, backTestId, cost, costBelow = false, line, identity }: {
++/**
++ * Each face's cost for `PublicHead`, drawn by the page's own `draw` (its `ManaCost`), or null for a card that keeps
++ * the one cost (`faceRowsOf`).
++ */
++export function faceCostsOf(
++  faces: { name: string }[], manaCost: string | null, layout: string, draw: (cost: string) => ReactNode,
++): [ReactNode, ReactNode] | null {
++  const rows = faceRowsOf(faces.map((face) => face.name).join(" // "), manaCost, layout);
++  if (!rows || faces.length !== 2) return null;
++  return [rows[0].cost ? draw(rows[0].cost) : null, rows[1].cost ? draw(rows[1].cost) : null];
++}
++
++/**
++ * S2: kicker, name (and a back face), one line under it, then the identity line. The same on all three pages.
++ *
++ * `faceCosts`, ONE ROW PER FACE (Hugh, 2026-12-21, as card details draws it): a two-cost card hands each face's cost,
++ * and the front's sits beside the name, the back's beside the back face's line, so neither drops to a line of its own.
++ * It wins over `cost`/`costBelow`. A null face cost (a land back) draws nothing on its row.
++ */
++export function PublicHead({ kicker, title, titleNoCapture = false, back, backTestId, cost, costBelow = false, faceCosts = null, line, identity }: {
+   kicker: string; title: string; titleNoCapture?: boolean; back?: string | null; backTestId?: string;
+-  cost?: ReactNode; costBelow?: boolean; line: string; identity: ReactNode;
++  cost?: ReactNode; costBelow?: boolean; faceCosts?: [ReactNode, ReactNode] | null; line: string; identity: ReactNode;
+ }) {
++  const frontCost = faceCosts ? faceCosts[0] : costBelow ? null : cost;
++  const below = faceCosts ? null : costBelow ? cost : null;
+   return (
+     <>
+       <div className="flex flex-col px-[16px] pt-[20px] md:mt-[10px] md:gap-[4px] md:p-0">
+         <span className="font-mono text-[10.5px] leading-[normal] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{kicker}</span>
+         <div className="mt-[6px] flex items-start justify-between gap-x-[14px] md:mt-[2px]">
+           <h1 className={`m-0 min-w-0 font-display font-bold text-[24px] leading-[1.15] text-[color:var(--fg)] ${titleNoCapture ? "ph-no-capture" : ""}`}>{title}</h1>
+-          {cost && !costBelow ? <span className="flex-none">{cost}</span> : null}
++          {frontCost ? <span className="flex-none">{frontCost}</span> : null}
+         </div>
+-        {cost && costBelow ? <span className="mt-[6px] flex flex-wrap md:mt-0">{cost}</span> : null}
++        {below ? <span className="mt-[6px] flex flex-wrap md:mt-0">{below}</span> : null}
+         {back ? (
+-          <p data-testid={backTestId} className="m-0 mt-[2px] font-display font-semibold text-[16px] leading-[1.2] text-[color:var(--fg-muted)]">
+-            <span aria-hidden className="mr-[6px] font-mono text-[12px] text-[color:var(--fg-faint)]">{"//"}</span>{back}
+-          </p>
++          <div className="mt-[2px] flex items-start justify-between gap-x-[14px]">
++            <p data-testid={backTestId} className="m-0 min-w-0 font-display font-semibold text-[16px] leading-[1.2] text-[color:var(--fg-muted)]">
++              <span aria-hidden className="mr-[6px] font-mono text-[12px] text-[color:var(--fg-faint)]">{"//"}</span>{back}
++            </p>
++            {faceCosts?.[1] ? <span data-testid="public-back-cost" className="flex-none">{faceCosts[1]}</span> : null}
++          </div>
+         ) : null}
+         <p className="m-0 mt-[6px] text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] md:mt-0">{line}</p>
+       </div>
+diff --git a/src/lib/cards/face-rows.test.ts b/src/lib/cards/face-rows.test.ts
+new file mode 100644
+index 00000000..3e72c80a
+--- /dev/null
++++ b/src/lib/cards/face-rows.test.ts
+@@ -0,0 +1,32 @@
++import { describe, expect, it } from "vitest";
++import { faceRowsOf } from "./face-rows";
++
++describe("faceRowsOf", () => {
++  it("splits a two-cost card into its faces", () => {
++    expect(faceRowsOf("Find // Finality", "{B/G}{B/G} // {4}{B}{G}")).toEqual([
++      { name: "Find", cost: "{B/G}{B/G}" }, { name: "Finality", cost: "{4}{B}{G}" },
++    ]);
++  });
++
++  it("gives a modal double-faced card a row per face, a land back keeping its row with no cost", () => {
++    expect(faceRowsOf("Valki, God of Lies // Tibalt, Cosmic Impostor", "{1}{B} // {5}{B}{R}", "modal_dfc")).toHaveLength(2);
++    // The ingest stores a land back's card as the front's cost alone (`joinedFaceCost`).
++    expect(faceRowsOf("Shatterskull Smashing // Shatterskull, the Hammer Pass", "{X}{R}{R}", "modal_dfc")).toEqual([
++      { name: "Shatterskull Smashing", cost: "{X}{R}{R}" }, { name: "Shatterskull, the Hammer Pass", cost: null },
++    ]);
++  });
++
++  it("keeps a costless front face's empty half", () => {
++    expect(faceRowsOf("Costless Front // Priced Back", " // {3}{R}")).toEqual([
++      { name: "Costless Front", cost: null }, { name: "Priced Back", cost: "{3}{R}" },
++    ]);
++  });
++
++  it("leaves one-cost cards, transform cards and costless cards alone", () => {
++    expect(faceRowsOf("Smothering Tithe", "{3}{W}")).toBeNull();
++    expect(faceRowsOf("Delver of Secrets // Insectile Aberration", "{U}", "transform")).toBeNull();
++    expect(faceRowsOf("Who // What // When // Where // Why", "{2}{W} // {2}{U} // {2}{B} // {2}{R} // {2}{G}", "split")).toBeNull();
++    expect(faceRowsOf("Asmoranomardicadaistinaculdacar", "")).toBeNull();
++    expect(faceRowsOf("Forest", null)).toBeNull();
++  });
++});
+diff --git a/src/lib/cards/face-rows.ts b/src/lib/cards/face-rows.ts
+new file mode 100644
+index 00000000..31a3a939
+--- /dev/null
++++ b/src/lib/cards/face-rows.ts
+@@ -0,0 +1,22 @@
++// A two-face card's name and cost, paired face by face, for the heads that draw each face's cost beside its own name:
++// card details (card-modal-sheet.tsx) and the public card and commander pages (page-shell.tsx `PublicHead`).
++
++/**
++ * A two-face card's head rows, each face's name beside its own cost. The printed name splits on ` // ` into exactly
++ * two, and either the stored cost does too (split, adventure, omen, prepare, room, a modal double-faced card whose
++ * faces are both spells; a costless front face keeps its empty half, ` // {3}{R}`), or the card is a modal
++ * double-faced card whose back is a land: the ingest stores that cost as the front's alone (`joinedFaceCost`), and
++ * the back keeps its row with no pips. Null for every other card (transform, flip, meld and every one-face card),
++ * which keeps the one name and the one cost beside it.
++ */
++export function faceRowsOf(
++  name: string, cost: string | null | undefined, layout?: string | null,
++): { name: string; cost: string | null }[] | null {
++  if (!cost) return null;
++  const names = name.split(" // ").map((face) => face.trim());
++  if (names.length !== 2) return null;
++  const costs = cost.split(" // ").map((half) => half.trim());
++  if (costs.length === 1 && layout === "modal_dfc") return [{ name: names[0], cost: costs[0] || null }, { name: names[1], cost: null }];
++  if (costs.length !== 2) return null;
++  return names.map((face, i) => ({ name: face, cost: costs[i] || null }));
++}
