@@ -68,9 +68,16 @@ export type GuidedStart = "none" | "started" | string;
  */
 export const GUIDED_REFUSED_PARAM = "guided";
 export const GUIDED_REFUSED_VALUE = "refused";
-export function landingAfterCreate(deckId: string, start: GuidedStart): string {
+/**
+ * A drafted (v2) run that started lands with `?guided=building`: the deck's loading screen reads it and draws the wait's shape, so the
+ * deck never shows before the build page (Hugh, 2026-12-21, staging). The gate drops it once the page is up (`GuidedGate`).
+ */
+export const GUIDED_BUILDING_VALUE = "building";
+export function landingAfterCreate(deckId: string, start: GuidedStart, drafted = false): string {
   const base = `/decks/${deckId}`;
-  return start === "none" || start === "started" ? base : `${base}?${GUIDED_REFUSED_PARAM}=${GUIDED_REFUSED_VALUE}`;
+  if (start === "none") return base;
+  if (start === "started") return drafted ? `${base}?${GUIDED_REFUSED_PARAM}=${GUIDED_BUILDING_VALUE}` : base;
+  return `${base}?${GUIDED_REFUSED_PARAM}=${GUIDED_REFUSED_VALUE}`;
 }
 
 /** D8: the words as drawn back to the player: a tag (`[[id|Name]]`) shows its name. */

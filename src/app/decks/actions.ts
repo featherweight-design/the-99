@@ -61,6 +61,7 @@ import { isCreateBuildKind, type CreateBuildKind } from "../../lib/decks/build-k
 import { beginGuided, type GuidedPicks } from "../../lib/guided/run";
 import { landingAfterCreate } from "../../lib/guided/sheet";
 import { preconUpgradeEnabled } from "../../lib/precons/upgrade/flag";
+import { guidedV2Enabled } from "../../lib/guided/v2/flag";
 import { cutsToRestore } from "../../lib/guided/cuts";
 import { recordFillPass, summariseFillPasses, type FillPassKind, type FillPassRow } from "../../lib/decks/fill-passes";
 import { synergyCopy } from "../../lib/copy/synergy-discovery";
@@ -399,7 +400,8 @@ export async function createDeck(
   // Outside the try: redirect() signals by throwing, and a catch here would
   // read that throw as a failed fill.
   // A guided run that did not start lands with the refusal the deck's page draws (`landingAfterCreate`): never silent.
-  redirect(landingAfterCreate(deckId, guidedStart));
+  // A drafted (v2) run lands on its wait's shape (`?guided=building`), so the deck never shows before the build page.
+  redirect(landingAfterCreate(deckId, guidedStart, guidedV2Enabled(env)));
 }
 
 

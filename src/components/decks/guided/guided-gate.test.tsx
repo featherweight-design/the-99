@@ -17,7 +17,7 @@ vi.mock("./guided-run-view", () => ({
 }));
 vi.mock("../../cards/card-detail-provider", () => ({ CardDetailProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
-const { GuidedGate, gateShows, markShows, useGuidedBuildOverview } = await import("./guided-gate");
+const { GuidedGate, dropBuildingParam, gateShows, markShows, useGuidedBuildOverview } = await import("./guided-gate");
 
 const run = (over: Partial<GuidedState> = {}): GuidedState => ({
   id: "r1", kind: "draft", draftApplied: null, readySeenAt: null, state: "running", strategyKey: "landfall", strategyLabel: "Lands matter",
@@ -81,5 +81,24 @@ describe("GuidedGate", () => {
     unmount();
     render(<GuidedGate deckId="d1" deckName="Zimone" initial={run({ state: "failed", readySeenAt: new Date() })} onSeen={() => {}}><p>the deck</p><MenuRow /></GuidedGate>);
     expect(screen.getByText("no row")).toBeTruthy();
+  });
+});
+
+describe("dropBuildingParam (Hugh, 2026-12-21: the deck flashed before the build page)", () => {
+  const fake = (href: string) => {
+    const replaceState = vi.fn();
+    return { w: { location: { href } as Location, history: { state: { s: 1 }, replaceState } as unknown as History }, replaceState };
+  };
+
+  it("drops ?guided=building and keeps the rest of the address", () => {
+    const { w, replaceState } = fake("https://x.test/decks/d1?guided=building&tab=deck#cards");
+    dropBuildingParam(w);
+    expect(replaceState).toHaveBeenCalledWith({ s: 1 }, "", "/decks/d1?tab=deck#cards");
+  });
+
+  it("leaves any other address alone", () => {
+    const { w, replaceState } = fake("https://x.test/decks/d1?guided=refused");
+    dropBuildingParam(w);
+    expect(replaceState).not.toHaveBeenCalled();
   });
 });

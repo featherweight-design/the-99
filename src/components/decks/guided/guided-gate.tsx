@@ -11,6 +11,7 @@ import { captureClientError } from "../../../lib/sentry/capture-client";
 import type { GuidedState } from "../../../lib/guided/store";
 import { GuidedRunDialog, GuidedRunPage } from "./guided-run-view";
 import { useGuidedRun, type GuidedRun } from "./use-guided-run";
+import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../../../lib/guided/sheet";
 
 /** Pure: whether the run owns the deck's page. A drafted run that is going, or finished and its result not yet opened. */
 export function gateShows(run: GuidedState | null): run is GuidedState {
@@ -37,6 +38,9 @@ export function GuidedGate({ deckId, deckName, initial, onSeen, children }: {
 }) {
   // The run as the gate last read it: opening the result reveals the deck with its mark, from the finished read, not the first one.
   const [opened, setOpened] = useState<GuidedState | null>(null);
+  // `?guided=building` only shaped the loading screen (`landingAfterCreate`): once the page is up it goes, so a later reload of the
+  // address, after the build, loads as the deck does.
+  useEffect(() => { dropBuildingParam(); }, []);
   if (gateShows(initial) && !opened) {
     const open = (run: GuidedState) => {
       void Promise.resolve(onSeen(run.id)).catch((err: unknown) => captureClientError("guided.seen", err));
@@ -46,6 +50,14 @@ export function GuidedGate({ deckId, deckName, initial, onSeen, children }: {
   }
   const run = opened ?? initial;
   return <Landed revealed={opened !== null} run={run} deckId={deckId} deckName={deckName}>{children}</Landed>;
+}
+
+/** Drops `?guided=building` from the address in place: no navigation, the page stays as it is. */
+export function dropBuildingParam(w: Pick<Window, "location" | "history"> = window): void {
+  const url = new URL(w.location.href);
+  if (url.searchParams.get(GUIDED_REFUSED_PARAM) !== GUIDED_BUILDING_VALUE) return;
+  url.searchParams.delete(GUIDED_REFUSED_PARAM);
+  w.history.replaceState(w.history.state, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
 /** The deck under the gate. Open unmounted the press: focus goes to the deck's own heading, as other self-unmounting presses do. */

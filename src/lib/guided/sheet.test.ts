@@ -59,6 +59,10 @@ describe("a refused start is never silent", () => {
     }
     expect(landingAfterCreate("d1", "started")).toBe("/decks/d1");
     expect(landingAfterCreate("d1", "none")).toBe("/decks/d1");
+    // A drafted run lands on its wait's shape, never the deck's.
+    expect(landingAfterCreate("d1", "started", true)).toBe("/decks/d1?guided=building");
+    expect(landingAfterCreate("d1", "none", true)).toBe("/decks/d1");
+    expect(landingAfterCreate("d1", "allowance", true)).toBe("/decks/d1?guided=refused");
   });
 
   it("asks a v2 offer for guided v2's 3 credits, v1 for its 2", () => {

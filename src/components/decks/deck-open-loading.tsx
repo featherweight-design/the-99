@@ -33,6 +33,8 @@ import { DeckHeaderArt, DECK_HEADER_LABEL_INSET } from "./deck-header-art";
 import { IdentityPips } from "../commanders/commander-art";
 import { StatusPillBadge } from "./status-pill";
 import { parseOpenEntry, readOpenRaw, type HeaderFacts, type LeanOpenFacts, type OpenPlace } from "../../lib/decks/open-entry";
+import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../../lib/guided/sheet";
+import { GuidedWaitLoading } from "./guided/guided-wait-loading";
 
 const SH = "rounded-[8px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)]";
 const NAME = [62, 48, 74, 55, 68, 44, 80, 58, 66, 50, 72, 46];
@@ -354,6 +356,12 @@ const serverNull = () => null;
  * press entry the band draws its art ground alone, no text shapes, so the first flush has no line to place twice.
  */
 export function DeckOpenLoading({ lean }: { lean?: LeanOpenFacts }) {
+  // A drafted guided build that just started owns the page (`GuidedGate`): its loading draws the wait's shape, never the deck's.
+  if (useSearchParams().get(GUIDED_REFUSED_PARAM) === GUIDED_BUILDING_VALUE) return <GuidedWaitLoading />;
+  return <DeckShapeLoading lean={lean} />;
+}
+
+function DeckShapeLoading({ lean }: { lean?: LeanOpenFacts }) {
   const params = useSearchParams();
   const id = usePathname().split("/").filter(Boolean)[1];
   // A press wrote this deck's header facts (`open-entry`); a skeleton for any other deck, or for an entry older than a minute, draws its shapes alone.
