@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1460px;min-height:5200px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">R3: wait in the deck's place, and How it works</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Your rulings: no editing while it builds, and a small How it works that folds after the first build. Zimone, from the live prototype; Yuriko on the sheet.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:656px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">While it builds</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The wait takes the deck's place.</b> While a drafted build runs, the deck's page shows the wait instead of the deck: same steps, bar and clock, as a page (no ×, no window). The free fill is never shown, so there is nothing to edit and nothing for the build to fit around. Create lands here.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Leaving is still free.</b> The shell stays: Home, Decks, anywhere. Coming back to the deck opens on the same step. Deck tiles and Home say <i>Building toward Lands matter · 0:31</i> (was <i>Sharpening</i>).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The result shows once, in the same place.</b> When it finishes the page turns into <i>Zimone is ready</i> (plan, what we weighed, the roles). <i>Open Zimone</i> reveals the deck and marks the result seen, so later visits open straight on the deck. If they were away when it finished, the result is waiting for them the first time they open the deck. Failed and short runs work the same way, with Try again and the free build.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>For engineering</b>: <code>GuidedGate</code> wraps the deck page's body and is drawn from the page's server read, so the deck never flashes first. <code>guided_builds.ready_seen_at</code> (new column) plus <code>markGuidedSeenAction</code>. The server should also refuse deck writes while a drafted run is pending, so a second tab can't edit around it. v1 swap runs keep today's line.</p>
+</div>
+</section>
+<section style="width:656px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">How it works</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>How it works, on the sheet's first step</b>, above <i>Where should it go?</i>. Help me choose's intro look, smaller for the sheet.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Three steps that match the wait's rows</b>: <i>We read Yuriko</i>, <i>We draft the 99</i>, <i>We check it</i>, each with one line on what it does.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>What you get</b>: <i>the deck, how it plays, and a reason for every card. Undo puts the free build back.</i> Then <i>3 credits · all 3 come back if it doesn't come through</i>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Folds after the first build or Hide</b> (an account mark, like Help me choose) to one line: <i>How Guided build works · 3 credits · a reason for every card</i>. Opening it again is this visit only.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Only on the v2 sheet (with the commander read). Phone stacks the steps; desktop puts them in three columns.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The deck page while it builds</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">G1, G2. Phone 390, desktop 1300.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Building</p></div>
+<img src="art/gw-gate2-390.webp" alt="Building" style="width:390px;height:760px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The page is the wait.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:760px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop</p></div>
+<img src="art/gw-gate2-1300.webp" alt="Desktop" style="width:760px;height:791px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">When it's done</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">G3: the result in the deck's place, once; Open Zimone reveals the deck.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Ready, in place</p></div>
+<img src="art/gw-gdone-390.webp" alt="Ready, in place" style="width:390px;height:1400px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">After Open Zimone</p></div>
+<img src="art/gw-gdeck-390.webp" alt="After Open Zimone" style="width:390px;height:1400px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The deck, built.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop</p></div>
+<img src="art/gw-gdone-1300.webp" alt="Desktop" style="width:620px;height:646px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">How it works on the sheet</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">H1 to H5.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">First time</p></div>
+<img src="art/gw-gi-390.webp" alt="First time" style="width:390px;height:1400px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">After the first build</p></div>
+<img src="art/gw-gi-fold-390.webp" alt="After the first build" style="width:390px;height:1000px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">One line.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:620px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">NEW</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop</p></div>
+<img src="art/gw-gi-1300.webp" alt="Desktop" style="width:620px;height:881px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1460,"height":5200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

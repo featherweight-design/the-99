@@ -1,0 +1,3 @@
+Guided wait R1 rig. Worktree .worktrees/guided-wait (branch design/guided-wait off main 94d2490f); apply proposal.diff there.
+Rig dir /home/user/work: build.mjs (esbuild, alias react/react-dom to work node_modules), css.mjs, shot.mjs (CHROME=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome), crop.py; entry-gw.tsx fixtures, specs_gw.json shots, gen-gw.py writes canvas boards (helpers from token-scan-manage/scratch-gen/gen.py). Upload art with upload_asset, publish canvas/project with publish_files patch.
+R2: entry-live.tsx = live prototype (deck page rig from maybe-move fx), build ENTRY=entry-live.tsx OUTJS=live, minify, publish /home/user/livepub (index.html, live.js, live.css, fonts/, mana/, art/). shot-live.mjs shoots deck page with line.

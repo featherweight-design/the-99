@@ -1,0 +1,5 @@
+[{"id": "gi-390", "w": 390, "h": 1400, "fix": {}},
+ {"id": "gi-fold-390", "w": 390, "h": 1000, "fix": {"folded": true}},
+ {"id": "gi-1300", "w": 1300, "h": 1200, "fix": {}},
+ {"id": "giz-390", "w": 390, "h": 1400, "fix": {"art": "art/a-zimone.jpg", "name": "Zimone"}},
+ {"id": "giz-1300", "w": 1300, "h": 1200, "fix": {"art": "art/a-zimone.jpg", "name": "Zimone"}}]

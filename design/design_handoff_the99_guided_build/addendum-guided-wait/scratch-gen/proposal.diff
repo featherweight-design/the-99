@@ -1,0 +1,1189 @@
+diff --git a/docs/agents/payments.md b/docs/agents/payments.md
+index 08d81462..e09f5f0b 100644
+--- a/docs/agents/payments.md
++++ b/docs/agents/payments.md
+@@ -127,7 +127,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
+   set on both Vercel projects. Proof: `pnpm probe:plan-cancel`.
+ - **A run's units** (Suggested changes v2 pricing, Hugh 2026-10-30; migration 0205). `model_calls.units` (smallint, 0 to 2,
+   default 1) is what a run costs. Every feature costs 1, except a Suggested changes v2 run whose REQUESTED count is over 10
+-  swaps, which costs 2 (`unitsFor` and `ONE_CREDIT_MAX_COUNT` in `src/lib/tuning/v2/charge.ts`), as does an Upgrade this precon run, and a Guided build run (`guided_build`, table `guided_builds` keyed on the deck, migration 0258, `src/lib/guided/store.ts`: the same 2 credits, no Overview written (Hugh, 2026-11-21: the player writes it with the 1-credit Overview button, so an edit after the build never pays for it twice), one pending run per deck by advisory lock and partial unique index). A Guided build's note is read by a small model for creature types (`src/lib/guided/note-model.ts`, Haiku at low effort, prompt in `note-prompt.ts`, measured by `pnpm measure:note-themes`): that call rides the same 2-credit reservation as a third priced step of `guided_build` in `FEATURE_CALLS` (step `note_themes`), so it adds no credit and no switch, and its usage is settled with the run's other calls. It runs before the reservation because the pool is built from its answer, so `noteCallAllowed` gates it first (the model-call switch on, the app and owner's share not paused, the player with room), and `guidedStartBlocked` (store.ts) refuses a deck with a pending or current run before the call, so a repeated press makes no paid call; only a race past that read, or a start the reservation then refuses, leaves one unbilled call of about a tenth of a cent, accepted. It falls back to the lookup `creatureTypesNamed` when the call is off, fails, times out or replies with no catalog name, and only catalog names ever leave it. Neither run writes an Overview any more (Hugh, 2026-11-21): the 0-unit player-origin Overview an upgraded deck started with (migration 0234) is gone (its old `units = 0` rows and set `overview_at` values are history), and `overview_at` on `precon_upgrades` and `guided_builds` is no longer written. It is still one row:
++  swaps, which costs 2 (`unitsFor` and `ONE_CREDIT_MAX_COUNT` in `src/lib/tuning/v2/charge.ts`), as does an Upgrade this precon run, and a Guided build run (`guided_build`, table `guided_builds` keyed on the deck, migration 0258, `src/lib/guided/store.ts`: 3 credits since guided v2 (`GUIDED_UNITS`, Hugh 2026-12-20; it was Upgrade's 2), no Overview written (Hugh, 2026-11-21: the player writes it with the 1-credit Overview button, so an edit after the build never pays for it twice), one pending run per deck by advisory lock and partial unique index). A Guided build's note is read by a small model for creature types (`src/lib/guided/note-model.ts`, Haiku at low effort, prompt in `note-prompt.ts`, measured by `pnpm measure:note-themes`): that call rides the same run reservation as a third priced step of `guided_build` in `FEATURE_CALLS` (step `note_themes`), so it adds no credit and no switch, and its usage is settled with the run's other calls. It runs before the reservation because the pool is built from its answer, so `noteCallAllowed` gates it first (the model-call switch on, the app and owner's share not paused, the player with room), and `guidedStartBlocked` (store.ts) refuses a deck with a pending or current run before the call, so a repeated press makes no paid call; only a race past that read, or a start the reservation then refuses, leaves one unbilled call of about a tenth of a cent, accepted. It falls back to the lookup `creatureTypesNamed` when the call is off, fails, times out or replies with no catalog name, and only catalog names ever leave it. Neither run writes an Overview any more (Hugh, 2026-11-21): the 0-unit player-origin Overview an upgraded deck started with (migration 0234) is gone (its old `units = 0` rows and set `overview_at` values are history), and `overview_at` on `precon_upgrades` and `guided_builds` is no longer written. It is still one row:
+   `reserveModelCall` takes `units` (default 1) and writes it, and settle, refund and the reapers move that row, so a
+   refunded run returns all its units. Every counter over the ledger SUMS units and never counts rows: the free window
+   (`allowanceFrom`), a lot's balance (`grantBalances`, `readWelcomeLot`, `heldOnGrant`), the paid limit and the admin's
+diff --git a/src/app/decks/[id]/page.tsx b/src/app/decks/[id]/page.tsx
+index 26b53562..5d6c7d27 100644
+--- a/src/app/decks/[id]/page.tsx
++++ b/src/app/decks/[id]/page.tsx
+@@ -109,6 +109,8 @@ import { storePreferenceEnabled } from "../../../lib/stores/flag";
+ import { StoreProvider } from "../../../components/stores/store-provider";
+ import { preconUpgradeEnabled } from "../../../lib/precons/upgrade/flag";
+ import { GuidedRunLine } from "../../../components/decks/guided/guided-run-line";
++import { GuidedGate } from "../../../components/decks/guided/guided-gate";
++import { markGuidedSeenAction, readGuidedStateAction } from "../../decks/guided-actions";
+ import { GUIDED_REFUSED_PARAM, GUIDED_REFUSED_VALUE } from "../../../lib/guided/sheet";
+ import { SWITCH_FLAGS } from "../../../lib/flags/flags";
+ import { TOOL_PARAM, deckToolLanding } from "../../../lib/discovery/tools";
+@@ -895,6 +897,8 @@ async function DeckBuilderBody({
+   // as an arrival from another route does. Keyed per deck too.
+   const landed = <LandingKeyed key={id} request={landingRequest}>{page}</LandingKeyed>;
+   // The deck's tokens reach the decklist through a context, outermost so no wrap above has to know of them.
++  // The guided gate's run, read beside the rest so the first paint is already the wait (never the deck, then the wait).
++  const guidedGateRead = preconUpgradeEnabled(env) ? readGuidedStateAction(id).catch(() => null) : Promise.resolve(null);
+   const deckTokens = await tokensRead;
+   const deckMaybe = await maybeRead;
+   const deckCardTags = await tagsRead;
+@@ -917,7 +921,10 @@ async function DeckBuilderBody({
+         <ZoneProvider zone={await resolveZone()}>
+           {/* The Maybeboard's box, outside the deck: only the reader's own deck has one. */}
+           <DeckMaybeProvider key={id} deckId={id} cards={deckMaybe}>
+-            <DeckCardTagsProvider key={id} deckId={id} read={deckCardTags}>{landed}</DeckCardTagsProvider>
++            <DeckCardTagsProvider key={id} deckId={id} read={deckCardTags}>
++              {/* Guided v2 (addendum-guided-wait G1): a drafted build owns the page while it runs, and shows its result once. */}
++              <GuidedGate deckId={id} deckName={detail.name} initial={await guidedGateRead} onSeen={markGuidedSeenAction}>{landed}</GuidedGate>
++            </DeckCardTagsProvider>
+           </DeckMaybeProvider>
+         </ZoneProvider>
+       </StoreProvider>
+diff --git a/src/app/decks/guided-actions.ts b/src/app/decks/guided-actions.ts
+index 09f2948f..372cc6d6 100644
+--- a/src/app/decks/guided-actions.ts
++++ b/src/app/decks/guided-actions.ts
+@@ -106,3 +106,12 @@ export async function readWordsAction(commanderOracleId: string, words: string):
+   if (out.ok) return { at: "read", read: out.read };
+   return out.reason === "empty" ? { at: "idle" } : out.reason === "failed" ? { at: "failed" } : { at: "skipped" };
+ }
++
++/**
++ * Guided v2 (addendum-guided-wait G3, proposal): the player opened the run's result on the deck's page, so the next visit opens on
++ * the deck. Proposal only: the build PR adds `guided_builds.ready_seen_at` and writes it here, scoped to the reader's own run.
++ */
++export async function markGuidedSeenAction(runId: string): Promise<void> {
++  await requireUserId();
++  void runId;
++}
+diff --git a/src/components/decks/build-choice.tsx b/src/components/decks/build-choice.tsx
+index 8bc91eb5..5e76795e 100644
+--- a/src/components/decks/build-choice.tsx
++++ b/src/components/decks/build-choice.tsx
+@@ -26,6 +26,11 @@ const ICONS: Record<CreateBuildKind, ReactNode> = {
+   empty: (<><rect x="6.5" y="4" width="11" height="16" rx="2" /><path d="M10 9.5h4" /></>),
+ };
+ 
++/** The welcome lot's mark at line size: the strip's turned square, empty (the line carries the count). */
++export function WelcomeMark() {
++  return <i aria-hidden className="mt-[4.5px] block h-[8px] w-[8px] flex-none rotate-45 rounded-[1.5px] border-[1.5px] border-solid border-[color:var(--accent)] bg-[color:color-mix(in_srgb,var(--accent)_18%,var(--surface))]" />;
++}
++
+ export function BuildChoice({ value, onChange, commander, partner, picks, commanderHref, disabled, guided = null }: {
+   value: CreateBuildKind;
+   onChange: (kind: CreateBuildKind) => void;
+@@ -51,9 +56,11 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
+     : guided.state === "none" ? g.none
+     : guided.state === "short" ? (guided.payments ? creditsCopy.withMore(g.shortMore(guided.have), true) : g.shortOff(guided.have))
+     : null;
+-  const rows: { kind: CreateBuildKind; name: string; cost: string; line: string; off?: boolean; busy?: boolean; reason?: string | null }[] = [
++  // N1: the welcome lot pays for it. Said on the row, never picked for the player: spending credits stays their press.
++  const welcomeLine = guided !== null && guided.state === "ready" && (guided.welcomeLeft ?? 0) > 0 ? guided.welcomeLeft! : null;
++  const rows: { kind: CreateBuildKind; name: string; cost: string; line: string; off?: boolean; busy?: boolean; reason?: string | null; welcome?: number | null }[] = [
+     { kind: "free", name: copy.free.name, cost: copy.free.cost, line: n > 0 ? copy.withPicks.free(n) : copy.free.line },
+-    ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: g.cost, line: `${g.line} ${g.back}`, off: guidedOff, busy: reading, reason: guidedReason }]),
++    ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: g.cost, line: `${g.line} ${g.back}`, off: guidedOff, busy: reading, reason: guidedReason, welcome: welcomeLine }]),
+     { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? copy.withPicks.empty(commander, n) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
+   ];
+   return (
+@@ -120,6 +127,11 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
+                   <span className="ml-auto font-mono text-[10.5px] text-[color:var(--fg-faint)]">{r.cost}</span>
+                 </span>
+                 <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{r.line}</span>
++                {r.welcome != null && (
++                  <span className="flex items-start gap-[6px] font-mono text-[11px] leading-[1.5] text-[color:var(--accent-text)]">
++                    <WelcomeMark /><span>{g.welcome} <span className="whitespace-nowrap">{g.welcomeLeft(r.welcome)}</span></span>
++                  </span>
++                )}
+                 {r.reason && (
+                   <span id={reasonId} className="whitespace-pre-line font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}><CreditsText text={r.reason} /></span>
+                 )}
+diff --git a/src/components/decks/deck-card-overflow.tsx b/src/components/decks/deck-card-overflow.tsx
+index 4e16d152..d5db7bf6 100644
+--- a/src/components/decks/deck-card-overflow.tsx
++++ b/src/components/decks/deck-card-overflow.tsx
+@@ -46,6 +46,8 @@ let latestExport = 0;
+ import { folderCopy } from "../../lib/copy/folders";
+ import { decksStatsCopy } from "../../lib/copy/decks-stats";
+ import { MENU_ITEM } from "../ui/menu-item";
++import { guidedBuildCopy } from "../../lib/copy/guided-build";
++import { useGuidedBuildOverview } from "./guided/guided-gate";
+ 
+ /** One menu row (`MENU_ITEM`, shared with a card's ⋮ menu). */
+ const ITEM = MENU_ITEM;
+@@ -253,6 +255,8 @@ export function DeckCardOverflow({
+   share,
+ }: DeckCardOverflowProps) {
+   const header = placement === "header";
++  // Guided v2 M1: a guided-built deck's header menu opens its Ready overview again. Tiles never sit under the provider.
++  const guidedOverview = useGuidedBuildOverview();
+   const closeAfterCreate = move?.closeAfterCreate ?? null;
+   const keepsFocus = move?.keepsFocus ?? true;
+   const [open, setOpen] = useState(false);
+@@ -536,6 +540,11 @@ export function DeckCardOverflow({
+     return true;
+   }
+ 
++  function handleGuided() {
++    handleClose();
++    guidedOverview?.();
++  }
++
+   function handleAmong() {
+     handleClose();
+     onAmong?.();
+@@ -575,6 +584,22 @@ export function DeckCardOverflow({
+     const leaving = sheet ? { onClickCapture: () => leaveDialogsForNavigation() } : {};
+ 
+     const actions: ReactNode[] = [];
++    if (header && guidedOverview) {
++      actions.push(
++        <button
++          key="guided"
++          type="button"
++          data-guided-overview-row
++          aria-haspopup="dialog"
++          onClick={handleGuided}
++          disabled={busy}
++          className={`${row.replace(" transition-colors", "")} text-[color:var(--fg)]`}
++          {...sheetRow}
++        >
++          <span className="truncate">{guidedBuildCopy.menu.row}</span>
++        </button>,
++      );
++    }
+     if (!header && built > 0) {
+       actions.push(
+         <Link
+diff --git a/src/components/decks/guided/guided-gate.tsx b/src/components/decks/guided/guided-gate.tsx
+new file mode 100644
+index 00000000..25d88b97
+--- /dev/null
++++ b/src/components/decks/guided/guided-gate.tsx
+@@ -0,0 +1,86 @@
++"use client";
++
++// Guided v2 (addendum-guided-wait G1 to G4, proposal; Hugh 2026-12-20: no editing while it builds). While a drafted build runs, the
++// deck's page shows the wait in the deck's place, so the player never sees, edits or reads a half-built deck. Its result (done,
++// short or failed) shows here once; the open press reveals the deck and marks it seen, so the next visit opens straight on the deck.
++import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
++import { createPortal } from "react-dom";
++import { useRouter } from "next/navigation";
++import { CardDetailProvider } from "../../cards/card-detail-provider";
++import type { GuidedState } from "../../../lib/guided/store";
++import { GuidedRunDialog, GuidedRunPage } from "./guided-run-view";
++import { useGuidedRun, type GuidedRun } from "./use-guided-run";
++
++/** Pure: whether the run owns the deck's page. A drafted run that is going, or finished and its result not yet opened. */
++export function gateShows(run: GuidedState | null): run is GuidedState {
++  return run !== null && run.kind === "draft" && (run.state === "running" || !run.readySeenAt);
++}
++
++/** Pure: whether the deck's ⋯ menu carries How it was built (M1). A drafted run that landed cards (done or short) and whose
++ *  result the player has opened: until then the gate shows it. A failed run built nothing to look back on. */
++export function markShows(run: GuidedState | null): run is GuidedState {
++  return run !== null && run.kind === "draft" && (run.state === "done" || run.state === "short") && !gateShows(run);
++}
++
++/** The look-back window's opener, for the header's ⋯ menu (both widths) without threading it through the deck shell. */
++const GuidedBuildContext = createContext<{ open: () => void } | null>(null);
++
++export function GuidedGate({ deckId, deckName, initial, onSeen, children }: {
++  deckId: string;
++  deckName: string;
++  /** The run as the page's server read found it: drawn from the first paint, so the deck never flashes underneath. */
++  initial: GuidedState | null;
++  /** Writes the run's `readySeenAt` mark (G3); a failed write only means the result shows once more. */
++  onSeen: (runId: string) => void;
++  children: ReactNode;
++}) {
++  // The run as the gate last read it: opening the result reveals the deck with its mark, from the finished read, not the first one.
++  const [opened, setOpened] = useState<GuidedState | null>(null);
++  if (gateShows(initial) && !opened) {
++    return <Gate key={initial.id} deckId={deckId} deckName={deckName} initial={initial} onOpen={(run) => { onSeen(run.id); setOpened({ ...run, readySeenAt: new Date() }); }} />;
++  }
++  const run = opened ?? initial;
++  if (!markShows(run)) return <>{children}</>;
++  return <OverviewProvider run={run} deckId={deckId} deckName={deckName}>{children}</OverviewProvider>;
++}
++
++/** M1 (R5): the deck header's ⋯ menu reads this for its How it was built row; null outside a guided-built deck (and on every tile). */
++export function useGuidedBuildOverview(): (() => void) | null {
++  return useContext(GuidedBuildContext)?.open ?? null;
++}
++
++/** Holds the look-back window (M2, M3) for the deck under it. */
++function OverviewProvider({ run, deckId, deckName, children }: { run: GuidedState; deckId: string; deckName: string; children: ReactNode }) {
++  const [open, setOpen] = useState(false);
++  // A finished run reads nothing more: the window draws the stored result, and its retry is never on screen.
++  const g: GuidedRun = { run, starting: false, refused: false, retry: () => {}, lost: false };
++  return (
++    <GuidedBuildContext.Provider value={{ open: () => setOpen(true) }}>
++      {children}
++      {/* Portalled: the menu sits in the header's stacking context, which the deck's sticky bars paint over. */}
++      {/* Its own CardDetailProvider: this provider sits above the deck shell's, so the plan's cards need one to open. */}
++      {open && createPortal(
++        <CardDetailProvider deckId={deckId} deckName={deckName}>
++          <GuidedRunDialog deckId={deckId} deckName={deckName} g={g} revisit onClose={() => setOpen(false)} />
++        </CardDetailProvider>,
++        document.body,
++      )}
++    </GuidedBuildContext.Provider>
++  );
++}
++function Gate({ deckId, deckName, initial, onOpen }: { deckId: string; deckName: string; initial: GuidedState; onOpen: (run: GuidedState) => void }) {
++  const g = useGuidedRun(deckId, initial);
++  const router = useRouter();
++  // The deck under the gate was read before the build finished: a fresh read, so the open press reveals the built deck.
++  const was = useRef(g.run.state);
++  useEffect(() => {
++    if (was.current === "running" && g.run.state !== "running") router.refresh();
++    was.current = g.run.state;
++  }, [g.run.state, router]);
++  // The deck's own CardDetailProvider is inside the deck shell this replaces: the result's card names and plan art open details too.
++  return (
++    <CardDetailProvider deckId={deckId} deckName={deckName}>
++      <GuidedRunPage deckId={deckId} deckName={deckName} g={g} onOpenDeck={() => onOpen(g.run)} />
++    </CardDetailProvider>
++  );
++}
+diff --git a/src/components/decks/guided/guided-intro.tsx b/src/components/decks/guided/guided-intro.tsx
+new file mode 100644
+index 00000000..56a72b36
+--- /dev/null
++++ b/src/components/decks/guided/guided-intro.tsx
+@@ -0,0 +1,81 @@
++"use client";
++
++// Guided v2 How it works (addendum-guided-wait H1 to H5, proposal): what the 3 credits buy, at the top of the sheet's first step.
++// Open until the player has built once or pressed Hide (an account mark, like Help me choose's intro); folded to one line after.
++// Opening it again is this visit's own state: the mark never clears. Its steps are the wait's own rows, so the wait reads as the
++// promise kept.
++import { useState } from "react";
++import { guidedBuildCopy } from "../../../lib/copy/guided-build";
++import { ART_CROP_TRIM } from "../../ui/art-crop-trim";
++import { FadingImg } from "../../ui/hydrated-art";
++
++const copy = guidedBuildCopy.intro;
++
++/** Help me choose's intro look (`choose-intro.tsx`), smaller: it sits inside the sheet. */
++const PANEL =
++  "relative rounded-[12px] border border-solid border-[color-mix(in_srgb,var(--accent)_55%,var(--border))] bg-[linear-gradient(90deg,color-mix(in_srgb,var(--accent)_10%,var(--surface)),var(--surface)_60%)]";
++
++export function GuidedIntro({ initiallyOpen, commanderName, art, onHide }: {
++  /** No mark on the account (no build yet, never hidden): drawn open. */
++  initiallyOpen: boolean;
++  commanderName: string;
++  /** The chosen commander's art_crop (`cards.artCropUri`), read with the commander; null draws the panel without the band. */
++  art: string | null;
++  /** Writes the account's mark behind the fold; a failed write folds it all the same. */
++  onHide: () => void;
++}) {
++  const [open, setOpen] = useState(initiallyOpen);
++  if (!open) {
++    return (
++      <button type="button" aria-expanded={false} aria-label={copy.foldedAria} onClick={() => setOpen(true)} data-guided-intro="folded"
++        className={`${PANEL} flex min-h-[44px] w-full flex-none cursor-pointer items-center gap-[10px] p-[8px_12px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]`}>
++        {art ? (
++          <FadingImg src={art} alt="" aria-hidden className="h-[22px] w-[32px] flex-none rounded-[3px] object-cover" />
++        ) : (
++          <span aria-hidden className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--accent)] font-mono text-[11px] text-[color:var(--accent-text)]">?</span>
++        )}
++        <span className="flex min-w-0 flex-1 flex-col gap-[1px] md:flex-row md:items-baseline md:gap-[10px]">
++          <span className="text-[13.5px] font-semibold text-[color:var(--fg)]">{copy.folded}</span>
++          <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{copy.foldedTail}</span>
++        </span>
++        <span aria-hidden className="flex-none text-[15px] text-[color:var(--fg-muted)]">›</span>
++      </button>
++    );
++  }
++  return (
++    <section aria-labelledby="guided-intro-title" data-guided-intro="open" className={`${PANEL} flex-none p-[14px_14px_12px] md:p-[16px_18px_14px]`}>
++      <button type="button" onClick={() => { setOpen(false); onHide(); }}
++        className="absolute top-0 right-0 flex h-[44px] min-w-[44px] cursor-pointer items-center justify-center border-0 bg-transparent px-[12px] font-mono text-[10.5px] text-[color:var(--fg-muted)] focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-[color:var(--accent)]">
++        {copy.hide}
++      </button>
++      <div className="flex items-center gap-[12px] md:gap-[16px]">
++        {/* The commander's art beside the title (Hugh R4: show the commander's face). The whole art_crop at its own 1.37:1, never
++            a band, so the face is in it whatever the commander: only the crop's frame arc is trimmed, as everywhere else. */}
++        {art && (
++          <div aria-hidden className={`${ART_CROP_TRIM.box} flex h-[70px] w-[96px] flex-none overflow-hidden rounded-[8px] border border-solid border-[color:var(--border)] md:h-[100px] md:w-[137px]`}>
++            <FadingImg src={art} alt="" className="block w-full object-cover" style={ART_CROP_TRIM.img} />
++          </div>
++        )}
++        <div className="min-w-0 pr-[40px]">
++          <p className="m-0 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--accent-text)]">{copy.kicker}</p>
++          <h3 id="guided-intro-title" className="m-0 mt-[4px] font-display text-[17px] font-bold leading-[1.25] text-[color:var(--fg)] md:text-[19px]">{copy.title}</h3>
++        </div>
++      </div>
++      <ol className="m-0 mt-[12px] flex list-none flex-col gap-[10px] p-0 md:grid md:grid-cols-3 md:gap-[14px]">
++        {copy.steps(commanderName).map((s, i) => (
++          <li key={i} className="flex items-start gap-[10px] md:flex-col md:gap-[6px]">
++            <span aria-hidden className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--accent)] font-mono text-[11px] text-[color:var(--accent-text)]">{i + 1}</span>
++            <span className="min-w-0">
++              <span className="block text-[13.5px] font-semibold leading-[1.35] text-[color:var(--fg)]">{s.title}</span>
++              <span className="block text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{s.line}</span>
++            </span>
++          </li>
++        ))}
++      </ol>
++      <div className="mt-[12px] border-t border-solid border-t-[color:var(--border)] pt-[10px]">
++        <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]"><span className="font-semibold text-[color:var(--fg)]">{copy.get.head}</span> {copy.get.line}</p>
++        <p className="m-0 mt-[4px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.cost}</p>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/components/decks/guided/guided-run-line.tsx b/src/components/decks/guided/guided-run-line.tsx
+index 0ad67fb0..a8c6e028 100644
+--- a/src/components/decks/guided/guided-run-line.tsx
++++ b/src/components/decks/guided/guided-run-line.tsx
+@@ -42,7 +42,8 @@ export function GuidedRunLine({ deckId, deckName, refused = false }: { deckId: s
+   return (
+     <>
+       {refused && read && !initial && <RefusedLine />}
+-      {initial ? <Line key={initial.id} deckId={deckId} deckName={deckName} initial={initial} /> : null}
++      {/* Guided v2 (addendum-guided-wait G1): a drafted build owns the page through `GuidedGate`, so it draws no line. */}
++      {initial && initial.kind !== "draft" ? <Line key={initial.id} deckId={deckId} deckName={deckName} initial={initial} /> : null}
+     </>
+   );
+ }
+diff --git a/src/components/decks/guided/guided-run-view.tsx b/src/components/decks/guided/guided-run-view.tsx
+index bb1e8b98..4714c29b 100644
+--- a/src/components/decks/guided/guided-run-view.tsx
++++ b/src/components/decks/guided/guided-run-view.tsx
+@@ -4,7 +4,7 @@
+ // the wait, the failed run or the result. It is the engine's view only: the picks steps are PR D's. The window reads the run through
+ // `useGuidedRun`; closing it leaves the run going (the deck holds it, and its page says so).
+ import Link from "next/link";
+-import { useId, useRef, type ReactNode } from "react";
++import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+ import { useDialogA11y } from "../../../lib/a11y/dialog";
+ import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
+ import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
+@@ -14,7 +14,8 @@ import { guidedBuildCopy } from "../../../lib/copy/guided-build";
+ import type { GuidedState } from "../../../lib/guided/store";
+ import type { StrategyKey } from "../../../lib/strategy/score";
+ import { CreditsText } from "../../ui/credits-text";
+-import { waiting } from "../../ui/pending-mark";
++import { PendingMark, waiting } from "../../ui/pending-mark";
++import { GUIDED_SLOW_MS, GUIDED_STAGES, STAGE_SECONDS, stageRow, type StageFacts } from "../../../lib/guided/stages";
+ import { SteadyLabel } from "../../ui/steady-label";
+ import { useSheetDrag } from "../../ui/sheet-drag";
+ import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
+@@ -62,18 +63,10 @@ export function runPicks(run: GuidedState) {
+   };
+ }
+ 
+-function PicksLine({ run }: { run: GuidedState }) {
+-  const p = runPicks(run);
+-  const parts = [p.strategy, copy.bracket(p.bracket), p.pool];
++/** The player's words above the wait (Hugh R5: the picks themselves are already in the tracker above, so no picks line). */
++function WordsLine({ run }: { run: GuidedState }) {
+   const words = wordsOf(run);
+-  return (
+-    <div className="flex flex-col gap-[10px]">
+-      <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">
+-        {parts.map((part, i) => <span key={part}>{i > 0 ? " · " : ""}<b className="font-semibold text-[color:var(--fg-body)]">{part}</b></span>)}
+-      </p>
+-      {words && <YouWrote text={words} clamp={2} />}
+-    </div>
+-  );
++  return words ? <YouWrote text={words} clamp={2} /> : null;
+ }
+ 
+ /** The tracker under the title while a run is out: every step done, the player's pick inside each cell. Not pressable: the picks of a run that has started do not change. */
+@@ -122,7 +115,7 @@ function WaitView({ run }: { run: GuidedState }) {
+   const s = run.strategyLabel;
+   return (
+     <div className="flex flex-col gap-[12px]" aria-busy="true">
+-      <PicksLine run={run} />
++      <WordsLine run={run} />
+       {/* One live region for the whole wait: the clock ticks inside it, so it is `off` and the phase is announced by the rows' own text. */}
+       <div ref={sweepRef} role="status" className="ai-sweep flex flex-col gap-[8px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px]">
+         <p className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[13px] text-[color:var(--fg-body)]">
+@@ -141,10 +134,98 @@ function WaitView({ run }: { run: GuidedState }) {
+   );
+ }
+ 
++type StepKey = (typeof GUIDED_STAGES)[number];
++const STEP_INK = { done: "var(--accent)", now: "var(--accent)", next: "var(--border-strong)" } as const;
++
++/** What a finished step found, in its row's words, or null when the run wrote nothing for it. */
++function foundOf(step: StepKey, f: StageFacts): string | null {
++  const w = copy.staged.found;
++  if (step === "pool") return f.candidates == null ? null : [w.pool(f.candidates), ...(f.spare ? [w.poolSpare(f.spare)] : [])].join(" · ");
++  if (step === "reading") return f.themes && f.themes.length > 0 ? w.reading(f.themes) : null;
++  if (step === "drafting") return f.cards == null ? null : w.drafting(f.cards);
++  if (step === "checking") {
++    if (f.swaps == null) return null;
++    const swaps = f.swaps === 0 ? w.checkingNone : f.swaps === 1 ? w.checkingOne : w.checking(f.swaps);
++    return f.combosBroken ? `${swaps} · ${f.combosBroken === 1 ? w.combosOne : w.combos(f.combosBroken)}` : swaps;
++  }
++  return f.lands == null ? null : w.lands(f.lands);
++}
++
++/** The clock's milliseconds, for the slow line: ticks with the shown clock. */
++function useElapsed(startedAt: number): number {
++  const [now, setNow] = useState(() => Date.now());
++  useEffect(() => {
++    const t = setInterval(() => setNow(Date.now()), 1000);
++    return () => clearInterval(t);
++  }, []);
++  return now - startedAt;
++}
++
++/**
++ * Guided v2's wait (addendum-guided-wait W1 to W6): one box with the clock, the run's head and the bar, then a row per step. A done row
++ * says what the step found, so the deck takes shape on screen; the step it is on says why it takes the time it does. The bar's segments
++ * are each step's usual share, filled as steps finish: it never runs ahead of the run. Lost (two reads failed) adds one quiet line; the
++ * run itself is never in doubt, it runs on the server.
++ */
++function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: string; lost: boolean }) {
++  const startedAt = run.createdAt.getTime();
++  const clock = useClock(startedAt);
++  const slow = useElapsed(startedAt) > GUIDED_SLOW_MS;
++  const sweepRef = useAiSweepRef();
++  const s = copy.staged;
++  const at = GUIDED_STAGES.indexOf(stageRow(run.stage!));
++  const facts = run.stageFacts ?? {};
++  const commander = run.commanderName ?? s.commander;
++  const stateOf = (i: number): RowState => (i < at ? "done" : i === at ? "now" : "next");
++  const nowName = (k: StepKey) => (k === "reading" ? s.steps.reading.now(commander) : s.steps[k].now);
++  return (
++    <div className="flex flex-col gap-[14px]" aria-busy="true">
++      <WordsLine run={run} />
++      <div ref={sweepRef} className="ai-sweep flex flex-col gap-[10px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px]">
++        <p className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[13px] text-[color:var(--fg-body)]">
++          <span aria-hidden className="font-mono text-[13px] font-semibold text-[color:var(--fg)]">{clock}</span>
++          <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{slow ? s.slow : s.usual}</span>
++        </p>
++        {/* The bar: one segment per step at its usual share. Done segments fill; the one the run is on shows a quarter, never a guess past it. */}
++        <span aria-hidden className="flex h-[4px] w-full gap-[3px]">
++          {GUIDED_STAGES.map((k, i) => (
++            <span key={k} className="relative h-full overflow-hidden rounded-full bg-[color:var(--border)]" style={{ flex: `${STAGE_SECONDS[k]} 1 0` }}>
++              {i <= at && <span className="absolute inset-y-0 left-0 rounded-full bg-[color:var(--accent)]" style={{ width: i < at ? "100%" : "25%" }} />}
++            </span>
++          ))}
++        </span>
++        <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{s.leave(deckName)}</p>
++        {lost && <p role="status" className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{s.lost}</p>}
++      </div>
++      {/* The live region is the steps: a step reached or finished is read out once, by its own row's text. The clock stays out of it. */}
++      <ol role="status" className="m-0 flex list-none flex-col gap-[2px] p-0">
++        {GUIDED_STAGES.map((k, i) => {
++          const st = stateOf(i);
++          const found = st === "done" ? foundOf(k, facts) : null;
++          return (
++            <li key={k} aria-current={st === "now" ? "step" : undefined} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-[12px] gap-y-[2px] py-[7px]">
++              <span aria-hidden className={"mt-[1px] flex h-[18px] w-[18px] items-center justify-center rounded-full font-mono text-[10px] "
++                + (st === "done" ? "bg-[color:var(--accent)] text-[color:var(--bg)]" : st === "now" ? "text-[color:var(--accent-text)]" : "border border-solid")}
++                style={st === "next" ? { borderColor: STEP_INK.next } : undefined}>
++                {st === "done" ? "✓" : st === "now" ? <PendingMark /> : null}
++              </span>
++              <span className={"text-[13.5px] leading-[1.4] " + (st === "next" ? "text-[color:var(--fg-faint)]" : st === "now" ? "font-semibold text-[color:var(--fg)]" : "text-[color:var(--fg-body)]")}>
++                {nowName(k)}<span className="sr-only">{copy.stateSr[st]}</span>
++              </span>
++              {found && <span className="col-start-2 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{found}</span>}
++              {st === "now" && <span className="col-start-2 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{s.steps[k].why}</span>}
++            </li>
++          );
++        })}
++      </ol>
++    </div>
++  );
++}
++
+ function FailedView({ run, deckName }: { run: GuidedState; deckName: string }) {
+   return (
+     <div className="flex flex-col gap-[10px]">
+-      <PicksLine run={run} />
++      <WordsLine run={run} />
+       <p role="alert" className="m-0 font-mono text-[11.5px] leading-[1.55]" style={{ color: "var(--danger)" }}>{copy.failed.line}</p>
+       <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.failed.kept(deckName)}</p>
+     </div>
+@@ -256,14 +337,15 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
+   );
+ }
+ 
+-export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
++export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false }: {
+   deckId: string;
+   deckName: string;
+   /** The run as the caller reads it (`useGuidedRun`): the page's line and this window share one read. */
+   g: GuidedRun;
+   onClose: () => void;
++  /** Opened again from the deck's Guided build mark (M2): titled as a look back, dated, and its press closes onto the deck. */
++  revisit?: boolean;
+ }) {
+-  const { run } = g;
+   const dialog = useRef<HTMLDivElement>(null);
+   const closeRef = useRef<HTMLButtonElement>(null);
+   const titleId = useId();
+@@ -271,36 +353,74 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
+   const drag = useSheetDrag(true, onClose);
+   const inertRef = useInertWhileOpen(true);
+   const visible = useVisualViewportFrame();
++  return (
++    <div ref={inertRef} className={`fixed inset-0 ${VV_FRAME} z-50 flex flex-col justify-end md:justify-center md:px-[16px]`} style={visible}>
++      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[rgba(16,13,10,0.74)]" />
++      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={drag.style} className="relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]">
++        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
++        <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} revisit={revisit} onOpenDeck={revisit ? onClose : undefined}
++          close={<button ref={closeRef} type="button" onClick={onClose} aria-label={copy.close} className="-mr-[10px] -mt-[10px] flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[15px] text-[color:var(--fg-muted)]">{"✕"}</button>} />
++      </div>
++    </div>
++  );
++}
++
++/**
++ * Guided v2 (addendum-guided-wait G1 to G4, proposal): the run in the deck's place. While a drafted build runs, the deck's page IS
++ * the wait: no deck to edit underneath, nothing for the build to fit around. The shell stays, so the player can go anywhere and
++ * come back to the same step. A finished build shows its result here once; `onOpenDeck` reveals the deck.
++ */
++export function GuidedRunPage({ deckId, deckName, g, onOpenDeck }: { deckId: string; deckName: string; g: GuidedRun; onOpenDeck: () => void }) {
++  const titleId = useId();
++  return (
++    <section aria-labelledby={titleId} data-guided-page={g.run.state} className="mx-auto flex w-full max-w-[720px] flex-1 flex-col gap-[14px] px-[16px] pt-[18px] pb-[24px] md:px-[24px] md:pt-[32px]">
++      <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} onOpenDeck={onOpenDeck} page />
++    </section>
++  );
++}
+ 
++/** M3's date: "Dec 21", in the reader's own zone (the window draws on the client only, after a press). */
++const BUILT_ON = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
++
++function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, page = false, revisit = false }: {
++  deckId: string; deckName: string; g: GuidedRun; titleId: string; close?: ReactNode; onOpenDeck?: () => void; page?: boolean; revisit?: boolean;
++}) {
++  const { run } = g;
+   // The window's stage: a run out is a wait; a run that finished (kept its charge or short) is the result. No Overview is written for it
+   // (Hugh, 2026-11-21), so there is no stage between.
+   const stage: "wait" | "failed" | "result" = run.state === "running" ? "wait" : run.state === "failed" ? "failed" : "result";
+   const heldLine = stage === "wait";
+   const openHref = `/decks/${deckId}`;
+-
++  // On the page the deck is under this frame: its open press reveals it rather than navigating to the same address.
++  const openDeck = (label: ReactNode, cls: string) => onOpenDeck
++    ? <button type="button" onClick={onOpenDeck} className={`${cls} cursor-pointer`}>{label}</button>
++    : <Link href={openHref} className={cls}>{label}<PendingReporter href={openHref} /></Link>;
++  const Title = page ? "h1" : "h2";
+   return (
+-    <div ref={inertRef} className={`fixed inset-0 ${VV_FRAME} z-50 flex flex-col justify-end md:justify-center md:px-[16px]`} style={visible}>
+-      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[rgba(16,13,10,0.74)]" />
+-      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={drag.style} className="relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]">
+-        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
++    <>
+         <div className="flex flex-none items-start justify-between gap-[12px]">
+-          <h2 id={titleId} className="m-0 min-w-0 flex-1 font-display text-[20px] font-normal text-[color:var(--fg)]">{stage === "result" ? copy.result.title(deckName) : copy.title(deckName)}</h2>
+-          <button ref={closeRef} type="button" onClick={onClose} aria-label={copy.close} className="-mr-[10px] -mt-[10px] flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[15px] text-[color:var(--fg-muted)]">{"✕"}</button>
++          <Title id={titleId} className={`m-0 min-w-0 flex-1 font-display font-normal text-[color:var(--fg)] ${page ? "text-[24px] md:text-[28px]" : "text-[20px]"}`}>{stage !== "result" ? copy.title(deckName) : revisit ? copy.result.revisit.title(deckName) : copy.result.title(deckName)}</Title>
++          {close}
+         </div>
++        {/* M3: the overview is the build as it landed; the deck may have moved on since. */}
++        {revisit && stage === "result" && <p className="mb-0 -mt-[8px] flex-none font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.result.revisit.since(BUILT_ON.format(run.createdAt))}</p>}
+         {stage !== "result" && <RunTracker run={run} />}
+-        <div className="relative flex min-h-0 flex-1 flex-col">
+-          <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
+-            {stage === "wait" && <WaitView run={run} />}
++        <div className={page ? "flex flex-col" : "relative flex min-h-0 flex-1 flex-col"}>
++          <div className={page ? "flex flex-col gap-[16px]" : "-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]"}>
++            {stage === "wait" && (run.stage ? <StagedWait run={run} deckName={deckName} lost={g.lost} /> : <WaitView run={run} />)}
+             {stage === "failed" && <FailedView run={run} deckName={deckName} />}
+             {stage === "result" && <ResultView run={run} deckName={deckName} />}
+           </div>
+         </div>
+         {heldLine && (
+           <div className={FOOT}>
+-            <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
+-              <button type="button" disabled className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.wait.pressing(run.strategyLabel)}</button>
+-            </div>
+-            <p className={FOOT_LINE}>{copy.wait.held}</p>
++            {/* On the page nothing is pressable while it runs: the press only stood for the build in the window. */}
++            {!page && (
++              <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
++                <button type="button" disabled className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.wait.pressing(run.strategyLabel)}</button>
++              </div>
++            )}
++            <p className={FOOT_LINE}>{run.stage ? copy.staged.held : copy.wait.held}</p>
+           </div>
+         )}
+         {stage === "failed" && (
+@@ -309,7 +429,7 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
+               <button type="button" onClick={() => !g.starting && g.retry()} {...waiting(g.starting)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
+                 <SteadyLabel hold={[copy.failed.retry, guidedBuildCopy.sheet.confirm.pressing]}>{g.starting ? guidedBuildCopy.sheet.confirm.pressing : copy.failed.retry}</SteadyLabel>
+               </button>
+-              <Link href={openHref} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.failed.open}<PendingReporter href={openHref} /></Link>
++              {openDeck(copy.failed.open, `${GHOST_PRESS} flex-1 md:flex-none`)}
+             </div>
+             <div className="flex flex-col gap-[4px] md:order-1 md:min-w-0 md:flex-1">
+               <p className={FOOT_LINE.replace("md:order-1 ", "")}><CreditsText text={wordsOf(run) ? copy.failed.retryLineWords : copy.failed.retryLine} /></p>
+@@ -319,10 +439,9 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
+         )}
+         {stage === "result" && (
+           <div className="flex flex-none md:justify-end">
+-            <Link href={openHref} className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.result.open(deckName)}<PendingReporter href={openHref} /></Link>
++            {openDeck(revisit ? copy.result.revisit.back : copy.result.open(deckName), `${revisit ? GHOST_PRESS : ACCENT_PRESS} flex-1 md:flex-none`)}
+           </div>
+         )}
+-      </div>
+-    </div>
++    </>
+   );
+ }
+diff --git a/src/components/decks/guided/guided-sheet.tsx b/src/components/decks/guided/guided-sheet.tsx
+index 3b90697c..df25981d 100644
+--- a/src/components/decks/guided/guided-sheet.tsx
++++ b/src/components/decks/guided/guided-sheet.tsx
+@@ -11,6 +11,7 @@ import { guidedBuildCopy } from "../../../lib/copy/guided-build";
+ import type { CarryIn } from "../../../lib/guided/carry-in";
+ import type { GuidedStrategy } from "../../../lib/guided/inputs";
+ import type { GuidedPicks } from "../../../lib/guided/run";
++import { GuidedIntro } from "./guided-intro";
+ import { directionShown, initialPicks, SHEET_STEPS, stepDone, toGuidedPicks, type SheetPicks, type SheetStep } from "../../../lib/guided/sheet";
+ import { DIRECTION_MAX_CHARS, DIRECTION_TAGS_MAX } from "../../../lib/guided/constants";
+ import type { NoteCardHit } from "../../../lib/decks/notes-store";
+@@ -239,7 +240,7 @@ function ReadThemes({ commanderName, state, themes, removed, onRemove, onPutBack
+   );
+ }
+ 
+-export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {}, commanderRead }: {
++export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {}, commanderRead, intro }: {
+   /** The commander's short name, for the strategy line. */
+   commanderName: string;
+   deckName: string;
+@@ -271,6 +272,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+   onReadRetry?: () => void;
+   /** Guided v2: the commander read, held by the parent (cached per commander). Absent or failed: the shipped single pick. */
+   commanderRead?: CommanderReadState;
++  /** Guided v2 How it works (addendum-guided-wait H1): open while the account has no build and no Hide; absent draws none. */
++  intro?: { open: boolean; art: string | null; onHide: () => void };
+ }) {
+   const [picks, setPicks] = useState(() => {
+     const p = initialPicks(carry);
+@@ -357,6 +360,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+         <Tracker picks={effective} step={step} labels={labels} onGo={setStep} />
+         <div className="relative flex min-h-0 flex-1 flex-col">
+           <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
++            {step === "strategy" && v2 && intro && <GuidedIntro initiallyOpen={intro.open} commanderName={commanderName} art={intro.art} onHide={intro.onHide} />}
+             {step === "strategy" && (
+               <Step q={copy.strategy.q} sub={v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>
+                 {live && (
+diff --git a/src/components/decks/guided/use-guided-run.ts b/src/components/decks/guided/use-guided-run.ts
+index ce9d1ce3..19374c2f 100644
+--- a/src/components/decks/guided/use-guided-run.ts
++++ b/src/components/decks/guided/use-guided-run.ts
+@@ -20,7 +20,11 @@ export type GuidedRun = {
+   /** The last retry was refused: nothing was spent, the failed run stays on screen. */
+   refused: boolean;
+   retry: () => void;
++  /** Guided v2's wait (proposal): the last two reads failed. The run goes on server-side; the wait says it can't see it right now. */
++  lost: boolean;
+ };
++/** Two reads in a row that fail (6 s) before the wait says so: one slow read is not a lost connection. */
++export const GUIDED_LOST_AFTER = 2;
+ 
+ /** Pure: the pick a retry sends again, from the run's own row. */
+ export function picksOfRun(run: GuidedState) {
+@@ -31,6 +35,7 @@ export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {
+   const [run, setRun] = useState(initial);
+   const [starting, setStarting] = useState(false);
+   const [refused, setRefused] = useState(false);
++  const [lost, setLost] = useState(false);
+   const alive = useRef(true);
+   useEffect(() => {
+     alive.current = true;
+@@ -43,13 +48,18 @@ export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {
+   useEffect(() => {
+     if (!going) return;
+     const began = Date.now();
++    let misses = 0;
+     const t = setInterval(async () => {
+       if (Date.now() - began > GUIDED_WATCH_CAP_MS) { clearInterval(t); return; }
+       const next = await readGuidedStateAction(deckId).catch((e) => { captureClientError("guided.poll", e); return null; });
+-      if (alive.current && next && (next.id !== runId || next.state !== "running")) setRun(next);
++      if (!alive.current) return;
++      misses = next ? 0 : misses + 1;
++      setLost(misses >= GUIDED_LOST_AFTER);
++      // A v2 run moves through its steps while it is still running: each step it reaches is news for the wait.
++      if (next && (next.id !== runId || next.state !== "running" || next.stage !== run.stage)) setRun(next);
+     }, GUIDED_POLL_MS);
+     return () => clearInterval(t);
+-  }, [deckId, runId, going]);
++  }, [deckId, runId, going, run.stage]);
+ 
+   const retry = useCallback(() => {
+     if (starting) return;
+@@ -67,5 +77,5 @@ export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {
+       .finally(() => { if (alive.current) setStarting(false); });
+   }, [deckId, run, starting]);
+ 
+-  return { run, starting, refused, retry };
++  return { run, starting, refused, retry, lost };
+ }
+diff --git a/src/components/decks/precons/upgrade/intro-step.tsx b/src/components/decks/precons/upgrade/intro-step.tsx
+index 80ee9533..f01615ef 100644
+--- a/src/components/decks/precons/upgrade/intro-step.tsx
++++ b/src/components/decks/precons/upgrade/intro-step.tsx
+@@ -6,6 +6,7 @@ import type { MouseEvent, ReactNode } from "react";
+ import { preconUpgradeCopy } from "../../../../lib/copy/precon-upgrade";
+ import { SwapGlyph } from "../../change-commander-glyph";
+ import { GetMoreLink } from "../../../ui/get-more-link";
++import { WelcomeMark } from "../../build-choice";
+ 
+ const copy = preconUpgradeCopy.intro;
+ 
+@@ -20,7 +21,7 @@ const ICONS: Record<(typeof copy.lines)[number]["icon"], ReactNode> = {
+ /** `versions`: the last line in the deck page's words (A2c call 6), where the swaps land on a deck that already exists.
+  *  `short`: only more credits can fund a run (`needsMoreCredits`, addendum credits call 1). The credit line then says so in
+  *  `--warning`, with `Get more credits` under it while payments are on (call 3). */
+-export function IntroStep({ versions, short, onMore }: { versions?: { head: string; body: string }; short?: { payments: boolean }; onMore?: (e: MouseEvent<HTMLAnchorElement>) => void } = {}) {
++export function IntroStep({ versions, short, onMore, welcomeLeft = 0 }: { versions?: { head: string; body: string }; short?: { payments: boolean }; onMore?: (e: MouseEvent<HTMLAnchorElement>) => void; /** N3 (proposal): the welcome lot, while it can pay for a run. */ welcomeLeft?: number } = {}) {
+   return (
+     <div className="flex flex-col gap-[14px]">
+       <p className="m-0 text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.lead}</p>
+@@ -36,6 +37,9 @@ export function IntroStep({ versions, short, onMore }: { versions?: { head: stri
+               <span>
+                 <span className="font-semibold text-[color:var(--fg)]">{l.head}</span> {l.body}
+               </span>
++              {l.icon === "credit" && !short && welcomeLeft > 0 && (
++                <span className="flex items-start gap-[6px] font-mono text-[11px] leading-[1.5] text-[color:var(--accent-text)]"><WelcomeMark /><span>{copy.welcome} <span className="whitespace-nowrap">{copy.welcomeLeft(welcomeLeft)}</span></span></span>
++              )}
+               {l.icon === "credit" && short && (
+                 <>
+                   <span className="font-medium text-[color:var(--warning)]">{short.payments ? copy.shortMore : copy.shortOff}</span>
+diff --git a/src/components/landing/credits.test.tsx b/src/components/landing/credits.test.tsx
+index ab6c70b0..e800125c 100644
+--- a/src/components/landing/credits.test.tsx
++++ b/src/components/landing/credits.test.tsx
+@@ -114,45 +114,46 @@ describe("Credits", () => {
+ 
+   describe("with Upgrade this precon listed (addendum credits, R1b)", () => {
+     const UP: LandingClaims = { ...ON, upgrade: { units: 2 } };
+-    it("lists it, then the Guided build last (About R2, G7), each at 2 credits, with their tips", () => {
++    it("lists it, then the Guided build last (About R2, G7), at 2 and 3 credits (guided v2), with their tips", () => {
+       render(<Credits claims={UP} />);
+       const rows = screen.getAllByRole("listitem").map((li) => li.textContent ?? "").filter((t) => t.includes("credit"));
+       expect(rows.at(-2)).toContain(landingCopy.upgradeTool.name);
+       expect(rows.at(-2)).toContain(landingCopy.credits.many(2));
+       expect(rows.at(-1)).toContain(landingCopy.guidedTool.name);
+-      expect(rows.at(-1)).toContain(landingCopy.credits.many(2));
++      expect(rows.at(-1)).toContain(landingCopy.credits.many(3));
+       fireEvent.click(screen.getByRole("button", { name: landingCopy.tip.open(landingCopy.upgradeTool.name) }));
+       expect(screen.getByText(landingCopy.upgradeTool.tip)).toBeInTheDocument();
+       fireEvent.click(screen.getByRole("button", { name: landingCopy.tip.open(landingCopy.guidedTool.name) }));
+       expect(screen.getByText(landingCopy.guidedTool.tip)).toBeInTheDocument();
+     });
+-    it("draws the cost strip, never the three-times picture, and no twice sentence for the shipped grant of 15 (18 covers twice)", () => {
++    it("draws the cost strip, never the three-times picture, and no twice sentence for the shipped grant of 15 (20 covers twice since guided costs 3)", () => {
+       const { unmount } = render(<Credits claims={UP} />);
+       expect(screen.getByText(c.costStrip)).toBeInTheDocument();
+       expect(screen.queryByText(c.threeTimes(15))).toBeNull();
+       expect(screen.queryByText(/at least twice/)).toBeNull();
+       unmount();
+-      render(<Credits claims={{ ...UP, welcome: { units: 18, days: 30 } }} />);
++      render(<Credits claims={{ ...UP, welcome: { units: 20, days: 30 } }} />);
+       expect(screen.getByText(new RegExp(c.twiceV2.replace(/[()]/g, "\\$&")))).toBeInTheDocument();
+       expect(screen.queryByText(/three times over/)).toBeNull();
+     });
+-    it("reads 1–2 per run on the chip even without the 2-credit rule", () => {
+-      render(<Credits claims={{ ...UP, suggestedTwo: false, welcome: { units: 18, days: 30 } }} />);
+-      expect(screen.getByText(c.paid.chip)).toBeInTheDocument();
++    it("reads 1–3 per run on the chip while the Guided build is listed, even without the 2-credit rule", () => {
++      render(<Credits claims={{ ...UP, suggestedTwo: false, welcome: { units: 20, days: 30 } }} />);
++      expect(screen.getByText(c.paid.chipGuided)).toBeInTheDocument();
+       expect(screen.getByText(new RegExp(c.twice))).toBeInTheDocument();
+     });
+-    it("says twice only when the grant covers every tool twice at its low cost (18 of the seven)", () => {
+-      expect(coversEveryToolTwice({ units: 18, days: 30 }, { units: 2 })).toBe(true);
+-      expect(coversEveryToolTwice({ units: 17, days: 30 }, { units: 2 })).toBe(false);
++    it("says twice only when the grant covers every tool twice at its low cost (20 of the seven, guided at 3)", () => {
++      expect(coversEveryToolTwice({ units: 20, days: 30 }, { units: 2 })).toBe(true);
++      expect(coversEveryToolTwice({ units: 19, days: 30 }, { units: 2 })).toBe(false);
+       expect(coversEveryToolTwice(null, { units: 2 })).toBe(false);
+-      render(<Credits claims={{ ...UP, welcome: { units: 17, days: 30 } }} />);
++      render(<Credits claims={{ ...UP, welcome: { units: 19, days: 30 } }} />);
+       expect(screen.queryByText(/at least twice/)).toBeNull();
+       expect(screen.getByText(c.costStrip)).toBeInTheDocument();
+     });
+     it("with welcome credits off draws no strip, and the row and its cost still show", () => {
+       render(<Credits claims={{ ...UP, welcome: null }} />);
+       expect(screen.queryByText(c.costStrip)).toBeNull();
+-      expect(screen.getAllByText(landingCopy.credits.many(2))).toHaveLength(2);
++      expect(screen.getAllByText(landingCopy.credits.many(2))).toHaveLength(1);
++      expect(screen.getAllByText(landingCopy.credits.many(3))).toHaveLength(1);
+     });
+     it("off, the section is as shipped: the five paid rows, the three-times picture, no strip, no Upgrade or Guided build", () => {
+       render(<Credits claims={ON} />);
+diff --git a/src/components/landing/credits.tsx b/src/components/landing/credits.tsx
+index a6c5cf57..fa87873f 100644
+--- a/src/components/landing/credits.tsx
++++ b/src/components/landing/credits.tsx
+@@ -179,7 +179,7 @@ export function Credits({ claims }: { claims: LandingClaims }) {
+             {c.paid.title}
+             <span className="inline-flex h-[22px] items-center gap-[5px] whitespace-nowrap rounded-[6px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_50%,transparent)] px-[8px] font-mono text-[10.5px] font-medium tracking-[0.04em] text-[color:var(--accent-text)]">
+               <i aria-hidden="true" className="block h-[6px] w-[6px] rotate-45 bg-[color:var(--accent)]" />
+-              {claims.suggestedTwo || claims.upgrade !== null ? c.paid.chip : c.paid.chipOne}
++              {claims.upgrade !== null ? c.paid.chipGuided : claims.suggestedTwo ? c.paid.chip : c.paid.chipOne}
+             </span>
+           </h3>
+           <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">{c.paid.sub}</p>
+diff --git a/src/components/welcome/welcome-strip.tsx b/src/components/welcome/welcome-strip.tsx
+index 9ed5edfd..f53e5bfa 100644
+--- a/src/components/welcome/welcome-strip.tsx
++++ b/src/components/welcome/welcome-strip.tsx
+@@ -142,6 +142,15 @@ export function WelcomeStrip({
+             c.freeBack(facts.free)
+           )
+         ) : sheet ? (
++          <>
++          {/* N2 R2 (proposal): the spends we point at, each while the lot can pay for one (guided 3, Upgrade 2), then "more" opens Where they work. */}
++          {facts.left >= 3 && (
++            <><Link href="/decks/new" data-welcome-guided className={LINK}>{c.tryGuided}<PendingReporter href="/decks/new" /></Link>{", "}</>
++          )}
++          {facts.left >= 2 && (
++            <><Link href="/decks/precons" data-welcome-upgrade className={LINK}>{c.tryUpgrade}<PendingReporter href="/decks/precons" /></Link>{", "}</>
++          )}
++          {facts.left >= 2 && c.andThen}
+           <button
+             ref={where}
+             type="button"
+@@ -151,8 +160,9 @@ export function WelcomeStrip({
+             onClick={credits.press}
+             className={`${LINK} cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit]`}
+           >
+-            {c.where}
++            {facts.left >= 2 ? c.more2 : c.where}
+           </button>
++          </>
+         ) : null}
+         {credits.status}
+       </p>
+diff --git a/src/lib/copy/discovery.ts b/src/lib/copy/discovery.ts
+index d0eb6f7c..0c65aa38 100644
+--- a/src/lib/copy/discovery.ts
++++ b/src/lib/copy/discovery.ts
+@@ -130,9 +130,9 @@ export const writtenForYouCopy = {
+     // does; the five 1-credit pills stay bare. Listed while the reader's PRECON_UPGRADE_ENABLED is on (`writtenForYou`). Run 12 to 18
+     // swaps (`MIN_SWAPS`, `MAX_SWAPS`), flat 2 credits (`UPGRADE_UNITS`).
+     { id: 'upgrade', name: 'Upgrade this precon', where: 'A precon’s page', what: 'Swaps 12 to 18 of a precon’s cards toward the strategy you pick.', cost: '2 credits per run', short: '2 per run', tour: '2 per run', tourCost: '2 credits per run' },
+-    // About refresh R2, G7 (Hugh 2026-12-20): the Guided build on New deck's build choice, flat 2 credits (`GUIDED_UNITS`). It rides
++    // About refresh R2, G7 (Hugh 2026-12-20): the Guided build on New deck's build choice, flat 3 credits since guided v2 (`GUIDED_UNITS`). It rides
+     // Upgrade's switch, so it is listed with it, last. Its words follow the choice row's line (`guidedBuildCopy.choice.guided.line`): a run can add cards you don't own.
+-    { id: 'guided', name: 'Guided build', where: 'New deck, or a commander’s page', what: 'Fills the 99 and sharpens 12 to 18 cards toward a strategy you pick.', cost: '2 credits per build', short: '2 per build', tour: '2 per build', tourCost: '2 credits per build' },
++    { id: 'guided', name: 'Guided build', where: 'New deck, or a commander’s page', what: 'Drafts the whole 99 toward the themes you pick, then checks it against your bracket and budget.', cost: '3 credits per build', short: '3 per build', tour: '3 per build', tourCost: '3 credits per build' },
+   ],
+   /** The `suggested` row's words while the reader's SUGGESTED_CHANGES_V2_ENABLED is on (Hugh 2026-10-30): v2 asks how many
+    *  cards to change, up to 20 (`MAX_COUNT`), and costs 1 credit for 1 to 10 changes and 2 for more than 10.
+diff --git a/src/lib/copy/guided-build.ts b/src/lib/copy/guided-build.ts
+index a53338c4..95fc1f10 100644
+--- a/src/lib/copy/guided-build.ts
++++ b/src/lib/copy/guided-build.ts
+@@ -2,6 +2,26 @@
+ // is DRAFT until /copy-review; each PR carries the strings it draws and the review of them.
+ 
+ export const guidedBuildCopy = {
++  /** Guided v2 How it works (addendum-guided-wait H1 to H5): at the top of the sheet's first step, open until the first build. Its steps are the wait's rows. */
++  /** Guided v2 (addendum-guided-wait M1, proposal): the deck header's ⋯ menu row that opens its Ready overview again. */
++  menu: {
++    row: "How it was built",
++  },
++  intro: {
++    kicker: "How it works",
++    title: "We draft the whole 99 toward your picks",
++    steps: (commander: string) => [
++      { title: `We read ${commander}`, line: "What its text rewards and how it wins, so every theme it plays is in the deck." },
++      { title: "We draft the 99", line: "Each card picked for a role and for the plan, from your cards first, within your bracket and budget." },
++      { title: "We check it", line: "A second look against your picks and words, then a mana base set from the deck's curve." },
++    ],
++    get: { head: "What you get:", line: "the deck, how it plays, and a reason for every card. Undo puts the free build back." },
++    cost: "3 credits · all 3 come back if it doesn't come through",
++    hide: "Hide",
++    folded: "How Guided build works",
++    foldedTail: "3 credits · a reason for every card",
++    foldedAria: "Show how Guided build works",
++  },
+   /** The commander page's one action: it starts a deck and promises nothing about how it is built. */
+   commander: {
+     press: "Start a deck →",
+@@ -14,14 +34,18 @@ export const guidedBuildCopy = {
+     free: { name: "Free build", cost: "free", line: "We fill the 99 from your cards, as far as your collection reaches." },
+     guided: {
+       name: "Guided build",
+-      cost: "2 credits",
+-      line: "You pick a strategy, a bracket and which cards it can use. We fill the 99 and sharpen 12 to 18 cards toward the strategy.",
+-      back: "Both credits come back if it doesn’t come through or finds fewer than 12.",
++      cost: "3 credits",
++      line: "You pick the themes, a bracket and which cards it can use. We draft the whole 99 toward them and check it against your picks.",
++      back: "All 3 credits come back if it doesn’t come through.",
++      /** Guided v2 (addendum-guided-wait N1): while the welcome lot can pay for a build. Not a pre-pick: the row only says so. */
++      welcome: "Welcome credits cover it",
++      /** Kept whole on one line (never "15" / "left" apart). */
++      welcomeLeft: (left: number) => `· ${left} left`,
+       /** No strategy has enough cards behind it for this commander: the row is drawn, off, with its reason. */
+       none: "Your cards don’t back a strategy for this commander yet.",
+       /** Under the row when only more credits can fund it, in --warning. */
+-      shortMore: (have: number) => `A guided build uses 2 credits, and you have ${have}.`,
+-      shortOff: (have: number) => `A guided build uses 2 credits, and you have ${have}. Free credits alone can’t run one.`,
++      shortMore: (have: number) => `A guided build uses 3 credits, and you have ${have}.`,
++      shortOff: (have: number) => `A guided build uses 3 credits, and you have ${have}. Free credits alone can’t run one.`,
+     },
+     empty: {
+       name: "Just the commander",
+@@ -117,7 +141,7 @@ export const guidedBuildCopy = {
+     },
+     next: { bracket: "Next · Bracket", cards: "Next · Cards" },
+     back: "Back",
+-    confirm: { press: (strategyName: string) => `Build toward ${strategyName}`, pressing: "Building…", line: "Uses 2 credits, held until the run is done." },
++    confirm: { press: (strategyName: string) => `Build toward ${strategyName}`, pressing: "Building…", line: "Uses 3 credits, held until the run is done." },
+   },
+   /** The run's window (R1 to R5): the title, the picks line, the wait, the result and the failed run. */
+   run: {
+@@ -130,23 +154,52 @@ export const guidedBuildCopy = {
+     pool: { owned: "only cards you own", cap: "buying some", budget: "buying within a budget" },
+     /** D8: the player's words under the picks line and on the result, quoted whole. */
+     wrote: "You wrote",
+-    bracket: (bracket: number) => `bracket ${bracket}`,
++    /** Guided v2's wait (addendum-guided-wait W1 to W6): the run's steps as it reaches them, each saying what it found. */
++    staged: {
++      usual: "usually about a minute",
++      slow: "slower than usual, still going",
++      held: "3 credits held until it’s done. All 3 come back if it doesn’t come through.",
++      leave: (deckName: string) => `Leave whenever you like. The build runs on our side, not on this page: come back to ${deckName} from Decks and it picks up at the same step, or shows what was built.`,
++      lost: "We can’t reach the build right now. It’s still running on our side, and we’ll keep checking.",
++      steps: {
++        pool: { now: "Gathering the cards that fit", why: "Every card your picks allow in its colours, your spare copies first." },
++        reading: { now: (commanderName: string) => `Reading ${commanderName}`, why: "Working out what its text rewards, so the deck builds toward it." },
++        drafting: { now: "Drafting the 99", why: "The long step, about 40 seconds: each card is picked for a role and for the plan." },
++        checking: { now: "A second look", why: "Checking the draft against your bracket, your budget and your words, and swapping what’s off." },
++        lands: { now: "Setting the mana base", why: "Lands from the deck’s curve and colours, then the deck is saved." },
++      },
++      /** What a finished step found, said back on its row. */
++      found: {
++        pool: (cardCount: number) => `${cardCount} cards fit`,
++        poolSpare: (spareCount: number) => `${spareCount} are spare copies`,
++        reading: (themes: readonly string[]) => `Reads as ${themes.join(" · ")}`,
++        drafting: (cardCount: number) => `${cardCount} cards picked`,
++        checkingNone: "Nothing to swap",
++        checkingOne: "1 card swapped",
++        checking: (cardCount: number) => `${cardCount} cards swapped`,
++        combosOne: "1 combo broken up for your bracket",
++        combos: (comboCount: number) => `${comboCount} combos broken up for your bracket`,
++        lands: (landCount: number) => `${landCount} lands`,
++      },
++      /** The commander's name when the run did not store it. */
++      commander: "the commander",
++    },
+     wait: {
+       building: (strategyName: string) => `Sharpening toward ${strategyName}`,
+       usual: "usually about 8 seconds",
+       leave: "Leave whenever you like: the deck is already in Decks with the free build, and the guided picks land in it when they’re done.",
+-      held: "Running · 2 credits held",
++      held: "Running · 3 credits held",
+       sharpening: (strategyName: string) => `Sharpening 12 to 18 cards toward ${strategyName}`,
+       filled: "Filled · the 99 from your cards",
+       pressing: (strategyName: string) => `Build toward ${strategyName}`,
+     },
+     failed: {
+-      line: "The guided build didn’t come through. Both credits are back.",
++      line: "The guided build didn’t come through. All 3 credits are back.",
+       kept: (deck: string) => `${deck} keeps the free build, so nothing is lost.`,
+       retry: "Try again",
+-      retryLine: "2 credits · same picks",
++      retryLine: "3 credits · same picks",
+       /** D8: with words, the retry says it sends them again. */
+-      retryLineWords: "2 credits · same picks and words",
++      retryLineWords: "3 credits · same picks and words",
+       open: "Open the deck",
+       /** The retry itself was refused (credits gone, a run already going, the switch off): the window stays on the failed run. */
+       retryRefused: "That didn’t start. Nothing was spent.",
+@@ -157,9 +210,15 @@ export const guidedBuildCopy = {
+       cards: "cards",
+       none: "none",
+       short: (cardCount: number, bracket: number) => (cardCount === 0
+-      ? `No cards could be sharpened at bracket ${bracket}, so both credits are back.`
+-      : `Only ${cardCount} ${cardCount === 1 ? "card" : "cards"} could be sharpened at bracket ${bracket}, so both credits are back. ${cardCount === 1 ? "It is" : `The ${cardCount} are`} in the deck.`),
++      ? `No cards could be sharpened at bracket ${bracket}, so all 3 credits are back.`
++      : `Only ${cardCount} ${cardCount === 1 ? "card" : "cards"} could be sharpened at bracket ${bracket}, so all 3 credits are back. ${cardCount === 1 ? "It is" : `The ${cardCount} are`} in the deck.`),
+       open: (deck: string) => `Open ${deck}`,
++      /** Guided v2 (addendum-guided-wait M1 to M3, proposal): the same overview opened again from the deck's Guided build mark. */
++      revisit: {
++        title: (deck: string) => `How ${deck} was built`,
++        since: (date: string) => `Built ${date}. Changes you've made since aren't shown here.`,
++        back: "Back to the deck",
++      },
+       /** R1b 2026-12-20: the overview before the deck. Where its 99 came from (the ledger's passes, same names), then the plan. */
+       built: {
+         label: "How it was built",
+@@ -232,15 +291,15 @@ export const guidedBuildCopy = {
+   },
+   /** On the deck's page while the run is going, and after it came up short or failed (G6). */
+   line: {
+-    running: (strategyName: string, clock: string) => `Sharpening toward ${strategyName} · ${clock}`,
++    running: (strategyName: string, clock: string) => `Building toward ${strategyName} · ${clock}`,
+     short: (strategyName: string) => `The guided build toward ${strategyName} found fewer than 12 cards. Both credits are back.`,
+-    failed: (strategyName: string) => `The guided build toward ${strategyName} didn’t come through. Both credits are back.`,
++    failed: (strategyName: string) => `The guided build toward ${strategyName} didn’t come through. All 3 credits are back.`,
+     open: "See the build",
+     /** The deck was created but its guided run did not start (the start refused after the sheet's own check passed): said on the deck's page, never silent. */
+     refused: "The guided build didn’t start. The deck has the free build.",
+     /** Home's resume row has room for the clock alone. */
+-    runningStamp: (clock: string) => `Sharpening · ${clock}`,
++    runningStamp: (clock: string) => `Building · ${clock}`,
+     /** A tile's accessible name: the running line without the clock, which would change its name every second. */
+-    runningSpoken: (strategyName: string) => `Sharpening toward ${strategyName}`,
++    runningSpoken: (strategyName: string) => `Building toward ${strategyName}`,
+   },
+ } as const;
+diff --git a/src/lib/copy/landing.ts b/src/lib/copy/landing.ts
+index 32d886e4..0cfac02f 100644
+--- a/src/lib/copy/landing.ts
++++ b/src/lib/copy/landing.ts
+@@ -254,6 +254,8 @@ export const landingCopy = {
+       sub: "Each time one of these writes for you. Select ⓘ for what each one does.",
+       /** The shipped "per run" style, as a chip: Suggested changes can take 2 under the v2 rule. */
+       chip: "1–2 per run",
++      /** While the Guided build is listed (it rides Upgrade's switch): its run is the dearest, at 3 (`GUIDED_UNITS`). */
++      chipGuided: "1–3 per run",
+       chipOne: "1 per run",
+     },
+     one: "1 credit",
+@@ -300,7 +302,7 @@ export const landingCopy = {
+    *  R2, G7). Its tip is the in-app Where credits work row's words (`writtenForYouCopy`), as Upgrade's is. */
+   guidedTool: {
+     id: "guided", short: "Guided", name: "Guided build", icon: "guided",
+-    tip: "Fills the 99 and sharpens 12 to 18 cards toward a strategy you pick.",
++    tip: "Drafts the whole 99 toward the themes you pick, then checks it against your bracket and budget.",
+     example: { ask: "Thranduil · Elves · bracket 3", rows: [["+", "Elvish Archdruid", "a green mana per elf"], ["+", "Heritage Druid", "three elves, three mana"], ["−", "Gilded Lotus", "off the plan"]] },
+   },
+   tip: {
+diff --git a/src/lib/copy/precon-upgrade.ts b/src/lib/copy/precon-upgrade.ts
+index 56d433e7..66ac0579 100644
+--- a/src/lib/copy/precon-upgrade.ts
++++ b/src/lib/copy/precon-upgrade.ts
+@@ -56,6 +56,10 @@ export const preconUpgradeCopy = {
+       { icon: "versions", head: "Nothing changes until you start a deck from it.", body: "That makes a new draft; the box stays its v0." },
+     ],
+     standing: (balanceText: string) => `${balanceText} · this run uses 2`,
++    /** Addendum-guided-wait N3: under `2 credits a run.` while the welcome lot can pay for a run. */
++    welcome: "Welcome credits cover it",
++    /** Kept whole on one line (never "15" / "left" apart). */
++    welcomeLeft: (left: number) => `· ${left} left`,
+     // Under `2 credits a run.` when only more credits can fund a run (addendum credits, call 1), in --warning. `standing`
+     // steps aside then, so the shortfall is said once on the intro.
+     shortMore: "A free credit covers 1, so you’ll need more credits to run one.",
+diff --git a/src/lib/copy/welcome-credits.ts b/src/lib/copy/welcome-credits.ts
+index 7ec820d6..9849e1b7 100644
+--- a/src/lib/copy/welcome-credits.ts
++++ b/src/lib/copy/welcome-credits.ts
+@@ -41,6 +41,14 @@ export const welcomeCreditsCopy = {
+     usedUp: (creditTotal: number) => `You’ve used all ${creditTotal} welcome credits.`,
+     /** Opens the sheet. */
+     where: "Where they work",
++    /** Guided v2 (addendum-guided-wait N2 R2): `Build a deck, Upgrade a precon, and more`. Each spend shows while the lot can pay for one. */
++    tryGuided: "Build a deck",
++    /** To the precons list, where Upgrade this precon starts. */
++    tryUpgrade: "Upgrade a precon",
++    /** Plain words before the link that opens Where they work. */
++    andThen: "and ",
++    /** Opens Where they work, after the spends. */
++    more2: "more",
+     /** Used up, while payments are on and nothing was bought: to /credits. */
+     more: "See packs and the monthly plan",
+     /** Used up otherwise. */
+diff --git a/src/lib/guided/choice.ts b/src/lib/guided/choice.ts
+index 86c2b04b..5f9d859c 100644
+--- a/src/lib/guided/choice.ts
++++ b/src/lib/guided/choice.ts
+@@ -11,6 +11,8 @@ export type GuidedChoice = {
+   have: number;
+   /** Whether Get more credits can be offered. */
+   payments: boolean;
++  /** Addendum-guided-wait N1 (proposal): what the welcome lot still holds, while it can pay for a build; 0 otherwise. */
++  welcomeLeft?: number;
+ };
+ 
+ /** Pure. Any other refusal (the owner's share, a pause, a race) is the server's, drawn on the deck's page as the refused line. */
+diff --git a/src/lib/guided/constants.ts b/src/lib/guided/constants.ts
+index be75d08b..de4f5163 100644
+--- a/src/lib/guided/constants.ts
++++ b/src/lib/guided/constants.ts
+@@ -1,7 +1,6 @@
+-import { UPGRADE_UNITS } from "../precons/upgrade/constants";
+-
+-/** Credits one guided run costs, flat: the same two as Upgrade this precon, no Overview (Hugh, 2026-11-21). Reserved whole, refunded whole. */
+-export const GUIDED_UNITS = UPGRADE_UNITS;
++/** Credits one guided run costs, flat: 3 for guided v2's drafted 99 (Hugh, 2026-12-20; Upgrade this precon stays 2), no Overview
++ *  (Hugh, 2026-11-21). Reserved whole, refunded whole. Every surface that names the cost reads this (landing, Where credits work, New deck). */
++export const GUIDED_UNITS = 3;
+ 
+ /** The three pools a run can add from (G4): what the player owns, anything up to the per-card cap, or anything within a total budget. */
+ export const POOL_MODES = ["owned", "cap", "budget"] as const;
+diff --git a/src/lib/guided/stages.ts b/src/lib/guided/stages.ts
+new file mode 100644
+index 00000000..29fe4e80
+--- /dev/null
++++ b/src/lib/guided/stages.ts
+@@ -0,0 +1,32 @@
++// Guided build v2's wait (addendum-guided-wait, proposal): the steps a draft run walks through, in order, as the run row names them while it
++// is going (`GuidedState.stage`). Client-safe: the wait, the deck page's line and Home's resume row all read it.
++
++/** The steps the wait draws, in the run's order (agreed with the build thread 2026-12-21: the pool is gathered at the start, before the read).
++ *  The run also writes `saving`; it is a second or two, so the wait draws it inside the `lands` row. */
++export const GUIDED_STAGES = ["pool", "reading", "drafting", "checking", "lands"] as const;
++export type GuidedStage = (typeof GUIDED_STAGES)[number] | "saving";
++/** The row a stage lights: `saving` is the mana base row's tail. */
++export const stageRow = (s: GuidedStage): (typeof GUIDED_STAGES)[number] => (s === "saving" ? "lands" : s);
++
++/** What a step found, written as it finishes: each done row says it back, so the wait shows the deck taking shape. */
++export type StageFacts = {
++  /** pool: the cards that fit, and how many of them are spare copies. */
++  candidates?: number;
++  spare?: number;
++  /** reading: the commander read's themes, lead first. */
++  themes?: string[];
++  /** drafting: the nonland cards the draft picked. */
++  cards?: number;
++  /** checking: the cards the second look swapped (0 says so). */
++  swaps?: number;
++  /** checking, below bracket 4: the two-card combos the check broke up. */
++  combosBroken?: number;
++  /** lands: the mana base's count. */
++  lands?: number;
++};
++
++/** About how long each step takes, in seconds (the build thread's timings, arm B): the bar's segments are this wide, so the long draft looks long. */
++export const STAGE_SECONDS: Record<(typeof GUIDED_STAGES)[number], number> = { pool: 2, reading: 8, drafting: 38, checking: 15, lands: 4 };
++
++/** Past this the wait says the run is slower than usual (arm B's slowest ran 132 s). It never stops the run. */
++export const GUIDED_SLOW_MS = 150_000;
+diff --git a/src/lib/guided/store.ts b/src/lib/guided/store.ts
+index ef4c8542..a55004ff 100644
+--- a/src/lib/guided/store.ts
++++ b/src/lib/guided/store.ts
+@@ -173,6 +173,8 @@ export type GuidedState = {
+   kind: "swaps" | "draft";
+   /** A draft run's landing (`guided/draft.ts`); null on a swaps run or while it runs. */
+   draftApplied: DraftApplied | null;
++  /** Guided v2 (addendum-guided-wait G3, proposal): when the player first opened the result; until then it owns the deck's page. */
++  readySeenAt?: Date | null;
+   state: "running" | "done" | "short" | "failed";
+   strategyKey: string;
+   strategyLabel: string;
+@@ -199,6 +201,10 @@ export type GuidedState = {
+   /** Guided build v2: what the whole deck still has to buy, read live as Shopping reads it (`loadShoppingRollup`), never stored.
+    *  Read for a finished draft run only. Absent or null: not read, or the read failed. */
+   toBuy?: { copies: number; cents: number; pricedCopies: number } | null;
++  /** Guided v2's wait (addendum-guided-wait, proposal): the step the draft run is on, written as each starts, and what the finished ones
++   *  found. Absent or null on a swaps run, or before the first step: the wait draws the shipped two rows. */
++  stage?: import("./stages").GuidedStage | null;
++  stageFacts?: import("./stages").StageFacts | null;
+   /** Guided v2 Ready (addendum-ready-trust): the themes a draft run built toward (lead first), what code checked on the draft, and
+    *  the draft's cards by role. Absent or null on a swaps run, an older run, or a failed read: Ready draws the v1 sections. */
+   themes?: ReadyTheme[] | null;
