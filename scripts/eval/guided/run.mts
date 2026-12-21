@@ -43,13 +43,15 @@ const { values: args } = parseArgs({
     // v2 only, the cost-trim arm (2026-12-21): draft at low effort, 12-word reasons, a 180-card nonland pool. The app
     // ships it as `V2_TRIM` (src/lib/guided/v2/run.ts); without this flag an arm runs untrimmed, as the arms before it did.
     trim: { type: "boolean", default: false },
+    // With --trim: the nonland pool cap (180 trims it; 250 keeps the untrimmed pool, to test effort and reasons alone).
+    "trim-pool": { type: "string", default: "180" },
   },
 });
 if (!args.out) throw new Error("run: --out is required");
 if (args.engine !== "v1" && args.engine !== "v2") throw new Error(`run: --engine is v1 or v2 (got ${args.engine})`);
 const v2 = args.engine === "v2" ? {
   draft: args["draft-model"]!, critic: args["critic-model"] === "none" ? null : args["critic-model"]!,
-  ...(args.trim ? { trim: { draftEffort: "low" as const, reasonWords: 12, poolMax: 180 } } : {}),
+  ...(args.trim ? { trim: { draftEffort: "low" as const, reasonWords: 12, poolMax: Number(args["trim-pool"]) || 180 } } : {}),
 } : null;
 const out = args.out;
 mkdirSync(out, { recursive: true });
