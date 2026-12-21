@@ -14,14 +14,16 @@ export const guidedBuildCopy = {
     free: { name: "Free build", cost: "free", line: "We fill the 99 from your cards, as far as your collection reaches." },
     guided: {
       name: "Guided build",
-      cost: "2 credits",
-      line: "You pick a strategy, a bracket and which cards it can use. We fill the 99 and sharpen 12 to 18 cards toward the strategy.",
-      back: "Both credits come back if it doesn’t come through or finds fewer than 12.",
+      cost: "3 credits",
+      line: "You pick the themes, a bracket and which cards it can use. We draft the whole 99 toward them and check it against your picks.",
+      back: "All 3 credits come back if it doesn’t come through.",
+      /** Guided v2 (addendum-guided-wait N1): while the welcome lot can pay for a build. Not a pre-pick: the row only says so. */
+      welcome: (left: number) => `Your welcome credits cover it · ${left} left`,
       /** No strategy has enough cards behind it for this commander: the row is drawn, off, with its reason. */
       none: "Your cards don’t back a strategy for this commander yet.",
       /** Under the row when only more credits can fund it, in --warning. */
-      shortMore: (have: number) => `A guided build uses 2 credits, and you have ${have}.`,
-      shortOff: (have: number) => `A guided build uses 2 credits, and you have ${have}. Free credits alone can’t run one.`,
+      shortMore: (have: number) => `A guided build uses 3 credits, and you have ${have}.`,
+      shortOff: (have: number) => `A guided build uses 3 credits, and you have ${have}. Free credits alone can’t run one.`,
     },
     empty: {
       name: "Just the commander",
@@ -117,7 +119,7 @@ export const guidedBuildCopy = {
     },
     next: { bracket: "Next · Bracket", cards: "Next · Cards" },
     back: "Back",
-    confirm: { press: (strategyName: string) => `Build toward ${strategyName}`, pressing: "Building…", line: "Uses 2 credits, held until the run is done." },
+    confirm: { press: (strategyName: string) => `Build toward ${strategyName}`, pressing: "Building…", line: "Uses 3 credits, held until the run is done." },
   },
   /** The run's window (R1 to R5): the title, the picks line, the wait, the result and the failed run. */
   run: {
@@ -131,22 +133,52 @@ export const guidedBuildCopy = {
     /** D8: the player's words under the picks line and on the result, quoted whole. */
     wrote: "You wrote",
     bracket: (bracket: number) => `bracket ${bracket}`,
+    /** Guided v2's wait (addendum-guided-wait W1 to W6): the run's steps as it reaches them, each saying what it found. */
+    staged: {
+      usual: "usually about a minute",
+      slow: "slower than usual, still going",
+      held: "3 credits held until it’s done. All 3 come back if it doesn’t come through.",
+      leave: (deckName: string) => `Leave whenever you like. The build runs on our side, not in this window: it lands in ${deckName}, and the deck’s page shows how far it’s got.`,
+      lost: "We can’t reach the build right now. It’s still running on our side, and we’ll keep checking.",
+      steps: {
+        pool: { now: "Gathering the cards that fit", why: "Every card your picks allow in its colours, your spare copies first." },
+        reading: { now: (commanderName: string) => `Reading ${commanderName}`, why: "Working out what its text rewards, so the deck builds toward it." },
+        drafting: { now: "Drafting the 99", why: "The long step, about 40 seconds: each card is picked for a role and for the plan." },
+        checking: { now: "A second look", why: "Checking the draft against your bracket, your budget and your words, and swapping what’s off." },
+        lands: { now: "Setting the mana base", why: "Lands from the deck’s curve and colours, then the deck is saved." },
+      },
+      /** What a finished step found, said back on its row. */
+      found: {
+        pool: (cardCount: number) => `${cardCount} cards fit`,
+        poolSpare: (spareCount: number) => `${spareCount} are spare copies`,
+        reading: (themes: readonly string[]) => `Reads as ${themes.join(" · ")}`,
+        drafting: (cardCount: number) => `${cardCount} cards picked`,
+        checkingNone: "Nothing to swap",
+        checkingOne: "1 card swapped",
+        checking: (cardCount: number) => `${cardCount} cards swapped`,
+        combosOne: "1 combo broken up for your bracket",
+        combos: (comboCount: number) => `${comboCount} combos broken up for your bracket`,
+        lands: (landCount: number) => `${landCount} lands`,
+      },
+      /** The commander's name when the run did not store it. */
+      commander: "the commander",
+    },
     wait: {
       building: (strategyName: string) => `Sharpening toward ${strategyName}`,
       usual: "usually about 8 seconds",
       leave: "Leave whenever you like: the deck is already in Decks with the free build, and the guided picks land in it when they’re done.",
-      held: "Running · 2 credits held",
+      held: "Running · 3 credits held",
       sharpening: (strategyName: string) => `Sharpening 12 to 18 cards toward ${strategyName}`,
       filled: "Filled · the 99 from your cards",
       pressing: (strategyName: string) => `Build toward ${strategyName}`,
     },
     failed: {
-      line: "The guided build didn’t come through. Both credits are back.",
+      line: "The guided build didn’t come through. All 3 credits are back.",
       kept: (deck: string) => `${deck} keeps the free build, so nothing is lost.`,
       retry: "Try again",
-      retryLine: "2 credits · same picks",
+      retryLine: "3 credits · same picks",
       /** D8: with words, the retry says it sends them again. */
-      retryLineWords: "2 credits · same picks and words",
+      retryLineWords: "3 credits · same picks and words",
       open: "Open the deck",
       /** The retry itself was refused (credits gone, a run already going, the switch off): the window stays on the failed run. */
       retryRefused: "That didn’t start. Nothing was spent.",
@@ -234,10 +266,12 @@ export const guidedBuildCopy = {
   line: {
     running: (strategyName: string, clock: string) => `Sharpening toward ${strategyName} · ${clock}`,
     short: (strategyName: string) => `The guided build toward ${strategyName} found fewer than 12 cards. Both credits are back.`,
-    failed: (strategyName: string) => `The guided build toward ${strategyName} didn’t come through. Both credits are back.`,
+    failed: (strategyName: string) => `The guided build toward ${strategyName} didn’t come through. All 3 credits are back.`,
     open: "See the build",
     /** The deck was created but its guided run did not start (the start refused after the sheet's own check passed): said on the deck's page, never silent. */
     refused: "The guided build didn’t start. The deck has the free build.",
+    /** Guided v2 (addendum-guided-wait P2): the deck page's line names the step the run is on. */
+    stage: (step: string, clock: string) => `Guided build · ${step} · ${clock}`,
     /** Home's resume row has room for the clock alone. */
     runningStamp: (clock: string) => `Sharpening · ${clock}`,
     /** A tile's accessible name: the running line without the clock, which would change its name every second. */

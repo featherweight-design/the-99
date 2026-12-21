@@ -142,6 +142,14 @@ export function WelcomeStrip({
             c.freeBack(facts.free)
           )
         ) : sheet ? (
+          <>
+          {/* N2 (proposal): the first spend we point at, while the lot can pay for a guided build (3). */}
+          {facts.left >= 3 && (
+            <>
+              <Link href="/decks/new" data-welcome-guided className={LINK}>{c.tryGuided}<PendingReporter href="/decks/new" /></Link>
+              <span aria-hidden className="text-[color:var(--fg-faint)]">{" · "}</span>
+            </>
+          )}
           <button
             ref={where}
             type="button"
@@ -153,6 +161,7 @@ export function WelcomeStrip({
           >
             {c.where}
           </button>
+          </>
         ) : null}
         {credits.status}
       </p>

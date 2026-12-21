@@ -132,7 +132,7 @@ export const writtenForYouCopy = {
     { id: 'upgrade', name: 'Upgrade this precon', where: 'A precon’s page', what: 'Swaps 12 to 18 of a precon’s cards toward the strategy you pick.', cost: '2 credits per run', short: '2 per run', tour: '2 per run', tourCost: '2 credits per run' },
     // About refresh R2, G7 (Hugh 2026-12-20): the Guided build on New deck's build choice, flat 2 credits (`GUIDED_UNITS`). It rides
     // Upgrade's switch, so it is listed with it, last. Its words follow the choice row's line (`guidedBuildCopy.choice.guided.line`): a run can add cards you don't own.
-    { id: 'guided', name: 'Guided build', where: 'New deck, or a commander’s page', what: 'Fills the 99 and sharpens 12 to 18 cards toward a strategy you pick.', cost: '2 credits per build', short: '2 per build', tour: '2 per build', tourCost: '2 credits per build' },
+    { id: 'guided', name: 'Guided build', where: 'New deck, or a commander’s page', what: 'Drafts the whole 99 toward the themes you pick, then checks it against your bracket and budget.', cost: '3 credits per build', short: '3 per build', tour: '3 per build', tourCost: '3 credits per build' },
   ],
   /** The `suggested` row's words while the reader's SUGGESTED_CHANGES_V2_ENABLED is on (Hugh 2026-10-30): v2 asks how many
    *  cards to change, up to 20 (`MAX_COUNT`), and costs 1 credit for 1 to 10 changes and 2 for more than 10.

@@ -11,6 +11,8 @@ export type GuidedChoice = {
   have: number;
   /** Whether Get more credits can be offered. */
   payments: boolean;
+  /** Addendum-guided-wait N1 (proposal): what the welcome lot still holds, while it can pay for a build; 0 otherwise. */
+  welcomeLeft?: number;
 };
 
 /** Pure. Any other refusal (the owner's share, a pause, a race) is the server's, drawn on the deck's page as the refused line. */

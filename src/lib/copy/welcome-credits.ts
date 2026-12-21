@@ -41,6 +41,8 @@ export const welcomeCreditsCopy = {
     usedUp: (creditTotal: number) => `You’ve used all ${creditTotal} welcome credits.`,
     /** Opens the sheet. */
     where: "Where they work",
+    /** Guided v2 (addendum-guided-wait N2): the first spend we point at, while the lot can pay for one build. To New deck. */
+    tryGuided: "Build a deck with them",
     /** Used up, while payments are on and nothing was bought: to /credits. */
     more: "See packs and the monthly plan",
     /** Used up otherwise. */

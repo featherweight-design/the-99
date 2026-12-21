@@ -26,6 +26,11 @@ const ICONS: Record<CreateBuildKind, ReactNode> = {
   empty: (<><rect x="6.5" y="4" width="11" height="16" rx="2" /><path d="M10 9.5h4" /></>),
 };
 
+/** The welcome lot's mark at line size: the strip's turned square, empty (the line carries the count). */
+export function WelcomeMark() {
+  return <i aria-hidden className="block h-[8px] w-[8px] flex-none rotate-45 rounded-[1.5px] border-[1.5px] border-solid border-[color:var(--accent)] bg-[color:color-mix(in_srgb,var(--accent)_18%,var(--surface))]" />;
+}
+
 export function BuildChoice({ value, onChange, commander, partner, picks, commanderHref, disabled, guided = null }: {
   value: CreateBuildKind;
   onChange: (kind: CreateBuildKind) => void;
@@ -51,9 +56,11 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
     : guided.state === "none" ? g.none
     : guided.state === "short" ? (guided.payments ? creditsCopy.withMore(g.shortMore(guided.have), true) : g.shortOff(guided.have))
     : null;
-  const rows: { kind: CreateBuildKind; name: string; cost: string; line: string; off?: boolean; busy?: boolean; reason?: string | null }[] = [
+  // N1: the welcome lot pays for it. Said on the row, never picked for the player: spending credits stays their press.
+  const welcomeLine = guided !== null && guided.state === "ready" && (guided.welcomeLeft ?? 0) > 0 ? g.welcome(guided.welcomeLeft!) : null;
+  const rows: { kind: CreateBuildKind; name: string; cost: string; line: string; off?: boolean; busy?: boolean; reason?: string | null; welcome?: string | null }[] = [
     { kind: "free", name: copy.free.name, cost: copy.free.cost, line: n > 0 ? copy.withPicks.free(n) : copy.free.line },
-    ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: g.cost, line: `${g.line} ${g.back}`, off: guidedOff, busy: reading, reason: guidedReason }]),
+    ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: g.cost, line: `${g.line} ${g.back}`, off: guidedOff, busy: reading, reason: guidedReason, welcome: welcomeLine }]),
     { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? copy.withPicks.empty(commander, n) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
   ];
   return (
@@ -120,6 +127,11 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
                   <span className="ml-auto font-mono text-[10.5px] text-[color:var(--fg-faint)]">{r.cost}</span>
                 </span>
                 <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{r.line}</span>
+                {r.welcome && (
+                  <span className="flex items-center gap-[6px] font-mono text-[11px] leading-[1.5] text-[color:var(--accent-text)]">
+                    <WelcomeMark />{r.welcome}
+                  </span>
+                )}
                 {r.reason && (
                   <span id={reasonId} className="whitespace-pre-line font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}><CreditsText text={r.reason} /></span>
                 )}

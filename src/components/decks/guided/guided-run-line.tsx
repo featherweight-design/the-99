@@ -11,6 +11,7 @@ import type { GuidedState } from "../../../lib/guided/store";
 import { GuidedRunDialog } from "./guided-run-view";
 import { useGuidedRun } from "./use-guided-run";
 import { useClock } from "../precons/upgrade/wait-view";
+import { stageRow } from "../../../lib/guided/stages";
 
 const copy = guidedBuildCopy.line;
 
@@ -64,6 +65,12 @@ function Line({ deckId, deckName, initial }: { deckId: string; deckName: string;
 
 function RunningText({ run }: { run: GuidedState }) {
   const clock = useClock(run.createdAt.getTime());
+  // Guided v2 (addendum-guided-wait P2): the step the run is on, so a player who left sees how far it got.
+  if (run.stage) {
+    const st = guidedBuildCopy.run.staged.steps[stageRow(run.stage)];
+    const name = typeof st.now === "function" ? st.now(run.commanderName ?? guidedBuildCopy.run.staged.commander) : st.now;
+    return <>{copy.stage(name, clock)}</>;
+  }
   return <>{copy.running(run.strategyLabel, clock)}</>;
 }
 

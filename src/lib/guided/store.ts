@@ -199,6 +199,10 @@ export type GuidedState = {
   /** Guided build v2: what the whole deck still has to buy, read live as Shopping reads it (`loadShoppingRollup`), never stored.
    *  Read for a finished draft run only. Absent or null: not read, or the read failed. */
   toBuy?: { copies: number; cents: number; pricedCopies: number } | null;
+  /** Guided v2's wait (addendum-guided-wait, proposal): the step the draft run is on, written as each starts, and what the finished ones
+   *  found. Absent or null on a swaps run, or before the first step: the wait draws the shipped two rows. */
+  stage?: import("./stages").GuidedStage | null;
+  stageFacts?: import("./stages").StageFacts | null;
   /** Guided v2 Ready (addendum-ready-trust): the themes a draft run built toward (lead first), what code checked on the draft, and
    *  the draft's cards by role. Absent or null on a swaps run, an older run, or a failed read: Ready draws the v1 sections. */
   themes?: ReadyTheme[] | null;

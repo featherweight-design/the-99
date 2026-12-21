@@ -4,7 +4,7 @@
 // the wait, the failed run or the result. It is the engine's view only: the picks steps are PR D's. The window reads the run through
 // `useGuidedRun`; closing it leaves the run going (the deck holds it, and its page says so).
 import Link from "next/link";
-import { useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
@@ -14,7 +14,8 @@ import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { GuidedState } from "../../../lib/guided/store";
 import type { StrategyKey } from "../../../lib/strategy/score";
 import { CreditsText } from "../../ui/credits-text";
-import { waiting } from "../../ui/pending-mark";
+import { PendingMark, waiting } from "../../ui/pending-mark";
+import { GUIDED_SLOW_MS, GUIDED_STAGES, STAGE_SECONDS, stageRow, type StageFacts } from "../../../lib/guided/stages";
 import { SteadyLabel } from "../../ui/steady-label";
 import { useSheetDrag } from "../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
@@ -136,6 +137,94 @@ function WaitView({ run }: { run: GuidedState }) {
       <ol className="m-0 flex list-none flex-col gap-[10px] p-0 pl-[2px]">
         <Row state="done">{copy.wait.filled}</Row>
         <Row state="now">{copy.wait.sharpening(s)}</Row>
+      </ol>
+    </div>
+  );
+}
+
+type StepKey = (typeof GUIDED_STAGES)[number];
+const STEP_INK = { done: "var(--accent)", now: "var(--accent)", next: "var(--border-strong)" } as const;
+
+/** What a finished step found, in its row's words, or null when the run wrote nothing for it. */
+function foundOf(step: StepKey, f: StageFacts): string | null {
+  const w = copy.staged.found;
+  if (step === "pool") return f.candidates == null ? null : [w.pool(f.candidates), ...(f.spare ? [w.poolSpare(f.spare)] : [])].join(" · ");
+  if (step === "reading") return f.themes && f.themes.length > 0 ? w.reading(f.themes) : null;
+  if (step === "drafting") return f.cards == null ? null : w.drafting(f.cards);
+  if (step === "checking") {
+    if (f.swaps == null) return null;
+    const swaps = f.swaps === 0 ? w.checkingNone : f.swaps === 1 ? w.checkingOne : w.checking(f.swaps);
+    return f.combosBroken ? `${swaps} · ${f.combosBroken === 1 ? w.combosOne : w.combos(f.combosBroken)}` : swaps;
+  }
+  return f.lands == null ? null : w.lands(f.lands);
+}
+
+/** The clock's milliseconds, for the slow line: ticks with the shown clock. */
+function useElapsed(startedAt: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now - startedAt;
+}
+
+/**
+ * Guided v2's wait (addendum-guided-wait W1 to W6): one box with the clock, the run's head and the bar, then a row per step. A done row
+ * says what the step found, so the deck takes shape on screen; the step it is on says why it takes the time it does. The bar's segments
+ * are each step's usual share, filled as steps finish: it never runs ahead of the run. Lost (two reads failed) adds one quiet line; the
+ * run itself is never in doubt, it runs on the server.
+ */
+function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: string; lost: boolean }) {
+  const startedAt = run.createdAt.getTime();
+  const clock = useClock(startedAt);
+  const slow = useElapsed(startedAt) > GUIDED_SLOW_MS;
+  const sweepRef = useAiSweepRef();
+  const s = copy.staged;
+  const at = GUIDED_STAGES.indexOf(stageRow(run.stage!));
+  const facts = run.stageFacts ?? {};
+  const commander = run.commanderName ?? s.commander;
+  const stateOf = (i: number): RowState => (i < at ? "done" : i === at ? "now" : "next");
+  const nowName = (k: StepKey) => (k === "reading" ? s.steps.reading.now(commander) : s.steps[k].now);
+  return (
+    <div className="flex flex-col gap-[14px]" aria-busy="true">
+      <PicksLine run={run} />
+      <div ref={sweepRef} className="ai-sweep flex flex-col gap-[10px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px]">
+        <p className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[13px] text-[color:var(--fg-body)]">
+          <span aria-hidden className="font-mono text-[13px] font-semibold text-[color:var(--fg)]">{clock}</span>
+          <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{slow ? s.slow : s.usual}</span>
+        </p>
+        {/* The bar: one segment per step at its usual share. Done segments fill; the one the run is on shows a quarter, never a guess past it. */}
+        <span aria-hidden className="flex h-[4px] w-full gap-[3px]">
+          {GUIDED_STAGES.map((k, i) => (
+            <span key={k} className="relative h-full overflow-hidden rounded-full bg-[color:var(--border)]" style={{ flex: `${STAGE_SECONDS[k]} 1 0` }}>
+              {i <= at && <span className="absolute inset-y-0 left-0 rounded-full bg-[color:var(--accent)]" style={{ width: i < at ? "100%" : "25%" }} />}
+            </span>
+          ))}
+        </span>
+        <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{s.leave(deckName)}</p>
+        {lost && <p role="status" className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{s.lost}</p>}
+      </div>
+      {/* The live region is the steps: a step reached or finished is read out once, by its own row's text. The clock stays out of it. */}
+      <ol role="status" className="m-0 flex list-none flex-col gap-[2px] p-0">
+        {GUIDED_STAGES.map((k, i) => {
+          const st = stateOf(i);
+          const found = st === "done" ? foundOf(k, facts) : null;
+          return (
+            <li key={k} aria-current={st === "now" ? "step" : undefined} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-[12px] gap-y-[2px] py-[7px]">
+              <span aria-hidden className={"mt-[1px] flex h-[18px] w-[18px] items-center justify-center rounded-full font-mono text-[10px] "
+                + (st === "done" ? "bg-[color:var(--accent)] text-[color:var(--bg)]" : st === "now" ? "text-[color:var(--accent-text)]" : "border border-solid")}
+                style={st === "next" ? { borderColor: STEP_INK.next } : undefined}>
+                {st === "done" ? "✓" : st === "now" ? <PendingMark /> : null}
+              </span>
+              <span className={"text-[13.5px] leading-[1.4] " + (st === "next" ? "text-[color:var(--fg-faint)]" : st === "now" ? "font-semibold text-[color:var(--fg)]" : "text-[color:var(--fg-body)]")}>
+                {nowName(k)}<span className="sr-only">{copy.stateSr[st]}</span>
+              </span>
+              {found && <span className="col-start-2 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{found}</span>}
+              {st === "now" && <span className="col-start-2 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{s.steps[k].why}</span>}
+            </li>
+          );
+        })}
       </ol>
     </div>
   );
@@ -290,7 +379,7 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
         {stage !== "result" && <RunTracker run={run} />}
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
-            {stage === "wait" && <WaitView run={run} />}
+            {stage === "wait" && (run.stage ? <StagedWait run={run} deckName={deckName} lost={g.lost} /> : <WaitView run={run} />)}
             {stage === "failed" && <FailedView run={run} deckName={deckName} />}
             {stage === "result" && <ResultView run={run} deckName={deckName} />}
           </div>
@@ -300,7 +389,7 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
             <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
               <button type="button" disabled className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.wait.pressing(run.strategyLabel)}</button>
             </div>
-            <p className={FOOT_LINE}>{copy.wait.held}</p>
+            <p className={FOOT_LINE}>{run.stage ? copy.staged.held : copy.wait.held}</p>
           </div>
         )}
         {stage === "failed" && (
