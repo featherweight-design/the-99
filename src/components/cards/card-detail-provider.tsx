@@ -177,12 +177,24 @@ const READ_ATTEMPTS = 3;
 export const PREFETCH_WAIT_MS = 180;
 
 /**
- * The prefetch's answer if it arrives within `PREFETCH_WAIT_MS`, else `undefined`. A failed
+ * How long a PAGE (Prev, Next, a peek, a swipe) waits on the read-ahead already reading its card. Not
+ * `PREFETCH_WAIT_MS`: that is a local `next start` p90, and on a phone's cell connection the read-ahead for the next
+ * card is routinely still out at 180ms. Giving up on it there sent a second, fresh read for the same card from zero,
+ * so the swipe held on the card being left for a whole round trip more (Hugh, 2026-12-20: pauses between cards on a
+ * deck, fewer on Collection, whose reads carry no deck scope). The read-ahead started first, so on a warm route it
+ * answers first. The cap is about one cell round trip of the warm action: a read-ahead on a cold `GET /api/card-detail`
+ * function (see `prefetchCard`) or one that has hung costs the page at most this before it reads for itself.
+ */
+export const PAGE_PREFETCH_WAIT_MS = 1000;
+
+/**
+ * The prefetch's answer if it arrives within `ms` (`PREFETCH_WAIT_MS` for a press, `PAGE_PREFETCH_WAIT_MS` for a
+ * page), else `undefined`. A failed
  * prefetch (`undefined`) is no answer either. The timer is cleared either way.
  */
-function withinWait<T>(read: Promise<T | undefined>): Promise<T | undefined> {
+function withinWait<T>(read: Promise<T | undefined>, ms: number = PREFETCH_WAIT_MS): Promise<T | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const expiry = new Promise<undefined>((r) => { timer = setTimeout(() => r(undefined), PREFETCH_WAIT_MS); });
+  const expiry = new Promise<undefined>((r) => { timer = setTimeout(() => r(undefined), ms); });
   return Promise.race([read, expiry]).finally(() => clearTimeout(timer));
 }
 
@@ -781,7 +793,7 @@ export function CardDetailProvider({
           // other route sends nothing and the block draws the two states that have a referent,
           // which is the `/collection` face the design specifies.
           // A prefetch already reading this card, from this side of every write, is WAITED ON for
-          // up to `PREFETCH_WAIT_MS` rather than raced. If it answers, no action is sent at all. If
+          // up to `PREFETCH_WAIT_MS` (a page: `PAGE_PREFETCH_WAIT_MS`) rather than raced. If it answers, no action is sent at all. If
           // it does not (a cold route, or a failure), the press reads for itself through the
           // action, and that answer is the one shown: the prefetch may still fill the cache, but it
           // never paints while the press's action is pending. See the header for why that rule.
@@ -792,7 +804,7 @@ export function CardDetailProvider({
             attempt === 0 && ahead && ahead.oracleId === oracleId && ahead.scope === comboScope &&
             ahead.evictedAt === evictedAtStart &&
             ahead.answeredAt === (answers.current.get(oracleId) ?? 0)
-              ? await withinWait(ahead.read)
+              ? await withinWait(ahead.read, page ? PAGE_PREFETCH_WAIT_MS : PREFETCH_WAIT_MS)
               : undefined;
           if (latest.current !== request) return;
           next = joined !== undefined ? joined : await (comboCommanders ? fetchCard(oracleId, comboScope, comboCommanders) : fetchCard(oracleId, comboScope));
@@ -1440,21 +1452,25 @@ export function CardDetailProvider({
     : card?.oracleId ?? "";
 
   // READ AHEAD BOTH WAYS once a card has arrived (carousel handoff note 2: "Today nothing reads
-  // ahead"). The next card first, since paging forward is the common press, then the previous one
-  // when that read settles. Through `prefetch` and nothing else, so a press landing mid-read waits
-  // on it for `PREFETCH_WAIT_MS` exactly as an intent prefetch is waited on, and a neighbor already
+  // ahead"). The next card first, since paging forward is the common press, then the previous one (already filed when
+  // the reader paged forward onto this card, so free), then the card after next; each when the read before it settles. Through `prefetch` and nothing else, so a page landing
+  // mid-read waits on it (`PAGE_PREFETCH_WAIT_MS`), and a neighbor already
   // cached costs nothing. `prefetch` yields to any read in flight, so the card's own re-read of a
   // cache hit goes first: this effect retries on `settleTick` once that re-read settles, whether
   // or not it brings back a new `card` — a failed or missing correction leaves the shown card
   // exactly as `show(hit)` set it, with nothing else to re-run the effect.
   // The live card's list: with a card held under a sheet, that is the TOP card's, which pages its
   // own list (carousel PR 4, call #9). The held card pages nothing and reads nothing ahead.
+  // TWO cards forward and one back (Hugh, 2026-12-20): with one, a swipe made before the next card's read had
+  // answered (a cell connection's round trip is longer than a reading-pace swipe) held on the card being left. Two
+  // keep a read in hand while the next one goes out, and still one read per page in the steady state.
   const nextId = index >= 0 && index < siblingIds.length - 1 ? siblingIds[index + 1] : null;
+  const afterNextId = index >= 0 && index < siblingIds.length - 2 ? siblingIds[index + 2] : null;
   const prevId = index > 0 ? siblingIds[index - 1] : null;
   useEffect(() => {
     if (!card || (nextId === null && prevId === null)) return;
     const shownId = card.oracleId;
-    const order = [nextId, prevId].filter((id): id is string => id !== null);
+    const order = [nextId, prevId, afterNextId].filter((id): id is string => id !== null);
     let cancelled = false;
     void (async () => {
       for (const id of order) {
@@ -1474,7 +1490,7 @@ export function CardDetailProvider({
       }
     })();
     return () => { cancelled = true; };
-  }, [card, nextId, prevId, prefetch, settleTick]);
+  }, [card, nextId, afterNextId, prevId, prefetch, settleTick]);
   // See `openAt`: the printing applies to one card, and the card on screen is not always
   // the one that was asked for.
   const openAtPrinting = card && openAt?.oracleId === card.oracleId ? openAt.printing : null;

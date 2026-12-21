@@ -17,13 +17,24 @@ import { isLive } from "./price-fact";
  * tile never showed): the modal's price tag belongs to the printing on screen, so it opens on the oracle's own
  * printing when the shop carries it NOW, else the cheapest live printing with art of its own, else on neither
  * (null: the caller keeps the oracle-level art it holds). Live is AGENTS.md's rule: a non-foil price at the newest
- * `as_of`.
+ * `as_of`, or, for the oracle's own printing only, a foil or etched one when it has no non-foil price (`foilOnlyLive`).
  */
-export type OpeningCandidate = { scryfallId: string; ownArt: boolean; liveCents: number | null };
+export type OpeningCandidate = {
+  scryfallId: string;
+  ownArt: boolean;
+  liveCents: number | null;
+  /**
+   * Live, but in foil or etched stock alone (`priceState` "foilOnly"). Counts for the ORACLE'S OWN printing only: a
+   * printing made only in foil (every Commander 2019 face commander: Anje Falkenrath C19 #37) has no non-foil price
+   * ever, so a non-foil-only rule passed over it for whatever Secret Lair the shop had (Hugh, 2026-12-20). The
+   * fallback keeps non-foil stock first, as `price-query.ts` does.
+   */
+  foilOnlyLive?: boolean;
+};
 
 export function openingScryfallId(candidates: readonly OpeningCandidate[], defaultScryfallId: string | null): string | null {
   const byDefault = candidates.find((c) => c.scryfallId === defaultScryfallId);
-  if (byDefault && byDefault.ownArt && byDefault.liveCents !== null) return byDefault.scryfallId;
+  if (byDefault && byDefault.ownArt && (byDefault.liveCents !== null || byDefault.foilOnlyLive)) return byDefault.scryfallId;
   const live = candidates
     .filter((c): c is OpeningCandidate & { liveCents: number } => c.ownArt && c.liveCents !== null)
     .sort((a, b) => a.liveCents - b.liveCents);
@@ -35,6 +46,13 @@ export function liveCents(prices: PrintingPrices | null | undefined, scryfallId:
   const fact = prices?.byScryfallId[scryfallId];
   return prices?.newestAsOf != null && fact !== undefined && fact.cents !== null
     && isLive(fact, prices.newestAsOf) ? fact.cents : null;
+}
+
+/** Whether a printing is live in foil or etched stock alone: no live non-foil price, a live foil or etched one. */
+export function foilOnlyLive(prices: PrintingPrices | null | undefined, scryfallId: string): boolean {
+  const fact = prices?.byScryfallId[scryfallId];
+  return prices?.newestAsOf != null && fact !== undefined && fact.cents === null
+    && (fact.foilCents !== null || fact.etchedCents !== null) && isLive(fact, prices.newestAsOf);
 }
 
 /** The printing a card opens on: its art, and the set and rarity printed on it. */
@@ -75,7 +93,10 @@ export async function loadOpeningPrintings(
         { setCode: b.setCode.toUpperCase(), collectorNumber: b.collectorNumber } as BrowsePrinting,
       ));
       const pick = openingScryfallId(
-        list.map((r) => ({ scryfallId: r.scryfallId, ownArt: true, liveCents: liveCents(prices.get(oracleId), r.scryfallId) })),
+        list.map((r) => ({
+          scryfallId: r.scryfallId, ownArt: true,
+          liveCents: liveCents(prices.get(oracleId), r.scryfallId), foilOnlyLive: foilOnlyLive(prices.get(oracleId), r.scryfallId),
+        })),
         list[0].defaultId,
       );
       const r = list.find((x) => x.scryfallId === pick);

@@ -7,7 +7,7 @@ import type { CardCombos } from "../combos/near-combos";
 
 import { cache } from "react";
 import { loadWishlistLine } from "../wishlist/wishlist";
-import { liveCents, openingScryfallId } from "../cards/opening-printing";
+import { foilOnlyLive, liveCents, openingScryfallId } from "../cards/opening-printing";
 import type { PrintingPrices } from "../cards/price-lookup";
 import type { Store } from "../stores/rows";
 import type { BrowseCard, BrowsePrinting, ProxyingDeck } from "./browse";
@@ -157,14 +157,18 @@ export function catalogCard(
   // tag belongs to the printing on screen. Opening on a printing the feed never stocked read
   // `no stock` over a card with five live printings (Zul Ashur: FDC #135 sorts before FDN).
   // So: the oracle's own printing when it is live, else the cheapest live printing with art,
-  // else as before. Live is AGENTS.md's rule: a non-foil price at the newest `as_of`. The
+  // else as before. Live is AGENTS.md's rule: a non-foil price at the newest `as_of`, or for
+  // the oracle's own printing a foil-only one (a printing made only in foil, Anje Falkenrath C19). The
   // chosen printing moves to the FRONT of the list too, because the modal resolves its art,
   // caption and price from the first printing with art (`resolvedPrinting`), not from this
   // card-level field; before, the two could name different printings.
   const oracleDefault = entries.find((e) => e.scryfallId === card.scryfallId);
   // The rule is `openingScryfallId`'s, shared with every surface that previews this card (`chainArt`'s fallback).
   const openingId = openingScryfallId(
-    entries.map((e) => ({ scryfallId: e.scryfallId, ownArt: e.ownArt, liveCents: liveCents(prices, e.scryfallId) })),
+    entries.map((e) => ({
+      scryfallId: e.scryfallId, ownArt: e.ownArt,
+      liveCents: liveCents(prices, e.scryfallId), foilOnlyLive: foilOnlyLive(prices, e.scryfallId),
+    })),
     card.scryfallId,
   );
   const opensOn = entries.find((e) => e.scryfallId === openingId);
