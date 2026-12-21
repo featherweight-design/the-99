@@ -6,8 +6,9 @@
  * two, and either the stored cost does too (split, adventure, omen, prepare, room, a modal double-faced card whose
  * faces are both spells; a costless front face keeps its empty half, ` // {3}{R}`), or the card is a modal
  * double-faced card whose back is a land: the ingest stores that cost as the front's alone (`joinedFaceCost`), and
- * the back keeps its row with no pips. Null for every other card (transform, flip, meld and every one-face card),
- * which keeps the one name and the one cost beside it.
+ * the back keeps its row with no pips. Null for every other card, which keeps the one name and the one cost beside
+ * it: every one-face card, and transform, flip and meld cards, whose stored cost is the front's alone and whose
+ * layout is not `modal_dfc`.
  */
 export function faceRowsOf(
   name: string, cost: string | null | undefined, layout?: string | null,

@@ -63,13 +63,14 @@ export function costWraps(manaCost: string | null): boolean {
 
 /**
  * Each face's cost for `PublicHead`, drawn by the page's own `draw` (its `ManaCost`), or null for a card that keeps
- * the one cost (`faceRowsOf`).
+ * the one cost (`faceRowsOf`). Also null when either face's cost is too wide to sit beside a name (`costWraps`:
+ * Emeria's Call's seven symbols), so that card keeps the cost on its own line under the name.
  */
 export function faceCostsOf(
   faces: { name: string }[], manaCost: string | null, layout: string, draw: (cost: string) => ReactNode,
 ): [ReactNode, ReactNode] | null {
   const rows = faceRowsOf(faces.map((face) => face.name).join(" // "), manaCost, layout);
-  if (!rows || faces.length !== 2) return null;
+  if (!rows || faces.length !== 2 || rows.some((row) => costWraps(row.cost))) return null;
   return [rows[0].cost ? draw(rows[0].cost) : null, rows[1].cost ? draw(rows[1].cost) : null];
 }
 

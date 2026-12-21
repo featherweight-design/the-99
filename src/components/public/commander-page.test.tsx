@@ -28,6 +28,16 @@ const draw = (over: Partial<PublicCommander> = {}, withStory: typeof story | nul
   render(<PublicCommanderPage commander={{ ...zimone, ...over }} story={withStory} />);
 
 describe("the public commander page", () => {
+  it("draws a two-cost commander's costs one per face, the back's beside the back face", () => {
+    draw({ name: "Valki, God of Lies // Tibalt, Cosmic Impostor", manaCost: "{1}{B} // {5}{B}{R}", layout: "modal_dfc" });
+    const head = screen.getByRole("heading", { level: 1 }).parentElement!;
+    expect(head.textContent).toContain(spokenFullManaCost("{1}{B}"));
+    expect(head.textContent).not.toContain(spokenFullManaCost("{5}{B}{R}"));
+    const back = screen.getByTestId("public-back-cost");
+    expect(back.textContent).toContain(spokenFullManaCost("{5}{B}{R}"));
+    expect(back.parentElement!.contains(screen.getByTestId("public-commander-back-name"))).toBe(true);
+  });
+
   it("draws the heading, identity and card-page link", () => {
     draw();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Zimone, Infinite Analyst");
