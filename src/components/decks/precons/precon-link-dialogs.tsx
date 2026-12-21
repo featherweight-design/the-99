@@ -21,6 +21,7 @@ import { preconMonth, preconsCopy } from "../../../lib/copy/precons";
 import type { PreconMatch } from "../../../lib/precons/link";
 import type { PreconDeckChoice } from "../../../lib/precons/open-read";
 import { GhostButton, PrimaryButton } from "../../ui/button";
+import { HELD_NARROW, HELD_PHONE } from "../../ui/held-height";
 import { held, waiting } from "../../ui/pending-mark";
 import { CommanderThumb } from "../../ui/commander-thumb";
 import { SearchField } from "../../ui/text-field";
@@ -59,11 +60,13 @@ function useLinkWrite(onDone: () => void) {
  * The three dialogs' shell. The box is capped at 90dvh; the title row and the `footer` (the failed line and the
  * buttons) stay put while `children` scroll between them.
  */
-function Shell({ title, pending, onDismiss, initialFocusRef, children, footer }: {
+function Shell({ title, pending, onDismiss, initialFocusRef, hold = false, children, footer }: {
   title: string;
   pending: boolean;
   onDismiss: () => void;
   initialFocusRef?: RefObject<HTMLElement | null>;
+  /** One height from open to close, for the picker: its search changes the list (docs/agents/sheet-height.md). */
+  hold?: boolean;
   children: ReactNode;
   footer: ReactNode;
 }) {
@@ -84,7 +87,7 @@ function Shell({ title, pending, onDismiss, initialFocusRef, children, footer }:
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="anim-sheet-in-phone relative z-10 mx-auto flex max-h-[90dvh] max-md:max-h-[min(90dvh,calc(var(--vv-h,100dvh)*0.9))] w-full flex-col gap-[16px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:max-w-[500px] md:rounded-[14px] md:p-[24px_24px_20px]"
+        className={`anim-sheet-in-phone relative z-10 mx-auto flex ${hold ? `${HELD_PHONE} ${HELD_NARROW}` : "max-h-[90dvh] max-md:max-h-[min(90dvh,calc(var(--vv-h,100dvh)*0.9))]"} w-full flex-col gap-[16px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:max-w-[500px] md:rounded-[14px] md:p-[24px_24px_20px]`}
       >
         <span aria-hidden className="mx-auto h-[4px] w-[36px] flex-none rounded-full bg-[color:var(--border-strong)] md:hidden" />
         <div className="flex flex-none items-start justify-between gap-[12px]">
@@ -283,7 +286,7 @@ export function LinkPicker({ title, lead, searchLabel, label, figSub, items, non
 
   return (
     <Shell
-      title={title} pending={pending} onDismiss={onDismiss} initialFocusRef={search}
+      title={title} pending={pending} onDismiss={onDismiss} initialFocusRef={search} hold
       footer={
         <>
           {/* The foot names what the button will do, so it stays beside the button. */}
@@ -313,12 +316,14 @@ export function LinkPicker({ title, lead, searchLabel, label, figSub, items, non
         containerClassName="h-[44px] rounded-[8px] md:h-[40px]"
         className="font-sans text-[16px] [@media(pointer:fine)]:md:text-[14px]"
       />
-      <div className="flex flex-col gap-[8px]">
+      {/* The rows scroll in what the dialog leaves, so the search stays above them. Under a keyboard the section keeps
+          160px and the whole middle scrolls instead. */}
+      <div className="flex min-h-[160px] flex-1 flex-col gap-[8px]">
         <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{label}</span>
         {items.length === 0
           ? <p className="m-0 text-[12.5px] text-[color:var(--fg-muted)]">{none}</p>
           : shown.length === 0 && <p className="m-0 text-[12.5px] text-[color:var(--fg-muted)]">{noMatch(q.trim())}</p>}
-        <div role="radiogroup" aria-label={label} className="-m-[5px] flex max-h-[min(340px,40dvh)] flex-col gap-[6px] overflow-y-auto overscroll-contain p-[5px]">
+        <div role="radiogroup" aria-label={label} className="-m-[5px] flex min-h-0 flex-1 flex-col gap-[6px] overflow-y-auto overscroll-contain p-[5px]">
           {shown.map((item, index) => {
             const on = item.id === selected;
             return (

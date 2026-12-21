@@ -48,7 +48,7 @@ import {
   answerTradeAction, counterTradeAction, markTradedAction, openTradeAction, proposeTradeAction, rescindTradeAction,
   reviseTradeAction, withdrawTradeAction,
 } from "../../app/friends/trade-actions";
-import { COMPOSING, TradeBox, TradeCardPress, shortName, sideSum, type BoxBusy, type BoxCard, type BoxState } from "./trade-tab";
+import { TradeBox, TradeCardPress, shortName, sideSum, type BoxBusy, type BoxCard, type BoxState } from "./trade-tab";
 
 /**
  * What the sheet opens on: a new trade (its first card from the friend, when a tile's Trade opened it), a trade, or
@@ -243,12 +243,11 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
     fromYou = marks(view.cards.yours.map((c) => c.oracleId), prev ? prev.yours.map((c) => c.oracleId) : null, view.gone);
     if (prev) was = { them: priced(prev.theirs.map((c) => c.oracleId)), you: priced(prev.yours.map((c) => c.oracleId)), day: view.previousAt ? tradeDay(view.previousAt, timeZone) : "" };
   }
-  const composing = state !== null && COMPOSING.has(state);
   const title = <PersonText text={t.sheet.title(name)} />;
 
   return (
     <ModalChrome title="" titleNode={title} pendingName={undefined} closeLabel={t.sheet.close} closeHeld={busy !== null} onClose={onClose} width={640} back={sent ? undefined : back} backLabel={cardSheetCopy.back.kinds.trade} backKind={cardSheetCopy.back.kinds.trade}
-      eyebrow={t.feed.kicker} stand={composing && !sent} fit={!composing || sent !== null}>
+      eyebrow={t.feed.kicker} stand>
       <div data-testid="trade-sheet" className="flex flex-col px-[14px] pb-[22px] pt-[12px] md:px-[18px] md:pb-[18px]">
         {sent ? (
           <Sent friend={friend} theirs={sent.theirs} yours={sent.yours} onDone={onClose} onOpen={() => { const id = sent.id; setSent(null); onOpen({ kind: "trade", id }); }} />

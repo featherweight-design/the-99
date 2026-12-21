@@ -6,3 +6,9 @@
 export const HELD_WIDE = "md:h-[min(760px,85dvh)]";
 /** Desktop, a narrower sheet. */
 export const HELD_NARROW = "md:h-[min(640px,85dvh)]";
+/**
+ * Phone: 52px below the top of the VISIBLE window, so an open keyboard shortens the sheet instead of covering its foot.
+ * For a box whose shell follows the visual viewport (`ui/visual-viewport.ts`); where it does not, `--vv-h` is unset and
+ * this reads the layout viewport. `ModalChrome`'s own phone box is the same 52px.
+ */
+export const HELD_PHONE = "max-md:h-[calc(var(--vv-h,100dvh)-52px)]";

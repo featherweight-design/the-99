@@ -216,7 +216,7 @@ function DeckSheet({ decks, counts, chosenId, onPick, onDismiss }: {
   const inputRef = useRef<HTMLInputElement | null>(null);
   useDialogA11y(panelRef, onDismiss);
   return (
-    <Sheet open portal onDismiss={onDismiss} ariaLabel={copy.deck} panelRef={panelRef} header={<SheetHeader title={copy.deck} closeLabel={copy.close} onDismiss={onDismiss} />}>
+    <Sheet open portal hold onDismiss={onDismiss} ariaLabel={copy.deck} panelRef={panelRef} header={<SheetHeader title={copy.deck} closeLabel={copy.close} onDismiss={onDismiss} />}>
       <div className="flex min-h-0 flex-col gap-[8px] overflow-y-auto px-[18px] pb-[18px] pt-[14px]">
         <DeckList decks={decks} counts={counts} chosenId={chosenId} onPick={onPick} inputRef={inputRef} panel={false} />
       </div>
@@ -478,6 +478,7 @@ function SheetBody({ onDismiss, filter, onChange, options, shown }: Omit<Paramet
     <Sheet
       open
       portal
+      hold
       onDismiss={onDismiss}
       ariaLabel={copy.open}
       panelRef={panelRef}

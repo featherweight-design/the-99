@@ -526,7 +526,7 @@ export function SeatPicker({
 
   if (!desktop) {
     return (
-      <Sheet open portal onDismiss={onClose} ariaLabel={copy.title} panelRef={panelRef} header={<SheetHeader title={copy.title} closeLabel={copy.close} onDismiss={onClose} />}>
+      <Sheet open portal hold onDismiss={onClose} ariaLabel={copy.title} panelRef={panelRef} header={<SheetHeader title={copy.title} closeLabel={copy.close} onDismiss={onClose} />}>
         <Body onPick={onPick} inputRef={inputRef} describedBy={footId} seated={seated} openAt={openAt} openPair={openPair} />
       </Sheet>
     );

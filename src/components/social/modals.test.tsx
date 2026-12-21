@@ -38,7 +38,7 @@ describe("SocialModal on a phone with a keyboard up", () => {
     const remove = vi.spyOn(vv, "removeEventListener");
     vi.stubGlobal("visualViewport", vv);
     const { unmount } = render(
-      <SocialModal title="T" closeLabel="Close" onClose={() => {}} tall>
+      <SocialModal title="T" closeLabel="Close" onClose={() => {}} steady>
         <p>body</p>
       </SocialModal>,
     );
@@ -161,14 +161,15 @@ describe("SocialModal at the desktop fits the viewport", () => {
     return m![1];
   };
 
-  it.each([false, true])("keeps the frame's top pad plus the box's cap at or under 100dvh (tall %s)", (tall) => {
+  it.each([false, true])("keeps the frame's top pad plus the box's cap at or under 100dvh (steady %s)", (steady) => {
     render(
-      <SocialModal title="T" closeLabel="Close" onClose={() => {}} tall={tall} footer={<button type="button">Go</button>}>
+      <SocialModal title="T" closeLabel="Close" onClose={() => {}} steady={steady} footer={<button type="button">Go</button>}>
         <p>body</p>
       </SocialModal>,
     );
     const pad = md(document.querySelector("[data-social-modal-frame]")!.className, "pt");
-    const cap = md(screen.getByRole("dialog").className, "max-h");
+    const cap = steady ? "80dvh" : md(screen.getByRole("dialog").className, "max-h");
+    if (steady) expect(md(screen.getByRole("dialog").className, "h")).toBe("min(640px,80dvh)");
     for (const h of [600, 768, 900, 1200]) expect(px(pad, h) + px(cap, h)).toBeLessThanOrEqual(h);
     // The footer is the box's own child, outside the scrolling body.
     const footer = document.querySelector("[data-social-modal-footer]")!;

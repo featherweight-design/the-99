@@ -46,12 +46,14 @@ describe("the precon link picker's search", () => {
   });
 });
 
-// Hugh, 2026-10-13: the list ran almost the window's height on desktop. It scrolls inside a capped box instead.
+// Hugh, 2026-10-13: the list ran almost the window's height on desktop. The dialog now holds one height (2026-12-21,
+// docs/agents/sheet-height.md) and the list scrolls inside what it leaves.
 describe("the precon link picker's list", () => {
-  it("is a capped, self-scrolling box, so the dialog does not grow with the catalog", () => {
+  it("is a self-scrolling box in a dialog of one height, so neither grows with the catalog", () => {
     mount();
     const list = screen.getByRole("radiogroup", { name: "Precons" });
-    expect(list.className).toMatch(/max-h-\[min\(340px,40dvh\)\]/);
+    expect(screen.getByRole("dialog").className).toContain("md:h-[min(640px,85dvh)]");
+    expect(list.className).toMatch(/(^|\s)min-h-0 flex-1(\s|$)/);
     expect(list.className).toContain("overflow-y-auto");
   });
 });

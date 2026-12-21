@@ -29,6 +29,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import { useBackDismiss, useScrollLock } from "../../lib/a11y/dialog";
 import { inertExemptProps, useInertWhileOpen } from "../../lib/a11y/inert-page";
+import { HELD_NARROW, HELD_PHONE } from "./held-height";
 import { useSheetDrag } from "./sheet-drag";
 import { useSheetHost } from "./sheet-host";
 import { useVisualViewportFrame, VV_BOTTOM } from "./visual-viewport";
@@ -865,7 +866,7 @@ export function FilterPanel({
     const emptyBody = copy.emptyBody(query.trim());
     return (
       // Shrinkable and scrolling: in a short popover the message and Clear search scroll here rather than being cut.
-      <div className={`${bp("px-[20px] pt-[20px]", "px-[22px] pt-[26px]")} min-h-0 overflow-y-auto overscroll-contain pb-[22px] text-center`}>
+      <div className={`${bp("px-[20px] pt-[20px]", "flex-1 px-[22px] pt-[26px]")} min-h-0 overflow-y-auto overscroll-contain pb-[22px] text-center`}>
         <div
           aria-hidden
           className={`${bp("mb-[12px] gap-[6px]", "mb-[14px] gap-[7px]")} flex justify-center`}
@@ -1227,7 +1228,9 @@ export function FilterPanel({
               tabIndex={-1}
               aria-label={copy.panelAriaLabel}
               onKeyDown={onPanelKeyDown}
-              className={`fixed inset-x-0 bottom-0 ${VV_BOTTOM} z-50 flex max-h-[78dvh] max-md:max-h-[min(78dvh,calc(var(--vv-h,100dvh)*0.78))] flex-col rounded-t-[16px] bg-[color:var(--surface-rail)] border-t border-solid border-[color:var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-in`}
+              className={`fixed inset-x-0 bottom-0 ${VV_BOTTOM} z-50 flex ${searchable ? `${HELD_PHONE} ${HELD_NARROW}` : "max-h-[78dvh] max-md:max-h-[min(78dvh,calc(var(--vv-h,100dvh)*0.78))]"} flex-col rounded-t-[16px] bg-[color:var(--surface-rail)] border-t border-solid border-[color:var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-in`}
+              // A searchable sheet holds one height, so a query that leaves two rows does not shrink it
+              // (docs/agents/sheet-height.md, S1). A short list with no search fits its rows.
               // The drag offset is per-pixel and only exists mid-gesture, so it
               // cannot be a class. Not color or border — the inline-style rule
               // is about styles that outrank hover: utilities.

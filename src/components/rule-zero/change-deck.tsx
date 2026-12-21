@@ -1,7 +1,7 @@
 "use client";
 // `Change deck` (Rule 0 plan §PR 7b; boards S3 and W3; revisions handoff 2 + 3): every one of the viewer's own decks,
 // the seated one first, then nearest the table, then the ones not in the read. The shipped bottom sheet on the phone,
-// which loads first and then opens; from `md` a `ModalChrome` (480, fit) that opens at once on the press with a
+// which loads first and then opens; from `md` a `ModalChrome` (480, held) that opens at once on the press with a
 // compact `SheetLoading`, then the list inside, a failed load said inside it with `Try again`. A press seats the deck
 // through the swap (`TableLive`'s, with its toast and Undo); the seated row closes; a deck short of 100 is pressable
 // and seats as not ready. Every row with a chip holds a fixed slot left of it for the `seated` tag, so every chip ends on
@@ -147,7 +147,7 @@ function ChoicesModal({ choices, failed, onRetry, onClose }: { choices: DeckChoi
       closeLabel={copy.close}
       onClose={onClose}
       width={480}
-      fit
+      hold
     >
       <div className="flex flex-col px-[12px] pb-[14px] pt-[12px]">
         {failed ? (
