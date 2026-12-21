@@ -34,7 +34,7 @@ export function WaitingNotice({ count, onReview, onSend, onClose }: Props) {
     };
   }, []);
 
-  // Esc closes the notice first; an editor or tray that handled it already has marked the event.
+  // Esc closes the notice. An editor or tray over it takes the key on the way down, so it never gets here.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;

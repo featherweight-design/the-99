@@ -11,6 +11,12 @@ const CHROME = `[${OVERLAY_ATTR}], [data-copy-door]`;
 
 export const inChrome = (t: EventTarget | null) => t instanceof Element && t.closest(CHROME) !== null;
 
+/** A field that saves what was typed when focus leaves it, unless its blur is what closes a menu (it sits in one, or opened it). */
+function savesOnBlur(t: EventTarget | null): boolean {
+  if (!(t instanceof Element) || !t.matches("input, textarea, [contenteditable]")) return false;
+  return !t.matches('[aria-expanded="true"]') && t.closest('[role="menu"], [role="listbox"], [role="dialog"]:not([aria-modal="true"])') === null;
+}
+
 /** What the mode does with the page's input while it is on. */
 export type PageHold = {
   /** A press on the page, at a viewport point. */
@@ -41,17 +47,17 @@ export function installPageGuard(): () => void {
 
   const onDown = (e: Event) => {
     if (inChrome(e.target)) {
-      // The chrome uses no pointerdown or touchstart of its own. It does use mousedown (`chromeEvents` holds that one back).
+      // The chrome uses no pointerdown of its own. It does use mousedown (`chromeEvents` holds that one back).
       if (e.type !== "mousedown") e.stopImmediatePropagation();
       return;
     }
     if (!hold) return;
     e.stopImmediatePropagation();
-    // Focus stays where the page has it: a menu that closes on blur stays open. (A finger still scrolls: touchstart is not prevented.)
+    // Focus stays where the page has it: a menu that closes on blur stays open.
     if (e.type === "mousedown") e.preventDefault();
     if (e.type !== "pointerdown") return;
     const p = e as PointerEvent;
-    const off = p.target instanceof Element && p.target.closest(":disabled") !== null;
+    const off = p.button === 0 && p.target instanceof Element && p.target.closest(":disabled") !== null;
     down = off ? { id: p.pointerId, x: p.clientX, y: p.clientY } : null;
   };
   const onUp = (e: Event) => {
@@ -79,7 +85,7 @@ export function installPageGuard(): () => void {
     else hold.press(e.clientX, e.clientY, (e as PointerEvent).pointerType === "touch");
   };
   const onBlur = (e: FocusEvent) => {
-    if (inChrome(e.relatedTarget) && !inChrome(e.target)) e.stopImmediatePropagation();
+    if (inChrome(e.relatedTarget) && !inChrome(e.target) && !savesOnBlur(e.target)) e.stopImmediatePropagation();
   };
   const onScroll = (e: Event) => {
     if (inChrome(e.target)) e.stopImmediatePropagation();
@@ -90,20 +96,19 @@ export function installPageGuard(): () => void {
     e.stopImmediatePropagation();
   };
 
+  // Not touchstart or touchend: no menu closes on them, and a sheet's scroll lock reads where a drag began from touchstart.
   const listeners: [string, (e: never) => void][] = [
     ["pointerdown", onDown],
     ["mousedown", onDown],
-    ["touchstart", onDown],
     ["pointerup", onUp],
     ["mouseup", onUp],
-    ["touchend", onUp],
     ["pointercancel", onCancel],
     ["click", onClick],
     ["focusout", onBlur],
     ["scroll", onScroll],
     ["keydown", onKey],
   ];
-  for (const [type, fn] of listeners) window.addEventListener(type, fn as EventListener, { capture: true, passive: false });
+  for (const [type, fn] of listeners) window.addEventListener(type, fn as EventListener, { capture: true });
   return () => {
     for (const [type, fn] of listeners) window.removeEventListener(type, fn as EventListener, { capture: true });
   };
@@ -114,9 +119,15 @@ const stop = (e: { stopPropagation: () => void; nativeEvent: Event }) => {
   e.nativeEvent.stopImmediatePropagation();
 };
 
-/** Spread on the root of any editor chrome: its mousedown and its typing end there, after its own handlers and before the page's. */
+/**
+ * Spread on the root of any editor chrome: its mousedown and its typing end there, after its own handlers and before the
+ * page's. Only its text field takes focus from a pointer: a press on anything else would blur the page's menu to nowhere.
+ */
 export const chromeEvents = {
-  onMouseDown: stop,
+  onMouseDown: (e: React.MouseEvent) => {
+    if (!(e.target as Element).closest('[contenteditable="true"]')) e.preventDefault();
+    stop(e);
+  },
   onKeyDown: (e: React.KeyboardEvent) => {
     // The notice closes on Escape from its own document listener.
     if (e.key !== "Escape") stop(e);

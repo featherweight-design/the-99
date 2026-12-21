@@ -14,17 +14,17 @@ let release = () => {};
 const away = vi.fn();
 
 beforeEach(() => {
-  document.body.innerHTML = `<button id="item">row</button><button id="off" disabled>Next</button><div ${OVERLAY_ATTR}><button id="door">Edit copy</button></div>`;
+  document.body.innerHTML = `<button id="item">row</button><button id="off" disabled>Next</button><input id="count"><div role="menu"><input id="search"></div><div ${OVERLAY_ATTR}><button id="door">Edit copy</button></div>`;
   uninstall = installPageGuard();
   // A menu's own listeners: added while it is open, so after the guard's.
-  for (const type of ["pointerdown", "touchstart", "focusout"]) document.addEventListener(type, away);
+  for (const type of ["pointerdown", "focusout"]) document.addEventListener(type, away);
   document.addEventListener("pointerdown", away, true);
   document.addEventListener("keydown", away);
 });
 afterEach(() => {
   release();
   uninstall();
-  for (const type of ["pointerdown", "touchstart", "focusout", "keydown"]) document.removeEventListener(type, away);
+  for (const type of ["pointerdown", "focusout", "keydown"]) document.removeEventListener(type, away);
   document.removeEventListener("pointerdown", away, true);
   away.mockClear();
 });
@@ -32,9 +32,14 @@ afterEach(() => {
 describe("with the mode off", () => {
   it("hides a press on the door, and focus moving into the chrome, from an open menu", () => {
     fire("door", "pointerdown");
-    fire("door", "touchstart");
     $("item").dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: $("door") }));
     expect(away).not.toHaveBeenCalled();
+  });
+  it("lets a field that saves on blur save, but not one whose blur would close its menu", () => {
+    $("search").dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: $("door") }));
+    expect(away).not.toHaveBeenCalled();
+    $("count").dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: $("door") }));
+    expect(away).toHaveBeenCalledTimes(1);
   });
   it("leaves the page's own presses, blurs and keys alone", () => {
     fire("item", "pointerdown");
@@ -68,6 +73,15 @@ describe("with the mode on", () => {
     expect(fire("door", "click").defaultPrevented).toBe(true);
     expect(press).toHaveBeenCalledTimes(1);
     expect(fire("door", "click").defaultPrevented).toBe(false);
+  });
+  it("ignores a right press on an unavailable button, and leaves touchstart to the sheet's scroll lock", () => {
+    fire("off", "pointerdown", { button: 2 });
+    fire("off", "pointerup", { button: 2 });
+    expect(press).not.toHaveBeenCalled();
+    const lock = vi.fn();
+    window.addEventListener("touchstart", lock, { once: true });
+    fire("item", "touchstart");
+    expect(lock).toHaveBeenCalledTimes(1);
   });
   it("does not take a scroll that began on an unavailable button for a press", () => {
     fire("off", "pointerdown", { clientY: 10 });

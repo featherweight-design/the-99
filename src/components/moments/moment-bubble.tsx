@@ -182,6 +182,8 @@ export function MomentBubble({
       // Under a navigation's screen (`COVERED_WITH_MAIN`) the bubble is out of reach: its keys go to the live shell.
       if (ref.current?.closest("[inert]")) return;
       if (e.key === "Escape") {
+        // The copy editor's line editor or tray is open over the page (admin, staging): the key is its.
+        if (document.querySelector('[data-copy-editor] [role="dialog"]')) return;
         e.stopPropagation();
         e.preventDefault();
         // Focus inside the bubble would be lost with it: hand it back to the control.

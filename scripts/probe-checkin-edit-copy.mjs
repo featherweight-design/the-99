@@ -127,7 +127,7 @@ try {
     check(`${vp.label}: edit mode is on (Done is there)`, (await page.getByRole("button", { name: /^Done/ }).count()) > 0);
     const held = await page.evaluate(() => [...document.querySelectorAll("[data-copy-editor]")].some((el) => el.closest("[inert]")));
     check(`${vp.label}: the editor's bar and tray are not held inert`, !held);
-    // Every outlined line whose centre is drawn on the check-in sheet itself (the page behind it is also outlined).
+    // Every outlined line whose centre is drawn on the check-in sheet itself (the page behind it is held inert and is not outlined).
     const inSheet = await page.evaluate((sel) => {
       const sheet = document.querySelector(sel);
       if (!sheet) return [];

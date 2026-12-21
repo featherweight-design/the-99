@@ -55,7 +55,7 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
   const [barMoved, setBarMoved] = useState(false);
   const moved = barMoved && modalUp;
   // The line as it was pressed: a later scan of the page must not move or close the editor open on it.
-  const [opened, setOpened] = useState<Placed | null>(null);
+  const [opened, setOpened] = useState<(Placed & { text: string }) | null>(null);
   // An edit reopened from the tray: its line may be on another page, so the editor opens without a target box.
   const [editRow, setEditRow] = useState<EditorRow | null>(null);
   const trayRef = useRef(false);
@@ -147,6 +147,7 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
       placedRef.current = [];
       setPlaced([]);
       setTargetId(null);
+      setOpened(null);
     };
   }, [on, index, measure, schedule]);
 
@@ -159,7 +160,7 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
       const hit = lineAt(placedRef.current, x, y);
       // Desktop: the line is already targeted by hover, so a click opens it. Phone: the first tap targets, the second opens.
       if (hit && hit.entry.id === targetRef.current) {
-        setOpened(hit);
+        setOpened({ ...hit, text: hit.entry.visible ?? hit.entry.range.toString() });
         return;
       }
       setTargetId(hit ? hit.entry.id : null);
@@ -288,7 +289,7 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
       </div>
         </>
       )}
-      {opened && rows && <Editor rows={rows} matches={opened.entry.matches} visible={opened.entry.visible ?? opened.entry.range.toString()} box={opened.box} edits={edits} onSave={saveEdits} onClose={() => setOpened(null)} />}
+      {opened && rows && <Editor rows={rows} matches={opened.entry.matches} visible={opened.text} box={opened.box} edits={edits} onSave={saveEdits} onClose={() => setOpened(null)} />}
       {editRow && rows && (
         <Editor rows={rows} matches={[{ row: editRow, how: "exact" }]} box={{ x: 8, y: window.innerHeight, w: 0, h: 0 }} edits={edits} onSave={saveEdits} onClose={() => setEditRow(null)} />
       )}
