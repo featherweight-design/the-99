@@ -3205,7 +3205,8 @@ export const modelCalls = pgTable("model_calls", {
   // whether it still counts against its lot. No `on delete`: the purge deletes calls before lots.
   creditGrantId: uuid("credit_grant_id").references(() => creditGrants.id),
   // THE CREDITS THE RUN COSTS (migration 0205). 1 for every feature but a Suggested changes v2 run asking
-  // for more than 10 swaps, which costs 2 (`unitsFor`, `tuning/v2/charge.ts`), and 0 for the Overview an
+  // for more than 10 swaps, which costs 2 (`unitsFor`, `tuning/v2/charge.ts`), as do Upgrade this precon and a guided v1
+  // run (`UPGRADE_UNITS`, `GUIDED_UNITS`), and 0 for the Overview an
   // upgraded precon deck is started with, which its run's 2 credits already paid for (migration 0234,
   // `reserveModelCall`: a player call whose dollars count toward the month and whose credits do not). A guided build v2
   // run costs 3 (`GUIDED_V2_UNITS`, migration 0317). Written at reserve, never
