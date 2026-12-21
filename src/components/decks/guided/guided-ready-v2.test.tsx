@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CardDetailProvider } from "../../cards/card-detail-provider";
-import { KeyCards, Roles, ThemesFact, Weighed } from "./guided-ready-v2";
+import { cardDetailCopy } from "../../cards/card-detail-context";
+import { KeyCards, Roles, ThemesFact, Weighed, WinConditions } from "./guided-ready-v2";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { GuidedFacts, ReadyRole } from "../../../lib/guided/ready-v2";
 
@@ -63,7 +64,7 @@ describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
     expect(screen.getByText("A · B · C · 2 more")).toBeTruthy();
   });
 
-  it("opens a role's cards in a sheet, with each card's reason and marks (K2 to K4)", () => {
+  it("opens a role's cards in a sheet, as an image grid with each card's marks (K2, K4, K8)", () => {
     const roles: ReadyRole[] = [
       { role: "ramp", cards: [card("Sol Ring", "Fast mana for an early Yuriko.", { kept: true })] },
       { role: "draw", cards: [{ ...card("Rhystic Study", null, { buy: true }), oracleId: "o1", imageUri: "r.jpg", price: { cents: 950, foilCents: null, etchedCents: null, asOf: new Date() } }] },
@@ -73,7 +74,9 @@ describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Ramp/ }));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText("Fast mana for an early Yuriko.")).toBeTruthy();
+    // A role outside the plan's is an image grid: its cards' reasons are not drawn (K8).
+    expect(screen.getByText("Sol Ring")).toBeTruthy();
+    expect(screen.queryByText("Fast mana for an early Yuriko.")).toBeNull();
     expect(screen.getByText(copy.roles.kept)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: copy.roles.sheetClose(copy.roles.names.ramp) }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -85,12 +88,35 @@ describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
     expect(screen.getByText(copy.roles.lands(copy.roles.basics(14), copy.roles.others(17)))).toBeTruthy();
   });
 
+  it("opens a role the plan rests on with a sentence a card (K8)", () => {
+    render(<Roles roles={[{ role: "engine", cards: [card("Fauna Shaman", "Finds the Elf you need.")] }]} lands={0} basics={0} />, { wrapper: Cards });
+    fireEvent.click(screen.getByRole("button", { name: /Engines/ }));
+    expect(screen.getByText("Finds the Elf you need.")).toBeTruthy();
+    expect(screen.getByText(copy.roles.sheetLeadTold)).toBeTruthy();
+  });
+
+  it("draws four win conditions, names the rest, and leaves their row out of What we weighed (K9)", () => {
+    const wins = ["A", "B", "C", "D", "E", "F"].map((n) => card(n, `How ${n} wins.`));
+    const { container, rerender } = render(<WinConditions cards={wins} />, { wrapper: Cards });
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    // The ones past four are named, and each name opens its card.
+    expect(screen.getByRole("button", { name: cardDetailCopy.triggerAria("E") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: cardDetailCopy.triggerAria("F") })).toBeTruthy();
+    rerender(<Roles roles={[{ role: "wincon", cards: wins }, { role: "ramp", cards: [card("Sol Ring", null)] }]} lands={0} basics={0} />);
+    expect(screen.getByText(copy.roles.labelOther(1))).toBeTruthy();
+    expect(screen.queryByText(copy.roles.names.wincon)).toBeNull();
+    rerender(<WinConditions cards={[]} />);
+    expect(container.querySelector("section")).toBeNull();
+    rerender(<Weighed facts={{ ...facts, winCons: ["A"] }} commanderName={null} bracket={3} money="$1" winsShown />);
+    expect(screen.queryByText(copy.weighed.winCons)).toBeNull();
+  });
+
   it("draws Key cards only when a card qualifies (K1)", () => {
     const old: ReadyRole[] = [{ role: "wincon", cards: [card("Draco", "Big reveal.")] }];
     const { container, rerender } = render(<KeyCards roles={old} shown={new Set()} />, { wrapper: Cards });
     expect(container.querySelector("section")).toBeNull();
-    rerender(<KeyCards roles={[{ role: "wincon", cards: [{ ...card("Draco", "Big reveal."), oracleId: "o1", imageUri: "d.jpg" }] }]} shown={new Set()} />);
-    expect(screen.getByText(copy.roles.one.wincon)).toBeTruthy();
+    rerender(<KeyCards roles={[{ role: "payoff", cards: [{ ...card("Draco", "Big reveal."), oracleId: "o1", imageUri: "d.jpg" }] }]} shown={new Set()} />);
+    expect(screen.getByText(copy.roles.one.payoff)).toBeTruthy();
     const why = screen.getByText("Big reveal.").id;
     expect(screen.getAllByRole("button", { name: /Draco/ }).some((b) => b.getAttribute("aria-describedby") === why)).toBe(true);
   });

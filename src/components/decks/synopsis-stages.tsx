@@ -122,8 +122,8 @@ export function GamePlan({
           return (
             <div key={i} data-testid="synopsis-stage" className="relative pl-[22px] md:flex md:flex-col md:pl-0 md:pt-[23px]">
               <i aria-hidden className={`absolute left-0 top-[4px] block h-[10px] w-[10px] rotate-45 shadow-[0_0_0_4px_var(--surface-raised)] md:top-[1.5px] ${last ? "bg-[var(--accent)]" : "bg-[var(--fg-faint)]"}`} />
-              <div className={`relative min-w-0 flex-1 rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] px-[12px] py-[11px] md:p-[12px] ${image ? "grid grid-cols-[52px_minmax(0,1fr)] gap-[12px] md:flex md:flex-col md:gap-[10px]" : ""}`}>
-                {image ? <CardImage oracleId={lead.oracleId} name={lead.name} art={art} onFail={onFail} className="h-[72px] w-[52px] md:h-[100px] md:w-[72px]" /> : null}
+              <div className={`relative min-w-0 flex-1 rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] px-[12px] py-[11px] md:p-[12px] ${image ? "grid grid-cols-[72px_minmax(0,1fr)] gap-[12px] md:flex md:flex-col md:gap-[10px]" : ""}`}>
+                {image ? <CardImage oracleId={lead.oracleId} name={lead.name} art={art} onFail={onFail} className="h-[100px] w-[72px] md:h-[134px] md:w-[96px]" /> : null}
                 <div className="min-w-0">
                   <div className="md:absolute md:left-[18px] md:right-[-14px] md:top-[-24px] md:flex md:items-center md:gap-[8px]">
                     <span className="mb-[5px] block font-mono text-[10px] font-medium uppercase leading-[13px] tracking-[0.14em] text-[var(--fg-body)] md:relative md:z-[1] md:mb-0 md:bg-[var(--surface-raised)] md:pr-[8px]">{labels[i]}</span>
@@ -138,8 +138,8 @@ export function GamePlan({
       </div>
       {backup ? (
         <div data-testid="synopsis-backup" className="pl-[22px] md:pl-0">
-          <div className={`rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] px-[12px] py-[11px] md:p-[12px] ${backupImage ? "grid grid-cols-[52px_minmax(0,1fr)] gap-[12px]" : ""}`}>
-            {backupImage ? <CardImage oracleId={backupLead.oracleId} name={backupLead.name} art={art} onFail={onFail} className="h-[72px] w-[52px]" /> : null}
+          <div className={`rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] px-[12px] py-[11px] md:p-[12px] ${backupImage ? "grid grid-cols-[72px_minmax(0,1fr)] gap-[12px]" : ""}`}>
+            {backupImage ? <CardImage oracleId={backupLead.oracleId} name={backupLead.name} art={art} onFail={onFail} className="h-[100px] w-[72px]" /> : null}
             <div className="min-w-0">
               <span className="relative z-[1] mb-[5px] flex items-center gap-[8px] font-mono text-[10px] font-medium uppercase leading-[13px] tracking-[0.14em] text-[var(--fg-body)]">
                 <i aria-hidden className="block h-[8px] w-[8px] flex-none rotate-45 border border-[var(--fg-faint)] bg-[var(--surface-raised)]" />
@@ -199,9 +199,9 @@ export function TipCards({
       {tips.map((tip, i) => {
         const fan = markedCards(tip.text, content.cards).filter((c) => has(c.oracleId)).slice(0, 2);
         return (
-          <div key={i} data-testid="synopsis-tip" className={`grid items-center gap-[12px] rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] p-[12px] ${fan.length ? "grid-cols-[78px_minmax(0,1fr)]" : ""}`}>
+          <div key={i} data-testid="synopsis-tip" className={`grid items-center gap-[12px] rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] p-[12px] ${fan.length ? "grid-cols-[104px_minmax(0,1fr)]" : ""}`}>
             {fan.length ? (
-              <div className="relative h-[86px] w-[78px]">
+              <div className="relative h-[116px] w-[104px]">
                 {fan.map((c, j) => (
                   <CardImage
                     key={c.oracleId}
@@ -211,8 +211,8 @@ export function TipCards({
                     onFail={onFail}
                     // The button is what is placed and tilted; the image fills it in normal flow.
                     className="h-full w-full"
-                    triggerClassName="h-[72px] w-[52px]"
-                    triggerStyle={{ position: "absolute", top: 6, left: j === 0 ? 0 : 24, transform: `rotate(${j === 0 ? -7 : 6}deg)` }}
+                    triggerClassName="h-[100px] w-[72px]"
+                    triggerStyle={{ position: "absolute", top: 8, left: j === 0 ? 0 : 32, transform: `rotate(${j === 0 ? -7 : 6}deg)` }}
                   />
                 ))}
               </div>
@@ -240,8 +240,8 @@ export function KeyCardGrid({
         const card = content.cards[normalizeName(k.card)];
         const image = !!card && has(card.oracleId);
         return (
-          <div key={i} data-testid="synopsis-key-card" className={`min-w-0 ${image ? "flex flex-col gap-[6px] md:grid md:grid-cols-[63px_minmax(0,1fr)] md:items-start md:gap-[11px]" : ""}`}>
-            {image ? <CardImage oracleId={card.oracleId} name={k.card} art={art} onFail={onFail} className="aspect-[63/88] w-full md:h-[88px] md:w-[63px]" /> : null}
+          <div key={i} data-testid="synopsis-key-card" className={`min-w-0 ${image ? "flex flex-col gap-[6px] md:grid md:grid-cols-[88px_minmax(0,1fr)] md:items-start md:gap-[11px]" : ""}`}>
+            {image ? <CardImage oracleId={card.oracleId} name={k.card} art={art} onFail={onFail} className="aspect-[63/88] w-full md:h-[123px] md:w-[88px]" /> : null}
             <div className="min-w-0">
               <b className="mb-0 block text-[12px] leading-[1.35] [overflow-wrap:anywhere] md:mb-[4px] md:mt-[2px] md:text-[13px]">
                 {card

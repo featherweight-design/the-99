@@ -15,11 +15,11 @@ export const guidedBuildCopy = {
       { title: "We draft the 99", line: "Each card picked for a role and for the plan, from your cards first, within your bracket and budget." },
       { title: "We check it", line: "A second look against your picks and words, then a mana base set from the deck's curve." },
     ],
-    get: { head: "What you get:", line: "the deck, how it plays, and a reason for every card. Undo puts the free build back." },
+    get: { head: "What you get:", line: "the deck, how it plays, and what its key cards do. Undo puts the free build back." },
     cost: "3 credits · all 3 come back if it doesn't come through",
     hide: "Hide",
     folded: "How Guided build works",
-    foldedTail: "3 credits · a reason for every card",
+    foldedTail: "3 credits · what its key cards do",
     foldedAria: "Show how Guided build works",
   },
   /** The commander page's one action: it starts a deck and promises nothing about how it is built. */
@@ -232,6 +232,8 @@ export const guidedBuildCopy = {
       /** Guided v2: a drafted run refunded because nothing of the draft could land (`refunded`). */
       shortV2: "None of the draft could land in the deck, so all 3 credits are back. The deck keeps the free build.",
       open: (deck: string) => `Open ${deck}`,
+      /** Beside Open on the first view: where the overview goes. `row` is the deck menu's own row. */
+      again: (row: string) => `Come back to this any time: “${row}” in the deck’s ⋯ menu.`,
       /** Guided v2 (addendum-guided-wait M1 to M3, proposal): the same overview opened again from the deck's Guided build mark. */
       revisit: {
         title: (deck: string) => `How ${deck} was built`,
@@ -286,15 +288,21 @@ export const guidedBuildCopy = {
       /** Guided v2 (R3): the 99 by the role the build gave each card; a tile opens its cards and their reasons. */
       roles: {
         label: (n: number) => `What’s in the ${n}`,
-        hint: "Open a role for each card and why it’s in.",
+        /** With win conditions drawn above, in their own section. */
+        labelOther: (n: number) => `What’s in the other ${n}`,
+        hint: "Open a role to see its cards.",
         key: "Key cards",
         keyHint: "Cards this build added that carry the plan.",
         sheetTitle: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
-        sheetLead: "Why each card is in the deck.",
+        sheetLead: "Open a card for its details.",
+        /** A role whose cards each have a sentence. */
+        sheetLeadTold: "What each card does in this deck.",
         sheetClose: (role: string) => `Close ${role}`,
         names: { lands: "Lands", ramp: "Ramp", draw: "Card draw", removal: "Removal", wipe: "Board wipes", protection: "Protection", engine: "Engines", payoff: "Payoffs", wincon: "Win conditions", theme: "Theme", reveal: "Reveals", utility: "Utility" },
+        winHint: "How this deck ends a game.",
+        winAlso: "Also:",
         /** One card's role, on Key cards. */
-        one: { payoff: "Payoff", engine: "Engine", wincon: "Win condition", reveal: "Reveal" },
+        one: { payoff: "Payoff", engine: "Engine", reveal: "Reveal" },
         kept: "stays in",
         /** A free spell code added to fill a short draft (`topUpFree`): it has no model's reason, so this is its line. */
         topUp: "A card you own that fills out the deck.",

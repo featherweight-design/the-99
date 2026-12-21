@@ -315,6 +315,8 @@ const TILE_VIEWS = [
   "components/release/release-page.tsx",
   // Sample hand's dealt cards and draws: each is the whole card at hand size, and its press opens card details.
   "components/decks/sample-hand.tsx",
+  // A role's cards on a guided build's Ready sheet: a grid of whole cards, three or four across.
+  "components/decks/guided/guided-role-tile.tsx",
 ];
 
 const HOVER_BINDINGS = ["usePreviewRow", "PreviewButton", "HoverPreviewProvider"];

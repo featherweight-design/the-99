@@ -3,20 +3,21 @@
 // Guided build v2's Ready parts (handoff addendum-ready-trust, R1b): the Themes fact (R4), What we weighed (R2) and What's in the 99
 // (R3), and Key cards with its role sheets (addendum-ready-cards). A draft run that stored its themes draws the Themes fact; What we weighed needs its facts, What's in the 99 its roles. A v1 run
 // never reaches them.
-import { useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
-import { avgText, keyCards, roleTiles, type GuidedFacts, type KeyCard, type ReadyCard, type ReadyRole, type ReadyTheme } from "../../../lib/guided/ready-v2";
+import { avgText, keyCards, roleTiles, TOLD_ROLES, WIN_CARD_COUNT, type GuidedFacts, type ReadyCard, type ReadyRole, type ReadyTheme } from "../../../lib/guided/ready-v2";
 import type { StrategyKey } from "../../../lib/strategy/score";
 import { BracketMark } from "../bracket-mark";
-import { CardDetailTrigger, CardSet, type Sibling } from "../../cards/card-detail-context";
-import { BuyTag } from "../buy-tag";
+import { CardDetailTrigger, CardSet } from "../../cards/card-detail-context";
 import { HoverPreviewProvider } from "../hover-preview";
 import { SheetFrame } from "../pass-sheet";
 import type { FindingArt } from "../receipt-modal";
+import { Marks, RoleTile } from "./guided-role-tile";
 import { ReadNotes } from "./read-notes";
 import { StrategyIcon } from "../strategy-icon";
 import { CardImage } from "../synopsis-stages";
+import { CardName } from "../synopsis-text";
 
 const copy = guidedBuildCopy.run.result;
 const landsLine = (avg: number, reveals: number) => {
@@ -48,8 +49,10 @@ export function ThemesFact({ themes, fallbackKey }: { themes: readonly ReadyThem
 }
 
 /** R2: up to seven rows, each a fact code checked on the draft. The bracket row leads with the bracket's mark, the rest with a check. */
-export function Weighed({ facts, commanderName, bracket, money }: {
+export function Weighed({ facts, commanderName, bracket, money, winsShown = false }: {
   facts: GuidedFacts;
+  /** Win conditions has its own section on the page, so the row that names them is left out. */
+  winsShown?: boolean;
   /** Null when the run did not store it: the read row then has no honest head and is left out. */
   commanderName: string | null;
   bracket: 2 | 3 | 4;
@@ -62,7 +65,7 @@ export function Weighed({ facts, commanderName, bracket, money }: {
     { head: w.lands(facts.lands.count), line: landsLine(facts.lands.avg, facts.lands.reveals) },
     { head: w.bracket(BRACKET_NAMES[bracket]), line: w.bracketLine(facts.gameChangers, facts.gcMax, bracket, facts.combos), mark: <BracketMark bracket={bracket} px={22} /> },
     { head: money, line: w.moneyLine(facts.spares) },
-    ...(facts.winCons.length > 0 ? [{ head: w.winCons, line: w.winConsLine(facts.winCons) }] : []),
+    ...(facts.winCons.length > 0 && !winsShown ? [{ head: w.winCons, line: w.winConsLine(facts.winCons) }] : []),
     ...(facts.wordsHeld.length > 0 ? [{ head: w.words, line: w.wordsLine(facts.wordsHeld) }] : []),
     ...(facts.criticSwaps > 0 ? [{ head: facts.criticSwaps === 1 ? w.criticOne : w.critic(facts.criticSwaps), line: w.criticLine }] : []),
   ];
@@ -86,39 +89,59 @@ export function Weighed({ facts, commanderName, bracket, money }: {
 
 const roleName = (role: string) => (copy.roles.names as Record<string, string>)[role] ?? role;
 
-/**
- * A card's marks: that the player kept it, and the shipped buy tag with its price. The run's read carries no table-wide newest date:
- * a price that is no longer live arrives with `soldOut` set (`livePrices`), so the tag compares `asOf` with itself.
- */
-function Marks({ card, id }: { card: ReadyCard; id: string }) {
-  if (!card.buy && !card.kept) return null;
-  return (
-    <span id={id} className="flex flex-none items-center gap-[8px]">
-      {card.kept && <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[color:var(--accent-text)]">{copy.roles.kept}</span>}
-      {card.buy && <BuyTag variant="row" price={card.price} newestAsOf={card.price?.asOf ?? null} />}
-    </span>
-  );
-}
+/** A list as one set, so a press on an image or a name pages through every card in it. */
+const setOf = (cards: readonly ReadyCard[]) => cards.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri }));
 
-/** One key card: its image, role, name and reason. An image that fails to load leaves the text the whole row. */
-function KeyCardRow({ role, card }: { role: string; card: KeyCard }) {
+/** A card with its sentence: its image, name and marks, and its role on Key cards. No image, or one that fails to load, leaves the text the whole row. */
+function CardRow({ role, card, win = false }: { /** A win condition in its own section: the accent edge sets it apart. */ win?: boolean; /** Drawn on Key cards; a role's own sheet names it in its head. */ role?: string; card: ReadyCard }) {
   const [broken, setBroken] = useState(false);
   const id = useId();
+  const image = card.imageUri !== null && !broken;
   const art: FindingArt = new Map([[card.oracleId, { name: card.name, imageUri: card.imageUri }]]);
+  const describedBy = [card.reason && `${id}-why`, (card.buy || card.kept) && `${id}-marks`].filter(Boolean).join(" ") || undefined;
   return (
-    <li className={`grid items-start gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[10px] ${broken ? "" : "grid-cols-[52px_minmax(0,1fr)]"}`}>
-      {!broken && <CardImage oracleId={card.oracleId} name={card.name} art={art} onFail={() => setBroken(true)} className="h-[72px] w-[52px]" />}
+    <li className={`grid items-start gap-[12px] rounded-[10px] border border-solid ${win ? "border-[color:color-mix(in_oklab,var(--accent)_45%,var(--border))]" : "border-[color:var(--border)]"} bg-[color:var(--surface-sunken)] p-[10px] ${image ? "grid-cols-[auto_minmax(0,1fr)]" : ""}`}>
+      {image && <CardImage oracleId={card.oracleId} name={card.name} art={art} onFail={() => setBroken(true)} className="h-[123px] w-[88px] md:h-[140px] md:w-[100px]" />}
       <span className="flex min-w-0 flex-col gap-[3px]">
-        <span className="flex items-center justify-between gap-[8px]"><span className={KICK}>{(copy.roles.one as Record<string, string>)[role] ?? roleName(role)}</span><Marks card={card} id={`${id}-marks`} /></span>
-        <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} preview describedBy={`${id}-why${card.buy || card.kept ? ` ${id}-marks` : ""}`} className="max-w-full self-start truncate text-left text-[13.5px] font-semibold text-[color:var(--fg)]">{card.name}</CardDetailTrigger>
-        <span id={`${id}-why`} className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{card.reason}</span>
+        {role !== undefined && <span className="flex items-center justify-between gap-[8px]"><span className={KICK}>{(copy.roles.one as Record<string, string>)[role] ?? roleName(role)}</span><Marks card={card} id={`${id}-marks`} /></span>}
+        <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri ?? undefined} preview describedBy={describedBy} className="max-w-full self-start truncate text-left text-[13.5px] font-semibold text-[color:var(--fg)]">{card.name}</CardDetailTrigger>
+        {card.reason && <span id={`${id}-why`} className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{card.reason}</span>}
+        {role === undefined && (card.buy || card.kept) && <span className="mt-[3px] flex"><Marks card={card} id={`${id}-marks`} /></span>}
       </span>
     </li>
   );
 }
 
+/** Win conditions, on their own above the other groups: a sentence on how each wins, the ones past the count named under them. A press on any of them pages them all. */
+export function WinConditions({ cards }: { cards: readonly ReadyCard[] }) {
+  if (cards.length === 0) return null;
+  const drawn = cards.slice(0, WIN_CARD_COUNT);
+  const rest = cards.slice(WIN_CARD_COUNT);
+  return (
+    <section data-testid="guided-win-conditions" className="flex flex-col gap-[10px]">
+      <div className="flex flex-col gap-[2px]">
+        <h3 className="m-0 flex items-center gap-[10px] font-sans text-[15px] font-semibold text-[color:var(--fg)]"><i aria-hidden className="block h-[9px] w-[9px] flex-none rotate-45 bg-[color:var(--accent)]" />{copy.roles.names.wincon}</h3>
+        <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.roles.winHint}</span>
+      </div>
+      <HoverPreviewProvider waitForMove>
+        <CardSet cards={setOf(cards)}>
+          <ul className="m-0 grid list-none grid-cols-1 gap-[8px] p-0 md:grid-cols-2">
+            {drawn.map((c) => <CardRow key={c.oracleId} card={c} win />)}
+          </ul>
+          {rest.length > 0 && (
+            <p className="m-0 mt-[10px] text-[12px] leading-[1.7] text-[color:var(--fg-muted)]">
+              {copy.roles.winAlso}{" "}
+              {rest.map((c, i) => <Fragment key={c.oracleId}>{i > 0 && " · "}<CardName oracleId={c.oracleId} name={c.name} imageUri={c.imageUri} /></Fragment>)}
+            </p>
+          )}
+        </CardSet>
+      </HoverPreviewProvider>
+    </section>
+  );
+}
+
 /** Key cards (addendum-ready-cards K1): the cards this build added that carry the plan. Nothing to show draws nothing. */
-export function KeyCards({ roles, shown }: { roles: readonly ReadyRole[]; /** The game plan's own cards, drawn above. */ shown: ReadonlySet<string> }) {
+export function KeyCards({ roles, shown }: { roles: readonly ReadyRole[]; /** The game plan's cards and the win conditions, drawn above. */ shown: ReadonlySet<string> }) {
   const picks = keyCards(roles, shown);
   if (picks.length === 0) return null;
   return (
@@ -128,10 +151,9 @@ export function KeyCards({ roles, shown }: { roles: readonly ReadyRole[]; /** Th
         <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.roles.keyHint}</span>
       </div>
       <HoverPreviewProvider waitForMove>
-        {/* One set for the image and the name alike, so either press pages through every key card. */}
-        <CardSet cards={picks.map(({ card }) => ({ oracleId: card.oracleId, name: card.name, imageUri: card.imageUri }))}>
+        <CardSet cards={setOf(picks.map((k) => k.card))}>
           <ul className="m-0 grid list-none grid-cols-1 gap-[8px] p-0 md:grid-cols-2">
-            {picks.map(({ role, card }) => <KeyCardRow key={card.oracleId} role={role} card={card} />)}
+            {picks.map(({ role, card }) => <CardRow key={card.oracleId} role={role} card={card} />)}
           </ul>
         </CardSet>
       </HoverPreviewProvider>
@@ -139,44 +161,28 @@ export function KeyCards({ roles, shown }: { roles: readonly ReadyRole[]; /** Th
   );
 }
 
-/** A sheet row: the card's image, name and reason, then its marks. A card without an image is text alone. */
-function RoleRow({ card, siblings }: { card: ReadyCard; siblings: readonly Sibling[] }) {
-  const copies = card.quantity ?? 1;
-  const [broken, setBroken] = useState(false);
-  const id = useId();
-  const body = (
-    <>
-      {card.imageUri && (broken
-        ? <span aria-hidden className="block h-[56px] w-[40px] rounded-[4.5%/3.2%] bg-[color:var(--elevated)]" />
-        // eslint-disable-next-line @next/next/no-img-element
-        : <img src={card.imageUri} alt="" loading="lazy" onError={() => setBroken(true)} className="block h-[56px] w-[40px] rounded-[4.5%/3.2%] bg-[color:var(--elevated)] object-cover" />)}
-      <span className="flex min-w-0 flex-col gap-[2px]">
-        <span className="truncate text-[13.5px] font-semibold text-[color:var(--fg)]">{card.name}{copies > 1 && <span className="font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">{` ×${copies}`}</span>}</span>
-        {card.reason && <span id={`${id}-why`} className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{card.reason}</span>}
-      </span>
-      <Marks card={card} id={`${id}-marks`} />
-    </>
-  );
-  const grid = `grid min-h-[44px] w-full items-center gap-[12px] text-left ${card.imageUri ? "grid-cols-[40px_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]"}`;
-  const pad = { padding: "8px 0" };
-  // The trigger's name is the card's alone, so its reason and marks are its description.
-  const describedBy = [card.reason && `${id}-why`, (card.buy || card.kept) && `${id}-marks`].filter(Boolean).join(" ") || undefined;
-  return <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri ?? undefined} siblings={siblings} preview describedBy={describedBy} className={grid} style={pad}>{body}</CardDetailTrigger>;
-}
-
-/** One role's cards in the shipped role sheet's frame (`RoleCardsSheet`), so the page under it never changes height. */
+/** One role's cards in the shipped role sheet's frame (`RoleCardsSheet`), so the page under it never changes height. It fits its cards (S3) and keeps that height if an image fails and its row shortens (S4). */
 function RoleSheet({ role, cards, count, lead, onClose }: { role: string; cards: readonly ReadyCard[]; count: number; lead: string; onClose: () => void }) {
   const name = roleName(role);
-  const siblings = cards.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri }));
+  // The roles that carry the plan have a sentence a card; the rest are known by their images.
+  const told = TOLD_ROLES.has(role);
   return (
-    <SheetFrame eyebrow={name} title={copy.roles.sheetTitle(count)} lead={lead} closeLabel={copy.roles.sheetClose(name)} onClose={onClose} backLabel={name} fit>
-      {cards.length > 0 && <HoverPreviewProvider waitForMove className="flex flex-col px-[14px] py-[4px] md:px-[16px]">
-        <ul className="m-0 flex list-none flex-col p-0">
-          {cards.map((c) => (
-            <li key={c.oracleId} className="border-0 border-t border-solid border-[color:var(--border)] first:border-t-0"><RoleRow card={c} siblings={siblings} /></li>
-          ))}
-        </ul>
-      </HoverPreviewProvider>}
+    <SheetFrame eyebrow={name} title={copy.roles.sheetTitle(count)} lead={lead} closeLabel={copy.roles.sheetClose(name)} onClose={onClose} backLabel={name} fit tallest>
+      {cards.length === 0 ? null : told ? (
+        <HoverPreviewProvider waitForMove>
+          <CardSet cards={setOf(cards)}>
+            <ul className="m-0 grid list-none grid-cols-1 gap-[8px] px-[14px] py-[14px] md:grid-cols-2 md:px-[16px]">
+              {cards.map((c) => <CardRow key={c.oracleId} card={c} />)}
+            </ul>
+          </CardSet>
+        </HoverPreviewProvider>
+      ) : (
+        <CardSet cards={setOf(cards)}>
+          <ul className="m-0 grid list-none grid-cols-3 gap-x-[10px] gap-y-[16px] px-[14px] py-[14px] md:grid-cols-4 md:gap-x-[14px] md:px-[16px]">
+            {cards.map((c) => <RoleTile key={c.oracleId} card={c} />)}
+          </ul>
+        </CardSet>
+      )}
     </SheetFrame>
   );
 }
@@ -188,10 +194,11 @@ export function Roles({ roles, lands, basics }: { roles: readonly ReadyRole[]; l
   const tiles = roleTiles(roles, lands);
   const total = tiles.reduce((n, t) => n + t.n, 0);
   const tile = tiles.find((t) => t.role === open) ?? null;
+  const wins = roles.some((g) => g.role === "wincon" && g.cards.length > 0);
   return (
     <section data-testid="guided-roles" className="flex flex-col gap-[10px]">
       <div className="flex flex-col gap-[2px]">
-        <h3 className="m-0 font-sans text-[15px] font-semibold text-[color:var(--fg)]">{r.label(total)}</h3>
+        <h3 className="m-0 font-sans text-[15px] font-semibold text-[color:var(--fg)]">{wins ? r.labelOther(total) : r.label(total)}</h3>
         <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{r.hint}</span>
       </div>
       <ul className="m-0 grid list-none grid-cols-2 gap-[6px] p-0 md:grid-cols-4">
@@ -205,7 +212,7 @@ export function Roles({ roles, lands, basics }: { roles: readonly ReadyRole[]; l
           </li>
         ))}
       </ul>
-      {tile && <RoleSheet role={tile.role} cards={roles.find((g) => g.role === tile.role)?.cards ?? []} count={tile.n} lead={tile.role === "lands" ? landsTileLine(basics, Math.max(0, lands - basics)) : r.sheetLead} onClose={() => setOpen(null)} />}
+      {tile && <RoleSheet role={tile.role} cards={roles.find((g) => g.role === tile.role)?.cards ?? []} count={tile.n} lead={tile.role === "lands" ? landsTileLine(basics, Math.max(0, lands - basics)) : (TOLD_ROLES.has(tile.role) ? r.sheetLeadTold : r.sheetLead)} onClose={() => setOpen(null)} />}
     </section>
   );
 }

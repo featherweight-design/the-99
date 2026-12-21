@@ -14,7 +14,7 @@ vi.mock("../../app/collection/actions", () => ({
 }));
 
 const { CardDetailProvider, CardDetailTrigger, CardSet, warmCardModal } = await import("./card-detail-provider");
-const { KeyCards } = await import("../decks/guided/guided-ready-v2");
+const { KeyCards, WinConditions } = await import("../decks/guided/guided-ready-v2");
 const { NoteTags } = await import("../decks/notes/note-tags");
 const { Thumb } = await import("../decks/suggestion-line");
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
@@ -83,7 +83,7 @@ describe("CardSet", () => {
 
 describe("the surfaces that opened one card at a time", () => {
   const key = (id: string) => ({ ...of(id), imageUri: `${id}.jpg`, reason: `Why ${id}.`, kept: false, buy: false, price: null });
-  const roles: ReadyRole[] = [{ role: "draw", cards: [key("a"), key("b")] }, { role: "wincon", cards: [key("c")] }];
+  const roles: ReadyRole[] = [{ role: "payoff", cards: [key("a"), key("b")] }, { role: "engine", cards: [key("c")] }];
 
   it("Key cards: the picture and the name both page every key card", async () => {
     const mount = () => draw(<KeyCards roles={roles} shown={new Set()} />);
@@ -94,6 +94,12 @@ describe("the surfaces that opened one card at a time", () => {
     mount();
     await press(screen.getByText("Card a"));
     await waitFor(() => expect(screen.getAllByText(/of 3$/).length).toBeGreaterThan(0));
+  });
+
+  it("Win conditions: a press pages the drawn ones", async () => {
+    draw(<WinConditions cards={["a", "b", "c"].map(key)} />);
+    await press(screen.getByText("Card b"));
+    await shows("b", 2, 3);
   });
 
   it("a note: the cards it tags page each other", async () => {

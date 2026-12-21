@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { GuidedState } from "../../../lib/guided/store";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
-import { GuidedRunPage } from "./guided-run-view";
+import { GuidedRunDialog, GuidedRunPage } from "./guided-run-view";
 
 const copy = guidedBuildCopy.run;
 const run = (over: Partial<GuidedState> = {}): GuidedState => ({
@@ -34,5 +34,16 @@ describe("the guided v2 wait on the deck's page (addendum-guided-wait W1, W5)", 
     unmount();
     page(run({ kind: "swaps", state: "failed" }));
     expect(screen.getByText(copy.failed.retryLine)).toBeTruthy();
+  });
+
+  it("says where the overview goes on a drafted run's first view, and on no other (K11)", () => {
+    const line = copy.result.again(guidedBuildCopy.menu.row);
+    const { unmount } = page(run({ state: "done" }));
+    expect(screen.getByText(line)).toBeTruthy();
+    unmount();
+    const g = { run: run({ state: "done" }), starting: false, refused: false, retry: () => {}, lost: false };
+    render(<GuidedRunDialog deckId="d1" deckName="Zimone" g={g} revisit onClose={() => {}} />);
+    expect(screen.getByText(copy.result.revisit.back)).toBeTruthy();
+    expect(screen.queryByText(line)).toBeNull();
   });
 });
