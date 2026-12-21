@@ -109,7 +109,8 @@ export function resolveExcludedReport(input: {
         : built.length === 1
           ? copy.builtAlso(first.name)
           : copy.builtMore(built.length),
-      // One page per report, as the hide's: with several, the first by name, and the CTA names it.
+      // The single match's press; several draw one press per page instead (`pages`, R2 C2). `slug` stays
+      // the first by name for the aside's single link.
       cta: built.length === 1 ? copy.hiddenCta : copy.hiddenCtaNamed(first.name),
       aside,
       slug: first.slug ?? null,
@@ -137,8 +138,7 @@ export function resolveExcludedReport(input: {
         : hidden.length === 1
           ? copy.hiddenAlso(first.name)
           : copy.hiddenMore(hidden.length),
-      // One page per report: with several hidden, the first by name, and the CTA names it, since
-      // "its page" would not say whose.
+      // As built's: the single match's press, `pages` for several (R2 C4).
       cta: hidden.length === 1 ? copy.hiddenCta : copy.hiddenCtaNamed(first.name),
       aside,
       slug: first.slug ?? null,
