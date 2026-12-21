@@ -11,13 +11,17 @@ const card = (id: string, over: Partial<DraftPoolCard> = {}): DraftPoolCard => (
 const pick = (id: string, over: Partial<DraftChecked["picks"][number]> = {}) => ({ oracleId: id, name: id, role: "engine", reason: "", cents: 0, land: false, protected: false, ...over });
 
 describe("draftFacts", () => {
-  const pool = [card("a", { cmc: 1, source: "spare" }), card("b", { cmc: 4, gameChanger: true }), card("c", { cmc: 3, keep: true }), card("dual", { land: true })];
+  // "topup" is code's own add (the free top-up): a Game Changer the picks never held, which the rows must still count.
+  const pool = [card("a", { cmc: 1, source: "spare" }), card("b", { cmc: 4, gameChanger: true }), card("c", { cmc: 3, keep: true }), card("dual", { land: true }),
+    card("topup", { cmc: 0, gameChanger: true, source: "spare", cents: 0 })];
   const checked: DraftChecked = {
     picks: [pick("a"), pick("b", { protected: true }), pick("c", { protected: true }), pick("dual", { land: true })],
     landsToAdd: 30, short: 0, drops: [], spentCents: 0, plan: null, reveals: 1,
   };
   const draft = [
-    { oracleId: "a", quantity: 1, land: false, role: "engine", reason: null }, { oracleId: "dual", quantity: 1, land: true, role: "land", reason: null },
+    { oracleId: "a", quantity: 1, land: false, role: "engine", reason: null }, { oracleId: "b", quantity: 1, land: false, role: "wincon", reason: null },
+    { oracleId: "c", quantity: 1, land: false, role: "engine", reason: null }, { oracleId: "topup", quantity: 1, land: false, role: "draw", reason: null },
+    { oracleId: "dual", quantity: 1, land: true, role: "land", reason: null },
     { oracleId: "forest", quantity: 20, land: true, role: "land", reason: null }, { oracleId: "grove", quantity: 1, land: true, role: "land", reason: null },
   ];
   const facts = draftFacts({
@@ -27,11 +31,11 @@ describe("draftFacts", () => {
   });
 
   it("counts what the run wrote and tagged, never a model's say-so", () => {
-    // (1 + 4 + 3) / 3, one decimal.
-    expect(facts.lands).toEqual({ count: 22, avg: 2.7, reveals: 1, basics: 20 });
-    expect(facts.gameChangers).toEqual(["b"]);
+    // (1 + 4 + 3 + 0) / 4, one decimal: the body as written, top-up included.
+    expect(facts.lands).toEqual({ count: 22, avg: 2, reveals: 1, basics: 20 });
+    expect(facts.gameChangers).toEqual(["b", "topup"]);
     expect(facts.gcMax).toBe(3);
-    expect(facts.spares).toBe(1);
+    expect(facts.spares).toBe(2);
     // A kept card is protected too, but it is no win condition.
     expect(facts.winCons).toEqual(["b"]);
     expect(facts.wordsHeld).toEqual(["Keep Sol Ring"]);

@@ -232,6 +232,9 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   });
 
   const offered = strategies.map((x) => ({ key: x.key, label: x.label }));
+  // The read asks with the Strategy step's own offer (`loadGuidedOffer`: the commanders alone, by what the player owns), so the
+  // read the sheet cached is the one found here.
+  const readOffered = (await guidedStrategies(userId, deck.commanderIds, [])).map((x) => ({ key: x.key, label: x.label }));
   const started = await startGuided(userId, deckId, {
     strategy: { key: pick.key, label: pick.label }, bracketTarget: picks.bracket, poolMode: picks.poolMode, poolCapCents: null, budgetCents, kept,
     direction: resolved?.body.trim() || null, draft: { startDeck }, units: GUIDED_V2_UNITS,
@@ -255,7 +258,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       let read: CommanderRead | null = null;
       try {
         // Cached per commander: the Strategy step usually read it already, so this is a row read, not a call.
-        const got = await cachedCommanderRead(commanders, offered, deps.readCall ?? liveReadCall(), READ_MODEL, deps.readCache);
+        const got = await cachedCommanderRead(commanders, readOffered, deps.readCall ?? liveReadCall(), READ_MODEL, deps.readCache);
         if (got?.billed) billed.push(got.billed);
         read = got?.read ?? null;
       } catch (err) {

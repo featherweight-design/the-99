@@ -10,27 +10,21 @@ import { buildCommanderReadPrompt, cleanRead, COMMANDER_READ_SYSTEM, type Comman
 
 /**
  * Guided v2's commander read, cached (wiring PR): the read is the commander's text alone, the same for every player, so it is made
- * once per key and kept (`commander_reads`). SERVER-ONLY. The key binds the commanders and the read's own prompt, so a changed
- * prompt reads afresh and an old row is simply never asked for again.
+ * once per key and kept (`commander_reads`). SERVER-ONLY. The key binds the commanders, the strategies offered (a theme names one
+ * by key) and the read's own prompt, so a changed prompt reads afresh and an old row is simply never asked for again.
  */
 
 export type ReadCaller = (req: { system: string; user: string }) => Promise<ModelOutcome<CommanderReadReply>>;
 type Commander = { oracleId: string; name: string; manaCost: string | null; typeLine: string; oracleText: string | null };
 
 /**
- * The cache key: the commanders in a fixed order and a digest of the system prompt. NOT the offered strategies: they follow what
- * each reader can use (and what a new deck's fill claims), so keying on them would read the same commander again and again. A
- * cached theme's key is checked against the asker's own offers instead (`keysFor`).
+ * The cache key: the commanders and the offered strategy keys in a fixed order, and a digest of the system prompt. The offer is
+ * in it because the prompt is: a theme can only name a key it was shown. The offer follows the cards a reader OWNS (never which
+ * deck holds them: `guidedStrategies` over the commanders alone), so the sheet and the run ask with the same key.
  */
-export function commanderReadKey(commanderIds: readonly string[]): string {
+export function commanderReadKey(commanderIds: readonly string[], offered: readonly OfferedStrategy[]): string {
   const prompt = createHash("sha256").update(COMMANDER_READ_SYSTEM).digest("hex").slice(0, 12);
-  return `${[...commanderIds].sort().join("+")}|${prompt}`;
-}
-
-/** A read's theme keys held to the strategies this reader is offered: a key they are not offered is a plain chip. */
-export function keysFor(read: CommanderRead, offered: readonly OfferedStrategy[]): CommanderRead {
-  const keys = new Set(offered.map((o) => o.key));
-  return { ...read, themes: read.themes.map((t) => (t.key !== null && !keys.has(t.key) ? { ...t, key: null } : t)) };
+  return `${[...commanderIds].sort().join("+")}|${offered.map((o) => o.key).sort().join(",")}|${prompt}`;
 }
 
 export type CachedRead = { read: CommanderRead; billed: Billed | null; cached: boolean };
@@ -57,9 +51,9 @@ export async function cachedCommanderRead(
   commanders: readonly Commander[], offered: readonly OfferedStrategy[], call: ReadCaller, model: string,
   opts: { mayCall?: () => Promise<boolean> } & ReadCacheDeps = {},
 ): Promise<CachedRead | null> {
-  const key = commanderReadKey(commanders.map((c) => c.oracleId));
+  const key = commanderReadKey(commanders.map((c) => c.oracleId), offered);
   const hit = await (opts.load ?? liveLoad)(key).catch(() => null);
-  if (hit) return { read: keysFor(hit, offered), billed: null, cached: true };
+  if (hit) return { read: hit, billed: null, cached: true };
   if (opts.mayCall && !(await opts.mayCall())) return null;
   const out = await call(buildCommanderReadPrompt(commanders, offered));
   const billed: Billed | null = out.usage ? { model, usage: out.usage, step: "read", effort: null } : null;

@@ -26,11 +26,13 @@ export function draftFacts(i: {
   combos: boolean;
 }): GuidedFacts {
   const byId = new Map(i.pool.map((p) => [p.oracleId, p]));
-  const nonland = i.checked.picks.filter((p) => !p.land);
-  const cmcs = nonland.map((p) => byId.get(p.oracleId)?.cmc ?? 0);
+  // The body as written (the picks, then code's own adds such as the free top-up), so the rows describe the deck the apply lands.
+  const spells = i.draft.filter((d) => !d.land);
+  const nameOf = (id: string) => byId.get(id)?.name ?? i.checked.picks.find((p) => p.oracleId === id)?.name ?? null;
+  const cmcs = spells.map((d) => byId.get(d.oracleId)?.cmc ?? 0);
   const lands = i.draft.filter((d) => d.land).reduce((n, d) => n + d.quantity, 0);
   const basics = i.draft.filter((d) => d.land && i.basicIds.has(d.oracleId)).reduce((n, d) => n + d.quantity, 0);
-  const gameChangers = i.checked.picks.filter((p) => byId.get(p.oracleId)?.gameChanger).map((p) => p.name);
+  const gameChangers = i.draft.filter((d) => byId.get(d.oracleId)?.gameChanger).flatMap((d) => nameOf(d.oracleId) ?? []);
   // Bracket 5 has no ceiling: the row then reads the deck's own count as its ceiling.
   const gcMax = i.bracket >= 1 && i.bracket <= 4 ? GAME_CHANGER_LIMIT[i.bracket as 1 | 2 | 3 | 4] : gameChangers.length;
   return {
@@ -38,7 +40,7 @@ export function draftFacts(i: {
     gameChangers,
     gcMax,
     combos: i.bracket >= 4 && i.combos,
-    spares: i.checked.picks.filter((p) => byId.get(p.oracleId)?.source === "spare").length,
+    spares: i.draft.filter((d) => byId.get(d.oracleId)?.source === "spare").length,
     // A protected pick is a win condition or a card the player kept; only the first are the deck's wins.
     winCons: i.checked.picks.filter((p) => p.protected && !byId.get(p.oracleId)?.keep).map((p) => p.name),
     wordsHeld: i.chips.filter((c) => c.hard).map((c) => c.label),

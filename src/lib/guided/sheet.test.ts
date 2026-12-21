@@ -61,6 +61,13 @@ describe("a refused start is never silent", () => {
     expect(landingAfterCreate("d1", "none")).toBe("/decks/d1");
   });
 
+  it("asks a v2 offer for guided v2's 3 credits, v1 for its 2", () => {
+    // Free credits only: 2 left in the window covers v1, not v2.
+    expect(guidedChoice(offer(2, { used: 0, limit: 2 })).state).toBe("ready");
+    expect(guidedChoice({ ...offer(2, { used: 0, limit: 2 }), v2: true }).state).toBe("short");
+    expect(guidedChoice({ ...offer(2, { used: 0, limit: 3 }), v2: true }).state).toBe("ready");
+  });
+
   it("draws the row off with its reason when no strategy is backed", () => {
     expect(guidedChoice(offer(0)).state).toBe("none");
   });

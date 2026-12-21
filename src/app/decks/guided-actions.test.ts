@@ -8,6 +8,8 @@ const h = vi.hoisted(() => ({
   v2: false,
   draftReady: vi.fn(async () => ({ roles: [{ role: "ramp", cards: [] }], commanderName: "Dogmeat" })),
   cachedRead: vi.fn(),
+  limit: null as number | null,
+  noteOk: true,
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "u1" }));
@@ -26,8 +28,8 @@ vi.mock("../../lib/guided/v2/ready-read", () => ({ readDraftReady: h.draftReady 
 vi.mock("../../lib/guided/v2/read-cache", () => ({ cachedCommanderRead: h.cachedRead }));
 vi.mock("../../lib/guided/v2/run", () => ({ liveReadCall: () => vi.fn(), READ_MODEL: "m" }));
 vi.mock("../../lib/guided/inputs", () => ({ loadCommanderHeads: async (ids: string[]) => ids.map((id) => ({ oracleId: id, name: id, manaCost: null, typeLine: "Legendary Creature", oracleText: null })) }));
-vi.mock("../../lib/rate/observe", () => ({ enforceHit: async () => null }));
-vi.mock("../../lib/guided/note-model", () => ({ noteCallAllowed: async () => true }));
+vi.mock("../../lib/rate/observe", () => ({ enforceHit: async () => h.limit }));
+vi.mock("../../lib/guided/note-model", () => ({ noteCallAllowed: async () => h.noteOk }));
 
 import { readCommanderReadAction, readGuidedStateAction } from "./guided-actions";
 import { loadGuidedOffer } from "../../lib/guided/offer";
@@ -81,6 +83,21 @@ describe("readCommanderReadAction", () => {
     expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed" });
     h.cachedRead.mockRejectedValueOnce(new Error("timeout"));
     expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed" });
+  });
+
+  it("lets a read that is not cached call only past the note gate and the daily count", async () => {
+    h.v2 = true;
+    vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [] } as never);
+    h.cachedRead.mockResolvedValueOnce(null);
+    await readCommanderReadAction(CMDR, null);
+    const opts = h.cachedRead.mock.calls.at(-1)?.[4] as { mayCall: () => Promise<boolean> };
+    h.limit = 5;
+    expect(await opts.mayCall()).toBe(false);
+    h.limit = null;
+    expect(await opts.mayCall()).toBe(true);
+    h.noteOk = false;
+    expect(await opts.mayCall()).toBe(false);
+    h.noteOk = true;
   });
 
   it("answers the read, offering the commander's strategies as keys", async () => {

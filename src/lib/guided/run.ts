@@ -215,8 +215,9 @@ export type GuidedV2Start = (userId: string, deckId: string, picks: GuidedPicks,
 /**
  * A v2 run from the sheet's picks. The words' chips are read again HERE, never taken from the client (`beginGuidedV2` trusts its
  * chips): the same read the sheet made, the player's removals then applied by chip id. A press with picks the run would refuse
- * (a bracket, pool or budget out of range, a strategy not offered) or a repeated one is turned away before that read, so it makes
- * no call; one short of credits is refused only at the start, after it (the read is free to the player and counted per day).
+ * (a bracket, pool or budget out of range, a strategy not offered) or one after a run already started is turned away before that
+ * read, so it makes no call; one short of credits, or two presses racing past that unlocked check, are refused only at the start,
+ * after it (the read is free to the player and counted per day).
  * Past the read's own gate or daily count the words still go to the draft as text.
  */
 export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, now) => {
