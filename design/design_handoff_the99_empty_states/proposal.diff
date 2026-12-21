@@ -1,0 +1,1226 @@
+diff --git a/src/app/collection/(list)/sets/[code]/page.tsx b/src/app/collection/(list)/sets/[code]/page.tsx
+index db3ea26e..4c6199ad 100644
+--- a/src/app/collection/(list)/sets/[code]/page.tsx
++++ b/src/app/collection/(list)/sets/[code]/page.tsx
+@@ -24,6 +24,7 @@ import { EmptyState, EmptyStateBody, EmptyStateTitle } from "../../../../../comp
+ import { ACTION_SIZE, PrimaryButton } from "../../../../../components/ui/button";
+ import { PendingReporter } from "../../../../../components/shell/pending-reporter";
+ import { captureServerError } from "../../../../../lib/sentry/capture";
++import { PageMark, SetGemMark } from "../../../../../components/ui/empty-marks";
+ 
+ function Shell({ code, children }: { code: string; children: React.ReactNode }) {
+   return (
+@@ -73,6 +74,9 @@ export default async function SetGridPage({
+     return (
+       <Shell code={code}>
+         <EmptyState>
++          <div className="mb-[22px] sm:mb-[26px]">
++            <PageMark mark={(size) => <SetGemMark size={size} />} />
++          </div>
+           <EmptyStateTitle>{setPageCopy.unknownCode.heading(code)}</EmptyStateTitle>
+           <EmptyStateBody>{setPageCopy.unknownCode.body}</EmptyStateBody>
+           <div className="mt-[16px]">
+diff --git a/src/components/collection/combos-view.tsx b/src/components/collection/combos-view.tsx
+index 77d68429..34a79b09 100644
+--- a/src/components/collection/combos-view.tsx
++++ b/src/components/collection/combos-view.tsx
+@@ -21,6 +21,7 @@ import { quickFilterCopy } from "../../lib/copy/quick-filters";
+ import { isInfiniteOrGameEnding } from "../../lib/spellbook/combo-features";
+ import type { CollectionComboPair, CollectionComboSides, ComboPiece, ComboSide } from "../../lib/combos/collection-combos";
+ import { expandSides, type CollectionCombosWire } from "../../lib/combos/combo-wire";
++import { ComboLoopMark, PanelMark } from "../ui/empty-marks";
+ 
+ const copy = quickFilterCopy.combos;
+ 
+@@ -280,7 +281,10 @@ export function CombosView({
+           </button>
+         </p>
+       ) : load.kind === "ready" && pairs.length === 0 ? (
+-        <p className="mt-[16px] text-[13px] text-[color:var(--fg-muted)]">{filtered ? copy.noMatch : side === "both" ? copy.emptyBoth : copy.emptyOne}</p>
++        <div data-combos-empty className="mt-[16px] flex items-center gap-[16px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] p-[14px] md:gap-[22px] md:px-[18px] md:py-[16px]">
++          <PanelMark mark={(s) => <ComboLoopMark size={s} />} />
++          <p className="m-0 min-w-0 text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)]">{filtered ? copy.noMatch : side === "both" ? copy.emptyBoth : copy.emptyOne}</p>
++        </div>
+       ) : load.kind === "loading" ? (
+         <ul aria-hidden data-combos-loading className="anim-skeleton m-0 mt-[14px] grid list-none gap-[12px] p-0" style={wide ? { gridTemplateColumns: "repeat(auto-fill, minmax(520px, 1fr))" } : undefined}>
+           {Array.from({ length: wide ? 4 : 6 }, (_, i) => (
+diff --git a/src/components/collection/history-list.tsx b/src/components/collection/history-list.tsx
+index c2facea3..e7457e3b 100644
+--- a/src/components/collection/history-list.tsx
++++ b/src/components/collection/history-list.tsx
+@@ -37,6 +37,7 @@ import { DeckBox, DeckBoxBand, DeckBoxFoot, splitBand } from "../decks/deck-box"
+ import { ZeroState } from "../ui/zero-state";
+ import { HomeSectionHead } from "../home/home-section-head";
+ import { ValueBox, type ValueBoxData } from "./value-box";
++import { PanelMark, UploadMark } from "../ui/empty-marks";
+ 
+ const c = collectionEditCopy.history;
+ 
+@@ -654,7 +655,7 @@ export function HistoryList({
+       {entries.length === 0 ? (
+         // The app's one empty shape (ZeroState), in place of the hand-built dashed circle.
+         <>
+-          <ZeroState heading={c.emptyTitle} body={c.emptyBody(dayLabel(ship, zone))} />
++          <ZeroState mark={<PanelMark mark={(s) => <UploadMark size={s} />} />} heading={c.emptyTitle} body={c.emptyBody(dayLabel(ship, zone))} />
+           <p className="m-0 max-w-[560px] text-[12.5px] leading-[1.6] text-[color:var(--fg-faint)]">{c.foot(dayLabel(reachesBack, zone))}</p>
+         </>
+       ) : (
+diff --git a/src/components/decks/cart/cart-view.tsx b/src/components/decks/cart/cart-view.tsx
+index abc1bcc5..efeab2c3 100644
+--- a/src/components/decks/cart/cart-view.tsx
++++ b/src/components/decks/cart/cart-view.tsx
+@@ -48,6 +48,8 @@ import { HoverPreviewProvider } from "../hover-preview";
+ import { CardDetailProvider } from "../../cards/card-detail-provider";
+ import { TOUCH_HIT } from "../../ui/touch-hit";
+ import { RIDES_HEADER, UNDER_HEADER } from "../../ui/under-header";
++import { PageMark } from "../../ui/empty-marks";
++import { ShoppingMark } from "../shopping-mark";
+ 
+ type LineCompare = (a: SelectedLine, b: SelectedLine) => number;
+ 
+@@ -469,6 +471,7 @@ function CartBody({
+         {header}
+         <div className="flex min-h-[600px] flex-1 items-center justify-center px-[24px] py-[40px] md:min-h-[480px] md:px-[22px] md:py-[60px]">
+           <div className="flex max-w-[420px] flex-col items-center gap-[8px] text-center">
++            <span className="mb-[8px]"><PageMark mark={(s) => <ShoppingMark size={s} />} /></span>
+             <h2 className="m-0 font-display text-[20px] text-[color:var(--fg)]">{copy.empty.title}</h2>
+             <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{copy.empty.body(cart.totalDecks)}</p>
+             <Link href="/decks" data-cart-empty-back className="flex min-h-[44px] items-center text-[13.5px] text-[color:var(--accent-text)]">
+diff --git a/src/components/decks/decklist.tsx b/src/components/decks/decklist.tsx
+index d9c0c711..9bf4370d 100644
+--- a/src/components/decks/decklist.tsx
++++ b/src/components/decks/decklist.tsx
+@@ -42,6 +42,7 @@ import { TradeSheetHost } from "../social/trade-sheet-host";
+ import { TradeFromList } from "../social/trade-from-list";
+ import { commanderAsRow, commanderShoppingRows, isShoppingCard, isSpokenFor } from "../../lib/decks/shopping";
+ import type { DeckCommander } from "../../lib/decks/read";
++import { ShoppingMark } from "./shopping-mark";
+ import { recommendationsCopy } from "../../lib/copy/recommendations";
+ import { addPanelCopy } from "../../lib/copy/decks-builder";
+ import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
+@@ -1095,34 +1096,20 @@ export function Decklist({
+           <div className="px-[16px] pt-[12px] md:px-[26px] md:pt-[14px] empty:hidden">
+             {autoBanner}
+           </div>
+-          {filled ? (
+-            /* Design: centered, padding 24px 14px 28px, heading Cinzel 18px
+-               weight-600 --fg, body 13.5px --fg-body line-height 1.6
+-               margin-top 8px max-width 300px. */
+-            <div className="px-[14px] pt-[24px] pb-[28px] text-center">
+-              <p
+-                className="font-display font-semibold text-[18px] m-0"
+-                style={{ color: "var(--fg)" }}
+-              >
+-                {recommendationsCopy.shopping.emptyCoveredHeading}
+-              </p>
+-              <p
+-                className="text-[13.5px] leading-[1.6] mt-[8px] mx-auto mb-0 max-w-[300px]"
+-                style={{ color: "var(--fg-body)" }}
+-              >
+-                {recommendationsCopy.shopping.emptyCoveredBody(String(openSlots))}
+-              </p>
+-            </div>
+-          ) : (
+-            <div className="px-[16px] py-[12px] md:px-[26px] md:py-[14px]">
+-              <p
+-                className="font-mono text-[11px]"
+-                style={{ color: "var(--fg-faint)" }}
+-              >
+-                {recommendationsCopy.shopping.emptyUncovered}
++          {/* Shopping with nothing on it (Hugh, 2026-12-20: every empty state carries a graphic): the Notes
++              frame, the Shopping mark above the words on the phone and beside them from md. A filled deck
++              keeps its win; an unfilled one says the plain fact with a heading of its own. */}
++          <div data-shopping-empty="" className="flex flex-col items-center gap-[14px] px-[16px] pb-[28px] pt-[22px] text-center md:mx-auto md:w-full md:max-w-[820px] md:flex-row md:items-center md:gap-[30px] md:px-[28px] md:py-[26px] md:text-left">
++            <div className="flex flex-none justify-center"><span className="md:hidden"><ShoppingMark size={64} /></span><span className="hidden md:block"><ShoppingMark size={100} /></span></div>
++            <div className="flex min-w-0 flex-1 flex-col gap-[8px] md:gap-[6px]">
++              <h2 className="m-0 font-display text-[20px] font-semibold text-[color:var(--fg)]">
++                {filled ? recommendationsCopy.shopping.emptyCoveredHeading : recommendationsCopy.shopping.emptyUncovered}
++              </h2>
++              <p className="m-0 mx-auto max-w-[420px] text-[13.5px] leading-[1.6] text-[color:var(--fg-body)] md:mx-0">
++                {filled ? recommendationsCopy.shopping.emptyCoveredBody(String(openSlots)) : recommendationsCopy.shopping.emptyUncoveredBody}
+               </p>
+             </div>
+-          )}
++          </div>
+           {/* A deck with nothing left to buy can still have tokens joined: they are the list. */}
+           <div className="px-[16px] pb-[4px] md:px-[26px]">
+             <TokensShoppingGroup />
+diff --git a/src/components/decks/decks-view.tsx b/src/components/decks/decks-view.tsx
+index 8ab57536..076624de 100644
+--- a/src/components/decks/decks-view.tsx
++++ b/src/components/decks/decks-view.tsx
+@@ -115,6 +115,7 @@ import { GamesFailedToast } from "./games-failed-toast";
+ import { LineupView } from "./lineup/lineup-view";
+ import { StatsViewSwitch, viewPanelId, viewTabId } from "./lineup/stats-view-switch";
+ import { ArrivalOrder } from "@/components/ui/arrival-queue";
++import { DiamondRule } from "../ui/diamond-rule";
+ 
+ export type DecksViewProps = {
+   decks: DeckListItem[];
+@@ -1426,6 +1427,8 @@ export function DecksView({
+             // set themselves. Conflating them makes an empty grid read as a
+             // broken app.
+             <div className="flex min-h-0 flex-auto flex-col items-center justify-center gap-[14px] px-[22px] py-[40px] text-center">
++              {/* The filtered-empty mark every other filtered list draws (ZeroState's diamond rule). */}
++              <DiamondRule />
+               <h2 className="m-0 font-display text-[20px] font-bold text-[color:var(--fg)]">
+                 {refreshCopy.filters.emptyHeading}
+               </h2>
+diff --git a/src/components/decks/game-matchups.tsx b/src/components/decks/game-matchups.tsx
+index f8d121e2..2fb700af 100644
+--- a/src/components/decks/game-matchups.tsx
++++ b/src/components/decks/game-matchups.tsx
+@@ -21,6 +21,7 @@ import { IdentityPips } from "../commanders/commander-art";
+ import { ArtLayer } from "../ui/art-layer";
+ import { PersonName } from "../../lib/person-name";
+ import { OpponentInitials } from "./opponent-initials";
++import { MatchupsMark, PanelMark } from "../ui/empty-marks";
+ 
+ const copy = gameMatchupsCopy.matchups;
+ const SPLITS: { value: MatchupSplit; label: string }[] = [
+@@ -130,7 +131,10 @@ export function GameMatchups({ matchups }: { matchups: Matchups }) {
+         )}
+       </div>
+       {matchups.recorded === 0 ? (
+-        <p className="m-0 rounded-[10px] border border-dashed border-[color:var(--border-dashed)] p-[14px] text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)] md:rounded-[11px] md:px-[18px] md:py-[16px]">{copy.empty}</p>
++        <div className="flex items-center gap-[16px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] p-[14px] md:gap-[22px] md:rounded-[11px] md:px-[18px] md:py-[16px]">
++          <PanelMark mark={(s) => <MatchupsMark size={s} />} />
++          <p className="m-0 min-w-0 text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)]">{copy.empty}</p>
++        </div>
+       ) : (
+         <div className="rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface)] px-[12px] pb-[10px] pt-[4px] md:rounded-[11px] md:px-[18px] md:pb-[12px] md:pt-[6px]">
+           {caption && <p className="m-0 mb-[2px] mt-[8px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-muted)] md:text-[11px]">{caption === "allOne" ? copy.allOne : copy.mostlyOne}</p>}
+diff --git a/src/components/decks/games-panel.tsx b/src/components/decks/games-panel.tsx
+index a12e876e..75ed5f31 100644
+--- a/src/components/decks/games-panel.tsx
++++ b/src/components/decks/games-panel.tsx
+@@ -3,6 +3,7 @@
+ // A peer of the decklist and Consider rather than a drawer beside them, so it
+ // owns its own vertical rhythm and does not inherit the decklist's.
+ 
++import { NinetyNineFan } from "./ninety-nine-fan";
+ import { useEffect, useRef, useState } from "react";
+ import { mirrorUrl } from "../../lib/url/mirror";
+ import { GAME_PARAM, LANDING_RING_MS, type QuickLog } from "../../lib/games/landing";
+@@ -237,7 +238,7 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
+   if (games.length === 0) {
+     return (
+       <section className="md:flex md:items-start md:justify-center md:gap-[34px] px-[20px] pt-[34px] pb-[40px] md:px-[24px] md:pt-[44px] md:pb-[34px] text-center md:text-left">
+-        <CardFanMark />
++        <NinetyNineFan />
+         <div className="md:flex-1 md:min-w-0 md:max-w-[720px]">
+           <h3 className="font-display font-bold text-[21px] md:text-[26px] mt-[22px] md:mt-0 text-fg">
+             {gameLogCopy.empty.heading}
+@@ -338,30 +339,3 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
+   );
+ }
+ 
+-// The brand sheet's secondary mark — three cards fanned at -18°, 0° and +18°,
+-// the front one carrying the numerals. Decoration only: the heading carries the
+-// meaning, so it is hidden from the accessibility tree. The brand sheet gives
+-// the three fills as literal hexes; they ship as the nearest surface tokens
+-// because six themes redefine the palette and a component naming a hex fails
+-// the repo's own test.
+-function CardFanMark() {
+-  const card =
+-    "absolute w-[38px] h-[58px] md:w-[56px] md:h-[84px] rounded-[6px] md:rounded-[8px] border-[1.5px]";
+-  return (
+-    <div
+-      aria-hidden
+-      className="relative flex-none flex items-center justify-center w-[96px] h-[96px] md:w-[150px] md:h-[150px] mx-auto md:mx-0"
+-    >
+-      <div className={card + " bg-elevated border-border-strong -rotate-[18deg] -translate-x-[14px] md:-translate-x-[21px]"} />
+-      <div className={card + " bg-surface-raised border-border-dashed"} />
+-      <div
+-        className={
+-          card +
+-          " flex items-center justify-center bg-[color-mix(in_srgb,var(--accent)_14%,var(--surface))] border-accent rotate-[18deg] translate-x-[14px] md:translate-x-[21px] font-display font-extrabold text-[15px] md:text-[22px] text-accent-text"
+-        }
+-      >
+-        99
+-      </div>
+-    </div>
+-  );
+-}
+diff --git a/src/components/decks/lineup/recency-card.tsx b/src/components/decks/lineup/recency-card.tsx
+index f40b83d7..25b51e36 100644
+--- a/src/components/decks/lineup/recency-card.tsx
++++ b/src/components/decks/lineup/recency-card.tsx
+@@ -12,6 +12,7 @@ import { PendingReporter } from "../../shell/pending-reporter";
+ import { recencyGroups, type Recency } from "../../../lib/lineup/figures";
+ import { Bead } from "../deck-stats-results";
+ import { DeckName } from "./deck-link";
++import { NinetyNineFan } from "../ninety-nine-fan";
+ 
+ const copy = decksStatsCopy.recency;
+ 
+@@ -60,9 +61,12 @@ export function RecencyBody({ r, total }: { r: Recency; total: number }) {
+           <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.games(r.games, r.pods, spanText(r.axis.from, r.axis.to))}</span>
+         </div>
+       ) : (
+-        <div className="flex flex-col gap-[6px]">
+-          <span className="text-[14px] text-[color:var(--fg-body)]">{copy.noGames}</span>
+-          <span className="text-[12.5px] leading-[1.55] text-[color:var(--fg-faint)] [text-wrap:pretty]">{copy.noGamesSub}</span>
++        <div className="flex items-center gap-[14px] md:gap-[18px]">
++          <NinetyNineFan small />
++          <div className="flex min-w-0 flex-col gap-[6px]">
++            <span className="text-[14px] text-[color:var(--fg-body)]">{copy.noGames}</span>
++            <span className="text-[12.5px] leading-[1.55] text-[color:var(--fg-faint)] [text-wrap:pretty]">{copy.noGamesSub}</span>
++          </div>
+         </div>
+       )}
+       {r.never.length > 0 ? (
+diff --git a/src/components/decks/ninety-nine-fan.tsx b/src/components/decks/ninety-nine-fan.tsx
+new file mode 100644
+index 00000000..6c8c4a82
+--- /dev/null
++++ b/src/components/decks/ninety-nine-fan.tsx
+@@ -0,0 +1,36 @@
++// The Games tab's empty mark, shared (empty states with a graphic R2): the Proxies list and Decks › Stats' Last played draw it too.
++// `small` is the panel size, for a dashed box under a section head.
++
++// The brand sheet's secondary mark — three cards fanned at -18°, 0° and +18°,
++// the front one carrying the numerals. Decoration only: the heading carries the
++// meaning, so it is hidden from the accessibility tree. The brand sheet gives
++// the three fills as literal hexes; they ship as the nearest surface tokens
++// because six themes redefine the palette and a component naming a hex fails
++// the repo's own test.
++export function NinetyNineFan({ small = false }: { small?: boolean }) {
++  const shift = small ? "translate-x-[11px] md:translate-x-[14px]" : "translate-x-[14px] md:translate-x-[21px]";
++  const back = small ? "-translate-x-[11px] md:-translate-x-[14px]" : "-translate-x-[14px] md:-translate-x-[21px]";
++  const card = small
++    ? "absolute w-[30px] h-[46px] md:w-[38px] md:h-[58px] rounded-[5px] md:rounded-[6px] border-[1.5px]"
++    : "absolute w-[38px] h-[58px] md:w-[56px] md:h-[84px] rounded-[6px] md:rounded-[8px] border-[1.5px]";
++  return (
++    <div
++      aria-hidden
++      className={small
++        ? "relative flex-none flex items-center justify-center w-[72px] h-[64px] md:w-[96px] md:h-[80px]"
++        : "relative flex-none flex items-center justify-center w-[96px] h-[96px] md:w-[150px] md:h-[150px] mx-auto md:mx-0"}
++    >
++      <div className={card + " bg-elevated border-border-strong -rotate-[18deg] " + back} />
++      <div className={card + " bg-surface-raised border-border-dashed"} />
++      <div
++        className={
++          card +
++          " flex items-center justify-center bg-[color-mix(in_srgb,var(--accent)_14%,var(--surface))] border-accent rotate-[18deg] font-display font-extrabold text-accent-text " +
++          shift + (small ? " text-[12px] md:text-[15px]" : " text-[15px] md:text-[22px]")
++        }
++      >
++        99
++      </div>
++    </div>
++  );
++}
+diff --git a/src/components/decks/precons/upgrade/history-view.tsx b/src/components/decks/precons/upgrade/history-view.tsx
+index f52befab..b0971cb8 100644
+--- a/src/components/decks/precons/upgrade/history-view.tsx
++++ b/src/components/decks/precons/upgrade/history-view.tsx
+@@ -7,6 +7,7 @@ import { preconUpgradeCopy } from "../../../../lib/copy/precon-upgrade";
+ import type { PanelRun, UpgradePanel } from "../../../../lib/precons/upgrade/run";
+ import type { UpgradeArt } from "./pick-steps";
+ import { KICKER, RunRow } from "./run-row";
++import { PanelMark, RunsMark } from "../../../ui/empty-marks";
+ 
+ const copy = preconUpgradeCopy.history;
+ 
+@@ -33,9 +34,12 @@ export function HistoryView({ panel, art, onOpen }: { panel: UpgradePanel; art:
+         <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)]">{copy.sub}</p>
+       </div>
+       {groups.length === 0 ? (
+-        <div className="flex flex-col gap-[4px] rounded-[10px] border border-dashed border-[color:var(--border-strong)] p-[12px_14px]">
+-          <p className="m-0 text-[13.5px] font-semibold text-[color:var(--fg)]">{copy.empty.head}</p>
+-          <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.empty.body}</p>
++        <div className="flex items-center gap-[16px] rounded-[10px] border border-dashed border-[color:var(--border-strong)] p-[12px_14px] md:gap-[22px]">
++          <PanelMark mark={(s) => <RunsMark size={s} />} />
++          <div className="flex min-w-0 flex-col gap-[4px]">
++            <p className="m-0 text-[13.5px] font-semibold text-[color:var(--fg)]">{copy.empty.head}</p>
++            <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.empty.body}</p>
++          </div>
+         </div>
+       ) : (
+         groups.map((g, gi) => (
+diff --git a/src/components/decks/proxy-list-view.tsx b/src/components/decks/proxy-list-view.tsx
+index 072fc049..a125d856 100644
+--- a/src/components/decks/proxy-list-view.tsx
++++ b/src/components/decks/proxy-list-view.tsx
+@@ -26,6 +26,7 @@ import { ViewToggle } from "../ui/view-toggle";
+ import { useStoredView } from "../ui/use-stored-view";
+ import { DECK_VIEWS, isDeckView, type DeckView } from "./group-toggle";
+ import { PROXY_VIEW_COOKIE } from "../ui/view-cookie";
++import { NinetyNineFan } from "./ninety-nine-fan";
+ 
+ /** The two states that carry a real amount. `soldOut` does not: its figure is a
+  *  last-known price for something nobody is selling. */
+@@ -38,6 +39,7 @@ function Empty({ hasDecks }: { hasDecks: boolean }) {
+   const c = proxyCopy.empty;
+   return (
+     <div className="px-[14px] pt-[24px] pb-[28px] text-center">
++      <div className="mb-[14px] flex justify-center"><NinetyNineFan /></div>
+       <p className="font-display font-semibold text-[18px] m-0" style={{ color: "var(--fg)" }}>
+         {hasDecks ? c.heading : c.noDecksHeading}
+       </p>
+diff --git a/src/components/decks/shelf-empty.tsx b/src/components/decks/shelf-empty.tsx
+index 9b634d0d..1439cef6 100644
+--- a/src/components/decks/shelf-empty.tsx
++++ b/src/components/decks/shelf-empty.tsx
+@@ -12,6 +12,7 @@
+ // reversible.
+ 
+ import { folderCopy } from "../../lib/copy/folders";
++import { PageMark, ShelfMark } from "../ui/empty-marks";
+ 
+ const ACTION =
+   "inline-flex h-[34px] cursor-pointer items-center rounded-[8px] border border-solid "
+@@ -32,6 +33,7 @@ const FRAME =
+ export function ShelfEmpty({ name, onAllDecks }: { name: string; onAllDecks: () => void }) {
+   return (
+     <div className={FRAME} data-shelf-empty="named">
++      <PageMark mark={(size) => <ShelfMark size={size} />} />
+       <h2 className="m-0 font-display text-[20px] font-bold text-[color:var(--fg)]">
+         {folderCopy.empty.shelfHeading}
+       </h2>
+@@ -65,6 +67,7 @@ export function UnfiledEmpty({
+ }) {
+   return (
+     <div className={FRAME} data-shelf-empty="unfiled">
++      <PageMark mark={(size) => <ShelfMark size={size} />} />
+       <h2 className="m-0 font-display text-[20px] font-bold text-[color:var(--fg)]">
+         {folderCopy.empty.unfiledHeading}
+       </h2>
+diff --git a/src/components/decks/shopping-mark.tsx b/src/components/decks/shopping-mark.tsx
+new file mode 100644
+index 00000000..ae76fecb
+--- /dev/null
++++ b/src/components/decks/shopping-mark.tsx
+@@ -0,0 +1,96 @@
++/**
++ * The Shopping mark: a long receipt with its total line, stamped with an accent check, because a Shopping list with
++ * nothing on it means the bill is settled: every card is already yours (R3 pick 1B, Hugh 2026-12-20). Same family as the
++ * Notes mark (`NotesMark`): the back piece raised and outlined, the front piece accent-tinted with an accent stroke.
++ * Drawn from tokens only, so it follows every theme. Decorative: the heading beside it says the same thing in words.
++ */
++export function ShoppingMark({ size = 100 }: { size?: number }) {
++  // Drawn on a 120 x 100 grid, scaled to `size` (the Notes mark's footprint at the same size).
++  const k = size / 100;
++  return (
++    <svg
++      data-shopping-mark=""
++      width={120 * k}
++      height={100 * k}
++      viewBox="0 0 120 100"
++      aria-hidden
++      focusable="false"
++    >
++      <path
++        d="M28 8 H86 V84 L80 90 L74 84 L68 90 L62 84 L56 90 L50 84 L44 90 L38 84 L32 90 L28 86 Z"
++        fill="var(--elevated)"
++        stroke="var(--border-strong)"
++        strokeWidth={1.5}
++      />
++      <rect
++        x={38}
++        y={20}
++        width={36}
++        height={3}
++        rx={1.5}
++        fill="var(--fg-faint)"
++      />
++      <rect
++        x={38}
++        y={30}
++        width={26}
++        height={3}
++        rx={1.5}
++        fill="var(--fg-faint)"
++      />
++      <rect
++        x={38}
++        y={40}
++        width={32}
++        height={3}
++        rx={1.5}
++        fill="var(--fg-faint)"
++      />
++      <path
++        d="M38 54 H76"
++        fill="none"
++        stroke="var(--border-strong)"
++        strokeWidth={1.5}
++        strokeLinecap="round"
++        strokeLinejoin="round"
++      />
++      <rect
++        x={38}
++        y={62}
++        width={18}
++        height={3}
++        rx={1.5}
++        fill="var(--fg-faint)"
++      />
++      <g transform="rotate(-14 82 66)">
++        <circle
++          cx={82}
++          cy={66}
++          r={17}
++          fill="color-mix(in srgb, var(--accent) 12%, var(--bg))"
++          stroke="var(--accent)"
++          strokeWidth={1.5}
++        />
++        <circle
++          cx={82}
++          cy={66}
++          r={12.5}
++          fill="none"
++          stroke="var(--accent)"
++          strokeWidth={1.2}
++          strokeLinecap="round"
++          strokeLinejoin="round"
++          strokeDasharray="4 3"
++        />
++        <path
++          d="M75 66 L80 71 L89 60"
++          fill="none"
++          stroke="var(--accent)"
++          strokeWidth={3}
++          strokeLinecap="round"
++          strokeLinejoin="round"
++        />
++      </g>
++    </svg>
++  );
++}
+diff --git a/src/components/decks/tuning-history.tsx b/src/components/decks/tuning-history.tsx
+index 21f1175a..9a82ddd0 100644
+--- a/src/components/decks/tuning-history.tsx
++++ b/src/components/decks/tuning-history.tsx
+@@ -22,6 +22,7 @@ import { colorWord } from "../../lib/tuning/mana-view";
+ import { SegmentedSwitch } from "../ui/segmented-switch";
+ import { DeckBox, DeckBoxBand } from "./deck-box";
+ import { TuningToolMark } from "./tuning-tool-mark";
++import { PanelMark, RunsMark } from "../ui/empty-marks";
+ 
+ const copy = tuningHubCopy.history;
+ const v2Copy = suggestedChangesV2Copy.history;
+@@ -288,11 +289,14 @@ export function TuningHistory({
+       ) : state.kind === "failed" ? (
+         <LoadFailed onRetry={() => load(filter)} />
+       ) : empty ? (
+-        <div data-history-empty="" className="flex flex-col gap-[6px] rounded-[10px] px-[16px] py-[18px]" style={{ border: "1px dashed var(--border-dashed)" }}>
++        <div data-history-empty="" className="flex items-center gap-[16px] rounded-[10px] px-[16px] py-[18px] md:gap-[22px]" style={{ border: "1px dashed var(--border-dashed)" }}>
++          <PanelMark mark={(s) => <RunsMark size={s} />} />
++          <div className="flex min-w-0 flex-col gap-[6px]">
+           <span className="text-[13.5px] font-semibold" style={{ color: "var(--fg-body)" }}>{filter === null ? copy.empty.head : copy.emptyFiltered}</span>
+           {filter === null ? (
+             <span className="text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-faint)", textWrap: "pretty" }}>{copy.empty.body}</span>
+           ) : null}
++          </div>
+         </div>
+       ) : (
+         <div role="region" aria-label={copy.regionLabel} className="flex flex-col gap-[14px]">
+diff --git a/src/components/intake/choose-history.tsx b/src/components/intake/choose-history.tsx
+index 3b60faeb..c6488e8e 100644
+--- a/src/components/intake/choose-history.tsx
++++ b/src/components/intake/choose-history.tsx
+@@ -12,6 +12,7 @@ import { chooseHistoryPage } from "../../app/decks/new/choose/history-actions";
+ import { helpMeChooseHistoryCopy as copy } from "../../lib/copy/help-me-choose-history";
+ import { mergeFirstPage, type ChooseHistoryPage, type ChooseHistoryRow } from "../../lib/intake/history";
+ import { FailureMark } from "../decks/tuning-history";
++import { PanelMark, RunsMark } from "../ui/empty-marks";
+ 
+ /** While a run is in flight the list re-reads its first page at the tools' own cadence. */
+ const WATCH_MS = 3000;
+@@ -179,10 +180,14 @@ export function ChooseHistory({
+       ) : empty ? (
+         <div
+           data-testid="choose-history-empty"
+-          className={`flex flex-col gap-[6px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] ${column ? "p-[16px]" : "px-[16px] py-[18px]"}`}
++          className={`flex items-center gap-[16px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] ${column ? "p-[16px]" : "px-[16px] py-[18px] md:gap-[22px]"}`}
+         >
+-          <span className="text-[13.5px] font-semibold text-[color:var(--fg-body)]">{copy.empty.head}</span>
+-          <span className="text-[12.5px] leading-[1.55] text-[color:var(--fg-faint)]">{copy.empty.body}</span>
++          {/* The side column is narrow on desktop too, so it keeps the phone size there. */}
++          {column ? <RunsMark size={64} /> : <PanelMark mark={(s) => <RunsMark size={s} />} />}
++          <div className="flex min-w-0 flex-col gap-[6px]">
++            <span className="text-[13.5px] font-semibold text-[color:var(--fg-body)]">{copy.empty.head}</span>
++            <span className="text-[12.5px] leading-[1.55] text-[color:var(--fg-faint)]">{copy.empty.body}</span>
++          </div>
+         </div>
+       ) : (
+         <>
+diff --git a/src/components/lore/lore-index.tsx b/src/components/lore/lore-index.tsx
+index 7774dc42..f683c8fd 100644
+--- a/src/components/lore/lore-index.tsx
++++ b/src/components/lore/lore-index.tsx
+@@ -6,6 +6,7 @@ import type { LoreArcView, LorePieceData } from "../../lib/lore/view";
+ import { loreCopy as copy } from "../../lib/copy/lore";
+ import { PrimaryButton } from "../ui/button";
+ import { ArcStrip } from "./lore-piece";
++import { LoreMark, PanelMark } from "../ui/empty-marks";
+ 
+ const MONO = "font-mono text-[10.5px] font-medium uppercase tracking-[.14em]";
+ 
+@@ -47,7 +48,10 @@ export function LoreIndexView({ latest, arcs }: { latest: LoreIndexLatest | null
+           </div>
+         </section>
+       ) : (
+-        <p className="m-0 max-w-[640px] rounded-[12px] [border:1px_solid_var(--border)] p-[16px] text-[14px] leading-[1.55] text-[color:var(--fg-muted)]">{copy.empty}</p>
++        <div className="flex max-w-[640px] items-center gap-[16px] rounded-[12px] [border:1px_solid_var(--border)] p-[16px] md:gap-[22px]">
++          <PanelMark mark={(s) => <LoreMark size={s} />} />
++          <p className="m-0 min-w-0 text-[14px] leading-[1.55] text-[color:var(--fg-muted)]">{copy.empty}</p>
++        </div>
+       )}
+ 
+       {first && <ArcStrip arc={first} current={lead && lead.arc.id === first.id ? lead.week : null} thisWeek={!!latest?.thisWeek} here={false} />}
+diff --git a/src/components/sets/set-grid-view.tsx b/src/components/sets/set-grid-view.tsx
+index 47d5059b..ba97b6bd 100644
+--- a/src/components/sets/set-grid-view.tsx
++++ b/src/components/sets/set-grid-view.tsx
+@@ -67,6 +67,8 @@ import { noteAppScroll } from "../../lib/ui/reveal";
+ import { useStoreInfo } from "../stores/store-provider";
+ import { SocialToast, type SocialToastState } from "../social/social-toast";
+ import { storeCopy } from "../../lib/copy/store";
++import { PageMark, SetGemMark } from "../ui/empty-marks";
++import { DiamondRule } from "../ui/diamond-rule";
+ 
+ export type SetGridViewProps = {
+   code: string;
+@@ -1828,6 +1830,9 @@ export function SetGridView(props: SetGridViewProps) {
+         // cards match your filters", which blames the reader for a catalog that has not been
+         // indexed. A set with no base run never reaches here (`sectionsOf`).
+         <EmptyState>
++          <div className="mb-[22px] sm:mb-[26px]">
++            <PageMark mark={(size) => <SetGemMark size={size} />} />
++          </div>
+           <EmptyStateTitle>{setPageCopy.notIndexed.heading(name)}</EmptyStateTitle>
+           <EmptyStateBody>{setPageCopy.notIndexed.body}</EmptyStateBody>
+           <div className="mt-[16px]">
+@@ -2116,7 +2121,8 @@ function ZeroResults({
+   if (missingOnly) {
+     return (
+       <EmptyState>
+-        <EmptyStateTitle>{setPageCopy.zeroResults.headingOwnsAll(what)}</EmptyStateTitle>
++        <DiamondRule />
++        <EmptyStateTitle className="mt-[12px]">{setPageCopy.zeroResults.headingOwnsAll(what)}</EmptyStateTitle>
+         <EmptyStateBody>
+           {setPageCopy.zeroResults.bodyOwnsAll(ownedCount, setName)}
+         </EmptyStateBody>
+@@ -2141,7 +2147,8 @@ function ZeroResults({
+   if (query !== "" && !otherFiltersOn) {
+     return (
+       <EmptyState>
+-        <EmptyStateTitle>{setPageCopy.searchZero.heading(setName, query)}</EmptyStateTitle>
++        <DiamondRule />
++        <EmptyStateTitle className="mt-[12px]">{setPageCopy.searchZero.heading(setName, query)}</EmptyStateTitle>
+         <EmptyStateBody>{setPageCopy.searchZero.body}</EmptyStateBody>
+         <div className="mt-[16px]">
+           <GhostButton onClick={onClearSearch} className={ACTION_SIZE}>{setFilterCopy.search.clear}</GhostButton>
+@@ -2154,7 +2161,8 @@ function ZeroResults({
+   // filters. The search's own button only appears when there is a search to clear.
+   return (
+     <EmptyState>
+-      <EmptyStateTitle>{setPageCopy.zeroResults.headingNone(what)}</EmptyStateTitle>
++      <DiamondRule />
++      <EmptyStateTitle className="mt-[12px]">{setPageCopy.zeroResults.headingNone(what)}</EmptyStateTitle>
+       <div className="mt-[16px] flex items-center justify-center gap-[10px]">
+         {query !== "" ? (
+           <GhostButton onClick={onClearSearch} className={ACTION_SIZE}>{setFilterCopy.search.clear}</GhostButton>
+diff --git a/src/components/sets/set-index-view.tsx b/src/components/sets/set-index-view.tsx
+index c974611c..404a64c6 100644
+--- a/src/components/sets/set-index-view.tsx
++++ b/src/components/sets/set-index-view.tsx
+@@ -19,6 +19,7 @@ import { SetIcon } from "./set-icon";
+ import { PendingTrack } from "../shell/pending-track";
+ import type { SetIndexRow } from "../../lib/sets/read";
+ import { mirrorUrl } from "../../lib/url/mirror";
++import { PageMark, SetGemMark } from "../ui/empty-marks";
+ 
+ function CompletionBar({ percent, complete }: { percent: number; complete: boolean }) {
+   return (
+@@ -271,6 +272,9 @@ export function SetIndexView({
+           aria-label={setsIndexCopy.search.ariaLabel}
+         />
+         <EmptyState>
++          <div className="mb-[22px] sm:mb-[26px]">
++            <PageMark mark={(size) => <SetGemMark size={size} />} />
++          </div>
+           <EmptyStateTitle level={2}>{setsIndexCopy.noCollectibleSets.heading}</EmptyStateTitle>
+           <EmptyStateBody>{setsIndexCopy.noCollectibleSets.body}</EmptyStateBody>
+         </EmptyState>
+@@ -291,6 +295,9 @@ export function SetIndexView({
+           aria-label={setsIndexCopy.search.ariaLabel}
+         />
+         <EmptyState>
++        <div className="mb-[22px] sm:mb-[26px]">
++          <PageMark mark={(size) => <SetGemMark size={size} />} />
++        </div>
+         <EmptyStateTitle level={2}>{setsIndexCopy.firstRun.heading}</EmptyStateTitle>
+         <EmptyStateBody>{setsIndexCopy.firstRun.body}</EmptyStateBody>
+         <div className="mt-[18px] flex flex-col items-center gap-[10px]">
+diff --git a/src/components/social/friend-deck-view.tsx b/src/components/social/friend-deck-view.tsx
+index 2a56e846..ed972ec6 100644
+--- a/src/components/social/friend-deck-view.tsx
++++ b/src/components/social/friend-deck-view.tsx
+@@ -32,6 +32,7 @@ import { OwnershipDot } from "../ui/ownership-dot";
+ import { useStoredView } from "../ui/use-stored-view";
+ import { ViewToggle } from "../ui/view-toggle";
+ import { Face } from "./face";
++import { GhostCards } from "../ui/empty-marks";
+ 
+ const copy = socialCopy.friendDeck;
+ const open = preconsCopy.open;
+@@ -197,9 +198,12 @@ export function FriendDeckView({
+             newestAsOf={null}
+           />
+           {empty && head && (
+-            <div data-testid="friend-deck-empty" className="flex flex-col gap-[6px] rounded-[12px] border border-dashed border-[color:var(--border-dashed)] p-[22px_20px] md:p-[30px_32px]">
+-              <p className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)]"><PersonText text={copy.emptyTitle(name)} /></p>
+-              <p className="m-0 max-w-[600px] text-[14px] leading-[1.6] text-[color:var(--fg-muted)]"><PersonText text={copy.emptyBody(name)} /></p>
++            <div data-testid="friend-deck-empty" className="block rounded-[12px] border border-dashed border-[color:var(--border-dashed)] p-[22px_20px] md:flex md:items-center md:gap-[28px] md:p-[30px_32px]">
++              <span className="mb-[16px] flex md:mb-0"><GhostCards /></span>
++              <div className="flex min-w-0 flex-col gap-[6px]">
++                <p className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)]"><PersonText text={copy.emptyTitle(name)} /></p>
++                <p className="m-0 max-w-[600px] text-[14px] leading-[1.6] text-[color:var(--fg-muted)]"><PersonText text={copy.emptyBody(name)} /></p>
++              </div>
+             </div>
+           )}
+           {groups.map(([label, group]) => {
+diff --git a/src/components/social/friend-decks-tab.tsx b/src/components/social/friend-decks-tab.tsx
+index 0e106018..fd92ff1e 100644
+--- a/src/components/social/friend-decks-tab.tsx
++++ b/src/components/social/friend-decks-tab.tsx
+@@ -10,6 +10,7 @@ import { commanderRepeats } from "../../lib/decks/commander-repeats";
+ import { colorLabel } from "../../lib/decks/format";
+ import { DeckTileArt } from "../decks/deck-tile-art";
+ import { PendingReporter } from "../shell/pending-reporter";
++import { GhostCards } from "../ui/empty-marks";
+ 
+ const p = socialCopy.friendPage;
+ 
+@@ -21,9 +22,12 @@ export function FriendDecksTab({ name, decks, publicId }: {
+ }) {
+   if (decks.length === 0) {
+     return (
+-      <div className="mt-[16px] flex flex-col gap-[6px] rounded-[12px] px-[20px] py-[22px] [border:1px_dashed_var(--border-dashed)] md:mt-[18px] md:px-[32px] md:py-[30px]">
++      <div className="mt-[16px] block rounded-[12px] px-[20px] py-[22px] [border:1px_dashed_var(--border-dashed)] md:mt-[18px] md:flex md:items-center md:gap-[28px] md:px-[32px] md:py-[30px]">
++        <span className="mb-[16px] flex md:mb-0"><GhostCards /></span>
++        <div className="flex min-w-0 flex-col gap-[6px]">
+         <p className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)] [overflow-wrap:anywhere] md:text-[19px]"><PersonText text={p.decks.emptyTitle(name)} /></p>
+         <p className="m-0 max-w-[600px] text-[14px] leading-[1.6] text-[color:var(--fg-muted)] [overflow-wrap:anywhere]"><PersonText text={p.decks.emptyBody(name)} /></p>
++        </div>
+       </div>
+     );
+   }
+diff --git a/src/components/social/friend-wishlist.tsx b/src/components/social/friend-wishlist.tsx
+index c3159037..20796964 100644
+--- a/src/components/social/friend-wishlist.tsx
++++ b/src/components/social/friend-wishlist.tsx
+@@ -16,6 +16,7 @@ import { tradeCopy } from "../../lib/copy/trades";
+ import type { WishlistTradeFacts } from "../../lib/social/trade-reads";
+ import { HaveCallout, HavePress, HaveSheet, HaveTileFace, type HaveFilter, type HaveTrade } from "./friend-wishlist-have";
+ import { TradeSheetHost, useTradeSheet } from "./trade-sheet-host";
++import { GhostCards } from "../ui/empty-marks";
+ 
+ const p = socialCopy.friendPage;
+ 
+@@ -102,11 +103,9 @@ function FriendWishlistBody({ name, friendPublicId, lines, haves, trade }: {
+       />
+ 
+       {lines.length === 0 ? (
+-        <div className="mt-[16px] flex items-center gap-[28px] rounded-[12px] px-[20px] py-[22px] [border:1px_dashed_var(--border-dashed)] md:mt-[18px] md:px-[32px] md:py-[30px]">
+-          <div aria-hidden className="hidden flex-none gap-[10px] md:flex">
+-            <span className="h-[103px] w-[74px] rounded-[7px] [border:1px_dashed_var(--border-dashed)] [background:repeating-linear-gradient(135deg,var(--surface)_0_3px,var(--surface-rail)_3px_6px)]" />
+-            <span className="rotate-[4deg] h-[103px] w-[74px] rounded-[7px] [border:1px_dashed_var(--border-dashed)] [background:repeating-linear-gradient(135deg,var(--surface)_0_3px,var(--surface-rail)_3px_6px)]" />
+-          </div>
++        <div className="mt-[16px] block rounded-[12px] px-[20px] py-[22px] [border:1px_dashed_var(--border-dashed)] md:mt-[18px] md:flex md:items-center md:gap-[28px] md:px-[32px] md:py-[30px]">
++          {/* The ghost cards on the phone too, above the words, as your own Wishlist draws them. */}
++          <span className="mb-[16px] flex md:mb-0"><GhostCards /></span>
+           <div className="flex min-w-0 flex-col gap-[6px]">
+             <p className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)] [overflow-wrap:anywhere] md:text-[19px]"><PersonText text={p.emptyTitle(name)} /></p>
+             <p className="m-0 max-w-[600px] text-[14px] leading-[1.6] text-[color:var(--fg-muted)] [overflow-wrap:anywhere]"><PersonText text={p.emptyBody(name)} /></p>
+diff --git a/src/components/social/friends-list.tsx b/src/components/social/friends-list.tsx
+index 09d36dc6..ff9e9055 100644
+--- a/src/components/social/friends-list.tsx
++++ b/src/components/social/friends-list.tsx
+@@ -25,6 +25,7 @@ import { TargetBox } from "../discovery/targets-provider";
+ import { BandText } from "../decks/deck-box";
+ import { PendingReporter } from "../shell/pending-reporter";
+ import { useMomentHold } from "../../lib/moments/hold";
++import { PanelMark, PeopleMark } from "../ui/empty-marks";
+ 
+ const f = socialCopy.friends;
+ 
+@@ -80,9 +81,12 @@ export function FriendsList({
+       <TargetBox id="tour:friends-list" />
+       <h2 id="friends-head" ref={head} tabIndex={-1} className={BAND}><BandText text={f.head(friends.length)} /></h2>
+       {friends.length === 0 ? (
+-        <div className="m-[12px] flex flex-col gap-[6px] rounded-[12px] px-[18px] py-[20px] md:m-[14px] md:px-[28px] md:py-[26px] [border:1px_dashed_var(--border-strong)]">
+-          <p className="m-0 font-display text-[16px] font-bold text-[color:var(--fg)] md:text-[17px]">{f.emptyTitle}</p>
+-          <p className="m-0 max-w-[560px] text-[13px] leading-[1.55] md:text-[13.5px] text-[color:var(--fg-muted)]">{emptyBody ?? f.emptyBody}</p>
++        <div className="m-[12px] flex items-center gap-[16px] rounded-[12px] px-[18px] py-[20px] md:m-[14px] md:gap-[24px] md:px-[28px] md:py-[26px] [border:1px_dashed_var(--border-strong)]">
++          <PanelMark mark={(s) => <PeopleMark size={s} />} />
++          <div className="flex min-w-0 flex-col gap-[6px]">
++            <p className="m-0 font-display text-[16px] font-bold text-[color:var(--fg)] md:text-[17px]">{f.emptyTitle}</p>
++            <p className="m-0 max-w-[560px] text-[13px] leading-[1.55] md:text-[13.5px] text-[color:var(--fg-muted)]">{emptyBody ?? f.emptyBody}</p>
++          </div>
+         </div>
+       ) : (
+         <ul className="m-0 list-none p-0 [&>li:last-child]:[border-bottom:0]">
+diff --git a/src/components/social/pods-pane.tsx b/src/components/social/pods-pane.tsx
+index 7669b45f..e8ace4cf 100644
+--- a/src/components/social/pods-pane.tsx
++++ b/src/components/social/pods-pane.tsx
+@@ -33,6 +33,7 @@ import { BandText } from "../decks/deck-box";
+ import { PodAddFriends } from "./pod-add-friends";
+ import { compareNames, type ThirdPartyName } from "../../lib/person-name";
+ import { SocialToast, type SocialToastState } from "./social-toast";
++import { PanelMark, PodMark } from "../ui/empty-marks";
+ 
+ const copy = socialCopy.pods;
+ const byName = (a: { name: string | ThirdPartyName }, b: { name: string | ThirdPartyName }) => compareNames(a.name, b.name, "en-US", { sensitivity: "base" });
+@@ -308,9 +309,12 @@ export function PodsPane({
+         </form>
+       ) : null}
+       {shown.length === 0 && !creating ? (
+-        <div className="mt-[12px] flex flex-col gap-[6px] rounded-[12px] px-[18px] py-[20px] [border:1px_dashed_var(--border-dashed)] md:mt-[14px] md:px-[28px] md:py-[26px]" data-testid="pods-empty">
+-          <b className="font-display text-[16px] font-bold text-[color:var(--fg)] md:text-[17px]">{copy.emptyTitle}</b>
+-          <span className="text-[13px] leading-[1.55] text-[color:var(--fg-muted)] md:max-w-[560px] md:text-[13.5px]">{copy.emptyBody}</span>
++        <div className="mt-[12px] flex items-center gap-[16px] rounded-[12px] px-[18px] py-[20px] [border:1px_dashed_var(--border-dashed)] md:mt-[14px] md:gap-[24px] md:px-[28px] md:py-[26px]" data-testid="pods-empty">
++          <PanelMark mark={(s) => <PodMark size={s} />} />
++          <div className="flex min-w-0 flex-col gap-[6px]">
++            <b className="font-display text-[16px] font-bold text-[color:var(--fg)] md:text-[17px]">{copy.emptyTitle}</b>
++            <span className="text-[13px] leading-[1.55] text-[color:var(--fg-muted)] md:max-w-[560px] md:text-[13.5px]">{copy.emptyBody}</span>
++          </div>
+         </div>
+       ) : null}
+       {shown.map((p) => (
+diff --git a/src/components/ui/empty-marks.tsx b/src/components/ui/empty-marks.tsx
+new file mode 100644
+index 00000000..f5d02282
+--- /dev/null
++++ b/src/components/ui/empty-marks.tsx
+@@ -0,0 +1,382 @@
++// The empty-state marks (empty states with a graphic R2, Hugh 2026-12-20: "We should always have empty states that are
++// visually appealing/representative versus just simple text"). One family with the Notes mark (`NotesMark`) and the
++// Shopping mark (`ShoppingMark`): the back piece raised and outlined, the front piece accent-tinted with an accent stroke,
++// faint rules for text. Tokens only, so every theme redraws them. All decorative: the heading beside a mark says the same
++// thing in words, so each is `aria-hidden`.
++//
++// Each draws on a 120 x 100 grid scaled to `size`, so `size` 100 is the Notes mark's desktop footprint and 64 its phone one.
++// Panel boxes (a dashed box under a section head) take `PanelMark` at 64/80 beside their words.
++
++import type { ReactNode } from "react";
++
++const BACK = {
++  fill: "var(--elevated)",
++  stroke: "var(--border-strong)",
++  strokeWidth: 1.5,
++} as const;
++const FRONT = {
++  fill: "color-mix(in srgb, var(--accent) 12%, var(--bg))",
++  stroke: "var(--accent)",
++  strokeWidth: 1.5,
++} as const;
++const RULE = "var(--fg-faint)";
++
++function Frame({
++  size,
++  name,
++  children,
++}: {
++  size: number;
++  name: string;
++  children: ReactNode;
++}) {
++  const k = size / 100;
++  return (
++    <svg
++      data-empty-mark={name}
++      width={120 * k}
++      height={100 * k}
++      viewBox="0 0 120 100"
++      aria-hidden
++      focusable="false"
++      className="block flex-none"
++    >
++      {children}
++    </svg>
++  );
++}
++
++/** Past runs: an hourglass, sand gone into the lower bulb. Tuning, Upgrade and Help me choose history. */
++export function RunsMark({ size = 100 }: { size?: number }) {
++  return (
++    <Frame size={size} name="runs">
++      <rect x={30} y={8} width={60} height={7} rx={3} {...BACK} />
++      <rect x={30} y={85} width={60} height={7} rx={3} {...BACK} />
++      <path
++        d="M38 15 C38 38,55 42,55 50 C55 58,38 62,38 85 H82 C82 62,65 58,65 50 C65 42,82 38,82 15 Z"
++        {...BACK}
++      />
++      <path d="M45 26 H75 C73 35,65 40,60 45 C55 40,47 35,45 26 Z" {...FRONT} />
++      <path
++        d="M60 47 V72"
++        fill="none"
++        stroke="var(--accent)"
++        strokeWidth={1.5}
++        strokeLinecap="round"
++        strokeLinejoin="round"
++        strokeDasharray="4 3"
++      />
++      <path d="M43 85 C48 72,72 72,77 85 Z" {...FRONT} />
++    </Frame>
++  );
++}
++
++/** The combo loop, all in accent, a piece at each end. Collection › Combos. */
++export function ComboLoopMark({ size = 100 }: { size?: number }) {
++  return (
++    <Frame size={size} name="combo">
++      <path
++        d="M60 50 C48 30,24 30,24 50 C24 70,48 70,60 50 C72 30,96 30,96 50 C96 70,72 70,60 50"
++        fill="none"
++        stroke="var(--accent)"
++        strokeWidth={5}
++        strokeLinecap="round"
++        strokeLinejoin="round"
++      />
++      <circle cx={24} cy={50} r={9} {...FRONT} />
++      <circle cx={96} cy={50} r={9} {...FRONT} />
++    </Frame>
++  );
++}
++
++/** A cut gem for a set’s symbol, all in accent, its top facet brightest, a spark beside it. Collection › Sets and the set page. */
++export function SetGemMark({ size = 100 }: { size?: number }) {
++  return (
++    <Frame size={size} name="set">
++      <polygon
++        points="30,34 46,16 74,16 90,34 60,88"
++        fill="color-mix(in srgb,var(--accent) 12%,var(--bg))"
++        stroke="var(--accent)"
++        strokeWidth={1.2}
++        strokeLinejoin="round"
++      />
++      <polygon
++        points="46,16 60,34 74,16"
++        fill="color-mix(in srgb,var(--accent) 40%,var(--bg))"
++        stroke="var(--accent)"
++        strokeWidth={1.2}
++        strokeLinejoin="round"
++      />
++      <path
++        d="M30 34 H90 M46 16 L40 34 L60 88 L80 34 L74 16 M60 34 L60 88"
++        fill="none"
++        stroke="var(--accent)"
++        strokeWidth={1.4}
++        strokeLinecap="round"
++        strokeLinejoin="round"
++      />
++      <polygon
++        points="30,34 46,16 74,16 90,34 60,88"
++        fill="none"
++        stroke="var(--accent)"
++        strokeWidth={1.8}
++        strokeLinecap="round"
++        strokeLinejoin="round"
++      />
++      <polygon
++        points="100,8 101.76,14.24 108,16 101.76,17.76 100,24 98.24,17.76 92,16 98.24,14.24"
++        fill="var(--accent)"
++        stroke="var(--bg)"
++        strokeWidth={2}
++        paintOrder="stroke"
++      />
++    </Frame>
++  );
++}
++
++/** Your collection box with an upload rising out of it. Collection › History. */
++export function UploadMark({ size = 100 }: { size?: number }) {
++  return (
++    <Frame size={size} name="upload">
++      <path d="M24 50 L14 36 H54 L60 50 Z" {...BACK} />
++      <path d="M96 50 L106 36 H66 L60 50 Z" {...BACK} />
++      <path
++        d="M60 70 V14 M47 28 L60 14 L73 28"
++        fill="none"
++        stroke="var(--accent)"
++        strokeWidth={4}
++        strokeLinecap="round"
++        strokeLinejoin="round"
++      />
++      <rect x={24} y={50} width={72} height={40} rx={3} {...BACK} />
++      <rect x={50} y={66} width={20} height={3} rx={1.5} fill={RULE} />
++    </Frame>
++  );
++}
++
++/** Two speech bubbles, the accent one adding someone. Friends and Pods. */
++export function PeopleMark({ size = 100 }: { size?: number }) {
++  return (
++    <Frame size={size} name="people">
++      <path
++        d="M20 14 H66 C72 14,76 18,76 24 V46 C76 52,72 56,66 56 H34 L24 66 V56 H20 C14 56,10 52,10 46 V24 C10 18,14 14,20 14 Z"
++        {...BACK}
++      />
++      <rect x={20} y={28} width={38} height={3} rx={1.5} fill={RULE} />
++      <rect x={20} y={38} width={26} height={3} rx={1.5} fill={RULE} />
++      <path
++        d="M54 40 H100 C106 40,110 44,110 50 V74 C110 80,106 84,100 84 H96 V94 L86 84 H54 C48 84,44 80,44 74 V50 C44 44,48 40,54 40 Z"
++        {...FRONT}
++      />
++      <path
++        d="M77 52 V72 M67 62 H87"
++        fill="none"
++        stroke="var(--accent)"
++        strokeWidth={3}
++        strokeLinecap="round"
++        strokeLinejoin="round"
++      />
++    </Frame>
++  );
++}
++
++/** A pod: an accent play table from above with four chairs round it, the chairs in the faint ink so they read on the
++ * panel. Pods (Friends keeps the talk bubbles; Hugh 2026-12-20). */
++export function PodMark({ size = 100 }: { size?: number }) {
++  return (
++    <Frame size={size} name="pod">
++      <g transform="rotate(45 86.2 23.8)">
++        <rect
++          x={76.2}
++          y={15.8}
++          width={20}
++          height={16}
++          rx={5}
++          fill="var(--elevated)"
++          stroke="var(--fg-faint)"
++          strokeWidth={2}
++        />
++        <path
++          d="M79.2 26.8 H93.2"
++          fill="none"
++          stroke="var(--fg-faint)"
++          strokeWidth={2}
++          strokeLinecap="round"
++        />
++      </g>
++      <g transform="rotate(135 86.2 76.2)">
++        <rect
++          x={76.2}
++          y={68.2}
++          width={20}
++          height={16}
++          rx={5}
++          fill="var(--elevated)"
++          stroke="var(--fg-faint)"
++          strokeWidth={2}
++        />
++        <path
++          d="M79.2 79.2 H93.2"
++          fill="none"
++          stroke="var(--fg-faint)"
++          strokeWidth={2}
++          strokeLinecap="round"
++        />
++      </g>
++      <g transform="rotate(225 33.8 76.2)">
++        <rect
++          x={23.8}
++          y={68.2}
++          width={20}
++          height={16}
++          rx={5}
++          fill="var(--elevated)"
++          stroke="var(--fg-faint)"
++          strokeWidth={2}
++        />
++        <path
++          d="M26.8 79.2 H40.8"
++          fill="none"
++          stroke="var(--fg-faint)"
++          strokeWidth={2}
++          strokeLinecap="round"
++        />
++      </g>
++      <g transform="rotate(315 33.8 23.8)">
++        <rect
++          x={23.8}
++          y={15.8}
++          width={20}
++          height={16}
++          rx={5}
++          fill="var(--elevated)"
++          stroke="var(--fg-faint)"
++          strokeWidth={2}
++        />
++        <path
++          d="M26.8 26.8 H40.8"
++          fill="none"
++          stroke="var(--fg-faint)"
++          strokeWidth={2}
++          strokeLinecap="round"
++        />
++      </g>
++      <circle cx={60} cy={50} r={25} {...FRONT} />
++      <circle
++        cx={60}
++        cy={50}
++        r={18}
++        fill="none"
++        stroke="var(--accent)"
++        strokeWidth={1.5}
++        strokeLinecap="round"
++        strokeLinejoin="round"
++        strokeDasharray="4 3"
++      />
++    </Frame>
++  );
++}
++
++/** Two crossed swords: your blade (accent) and an opponent’s. Game matchups. */
++export function MatchupsMark({ size = 100 }: { size?: number }) {
++  return (
++    <Frame size={size} name="matchups">
++      <g transform="rotate(-38 60 52)">
++        <path d="M56 66 H64 V18 L60 8 L56 18 Z" {...BACK} />
++        <rect x={46} y={66} width={28} height={6} rx={3} {...BACK} />
++        <rect x={57} y={72} width={6} height={14} rx={2} {...BACK} />
++        <circle cx={60} cy={90} r={4} {...BACK} />
++      </g>
++      <g transform="rotate(38 60 52)">
++        <path d="M56 66 H64 V18 L60 8 L56 18 Z" {...FRONT} />
++        <rect x={46} y={66} width={28} height={6} rx={3} {...FRONT} />
++        <rect x={57} y={72} width={6} height={14} rx={2} {...FRONT} />
++        <circle cx={60} cy={90} r={4} {...FRONT} />
++      </g>
++    </Frame>
++  );
++}
++
++/** A book lying open, its accent ribbon marking the page. Lore. */
++export function LoreMark({ size = 100 }: { size?: number }) {
++  return (
++    <Frame size={size} name="lore">
++      <path d="M60 28 C48 20,28 20,12 24 V82 C28 78,48 78,60 86 Z" {...BACK} />
++      <path d="M60 28 C72 20,92 20,108 24 V82 C92 78,72 78,60 86 Z" {...BACK} />
++      <rect x={20} y={34} width={30} height={3} rx={1.5} fill={RULE} />
++      <rect x={20} y={43} width={26} height={3} rx={1.5} fill={RULE} />
++      <rect x={20} y={52} width={30} height={3} rx={1.5} fill={RULE} />
++      <rect x={70} y={34} width={30} height={3} rx={1.5} fill={RULE} />
++      <rect x={70} y={43} width={22} height={3} rx={1.5} fill={RULE} />
++      <path d="M84 22 V62 L90 56 L96 62 V22" {...FRONT} />
++    </Frame>
++  );
++}
++
++/** A shelf of deck boxes with a dashed accent gap where a deck goes. A shelf with no decks, and Unfiled. */
++export function ShelfMark({ size = 100 }: { size?: number }) {
++  return (
++    <Frame size={size} name="shelf">
++      <rect x={8} y={84} width={104} height={6} rx={2} {...BACK} />
++      <rect x={8} y={10} width={6} height={80} rx={2} {...BACK} />
++      <rect x={106} y={10} width={6} height={80} rx={2} {...BACK} />
++      <rect x={20} y={40} width={20} height={44} rx={3} {...BACK} />
++      <rect x={42} y={34} width={20} height={50} rx={3} {...BACK} />
++      <rect
++        x={66}
++        y={38}
++        width={20}
++        height={44}
++        rx={3}
++        fill="none"
++        stroke="var(--accent)"
++        strokeWidth={2}
++        strokeLinecap="round"
++        strokeLinejoin="round"
++        strokeDasharray="4 3"
++      />
++      <g transform="rotate(10 96 84)">
++        <rect x={86} y={44} width={16} height={40} rx={3} {...BACK} />
++      </g>
++    </Frame>
++  );
++}
++
++/** Two empty card slots, dashed and hatched: Wishlist's ghost cards, for a list that holds decks or cards to come. */
++export function GhostCards({ small = false }: { small?: boolean }) {
++  const ghost =
++    (small
++      ? "h-[64px] w-[46px] md:h-[81px] md:w-[58px]"
++      : "h-[81px] w-[58px] md:h-[103px] md:w-[74px]") +
++    " flex-none rounded-[7px] border border-dashed border-[color:var(--border-dashed)] [background:repeating-linear-gradient(135deg,var(--surface)_0_3px,var(--surface-rail)_3px_6px)]";
++  return (
++    <span
++      aria-hidden
++      data-empty-mark="ghosts"
++      className="flex flex-none items-center gap-[10px]"
++    >
++      <span className={ghost} />
++      <span className={`${ghost} rotate-[4deg]`} />
++    </span>
++  );
++}
++
++/** A mark at the panel size: 64 on the phone, 80 from md. For dashed boxes under a section head. */
++export function PanelMark({ mark }: { mark: (size: number) => ReactNode }) {
++  return (
++    <span className="flex-none">
++      <span className="md:hidden">{mark(64)}</span>
++      <span className="hidden md:block">{mark(80)}</span>
++    </span>
++  );
++}
++
++/** A mark at the page size: 64 on the phone, 100 from md, as the Notes and Shopping empty states. */
++export function PageMark({ mark }: { mark: (size: number) => ReactNode }) {
++  return (
++    <span className="flex flex-none justify-center">
++      <span className="md:hidden">{mark(64)}</span>
++      <span className="hidden md:block">{mark(100)}</span>
++    </span>
++  );
++}
+diff --git a/src/components/ui/zero-state.tsx b/src/components/ui/zero-state.tsx
+index 440f01c3..493cc7ec 100644
+--- a/src/components/ui/zero-state.tsx
++++ b/src/components/ui/zero-state.tsx
+@@ -21,18 +21,21 @@ export function ZeroState({
+   body,
+   primary,
+   secondary,
++  mark,
+ }: {
+   heading: string;
+   body: ReactNode;
+   primary?: ReactNode;
+   secondary?: ReactNode;
++  /** In place of the diamond rule, for a list that is empty rather than filtered to nothing (Collection › History). */
++  mark?: ReactNode;
+ }) {
+   return (
+     // `flex-1` + centred: the state grows into whatever the viewport left after
+     // the rack, so it sits in the middle of a tall screen rather than clinging
+     // to the controls with the page empty below it.
+     <div className="flex flex-1 flex-col items-center justify-center gap-[12px] px-[22px] pt-[40px] pb-[40px] text-center sm:pt-[34px] sm:pb-[38px]">
+-      <DiamondRule />
++      {mark ?? <DiamondRule />}
+       <h2 className="font-display m-0 text-[19px] font-semibold text-[color:var(--fg)]">
+         {heading}
+       </h2>
+diff --git a/src/lib/copy/recommendations.ts b/src/lib/copy/recommendations.ts
+index 319b0763..163c14e6 100644
+--- a/src/lib/copy/recommendations.ts
++++ b/src/lib/copy/recommendations.ts
+@@ -246,7 +246,9 @@ export const recommendationsCopy = {
+     // The unfilled deck's zero-shopping state: no compliment, just a neutral
+     // observation. Matches the original shipped string before the fill branch
+     // was added.
+-    emptyUncovered: 'No cards to buy.',
++    emptyUncovered: 'Nothing to buy.',
++    // Empty-state graphics (approved by Hugh 2026-12-20): the line under it, so the state says what would land here.
++    emptyUncoveredBody: 'Every card in this deck is already in your collection. Add one you don’t own and it shows up here with its price.',
+ 
+     // ── Amendment 5 (#281) — a card you own but cannot spare ──────────────
+     // "spare" is the player's word for `free` in the one place `free` cannot be
