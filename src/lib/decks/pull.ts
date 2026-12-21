@@ -264,7 +264,7 @@ export async function pullInTx(tx: Tx, args: {
       await pruneOrphanLocks(tx, sourceDeckId);
     }
     // The source's list changed, so it reads as edited, and pending.
-    await touchDeck(tx, sourceDeckId);
+    await touchDeck(tx, sourceDeckId, { whileBuilding: "allow" });
   }
   // The copy leaves the source's committed claim, which is what frees it for the asking deck.
   const releasedAt = await writePullRelease(tx, { userId, sourceDeckId, oracleId, askingDeckId });

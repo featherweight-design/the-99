@@ -120,6 +120,8 @@ const stub = vi.hoisted(() => {
     return {
       from: (table: unknown) => {
         const tableName = nameOf(table);
+        // touchDeck's build guard reads guided_builds with a limit: no drafted guided build is pending here.
+        if (tableName === "guided_builds") return { where: () => ({ limit: async () => [] }) } as unknown as SelectFromBuilder;
         const builder: SelectFromBuilder = {
           where: async () => {
             if (tableName === "deck_cards" && isTx) {

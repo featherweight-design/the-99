@@ -44,6 +44,8 @@ const stub = vi.hoisted(() => {
             const key = nameOf(table);
             state.wheres.push({ table: key, condition });
             if (key === "decks") return state.decks;
+            // touchDeck's build guard: no drafted guided build is pending here.
+            if (key === "guided_builds") return [];
             if (key === "deck_unresolved_rows") return state.unresolved;
             if (key === "collection_items") return state.collection;
             return state.cards;
@@ -51,6 +53,7 @@ const stub = vi.hoisted(() => {
           return {
             then: (resolve: (v: unknown) => unknown) => Promise.resolve(rows()).then(resolve),
             for: async () => rows(),
+            limit: async (n: number) => rows().slice(0, n),
           };
         },
       }),

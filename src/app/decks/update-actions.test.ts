@@ -54,8 +54,9 @@ const stub = vi.hoisted(() => {
   // Two shapes: the deck read is select().from().where(), the cards read adds an
   // innerJoin between them.
   const select = () => ({
-    from: () => ({
-      where: async () => state.deck,
+    from: (table: unknown) => ({
+      // touchDeck's build guard reads guided_builds with a limit: no drafted guided build is pending here.
+      where: nameOf(table) === "guided_builds" ? () => ({ limit: async () => [] }) : async () => state.deck,
       innerJoin: () => ({ where: async () => state.rows }),
     }),
   });
