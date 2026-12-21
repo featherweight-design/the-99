@@ -44,3 +44,11 @@ The title and the search stay put while the list scrolls. There are no buttons u
 Locked: the slot on this screen (Hugh's pick), P1 to P4 as drawn, the sheet follows the height rule. New copy: the sheet's
 title and P6's second line. Backgrounds stay out, as in New deck's picker.
 Tentative: none.
+
+## Addendum, 2026-12-21 (Hugh): partners to buy
+"If we're building a new deck, we shouldn't limit partners to ones a user owns." The sheet lists the player's own first (A to
+Z), then every other legal partner under **To buy**, the pair most decks run first, each with its buy tag at the end of its
+caption. This replaces P2's owned-only list and P9. The search shows past six partners of both groups. The slot reads
+"Partner · 4 yours, 53 to buy", or "Partner · 57 to buy" when none are owned, and a picked partner to buy keeps its buy tag in
+the slot. A commander nothing legal pairs with draws no slot. The art above predates this; the review canvas has the current
+screens.

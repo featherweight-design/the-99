@@ -13,6 +13,7 @@
 // `Commander` / `Partner` eyebrows, which appear with the slot and never before
 // it, and it is what leaves a single-commander sidebar pixel-identical to today.
 
+import type { ReactNode } from "react";
 import { held } from "../ui/pending-mark";
 import { CommanderThumb } from "../ui/commander-thumb";
 import { deckImportCopy } from "../../lib/copy/deck-import";
@@ -38,6 +39,8 @@ export type PartnerSlotCard = {
    * paste or was picked like any other row.
    */
   ariaLabel: string;
+  /** A partner to buy carries its buy tag, under the caption. */
+  mark?: ReactNode;
 };
 
 type PartnerSlotProps = {
@@ -46,6 +49,8 @@ type PartnerSlotProps = {
   partner: PartnerSlotCard | null;
   /** How many of the listed commanders `canPair` with the primary. */
   pairableCount: number;
+  /** The empty slot's line, where the caller's list holds more than the player's own. Finished copy. */
+  emptyLine?: string;
   onAdd: () => void;
   onChange: () => void;
   onRemove: () => void;
@@ -70,6 +75,7 @@ export function PartnerSlot({
   ability,
   partner,
   pairableCount,
+  emptyLine,
   onAdd,
   onChange,
   onRemove,
@@ -124,6 +130,7 @@ export function PartnerSlot({
               >
                 {partner.caption}
               </p>
+              {partner.mark && <span className="mt-[5px] flex">{partner.mark}</span>}
             </div>
           </div>
           {/* Text, not buttons with fills, and neither is accent: refresh
@@ -170,12 +177,12 @@ export function PartnerSlot({
             {/* The ability verbatim, then the count: the card's own words for
                 why this deck may have two, rather than ours. */}
             <span
-              className="block font-mono"
+              className="block text-balance font-mono"
               style={{ fontSize: 10, lineHeight: 1.4, color: "var(--fg-faint)", marginTop: 4 }}
             >
-              {pairableCount === 0
+              {emptyLine ?? (pairableCount === 0
                 ? copy.partnerNoneOwned(partnerAbilityLabel(ability))
-                : copy.partnerAvailable(partnerAbilityLabel(ability), pairableCount)}
+                : copy.partnerAvailable(partnerAbilityLabel(ability), pairableCount))}
             </span>
           </span>
         </button>

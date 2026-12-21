@@ -44,8 +44,10 @@ import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { rethrowAfterRedirect } from "../../lib/analytics/engagement-redirect";
 import { ArrowLabel } from "../ui/chevron";
-import type { PartnerAbility } from "../../lib/decks/partner";
-import type { OwnedLegalCommander } from "../../lib/decks/read";
+import { deckImportCopy } from "../../lib/copy/deck-import";
+import { partnerAbilityLabel } from "../../lib/decks/partner";
+import type { PartnerChoices } from "../../lib/decks/partner-choices";
+import { BuyTag } from "./buy-tag";
 import { commanderDisplayName } from "../../lib/cards/printed-name";
 import { createRow } from "./commander-picker-row";
 import { PartnerSheet } from "./partner-sheet";
@@ -76,8 +78,8 @@ interface CreatePreFilledProps {
   /** Those picks as the screen draws them (name, image, owned), and the commander's own page where they are changed. */
   picks?: SelectedPick[];
   commanderHref?: string | null;
-  /** The commander's pair ability and the player's commanders that can pair with it; null draws no partner slot. */
-  pairing?: { ability: PartnerAbility; partners: OwnedLegalCommander[] } | null;
+  /** Who can lead beside the commander, the player's own and those to buy; null draws no partner slot. */
+  pairing?: PartnerChoices | null;
   /**
    * Set when a Help me choose result brought the player here (HANDOFF §6): every way back leads to
    * those results, the subs say the deck is built from the answers, the answers block is drawn
@@ -108,6 +110,15 @@ const handOffCopy = helpMeChooseCopy.handOff;
 // Component
 // ---------------------------------------------------------------------------
 
+/** The empty slot's line: both groups' counts, or the one there is (the slot's own line when nothing is left to buy). */
+function partnerLine({ ability, yours, toBuy }: PartnerChoices): string | undefined {
+  if (toBuy.length === 0) return undefined;
+  const label = partnerAbilityLabel(ability);
+  return yours.length === 0
+    ? deckImportCopy.commander.partnerBuyOnly(label, toBuy.length)
+    : deckImportCopy.commander.partnerYoursAndBuy(label, yours.length, toBuy.length);
+}
+
 /** A stable lookup for the sheet's `[[` picker: a new function each render would reset the field's search. */
 const searchGuidedCards = (query: string) => searchTagCards("guided", query);
 
@@ -129,7 +140,8 @@ export function CreatePreFilled({
   // The second commander (New deck's partner slot): picked in a sheet, since this screen has no commander list.
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [partnerSheet, setPartnerSheet] = useState(false);
-  const partner = partnerId === null ? null : pairing?.partners.find((p) => p.oracleId === partnerId) ?? null;
+  const partner = partnerId === null || !pairing ? null : [...pairing.yours, ...pairing.toBuy].find((p) => p.oracleId === partnerId) ?? null;
+  const partnerToBuy = pairing?.toBuy.find((p) => p.oracleId === partnerId) ?? null;
   const partnerName = partner ? commanderDisplayName(partner) : null;
   const identity = partner ? inWubrgOrder([...new Set([...colorIdentity, ...partner.colorIdentity])]) : colorIdentity;
   // The page read the Guided offer for the commander alone; a pair's strategies are its own, so a partner reads them again. Keyed on
@@ -306,8 +318,10 @@ export function CreatePreFilled({
       partner={partner && partnerName ? {
         name: partnerName, colorIdentity: partner.colorIdentity, imageUri: partner.imageUri,
         caption: createRow(partner).metaDesktop, ariaLabel: partnerName,
+        mark: partnerToBuy ? <BuyTag variant="row" price={partnerToBuy.price} newestAsOf={pairing.newestAsOf} /> : undefined,
       } : null}
-      pairableCount={pairing.partners.length}
+      pairableCount={pairing.yours.length}
+      emptyLine={partnerLine(pairing)}
       onAdd={openPartners}
       onChange={openPartners}
       held={isPending}
@@ -320,8 +334,7 @@ export function CreatePreFilled({
       {partnerSheet && pairing && (
         <PartnerSheet
           primaryShort={shortCommanderName(name)}
-          ability={pairing.ability}
-          partners={pairing.partners}
+          choices={pairing}
           selectedId={partnerId}
           onPick={pickPartner}
           onClose={() => setPartnerSheet(false)}

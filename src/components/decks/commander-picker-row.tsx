@@ -8,6 +8,7 @@ import { commanderDisplayName } from "../../lib/cards/printed-name";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { colorLabel } from "../../lib/decks/format";
 import type { OwnedLegalCommander } from "../../lib/decks/read";
+import type { ReactNode } from "react";
 import { CommanderThumb } from "../ui/commander-thumb";
 
 /**
@@ -45,7 +46,15 @@ export function createRow(c: OwnedLegalCommander): PickerRow {
   };
 }
 
-export function CommanderPickerRow({ row, selected, onPick }: { row: PickerRow; selected: boolean; onPick: () => void }) {
+export function CommanderPickerRow({ row, selected, onPick, mark, lazy = false }: {
+  row: PickerRow;
+  selected: boolean;
+  onPick: () => void;
+  /** Drawn at the end of the caption, so the name keeps the row: a partner to buy carries its buy tag. */
+  mark?: ReactNode;
+  /** A list opened by a press fetches a row's art as the row nears the screen. */
+  lazy?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -63,7 +72,7 @@ export function CommanderPickerRow({ row, selected, onPick }: { row: PickerRow; 
           both widths. It drew 34×48 on a phone and 40×56 on a
           desktop for the same job, which is a viewport choosing
           a size rather than the thumb's purpose choosing it. */}
-      <CommanderThumb imageUri={row.imageUri} colorIdentity={row.colorIdentity} />
+      <CommanderThumb imageUri={row.imageUri} colorIdentity={row.colorIdentity} lazy={lazy} />
 
       {/* Name + pips + meta caption */}
       <div className="flex-1 min-w-0">
@@ -102,6 +111,7 @@ export function CommanderPickerRow({ row, selected, onPick }: { row: PickerRow; 
               <span className="hidden md:inline">{row.metaDesktop}</span>
             </>
           )}
+          {mark && <span className="ml-[4px] flex flex-none">{mark}</span>}
         </div>
       </div>
 

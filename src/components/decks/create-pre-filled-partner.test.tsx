@@ -27,7 +27,8 @@ const base = { oracleId: TYMNA, name: "Tymna the Weaver", typeLine: "Legendary C
 const partner = (oracleId: string, name: string, colorIdentity = ["G", "U"]) =>
   ({ oracleId, name, colorIdentity, imageUri: null, oracleText: "Partner", typeLine: "Legendary Creature", poolCount: 12 });
 const THRASIOS = partner("thrasios", "Thrasios, Triton Hero");
-const pairing = (partners = [THRASIOS, partner("kraum", "Kraum, Ludevic's Opus", ["R", "U"])]) => ({ ability: { kind: "generic" as const }, partners });
+const pairing = (partners = [THRASIOS, partner("kraum", "Kraum, Ludevic's Opus", ["R", "U"])]) =>
+  ({ ability: { kind: "generic" as const }, yours: partners, toBuy: [], newestAsOf: null });
 // The slot is drawn twice, for each width; both open the one sheet.
 const add = () => fireEvent.click(screen.getAllByRole("button", { name: copy.addPartnerAria(base.name) })[0]);
 const pick = (name: RegExp) => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
@@ -100,17 +101,37 @@ describe("CreatePreFilled's partner slot", () => {
     expect(screen.queryByRole("radio", { name: /Guided build/ })).toBeNull();
   });
 
-  it("searches only a long list, and says when the player owns none", () => {
-    const many = Array.from({ length: PARTNER_SEARCH_OVER + 1 }, (_, i) => partner(`p${i}`, `Partner ${i}`));
-    const long = render(<CreatePreFilled {...base} pairing={pairing([...many, THRASIOS])} />);
+  it("lists the partners to buy under the player's own, and the picked one keeps its buy tag", async () => {
+    const tana = { ...partner("tana", "Tana, the Bloodsower", ["R", "G"]), price: null };
+    render(<CreatePreFilled {...base} pairing={{ ...pairing([THRASIOS]), toBuy: [tana] }} />);
+    expect(screen.getAllByText(copy.partnerYoursAndBuy("Partner", 1, 1))).toHaveLength(2);
+    add();
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([copy.partnerGroupYours(1), copy.partnerGroupBuy(1)]);
+    expect(sheet.getByRole("button", { name: /Thrasios/ }).textContent).not.toContain(addPanelCopy.unowned.tag);
+    expect(sheet.getByRole("button", { name: /Tana/ }).textContent).toContain(addPanelCopy.unowned.tag);
+    pick(/Tana/);
+    expect(screen.getAllByRole("group", { name: tana.name })[0].textContent).toContain(addPanelCopy.unowned.tag);
+    fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Pair" } });
+    await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
+    expect(createDeck).toHaveBeenCalledWith(TYMNA, "Pair", undefined, "tana", null, "free");
+  });
+
+  it("searches only a long list, across both groups", () => {
+    const many = Array.from({ length: PARTNER_SEARCH_OVER }, (_, i) => ({ ...partner(`p${i}`, `Partner ${i}`), price: null }));
+    const long = render(<CreatePreFilled {...base} pairing={{ ...pairing([THRASIOS]), toBuy: many }} />);
     add();
     fireEvent.change(screen.getByLabelText(addPanelCopy.createPicker.searchAria), { target: { value: "thra" } });
     expect(within(screen.getByRole("dialog")).queryByRole("button", { name: /Partner 1/ })).toBeNull();
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: /Thrasios/ })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(addPanelCopy.createPicker.searchAria), { target: { value: "partner 1" } });
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: /Partner 1/ })).toBeTruthy();
+    expect(within(screen.getByRole("dialog")).queryByText(copy.partnerGroupYours(1))).toBeNull();
     long.unmount();
-    render(<CreatePreFilled {...base} pairing={pairing([])} />);
+    // None owned: the slot counts only the ones to buy.
+    render(<CreatePreFilled {...base} pairing={{ ...pairing([]), toBuy: many.slice(0, 2) }} />);
+    expect(screen.getAllByText(copy.partnerBuyOnly("Partner", 2))).toHaveLength(2);
     add();
     expect(screen.queryByLabelText(addPanelCopy.createPicker.searchAria)).toBeNull();
-    expect(within(screen.getByRole("dialog")).getByText(copy.partnerNoneOwned("Partner"))).toBeTruthy();
   });
 });
