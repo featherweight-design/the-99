@@ -71,6 +71,6 @@ export function toPushItem(view: FeedView, batch: string): PushItem | null {
       // The post's press is Home's (`outbound`: the out route, only for an https post on magic.wizards.com). No press, no
       // push: a notification that lands nowhere is never sent.
       if (!view.post || !view.outbound) return null;
-      return { ...base, kind: view.kind, title: view.post.title, excerpt: view.post.summary, image: view.post.hero, href: view.outbound };
+      return { ...base, kind: view.kind, title: view.post.title, excerpt: view.post.summary, image: view.post.hero, href: view.outbound, drop: view.kind === "secret-lair" ? view.post.sale ?? null : null };
   }
 }

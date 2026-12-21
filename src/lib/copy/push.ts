@@ -126,6 +126,8 @@ export const pushCopy = {
         return cut.trim().length > 0 ? cut : title;
       },
       body: (excerpt: string | null) => excerpt ?? "Read it on Wizards.",
+      /** A Secret Lair drop's announcement while its sale is ahead: the day and hour first (`Wed Dec 16 at 10 a.m.`, or `at 9 a.m. PT` with no device zone), then the summary. */
+      saleBody: (when: string, excerpt: string | null) => `On sale ${when} on the US store.${excerpt ? ` ${excerpt}` : ""}`,
     },
     // A Secret Lair drop's sale-time push (drop alerts, handoff call 3), DRAFT for `/copy-review`: the title leads with the hour. The
     // times arrive as phrases (`sale-words.ts`): `at 11 a.m.`, `Tue at 12 a.m.` (a time on another day than the push), or in the

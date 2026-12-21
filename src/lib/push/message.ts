@@ -13,7 +13,8 @@
  */
 import { formatCents } from "../decks/price";
 import { pushCopy, type LogResult } from "../copy/push";
-import { NO_DEVICE, saleWords, type SaleDevice } from "./sale-words";
+import { announceWords, NO_DEVICE, saleWords, type SaleDevice } from "./sale-words";
+import type { DropSale } from "../feed/drop-lines";
 import { clockWords, weekdayWords } from "../time/clock";
 import type { AdminAttention } from "./admin-attention";
 import { isAnnouncementKind, type AnnouncementFeedKind, type ADMIN_PUSH_KIND, type LOG_PUSH_KIND, type SEAT_PUSH_KIND, type SpareShareEvent, type TradeEvent } from "../feed/kinds";
@@ -44,8 +45,8 @@ export type PushItem =
   | { kind: typeof ADMIN_PUSH_KIND; key: string; batch: string; since: Date; attention: AdminAttention }
   /** A Secret Lair drop's sale-time push (`sale.ts`): the post's title and its times as instants, `zone` the store's. The words are the device's (`sale-words.ts`). */
   | { kind: "secret-lair"; sale: true; key: string; batch: string; title: string; onSaleAt: Date; preQueueAt: Date | null; zone: string; image: string | null; href: string }
-  /** A Wizards post (Announcements UI 3b): `href` is its out route (`/out/wizards/<contentful id>`), `image` its hero. */
-  | { kind: AnnouncementFeedKind; key: string; batch: string; title: string; excerpt: string | null; image: string | null; href: string };
+  /** A Wizards post (Announcements UI 3b): `href` is its out route (`/out/wizards/<contentful id>`), `image` its hero. `drop` is a Secret Lair drop's announced sale, named in its words (`announceWords`). */
+  | { kind: AnnouncementFeedKind; key: string; batch: string; title: string; excerpt: string | null; image: string | null; href: string; drop?: DropSale | null };
 
 /** A sale-time push, told from the announcement's own item of the same kind. */
 export const isSaleItem = (item: PushItem): item is Extract<PushItem, { sale: true }> => "sale" in item;
@@ -246,7 +247,10 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
       // Never collapsed (#3894): one post, one push, tagged by its key so a later post never replaces it on the device. It opens
       // the post (handoff call 4) through its out route.
       // Its own key only: a group handed in without `collapse` never marks another post's row as sent under these words.
-      return home(`${first.kind}:${first.key}`, [first.key], c.one.post.title(first.title), c.one.post.body(first.excerpt), { route: first.href, image: httpsOnly(first.image) });
+      // A Secret Lair drop's announcement names its sale's day and hour in the device's zone (Hugh, 2026-12-21), while the sale is ahead.
+      const when = first.kind === "secret-lair" && first.drop ? announceWords(first.drop, device) : null;
+      const body = when ? c.one.post.saleBody(when, first.excerpt) : c.one.post.body(first.excerpt);
+      return home(`${first.kind}:${first.key}`, [first.key], c.one.post.title(first.title), body, { route: first.href, image: httpsOnly(first.image) });
     }
   }
 }

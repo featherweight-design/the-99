@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseOnSale } from "./on-sale";
+import { parseOnSale, withUsualTime } from "./on-sale";
 import { parsePost } from "./post";
 import { fixture, postUrl } from "./__fixtures__/load";
 
@@ -89,5 +89,21 @@ describe("parseOnSale", () => {
     expect(parseOnSale(p("The drop arrives on November 9, 2026. The sale goes live at 14 a.m. PT."), POSTED))
       .toMatchObject({ date: "2026-11-09", at: null });
     expect(parseOnSale(p("The drop arrives on February 30, 2026."), POSTED)).toBeNull();
+  });
+});
+
+describe("withUsualTime (Hugh, 2026-12-21)", () => {
+  it("gives a day with no hour Secret Lair's usual 9 a.m. PT sale and 8 a.m. PT pre-queue, flagged assumed", () => {
+    expect(withUsualTime({ date: "2026-12-16", at: null, zone: null, preQueueAt: null })).toEqual({
+      date: "2026-12-16", at: "2026-12-16T17:00:00.000Z", zone: "America/Los_Angeles", preQueueAt: "2026-12-16T16:00:00.000Z", assumed: true,
+    });
+  });
+  it("uses Pacific daylight time in summer", () => {
+    expect(withUsualTime({ date: "2026-08-12", at: null, zone: null, preQueueAt: null })).toMatchObject({ at: "2026-08-12T16:00:00.000Z", preQueueAt: "2026-08-12T15:00:00.000Z" });
+  });
+  it("keeps the post's own hour, and its missing pre-queue, unassumed; no sale stays none", () => {
+    const own = { date: "2026-12-03", at: "2026-12-03T18:30:00.000Z", zone: "America/New_York", preQueueAt: null };
+    expect(withUsualTime(own)).toEqual({ ...own, assumed: false });
+    expect(withUsualTime(null)).toBeNull();
   });
 });

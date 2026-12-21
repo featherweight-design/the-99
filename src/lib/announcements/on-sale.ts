@@ -115,3 +115,25 @@ export function parseOnSale(bodyHtml: string, publishedAt: string): OnSale | nul
     ? zonedInstant(day.y, day.mo, day.d, q.h, q.min, q.zone) : null;
   return { date, at, zone: c.zone, preQueueAt };
 }
+
+/**
+ * Secret Lair's usual hours, Pacific: the sale at 9 a.m., the pre-queue an hour before (every drop post that named its hours
+ * did so: Set Phasers, My Arrakis). Hugh, 2026-12-21: a post that names its day and no hour (Doomsdrop, Dec 16) is taken to
+ * keep them, so both pushes still send (the announcement naming the time, the pre-queue heads-up); a later read that finds
+ * the post's own hour replaces them (`ingest-store.ts`).
+ */
+export const USUAL_SALE = { h: 9, min: 0, queueH: 8, zone: "America/Los_Angeles" } as const;
+
+/** The sale with its hours filled in: a day with no hour takes `USUAL_SALE`, flagged `assumed`. A sale with its own hour, or none, is unchanged. */
+export function withUsualTime(sale: OnSale | null): (OnSale & { assumed: boolean }) | null {
+  if (!sale) return null;
+  if (sale.at || !sale.date) return { ...sale, assumed: false };
+  const [y, mo, d] = sale.date.split("-").map(Number);
+  return {
+    date: sale.date,
+    at: zonedInstant(y, mo, d, USUAL_SALE.h, USUAL_SALE.min, USUAL_SALE.zone),
+    zone: USUAL_SALE.zone,
+    preQueueAt: zonedInstant(y, mo, d, USUAL_SALE.queueH, USUAL_SALE.min, USUAL_SALE.zone),
+    assumed: true,
+  };
+}
