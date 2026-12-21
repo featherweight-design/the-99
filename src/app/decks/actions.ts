@@ -374,7 +374,8 @@ export async function createDeck(
   // from, so both cached list payloads describe a world without it.
   revalidateClaims(deckId, userId);
   // The guided run starts on the deck as the free fill placed it: the credits and the pending row are written before the response,
-  // and the model runs in `after()`. A refusal (allowance, paused, no pool) leaves the free build, which is what Failed promises.
+  // and the model runs in `after()`. A refusal (allowance, paused, a v1 run's empty pool) leaves the free build, which is what
+  // Failed promises. A v2 run loads its pool inside the run, so an empty one is a failed run (`no_pool`), not a refusal here.
   let guidedStart: string = "none";
   if (build === "guided" && guided !== null) {
     try {

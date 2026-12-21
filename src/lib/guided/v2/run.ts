@@ -84,7 +84,7 @@ export type V2Picks = {
 
 export type V2Begin =
   | { ok: true; handle: GuidedHandle; run: () => Promise<V2Report> }
-  | { ok: false; reason: "notFound" | "notOffered" | "noPool" | "inFlight" | "current" | "allowance" | "ownerShare" | "paused" };
+  | { ok: false; reason: "notFound" | "notOffered" | "inFlight" | "current" | "allowance" | "ownerShare" | "paused" };
 
 /** What the run did, for the eval: the checked draft, the critic's swaps, the usage, and the error class of a call that failed. */
 export type V2Report = {
@@ -266,7 +266,9 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
     try {
       pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, poolMax: models.trim?.poolMax });
       report.poolSize = pool.length;
-      // Nothing to draft from: failed before any call, so nothing is billed and the run's credits come back.
+      // Nothing to draft from: failed before any call, so nothing is billed and the run's credits come back (a failed run is
+      // refunded, `finishGuided`), so a retry on the same picks costs nothing. The pool reads the EDHREC index and the player's
+      // own cards in the commander's colours, so an empty one is a commander with neither.
       if (pool.length === 0) return await fail("no_pool");
       // The commander read is a help, never a gate: any way it fails, the draft goes on without it.
       await stage(handle, "reading", { candidates: pool.length, spare: pool.filter((p) => p.source === "spare").length });

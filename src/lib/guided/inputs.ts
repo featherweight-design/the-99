@@ -58,9 +58,9 @@ export async function loadCommanderHeads(commanderIds: readonly string[]): Promi
 }
 
 /**
- * The commander's art crop for How it works (addendum-guided-wait A1): the printing the player owns, as the deck's face and
- * card details draw it (`withOwnedCardArt`), else the catalog's (`cards.artCropUri`); null with none. Hugh, 2026-12-21: the
- * catalog crop showed a printing he does not own.
+ * The commander's art crop for How it works (addendum-guided-wait A1): the printing the player owns in their Collection
+ * (`withOwnedCardArt`), else the catalog's (`cards.artCropUri`); null with none. The sheet runs before the deck exists, so there
+ * is no deck printing to follow. Hugh, 2026-12-21: the catalog crop showed a printing he does not own.
  */
 export async function loadCommanderArt(userId: string, commanderId: string): Promise<string | null> {
   const [row] = await db.select({ art: cards.artCropUri, image: cards.imageUri }).from(cards).where(eq(cards.oracleId, commanderId)).limit(1);
