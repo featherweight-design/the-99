@@ -8,7 +8,7 @@
 import { db } from "../../db";
 import { loadReleaseDeckCounts, lookups, toViews, withReleaseFits } from "../feed/home";
 import { releaseHide, toFeedItem, type FeedRow } from "../feed/read";
-import { isStoredKind, LOG_PUSH_KIND, SEAT_PUSH_KIND, type CatalogKind, type FeedKind, type StoredKind } from "../feed/kinds";
+import { ADMIN_PUSH_KIND, isStoredKind, LOG_PUSH_KIND, SEAT_PUSH_KIND, type CatalogKind, type FeedKind, type StoredKind } from "../feed/kinds";
 import { storedItemsByKeyQuery } from "../social/feed-items";
 import { readerStoreForPage } from "../stores/preference";
 import { loadLogGames } from "../social/rule-zero-log-home";
@@ -21,11 +21,13 @@ import { validTimeZone } from "../time/zoned";
 import { parseSaleKey, saleItemsQuery } from "./sale";
 import type { PushItem } from "./message";
 import { tableIdOfSeatKey } from "./seat";
+import { parseAdminKey, readAdminAttention } from "./admin-attention";
+import { modelOwnerUserId } from "../model/allowance";
 import { logItemKey, parseLogKey } from "./log-reminder";
 import { logPushItem, seatPushItem, toPushItem } from "./to-push-item";
 
 /** A feed kind's ref, or the seat notice's or the log reminder's (not feed kinds). */
-export type OutboxRef = { kind: FeedKind | typeof SEAT_PUSH_KIND | typeof LOG_PUSH_KIND; key: string; batch: string };
+export type OutboxRef = { kind: FeedKind | typeof SEAT_PUSH_KIND | typeof LOG_PUSH_KIND | typeof ADMIN_PUSH_KIND; key: string; batch: string };
 
 type Q = Pick<typeof db, "execute" | "select" | "selectDistinct">;
 
@@ -40,7 +42,7 @@ export async function resolvePushItems(
   const isSale = (r: OutboxRef) => r.kind === "secret-lair" && parseSaleKey(r.key) !== null;
   const sales = refs.filter(isSale);
   const logs = refs.filter((r) => r.kind === LOG_PUSH_KIND);
-  const feedRefs = refs.filter((r) => r.kind !== SEAT_PUSH_KIND && r.kind !== LOG_PUSH_KIND && !isSale(r));
+  const feedRefs = refs.filter((r) => r.kind !== SEAT_PUSH_KIND && r.kind !== LOG_PUSH_KIND && r.kind !== ADMIN_PUSH_KIND && !isSale(r));
   const stored = feedRefs.flatMap((r) => (isStoredKind(r.kind) ? [{ kind: r.kind as StoredKind, key: r.key }] : []));
   const catalog = feedRefs.flatMap((r) => (isStoredKind(r.kind) ? [] : [{ kind: r.kind as CatalogKind, key: r.key }]));
   const queries = [storedItemsByKeyQuery(userId, stored, now, true), catalogItemsByKeyQuery(userId, catalog, now, releaseHide(availableFeedKinds(env), pushReadsRelease))].filter((x) => x !== null);
@@ -65,6 +67,14 @@ export async function resolvePushItems(
   const items: PushItem[] = [];
   const dropped: OutboxRef[] = [];
   for (const ref of refs) {
+    if (ref.kind === ADMIN_PUSH_KIND) {
+      // The owner's alone (B7): any other reader's row, or a window nothing in which still stands, is dropped.
+      const window = userId === modelOwnerUserId() ? parseAdminKey(ref.key) : null;
+      const attention = window ? await readAdminAttention(window.since, window.until, q) : null;
+      if (window && attention) items.push({ kind: ADMIN_PUSH_KIND, key: ref.key, batch: ref.batch, since: window.since, attention });
+      else dropped.push(ref);
+      continue;
+    }
     if (isSale(ref)) {
       const id = parseSaleKey(ref.key);
       const sale = id === null ? undefined : saleById.get(id);

@@ -14,7 +14,9 @@
 import { formatCents } from "../decks/price";
 import { pushCopy, type LogResult } from "../copy/push";
 import { NO_DEVICE, saleWords, type SaleDevice } from "./sale-words";
-import { isAnnouncementKind, type AnnouncementFeedKind, type LOG_PUSH_KIND, type SEAT_PUSH_KIND, type SpareShareEvent, type TradeEvent } from "../feed/kinds";
+import { clockWords } from "../time/clock";
+import type { AdminAttention } from "./admin-attention";
+import { isAnnouncementKind, type AnnouncementFeedKind, type ADMIN_PUSH_KIND, type LOG_PUSH_KIND, type SEAT_PUSH_KIND, type SpareShareEvent, type TradeEvent } from "../feed/kinds";
 import { isRulesTitle } from "../announcements/classify";
 import { logGameHref } from "../rule-zero/table-view";
 import { SHARE_ROW_HASH } from "../social/client-rules";
@@ -38,6 +40,8 @@ export type PushItem =
   | { kind: typeof SEAT_PUSH_KIND; key: string; batch: string; tableId: string; host: string; pod: string | null; deck: string | null }
   /** A game to log (log reminder, PR 3): not a feed kind. `batch` is the table, so one table's games are one push. `deckId` is the reader's own deck at Start; `gameMs` is the game's id and orders a table's games. */
   | { kind: typeof LOG_PUSH_KIND; key: string; batch: string; tableId: string; gameMs: number; deckId: string; deck: string; pod: string | null; result: LogResult }
+  /** The admin push (admin redesign B7): one window's counts and its newest arrival (`admin-attention.ts`). `since` starts the window. Not a feed kind; the owner's alone. */
+  | { kind: typeof ADMIN_PUSH_KIND; key: string; batch: string; since: Date; attention: AdminAttention }
   /** A Secret Lair drop's sale-time push (`sale.ts`): the post's title and its times as instants, `zone` the store's. The words are the device's (`sale-words.ts`). */
   | { kind: "secret-lair"; sale: true; key: string; batch: string; title: string; onSaleAt: Date; preQueueAt: Date | null; zone: string; image: string | null; href: string }
   /** A Wizards post (Announcements UI 3b): `href` is its out route (`/out/wizards/<contentful id>`), `image` its hero. */
@@ -90,7 +94,7 @@ export type CollapseMode = "live" | "release";
 export function collapse(items: readonly PushItem[], mode: CollapseMode): PushItem[][] {
   const groups = new Map<string, PushItem[]>();
   for (const item of items) {
-    const id = item.kind === "spare-request" || item.kind === "trade" || item.kind === "spare-share" || item.kind === "rule_zero_seat" || isSaleItem(item) || isPostItem(item) ? `${item.kind}\u0000${item.key}` : item.kind === "rule_zero_log" ? `${item.kind}\u0000${item.batch}` : mode === "release" ? item.kind : `${item.kind}\u0000${item.batch}`;
+    const id = item.kind === "spare-request" || item.kind === "trade" || item.kind === "spare-share" || item.kind === "rule_zero_seat" || isSaleItem(item) || isPostItem(item) ? `${item.kind}\u0000${item.key}` : item.kind === "rule_zero_log" ? `${item.kind}\u0000${item.batch}` : item.kind === "admin_attention" ? item.kind : mode === "release" ? item.kind : `${item.kind}\u0000${item.batch}`;
     const g = groups.get(id);
     if (g) g.push(item);
     else groups.set(id, [item]);
@@ -169,6 +173,25 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
       const words = c.one.spareShare;
       const page = `/friends/${encodeURIComponent(first.publicId)}`;
       return home(`spare-share:${first.key}`, keys, words.title(first.event, first.friend), words.body(first.event, first.friend), { route: first.event === "granted" ? `${page}/spares` : `${page}#${SHARE_ROW_HASH}` });
+    }
+    case "admin_attention": {
+      // Windows never overlap, so the morning release's rows add up; the newest arrival is the last window's.
+      const windows = [...(group as (typeof first)[])].sort((a, b) => a.since.getTime() - b.since.getTime());
+      const problems = windows.reduce((sum, w) => sum + w.attention.problems, 0);
+      const disputes = windows.reduce((sum, w) => sum + w.attention.disputes, 0);
+      const a = c.one.admin;
+      const count = (words: { one: string; many: (count: number) => string }, k: number) => (k === 1 ? words.one : words.many(k));
+      const title = problems > 0 && disputes > 0 ? a.both(count(a.problems, problems), count(a.disputesAfter, disputes))
+        : problems > 0 ? count(a.problems, problems) : count(a.disputes, disputes);
+      const newest = windows[windows.length - 1]!.attention.newest;
+      const zone = device.zone ?? "UTC";
+      const sinceText = `${clockWords(windows[0]!.since, zone)}${device.zone ? "" : " UTC"}`;
+      // One kind in one window names its newest arrival; a night's windows, or reports and disputes together, say since when.
+      const body = n > 1 || (problems > 0 && disputes > 0) || newest === null ? a.since(sinceText)
+        : newest.kind === "dispute" ? (newest.amount === null ? a.disputePaused : newest.name === null ? a.newestDisputeUnnamed(newest.amount) : a.newestDispute(newest.amount, newest.name))
+        : newest.name === null ? a.newestSignedOut
+        : newest.group ? a.newestProblemGroup(newest.name, newest.group) : a.newestProblem(newest.name);
+      return home("admin_attention", keys, title, body, { route: "/admin" });
     }
     case "rule_zero_seat": {
       // Never collapsed (one table, one reader): the table's own page, tagged by its key so two tables never replace each other.

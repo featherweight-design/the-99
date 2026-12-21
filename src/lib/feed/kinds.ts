@@ -56,8 +56,15 @@ export const SEAT_PUSH_KIND = "rule_zero_seat" as const;
  */
 export const LOG_PUSH_KIND = "rule_zero_log" as const;
 
-/** Every kind `push_outbox_kind_check` allows: the feed kinds' pushes, then the seat notice and the log reminder (appended, so the constraint's earlier text is unchanged). */
-export const PUSH_OUTBOX_ALL_KINDS = [...PUSH_OUTBOX_KINDS, SEAT_PUSH_KIND, LOG_PUSH_KIND] as const;
+/**
+ * The admin's push (admin redesign B7): new problem reports and disputes, to the owner's account alone, at most one an hour.
+ * Like the log reminder a `push_outbox` kind that is NOT a feed kind (no Home row, no Settings tick, no `push_kinds` key; the
+ * master push switch alone), and it keeps the overnight hold, waiting for the 09:00 slot.
+ */
+export const ADMIN_PUSH_KIND = "admin_attention" as const;
+
+/** Every kind `push_outbox_kind_check` allows: the feed kinds' pushes, then the seat notice, the log reminder and the admin push (appended, so the constraint's earlier text is unchanged). */
+export const PUSH_OUTBOX_ALL_KINDS = [...PUSH_OUTBOX_KINDS, SEAT_PUSH_KIND, LOG_PUSH_KIND, ADMIN_PUSH_KIND] as const;
 
 /**
  * The kinds ON for a reader who never chose (spare requests G4): "a friend wants your spare" waits on the reader's

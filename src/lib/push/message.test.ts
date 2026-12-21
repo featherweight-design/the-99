@@ -324,3 +324,39 @@ describe("a release push (Set release R11)", () => {
     expect(toMessage([release("nau", "Nauctis"), release("kmt", "Kamigawa")])).toMatchObject({ route: "/release/kmt", keys: ["release:nau", "release:kmt"] });
   });
 });
+
+describe("the admin push (admin redesign B7)", () => {
+  const since = new Date("2026-12-21T03:00:00Z");
+  const admin = (key: string, attention: Extract<PushItem, { kind: "admin_attention" }>["attention"], at = since): PushItem => ({ kind: "admin_attention", key, batch: "admin_attention", since: at, attention });
+  const a = pushCopy.one.admin;
+
+  it("counts reports and names the newest by its masked name and group, opening Today", () => {
+    const msg = toMessage([admin("w1", { problems: 2, disputes: 0, newest: { kind: "problem", name: "Dana K.", group: "testers" } })]);
+    expect(msg).toMatchObject({ title: a.problems.many(2), body: a.newestProblemGroup("Dana K.", "testers"), route: "/admin", tag: "admin_attention" });
+  });
+
+  it("words one dispute with its amount and the paused buying", () => {
+    const msg = toMessage([admin("w1", { problems: 0, disputes: 1, newest: { kind: "dispute", amount: "$9.99", name: "Lee W." } })]);
+    expect(msg).toMatchObject({ title: a.disputes.one, body: a.newestDispute("$9.99", "Lee W.") });
+  });
+
+  it("adds a night's windows into one push that says since when, in the device's zone", () => {
+    const items = [
+      admin("w1", { problems: 2, disputes: 0, newest: { kind: "problem", name: "Dana K.", group: null } }, new Date("2026-12-21T03:00:00Z")),
+      admin("w2", { problems: 1, disputes: 1, newest: { kind: "dispute", amount: "$9.99", name: null } }, new Date("2026-12-21T05:00:00Z")),
+    ];
+    const [msg, ...rest] = messagesFor(items, "release", { zone: "America/Chicago", now: new Date("2026-12-21T15:00:00Z") });
+    expect(rest).toEqual([]);
+    expect(msg).toMatchObject({ title: a.both(a.problems.many(3), a.disputesAfter.one), body: a.since("9 p.m."), keys: ["w1", "w2"] });
+  });
+
+  it("never carries what a player wrote: only counts and a name reach the words", () => {
+    const msg = toMessage([admin("w1", { problems: 1, disputes: 0, newest: { kind: "problem", name: null, group: null } })]);
+    expect(msg).toMatchObject({ title: a.problems.one, body: a.newestSignedOut });
+  });
+
+  it("collapses to one push per kind even live", () => {
+    const items = [admin("w1", { problems: 1, disputes: 0, newest: null }), { ...admin("w2", { problems: 1, disputes: 0, newest: null }), batch: "other" }];
+    expect(collapse(items, "live")).toHaveLength(1);
+  });
+});

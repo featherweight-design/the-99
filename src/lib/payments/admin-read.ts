@@ -3,7 +3,7 @@
 // record from `admin_events`. Admin-only: the page that calls this has passed `requireAdmin()`. Reads nothing per
 // player beyond ids, which the page masks (`namesFor`).
 
-import { and, desc, eq, gte, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, lt, lte, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { adminEvents, creditGrants, paymentDisputes, paymentRecords, stripeCustomers } from "../../db/schema";
 import { PAID_SOURCES } from "../model/credit-rule";
@@ -152,3 +152,24 @@ export async function paymentAttention(): Promise<{ openDisputes: number; paused
   ]);
   return { openDisputes: open?.n ?? 0, paused: paused?.n ?? 0 };
 }
+
+/**
+ * The admin push (admin redesign B7): disputes opened in `(since, until]`, how many, and the newest one's amount and account
+ * (through the payment's lot; null once that account is purged). Counts and one amount only: nothing a player wrote.
+ */
+export async function disputesOpenedBetween(since: Date, until: Date): Promise<{ count: number; newest: { amountCents: number | null; currency: string | null; userId: string | null } | null }> {
+  const window = and(gt(paymentDisputes.createdAt, since), lte(paymentDisputes.createdAt, until));
+  const [[counted], [newest]] = await Promise.all([
+    db.select({ n: sql<number>`count(*)::int` }).from(paymentDisputes).where(window),
+    db
+      .select({ amountCents: paymentRecords.amountCents, currency: paymentRecords.currency, userId: creditGrants.userId })
+      .from(paymentDisputes)
+      .leftJoin(paymentRecords, eq(paymentRecords.paymentIntentId, paymentDisputes.paymentIntentId))
+      .leftJoin(creditGrants, eq(creditGrants.externalId, paymentRecords.checkoutSessionId))
+      .where(window)
+      .orderBy(desc(paymentDisputes.createdAt))
+      .limit(1),
+  ]);
+  return { count: counted?.n ?? 0, newest: newest ?? null };
+}
+
