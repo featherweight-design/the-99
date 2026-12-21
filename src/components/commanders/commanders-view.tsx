@@ -709,11 +709,11 @@ export function CommandersView({
     window.addEventListener(COMMANDER_COUNTS_STALE_EVENT, bumpHides);
     return () => window.removeEventListener(COMMANDER_COUNTS_STALE_EVENT, bumpHides);
   }, []);
-  // Nothing on this list is hidden, by the payload and by this visit: no search can find a hidden
-  // match here, so none is asked about and none waits on an answer. `hiddenCount` counts the hidden
-  // rows among this ranking's own, which is the population the lookup reports.
-  // A deck built around an owned commander takes it out of this list too (Hugh, 2026-12-21), and the
-  // page knows whether any deck exists (`firstRun` is "no deck yet"), so a reader with a deck asks.
+  // Whether a search here could name a held commander (hidden or built): with nothing hidden, by the
+  // payload and by this visit, and no deck yet (`firstRun`), none could, so nothing is asked and nothing
+  // waits on an answer. `hiddenCount` counts the hidden rows among this ranking's own; a deck built
+  // around an owned commander takes it out of this list too (Hugh, 2026-12-21), so a reader with a deck
+  // asks. The `hidden*` names below cover both causes.
   const mayHoldHidden = hiddenCount > 0 || hidesSettled > 0 || !firstRun;
   const namesNothingHeld = useCallback(
     (q: string) => {
@@ -906,12 +906,15 @@ export function CommandersView({
             heading={hiddenReport.heading ?? ""}
             body={hiddenReport.body}
             primary={
-              <HeldPagePresses
-                report={hiddenReport}
-                hrefFor={heldHref}
-                primaryClass={ZERO_PRIMARY}
-                secondaryClass={ZERO_SECONDARY}
-              />
+              // No page for any match: no press row at all, not an empty one.
+              hiddenReport.pages.length === 0 ? undefined : (
+                <HeldPagePresses
+                  report={hiddenReport}
+                  hrefFor={heldHref}
+                  primaryClass={ZERO_PRIMARY}
+                  secondaryClass={ZERO_SECONDARY}
+                />
+              )
             }
             foot={
               heldFoot(hiddenReport) ? (

@@ -825,12 +825,15 @@ export function DiscoveryView({
             body={report.body}
             primary={
               report.cause === "built" || report.cause === "hidden" ? (
+                // No page for any match: no press row at all, not an empty one.
+                report.pages.length === 0 ? undefined : (
                 <HeldPagePresses
                   report={report}
                   hrefFor={(slug) => commanderDetailHref(slug, "all")}
                   primaryClass={ZERO_PRIMARY}
                   secondaryClass={ZERO_SECONDARY}
                 />
+                )
               ) : (
                 <PrimaryButton onClick={correct} className={ZERO_PRIMARY}>
                   {report.cta}

@@ -414,10 +414,11 @@ describe("CommandersView zero states", () => {
   const zeroState = () =>
     within(screen.getByText(commandersCopy.emptySearch.heading).parentElement!);
 
-  // Nothing on this list is hidden, so there is no hidden match to wait on: the state draws at once,
-  // with no lookup and no loading mark (a reader with hides waits on one; see the hidden block below).
+  // Nothing on this list is hidden and no deck is built, so there is no held match to wait on: the state
+  // draws at once, with no lookup and no loading mark (a reader with hides or a deck waits on one; see the
+  // hidden block below).
   it("explains a search that matched nothing, and offers the other lane", () => {
-    view(results(40));
+    view(results(40), { firstRun: true });
     searchFor("jodah");
     noRows();
     expect(screen.getByText(commandersCopy.emptySearch.heading)).toBeInTheDocument();

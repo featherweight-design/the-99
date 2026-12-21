@@ -59,12 +59,18 @@ export function ExcludedMatchAside({
           />
         </span>
         {several && hrefFor ? (
-          several.map((p) => (
-            <Link key={p.slug} href={hrefFor(p.slug)} className={CORRECTION}>
-              {planeCopy.excluded.hiddenCtaNamed(p.name)}
-              <PendingReporter href={hrefFor(p.slug)} />
-            </Link>
-          ))
+          <>
+            {several.map((p) => (
+              <Link key={p.slug} href={hrefFor(p.slug)} className={CORRECTION}>
+                {planeCopy.excluded.hiddenCtaNamed(p.name)}
+                <PendingReporter href={hrefFor(p.slug)} />
+              </Link>
+            ))}
+            {/* Past the cap the rest are counted, as under the held state's presses. */}
+            {report.pages.length > HELD_PAGES_SHOWN ? (
+              <span>{planeCopy.excluded.pagesMore(report.pages.length - HELD_PAGES_SHOWN)}</span>
+            ) : null}
+          </>
         ) : href ? (
           <Link href={href} className={CORRECTION}>
             {report.cta}

@@ -55,12 +55,9 @@ export function scoredCommanderQuery(userId: string, slug: string, env: NodeJS.P
       // disagrees with the list: the commander at the top of the page would
       // read `Rank #2` because a built commander outscored it.
       //
-      // A built commander therefore resolves nowhere here, which is where it
-      // resolved before this store held it at all: `resolveCommanderSlug` falls
-      // through to the owned list (which excludes it) and then to discovery
-      // (which excludes what the player owns). Its detail page 404s, exactly as
-      // it did before — a separate question from this one, and not one to
-      // settle by handing out a rank no list agrees with.
+      // A built commander therefore resolves nowhere here: `resolveCommanderSlug`
+      // falls through to the built set (`loadBuiltSlugRows`, 2026-12-21), which
+      // opens its page unranked — not a rank no list agrees with.
       .where(rankableScoreRows(userId, env)),
   );
   const ranked = db.$with("ranked").as(

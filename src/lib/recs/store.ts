@@ -455,11 +455,10 @@ export async function loadScores(
  * list does not show is a rank that disagrees with it: the commander at the top
  * of the page would read `Rank #2` because a built commander outscored it.
  *
- * A built commander therefore resolves nowhere through this query, which is where
- * it resolved before the store held it at all: `resolveCommanderSlug` falls
- * through to the owned list (which excludes it) and then to discovery (which
- * excludes what the player owns), and its detail page 404s. That is a separate
- * question, and not one to settle by handing out a rank no list agrees with.
+ * A built commander therefore resolves nowhere through this query:
+ * `resolveCommanderSlug` falls through to the built set (`loadBuiltSlugRows`,
+ * 2026-12-21), which opens its page unranked rather than handing out a rank no
+ * list agrees with.
  */
 export function rankableScoreRows(userId: string, env: NodeJS.ProcessEnv) {
   return and(

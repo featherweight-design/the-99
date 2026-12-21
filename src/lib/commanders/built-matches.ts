@@ -3,6 +3,7 @@ import { db } from "../../db";
 import { cards, collectionItems, decks } from "../../db/schema";
 import { escapeLike } from "../discovery/candidates";
 import { assignDiscoverySlugs } from "../discovery/slugs";
+import { loadBuiltCommanderIds } from "../decks/built";
 
 // A commander the player has already built a deck around is in neither list: For you lists owned
 // commanders not yet built, Discover lists unowned ones not yet built. Its page still opens (Hugh,
@@ -48,15 +49,14 @@ export function builtNameQuery(userId: string, query: string, opts: { ownedOnly:
  * whichever ids were asked about: a set narrower than the resolver's would hand a duplicate name the slug
  * of the commander beside it.
  *
- * Only reached once the persisted scores missed (`resolveCommanderSlug`), and those hold no built row, so
- * a built commander's slug is never one a ranked list is already using under the same name.
+ * Only reached once the persisted scores missed (`resolveCommanderSlug`). The store's rankable window
+ * leaves built rows out, so a ranked list never draws a built commander; its slug space is this set's
+ * own. Two different commanders sharing one name across the two spaces would resolve to whichever is
+ * asked first (the store): accepted, since card names are unique per oracle id.
  */
 export async function loadBuiltSlugRows(userId: string): Promise<{ oracleId: string; slug: string }[]> {
-  const helmed = await db
-    .select({ oracleId: decks.commanderOracleId, partnerOracleId: decks.partnerOracleId })
-    .from(decks)
-    .where(eq(decks.userId, userId));
-  const ids = [...new Set(helmed.flatMap((r) => (r.partnerOracleId ? [r.oracleId, r.partnerOracleId] : [r.oracleId])))];
+  // "Built" means what the lists' classifier means by it: either half of a pair (`loadBuiltCommanderIds`).
+  const ids = [...(await loadBuiltCommanderIds(userId))];
   if (ids.length === 0) return [];
   const named = await db
     .select({ oracleId: cards.oracleId, name: cards.name })

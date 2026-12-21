@@ -1133,13 +1133,13 @@ describe("DiscoveryView", () => {
     );
     fireEvent.change(field(), { target: { value: "atraxa" } });
     await waitFor(() =>
-      expect(container.textContent).toContain(search.heldHeading("Atraxa, Praetors' Voice")),
+      expect(container.textContent).toContain(excluded.heldBuiltHeading("Atraxa, Praetors' Voice")),
     );
 
     findExcluded.mockResolvedValue([]);
     fireEvent.change(field(), { target: { value: "yarok" } });
     await waitFor(() =>
-      expect(container.textContent).not.toContain(search.heldHeading("Atraxa, Praetors' Voice")),
+      expect(container.textContent).not.toContain(excluded.heldBuiltHeading("Atraxa, Praetors' Voice")),
     );
   });
 

@@ -50,10 +50,26 @@ describe("resolveExcludedReport", () => {
 
   it("names the first built commander's page when several are built", () => {
     const out = resolve({
-      server: [server({ cause: "built", pct: null }), server({ oracleId: "b", name: "Meren", cause: "built", pct: null })],
+      server: [
+        server({ cause: "built", pct: null, slug: "atraxa-praetors-voice" }),
+        server({ oracleId: "b", name: "Meren", cause: "built", pct: null, slug: "meren" }),
+      ],
     });
     expect(out?.body).toBe(planeCopy.excluded.builtMore(2));
     expect(out?.cta).toBe(planeCopy.excluded.hiddenCtaNamed("Atraxa, Praetors' Voice"));
+  });
+
+  // The press and its link come from the same page: the first match with none never lends its name.
+  it("names the page it opens when the first built match has none", () => {
+    const out = resolve({
+      server: [
+        server({ cause: "built", pct: null }),
+        server({ oracleId: "b", name: "Meren", cause: "built", pct: null, slug: "meren" }),
+      ],
+    });
+    expect(out?.cta).toBe(planeCopy.excluded.hiddenCtaNamed("Meren"));
+    expect(out?.slug).toBe("meren");
+    expect(out?.pages).toEqual([{ name: "Meren", slug: "meren" }]);
   });
 
   it("names the mode only when the mode is the cause", () => {

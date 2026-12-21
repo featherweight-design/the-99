@@ -267,7 +267,7 @@ export const planeCopy = {
   // NO SCOPE CLAUSE, on purpose. Under the discovery scope EVERY built commander is excluded by
   // scope on every load, so the clause would render always — against the "absent when nothing was
   // excluded" rule — and it would report the plane's own definition as a loss. The subtitle
-  // already states the population. Scope still names itself in `excluded.scope` above, where the
+  // already states the population. A built commander still names itself in `excluded.heldBuilt` / `builtAlso` above, where the
   // player searched for a specific row and it went missing: different subject, different sentence.
   exclusion: {
     colors: (excluded: number, colors: string[]) =>

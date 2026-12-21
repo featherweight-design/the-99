@@ -109,12 +109,8 @@ export function resolveExcludedReport(input: {
         : built.length === 1
           ? copy.builtAlso(first.name)
           : copy.builtMore(built.length),
-      // The single match's press; several draw one press per page instead (`pages`, R2 C2). `slug` stays
-      // the first by name for the aside's single link.
-      cta: built.length === 1 ? copy.hiddenCta : copy.hiddenCtaNamed(first.name),
       aside,
-      slug: first.slug ?? null,
-      pages: pagesOf(built),
+      ...pageOffer(built),
     };
   }
 
@@ -138,11 +134,8 @@ export function resolveExcludedReport(input: {
         : hidden.length === 1
           ? copy.hiddenAlso(first.name)
           : copy.hiddenMore(hidden.length),
-      // As built's: the single match's press, `pages` for several (R2 C4).
-      cta: hidden.length === 1 ? copy.hiddenCta : copy.hiddenCtaNamed(first.name),
       aside,
-      slug: first.slug ?? null,
-      pages: pagesOf(hidden),
+      ...pageOffer(hidden),
     };
   }
 
@@ -218,6 +211,22 @@ export function resolveExcludedReport(input: {
     aside,
     slug: null,
     pages: [],
+  };
+}
+
+/**
+ * The page presses for built or hidden matches, read off the matches that HAVE a page: one per page
+ * (`pages`, R2 C2/C4), and for a single page its press and the aside's link (`slug`, `cta`). The CTA
+ * says "its page" only when that page is the one match counted; otherwise it names whose page it is,
+ * so a press never reads one commander's name and opens another's.
+ */
+function pageOffer(matches: ExcludedMatch[]): Pick<ExcludedReport, "cta" | "slug" | "pages"> {
+  const pages = pagesOf(matches);
+  const first = pages[0];
+  return {
+    cta: first && matches.length > 1 ? copy.hiddenCtaNamed(first.name) : copy.hiddenCta,
+    slug: first?.slug ?? null,
+    pages,
   };
 }
 
