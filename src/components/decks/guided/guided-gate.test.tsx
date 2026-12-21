@@ -97,6 +97,16 @@ describe("dropBuildingParam (Hugh, 2026-12-21: the deck flashed before the build
     expect(replaceState).toHaveBeenCalledWith(null, "", "/decks/d1?tab=deck#cards");
   });
 
+  it("keeps the param while the gate holds the page, and drops it once Open reveals the deck", () => {
+    window.history.replaceState(null, "", "/decks/d1?guided=building");
+    render(<GuidedGate deckId="d1" deckName="Zimone" initial={run({ state: "done" })} onSeen={vi.fn()}><p>the deck</p></GuidedGate>);
+    // A reload mid-build still loads on the wait's shape.
+    expect(window.location.search).toBe("?guided=building");
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    expect(window.location.search).toBe("");
+    expect(window.location.pathname).toBe("/decks/d1");
+  });
+
   it("leaves any other address alone", () => {
     const { w, replaceState } = fake("https://x.test/decks/d1?guided=refused");
     dropBuildingParam(w);

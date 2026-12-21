@@ -401,7 +401,8 @@ export async function createDeck(
   // read that throw as a failed fill.
   // A guided run that did not start lands with the refusal the deck's page draws (`landingAfterCreate`): never silent.
   // A drafted (v2) run lands on its wait's shape (`?guided=building`), so the deck never shows before the build page.
-  redirect(landingAfterCreate(deckId, guidedStart, guidedV2Enabled(env)));
+  // The page's own condition for the gate (`page.tsx`): both switches, or the param would shape a wait the page never draws.
+  redirect(landingAfterCreate(deckId, guidedStart, preconUpgradeEnabled(env) && guidedV2Enabled(env)));
 }
 
 

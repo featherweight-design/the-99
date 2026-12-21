@@ -38,10 +38,11 @@ export function GuidedGate({ deckId, deckName, initial, onSeen, children }: {
 }) {
   // The run as the gate last read it: opening the result reveals the deck with its mark, from the finished read, not the first one.
   const [opened, setOpened] = useState<GuidedState | null>(null);
-  // `?guided=building` only shaped the loading screen (`landingAfterCreate`): once the page is up it goes, so a later reload of the
-  // address, after the build, loads as the deck does.
-  useEffect(() => { dropBuildingParam(); }, []);
-  if (gateShows(initial) && !opened) {
+  // `?guided=building` shapes the loading screen (`landingAfterCreate`). It stays while the gate holds the page, so a reload mid-build
+  // loads on the wait's shape too, and goes once the deck shows, so a later reload loads as the deck does.
+  const holding = gateShows(initial) && !opened;
+  useEffect(() => { if (!holding) dropBuildingParam(); }, [holding]);
+  if (holding) {
     const open = (run: GuidedState) => {
       void Promise.resolve(onSeen(run.id)).catch((err: unknown) => captureClientError("guided.seen", err));
       setOpened({ ...run, readySeenAt: new Date() });
