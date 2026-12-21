@@ -19,14 +19,14 @@ type Held = {
 };
 
 export const HELD: Held[] = [
-  { name: "Guided build", file: "src/components/decks/guided/guided-sheet.tsx", tag: "dialog", by: "HELD_WIDE" },
-  { name: "Guided build, running and Ready", file: "src/components/decks/guided/guided-run-view.tsx", tag: "dialog", by: "HELD_WIDE" },
-  { name: "Upgrade a precon", file: "src/components/decks/precons/upgrade/upgrade-flow.tsx", tag: "dialog", by: "HELD_WIDE" },
-  { name: "Change commander", file: "src/components/decks/change-commander-sheet.tsx", tag: "ModalChrome", by: "hold" },
-  { name: "Combos you're close to", file: "src/components/decks/combos-close-sheet.tsx", tag: "SheetFrame", by: "hold" },
-  { name: "Choose the last N", file: "src/components/decks/top-off-frame.tsx", tag: "ModalChrome", by: "hold" },
-  { name: "Who's playing", file: "src/components/tracker/who-sheet.tsx", tag: "SocialModal", by: "steady" },
-  { name: "Rule 0 setup", file: "src/components/rule-zero/setup-sheet.tsx", tag: "SocialModal", by: "steady" },
+  { name: "GuidedSheet", file: "src/components/decks/guided/guided-sheet.tsx", tag: "dialog", by: "HELD_WIDE" },
+  { name: "GuidedRunDialog", file: "src/components/decks/guided/guided-run-view.tsx", tag: "dialog", by: "HELD_WIDE" },
+  { name: "UpgradeFlow", file: "src/components/decks/precons/upgrade/upgrade-flow.tsx", tag: "dialog", by: "HELD_WIDE" },
+  { name: "ChangeCommanderSheet", file: "src/components/decks/change-commander-sheet.tsx", tag: "ModalChrome", by: "hold" },
+  { name: "CombosCloseSheet", file: "src/components/decks/combos-close-sheet.tsx", tag: "SheetFrame", by: "hold" },
+  { name: "TopOffFrame", file: "src/components/decks/top-off-frame.tsx", tag: "ModalChrome", by: "hold" },
+  { name: "WhoSheet", file: "src/components/tracker/who-sheet.tsx", tag: "SocialModal", by: "steady" },
+  { name: "SetupSheet", file: "src/components/rule-zero/setup-sheet.tsx", tag: "SocialModal", by: "steady" },
 ];
 
 /** Why `held` no longer holds its height, or null. Pass `text` to check a fixture instead of the file. */
