@@ -22,6 +22,19 @@ Frames are the shipped `GuidedRunPage` and `GuidedSheet` from main 74cd28ca with
 | K6 | **A bracket mark never changes form or size on selection**: 26px for every option, in the guided Bracket step and in Upgrade's picker at both widths. | Main |
 | K7 | **Built around on the Strategy step takes K5's lines** (Hugh, 2026-12-21): the same dotted short lines as Ready, one per note, under We read {commander} as. Themes are unchanged. A read made before the short lines exist draws its full notes, one per line. | none |
 
+## R2: larger images, sentences on the plan's cards, win conditions apart (2026-12-21)
+
+From Hugh on staging: the card images looked digitized, the reasons were too terse, and win conditions should stand apart. R2 replaces K1's image size and role order, K3's reasons and K5's win conditions row. Renders of the real components in `r2/`; sentences are samples.
+
+| # | Ruling | Picture |
+|---|---|---|
+| K8 | **One sentence of at most 25 words for the cards that carry the plan**: win conditions, payoffs, engines, theme and reveals. Those roles' sheets (win conditions have a section instead, K9) draw a row a card (image, name, sentence, mark), two columns from md. **Every other role opens as an image grid**, three across on a phone and four from md, each with its name and mark and no reason, on an older run too. | sheets-phone, sheets-desktop |
+| K9 | **Win conditions have their own section**, right under the game plan, with the accent diamond and an accent edge on each card. It holds the cards with that job, then any other the build named as a win condition. Four are drawn, those with a sentence first; the rest are named on one line, each name opening its card. **No role tile repeats them**: What's in the 99 drops the Win conditions tile and its heading counts the other cards. Key cards then draws from the other four roles and skips these, and What we weighed drops its win conditions row. | ready |
+| K10 | **No card image under 72x100.** At 52 wide the rules text turns to noise (Scryfall's small and normal files look the same there, so the file is not the cause). Win conditions, Key cards and the plan roles' rows: 88x123, 100x140 from md. Game plan: 72x100, 96x134 from md. Overview shares the parts, Analysis and Precon alike: backup and Key tips 72x100, desktop Key cards 88x123. | ready, overview-before-after |
+| K11 | **The first view says where the overview goes**: one quiet line with Open {deck}, beside it from md and under it on a phone, naming the deck menu's own row. Not drawn when the overview is opened again from that menu. | come-back-line |
+
+Approved by Hugh 2026-12-21 23:34Z, with one note: the role sheets follow the steady sheets rule. A role's sheet fits its cards (S3) and keeps the height it opened at if an image fails (S4, `tallest`).
+
 ## Data (guided build thread)
 - **E1** A short display line per commander note, stored beside the full note, on the read as well as the run (K7). The draft prompt keeps the full one.
 - **E2** A reason on every drafted card, top-ups and critic swaps included.

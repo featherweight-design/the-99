@@ -13,3 +13,14 @@
 | Buy with no live price | `BuyTag`'s own states (`buy`, `sold out`) |
 | Look back from the deck (How it was built) | The same sheet, over the dialog. Escape closes the sheet first |
 | Three win conditions or fewer | All named, no `more` |
+
+## R2 (K8 to K10)
+
+| State | Draws |
+|---|---|
+| No win condition in the run | No Win conditions section |
+| More than four | Four cards, then `Also: {names}`, each name opening its card |
+| A win condition with no sentence | After those with one; name and mark alone if drawn |
+| A run stored before the sentences | Its shorter reasons, on the plan's roles only |
+| Grid tile without an image | The plate with the card's name on it |
+| Basics in the Lands grid | One tile with its count |

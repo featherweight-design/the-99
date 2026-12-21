@@ -16,3 +16,7 @@ Drawn over the shipped Ready page with shipped parts. The UI can be built now wi
 
 ## Gaps requiring a design round-trip
 None.
+
+## R2 (K8 to K10), 2026-12-21
+
+**Verdict:** 🟢 Green. Every state is in STATES.md; shipped parts only (`CardImage`, `HydratedImg`, `SheetFrame`, `BuyTag`). The sentences come from the guided build thread; until they land the shorter reasons draw in their place.
