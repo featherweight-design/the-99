@@ -38,7 +38,6 @@ export default async function AdminMoneyPage({ searchParams }: { searchParams: P
   if (view === "revenue") {
     const [payments, { accounts, clerk }] = await Promise.all([loadPaymentsMonth(monthStart(month), monthStart(shiftMonth(month, 1))), listAccounts()]);
     const ids = [
-      ...payments.grants.map((g) => g.userId),
       ...payments.gifts.flatMap((g) => [g.userId, g.actorId]),
       ...payments.disputes.flatMap((d) => (d.userId ? [d.userId] : [])),
       ...payments.blocked.map((b) => b.userId),

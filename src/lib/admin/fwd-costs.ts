@@ -19,7 +19,7 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0
 export function appCostOf(month: unknown, config: unknown, app = FWD_COSTS_APP): AppCost | null {
   if (typeof month !== "object" || month === null) return null;
   const { fixed, sources, at } = month as { fixed?: unknown; sources?: unknown; at?: unknown };
-  if (!Array.isArray(fixed) || typeof sources !== "object" || sources === null || typeof at !== "string") return null;
+  if (!Array.isArray(fixed) || typeof sources !== "object" || sources === null || typeof at !== "string" || Number.isNaN(Date.parse(at))) return null;
   let usd = 0;
   for (const line of fixed) {
     if (typeof line === "object" && line !== null && (line as { app?: unknown }).app === app) usd += num((line as { usd?: unknown }).usd);

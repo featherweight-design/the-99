@@ -18,6 +18,7 @@ describe("appCostOf", () => {
     expect(appCostOf(MONTH, null)?.budgetUsd).toBeNull();
     expect(appCostOf({ fixed: [] }, CONFIG)).toBeNull();
     expect(appCostOf("nope", CONFIG)).toBeNull();
+    expect(appCostOf({ ...MONTH, at: "pending" }, CONFIG)).toBeNull();
   });
 });
 

@@ -8,6 +8,7 @@ const readFeedback = vi.fn(async (_o: unknown) => ({ rows: [{ id: "r1" }], hasMo
 const enabled = { on: true };
 const requestFlags = vi.fn(async (_userId: string) => ({}) as NodeJS.ProcessEnv);
 
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("../../../lib/admin/access", () => ({ requireAdmin: () => gate() }));
 vi.mock("../../../lib/admin/feedback", () => ({
   markFeedbackRead: (id: unknown) => markFeedbackRead(id),
