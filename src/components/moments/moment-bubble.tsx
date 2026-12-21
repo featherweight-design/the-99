@@ -216,6 +216,8 @@ export function MomentBubble({
     const onPress = (e: Event) => {
       if (e.type === "pointerdown" && (e as PointerEvent).pointerType === "touch") return;
       if (!ref.current || !(e.target instanceof Node) || ref.current.contains(e.target)) return;
+      // The copy editor's own door and chrome (admin, staging) are not a press on the page: the bubble's words are editable too.
+      if (e.target instanceof Element && e.target.closest("[data-copy-editor], [data-copy-door]")) return;
       // Its own control always closes it (the reader is using the tool); anywhere else only past the dwell, so a stray
       // tap or the press that ends a scroll never takes it before it can be read (walkthrough 12.10).
       if (anchor.contains(e.target) || Date.now() - since >= DWELL_MS) onDismiss();

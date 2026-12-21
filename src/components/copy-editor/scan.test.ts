@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { indexRows } from "../../lib/copy-editor/match";
 import { landingCopy } from "../../lib/copy/landing";
 import type { EditorRow } from "../../lib/copy-editor/rows";
-import { entryAt, OVERLAY_ATTR, scanPage, type Placed } from "./scan";
+import { entryAt, mostlyOnTop, onTop, OVERLAY_ATTR, scanPage, type Placed } from "./scan";
 
 const row = (key: string, text: string, readOnly = ""): EditorRow => ({ key, kind: readOnly ? "edit in code" : "text", text, placeholders: [], context: "", readOnly });
 const index = indexRows([row("a#title", "Zzyzx gadget heading"), row("a#count", "{n} picks"), row("a#locked", "Fixed words", "edit in code: built by x")]);
@@ -73,5 +73,56 @@ describe("entryAt", () => {
     expect(entryAt(list, 20, 15)?.entry.id).toBe(2);
     expect(entryAt(list, 300, 150)?.entry.id).toBe(1);
     expect(entryAt(list, 900, 900)).toBeNull();
+  });
+});
+
+describe("scanPage under a modal", () => {
+  const behind = `<main inert><h1>Zzyzx gadget heading</h1></main>`;
+  it("leaves out the page a modal holds, and finds the modal's own lines", () => {
+    document.body.innerHTML = `${behind}<div role="dialog" aria-modal="true"><p>4 picks</p></div>`;
+    expect(scanPage(index).map((e) => e.matches[0].row.key)).toEqual(["a#count"]);
+  });
+
+  it("still finds the lines of a figure drawn inert on an open page", () => {
+    document.body.innerHTML = behind;
+    expect(scanPage(index)).toHaveLength(1);
+    document.body.innerHTML = `<figure inert><h1>Zzyzx gadget heading</h1><div role="dialog" aria-modal="true"><p>4 picks</p></div></figure>`;
+    expect(scanPage(index)).toHaveLength(2);
+  });
+
+  it("keeps an entry's id across scans, whatever is found before it", () => {
+    document.body.innerHTML = `<p id="late"></p><h1>Zzyzx gadget heading</h1>`;
+    const [first] = scanPage(index);
+    document.getElementById("late")!.textContent = "4 picks";
+    const again = scanPage(index);
+    expect(again).toHaveLength(2);
+    expect(again.find((e) => e.host === first.host)!.id).toBe(first.id);
+    expect(new Set(again.map((e) => e.id)).size).toBe(2);
+  });
+});
+
+describe("onTop", () => {
+  const stack = (...ids: string[]) => {
+    document.elementsFromPoint = () => ids.map((id) => document.getElementById(id)!);
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+  const setup = () => {
+    document.body.innerHTML = `<main id="page"><h1 id="line">Zzyzx gadget heading</h1><a id="link"></a></main><div id="menu" style="background-color: rgb(1, 2, 3)"><span id="item">x</span></div><div id="scrim" style="background-color: rgba(1, 2, 3, 0.2)"></div>`;
+    return scanPage(index)[0];
+  };
+  it("is false for a line under an open menu's filled panel, true once the menu is gone", () => {
+    const line = setup();
+    stack("item", "menu", "line", "page");
+    expect(onTop(line, 0, 0)).toBe(false);
+    expect(mostlyOnTop({ entry: line, box: { x: 0, y: 0, w: 50, h: 10 }, clipped: false })).toBe(false);
+    stack("line", "page");
+    expect(onTop(line, 0, 0)).toBe(true);
+  });
+  it("sees through a clear or faint element drawn over the line", () => {
+    const line = setup();
+    stack("link", "scrim", "line", "page");
+    expect(onTop(line, 0, 0)).toBe(true);
   });
 });

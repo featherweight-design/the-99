@@ -1,3 +1,4 @@
+import { strategiesCopy } from "../../copy/strategies";
 import type { EdhrecTag } from "../../edhrec/parse";
 import { MAX_STRATEGIES, MIN_BACKING } from "./constants";
 
@@ -22,7 +23,7 @@ export type Strategy = {
   /** Stable key for the pick: the tag slug, or `overview:<n>`. */
   key: string;
   label: string;
-  /** One plain sentence on what the strategy does. An EDHREC strategy's is fixed text here; an Overview plan's is the stored Overview's own wording. */
+  /** One plain sentence on what the strategy does. An EDHREC strategy's is fixed text (`strategiesCopy`); an Overview plan's is the stored Overview's own wording. */
   blurb: string;
   source: "edhrec" | "overview";
   /** The deck's own cards that support it, most relevant first by deck order; names come from the deck at the draw. */
@@ -36,32 +37,32 @@ const isType = (c: DeckCardFact, re: RegExp) => re.test(c.typeLine);
 
 /** EDHREC theme slugs we can read off a card. A slug not here (and not a creature type, below) is never offered: no card test, no backing. */
 const MATCHERS: Record<string, Matcher> = {
-  artifacts: { label: "Artifacts", blurb: "Play many artifacts and reward each one.", test: (c) => isType(c, /Artifact/) || has(c, /\bartifacts?\b/i) },
-  tokens: { label: "Tokens", blurb: "Make creature tokens and use them in numbers.", test: (c) => has(c, /\bcreate[s]?\b[^.]*\btokens?\b/i) || has(c, /\btokens?\b/i) },
-  treasure: { label: "Treasure", blurb: "Make Treasure tokens for mana and payoffs.", test: (c) => has(c, /\bTreasure\b/) },
-  counters: { label: "+1/+1 counters", blurb: "Put +1/+1 counters on creatures and grow them.", test: (c) => has(c, /\+1\/\+1 counters?/i) },
-  "1-1-counters": { label: "+1/+1 counters", blurb: "Put +1/+1 counters on creatures and grow them.", test: (c) => has(c, /\+1\/\+1 counters?/i) },
-  "-1-1-counters": { label: "-1/-1 counters", blurb: "Shrink creatures with -1/-1 counters.", test: (c) => has(c, /-1\/-1 counters?/i) },
-  flying: { label: "Fliers", blurb: "Win in the air with evasive creatures.", test: (c) => has(c, /\bflying\b/i) },
-  lifegain: { label: "Lifegain", blurb: "Gain life and turn it into advantage.", test: (c) => has(c, /\bgain[s]?\b[^.]*\blife\b/i) },
-  sacrifice: { label: "Sacrifice", blurb: "Sacrifice permanents for value.", test: (c) => has(c, /\bsacrifice\b/i) },
-  graveyard: { label: "Graveyard", blurb: "Fill the graveyard and use it.", test: (c) => has(c, /\bgraveyard\b/i) },
-  reanimator: { label: "Reanimator", blurb: "Return big creatures from the graveyard.", test: (c) => has(c, /\bfrom (?:your|a|any) graveyard to the battlefield\b/i) },
-  spellslinger: { label: "Spells", blurb: "Cast many instants and sorceries and reward each one.", test: (c) => isType(c, /Instant|Sorcery/) || has(c, /\binstant or sorcery\b/i) },
-  enchantments: { label: "Enchantments", blurb: "Play many enchantments and reward each one.", test: (c) => isType(c, /Enchantment/) || has(c, /\benchantments?\b/i) },
-  equipment: { label: "Equipment", blurb: "Equip creatures with Equipment.", test: (c) => isType(c, /Equipment/) || has(c, /\bequip(?:ped)?\b/i) },
-  auras: { label: "Auras", blurb: "Enchant creatures with Auras.", test: (c) => isType(c, /Aura/) || has(c, /\bAura\b/) },
-  voltron: { label: "Voltron", blurb: "Make one creature huge and win through it.", test: (c) => isType(c, /Equipment|Aura/) || has(c, /\bcommander damage\b|\bdouble strike\b|\btrample\b/i) },
-  landfall: { label: "Landfall", blurb: "Play lands for a trigger each time.", test: (c) => has(c, /\blandfall\b|\bwhenever a land enters\b/i) },
-  lands: { label: "Lands", blurb: "Get extra lands and use them.", test: (c) => has(c, /\bland cards?\b|\bsearch your library for [^.]*\bland\b/i) },
-  ramp: { label: "Ramp", blurb: "Make extra mana to cast big spells early.", test: (c) => has(c, /\badd \{|\bsearch your library for [^.]*\bland\b/i) },
-  draw: { label: "Card draw", blurb: "Draw many cards and use them.", test: (c) => has(c, /\bdraw[s]?\b[^.]*\bcards?\b/i) },
-  blink: { label: "Blink", blurb: "Flicker creatures to use their enters-the-battlefield effects again.", test: (c) => has(c, /\bexile (?:target|another|up to)[^.]*\bthen return\b|\bflicker\b/i) },
-  burn: { label: "Burn", blurb: "Deal direct damage to creatures and players.", test: (c) => has(c, /\bdeals? \d+ damage\b|\bdeals? damage\b/i) },
-  mill: { label: "Mill", blurb: "Put cards from libraries into graveyards.", test: (c) => has(c, /\bmills?\b|\bputs? the top\b[^.]*\bgraveyard\b/i) },
-  wheels: { label: "Wheels", blurb: "Make every player discard and draw a new hand.", test: (c) => has(c, /\bdiscards? (?:their|your) hand\b/i) },
-  theft: { label: "Theft", blurb: "Take and cast other players' cards.", test: (c) => has(c, /\bgain control of\b|\bexile the top card of (?:target|each) (?:player|opponent)/i) },
-  group: { label: "Group hug", blurb: "Give every player something and benefit from it.", test: (c) => has(c, /\beach player\b|\ball players\b/i) },
+  artifacts: { ...strategiesCopy.known.artifacts, test: (c) => isType(c, /Artifact/) || has(c, /\bartifacts?\b/i) },
+  tokens: { ...strategiesCopy.known.tokens, test: (c) => has(c, /\bcreate[s]?\b[^.]*\btokens?\b/i) || has(c, /\btokens?\b/i) },
+  treasure: { ...strategiesCopy.known.treasure, test: (c) => has(c, /\bTreasure\b/) },
+  counters: { ...strategiesCopy.known.counters, test: (c) => has(c, /\+1\/\+1 counters?/i) },
+  "1-1-counters": { ...strategiesCopy.known["1-1-counters"], test: (c) => has(c, /\+1\/\+1 counters?/i) },
+  "-1-1-counters": { ...strategiesCopy.known["-1-1-counters"], test: (c) => has(c, /-1\/-1 counters?/i) },
+  flying: { ...strategiesCopy.known.flying, test: (c) => has(c, /\bflying\b/i) },
+  lifegain: { ...strategiesCopy.known.lifegain, test: (c) => has(c, /\bgain[s]?\b[^.]*\blife\b/i) },
+  sacrifice: { ...strategiesCopy.known.sacrifice, test: (c) => has(c, /\bsacrifice\b/i) },
+  graveyard: { ...strategiesCopy.known.graveyard, test: (c) => has(c, /\bgraveyard\b/i) },
+  reanimator: { ...strategiesCopy.known.reanimator, test: (c) => has(c, /\bfrom (?:your|a|any) graveyard to the battlefield\b/i) },
+  spellslinger: { ...strategiesCopy.known.spellslinger, test: (c) => isType(c, /Instant|Sorcery/) || has(c, /\binstant or sorcery\b/i) },
+  enchantments: { ...strategiesCopy.known.enchantments, test: (c) => isType(c, /Enchantment/) || has(c, /\benchantments?\b/i) },
+  equipment: { ...strategiesCopy.known.equipment, test: (c) => isType(c, /Equipment/) || has(c, /\bequip(?:ped)?\b/i) },
+  auras: { ...strategiesCopy.known.auras, test: (c) => isType(c, /Aura/) || has(c, /\bAura\b/) },
+  voltron: { ...strategiesCopy.known.voltron, test: (c) => isType(c, /Equipment|Aura/) || has(c, /\bcommander damage\b|\bdouble strike\b|\btrample\b/i) },
+  landfall: { ...strategiesCopy.known.landfall, test: (c) => has(c, /\blandfall\b|\bwhenever a land enters\b/i) },
+  lands: { ...strategiesCopy.known.lands, test: (c) => has(c, /\bland cards?\b|\bsearch your library for [^.]*\bland\b/i) },
+  ramp: { ...strategiesCopy.known.ramp, test: (c) => has(c, /\badd \{|\bsearch your library for [^.]*\bland\b/i) },
+  draw: { ...strategiesCopy.known.draw, test: (c) => has(c, /\bdraw[s]?\b[^.]*\bcards?\b/i) },
+  blink: { ...strategiesCopy.known.blink, test: (c) => has(c, /\bexile (?:target|another|up to)[^.]*\bthen return\b|\bflicker\b/i) },
+  burn: { ...strategiesCopy.known.burn, test: (c) => has(c, /\bdeals? \d+ damage\b|\bdeals? damage\b/i) },
+  mill: { ...strategiesCopy.known.mill, test: (c) => has(c, /\bmills?\b|\bputs? the top\b[^.]*\bgraveyard\b/i) },
+  wheels: { ...strategiesCopy.known.wheels, test: (c) => has(c, /\bdiscards? (?:their|your) hand\b/i) },
+  theft: { ...strategiesCopy.known.theft, test: (c) => has(c, /\bgain control of\b|\bexile the top card of (?:target|each) (?:player|opponent)/i) },
+  group: { ...strategiesCopy.known.group, test: (c) => has(c, /\beach player\b|\ball players\b/i) },
 };
 
 /** Every theme slug a pick can carry besides a creature type: what the strategy icon must draw (guided polish S1). */
@@ -75,7 +76,7 @@ function tribal(slug: string): Matcher | null {
   const singular = slug.endsWith("ves") ? `${slug.slice(0, -3)}f` : slug.endsWith("ies") ? `${slug.slice(0, -3)}y` : slug.endsWith("s") ? slug.slice(0, -1) : slug;
   const type = singular[0]!.toUpperCase() + singular.slice(1);
   const label = slug[0]!.toUpperCase() + slug.slice(1);
-  return { label, blurb: `Play many ${label} and reward each one.`, test: (c) => c.typeLine.split("—")[1]?.split(/\s+/).some((t) => t === type) ?? false };
+  return { label, blurb: strategiesCopy.tribal(label), test: (c) => c.typeLine.split("—")[1]?.split(/\s+/).some((t) => t === type) ?? false };
 }
 
 const nonBasic = (c: DeckCardFact) => !c.isCommander && !/Basic Land/.test(c.typeLine);

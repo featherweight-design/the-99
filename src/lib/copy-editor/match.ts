@@ -43,6 +43,17 @@ export function indexRows(rows: readonly EditorRow[]): RowIndex {
  * live under two keys (the editor asks which one this is).
  */
 export function matchText(index: RowIndex, visible: string): Match[] {
+  const direct = matchWhole(index, visible);
+  if (direct.length > 0) return direct;
+  // A mark the component draws beside its words ("+ Add", "More ›") is not in the row.
+  const bare = squash(visible).replace(MARKS, "");
+  return bare === squash(visible) ? [] : matchWhole(index, bare);
+}
+
+/** Glyphs drawn around a label, never part of its words: arrows, plus, check, cross and the middle dot. */
+const MARKS = /^[+‹›←→↗▾✓✕×·•\s]+|[+‹›←→↗▾✓✕×·•\s]+$/gu;
+
+function matchWhole(index: RowIndex, visible: string): Match[] {
   const text = squash(visible);
   if (!text) return [];
   const exact = (index.exact.get(text) ?? []).map((row) => ({ row, how: "exact" as const }));

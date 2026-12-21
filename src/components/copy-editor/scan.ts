@@ -13,6 +13,8 @@ const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "INPUT", "
 export type Entry = {
   id: number;
   range: Range;
+  /** The element that draws the text (the field itself for a placeholder). */
+  host: Element;
   matches: Match[];
   /** The text the page shows for this entry when it is not the range's own text: a field's placeholder (the range selects the field). */
   visible: string | null;
@@ -27,7 +29,8 @@ export type Placed = { entry: Entry; box: Box; clipped: boolean };
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 
-function skipped(el: Element): boolean {
+function skipped(el: Element, heldPage: boolean): boolean {
+  if (heldPage && el.hasAttribute("inert")) return true;
   if (SKIP_TAGS.has(el.tagName) || el.hasAttribute(OVERLAY_ATTR)) return true;
   if (el.namespaceURI === "http://www.w3.org/2000/svg" && el.tagName !== "svg") return true;
   return false;
@@ -50,9 +53,28 @@ function shown(el: Element): boolean {
   return check ? check.call(el, { visibilityProperty: true }) : true;
 }
 
-/** Every piece of visible text on the page that is a known copy row. */
+/**
+ * An entry keeps its id across scans, so a rescan (a menu opening, a list filling in) does not move the target or the open
+ * editor to another line. Keyed by the element, then by where in it the text sits.
+ */
+const ids = new WeakMap<Element, Map<string, number>>();
+let nextId = 0;
+function idOf(host: Element, range: Range, key: string): number {
+  let own = ids.get(host);
+  if (!own) ids.set(host, (own = new Map()));
+  const at = `${range.startOffset}-${range.endOffset} ${key}`;
+  let id = own.get(at);
+  if (id === undefined) own.set(at, (id = nextId++));
+  return id;
+}
+
+/** True while a modal is up and pressable: it holds the rest of the page `inert`, and that part has no line to press. */
+const modalHoldsPage = () => [...document.querySelectorAll('[aria-modal="true"]')].some((m) => m.closest("[inert]") === null);
+
+/** Every piece of visible text on the page that is a known copy row. Under a modal, only the modal's own. */
 export function scanPage(index: RowIndex, root: Element = document.body): Entry[] {
   const out: Entry[] = [];
+  const heldPage = modalHoldsPage();
   const seen = new Map<string, Match[]>();
   const find = (text: string): Match[] => {
     let hit = seen.get(text);
@@ -63,7 +85,7 @@ export function scanPage(index: RowIndex, root: Element = document.body): Entry[
     return hit;
   };
   const add = (range: Range, matches: Match[], host: Element, visible: string | null = null) => {
-    out.push({ id: out.length, range, matches, visible, readOnly: matches[0].row.readOnly, clips: clipsOf(host) });
+    out.push({ id: idOf(host, range, matches[0].row.key), range, host, matches, visible, readOnly: matches[0].row.readOnly, clips: clipsOf(host) });
   };
 
   // A field draws its placeholder only while it is empty. The placeholder is an attribute, not a text node, so the field itself is the
@@ -80,7 +102,7 @@ export function scanPage(index: RowIndex, root: Element = document.body): Entry[
 
   const visit = (el: Element) => {
     if ((el.tagName === "INPUT" || el.tagName === "TEXTAREA") && !el.hasAttribute(OVERLAY_ATTR)) return visitField(el);
-    if (skipped(el) || !shown(el)) return;
+    if (skipped(el, heldPage) || !shown(el)) return;
     const nodes = [...el.childNodes];
     const direct = nodes.filter((n) => n.nodeType === Node.TEXT_NODE && squash((n as Text).data) !== "");
     if (direct.length > 0) {
@@ -136,6 +158,37 @@ export function place(entry: Entry): Placed | null {
   if (right - left < 1 || bottom - top < 1) return null;
   const clipped = left > r.left + 1 || top > r.top + 1 || right < r.right - 1 || bottom < r.bottom - 1;
   return { entry, box: { x: left, y: top, w: right - left, h: bottom - top }, clipped };
+}
+
+const OPAQUE = 0.5;
+/** Whether an element's own fill hides what is under it. */
+function covers(el: Element): boolean {
+  const c = getComputedStyle(el).backgroundColor;
+  if (c === "" || c === "transparent") return false;
+  const alpha = /^rgba\((?:[^,]+,){3}\s*([\d.]+)\)$/.exec(c)?.[1] ?? /\/\s*([\d.]+)\)$/.exec(c)?.[1];
+  return alpha === undefined || Number(alpha) >= OPAQUE;
+}
+
+/**
+ * Whether an entry's text is what the page shows at a point, not something under an open menu, a popover or a sticky head.
+ * Reads the stack from the top: the text's own tree reached before any filled element means it is on top. A clear element over
+ * the text (a card's stretched link) does not hide it.
+ */
+export function onTop(entry: Entry, x: number, y: number): boolean {
+  // Text that takes no pointer is never in the stack, so nothing can be said about it.
+  if (!document.elementsFromPoint || getComputedStyle(entry.host).pointerEvents === "none") return true;
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (el.closest(`[${OVERLAY_ATTR}]`)) continue;
+    if (el.contains(entry.host) || entry.host.contains(el)) return true;
+    if (covers(el)) return false;
+  }
+  return true;
+}
+
+/** Whether most of a placed entry is on top, read at the middle and both ends of its middle line: a line half under a menu gets no outline over it. */
+export function mostlyOnTop({ entry, box }: Placed): boolean {
+  const y = box.y + box.h / 2;
+  return [box.x + box.w / 2, box.x + Math.min(4, box.w / 2), box.x + box.w - Math.min(4, box.w / 2)].filter((x) => onTop(entry, x, y)).length >= 2;
 }
 
 /** The placed entry under a point: of those that contain it, the smallest, so a word inside a paragraph wins. */

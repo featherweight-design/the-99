@@ -27,6 +27,13 @@ describe("matchText", () => {
     expect(matchText(index, "Save deck").map((m) => m.how)).toEqual(["exact", "exact"]);
   });
 
+  it("looks past a mark drawn beside the words, but only when the text as drawn has no row", () => {
+    expect(keys("+ Save deck")).toEqual(["a#save", "b#save"]);
+    expect(keys("12 picks ›")).toEqual(["a#picks"]);
+    expect(matchText(indexRows([row("a#next", "Zzyzx ›"), row("b#next", "Zzyzx")]), "Zzyzx ›").map((m) => m.row.key)).toEqual(["a#next"]);
+    expect(keys("+")).toEqual([]);
+  });
+
   it("reads a template as a pattern", () => {
     expect(keys("Last active 3d ago")).toEqual(["a#ago"]);
     expect(keys("12 picks")).toEqual(["a#picks"]);

@@ -116,6 +116,9 @@ export const refreshCopy = {
     sort: (sortLabel: string) => `Sort · ${sortLabel}`,
     // The default order's name in the sort menu and on the trigger. Its own leaf, apart from the filter sheet's `lastPlayedHeading`, so rewording one never moves the other.
     sortLastPlayed: 'Last played',
+    sortName: 'Name',
+    sortNewest: 'Newest',
+    sortCustom: 'Custom',
     // The Bracket order's menu row; its direction rides beside it on the chosen row and after it on the trigger.
     sortBracket: 'Bracket',
     // Bracket's two directions, in Collection price's words. Highest first is the row's default.
