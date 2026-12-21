@@ -22,7 +22,7 @@
 // `inline` scrolls that element's own row sideways to its middle (a phone chip strip that runs past the frame's edge).
 // `press` clicks that element (resolved from the page) once the frame is in place: the ⋯ menu, a call-out's Trade.
 // A `path` may name `:friend` (the cart stage's friend), `:fitSet` (the set with the most cards for Played) and `:played`.
-/** @typedef {{ width: "phone" | "desktop", path?: string, deck?: "played" | "fresh", view?: string, scroll?: string, reveal?: string, inline?: string, rearm?: true, play?: "who" | "game" | "over", press?: string }} PageFrame */
+/** @typedef {{ width: "phone" | "desktop", path?: string, deck?: "played" | "fresh", view?: string, scroll?: string, reveal?: string, revealGap?: number, inline?: string, rearm?: true, play?: "who" | "game" | "over", press?: string }} PageFrame */
 
 /** The deck head's ⋯ (`DeckCardOverflow`, named for the deck it acts on). */
 const DECK_MENU = "main button[aria-label^='Actions for']:visible";
@@ -80,7 +80,8 @@ export const PAGE_FRAMES = {
   "d-home-tracker": { width: "desktop", path: "/", reveal: "[data-testid='home-tracker-idle']" },
   "d-collection2": { width: "desktop", path: "/collection" },
   "d-collection-tokens": { width: "desktop", path: "/collection?quick=token" },
-  "d-history": { width: "desktop", path: "/collection/history" },
+  // Revealed so the Value box ends above the foot: run off it, its bracket rounded past the picture's edge.
+  "d-history": { width: "desktop", path: "/collection/history", reveal: "#value", revealGap: 32 },
   "d-upload": { width: "desktop", path: "/collection/replace" },
   "d-commanders": { width: "desktop", path: "/commanders" },
   "d-discover": { width: "desktop", path: "/discover" },

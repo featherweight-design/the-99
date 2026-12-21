@@ -1240,14 +1240,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-history": {
           "w": 1950,
           "h": 1350,
-          "bytes": 42072,
+          "bytes": 39022,
           "quality": 60,
           "regions": {
             "collection/cards/value": [
               0.0738,
-              0.2692,
+              0.1526,
               0.9,
-              0.7303
+              0.8115
             ]
           },
           "tools": {}
@@ -2788,14 +2788,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-history": {
           "w": 1950,
           "h": 1350,
-          "bytes": 40340,
+          "bytes": 38040,
           "quality": 60,
           "regions": {
             "collection/cards/value": [
               0.0738,
-              0.2692,
+              0.1526,
               0.9,
-              0.7303
+              0.8115
             ]
           },
           "tools": {}
@@ -4336,14 +4336,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-history": {
           "w": 1950,
           "h": 1350,
-          "bytes": 40704,
+          "bytes": 38626,
           "quality": 60,
           "regions": {
             "collection/cards/value": [
               0.0738,
-              0.2692,
+              0.1526,
               0.9,
-              0.7303
+              0.8115
             ]
           },
           "tools": {}
@@ -5884,14 +5884,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-history": {
           "w": 1950,
           "h": 1350,
-          "bytes": 40876,
+          "bytes": 37670,
           "quality": 60,
           "regions": {
             "collection/cards/value": [
               0.0738,
-              0.2692,
+              0.1526,
               0.9,
-              0.7303
+              0.8115
             ]
           },
           "tools": {}
@@ -7432,14 +7432,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-history": {
           "w": 1950,
           "h": 1350,
-          "bytes": 39730,
+          "bytes": 37464,
           "quality": 60,
           "regions": {
             "collection/cards/value": [
               0.0738,
-              0.2692,
+              0.1526,
               0.9,
-              0.7303
+              0.8115
             ]
           },
           "tools": {}
@@ -8980,14 +8980,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-history": {
           "w": 1950,
           "h": 1350,
-          "bytes": 40980,
+          "bytes": 37994,
           "quality": 60,
           "regions": {
             "collection/cards/value": [
               0.0738,
-              0.2692,
+              0.1526,
               0.9,
-              0.7303
+              0.8115
             ]
           },
           "tools": {}

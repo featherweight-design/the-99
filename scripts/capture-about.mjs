@@ -641,10 +641,14 @@ async function inFrame(page, selector, view = VIEW) {
   return false;
 }
 
-/** Scrolls the page the least that brings the first drawn `selector` in `<main>` fully above the bottom chrome. */
-async function revealBottom(page, selector) {
+/**
+ * Scrolls the page the least that brings the first drawn `selector` in `<main>` fully above the bottom chrome, `gap`
+ * CSS px clear of it. A region bracketed near the foot of a desktop frame needs about 20px: drawn at 340px wide, its
+ * bracket (4px out) must stay 3px inside the picture after rounding.
+ */
+async function revealBottom(page, selector, gap = 12) {
   const found = await page.evaluate(
-    ([scope, sel]) => {
+    ([scope, sel, gap]) => {
       const el = [...document.querySelectorAll(`${scope} ${sel}`)].find((e) => e.getClientRects().length > 0);
       if (!el) return false;
       const vh = innerHeight;
@@ -656,11 +660,11 @@ async function revealBottom(page, selector) {
         const r = o.getBoundingClientRect();
         if (r.height > 0 && r.width > 0 && r.bottom >= vh - 2 && r.top > vh / 2 && !o.contains(el)) floor = Math.min(floor, r.top);
       }
-      const over = el.getBoundingClientRect().bottom + 12 - floor;
+      const over = el.getBoundingClientRect().bottom + gap - floor;
       if (over > 0) window.scrollTo({ top: window.scrollY + over, behavior: "instant" });
       return true;
     },
-    [PAGE, selector],
+    [PAGE, selector, gap],
   );
   if (!found) throw new Error(`the frame's reveal target ${selector} is not drawn`);
   await page.waitForTimeout(300);
@@ -995,7 +999,7 @@ async function shootPages(page, theme, width, f) {
       }
       if (frame.scroll === "tabs") await scrollToTabs(page);
       else if (frame.scroll) await scrollToElement(page, frame.scroll);
-      if (frame.reveal) await revealBottom(page, frame.reveal);
+      if (frame.reveal) await revealBottom(page, frame.reveal, frame.revealGap);
       if (frame.inline) {
         await page.locator(frame.inline).first().evaluate((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
         await page.waitForTimeout(300);
