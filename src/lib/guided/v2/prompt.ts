@@ -39,9 +39,9 @@ export type DraftInput = {
   keySentences?: boolean;
 };
 
-/** The roles whose cards Ready draws with their sentence (win conditions, payoffs, engines, theme, reveal), as it does every card in
- *  `winCons` (Ready's Win conditions section, Hugh 2026-12-21); every other role's
- *  cards are drawn as images alone, so the draft writes them no reason. */
+/** The roles whose cards the draft writes a sentence for, with every card it lists in `winCons` (Hugh 2026-12-21: Ready's Key
+ *  cards and Win conditions show these; its role sheets draw the other roles' cards as images). Every other card gets none, except
+ *  a critic swap-in, which keeps the critic's sentence. */
 export const KEY_REASON_ROLES = ["wincon", "payoff", "engine", "theme", "reveal"] as const;
 /** A key-role card's sentence: at most 25 words, short is fine when complete (Hugh 2026-12-21: no floor, to avoid padding). */
 export const KEY_REASON_WORDS = { max: 25 } as const;

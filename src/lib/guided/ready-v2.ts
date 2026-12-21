@@ -43,7 +43,8 @@ export type ReadyCard = {
   /** The player's own printing where they own one, else the catalog's. */
   imageUri: string | null;
   /** 25 words at most (`READY_REASON_WORDS`). A win con, payoff, engine, theme or reveal card has its sentence, a free top-up its
-   *  own line; null for a land, a card of any other role (the draft writes it none), and a run stored before reasons. */
+   *  own line; null for a land, a card of any other role (the draft writes it none, though a critic swap-in keeps the critic's sentence),
+   *  and a run stored before reasons. */
   reason: string | null;
   kept: boolean;
   buy: boolean;

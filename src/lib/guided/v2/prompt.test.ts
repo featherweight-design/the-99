@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CRITIC_SYSTEM } from "./critic";
 import { buildDraftPrompt, DRAFT_SYSTEM, type DraftInput } from "./prompt";
 
 const input = (over: Partial<DraftInput> = {}): DraftInput =>
@@ -18,5 +19,12 @@ describe("buildDraftPrompt reasons", () => {
   it("keeps the short-reason rule without key sentences", () => {
     expect(buildDraftPrompt(input()).system).toBe(DRAFT_SYSTEM);
     expect(buildDraftPrompt(input({ reasonWords: 12 })).system).toContain("one short reason, at most 12 words");
+  });
+});
+
+describe("CRITIC_SYSTEM reasons", () => {
+  it("asks each swap for one sentence about the card coming in, never the card it replaces", () => {
+    expect(CRITIC_SYSTEM).toContain("one complete sentence, at most 25 words");
+    expect(CRITIC_SYSTEM).toContain("never the card it replaces");
   });
 });

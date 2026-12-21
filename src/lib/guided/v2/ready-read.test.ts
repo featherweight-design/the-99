@@ -50,7 +50,7 @@ describe("rolesOf", () => {
 });
 
 describe("readyReason", () => {
-  it("keeps a reason of twelve words or fewer as written and drops an empty one", () => {
+  it("keeps a reason of 25 words or fewer as written and drops an empty one", () => {
     expect(readyReason("Ramps into the commander on turn three.")).toBe("Ramps into the commander on turn three.");
     expect(readyReason("  ")).toBeNull();
     expect(readyReason(null)).toBeNull();
