@@ -129,18 +129,19 @@ export function ReportBody({
   if (phase === "sent") {
     return (
       <div
-        className={`flex flex-col items-center gap-[8px] text-center ${page ? "px-[8px] pb-[18px] pt-[26px]" : "px-[24px] pb-[42px] pt-[42px] md:px-[18px] md:pb-[36px]"}`}
+        className={`flex flex-col items-center gap-[8px] text-center ${page ? "px-[8px] pb-[18px] pt-[26px]" : "grow px-[24px] pb-[42px] pt-[42px] md:px-[18px] md:pb-[36px]"}`}
         data-testid="report-sent"
         role="status"
       >
-        <span aria-hidden className="flex h-[44px] w-[44px] items-center justify-center rounded-full border-[1.5px] border-solid border-[color:var(--success)] text-[19px] font-bold text-[color:var(--success)]">
+        <span aria-hidden className="mt-auto flex h-[44px] w-[44px] items-center justify-center rounded-full border-[1.5px] border-solid border-[color:var(--success)] text-[19px] font-bold text-[color:var(--success)]">
           ✓
         </span>
         <b className="font-display text-[19px] font-bold text-[color:var(--fg)] [text-wrap:balance]">{copy.sentTitle}</b>
         <p className="m-0 max-w-[320px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)] [text-wrap:pretty]">
           {signedOut ? copy.sentSignedOut : copy.sentBody}
         </p>
-        <button type="button" onClick={onClose} className={`${GHOST} mt-[10px] min-w-[140px]`}>
+        <span aria-hidden className="mt-auto h-[2px]" />
+        <button type="button" onClick={onClose} className={`${GHOST} min-w-[140px]`}>
           {copy.close}
         </button>
       </div>

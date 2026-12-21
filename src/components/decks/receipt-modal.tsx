@@ -23,6 +23,7 @@ import { producesInfiniteTurns } from "../../lib/spellbook/combo-features";
 import { LinkOutLabel } from "../ui/link-out-icon";
 import { SheetGrabber } from "../ui/sheet-grabber";
 import { useSheetDrag, type SheetDrag } from "../ui/sheet-drag";
+import { useTallest, type TallestFloor } from "../ui/tallest";
 import { HELD_NARROW, HELD_WIDE } from "../ui/held-height";
 import type { FindingArt } from "../../lib/decks/builder-figures";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
@@ -153,6 +154,7 @@ export function ModalChrome({
   foot,
   fit = false,
   fitMin,
+  tallest,
   cap = false,
   stand = false,
   hold = false,
@@ -196,11 +198,17 @@ export function ModalChrome({
    */
   fit?: boolean;
   /**
-   * With `fit`, the least the phone sheet stands, in px (never past the 52px from the top), so a sheet whose rows
-   * leave after a press (Notices after Re-analyze) does not collapse to a sliver. The body takes the extra height and
-   * a `foot` stays at the bottom. Unset, `fit` hugs its rows.
+   * With `fit`, the least the sheet stands, in px, at both widths (never past its cap), so a sheet whose rows leave
+   * after a press (Notices after Re-analyze) does not collapse to a sliver. The body takes the extra height and a `foot`
+   * stays at the bottom. Unset, `fit` hugs its rows.
    */
   fitMin?: number;
+  /**
+   * A short sheet that swaps one state for another (a form for its thank-you, rows that leave) keeps the greatest height
+   * it has reached, at both widths (docs/agents/sheet-height.md, S4). A number, or `[phone, desktop]`, is the height it
+   * opens at when a later state is the tallest. For a sheet that fits its content; `hold` and `stand` need none.
+   */
+  tallest?: true | TallestFloor;
   /**
    * The confirmation's caps (Suggested changes v2, handoff H6 and the Apply board): min(640px, 100dvh − 96px) tall on
    * desktop, and a phone sheet sized to its rows up to 88% of the screen, so a 20 + 20 confirmation scrolls its lists
@@ -260,6 +268,8 @@ export function ModalChrome({
   const registerSheet = detail?.registerSheet;
   const openOracleId = detail?.openOracleId ?? null;
   const revealing = detail?.revealing ?? false;
+  const min = fitMin !== undefined || tallest !== undefined;
+  useTallest(ref, tallest !== undefined, tallest === true ? 0 : tallest);
   useDialogA11y(ref, onClose, { initialFocusRef: initialFocusRef ?? headingRef, returnFocusRef });
   const inertRef = useInertWhileOpen(true);
   // The phone sheet's handle and its head drag it down to dismiss. A drag never closes what the ✕ would not: a held
@@ -333,7 +343,7 @@ export function ModalChrome({
           // Phone: a sheet from 52px down, over a card too (stacked sheets R1, call 7: the card under
           // it no longer steps down to 52, so neither does this sheet to 96). Desktop: centered.
           "flex flex-col w-full border-t anim-sheet-in-phone "
-          + (hold ? "rounded-t-[14px] h-[calc(100%-52px)] " : cap ? "rounded-t-[18px] max-h-[88%] " : fit ? "rounded-t-[18px] max-h-[calc(100%-52px)] " + (fitMin ? "max-md:min-h-[min(var(--sheet-min),calc(100%-52px))] " : "") : "rounded-t-[14px] h-[calc(100%-52px)] ")
+          + (hold ? "rounded-t-[14px] h-[calc(100%-52px)] " : cap ? "rounded-t-[18px] max-h-[88%] " : fit ? "rounded-t-[18px] max-h-[calc(100%-52px)] " + (min ? "max-md:min-h-[min(var(--sheet-min,0px),calc(100%-52px))] " : "") : "rounded-t-[14px] h-[calc(100%-52px)] ")
           + "md:rounded-[14px] md:border overflow-hidden "
           // Over a card its top is pushed down, so its height is capped to end 20px above the fold. A sheet that
           // `stand`s is that cap tall; any other hugs its content up to it.
@@ -341,7 +351,7 @@ export function ModalChrome({
             : onCard
             ? (stand ? "md:h-[calc((100dvh+min(620px,85dvh))/2-60px)] " : "md:h-auto ") + "md:max-h-[calc((100dvh+min(620px,85dvh))/2-60px)] "
             : cap ? "md:h-auto md:max-h-[min(640px,calc(100dvh-96px))] "
-            : (stand ? "md:h-[85dvh] " : "md:h-auto ") + "md:max-h-[85dvh] ")
+            : (stand ? "md:h-[85dvh] " : "md:h-auto " + (min ? "md:min-h-[min(var(--sheet-min,0px),85dvh)] " : "")) + "md:max-h-[85dvh] ")
           + WIDTH_CLASS[width]
           // Behind a card its edge steps down with its ground, as the addendum's §5a draws it.
           + (behind ? "border-[color:var(--border)]" : "border-[color:var(--border-strong)]")
@@ -349,7 +359,7 @@ export function ModalChrome({
         style={{
           background: behind ? "var(--surface-sunken)" : ground,
           boxShadow: "var(--modal-shadow)",
-          ...(fit && fitMin ? ({ "--sheet-min": `${fitMin}px` } as React.CSSProperties) : null),
+          ...(fitMin ? ({ "--sheet-min": `${fitMin}px` } as React.CSSProperties) : null),
           ...drag.style,
         }}
       >

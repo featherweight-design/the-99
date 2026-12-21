@@ -77,6 +77,45 @@ export function heldFailure(held: Held, text = readFileSync(join(process.cwd(), 
   return null;
 }
 
+/** Short sheets that swap one state for another (S4), each with how many boxes take `tallest` (or the hook). */
+const TALLEST: { file: string; takes: string; boxes: number }[] = [
+  { file: "src/components/social/invite-sheet.tsx", takes: "tallest={emailOnly ? true : TALLEST_SCREEN}", boxes: 1 },
+  { file: "src/components/social/friend-link-sheet.tsx", takes: "tallest={RESET_ASKED}", boxes: 1 },
+  { file: "src/components/settings/delete-account.tsx", takes: "tallest", boxes: 2 },
+  { file: "src/components/feedback/check-in-form.tsx", takes: "tallest", boxes: 1 },
+  { file: "src/components/feedback/report-form.tsx", takes: "tallest", boxes: 1 },
+  { file: "src/components/social/friend-wishlist-have.tsx", takes: "tallest", boxes: 1 },
+  { file: "src/components/decks/role-cards-sheet.tsx", takes: "tallest", boxes: 1 },
+  { file: "src/components/decks/pass-sheet.tsx", takes: "tallest", boxes: 2 },
+  { file: "src/components/decks/copy-chooser-dialog.tsx", takes: "useTallest(dialogRef, true)", boxes: 1 },
+  { file: "src/components/decks/copy-chooser-dialog.tsx", takes: "min-h-[min(var(--sheet-min,0px),", boxes: 1 },
+  { file: "src/components/collection/collection-export-dialog.tsx", takes: "useTallest(", boxes: 2 },
+  { file: "src/components/collection/collection-export-dialog.tsx", takes: "min-h-[min(var(--sheet-min,0px),", boxes: 2 },
+];
+
+/** How a file's sheet shells take `tallest`, as written; `SheetFrame` handing its own on is not a sheet that asks. */
+function tallestShells(file: string, text: string): string[] {
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const found: string[] = [];
+  const visit = (n: ts.Node) => {
+    if (ts.isJsxAttribute(n) && n.name.getText() === "tallest" && /^(ModalChrome|SheetFrame|SocialModal)$/.test(n.parent.parent.tagName.getText()) && n.getText() !== "tallest={tallest}") found.push(n.getText());
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return found;
+}
+
+describe("a short sheet that swaps one state keeps its tallest", () => {
+  it("every sheet named here still does", () => {
+    expect(missingNamedFiles("sheet-height", "TALLEST", TALLEST.map((t) => t.file))).toEqual([]);
+    for (const { file, takes, boxes } of TALLEST) {
+      const text = readFileSync(join(process.cwd(), file), "utf8");
+      const got = takes.startsWith("tallest") ? tallestShells(file, text) : text.split(takes).slice(1).map(() => takes);
+      expect({ file, got }).toEqual({ file, got: Array.from({ length: boxes }, () => takes) });
+    }
+  });
+});
+
 describe("a sheet whose content can change holds one height", () => {
   it("every sheet named here still does", () => {
     expect(missingNamedFiles("sheet-height", "HELD", HELD.map((h) => h.file))).toEqual([]);

@@ -38,6 +38,7 @@ export function ReportForm({
         onClose={close}
         width={520}
         fit
+        tallest
         titleClassName="!font-sans !font-semibold text-[15px] leading-tight md:text-[16px] md:leading-[17px]"
       >
         <ReportBody draft={draft} layout="modal" onClose={onClose} onCancel={close} />

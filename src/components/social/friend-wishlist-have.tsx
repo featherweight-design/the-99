@@ -203,7 +203,7 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
   const foot = live ? h.foot.inTrade(friend) : have.under ? h.under.foot(have.under) : have.mark === "asked" ? h.foot.asked(friend) : have.mark === "offered" ? h.foot.offered(friend) : have.mark === "accepted" ? h.foot.accepted(friend) : h.foot.offer(friend);
   return (
     <HoverPreviewProvider waitForMove>
-    <ModalChrome title={h.title} closeLabel={h.close} onClose={onClose} width={640}>
+    <ModalChrome title={h.title} closeLabel={h.close} onClose={onClose} width={640} tallest>
       <div data-testid="have-sheet" className="flex flex-col gap-[12px] px-[16px] pb-[24px] pt-[14px] md:gap-[14px] md:px-[18px] md:pb-[18px] md:pt-[16px]">
         <section className="flex flex-col gap-[6px] rounded-[10px] bg-[color:var(--bg)] px-[13px] pb-[12px] pt-[11px] [border:1px_solid_var(--border)]">
           <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">

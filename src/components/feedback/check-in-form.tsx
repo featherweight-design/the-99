@@ -125,11 +125,12 @@ export function CheckInForm({ onClose, preview = false }: { onClose: () => void;
         onClose={() => leave("end")}
         width={560}
         fit
+        tallest
         titleClassName="!font-sans !font-semibold text-[15px] leading-tight md:text-[16px] md:leading-[17px]"
       >
         {/* A polite region that exists before the swap and holds only the thanks, so the thanks is announced as it
             replaces the form (READINESS clarification 3); focus moves to its heading too. */}
-        <div aria-live="polite">
+        <div aria-live="polite" className={phase === "sent" ? "flex grow flex-col" : undefined}>
           {phase === "sent" && <CheckInThanks key={sentRating} high={(sentRating ?? 0) >= 3} onClose={() => leave("end")} />}
         </div>
         {phase === "sent" ? null : (
@@ -345,8 +346,8 @@ function CheckInThanks({ high, onClose }: { high: boolean; onClose: () => void }
   }, []);
   const card = copy.card;
   return (
-    <div className="anim-check-in-thanks flex flex-col items-center gap-[8px] px-[24px] pb-[34px] pt-[30px] text-center md:pb-[32px]" data-testid="check-in-sent">
-      <div className="relative flex h-[236px] w-[240px] items-center justify-center md:w-[260px]">
+    <div className="anim-check-in-thanks flex grow flex-col items-center gap-[8px] px-[24px] pb-[34px] pt-[30px] text-center md:pb-[32px]" data-testid="check-in-sent">
+      <div className="relative mt-auto flex h-[236px] w-[240px] items-center justify-center md:w-[260px]">
         <div className="anim-check-in-rise">
           <FriendCard
             compact
@@ -379,7 +380,8 @@ function CheckInThanks({ high, onClose }: { high: boolean; onClose: () => void }
       <p className="anim-check-in-late m-0 max-w-[320px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)] [text-wrap:pretty] md:max-w-[360px]">
         {high ? copy.sentBody : copy.sentBodyLow}
       </p>
-      <button type="button" onClick={onClose} className={`${GHOST} anim-check-in-late mt-[10px] min-w-[140px] flex-none`}>
+      <span aria-hidden className="mt-auto h-[2px]" />
+      <button type="button" onClick={onClose} className={`${GHOST} anim-check-in-late min-w-[140px] flex-none`}>
         {reportCopy.close}
       </button>
     </div>
