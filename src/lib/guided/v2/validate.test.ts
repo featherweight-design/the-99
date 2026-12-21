@@ -90,6 +90,24 @@ describe("checkDraft reveal and combo", () => {
     expect(uncast.landsToAdd).toBeLessThan(plain.landsToAdd);
   });
 
+  it("reads a commander's free cards near its own mana value for the land count (Kaalia, 2026-12-21)", () => {
+    // Kaalia's staging build: 39 Angels, Demons and Dragons around six mana, 20 cheap spells, 8 of them ramp: 40 lands as cast.
+    const pool = [
+      ...range(1, 39).map((i) => card(i, { cmc: 6, typeLine: i % 3 === 0 ? "Creature — Dragon" : i % 3 === 1 ? "Creature — Angel" : "Creature — Demon" })),
+      ...range(40, 47).map((i) => card(i, { cmc: 2, typeLine: "Artifact", roles: ["ramp"] })),
+      ...range(48, 59).map((i) => card(i, { cmc: 2, typeLine: "Instant" })),
+    ];
+    const draft = { cards: range(1, 59).map((n) => ({ n, role: "payoff", reason: "r" })), winCons: [], plan: null };
+    const plain = checkDraft(draft, pool, opts);
+    const free = checkDraft(draft, pool, { ...opts, free: { kinds: ["Angel", "Demon", "Dragon"], commanderMv: 3 } });
+    expect(plain.landsToAdd).toBe(LANDS_MAX);
+    expect(free.landsToAdd).toBeGreaterThanOrEqual(34);
+    expect(free.landsToAdd).toBeLessThanOrEqual(37);
+    // A kind none of the cards carries, or no kinds at all, leaves the count as cast.
+    expect(checkDraft(draft, pool, { ...opts, free: { kinds: ["Ninja"], commanderMv: 3 } }).landsToAdd).toBe(LANDS_MAX);
+    expect(checkDraft(draft, pool, { ...opts, free: { kinds: [], commanderMv: 3 } }).landsToAdd).toBe(LANDS_MAX);
+  });
+
   it("spends the reveal cap only on picks that can make the deck", () => {
     // Three kept 10-drops lead; eight reveal picks sit past any cut (ranks 81-88).
     const pool = [...range(1, 3).map((i) => card(i, { cmc: 10 })), ...range(4, 80).map((i) => card(i, { cmc: 2 })), ...range(81, 88).map((i) => card(i, { cmc: 12 }))];

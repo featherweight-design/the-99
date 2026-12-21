@@ -291,7 +291,8 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft, models.trim?.draftEffort))(promptFor(read));
       if (draftOut.usage) billed.push({ model: models.draft, usage: draftOut.usage, step: "draft", effort: models.trim?.draftEffort ?? null });
       if (!draftOut.ok) return await fail(draftOut.errorClass);
-      const checkOpts = { body, bracket: picks.bracket, mode: picks.poolMode, budgetCents, landReserveCents: 0, chips, uncast: read?.uncast === true };
+      const checkOpts = { body, bracket: picks.bracket, mode: picks.poolMode, budgetCents, landReserveCents: 0, chips, uncast: read?.uncast === true,
+        free: { kinds: read?.freeKinds ?? [], commanderMv: Math.max(...commanders.map((c) => c.cmc)) } };
       let checked = checkDraft(draftOut.value, pool, checkOpts);
       let calls: 1 | 2 = 1;
       await stage(handle, "checking", { cards: checked.picks.filter((p) => !p.land).length });

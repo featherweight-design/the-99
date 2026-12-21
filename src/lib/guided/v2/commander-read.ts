@@ -16,6 +16,8 @@ import { z } from "zod";
 
 export const READ_THEMES_MAX = 3;
 export const READ_NOTES_MAX = 3;
+/** At most this many type-line words name the cards a commander puts into play for free. */
+export const READ_FREE_KINDS_MAX = 3;
 export const READ_WINS_MAX = 2;
 /** About how many cards protect the commander and the player's creatures when the read says the deck must protect them. */
 export const PROTECT_TARGET = 6;
@@ -40,6 +42,9 @@ export const commanderReadSchema = z.object({
   wins: z.array(z.string()).nullish(),
   /** The commander gets value from cards' mana value without casting them (it reveals them, or puts them into play free). */
   uncast: z.boolean().nullish(),
+  /** Words on the type line of the cards the commander's own text puts onto the battlefield without casting them (Kaalia: Angel,
+   *  Demon, Dragon): their mana value is mostly not paid, so the land count reads them near the commander's own. */
+  freeKinds: z.array(z.string()).nullish(),
   /** The deck needs cards that protect the commander and its own creatures (it must attack, or one piece carries the plan). */
   protect: z.boolean().nullish(),
 });
@@ -50,7 +55,7 @@ export type ReadTheme = { label: string; key: string | null; cardWord: string | 
 export type OfferedStrategy = { key: string; label: string };
 /** `wins` is absent on a read made before it existed. */
 /** `notesShort` lines up with `notes` (null where the read gave none); absent on a read made before it existed. */
-export type CommanderRead = { themes: ReadTheme[]; notes: string[]; notesShort?: (string | null)[]; wins?: string[]; uncast?: boolean; protect?: boolean };
+export type CommanderRead = { themes: ReadTheme[]; notes: string[]; notesShort?: (string | null)[]; wins?: string[]; uncast?: boolean; freeKinds?: string[]; protect?: boolean };
 
 /** A short line's word cap, for Built around on the Strategy step and on Ready. */
 export const READ_SHORT_WORDS = 10;
@@ -65,9 +70,10 @@ export const COMMANDER_READ_SYSTEM = `You read a Magic: The Gathering commander'
 - Give "notes": up to ${READ_NOTES_MAX} short sentences, at most 25 words each, on how the commander plays that a deckbuilder could miss. Say when the commander gets value from cards it reveals or puts into play without casting them, so their mana value is a payoff and not a cost (a commander that deals damage equal to a revealed card's mana value wants a few very expensive cards it never casts). Say when the deck must protect the commander or a single win condition. Never advise on the land count: code sets it from the curve.
 - Give "notesShort": each note again, in the same order, in ${READ_SHORT_WORDS} words or fewer, as a plain phrase a player reads at a glance (for example "Reveals cards for damage: big spells pay off unseen").
 - Give "uncast": true only when the commander's own text reveals cards and pays off their mana value, so any expensive card is a payoff whether or not it is ever cast; else false. A commander that puts only some kinds of cards into play for free is false.
+- Give "freeKinds": the words on the type line of the cards the commander's own text puts onto the battlefield without casting them, at most ${READ_FREE_KINDS_MAX} (for example ["Angel", "Demon", "Dragon"] for a commander that puts one of those from your hand onto the battlefield attacking, or ["Creature"] for any creature); [] when its text puts no cards into play this way.
 - Give "protect": true when the deck must keep its commander or its own creatures alive to win (the commander must attack or connect, or one piece carries the whole plan); else false.
 - Give "wins": one or two short sentences, at most 25 words each, on how a deck around this commander closes out games. Name the kind of card that does it (an alternate win condition, a mass pump, a drain, a self-mill win such as a card that wins with an empty library) when the commander's colours and text support one.
-- Reply with one JSON object and nothing else, no code fence: {"themes": [{"label": "Equipment", "key": "equipment", "cardWord": "Equipment", "target": 12, "why": "<short>"}], "notes": ["<short>"], "notesShort": ["<ten words>"], "wins": ["<short>"], "uncast": false, "protect": true}`;
+- Reply with one JSON object and nothing else, no code fence: {"themes": [{"label": "Equipment", "key": "equipment", "cardWord": "Equipment", "target": 12, "why": "<short>"}], "notes": ["<short>"], "notesShort": ["<ten words>"], "wins": ["<short>"], "uncast": false, "freeKinds": [], "protect": true}`;
 
 const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 
@@ -102,7 +108,9 @@ export function cleanRead(reply: CommanderReadReply, offeredKeys: ReadonlySet<st
   const notes = pairs.map((x) => x.note);
   const notesShort = pairs.map((x) => x.line);
   const wins = (reply.wins ?? []).map((n) => clip(n, TEXT_MAX)).filter(Boolean).slice(0, READ_WINS_MAX);
-  return { themes, notes, notesShort, wins, uncast: reply.uncast === true, protect: reply.protect === true };
+  // Single type-line words only, as a theme's card word: a phrase would never match a type line.
+  const freeKinds = [...new Set((reply.freeKinds ?? []).map((w) => w.trim()).filter((w) => /^[A-Za-z][A-Za-z-]{1,19}$/.test(w)))].slice(0, READ_FREE_KINDS_MAX);
+  return { themes, notes, notesShort, wins, uncast: reply.uncast === true, freeKinds, protect: reply.protect === true };
 }
 
 /** A short line, trimmed: null when empty or over `READ_SHORT_WORDS`, so a reader falls back to the full note. */

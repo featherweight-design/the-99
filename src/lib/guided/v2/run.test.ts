@@ -109,7 +109,7 @@ describe("beginGuidedV2", () => {
     expect(finish.mock.calls[0][2]).toHaveLength(3);
     // The shipped draft runs at low effort (V2_TRIM), billed as such.
     expect(finish.mock.calls[0][2]).toContainEqual(expect.objectContaining({ step: "draft", effort: "low" }));
-    expect(report.read).toEqual({ themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"], notesShort: [null], wins: [], uncast: false, protect: false });
+    expect(report.read).toEqual({ themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"], notesShort: [null], wins: [], uncast: false, freeKinds: [], protect: false });
     // Guided v2 costs 3 credits, reserved with the row.
     expect(start.mock.calls[0][2]).toMatchObject({ units: 3 });
     // The wait's steps, in the run's order, each with what the step before it found.
