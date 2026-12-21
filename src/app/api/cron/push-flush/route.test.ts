@@ -88,6 +88,8 @@ describe("GET /api/cron/push-flush", () => {
     // The STRICT read: a failed override read throws, so the flush's per-reader catch leaves the rows for the next run
     // instead of settling them under the environment's defaults.
     expect(m.flush.mock.calls[0]?.[0].resolveEnv).toBe(resolveFlagsStrict);
+    // The cron alone queues the admin push's window (B7); the request-time kick and probes leave it off.
+    expect(m.flush.mock.calls[0]?.[0].queueAdmin).toBe(true);
   });
 
   it("answers 500 without a word of the error when the flush throws", async () => {

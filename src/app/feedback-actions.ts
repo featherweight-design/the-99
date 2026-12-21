@@ -7,6 +7,7 @@ import { playerFeedback } from "../db/schema";
 import { currentUserId } from "../lib/auth";
 import { feedbackEnabled } from "../lib/feedback/flag";
 import { mailProblemReport } from "../lib/feedback/report-mail";
+import { nudgeAdminAttention } from "../lib/push/admin-attention";
 import { deviceSummary, parseReport } from "../lib/feedback/report-rule";
 import { overAnonymousCeiling, overAnonymousLimit } from "../lib/rate/anon";
 import { enforceHit } from "../lib/rate/observe";
@@ -52,6 +53,8 @@ export async function sendProblemReport(input: {
     source,
   });
   after(() => mailProblemReport(report, device, source));
+  // The owner's admin push (admin redesign B7): counts and a masked name, at most one an hour.
+  nudgeAdminAttention();
   return { ok: true };
 }
 
@@ -85,5 +88,6 @@ async function sendSignedOutReport(input: ReportInput): Promise<ReportOutcome> {
     source: "report",
   });
   after(() => mailProblemReport(report, device, "report"));
+  nudgeAdminAttention();
   return { ok: true };
 }

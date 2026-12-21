@@ -9,6 +9,7 @@ import { reverseCharge } from "../../../lib/payments/reverse";
 import { PAYMENTS_APP } from "../../../lib/payments/packs";
 import { captureServerError } from "../../../lib/sentry/capture";
 import { logEvent } from "../../../lib/sentry/log-event";
+import { nudgeAdminAttention } from "../../../lib/push/admin-attention";
 
 // Pin to Node: the Stripe SDK and the neon-serverless websocket driver do not run on Edge.
 export const runtime = "nodejs";
@@ -141,6 +142,8 @@ async function reverse(event: { id: string; type: string; data: { object: unknow
     else if (outcome === "duplicate" || outcome === "ignored" || outcome === "dispute_unchanged") console.info(`[stripe-webhook] ${event.type}: ${outcome}`);
     else console.error(`[stripe-webhook] ${event.type}: ${outcome}; credits taken back where unspent`);
     if (shortfall) console.error(`[stripe-webhook] ${event.type}: part of it was already spent; the shortfall is on the lot`);
+    // A new dispute: the owner's admin push (admin redesign B7), after the response, at most one an hour.
+    if (outcome === "dispute_opened") nudgeAdminAttention();
     return new Response("OK", { status: 200 });
   } catch (error) {
     const code = (error as { cause?: { code?: unknown }; code?: unknown })?.cause?.code ?? (error as { code?: unknown })?.code;

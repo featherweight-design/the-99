@@ -75,6 +75,26 @@ export const pushCopy = {
       body: (deck: string | null) => (deck === null ? "Pick your deck at the table." : `You\u2019re seated with ${deck}.`),
       splitBody: (pod: string, deck: string | null) => (deck === null ? `At ${pod}\u2019s table. Pick your deck there.` : `At ${pod}\u2019s table, with ${deck}.`),
     },
+    /**
+     * The admin push (admin redesign B7): counts in the title, the newest arrival in the body by its masked name, never what a
+     * player wrote. Overnight, or a report and a dispute together, the body says since when instead.
+     */
+    admin: {
+      problems: { one: "1 new problem report", many: (reportCount: number) => `${reportCount} new problem reports` },
+      disputes: { one: "1 new dispute", many: (disputeCount: number) => `${disputeCount} new disputes` },
+      /** After the reports, the disputes drop `new`: `3 new problem reports, 1 dispute`. */
+      disputesAfter: { one: "1 dispute", many: (disputeCount: number) => `${disputeCount} disputes` },
+      both: (problemsText: string, disputesText: string) => `${problemsText}, ${disputesText}`,
+      newestProblem: (name: string) => `Newest from ${name}.`,
+      newestProblemGroup: (name: string, group: string) => `Newest from ${name}, ${group}.`,
+      newestSignedOut: "Newest filed signed out.",
+      newestDispute: (amount: string, name: string) => `${amount} from ${name}. Buying is paused.`,
+      newestDisputeUnnamed: (amount: string) => `${amount}. Buying is paused.`,
+      disputePaused: "Buying is paused.",
+      since: (time: string) => `Since ${time}.`,
+      /** A start more than 20 hours back: `Since Mon 3 p.m.` */
+      sinceDay: (weekday: string, time: string) => `Since ${weekday} ${time}.`,
+    },
     // Copy-reviewed (log reminder, push). The board's words (log reminder handoff, N1), kept verbatim, with `unknown` (a winner the
     // card does not draw) filled from the nearest drawn pattern. `winner` is `You`, a player's name, or null for a draw.
     // A title of 40 characters or fewer is the shipped one; longer, the title is `{winner} won. Log your game` and the pod moves to the body.

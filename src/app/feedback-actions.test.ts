@@ -26,6 +26,8 @@ vi.mock("../db", () => ({ db: { insert: m.insert } }));
 // The owner's mail runs after the response: the callback runs at once here, against a mock that sends nothing.
 vi.mock("next/server", () => ({ after: (run: () => unknown) => void run() }));
 vi.mock("../lib/feedback/report-mail", () => ({ mailProblemReport: m.mail }));
+const nudge = vi.hoisted(() => vi.fn());
+vi.mock("../lib/push/admin-attention", () => ({ nudgeAdminAttention: nudge }));
 
 import { sendProblemReport } from "./feedback-actions";
 
@@ -63,6 +65,8 @@ describe("sendProblemReport", () => {
     // One mail for the one saved report, carrying the stored device and source and no user id.
     expect(m.mail).toHaveBeenCalledTimes(1);
     expect(m.mail).toHaveBeenCalledWith(expect.objectContaining({ what: "Blank page", page: "/decks/abc" }), "Chrome on Windows", "error");
+    // One admin push nudge for the one saved report.
+    expect(nudge).toHaveBeenCalledTimes(1);
   });
 
   it("refuses as limited, writing nothing, over the feedback rule", async () => {
@@ -71,6 +75,7 @@ describe("sendProblemReport", () => {
     expect(out).toEqual({ ok: false, reason: "limited" });
     expect(m.values).not.toHaveBeenCalled();
     expect(m.mail).not.toHaveBeenCalled();
+    expect(nudge).not.toHaveBeenCalled();
   });
 
   it("refuses, writing nothing, while the switch is off for the reader", async () => {
@@ -125,6 +130,7 @@ describe("sendProblemReport signed out", () => {
     expect(m.requestFlags).not.toHaveBeenCalled();
     expect(m.enforceHit).not.toHaveBeenCalled();
     expect(m.resolveFlags).toHaveBeenCalledWith(null);
+    expect(nudge).toHaveBeenCalledTimes(1);
   });
 
   it("refuses, writing nothing, while the switch is off", async () => {

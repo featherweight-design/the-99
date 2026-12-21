@@ -7,6 +7,8 @@ vi.mock("../../../lib/payments/fulfil", () => ({ fulfilCheckoutSession: fulfil, 
 
 const reverse = vi.hoisted(() => vi.fn());
 vi.mock("../../../lib/payments/reverse", () => ({ reverseCharge: reverse }));
+const nudge = vi.hoisted(() => vi.fn());
+vi.mock("../../../lib/push/admin-attention", () => ({ nudgeAdminAttention: nudge }));
 const invoice = vi.hoisted(() => vi.fn());
 const syncSub = vi.hoisted(() => vi.fn());
 const planOn = vi.hoisted(() => ({ value: true }));
@@ -36,6 +38,7 @@ beforeEach(() => {
   vi.stubEnv("ADMIN_ENV_LABEL", "staging");
   fulfil.mockReset();
   reverse.mockReset();
+  nudge.mockReset();
   invoice.mockReset();
   syncSub.mockReset();
   configured.value = true;
@@ -168,6 +171,8 @@ describe("POST /api/stripe-webhook: refunds and disputes", () => {
     reverse.mockResolvedValue({ outcome: "refund" });
     for (const type of types) expect((await POST(delivery(type, { id: "ch_1", metadata: null }))).status).toBe(200);
     expect(reverse.mock.calls.map((c) => [c[2], c[3]])).toEqual(types.map((t) => [t, "ch_1"]));
+    // A refund is no admin push; only a newly opened dispute nudges one.
+    expect(nudge).not.toHaveBeenCalled();
   });
 
   it("answers 200 and touches nothing for a charge tagged as another app's, even with no key", async () => {
@@ -209,6 +214,7 @@ describe("POST /api/stripe-webhook: refunds and disputes", () => {
     expect(errors).toContain("dispute_opened");
     expect(errors).toContain("shortfall");
     expect(errors).not.toContain("dp_secret");
+    expect(nudge).toHaveBeenCalledTimes(1);
   });
 });
 
