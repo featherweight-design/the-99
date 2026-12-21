@@ -1,5 +1,5 @@
 import { freeCount, heldCredits, needsMoreCredits } from "../model/allowance-rule";
-import { GUIDED_UNITS } from "./constants";
+import { GUIDED_UNITS, GUIDED_V2_UNITS } from "./constants";
 import type { GuidedOffer } from "./offer";
 
 /** The Guided row's standing on the new-deck screen (N-Choice, N-Credits): drawn ready, drawn off with its reason, or not drawn (null). */
@@ -17,6 +17,6 @@ export type GuidedChoice = {
 export function guidedChoice(offer: GuidedOffer): GuidedChoice {
   const a = offer.allowance;
   const have = freeCount(a) + heldCredits(a);
-  const state = offer.strategies.length === 0 ? "none" : needsMoreCredits(a, GUIDED_UNITS) ? "short" : "ready";
+  const state = offer.strategies.length === 0 ? "none" : needsMoreCredits(a, offer.v2 ? GUIDED_V2_UNITS : GUIDED_UNITS) ? "short" : "ready";
   return { state, have, payments: a.payments };
 }

@@ -82,6 +82,19 @@ describe("beginGuided", () => {
     expect(h.startArgs).toHaveLength(0);
   });
 
+  it("hands the run to guided v2 when the reader's switch is on, with the checked words; v1 otherwise", async () => {
+    const v2 = vi.fn(async () => ({ ok: false as const, reason: "noPool" as const }));
+    const on = { ...env, PRECON_UPGRADE_ENABLED: "true", GUIDED_V2_ENABLED: "true" } as NodeJS.ProcessEnv;
+    expect(await beginGuided("u", "d", { ...picks, direction: "go wide" }, on, { v2 })).toEqual({ ok: false, reason: "noPool" });
+    expect(v2).toHaveBeenCalledWith("u", "d", expect.objectContaining({ strategyKey: "s1" }), "go wide", on, expect.any(Date));
+    // A shape the v1 checks refuse never reaches v2.
+    expect(await beginGuided("u", "d", { ...picks, direction: "x".repeat(10_000) }, on, { v2 })).toEqual({ ok: false, reason: "notOffered" });
+    expect(v2).toHaveBeenCalledTimes(1);
+    v2.mockClear();
+    await beginGuided("u", "d", picks, { ...env, PRECON_UPGRADE_ENABLED: "true" } as NodeJS.ProcessEnv, { v2 });
+    expect(v2).not.toHaveBeenCalled();
+  });
+
   it("refuses an empty pool without reserving credits", async () => {
     h.pool = { entries: [], prompt: [] };
     expect(await beginGuided("u", "d", picks, env)).toEqual({ ok: false, reason: "noPool" });

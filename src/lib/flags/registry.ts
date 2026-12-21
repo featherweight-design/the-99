@@ -36,6 +36,9 @@ export const FLAGS = [
   { name: "ANNOUNCEMENTS_ENABLED", kind: "feature" },
   { name: "FEEDBACK_ENABLED", kind: "feature" },
   { name: "FLYER_TRIAL_ENABLED", kind: "feature" },
+  // Guided build v2 (plan phase P4): the Guided build drafts the deck instead of sharpening the free fill. A feature, so Hugh
+  // can have it on his account first; it raises no capability of its own, since the Guided build it switches rides its parent.
+  { name: "GUIDED_V2_ENABLED", kind: "feature", needs: "PRECON_UPGRADE_ENABLED" },
   { name: "LIST_CACHE_ENABLED", kind: "plumbing", fallback: "on" },
   // Card of the week (Lore handoff Y0): the public `/lore` pages and the `lore` What's new kind. Plumbing, so app-wide
   // only: the pages are public and decided with no account, and the feed kind must agree with them.

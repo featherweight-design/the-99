@@ -12,6 +12,7 @@ import { flyerTrialEnabled } from "../flyer/flag";
 import { publicDeckLinksEnabled } from "../decks/public-link-flag";
 import { loreEnabled } from "../lore/flag";
 import { releaseEnabled } from "../releases/flag";
+import { guidedV2Enabled } from "../guided/v2/flag";
 import type { SwitchName } from "./registry";
 
 /**
@@ -23,6 +24,7 @@ export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) 
   ANNOUNCEMENTS_ENABLED: announcementsEnabled,
   FEEDBACK_ENABLED: feedbackEnabled,
   FLYER_TRIAL_ENABLED: flyerTrialEnabled,
+  GUIDED_V2_ENABLED: guidedV2Enabled,
   LIST_CACHE_ENABLED: listCacheEnabled,
   LORE_ENABLED: loreEnabled,
   MODEL_CALLS_ENABLED: modelCallsEnabled,

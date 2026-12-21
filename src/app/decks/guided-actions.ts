@@ -19,6 +19,13 @@ import { READ_TAGS_MAX, READ_WORDS_MAX_CHARS, READ_WORDS_URL_MAX, wordsLength } 
 import { noteCallAllowed } from "../../lib/guided/note-model";
 import { readWords } from "../../lib/words/read";
 import type { WordsRead } from "../../lib/words/rules";
+import { guidedV2Enabled } from "../../lib/guided/v2/flag";
+import { readDraftReady } from "../../lib/guided/v2/ready-read";
+import { cachedCommanderRead } from "../../lib/guided/v2/read-cache";
+import { liveReadCall, READ_MODEL } from "../../lib/guided/v2/run";
+import type { CommanderRead } from "../../lib/guided/v2/commander-read";
+import { loadCommanderHeads } from "../../lib/guided/inputs";
+import { enforceHit } from "../../lib/rate/observe";
 
 /**
  * The guided build on an existing deck (a retry after a refused start, or a deck made before the switch came on): start a run
@@ -52,10 +59,11 @@ export async function readGuidedStateAction(deckId: string): Promise<GuidedState
   if (run && (run.state === "done" || run.state === "short")) {
     // Guided build v2: a draft run's buys are the whole deck's, read live as Shopping reads them (D1), and its held copies likewise.
     if (run.kind === "draft") {
-      const [heldBuys, ready, toBuy] = await Promise.all([
+      const [heldBuys, ready, toBuy, v2] = await Promise.all([
         heldBuysOfDeck(userId, deckId), readGuidedReady(userId, deckId, run.id), readDeckToBuy(userId, deckId),
+        run.themes ? readDraftReady(userId, deckId, run.id).catch(() => ({ roles: null, commanderName: null })) : null,
       ]);
-      return { ...run, heldBuys, built: ready.built, plan: ready.plan, toBuy };
+      return { ...run, heldBuys, built: ready.built, plan: ready.plan, toBuy, ...(v2 ? { roles: v2.roles, commanderName: v2.commanderName } : {}) };
     }
     const [heldBuys, ready] = await Promise.all([heldBuysOf(userId, deckId, run.pairs), readGuidedReady(userId, deckId, run.id)]);
     return { ...run, heldBuys, built: ready.built, plan: ready.plan };
@@ -105,4 +113,33 @@ export async function readWordsAction(commanderOracleId: string, words: string):
   if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);
   if (out.ok) return { at: "read", read: out.read };
   return out.reason === "empty" ? { at: "idle" } : out.reason === "failed" ? { at: "failed" } : { at: "skipped" };
+}
+
+/** The Strategy step's commander read (guided v2, S1/S4): the themes and how the commander plays, or why there are none. */
+export type CommanderReadAnswer = { at: "read"; read: CommanderRead } | { at: "failed" };
+
+/**
+ * Guided v2's commander read for the Strategy step: cached per commander (`commander_reads`), so most opens are a row read. Free to
+ * the player; a read not yet cached is gated like the words read (`noteCallAllowed`) and counted per day (`commander-read`), and
+ * past either it answers `failed`, which draws the shipped single pick. Null when the reader's v2 switch is off: the sheet is v1.
+ * PUBLIC ENDPOINT: session, switch and the ids' shape are re-applied; the commanders are catalog rows, nothing of the reader's.
+ */
+export async function readCommanderReadAction(commanderOracleId: string, partnerOracleId: string | null): Promise<CommanderReadAnswer | null> {
+  const userId = await requireUserId();
+  const env = await requestFlags(userId);
+  if (!guidedV2Enabled(env) || !isUuid(commanderOracleId) || (partnerOracleId !== null && !isUuid(partnerOracleId))) return null;
+  const ids = partnerOracleId === null ? [commanderOracleId] : [commanderOracleId, partnerOracleId];
+  try {
+    const [heads, offer] = await Promise.all([loadCommanderHeads(ids), loadGuidedOffer(userId, ids, env)]);
+    if (heads.length !== ids.length) return { at: "failed" };
+    const now = new Date();
+    const got = await cachedCommanderRead(heads, offer.strategies.map((s) => ({ key: s.key, label: s.label })), liveReadCall(), READ_MODEL, {
+      mayCall: async () => (await noteCallAllowed(userId, env, now)) && (await enforceHit(userId, "commander-read", now)) === null,
+    });
+    if (got?.billed) console.info(`[commander-read] model=${got.billed.model} in=${got.billed.usage.inputTokens} out=${got.billed.usage.outputTokens}`);
+    return got && got.read.themes.length > 0 ? { at: "read", read: got.read } : { at: "failed" };
+  } catch (err) {
+    console.warn("commander read failed", err);
+    return { at: "failed" };
+  }
 }

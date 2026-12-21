@@ -19,3 +19,7 @@ export const BUDGET_MAX_CENTS = 500_000;
  * choose's *Anything else?* (`READ_WORDS_MAX_CHARS`, `READ_TAGS_MAX`), so words carried in from there always fit.
  */
 export { READ_WORDS_MAX_CHARS as DIRECTION_MAX_CHARS, READ_TAGS_MAX as DIRECTION_TAGS_MAX } from "../intake/limits";
+
+/** Credits one guided v2 run costs, flat: the drafted 99 (Hugh, 2026-12-20: 3 credits once the results hold). Reserved whole,
+ *  refunded whole. v1's swaps run stays `GUIDED_UNITS` until the v2 switch is on for everyone and the copy moves with it. */
+export const GUIDED_V2_UNITS = 3;

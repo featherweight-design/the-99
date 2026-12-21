@@ -25,6 +25,8 @@ export type DraftChecked = {
   /** What the picks cost the player; the lands' share of a budget is what is left of it. */
   spentCents: number;
   plan: string[] | null;
+  /** Kept picks left out of the land count as revealed, never cast (Ready's lands line). */
+  reveals: number;
 };
 
 export const LANDS_MIN = 26;
@@ -158,5 +160,6 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
     drops,
     spentCents: picks.reduce((s, p) => s + p.cents, 0),
     plan: planOf(reply.plan),
+    reveals: kept.filter((p) => revealIds.has(p.oracleId)).length,
   };
 }

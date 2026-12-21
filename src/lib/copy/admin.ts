@@ -1027,6 +1027,7 @@ export const flyerAdminCopy = {
 export const flagCopy: Readonly<Record<SwitchName, { label: string; description: string }>> = {
   FEEDBACK_ENABLED: { label: "Feedback", description: "Report a problem, the check-in on Home and the Feedback tab here." },
   FLYER_TRIAL_ENABLED: { label: "Flyer trial", description: "Gates the /join/<CODE> flyer sign-ups and the Flyer codes section on /admin/invites. Off retires every code." },
+  GUIDED_V2_ENABLED: { label: "Guided build v2", description: "The Guided build drafts the whole deck from the commander read, for 3 credits, instead of swapping into the free fill. Needs Upgrade this precon on." },
   ANNOUNCEMENTS_ENABLED: { label: "Announcements", description: "Wizards announcements on Home, in Settings and as pushes. No surface yet." },
   LIST_CACHE_ENABLED: { label: "List cache", description: "Home and /decks cached per reader." },
   LORE_ENABLED: { label: "Card of the week", description: "The public /lore pages and the Card of the week item on Home, in Settings and as a push. Admin › Lore works either way. Off, the pages answer 404." },

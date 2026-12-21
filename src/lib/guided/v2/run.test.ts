@@ -5,7 +5,8 @@ const start = vi.fn(async (..._a: unknown[]) => ({ kind: "started", runId: "run"
 vi.mock("../../../db", () => ({
   db: { select: () => ({ from: () => ({ where: async () => [{ oracleId: "fill1", quantity: 1, auto: true }, { oracleId: "mine", quantity: 1, auto: false }, { oracleId: "cmdr", quantity: 1, auto: false }] }) }) },
 }));
-vi.mock("../store", () => ({ reapGuided: vi.fn(async () => undefined), startGuided: (...a: unknown[]) => start(...a), finishGuided: (...a: unknown[]) => finish(...a) }));
+const stage = vi.fn(async (..._a: unknown[]) => undefined);
+vi.mock("../store", () => ({ reapGuided: vi.fn(async () => undefined), startGuided: (...a: unknown[]) => start(...a), finishGuided: (...a: unknown[]) => finish(...a), setGuidedStage: (...a: unknown[]) => stage(...a) }));
 vi.mock("../inputs", () => ({
   loadGuidedDeck: async () => ({ deckName: "C", commanderIds: ["cmdr"], lines: [
     { oracleId: "cmdr", name: "Cmdr", manaCost: "{G}", typeLine: "Legendary Creature", oracleText: null, keywords: [], cmc: 1, commanderLegal: true, quantity: 1, isCommander: true, colorIdentity: ["G"] },
@@ -20,7 +21,7 @@ vi.mock("../../decks/revalidate-claims", () => ({ revalidateClaims: vi.fn() }));
 vi.mock("../../cards/tagged-text", () => ({ resolveTaggedText: async (t: string) => ({ text: t, body: t }) }));
 
 import type { DraftPoolCard } from "./pool";
-import { beginGuidedV2, dropCodeAdded, piecesToBan, rankedReply, topUpFree, type CombosOf, type CriticCall, type DraftCall, type ReadCall } from "./run";
+import { beginGuidedV2, dropCodeAdded, piecesToBan, rankedReply, steerRead, topUpFree, type CombosOf, type CriticCall, type DraftCall, type ReadCall } from "./run";
 
 const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
   oracleId: `o${i}`, name: `Card ${i}`, manaCost: "{1}{G}", typeLine: "Creature", oracleText: null, cmc: 2, roles: [], inclusion: null,
@@ -76,7 +77,7 @@ describe("combo breaking", () => {
 });
 
 describe("beginGuidedV2", () => {
-  beforeEach(() => { finish.mockClear(); start.mockClear(); poolLoad.mockReset(); });
+  beforeEach(() => { finish.mockClear(); start.mockClear(); stage.mockClear(); poolLoad.mockReset(); });
 
   it("pins the player's own cards, drafts, takes the critic's swap, builds the lands and stores the whole body", async () => {
     poolLoad.mockResolvedValue([card(1), card(2), card(3), card(4, { land: true, typeLine: "Land", manaCost: null })]);
@@ -98,6 +99,19 @@ describe("beginGuidedV2", () => {
     // The read, the draft and the critic are all billed; the read reached the report.
     expect(finish.mock.calls[0][2]).toHaveLength(3);
     expect(report.read).toEqual({ themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"], wins: [], uncast: false, protect: false });
+    // Guided v2 costs 3 credits, reserved with the row.
+    expect(start.mock.calls[0][2]).toMatchObject({ units: 3 });
+    // The wait's steps, in the run's order, each with what the step before it found.
+    expect(stage.mock.calls.map((c) => c[1])).toEqual(["reading", "drafting", "checking", "lands", "saving"]);
+    expect(stage.mock.calls[0][2]).toEqual({ candidates: 4, spare: 0 });
+    expect(stage.mock.calls[1][2]).toEqual({ themes: ["Elves"] });
+    expect(stage.mock.calls[3][2]).toEqual({ swaps: 1, combosBroken: 0 });
+    // Ready's facts and themes ride the finish; the buys are marked on the stored body.
+    const done = finish.mock.calls[0][1] as { facts: { criticSwaps: number; notes: string[]; combos: boolean; lands: { count: number } }; themes: unknown; draft: { oracleId: string; buy?: boolean }[] };
+    expect(done.themes).toEqual([{ label: "Elves", key: null }]);
+    expect(done.facts).toMatchObject({ criticSwaps: 1, notes: ["n"], combos: false });
+    expect(done.facts.lands.count).toBe(report.checked!.landsToAdd);
+    expect(done.draft.find((d) => d.oracleId === "o3")?.buy).toBe(true);
   });
 
   it("below bracket 4, takes out the lower-ranked piece of a two-card combo and fills its slot from the ranked spares", async () => {
@@ -122,8 +136,10 @@ describe("beginGuidedV2", () => {
     const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf, models: { draft: "m", critic: null } });
     if (!begun.ok) throw new Error("not begun");
     const report = await begun.run();
-    expect(combosOf).not.toHaveBeenCalled();
+    // Only the facts' one look at the finished deck: nothing is taken out, and Ready says a combo stays.
+    expect(combosOf).toHaveBeenCalledTimes(1);
     expect(report.checked!.picks.map((p) => p.oracleId)).toEqual(["o1", "o2"]);
+    expect((finish.mock.calls[0][1] as { facts: { combos: boolean } }).facts.combos).toBe(true);
   });
 
   it("fails the run, billing what came back, when the draft call fails; refuses an empty pool before reserving", async () => {
@@ -147,7 +163,7 @@ describe("rankedReply", () => {
         { oracleId: "o2", name: "Card 2", role: "ramp", reason: "a", cents: 0, land: false, protected: true },
         { oracleId: "o4", name: "Card 4", role: "utility", reason: "", cents: 0, land: true, protected: false },
       ],
-      landsToAdd: 30, short: 0, drops: [], spentCents: 0, plan: null,
+      landsToAdd: 30, short: 0, drops: [], spentCents: 0, plan: null, reveals: 0,
     };
     const draft = { cards: [{ n: 1, role: "engine", reason: "x" }, { n: 2, role: "ramp", reason: "a" }, { n: 3, role: "draw", reason: "y" }], winCons: [1], plan: null };
     expect(rankedReply(checked, draft, pool)).toEqual({
@@ -158,5 +174,15 @@ describe("rankedReply", () => {
     // A card the critic took out is no spare, and the last round lists none.
     expect(rankedReply(checked, draft, pool, { removed: new Set(["o1"]) }).cards.map((c) => c.n)).toEqual([2, 3, 4]);
     expect(rankedReply(checked, draft, pool, { spares: false }).cards.map((c) => c.n)).toEqual([2, 4]);
+  });
+});
+
+describe("steerRead", () => {
+  const read = { themes: [{ label: "Elves", key: "elves", cardWord: "Elf", target: 20, why: "w" }, { label: "Tokens", key: null, cardWord: null, target: 0, why: "t" }], notes: [] };
+  it("keeps the themes the player left, in their order, and asks for an offer they added by name", () => {
+    const out = steerRead(read, [{ label: "Landfall", key: "landfall" }, { label: "Elves", key: "elves" }]);
+    expect(out.themes.map((t) => t.label)).toEqual(["Landfall", "Elves"]);
+    expect(out.themes[0]).toMatchObject({ cardWord: null, target: 0 });
+    expect(out.themes[1]).toBe(read.themes[0]);
   });
 });

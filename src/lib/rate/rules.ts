@@ -196,6 +196,12 @@ export const RATE_RULES = {
    * leaves room for several builds and bounds a scripted loop. Over the limit the words draw no chips and still reach the build.
    */
   "words-read": { limit: 40, windowMs: 86_400_000 },
+  /**
+   * Guided v2's commander read made for the Strategy step (`src/lib/guided/v2/read-cache.ts`), per player a UTC day, ENFORCED, and
+   * counted only when the read is not cached already. Free to the player but one small model call each: an honest player meets a few
+   * new commanders a day, so 30 leaves room and bounds a loop through the catalog. Over the limit the sheet draws the single pick.
+   */
+  "commander-read": { limit: 30, windowMs: 86_400_000 },
 } as const satisfies Record<string, RateRule>;
 
 export type RateBucket = keyof typeof RATE_RULES;

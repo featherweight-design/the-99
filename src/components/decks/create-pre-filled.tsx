@@ -35,6 +35,7 @@ import { guidedChoice } from "../../lib/guided/choice";
 import type { GuidedOffer } from "../../lib/guided/offer";
 import type { GuidedPicks } from "../../lib/guided/run";
 import { GuidedSheet } from "./guided/guided-sheet";
+import { useCommanderRead } from "./guided/use-commander-read";
 import { readWordsAction } from "../../app/decks/guided-actions";
 import type { WordsReadState } from "../../lib/words/state";
 import type { SelectedPick } from "../../lib/decks/selected-picks";
@@ -112,6 +113,8 @@ export function CreatePreFilled({
   // A Guided pick whose row has since gone off (credits spent in another tab) reads as the free build, which is what the row then shows.
   const build: CreateBuildKind = picked === "guided" && !(guided && guidedChoice(guided).state === "ready") ? "free" : picked;
   const [sheet, setSheet] = useState(false);
+  // Guided v2 (S1): the commander read, asked once the sheet opens on a v2 offer.
+  const commanderRead = useCommanderRead(oracleId, null, sheet && guided?.v2 === true);
   // The typed direction lives here, not in the sheet: closing the sheet keeps the words (C11/E7), leaving the screen drops them.
   const [direction, setDirection] = useState<string | undefined>(undefined);
   // Decision 9: the words read back as chips. Read when Next leaves the Strategy step with words that changed since the last read;
@@ -254,6 +257,7 @@ export function CreatePreFilled({
           onReadRemove={(id) => setRead((r) => (r.at === "read" && !r.removed.includes(id) ? { ...r, removed: [...r.removed, id] } : r))}
           onReadPutBack={() => setRead((r) => (r.at === "read" ? { ...r, removed: [] } : r))}
           onReadRetry={() => startRead(readFor.current)}
+          commanderRead={commanderRead}
         />
       )}
       {/* ── Page header ── */}

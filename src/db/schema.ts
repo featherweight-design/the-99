@@ -17,6 +17,9 @@ import type { FitsDropReason } from "../lib/swaps/fits-read";
 import type { StoredFitsPick } from "../lib/swaps/fits-read-state";
 import type { StoredPair, UpgradeDrop } from "../lib/precons/upgrade/validate";
 import type { DraftApplied, DraftCard, StartRow } from "../lib/guided/draft";
+import type { StageFacts } from "../lib/guided/stages";
+import type { GuidedFacts, ReadyTheme } from "../lib/guided/ready-v2";
+import type { CommanderRead } from "../lib/guided/v2/commander-read";
 import { withPendingDrops } from "../lib/flags/pending-drop";
 import { ALL_FEATURES, SWITCH_NAMES } from "../lib/flags/registry";
 import { ANNOUNCEMENT_KINDS, PUSH_OUTBOX_ALL_KINDS, STORED_KINDS } from "../lib/feed/kinds";
@@ -4383,6 +4386,14 @@ export const guidedBuilds = pgTable("guided_builds", {
   draft: jsonb("draft").$type<DraftCard[]>(),
   /** What the draft did to the deck at the finish (copies added and cut, cards trimmed for room or held back). */
   draftApplied: jsonb("draft_applied").$type<DraftApplied>(),
+  /** Guided v2's wait (migration 0315): the step a draft run is on, written as each starts. Null on a swaps run and before the first step. */
+  stage: text("stage"),
+  /** What a draft run's finished steps found (`StageFacts`), written as each finishes: the wait says it back. */
+  stageFacts: jsonb("stage_facts").$type<StageFacts>(),
+  /** The themes a draft run built toward, lead first (Ready's Themes fact). Null on a swaps run. */
+  themes: jsonb("themes").$type<ReadyTheme[]>(),
+  /** What code checked on the finished draft (Ready's What we weighed). Null on a swaps run, a failed one, or while it runs. */
+  facts: jsonb("facts").$type<GuidedFacts>(),
 }, (t) => [
   check("guided_builds_status_check", sql`${t.status} in ('pending', 'done', 'failed')`),
   check("guided_builds_kind_check", sql`${t.kind} in ('swaps', 'draft')`),
@@ -4390,6 +4401,18 @@ export const guidedBuilds = pgTable("guided_builds", {
   uniqueIndex("guided_builds_one_pending_idx").on(t.deckId).where(sql`${t.status} = 'pending'`),
   index("guided_builds_deck_idx").on(t.deckId, t.createdAt),
 ]);
+
+/**
+ * Guided v2's commander read, cached (migration 0315): what a commander's text says a deck around it must carry, the same for
+ * every player. Keyed on the commanders, the strategies the Strategy step offered (a theme may name one by key) and the read's
+ * prompt version (`commanderReadKey`), so a new prompt reads afresh. Written once per key; a race keeps the first.
+ */
+export const commanderReads = pgTable("commander_reads", {
+  key: text("key").primaryKey(),
+  read: jsonb("read").$type<CommanderRead>().notNull(),
+  model: text("model").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
 
 // ── Social foundation (plan `boards/plan-social-foundation-2026-10-12.md`, scope
 // `scope-social-2026-10-12.md` and Hugh's rulings of 2026-10-12). Every row keys on the Clerk user

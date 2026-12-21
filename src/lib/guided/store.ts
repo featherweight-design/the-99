@@ -13,6 +13,7 @@ import type { DraftApplied, DraftCard, StartRow } from "./draft";
 import type { HeldBuys } from "./held-buys";
 import type { BuiltPart, RunPlan } from "./ready";
 import type { GuidedFacts, ReadyRole, ReadyTheme } from "./ready-v2";
+import { GUIDED_STAGES, type GuidedStage, type StageFacts } from "./stages";
 
 /**
  * Guided build's writes and reads. SERVER-ONLY: it imports the database. The shape is Upgrade this precon's store
@@ -35,6 +36,8 @@ export type GuidedParams = {
   direction: string | null;
   /** Guided build v2: a run that drafts the deck, and the deck as it read it at its start (`guided/draft.ts`). Absent: a swaps run. */
   draft?: { startDeck: StartRow[] };
+  /** Credits the run reserves: `GUIDED_UNITS` unless the caller says otherwise (guided v2 drafts for `GUIDED_V2_UNITS`). */
+  units?: number;
 };
 
 export type StartedGuided =
@@ -77,7 +80,7 @@ export async function startGuided(userId: string, deckId: string, params: Guided
       if (!seen?.owned) throw new DeckNotFoundError();
       if (seen.pending) throw new InFlightError();
       if (seen.current) throw new AlreadyCurrentError();
-      const unit = await reserveModelCall(tx, userId, "guided_build", model, now, "player", GUIDED_UNITS);
+      const unit = await reserveModelCall(tx, userId, "guided_build", model, now, "player", params.units ?? GUIDED_UNITS);
       if ("refused" in unit) throw new AllowanceSpentError(unit.refused);
       const [row] = await tx.insert(guidedBuilds).values({
         userId, deckId, strategyKey: params.strategy.key, strategyLabel: params.strategy.label, bracketTarget: params.bracketTarget,
@@ -100,7 +103,9 @@ export async function startGuided(userId: string, deckId: string, params: Guided
 export type GuidedOutcomeWrite =
   | { status: "done"; pairs: StoredPair[]; drops: UpgradeDrop[]; buyTotalCents: number; bracketBefore: number | null; bracketAfter: number | null; calls: 1 | 2; refunded: boolean; errorClass?: string; plan?: string[] | null;
     /** A draft run's whole body (`kind = 'draft'`): applied in place of `pairs`, which it sends empty. */
-    draft?: DraftCard[] }
+    draft?: DraftCard[];
+    /** A draft run's checked facts (Ready's What we weighed) and the themes it built toward, lead first. */
+    facts?: GuidedFacts | null; themes?: ReadyTheme[] | null }
   | { status: "failed"; errorClass: string };
 
 /**
@@ -117,7 +122,7 @@ export async function finishGuided(handle: GuidedHandle, write: GuidedOutcomeWri
           ? {
             status: "done", refunded: wantRefund, pairs: write.pairs, drops: write.drops, buyTotalCents: write.buyTotalCents,
             bracketBefore: write.bracketBefore, bracketAfter: write.bracketAfter, calls: write.calls, errorClass: write.errorClass ?? null, finishedAt: now,
-            plan: write.plan ?? null,
+            plan: write.plan ?? null, ...(write.facts ? { facts: write.facts } : {}), ...(write.themes ? { themes: write.themes } : {}),
           }
           : { status: "failed", errorClass: write.errorClass, refunded: wantRefund, finishedAt: now })
         .where(and(eq(guidedBuilds.id, handle.runId), eq(guidedBuilds.status, "pending")))
@@ -151,6 +156,21 @@ export async function finishGuided(handle: GuidedHandle, write: GuidedOutcomeWri
     throw err;
   }
   return true;
+}
+
+/**
+ * Guided v2's wait: the step a draft run is on, and what the steps it finished found, merged into what the row holds. Guarded on
+ * `pending`, so a reaped or finished run is never written back to a step. Best effort: the wait is a help, so a failed write is
+ * logged and the run goes on.
+ */
+export async function setGuidedStage(handle: GuidedHandle, stage: GuidedStage, found: StageFacts = {}): Promise<void> {
+  try {
+    await db.update(guidedBuilds)
+      .set({ stage, stageFacts: sql`coalesce(${guidedBuilds.stageFacts}, '{}'::jsonb) || ${JSON.stringify(found)}::jsonb` })
+      .where(and(eq(guidedBuilds.id, handle.runId), eq(guidedBuilds.status, "pending")));
+  } catch (err) {
+    console.warn("guided stage not written", err);
+  }
 }
 
 /** Fails and refunds a pending run older than `UPGRADE_REAP_MS` for this reader's deck, so a dead process cannot block every later press. */
@@ -199,6 +219,10 @@ export type GuidedState = {
   /** Guided build v2: what the whole deck still has to buy, read live as Shopping reads it (`loadShoppingRollup`), never stored.
    *  Read for a finished draft run only. Absent or null: not read, or the read failed. */
   toBuy?: { copies: number; cents: number; pricedCopies: number } | null;
+  /** Guided v2's wait (addendum-guided-wait): the step the draft run is on, written as each starts, and what the finished ones
+   *  found. Absent or null on a swaps run, or before the first step: the wait draws the shipped two rows. */
+  stage?: GuidedStage | null;
+  stageFacts?: StageFacts | null;
   /** Guided v2 Ready (addendum-ready-trust): the themes a draft run built toward (lead first), what code checked on the draft, and
    *  the draft's cards by role. Absent or null on a swaps run, an older run, or a failed read: Ready draws the v1 sections. */
   themes?: ReadyTheme[] | null;
@@ -218,7 +242,8 @@ export async function readGuidedState(userId: string, deckId: string): Promise<G
     strategyLabel: guidedBuilds.strategyLabel, createdAt: guidedBuilds.createdAt, pairs: guidedBuilds.pairs, buyTotalCents: guidedBuilds.buyTotalCents,
     bracketBefore: guidedBuilds.bracketBefore, bracketAfter: guidedBuilds.bracketAfter, bracketTarget: guidedBuilds.bracketTarget,
     poolMode: guidedBuilds.poolMode, budgetCents: guidedBuilds.budgetCents, kept: guidedBuilds.kept, direction: guidedBuilds.direction, errorClass: guidedBuilds.errorClass,
-    kind: guidedBuilds.kind, draftApplied: guidedBuilds.draftApplied,
+    kind: guidedBuilds.kind, draftApplied: guidedBuilds.draftApplied, stage: guidedBuilds.stage, stageFacts: guidedBuilds.stageFacts,
+    themes: guidedBuilds.themes, facts: guidedBuilds.facts,
   })
     .from(guidedBuilds)
     .innerJoin(decks, eq(decks.id, guidedBuilds.deckId))
@@ -232,5 +257,10 @@ export async function readGuidedState(userId: string, deckId: string): Promise<G
     pairs: r.pairs.map((p) => ({ ...p, cutReason: p.cutReason ?? null })), buyTotalCents: r.buyTotalCents,
     bracketBefore: r.bracketBefore, bracketAfter: r.bracketAfter, bracketTarget: r.bracketTarget, poolMode: r.poolMode as PoolMode, budgetCents: r.budgetCents,
     kept: r.kept, direction: r.direction, errorClass: r.errorClass,
+    ...(r.kind === "draft" ? {
+      stage: isStage(r.stage) ? r.stage : null, stageFacts: r.stageFacts ?? null, themes: r.themes ?? null, facts: r.facts ?? null,
+    } : {}),
   };
 }
+
+const isStage = (v: string | null): v is GuidedStage => v === "saving" || GUIDED_STAGES.some((s) => s === v);

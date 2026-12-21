@@ -22,7 +22,8 @@ import type { GuidedCut } from "../../db/schema";
  */
 
 /** One card of a draft: the copies wanted (a basic can stack), whether it is a land, and the run's role and one-line reason. */
-export type DraftCard = { oracleId: string; quantity: number; land: boolean; role: string | null; reason: string | null };
+/** `buy`: guided v2 drafted it as a card to buy (a new card, or a second copy of one another deck holds). Absent on older drafts. */
+export type DraftCard = { oracleId: string; quantity: number; land: boolean; role: string | null; reason: string | null; buy?: boolean };
 
 /** A deck row as the run saw it at its start, or as it stands at the finish. */
 export type StartRow = { oracleId: string; quantity: number; auto: boolean };

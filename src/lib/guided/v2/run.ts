@@ -14,22 +14,28 @@ import type { WordsChip } from "../../words/rules";
 import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from "../constants";
 import type { DraftCard, StartRow } from "../draft";
 import { guidedStrategies, loadGuidedDeck } from "../inputs";
-import { finishGuided, reapGuided, startGuided, type GuidedHandle } from "../store";
+import { finishGuided, reapGuided, setGuidedStage, startGuided, type GuidedHandle } from "../store";
+import type { GuidedStage, StageFacts } from "../stages";
+import { GUIDED_V2_UNITS } from "../constants";
 import { loadAssembledCombos } from "../../profile/load";
-import { buildCommanderReadPrompt, cleanRead, commanderReadSchema, readShortfalls, type CommanderRead, type CommanderReadReply } from "./commander-read";
+import { commanderReadSchema, readShortfalls, type CommanderRead, type CommanderReadReply } from "./commander-read";
 import { buildCriticPrompt, criticNumbering, criticReplySchema, takeCritic, type CriticReply } from "./critic";
 import { planManaBase, type Basic } from "./mana";
 import type { DraftPoolCard } from "./pool";
 import { loadDraftPool } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
 import { checkDraft, type DraftChecked } from "./validate";
+import { draftFacts, runThemes } from "./facts";
+import { cachedCommanderRead, type ReadCacheDeps } from "./read-cache";
 
 /**
  * Guided build v2's run (plan phase 2b): the model drafts the deck from a tagged pool, code checks it, a critic takes a second
  * look, code builds the mana base, and the run stores the whole body as a draft (`kind = 'draft'`) that `finishGuided` applies
  * over the free fill (phase 2a). SERVER-ONLY.
  *
- * NOT WIRED TO ANY SURFACE: the eval harness calls it (phase 3, the model arms), and the create follows once a model is chosen.
+ * The create and the retry call it through `beginGuided` when the reader's `GUIDED_V2_ENABLED` is on (wiring PR); the eval harness
+ * calls it directly. The run writes each step as it starts (`setGuidedStage`), so the wait can say what is happening, and the
+ * finished draft's facts and themes for Ready. It reserves `GUIDED_V2_UNITS`.
  * `chips` are TRUSTED here: the caller resolved them on the server (`readWords`), never took them from a client.
  */
 
@@ -40,8 +46,8 @@ export type ReadCall = (req: { system: string; user: string }) => Promise<ModelO
 export type CombosOf = (deckIds: readonly string[], commanderIds: readonly string[]) => Promise<string[][]>;
 
 export type V2Models = { draft: string; critic: string | null };
-/** Arm A, the default until phase 3 picks one. */
-export const V2_DEFAULT_MODELS: V2Models = { draft: "claude-sonnet-5-5", critic: "claude-sonnet-5-5" };
+/** Arm B, the model arms' pick (Hugh, 2026-12-20): Opus drafts, Sonnet takes the second look. */
+export const V2_DEFAULT_MODELS: V2Models = { draft: "claude-opus-5-5", critic: "claude-sonnet-5-5" };
 
 export const DRAFT_MAX_TOKENS = 24_000;
 export const CRITIC_MAX_TOKENS = 8_000;
@@ -64,6 +70,9 @@ export type V2Picks = {
   kept: readonly string[];
   /** The player's words, tags in the wire form; null when none. */
   direction: string | null;
+  /** The themes the player kept on the Strategy step, lead first (untrusted: `runThemes` holds them to the read and the offers).
+   *  Absent: the read's own themes stand. */
+  themes?: unknown;
 };
 
 export type V2Begin =
@@ -143,6 +152,16 @@ export function dropCodeAdded(draft: DraftCard[], combos: readonly (readonly str
   return basicAt < 0 || landsLost === 0 ? kept : kept.map((d, i) => (i === basicAt ? { ...d, quantity: d.quantity + landsLost } : d));
 }
 
+/**
+ * The read as the player left it on the Strategy step: its themes in their order, a removed one gone, and an offered strategy they
+ * added asked for by name (no card word or count: the read never weighed it).
+ */
+export function steerRead(read: CommanderRead, themes: readonly { label: string; key: string | null }[]): CommanderRead {
+  const same = (t: { label: string; key: string | null }, x: { label: string; key: string | null }) => (t.key !== null ? t.key === x.key : x.key === null && t.label === x.label);
+  const steered = themes.map((t) => read.themes.find((x) => same(t, x)) ?? { label: t.label, key: t.key, cardWord: null, target: 0, why: "The player asked for it." });
+  return { ...read, themes: steered };
+}
+
 const BASIC_COLOR: Record<string, string> = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G", Wastes: "C" };
 
 /**
@@ -175,6 +194,10 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   readCall?: ReadCall;
   combosOf?: CombosOf;
   now?: () => Date;
+  /** The read's cache; the eval passes none of its own and reads through the same table. */
+  readCache?: ReadCacheDeps;
+  /** The wait's step writes; the tests pass a spy. */
+  stage?: (handle: GuidedHandle, stage: GuidedStage, found?: StageFacts) => Promise<void>;
 } = {}): Promise<V2Begin> {
   const models = deps.models ?? V2_DEFAULT_MODELS;
   const now = deps.now?.() ?? new Date();
@@ -210,11 +233,13 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
 
   const started = await startGuided(userId, deckId, {
     strategy: { key: pick.key, label: pick.label }, bracketTarget: picks.bracket, poolMode: picks.poolMode, poolCapCents: null, budgetCents, kept,
-    direction: resolved?.body.trim() || null, draft: { startDeck },
+    direction: resolved?.body.trim() || null, draft: { startDeck }, units: GUIDED_V2_UNITS,
   }, models.draft, now);
   if (started.kind === "in_flight") return { ok: false, reason: "inFlight" };
   if (started.kind !== "started") return { ok: false, reason: started.kind };
   const handle: GuidedHandle = { runId: started.runId, callId: started.callId };
+  const stage = deps.stage ?? setGuidedStage;
+  const offered = strategies.map((x) => ({ key: x.key, label: x.label }));
 
   const run = async (): Promise<V2Report> => {
     const billed: Billed[] = [];
@@ -226,21 +251,30 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
     };
     try {
       // The commander read is a help, never a gate: any way it fails, the draft goes on without it.
+      await stage(handle, "reading", { candidates: pool.length, spare: pool.filter((p) => p.source === "spare").length });
       let read: CommanderRead | null = null;
       try {
-        const readOut = await (deps.readCall ?? liveReadCall())(buildCommanderReadPrompt(commanders, strategies.map((x) => ({ key: x.key, label: x.label }))));
-        if (readOut.usage) billed.push({ model: READ_MODEL, usage: readOut.usage, step: "read", effort: null });
-        if (readOut.ok) read = cleanRead(readOut.value, new Set(strategies.map((x) => x.key)));
+        // Cached per commander: the Strategy step usually read it already, so this is a row read, not a call.
+        const got = await cachedCommanderRead(commanders, offered, deps.readCall ?? liveReadCall(), READ_MODEL, deps.readCache);
+        if (got?.billed) billed.push(got.billed);
+        read = got?.read ?? null;
       } catch (err) {
+        const failedBilled = (err as { billed?: Billed | null }).billed;
+        if (failedBilled) billed.push(failedBilled);
         console.warn("guided v2 commander read failed; the draft goes on without it", err);
       }
+      // The themes the player kept steer the draft: a read theme they removed is not asked for, an offer they added is.
+      const themes = runThemes(picks.themes, read, offered, { key: pick.key, label: pick.label });
+      if (read) read = steerRead(read, themes);
       report.read = read;
+      await stage(handle, "drafting", { themes: themes.map((t) => t.label) });
       const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft))(promptFor(read));
       if (draftOut.usage) billed.push({ model: models.draft, usage: draftOut.usage, step: "draft", effort: null });
       if (!draftOut.ok) return await fail(draftOut.errorClass);
       const checkOpts = { body, bracket: picks.bracket, mode: picks.poolMode, budgetCents, landReserveCents: 0, chips, uncast: read?.uncast === true };
       let checked = checkDraft(draftOut.value, pool, checkOpts);
       let calls: 1 | 2 = 1;
+      await stage(handle, "checking", { cards: checked.picks.filter((p) => !p.land).length });
       const byPoolId = new Map(pool.map((p) => [p.oracleId, p]));
 
       const preCritic = new Set(checked.picks.map((p) => p.oracleId));
@@ -285,14 +319,17 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         }
       }
       report.checked = checked;
+      await stage(handle, "lands", { swaps: report.applied.length, ...(picks.bracket < 4 ? { combosBroken: banned.size } : {}) });
 
       // The mana base is code over a catalog read; if that read fails, the draft goes in without it and the fill's own lands
       // stay (a short draft leaves the fill's cards it does not replace, `draft.ts`), rather than losing the paid draft.
       let mana: { rows: { oracleId: string; quantity: number }[]; spentCents: number } = { rows: [], spentCents: 0 };
       let manaBuilt = false;
+      const basicNames = new Set<string>();
       try {
         const taken = new Set(checked.picks.map((p) => p.oracleId));
         const basics: Basic[] = (await loadCatalogBasics()).flatMap((b) => (BASIC_COLOR[b.name] ? [{ oracleId: b.oracleId, name: b.name, color: BASIC_COLOR[b.name] }] : []));
+        for (const b of basics) basicNames.add(b.oracleId);
         const byId = new Map(pool.map((p) => [p.oracleId, p]));
         mana = planManaBase({
           landsToAdd: checked.landsToAdd,
@@ -307,8 +344,10 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       } catch (err) {
         console.warn("guided v2 mana base failed; the fill's lands stay", err);
       }
+      const sourceOf = new Map(pool.map((p) => [p.oracleId, p.source]));
+      const isBuy = (id: string) => sourceOf.get(id) === "buy" || sourceOf.get(id) === "held";
       const drafted: DraftCard[] = [
-        ...checked.picks.map((p): DraftCard => ({ oracleId: p.oracleId, quantity: 1, land: p.land, role: p.role, reason: p.reason || null })),
+        ...checked.picks.map((p): DraftCard => ({ oracleId: p.oracleId, quantity: 1, land: p.land, role: p.role, reason: p.reason || null, ...(isBuy(p.oracleId) ? { buy: true } : {}) })),
         ...mana.rows.map((r): DraftCard => ({ oracleId: r.oracleId, quantity: r.quantity, land: true, role: "land", reason: null })),
       ];
       // Without a mana base the gap is the fill's lands, which must stay: only a built deck is topped up with free spells.
@@ -324,9 +363,17 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           console.warn("guided v2 final combo check failed; the deck stands", err);
         }
       }
+      await stage(handle, "saving", { lands: draft.filter((d) => d.land).reduce((n, d) => n + d.quantity, 0) });
+      // At bracket 4 a combo may stay, and Ready says when the deck holds one: one more read, a help like the rest.
+      let combos = false;
+      if (picks.bracket >= 4) {
+        try { combos = (await combosOf(draft.map((d) => d.oracleId), deck.commanderIds)).length > 0; } catch { combos = false; }
+      }
+      const basicIds = new Set(mana.rows.filter((r) => basicNames.has(r.oracleId)).map((r) => r.oracleId));
+      const facts = draftFacts({ checked, draft, pool, basicIds, read, bracket: picks.bracket, chips, criticSwaps: report.applied.length, combos });
       const written = await finishGuided(handle, {
         status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
-        calls, refunded: false, plan: checked.plan, draft,
+        calls, refunded: false, plan: checked.plan, draft, facts, themes,
       }, billed, new Date());
       if (written) revalidateClaims(deckId, userId);
       return report;
