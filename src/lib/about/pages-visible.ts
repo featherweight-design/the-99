@@ -1,4 +1,4 @@
-// Which parts of the six About pages a reader can see, and which of those they have not been told about yet
+// Which parts of the seven About pages a reader can see, and which of those they have not been told about yet
 // (About visual build, plan `2026-10-27-about-visual.md`, PR 1).
 //
 // The announced unit is a label or a rule (audit option B). A unit carries the old entry ids its words came from
@@ -237,7 +237,7 @@ export function showMeLabel(labels: readonly string[], visible: readonly Visible
   return labels.find((l) => drawn.has(l)) ?? null;
 }
 
-/** No claim names more keys than the pages hold (every unit's ack with every switch on is under a hundred); a longer
+/** No claim names more keys than the pages hold (every unit's ack with every switch on is about 115); a longer
  *  claim is not one a page drew, and is cut here. */
 export const MAX_CLAIMED = 200;
 

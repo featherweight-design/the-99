@@ -25,7 +25,9 @@
 // not touched.
 //
 // IT WRITES to the database only what `clearAboutSheet` writes (every About entry marked seen) and `spendEveryMoment`
-// (every moment spent, so no hint covers a frame), and puts the row back,
+// (every moment spent, so no hint covers a frame), and puts the row back; `spendEveryPageTour`'s `*_tour_seen_at` and
+// `*_stop_seen_at` stamps (not restored: the account is a scratch branch's); the `tracker_games` rows the /play "over"
+// frames save, hidden (`hidden_at`) by `hideCaptureGames` before each pass and at the end, never deleted;
 // and for `tool-collection-sync` the pending upload a file's preview writes (never confirmed), deleted in a `finally`.
 // It refuses any database that is not a scratch branch (`assertScratchBranch`) before its first write.
 // The theme is the cookie the picker writes (`the99_theme`), never a preference row.
@@ -238,7 +240,8 @@ async function playSeat(userId, deckId) {
 // /play keeps its game on the device under the account's marker (`playMarker`, `src/lib/tracker/play-marker.ts`: the
 // first 16 hex of sha256("play:" + account id)), in `the99.tracker.play.<marker>` (`src/lib/tracker/storage.ts`). The
 // frames write that entry before /play opens rather than driving Who's playing and Setup: the player and three guests
-// (guests keep the game on the device, so nothing reaches the server and no Rule 0 table opens), a game in its second
+// (guests keep the game on the device and no Rule 0 table opens; the won game's frames still save it, which
+// `hideCaptureGames` hides), a game in its second
 // round with the turn back on the player, and the same game won. The engine replays the log, so a wrong shape is
 // refused by /play (it discards a game whose layout does not fit its seats) and the frame then misses its labels.
 
@@ -1107,6 +1110,8 @@ try {
       await context.close();
     }
     if (WIDTHS.includes("desktop")) {
+      // The phone pass's /play "over" frames saved games; hide them again so desktop Home draws no "Game to log" card.
+      await hideCaptureGames(userId);
       const desk = await themedPage(theme, PAGE_VIEWPORTS.desktop);
       try {
         await shootPages(desk.page, theme, "desktop", f);
@@ -1117,6 +1122,8 @@ try {
     writeManifest(set);
     writePageManifest(pageSet);
   }
+  // The last theme's /play frames saved games too: hide them, so the fixture account's Home is left as the capture found it.
+  await hideCaptureGames(userId);
 } finally {
   try {
     if (about) await restoreAboutSeen(about, sql);

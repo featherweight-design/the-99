@@ -168,7 +168,7 @@ export const ABOUT_REGIONS = {
 
   // ---- friends: a friend's page, Torin's Wishlist (the cart stage's friend). The tabs, the "you can spare" call-out,
   // then the trade sheet its Trade press opens (portaled out of <main>).
-  "friends/friend/tabs": both("p-friend", "d-friend", "nav:has([data-testid^='friend-tab-'])"),
+  "friends/friends/friend": both("p-friend", "d-friend", "nav:has([data-testid^='friend-tab-'])"),
   "friends/friend/spares": both("p-friend", "d-friend", "[data-testid='have-callout']"),
   "friends/friend/trade": both("p-friend-trade", "d-friend-trade", "body [data-testid='trade-sheet']"),
 

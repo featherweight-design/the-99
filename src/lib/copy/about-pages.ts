@@ -996,13 +996,15 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
       "What a friend shares, and the trades you make with them.": "SOCIAL_FRIENDS_ENABLED",
       [ABOUT_SCREEN_OFF]: "!SOCIAL_FRIENDS_ENABLED",
     },
-    // A friend's page is Friends' screen to the ?, which lands on the Friends section, so this one lists none.
+    // A friend's page is Friends' screen, so this section lists none; `questionLanding` sends its ? here by path.
     screens: [],
     captures: { phone: ["p-friend", "p-friend-trade"], desktop: ["d-friend", "d-friend-trade"] },
     labels: [
       {
-        id: "tabs",
-        region: "friends/friend/tabs",
+        id: "friend",
+        // Moved here from the Friends section: it keeps the region it was first drawn at, its seen key (as tool
+        // discovery B3 did), so no reader is told it as New again.
+        region: "friends/friends/friend",
         lead: "A friend’s page",
         rest: " shows what they share. It lists the decks they let you open. It shows their spares. It also shows their wishlist.",
         flag: "SOCIAL_FRIENDS_ENABLED",

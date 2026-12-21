@@ -460,7 +460,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 54146,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0,
               0.3318,
               1,
@@ -1139,7 +1139,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 116468,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0.0738,
               0.2456,
               0.9,
@@ -2008,7 +2008,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 53114,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0,
               0.3318,
               1,
@@ -2687,7 +2687,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 116124,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0.0738,
               0.2456,
               0.9,
@@ -3556,7 +3556,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 54156,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0,
               0.3318,
               1,
@@ -4235,7 +4235,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 116548,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0.0738,
               0.2456,
               0.9,
@@ -5104,7 +5104,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 53148,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0,
               0.3318,
               1,
@@ -5783,7 +5783,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 115574,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0.0738,
               0.2456,
               0.9,
@@ -6652,7 +6652,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 53188,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0,
               0.3318,
               1,
@@ -7331,7 +7331,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 115978,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0.0738,
               0.2456,
               0.9,
@@ -8200,7 +8200,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 53578,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0,
               0.3318,
               1,
@@ -8879,7 +8879,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "bytes": 116150,
           "quality": 60,
           "regions": {
-            "friends/friend/tabs": [
+            "friends/friends/friend": [
               0.0738,
               0.2456,
               0.9,

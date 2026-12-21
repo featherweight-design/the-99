@@ -2,7 +2,7 @@ import { DEFAULT_THEME, isThemeKey } from "../theme/themes";
 import { PAGE_MANIFEST } from "./page-shots.generated";
 
 /**
- * About as six visual pages (plan `2026-10-27-about-visual.md`, PR 2): the captures the pages draw, at the width the
+ * About as seven visual pages (plan `2026-10-27-about-visual.md`, PR 2): the captures the pages draw, at the width the
  * reader is on, in every theme. Captured by `pnpm capture:about` into `public/about/pages/<theme>/<width>/<capture>.webp`
  * (and the desktop tool crops into `…/desktop/tools/<toolId>.webp`), which writes `page-shots.generated.ts` beside this.
  * The 390-only set (`shots.ts`) is untouched until PR 7b.

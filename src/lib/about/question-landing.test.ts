@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ABOUT_SCREENS, DECK_VIEWS, type AboutScreen, type DeckView } from "../copy/about";
 import { ABOUT_RULES, ABOUT_SECTIONS } from "../copy/about-pages";
 import { labelKey, ruleKey } from "./pages-visible";
-import { ABOUT_Q_LANDINGS, SCREEN_SECTIONS, landingRowKey, questionHref, questionLanding } from "./question-landing";
+import { ABOUT_Q_LANDINGS, FRIEND_PAGE_SECTION, SCREEN_SECTIONS, landingRowKey, questionHref, questionLanding } from "./question-landing";
 
 const DECK = "/decks/0b6c2f4e-1111-4222-8333-444455556666";
 const at = (path: string, search = "", deckView: DeckView | null = null, desktop = true) =>
@@ -94,6 +94,15 @@ describe("questionLanding", () => {
       const [path, search = ""] = href.split("?");
       expect(at(path, search), href).toEqual({ area, section, lit });
     }
+  });
+
+  it("lands a friend's page on its own section, and a Rule 0 table and Friends on Friends", () => {
+    for (const p of ["/friends/p1", "/friends/p1/wishlist", "/friends/p1/decks/7a0e0000-0000-4000-8000-000000000001"]) {
+      expect(at(p)).toEqual({ area: "friends", section: "friend", lit: null });
+    }
+    expect(ABOUT_SECTIONS.some((s) => `${s.area}/${s.id}` === FRIEND_PAGE_SECTION)).toBe(true);
+    expect(at("/friends")).toEqual({ area: "friends", section: "friends", lit: null });
+    expect(at("/friends/table/7a0e0000-0000-4000-8000-000000000001")).toEqual({ area: "friends", section: "friends", lit: null });
   });
 
   it("splits New deck by path", () => {

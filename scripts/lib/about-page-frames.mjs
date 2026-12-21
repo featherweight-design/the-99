@@ -15,13 +15,12 @@
 
 // `reveal` scrolls the page the least that brings that element fully above the frame's bottom chrome (Friends: the pod's
 // Rule 0 check row, which otherwise sits half behind the phone's tab bar).
-// `path` may name `:friend`, Torin's public id (the cart stage's friend, `fixture().wishlistFriend`): those frames are shot
-// with the cart frames, after `pnpm fixtures:about:cart`.
 // `play` sets the life tracker's held game on the device before /play opens (`playEntry` in `capture-about.mjs`):
 // `who` holds none (Who's playing opens), `game` a game in its second round, `over` the same game won.
 // `inline` scrolls that element's own row sideways to its middle (a phone chip strip that runs past the frame's edge).
 // `press` clicks that element (resolved from the page) once the frame is in place: the ⋯ menu, a call-out's Trade.
-// A `path` may name `:friend` (the cart stage's friend), `:fitSet` (the set with the most cards for Played) and `:played`.
+// A `path` may name `:friend` (Torin's public id, the cart stage's friend, `fixture().wishlistFriend`: those frames are shot
+// with the cart frames, after `pnpm fixtures:about:cart`), `:fitSet` (the set with the most cards for Played) and `:played`.
 /** @typedef {{ width: "phone" | "desktop", path?: string, deck?: "played" | "fresh", view?: string, scroll?: string, reveal?: string, revealGap?: number, inline?: string, rearm?: true, play?: "who" | "game" | "over", press?: string }} PageFrame */
 
 /** The deck head's ⋯ (`DeckCardOverflow`, named for the deck it acts on). */
