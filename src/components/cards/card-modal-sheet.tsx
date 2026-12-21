@@ -130,17 +130,23 @@ export type CardModalSheetProps = {
 };
 
 /**
- * A two-cost card's faces as head rows, each face's name beside its own cost: the name and the cost both split on
- * ` // ` into exactly two. Null for every other card, which keeps the one name and the one cost beside it (and the
- * row's wrap, which drops a long name's cost to its own line: Hugh kept that, 2026-12-21, so a one-face name never
- * splits). A face with no cost (a modal double-faced card's land) keeps its row and draws no pips.
+ * A two-face card's head rows, each face's name beside its own cost. The printed name splits on ` // ` into exactly
+ * two, and either the stored cost does too (split, adventure, omen, prepare, room, a modal double-faced card whose
+ * faces are both spells; a costless front face keeps its empty half, ` // {3}{R}`), or the card is a modal
+ * double-faced card whose back is a land: the ingest stores that cost as the front's alone (`joinedFaceCost`), and
+ * the back keeps its row with no pips. Null for every other card (transform, flip, meld and every one-face card),
+ * which keeps the one name and the one cost beside it.
  */
-export function faceRowsOf(name: string, cost: string | null | undefined): { name: string; cost: string | null }[] | null {
+export function faceRowsOf(
+  name: string, cost: string | null | undefined, layout?: string | null,
+): { name: string; cost: string | null }[] | null {
   if (!cost) return null;
-  const names = name.split(" // ");
+  const names = name.split(" // ").map((face) => face.trim());
+  if (names.length !== 2) return null;
   const costs = cost.split(" // ").map((half) => half.trim());
-  if (names.length !== 2 || costs.length !== 2) return null;
-  return names.map((face, i) => ({ name: face.trim(), cost: costs[i] || null }));
+  if (costs.length === 1 && layout === "modal_dfc") return [{ name: names[0], cost: costs[0] || null }, { name: names[1], cost: null }];
+  if (costs.length !== 2) return null;
+  return names.map((face, i) => ({ name: face, cost: costs[i] || null }));
 }
 
 export function CardModalSheet({
@@ -151,7 +157,9 @@ export function CardModalSheet({
   onEditCopies, receiptLink, commanderBox, onPrev, onNext, sheetRef, gripRef, doorRef, sheetBodyRef, mobileTriggerRef, desktopTriggerRef,
   prevButtonRef, nextButtonRef, registerCloseRef, registerBackRef, onClose,
 }: CardModalSheetProps) {
-  const faceRows = faceRowsOf(printedNameOf(preview), card.manaCost);
+  const faceRows = faceRowsOf(printedNameOf(preview), card.manaCost, card.layout);
+  // The probes' `modal-mana-cost` is the first cost drawn, so a costless front face never hands them an empty slot.
+  const firstCostRow = faceRows?.findIndex((face) => face.cost) ?? -1;
   // The Collection tile's own foil rule, read off the card's printings: the desktop "You own" field draws it beside the count.
   const ownedTally = foilTallyOfHeld(card);
   return (
@@ -277,7 +285,9 @@ export function CardModalSheet({
 
           A `flex-1` here would defeat it: a zero basis makes the row shrink
           the name instead of wrapping, which is the defect, while the class
-          below still reads correctly. `probe:mana-symbols` measures the
+          below still reads correctly. (The left block does take `flex-1` when
+          a two-face card draws its costs inside the heading, one row per face:
+          then the row has nothing beside the block to wrap.) `probe:mana-symbols` measures the
           cost's own top against the title's for that reason.
 
           BOTH widths: on the phone this row is the head of the sheet, at both
@@ -296,16 +306,22 @@ export function CardModalSheet({
                two-line name. The costs are art: hidden from the heading's name, and spoken once after it. */
             <h3
               id={titleId}
+              data-face-rows=""
               className="font-display font-normal md:font-bold text-[24px] md:text-[29px] m-0 leading-[1.15] md:leading-[1.1] grid grid-cols-[minmax(0,1fr)_auto] gap-x-[12px] gap-y-[2px] items-start"
               style={{ color: "var(--fg)" }}
             >
               {faceRows.map((face, i) => (
                 <React.Fragment key={i}>
-                  <span className="min-w-0">
+                  <span className="min-w-0" data-face-name="">
                     {i > 0 ? <span style={{ color: "var(--fg-muted)" }}>{" // "}</span> : null}
                     {face.name}
                   </span>
-                  <span aria-hidden data-testid={i === 0 ? "modal-mana-cost" : undefined} className="flex justify-end">
+                  <span
+                    aria-hidden
+                    data-testid={i === firstCostRow ? "modal-mana-cost" : "modal-face-cost"}
+                    data-face-cost=""
+                    className="flex justify-end"
+                  >
                     <ManaCost cost={face.cost} />
                   </span>
                 </React.Fragment>

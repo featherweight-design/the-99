@@ -6,6 +6,7 @@ import type { BrowseCard } from "../../lib/collection/browse";
 import { CardModalSheet, faceRowsOf, type CardModalSheetProps } from "./card-modal-sheet";
 import { cardModalCopy } from "../../lib/copy/card-carousel";
 import { deckNoticesCopy } from "../../lib/copy/notices";
+import { spokenFullManaCost } from "../../lib/copy/card-surfaces";
 
 const card = {
   oracleId: "o1", name: "Smothering Tithe", typeLine: "Enchantment", manaCost: "{3}{W}", cmc: 4,
@@ -244,15 +245,29 @@ describe("CardModalSheet: not legal in Commander (banned mark handoff, B1)", () 
     cleanup();
   });
 
-  it("draws a two-cost card as one row per face, each cost at its row's right, named once", () => {
+  it("draws a two-cost card as one row per face, each cost at its row's right, named and spoken once", () => {
     const split = { ...card, name: "Purging Stormbrood // Absorb Essence", typeLine: "Creature — Dragon // Instant — Omen", manaCost: "{4}{B} // {1}{W}" } as BrowseCard;
     render(<CardModalSheet {...props({ card: split, preview: split })} />);
+    // The costs are art inside the heading, so it is named by the faces alone.
     const heading = screen.getByRole("heading", { name: "Purging Stormbrood // Absorb Essence" });
-    // Two rows of name + cost: the costs are art inside the heading, so it is named by the faces alone.
-    expect(heading.children).toHaveLength(4);
-    expect(heading.querySelectorAll("[aria-hidden]").length).toBeGreaterThanOrEqual(2);
+    expect([...heading.querySelectorAll("[data-face-name]")].map((el) => el.textContent?.replace(/^ \/\/ /, ""))).toEqual(["Purging Stormbrood", "Absorb Essence"]);
+    expect(heading.querySelectorAll("[data-face-cost]")).toHaveLength(2);
     expect(heading.contains(screen.getByTestId("modal-mana-cost"))).toBe(true);
     expect(screen.getAllByTestId("modal-mana-cost")).toHaveLength(1);
+    // Every spoken cost inside the heading is hidden, and the full cost is spoken exactly once outside it.
+    for (const el of heading.querySelectorAll(".sr-only")) expect(el.closest('[aria-hidden="true"]')).not.toBeNull();
+    const spoken = screen.getAllByText(spokenFullManaCost(split.manaCost)).filter((el) => !el.closest('[aria-hidden="true"]'));
+    expect(spoken).toHaveLength(1);
+    expect(heading.contains(spoken[0])).toBe(false);
+  });
+
+  it("puts the probes' cost slot on the first face that has a cost", () => {
+    const front = { ...card, name: "Costless Front // Priced Back", manaCost: " // {3}{R}" } as BrowseCard;
+    render(<CardModalSheet {...props({ card: front, preview: front })} />);
+    const heading = screen.getByRole("heading", { name: "Costless Front // Priced Back" });
+    const slots = heading.querySelectorAll("[data-face-cost]");
+    expect(slots).toHaveLength(2);
+    expect(slots[1].getAttribute("data-testid")).toBe("modal-mana-cost");
   });
 
   it("keeps a one-cost card's cost beside the heading, outside it", () => {
@@ -269,16 +284,24 @@ describe("faceRowsOf", () => {
     ]);
   });
 
-  it("keeps a costless face's row with no cost", () => {
-    expect(faceRowsOf("Valki, God of Lies // Tibalt, Cosmic Impostor", "{1}{B} // {5}{B}{R}")).toHaveLength(2);
-    expect(faceRowsOf("Shatterskull Smashing // Shatterskull, the Hammer Pass", "{X}{R}{R} // ")).toEqual([
+  it("gives a modal double-faced card a row per face, a land back keeping its row with no cost", () => {
+    expect(faceRowsOf("Valki, God of Lies // Tibalt, Cosmic Impostor", "{1}{B} // {5}{B}{R}", "modal_dfc")).toHaveLength(2);
+    // The ingest stores a land back's card as the front's cost alone (`joinedFaceCost`).
+    expect(faceRowsOf("Shatterskull Smashing // Shatterskull, the Hammer Pass", "{X}{R}{R}", "modal_dfc")).toEqual([
       { name: "Shatterskull Smashing", cost: "{X}{R}{R}" }, { name: "Shatterskull, the Hammer Pass", cost: null },
+    ]);
+  });
+
+  it("keeps a costless front face's empty half", () => {
+    expect(faceRowsOf("Costless Front // Priced Back", " // {3}{R}")).toEqual([
+      { name: "Costless Front", cost: null }, { name: "Priced Back", cost: "{3}{R}" },
     ]);
   });
 
   it("leaves one-cost cards, transform cards and costless cards alone", () => {
     expect(faceRowsOf("Smothering Tithe", "{3}{W}")).toBeNull();
-    expect(faceRowsOf("Delver of Secrets // Insectile Aberration", "{U}")).toBeNull();
+    expect(faceRowsOf("Delver of Secrets // Insectile Aberration", "{U}", "transform")).toBeNull();
+    expect(faceRowsOf("Who // What // When // Where // Why", "{2}{W} // {2}{U} // {2}{B} // {2}{R} // {2}{G}", "split")).toBeNull();
     expect(faceRowsOf("Asmoranomardicadaistinaculdacar", "")).toBeNull();
     expect(faceRowsOf("Forest", null)).toBeNull();
   });
