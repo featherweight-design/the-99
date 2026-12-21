@@ -20,13 +20,15 @@ vi.mock("../../decks/revalidate-claims", () => ({ revalidateClaims: vi.fn() }));
 vi.mock("../../cards/tagged-text", () => ({ resolveTaggedText: async (t: string) => ({ text: t, body: t }) }));
 
 import type { DraftPoolCard } from "./pool";
-import { beginGuidedV2, topUpFree, type CriticCall, type DraftCall } from "./run";
+import { beginGuidedV2, rankedReply, topUpFree, type CombosOf, type CriticCall, type DraftCall, type ReadCall } from "./run";
 
 const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
   oracleId: `o${i}`, name: `Card ${i}`, manaCost: "{1}{G}", typeLine: "Creature", oracleText: null, cmc: 2, roles: [], inclusion: null,
   gameChanger: false, fastMana: false, theme: false, land: false, source: "buy", cents: 100, keep: false, inDeck: false, ...over,
 });
 const usage = { inputTokens: 1000, outputTokens: 500, cacheReadTokens: 0, cacheWriteTokens: 0 };
+const noCombos: CombosOf = async () => [];
+const readCall: ReadCall = async () => ({ ok: true, usage, value: { themes: [{ label: "Elves", cardWord: "Elf", target: 20, why: "w" }], notes: ["n"] } });
 const picks = { strategyKey: "elves", bracket: 2 as const, poolMode: "cap" as const, budgetCents: null, kept: [], direction: "go wide" };
 
 describe("topUpFree", () => {
@@ -61,7 +63,7 @@ describe("beginGuidedV2", () => {
     poolLoad.mockResolvedValue([card(1), card(2), card(3), card(4, { land: true, typeLine: "Land", manaCost: null })]);
     const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [{ n: 1, role: "engine", reason: "r" }, { n: 2, role: "ramp", reason: "r" }], winCons: [2], plan: ["a", "b", "c"] } });
     const criticCall: CriticCall = async () => ({ ok: true, usage, value: { swaps: [{ out: 1, in: 3, reason: "better" }] } });
-    const begun = await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv, { draftCall, criticCall });
+    const begun = await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv, { draftCall, criticCall, readCall, combosOf: noCombos });
     expect(begun.ok).toBe(true);
     if (!begun.ok) return;
     expect(poolLoad.mock.calls[0][3]).toMatchObject({ pinned: new Set(["mine"]) });
@@ -74,12 +76,40 @@ describe("beginGuidedV2", () => {
     expect(ids.slice(0, 2)).toEqual(["o3", "o2"]);
     expect(ids).toContain("forest");
     expect(write.draft.reduce((n, d) => n + d.quantity, 0)).toBe(2 + report.checked!.landsToAdd);
-    expect(finish.mock.calls[0][2]).toHaveLength(2);
+    // The read, the draft and the critic are all billed; the read reached the report.
+    expect(finish.mock.calls[0][2]).toHaveLength(3);
+    expect(report.read).toEqual({ themes: [{ label: "Elves", cardWord: "Elf", target: 20, why: "w" }], notes: ["n"] });
+  });
+
+  it("below bracket 4, takes out the lower-ranked piece of a two-card combo and fills its slot from the ranked spares", async () => {
+    poolLoad.mockResolvedValue([card(1), card(2), card(3), card(4)]);
+    const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [1, 2, 3, 4].map((n) => ({ n, role: "engine", reason: "r" })), winCons: [2], plan: null } });
+    let round = 0;
+    const combosOf: CombosOf = async (ids) => (round++ === 0 && ids.includes("o1") && ids.includes("o2") ? [["o1", "o2"]] : []);
+    const begun = await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv, { draftCall, readCall: async () => ({ ok: false, errorClass: "timeout" }), combosOf, models: { draft: "m", critic: null } });
+    if (!begun.ok) throw new Error("not begun");
+    const report = await begun.run();
+    // Card 2 is a named win condition and ranked lower: the bracket outranks it.
+    expect(report.checked!.picks.map((p) => p.oracleId)).toEqual(["o1", "o3", "o4"]);
+    expect(report.checked!.drops).toContainEqual({ name: "Card 2", rule: "combo" });
+    expect(report.combosBroken).toBe(1);
+    expect(report.read).toBeNull();
+  });
+
+  it("leaves a bracket 4 deck's combos alone", async () => {
+    poolLoad.mockResolvedValue([card(1), card(2)]);
+    const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [1, 2].map((n) => ({ n, role: "engine", reason: "r" })), winCons: [], plan: null } });
+    const combosOf = vi.fn<CombosOf>(async () => [["o1", "o2"]]);
+    const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf, models: { draft: "m", critic: null } });
+    if (!begun.ok) throw new Error("not begun");
+    const report = await begun.run();
+    expect(combosOf).not.toHaveBeenCalled();
+    expect(report.checked!.picks.map((p) => p.oracleId)).toEqual(["o1", "o2"]);
   });
 
   it("fails the run, billing what came back, when the draft call fails; refuses an empty pool before reserving", async () => {
     poolLoad.mockResolvedValue([card(1)]);
-    const begun = await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv, { draftCall: async () => ({ ok: false, errorClass: "timeout", usage }) });
+    const begun = await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv, { draftCall: async () => ({ ok: false, errorClass: "timeout", usage }), readCall, combosOf: noCombos });
     if (!begun.ok) throw new Error("not begun");
     expect((await begun.run()).failed).toBe("timeout");
     expect(finish.mock.calls[0][1]).toEqual({ status: "failed", errorClass: "timeout" });
@@ -87,5 +117,24 @@ describe("beginGuidedV2", () => {
     start.mockClear();
     expect(await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv)).toEqual({ ok: false, reason: "noPool" });
     expect(start).not.toHaveBeenCalled();
+  });
+});
+
+describe("rankedReply", () => {
+  it("lists the held picks in order, then the draft's spares it did not hold, then the utility lands", () => {
+    const pool = [card(1), card(2), card(3), card(4, { land: true })];
+    const checked = {
+      picks: [
+        { oracleId: "o2", name: "Card 2", role: "ramp", reason: "a", cents: 0, land: false, protected: true },
+        { oracleId: "o4", name: "Card 4", role: "utility", reason: "", cents: 0, land: true, protected: false },
+      ],
+      landsToAdd: 30, short: 0, drops: [], spentCents: 0, plan: null,
+    };
+    const draft = { cards: [{ n: 1, role: "engine", reason: "x" }, { n: 2, role: "ramp", reason: "a" }, { n: 3, role: "draw", reason: "y" }], winCons: [1], plan: null };
+    expect(rankedReply(checked, draft, pool)).toEqual({
+      cards: [{ n: 2, role: "ramp", reason: "a" }, { n: 1, role: "engine", reason: "x" }, { n: 3, role: "draw", reason: "y" }, { n: 4, role: "utility", reason: "" }],
+      winCons: [2],
+      plan: null,
+    });
   });
 });

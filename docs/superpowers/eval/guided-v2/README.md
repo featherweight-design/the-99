@@ -2,7 +2,7 @@
 
 Plan: "Guided build v2 plan" (2026-12-20), Phase 1. Harness: `scripts/eval/guided/` (cases, code scorers, the app
 driver, the runner). Workflow: `Guided eval` (`.github/workflows/guided-eval.yml`), dispatched by hand. Ledger:
-`../ledger-guided-v2.jsonl`, $40 hard cap: Hugh pre-approved $60 on 2026-12-20 and asked to be checked with before spend passes $40.
+`../ledger-guided-v2.jsonl`, $60 hard cap: Hugh pre-approved $60 on 2026-12-20, asked to be checked with past $40, and said to go on to $60 for the commander-read re-run.
 
 ## The eval account on staging
 

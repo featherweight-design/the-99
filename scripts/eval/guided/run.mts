@@ -9,7 +9,7 @@
  * them there.
  *
  * SPEND. Every run's worst case is checked against the ledger's hard cap before the run starts (`ledger-guided-v2.jsonl`,
- * $40 until Hugh says to go on to his pre-approved $60, `ledger-limits.ts`), recorded pending, and settled with the measured cost after. A run whose worst
+ * $60, Hugh's pre-approved total, `ledger-limits.ts`), recorded pending, and settled with the measured cost after. A run whose worst
  * case would cross the cap is not started, and the runner stops there.
  *
  *   tsx scripts/eval/guided/run.mts --arm baseline --out <dir> [--cases thranduil,yuriko] [--repeats 1] [--dry-run]
@@ -64,14 +64,15 @@ if (!url) throw new Error("run: EVAL_DATABASE_URL (staging) is not set");
 const app = await openGuidedApp({ url, userId: process.env.EVAL_GUIDED_USER_ID ?? "", parkUserId: process.env.EVAL_GUIDED_PARK_USER_ID ?? "" });
 const { UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MAX_TOKENS, UPGRADE_MODEL } = await import("../../../src/lib/precons/upgrade/constants");
 const { worstCaseMicroUsd } = await import("../../../src/lib/model/prices");
-const { CRITIC_MAX_TOKENS, DRAFT_MAX_TOKENS } = await import("../../../src/lib/guided/v2/run");
+const { CRITIC_MAX_TOKENS, DRAFT_MAX_TOKENS, READ_MAX_TOKENS, READ_MODEL } = await import("../../../src/lib/guided/v2/run");
 // v1: two upgrade calls (the draft and its repair) at their ceilings, plus a cent for the note call. v2: the draft and the
 // critic at their output ceilings over an input of V2_INPUT_CEILING_TOKENS (a 250-line pool is about 40k), plus a cent for
 // the words read.
 const V2_INPUT_CEILING_TOKENS = 90_000;
 const worstUsd = v2
   ? (worstCaseMicroUsd(v2.draft, V2_INPUT_CEILING_TOKENS, DRAFT_MAX_TOKENS, { cacheWrite: true })
-    + (v2.critic ? worstCaseMicroUsd(v2.critic, V2_INPUT_CEILING_TOKENS, CRITIC_MAX_TOKENS, { cacheWrite: true }) : 0)) / 1_000_000 + 0.01
+    + (v2.critic ? worstCaseMicroUsd(v2.critic, V2_INPUT_CEILING_TOKENS, CRITIC_MAX_TOKENS, { cacheWrite: true }) : 0)
+    + worstCaseMicroUsd(READ_MODEL, 4_000, READ_MAX_TOKENS, { cacheWrite: true })) / 1_000_000 + 0.01
   : (2 * worstCaseMicroUsd(UPGRADE_MODEL, UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MAX_TOKENS, { cacheWrite: true })) / 1_000_000 + 0.01;
 const runId = `${args.arm}-${new Date().toISOString()}`;
 const scores: (Score & { mode: string; caseId: string; style: boolean })[] = [];
@@ -99,7 +100,7 @@ try {
       scores.push({ ...score, mode: k.mode, caseId: c.id, style: c.use === "style" });
       if (r.bracketRaisedFrom) raised.push(`${runKeyId(k)} (from ${r.bracketRaisedFrom})`);
       appendFileSync(lines, `${JSON.stringify({ arm: args.arm, key: runKeyId(k), ...k, deckId: r.deckId, strategy: r.strategy, offered: r.offered, begin: r.begin, bracketRaisedFrom: r.bracketRaisedFrom ?? null, score: { ...score, fillerSuspects: score.fillerSuspects.length }, calls: r.calls, v2: r.v2 ?? null })}\n`);
-      console.log(`  ${runKeyId(k)}: ${r.begin}${r.bracketRaisedFrom ? ` (bracket raised from ${r.bracketRaisedFrom})` : ""}, ${score.status}, ${score.swaps} swaps, $${(score.realBuyCents / 100).toFixed(2)} real buys, ${(score.latencyMs / 1000).toFixed(0)} s, $${spentOn(calls).toFixed(3)}${score.checks.length === 0 ? "" : `, checks ${score.checks.filter((x) => x.pass).length}/${score.checks.length}`}`);
+      console.log(`  ${runKeyId(k)}: ${r.begin}${r.bracketRaisedFrom ? ` (bracket raised from ${r.bracketRaisedFrom})` : ""}, ${score.status}, ${score.swaps} swaps, $${(score.realBuyCents / 100).toFixed(2)} real buys, ${(score.latencyMs / 1000).toFixed(0)} s, $${spentOn(calls).toFixed(3)}${score.checks.length === 0 ? "" : `, checks ${score.checks.filter((x) => x.pass).length}/${score.checks.length}`}${r.v2 ? `${r.v2.combosBroken ? `, ${r.v2.combosBroken} combo pieces out` : ""}${r.v2.read.length ? `\n    read: ${r.v2.read.join(" · ")}` : ""}` : ""}`);
     } catch (err) {
       console.log(`  ${runKeyId(k)}: error ${err instanceof Error ? err.message : String(err)}`);
       scores.push({ ...failedScore("error"), mode: k.mode, caseId: c.id, style: c.use === "style" });

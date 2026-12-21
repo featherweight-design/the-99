@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+
+import { buildCommanderReadPrompt, cleanRead, readBlock, READ_TARGET_MAX, READ_THEMES_MAX, themeShortfalls } from "./commander-read";
+
+describe("commander read", () => {
+  it("sends only the commanders' catalog lines", () => {
+    const { user } = buildCommanderReadPrompt([{ name: "Dogmeat, Ever Loyal", manaCost: "{R}{G}{W}", typeLine: "Legendary Creature — Dog", oracleText: "Whenever an equipped or enchanted creature you control attacks,\n create a Junk token." }]);
+    expect(user).toBe("COMMANDER\nDogmeat, Ever Loyal | {R}{G}{W} | Legendary Creature — Dog | Whenever an equipped or enchanted creature you control attacks, create a Junk token.");
+  });
+
+  it("holds the reply to three themes, a sane target, a single card word and short notes", () => {
+    const read = cleanRead({
+      themes: [
+        { label: "Equipment", cardWord: "Equipment", target: 14, why: "equipped creature" },
+        { label: "Auras", cardWord: "Aura card", target: 99, why: "enchanted creature" },
+        { label: " ", cardWord: null, target: 3, why: "" },
+        { label: "Tokens", cardWord: null, target: -2, why: "Junk" },
+        { label: "Extra", cardWord: "God", target: 4, why: "" },
+      ],
+      notes: ["a", " ", "b", "c", "d"],
+    });
+    expect(read.themes).toHaveLength(READ_THEMES_MAX);
+    expect(read.themes[1]).toEqual({ label: "Auras", cardWord: null, target: READ_TARGET_MAX, why: "enchanted creature" });
+    expect(read.themes[2]).toMatchObject({ label: "Tokens", target: 0 });
+    expect(read.notes).toEqual(["a", "b", "c"]);
+  });
+
+  it("counts a theme by the word on the type line and reports what falls short", () => {
+    const read = { themes: [{ label: "Auras", cardWord: "Aura", target: 3, why: "" }, { label: "Equipment", cardWord: "Equipment", target: 1, why: "" }, { label: "Blink", cardWord: null, target: 8, why: "" }], notes: [] };
+    const nonland = [{ typeLine: "Enchantment — Aura" }, { typeLine: "Artifact — Equipment" }, { typeLine: "Creature — Aurochs" }];
+    expect(themeShortfalls(read, nonland)).toEqual([{ label: "Auras", cardWord: "Aura", have: 1, target: 3 }]);
+    expect(themeShortfalls(null, nonland)).toEqual([]);
+  });
+
+  it("shows the read to the draft, and nothing when it is empty", () => {
+    expect(readBlock({ themes: [{ label: "Ninjas", cardWord: "Ninja", target: 14, why: "Ninjutsu." }], notes: ["Big cards are revealed, never cast."] }))
+      .toBe("WHAT THE COMMANDER'S TEXT ASKS FOR (read before the draft; carry every theme listed)\n- Ninjas: about 14 cards (type line says Ninja). Ninjutsu.\n- Big cards are revealed, never cast.");
+    expect(readBlock({ themes: [], notes: [] })).toBe("");
+    expect(readBlock(null)).toBe("");
+  });
+});

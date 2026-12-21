@@ -15,6 +15,8 @@ import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from ".
 import type { DraftCard, StartRow } from "../draft";
 import { guidedStrategies, loadGuidedDeck } from "../inputs";
 import { finishGuided, reapGuided, startGuided, type GuidedHandle } from "../store";
+import { loadAssembledCombos } from "../../profile/load";
+import { buildCommanderReadPrompt, cleanRead, commanderReadSchema, hasWord, themeShortfalls, type CommanderRead, type CommanderReadReply } from "./commander-read";
 import { buildCriticPrompt, criticNumbering, criticReplySchema, takeCritic, type CriticReply } from "./critic";
 import { planManaBase, type Basic } from "./mana";
 import type { DraftPoolCard } from "./pool";
@@ -33,6 +35,9 @@ import { checkDraft, type DraftChecked } from "./validate";
 
 export type DraftCall = (req: { system: string; user: string }) => Promise<ModelOutcome<DraftReply>>;
 export type CriticCall = (req: { system: string; user: string }) => Promise<ModelOutcome<CriticReply>>;
+export type ReadCall = (req: { system: string; user: string }) => Promise<ModelOutcome<CommanderReadReply>>;
+/** The two-card combos a deck assembles (`loadAssembledCombos`), as their pieces' oracle ids. */
+export type CombosOf = (deckIds: readonly string[], commanderIds: readonly string[]) => Promise<string[][]>;
 
 export type V2Models = { draft: string; critic: string | null };
 /** Arm A, the default until phase 3 picks one. */
@@ -40,6 +45,12 @@ export const V2_DEFAULT_MODELS: V2Models = { draft: "claude-sonnet-5-5", critic:
 
 export const DRAFT_MAX_TOKENS = 24_000;
 export const CRITIC_MAX_TOKENS = 8_000;
+/** The commander read: a small call on the commander's text alone, the same for every player. */
+export const READ_MODEL = "claude-sonnet-5-5";
+export const READ_MAX_TOKENS = 2_000;
+export const READ_DEADLINE_MS = 30_000;
+/** Rounds of combo breaking: a piece swapped in from the ranked spares can complete another combo. */
+export const COMBO_ROUNDS = 3;
 /** One deadline per call. The run is in `after()`, under the create's 300 s; two calls must fit in it. */
 export const DRAFT_DEADLINE_MS = 170_000;
 export const CRITIC_DEADLINE_MS = 90_000;
@@ -59,13 +70,40 @@ export type V2Begin =
   | { ok: false; reason: "notFound" | "notOffered" | "noPool" | "inFlight" | "current" | "allowance" | "ownerShare" | "paused" };
 
 /** What the run did, for the eval: the checked draft, the critic's swaps, the usage, and the error class of a call that failed. */
-export type V2Report = { checked: DraftChecked | null; applied: { out: string; in: string; reason: string }[]; billed: Billed[]; failed: string | null; poolSize: number };
+export type V2Report = {
+  checked: DraftChecked | null; applied: { out: string; in: string; reason: string }[]; billed: Billed[]; failed: string | null; poolSize: number;
+  read?: CommanderRead | null; combosBroken?: number;
+};
 
 export function liveDraftCall(model: string): DraftCall {
   return (req) => callModel({ model, system: req.system, user: req.user, maxTokens: DRAFT_MAX_TOKENS, schema: draftReplySchema, deadlineMs: DRAFT_DEADLINE_MS, stream: true });
 }
+export function liveReadCall(): ReadCall {
+  return (req) => callModel({ model: READ_MODEL, system: req.system, user: req.user, maxTokens: READ_MAX_TOKENS, schema: commanderReadSchema, deadlineMs: READ_DEADLINE_MS });
+}
+const liveCombos: CombosOf = async (deckIds, commanderIds) => (await loadAssembledCombos(deckIds, commanderIds)).map((c) => c.cards.map((x) => x.oracleId));
 export function liveCriticCall(model: string): CriticCall {
   return (req) => callModel({ model, system: req.system, user: req.user, maxTokens: CRITIC_MAX_TOKENS, schema: criticReplySchema, deadlineMs: CRITIC_DEADLINE_MS, stream: true });
+}
+
+/**
+ * The checked deck as a ranked reply again, for a re-check: its nonland picks in order (the critic's swaps in place), then the
+ * draft's own ranked cards it did not hold as spares to fill a slot, then its utility lands. Win conditions and roles carry over.
+ */
+export function rankedReply(checked: DraftChecked, draft: DraftReply, pool: readonly DraftPoolCard[]): DraftReply {
+  const indexOf = new Map(pool.map((p, i) => [p.oracleId, i + 1]));
+  const held = new Set(checked.picks.map((p) => p.oracleId));
+  const line = (p: DraftChecked["picks"][number]) => ({ n: indexOf.get(p.oracleId)!, role: p.role, reason: p.reason });
+  const protectedNs = checked.picks.filter((p) => p.protected).map((p) => indexOf.get(p.oracleId)!);
+  return {
+    cards: [
+      ...checked.picks.filter((p) => !p.land).map(line),
+      ...draft.cards.filter((c) => { const id = pool[c.n - 1]?.oracleId; return id !== undefined && !held.has(id) && !pool[c.n - 1].land; }),
+      ...checked.picks.filter((p) => p.land).map(line),
+    ],
+    winCons: [...new Set([...draft.winCons.filter((n) => held.has(pool[n - 1]?.oracleId ?? "")), ...protectedNs])],
+    plan: checked.plan,
+  };
 }
 
 const BASIC_COLOR: Record<string, string> = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G", Wastes: "C" };
@@ -97,6 +135,8 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   models?: V2Models;
   draftCall?: DraftCall;
   criticCall?: CriticCall;
+  readCall?: ReadCall;
+  combosOf?: CombosOf;
   now?: () => Date;
 } = {}): Promise<V2Begin> {
   const models = deps.models ?? V2_DEFAULT_MODELS;
@@ -126,8 +166,8 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
 
   const body = deckBodySize(deck.commanderIds.length > 1);
   const commanders = deck.lines.filter((l) => l.isCommander);
-  const prompt = buildDraftPrompt({
-    commanders, strategy: { label: pick.label, blurb: pick.blurb }, otherThemes: strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
+  const promptFor = (read: CommanderRead | null) => buildDraftPrompt({
+    commanders, read, strategy: { label: pick.label, blurb: pick.blurb }, otherThemes: strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
     bracket: picks.bracket, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34,
   });
 
@@ -148,18 +188,31 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       return report;
     };
     try {
-      const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft))(prompt);
+      // The commander read is a help, never a gate: any way it fails, the draft goes on without it.
+      let read: CommanderRead | null = null;
+      try {
+        const readOut = await (deps.readCall ?? liveReadCall())(buildCommanderReadPrompt(commanders));
+        if (readOut.usage) billed.push({ model: READ_MODEL, usage: readOut.usage, step: "read", effort: null });
+        if (readOut.ok) read = cleanRead(readOut.value);
+      } catch (err) {
+        console.warn("guided v2 commander read failed; the draft goes on without it", err);
+      }
+      report.read = read;
+      const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft))(promptFor(read));
       if (draftOut.usage) billed.push({ model: models.draft, usage: draftOut.usage, step: "draft", effort: null });
       if (!draftOut.ok) return await fail(draftOut.errorClass);
       const checkOpts = { body, bracket: picks.bracket, mode: picks.poolMode, budgetCents, landReserveCents: 0, chips };
       let checked = checkDraft(draftOut.value, pool, checkOpts);
       let calls: 1 | 2 = 1;
+      const byPoolId = new Map(pool.map((p) => [p.oracleId, p]));
+      const nonlandOf = (c: DraftChecked) => c.picks.filter((p) => !p.land).map((p) => byPoolId.get(p.oracleId)!);
 
       if (models.critic) {
         // The critic is polish on a paid draft: any way it fails, the checked draft stands as it was.
         try {
-          const numbered = criticNumbering(checked, pool);
-          const criticOut = await (deps.criticCall ?? liveCriticCall(models.critic))(buildCriticPrompt({ commanders, strategy: `${pick.label}. ${pick.blurb}`, checked, numbered }));
+          const short = themeShortfalls(read, nonlandOf(checked));
+          const numbered = criticNumbering(checked, pool, short.length ? (c) => short.some((t) => hasWord(c.typeLine, t.cardWord)) : undefined);
+          const criticOut = await (deps.criticCall ?? liveCriticCall(models.critic))(buildCriticPrompt({ commanders, strategy: `${pick.label}. ${pick.blurb}`, checked, numbered, short }));
           if (criticOut.usage) billed.push({ model: models.critic, usage: criticOut.usage, step: "critic", effort: null });
           calls = 2;
           if (criticOut.ok) {
@@ -169,6 +222,30 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           }
         } catch (err) {
           console.warn("guided v2 critic failed; the draft stands", err);
+        }
+      }
+
+      // Below bracket 4 a deck holds no two-card combo (Hugh, 2026-12-20, the bracket rules): for each one the deck assembles,
+      // the lower-ranked piece that is not a commander (nor a Keep card) comes out and the ranked list fills its slot, a few rounds over.
+      if (picks.bracket < 4) {
+        try {
+          const banned = new Set<string>();
+          for (let round = 0; round < COMBO_ROUNDS; round++) {
+            const combos = await (deps.combosOf ?? liveCombos)(checked.picks.map((p) => p.oracleId), deck.commanderIds);
+            const order = checked.picks.map((p) => p.oracleId);
+            const fresh = combos.flatMap((pieces) => {
+              // The bracket outranks a named win condition (D5); only a card the player kept by name stays.
+              const out = pieces.filter((id) => !deck.commanderIds.includes(id) && !byPoolId.get(id)?.keep)
+                .sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
+              return out && !banned.has(out) ? [out] : [];
+            });
+            if (fresh.length === 0) break;
+            for (const id of fresh) banned.add(id);
+            checked = checkDraft(rankedReply(checked, draftOut.value, pool), pool, { ...checkOpts, banned });
+          }
+          report.combosBroken = banned.size;
+        } catch (err) {
+          console.warn("guided v2 combo check failed; the deck stands", err);
         }
       }
       report.checked = checked;

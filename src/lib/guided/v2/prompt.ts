@@ -5,6 +5,7 @@ import { PLAYER_TEXT_SYSTEM_RULE, playerText } from "../../model/player-text";
 import { READ_WORDS_MAX_CHARS } from "../../intake/limits";
 import type { WordsChip } from "../../words/rules";
 import type { PoolMode } from "../constants";
+import { readBlock, type CommanderRead } from "./commander-read";
 import type { DraftPoolCard } from "./pool";
 
 /**
@@ -18,6 +19,8 @@ import type { DraftPoolCard } from "./pool";
 export type DraftInput = {
   commanders: readonly { name: string; manaCost: string | null; typeLine: string; oracleText: string | null }[];
   strategy: { label: string; blurb: string };
+  /** What the commander's own text asks for (`commander-read.ts`); null when the read failed. */
+  read: CommanderRead | null;
   /** The commander's other strategies: co-themes the deck may carry where they serve the chosen one. */
   otherThemes: readonly string[];
   bracket: 1 | 2 | 3 | 4 | 5;
@@ -46,7 +49,7 @@ export type DraftReply = z.infer<typeof draftReplySchema>;
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
-export const DRAFT_ROLES = ["ramp", "draw", "removal", "wipe", "protection", "engine", "payoff", "wincon", "theme", "utility"] as const;
+export const DRAFT_ROLES = ["ramp", "draw", "removal", "wipe", "protection", "engine", "payoff", "wincon", "theme", "reveal", "utility"] as const;
 
 const BRACKET_RULE: Record<DraftInput["bracket"], string> = {
   1: "BRACKET 1 (Exhibition): no game changers, no mass land denial, no two-card combos, at most one extra-turn card. The deck is about its theme first.",
@@ -69,6 +72,7 @@ How to build:
 - Commit to the chosen strategy, and read the commander's own text: carry every theme it rewards, not one label (a commander that pays off equipment AND auras wants both).
 - Build in redundancy: several cards that do what the commander does, so the deck still works when the commander is removed.
 - Shape the curve to the plan. A fast deck stays low and lean; a big-mana deck ramps early. The land count follows the curve you draft.
+- A card the commander only reveals or puts into play without casting it (its mana value is a payoff, as when the commander deals damage equal to a revealed card's mana value) takes the role "reveal": code leaves it out of the land count, so draft such cards only where the commander's text pays them off.
 - Hold the roles a deck needs, scaled to the plan: about 10 ramp, 10 card draw, 8 targeted removal, 2 to 3 sweepers, and protection for the key pieces. A low-curve deck needs less ramp.
 - Know how the deck wins. List the cards that close games in "winCons"; code never trims them. Keep alternate win conditions the strategy supports.
 - Use the pool numbers. Never use a card outside the pool, and never use a card twice.
@@ -114,7 +118,7 @@ export function buildDraftPrompt(i: DraftInput): { system: string; user: string 
   const user = `COMMANDER
 ${commanders}
 
-CHOSEN STRATEGY: ${i.strategy.label}. ${i.strategy.blurb}${others}
+CHOSEN STRATEGY: ${i.strategy.label}. ${i.strategy.blurb}${others}${readBlock(i.read) ? `\n\n${readBlock(i.read)}` : ""}
 
 CHOSEN BRACKET: ${BRACKET_RULE[i.bracket]}
 
