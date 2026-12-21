@@ -72,10 +72,11 @@ export type TuningInputs = {
 };
 
 /**
- * Null when the deck is not the reader's. Ownership is in `loadProfileHead`'s `where`. `env` resolves the reader's store
- * (a capped deck's answer reads prices there, so the store is in the fingerprint).
+ * Null when the deck is not the reader's. Ownership is in `loadProfileHead`'s `where`. It reads the reader's store (a
+ * capped deck's answer reads prices there, so the store is in the fingerprint); it took the env for that store until
+ * `STORE_PREFERENCE_ENABLED` was retired (2026-12-21).
  */
-export async function tuningInputs(deckId: string, userId: string, env: NodeJS.ProcessEnv): Promise<TuningInputs | null> {
+export async function tuningInputs(deckId: string, userId: string): Promise<TuningInputs | null> {
   // The head and the version it belongs to, in ONE snapshot: read apart, a commit landing between
   // them would pair the list before the commit with the version after it.
   const snapshot = await db.transaction(async (tx) => {
@@ -108,7 +109,7 @@ export async function tuningInputs(deckId: string, userId: string, env: NodeJS.P
     // run's shortlist moves with every write. Migration-safe: a preview database without the ledger
     // table gets the timestamp half alone.
     readCollectionGeneration(db, userId),
-    readerStoreForPage(userId, env),
+    readerStoreForPage(userId),
   ]);
   if (!deck) return null;
   const intent = deck.intent;
@@ -262,7 +263,7 @@ export async function readTuningState(
   env: NodeJS.ProcessEnv,
 ): Promise<TuningState> {
   // The reader's store, asked now and awaited where the items are read, so it overlaps the reads between.
-  const storeRead = readerStoreForPage(userId, env);
+  const storeRead = readerStoreForPage(userId);
   // A v2 run past its own, longer cutoff with lines saved settles `ok` and refunded (plan P4); every other one fails.
   await db.transaction((tx) => reapIn(tx, and(
     suggestedRunsOfDeck(deckId),

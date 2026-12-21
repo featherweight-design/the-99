@@ -26,7 +26,7 @@ import type { Store } from "../../../../lib/stores/rows";
 async function readValue(userId: string, env: NodeJS.ProcessEnv, zone: string, nowMs: number): Promise<ValueBoxData | undefined> {
   let info = STORE_INFO.manapool;
   try {
-    const store: Store = await readerStoreForPage(userId, env);
+    const store: Store = await readerStoreForPage(userId);
     info = STORE_INFO[store];
     const read = await readValueBox(userId, store, zone);
     if (read === null) return undefined;

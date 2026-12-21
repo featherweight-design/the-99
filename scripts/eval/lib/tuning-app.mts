@@ -67,7 +67,7 @@ export async function openTuning(opts: { connect?: () => Promise<Awaited<ReturnT
   async function prepare(ids: readonly string[], variant: TuningVariant, overlay: readonly OverlayDeck[] | null, focusOf?: ReadonlyMap<string, StrategyKey>) {
     const out: { deckId: string; pack: EvidencePack; system: string; user: string }[] = [];
     for (const [i, deckId] of ids.entries()) {
-      const inputs = await tuningInputs(deckId, userId, flags);
+      const inputs = await tuningInputs(deckId, userId);
       if (!inputs) throw new Error(`eval: deck ${deckId} not readable`);
       const profile = await loadDeckProfileFromHead(inputs.head, flags);
       const owned = await readOwnedOracleIds(userId, [

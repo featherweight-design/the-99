@@ -107,6 +107,14 @@ describe("switchSnapshot", () => {
     expect(reads.n).toBe(2);
   });
 
+  // A retired switch's rows stay in `flag_overrides` until their follow-up migration (`pending-drop.ts`): the snapshot
+  // drops a row naming no registry switch, so it decides nothing and resolves no key.
+  it("drops a row naming a switch the registry no longer holds", async () => {
+    reads.rows = [{ ...row("on"), switchName: "SUGGESTED_CHANGES_V2_ENABLED" }, row("off")];
+    const snapshot = await switchSnapshot(1_000);
+    expect(snapshot?.overrides.map((o) => o.switchName)).toEqual(["FEEDBACK_ENABLED"]);
+  });
+
   it("makes only an instance's first read wait", async () => {
     const release = gated();
     let answered = false;

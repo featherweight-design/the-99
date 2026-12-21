@@ -47,7 +47,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete process.env.PAYMENTS_ENABLED;
-  delete process.env.SUGGESTED_CHANGES_V2_ENABLED;
 });
 
 describe("a switch flipped on", () => {
@@ -58,7 +57,7 @@ describe("a switch flipped on", () => {
     stored.ids = [...new Set([...stored.ids, ...after.ids])];
   };
 
-  it("is told once on Home, and a later flip tells only the new unit; the proxy says nothing throughout", async () => {
+  it("is told once on Home and settled by a visit; the proxy says nothing throughout", async () => {
     expect(line()).toBeNull();
     quiet(await load());
 
@@ -74,13 +73,8 @@ describe("a switch flipped on", () => {
     // The reader opens Decks (Show me lands there), which records that page's keys.
     visit("decks");
     expect(line()).toBeNull();
-
-    // Suggested changes v2 switched on LATER (Suggested changes itself was the example until TUNING_ENABLED retired: it
-    // now draws with the tab). The floor would call this reader current; the label's v2 sentence is still new.
-    process.env.SUGGESTED_CHANGES_V2_ENABLED = "true";
-    const second = line();
-    expect(second?.ids).toContain("decks/analysis/suggested@SUGGESTED_CHANGES_V2_ENABLED");
-    expect(second?.ids.some((k) => k.endsWith("@PAYMENTS_ENABLED"))).toBe(false);
+    // A later flip telling only its own unit was shown here with Suggested changes v2 until its switch retired
+    // (2026-12-21); no other About sentence or label has a live switch left (`pages-visible.test.ts` keeps the rule).
     quiet(await load());
   });
 });

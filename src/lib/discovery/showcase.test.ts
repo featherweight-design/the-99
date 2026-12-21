@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { showcaseCopy, writtenForYouCopy } from "../copy/discovery";
 import { tuningHubCopy } from "../copy/tuning-hub";
-import type { SwitchName } from "../flags/registry";
 import { showcaseGroups, toolCopyFor, tryHref, writtenForYou, type ShowcaseInput } from "./showcase";
 import { TOOLS } from "./tools";
 
@@ -21,20 +20,16 @@ function input(over: Partial<ShowcaseInput> = {}): ShowcaseInput {
 const card = (groups: ReturnType<typeof showcaseGroups>, id: string) =>
   groups.flatMap((g) => g.cards).find((c) => c.id === id);
 
-// Small items 6, item 3 (About-Errata board, call c): the Try it line follows Suggested changes v2's switch.
+// Small items 6, item 3 (About-Errata board, call c): the Try it line is Suggested changes v2's (its switch retired 2026-12-21).
 describe("toolCopyFor", () => {
-  const V2_LINE = showcaseCopy.tools["suggested-changes"].lineWhen.SUGGESTED_CHANGES_V2_ENABLED;
-  it("draws Suggested changes v2's line with v2 on and the shipped line with it off", () => {
-    const on = (n: SwitchName) => n === "SUGGESTED_CHANGES_V2_ENABLED";
-    expect(toolCopyFor("suggested-changes", on).line).toBe(V2_LINE);
-    expect(toolCopyFor("suggested-changes", () => false).line).toBe(showcaseCopy.tools["suggested-changes"].line);
-    expect(card(showcaseGroups(input()), "suggested-changes")!.copy.line).toBe(V2_LINE);
-    const off = card(showcaseGroups(input({ isOn: (n) => n !== "SUGGESTED_CHANGES_V2_ENABLED" })), "suggested-changes")!;
-    expect(off.copy.line).toBe(showcaseCopy.tools["suggested-changes"].line);
+  it("draws Suggested changes v2's line", () => {
+    expect(toolCopyFor("suggested-changes")).toBe(showcaseCopy.tools["suggested-changes"]);
+    expect(toolCopyFor("suggested-changes").line).toContain("Pick from more cards");
+    expect(card(showcaseGroups(input()), "suggested-changes")!.copy).toBe(showcaseCopy.tools["suggested-changes"]);
   });
 
-  it("leaves a tool with no switched line as it is", () => {
-    expect(toolCopyFor("mana-balance", () => true)).toBe(showcaseCopy.tools["mana-balance"]);
+  it("leaves every tool's copy as it is", () => {
+    expect(toolCopyFor("mana-balance")).toBe(showcaseCopy.tools["mana-balance"]);
   });
 });
 
@@ -122,26 +117,16 @@ describe("showcaseGroups", () => {
     expect(card(showcaseGroups(input()), "collection-sync")!.note).toBeNull();
   });
 
-  it("carries each tool's cost chip from the registry, verbatim, with Suggested changes v2 off", () => {
-    const groups = showcaseGroups(input({ isOn: (name) => name !== "SUGGESTED_CHANGES_V2_ENABLED" }));
-    for (const t of TOOLS) expect(card(groups, t.id)!.credit).toBe(t.credit);
-    expect(card(groups, "suggested-changes")!.credit).toBe(tuningHubCopy.tools.suggested.cost);
-  });
-
   it("Upgrade switch on: Upgrade this precon is the sixth row, priced 2 per run, before the Guided build", () => {
-    const w = writtenForYou(false, true);
-    expect(w.rows).toEqual(writtenForYouCopy.rows);
+    const w = writtenForYou(true);
+    expect(w.rows.map((r) => r.id)).toEqual(writtenForYouCopy.rows.map((r) => r.id));
     expect(w.rows.at(-2)).toMatchObject({ id: "upgrade", short: writtenForYouCopy.rows[5].short, cost: writtenForYouCopy.rows[5].cost });
     expect(w.rows.at(-1)).toMatchObject({ id: "guided", short: writtenForYouCopy.rows[6].short, cost: writtenForYouCopy.rows[6].cost });
   });
 
-  it("Suggested changes v2 on: its chip says v2's cost (2 credits over 10 changes), every other chip unchanged", () => {
+  it("Suggested changes' chip says v2's cost (2 credits over 10 changes); every other chip is the registry's, verbatim", () => {
     const groups = showcaseGroups(input());
     expect(card(groups, "suggested-changes")!.credit).toBe(tuningHubCopy.tools.suggested.costV2);
-    expect(card(groups, "suggested-changes")!.copy.line).toBe(showcaseCopy.tools["suggested-changes"].lineWhen!.SUGGESTED_CHANGES_V2_ENABLED);
-    const off = showcaseGroups(input({ isOn: (name) => name !== "SUGGESTED_CHANGES_V2_ENABLED" }));
-    expect(card(off, "suggested-changes")!.copy.line).toBe(showcaseCopy.tools["suggested-changes"].line);
-    expect(card(off, "suggested-changes")!.copy.line).not.toMatch(/20/);
     for (const t of TOOLS) if (t.id !== "suggested-changes") expect(card(groups, t.id)!.credit).toBe(t.credit);
   });
 });
@@ -155,23 +140,18 @@ describe("tryHref", () => {
 
 describe("writtenForYou", () => {
   it("draws the five spenders and the whole free line while the reader's Upgrade switch is off (the Guided build rides it)", () => {
-    const w = writtenForYou(false, false);
+    const w = writtenForYou(false);
     expect(w.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read"]);
-    expect(w.rows).toEqual(writtenForYouCopy.rows.filter((r) => r.id !== "upgrade" && r.id !== "guided"));
+    expect(w.rows.filter((r) => r.id !== "suggested")).toEqual(writtenForYouCopy.rows.filter((r) => r.id !== "upgrade" && r.id !== "guided" && r.id !== "suggested"));
     expect(w.free).toBe(writtenForYouCopy.free);
   });
 
-  it("Suggested changes v2 on: the suggested row says what v2 does and costs; off, the shipped words", () => {
-    const on = writtenForYou(true, false).rows.find((r) => r.id === "suggested")!;
-    expect(on.what).toBe(writtenForYouCopy.suggestedV2.what);
-    expect(on.cost).toBe(writtenForYouCopy.suggestedV2.cost);
-    expect(on.short).toBe(writtenForYouCopy.suggestedV2.short);
-    const off = writtenForYou(false, false).rows.find((r) => r.id === "suggested")!;
-    expect(off).toEqual(writtenForYouCopy.rows[1]);
-    expect(`${off.what} ${off.cost} ${off.short}`).not.toMatch(/\b2\b|20/);
-    // Every other row is the same either way.
-    const others = (v2: boolean) => writtenForYou(v2, false).rows.filter((r) => r.id !== "suggested");
-    expect(others(true)).toEqual(others(false));
+  it("the suggested row says what Suggested changes v2 does and costs", () => {
+    const row = writtenForYou(false).rows.find((r) => r.id === "suggested")!;
+    expect(row).toEqual({ ...writtenForYouCopy.rows[1], ...writtenForYouCopy.suggestedV2 });
+    expect(row.what).toBe(writtenForYouCopy.suggestedV2.what);
+    expect(row.cost).toBe(writtenForYouCopy.suggestedV2.cost);
+    expect(row.short).toBe(writtenForYouCopy.suggestedV2.short);
   });
 });
 

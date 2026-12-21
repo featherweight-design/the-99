@@ -140,28 +140,20 @@ describe("Home's store", () => {
   });
 });
 
-// Store choice (#3200, Q1): the first-run store row, only while the switch is on and the store was read.
+// Store choice (#3200, Q1): the first-run store row, whenever the store was read (its switch retired 2026-12-21).
 describe("Home's first-run store row", () => {
   const firstRun = async () => (await HomePage()) as ReactElement<{ store?: string | null }>;
 
-  it("hands the checklist the reader's store while the switch is on", async () => {
+  it("hands the checklist the reader's store", async () => {
     stub.uniqueCards = 0;
-    stub.env = { ...ON, STORE_PREFERENCE_ENABLED: "true" };
     rollup.store.mockResolvedValue("cardkingdom");
     const page = await firstRun();
     expect(page.type).toBe(FirstRunChecklist);
     expect(page.props.store).toBe("cardkingdom");
   });
 
-  it("draws no row while the switch is off", async () => {
-    stub.uniqueCards = 0;
-    rollup.store.mockResolvedValue("cardkingdom");
-    expect((await firstRun()).props.store).toBeNull();
-  });
-
   it("draws no row when the store read failed, and prices in Mana Pool", async () => {
     stub.uniqueCards = 0;
-    stub.env = { ...ON, STORE_PREFERENCE_ENABLED: "true" };
     rollup.store.mockResolvedValue(null);
     expect((await firstRun()).props.store).toBeNull();
     expect(cacheKeys.seen.at(-1)?.at(-1)).toBe("manapool");

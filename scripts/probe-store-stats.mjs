@@ -9,7 +9,7 @@
 // Fails on main: both captions read "Mana Pool prices", and /decks and Home total in Mana Pool while the cart does not.
 //
 // FIXTURE (read only): a scratch branch of local-dev, which the worktree's env DATABASE_URL and the dev server both
-// read, where the audit account has a user STORE_PREFERENCE_ENABLED override 'on', user_prefs.preferred_store =
+// read, where the audit account has user_prefs.preferred_store =
 // 'tcgplayer', printing_store_prices rows for tcgplayer priced apart from Mana Pool's, and decks with cards to buy.
 //
 //   PROBE_BASE=http://localhost:3158 pnpm probe:store-stats

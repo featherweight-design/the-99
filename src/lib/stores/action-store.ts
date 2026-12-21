@@ -5,13 +5,12 @@
  *
  * Server-side by its imports.
  */
-import { requestFlags } from "../flags/request";
 import { readerStoreForPage } from "./preference";
 import type { Store } from "./rows";
 
 export async function readerStoreForAction(userId: string): Promise<Store> {
   try {
-    return await readerStoreForPage(userId, await requestFlags(userId));
+    return await readerStoreForPage(userId);
   } catch (error) {
     console.error("[store] reader switches read failed; drawing Mana Pool", error);
     return "manapool";

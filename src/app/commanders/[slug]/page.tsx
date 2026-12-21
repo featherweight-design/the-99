@@ -40,7 +40,7 @@ export default async function CommanderDetailPage({
   const env = await requestFlags(userId);
   // The reader's store (store choice) prices the synergy cards' buy tags and picks the printing an unowned one opens on.
   // Started here, read beside the scoring; it never rejects (Mana Pool when unreadable).
-  const storeRead = readerStoreForPage(userId, env);
+  const storeRead = readerStoreForPage(userId);
 
   // Only the requested commander is scored — the page used to rank the whole
   // candidate set to render one.

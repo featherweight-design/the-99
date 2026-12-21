@@ -129,9 +129,10 @@ export function FriendsView({
   /** The reader's own friend deck rules with `SOCIAL_FRIENDS_ENABLED` on, for the head's privacy line; null while off. */
   decksSeen?: FriendDeckPrefs | null;
   /**
-   * FRIEND_LINKS_ENABLED for this reader (friend links R1): Add a friend opens the one-screen sheet with the reader's
-   * reusable link, QR and code, and no single-use link, chooser or invite QR is made (G7). The count line moves into
-   * the sheet (call 6). Invite someone new by email still opens the shipped email screen.
+   * Friend links R1: Add a friend opens the one-screen sheet with the reader's reusable link, QR and code, and no
+   * single-use link, chooser or invite QR is made (G7). The count line moves into the sheet (call 6). Invite someone new
+   * by email still opens the shipped email screen. FRIEND_LINKS_ENABLED was retired 2026-12-21 and every page passes
+   * true; false keeps the pre-links single-use flow, which only tests still draw.
    */
   friendLinks?: boolean;
   /** A newcomer's first visit after joining through a friend link (S3): the owner their request went to, once. */

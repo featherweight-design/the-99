@@ -110,15 +110,15 @@ describe("the chips and the search", () => {
     // Mixed is off for someone.
     const mixed = rows({}, [row({ scope: "app", value: "on" }), row({ scope: "user", userId: "u2", value: "off" })]).get("FEEDBACK_ENABLED") as SwitchRow;
     expect(matchesFilter(mixed, "offForAnyone")).toBe(true);
-    expect(matchesFilter(get("SUGGESTED_CHANGES_V2_ENABLED"), "model")).toBe(true);
+    expect(matchesFilter(get("PRECON_UPGRADE_ENABLED"), "model")).toBe(true);
     expect(matchesFilter(get("FLYER_TRIAL_ENABLED"), "model")).toBe(false);
   });
 
   it("matches the name or the variable, case-insensitively", () => {
-    expect(matchesSearch(get("SUGGESTED_CHANGES_V2_ENABLED"), "Fixture v2 flag", "SUGGESTED")).toBe(true);
-    expect(matchesSearch(get("SUGGESTED_CHANGES_V2_ENABLED"), "Fixture v2 flag", "suggested_changes_v2_en")).toBe(true);
-    expect(matchesSearch(get("SUGGESTED_CHANGES_V2_ENABLED"), "Fixture v2 flag", "cuts")).toBe(false);
-    expect(matchesSearch(get("SUGGESTED_CHANGES_V2_ENABLED"), "Fixture v2 flag", "  ")).toBe(true);
+    expect(matchesSearch(get("PRECON_UPGRADE_ENABLED"), "Fixture v2 flag", "PRECON")).toBe(true);
+    expect(matchesSearch(get("PRECON_UPGRADE_ENABLED"), "Fixture v2 flag", "precon_upgrade_en")).toBe(true);
+    expect(matchesSearch(get("PRECON_UPGRADE_ENABLED"), "Fixture v2 flag", "cuts")).toBe(false);
+    expect(matchesSearch(get("PRECON_UPGRADE_ENABLED"), "Fixture v2 flag", "  ")).toBe(true);
   });
 
   it("puts features A to Z by name, then plumbing", () => {

@@ -14,5 +14,5 @@ import type { LineupData } from "../../lib/lineup/types";
 export async function readLineupStats(): Promise<LineupData | null> {
   const userId = await requireUserId();
   const env = await requestFlags(userId);
-  return readLineupCached(userId, env, await readerStoreForPage(userId, env));
+  return readLineupCached(userId, env, await readerStoreForPage(userId));
 }

@@ -10,7 +10,8 @@
 // Fails on main for 1 and 3: a name there opened a one-card list, so there was nothing to page to.
 //
 // FIXTURE (a scratch branch of local-dev ONLY; `assertScratchBranch` refuses production, staging and local-dev before the
-// first write): user-scope overrides for SUGGESTED_CHANGES_V2_ENABLED and PRECON_UPGRADE_ENABLED on the probe account; a
+// first write): a user-scope PRECON_UPGRADE_ENABLED override on the probe account (SUGGESTED_CHANGES_V2_ENABLED's, retired
+// 2026-12-21, is no longer written); a
 // 100-card colourless deck of its own with a stub-run Suggested changes result (no model call); a clone of an over-100
 // deck with a stored cuts run; one kept precon upgrade run. Every row is deleted in a `finally`.
 //
@@ -47,7 +48,7 @@ const WIDTHS = [
 ];
 const PRECON_FILE = "KeenEngineering_FDC";
 const PRECON_KEY = "probe/recommended-paging";
-const SWITCHES = ["SUGGESTED_CHANGES_V2_ENABLED", "PRECON_UPGRADE_ENABLED"];
+const SWITCHES = ["PRECON_UPGRADE_ENABLED"];
 
 async function userId(): Promise<string> {
   const res = await fetch(`https://api.clerk.com/v1/users?email_address=${encodeURIComponent(EMAIL)}`, { headers: { Authorization: `Bearer ${CLERK_SECRET_KEY}` } });

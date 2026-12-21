@@ -13,7 +13,7 @@ const UNIVERSE = new Set(["u1", "u2"]);
 const G = "0b6f2c1e-3c1a-4d55-9a3e-1f2d3c4b5a69";
 const check = (op: "set" | "clear", input: object, env: Env = {}) => validate(op, input, envValues(env), UNIVERSE);
 const snap = (overrides: OverrideRow[] = [], groupOf: Record<string, string> = {}): SwitchSnapshot => ({ overrides, groupOf: new Map(Object.entries(groupOf)) });
-const write = (w: Partial<Write>): Write => ({ op: "set", name: "SUGGESTED_CHANGES_V2_ENABLED", scope: "app", groupId: null, userId: null, value: "on", note: null, confirmed: null, ...w });
+const write = (w: Partial<Write>): Write => ({ op: "set", name: "PRECON_UPGRADE_ENABLED", scope: "app", groupId: null, userId: null, value: "on", note: null, confirmed: null, ...w });
 
 describe("validate", () => {
   it("normalizes a good set and a good clear", () => {
@@ -78,8 +78,8 @@ describe("validate", () => {
 
 describe("applyWrite and isNoop", () => {
   it("replaces the target's row on a set and removes it on a clear, leaving the rest", () => {
-    const other: OverrideRow = { switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "user", groupId: null, userId: "u1", value: "on" };
-    const app: OverrideRow = { switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "app", groupId: null, userId: null, value: "on" };
+    const other: OverrideRow = { switchName: "PRECON_UPGRADE_ENABLED", scope: "user", groupId: null, userId: "u1", value: "on" };
+    const app: OverrideRow = { switchName: "PRECON_UPGRADE_ENABLED", scope: "app", groupId: null, userId: null, value: "on" };
     expect(applyWrite(snap([app, other]), write({ value: "off" })).overrides).toEqual([other, { ...app, value: "off" }]);
     expect(applyWrite(snap([app, other]), write({ op: "clear", value: null })).overrides).toEqual([other]);
   });
@@ -96,39 +96,39 @@ describe("applyWrite and isNoop", () => {
 describe("what a write raises", () => {
   const rise = (env: Env, before: SwitchSnapshot, w: Write, ids = ["u1", "u2"]) => riseBetween(env as NodeJS.ProcessEnv, before, applyWrite(before, w), ids);
 
-  it("raises Suggested changes v2 when its switch turns on for a group", () => {
-    const r = rise({}, snap([], { u1: G }), write({ name: "SUGGESTED_CHANGES_V2_ENABLED", scope: "group", groupId: G }));
+  it("raises Upgrade this precon, and the Guided build that rides it, when its switch turns on for a group", () => {
+    const r = rise({}, snap([], { u1: G }), write({ name: "PRECON_UPGRADE_ENABLED", scope: "group", groupId: G }));
     expect(r.accounts).toEqual(["u1"]);
-    // It needs nothing else: the Analysis tab it mounts on is retired (always on).
-    expect(r.capabilities).toEqual(["suggested_changes_v2"]);
+    expect(r.capabilities).toEqual(["precon_upgrade", "guided_build"]);
   });
 
   // About's line on Home announces a unit, or a switched sentence of one, that a reader is newly drawn.
   it("counts the accounts About's line on Home gains a launch for", () => {
-    const g = rise({}, snap([], { u1: G }), write({ name: "SUGGESTED_CHANGES_V2_ENABLED", scope: "group", groupId: G }));
+    // Push notifications: its own entry draws while its switch is on.
+    const g = rise({}, snap([], { u1: G }), write({ name: "PUSH_ENABLED", scope: "group", groupId: G }));
     expect(g.aboutGains).toEqual(["u1"]);
-    const on = snap([{ switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "app", groupId: null, userId: null, value: "on" }]);
-    expect(rise({}, on, write({ name: "SUGGESTED_CHANGES_V2_ENABLED", scope: "app", value: "on" })).aboutGains).toEqual([]);
+    const on = snap([{ switchName: "PUSH_ENABLED", scope: "app", groupId: null, userId: null, value: "on" }]);
+    expect(rise({}, on, write({ name: "PUSH_ENABLED", scope: "app", value: "on" })).aboutGains).toEqual([]);
   });
 
   it("raises on clearing an account's off under an app-wide on", () => {
     const before = snap([
-      { switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "app", groupId: null, userId: null, value: "on" },
-      { switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "user", groupId: null, userId: "u1", value: "off" },
+      { switchName: "PRECON_UPGRADE_ENABLED", scope: "app", groupId: null, userId: null, value: "on" },
+      { switchName: "PRECON_UPGRADE_ENABLED", scope: "user", groupId: null, userId: "u1", value: "off" },
     ]);
     const r = rise({}, before, write({ op: "clear", scope: "user", userId: "u1", value: null }));
-    expect(r).toMatchObject({ accounts: ["u1"], capabilities: ["suggested_changes_v2"] });
+    expect(r).toMatchObject({ accounts: ["u1"], capabilities: ["precon_upgrade", "guided_build"] });
   });
 
   it("raises nothing on clearing an app-wide off over a variable at true: the fallback, off, stands", () => {
-    const before = snap([{ switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "app", groupId: null, userId: null, value: "off" }]);
-    expect(rise({ SUGGESTED_CHANGES_V2_ENABLED: "true" }, before, write({ op: "clear", value: null })).accounts).toEqual([]);
+    const before = snap([{ switchName: "PRECON_UPGRADE_ENABLED", scope: "app", groupId: null, userId: null, value: "off" }]);
+    expect(rise({ PRECON_UPGRADE_ENABLED: "true" }, before, write({ op: "clear", value: null })).accounts).toEqual([]);
   });
 
   it("raises nothing for an account on under a kill, or for any off", () => {
-    const killed = snap([{ switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "app", groupId: null, userId: null, value: "killed" }]);
+    const killed = snap([{ switchName: "PRECON_UPGRADE_ENABLED", scope: "app", groupId: null, userId: null, value: "killed" }]);
     expect(rise({}, killed, write({ scope: "user", userId: "u1" })).accounts).toEqual([]);
-    expect(rise({ SUGGESTED_CHANGES_V2_ENABLED: "true" }, snap(), write({ value: "off" })).accounts).toEqual([]);
+    expect(rise({ PRECON_UPGRADE_ENABLED: "true" }, snap(), write({ value: "off" })).accounts).toEqual([]);
   });
 });
 

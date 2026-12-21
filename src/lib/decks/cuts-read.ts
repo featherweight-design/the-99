@@ -201,7 +201,7 @@ export async function readCutsState(
 ): Promise<CutsState> {
   await reapCutsRuns(deckId, userId, now);
   // The reader's store, asked now and awaited at the art read so it overlaps the reads between (as `readTuning` does).
-  const storeRead = readerStoreForPage(userId, env);
+  const storeRead = readerStoreForPage(userId);
 
   const runOf = cutsRunsOfDeck(deckId);
   const mine = eq(deckSuggestionRuns.userId, userId);

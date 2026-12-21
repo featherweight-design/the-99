@@ -33,7 +33,6 @@ import { callModel } from "../../lib/model/client";
 import { buildPlayGroup } from "../../lib/profile/play";
 import { buildEvidencePack } from "../../lib/tuning/evidence";
 import { resolveBoxText } from "../../lib/cards/tagged-text";
-import { suggestedChangesV2Enabled } from "../../lib/tuning/flag";
 import { gateReason } from "../../lib/tuning/gate";
 import { MAX_SUGGESTIONS, NOTES_TAGS_MAX, MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MAX_TOKENS, TUNING_MODEL, TUNING_RETRY_FLOOR_MS } from "../../lib/tuning/limits";
 import { MAX_BUDGET_DOLLARS, MAX_SETS } from "../../lib/intake/answers";
@@ -206,11 +205,9 @@ export async function runTuning(
   // The reader's zone, read here: the run settles in `after()`, where a cookie is not readable, and note dates are drawn in it.
   const zone = await resolveZone();
   if (!isUuid(deckId)) return { ok: false, message: deckTuningCopy.run.refused };
-  // Suggested changes v2 (plan 2026-10-27, P1 and P5): reached only by a press that carries a count, and only while the
-  // reader's `SUGGESTED_CHANGES_V2_ENABLED` is on. Off, a replayed count is refused here, before anything is reserved:
-  // it never falls through to v10 either. Every other press is v10's, below, exactly as it was.
+  // Suggested changes v2 (plan 2026-10-27, P1 and P5): reached by a press that carries a count (its switch,
+  // `SUGGESTED_CHANGES_V2_ENABLED`, retired 2026-12-21). Every other press is v10's, below, exactly as it was.
   if (typeof opts === "object" && opts !== null && "requestedCount" in opts) {
-    if (!suggestedChangesV2Enabled(env)) return { ok: false, message: deckTuningCopy.run.refused };
     return runTuningV2(deckId, userId, env, opts, zone);
   }
   const anyway = typeof opts === "object" && opts !== null && opts.anyway === true;
@@ -239,7 +236,7 @@ export async function runTuning(
   }
   const notes = trimmedNotes === "" ? null : trimmedNotes;
 
-  const inputs = await tuningInputs(deckId, userId, env);
+  const inputs = await tuningInputs(deckId, userId);
   if (!inputs) return { ok: false, message: deckTuningCopy.run.refused };
   const { head, games, intent, declared, fingerprint, readVersion, locked, allLocked, focus } = inputs;
   // Include my other decks is v2's (Small items 4 item 2): its held copies are pulled at v2's Apply, which a v10 run has
@@ -289,7 +286,7 @@ export async function runTuning(
   const work = async (): Promise<unknown> => {
     try {
       // The reader's store (store preference): every price under the cap, the shortlist's and the answer's, is read there.
-      const storeRead = readerStoreForPage(userId, env);
+      const storeRead = readerStoreForPage(userId);
       const profile = await profileOfHead(head, env);
       const [owned, { overview, universal }] = await Promise.all([
         readOwnedOracleIds(userId, [
@@ -472,7 +469,7 @@ export async function readTuningPanel(deckId: string, runId: string | null = nul
   const userId = await requireUserId();
   const env = await requestFlags(userId);
   if (!isUuid(deckId)) return null;
-  const inputs = await tuningInputs(deckId, userId, env);
+  const inputs = await tuningInputs(deckId, userId);
   if (!inputs) return null;
   // `runId` is History's re-review: that past run's lines, each re-checked live. Anything that is
   // not a uuid reads as the ordinary panel.

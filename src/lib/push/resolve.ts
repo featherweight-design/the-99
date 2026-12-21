@@ -10,7 +10,6 @@ import { loadReleaseDeckCounts, lookups, toViews, withReleaseFits } from "../fee
 import { releaseHide, toFeedItem, type FeedRow } from "../feed/read";
 import { isStoredKind, LOG_PUSH_KIND, SEAT_PUSH_KIND, type CatalogKind, type FeedKind, type StoredKind } from "../feed/kinds";
 import { storedItemsByKeyQuery } from "../social/feed-items";
-import { storePreferenceEnabled } from "../stores/flag";
 import { readerStoreForPage } from "../stores/preference";
 import { loadLogGames } from "../social/rule-zero-log-home";
 import { unseenSeatNotices } from "../social/rule-zero-notice";
@@ -44,11 +43,11 @@ export async function resolvePushItems(
   const feedRefs = refs.filter((r) => r.kind !== SEAT_PUSH_KIND && r.kind !== LOG_PUSH_KIND && !isSale(r));
   const stored = feedRefs.flatMap((r) => (isStoredKind(r.kind) ? [{ kind: r.kind as StoredKind, key: r.key }] : []));
   const catalog = feedRefs.flatMap((r) => (isStoredKind(r.kind) ? [] : [{ kind: r.kind as CatalogKind, key: r.key }]));
-  const queries = [storedItemsByKeyQuery(userId, stored, now, storePreferenceEnabled(env)), catalogItemsByKeyQuery(userId, catalog, now, releaseHide(availableFeedKinds(env), pushReadsRelease))].filter((x) => x !== null);
+  const queries = [storedItemsByKeyQuery(userId, stored, now, true), catalogItemsByKeyQuery(userId, catalog, now, releaseHide(availableFeedKinds(env), pushReadsRelease))].filter((x) => x !== null);
   // The reader's store: a card's art opens on the printing their store carries (`chainArt`). The store only builds a price
   // drop's press out to the store, which a push never draws (it opens the card on Home). Started beside the item reads so
   // it adds no round trip; fail-soft (Mana Pool on a failed read).
-  const storeRead = queries.length === 0 ? null : readerStoreForPage(userId, env);
+  const storeRead = queries.length === 0 ? null : readerStoreForPage(userId);
   const found = (await Promise.all(queries.map((query) => q.execute<FeedRow>(query)))).flatMap(({ rows }) => (rows as FeedRow[]).map(toFeedItem));
   const releaseCodes = found.flatMap((i) => (i.kind === "release" ? [i.release.code] : []));
   // A release's push counts the reader's fitting decks (R11); its read failing sends the push without the count.

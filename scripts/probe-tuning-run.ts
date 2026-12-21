@@ -448,7 +448,7 @@ async function run() {
       insert into deck_versions (deck_id, number, commander_oracle_id)
       values (${deck}::uuid, ${n}, ${c.legend}::uuid)`);
     await insertVersion(1);
-    const read = await tuningInputs(deck, u, flags);
+    const read = await tuningInputs(deck, u);
     check("12 · the inputs carry the version they were read at", read?.readVersion ?? null, 1);
     const { itemId } = await answered(u, deck, c, "fp-v", undefined, read!.readVersion);
     const before = await readTuningState(deck, u, "fp-v", undefined, undefined, flags);
@@ -472,11 +472,11 @@ async function run() {
   {
     const u = newUser();
     const deck = await makeDeck(u, c);
-    const unlocked = await tuningInputs(deck, u, flags);
+    const unlocked = await tuningInputs(deck, u);
     const { itemId } = await answered(u, deck, c, unlocked!.fingerprint);
     check("14 · before a lock, the gate reads unchanged", gateReason(await readTuningState(deck, u, unlocked!.fingerprint, undefined, undefined, flags))?.kind ?? null, "unchanged");
     await fixture.execute(sql`insert into deck_locks (deck_id, oracle_id) values (${deck}::uuid, ${c.body[0]}::uuid)`);
-    const locked = await tuningInputs(deck, u, flags);
+    const locked = await tuningInputs(deck, u);
     check("14 · locking a card moves the fingerprint (D6)", locked!.fingerprint !== unlocked!.fingerprint, true);
     const state = await readTuningState(deck, u, locked!.fingerprint, undefined, undefined, flags);
     check("14 · and reopens the gate", gateReason(state), null);
@@ -511,7 +511,7 @@ async function run() {
     const deck = await makeDeck(u, c);
     await fixture.execute(sql`
       insert into deck_versions (deck_id, number, commander_oracle_id) values (${deck}::uuid, 1, ${c.legend}::uuid)`);
-    const read = await tuningInputs(deck, u, flags);
+    const read = await tuningInputs(deck, u);
     await fixture.execute(sql`
       insert into deck_versions (deck_id, number, commander_oracle_id) values (${deck}::uuid, 2, ${c.legend}::uuid)`);
     await answered(u, deck, c, "fp-race", undefined, read!.readVersion);
@@ -523,7 +523,7 @@ async function run() {
   {
     const u = newUser();
     const deck = await makeDeck(u, c);
-    const head = (await tuningInputs(deck, u, flags))!.head;
+    const head = (await tuningInputs(deck, u))!.head;
     const names = new Map((await rows<{ oracle_id: string; name: string }>(sql`
       select oracle_id, name from cards where oracle_id in (${sql.join([c.body[0], c.body[1], c.add].map((id) => sql`${id}::uuid`), sql`, `)})`)).map((r) => [r.oracle_id, r.name]));
     const [key, other, add] = [names.get(c.body[0])!, names.get(c.body[1])!, names.get(c.add)!];

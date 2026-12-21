@@ -64,7 +64,7 @@ export default async function CollectionPage({
     sort: parseSortCookie(jar.get(COLLECTION_SORT_COOKIE)?.value),
   };
   // The reader's store (store preference): Mana Pool, with no read, while the switch is off for them.
-  const storeRead = readerStoreForPage(userId, env);
+  const storeRead = readerStoreForPage(userId);
   const [{ cards, pricesFailed, comboPairCount }, ownedSets, availability, savedToken, store, findADeck] = await Promise.all([
     // The heaviest read on this page by an order of magnitude, which is why it
     // is the one cached across visits.

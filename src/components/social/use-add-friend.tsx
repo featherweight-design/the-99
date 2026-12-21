@@ -44,7 +44,8 @@ export type AddFriendInput = {
   now: string;
   /** SOCIAL_FRIENDS_ENABLED (invites follow friends) with the reader's invite count: Add a friend opens the chooser. Null: it makes a link. */
   invites: InviteCount | null;
-  /** FRIEND_LINKS_ENABLED for the reader (friend links R1): Add a friend opens the reusable link's sheet instead (G7). */
+  /** Friend links R1: Add a friend opens the reusable link's sheet instead (G7). FRIEND_LINKS_ENABLED was retired
+   *  2026-12-21 and every page passes true; false keeps the pre-links single-use flow, which only tests still draw. */
   friendLinks?: boolean;
 };
 

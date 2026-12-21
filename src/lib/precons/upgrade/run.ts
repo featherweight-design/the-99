@@ -32,7 +32,6 @@ import type { RoleBasis } from "../../profile/build";
 import type { LineBrackets, StoredPair, UpgradePair } from "./validate";
 import { buyTotalCents } from "./validate";
 import { readerStoreForPage } from "../../stores/preference";
-import { storePreferenceEnabled } from "../../stores/flag";
 import { cheapestNow, loadPrices } from "../../decks/price-query";
 import type { Store } from "../../stores/rows";
 import { provenanceForm, type ProvenanceForm } from "../../cards/price-fact";
@@ -353,12 +352,10 @@ export function offered(base: UpgradeBase): (OfferedCommander & { option: Comman
  * Every run's adds priced now at the reader's store (store choice, ruling A), or null to draw the prices the runs stored. A run
  * stores each add's price at the store it was pressed in, so after a store switch its stored figures are the other store's: the
  * panel reprices them as it draws, one price read and no model call, and a card that store does not price draws no tag and
- * adds nothing to the To buy total (it still counts as a card to buy). Null with the switch off (the stored figures draw as
- * they always did, whichever store a run was pressed at) or when the read fails (the stored figures, rather than no panel).
+ * adds nothing to the To buy total (it still counts as a card to buy). Null when there is no add, or when the read fails (the stored figures, rather than no panel).
  * `store` is the reader's store, read once per request by the caller (`readerStoreForPage`).
  */
-async function repricedAdds(userId: string, stored: readonly StoredUpgrade[], env: NodeJS.ProcessEnv, deps: Deps, store: Store): Promise<RepricedAdds | null> {
-  if (!storePreferenceEnabled(env)) return null;
+async function repricedAdds(stored: readonly StoredUpgrade[], deps: Deps, store: Store): Promise<RepricedAdds | null> {
   const adds = [...new Set(stored.flatMap((r) => r.pairs.map((p) => p.addId)))];
   if (adds.length === 0) return null;
   return deps.prices(adds, store).catch((e: unknown) => {
@@ -377,7 +374,7 @@ async function panelFor(userId: string, base: UpgradeBase, now: Date, env: NodeJ
   // Every card a result row names: the pairs' cuts and adds, and the commanders (the box's and the alternate).
   const named = [...new Set([...stored.flatMap((r) => r.pairs.flatMap((p) => [p.cutId, p.addId])), ...offeredNow.flatMap((c) => c.cards.map((k) => k.oracleId))])];
   const [owned, facts, runDecks, availability, repriced] = await Promise.all([
-    deps.owned(userId, named), deps.facts(named), deps.decks(userId, stored.map((r) => r.id)), deps.availability(userId, named), repricedAdds(userId, stored, env, deps, store),
+    deps.owned(userId, named), deps.facts(named), deps.decks(userId, stored.map((r) => r.id)), deps.availability(userId, named), repricedAdds(stored, deps, store),
   ]);
   // One label read for the result's lists (fresh start R2): every card the runs name, for its shelf role, and the box's own
   // cards, which the role heads count. After the facts, which hold an add's type line.
@@ -432,8 +429,8 @@ async function panelFor(userId: string, base: UpgradeBase, now: Date, env: NodeJ
 export async function readUpgrade(userId: string, fileName: string, deps: Deps = LIVE_DEPS, env: NodeJS.ProcessEnv): Promise<UpgradePanel | null> {
   const now = deps.now();
   await reapUpgrades(userId, fileName, now);
-  // The reader's store beside the box: the panel prices the runs' adds at it (ruling A); Mana Pool with the switch off.
-  const [base, store] = await Promise.all([deps.base(fileName), readerStoreForPage(userId, env)]);
+  // The reader's store beside the box: the panel prices the runs' adds at it (ruling A).
+  const [base, store] = await Promise.all([deps.base(fileName), readerStoreForPage(userId)]);
   return base ? panelFor(userId, base, now, env, deps, store) : null;
 }
 
@@ -452,7 +449,7 @@ export async function pressUpgrade(
   // "Before" is the box as shipped, whoever leads it, so a run led by the alternate still compares against the precon itself.
   const bracketBefore = await deps.bracketOf({ commanderIds: base.options[0].commanderIds, cards: assembleDeck(base.lines, new Map()).cards }, []);
   if (bracketBefore !== null && bracket < bracketBefore) return { ok: false, reason: "notOffered" };
-  const store = await readerStoreForPage(userId, env);
+  const store = await readerStoreForPage(userId);
   const load = await deps.loadFor(base, lead.option, bracket, store);
   // A pool-less run would pay for two calls that can only come back empty: the alternate may have no index rows of its own.
   if (load.pool.entries.length === 0) return { ok: false, reason: "noPool" };

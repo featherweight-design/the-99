@@ -506,7 +506,7 @@ if (storedId("overview", "deck_synopses")) {
 let suggested: ReturnType<typeof projectSuggested> | null = null;
 const runId = storedId("suggested-changes", "deck_suggestion_runs");
 if (runId) {
-  const inputs = await tuningInputs(PLAYED, userId, env);
+  const inputs = await tuningInputs(PLAYED, userId);
   if (!inputs) throw new Error("demo:export: the played deck's tuning inputs did not read.");
   const state = await readTuningState(PLAYED, userId, inputs.fingerprint, new Date(), { allLocked: inputs.allLocked, runId, head: inputs.head }, env);
   // The lines are the NAMED run's: a reopened run carries its ask (`itemsAsk`); anything else is another run or none.

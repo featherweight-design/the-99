@@ -36,7 +36,8 @@ export type FirstRunFriendsProps = {
   now: string;
   /** The reader's invite count: Add a friend opens /friends' chooser (addendum G4). */
   invites?: InviteCount | null;
-  /** FRIEND_LINKS_ENABLED for the reader: Add a friend opens the reusable link's sheet (`useAddFriend`). */
+  /** Add a friend opens the reusable link's sheet (`useAddFriend`). FRIEND_LINKS_ENABLED was retired 2026-12-21 and
+   *  every page passes true; false keeps the pre-links single-use flow, which only tests still draw. */
   friendLinks?: boolean;
 };
 

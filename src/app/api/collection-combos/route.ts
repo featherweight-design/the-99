@@ -15,7 +15,6 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { LEGACY_SIDE_PAIRS, loadCollectionComboSides, loadCollectionCombos } from "../../../lib/combos/collection-combos";
 import { compactSides } from "../../../lib/combos/combo-wire";
-import { requestFlags } from "../../../lib/flags/request";
 import { enforceHit } from "../../../lib/rate/observe";
 import { tooManyRequests } from "../../../lib/rate/refuse";
 import { readerStoreForPage } from "../../../lib/stores/preference";
@@ -31,7 +30,7 @@ export async function GET(request: Request) {
   if (!userId) return NextResponse.json(null, { status: 401, headers: HEADERS });
   const wait = await enforceHit(userId, "draw-fields");
   if (wait !== null) return tooManyRequests(wait, HEADERS);
-  const store = await readerStoreForPage(userId, await requestFlags(userId)).catch(() => "manapool" as const);
+  const store = await readerStoreForPage(userId).catch(() => "manapool" as const);
   // A failed read answers 500 with the same no-store headers, so the response stays uncacheable and the view can
   // draw its failed state. Prices and wanted-by already degrade to silence inside the loader.
   try {

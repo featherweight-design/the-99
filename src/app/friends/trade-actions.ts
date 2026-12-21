@@ -15,7 +15,6 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireUserId } from "../../lib/auth";
-import { requestFlags } from "../../lib/flags/request";
 import { enforceHit } from "../../lib/rate/observe";
 import { isUuid } from "../../lib/social/rules";
 import { TRADE_PRESS_FRIENDS } from "../../lib/social/trade-from";
@@ -128,7 +127,7 @@ export async function clearTradeAction(tradeId: unknown): Promise<TradeOutcome> 
 export async function openTradeAction(tradeId: unknown): Promise<TradeView | null> {
   const userId = await requireUserId();
   if (!isUuid(tradeId)) return null;
-  const store = await requestFlags(userId).then((env) => readerStoreForPage(userId, env));
+  const store = await readerStoreForPage(userId);
   return loadTrade(userId, tradeId, store);
 }
 
@@ -148,6 +147,6 @@ export async function tradePressesAction(friendPublicIds: unknown): Promise<Reco
 export async function openTradeSheetAction(friendPublicId: unknown): Promise<TradeSheetData | null> {
   const userId = await requireUserId();
   if (!isUuid(friendPublicId)) return null;
-  const store = await requestFlags(userId).then((env) => readerStoreForPage(userId, env));
+  const store = await readerStoreForPage(userId);
   return loadTradeSheet(userId, friendPublicId, store);
 }

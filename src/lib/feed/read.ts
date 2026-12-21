@@ -27,7 +27,6 @@ import { LORE_ARCS, arcById } from "../lore/arcs";
 import { RELEASES, RELEASE_FEED_DAYS, releaseMoment, type ReleaseRecord } from "../releases/records";
 import { RELEASE_SET_TYPES } from "../catalog/index-due";
 import { answerOpened, feedFriend, storedFeedBranch, type FeedFriend } from "../social/feed-items";
-import { storePreferenceEnabled } from "../stores/flag";
 import { unseenAnswersCount } from "../social/spare-requests";
 import { answerOf, isOfferItem, type Answer } from "../social/spare-request-rules";
 import { availableFeedKinds } from "./flag";
@@ -221,8 +220,9 @@ function announcementBranch(kind: AnnouncementFeedKind, viewerId: string, gate: 
 /**
  * The union of every branch for these kinds, or null when none is left. Every branch LEFT JOINS the reader's own prefs
  * row. Every branch's feed gate is `kindEnabledAt`, so a default-on kind (a spare request, G4; Wizards' announcements)
- * reaches a reader with no row, and any other kind needs its stamp. `storeOn` is the reader's `STORE_PREFERENCE_ENABLED`:
- * a price drop stands only in the reader's store (`storedFeedBranch`), and off, or omitted, that store is Mana Pool.
+ * reaches a reader with no row, and any other kind needs its stamp. `storeOn` reads the reader's
+ * own store: a price drop stands only in it (`storedFeedBranch`). Omitted (the friends cursor, whose kinds hold no
+ * price drop), that store is taken as Mana Pool.
  */
 export function feedUnion(viewerId: string, kinds: readonly FeedKind[], now: Date, storeOn = false): SQL | null {
   const branches: SQL[] = [];
@@ -435,7 +435,7 @@ export function toSale(v: unknown): DropSale | null {
 
 /** The reader's feed: every item in the window, waiting on you first, then newest, each with `unseen`. */
 export async function loadFeed(userId: string, env: NodeJS.ProcessEnv, now = new Date(), q: Executor = db): Promise<FeedItem[]> {
-  const query = feedQuery(userId, availableFeedKinds(env), now, "feed_seen_at", storePreferenceEnabled(env));
+  const query = feedQuery(userId, availableFeedKinds(env), now, "feed_seen_at", true);
   if (!query) return [];
   const { rows } = await q.execute<FeedRow>(query);
   return (rows as FeedRow[]).map(toFeedItem).sort(feedOrder);
@@ -447,7 +447,7 @@ export async function loadFeed(userId: string, env: NodeJS.ProcessEnv, now = new
  * feed is off. A stored zone Postgres refuses is reported and the count runs again in UTC, so the badge still draws.
  */
 export async function unseenCount(userId: string, env: NodeJS.ProcessEnv, now = new Date(), q: Executor = db): Promise<number> {
-  return countRolled(userId, (zone) => countUnder(unseenCountQuery(userId, availableFeedKinds(env), now, "feed_seen_at", storePreferenceEnabled(env), zone), q));
+  return countRolled(userId, (zone) => countUnder(unseenCountQuery(userId, availableFeedKinds(env), now, "feed_seen_at", true, zone), q));
 }
 
 /**

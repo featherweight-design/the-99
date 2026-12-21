@@ -1,7 +1,7 @@
 "use client";
-// Settings' Store section (store choice handoff, call 1, Setting S1 to S6), first on the page while
-// `STORE_PREFERENCE_ENABLED` is on for the reader. One radio row per store, drawn as Your decks' rows with the upload
-// choice's ring; the rows come from `STORES`, so a new store is one more row and one more line of copy. Saved as it
+// Settings' Store section (store choice handoff, call 1, Setting S1 to S6), first on the page. One radio row per store,
+// drawn as Your decks' rows with the upload choice's ring; the rows come from `STORES`, so a new store is one more row
+// and one more line of copy. Saved as it
 // changes through `useStoreChoice`, as the first-run row is: the rows are held (aria-disabled) while a write is in flight,
 // and a write that fails puts the last saved store back and says so in the shared social toast. `#settings-store` is where Change
 // store lands; arriving on it washes the whole section for two seconds (`useWashFromHash`).

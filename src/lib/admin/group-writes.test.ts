@@ -190,11 +190,11 @@ describe("writeGroup", () => {
   });
 
   it("returns a preview instead of writing when a move raises model access, and writes once confirmed", async () => {
-    env = { SUGGESTED_CHANGES_V2_ENABLED: "false" };
-    overrides = [{ switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "group", groupId: T, userId: null, value: "on" }];
+    env = { PRECON_UPGRADE_ENABLED: "false" };
+    overrides = [{ switchName: "PRECON_UPGRADE_ENABLED", scope: "group", groupId: T, userId: null, value: "on" }];
     members = [{ userId: "u_theo", groupId: F }];
     const r = await writeGroup("u_hugh", T, input({ members: ["u_theo"] }), deps());
-    expect(r).toMatchObject({ ok: false, error: "confirm", preview: { count: 1, names: ["Theo"], costs: [{ key: "suggested_changes_v2" }] } });
+    expect(r).toMatchObject({ ok: false, error: "confirm", preview: { count: 1, names: ["Theo"], costs: [{ key: "precon_upgrade" }, { key: "guided_build" }] } });
     // The check runs after the writes, so the rollback (the probe proves it) is what writes nothing.
     expect(kinds()).not.toContain("event");
     expect(afterCommit).not.toHaveBeenCalled();
@@ -207,8 +207,8 @@ describe("writeGroup", () => {
     expect(await writeGroup("u_hugh", T, input({ members: ["u_stranger"] }), deps())).toEqual({ ok: false, error: "members" });
     clerk = "down";
     overrides = [
-      { switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "app", groupId: null, userId: null, value: "on" },
-      { switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "group", groupId: T, userId: null, value: "off" },
+      { switchName: "PRECON_UPGRADE_ENABLED", scope: "app", groupId: null, userId: null, value: "on" },
+      { switchName: "PRECON_UPGRADE_ENABLED", scope: "group", groupId: T, userId: null, value: "off" },
     ];
     // u_ghost never pressed, so the Clerk-down list lacks it; its membership of T names it. Removing it
     // lifts T's off to the app-wide on, so the rise is counted and confirmed rather than written unasked.
@@ -383,8 +383,8 @@ describe("moveAccount (admin plan 9b, STATES G7)", () => {
   });
 
   it("returns the preview when the move raises model access, and writes once the count is confirmed", async () => {
-    env = { SUGGESTED_CHANGES_V2_ENABLED: "false" };
-    overrides = [{ switchName: "SUGGESTED_CHANGES_V2_ENABLED", scope: "group", groupId: T, userId: null, value: "on" }];
+    env = { PRECON_UPGRADE_ENABLED: "false" };
+    overrides = [{ switchName: "PRECON_UPGRADE_ENABLED", scope: "group", groupId: T, userId: null, value: "on" }];
     expect(await moveAccount("u_hugh", "u_theo", T, null, deps())).toMatchObject({ ok: false, error: "confirm", preview: { count: 1, names: ["Theo"] } });
     expect(kinds()).not.toContain("event");
     expect(afterCommit).not.toHaveBeenCalled();

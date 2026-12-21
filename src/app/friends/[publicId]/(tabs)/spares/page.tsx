@@ -8,7 +8,6 @@ import { loadFriend } from "../../../../../lib/social/access";
 import { isUuid } from "../../../../../lib/social/rules";
 import { catalogCardName, friendShareBox, friendSpareList } from "../../../../../lib/social/friend-page-data";
 import { loadPrices } from "../../../../../lib/decks/price-query";
-import { requestFlags } from "../../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../../lib/stores/preference";
 import { loadDeckNeedNames } from "../../../../../lib/decks/deck-need";
 import { parseSpareParams } from "../../../../../lib/social/spare-browse";
@@ -35,7 +34,7 @@ export default async function FriendSparesPage({
   const [friend, spares, store, withThem, yours, box] = await Promise.all([
     loadFriend(userId, publicId),
     friendSpareList(userId, publicId, true),
-    requestFlags(userId).then((env) => readerStoreForPage(userId, env)),
+    readerStoreForPage(userId),
     loadTradesWith(userId, publicId, now),
     loadOwnSparesFor(userId, publicId),
     // Ask {name} to share (Social R3 addendum): the reader's last ask, for the held press. The layout's read, cached.

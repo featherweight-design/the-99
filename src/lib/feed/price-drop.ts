@@ -7,7 +7,7 @@
  * 1. BASELINES: a wishlist line with no `price_at_add_cents` (older than the column, or added while its card had no
  *    live price) takes today's cheapest as its baseline, or its chosen printing's price when the line names one. A
  *    line backfilled today cannot drop today. Every figure is read in the reader's store (store preference, design
- *    #3200: `storeOf`, their `STORE_PREFERENCE_ENABLED` and `preferred_store`), and the line records it
+ *    #3200: `storeOf`, their `preferred_store`), and the line records it
  *    (`price_store`, null for a Mana Pool baseline older than the column). A line whose baseline is another store's
  *    is RE-BASELINED in the reader's store and its notice cleared, so changing store never reads as a drop. A store
  *    with no live figure for the card leaves the baseline empty, for a later run to fill.
@@ -160,7 +160,7 @@ export async function noticePriceDrops(base: NodeJS.ProcessEnv, clock: () => Dat
   const lines = (await db.execute<BaselineRow>(baselineCandidatesQuery())).rows;
   const due: { line: BaselineRow; store: Store }[] = [];
   for (const line of lines) {
-    const store = storeOf(await envOf(line.user_id), line.preferred_store);
+    const store = storeOf(line.preferred_store);
     if (needsBaseline(line, store)) due.push({ line, store });
   }
   if (due.length > 0) {
@@ -188,7 +188,7 @@ export async function noticePriceDrops(base: NodeJS.ProcessEnv, clock: () => Dat
   for (const r of rows) {
     const env = await envOf(r.user_id);
     if (!availableFeedKinds(env).includes("price-drop")) { run.switchedOff += 1; continue; }
-    const store = storeOf(env, r.preferred_store);
+    const store = storeOf(r.preferred_store);
     if (r.price_store !== store) { run.otherStore += 1; continue; }
     live.push({ line: r, store });
   }

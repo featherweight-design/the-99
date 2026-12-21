@@ -26,7 +26,7 @@ export type ReturnProp = { kind: "cancelled" } | { kind: "done"; sessionId: stri
 
 export function CreditsView({ model, suggestedV2, ret, timing, planTiming, welcome = null }: {
   model: CreditsModel;
-  /** The reader's `suggestedChangesV2Enabled(env)`, for the sub (`CreditsHead`). */
+  /** For the sub (`CreditsHead`): always true from the page since Suggested changes v2's switch retired (2026-12-21). */
   suggestedV2: boolean;
   ret: ReturnProp | null;
   timing?: BandTiming;

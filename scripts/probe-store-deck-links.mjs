@@ -8,8 +8,8 @@
 // PRESSED, opens TCGplayer's search for it (answered locally).
 // Fails on main: every staple's link goes to Mana Pool.
 //
-// FIXTURE (read only): a scratch branch of local-dev, which the dev server reads, where the audit account has a user
-// STORE_PREFERENCE_ENABLED override 'on' and user_prefs.preferred_store = 'tcgplayer', and owns PROBE_DECK (default:
+// FIXTURE (read only): a scratch branch of local-dev, which the dev server reads, where the audit account has
+// user_prefs.preferred_store = 'tcgplayer', and owns PROBE_DECK (default:
 // its "HD - Gishath" deck) with at least one card to buy and a staple to offer in Improve my mana.
 //
 //   PROBE_BASE=http://localhost:3158 PROBE_DECK=<deck uuid> pnpm probe:store-deck-links

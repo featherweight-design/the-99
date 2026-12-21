@@ -140,7 +140,7 @@ export async function cartStage(ctx: Ctx): Promise<void> {
   }
   for (let i = 2; i >= 0; i--) {
     for (const want of [plainWants[i], playerSpares[i]]) {
-      const set = await setWishlistQuantity(torin.id, want, 1, torinAskEnv);
+      const set = await setWishlistQuantity(torin.id, want, 1);
       if (set?.status !== "wanted") throw new Error(`setWishlistQuantity refused Torin's want: ${set?.status ?? "null"}`);
     }
   }

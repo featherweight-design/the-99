@@ -26,7 +26,7 @@ export default async function CollectionWishlistPage({ searchParams }: { searchP
   const { landing, request } = pageLanding((await searchParams)[TOOL_PARAM], env, "wishlist");
   const [{ tiles, newestAsOf }, notices, hasFriend, { decks, offer }] = await Promise.all([
     // The reader's store's figures (store preference); Mana Pool while the switch is off for them or the read fails.
-    readerStoreForPage(userId, env).then((store) => loadWishlistTiles(userId, store)),
+    readerStoreForPage(userId).then((store) => loadWishlistTiles(userId, store)),
     loadCollectedNotices(userId),
     // A friends read that fails draws the meta line without `Your friends can see this list`, never a broken page. The
     // page is read per request (not a `cachePageForUser` page), so nothing stale can be kept.

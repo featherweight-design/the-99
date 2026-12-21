@@ -1,14 +1,11 @@
 "use server";
 
-// Add a friend with friend links on (friend links R1, PR 3): the reader's own reusable link, its QR and code; Reset; and a
-// friend's code typed in. Each action takes the reader from the session and resolves THAT reader's switches
-// (`requestFlags`); with FRIEND_LINKS_ENABLED off every one answers `off` and writes nothing.
+// Add a friend (friend links R1, PR 3): the reader's own reusable link, its QR and code; Reset; and a friend's code typed
+// in. Each action takes the reader from the session. FRIEND_LINKS_ENABLED was retired 2026-12-21 (always on).
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireUserId } from "../../lib/auth";
-import { friendLinksEnabled } from "../../lib/friend-links/flag";
-import { requestFlags } from "../../lib/flags/request";
 import { mailEnv } from "../../lib/invites/mail";
 import { inviteSecret } from "../../lib/invites/tokens";
 import { enforceHit } from "../../lib/rate/observe";
@@ -18,20 +15,14 @@ import { sendFriendRequest, type RequestOwner } from "../../lib/social/friend-re
 import { ensureSenderProfile } from "./sender-profile";
 
 export type FriendLinkView = { url: string; code: string };
-export type FriendLinkOutcome = { ok: true; link: FriendLinkView } | { ok: false; reason: "off" | "failed" | "limited" };
+export type FriendLinkOutcome = { ok: true; link: FriendLinkView } | { ok: false; reason: "failed" | "limited" };
 
-async function reader() {
-  const userId = await requireUserId();
-  const env = await requestFlags(userId);
-  return { userId, env, on: friendLinksEnabled(env) };
-}
 
 const shown = (origin: string, key: { token: string; code: string }): FriendLinkView => ({ url: `${origin}${invitePath(key.token)}`, code: key.code });
 
 /** The reader's own link and code, minted on the first read (the profile first: a key needs one). */
 export async function loadFriendLinkAction(): Promise<FriendLinkOutcome> {
-  const { userId, on } = await reader();
-  if (!on) return { ok: false, reason: "off" };
+  const userId = await requireUserId();
   const origin = originFrom(await headers());
   if (origin === null) return { ok: false, reason: "failed" };
   await ensureSenderProfile(userId);
@@ -41,8 +32,7 @@ export async function loadFriendLinkAction(): Promise<FriendLinkOutcome> {
 
 /** Reset (G5, H3): a new link and code; the old ones open nothing. ENFORCED `friend-reset-day`, 5 a day. */
 export async function resetFriendLinkAction(): Promise<FriendLinkOutcome> {
-  const { userId, on } = await reader();
-  if (!on) return { ok: false, reason: "off" };
+  const userId = await requireUserId();
   // The origin first (as `createInviteAction` reads it): a reset whose new link could not be handed back would retire
   // the old one and answer "failed", and each Try again would spend another of the day's resets.
   const origin = originFrom(await headers());
@@ -54,14 +44,13 @@ export async function resetFriendLinkAction(): Promise<FriendLinkOutcome> {
 
 export type CodeSendOutcome =
   | { ok: true; outcome: "sent" | "alreadyFriends" | "nowFriends"; owner: RequestOwner }
-  | { ok: false; reason: "off" | "wrong" | "own" | "limited" | "failed" };
+  | { ok: false; reason: "wrong" | "own" | "limited" | "failed" };
 
 /** A friend's code typed in Add a friend: a request to its owner, or friends at once when they had asked first (A9). */
 export async function sendCodeRequestAction(code: unknown): Promise<CodeSendOutcome> {
-  const { userId, env, on } = await reader();
-  if (!on) return { ok: false, reason: "off" };
+  const userId = await requireUserId();
   await ensureSenderProfile(userId);
-  const sent = await sendFriendRequest(userId, { via: "code", code }, env, inviteSecret(mailEnv()));
+  const sent = await sendFriendRequest(userId, { via: "code", code }, inviteSecret(mailEnv()));
   if (sent.ok) {
     // A new friend shows on /friends and on Home's Friends section, either of which the sheet was opened from.
     if (sent.outcome === "nowFriends") {

@@ -8,7 +8,6 @@ const h = vi.hoisted(() => ({
   inserts: [] as { q: string; params: unknown[] }[],
   loadPrices: vi.fn(),
   readerStore: vi.fn(),
-  requestFlags: vi.fn(async () => ({})),
 }));
 
 vi.mock("../../db", () => ({
@@ -25,7 +24,6 @@ vi.mock("../../db", () => ({
     }),
   },
 }));
-vi.mock("../flags/request", () => ({ requestFlags: h.requestFlags }));
 vi.mock("../stores/preference", () => ({ readerStore: h.readerStore }));
 vi.mock("../decks/price-query", () => ({
   loadPrices: h.loadPrices,
@@ -40,7 +38,6 @@ beforeEach(() => {
   h.card = { held: 0, current: null, chosen: null };
   h.inserts = [];
   h.readerStore.mockReset().mockResolvedValue("tcgplayer");
-  h.requestFlags.mockClear();
   h.loadPrices.mockReset().mockImplementation(async (_i: unknown, _p: unknown, _n: unknown, store: string) => ({ cents: store === "tcgplayer" ? 420 : 999 }));
 });
 
@@ -68,23 +65,9 @@ describe("a want's baseline store", () => {
     expect(h.inserts[0].params.slice(-2)).toEqual([999, "manapool"]);
   });
 
-  it("a caller outside a request passes its resolved switches, and no request is read", async () => {
+  it("reads the reader's store with no request, so a script writes a want the same way", async () => {
     // The fixture script (`base-stage.ts`) has no request: `headers()` throws outside one.
-    const flags: NodeJS.ProcessEnv = { NODE_ENV: "test", STORE_PREFERENCE_ENABLED: "true" };
-    expect(await setWishlistQuantity("u1", CARD, 1, flags)).toEqual({ status: "wanted", quantity: 1, held: 0 });
-    expect(h.requestFlags).not.toHaveBeenCalled();
-    expect(h.readerStore).toHaveBeenCalledWith("u1", flags);
-  });
-
-  it("Add to wishlist's one-more press takes the same resolved switches, and reads no request", async () => {
-    const flags: NodeJS.ProcessEnv = { NODE_ENV: "test", STORE_PREFERENCE_ENABLED: "true" };
-    expect(await wantOneMore("u1", CARD, flags)).toEqual({ status: "wanted", quantity: 1, held: 0 });
-    expect(h.requestFlags).not.toHaveBeenCalled();
-    expect(h.readerStore).toHaveBeenCalledWith("u1", flags);
-  });
-
-  it("without switches passed, the want reads the request's", async () => {
-    await setWishlistQuantity("u1", CARD, 1);
-    expect(h.requestFlags).toHaveBeenCalledWith("u1");
+    expect(await setWishlistQuantity("u1", CARD, 1)).toEqual({ status: "wanted", quantity: 1, held: 0 });
+    expect(h.readerStore).toHaveBeenCalledWith("u1");
   });
 });

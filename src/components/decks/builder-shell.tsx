@@ -349,9 +349,9 @@ interface BuilderShellProps {
   gameLanding?: string | null;
   /** A game from /play (`?tab=games&players=N&result=...`): the Games tab opens its log form with these checked, once. */
   gameQuick?: QuickLog | null;
-  /** `suggestedChangesV2Enabled(env)` for this reader (plan 2026-10-27, P5): Suggested changes draws the v2 intake and
-   *  press, and its hub tile goes inert off 99 with a link to the tool that brings the deck back. Off, the panel and the
-   *  hub are as shipped. */
+  /** Suggested changes v2 (plan 2026-10-27, P5): Suggested changes draws the v2 intake and press, and its hub tile goes
+   *  inert off 99 with a link to the tool that brings the deck back. Its switch, `SUGGESTED_CHANGES_V2_ENABLED`, was
+   *  retired 2026-12-21 and the deck page always passes true; false keeps the v10 panel and hub, which only tests draw. */
   suggestedChangesV2?: boolean;
   /** The account has the Tuning intro's mark (`user_prefs.tuning_intro_seen_at`): the intro draws folded. */
   tuningIntroSeen?: boolean;
@@ -1745,7 +1745,7 @@ export function BuilderShell({
   const tuningTabRef = useMergedRef(suggestedMoment.ref, cutsTabMoment.ref, manaTabMoment.ref);
   const tuningTabDescribedBy =
     suggestedMoment["aria-describedby"] ?? cutsTabMoment["aria-describedby"] ?? manaTabMoment["aria-describedby"];
-  // Suggested changes v2 (plan 2026-10-27, UI PRs 5a and 5b), on this reader's switch: the 99 the tool keeps a deck at, the links
+  // Suggested changes v2 (plan 2026-10-27, UI PRs 5a and 5b): the 99 the tool keeps a deck at, the links
   // to the tools that bring a deck back there, and what the "What we noticed" chips read (README item 2, plan H5).
   // `at` is the deck on the tool's 99 scale: the built count, with a partner's second slot added back.
   // Always offered: Proposed cuts' own switch is retired (2026-10-31), and so is the tab's it mounts on (2026-11-01).

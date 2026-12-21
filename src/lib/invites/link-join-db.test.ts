@@ -10,7 +10,6 @@ const h = vi.hoisted(() => ({
   live: true,
   out: false,
   key: { id: "key-1", userId: "owner" } as { id: string; userId: string } | null,
-  flags: { FRIEND_LINKS_ENABLED: "true" } as Record<string, string>,
 }));
 
 vi.mock("../../db", () => {
@@ -39,7 +38,6 @@ vi.mock("../social/friend-link-keys", () => ({
   liveLinkKeyIn: async () => h.key,
   holdLiveKeyIn: async () => h.live,
 }));
-vi.mock("../flags/snapshot", () => ({ resolveFlagsStrict: async () => h.flags }));
 vi.mock("./read", async (orig) => ({
   ...(await orig<typeof import("./read")>()),
   readCountIn: async () => ({ held: 3, holding: 0, count: { left: h.out ? 0 : 3, waiting: 0, liveQr: false, qrUntil: null, out: h.out } }),
@@ -61,7 +59,6 @@ beforeEach(() => {
   h.live = true;
   h.out = false;
   h.key = { id: "key-1", userId: "owner" };
-  h.flags = { FRIEND_LINKS_ENABLED: "true" };
 });
 
 describe("openLinkJoin", () => {
@@ -87,11 +84,8 @@ describe("openLinkJoin", () => {
     expect(h.inserted).toHaveLength(0);
   });
 
-  it("reads a link reset mid-Join, or an owner with the switch off, as ended", async () => {
+  it("reads a link reset mid-Join as ended", async () => {
     h.live = false;
-    expect(await openLinkJoin(TOKEN, SECRET, { now: NOW })).toEqual({ ok: false, reason: "ended" });
-    h.live = true;
-    h.flags = {};
     expect(await openLinkJoin(TOKEN, SECRET, { now: NOW })).toEqual({ ok: false, reason: "ended" });
     expect(h.inserted).toHaveLength(0);
   });

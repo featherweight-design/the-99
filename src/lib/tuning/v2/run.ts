@@ -115,7 +115,7 @@ export async function startTuningV2(args: {
   zone?: string | null;
 }): Promise<V2Start> {
   const { deckId, userId, env, wire, request, zone } = args;
-  const inputs = await tuningInputs(deckId, userId, env);
+  const inputs = await tuningInputs(deckId, userId);
   if (!inputs) return { kind: "refused", message: deckTuningCopy.run.refused };
   if (inputs.allLocked) return { kind: "refused", message: lockedCardsCopy.tuning.allLocked(inputs.allLocked) };
   // Spec §3: Suggested changes v2 is 99 to 99. The panel offers it only at size; this is the server's own word on it.
@@ -177,7 +177,7 @@ async function workV2(args: {
   const billed: Billed[] = [];
   try {
     // The reader's store (store preference): every price under the cap, the pool's and each streamed line's, is read there.
-    const storeRead = readerStoreForPage(userId, env);
+    const storeRead = readerStoreForPage(userId);
     const profile = await profileOfHead(head, env);
     const inDeckIds = new Set(profile.cards.map((c) => c.oracleId));
     const [owned, { overview, universal }] = await Promise.all([

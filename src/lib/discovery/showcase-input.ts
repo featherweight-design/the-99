@@ -37,7 +37,7 @@ async function deckCount(userId: string): Promise<number> {
     Pool rather than wait on the read. */
 function toolFits(userId: string, env: NodeJS.ProcessEnv, asked: readonly DeckToolId[]) {
   if (!asked.includes("stand-ins")) return loadToolFits(userId, asked, "manapool");
-  return readerStoreForPage(userId, env).then((store) => loadToolFits(userId, asked, store));
+  return readerStoreForPage(userId).then((store) => loadToolFits(userId, asked, store));
 }
 
 /**

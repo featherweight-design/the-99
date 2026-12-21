@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
   // The reader's resolved switches and store, as the page reads them: the entry is always counted by label and
   // keyed on the store, so this reaches the entry the page drew.
   const env = await requestFlags(userId);
-  const store = await readerStoreForPage(userId, env);
+  const store = await readerStoreForPage(userId);
   if (store !== pageStore) return NextResponse.json({ fields: {} }, { headers: HEADERS });
   const payload = await loadDiscoveryPayload(userId, sort, env, store);
   // The basis the entry was COUNTED by: a labels request whose label read failed just now gets a

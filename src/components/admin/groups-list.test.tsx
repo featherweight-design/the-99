@@ -17,7 +17,7 @@ const CARD = {
   description: "Hugh plus one friend.",
   count: "2 members",
   members: "Hugh, Mara",
-  overrides: [{ name: "SUGGESTED_CHANGES_V2_ENABLED" as const, label: "Fixture v2 flag", value: "on" as const }],
+  overrides: [{ name: "PRECON_UPGRADE_ENABLED" as const, label: "Fixture v2 flag", value: "on" as const }],
 };
 
 describe("GroupsList", () => {

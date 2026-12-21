@@ -197,7 +197,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   // The player's own cards and the ones they kept stay whatever the draft says (`draft.ts`): the draft holds them, so it is sized around them.
   const pinned = new Set([...kept, ...startDeck.filter((r) => !r.auto).map((r) => r.oracleId)]);
   const themeTypes = chips.flatMap((c) => (c.rule.kind === "theme" && c.rule.type ? [c.rule.type] : []));
-  const store = await readerStoreForPage(userId, env);
+  const store = await readerStoreForPage(userId);
   const pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned });
   if (pool.length === 0) return { ok: false, reason: "noPool" };
 

@@ -9,7 +9,6 @@ import { cookies } from "next/headers";
 
 import { requireUserId } from "../../../../lib/auth";
 import { parseProxyViewCookie, PROXY_VIEW_COOKIE } from "../../../../components/ui/view-cookie";
-import { requestFlags } from "../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../lib/stores/preference";
 import { StoreProvider } from "../../../../components/stores/store-provider";
 import { STORE_INFO } from "../../../../lib/stores/info";
@@ -30,7 +29,7 @@ export default async function ProxiesPage() {
   // `loadDeckBuyRows` — all of it discarded here for one boolean.
   const [list, hasDecks, stats] = await Promise.all([
     // The reader's store's figures (store preference); Mana Pool while the switch is off for them or the read fails.
-    requestFlags(userId).then((env) => readerStoreForPage(userId, env)).then((store) => loadProxyList(userId, store).then((list) => ({ ...list, store }))),
+    readerStoreForPage(userId).then((store) => loadProxyList(userId, store).then((list) => ({ ...list, store }))),
     userHasDecks(userId),
     getCollectionStats(userId),
   ]);

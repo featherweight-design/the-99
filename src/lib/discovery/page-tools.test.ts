@@ -3,7 +3,7 @@ import { visibleSections, type VisibleSection } from "../about/pages-visible";
 import { NEVER_SEEN, type SeenState } from "../about/visible";
 import { ABOUT_SECTIONS } from "../copy/about-pages";
 import { SWITCH_FLAGS } from "../flags/flags";
-import { SWITCH_NAMES, type SwitchName } from "../flags/registry";
+import { SWITCH_NAMES } from "../flags/registry";
 import { landableIn, landingFor, pageTools, showMeHref, type PageCard } from "./page-tools";
 import type { CardInput } from "./showcase";
 import { TOOLS } from "./tools";
@@ -12,8 +12,6 @@ import { TOOLS } from "./tools";
 // and its label is drawn, in the section of that label, and its Show me lights that label.
 const env = (o: Record<string, string>) => o as unknown as NodeJS.ProcessEnv;
 const ALL_ON = env(Object.fromEntries(SWITCH_NAMES.map((n) => [n, "true"])));
-const without = (...names: SwitchName[]) =>
-  env({ ...(ALL_ON as Record<string, string>), ...Object.fromEntries(names.map((n) => [n, "off"])) });
 
 const input = (e: NodeJS.ProcessEnv): CardInput => ({
   isOn: (n) => SWITCH_FLAGS[n](e),
@@ -86,15 +84,14 @@ describe("landableIn and landingFor", () => {
     expect(Object.keys(land({ version: 16, ids: [] })).sort()).toEqual([...new Set(drawn)].sort());
   });
 
-  it("lands on a rule with its section, never marked New, and nowhere once its switch is off (Review Focus 2)", () => {
+  it("lands on a rule with its section, never marked New (Review Focus 2)", () => {
     expect(landingFor("rule/credits", land({ version: 16, ids: [] }), cards)).toMatchObject({ key: "rule/credits", section: "tuning", isNew: false });
     expect(landingFor("rule/proxy", landableIn("shopping", visible, { version: 16, ids: [] }), cards)).toMatchObject({ section: "deck-shopping" });
     expect(landingFor("rule/lock", land({ version: 16, ids: [] }), cards)).toMatchObject({ section: "your-deck" });
     expect(landingFor("rule/intent", land({ version: 16, ids: [] }), cards)).toMatchObject({ section: "analysis" });
-    // Suggested changes v2's pick card (the intent rule, the example before, always draws since the Analysis tab's switch
-    // retired).
+    // Suggested changes v2's pick card. Every rule's switch is now retired (always on; v2's, the last example, on
+    // 2026-12-21), so no real rule is left to show the off half.
     expect(landingFor("rule/pick", land({ version: 16, ids: [] }), cards)).toMatchObject({ section: "tuning" });
-    expect(landingFor("rule/pick", land({ version: 16, ids: [] }, visibleSections(without("SUGGESTED_CHANGES_V2_ENABLED"))), cards)).toBeNull();
   });
 
   it("marks a label the reader has not been told about New, with its tool's card", () => {

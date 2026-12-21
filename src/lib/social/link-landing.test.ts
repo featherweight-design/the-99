@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** `readLinkLanding` against scripted reads: the key-and-owner row, then the friendship rows and the reader's request. */
-const h = vi.hoisted(() => ({ selects: [] as unknown[][], ownerOn: true, count: null as { out: boolean } | null | "throw" }));
+const h = vi.hoisted(() => ({ selects: [] as unknown[][], count: null as { out: boolean } | null | "throw" }));
 vi.mock("../../db", () => {
   const chain = (): unknown => {
     const p: object = new Proxy(function () {}, {
@@ -14,7 +14,6 @@ vi.mock("../../db", () => {
   };
   return { db: { select: () => chain() } };
 });
-vi.mock("../flags/snapshot", () => ({ resolveFlagsStrict: async () => (h.ownerOn ? { FRIEND_LINKS_ENABLED: "true" } : {}) }));
 vi.mock("../invites/read", () => ({
   loadInviteCount: async () => { if (h.count === "throw") throw new Error("down"); return h.count; },
 }));
@@ -27,7 +26,6 @@ const OWNER = { ownerId: "owner", publicId: "p-owner", displayName: "Wren", comm
 
 beforeEach(() => {
   h.selects = [];
-  h.ownerOn = true;
   h.count = { out: false };
 });
 
@@ -37,11 +35,8 @@ describe("readLinkLanding", () => {
     expect(await readLinkLanding("me", TOKEN, null)).toBeNull();
   });
 
-  it("reads nothing for a reset or unknown link, or an owner with the switch off", async () => {
+  it("reads nothing for a reset or unknown link", async () => {
     h.selects = [[]];
-    expect(await readLinkLanding("me", TOKEN, SECRET)).toBeNull();
-    h.selects = [[OWNER]];
-    h.ownerOn = false;
     expect(await readLinkLanding("me", TOKEN, SECRET)).toBeNull();
   });
 

@@ -53,8 +53,8 @@ export function feedFriend(publicId: string | null, displayName: string | null):
  * feed's branch and the push resolver, so a push is made only for what Home would still show.
  *
  * A PRICE DROP stands only while it was written in the reader's store (store preference, design #3200): its
- * `data.store`, or Mana Pool for an item older than the field, against the reader's choice while `storeOn` (their
- * `STORE_PREFERENCE_ENABLED`, resolved by the caller) and Mana Pool while off. A drop told in TCGplayer's figures is
+ * `data.store`, or Mana Pool for an item older than the field, against the reader's choice while `storeOn` (every
+ * reader's read since `STORE_PREFERENCE_ENABLED` was retired, 2026-12-21) and Mana Pool when a caller leaves it off. A drop told in TCGplayer's figures is
  * not shown, nor pushed, beside Card Kingdom's prices.
  */
 function standing(viewerId: string, now: Date, storeOn: boolean): SQL {

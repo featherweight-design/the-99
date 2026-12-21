@@ -66,7 +66,7 @@ export default async function ChangesPage({
   const env = await requestFlags(userId);
   // The reader's store, for the commit sheet's whole-list link (store choice, call 6): drawn only where it has a
   // cart. Started now so it rides beside the reads below.
-  const storeRead = readerStoreForPage(userId, env);
+  const storeRead = readerStoreForPage(userId);
 
   // The ownership guard every deck route carries. `loadDraftRows` takes a
   // `userId` to scope availability, NOT to prove the deck is this reader's —

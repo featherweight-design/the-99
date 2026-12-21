@@ -94,7 +94,7 @@ const FIND_A_DECK_HREF = findADeckLanding?.kind === "route" ? findADeckLanding.h
 const GUIDED_HREF = "/decks/new";
 
 export function welcomeSheet(input: {
-  /** `writtenForYou(suggestedV2, upgrade).rows`. */
+  /** `writtenForYou(upgrade).rows`. */
   written: readonly WrittenRow[] | null;
   /** The reader's unique cards and decks. */
   cards: number;

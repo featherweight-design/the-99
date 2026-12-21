@@ -27,7 +27,6 @@ import { CollectionContentScope } from "../../../components/collection/collectio
 import { CollectionTour } from "../../../components/collection/collection-tour";
 import { catchUpOwed, readPageTours } from "../../../lib/discovery/page-tours";
 import { captureServerError } from "../../../lib/sentry/capture";
-import { requestFlags } from "../../../lib/flags/request";
 import { readerStoreForPage } from "../../../lib/stores/preference";
 import { liveCollectionValue } from "../../../lib/collection/value-live";
 
@@ -39,7 +38,6 @@ export default async function CollectionListLayout({
   const userId = await requireUserId();
   // The reader's zone (`the99_tz`), read in the body: the head label and the Date added figures count their calendar days.
   const timeZone = await resolveZone();
-  const env = await requestFlags(userId);
   const [cardStats, tokens, lastUpdated, historyHasEntries, toursSeen, worthCents] = await Promise.all([
     getCollectionStats(userId),
     // Token copies, for the head's Export (a collection of tokens alone still has a file to export).
@@ -54,7 +52,7 @@ export default async function CollectionListLayout({
       return null;
     }),
     // The desktop head's "worth $X" (collection value V2), the Value box's figure. Optional: a failed read drops the link.
-    perfRead("collection.worth", () => readerStoreForPage(userId, env).then((store) => liveCollectionValue(userId, store)))
+    perfRead("collection.worth", () => readerStoreForPage(userId).then((store) => liveCollectionValue(userId, store)))
       .catch((e: unknown) => {
         captureServerError("collection.worth", e);
         return null;

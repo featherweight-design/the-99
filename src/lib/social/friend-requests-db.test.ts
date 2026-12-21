@@ -40,7 +40,6 @@ vi.mock("../../db", async () => {
   };
   return { db: q };
 });
-vi.mock("../flags/snapshot", () => ({ resolveFlagsStrict: async () => ({ FRIEND_LINKS_ENABLED: "true" }) }));
 vi.mock("../rate/observe", () => ({ enforceHit: async (_u: string, bucket: string) => { state.enforce.push(bucket); state.log.push({ op: `enforce:${bucket}` }); return null; } }));
 vi.mock("./friend-link-keys", () => ({
   liveLinkKeyIn: async (_q: unknown, token: unknown) => (token === "live" ? { id: "key-1", userId: "owner" } : null),
@@ -53,7 +52,6 @@ import { befriendIn } from "./friends";
 import { isThirdPartyName } from "../person-name";
 import { markFriendRequestsSeenQuery, sendFriendRequest, waitingOn } from "./friend-requests";
 
-const ON = { FRIEND_LINKS_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
 const SECRET = "e".repeat(64);
 const NOW = new Date("2026-11-12T12:00:00Z");
 const ops = () => state.log.map((l) => l.op);
@@ -70,7 +68,7 @@ beforeEach(() => {
 describe("sendFriendRequest", () => {
   it("writes a first request under the pair lock and counts it against the day's requests", async () => {
     state.selects = [[{ publicId: "p-owner", displayName: "Owner" }], [{ publicId: "p-me" }], []];
-    const out = await sendFriendRequest("me", { via: "link", token: "live" }, ON, SECRET, NOW);
+    const out = await sendFriendRequest("me", { via: "link", token: "live" }, SECRET, NOW);
     expect(out).toMatchObject({ ok: true, outcome: "sent", owner: { publicId: "p-owner" } });
     // The owner's face: the name minted as a ThirdPartyName, never the raw string, and the card join read.
     const owner = (out as { owner: { displayName: unknown; commander: unknown } }).owner;
@@ -83,14 +81,14 @@ describe("sendFriendRequest", () => {
 
   it("opening a link already asked sends nothing and counts nothing", async () => {
     state.selects = [[{ publicId: "p-owner", displayName: "Owner" }], [{ publicId: "p-me" }], [{ requesterUserId: "me", state: "waiting", noticedAt: NOW }]];
-    expect((await sendFriendRequest("me", { via: "link", token: "live" }, ON, SECRET, NOW)).ok).toBe(true);
+    expect((await sendFriendRequest("me", { via: "link", token: "live" }, SECRET, NOW)).ok).toBe(true);
     expect(ops()).not.toContain("insert");
     expect(ops()).not.toContain("update");
     expect(state.enforce).toEqual([]);
   });
 
   it("counts every code try against both code caps, before the lookup, a wrong one too", async () => {
-    expect(await sendFriendRequest("me", { via: "code", code: "WRONG2" }, ON, SECRET, NOW)).toEqual({ ok: false, reason: "notFound" });
+    expect(await sendFriendRequest("me", { via: "code", code: "WRONG2" }, SECRET, NOW)).toEqual({ ok: false, reason: "notFound" });
     expect(state.enforce.sort()).toEqual(["friend-code", "friend-code-day"]);
     const order = ops();
     expect(order.indexOf("lookup")).toBeGreaterThan(order.indexOf("enforce:friend-code"));
@@ -99,31 +97,15 @@ describe("sendFriendRequest", () => {
 
   it("reads a link reset while the send waited as no link, and reads or writes nothing of its owner", async () => {
     state.keyLive = false;
-    expect(await sendFriendRequest("me", { via: "link", token: "live" }, ON, SECRET, NOW)).toEqual({ ok: false, reason: "notFound" });
+    expect(await sendFriendRequest("me", { via: "link", token: "live" }, SECRET, NOW)).toEqual({ ok: false, reason: "notFound" });
     expect(ops()).not.toContain("select");
     expect(ops()).not.toContain("insert");
   });
 
   it("asks nobody for a requester with no profile", async () => {
     state.selects = [[{ publicId: "p-owner", displayName: "Owner" }], []];
-    expect(await sendFriendRequest("me", { via: "link", token: "live" }, ON, SECRET, NOW)).toEqual({ ok: false, reason: "noProfile" });
+    expect(await sendFriendRequest("me", { via: "link", token: "live" }, SECRET, NOW)).toEqual({ ok: false, reason: "noProfile" });
     expect(ops()).not.toContain("insert");
-  });
-
-  it("does nothing with the reader's switch off for a typed code, or the owner's off for an opened link", async () => {
-    const OFF = {} as unknown as NodeJS.ProcessEnv;
-    expect(await sendFriendRequest("me", { via: "code", code: "K7Q4XM" }, OFF, SECRET, NOW)).toEqual({ ok: false, reason: "notFound" });
-    expect(ops()).toEqual([]);
-    // A link's owner with the switch off: their link opens nothing, whatever the reader's own switch.
-    expect(await sendFriendRequest("me", { via: "link", token: "live" }, ON, SECRET, NOW, async () => OFF)).toEqual({ ok: false, reason: "notFound" });
-    expect(ops()).toEqual([]);
-  });
-
-  it("sends through an opened link with the READER's switch off, when the owner's is on", async () => {
-    state.selects = [[{ publicId: "p-owner", displayName: "Owner" }], [{ publicId: "p-me" }], []];
-    const out = await sendFriendRequest("me", { via: "link", token: "live" }, {} as unknown as NodeJS.ProcessEnv, SECRET, NOW, async () => ON);
-    expect(out).toMatchObject({ ok: true, outcome: "sent" });
-    expect(ops()).toContain("insert");
   });
 });
 

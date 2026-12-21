@@ -5,15 +5,12 @@
  * What differs is recorded on the row (`link_key_id`): it holds the invite only briefly (`linkHoldUntil`), at most
  * `MAX_LINK_HOLDS` per link at once, and the spend writes a friend request instead of a friendship.
  *
- * Out of invites, or the link's holds full, opens nothing; a link that is reset or unknown reads as ended. The owner's
- * own FRIEND_LINKS_ENABLED decides whether their link works at all: the visitor is signed out and has no switches.
+ * Out of invites, or the link's holds full, opens nothing; a link that is reset or unknown reads as ended.
  */
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { inviteReservations } from "../../db/schema";
-import { friendLinksEnabled } from "../friend-links/flag";
-import { resolveFlagsStrict } from "../flags/snapshot";
 import { holdLiveKeyIn, liveLinkKeyIn } from "../social/friend-link-keys";
 import { OPEN_STATES, readCountIn } from "./read";
 import { CODE_TTL_MS, holdsInvite, MAX_LINK_HOLDS, type HoldingRow } from "./rules";
@@ -24,7 +21,7 @@ export type LinkJoinResult =
   | { ok: true; token: string }
   | { ok: false; reason: "ended" | "out" | "busy" | "unconfigured" };
 
-export type LinkJoinDeps = { now?: Date; flagsFor?: (userId: string) => Promise<NodeJS.ProcessEnv> };
+export type LinkJoinDeps = { now?: Date };
 
 /** Whether the owner can take one more newcomer from this link: an invite left and fewer than two of its holds live. */
 export function linkJoinRefusal(out: boolean, liveHolds: number): "out" | "busy" | null {
@@ -36,8 +33,6 @@ export async function openLinkJoin(linkToken: unknown, secret: string | null, de
   if (!secret) return { ok: false, reason: "unconfigured" };
   const key = await liveLinkKeyIn(db, linkToken, secret);
   if (!key) return { ok: false, reason: "ended" };
-  // A write decided on the owner's switch: a fresh read, which throws rather than serve a fallback (`resolveFlagsStrict`).
-  if (!friendLinksEnabled(await (deps.flagsFor ?? resolveFlagsStrict)(key.userId))) return { ok: false, reason: "ended" };
   return db.transaction(async (tx): Promise<LinkJoinResult> => {
     const now = await lockSenderIn(tx, key.userId, deps.now);
     // The key again, held FOR SHARE: a Reset racing this either retired it first (ended) or waits for this to commit.

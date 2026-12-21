@@ -4,8 +4,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { landingCopy } from "../../lib/copy/landing";
 import { fanContentNotice, passageTwoFor } from "../../lib/copy/fan-content-notice";
-import { FLAGS } from "../../lib/flags/registry";
-import { SWITCHES_HEADER } from "../../lib/flags/request";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let requestHeaders = new Headers();
@@ -277,24 +275,15 @@ describe("Shell and the install stamp (install onboarding call 7)", () => {
 });
 
 describe("Shell and the Fan Content notice's store", () => {
-  // Only the store switch differs: every other switch stays off, as the other shell tests have it.
-  const bits = (on: boolean) => FLAGS.map(({ name }) => (on && name === "STORE_PREFERENCE_ENABLED" ? "1" : "0")).join("");
   const notice2 = () => document.querySelectorAll("footer[data-fan-content-notice] p")[1]?.textContent;
 
-  it("credits the reader's store when the switch is on for them", async () => {
-    requestHeaders = new Headers({ [SWITCHES_HEADER]: bits(true) });
+  it("credits the reader's store", async () => {
     prefs.readShellPrefs.mockResolvedValueOnce({ spentMoments: [], installed: false, preferredStore: "tcgplayer" });
     render(await Shell({ children: <p>page</p>, theme: DEFAULT_THEME }));
     expect(notice2()).toBe(passageTwoFor("TCGplayer"));
   });
 
-  it("keeps Mana Pool with the switch off, and when the prefs read fails", async () => {
-    requestHeaders = new Headers({ [SWITCHES_HEADER]: bits(false) });
-    prefs.readShellPrefs.mockResolvedValueOnce({ spentMoments: [], installed: false, preferredStore: "tcgplayer" });
-    const { unmount } = render(await Shell({ children: <p>page</p>, theme: DEFAULT_THEME }));
-    expect(notice2()).toBe(fanContentNotice.passageTwo);
-    unmount();
-    requestHeaders = new Headers({ [SWITCHES_HEADER]: bits(true) });
+  it("keeps Mana Pool when the prefs read fails", async () => {
     prefs.readShellPrefs.mockRejectedValueOnce(new Error("down"));
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     render(await Shell({ children: <p>page</p>, theme: DEFAULT_THEME }));

@@ -41,7 +41,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   memo, the environment deciding on a failed read), which every panel draws as it draws the owner's share, with
   `creditsCopy.paused`. A compound switch names its parent as `needs`
   in the registry, and a switch is tagged `model` exactly when turning it on changes what a reader can spend
-  (Suggested changes v2 and Precon upgrade; Overview v2 was one until its switch retired); `src/lib/flags/flags.test.ts` holds both to the flag
+  (Precon upgrade; Overview v2 and Suggested changes v2 were ones until their switches retired, v2's on 2026-12-21); `src/lib/flags/flags.test.ts` holds both to the flag
   functions. An app-wide override still flips one without a deploy, so its readers
   are handed the resolved env too, and a cache whose payload depends on it carries it in its key:
   `discoveryKey` and `commanderRankingsKey` take the basis, the stored scores' `writer_version` carries it
@@ -151,7 +151,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   non-flag variable, so it stands in for the env anywhere. It reads the rows of the branch `DATABASE_URL` names, at
   the first call, so a script that points elsewhere sets that first (`measure:home-rotation` points it at its
   target). A failed read throws: a script never runs on the fallbacks. A probe that forces a switch for a case sets it
-  on the resolved object (`{ ...flags, SUGGESTED_CHANGES_V2_ENABLED: "true" }`), since setting the variable does nothing.
+  on the resolved object (`{ ...flags, PRECON_UPGRADE_ENABLED: "true" }`), since setting the variable does nothing.
 - **`check:flag-reads` covers `scripts/`** (`SCRIPTS_SCAN`, `.ts`, `.mts` and `.mjs`; test files exempt, as in
   `src/`). A use for another reason is pinned on `SCRIPTS_ALLOWED` by fingerprint and count, with its reason: a child
   process's `env` (`spawnSync`, `execFileSync`), `env.mjs`'s `redactSecrets`, the deploy's migration decision and the
@@ -178,6 +178,18 @@ Plan `docs/superpowers/plans/2026-10-31-feature-flags-in-db.md`. Two additions; 
   variable no longer changes what is served, except `off`, the kill.
 - **`MODEL_CALLS_ENABLED` is not seeded.** With no row it is on, and its variable still stops it with no database row:
   `off` and `false` are each a hard stop above every row, so no On row, seeded or set, can beat either.
+
+## Retired 2026-12-21: Suggested changes v2, friend links, store choice
+
+`SUGGESTED_CHANGES_V2_ENABLED` (on app-wide since 2026-10-31), `FRIEND_LINKS_ENABLED` (since 2026-11-13) and
+`STORE_PREFERENCE_ENABLED` (since 2026-11-28) left the registry, with `suggestedChangesV2Enabled`,
+`src/lib/friend-links/flag.ts` and `src/lib/stores/flag.ts`; each feature is unconditional, as it was with the switch on.
+Step 1 of the two-step retirement (`src/lib/flags/pending-drop.ts`): the three names are pending drops, so the CHECK is
+unchanged and no migration ships with the code. Their `flag_overrides` rows stay until the follow-up migration (owner's
+call): `toSnapshot` drops a row whose name the registry no longer holds on both read paths, `resolveEnv` walks the
+registry alone, the admin readers filter with `isOverrideName`/`isSwitchName`, and the write path refuses the names, so
+a leftover row changes nothing. About keeps the names (`AboutSwitch`, mapped to always on in `visible.ts`) because
+seen-state keys carry them. The `suggested_changes_v2` model feature key is unchanged.
 
 ## From AGENTS.md (moved 2026-10-28)
 

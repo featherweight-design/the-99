@@ -2740,8 +2740,8 @@ export const userPrefs = pgTable(
     /**
      * The store this reader prices in (store preference plan, 2026-11-22): `manapool`, `tcgplayer` or `cardkingdom`.
      * Null until they choose, which reads as Mana Pool, so it needs no backfill. Read by `readerStore` and written by
-     * `savePreferredStore` (`src/lib/stores/preference.ts`), and honored only while STORE_PREFERENCE_ENABLED is on for
-     * the reader. A save moves the reader's stamp (`user_data_touch`), so `cachePageForUser`'s payloads redraw in the new store.
+     * `savePreferredStore` (`src/lib/stores/preference.ts`), and honored for every reader since STORE_PREFERENCE_ENABLED
+     * was retired (2026-12-21). A save moves the reader's stamp (`user_data_touch`), so `cachePageForUser`'s payloads redraw in the new store.
      */
     preferredStore: text("preferred_store"),
     /**

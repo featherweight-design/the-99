@@ -10,8 +10,8 @@
  *
  * `kind`:
  * - `feature`: a surface a reader sees. Overridable app-wide, per group and per account.
- * - `model`: as `feature`, and turning it on changes what a reader can spend model calls on (Suggested changes v2
- *   opens its own credit).
+ * - `model`: as `feature`, and turning it on changes what a reader can spend model calls on (Upgrade this precon
+ *   opens its own credit; Suggested changes v2 was one until its switch retired, 2026-12-21).
  *   The Switches list marks it; the confirm fires on the capabilities a write raises, not on this tag.
  *   `flags.test.ts` holds the tag to exactly that.
  * - `plumbing`: infrastructure, or a surface no friend tries on its own. App-wide only: an account or group
@@ -36,7 +36,6 @@ export const FLAGS = [
   { name: "ANNOUNCEMENTS_ENABLED", kind: "feature" },
   { name: "FEEDBACK_ENABLED", kind: "feature" },
   { name: "FLYER_TRIAL_ENABLED", kind: "feature" },
-  { name: "FRIEND_LINKS_ENABLED", kind: "feature" },
   { name: "LIST_CACHE_ENABLED", kind: "plumbing", fallback: "on" },
   // Card of the week (Lore handoff Y0): the public `/lore` pages and the `lore` What's new kind. Plumbing, so app-wide
   // only: the pages are public and decided with no account, and the feed kind must agree with them.
@@ -56,8 +55,6 @@ export const FLAGS = [
   // buy links. A feature, so a staging tester can have it per account; the admin preview route works either way (R17).
   { name: "RELEASE_ENABLED", kind: "feature" },
   { name: "SCAN_LAB_ENABLED", kind: "plumbing" },
-  { name: "STORE_PREFERENCE_ENABLED", kind: "feature" },
-  { name: "SUGGESTED_CHANGES_V2_ENABLED", kind: "model" },
   { name: "WELCOME_CREDITS_ENABLED", kind: "feature", needs: "PAYMENTS_ENABLED" },
 ] as const satisfies readonly { name: `${string}_ENABLED`; kind: SwitchKind; needs?: `${string}_ENABLED`; defaultOn?: true; fallback?: "on" }[];
 
@@ -141,7 +138,7 @@ export const isOverrideName = (name: string): name is OverrideName => name === A
  */
 export const ALL_FEATURES_EXCLUDED: Readonly<Partial<Record<SwitchName, string>>> = {
   // SUGGESTED_CHANGES_V2_ENABLED left on 2026-10-29 (Hugh: switches are on by default for his account), once
-  // its intake, wait, results and apply had shipped; its History view and in-flight tile follow in later PRs.
+  // its intake, wait, results and apply had shipped; the switch itself retired 2026-12-21.
 };
 
 /**

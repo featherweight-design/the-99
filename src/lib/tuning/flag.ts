@@ -1,14 +1,3 @@
-/**
- * Whether a Suggested changes press may take the v2 run (plan 2026-10-27, P5, approved by Hugh): the count, the
- * request box, line-by-line saves and `suggested_changes_v2`'s own credit. Off, a v2 request is refused before
- * anything is reserved and the panel is v10 as shipped. OFF for anything but the exact string `'true'`. It needs
- * nothing else: the Analysis tab, where Suggested changes mounts, is always drawn (its switch and Suggested changes'
- * are retired). Staging on, production unset; the switch is REMOVED once v2 is everywhere.
- */
-export function suggestedChangesV2Enabled(env: NodeJS.ProcessEnv): boolean {
-  return env.SUGGESTED_CHANGES_V2_ENABLED === "true";
-}
-
 /** A Tuning tool the hub can draw a tile for, in the hub's fixed order. */
 export type HubTool = "suggested" | "mana" | "cuts";
 

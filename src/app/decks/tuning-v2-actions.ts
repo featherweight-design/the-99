@@ -6,14 +6,13 @@ import { loadSourceDeckFigures, type SourceDeckFigure } from "../../lib/decks/re
 import { revalidateClaims } from "../../lib/decks/revalidate-claims";
 import { requestFlags } from "../../lib/flags/request";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
-import { suggestedChangesV2Enabled } from "../../lib/tuning/flag";
 import { applyPicks, parseSetPulls, setPicked, undoSet, type ApplySetRefusal } from "../../lib/tuning/v2/apply-set";
 import { readSetPermits } from "../../lib/tuning/v2/set-bracket";
 import { isUuid } from "../../lib/uuid";
 
 /**
- * Suggested changes v2's apply, undo and pick (plan PR 4). No caller until the results UI (PR 6), behind
- * `SUGGESTED_CHANGES_V2_ENABLED`. The refusal words are the per-line ones v10 already shows; the UI PR gives each refusal
+ * Suggested changes v2's apply, undo and pick (plan PR 4). Its switch, `SUGGESTED_CHANGES_V2_ENABLED`, was retired
+ * 2026-12-21 (always on). The refusal words are the per-line ones v10 already shows; the UI PR gives each refusal
  * its own words through `/copy-review` once the handoff's screens exist.
  */
 export type ApplySetActionResult = { ok: true; itemIds: string[] } | { ok: false; message: string; refusal?: ApplySetRefusal };
@@ -24,8 +23,7 @@ const ids = (v: unknown): string[] | null =>
 
 async function v2Reader() {
   const userId = await requireUserId();
-  const env = await requestFlags(userId);
-  return suggestedChangesV2Enabled(env) ? { userId, env } : null;
+  return { userId, env: await requestFlags(userId) };
 }
 
 /**
@@ -39,7 +37,7 @@ export async function applySuggestionSet(
   const reader = await v2Reader();
   const adds = ids(addIds);
   const cuts = ids(cutIds);
-  if (!reader || !isUuid(runId) || !isUuid(actionId) || !adds || !cuts) return refused;
+  if (!isUuid(runId) || !isUuid(actionId) || !adds || !cuts) return refused;
   const staged = parseSetPulls(pulls, adds);
   if (!staged) return refused;
   const r = await applyPicks({ runId, addIds: adds, cutIds: cuts, actionId, pulls: staged, ...reader });
@@ -53,7 +51,7 @@ export async function applySuggestionSet(
 export async function undoSuggestionSet(applySet: string): Promise<ApplySetActionResult> {
   const refused = { ok: false as const, message: deckTuningCopy.lists.undoRefused };
   const reader = await v2Reader();
-  if (!reader || !isUuid(applySet)) return refused;
+  if (!isUuid(applySet)) return refused;
   const r = await undoSet({ applySet, ...reader });
   if (!r.ok) {
     // A deck a copy was pulled out of has moved on: the refusal names it, in the same place the undo's refusal shows.
@@ -75,7 +73,7 @@ const MAX_FIGURE_PAIRS = 200;
  */
 export async function readPullSourceFigures(pairs: unknown): Promise<[string, SourceDeckFigure][]> {
   const reader = await v2Reader();
-  if (!reader || !Array.isArray(pairs) || pairs.length > MAX_FIGURE_PAIRS) return [];
+  if (!Array.isArray(pairs) || pairs.length > MAX_FIGURE_PAIRS) return [];
   const asked: { deckId: string; oracleId: string }[] = [];
   for (const p of pairs) {
     if (typeof p !== "object" || p === null) return [];
@@ -89,7 +87,7 @@ export async function readPullSourceFigures(pairs: unknown): Promise<[string, So
 /** Free, and revalidates nothing: the deck is unchanged, and a pick moves no figure any page draws. */
 export async function pickSuggestion(itemId: string, picked: boolean): Promise<{ ok: boolean }> {
   const reader = await v2Reader();
-  if (!reader || !isUuid(itemId) || typeof picked !== "boolean") return { ok: false };
+  if (!isUuid(itemId) || typeof picked !== "boolean") return { ok: false };
   return { ok: (await setPicked(itemId, reader.userId, picked)) !== null };
 }
 
@@ -98,7 +96,7 @@ export async function readSuggestionSetBracket(runId: string, addIds: unknown, c
   const reader = await v2Reader();
   const adds = ids(addIds);
   const cuts = ids(cutIds);
-  if (!reader || !isUuid(runId) || !adds || !cuts || adds.length + cuts.length === 0) return null;
+  if (!isUuid(runId) || !adds || !cuts || adds.length + cuts.length === 0) return null;
   const permits = await readSetPermits({ runId, addIds: adds, cutIds: cuts, ...reader });
   return permits ? { permits } : null;
 }

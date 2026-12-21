@@ -12,9 +12,9 @@
 // one of these legs fails there.
 //
 // FIXTURE: its own per-run friends (a collection row each, a direct spare share to the signed-in account), purged in a `finally`.
-// The Offer leg only READS the signed-in account's collection (skipped with a note when it offers no spare card); the one write
-// on that account is a per-user FRIEND_LINKS_ENABLED override, removed in the `finally`. Writes only those rows, through the dev
-// server's database: local-dev or a scratch branch, never staging or production.
+// The Offer leg only READS the signed-in account's collection (skipped with a note when it offers no spare card), and nothing is
+// written to that account (its per-user FRIEND_LINKS_ENABLED override went with the switch, 2026-12-21). Writes only those rows,
+// through the dev server's database: local-dev or a scratch branch, never staging or production.
 //   PROBE_BASE=http://localhost:3611 E2E_AUDIT_USER_EMAIL=...+clerk_test@... pnpm probe:pending-presses-ask
 import { randomUUID } from "node:crypto";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -61,7 +61,6 @@ const { purgeAccount } = await import("../src/lib/account/purge");
 
 const run = Date.now().toString(36);
 const created: string[] = [];
-let overrideUser: string | null = null;
 
 async function signIn(page: Page) {
   await setupClerkTestingToken({ page });
@@ -136,10 +135,6 @@ try {
   const boot = await browser.newContext({ viewport: WIDTHS[1] });
   const userId = await signIn(await boot.newPage());
   await boot.close();
-  await db.execute(sql`insert into flag_overrides ("switch", scope, user_id, value, note, updated_by)
-    select 'FRIEND_LINKS_ENABLED', 'user', ${userId}, 'on', 'probe:pending-presses-ask', 'probe'
-    where not exists (select 1 from flag_overrides where "switch" = 'FRIEND_LINKS_ENABLED' and scope = 'user' and user_id = ${userId})`);
-  overrideUser = userId;
   const me = await friends.ensureProfile(userId, "Probe");
 
   // A card the signed-in account does not own, with a printing: the friends' shared spare.
@@ -159,7 +154,7 @@ try {
     const sheetRow = (pid: string) => page.locator(`${DIALOG} li[data-friend="${pid}"]`);
     const askIn = (pid: string) => sheetRow(pid).locator('[data-testid="friend-spare-ask"]');
 
-    // The flag snapshot is cached for a little: reload until the tile shows.
+    // Reload until the tile shows.
     for (let i = 0; i < 12; i++) {
       await page.goto(`${BASE}/friends/${first.publicId}/spares`, { waitUntil: "domcontentloaded" });
       if (await page.locator('[data-testid="spare-tile-press"]').first().waitFor({ timeout: 8_000 }).then(() => true, () => false)) break;
@@ -262,10 +257,6 @@ try {
     await context.close();
   }
 } finally {
-  if (overrideUser) {
-    await db.execute(sql`delete from flag_overrides where "switch" = 'FRIEND_LINKS_ENABLED' and scope = 'user' and user_id = ${overrideUser} and note = 'probe:pending-presses-ask'`)
-      .catch((e: Error) => console.error("override cleanup failed", e.message));
-  }
   for (const id of created) await purgeAccount(id).catch((e: Error) => console.error("cleanup failed", id, e.message));
   await browser.close();
 }

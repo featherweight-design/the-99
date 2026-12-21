@@ -6,8 +6,8 @@
 // figure for the same adds is nowhere on the page.
 // Fails on main: `loadDraftState` priced from Mana Pool whatever the store, so the page draws Mana Pool's figure.
 //
-// FIXTURE (read only): a scratch branch of local-dev with TCGplayer store prices, where the audit account has a user
-// STORE_PREFERENCE_ENABLED override 'on' and user_prefs.preferred_store = 'tcgplayer', and PROBE_DECK is its deck with
+// FIXTURE (read only): a scratch branch of local-dev with TCGplayer store prices, where the audit account has
+// user_prefs.preferred_store = 'tcgplayer', and PROBE_DECK is its deck with
 // draft adds (scratch-58-store-cards: "HD - Soldiers"). DATABASE_URL is that branch's, for the dev server and this script.
 //
 //   PROBE_BASE=http://localhost:3158 PROBE_DECK=<deck uuid> PROBE_USER=<clerk user id> pnpm probe:store-draft

@@ -7,14 +7,11 @@ import { publicLandingEnabled, publicPagesEnabled } from "../public/flag";
 import { paymentsEnabled, welcomeCreditsEnabled } from "../payments/flag";
 import { preconUpgradeEnabled } from "../precons/upgrade/flag";
 import { scanLabEnabled } from "../scan-lab/flag";
-import { storePreferenceEnabled } from "../stores/flag";
 import { feedbackEnabled } from "../feedback/flag";
 import { flyerTrialEnabled } from "../flyer/flag";
-import { friendLinksEnabled } from "../friend-links/flag";
 import { publicDeckLinksEnabled } from "../decks/public-link-flag";
 import { loreEnabled } from "../lore/flag";
 import { releaseEnabled } from "../releases/flag";
-import { suggestedChangesV2Enabled } from "../tuning/flag";
 import type { SwitchName } from "./registry";
 
 /**
@@ -26,7 +23,6 @@ export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) 
   ANNOUNCEMENTS_ENABLED: announcementsEnabled,
   FEEDBACK_ENABLED: feedbackEnabled,
   FLYER_TRIAL_ENABLED: flyerTrialEnabled,
-  FRIEND_LINKS_ENABLED: friendLinksEnabled,
   LIST_CACHE_ENABLED: listCacheEnabled,
   LORE_ENABLED: loreEnabled,
   MODEL_CALLS_ENABLED: modelCallsEnabled,
@@ -38,8 +34,6 @@ export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) 
   RELEASE_ENABLED: releaseEnabled,
   SCAN_LAB_ENABLED: scanLabEnabled,
   PUSH_ENABLED: pushEnabled,
-  STORE_PREFERENCE_ENABLED: storePreferenceEnabled,
-  SUGGESTED_CHANGES_V2_ENABLED: suggestedChangesV2Enabled,
   WELCOME_CREDITS_ENABLED: welcomeCreditsEnabled,
 };
 
@@ -55,7 +49,8 @@ export const MODEL_CAPABILITIES: readonly { key: ModelCapabilityKey; on: (env: N
   // mount on it, so their paid runs are always offered and only the model-call kill switch stops them.
   { key: "synopsis", on: () => true },
   { key: "tuning", on: () => true },
-  { key: "suggested_changes_v2", on: suggestedChangesV2Enabled },
+  // Suggested changes v2's switch is retired (always on, 2026-12-21): only the model-call kill switch stops it.
+  { key: "suggested_changes_v2", on: () => true },
   { key: "proposed_cuts", on: () => true },
   { key: "precon_upgrade", on: preconUpgradeEnabled },
   // Guided build rides Upgrade this precon's switch (READINESS Y2): one flip moves both.

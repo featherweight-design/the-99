@@ -5,8 +5,8 @@
 // every priced card at the reader's store and none at Mana Pool, and pressing a priced card opens its details buying
 // at that store. Fails on main: every spoken price says "at Mana Pool".
 //
-// FIXTURE (read only): a scratch branch of local-dev, which the dev server reads, where the audit account has a user
-// STORE_PREFERENCE_ENABLED override 'on', user_prefs.preferred_store = 'tcgplayer' and printing_store_prices rows
+// FIXTURE (read only): a scratch branch of local-dev, which the dev server reads, where the audit account has
+// user_prefs.preferred_store = 'tcgplayer' and printing_store_prices rows
 // for tcgplayer.
 //
 //   PROBE_BASE=http://localhost:3161 pnpm probe:store-collection

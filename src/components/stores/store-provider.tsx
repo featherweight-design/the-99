@@ -2,8 +2,8 @@
 
 // The reader's store (design #3200), handed to every price surface below a page without threading a prop through the
 // builder. Outside a provider it is Mana Pool, the default, so a surface no page has moved yet reads as it shipped.
-// `canChange` is whether the reader may choose a store at all (`STORE_PREFERENCE_ENABLED` on for them): it draws the
-// Change store link (call 2). Off, or outside a provider (the landing demo), no link is drawn.
+// `canChange` draws the Change store link (call 2). Every signed-in page passes true (its switch,
+// `STORE_PREFERENCE_ENABLED`, was retired 2026-12-21); outside a provider (the landing demo) no link is drawn.
 
 import { createContext, useContext, type ReactNode } from "react";
 import { STORE_INFO, type StoreInfo } from "../../lib/stores/info";

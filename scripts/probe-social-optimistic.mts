@@ -11,7 +11,7 @@
 //
 // FIXTURE: its own per-run accounts (a waiting request, or an ask for a spare the signed-in account already offers, from each),
 // purged in a `finally`. The spare legs only READ the signed-in account's collection (and skip with a note when it offers
-// fewer than three spare cards); the one write on that account is a per-user FRIEND_LINKS_ENABLED override, removed in the `finally`.
+// fewer than three spare cards) and write nothing to it (its per-user FRIEND_LINKS_ENABLED override went with the switch, 2026-12-21).
 // Writes only those rows, through the dev server's database: local-dev or a scratch branch, never staging or production.
 //   PROBE_BASE=http://localhost:3611 E2E_AUDIT_USER_EMAIL=...+clerk_test@... pnpm probe:social-optimistic
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -58,7 +58,6 @@ const { loadOwnOffered } = await import("../src/lib/social/spares");
 
 const run = Date.now().toString(36);
 const created: string[] = [];
-let overrideUser: string | null = null;
 async function seedRequest(ownerId: string, name: string) {
   const id = `probe-so-${name.toLowerCase()}-${run}-${created.length}`;
   created.push(id);
@@ -128,12 +127,7 @@ try {
   const boot = await browser.newContext({ viewport: WIDTHS[1] });
   const userId = await signIn(await boot.newPage());
   await boot.close();
-  // Friend links are off on local-dev (no override rows): a per-user override for this account only, removed in the `finally`.
-  await db.execute(sql`insert into flag_overrides ("switch", scope, user_id, value, note, updated_by)
-    select 'FRIEND_LINKS_ENABLED', 'user', ${userId}, 'on', 'probe:social-optimistic', 'probe'
-    where not exists (select 1 from flag_overrides where "switch" = 'FRIEND_LINKS_ENABLED' and scope = 'user' and user_id = ${userId})`);
-  overrideUser = userId;
-  // SO_PURGE_ONLY=1 removes what a SO_SEED_ONLY run kept: every probe-so-* account (and the override, in the `finally`).
+  // SO_PURGE_ONLY=1 removes what a SO_SEED_ONLY run kept: every probe-so-* account.
   if (process.env.SO_PURGE_ONLY) {
     const { rows } = await db.execute<{ user_id: string }>(sql`select user_id from social_profiles where user_id like 'probe-so-%'`);
     created.push(...rows.map((r) => r.user_id));
@@ -153,7 +147,7 @@ try {
     const acc = await seedRequest(userId, `Acc${w.name}`);
     const dec = await seedRequest(userId, `Dec${w.name}`);
     const ref = await seedRequest(userId, `Ref${w.name}`);
-    // The flag snapshot is cached for a little: reload until the override (and the seeded request) shows.
+    // Reload until the seeded request shows.
     for (let i = 0; i < 12; i++) {
       await page.goto(`${BASE}/friends`, { waitUntil: "domcontentloaded" });
       if (await rowFor(page, acc.name).waitFor({ timeout: 8_000 }).then(() => true, () => false)) break;
@@ -229,10 +223,6 @@ try {
     await context.close();
   }
 } finally {
-  if (overrideUser) {
-    await db.execute(sql`delete from flag_overrides where "switch" = 'FRIEND_LINKS_ENABLED' and scope = 'user' and user_id = ${overrideUser} and note = 'probe:social-optimistic'`)
-      .catch((e: Error) => console.error("override cleanup failed", e.message));
-  }
   for (const id of created) await purgeAccount(id).catch((e: Error) => console.error("cleanup failed", id, e.message));
   await browser.close();
 }

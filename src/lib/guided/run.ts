@@ -140,7 +140,7 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
   const fromRead = direction ? wordsThemeTypes(picks.words, rawWords) : null;
   const named = direction && fromRead === null ? await (deps?.notes ?? liveNotes)(userId, rawWords, env, now) : null;
   const themeTypes = fromRead ?? named?.types ?? [];
-  const { deck: made, pool } = await loadGuidedPool(userId, deckId, deck, bracket, picks.poolMode, await readerStoreForPage(userId, env), themeTypes);
+  const { deck: made, pool } = await loadGuidedPool(userId, deckId, deck, bracket, picks.poolMode, await readerStoreForPage(userId), themeTypes);
   // A pool-less run would pay for calls that can only come back empty.
   if (pool.entries.length === 0) return { ok: false, reason: "noPool" };
 

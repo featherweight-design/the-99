@@ -7,8 +7,8 @@ export const PAGE = "mx-auto flex w-full leading-[normal] max-w-[1040px] flex-co
 
 /**
  * The title, sub and free-views line, drawn by the page, its loading screen and its read-failed state alike. `suggestedV2`
- * is the reader's `suggestedChangesV2Enabled(env)` (a v2 run over 10 changes uses 2 credits, so the sub stops saying
- * "any tool"); the loading screen, drawn before any switch is read, passes `null` and gets the words true for every reader.
+ * is true wherever the page draws it, since Suggested changes v2's switch retired 2026-12-21 (a v2 run over 10 changes
+ * uses 2 credits, so the sub stops saying "any tool"); the loading screen, drawn before any switch is read, passes `null` and gets the words true for every reader.
  */
 export function CreditsHead({ suggestedV2 }: { suggestedV2: boolean | null }) {
   const sub = suggestedV2 === false ? c.sub : c.subV2;

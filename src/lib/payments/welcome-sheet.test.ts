@@ -113,17 +113,10 @@ describe("welcomeSheetFor", () => {
     expect(ids(ON)).not.toContain("guided");
   });
 
-  it("follows SUGGESTED_CHANGES_V2_ENABLED: on, the Suggested changes row says v2's cost; off, the shipped one", () => {
-    const row = (env: NodeJS.ProcessEnv) => welcomeSheetFor(env, { cards: 0, decks: [] })!.rows.find((r) => r.id === "suggested")!;
-    const on = row({ ...ON, SUGGESTED_CHANGES_V2_ENABLED: "true" });
-    expect(on.short).toBe(writtenForYouCopy.suggestedV2.short);
-    expect(on.cost).toBe(writtenForYouCopy.suggestedV2.cost);
-    const off = row(ON);
-    expect(off.short).toBe(writtenForYouCopy.rows[1].short);
-    expect(off.cost).toBe(writtenForYouCopy.rows[1].cost);
-    expect(`${off.short} ${off.cost}`).not.toMatch(/\b2\b/);
-    // It has no parent left: the Analysis tab's retired name set off keeps v2's row.
-    expect(row({ ANALYSIS_TAB_ENABLED: "off", SUGGESTED_CHANGES_V2_ENABLED: "true" } as unknown as NodeJS.ProcessEnv).cost).toBe(writtenForYouCopy.suggestedV2.cost);
+  it("the Suggested changes row says v2's cost (its switch retired 2026-12-21)", () => {
+    const row = welcomeSheetFor(ON, { cards: 0, decks: [] })!.rows.find((r) => r.id === "suggested")!;
+    expect(row.short).toBe(writtenForYouCopy.suggestedV2.short);
+    expect(row.cost).toBe(writtenForYouCopy.suggestedV2.cost);
   });
 
   // No row has a live switch (every one retired), so with every live switch off every row is left.

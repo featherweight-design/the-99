@@ -11,8 +11,8 @@
 // Fails on main: the strip offers `Send N to Mana Pool`, never-stocked and owned cells say Mana Pool, and the proxy
 // figure is a Mana Pool figure.
 //
-// FIXTURE (read only): a scratch branch of local-dev, which the dev server reads, where the audit account has a user
-// STORE_PREFERENCE_ENABLED override 'on', user_prefs.preferred_store = 'tcgplayer', printing_store_prices rows for
+// FIXTURE (read only): a scratch branch of local-dev, which the dev server reads, where the audit account has
+// user_prefs.preferred_store = 'tcgplayer', printing_store_prices rows for
 // tcgplayer, and one live proxy of PROBE_PROXY_CARD (default `The Ozolith`). PROBE_PROXY_TCG and PROBE_PROXY_MP list
 // that card's per-printing figures in cents at each store, read off the same branch.
 //

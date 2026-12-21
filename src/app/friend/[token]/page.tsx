@@ -12,8 +12,6 @@ import { overAnonymousLimit } from "../../../lib/rate/anon";
 import { readLinkLanding } from "../../../lib/social/link-landing";
 import { friendLinkCopy } from "../../../lib/copy/friend-links";
 import { LinkEnded, LinkLanding, LinkLandingSignedOut } from "../../../components/social/link-landing";
-import { friendLinksEnabled } from "../../../lib/friend-links/flag";
-import { requestFlags } from "../../../lib/flags/request";
 import { SignInButton } from "@clerk/nextjs";
 import { readInvite } from "../../../lib/social/friends";
 import { landingView } from "../../../lib/social/landing";
@@ -90,8 +88,8 @@ export default async function FriendLinkPage({ params }: { params: Promise<{ tok
   }
   // `readInvite` names the inviter only for an open link (E6); an ended one carries its state alone.
   const view = landingView(isInviteToken(token) ? await readInvite(userId, token) : null);
-  // With friend links on for the reader, a link that is neither live nor a single-use invite reads L7: it may be reset.
-  if (view.kind === "ended" && friendLinksEnabled(await requestFlags(userId))) return <LinkEnded />;
+  // A link that is neither live nor an open single-use invite reads L7: it may be reset.
+  if (view.kind === "ended") return <LinkEnded />;
   // The server's clock, so the card's first render names the same day as the server drew it.
   const now = new Date();
   return (

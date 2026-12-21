@@ -8,7 +8,7 @@ import { CreditsHead, PAGE } from "./credits-head";
 
 const c = creditsPageCopy.read;
 
-/** `suggestedV2` is the reader's `suggestedChangesV2Enabled(env)`, for the sub (`CreditsHead`). */
+/** `suggestedV2` picks the sub (`CreditsHead`); the page always passes true since Suggested changes v2's switch retired. */
 export function CreditsReadFailed({ suggestedV2 }: { suggestedV2: boolean }) {
   const router = useRouter();
   return (

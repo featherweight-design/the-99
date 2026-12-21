@@ -10,7 +10,6 @@ import { notFound } from "next/navigation";
 import { adminMetadata, requireAdmin } from "../../../../lib/admin/access";
 import { requestFlags } from "../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../lib/stores/preference";
-import { storePreferenceEnabled } from "../../../../lib/stores/flag";
 import { releaseByCode } from "../../../../lib/releases/records";
 import { longDate, loadReleaseFriends, loadReleasePage } from "../../../../lib/releases/page";
 import { loadLorePush } from "../../../../lib/releases/story-push";
@@ -34,7 +33,7 @@ export default async function ReleasePreviewRoute({ params, searchParams }: {
   const stage = parsePreviewStage((await searchParams).stage);
   const asOf = previewAsOf(record, stage);
   const env = await requestFlags(userId);
-  const store = await readerStoreForPage(userId, env);
+  const store = await readerStoreForPage(userId);
   const asOfDay = asOf.toISOString().slice(0, 10);
   // Announced (addendum R2, A4): no release page before the street date, so the doors a reader meets that day.
   if (stage === "announced") {
@@ -58,7 +57,7 @@ export default async function ReleasePreviewRoute({ params, searchParams }: {
   ]);
   return (
     <main>
-      <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
+      <StoreProvider store={store} canChange>
         <ReleasePage
           view={view}
           friends={friends}
