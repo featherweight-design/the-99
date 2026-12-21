@@ -21,7 +21,7 @@ import { quickFilterCopy } from "../../lib/copy/quick-filters";
 import { isInfiniteOrGameEnding } from "../../lib/spellbook/combo-features";
 import type { CollectionComboPair, CollectionComboSides, ComboPiece, ComboSide } from "../../lib/combos/collection-combos";
 import { expandSides, type CollectionCombosWire } from "../../lib/combos/combo-wire";
-import { ComboPairMark, PanelMark } from "../ui/empty-marks";
+import { ComboLoopMark, PanelMark } from "../ui/empty-marks";
 
 const copy = quickFilterCopy.combos;
 
@@ -282,7 +282,7 @@ export function CombosView({
         </p>
       ) : load.kind === "ready" && pairs.length === 0 ? (
         <div data-combos-empty className="mt-[16px] flex items-center gap-[16px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] p-[14px] md:gap-[22px] md:px-[18px] md:py-[16px]">
-          <PanelMark mark={(s) => <ComboPairMark size={s} />} />
+          <PanelMark mark={(s) => <ComboLoopMark size={s} />} />
           <p className="m-0 min-w-0 text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)]">{filtered ? copy.noMatch : side === "both" ? copy.emptyBoth : copy.emptyOne}</p>
         </div>
       ) : load.kind === "loading" ? (

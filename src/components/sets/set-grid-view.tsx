@@ -67,7 +67,7 @@ import { noteAppScroll } from "../../lib/ui/reveal";
 import { useStoreInfo } from "../stores/store-provider";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { storeCopy } from "../../lib/copy/store";
-import { CardFan } from "../marks";
+import { PageMark, SetGemMark } from "../ui/empty-marks";
 import { DiamondRule } from "../ui/diamond-rule";
 
 export type SetGridViewProps = {
@@ -1830,8 +1830,9 @@ export function SetGridView(props: SetGridViewProps) {
         // cards match your filters", which blames the reader for a catalog that has not been
         // indexed. A set with no base run never reaches here (`sectionsOf`).
         <EmptyState>
-          <CardFan variant="mobile" className="mb-[22px] sm:hidden" />
-          <CardFan variant="desktop" className="mb-[26px] hidden sm:block" />
+          <div className="mb-[22px] sm:mb-[26px]">
+            <PageMark mark={(size) => <SetGemMark size={size} />} />
+          </div>
           <EmptyStateTitle>{setPageCopy.notIndexed.heading(name)}</EmptyStateTitle>
           <EmptyStateBody>{setPageCopy.notIndexed.body}</EmptyStateBody>
           <div className="mt-[16px]">

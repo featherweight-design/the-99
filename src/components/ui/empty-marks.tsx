@@ -46,26 +46,6 @@ function Frame({
   );
 }
 
-/** A card face: outlined art window and two text rules. */
-function CardFace({ x, y }: { x: number; y: number }) {
-  return (
-    <>
-      <rect
-        x={x + 6}
-        y={y + 7}
-        width={40}
-        height={30}
-        rx={2.5}
-        fill="none"
-        stroke="var(--border-strong)"
-        strokeWidth={1}
-      />
-      <rect x={x + 6} y={y + 44} width={30} height={3} rx={1.5} fill={RULE} />
-      <rect x={x + 6} y={y + 52} width={22} height={3} rx={1.5} fill={RULE} />
-    </>
-  );
-}
-
 /** Past runs: an hourglass, sand gone into the lower bulb. Tuning, Upgrade and Help me choose history. */
 export function RunsMark({ size = 100 }: { size?: number }) {
   return (
@@ -91,25 +71,64 @@ export function RunsMark({ size = 100 }: { size?: number }) {
   );
 }
 
-/** Two cards that go together, joined by the combo loop. Collection › Combos. */
-export function ComboPairMark({ size = 100 }: { size?: number }) {
+/** The combo loop, all in accent, a piece at each end. Collection › Combos. */
+export function ComboLoopMark({ size = 100 }: { size?: number }) {
   return (
     <Frame size={size} name="combo">
-      <g transform="rotate(-10 36 46)">
-        <rect x={10} y={8} width={52} height={74} rx={5} {...BACK} />
-        <CardFace x={10} y={8} />
-      </g>
-      <g transform="rotate(10 84 46)">
-        <rect x={58} y={8} width={52} height={74} rx={5} {...BACK} />
-        <CardFace x={58} y={8} />
-      </g>
-      <circle cx={60} cy={74} r={16} {...FRONT} />
       <path
-        d="M60 74 C 56 68, 49 68, 49 74 C 49 80, 56 80, 60 74 C 64 68, 71 68, 71 74 C 71 80, 64 80, 60 74 Z"
+        d="M60 50 C48 30,24 30,24 50 C24 70,48 70,60 50 C72 30,96 30,96 50 C96 70,72 70,60 50"
         fill="none"
         stroke="var(--accent)"
-        strokeWidth={2.4}
+        strokeWidth={5}
+        strokeLinecap="round"
         strokeLinejoin="round"
+      />
+      <circle cx={24} cy={50} r={9} {...FRONT} />
+      <circle cx={96} cy={50} r={9} {...FRONT} />
+    </Frame>
+  );
+}
+
+/** A cut gem for a set’s symbol, all in accent, its top facet brightest, a spark beside it. Collection › Sets and the set page. */
+export function SetGemMark({ size = 100 }: { size?: number }) {
+  return (
+    <Frame size={size} name="set">
+      <polygon
+        points="30,34 46,16 74,16 90,34 60,88"
+        fill="color-mix(in srgb,var(--accent) 12%,var(--bg))"
+        stroke="var(--accent)"
+        strokeWidth={1.2}
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="46,16 60,34 74,16"
+        fill="color-mix(in srgb,var(--accent) 40%,var(--bg))"
+        stroke="var(--accent)"
+        strokeWidth={1.2}
+        strokeLinejoin="round"
+      />
+      <path
+        d="M30 34 H90 M46 16 L40 34 L60 88 L80 34 L74 16 M60 34 L60 88"
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth={1.4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="30,34 46,16 74,16 90,34 60,88"
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="100,8 101.76,14.24 108,16 101.76,17.76 100,24 98.24,17.76 92,16 98.24,14.24"
+        fill="var(--accent)"
+        stroke="var(--bg)"
+        strokeWidth={2}
+        paintOrder="stroke"
       />
     </Frame>
   );
