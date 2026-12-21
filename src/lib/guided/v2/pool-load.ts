@@ -74,6 +74,8 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   store: Store;
   /** Deck cards that stay whatever the draft says (`shapePool`'s `pinned`). */
   pinned: ReadonlySet<string>;
+  /** The nonland cap (`PoolRules.poolMax`). */
+  poolMax?: number;
 }): Promise<DraftPoolCard[]> {
   const deckIds = deck.lines.filter((l) => !l.isCommander).map((l) => l.oracleId);
   const held = [...deck.commanderIds, ...deckIds];
@@ -124,5 +126,5 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
       theme: themeSet.has(id) || (inDeck.has(id) && isOfTypes(f, opts.themeTypes)), inDeck: inDeck.has(id), ...poolOwnership(a, inDeck.has(id)), cents: cheapestNow(prices, id), edhrecRank: f.edhrecRank,
     }];
   });
-  return shapePool(rows, { mode: opts.mode, bracket: opts.bracket, chips: opts.chips, inSets, pinned: opts.pinned });
+  return shapePool(rows, { mode: opts.mode, bracket: opts.bracket, chips: opts.chips, inSets, pinned: opts.pinned, poolMax: opts.poolMax });
 }

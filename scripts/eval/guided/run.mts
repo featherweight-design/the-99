@@ -40,11 +40,16 @@ const { values: args } = parseArgs({
     "draft-model": { type: "string", default: "claude-sonnet-5-5" },
     // A model id, or "none" for a run with no critic.
     "critic-model": { type: "string", default: "claude-sonnet-5-5" },
+    // v2 only, the cost-trim arm (2026-12-21): draft at low effort, 12-word reasons, a 180-card nonland pool.
+    trim: { type: "boolean", default: false },
   },
 });
 if (!args.out) throw new Error("run: --out is required");
 if (args.engine !== "v1" && args.engine !== "v2") throw new Error(`run: --engine is v1 or v2 (got ${args.engine})`);
-const v2 = args.engine === "v2" ? { draft: args["draft-model"]!, critic: args["critic-model"] === "none" ? null : args["critic-model"]! } : null;
+const v2 = args.engine === "v2" ? {
+  draft: args["draft-model"]!, critic: args["critic-model"] === "none" ? null : args["critic-model"]!,
+  ...(args.trim ? { trim: { draftEffort: "low" as const, reasonWords: 12, poolMax: 180 } } : {}),
+} : null;
 const out = args.out;
 mkdirSync(out, { recursive: true });
 

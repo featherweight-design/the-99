@@ -45,7 +45,7 @@ export type RunOutcome = {
 };
 
 /** The v2 arm's models (`src/lib/guided/v2/run.ts`): the draft's, and the critic's or null for none. */
-export type V2Arm = { draft: string; critic: string | null };
+export type V2Arm = { draft: string; critic: string | null; trim?: { draftEffort?: "low" | "medium" | "high"; reasonWords?: number; poolMax?: number } };
 
 export async function openGuidedApp(opts: { url: string; userId: string; parkUserId: string }) {
   const userId = assertEvalUser(opts.userId, "EVAL_GUIDED_USER_ID");
