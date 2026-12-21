@@ -20,7 +20,9 @@
 // so another card pressed 400ms after closing one took 815ms to open, every run (315ms before).
 // With 2.5s between presses the effect vanished. The mechanism inside Next was not pinned down;
 // the rule that avoids it is: wait on the prefetch for a bounded time, and if it has not
-// answered, send the action and show ONLY the action's answer.
+// answered, send the action and show ONLY the action's answer. A PAGE hedges instead (`hedged`,
+// `PAGE_HEDGE_MS`): its second read goes through the same GET route, never the action, so the
+// race it runs leaves no action pending either.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { landOnDeckTokens } from "../decks/deck-tokens-landing";
@@ -177,25 +179,50 @@ const READ_ATTEMPTS = 3;
 export const PREFETCH_WAIT_MS = 180;
 
 /**
- * How long a PAGE (Prev, Next, a peek, a swipe) waits on the read-ahead already reading its card. Not
- * `PREFETCH_WAIT_MS`: that is a local `next start` p90, and on a phone's cell connection the read-ahead for the next
- * card is routinely still out at 180ms. Giving up on it there sent a second, fresh read for the same card from zero,
- * so the swipe held on the card being left for a whole round trip more (Hugh, 2026-12-20: pauses between cards on a
- * deck, fewer on Collection, whose reads carry no deck scope). The read-ahead started first, so on a warm route it
- * answers first. The cap is about one cell round trip of the warm action: a read-ahead on a cold `GET /api/card-detail`
- * function (see `prefetchCard`) or one that has hung costs the page at most this before it reads for itself.
+ * When a PAGE (Prev, Next, a peek, a swipe) whose read-ahead is still out sends a read of its own BESIDE it, and shows
+ * whichever answers first (`hedged`). Not `PREFETCH_WAIT_MS`: that is a local `next start` p90, and on a phone's cell
+ * connection the read-ahead for the next card is routinely still out at 180ms. Giving up on it there sent a second,
+ * fresh read for the same card from zero, so the swipe held on the card being left for a whole round trip more (Hugh,
+ * 2026-12-20: pauses between cards on a deck, fewer on Collection, whose reads carry no deck scope). A fixed cap after
+ * which the page gave up (1s, #4043) traded that against a hung read-ahead; the hedge keeps both: the read-ahead is
+ * never thrown away, so a nearly-done one still wins, and a cold `GET /api/card-detail` function (see `prefetchCard`) or
+ * a hung one costs the page only this wait before its own read is under way (Hugh, 2026-12-21).
  */
-export const PAGE_PREFETCH_WAIT_MS = 1000;
+export const PAGE_HEDGE_MS = 500;
 
 /**
- * The prefetch's answer if it arrives within `ms` (`PREFETCH_WAIT_MS` for a press, `PAGE_PREFETCH_WAIT_MS` for a
- * page), else `undefined`. A failed
+ * The prefetch's answer if it arrives within `ms` (`PREFETCH_WAIT_MS` for a press, `PAGE_HEDGE_MS` for a page's
+ * first wait), else `undefined`. A failed
  * prefetch (`undefined`) is no answer either. The timer is cleared either way.
  */
 function withinWait<T>(read: Promise<T | undefined>, ms: number = PREFETCH_WAIT_MS): Promise<T | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expiry = new Promise<undefined>((r) => { timer = setTimeout(() => r(undefined), ms); });
   return Promise.race([read, expiry]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * A page's read: the read-ahead's answer if it lands within `ms`; else the first answer of the read-ahead and a second
+ * read through the same GET route (`route`), raced. The hedge is never the server action, so no action is left pending
+ * when the read-ahead wins (the header's rule). A read-ahead that fails (`undefined`) leaves the answer to the route
+ * read. If the route read fails, the action reads (`action`) and ITS answer is the one shown, alone. Undefined only
+ * when the page has been left (`alive`), and then nothing more is sent.
+ */
+async function hedged<T>(
+  ahead: Promise<T | undefined>, route: () => Promise<T>, action: () => Promise<T>, alive: () => boolean,
+  ms: number = PAGE_HEDGE_MS,
+): Promise<T | undefined> {
+  const early = await withinWait(ahead, ms);
+  if (early !== undefined) return early;
+  if (!alive()) return undefined;
+  const mine = route();
+  try {
+    return await Promise.race([ahead.then((answer) => (answer === undefined ? mine : answer)), mine]);
+  } catch (e) {
+    captureClientError("cards.detail-read.hedge", e);
+    if (!alive()) return undefined;
+    return action();
+  }
 }
 
 /**
@@ -793,21 +820,31 @@ export function CardDetailProvider({
           // other route sends nothing and the block draws the two states that have a referent,
           // which is the `/collection` face the design specifies.
           // A prefetch already reading this card, from this side of every write, is WAITED ON for
-          // up to `PREFETCH_WAIT_MS` (a page: `PAGE_PREFETCH_WAIT_MS`) rather than raced. If it answers, no action is sent at all. If
+          // up to `PREFETCH_WAIT_MS` rather than raced (a page hedges instead: `PAGE_HEDGE_MS`, `hedged`). If it answers, no action is sent at all. If
           // it does not (a cold route, or a failure), the press reads for itself through the
           // action, and that answer is the one shown: the prefetch may still fill the cache, but it
           // never paints while the press's action is pending. See the header for why that rule.
           // Never after a press has settled this card since the prefetch started: that answer is
           // newer than anything the prefetch can bring back.
           const ahead = prefetching.current;
-          const joined =
+          const own = () => (comboCommanders ? fetchCard(oracleId, comboScope, comboCommanders) : fetchCard(oracleId, comboScope));
+          const joinable =
             attempt === 0 && ahead && ahead.oracleId === oracleId && ahead.scope === comboScope &&
             ahead.evictedAt === evictedAtStart &&
-            ahead.answeredAt === (answers.current.get(oracleId) ?? 0)
-              ? await withinWait(ahead.read, page ? PAGE_PREFETCH_WAIT_MS : PREFETCH_WAIT_MS)
-              : undefined;
-          if (latest.current !== request) return;
-          next = joined !== undefined ? joined : await (comboCommanders ? fetchCard(oracleId, comboScope, comboCommanders) : fetchCard(oracleId, comboScope));
+            ahead.answeredAt === (answers.current.get(oracleId) ?? 0);
+          // A page HEDGES (`PAGE_HEDGE_MS`): past the wait it reads again through the read-ahead's own GET route beside
+          // it, which is not thrown away, and takes the first answer; only if that route read fails does the action
+          // read, and then its answer alone is shown. Both reads started on this side of every write (`evictedAt`).
+          if (joinable && page && prefetchCard) {
+            const route = () => (comboCommanders ? prefetchCard(oracleId, comboScope, comboCommanders) : prefetchCard(oracleId, comboScope));
+            const answer = await hedged(ahead.read, route, own, () => latest.current === request);
+            if (answer === undefined || latest.current !== request) return;
+            next = answer;
+          } else {
+            const joined = joinable ? await withinWait(ahead.read, PREFETCH_WAIT_MS) : undefined;
+            if (latest.current !== request) return;
+            next = joined !== undefined ? joined : await own();
+          }
           if (latest.current !== request) return;
           raced = (evictions.current.get(oracleId) ?? 0) !== evictedAtStart;
         }
@@ -859,7 +896,7 @@ export function CardDetailProvider({
         }
       }
     },
-    [fetchCard, show, comboScope, comboCommanders, setSiblings, file, setEnterFrom, setEnterOffset, setEnterProgress, setEnterLeftFace],
+    [fetchCard, prefetchCard, show, comboScope, comboCommanders, setSiblings, file, setEnterFrom, setEnterOffset, setEnterProgress, setEnterLeftFace],
   );
   useEffect(() => { loadRef.current = load; }, [load]);
   useEffect(
@@ -1454,7 +1491,7 @@ export function CardDetailProvider({
   // READ AHEAD BOTH WAYS once a card has arrived (carousel handoff note 2: "Today nothing reads
   // ahead"). The next card first, since paging forward is the common press, then the previous one (already filed when
   // the reader paged forward onto this card, so free), then the card after next; each when the read before it settles. Through `prefetch` and nothing else, so a page landing
-  // mid-read waits on it (`PAGE_PREFETCH_WAIT_MS`), and a neighbor already
+  // mid-read waits on it (`PAGE_HEDGE_MS`, then hedges), and a neighbor already
   // cached costs nothing. `prefetch` yields to any read in flight, so the card's own re-read of a
   // cache hit goes first: this effect retries on `settleTick` once that re-read settles, whether
   // or not it brings back a new `card` — a failed or missing correction leaves the shown card
