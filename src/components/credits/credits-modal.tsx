@@ -139,7 +139,7 @@ export function CreditsModal({ uses, onClose, returnFocusRef, onCreditsPage = fa
             {c.paid.title}
             <span className="inline-flex h-[22px] items-center gap-[5px] whitespace-nowrap rounded-[6px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_50%,transparent)] px-[8px] font-mono text-[10.5px] font-medium tracking-[0.04em] text-[color:var(--accent-text)]">
               <i aria-hidden="true" className="block h-[6px] w-[6px] rotate-45 bg-[color:var(--accent)]" />
-              {uses.suggestedTwo || uses.upgradeUnits ? c.paid.chip : c.paid.chipOne}
+              {uses.upgradeUnits ? c.paid.chipGuided : uses.suggestedTwo ? c.paid.chip : c.paid.chipOne}
             </span>
           </h3>
           <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">{c.paid.sub}</p>

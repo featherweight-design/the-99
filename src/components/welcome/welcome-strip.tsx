@@ -142,6 +142,15 @@ export function WelcomeStrip({
             c.freeBack(facts.free)
           )
         ) : sheet ? (
+          <>
+          {/* N2 R2 (proposal): the spends we point at, each while the lot can pay for one (guided 3, Upgrade 2), then "more" opens Where they work. */}
+          {facts.left >= 3 && (
+            <><Link href="/decks/new" data-welcome-guided className={LINK}>{c.tryGuided}<PendingReporter href="/decks/new" /></Link>{", "}</>
+          )}
+          {facts.left >= 2 && (
+            <><Link href="/decks/precons" data-welcome-upgrade className={LINK}>{c.tryUpgrade}<PendingReporter href="/decks/precons" /></Link>{", "}</>
+          )}
+          {facts.left >= 2 && c.andThen}
           <button
             ref={where}
             type="button"
@@ -151,8 +160,9 @@ export function WelcomeStrip({
             onClick={credits.press}
             className={`${LINK} cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit]`}
           >
-            {c.where}
+            {facts.left >= 2 ? c.more2 : c.where}
           </button>
+          </>
         ) : null}
         {credits.status}
       </p>

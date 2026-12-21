@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { landingCopy } from "../../lib/copy/landing";
-import { GUIDED_UNITS } from "../../lib/guided/constants";
+import { GUIDED_V2_UNITS } from "../../lib/guided/constants";
 import { prefersReducedMotion } from "../../lib/ui/motion";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { useMinWidth } from "../ui/use-min-width";
@@ -58,7 +58,7 @@ export function CreditTips({ suggestedTwo = true, tools = c.tools, upgradeUnits 
   /** Suggested changes reads 1–2 credits (v2). Its switch retired 2026-12-21, so this defaults to true; false (1 credit a
    *  run) is no longer drawn. */
   suggestedTwo?: boolean;
-  /** The rows (`listedTools`: Upgrade this precon then the Guided build last while they are listed), with what Upgrade's run charges (the Guided build's is `GUIDED_UNITS`). */
+  /** The rows (`listedTools`: Upgrade this precon then the Guided build last while they are listed), with what Upgrade's run charges (the Guided build's is `GUIDED_V2_UNITS`, the launch build). */
   tools?: readonly Tool[];
   upgradeUnits?: number;
   /** The credits modal's slot (D9, E2): a second line under a row, its where line (a link when the row has a landing). Unset, the row is one line as on the landing. */
@@ -123,7 +123,7 @@ export function CreditTips({ suggestedTwo = true, tools = c.tools, upgradeUnits 
         const cut = label.lastIndexOf(" ") + 1;
         const [head, last] = [label.slice(0, cut), label.slice(cut)];
         const cost =
-          tool.id === "upgrade" ? c.credits.many(upgradeUnits) : tool.id === "guided" ? c.credits.many(GUIDED_UNITS) : tool.id === "suggested" && suggestedTwo ? c.credits.suggestedV2 : c.credits.one;
+          tool.id === "upgrade" ? c.credits.many(upgradeUnits) : tool.id === "guided" ? c.credits.many(GUIDED_V2_UNITS) : tool.id === "suggested" && suggestedTwo ? c.credits.suggestedV2 : c.credits.one;
         return (
           <Fragment key={tool.id}>
           {divider?.beforeId === tool.id ? <li className="border-t border-solid border-t-[color:var(--border)] py-[9px] first:border-t-0">{divider.node}</li> : null}
