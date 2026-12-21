@@ -328,11 +328,11 @@ describe("the stages shape (contract 13)", () => {
     expect(card).not.toBeNull();
     fireEvent.error(within(stage).getByTestId("synopsis-card-image").querySelector("img")!);
     expect(stage.querySelector(".grid-cols-\\[52px_minmax\\(0\\,1fr\\)\\]")).toBeNull();
-    // A key card whose image fails: its row leaves the 63px image column.
+    // A key card whose image fails: its row leaves the 88px image column.
     const key = screen.getAllByTestId("synopsis-key-card")[0];
-    expect(key.className).toContain("md:grid-cols-[63px");
+    expect(key.className).toContain("md:grid-cols-[88px");
     fireEvent.error(within(key).getByTestId("synopsis-card-image").querySelector("img")!);
-    expect(key.className).not.toContain("md:grid-cols-[63px");
+    expect(key.className).not.toContain("md:grid-cols-[88px");
   });
 
   it("places and tilts each fanned tip card on its button, leaving the image in flow", () => {
@@ -343,9 +343,9 @@ describe("the stages shape (contract 13)", () => {
     expect(buttons[0].style.position).toBe("absolute");
     expect(buttons[0].style.transform).toBe("rotate(-7deg)");
     expect(buttons[1].style.transform).toBe("rotate(6deg)");
-    expect(buttons[1].style.left).toBe("24px");
-    expect(buttons[0].className).toContain("h-[72px]");
-    expect(buttons[0].className).toContain("w-[52px]");
+    expect(buttons[1].style.left).toBe("32px");
+    expect(buttons[0].className).toContain("h-[100px]");
+    expect(buttons[0].className).toContain("w-[72px]");
     for (const b of buttons) {
       const img = b.querySelector("img")!;
       expect(img.style.position).toBe("");

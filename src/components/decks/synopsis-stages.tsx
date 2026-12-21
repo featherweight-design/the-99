@@ -196,9 +196,9 @@ export function TipCards({
       {tips.map((tip, i) => {
         const fan = markedCards(tip.text, content.cards).filter((c) => has(c.oracleId)).slice(0, 2);
         return (
-          <div key={i} data-testid="synopsis-tip" className={`grid items-center gap-[12px] rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] p-[12px] ${fan.length ? "grid-cols-[78px_minmax(0,1fr)]" : ""}`}>
+          <div key={i} data-testid="synopsis-tip" className={`grid items-center gap-[12px] rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)] p-[12px] ${fan.length ? "grid-cols-[104px_minmax(0,1fr)]" : ""}`}>
             {fan.length ? (
-              <div className="relative h-[86px] w-[78px]">
+              <div className="relative h-[116px] w-[104px]">
                 {fan.map((c, j) => (
                   <CardImage
                     key={c.oracleId}
@@ -208,8 +208,8 @@ export function TipCards({
                     onFail={onFail}
                     // The button is what is placed and tilted; the image fills it in normal flow.
                     className="h-full w-full"
-                    triggerClassName="h-[72px] w-[52px]"
-                    triggerStyle={{ position: "absolute", top: 6, left: j === 0 ? 0 : 24, transform: `rotate(${j === 0 ? -7 : 6}deg)` }}
+                    triggerClassName="h-[100px] w-[72px]"
+                    triggerStyle={{ position: "absolute", top: 8, left: j === 0 ? 0 : 32, transform: `rotate(${j === 0 ? -7 : 6}deg)` }}
                   />
                 ))}
               </div>
@@ -234,8 +234,8 @@ export function KeyCardGrid({
         const card = content.cards[normalizeName(k.card)];
         const image = !!card && has(card.oracleId);
         return (
-          <div key={i} data-testid="synopsis-key-card" className={`min-w-0 ${image ? "flex flex-col gap-[6px] md:grid md:grid-cols-[63px_minmax(0,1fr)] md:items-start md:gap-[11px]" : ""}`}>
-            {image ? <CardImage oracleId={card.oracleId} name={k.card} art={art} onFail={onFail} className="aspect-[63/88] w-full md:h-[88px] md:w-[63px]" /> : null}
+          <div key={i} data-testid="synopsis-key-card" className={`min-w-0 ${image ? "flex flex-col gap-[6px] md:grid md:grid-cols-[88px_minmax(0,1fr)] md:items-start md:gap-[11px]" : ""}`}>
+            {image ? <CardImage oracleId={card.oracleId} name={k.card} art={art} onFail={onFail} className="aspect-[63/88] w-full md:h-[123px] md:w-[88px]" /> : null}
             <div className="min-w-0">
               <b className="mb-0 block text-[12px] leading-[1.35] [overflow-wrap:anywhere] md:mb-[4px] md:mt-[2px] md:text-[13px]">
                 {card
