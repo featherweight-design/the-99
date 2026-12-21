@@ -11,6 +11,7 @@ describe("buildDraftPrompt reasons", () => {
     expect(system).toContain("wincon, payoff, engine, theme, reveal");
     expect(system).toContain("one sentence of 15 to 25 words");
     expect(system).toContain('give "reason": ""');
+    expect(system).toContain('For a card in "winCons", the sentence says how it ends the game');
     expect(system).not.toContain("at most 12 words");
   });
 
