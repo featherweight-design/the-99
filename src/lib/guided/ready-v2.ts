@@ -58,7 +58,7 @@ export type ReadyRole = { role: string; cards: ReadyCard[] };
 /** The roles that carry the plan, in the order Key cards draws from them. Win conditions have their own section above it. */
 const KEY_ROLES = ["payoff", "engine", "theme", "reveal"] as const;
 /** The roles whose sheet draws a sentence a card. Every other role's opens as an image grid, on a run that stored reasons for it too. */
-export const TOLD_ROLES: ReadonlySet<string> = new Set(["wincon", ...KEY_ROLES]);
+export const TOLD_ROLES: ReadonlySet<string> = new Set(KEY_ROLES);
 /** Win conditions drawn as cards; the rest are named under them. */
 export const WIN_CARD_COUNT = 4;
 
@@ -91,11 +91,11 @@ export function keyCards(roles: readonly ReadyRole[], shown: ReadonlySet<string>
   return out;
 }
 
-/** The role tiles in draw order (R3): Lands first, then the draft's roles in `READY_ROLE_ORDER`, empty roles left out, a role this list does not know drawn last. */
+/** The role tiles in draw order (R3): Lands first, then the draft's roles in `READY_ROLE_ORDER`, empty roles left out, a role this list does not know drawn last. Win conditions have their own section (`winCards`), so no tile repeats them. */
 export function roleTiles(roles: readonly ReadyRole[], lands: number): { role: string; n: number }[] {
   const by = new Map(roles.map((r) => [r.role, r.cards.length]));
   const out: { role: string; n: number }[] = lands > 0 ? [{ role: "lands", n: lands }] : [];
-  for (const r of READY_ROLE_ORDER) { const n = by.get(r) ?? 0; if (n > 0) out.push({ role: r, n }); }
+  for (const r of READY_ROLE_ORDER) { if (r === "wincon") continue; const n = by.get(r) ?? 0; if (n > 0) out.push({ role: r, n }); }
   // A role the draft names that this list does not know still counts: drawn last, under its own name.
   const known = new Set<string>(READY_ROLE_ORDER);
   for (const r of roles) if (!known.has(r.role) && r.role !== "lands" && r.cards.length > 0) out.push({ role: r.role, n: r.cards.length });

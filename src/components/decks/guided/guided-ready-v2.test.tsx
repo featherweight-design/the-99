@@ -98,7 +98,12 @@ describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
     const wins = ["A", "B", "C", "D", "E", "F"].map((n) => card(n, `How ${n} wins.`));
     const { container, rerender } = render(<WinConditions cards={wins} />, { wrapper: Cards });
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
-    expect(screen.getByText(copy.roles.winRest(["E", "F"]))).toBeTruthy();
+    // The ones past four are named, and each name opens its card.
+    expect(screen.getByRole("button", { name: "E" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "F" })).toBeTruthy();
+    rerender(<Roles roles={[{ role: "wincon", cards: wins }, { role: "ramp", cards: [card("Sol Ring", null)] }]} lands={0} basics={0} />);
+    expect(screen.getByText(copy.roles.labelOther(1))).toBeTruthy();
+    expect(screen.queryByText(copy.roles.names.wincon)).toBeNull();
     rerender(<WinConditions cards={[]} />);
     expect(container.querySelector("section")).toBeNull();
     rerender(<Weighed facts={{ ...facts, winCons: ["A"] }} commanderName={null} bracket={3} money="$1" winsShown />);

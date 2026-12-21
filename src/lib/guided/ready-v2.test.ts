@@ -7,12 +7,13 @@ describe("ready-v2", () => {
     expect([...READY_ROLE_ORDER]).toEqual([...DRAFT_ROLES]);
   });
 
-  it("draws Lands first, then roles in draft order, leaving out empty roles and drawing an unknown one last", () => {
+  it("draws Lands first, then roles in draft order, leaving out empty roles and win conditions and drawing an unknown one last", () => {
     const card = { oracleId: "x", name: "x", imageUri: null, reason: null, kept: false, buy: false, price: null };
     const tiles = roleTiles([
       { role: "theme", cards: [card, card] },
       { role: "ramp", cards: [card] },
       { role: "wipe", cards: [] },
+      { role: "wincon", cards: [card] },
       { role: "mystery", cards: [card] },
     ], 29);
     expect(tiles).toEqual([{ role: "lands", n: 29 }, { role: "ramp", n: 1 }, { role: "theme", n: 2 }, { role: "mystery", n: 1 }]);

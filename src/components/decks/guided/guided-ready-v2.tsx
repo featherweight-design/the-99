@@ -3,7 +3,7 @@
 // Guided build v2's Ready parts (handoff addendum-ready-trust, R1b): the Themes fact (R4), What we weighed (R2) and What's in the 99
 // (R3), and Key cards with its role sheets (addendum-ready-cards). A draft run that stored its themes draws the Themes fact; What we weighed needs its facts, What's in the 99 its roles. A v1 run
 // never reaches them.
-import { useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import { avgText, keyCards, roleTiles, TOLD_ROLES, WIN_CARD_COUNT, type GuidedFacts, type ReadyCard, type ReadyRole, type ReadyTheme } from "../../../lib/guided/ready-v2";
@@ -17,6 +17,7 @@ import { Marks, RoleTile } from "./guided-role-tile";
 import { ReadNotes } from "./read-notes";
 import { StrategyIcon } from "../strategy-icon";
 import { CardImage } from "../synopsis-stages";
+import { CardName } from "../synopsis-text";
 
 const copy = guidedBuildCopy.run.result;
 const landsLine = (avg: number, reveals: number) => {
@@ -111,7 +112,7 @@ function CardRow({ role, card, win = false }: { /** A win condition in its own s
   );
 }
 
-/** Win conditions, on their own above the other groups: a sentence on how each wins, the ones past the count named under them. */
+/** Win conditions, on their own above the other groups: a sentence on how each wins, the ones past the count named under them. A press on any of them pages them all. */
 export function WinConditions({ cards }: { cards: readonly ReadyCard[] }) {
   if (cards.length === 0) return null;
   const drawn = cards.slice(0, WIN_CARD_COUNT);
@@ -123,13 +124,18 @@ export function WinConditions({ cards }: { cards: readonly ReadyCard[] }) {
         <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.roles.winHint}</span>
       </div>
       <HoverPreviewProvider waitForMove>
-        <CardSet cards={setOf(drawn)}>
+        <CardSet cards={setOf(cards)}>
           <ul className="m-0 grid list-none grid-cols-1 gap-[8px] p-0 md:grid-cols-2">
             {drawn.map((c) => <CardRow key={c.oracleId} card={c} win />)}
           </ul>
+          {rest.length > 0 && (
+            <p className="m-0 mt-[10px] text-[12px] leading-[1.7] text-[color:var(--fg-muted)]">
+              {copy.roles.winAlso}{" "}
+              {rest.map((c, i) => <Fragment key={c.oracleId}>{i > 0 && " · "}<CardName oracleId={c.oracleId} name={c.name} imageUri={c.imageUri} /></Fragment>)}
+            </p>
+          )}
         </CardSet>
       </HoverPreviewProvider>
-      {rest.length > 0 && <p className="m-0 text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.roles.winRest(rest.map((c) => c.name))}</p>}
     </section>
   );
 }
@@ -188,10 +194,11 @@ export function Roles({ roles, lands, basics }: { roles: readonly ReadyRole[]; l
   const tiles = roleTiles(roles, lands);
   const total = tiles.reduce((n, t) => n + t.n, 0);
   const tile = tiles.find((t) => t.role === open) ?? null;
+  const wins = roles.some((g) => g.role === "wincon" && g.cards.length > 0);
   return (
     <section data-testid="guided-roles" className="flex flex-col gap-[10px]">
       <div className="flex flex-col gap-[2px]">
-        <h3 className="m-0 font-sans text-[15px] font-semibold text-[color:var(--fg)]">{r.label(total)}</h3>
+        <h3 className="m-0 font-sans text-[15px] font-semibold text-[color:var(--fg)]">{wins ? r.labelOther(total) : r.label(total)}</h3>
         <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{r.hint}</span>
       </div>
       <ul className="m-0 grid list-none grid-cols-2 gap-[6px] p-0 md:grid-cols-4">
