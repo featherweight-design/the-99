@@ -26,6 +26,7 @@ import { ViewToggle } from "../ui/view-toggle";
 import { useStoredView } from "../ui/use-stored-view";
 import { DECK_VIEWS, isDeckView, type DeckView } from "./group-toggle";
 import { PROXY_VIEW_COOKIE } from "../ui/view-cookie";
+import { NinetyNineFan } from "./ninety-nine-fan";
 
 /** The two states that carry a real amount. `soldOut` does not: its figure is a
  *  last-known price for something nobody is selling. */
@@ -38,6 +39,7 @@ function Empty({ hasDecks }: { hasDecks: boolean }) {
   const c = proxyCopy.empty;
   return (
     <div className="px-[14px] pt-[24px] pb-[28px] text-center">
+      <div className="mb-[14px] flex justify-center"><NinetyNineFan /></div>
       <p className="font-display font-semibold text-[18px] m-0" style={{ color: "var(--fg)" }}>
         {hasDecks ? c.heading : c.noDecksHeading}
       </p>

@@ -244,9 +244,10 @@ export const recommendationsCopy = {
     emptyCoveredBody: (open: string) =>
       `Every role hit its baseline from cards you already own. The ${open} slots we left open are the fun part.`,
     // The unfilled deck's zero-shopping state: no compliment, just a neutral
-    // observation. Matches the original shipped string before the fill branch
-    // was added.
-    emptyUncovered: 'No cards to buy.',
+    // observation (was 'No cards to buy.' before the empty-state graphics).
+    emptyUncovered: 'Nothing to buy.',
+    // Empty-state graphics (approved by Hugh 2026-12-20): the line under it, so the state says what would land here.
+    emptyUncoveredBody: 'Every card in this deck is in your collection, proxied or a basic land. Add one you don’t own and it shows up here with its price.',
 
     // ── Amendment 5 (#281) — a card you own but cannot spare ──────────────
     // "spare" is the player's word for `free` in the one place `free` cannot be

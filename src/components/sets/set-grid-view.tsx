@@ -67,6 +67,8 @@ import { noteAppScroll } from "../../lib/ui/reveal";
 import { useStoreInfo } from "../stores/store-provider";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { storeCopy } from "../../lib/copy/store";
+import { PageMark, SetGemMark } from "../ui/empty-marks";
+import { DiamondRule } from "../ui/diamond-rule";
 
 export type SetGridViewProps = {
   code: string;
@@ -1828,6 +1830,9 @@ export function SetGridView(props: SetGridViewProps) {
         // cards match your filters", which blames the reader for a catalog that has not been
         // indexed. A set with no base run never reaches here (`sectionsOf`).
         <EmptyState>
+          <div className="mb-[22px] md:mb-[26px]">
+            <PageMark mark={(size) => <SetGemMark size={size} />} />
+          </div>
           <EmptyStateTitle>{setPageCopy.notIndexed.heading(name)}</EmptyStateTitle>
           <EmptyStateBody>{setPageCopy.notIndexed.body}</EmptyStateBody>
           <div className="mt-[16px]">
@@ -2116,7 +2121,8 @@ function ZeroResults({
   if (missingOnly) {
     return (
       <EmptyState>
-        <EmptyStateTitle>{setPageCopy.zeroResults.headingOwnsAll(what)}</EmptyStateTitle>
+        <DiamondRule />
+        <EmptyStateTitle className="mt-[12px]">{setPageCopy.zeroResults.headingOwnsAll(what)}</EmptyStateTitle>
         <EmptyStateBody>
           {setPageCopy.zeroResults.bodyOwnsAll(ownedCount, setName)}
         </EmptyStateBody>
@@ -2141,7 +2147,8 @@ function ZeroResults({
   if (query !== "" && !otherFiltersOn) {
     return (
       <EmptyState>
-        <EmptyStateTitle>{setPageCopy.searchZero.heading(setName, query)}</EmptyStateTitle>
+        <DiamondRule />
+        <EmptyStateTitle className="mt-[12px]">{setPageCopy.searchZero.heading(setName, query)}</EmptyStateTitle>
         <EmptyStateBody>{setPageCopy.searchZero.body}</EmptyStateBody>
         <div className="mt-[16px]">
           <GhostButton onClick={onClearSearch} className={ACTION_SIZE}>{setFilterCopy.search.clear}</GhostButton>
@@ -2154,7 +2161,8 @@ function ZeroResults({
   // filters. The search's own button only appears when there is a search to clear.
   return (
     <EmptyState>
-      <EmptyStateTitle>{setPageCopy.zeroResults.headingNone(what)}</EmptyStateTitle>
+      <DiamondRule />
+      <EmptyStateTitle className="mt-[12px]">{setPageCopy.zeroResults.headingNone(what)}</EmptyStateTitle>
       <div className="mt-[16px] flex items-center justify-center gap-[10px]">
         {query !== "" ? (
           <GhostButton onClick={onClearSearch} className={ACTION_SIZE}>{setFilterCopy.search.clear}</GhostButton>

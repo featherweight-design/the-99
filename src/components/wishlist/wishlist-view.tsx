@@ -30,6 +30,7 @@ import { DeckBox } from "../decks/deck-box";
 import { OrderMenu } from "../decks/deck-sort-menu";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
+import { GhostCards } from "../ui/empty-marks";
 
 const copy = wishlistCopy;
 
@@ -319,16 +320,13 @@ function WishlistTile({ tile, eager, siblings }: { tile: WishlistViewTile; eager
 
 /** Nothing on the list yet (W4/WP4): two ghost cards, the title and what the list is for. */
 function EmptyState() {
-  const ghost =
-    "h-[81px] w-[58px] md:h-[103px] md:w-[74px] flex-none rounded-[7px] border border-dashed border-[color:var(--border-dashed)] [background:repeating-linear-gradient(135deg,var(--surface)_0_3px,var(--surface-rail)_3px_6px)]";
   return (
     <div
       data-testid="wishlist-empty"
       className="mx-[14px] mt-[16px] block rounded-[12px] border border-dashed border-[color:var(--border-dashed)] px-[20px] py-[22px] md:mx-[34px] md:mt-[22px] md:flex md:items-center md:gap-[28px] md:px-[32px] md:py-[30px]"
     >
-      <div aria-hidden className="mb-[16px] flex items-center gap-[10px] md:mb-0 md:flex-none">
-        <span className={ghost} />
-        <span className={`${ghost} rotate-[4deg]`} />
+      <div className="mb-[16px] flex md:mb-0 md:flex-none">
+        <GhostCards />
       </div>
       <div className="min-w-0">
         <h2 className="m-0 mb-[6px] font-display text-[18px] font-bold text-[color:var(--fg)] md:text-[19px]">{copy.page.emptyTitle}</h2>

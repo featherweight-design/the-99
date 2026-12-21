@@ -12,6 +12,7 @@ import { chooseHistoryPage } from "../../app/decks/new/choose/history-actions";
 import { helpMeChooseHistoryCopy as copy } from "../../lib/copy/help-me-choose-history";
 import { mergeFirstPage, type ChooseHistoryPage, type ChooseHistoryRow } from "../../lib/intake/history";
 import { FailureMark } from "../decks/tuning-history";
+import { PanelMark, RunsMark } from "../ui/empty-marks";
 
 /** While a run is in flight the list re-reads its first page at the tools' own cadence. */
 const WATCH_MS = 3000;
@@ -179,10 +180,14 @@ export function ChooseHistory({
       ) : empty ? (
         <div
           data-testid="choose-history-empty"
-          className={`flex flex-col gap-[6px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] ${column ? "p-[16px]" : "px-[16px] py-[18px]"}`}
+          className={`flex items-center gap-[16px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] ${column ? "p-[16px]" : "px-[16px] py-[18px] md:gap-[22px]"}`}
         >
-          <span className="text-[13.5px] font-semibold text-[color:var(--fg-body)]">{copy.empty.head}</span>
-          <span className="text-[12.5px] leading-[1.55] text-[color:var(--fg-faint)]">{copy.empty.body}</span>
+          {/* The side column is narrow on desktop too, so it keeps the phone size there. */}
+          {column ? <RunsMark size={64} /> : <PanelMark mark={(s) => <RunsMark size={s} />} />}
+          <div className="flex min-w-0 flex-col gap-[6px]">
+            <span className="text-[13.5px] font-semibold text-[color:var(--fg-body)]">{copy.empty.head}</span>
+            <span className="text-[12.5px] leading-[1.55] text-[color:var(--fg-faint)]">{copy.empty.body}</span>
+          </div>
         </div>
       ) : (
         <>
