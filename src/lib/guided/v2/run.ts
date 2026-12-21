@@ -228,9 +228,9 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       // The commander read is a help, never a gate: any way it fails, the draft goes on without it.
       let read: CommanderRead | null = null;
       try {
-        const readOut = await (deps.readCall ?? liveReadCall())(buildCommanderReadPrompt(commanders));
+        const readOut = await (deps.readCall ?? liveReadCall())(buildCommanderReadPrompt(commanders, strategies.map((x) => ({ key: x.key, label: x.label }))));
         if (readOut.usage) billed.push({ model: READ_MODEL, usage: readOut.usage, step: "read", effort: null });
-        if (readOut.ok) read = cleanRead(readOut.value);
+        if (readOut.ok) read = cleanRead(readOut.value, new Set(strategies.map((x) => x.key)));
       } catch (err) {
         console.warn("guided v2 commander read failed; the draft goes on without it", err);
       }
