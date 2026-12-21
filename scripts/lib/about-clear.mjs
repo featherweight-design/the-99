@@ -106,6 +106,61 @@ export async function markEveryEntrySeen(
       about_seen_ids = array(select distinct unnest(user_prefs.about_seen_ids || ${ids}::text[]) order by 1)`;
 }
 
+const MOMENTS_FILE = new URL("../../src/lib/moments/registry.ts", import.meta.url);
+
+/** Every moment id the registry names (`MOMENTS`), read from its source: a probe is plain JS and cannot import it. */
+export function momentIds(source = readFileSync(MOMENTS_FILE, "utf8")) {
+  return [...source.matchAll(/^\s+\{ id: "([a-z-]+)", m: "M\d+"/gm)].map((m) => m[1]);
+}
+
+/**
+ * Marks every moment spent, so no moment's hint sits over a frame a capture photographs. Moments are always live, so a
+ * fresh scratch branch draws them on the first page each tool's control is on (2026-12-21: Suggested changes' hint
+ * covered the Shopping view). Not part of `clearAboutSheet`: probes that test moments rely on them unspent. A caller
+ * puts the row back with `captureAboutSeen` / `restoreAboutSeen`, which carry `moments_spent`.
+ */
+export async function spendEveryMoment(userId, sql = aboutSql()) {
+  const ids = momentIds();
+  await announce(sql);
+  await sql`insert into user_prefs (user_id, moments_spent) values (${userId}, ${ids})
+    on conflict (user_id) do update set
+      moments_spent = array(select distinct unnest(user_prefs.moments_spent || ${ids}::text[]) order by 1)`;
+}
+
+/**
+ * Hides the account's unlogged tracker games, the way the Home row's own dismiss does (`hidden_at`). The capture's
+ * /play frames save a game each theme, and Home's "Games to log" row then pushes the feed's lead story out of the
+ * phone frame. The fixture seeds no tracker games, so every row hidden here is one an earlier capture saved.
+ */
+export async function hideCaptureGames(userId, sql = aboutSql()) {
+  await announce(sql);
+  await sql`update tracker_games tg set hidden_at = now()
+    where tg.user_id = ${userId} and tg.hidden_at is null
+      and not exists (select 1 from deck_games dg where dg.user_id = tg.user_id and dg.tracker_game_id = tg.id)`;
+}
+
+/**
+ * Marks every page tour and catch-up stop spent (`user_prefs.*_tour_seen_at`, `*_stop_seen_at`; `PAGE_TOUR_COLUMN` in
+ * `src/lib/discovery/page-tours.ts`), so no tour card opens over a frame a capture photographs: a fresh scratch branch
+ * opens each page's tour on its first visit (2026-12-21: the Collection tour covered the Tokens chip). Only stamps a
+ * null column, as the tour's own spend does. Not restored: the fixture account is a scratch branch's.
+ */
+export async function spendEveryPageTour(userId, sql = aboutSql()) {
+  await announce(sql);
+  await sql`insert into user_prefs (user_id) values (${userId}) on conflict (user_id) do nothing`;
+  await sql`update user_prefs set
+      collection_tour_seen_at = coalesce(collection_tour_seen_at, now()),
+      deck_tour_seen_at = coalesce(deck_tour_seen_at, now()),
+      friends_tour_seen_at = coalesce(friends_tour_seen_at, now()),
+      friend_page_tour_seen_at = coalesce(friend_page_tour_seen_at, now()),
+      commanders_tour_seen_at = coalesce(commanders_tour_seen_at, now()),
+      pods_stop_seen_at = coalesce(pods_stop_seen_at, now()),
+      friend_decks_stop_seen_at = coalesce(friend_decks_stop_seen_at, now()),
+      friend_spares_stop_seen_at = coalesce(friend_spares_stop_seen_at, now()),
+      collection_update_stop_seen_at = coalesce(collection_update_stop_seen_at, now())
+    where user_id = ${userId}`;
+}
+
 /**
  * Marks every entry seen, so no About launch line sits on Home's banner over what a probe measures. The one-time sheet
  * and the gate's redirect it once followed back retired with About visual PR 6b; the name stays for its many callers.

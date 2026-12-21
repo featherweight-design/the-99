@@ -24,7 +24,8 @@
 // still carries any of them, or whose account control names another identity, fails rather than ships. Clerk's user is
 // not touched.
 //
-// IT WRITES to the database only what `clearAboutSheet` writes (every About entry marked seen), and puts the row back,
+// IT WRITES to the database only what `clearAboutSheet` writes (every About entry marked seen) and `spendEveryMoment`
+// (every moment spent, so no hint covers a frame), and puts the row back,
 // and for `tool-collection-sync` the pending upload a file's preview writes (never confirmed), deleted in a `finally`.
 // It refuses any database that is not a scratch branch (`assertScratchBranch`) before its first write.
 // The theme is the cookie the picker writes (`the99_theme`), never a preference row.
@@ -51,7 +52,7 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 import { requireEnv } from "./lib/env.mjs";
 import { PAGE } from "./lib/surface.mjs";
-import { captureAboutSeen, clearAboutSheet, restoreAboutSeen } from "./lib/about-clear.mjs";
+import { captureAboutSeen, clearAboutSheet, restoreAboutSeen, hideCaptureGames, spendEveryMoment, spendEveryPageTour } from "./lib/about-clear.mjs";
 import { applyPairs, identityLeftovers, identityOf, identityPlan } from "./lib/about-identity.mjs";
 import { assertScratchBranch } from "./lib/scratch-branch.mjs";
 import { ABOUT_DECK_IDS } from "./lib/fictional-fixture/rng.ts";
@@ -589,14 +590,14 @@ async function attempt(page, theme, id, run) {
 
 /**
  * What the server's switch set must draw on a page capture before it is photographed: the ? on every capture shot from
- * the top (always on), the pod's `Rule 0 check` row and the invite count line on /friends (always on), and the lead
+ * the top (always on), the pod's `Rule 0 check` row on /friends (always on;
+ * the invite count line draws only with friend links off, so it is not required), and the lead
  * story on the feed Home. A set captured without them is refused rather than shipped.
  */
 const REQUIRED_ON_FRAME = {
   "*": [["[data-help-button]:visible", "the ?"]],
   friends: [
     ["[data-testid='pod-rule-zero']", "the pod's Rule 0 check row"],
-    ["[data-invite-count]", "the invite count line under Add a friend"],
   ],
   // The feed Home (the feed always on, the fixture's one unseen price drop): the lead story.
   "home-feed": [["[data-feed-lead]", "the lead story (the fixture account's feed kinds on and one unseen item)"]],
@@ -706,12 +707,22 @@ async function shoot(page, theme, f) {
     if (!want(id)) continue;
     await attempt(page, theme, id, async () => {
       await page.goto(`${BASE}/decks/${deckId}?tool=${tool}`, { waitUntil: "domcontentloaded" });
-      const found = await page.waitForSelector("[data-target-halo]", { timeout: 15_000 }).catch(() => null);
-      if (!found) throw new Error("the landing haloed nothing: the deck draws no target for it");
+      // The drawn halo: a target whose phone and desktop copies both mount haloes each, and the hidden copy has no box.
+      const handle = await page
+        .waitForFunction(() => [...document.querySelectorAll("[data-target-halo]")].find((e) => e.getClientRects().length > 0) ?? null, null, { timeout: 15_000 })
+        .catch(() => null);
+      const found = handle?.asElement();
+      if (!found) throw new Error("the landing haloed nothing drawn: the deck draws no target for it");
       // The halo is the card's to draw: photographed once the landing's 2.4s halo is down.
       await page.waitForFunction(() => document.querySelector("[data-target-halo]") === null, null, { timeout: 8_000 });
       await settle(page);
-      await shootTool(page, theme, id, found);
+      // A target whose card redraws once the landing is done (Suggested changes' tile) leaves the haloed element
+      // detached: the card the tool's crop names stands in for it.
+      const live = (await found.evaluate((e) => e.isConnected && e.getClientRects().length > 0))
+        ? found
+        : TOOL_REGIONS[tool] && (await page.locator(TOOL_REGIONS[tool].locator).first().elementHandle({ timeout: 5_000 }).catch(() => null));
+      if (!live) throw new Error("the haloed control left the page and its card is not drawn");
+      await shootTool(page, theme, id, live);
     });
   }
   for (const [tool, s] of Object.entries(routeTools(f))) {
@@ -860,26 +871,37 @@ async function scrollToElement(page, selector) {
   );
   if (!found) throw new Error(`the frame's scroll target ${selector} is not drawn`);
   await page.waitForTimeout(300);
-  // Chrome that sticks to the frame's top once scrolled (a deck's compact head) is only stuck AFTER the scroll: read it
-  // then, and back off so the target's top edge clears it by a few px (p-deck-top's to-do card).
-  await page.evaluate(
-    ([scope, sel]) => {
-      const el = [...document.querySelectorAll(`${scope} ${sel}`)].find((e) => e.getClientRects().length > 0);
-      if (!el) return;
-      let floor = 0;
-      for (const o of document.querySelectorAll("body *")) {
-        const cs = getComputedStyle(o);
-        if (cs.position !== "fixed" && cs.position !== "sticky") continue;
-        if (o.contains(el) || el.contains(o)) continue;
-        const r = o.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0 && r.top <= 2 && r.bottom < innerHeight / 3) floor = Math.max(floor, r.bottom);
-      }
-      const short = floor + 10 - el.getBoundingClientRect().top;
-      if (short > 0) window.scrollTo({ top: window.scrollY - short, behavior: "instant" });
-    },
-    [PAGE, selector],
-  );
-  await page.waitForTimeout(200);
+  // Chrome that sticks to the frame's top once scrolled (a deck's compact head, the deck's tab strip under it) is only
+  // stuck AFTER the scroll: read it then, and back off so the target's top edge clears it by a few px (p-deck-top's
+  // to-do card). Stacked chrome counts as one floor: a sticky whose top sits on the floor so far raises it (the tab
+  // strip under the header, 2026-12-21). Backing off can bring a hide-on-scroll header back, so it reads again, at most
+  // three times.
+  for (let pass = 0; pass < 3; pass++) {
+    const moved = await page.evaluate(
+      ([scope, sel]) => {
+        const el = [...document.querySelectorAll(`${scope} ${sel}`)].find((e) => e.getClientRects().length > 0);
+        if (!el) return false;
+        const chrome = [];
+        for (const o of document.querySelectorAll("body *")) {
+          const cs = getComputedStyle(o);
+          if (cs.position !== "fixed" && cs.position !== "sticky") continue;
+          if (o.contains(el) || el.contains(o)) continue;
+          const r = o.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.bottom < innerHeight / 3) chrome.push(r);
+        }
+        chrome.sort((a, b) => a.top - b.top);
+        let floor = 0;
+        for (const r of chrome) if (r.top <= floor + 2) floor = Math.max(floor, r.bottom);
+        const short = floor + 10 - el.getBoundingClientRect().top;
+        if (short <= 0) return false;
+        window.scrollTo({ top: window.scrollY - short, behavior: "instant" });
+        return true;
+      },
+      [PAGE, selector],
+    );
+    await page.waitForTimeout(200);
+    if (!moved) break;
+  }
 }
 
 /** Opens a fixture deck's view, as the pages' deck captures do. */
@@ -893,7 +915,8 @@ async function requirePage(page, capture, frame, view) {
   const keys = [];
   // The tracker is full screen (no ? in its frame) and a pressed frame draws a sheet or a menu over the page.
   if (!frame.deck && !frame.scroll && !frame.reveal && !frame.play && !frame.press) keys.push("*");
-  if (frame.path === "/friends") keys.push("friends");
+  // The phone's head frame (p-friends-head) is the top of /friends, above the pod: the frame that reveals the pod checks it.
+  if (frame.path === "/friends" && (frame.width === "desktop" || frame.reveal)) keys.push("friends");
   if (frame.rearm) keys.push("home-feed");
   for (const key of keys) {
     for (const [selector, what] of REQUIRED_ON_FRAME[key] ?? []) {
@@ -965,9 +988,18 @@ async function shootPages(page, theme, width, f) {
       if (frame.path?.includes(":fitSet") && !f.fitSet) throw new Error(`${capture} needs a set with cards for Played (Deck ▾): its commander's EDHREC page names none the fixture's catalog prints`);
       await open(page, frame.path ? framePath(frame.path, f) : `/decks/${f[frame.deck]}`);
       if (frame.deck) await deckView(page, frame.view);
+      // Pressing a view's tab scrolls it into view: a deck frame with no scroll of its own is the deck's head, unscrolled.
+      if (frame.deck && !frame.scroll && !frame.reveal) {
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await page.waitForTimeout(300);
+      }
       if (frame.scroll === "tabs") await scrollToTabs(page);
       else if (frame.scroll) await scrollToElement(page, frame.scroll);
       if (frame.reveal) await revealBottom(page, frame.reveal);
+      if (frame.inline) {
+        await page.locator(frame.inline).first().evaluate((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
+        await page.waitForTimeout(300);
+      }
       if (frame.press) {
         await page.locator(frame.press).first().click();
         await settle(page);
@@ -1054,6 +1086,9 @@ try {
     console.log(`\n── ${theme}`);
     const { context, page } = await themedPage(theme, { ...VIEW, scale: SCALE, isMobile: true });
     await clearAboutSheet(page, userId);
+    await spendEveryMoment(userId);
+    await spendEveryPageTour(userId);
+    await hideCaptureGames(userId);
     try {
       await shoot(page, theme, f);
       // The pages' 390 captures share the 390 set's page: the same viewport and scale.

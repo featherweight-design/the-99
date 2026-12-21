@@ -19,12 +19,13 @@
 // with the cart frames, after `pnpm fixtures:about:cart`.
 // `play` sets the life tracker's held game on the device before /play opens (`playEntry` in `capture-about.mjs`):
 // `who` holds none (Who's playing opens), `game` a game in its second round, `over` the same game won.
+// `inline` scrolls that element's own row sideways to its middle (a phone chip strip that runs past the frame's edge).
 // `press` clicks that element (resolved from the page) once the frame is in place: the ⋯ menu, a call-out's Trade.
 // A `path` may name `:friend` (the cart stage's friend), `:fitSet` (the set with the most cards for Played) and `:played`.
-/** @typedef {{ width: "phone" | "desktop", path?: string, deck?: "played" | "fresh", view?: string, scroll?: string, reveal?: string, rearm?: true, play?: "who" | "game" | "over", press?: string }} PageFrame */
+/** @typedef {{ width: "phone" | "desktop", path?: string, deck?: "played" | "fresh", view?: string, scroll?: string, reveal?: string, inline?: string, rearm?: true, play?: "who" | "game" | "over", press?: string }} PageFrame */
 
 /** The deck head's ⋯ (`DeckCardOverflow`, named for the deck it acts on). */
-const DECK_MENU = "main button[aria-label^='Actions for']";
+const DECK_MENU = "main button[aria-label^='Actions for']:visible";
 
 /** @type {Record<string, PageFrame>} */
 export const PAGE_FRAMES = {
@@ -34,7 +35,7 @@ export const PAGE_FRAMES = {
   "p-home-feed": { width: "phone", path: "/", rearm: true },
   "p-home-tracker": { width: "phone", path: "/", scroll: "[data-testid='home-tracker-idle']" },
   "p-collection": { width: "phone", path: "/collection" },
-  "p-collection-tokens": { width: "phone", path: "/collection?quick=token" },
+  "p-collection-tokens": { width: "phone", path: "/collection?quick=token", inline: "[data-quick-chip='token']:visible" },
   "p-history": { width: "phone", path: "/collection/history", scroll: "#value" },
   "p-upload": { width: "phone", path: "/collection/replace" },
   "p-commanders": { width: "phone", path: "/commanders" },
@@ -51,16 +52,18 @@ export const PAGE_FRAMES = {
   "p-deck-analysis": { width: "phone", deck: "fresh", view: "analysis", scroll: "#deck-description-field" },
   // The findings lead: the bracket card sits above them on an analyzed deck.
   "p-deck-analysis-read": { width: "phone", deck: "played", view: "analysis", scroll: "[data-testid='findings-block']" },
-  "p-analysis-tuning": { width: "phone", deck: "played", view: "tuning", scroll: "[data-tuning-hub]" },
+  "p-analysis-tuning": { width: "phone", deck: "played", view: "tuning", scroll: "[data-tool-tile='suggested']" },
   "p-deck-versions": { width: "phone", deck: "played", view: "versions", scroll: "tabs" },
   "p-deck-games": { width: "phone", deck: "played", view: "games", scroll: "tabs" },
-  "p-deck-stats": { width: "phone", deck: "played", view: "stats", scroll: "tabs" },
+  "p-deck-stats": { width: "phone", deck: "played", view: "stats", scroll: "[data-stats-card='curve']" },
   "p-deck-notes": { width: "phone", deck: "played", view: "notes", scroll: "tabs" },
-  "p-deck-shopping": { width: "phone", deck: "played", view: "shopping", scroll: "tabs" },
+  "p-deck-shopping": { width: "phone", deck: "played", view: "shopping", scroll: "tabs", reveal: "[data-testid='other-ways']:has([data-testid='standin-glyph'])" },
   // The all-decks cart in By friend, at its top (Small items 7, item 6): the fixture's six decks and four friends.
   // At 390 the first friend's first row sits under the tab bar at the top of the page: the least scroll that brings its
   // buy tag above it keeps the total in frame, so all five labels share the one shot as the board draws them.
   "p-cart": { width: "phone", path: "/decks/shopping?view=friend", reveal: "[data-friend-line] button[aria-label^='Bought ']" },
+  // /friends at its top (your signature card, Add a friend): the pod's Rule 0 row sits a screen below them at 390.
+  "p-friends-head": { width: "phone", path: "/friends" },
   "p-friends": { width: "phone", path: "/friends", reveal: "[data-testid='pod-rule-zero']" },
   "p-friend": { width: "phone", path: "/friends/:friend/wishlist", reveal: "[data-testid='have-callout']" },
   "p-friend-trade": { width: "phone", path: "/friends/:friend/wishlist", press: "main [data-testid='have-callout'] button:has-text('Trade')" },
@@ -87,11 +90,11 @@ export const PAGE_FRAMES = {
   "d-deck-maybe": { width: "desktop", deck: "played", view: "your-deck", scroll: "[data-maybe-box]" },
   "d-deck-list": { width: "desktop", deck: "played", view: "your-deck", scroll: "tabs", reveal: "[data-decklist-row]:has([data-testid^='card-fact-'])" },
   "d-analysis": { width: "desktop", deck: "played", view: "analysis", scroll: "tabs" },
-  "d-analysis-tuning": { width: "desktop", deck: "played", view: "tuning", scroll: "[data-tuning-hub]" },
+  "d-analysis-tuning": { width: "desktop", deck: "played", view: "tuning", scroll: "[data-tool-tile='suggested']" },
   "d-analysis-describe": { width: "desktop", deck: "fresh", view: "analysis", scroll: "tabs" },
   "d-versions-precon": { width: "desktop", deck: "played", view: "versions", scroll: "tabs" },
   "d-games": { width: "desktop", deck: "played", view: "games", scroll: "tabs" },
-  "d-stats": { width: "desktop", deck: "played", view: "stats", scroll: "tabs" },
+  "d-stats": { width: "desktop", deck: "played", view: "stats", scroll: "tabs", reveal: "[data-stats-card='curve']" },
   "d-notes": { width: "desktop", deck: "played", view: "notes", scroll: "tabs" },
   "d-shopping": { width: "desktop", deck: "played", view: "shopping", scroll: "tabs" },
   "d-cart": { width: "desktop", path: "/decks/shopping?view=friend" },

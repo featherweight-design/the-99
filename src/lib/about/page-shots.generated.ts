@@ -10,24 +10,24 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-analysis-tuning": {
           "w": 780,
           "h": 1688,
-          "bytes": 42550,
+          "bytes": 46376,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.041,
-              0.0779,
+              0.137,
               0.9179,
               0.1448
             ],
             "decks/analysis/cuts": [
               0.041,
-              0.3866,
+              0.4456,
               0.9179,
-              0.1072
+              0.085
             ],
             "decks/analysis/mana": [
               0.041,
-              0.2323,
+              0.2913,
               0.9179,
               0.1448
             ]
@@ -37,7 +37,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 34096,
+          "bytes": 34612,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -76,7 +76,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-collection": {
           "w": 780,
           "h": 1688,
-          "bytes": 34664,
+          "bytes": 37978,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -86,22 +86,49 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "collection/cards/add": [
-              0.8872,
-              0.1001,
-              0.0923,
-              0.0427
+              0.8506,
+              0.0936,
+              0.1392,
+              0.0557
             ],
             "collection/cards/key": [
-              0.0308,
-              0.3021,
-              0.9385,
-              0.1043
+              0.0692,
+              0.3614,
+              0.8615,
+              0.1635
             ],
             "collection/cards/taken": [
               0.4607,
-              0.4433,
+              0.576,
               0.1524,
               0.0151
+            ],
+            "collection/cards/file": [
+              0.7916,
+              0.2263,
+              0.1673,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection-tokens": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 31246,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.7075,
+              0.2879,
+              0.2508,
+              0.0521
+            ],
+            "collection/cards/token-tag": [
+              0.2799,
+              0.5711,
+              0.1594,
+              0.0213
             ]
           },
           "tools": {}
@@ -109,7 +136,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-commanders": {
           "w": 780,
           "h": 1688,
-          "bytes": 47910,
+          "bytes": 49542,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -119,15 +146,15 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "commanders/for-you/fit": [
-              0.7359,
+              0.7308,
               0.569,
               0.1949,
               0.0604
             ],
             "commanders/for-you/styles": [
-              0.0692,
+              0.0744,
               0.7645,
-              0.8615,
+              0.8513,
               0.043
             ]
           },
@@ -136,19 +163,19 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis": {
           "w": 780,
           "h": 1688,
-          "bytes": 35510,
+          "bytes": 50026,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
-              0.0513,
-              0.2123,
-              0.8974,
+              0.0795,
+              0.4451,
+              0.841,
               0.0521
             ],
             "decks/analysis/describe": [
-              0.0538,
-              0.0121,
-              0.8923,
+              0.0821,
+              0.2449,
+              0.8359,
               0.0853
             ]
           },
@@ -157,14 +184,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 30662,
+          "bytes": 31076,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
               0.041,
-              0.0116,
+              0.1702,
               0.9179,
-              0.4674
+              0.5157
             ]
           },
           "tools": {}
@@ -172,20 +199,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-games": {
           "w": 780,
           "h": 1688,
-          "bytes": 37012,
+          "bytes": 33606,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.041,
-              0.1138,
-              0.9179,
+              0.0795,
+              0.3376,
+              0.4128,
               0.0521
             ],
             "decks/games/matchups": [
               0.041,
-              0.2559,
+              0.5556,
               0.9179,
-              0.3045
+              0.3329
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 51942,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/sample-hand": [
+              0.519,
+              0.5581,
+              0.0923,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-maybe": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41382,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.041,
+              0.4278,
+              0.9179,
+              0.2168
             ]
           },
           "tools": {}
@@ -193,14 +250,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-notes": {
           "w": 780,
           "h": 1688,
-          "bytes": 44638,
+          "bytes": 41634,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.0436,
-              0.4243,
+              0.43,
               0.9128,
               0.0427
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-share": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 21710,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.0513,
+              0.7761,
+              0.8974,
+              0.0592
             ]
           },
           "tools": {}
@@ -208,36 +280,36 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-shopping": {
           "w": 780,
           "h": 1688,
-          "bytes": 41966,
+          "bytes": 34548,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.041,
-              0.2299,
+              0.1515,
               0.9179,
-              0.1585
+              0.3697
             ],
             "shopping/deck-shopping/limit": [
-              0.041,
-              0.3931,
-              0.9179,
-              0.0545
+              0.0795,
+              0.264,
+              0.1772,
+              0.0379
             ],
             "shopping/deck-shopping/standins": [
-              0.545,
-              0.7386,
-              0.0627,
+              0.541,
+              0.8675,
+              0.0667,
               0.0308
             ],
             "shopping/deck-shopping/spare": [
               0.5256,
-              0.6498,
+              0.7535,
               0.0821,
               0.0308
             ],
             "shopping/deck-shopping/buy": [
               0.6318,
-              0.656,
+              0.7597,
               0.2144,
               0.0184
             ]
@@ -247,14 +319,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-stats": {
           "w": 780,
           "h": 1688,
-          "bytes": 30714,
+          "bytes": 30906,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.041,
-              0.2139,
+              0.2462,
               0.9179,
-              0.6112
+              0.6059
             ]
           },
           "tools": {}
@@ -262,7 +334,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-top": {
           "w": 780,
           "h": 1688,
-          "bytes": 35276,
+          "bytes": 35548,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
@@ -272,15 +344,21 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0427
             ],
             "decks/your-deck/mix": [
-              0,
-              0.3605,
-              1,
-              0.1964
+              0.041,
+              0.3336,
+              0.9179,
+              0.2562
             ],
             "decks/your-deck/lock": [
               0.041,
-              0.7145,
+              0.7474,
               0.2974,
+              0.0521
+            ],
+            "decks/your-deck/by-tag": [
+              0.3585,
+              0.8244,
+              0.129,
               0.0521
             ]
           },
@@ -289,20 +367,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-versions": {
           "w": 780,
           "h": 1688,
-          "bytes": 45250,
+          "bytes": 42992,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0359,
-              0.3555,
-              0.9282,
-              0.1105
+              0.0385,
+              0.4441,
+              0.9231,
+              0.1081
             ],
             "decks/versions/precon-link": [
-              0.0359,
-              0.4731,
-              0.9282,
-              0.1644
+              0.0385,
+              0.5522,
+              0.9231,
+              0.1632
             ]
           },
           "tools": {}
@@ -310,18 +388,18 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-your-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 32016,
+          "bytes": 32628,
           "quality": 60,
           "regions": {
             "decks/your-deck/row": [
               0.0641,
-              0.0274,
+              0.2618,
               0.0205,
               0.0095
             ],
             "decks/your-deck/bracket-marks": [
               0.4281,
-              0.0227,
+              0.2571,
               0.041,
               0.019
             ]
@@ -331,7 +409,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-decks": {
           "w": 780,
           "h": 1688,
-          "bytes": 46462,
+          "bytes": 48716,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -364,7 +442,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-discover": {
           "w": 780,
           "h": 1688,
-          "bytes": 43356,
+          "bytes": 45292,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -376,41 +454,95 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-friend": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 54146,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0,
+              0.3318,
+              1,
+              0.0569
+            ],
+            "friends/friend/spares": [
+              0.0359,
+              0.4727,
+              0.9282,
+              0.23
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend-trade": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41358,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0,
+              0.1682,
+              1,
+              0.8318
+            ]
+          },
+          "tools": {}
+        },
         "p-friends": {
           "w": 780,
           "h": 1688,
-          "bytes": 42010,
+          "bytes": 36444,
+          "quality": 60,
+          "regions": {
+            "friends/friends/pod": [
+              0.0744,
+              0.5818,
+              0.8513,
+              0.3297
+            ],
+            "friends/friends/rule0": [
+              0.1128,
+              0.836,
+              0.7744,
+              0.0625
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 33650,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
               0.041,
-              0.1178,
+              0.1616,
               0.1436,
               0.0664
             ],
             "friends/friends/add": [
               0.041,
-              0.245,
+              0.2889,
               0.9179,
               0.0569
-            ],
-            "friends/friends/friend": [
-              0.1744,
-              0.4242,
-              0.5757,
-              0.0267
-            ],
-            "friends/friends/pod": [
+            ]
+          },
+          "tools": {}
+        },
+        "p-history": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 35126,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
               0.041,
-              0.5809,
+              0.0121,
               0.9179,
-              0.3297
-            ],
-            "friends/friends/rule0": [
-              0.0795,
-              0.8351,
-              0.841,
-              0.0625
+              0.912
             ]
           },
           "tools": {}
@@ -418,7 +550,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home": {
           "w": 780,
           "h": 1688,
-          "bytes": 58728,
+          "bytes": 42584,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -433,14 +565,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-feed": {
           "w": 780,
           "h": 1688,
-          "bytes": 53322,
+          "bytes": 46646,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.041,
-              0.6029,
+              0.6408,
               0.9179,
-              0.2367
+              0.2343
             ]
           },
           "tools": {}
@@ -448,14 +580,152 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-in-use": {
           "w": 780,
           "h": 1688,
-          "bytes": 41254,
+          "bytes": 46844,
           "quality": 60,
           "regions": {
             "home/home/in-use": [
               0.041,
-              0.4837,
+              0.466,
               0.9179,
-              0.2352
+              0.2534
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-tracker": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 49578,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.041,
+              0.0114,
+              0.9179,
+              0.1019
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-after": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 44536,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.041,
+              0.3436,
+              0.9179,
+              0.0711
+            ],
+            "play/after/log": [
+              0.041,
+              0.6961,
+              0.9179,
+              0.0616
+            ],
+            "play/after/rematch": [
+              0.041,
+              0.8676,
+              0.9179,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-table": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 31284,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0512,
+              0.8318,
+              0.9128,
+              0.128
+            ],
+            "play/table/strip": [
+              0.4282,
+              0.2393,
+              0.1436,
+              0.5213
+            ],
+            "play/table/sheet": [
+              0.841,
+              0.7749,
+              0.1231,
+              0.0569
+            ],
+            "play/table/undo": [
+              0.4396,
+              0.6279,
+              0.1208,
+              0.0558
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-turn": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 37534,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.1153,
+              0.4103,
+              0.7692,
+              0.2755
+            ],
+            "play/table/end-turn": [
+              0.0512,
+              0.7749,
+              0.3115,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-who": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27886,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3573,
+              0.369,
+              0.2855,
+              0.1428
+            ],
+            "play/who/pod": [
+              0.0462,
+              0.2754,
+              0.9077,
+              0.0794
+            ],
+            "play/who/guest": [
+              0.0462,
+              0.526,
+              0.9077,
+              0.0677
+            ]
+          },
+          "tools": {}
+        },
+        "p-set-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48642,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.041,
+              0.5942,
+              0.9179,
+              0.4058
             ]
           },
           "tools": {}
@@ -463,13 +733,13 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-upload": {
           "w": 780,
           "h": 1688,
-          "bytes": 25124,
+          "bytes": 26268,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
-              0.0462,
-              0.3237,
-              0.9077,
+              0.041,
+              0.313,
+              0.9179,
               0.3272
             ]
           },
@@ -480,20 +750,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 59258,
+          "bytes": 46580,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
               0.6826,
-              0.086,
+              0.0858,
               0.2944,
               0.2429
             ],
             "decks/analysis/findings": [
               0.0708,
-              0.5757,
+              0.7387,
               0.9062,
-              0.1586
+              0.1952
             ]
           },
           "tools": {}
@@ -501,46 +771,39 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis-describe": {
           "w": 1950,
           "h": 1350,
-          "bytes": 52868,
+          "bytes": 52782,
           "quality": 60,
           "regions": {
             "decks/analysis/describe": [
               0.3515,
-              0.3286,
+              0.4427,
               0.4138,
               0.08
-            ],
-            "decks/analysis/mana": [
-              0.5277,
-              0.7247,
-              0.4492,
-              0.1244
             ]
           },
-          "tools": {
-            "mana-balance": [
-              0.5277,
-              0.7247,
-              0.4492,
-              0.1244
-            ]
-          }
+          "tools": {}
         },
         "d-analysis-tuning": {
           "w": 1950,
           "h": 1350,
-          "bytes": 50032,
+          "bytes": 49380,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "decks/analysis/cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/mana": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -548,13 +811,19 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "suggested-changes": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "proposed-cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "mana-balance": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -563,7 +832,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 50376,
+          "bytes": 50654,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -599,10 +868,31 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "d-collection-tokens": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 65952,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.8169,
+              0.2422,
+              0.0753,
+              0.0222
+            ],
+            "collection/cards/token-tag": [
+              0.0823,
+              0.7053,
+              0.0392,
+              0.0167
+            ]
+          },
+          "tools": {}
+        },
         "d-collection2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 204740,
+          "bytes": 197000,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -618,22 +908,28 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0439
             ],
             "collection/cards/key": [
-              0.0738,
-              0.3533,
-              0.9,
-              0.0178
+              0.0869,
+              0.3667,
+              0.8738,
+              0.02
             ],
             "collection/cards/taken": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
+            ],
+            "collection/cards/file": [
+              0.8095,
+              0.0617,
+              0.0723,
+              0.0439
             ]
           },
           "tools": {
             "find-a-deck": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
             ],
@@ -648,7 +944,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 48902,
+          "bytes": 50326,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -675,20 +971,62 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-list": {
           "w": 1950,
           "h": 1350,
-          "bytes": 47162,
+          "bytes": 46716,
           "quality": 60,
           "regions": {
+            "decks/your-deck/lock": [
+              0.0677,
+              0.0817,
+              0.0892,
+              0.0356
+            ],
+            "decks/your-deck/by-tag": [
+              0.7664,
+              0.0816,
+              0.0512,
+              0.0358
+            ],
             "decks/your-deck/row": [
               0.5385,
-              0.2628,
+              0.3039,
               0.0062,
               0.0089
             ],
             "decks/your-deck/bracket-marks": [
               0.6484,
-              0.2584,
+              0.2994,
               0.0123,
               0.0178
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-maybe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49740,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.0677,
+              0.6106,
+              0.9123,
+              0.1628
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-share": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 61872,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.8392,
+              0.3622,
+              0.1415,
+              0.0422
             ]
           },
           "tools": {}
@@ -696,41 +1034,41 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-top": {
           "w": 1950,
           "h": 1350,
-          "bytes": 64758,
+          "bytes": 60730,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
               0.8654,
-              0.3972,
+              0.4606,
               0.1015,
               0.04
             ],
             "decks/your-deck/mix": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ],
-            "decks/your-deck/lock": [
-              0.5954,
-              0.8051,
-              0.0892,
+            "decks/your-deck/sample-hand": [
+              0.795,
+              0.2644,
+              0.0969,
               0.0356
             ]
           },
           "tools": {
             "top-off": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ]
           }
         },
         "d-decks2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 102436,
+          "bytes": 103486,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -776,7 +1114,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-discover": {
           "w": 1950,
           "h": 1350,
-          "bytes": 44726,
+          "bytes": 45766,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -795,10 +1133,46 @@ export const PAGE_MANIFEST: PageManifest = {
             ]
           }
         },
+        "d-friend": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 116468,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0.0738,
+              0.2456,
+              0.9,
+              0.0444
+            ],
+            "friends/friend/spares": [
+              0.0738,
+              0.3806,
+              0.9,
+              0.2
+            ]
+          },
+          "tools": {}
+        },
+        "d-friend-trade": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 59172,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0.2546,
+              0.1483,
+              0.4908,
+              0.7304
+            ]
+          },
+          "tools": {}
+        },
         "d-friends": {
           "w": 1950,
           "h": 1350,
-          "bytes": 34442,
+          "bytes": 42262,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
@@ -808,35 +1182,29 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0711
             ],
             "friends/friends/add": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ],
-            "friends/friends/friend": [
-              0.1177,
-              0.222,
-              0.3676,
-              0.0242
-            ],
             "friends/friends/pod": [
-              0.6469,
-              0.2252,
-              0.3231,
+              0.6369,
+              0.2419,
+              0.3215,
               0.3203
             ],
             "friends/friends/rule0": [
-              0.6615,
-              0.4724,
-              0.2938,
+              0.6515,
+              0.4891,
+              0.2923,
               0.0586
             ]
           },
           "tools": {
             "friends": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ]
           }
@@ -844,35 +1212,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-games": {
           "w": 1950,
           "h": 1350,
-          "bytes": 39132,
+          "bytes": 51104,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.0708,
-              0.1538,
-              0.0726,
-              0.0356
+              0.7629,
+              0.1824,
+              0.201,
+              0.0489
             ],
             "decks/games/matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           },
           "tools": {
             "matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           }
+        },
+        "d-history": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 42072,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.0738,
+              0.2692,
+              0.9,
+              0.7303
+            ]
+          },
+          "tools": {}
         },
         "d-home": {
           "w": 1950,
           "h": 1350,
-          "bytes": 63264,
+          "bytes": 70616,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -883,9 +1266,9 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "home/home/in-use": [
               0.7369,
-              0.3667,
+              0.1756,
               0.2431,
-              0.2061
+              0.2232
             ]
           },
           "tools": {}
@@ -893,14 +1276,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-home-feed": {
           "w": 1950,
           "h": 1350,
-          "bytes": 71012,
+          "bytes": 76598,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.0677,
-              0.3667,
+              0.4269,
               0.6538,
               0.2333
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-tracker": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 72260,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.0677,
+              0.3061,
+              0.6538,
+              0.1
             ]
           },
           "tools": {}
@@ -908,14 +1306,137 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-notes": {
           "w": 1950,
           "h": 1350,
-          "bytes": 53440,
+          "bytes": 54614,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.3431,
-              0.5473,
+              0.5478,
               0.4244,
               0.0358
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-after": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 33086,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.3308,
+              0.2889,
+              0.3385,
+              0.0667
+            ],
+            "play/after/log": [
+              0.3308,
+              0.7058,
+              0.3385,
+              0.0578
+            ],
+            "play/after/rematch": [
+              0.3308,
+              0.8667,
+              0.3385,
+              0.0489
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-table": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 36340,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0242,
+              0.6354,
+              0.4578,
+              0.3079
+            ],
+            "play/table/strip": [
+              0.0103,
+              0.461,
+              0.9794,
+              0.078
+            ],
+            "play/table/sheet": [
+              0.4359,
+              0.569,
+              0.046,
+              0.0664
+            ],
+            "play/table/undo": [
+              0.5846,
+              0.4733,
+              0.0369,
+              0.0533
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-turn": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 43632,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.5338,
+              0.2039,
+              0.2308,
+              0.2583
+            ],
+            "play/table/end-turn": [
+              0.0242,
+              0.569,
+              0.1174,
+              0.0664
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-who": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 25392,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3654,
+              0.2913,
+              0.0846,
+              0.145
+            ],
+            "play/who/pod": [
+              0.2731,
+              0.2035,
+              0.4538,
+              0.0744
+            ],
+            "play/who/guest": [
+              0.2731,
+              0.4496,
+              0.4538,
+              0.0635
+            ]
+          },
+          "tools": {}
+        },
+        "d-set-deck": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 87908,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.5724,
+              0.4328,
+              0.0718,
+              0.0439
             ]
           },
           "tools": {}
@@ -923,50 +1444,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-shopping": {
           "w": 1950,
           "h": 1350,
-          "bytes": 47966,
+          "bytes": 47658,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.0677,
-              0.2519,
+              0.1708,
               0.9123,
-              0.1169
+              0.2217
             ],
             "shopping/deck-shopping/limit": [
-              0.0677,
-              0.3799,
-              0.9123,
-              0.0333
+              0.3851,
+              0.2585,
+              0.0532,
+              0.0356
             ],
             "shopping/deck-shopping/standins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "shopping/deck-shopping/spare": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ],
             "shopping/deck-shopping/buy": [
               0.4163,
-              0.59,
+              0.5811,
               0.0652,
               0.0181
             ]
           },
           "tools": {
             "stand-ins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "friend-spares": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ]
@@ -975,14 +1496,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-stats": {
           "w": 1950,
           "h": 1350,
-          "bytes": 53370,
+          "bytes": 64006,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.0677,
-              0.1463,
+              0.4078,
               0.4508,
-              0.5323
+              0.5107
             ]
           },
           "tools": {}
@@ -990,12 +1511,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-upload": {
           "w": 1950,
           "h": 1350,
-          "bytes": 24882,
+          "bytes": 24846,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -1003,7 +1524,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "collection-sync": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -1012,20 +1533,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-versions-precon": {
           "w": 1950,
           "h": 1350,
-          "bytes": 64018,
+          "bytes": 51894,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0677,
-              0.6038,
-              0.9123,
-              0.0744
+              0.0685,
+              0.6769,
+              0.9108,
+              0.0756
             ],
             "decks/versions/precon-link": [
-              0.0677,
-              0.6849,
-              0.9123,
-              0.0756
+              0.0685,
+              0.7524,
+              0.9108,
+              0.0744
             ]
           },
           "tools": {}
@@ -1037,24 +1558,24 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-analysis-tuning": {
           "w": 780,
           "h": 1688,
-          "bytes": 42106,
+          "bytes": 45896,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.041,
-              0.0779,
+              0.137,
               0.9179,
               0.1448
             ],
             "decks/analysis/cuts": [
               0.041,
-              0.3866,
+              0.4456,
               0.9179,
-              0.1072
+              0.085
             ],
             "decks/analysis/mana": [
               0.041,
-              0.2323,
+              0.2913,
               0.9179,
               0.1448
             ]
@@ -1064,7 +1585,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 33174,
+          "bytes": 33634,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -1103,7 +1624,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-collection": {
           "w": 780,
           "h": 1688,
-          "bytes": 34486,
+          "bytes": 37800,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -1113,22 +1634,49 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "collection/cards/add": [
-              0.8872,
-              0.1001,
-              0.0923,
-              0.0427
+              0.8506,
+              0.0936,
+              0.1392,
+              0.0557
             ],
             "collection/cards/key": [
-              0.0308,
-              0.3021,
-              0.9385,
-              0.1043
+              0.0692,
+              0.3614,
+              0.8615,
+              0.1635
             ],
             "collection/cards/taken": [
               0.4607,
-              0.4433,
+              0.576,
               0.1524,
               0.0151
+            ],
+            "collection/cards/file": [
+              0.7916,
+              0.2263,
+              0.1673,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection-tokens": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30890,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.7075,
+              0.2879,
+              0.2508,
+              0.0521
+            ],
+            "collection/cards/token-tag": [
+              0.2799,
+              0.5711,
+              0.1594,
+              0.0213
             ]
           },
           "tools": {}
@@ -1136,7 +1684,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-commanders": {
           "w": 780,
           "h": 1688,
-          "bytes": 47320,
+          "bytes": 48508,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -1146,15 +1694,15 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "commanders/for-you/fit": [
-              0.7359,
+              0.7308,
               0.569,
               0.1949,
               0.0604
             ],
             "commanders/for-you/styles": [
-              0.0692,
+              0.0744,
               0.7645,
-              0.8615,
+              0.8513,
               0.043
             ]
           },
@@ -1163,19 +1711,19 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis": {
           "w": 780,
           "h": 1688,
-          "bytes": 34978,
+          "bytes": 49810,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
-              0.0513,
-              0.2123,
-              0.8974,
+              0.0795,
+              0.4451,
+              0.841,
               0.0521
             ],
             "decks/analysis/describe": [
-              0.0538,
-              0.0121,
-              0.8923,
+              0.0821,
+              0.2449,
+              0.8359,
               0.0853
             ]
           },
@@ -1184,14 +1732,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 29382,
+          "bytes": 30240,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
               0.041,
-              0.0116,
+              0.1702,
               0.9179,
-              0.4674
+              0.5157
             ]
           },
           "tools": {}
@@ -1199,20 +1747,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-games": {
           "w": 780,
           "h": 1688,
-          "bytes": 36288,
+          "bytes": 32738,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.041,
-              0.1138,
-              0.9179,
+              0.0795,
+              0.3376,
+              0.4128,
               0.0521
             ],
             "decks/games/matchups": [
               0.041,
-              0.2559,
+              0.5556,
               0.9179,
-              0.3045
+              0.3329
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 50872,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/sample-hand": [
+              0.519,
+              0.5581,
+              0.0923,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-maybe": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41042,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.041,
+              0.4278,
+              0.9179,
+              0.2168
             ]
           },
           "tools": {}
@@ -1220,14 +1798,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-notes": {
           "w": 780,
           "h": 1688,
-          "bytes": 43668,
+          "bytes": 41400,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.0436,
-              0.4243,
+              0.43,
               0.9128,
               0.0427
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-share": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 21444,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.0513,
+              0.7761,
+              0.8974,
+              0.0592
             ]
           },
           "tools": {}
@@ -1235,36 +1828,36 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-shopping": {
           "w": 780,
           "h": 1688,
-          "bytes": 41504,
+          "bytes": 33838,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.041,
-              0.2299,
+              0.1515,
               0.9179,
-              0.1585
+              0.3697
             ],
             "shopping/deck-shopping/limit": [
-              0.041,
-              0.3931,
-              0.9179,
-              0.0545
+              0.0795,
+              0.264,
+              0.1772,
+              0.0379
             ],
             "shopping/deck-shopping/standins": [
-              0.545,
-              0.7386,
-              0.0627,
+              0.541,
+              0.8675,
+              0.0667,
               0.0308
             ],
             "shopping/deck-shopping/spare": [
               0.5256,
-              0.6498,
+              0.7535,
               0.0821,
               0.0308
             ],
             "shopping/deck-shopping/buy": [
               0.6318,
-              0.656,
+              0.7597,
               0.2144,
               0.0184
             ]
@@ -1274,14 +1867,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-stats": {
           "w": 780,
           "h": 1688,
-          "bytes": 30130,
+          "bytes": 30202,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.041,
-              0.2139,
+              0.2462,
               0.9179,
-              0.6112
+              0.6059
             ]
           },
           "tools": {}
@@ -1289,7 +1882,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-top": {
           "w": 780,
           "h": 1688,
-          "bytes": 34818,
+          "bytes": 34186,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
@@ -1299,15 +1892,21 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0427
             ],
             "decks/your-deck/mix": [
-              0,
-              0.3605,
-              1,
-              0.1964
+              0.041,
+              0.3336,
+              0.9179,
+              0.2562
             ],
             "decks/your-deck/lock": [
               0.041,
-              0.7145,
+              0.7474,
               0.2974,
+              0.0521
+            ],
+            "decks/your-deck/by-tag": [
+              0.3585,
+              0.8244,
+              0.129,
               0.0521
             ]
           },
@@ -1316,20 +1915,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-versions": {
           "w": 780,
           "h": 1688,
-          "bytes": 45016,
+          "bytes": 42232,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0359,
-              0.3555,
-              0.9282,
-              0.1105
+              0.0385,
+              0.4441,
+              0.9231,
+              0.1081
             ],
             "decks/versions/precon-link": [
-              0.0359,
-              0.4731,
-              0.9282,
-              0.1644
+              0.0385,
+              0.5522,
+              0.9231,
+              0.1632
             ]
           },
           "tools": {}
@@ -1337,18 +1936,18 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-your-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 31848,
+          "bytes": 32254,
           "quality": 60,
           "regions": {
             "decks/your-deck/row": [
               0.0641,
-              0.0274,
+              0.2618,
               0.0205,
               0.0095
             ],
             "decks/your-deck/bracket-marks": [
               0.4281,
-              0.0227,
+              0.2571,
               0.041,
               0.019
             ]
@@ -1358,7 +1957,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-decks": {
           "w": 780,
           "h": 1688,
-          "bytes": 45186,
+          "bytes": 47970,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -1391,7 +1990,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-discover": {
           "w": 780,
           "h": 1688,
-          "bytes": 42842,
+          "bytes": 44452,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -1403,41 +2002,95 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-friend": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 53114,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0,
+              0.3318,
+              1,
+              0.0569
+            ],
+            "friends/friend/spares": [
+              0.0359,
+              0.4727,
+              0.9282,
+              0.23
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend-trade": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40276,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0,
+              0.1682,
+              1,
+              0.8318
+            ]
+          },
+          "tools": {}
+        },
         "p-friends": {
           "w": 780,
           "h": 1688,
-          "bytes": 41316,
+          "bytes": 34936,
+          "quality": 60,
+          "regions": {
+            "friends/friends/pod": [
+              0.0744,
+              0.5818,
+              0.8513,
+              0.3297
+            ],
+            "friends/friends/rule0": [
+              0.1128,
+              0.836,
+              0.7744,
+              0.0625
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32262,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
               0.041,
-              0.1178,
+              0.1616,
               0.1436,
               0.0664
             ],
             "friends/friends/add": [
               0.041,
-              0.245,
+              0.2889,
               0.9179,
               0.0569
-            ],
-            "friends/friends/friend": [
-              0.1744,
-              0.4242,
-              0.5757,
-              0.0267
-            ],
-            "friends/friends/pod": [
+            ]
+          },
+          "tools": {}
+        },
+        "p-history": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34812,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
               0.041,
-              0.5809,
+              0.0121,
               0.9179,
-              0.3297
-            ],
-            "friends/friends/rule0": [
-              0.0795,
-              0.8351,
-              0.841,
-              0.0625
+              0.912
             ]
           },
           "tools": {}
@@ -1445,7 +2098,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home": {
           "w": 780,
           "h": 1688,
-          "bytes": 57312,
+          "bytes": 41092,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -1460,14 +2113,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-feed": {
           "w": 780,
           "h": 1688,
-          "bytes": 51452,
+          "bytes": 44914,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.041,
-              0.6029,
+              0.6408,
               0.9179,
-              0.2367
+              0.2343
             ]
           },
           "tools": {}
@@ -1475,14 +2128,152 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-in-use": {
           "w": 780,
           "h": 1688,
-          "bytes": 41106,
+          "bytes": 45950,
           "quality": 60,
           "regions": {
             "home/home/in-use": [
               0.041,
-              0.4837,
+              0.466,
               0.9179,
-              0.2352
+              0.2534
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-tracker": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 47696,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.041,
+              0.0114,
+              0.9179,
+              0.1019
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-after": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 43890,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.041,
+              0.3436,
+              0.9179,
+              0.0711
+            ],
+            "play/after/log": [
+              0.041,
+              0.6961,
+              0.9179,
+              0.0616
+            ],
+            "play/after/rematch": [
+              0.041,
+              0.8676,
+              0.9179,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-table": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27672,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0512,
+              0.8318,
+              0.9128,
+              0.128
+            ],
+            "play/table/strip": [
+              0.4282,
+              0.2393,
+              0.1436,
+              0.5213
+            ],
+            "play/table/sheet": [
+              0.841,
+              0.7749,
+              0.1231,
+              0.0569
+            ],
+            "play/table/undo": [
+              0.4396,
+              0.6279,
+              0.1208,
+              0.0558
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-turn": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 35256,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.1153,
+              0.4103,
+              0.7692,
+              0.2755
+            ],
+            "play/table/end-turn": [
+              0.0512,
+              0.7749,
+              0.3115,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-who": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27340,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3573,
+              0.369,
+              0.2855,
+              0.1428
+            ],
+            "play/who/pod": [
+              0.0462,
+              0.2754,
+              0.9077,
+              0.0794
+            ],
+            "play/who/guest": [
+              0.0462,
+              0.526,
+              0.9077,
+              0.0677
+            ]
+          },
+          "tools": {}
+        },
+        "p-set-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48026,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.041,
+              0.5586,
+              0.9179,
+              0.4414
             ]
           },
           "tools": {}
@@ -1490,13 +2281,13 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-upload": {
           "w": 780,
           "h": 1688,
-          "bytes": 24190,
+          "bytes": 25274,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
-              0.0462,
-              0.3237,
-              0.9077,
+              0.041,
+              0.313,
+              0.9179,
               0.3272
             ]
           },
@@ -1507,20 +2298,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 59330,
+          "bytes": 45234,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
               0.6826,
-              0.086,
+              0.0858,
               0.2944,
               0.2429
             ],
             "decks/analysis/findings": [
               0.0708,
-              0.5757,
+              0.7387,
               0.9062,
-              0.1586
+              0.1952
             ]
           },
           "tools": {}
@@ -1528,46 +2319,39 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis-describe": {
           "w": 1950,
           "h": 1350,
-          "bytes": 51386,
+          "bytes": 51512,
           "quality": 60,
           "regions": {
             "decks/analysis/describe": [
               0.3515,
-              0.3286,
+              0.4427,
               0.4138,
               0.08
-            ],
-            "decks/analysis/mana": [
-              0.5277,
-              0.7247,
-              0.4492,
-              0.1244
             ]
           },
-          "tools": {
-            "mana-balance": [
-              0.5277,
-              0.7247,
-              0.4492,
-              0.1244
-            ]
-          }
+          "tools": {}
         },
         "d-analysis-tuning": {
           "w": 1950,
           "h": 1350,
-          "bytes": 49434,
+          "bytes": 49086,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "decks/analysis/cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/mana": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -1575,13 +2359,19 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "suggested-changes": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "proposed-cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "mana-balance": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -1590,7 +2380,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 48978,
+          "bytes": 49276,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -1626,10 +2416,31 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "d-collection-tokens": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 65288,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.8169,
+              0.2422,
+              0.0753,
+              0.0222
+            ],
+            "collection/cards/token-tag": [
+              0.0823,
+              0.7053,
+              0.0392,
+              0.0167
+            ]
+          },
+          "tools": {}
+        },
         "d-collection2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 204264,
+          "bytes": 196388,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -1645,22 +2456,28 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0439
             ],
             "collection/cards/key": [
-              0.0738,
-              0.3533,
-              0.9,
-              0.0178
+              0.0869,
+              0.3667,
+              0.8738,
+              0.02
             ],
             "collection/cards/taken": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
+            ],
+            "collection/cards/file": [
+              0.8095,
+              0.0617,
+              0.0723,
+              0.0439
             ]
           },
           "tools": {
             "find-a-deck": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
             ],
@@ -1675,7 +2492,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 47412,
+          "bytes": 48518,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -1702,20 +2519,62 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-list": {
           "w": 1950,
           "h": 1350,
-          "bytes": 46988,
+          "bytes": 46402,
           "quality": 60,
           "regions": {
+            "decks/your-deck/lock": [
+              0.0677,
+              0.0817,
+              0.0892,
+              0.0356
+            ],
+            "decks/your-deck/by-tag": [
+              0.7664,
+              0.0816,
+              0.0512,
+              0.0358
+            ],
             "decks/your-deck/row": [
               0.5385,
-              0.2628,
+              0.3039,
               0.0062,
               0.0089
             ],
             "decks/your-deck/bracket-marks": [
               0.6484,
-              0.2584,
+              0.2994,
               0.0123,
               0.0178
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-maybe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49068,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.0677,
+              0.6106,
+              0.9123,
+              0.1628
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-share": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 60644,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.8392,
+              0.3622,
+              0.1415,
+              0.0422
             ]
           },
           "tools": {}
@@ -1723,41 +2582,41 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-top": {
           "w": 1950,
           "h": 1350,
-          "bytes": 63776,
+          "bytes": 59044,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
               0.8654,
-              0.3972,
+              0.4606,
               0.1015,
               0.04
             ],
             "decks/your-deck/mix": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ],
-            "decks/your-deck/lock": [
-              0.5954,
-              0.8051,
-              0.0892,
+            "decks/your-deck/sample-hand": [
+              0.795,
+              0.2644,
+              0.0969,
               0.0356
             ]
           },
           "tools": {
             "top-off": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ]
           }
         },
         "d-decks2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 100816,
+          "bytes": 103126,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -1803,7 +2662,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-discover": {
           "w": 1950,
           "h": 1350,
-          "bytes": 43512,
+          "bytes": 44188,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -1822,10 +2681,46 @@ export const PAGE_MANIFEST: PageManifest = {
             ]
           }
         },
+        "d-friend": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 116124,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0.0738,
+              0.2456,
+              0.9,
+              0.0444
+            ],
+            "friends/friend/spares": [
+              0.0738,
+              0.3806,
+              0.9,
+              0.2
+            ]
+          },
+          "tools": {}
+        },
+        "d-friend-trade": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 58364,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0.2546,
+              0.1483,
+              0.4908,
+              0.7304
+            ]
+          },
+          "tools": {}
+        },
         "d-friends": {
           "w": 1950,
           "h": 1350,
-          "bytes": 33608,
+          "bytes": 41048,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
@@ -1835,35 +2730,29 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0711
             ],
             "friends/friends/add": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ],
-            "friends/friends/friend": [
-              0.1177,
-              0.222,
-              0.3676,
-              0.0242
-            ],
             "friends/friends/pod": [
-              0.6469,
-              0.2252,
-              0.3231,
+              0.6369,
+              0.2419,
+              0.3215,
               0.3203
             ],
             "friends/friends/rule0": [
-              0.6615,
-              0.4724,
-              0.2938,
+              0.6515,
+              0.4891,
+              0.2923,
               0.0586
             ]
           },
           "tools": {
             "friends": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ]
           }
@@ -1871,35 +2760,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-games": {
           "w": 1950,
           "h": 1350,
-          "bytes": 38852,
+          "bytes": 50010,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.0708,
-              0.1538,
-              0.0726,
-              0.0356
+              0.7629,
+              0.1824,
+              0.201,
+              0.0489
             ],
             "decks/games/matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           },
           "tools": {
             "matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           }
+        },
+        "d-history": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 40340,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.0738,
+              0.2692,
+              0.9,
+              0.7303
+            ]
+          },
+          "tools": {}
         },
         "d-home": {
           "w": 1950,
           "h": 1350,
-          "bytes": 61318,
+          "bytes": 67140,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -1910,9 +2814,9 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "home/home/in-use": [
               0.7369,
-              0.3667,
+              0.1756,
               0.2431,
-              0.2061
+              0.2232
             ]
           },
           "tools": {}
@@ -1920,14 +2824,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-home-feed": {
           "w": 1950,
           "h": 1350,
-          "bytes": 68980,
+          "bytes": 73970,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.0677,
-              0.3667,
+              0.4269,
               0.6538,
               0.2333
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-tracker": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 66304,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.0677,
+              0.2622,
+              0.6538,
+              0.1
             ]
           },
           "tools": {}
@@ -1935,14 +2854,137 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-notes": {
           "w": 1950,
           "h": 1350,
-          "bytes": 52578,
+          "bytes": 53042,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.3431,
-              0.5473,
+              0.5478,
               0.4244,
               0.0358
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-after": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 32556,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.3308,
+              0.2889,
+              0.3385,
+              0.0667
+            ],
+            "play/after/log": [
+              0.3308,
+              0.7058,
+              0.3385,
+              0.0578
+            ],
+            "play/after/rematch": [
+              0.3308,
+              0.8667,
+              0.3385,
+              0.0489
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-table": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 32298,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0242,
+              0.6354,
+              0.4578,
+              0.3079
+            ],
+            "play/table/strip": [
+              0.0103,
+              0.461,
+              0.9794,
+              0.078
+            ],
+            "play/table/sheet": [
+              0.4359,
+              0.569,
+              0.046,
+              0.0664
+            ],
+            "play/table/undo": [
+              0.5846,
+              0.4733,
+              0.0369,
+              0.0533
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-turn": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 39886,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.5338,
+              0.2039,
+              0.2308,
+              0.2583
+            ],
+            "play/table/end-turn": [
+              0.0242,
+              0.569,
+              0.1174,
+              0.0664
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-who": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24180,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3654,
+              0.2913,
+              0.0846,
+              0.145
+            ],
+            "play/who/pod": [
+              0.2731,
+              0.2035,
+              0.4538,
+              0.0744
+            ],
+            "play/who/guest": [
+              0.2731,
+              0.4496,
+              0.4538,
+              0.0635
+            ]
+          },
+          "tools": {}
+        },
+        "d-set-deck": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 86626,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.5724,
+              0.4328,
+              0.0718,
+              0.0439
             ]
           },
           "tools": {}
@@ -1950,50 +2992,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-shopping": {
           "w": 1950,
           "h": 1350,
-          "bytes": 47418,
+          "bytes": 47412,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.0677,
-              0.2519,
+              0.1708,
               0.9123,
-              0.1169
+              0.2217
             ],
             "shopping/deck-shopping/limit": [
-              0.0677,
-              0.3799,
-              0.9123,
-              0.0333
+              0.3851,
+              0.2585,
+              0.0532,
+              0.0356
             ],
             "shopping/deck-shopping/standins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "shopping/deck-shopping/spare": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ],
             "shopping/deck-shopping/buy": [
               0.4163,
-              0.59,
+              0.5811,
               0.0652,
               0.0181
             ]
           },
           "tools": {
             "stand-ins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "friend-spares": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ]
@@ -2002,14 +3044,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-stats": {
           "w": 1950,
           "h": 1350,
-          "bytes": 52782,
+          "bytes": 63720,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.0677,
-              0.1463,
+              0.4078,
               0.4508,
-              0.5323
+              0.5107
             ]
           },
           "tools": {}
@@ -2017,12 +3059,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-upload": {
           "w": 1950,
           "h": 1350,
-          "bytes": 23608,
+          "bytes": 23830,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -2030,7 +3072,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "collection-sync": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -2039,20 +3081,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-versions-precon": {
           "w": 1950,
           "h": 1350,
-          "bytes": 63914,
+          "bytes": 51546,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0677,
-              0.6038,
-              0.9123,
-              0.0744
+              0.0685,
+              0.6769,
+              0.9108,
+              0.0756
             ],
             "decks/versions/precon-link": [
-              0.0677,
-              0.6849,
-              0.9123,
-              0.0756
+              0.0685,
+              0.7524,
+              0.9108,
+              0.0744
             ]
           },
           "tools": {}
@@ -2064,24 +3106,24 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-analysis-tuning": {
           "w": 780,
           "h": 1688,
-          "bytes": 42662,
+          "bytes": 46480,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.041,
-              0.0779,
+              0.137,
               0.9179,
               0.1448
             ],
             "decks/analysis/cuts": [
               0.041,
-              0.3866,
+              0.4456,
               0.9179,
-              0.1072
+              0.085
             ],
             "decks/analysis/mana": [
               0.041,
-              0.2323,
+              0.2913,
               0.9179,
               0.1448
             ]
@@ -2091,7 +3133,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 34010,
+          "bytes": 34430,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -2130,7 +3172,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-collection": {
           "w": 780,
           "h": 1688,
-          "bytes": 34584,
+          "bytes": 37944,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -2140,22 +3182,49 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "collection/cards/add": [
-              0.8872,
-              0.1001,
-              0.0923,
-              0.0427
+              0.8506,
+              0.0936,
+              0.1392,
+              0.0557
             ],
             "collection/cards/key": [
-              0.0308,
-              0.3021,
-              0.9385,
-              0.1043
+              0.0692,
+              0.3614,
+              0.8615,
+              0.1635
             ],
             "collection/cards/taken": [
               0.4607,
-              0.4433,
+              0.576,
               0.1524,
               0.0151
+            ],
+            "collection/cards/file": [
+              0.7916,
+              0.2263,
+              0.1673,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection-tokens": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 31044,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.7075,
+              0.2879,
+              0.2508,
+              0.0521
+            ],
+            "collection/cards/token-tag": [
+              0.2799,
+              0.5711,
+              0.1594,
+              0.0213
             ]
           },
           "tools": {}
@@ -2163,7 +3232,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-commanders": {
           "w": 780,
           "h": 1688,
-          "bytes": 48116,
+          "bytes": 49588,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -2173,15 +3242,15 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "commanders/for-you/fit": [
-              0.7359,
+              0.7308,
               0.569,
               0.1949,
               0.0604
             ],
             "commanders/for-you/styles": [
-              0.0692,
+              0.0744,
               0.7645,
-              0.8615,
+              0.8513,
               0.043
             ]
           },
@@ -2190,19 +3259,19 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis": {
           "w": 780,
           "h": 1688,
-          "bytes": 35448,
+          "bytes": 49990,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
-              0.0513,
-              0.2123,
-              0.8974,
+              0.0795,
+              0.4451,
+              0.841,
               0.0521
             ],
             "decks/analysis/describe": [
-              0.0538,
-              0.0121,
-              0.8923,
+              0.0821,
+              0.2449,
+              0.8359,
               0.0853
             ]
           },
@@ -2211,14 +3280,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 30416,
+          "bytes": 30720,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
               0.041,
-              0.0116,
+              0.1702,
               0.9179,
-              0.4674
+              0.5157
             ]
           },
           "tools": {}
@@ -2226,20 +3295,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-games": {
           "w": 780,
           "h": 1688,
-          "bytes": 36836,
+          "bytes": 33134,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.041,
-              0.1138,
-              0.9179,
+              0.0795,
+              0.3376,
+              0.4128,
               0.0521
             ],
             "decks/games/matchups": [
               0.041,
-              0.2559,
+              0.5556,
               0.9179,
-              0.3045
+              0.3329
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 51932,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/sample-hand": [
+              0.519,
+              0.5581,
+              0.0923,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-maybe": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41190,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.041,
+              0.4278,
+              0.9179,
+              0.2168
             ]
           },
           "tools": {}
@@ -2247,14 +3346,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-notes": {
           "w": 780,
           "h": 1688,
-          "bytes": 44730,
+          "bytes": 41594,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.0436,
-              0.4243,
+              0.43,
               0.9128,
               0.0427
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-share": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 21618,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.0513,
+              0.7761,
+              0.8974,
+              0.0592
             ]
           },
           "tools": {}
@@ -2262,36 +3376,36 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-shopping": {
           "w": 780,
           "h": 1688,
-          "bytes": 42098,
+          "bytes": 34010,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.041,
-              0.2299,
+              0.1515,
               0.9179,
-              0.1585
+              0.3697
             ],
             "shopping/deck-shopping/limit": [
-              0.041,
-              0.3931,
-              0.9179,
-              0.0545
+              0.0795,
+              0.264,
+              0.1772,
+              0.0379
             ],
             "shopping/deck-shopping/standins": [
-              0.545,
-              0.7386,
-              0.0627,
+              0.541,
+              0.8675,
+              0.0667,
               0.0308
             ],
             "shopping/deck-shopping/spare": [
               0.5256,
-              0.6498,
+              0.7535,
               0.0821,
               0.0308
             ],
             "shopping/deck-shopping/buy": [
               0.6318,
-              0.656,
+              0.7597,
               0.2144,
               0.0184
             ]
@@ -2301,14 +3415,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-stats": {
           "w": 780,
           "h": 1688,
-          "bytes": 30948,
+          "bytes": 30646,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.041,
-              0.2139,
+              0.2462,
               0.9179,
-              0.6112
+              0.6059
             ]
           },
           "tools": {}
@@ -2316,7 +3430,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-top": {
           "w": 780,
           "h": 1688,
-          "bytes": 35246,
+          "bytes": 35260,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
@@ -2326,15 +3440,21 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0427
             ],
             "decks/your-deck/mix": [
-              0,
-              0.3605,
-              1,
-              0.1964
+              0.041,
+              0.3336,
+              0.9179,
+              0.2562
             ],
             "decks/your-deck/lock": [
               0.041,
-              0.7145,
+              0.7474,
               0.2974,
+              0.0521
+            ],
+            "decks/your-deck/by-tag": [
+              0.3585,
+              0.8244,
+              0.129,
               0.0521
             ]
           },
@@ -2343,20 +3463,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-versions": {
           "w": 780,
           "h": 1688,
-          "bytes": 45276,
+          "bytes": 42824,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0359,
-              0.3555,
-              0.9282,
-              0.1105
+              0.0385,
+              0.4441,
+              0.9231,
+              0.1081
             ],
             "decks/versions/precon-link": [
-              0.0359,
-              0.4731,
-              0.9282,
-              0.1644
+              0.0385,
+              0.5522,
+              0.9231,
+              0.1632
             ]
           },
           "tools": {}
@@ -2364,18 +3484,18 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-your-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 31376,
+          "bytes": 32148,
           "quality": 60,
           "regions": {
             "decks/your-deck/row": [
               0.0641,
-              0.0274,
+              0.2618,
               0.0205,
               0.0095
             ],
             "decks/your-deck/bracket-marks": [
               0.4281,
-              0.0227,
+              0.2571,
               0.041,
               0.019
             ]
@@ -2385,7 +3505,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-decks": {
           "w": 780,
           "h": 1688,
-          "bytes": 46434,
+          "bytes": 48570,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -2418,7 +3538,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-discover": {
           "w": 780,
           "h": 1688,
-          "bytes": 43548,
+          "bytes": 45322,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -2430,41 +3550,95 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-friend": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 54156,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0,
+              0.3318,
+              1,
+              0.0569
+            ],
+            "friends/friend/spares": [
+              0.0359,
+              0.4727,
+              0.9282,
+              0.23
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend-trade": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40690,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0,
+              0.1682,
+              1,
+              0.8318
+            ]
+          },
+          "tools": {}
+        },
         "p-friends": {
           "w": 780,
           "h": 1688,
-          "bytes": 42224,
+          "bytes": 35938,
+          "quality": 60,
+          "regions": {
+            "friends/friends/pod": [
+              0.0744,
+              0.5818,
+              0.8513,
+              0.3297
+            ],
+            "friends/friends/rule0": [
+              0.1128,
+              0.836,
+              0.7744,
+              0.0625
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 33266,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
               0.041,
-              0.1178,
+              0.1616,
               0.1436,
               0.0664
             ],
             "friends/friends/add": [
               0.041,
-              0.245,
+              0.2889,
               0.9179,
               0.0569
-            ],
-            "friends/friends/friend": [
-              0.1744,
-              0.4242,
-              0.5757,
-              0.0267
-            ],
-            "friends/friends/pod": [
+            ]
+          },
+          "tools": {}
+        },
+        "p-history": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34954,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
               0.041,
-              0.5809,
+              0.0121,
               0.9179,
-              0.3297
-            ],
-            "friends/friends/rule0": [
-              0.0795,
-              0.8351,
-              0.841,
-              0.0625
+              0.912
             ]
           },
           "tools": {}
@@ -2472,7 +3646,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home": {
           "w": 780,
           "h": 1688,
-          "bytes": 58142,
+          "bytes": 41984,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -2487,14 +3661,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-feed": {
           "w": 780,
           "h": 1688,
-          "bytes": 52844,
+          "bytes": 46348,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.041,
-              0.6029,
+              0.6408,
               0.9179,
-              0.2367
+              0.2343
             ]
           },
           "tools": {}
@@ -2502,14 +3676,152 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-in-use": {
           "w": 780,
           "h": 1688,
-          "bytes": 41302,
+          "bytes": 46662,
           "quality": 60,
           "regions": {
             "home/home/in-use": [
               0.041,
-              0.4837,
+              0.466,
               0.9179,
-              0.2352
+              0.2534
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-tracker": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 49240,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.041,
+              0.0114,
+              0.9179,
+              0.1019
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-after": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 44374,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.041,
+              0.3436,
+              0.9179,
+              0.0711
+            ],
+            "play/after/log": [
+              0.041,
+              0.6961,
+              0.9179,
+              0.0616
+            ],
+            "play/after/rematch": [
+              0.041,
+              0.8676,
+              0.9179,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-table": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30748,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0512,
+              0.8318,
+              0.9128,
+              0.128
+            ],
+            "play/table/strip": [
+              0.4282,
+              0.2393,
+              0.1436,
+              0.5213
+            ],
+            "play/table/sheet": [
+              0.841,
+              0.7749,
+              0.1231,
+              0.0569
+            ],
+            "play/table/undo": [
+              0.4396,
+              0.6279,
+              0.1208,
+              0.0558
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-turn": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 37034,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.1153,
+              0.4103,
+              0.7692,
+              0.2755
+            ],
+            "play/table/end-turn": [
+              0.0512,
+              0.7749,
+              0.3115,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-who": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27684,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3573,
+              0.369,
+              0.2855,
+              0.1428
+            ],
+            "play/who/pod": [
+              0.0462,
+              0.2754,
+              0.9077,
+              0.0794
+            ],
+            "play/who/guest": [
+              0.0462,
+              0.526,
+              0.9077,
+              0.0677
+            ]
+          },
+          "tools": {}
+        },
+        "p-set-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48856,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.041,
+              0.5586,
+              0.9179,
+              0.4414
             ]
           },
           "tools": {}
@@ -2517,13 +3829,13 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-upload": {
           "w": 780,
           "h": 1688,
-          "bytes": 25130,
+          "bytes": 26290,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
-              0.0462,
-              0.3237,
-              0.9077,
+              0.041,
+              0.313,
+              0.9179,
               0.3272
             ]
           },
@@ -2534,20 +3846,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 60036,
+          "bytes": 45968,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
               0.6826,
-              0.086,
+              0.0858,
               0.2944,
               0.2429
             ],
             "decks/analysis/findings": [
               0.0708,
-              0.5757,
+              0.7387,
               0.9062,
-              0.1586
+              0.1952
             ]
           },
           "tools": {}
@@ -2555,46 +3867,39 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis-describe": {
           "w": 1950,
           "h": 1350,
-          "bytes": 52368,
+          "bytes": 53090,
           "quality": 60,
           "regions": {
             "decks/analysis/describe": [
               0.3515,
-              0.3286,
+              0.4427,
               0.4138,
               0.08
-            ],
-            "decks/analysis/mana": [
-              0.5277,
-              0.7247,
-              0.4492,
-              0.1244
             ]
           },
-          "tools": {
-            "mana-balance": [
-              0.5277,
-              0.7247,
-              0.4492,
-              0.1244
-            ]
-          }
+          "tools": {}
         },
         "d-analysis-tuning": {
           "w": 1950,
           "h": 1350,
-          "bytes": 50422,
+          "bytes": 50170,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "decks/analysis/cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/mana": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -2602,13 +3907,19 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "suggested-changes": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "proposed-cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "mana-balance": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -2617,7 +3928,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 50650,
+          "bytes": 50932,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -2653,10 +3964,31 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "d-collection-tokens": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 65848,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.8169,
+              0.2422,
+              0.0753,
+              0.0222
+            ],
+            "collection/cards/token-tag": [
+              0.0823,
+              0.7053,
+              0.0392,
+              0.0167
+            ]
+          },
+          "tools": {}
+        },
         "d-collection2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 204666,
+          "bytes": 197096,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -2672,22 +4004,28 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0439
             ],
             "collection/cards/key": [
-              0.0738,
-              0.3533,
-              0.9,
-              0.0178
+              0.0869,
+              0.3667,
+              0.8738,
+              0.02
             ],
             "collection/cards/taken": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
+            ],
+            "collection/cards/file": [
+              0.8095,
+              0.0617,
+              0.0723,
+              0.0439
             ]
           },
           "tools": {
             "find-a-deck": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
             ],
@@ -2702,7 +4040,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 48624,
+          "bytes": 49842,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -2729,20 +4067,62 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-list": {
           "w": 1950,
           "h": 1350,
-          "bytes": 46598,
+          "bytes": 45542,
           "quality": 60,
           "regions": {
+            "decks/your-deck/lock": [
+              0.0677,
+              0.0817,
+              0.0892,
+              0.0356
+            ],
+            "decks/your-deck/by-tag": [
+              0.7664,
+              0.0816,
+              0.0512,
+              0.0358
+            ],
             "decks/your-deck/row": [
               0.5385,
-              0.2628,
+              0.3039,
               0.0062,
               0.0089
             ],
             "decks/your-deck/bracket-marks": [
               0.6484,
-              0.2584,
+              0.2994,
               0.0123,
               0.0178
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-maybe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48958,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.0677,
+              0.6106,
+              0.9123,
+              0.1628
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-share": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 61094,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.8392,
+              0.3622,
+              0.1415,
+              0.0422
             ]
           },
           "tools": {}
@@ -2750,41 +4130,41 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-top": {
           "w": 1950,
           "h": 1350,
-          "bytes": 64510,
+          "bytes": 60016,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
               0.8654,
-              0.3972,
+              0.4606,
               0.1015,
               0.04
             ],
             "decks/your-deck/mix": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ],
-            "decks/your-deck/lock": [
-              0.5954,
-              0.8051,
-              0.0892,
+            "decks/your-deck/sample-hand": [
+              0.795,
+              0.2644,
+              0.0969,
               0.0356
             ]
           },
           "tools": {
             "top-off": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ]
           }
         },
         "d-decks2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 102222,
+          "bytes": 103142,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -2830,7 +4210,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-discover": {
           "w": 1950,
           "h": 1350,
-          "bytes": 44488,
+          "bytes": 45228,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -2849,10 +4229,46 @@ export const PAGE_MANIFEST: PageManifest = {
             ]
           }
         },
+        "d-friend": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 116548,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0.0738,
+              0.2456,
+              0.9,
+              0.0444
+            ],
+            "friends/friend/spares": [
+              0.0738,
+              0.3806,
+              0.9,
+              0.2
+            ]
+          },
+          "tools": {}
+        },
+        "d-friend-trade": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 59176,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0.2546,
+              0.1483,
+              0.4908,
+              0.7304
+            ]
+          },
+          "tools": {}
+        },
         "d-friends": {
           "w": 1950,
           "h": 1350,
-          "bytes": 34364,
+          "bytes": 41942,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
@@ -2862,35 +4278,29 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0711
             ],
             "friends/friends/add": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ],
-            "friends/friends/friend": [
-              0.1177,
-              0.222,
-              0.3676,
-              0.0242
-            ],
             "friends/friends/pod": [
-              0.6469,
-              0.2252,
-              0.3231,
+              0.6369,
+              0.2419,
+              0.3215,
               0.3203
             ],
             "friends/friends/rule0": [
-              0.6615,
-              0.4724,
-              0.2938,
+              0.6515,
+              0.4891,
+              0.2923,
               0.0586
             ]
           },
           "tools": {
             "friends": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ]
           }
@@ -2898,35 +4308,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-games": {
           "w": 1950,
           "h": 1350,
-          "bytes": 39472,
+          "bytes": 50772,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.0708,
-              0.1538,
-              0.0726,
-              0.0356
+              0.7629,
+              0.1824,
+              0.201,
+              0.0489
             ],
             "decks/games/matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           },
           "tools": {
             "matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           }
+        },
+        "d-history": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 40704,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.0738,
+              0.2692,
+              0.9,
+              0.7303
+            ]
+          },
+          "tools": {}
         },
         "d-home": {
           "w": 1950,
           "h": 1350,
-          "bytes": 62318,
+          "bytes": 68980,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -2937,9 +4362,9 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "home/home/in-use": [
               0.7369,
-              0.3667,
+              0.1756,
               0.2431,
-              0.2061
+              0.2232
             ]
           },
           "tools": {}
@@ -2947,14 +4372,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-home-feed": {
           "w": 1950,
           "h": 1350,
-          "bytes": 70344,
+          "bytes": 75376,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.0677,
-              0.3667,
+              0.4269,
               0.6538,
               0.2333
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-tracker": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 67740,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.0677,
+              0.2622,
+              0.6538,
+              0.1
             ]
           },
           "tools": {}
@@ -2962,14 +4402,137 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-notes": {
           "w": 1950,
           "h": 1350,
-          "bytes": 53476,
+          "bytes": 54386,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.3431,
-              0.5473,
+              0.5478,
               0.4244,
               0.0358
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-after": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 32944,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.3308,
+              0.2889,
+              0.3385,
+              0.0667
+            ],
+            "play/after/log": [
+              0.3308,
+              0.7058,
+              0.3385,
+              0.0578
+            ],
+            "play/after/rematch": [
+              0.3308,
+              0.8667,
+              0.3385,
+              0.0489
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-table": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 35814,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0242,
+              0.6354,
+              0.4578,
+              0.3079
+            ],
+            "play/table/strip": [
+              0.0103,
+              0.461,
+              0.9794,
+              0.078
+            ],
+            "play/table/sheet": [
+              0.4359,
+              0.569,
+              0.046,
+              0.0664
+            ],
+            "play/table/undo": [
+              0.5846,
+              0.4733,
+              0.0369,
+              0.0533
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-turn": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 43228,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.5338,
+              0.2039,
+              0.2308,
+              0.2583
+            ],
+            "play/table/end-turn": [
+              0.0242,
+              0.569,
+              0.1174,
+              0.0664
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-who": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24800,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3654,
+              0.2913,
+              0.0846,
+              0.145
+            ],
+            "play/who/pod": [
+              0.2731,
+              0.2035,
+              0.4538,
+              0.0744
+            ],
+            "play/who/guest": [
+              0.2731,
+              0.4496,
+              0.4538,
+              0.0635
+            ]
+          },
+          "tools": {}
+        },
+        "d-set-deck": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 87586,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.5724,
+              0.4328,
+              0.0718,
+              0.0439
             ]
           },
           "tools": {}
@@ -2977,50 +4540,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-shopping": {
           "w": 1950,
           "h": 1350,
-          "bytes": 48054,
+          "bytes": 47780,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.0677,
-              0.2519,
+              0.1708,
               0.9123,
-              0.1169
+              0.2217
             ],
             "shopping/deck-shopping/limit": [
-              0.0677,
-              0.3799,
-              0.9123,
-              0.0333
+              0.3851,
+              0.2585,
+              0.0532,
+              0.0356
             ],
             "shopping/deck-shopping/standins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "shopping/deck-shopping/spare": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ],
             "shopping/deck-shopping/buy": [
               0.4163,
-              0.59,
+              0.5811,
               0.0652,
               0.0181
             ]
           },
           "tools": {
             "stand-ins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "friend-spares": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ]
@@ -3029,14 +4592,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-stats": {
           "w": 1950,
           "h": 1350,
-          "bytes": 53496,
+          "bytes": 65484,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.0677,
-              0.1463,
+              0.4078,
               0.4508,
-              0.5323
+              0.5107
             ]
           },
           "tools": {}
@@ -3044,12 +4607,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-upload": {
           "w": 1950,
           "h": 1350,
-          "bytes": 24580,
+          "bytes": 24964,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -3057,7 +4620,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "collection-sync": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -3066,20 +4629,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-versions-precon": {
           "w": 1950,
           "h": 1350,
-          "bytes": 64502,
+          "bytes": 52278,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0677,
-              0.6038,
-              0.9123,
-              0.0744
+              0.0685,
+              0.6769,
+              0.9108,
+              0.0756
             ],
             "decks/versions/precon-link": [
-              0.0677,
-              0.6849,
-              0.9123,
-              0.0756
+              0.0685,
+              0.7524,
+              0.9108,
+              0.0744
             ]
           },
           "tools": {}
@@ -3091,24 +4654,24 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-analysis-tuning": {
           "w": 780,
           "h": 1688,
-          "bytes": 41544,
+          "bytes": 43222,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.041,
-              0.0779,
+              0.1379,
               0.9179,
               0.1448
             ],
             "decks/analysis/cuts": [
               0.041,
-              0.3866,
+              0.4466,
               0.9179,
-              0.1072
+              0.085
             ],
             "decks/analysis/mana": [
               0.041,
-              0.2323,
+              0.2923,
               0.9179,
               0.1448
             ]
@@ -3118,7 +4681,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 30708,
+          "bytes": 30976,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -3157,7 +4720,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-collection": {
           "w": 780,
           "h": 1688,
-          "bytes": 33460,
+          "bytes": 36394,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -3167,22 +4730,49 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "collection/cards/add": [
-              0.8872,
-              0.1001,
-              0.0923,
-              0.0427
+              0.8506,
+              0.0936,
+              0.1392,
+              0.0557
             ],
             "collection/cards/key": [
-              0.0308,
-              0.3021,
-              0.9385,
-              0.1043
+              0.0692,
+              0.3614,
+              0.8615,
+              0.1635
             ],
             "collection/cards/taken": [
               0.4607,
-              0.4433,
+              0.576,
               0.1524,
               0.0151
+            ],
+            "collection/cards/file": [
+              0.7916,
+              0.2263,
+              0.1673,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection-tokens": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 29680,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.7075,
+              0.2879,
+              0.2508,
+              0.0521
+            ],
+            "collection/cards/token-tag": [
+              0.2799,
+              0.5711,
+              0.1594,
+              0.0213
             ]
           },
           "tools": {}
@@ -3190,7 +4780,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-commanders": {
           "w": 780,
           "h": 1688,
-          "bytes": 48178,
+          "bytes": 48556,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -3200,15 +4790,15 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "commanders/for-you/fit": [
-              0.7359,
+              0.7308,
               0.569,
               0.1949,
               0.0604
             ],
             "commanders/for-you/styles": [
-              0.0692,
+              0.0744,
               0.7645,
-              0.8615,
+              0.8513,
               0.043
             ]
           },
@@ -3217,19 +4807,19 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis": {
           "w": 780,
           "h": 1688,
-          "bytes": 32062,
+          "bytes": 48952,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
-              0.0513,
-              0.2123,
-              0.8974,
+              0.0795,
+              0.4451,
+              0.841,
               0.0521
             ],
             "decks/analysis/describe": [
-              0.0538,
-              0.0121,
-              0.8923,
+              0.0821,
+              0.2449,
+              0.8359,
               0.0853
             ]
           },
@@ -3238,14 +4828,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 28336,
+          "bytes": 29118,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
               0.041,
-              0.0116,
+              0.1702,
               0.9179,
-              0.4674
+              0.5157
             ]
           },
           "tools": {}
@@ -3253,20 +4843,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-games": {
           "w": 780,
           "h": 1688,
-          "bytes": 36422,
+          "bytes": 33690,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.041,
-              0.1138,
-              0.9179,
+              0.0795,
+              0.3607,
+              0.4128,
               0.0521
             ],
             "decks/games/matchups": [
               0.041,
-              0.2559,
+              0.5787,
               0.9179,
-              0.3045
+              0.3329
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 50194,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/sample-hand": [
+              0.519,
+              0.5581,
+              0.0923,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-maybe": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40844,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.041,
+              0.4278,
+              0.9179,
+              0.2168
             ]
           },
           "tools": {}
@@ -3274,14 +4894,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-notes": {
           "w": 780,
           "h": 1688,
-          "bytes": 39010,
+          "bytes": 37864,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.0436,
-              0.4599,
+              0.4656,
               0.9128,
               0.0427
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-share": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 21050,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.0513,
+              0.7761,
+              0.8974,
+              0.0592
             ]
           },
           "tools": {}
@@ -3289,36 +4924,36 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-shopping": {
           "w": 780,
           "h": 1688,
-          "bytes": 40678,
+          "bytes": 33738,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.041,
-              0.2299,
+              0.1515,
               0.9179,
-              0.1585
+              0.3697
             ],
             "shopping/deck-shopping/limit": [
-              0.041,
-              0.3931,
-              0.9179,
-              0.0545
+              0.0795,
+              0.264,
+              0.1772,
+              0.0379
             ],
             "shopping/deck-shopping/standins": [
-              0.545,
-              0.7386,
-              0.0627,
+              0.541,
+              0.8675,
+              0.0667,
               0.0308
             ],
             "shopping/deck-shopping/spare": [
               0.5256,
-              0.6498,
+              0.7535,
               0.0821,
               0.0308
             ],
             "shopping/deck-shopping/buy": [
               0.6318,
-              0.656,
+              0.7597,
               0.2144,
               0.0184
             ]
@@ -3328,14 +4963,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-stats": {
           "w": 780,
           "h": 1688,
-          "bytes": 29816,
+          "bytes": 29902,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.041,
-              0.2139,
+              0.2462,
               0.9179,
-              0.6112
+              0.6154
             ]
           },
           "tools": {}
@@ -3343,7 +4978,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-top": {
           "w": 780,
           "h": 1688,
-          "bytes": 33308,
+          "bytes": 33250,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
@@ -3353,15 +4988,21 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0427
             ],
             "decks/your-deck/mix": [
-              0,
-              0.3605,
-              1,
-              0.1964
+              0.041,
+              0.3336,
+              0.9179,
+              0.2562
             ],
             "decks/your-deck/lock": [
               0.041,
-              0.7145,
+              0.7474,
               0.2974,
+              0.0521
+            ],
+            "decks/your-deck/by-tag": [
+              0.3585,
+              0.8244,
+              0.129,
               0.0521
             ]
           },
@@ -3370,20 +5011,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-versions": {
           "w": 780,
           "h": 1688,
-          "bytes": 43038,
+          "bytes": 40940,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0359,
-              0.3555,
-              0.9282,
-              0.1105
+              0.0385,
+              0.4441,
+              0.9231,
+              0.1081
             ],
             "decks/versions/precon-link": [
-              0.0359,
-              0.4731,
-              0.9282,
-              0.1644
+              0.0385,
+              0.5522,
+              0.9231,
+              0.1632
             ]
           },
           "tools": {}
@@ -3391,18 +5032,18 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-your-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 31358,
+          "bytes": 31896,
           "quality": 60,
           "regions": {
             "decks/your-deck/row": [
               0.0641,
-              0.0274,
+              0.2618,
               0.0205,
               0.0095
             ],
             "decks/your-deck/bracket-marks": [
               0.4281,
-              0.0227,
+              0.2571,
               0.041,
               0.019
             ]
@@ -3412,7 +5053,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-decks": {
           "w": 780,
           "h": 1688,
-          "bytes": 46328,
+          "bytes": 48468,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -3445,7 +5086,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-discover": {
           "w": 780,
           "h": 1688,
-          "bytes": 42452,
+          "bytes": 44382,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -3457,41 +5098,95 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-friend": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 53148,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0,
+              0.3318,
+              1,
+              0.0569
+            ],
+            "friends/friend/spares": [
+              0.0359,
+              0.4727,
+              0.9282,
+              0.23
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend-trade": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40178,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0,
+              0.1682,
+              1,
+              0.8318
+            ]
+          },
+          "tools": {}
+        },
         "p-friends": {
           "w": 780,
           "h": 1688,
-          "bytes": 40140,
+          "bytes": 35146,
+          "quality": 60,
+          "regions": {
+            "friends/friends/pod": [
+              0.0744,
+              0.5818,
+              0.8513,
+              0.3297
+            ],
+            "friends/friends/rule0": [
+              0.1128,
+              0.836,
+              0.7744,
+              0.0625
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32202,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
               0.041,
-              0.1178,
+              0.1616,
               0.1436,
               0.0664
             ],
             "friends/friends/add": [
               0.041,
-              0.245,
+              0.2889,
               0.9179,
               0.0569
-            ],
-            "friends/friends/friend": [
-              0.1744,
-              0.4242,
-              0.5757,
-              0.0267
-            ],
-            "friends/friends/pod": [
+            ]
+          },
+          "tools": {}
+        },
+        "p-history": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34180,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
               0.041,
-              0.5809,
+              0.0114,
               0.9179,
-              0.3297
-            ],
-            "friends/friends/rule0": [
-              0.0795,
-              0.8351,
-              0.841,
-              0.0625
+              0.912
             ]
           },
           "tools": {}
@@ -3499,7 +5194,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home": {
           "w": 780,
           "h": 1688,
-          "bytes": 56688,
+          "bytes": 40866,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -3514,14 +5209,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-feed": {
           "w": 780,
           "h": 1688,
-          "bytes": 49516,
+          "bytes": 45224,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.041,
-              0.6029,
+              0.669,
               0.9179,
-              0.2633
+              0.2479
             ]
           },
           "tools": {}
@@ -3529,14 +5224,152 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-in-use": {
           "w": 780,
           "h": 1688,
-          "bytes": 40182,
+          "bytes": 45298,
           "quality": 60,
           "regions": {
             "home/home/in-use": [
               0.041,
-              0.4837,
+              0.4662,
               0.9179,
-              0.2352
+              0.2534
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-tracker": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 44954,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.041,
+              0.0114,
+              0.9179,
+              0.1019
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-after": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 43682,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.041,
+              0.3436,
+              0.9179,
+              0.0711
+            ],
+            "play/after/log": [
+              0.041,
+              0.6961,
+              0.9179,
+              0.0616
+            ],
+            "play/after/rematch": [
+              0.041,
+              0.8676,
+              0.9179,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-table": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 28352,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0512,
+              0.8318,
+              0.9128,
+              0.128
+            ],
+            "play/table/strip": [
+              0.4282,
+              0.2393,
+              0.1436,
+              0.5213
+            ],
+            "play/table/sheet": [
+              0.841,
+              0.7749,
+              0.1231,
+              0.0569
+            ],
+            "play/table/undo": [
+              0.4396,
+              0.6279,
+              0.1208,
+              0.0558
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-turn": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34304,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.1153,
+              0.4103,
+              0.7692,
+              0.2755
+            ],
+            "play/table/end-turn": [
+              0.0512,
+              0.7749,
+              0.3115,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-who": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27312,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3573,
+              0.369,
+              0.2855,
+              0.1428
+            ],
+            "play/who/pod": [
+              0.0462,
+              0.2754,
+              0.9077,
+              0.0794
+            ],
+            "play/who/guest": [
+              0.0462,
+              0.526,
+              0.9077,
+              0.0677
+            ]
+          },
+          "tools": {}
+        },
+        "p-set-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 46476,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.041,
+              0.5942,
+              0.9179,
+              0.4058
             ]
           },
           "tools": {}
@@ -3544,13 +5377,13 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-upload": {
           "w": 780,
           "h": 1688,
-          "bytes": 24064,
+          "bytes": 25316,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
-              0.0462,
-              0.3237,
-              0.9077,
+              0.041,
+              0.313,
+              0.9179,
               0.3272
             ]
           },
@@ -3561,20 +5394,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 57900,
+          "bytes": 46560,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
               0.6826,
-              0.086,
+              0.0858,
               0.2944,
               0.2429
             ],
             "decks/analysis/findings": [
               0.0708,
-              0.5757,
+              0.7387,
               0.9062,
-              0.1586
+              0.1952
             ]
           },
           "tools": {}
@@ -3582,46 +5415,39 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis-describe": {
           "w": 1950,
           "h": 1350,
-          "bytes": 48364,
+          "bytes": 51776,
           "quality": 60,
           "regions": {
             "decks/analysis/describe": [
               0.3515,
-              0.3647,
+              0.4422,
               0.4138,
               0.08
-            ],
-            "decks/analysis/mana": [
-              0.5277,
-              0.7608,
-              0.4492,
-              0.1244
             ]
           },
-          "tools": {
-            "mana-balance": [
-              0.5277,
-              0.7608,
-              0.4492,
-              0.1244
-            ]
-          }
+          "tools": {}
         },
         "d-analysis-tuning": {
           "w": 1950,
           "h": 1350,
-          "bytes": 48736,
+          "bytes": 47796,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "decks/analysis/cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/mana": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -3629,13 +5455,19 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "suggested-changes": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "proposed-cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "mana-balance": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -3644,7 +5476,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 48390,
+          "bytes": 48182,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -3680,10 +5512,31 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "d-collection-tokens": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 64654,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.8169,
+              0.2422,
+              0.0753,
+              0.0222
+            ],
+            "collection/cards/token-tag": [
+              0.0823,
+              0.7053,
+              0.0392,
+              0.0167
+            ]
+          },
+          "tools": {}
+        },
         "d-collection2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 204232,
+          "bytes": 195718,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -3699,22 +5552,28 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0439
             ],
             "collection/cards/key": [
-              0.0738,
-              0.3533,
-              0.9,
-              0.0178
+              0.0869,
+              0.3667,
+              0.8738,
+              0.02
             ],
             "collection/cards/taken": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
+            ],
+            "collection/cards/file": [
+              0.8095,
+              0.0617,
+              0.0723,
+              0.0439
             ]
           },
           "tools": {
             "find-a-deck": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
             ],
@@ -3729,7 +5588,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 49882,
+          "bytes": 50746,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -3756,20 +5615,62 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-list": {
           "w": 1950,
           "h": 1350,
-          "bytes": 46774,
+          "bytes": 46002,
           "quality": 60,
           "regions": {
+            "decks/your-deck/lock": [
+              0.0677,
+              0.0817,
+              0.0892,
+              0.0356
+            ],
+            "decks/your-deck/by-tag": [
+              0.7664,
+              0.0816,
+              0.0512,
+              0.0358
+            ],
             "decks/your-deck/row": [
               0.5385,
-              0.2628,
+              0.3039,
               0.0062,
               0.0089
             ],
             "decks/your-deck/bracket-marks": [
               0.6484,
-              0.2584,
+              0.2994,
               0.0123,
               0.0178
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-maybe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48730,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.0677,
+              0.6106,
+              0.9123,
+              0.1628
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-share": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 60184,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.8392,
+              0.3622,
+              0.1415,
+              0.0422
             ]
           },
           "tools": {}
@@ -3777,41 +5678,41 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-top": {
           "w": 1950,
           "h": 1350,
-          "bytes": 62600,
+          "bytes": 59294,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
               0.8654,
-              0.3972,
+              0.4606,
               0.1015,
               0.04
             ],
             "decks/your-deck/mix": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ],
-            "decks/your-deck/lock": [
-              0.5954,
-              0.8051,
-              0.0892,
+            "decks/your-deck/sample-hand": [
+              0.795,
+              0.2644,
+              0.0969,
               0.0356
             ]
           },
           "tools": {
             "top-off": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ]
           }
         },
         "d-decks2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 102756,
+          "bytes": 103876,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -3857,7 +5758,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-discover": {
           "w": 1950,
           "h": 1350,
-          "bytes": 45102,
+          "bytes": 46306,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -3876,10 +5777,46 @@ export const PAGE_MANIFEST: PageManifest = {
             ]
           }
         },
+        "d-friend": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 115574,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0.0738,
+              0.2456,
+              0.9,
+              0.0444
+            ],
+            "friends/friend/spares": [
+              0.0738,
+              0.3806,
+              0.9,
+              0.2
+            ]
+          },
+          "tools": {}
+        },
+        "d-friend-trade": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 58512,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0.2546,
+              0.1483,
+              0.4908,
+              0.7304
+            ]
+          },
+          "tools": {}
+        },
         "d-friends": {
           "w": 1950,
           "h": 1350,
-          "bytes": 33096,
+          "bytes": 41106,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
@@ -3889,35 +5826,29 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0711
             ],
             "friends/friends/add": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ],
-            "friends/friends/friend": [
-              0.1177,
-              0.222,
-              0.3676,
-              0.0242
-            ],
             "friends/friends/pod": [
-              0.6469,
-              0.2252,
-              0.3231,
+              0.6369,
+              0.2419,
+              0.3215,
               0.3203
             ],
             "friends/friends/rule0": [
-              0.6615,
-              0.4724,
-              0.2938,
+              0.6515,
+              0.4891,
+              0.2923,
               0.0586
             ]
           },
           "tools": {
             "friends": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ]
           }
@@ -3925,35 +5856,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-games": {
           "w": 1950,
           "h": 1350,
-          "bytes": 38860,
+          "bytes": 50696,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.0708,
-              0.1538,
-              0.0726,
-              0.0356
+              0.7629,
+              0.1824,
+              0.201,
+              0.0489
             ],
             "decks/games/matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           },
           "tools": {
             "matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           }
+        },
+        "d-history": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 40876,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.0738,
+              0.2692,
+              0.9,
+              0.7303
+            ]
+          },
+          "tools": {}
         },
         "d-home": {
           "w": 1950,
           "h": 1350,
-          "bytes": 61620,
+          "bytes": 69140,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -3964,9 +5910,9 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "home/home/in-use": [
               0.7369,
-              0.3667,
+              0.1756,
               0.2431,
-              0.2061
+              0.2232
             ]
           },
           "tools": {}
@@ -3974,14 +5920,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-home-feed": {
           "w": 1950,
           "h": 1350,
-          "bytes": 69554,
+          "bytes": 75740,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.0677,
-              0.3667,
+              0.4269,
               0.6538,
               0.2333
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-tracker": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 68216,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.0677,
+              0.2622,
+              0.6538,
+              0.1
             ]
           },
           "tools": {}
@@ -3989,14 +5950,137 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-notes": {
           "w": 1950,
           "h": 1350,
-          "bytes": 51926,
+          "bytes": 52596,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.3431,
-              0.5473,
+              0.5478,
               0.4244,
               0.0358
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-after": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 32448,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.3308,
+              0.2889,
+              0.3385,
+              0.0667
+            ],
+            "play/after/log": [
+              0.3308,
+              0.7058,
+              0.3385,
+              0.0578
+            ],
+            "play/after/rematch": [
+              0.3308,
+              0.8667,
+              0.3385,
+              0.0489
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-table": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 33726,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0242,
+              0.6354,
+              0.4578,
+              0.3079
+            ],
+            "play/table/strip": [
+              0.0103,
+              0.461,
+              0.9794,
+              0.078
+            ],
+            "play/table/sheet": [
+              0.4359,
+              0.569,
+              0.046,
+              0.0664
+            ],
+            "play/table/undo": [
+              0.5846,
+              0.4733,
+              0.0369,
+              0.0533
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-turn": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 40982,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.5338,
+              0.2039,
+              0.2308,
+              0.2583
+            ],
+            "play/table/end-turn": [
+              0.0242,
+              0.569,
+              0.1174,
+              0.0664
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-who": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24096,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3654,
+              0.2913,
+              0.0846,
+              0.145
+            ],
+            "play/who/pod": [
+              0.2731,
+              0.2035,
+              0.4538,
+              0.0744
+            ],
+            "play/who/guest": [
+              0.2731,
+              0.4496,
+              0.4538,
+              0.0635
+            ]
+          },
+          "tools": {}
+        },
+        "d-set-deck": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 87236,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.5724,
+              0.4328,
+              0.0718,
+              0.0439
             ]
           },
           "tools": {}
@@ -4004,50 +6088,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-shopping": {
           "w": 1950,
           "h": 1350,
-          "bytes": 46736,
+          "bytes": 46598,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.0677,
-              0.2519,
+              0.1708,
               0.9123,
-              0.1169
+              0.2217
             ],
             "shopping/deck-shopping/limit": [
-              0.0677,
-              0.3799,
-              0.9123,
-              0.0333
+              0.3851,
+              0.2585,
+              0.0532,
+              0.0356
             ],
             "shopping/deck-shopping/standins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "shopping/deck-shopping/spare": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ],
             "shopping/deck-shopping/buy": [
               0.4163,
-              0.59,
+              0.5811,
               0.0652,
               0.0181
             ]
           },
           "tools": {
             "stand-ins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "friend-spares": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ]
@@ -4056,14 +6140,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-stats": {
           "w": 1950,
           "h": 1350,
-          "bytes": 52386,
+          "bytes": 62724,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.0677,
-              0.1463,
+              0.4078,
               0.4508,
-              0.5323
+              0.5107
             ]
           },
           "tools": {}
@@ -4071,12 +6155,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-upload": {
           "w": 1950,
           "h": 1350,
-          "bytes": 23698,
+          "bytes": 23868,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -4084,7 +6168,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "collection-sync": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -4093,20 +6177,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-versions-precon": {
           "w": 1950,
           "h": 1350,
-          "bytes": 61652,
+          "bytes": 51018,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0677,
-              0.6038,
-              0.9123,
-              0.0744
+              0.0685,
+              0.6769,
+              0.9108,
+              0.0756
             ],
             "decks/versions/precon-link": [
-              0.0677,
-              0.6849,
-              0.9123,
-              0.0756
+              0.0685,
+              0.7524,
+              0.9108,
+              0.0744
             ]
           },
           "tools": {}
@@ -4118,24 +6202,24 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-analysis-tuning": {
           "w": 780,
           "h": 1688,
-          "bytes": 41842,
+          "bytes": 45652,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.041,
-              0.0779,
+              0.137,
               0.9179,
               0.1448
             ],
             "decks/analysis/cuts": [
               0.041,
-              0.3866,
+              0.4456,
               0.9179,
-              0.1072
+              0.085
             ],
             "decks/analysis/mana": [
               0.041,
-              0.2323,
+              0.2913,
               0.9179,
               0.1448
             ]
@@ -4145,7 +6229,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 32828,
+          "bytes": 33228,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -4184,7 +6268,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-collection": {
           "w": 780,
           "h": 1688,
-          "bytes": 34022,
+          "bytes": 37280,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -4194,22 +6278,49 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "collection/cards/add": [
-              0.8872,
-              0.1001,
-              0.0923,
-              0.0427
+              0.8506,
+              0.0936,
+              0.1392,
+              0.0557
             ],
             "collection/cards/key": [
-              0.0308,
-              0.3021,
-              0.9385,
-              0.1043
+              0.0692,
+              0.3614,
+              0.8615,
+              0.1635
             ],
             "collection/cards/taken": [
               0.4607,
-              0.4433,
+              0.576,
               0.1524,
               0.0151
+            ],
+            "collection/cards/file": [
+              0.7916,
+              0.2263,
+              0.1673,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection-tokens": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30570,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.7075,
+              0.2879,
+              0.2508,
+              0.0521
+            ],
+            "collection/cards/token-tag": [
+              0.2799,
+              0.5711,
+              0.1594,
+              0.0213
             ]
           },
           "tools": {}
@@ -4217,7 +6328,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-commanders": {
           "w": 780,
           "h": 1688,
-          "bytes": 47156,
+          "bytes": 48284,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -4227,15 +6338,15 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "commanders/for-you/fit": [
-              0.7359,
+              0.7308,
               0.569,
               0.1949,
               0.0604
             ],
             "commanders/for-you/styles": [
-              0.0692,
+              0.0744,
               0.7645,
-              0.8615,
+              0.8513,
               0.043
             ]
           },
@@ -4244,19 +6355,19 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis": {
           "w": 780,
           "h": 1688,
-          "bytes": 35338,
+          "bytes": 49024,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
-              0.0513,
-              0.212,
-              0.8974,
+              0.0795,
+              0.4448,
+              0.841,
               0.0521
             ],
             "decks/analysis/describe": [
-              0.0538,
-              0.0118,
-              0.8923,
+              0.0821,
+              0.2446,
+              0.8359,
               0.0853
             ]
           },
@@ -4265,14 +6376,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 29310,
+          "bytes": 29166,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
               0.041,
-              0.0116,
+              0.1702,
               0.9179,
-              0.4674
+              0.5157
             ]
           },
           "tools": {}
@@ -4280,20 +6391,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-games": {
           "w": 780,
           "h": 1688,
-          "bytes": 36286,
+          "bytes": 32254,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.041,
-              0.1138,
-              0.9179,
+              0.0795,
+              0.3281,
+              0.4128,
               0.0521
             ],
             "decks/games/matchups": [
               0.041,
-              0.2559,
+              0.5461,
               0.9179,
-              0.3045
+              0.3329
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 50678,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/sample-hand": [
+              0.519,
+              0.5581,
+              0.0923,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-maybe": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40262,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.041,
+              0.4278,
+              0.9179,
+              0.2168
             ]
           },
           "tools": {}
@@ -4301,14 +6442,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-notes": {
           "w": 780,
           "h": 1688,
-          "bytes": 43444,
+          "bytes": 40466,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.0436,
-              0.4243,
+              0.43,
               0.9128,
               0.0427
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-share": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 21246,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.0513,
+              0.7761,
+              0.8974,
+              0.0592
             ]
           },
           "tools": {}
@@ -4316,36 +6472,36 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-shopping": {
           "w": 780,
           "h": 1688,
-          "bytes": 41352,
+          "bytes": 33168,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.041,
-              0.2299,
+              0.1515,
               0.9179,
-              0.1585
+              0.3697
             ],
             "shopping/deck-shopping/limit": [
-              0.041,
-              0.3931,
-              0.9179,
-              0.0545
+              0.0795,
+              0.264,
+              0.1772,
+              0.0379
             ],
             "shopping/deck-shopping/standins": [
-              0.545,
-              0.7386,
-              0.0627,
+              0.541,
+              0.8675,
+              0.0667,
               0.0308
             ],
             "shopping/deck-shopping/spare": [
               0.5256,
-              0.6498,
+              0.7535,
               0.0821,
               0.0308
             ],
             "shopping/deck-shopping/buy": [
               0.6318,
-              0.656,
+              0.7597,
               0.2144,
               0.0184
             ]
@@ -4355,14 +6511,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-stats": {
           "w": 780,
           "h": 1688,
-          "bytes": 30624,
+          "bytes": 29848,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.041,
-              0.2139,
+              0.2462,
               0.9179,
-              0.6112
+              0.6059
             ]
           },
           "tools": {}
@@ -4370,7 +6526,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-top": {
           "w": 780,
           "h": 1688,
-          "bytes": 34328,
+          "bytes": 34230,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
@@ -4380,15 +6536,21 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0427
             ],
             "decks/your-deck/mix": [
-              0,
-              0.3605,
-              1,
-              0.1964
+              0.041,
+              0.3336,
+              0.9179,
+              0.2562
             ],
             "decks/your-deck/lock": [
               0.041,
-              0.7145,
+              0.7474,
               0.2974,
+              0.0521
+            ],
+            "decks/your-deck/by-tag": [
+              0.3585,
+              0.8244,
+              0.129,
               0.0521
             ]
           },
@@ -4397,20 +6559,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-versions": {
           "w": 780,
           "h": 1688,
-          "bytes": 44226,
+          "bytes": 41366,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0359,
-              0.3555,
-              0.9282,
-              0.1105
+              0.0385,
+              0.4441,
+              0.9231,
+              0.1081
             ],
             "decks/versions/precon-link": [
-              0.0359,
-              0.4731,
-              0.9282,
-              0.1644
+              0.0385,
+              0.5522,
+              0.9231,
+              0.1632
             ]
           },
           "tools": {}
@@ -4418,18 +6580,18 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-your-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 31320,
+          "bytes": 31798,
           "quality": 60,
           "regions": {
             "decks/your-deck/row": [
               0.0641,
-              0.0274,
+              0.2618,
               0.0205,
               0.0095
             ],
             "decks/your-deck/bracket-marks": [
               0.4281,
-              0.0227,
+              0.2571,
               0.041,
               0.019
             ]
@@ -4439,7 +6601,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-decks": {
           "w": 780,
           "h": 1688,
-          "bytes": 45376,
+          "bytes": 47810,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -4472,7 +6634,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-discover": {
           "w": 780,
           "h": 1688,
-          "bytes": 42384,
+          "bytes": 43898,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -4484,41 +6646,95 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-friend": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 53188,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0,
+              0.3318,
+              1,
+              0.0569
+            ],
+            "friends/friend/spares": [
+              0.0359,
+              0.4727,
+              0.9282,
+              0.23
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend-trade": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 39614,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0,
+              0.1682,
+              1,
+              0.8318
+            ]
+          },
+          "tools": {}
+        },
         "p-friends": {
           "w": 780,
           "h": 1688,
-          "bytes": 41322,
+          "bytes": 34946,
+          "quality": 60,
+          "regions": {
+            "friends/friends/pod": [
+              0.0744,
+              0.5818,
+              0.8513,
+              0.3297
+            ],
+            "friends/friends/rule0": [
+              0.1128,
+              0.836,
+              0.7744,
+              0.0625
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 31730,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
               0.041,
-              0.1178,
+              0.1616,
               0.1436,
               0.0664
             ],
             "friends/friends/add": [
               0.041,
-              0.245,
+              0.2889,
               0.9179,
               0.0569
-            ],
-            "friends/friends/friend": [
-              0.1744,
-              0.4242,
-              0.5757,
-              0.0267
-            ],
-            "friends/friends/pod": [
+            ]
+          },
+          "tools": {}
+        },
+        "p-history": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34298,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
               0.041,
-              0.5809,
+              0.0121,
               0.9179,
-              0.3297
-            ],
-            "friends/friends/rule0": [
-              0.0795,
-              0.8351,
-              0.841,
-              0.0625
+              0.912
             ]
           },
           "tools": {}
@@ -4526,7 +6742,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home": {
           "w": 780,
           "h": 1688,
-          "bytes": 56190,
+          "bytes": 39962,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -4541,14 +6757,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-feed": {
           "w": 780,
           "h": 1688,
-          "bytes": 53268,
+          "bytes": 44052,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.041,
-              0.6029,
+              0.6408,
               0.9179,
-              0.21
+              0.2343
             ]
           },
           "tools": {}
@@ -4556,14 +6772,152 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-in-use": {
           "w": 780,
           "h": 1688,
-          "bytes": 40706,
+          "bytes": 45330,
           "quality": 60,
           "regions": {
             "home/home/in-use": [
               0.041,
-              0.4837,
+              0.466,
               0.9179,
-              0.2352
+              0.2534
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-tracker": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 46554,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.041,
+              0.0114,
+              0.9179,
+              0.1019
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-after": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 43454,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.041,
+              0.3436,
+              0.9179,
+              0.0711
+            ],
+            "play/after/log": [
+              0.041,
+              0.6961,
+              0.9179,
+              0.0616
+            ],
+            "play/after/rematch": [
+              0.041,
+              0.8676,
+              0.9179,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-table": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 29180,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0512,
+              0.8318,
+              0.9128,
+              0.128
+            ],
+            "play/table/strip": [
+              0.4282,
+              0.2393,
+              0.1436,
+              0.5213
+            ],
+            "play/table/sheet": [
+              0.841,
+              0.7749,
+              0.1231,
+              0.0569
+            ],
+            "play/table/undo": [
+              0.4396,
+              0.6279,
+              0.1208,
+              0.0558
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-turn": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 36464,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.1153,
+              0.4103,
+              0.7692,
+              0.2755
+            ],
+            "play/table/end-turn": [
+              0.0512,
+              0.7749,
+              0.3115,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-who": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27046,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3573,
+              0.369,
+              0.2855,
+              0.1428
+            ],
+            "play/who/pod": [
+              0.0462,
+              0.2754,
+              0.9077,
+              0.0794
+            ],
+            "play/who/guest": [
+              0.0462,
+              0.526,
+              0.9077,
+              0.0677
+            ]
+          },
+          "tools": {}
+        },
+        "p-set-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 47032,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.041,
+              0.5586,
+              0.9179,
+              0.4414
             ]
           },
           "tools": {}
@@ -4571,13 +6925,13 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-upload": {
           "w": 780,
           "h": 1688,
-          "bytes": 24282,
+          "bytes": 25542,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
-              0.0462,
-              0.3237,
-              0.9077,
+              0.041,
+              0.313,
+              0.9179,
               0.3272
             ]
           },
@@ -4588,20 +6942,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 58354,
+          "bytes": 44192,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
               0.6826,
-              0.086,
+              0.0858,
               0.2944,
               0.2429
             ],
             "decks/analysis/findings": [
               0.0708,
-              0.5757,
+              0.7387,
               0.9062,
-              0.1586
+              0.1952
             ]
           },
           "tools": {}
@@ -4609,46 +6963,39 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis-describe": {
           "w": 1950,
           "h": 1350,
-          "bytes": 51180,
+          "bytes": 51004,
           "quality": 60,
           "regions": {
             "decks/analysis/describe": [
               0.3515,
-              0.3286,
+              0.4427,
               0.4138,
               0.08
-            ],
-            "decks/analysis/mana": [
-              0.5277,
-              0.7247,
-              0.4492,
-              0.1244
             ]
           },
-          "tools": {
-            "mana-balance": [
-              0.5277,
-              0.7247,
-              0.4492,
-              0.1244
-            ]
-          }
+          "tools": {}
         },
         "d-analysis-tuning": {
           "w": 1950,
           "h": 1350,
-          "bytes": 49802,
+          "bytes": 49138,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "decks/analysis/cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/mana": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -4656,13 +7003,19 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "suggested-changes": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "proposed-cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "mana-balance": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -4671,7 +7024,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 48808,
+          "bytes": 49062,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -4707,10 +7060,31 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "d-collection-tokens": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 64866,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.8169,
+              0.2422,
+              0.0753,
+              0.0222
+            ],
+            "collection/cards/token-tag": [
+              0.0823,
+              0.7053,
+              0.0392,
+              0.0167
+            ]
+          },
+          "tools": {}
+        },
         "d-collection2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 204084,
+          "bytes": 196104,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -4726,22 +7100,28 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0439
             ],
             "collection/cards/key": [
-              0.0738,
-              0.3533,
-              0.9,
-              0.0178
+              0.0869,
+              0.3667,
+              0.8738,
+              0.02
             ],
             "collection/cards/taken": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
+            ],
+            "collection/cards/file": [
+              0.8095,
+              0.0617,
+              0.0723,
+              0.0439
             ]
           },
           "tools": {
             "find-a-deck": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
             ],
@@ -4756,7 +7136,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 46580,
+          "bytes": 47922,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -4783,20 +7163,62 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-list": {
           "w": 1950,
           "h": 1350,
-          "bytes": 45716,
+          "bytes": 45536,
           "quality": 60,
           "regions": {
+            "decks/your-deck/lock": [
+              0.0677,
+              0.0817,
+              0.0892,
+              0.0356
+            ],
+            "decks/your-deck/by-tag": [
+              0.7664,
+              0.0816,
+              0.0512,
+              0.0358
+            ],
             "decks/your-deck/row": [
               0.5385,
-              0.2628,
+              0.3039,
               0.0062,
               0.0089
             ],
             "decks/your-deck/bracket-marks": [
               0.6484,
-              0.2584,
+              0.2994,
               0.0123,
               0.0178
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-maybe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48058,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.0677,
+              0.6106,
+              0.9123,
+              0.1628
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-share": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 59088,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.8392,
+              0.3622,
+              0.1415,
+              0.0422
             ]
           },
           "tools": {}
@@ -4804,41 +7226,41 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-top": {
           "w": 1950,
           "h": 1350,
-          "bytes": 62980,
+          "bytes": 58342,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
               0.8654,
-              0.3972,
+              0.4606,
               0.1015,
               0.04
             ],
             "decks/your-deck/mix": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ],
-            "decks/your-deck/lock": [
-              0.5954,
-              0.8051,
-              0.0892,
+            "decks/your-deck/sample-hand": [
+              0.795,
+              0.2644,
+              0.0969,
               0.0356
             ]
           },
           "tools": {
             "top-off": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ]
           }
         },
         "d-decks2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 100658,
+          "bytes": 101754,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -4884,7 +7306,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-discover": {
           "w": 1950,
           "h": 1350,
-          "bytes": 42802,
+          "bytes": 43872,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -4903,10 +7325,46 @@ export const PAGE_MANIFEST: PageManifest = {
             ]
           }
         },
+        "d-friend": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 115978,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0.0738,
+              0.2456,
+              0.9,
+              0.0444
+            ],
+            "friends/friend/spares": [
+              0.0738,
+              0.3806,
+              0.9,
+              0.2
+            ]
+          },
+          "tools": {}
+        },
+        "d-friend-trade": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 58148,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0.2546,
+              0.1483,
+              0.4908,
+              0.7304
+            ]
+          },
+          "tools": {}
+        },
         "d-friends": {
           "w": 1950,
           "h": 1350,
-          "bytes": 33952,
+          "bytes": 40782,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
@@ -4916,35 +7374,29 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0711
             ],
             "friends/friends/add": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ],
-            "friends/friends/friend": [
-              0.1177,
-              0.222,
-              0.3676,
-              0.0242
-            ],
             "friends/friends/pod": [
-              0.6469,
-              0.2252,
-              0.3231,
+              0.6369,
+              0.2419,
+              0.3215,
               0.3203
             ],
             "friends/friends/rule0": [
-              0.6615,
-              0.4724,
-              0.2938,
+              0.6515,
+              0.4891,
+              0.2923,
               0.0586
             ]
           },
           "tools": {
             "friends": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ]
           }
@@ -4952,35 +7404,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-games": {
           "w": 1950,
           "h": 1350,
-          "bytes": 38734,
+          "bytes": 49130,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.0708,
-              0.1538,
-              0.0726,
-              0.0356
+              0.7629,
+              0.1824,
+              0.201,
+              0.0489
             ],
             "decks/games/matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           },
           "tools": {
             "matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           }
+        },
+        "d-history": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 39730,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.0738,
+              0.2692,
+              0.9,
+              0.7303
+            ]
+          },
+          "tools": {}
         },
         "d-home": {
           "w": 1950,
           "h": 1350,
-          "bytes": 59808,
+          "bytes": 64780,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -4991,9 +7458,9 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "home/home/in-use": [
               0.7369,
-              0.3667,
+              0.1756,
               0.2431,
-              0.2061
+              0.2232
             ]
           },
           "tools": {}
@@ -5001,14 +7468,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-home-feed": {
           "w": 1950,
           "h": 1350,
-          "bytes": 67370,
+          "bytes": 71030,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.0677,
-              0.3667,
+              0.4269,
               0.6538,
               0.2333
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-tracker": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 63330,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.0677,
+              0.2622,
+              0.6538,
+              0.1
             ]
           },
           "tools": {}
@@ -5016,14 +7498,137 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-notes": {
           "w": 1950,
           "h": 1350,
-          "bytes": 51962,
+          "bytes": 52462,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.3431,
-              0.5473,
+              0.5478,
               0.4244,
               0.0358
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-after": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 32360,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.3308,
+              0.2889,
+              0.3385,
+              0.0667
+            ],
+            "play/after/log": [
+              0.3308,
+              0.7058,
+              0.3385,
+              0.0578
+            ],
+            "play/after/rematch": [
+              0.3308,
+              0.8667,
+              0.3385,
+              0.0489
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-table": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 34042,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0242,
+              0.6354,
+              0.4578,
+              0.3079
+            ],
+            "play/table/strip": [
+              0.0103,
+              0.461,
+              0.9794,
+              0.078
+            ],
+            "play/table/sheet": [
+              0.4359,
+              0.569,
+              0.046,
+              0.0664
+            ],
+            "play/table/undo": [
+              0.5846,
+              0.4733,
+              0.0369,
+              0.0533
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-turn": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 41742,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.5338,
+              0.2039,
+              0.2308,
+              0.2583
+            ],
+            "play/table/end-turn": [
+              0.0242,
+              0.569,
+              0.1174,
+              0.0664
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-who": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24382,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3654,
+              0.2913,
+              0.0846,
+              0.145
+            ],
+            "play/who/pod": [
+              0.2731,
+              0.2035,
+              0.4538,
+              0.0744
+            ],
+            "play/who/guest": [
+              0.2731,
+              0.4496,
+              0.4538,
+              0.0635
+            ]
+          },
+          "tools": {}
+        },
+        "d-set-deck": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 85556,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.5724,
+              0.4328,
+              0.0718,
+              0.0439
             ]
           },
           "tools": {}
@@ -5031,50 +7636,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-shopping": {
           "w": 1950,
           "h": 1350,
-          "bytes": 47004,
+          "bytes": 46630,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.0677,
-              0.2519,
+              0.1708,
               0.9123,
-              0.1169
+              0.2217
             ],
             "shopping/deck-shopping/limit": [
-              0.0677,
-              0.3799,
-              0.9123,
-              0.0333
+              0.3851,
+              0.2585,
+              0.0532,
+              0.0356
             ],
             "shopping/deck-shopping/standins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "shopping/deck-shopping/spare": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ],
             "shopping/deck-shopping/buy": [
               0.4163,
-              0.59,
+              0.5811,
               0.0652,
               0.0181
             ]
           },
           "tools": {
             "stand-ins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "friend-spares": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ]
@@ -5083,14 +7688,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-stats": {
           "w": 1950,
           "h": 1350,
-          "bytes": 52956,
+          "bytes": 60362,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.0677,
-              0.1463,
+              0.4078,
               0.4508,
-              0.5323
+              0.5107
             ]
           },
           "tools": {}
@@ -5098,12 +7703,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-upload": {
           "w": 1950,
           "h": 1350,
-          "bytes": 23916,
+          "bytes": 24570,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -5111,7 +7716,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "collection-sync": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -5120,20 +7725,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-versions-precon": {
           "w": 1950,
           "h": 1350,
-          "bytes": 63176,
+          "bytes": 50794,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0677,
-              0.6038,
-              0.9123,
-              0.0744
+              0.0685,
+              0.6769,
+              0.9108,
+              0.0756
             ],
             "decks/versions/precon-link": [
-              0.0677,
-              0.6849,
-              0.9123,
-              0.0756
+              0.0685,
+              0.7524,
+              0.9108,
+              0.0744
             ]
           },
           "tools": {}
@@ -5145,24 +7750,24 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-analysis-tuning": {
           "w": 780,
           "h": 1688,
-          "bytes": 42308,
+          "bytes": 46096,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.041,
-              0.0779,
+              0.137,
               0.9179,
               0.1448
             ],
             "decks/analysis/cuts": [
               0.041,
-              0.3866,
+              0.4456,
               0.9179,
-              0.1072
+              0.085
             ],
             "decks/analysis/mana": [
               0.041,
-              0.2323,
+              0.2913,
               0.9179,
               0.1448
             ]
@@ -5172,7 +7777,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 33616,
+          "bytes": 34048,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -5211,7 +7816,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-collection": {
           "w": 780,
           "h": 1688,
-          "bytes": 33838,
+          "bytes": 37344,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -5221,22 +7826,49 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "collection/cards/add": [
-              0.8872,
-              0.1001,
-              0.0923,
-              0.0427
+              0.8506,
+              0.0936,
+              0.1392,
+              0.0557
             ],
             "collection/cards/key": [
-              0.0308,
-              0.3021,
-              0.9385,
-              0.1043
+              0.0692,
+              0.3614,
+              0.8615,
+              0.1635
             ],
             "collection/cards/taken": [
               0.4607,
-              0.4433,
+              0.576,
               0.1524,
               0.0151
+            ],
+            "collection/cards/file": [
+              0.7916,
+              0.2263,
+              0.1673,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection-tokens": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30892,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.7075,
+              0.2879,
+              0.2508,
+              0.0521
+            ],
+            "collection/cards/token-tag": [
+              0.2799,
+              0.5711,
+              0.1594,
+              0.0213
             ]
           },
           "tools": {}
@@ -5244,7 +7876,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-commanders": {
           "w": 780,
           "h": 1688,
-          "bytes": 48588,
+          "bytes": 49288,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -5254,15 +7886,15 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0569
             ],
             "commanders/for-you/fit": [
-              0.7359,
+              0.7308,
               0.569,
               0.1949,
               0.0604
             ],
             "commanders/for-you/styles": [
-              0.0692,
+              0.0744,
               0.7645,
-              0.8615,
+              0.8513,
               0.043
             ]
           },
@@ -5271,19 +7903,19 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis": {
           "w": 780,
           "h": 1688,
-          "bytes": 35516,
+          "bytes": 49454,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
-              0.0513,
-              0.2123,
-              0.8974,
+              0.0795,
+              0.4451,
+              0.841,
               0.0521
             ],
             "decks/analysis/describe": [
-              0.0538,
-              0.0121,
-              0.8923,
+              0.0821,
+              0.2449,
+              0.8359,
               0.0853
             ]
           },
@@ -5292,14 +7924,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 29466,
+          "bytes": 30354,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
               0.041,
-              0.0116,
+              0.1702,
               0.9179,
-              0.4674
+              0.5157
             ]
           },
           "tools": {}
@@ -5307,20 +7939,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-games": {
           "w": 780,
           "h": 1688,
-          "bytes": 36790,
+          "bytes": 32580,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.041,
-              0.1138,
-              0.9179,
+              0.0795,
+              0.3376,
+              0.4128,
               0.0521
             ],
             "decks/games/matchups": [
               0.041,
-              0.2559,
+              0.5556,
               0.9179,
-              0.3045
+              0.3329
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 52054,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/sample-hand": [
+              0.519,
+              0.5581,
+              0.0923,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-maybe": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40704,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.041,
+              0.4278,
+              0.9179,
+              0.2168
             ]
           },
           "tools": {}
@@ -5328,14 +7990,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-notes": {
           "w": 780,
           "h": 1688,
-          "bytes": 44820,
+          "bytes": 41860,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.0436,
-              0.4243,
+              0.43,
               0.9128,
               0.0427
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-share": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 21086,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.0513,
+              0.7761,
+              0.8974,
+              0.0592
             ]
           },
           "tools": {}
@@ -5343,36 +8020,36 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-shopping": {
           "w": 780,
           "h": 1688,
-          "bytes": 41494,
+          "bytes": 34064,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.041,
-              0.2299,
+              0.1515,
               0.9179,
-              0.1585
+              0.3697
             ],
             "shopping/deck-shopping/limit": [
-              0.041,
-              0.3931,
-              0.9179,
-              0.0545
+              0.0795,
+              0.264,
+              0.1772,
+              0.0379
             ],
             "shopping/deck-shopping/standins": [
-              0.545,
-              0.7386,
-              0.0627,
+              0.541,
+              0.8675,
+              0.0667,
               0.0308
             ],
             "shopping/deck-shopping/spare": [
               0.5256,
-              0.6498,
+              0.7535,
               0.0821,
               0.0308
             ],
             "shopping/deck-shopping/buy": [
               0.6318,
-              0.656,
+              0.7597,
               0.2144,
               0.0184
             ]
@@ -5382,14 +8059,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-stats": {
           "w": 780,
           "h": 1688,
-          "bytes": 30396,
+          "bytes": 30706,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.041,
-              0.2139,
+              0.2462,
               0.9179,
-              0.6112
+              0.6059
             ]
           },
           "tools": {}
@@ -5397,7 +8074,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-top": {
           "w": 780,
           "h": 1688,
-          "bytes": 34378,
+          "bytes": 34822,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
@@ -5407,15 +8084,21 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0427
             ],
             "decks/your-deck/mix": [
-              0,
-              0.3605,
-              1,
-              0.1964
+              0.041,
+              0.3336,
+              0.9179,
+              0.2562
             ],
             "decks/your-deck/lock": [
               0.041,
-              0.7145,
+              0.7474,
               0.2974,
+              0.0521
+            ],
+            "decks/your-deck/by-tag": [
+              0.3585,
+              0.8244,
+              0.129,
               0.0521
             ]
           },
@@ -5424,20 +8107,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-versions": {
           "w": 780,
           "h": 1688,
-          "bytes": 44646,
+          "bytes": 42378,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0359,
-              0.3555,
-              0.9282,
-              0.1105
+              0.0385,
+              0.4441,
+              0.9231,
+              0.1081
             ],
             "decks/versions/precon-link": [
-              0.0359,
-              0.4731,
-              0.9282,
-              0.1644
+              0.0385,
+              0.5522,
+              0.9231,
+              0.1632
             ]
           },
           "tools": {}
@@ -5445,18 +8128,18 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-your-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 30668,
+          "bytes": 31838,
           "quality": 60,
           "regions": {
             "decks/your-deck/row": [
               0.0641,
-              0.0274,
+              0.2618,
               0.0205,
               0.0095
             ],
             "decks/your-deck/bracket-marks": [
               0.4281,
-              0.0227,
+              0.2571,
               0.041,
               0.019
             ]
@@ -5466,7 +8149,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-decks": {
           "w": 780,
           "h": 1688,
-          "bytes": 46228,
+          "bytes": 48368,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -5499,7 +8182,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-discover": {
           "w": 780,
           "h": 1688,
-          "bytes": 43120,
+          "bytes": 44998,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -5511,41 +8194,95 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-friend": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 53578,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0,
+              0.3318,
+              1,
+              0.0569
+            ],
+            "friends/friend/spares": [
+              0.0359,
+              0.4727,
+              0.9282,
+              0.23
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend-trade": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40700,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0,
+              0.1682,
+              1,
+              0.8318
+            ]
+          },
+          "tools": {}
+        },
         "p-friends": {
           "w": 780,
           "h": 1688,
-          "bytes": 41932,
+          "bytes": 35824,
+          "quality": 60,
+          "regions": {
+            "friends/friends/pod": [
+              0.0744,
+              0.5818,
+              0.8513,
+              0.3297
+            ],
+            "friends/friends/rule0": [
+              0.1128,
+              0.836,
+              0.7744,
+              0.0625
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 33250,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
               0.041,
-              0.1178,
+              0.1616,
               0.1436,
               0.0664
             ],
             "friends/friends/add": [
               0.041,
-              0.245,
+              0.2889,
               0.9179,
               0.0569
-            ],
-            "friends/friends/friend": [
-              0.1744,
-              0.4242,
-              0.5757,
-              0.0267
-            ],
-            "friends/friends/pod": [
+            ]
+          },
+          "tools": {}
+        },
+        "p-history": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34494,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
               0.041,
-              0.5809,
+              0.0121,
               0.9179,
-              0.3297
-            ],
-            "friends/friends/rule0": [
-              0.0795,
-              0.8351,
-              0.841,
-              0.0625
+              0.912
             ]
           },
           "tools": {}
@@ -5553,7 +8290,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home": {
           "w": 780,
           "h": 1688,
-          "bytes": 57214,
+          "bytes": 41940,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -5568,14 +8305,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-feed": {
           "w": 780,
           "h": 1688,
-          "bytes": 51850,
+          "bytes": 46362,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.041,
-              0.6029,
+              0.6408,
               0.9179,
-              0.2367
+              0.2343
             ]
           },
           "tools": {}
@@ -5583,14 +8320,152 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-home-in-use": {
           "w": 780,
           "h": 1688,
-          "bytes": 40942,
+          "bytes": 46328,
           "quality": 60,
           "regions": {
             "home/home/in-use": [
               0.041,
-              0.4837,
+              0.466,
               0.9179,
-              0.2352
+              0.2534
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-tracker": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 49474,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.041,
+              0.012,
+              0.9179,
+              0.1019
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-after": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 43994,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.041,
+              0.3436,
+              0.9179,
+              0.0711
+            ],
+            "play/after/log": [
+              0.041,
+              0.6961,
+              0.9179,
+              0.0616
+            ],
+            "play/after/rematch": [
+              0.041,
+              0.8676,
+              0.9179,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-table": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 31160,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0512,
+              0.8318,
+              0.9128,
+              0.128
+            ],
+            "play/table/strip": [
+              0.4282,
+              0.2393,
+              0.1436,
+              0.5213
+            ],
+            "play/table/sheet": [
+              0.841,
+              0.7749,
+              0.1231,
+              0.0569
+            ],
+            "play/table/undo": [
+              0.4396,
+              0.6279,
+              0.1208,
+              0.0558
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-turn": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 37602,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.1153,
+              0.4103,
+              0.7692,
+              0.2755
+            ],
+            "play/table/end-turn": [
+              0.0512,
+              0.7749,
+              0.3115,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-who": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27152,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3573,
+              0.369,
+              0.2855,
+              0.1428
+            ],
+            "play/who/pod": [
+              0.0462,
+              0.2754,
+              0.9077,
+              0.0794
+            ],
+            "play/who/guest": [
+              0.0462,
+              0.526,
+              0.9077,
+              0.0677
+            ]
+          },
+          "tools": {}
+        },
+        "p-set-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48468,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.041,
+              0.5942,
+              0.9179,
+              0.4058
             ]
           },
           "tools": {}
@@ -5598,13 +8473,13 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-upload": {
           "w": 780,
           "h": 1688,
-          "bytes": 25006,
+          "bytes": 26052,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
-              0.0462,
-              0.3237,
-              0.9077,
+              0.041,
+              0.313,
+              0.9179,
               0.3272
             ]
           },
@@ -5615,20 +8490,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 59146,
+          "bytes": 45580,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
               0.6826,
-              0.086,
+              0.0858,
               0.2944,
               0.2429
             ],
             "decks/analysis/findings": [
               0.0708,
-              0.5757,
+              0.7387,
               0.9062,
-              0.1586
+              0.1952
             ]
           },
           "tools": {}
@@ -5636,46 +8511,39 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis-describe": {
           "w": 1950,
           "h": 1350,
-          "bytes": 53074,
+          "bytes": 52314,
           "quality": 60,
           "regions": {
             "decks/analysis/describe": [
               0.3515,
-              0.3286,
+              0.4427,
               0.4138,
               0.08
-            ],
-            "decks/analysis/mana": [
-              0.5277,
-              0.7247,
-              0.4492,
-              0.1244
             ]
           },
-          "tools": {
-            "mana-balance": [
-              0.5277,
-              0.7247,
-              0.4492,
-              0.1244
-            ]
-          }
+          "tools": {}
         },
         "d-analysis-tuning": {
           "w": 1950,
           "h": 1350,
-          "bytes": 49712,
+          "bytes": 49238,
           "quality": 60,
           "regions": {
             "decks/analysis/suggested": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "decks/analysis/cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/mana": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -5683,13 +8551,19 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "suggested-changes": [
               0.0708,
-              0.4841,
+              0.4844,
               0.4492,
               0.1244
             ],
             "proposed-cuts": [
               0.0708,
-              0.6197,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "mana-balance": [
+              0.5277,
+              0.4844,
               0.4492,
               0.1244
             ]
@@ -5698,7 +8572,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 49168,
+          "bytes": 49416,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
@@ -5734,10 +8608,31 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "d-collection-tokens": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 65196,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.8169,
+              0.2422,
+              0.0753,
+              0.0222
+            ],
+            "collection/cards/token-tag": [
+              0.0823,
+              0.7053,
+              0.0392,
+              0.0167
+            ]
+          },
+          "tools": {}
+        },
         "d-collection2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 204022,
+          "bytes": 196424,
           "quality": 60,
           "regions": {
             "collection/cards/tabs": [
@@ -5753,22 +8648,28 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0439
             ],
             "collection/cards/key": [
-              0.0738,
-              0.3533,
-              0.9,
-              0.0178
+              0.0869,
+              0.3667,
+              0.8738,
+              0.02
             ],
             "collection/cards/taken": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
+            ],
+            "collection/cards/file": [
+              0.8095,
+              0.0617,
+              0.0723,
+              0.0439
             ]
           },
           "tools": {
             "find-a-deck": [
               0.0823,
-              0.6764,
+              0.7053,
               0.054,
               0.0167
             ],
@@ -5783,7 +8684,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 49232,
+          "bytes": 50042,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -5810,20 +8711,62 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-list": {
           "w": 1950,
           "h": 1350,
-          "bytes": 47094,
+          "bytes": 45712,
           "quality": 60,
           "regions": {
+            "decks/your-deck/lock": [
+              0.0677,
+              0.0817,
+              0.0892,
+              0.0356
+            ],
+            "decks/your-deck/by-tag": [
+              0.7664,
+              0.0816,
+              0.0512,
+              0.0358
+            ],
             "decks/your-deck/row": [
               0.5385,
-              0.2628,
+              0.3039,
               0.0062,
               0.0089
             ],
             "decks/your-deck/bracket-marks": [
               0.6484,
-              0.2584,
+              0.2994,
               0.0123,
               0.0178
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-maybe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48896,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.0677,
+              0.6106,
+              0.9123,
+              0.1628
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-share": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 60790,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.8392,
+              0.3622,
+              0.1415,
+              0.0422
             ]
           },
           "tools": {}
@@ -5831,41 +8774,41 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-deck-top": {
           "w": 1950,
           "h": 1350,
-          "bytes": 63310,
+          "bytes": 60050,
           "quality": 60,
           "regions": {
             "decks/your-deck/commit": [
               0.8654,
-              0.3972,
+              0.4606,
               0.1015,
               0.04
             ],
             "decks/your-deck/mix": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ],
-            "decks/your-deck/lock": [
-              0.5954,
-              0.8051,
-              0.0892,
+            "decks/your-deck/sample-hand": [
+              0.795,
+              0.2644,
+              0.0969,
               0.0356
             ]
           },
           "tools": {
             "top-off": [
-              0.0477,
-              0.5124,
-              0.9523,
-              0.2092
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
             ]
           }
         },
         "d-decks2": {
           "w": 1950,
           "h": 1350,
-          "bytes": 101814,
+          "bytes": 102886,
           "quality": 60,
           "regions": {
             "decks/your-decks/new-deck": [
@@ -5911,7 +8854,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-discover": {
           "w": 1950,
           "h": 1350,
-          "bytes": 44812,
+          "bytes": 45486,
           "quality": 60,
           "regions": {
             "commanders/discover/order": [
@@ -5930,10 +8873,46 @@ export const PAGE_MANIFEST: PageManifest = {
             ]
           }
         },
+        "d-friend": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 116150,
+          "quality": 60,
+          "regions": {
+            "friends/friend/tabs": [
+              0.0738,
+              0.2456,
+              0.9,
+              0.0444
+            ],
+            "friends/friend/spares": [
+              0.0738,
+              0.3806,
+              0.9,
+              0.2
+            ]
+          },
+          "tools": {}
+        },
+        "d-friend-trade": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 59010,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0.2546,
+              0.1483,
+              0.4908,
+              0.7304
+            ]
+          },
+          "tools": {}
+        },
         "d-friends": {
           "w": 1950,
           "h": 1350,
-          "bytes": 34010,
+          "bytes": 41704,
           "quality": 60,
           "regions": {
             "friends/friends/face": [
@@ -5943,35 +8922,29 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0711
             ],
             "friends/friends/add": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ],
-            "friends/friends/friend": [
-              0.1177,
-              0.222,
-              0.3676,
-              0.0242
-            ],
             "friends/friends/pod": [
-              0.6469,
-              0.2252,
-              0.3231,
+              0.6369,
+              0.2419,
+              0.3215,
               0.3203
             ],
             "friends/friends/rule0": [
-              0.6615,
-              0.4724,
-              0.2938,
+              0.6515,
+              0.4891,
+              0.2923,
               0.0586
             ]
           },
           "tools": {
             "friends": [
-              0.8685,
+              0.8642,
               0.04,
-              0.1015,
+              0.1058,
               0.0489
             ]
           }
@@ -5979,35 +8952,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-games": {
           "w": 1950,
           "h": 1350,
-          "bytes": 38892,
+          "bytes": 50106,
           "quality": 60,
           "regions": {
             "decks/games/log": [
-              0.0708,
-              0.1538,
-              0.0726,
-              0.0356
+              0.7629,
+              0.1824,
+              0.201,
+              0.0489
             ],
             "decks/games/matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           },
           "tools": {
             "matchups": [
               0.0708,
-              0.2827,
+              0.4013,
               0.9062,
-              0.2308
+              0.2578
             ]
           }
+        },
+        "d-history": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 40980,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.0738,
+              0.2692,
+              0.9,
+              0.7303
+            ]
+          },
+          "tools": {}
         },
         "d-home": {
           "w": 1950,
           "h": 1350,
-          "bytes": 61746,
+          "bytes": 69626,
           "quality": 60,
           "regions": {
             "home/home/help": [
@@ -6018,9 +9006,9 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "home/home/in-use": [
               0.7369,
-              0.3667,
+              0.1756,
               0.2431,
-              0.2061
+              0.2232
             ]
           },
           "tools": {}
@@ -6028,14 +9016,29 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-home-feed": {
           "w": 1950,
           "h": 1350,
-          "bytes": 69846,
+          "bytes": 76796,
           "quality": 60,
           "regions": {
             "home/whats-new/lead": [
               0.0677,
-              0.3667,
+              0.4269,
               0.6538,
               0.2333
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-tracker": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 69400,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.0677,
+              0.2622,
+              0.6538,
+              0.1
             ]
           },
           "tools": {}
@@ -6043,14 +9046,137 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-notes": {
           "w": 1950,
           "h": 1350,
-          "bytes": 53736,
+          "bytes": 54382,
           "quality": 60,
           "regions": {
             "decks/notes/note": [
               0.3431,
-              0.5473,
+              0.5478,
               0.4244,
               0.0358
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-after": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 32778,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.3308,
+              0.2889,
+              0.3385,
+              0.0667
+            ],
+            "play/after/log": [
+              0.3308,
+              0.7058,
+              0.3385,
+              0.0578
+            ],
+            "play/after/rematch": [
+              0.3308,
+              0.8667,
+              0.3385,
+              0.0489
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-table": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 36396,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0242,
+              0.6354,
+              0.4578,
+              0.3079
+            ],
+            "play/table/strip": [
+              0.0103,
+              0.461,
+              0.9794,
+              0.078
+            ],
+            "play/table/sheet": [
+              0.4359,
+              0.569,
+              0.046,
+              0.0664
+            ],
+            "play/table/undo": [
+              0.5846,
+              0.4733,
+              0.0369,
+              0.0533
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-turn": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 43294,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.5338,
+              0.2039,
+              0.2308,
+              0.2583
+            ],
+            "play/table/end-turn": [
+              0.0242,
+              0.569,
+              0.1174,
+              0.0664
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-who": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24332,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3654,
+              0.2913,
+              0.0846,
+              0.145
+            ],
+            "play/who/pod": [
+              0.2731,
+              0.2035,
+              0.4538,
+              0.0744
+            ],
+            "play/who/guest": [
+              0.2731,
+              0.4496,
+              0.4538,
+              0.0635
+            ]
+          },
+          "tools": {}
+        },
+        "d-set-deck": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 86968,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.5724,
+              0.4328,
+              0.0718,
+              0.0439
             ]
           },
           "tools": {}
@@ -6058,50 +9184,50 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-shopping": {
           "w": 1950,
           "h": 1350,
-          "bytes": 48022,
+          "bytes": 47402,
           "quality": 60,
           "regions": {
             "shopping/deck-shopping/total": [
               0.0677,
-              0.2519,
+              0.1708,
               0.9123,
-              0.1169
+              0.2217
             ],
             "shopping/deck-shopping/limit": [
-              0.0677,
-              0.3799,
-              0.9123,
-              0.0333
+              0.3851,
+              0.2585,
+              0.0532,
+              0.0356
             ],
             "shopping/deck-shopping/standins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "shopping/deck-shopping/spare": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ],
             "shopping/deck-shopping/buy": [
               0.4163,
-              0.59,
+              0.5811,
               0.0652,
               0.0181
             ]
           },
           "tools": {
             "stand-ins": [
-              0.3898,
-              0.6877,
-              0.0188,
+              0.3886,
+              0.6884,
+              0.02,
               0.0289
             ],
             "friend-spares": [
               0.384,
-              0.5846,
+              0.5757,
               0.0246,
               0.0289
             ]
@@ -6110,14 +9236,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-stats": {
           "w": 1950,
           "h": 1350,
-          "bytes": 53066,
+          "bytes": 61900,
           "quality": 60,
           "regions": {
             "decks/stats/curve": [
               0.0677,
-              0.1463,
+              0.4078,
               0.4508,
-              0.5323
+              0.5107
             ]
           },
           "tools": {}
@@ -6125,12 +9251,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-upload": {
           "w": 1950,
           "h": 1350,
-          "bytes": 24400,
+          "bytes": 24808,
           "quality": 60,
           "regions": {
             "collection/upload/drop": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -6138,7 +9264,7 @@ export const PAGE_MANIFEST: PageManifest = {
           "tools": {
             "collection-sync": [
               0.2685,
-              0.242,
+              0.2293,
               0.5108,
               0.245
             ]
@@ -6147,20 +9273,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-versions-precon": {
           "w": 1950,
           "h": 1350,
-          "bytes": 64178,
+          "bytes": 52156,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
-              0.0677,
-              0.6038,
-              0.9123,
-              0.0744
+              0.0685,
+              0.6769,
+              0.9108,
+              0.0756
             ],
             "decks/versions/precon-link": [
-              0.0677,
-              0.6849,
-              0.9123,
-              0.0756
+              0.0685,
+              0.7524,
+              0.9108,
+              0.0744
             ]
           },
           "tools": {}
@@ -6174,11 +9300,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-upload",
         "w": 1070,
         "h": 713,
-        "bytes": 17732,
+        "bytes": 17638,
         "quality": 60,
         "halo": [
           0.0337,
-          0.2669,
+          0.2682,
           0.9313,
           0.4642
         ]
@@ -6187,7 +9313,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 68648,
+        "bytes": 69254,
         "quality": 60,
         "halo": [
           0.1646,
@@ -6200,11 +9326,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 9410,
+        "bytes": 9632,
         "quality": 60,
         "halo": [
           0.4757,
-          0.4692,
+          0.469,
           0.0492,
           0.06
         ]
@@ -6213,12 +9339,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-friends",
         "w": 975,
         "h": 650,
-        "bytes": 17142,
+        "bytes": 16188,
         "quality": 60,
         "halo": [
-          0.7369,
+          0.7284,
           0.0831,
-          0.2031,
+          0.2116,
           0.1016
         ]
       },
@@ -6226,7 +9352,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-discover",
         "w": 975,
         "h": 650,
-        "bytes": 16714,
+        "bytes": 16958,
         "quality": 60,
         "halo": [
           0.3648,
@@ -6239,7 +9365,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 16588,
+        "bytes": 17624,
         "quality": 60,
         "halo": [
           0.339,
@@ -6249,14 +9375,14 @@ export const PAGE_MANIFEST: PageManifest = {
         ]
       },
       "mana-balance": {
-        "capture": "d-analysis-describe",
+        "capture": "d-analysis-tuning",
         "w": 975,
-        "h": 649,
-        "bytes": 8248,
+        "h": 650,
+        "bytes": 7922,
         "quality": 60,
         "halo": [
           0.0554,
-          0.4277,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -6265,20 +9391,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-games",
         "w": 1839,
         "h": 1226,
-        "bytes": 34006,
+        "bytes": 46476,
         "quality": 60,
         "halo": [
           0.0196,
-          0.3114,
+          0.3576,
           0.9608,
-          0.2543
+          0.284
         ]
       },
       "precons": {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 17498,
+        "bytes": 18112,
         "quality": 60,
         "halo": [
           0.0569,
@@ -6291,11 +9417,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 20420,
+        "bytes": 19564,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -6304,12 +9430,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 14762,
+        "bytes": 15216,
         "quality": 60,
         "halo": [
-          0.4812,
-          0.4709,
-          0.0376,
+          0.4803,
+          0.47,
+          0.04,
           0.06
         ]
       },
@@ -6317,33 +9443,33 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 13862,
+        "bytes": 14388,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
       },
       "top-off": {
         "capture": "d-deck-top",
-        "w": 1929,
-        "h": 1285,
-        "bytes": 61194,
+        "w": 1839,
+        "h": 1225,
+        "bytes": 52352,
         "quality": 60,
         "halo": [
-          0.0373,
-          0.488,
-          0.9627,
-          0.2197
+          0.0196,
+          0.5547,
+          0.9608,
+          0.2693
         ]
       },
       "wishlist": {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 23626,
+        "bytes": 24362,
         "quality": 60,
         "halo": [
           0.4452,
@@ -6358,11 +9484,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-upload",
         "w": 1070,
         "h": 713,
-        "bytes": 17562,
+        "bytes": 17366,
         "quality": 60,
         "halo": [
           0.0337,
-          0.2669,
+          0.2682,
           0.9313,
           0.4642
         ]
@@ -6371,7 +9497,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 68780,
+        "bytes": 69380,
         "quality": 60,
         "halo": [
           0.1646,
@@ -6384,11 +9510,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 9102,
+        "bytes": 9496,
         "quality": 60,
         "halo": [
           0.4757,
-          0.4692,
+          0.469,
           0.0492,
           0.06
         ]
@@ -6397,12 +9523,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-friends",
         "w": 975,
         "h": 650,
-        "bytes": 16818,
+        "bytes": 16032,
         "quality": 60,
         "halo": [
-          0.7369,
+          0.7284,
           0.0831,
-          0.2031,
+          0.2116,
           0.1016
         ]
       },
@@ -6410,7 +9536,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-discover",
         "w": 975,
         "h": 650,
-        "bytes": 15776,
+        "bytes": 16044,
         "quality": 60,
         "halo": [
           0.3648,
@@ -6423,7 +9549,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 16438,
+        "bytes": 17388,
         "quality": 60,
         "halo": [
           0.339,
@@ -6433,14 +9559,14 @@ export const PAGE_MANIFEST: PageManifest = {
         ]
       },
       "mana-balance": {
-        "capture": "d-analysis-describe",
+        "capture": "d-analysis-tuning",
         "w": 975,
-        "h": 649,
-        "bytes": 8222,
+        "h": 650,
+        "bytes": 7738,
         "quality": 60,
         "halo": [
           0.0554,
-          0.4277,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -6449,20 +9575,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-games",
         "w": 1839,
         "h": 1226,
-        "bytes": 33766,
+        "bytes": 45226,
         "quality": 60,
         "halo": [
           0.0196,
-          0.3114,
+          0.3576,
           0.9608,
-          0.2543
+          0.284
         ]
       },
       "precons": {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 17482,
+        "bytes": 18108,
         "quality": 60,
         "halo": [
           0.0569,
@@ -6475,11 +9601,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 19748,
+        "bytes": 19122,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -6488,12 +9614,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 14626,
+        "bytes": 15006,
         "quality": 60,
         "halo": [
-          0.4812,
-          0.4709,
-          0.0376,
+          0.4803,
+          0.47,
+          0.04,
           0.06
         ]
       },
@@ -6501,33 +9627,33 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 13622,
+        "bytes": 14010,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
       },
       "top-off": {
         "capture": "d-deck-top",
-        "w": 1929,
-        "h": 1285,
-        "bytes": 61040,
+        "w": 1839,
+        "h": 1225,
+        "bytes": 51312,
         "quality": 60,
         "halo": [
-          0.0373,
-          0.488,
-          0.9627,
-          0.2197
+          0.0196,
+          0.5547,
+          0.9608,
+          0.2693
         ]
       },
       "wishlist": {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 22912,
+        "bytes": 23686,
         "quality": 60,
         "halo": [
           0.4452,
@@ -6542,11 +9668,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-upload",
         "w": 1070,
         "h": 713,
-        "bytes": 17974,
+        "bytes": 17742,
         "quality": 60,
         "halo": [
           0.0337,
-          0.2669,
+          0.2682,
           0.9313,
           0.4642
         ]
@@ -6555,7 +9681,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 68726,
+        "bytes": 68924,
         "quality": 60,
         "halo": [
           0.1646,
@@ -6568,11 +9694,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 9132,
+        "bytes": 9642,
         "quality": 60,
         "halo": [
           0.4757,
-          0.4692,
+          0.469,
           0.0492,
           0.06
         ]
@@ -6581,12 +9707,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-friends",
         "w": 975,
         "h": 650,
-        "bytes": 17190,
+        "bytes": 16254,
         "quality": 60,
         "halo": [
-          0.7369,
+          0.7284,
           0.0831,
-          0.2031,
+          0.2116,
           0.1016
         ]
       },
@@ -6594,7 +9720,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-discover",
         "w": 975,
         "h": 650,
-        "bytes": 16378,
+        "bytes": 16576,
         "quality": 60,
         "halo": [
           0.3648,
@@ -6607,7 +9733,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 16478,
+        "bytes": 17518,
         "quality": 60,
         "halo": [
           0.339,
@@ -6617,14 +9743,14 @@ export const PAGE_MANIFEST: PageManifest = {
         ]
       },
       "mana-balance": {
-        "capture": "d-analysis-describe",
+        "capture": "d-analysis-tuning",
         "w": 975,
-        "h": 649,
-        "bytes": 8384,
+        "h": 650,
+        "bytes": 7896,
         "quality": 60,
         "halo": [
           0.0554,
-          0.4277,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -6633,20 +9759,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-games",
         "w": 1839,
         "h": 1226,
-        "bytes": 33706,
+        "bytes": 46160,
         "quality": 60,
         "halo": [
           0.0196,
-          0.3114,
+          0.3576,
           0.9608,
-          0.2543
+          0.284
         ]
       },
       "precons": {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 17564,
+        "bytes": 18056,
         "quality": 60,
         "halo": [
           0.0569,
@@ -6659,11 +9785,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 20550,
+        "bytes": 19800,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -6672,12 +9798,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 14680,
+        "bytes": 15076,
         "quality": 60,
         "halo": [
-          0.4812,
-          0.4709,
-          0.0376,
+          0.4803,
+          0.47,
+          0.04,
           0.06
         ]
       },
@@ -6685,33 +9811,33 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 13978,
+        "bytes": 14514,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
       },
       "top-off": {
         "capture": "d-deck-top",
-        "w": 1929,
-        "h": 1285,
-        "bytes": 61328,
+        "w": 1839,
+        "h": 1225,
+        "bytes": 52496,
         "quality": 60,
         "halo": [
-          0.0373,
-          0.488,
-          0.9627,
-          0.2197
+          0.0196,
+          0.5547,
+          0.9608,
+          0.2693
         ]
       },
       "wishlist": {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 23334,
+        "bytes": 24148,
         "quality": 60,
         "halo": [
           0.4452,
@@ -6726,11 +9852,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-upload",
         "w": 1070,
         "h": 713,
-        "bytes": 16568,
+        "bytes": 16628,
         "quality": 60,
         "halo": [
           0.0337,
-          0.2669,
+          0.2682,
           0.9313,
           0.4642
         ]
@@ -6739,7 +9865,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 68748,
+        "bytes": 68978,
         "quality": 60,
         "halo": [
           0.1646,
@@ -6752,11 +9878,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 9230,
+        "bytes": 9756,
         "quality": 60,
         "halo": [
           0.4757,
-          0.4692,
+          0.469,
           0.0492,
           0.06
         ]
@@ -6765,12 +9891,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-friends",
         "w": 975,
         "h": 650,
-        "bytes": 16186,
+        "bytes": 15552,
         "quality": 60,
         "halo": [
-          0.7369,
+          0.7284,
           0.0831,
-          0.2031,
+          0.2116,
           0.1016
         ]
       },
@@ -6778,7 +9904,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-discover",
         "w": 975,
         "h": 650,
-        "bytes": 16984,
+        "bytes": 17018,
         "quality": 60,
         "halo": [
           0.3648,
@@ -6791,7 +9917,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 16538,
+        "bytes": 17262,
         "quality": 60,
         "halo": [
           0.339,
@@ -6801,14 +9927,14 @@ export const PAGE_MANIFEST: PageManifest = {
         ]
       },
       "mana-balance": {
-        "capture": "d-analysis-describe",
+        "capture": "d-analysis-tuning",
         "w": 975,
-        "h": 649,
-        "bytes": 7134,
+        "h": 650,
+        "bytes": 7752,
         "quality": 60,
         "halo": [
           0.0554,
-          0.5028,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -6817,20 +9943,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-games",
         "w": 1839,
         "h": 1226,
-        "bytes": 34104,
+        "bytes": 46000,
         "quality": 60,
         "halo": [
           0.0196,
-          0.3114,
+          0.3576,
           0.9608,
-          0.2543
+          0.284
         ]
       },
       "precons": {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 17384,
+        "bytes": 18058,
         "quality": 60,
         "halo": [
           0.0569,
@@ -6843,11 +9969,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 19592,
+        "bytes": 18912,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -6856,12 +9982,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 14624,
+        "bytes": 15332,
         "quality": 60,
         "halo": [
-          0.4812,
-          0.4709,
-          0.0376,
+          0.4803,
+          0.47,
+          0.04,
           0.06
         ]
       },
@@ -6869,33 +9995,33 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 13332,
+        "bytes": 13868,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
       },
       "top-off": {
         "capture": "d-deck-top",
-        "w": 1929,
-        "h": 1285,
-        "bytes": 60406,
+        "w": 1839,
+        "h": 1225,
+        "bytes": 50710,
         "quality": 60,
         "halo": [
-          0.0373,
-          0.488,
-          0.9627,
-          0.2197
+          0.0196,
+          0.5547,
+          0.9608,
+          0.2693
         ]
       },
       "wishlist": {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 23580,
+        "bytes": 23812,
         "quality": 60,
         "halo": [
           0.4452,
@@ -6910,11 +10036,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-upload",
         "w": 1070,
         "h": 713,
-        "bytes": 17702,
+        "bytes": 17414,
         "quality": 60,
         "halo": [
           0.0337,
-          0.2669,
+          0.2682,
           0.9313,
           0.4642
         ]
@@ -6923,7 +10049,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 68758,
+        "bytes": 68908,
         "quality": 60,
         "halo": [
           0.1646,
@@ -6936,11 +10062,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 9006,
+        "bytes": 9306,
         "quality": 60,
         "halo": [
           0.4757,
-          0.4692,
+          0.469,
           0.0492,
           0.06
         ]
@@ -6949,12 +10075,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-friends",
         "w": 975,
         "h": 650,
-        "bytes": 16890,
+        "bytes": 15878,
         "quality": 60,
         "halo": [
-          0.7369,
+          0.7284,
           0.0831,
-          0.2031,
+          0.2116,
           0.1016
         ]
       },
@@ -6962,7 +10088,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-discover",
         "w": 975,
         "h": 650,
-        "bytes": 15618,
+        "bytes": 15902,
         "quality": 60,
         "halo": [
           0.3648,
@@ -6975,7 +10101,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 16146,
+        "bytes": 17024,
         "quality": 60,
         "halo": [
           0.339,
@@ -6985,14 +10111,14 @@ export const PAGE_MANIFEST: PageManifest = {
         ]
       },
       "mana-balance": {
-        "capture": "d-analysis-describe",
+        "capture": "d-analysis-tuning",
         "w": 975,
-        "h": 649,
-        "bytes": 8188,
+        "h": 650,
+        "bytes": 7806,
         "quality": 60,
         "halo": [
           0.0554,
-          0.4277,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -7001,20 +10127,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-games",
         "w": 1839,
         "h": 1226,
-        "bytes": 33462,
+        "bytes": 44706,
         "quality": 60,
         "halo": [
           0.0196,
-          0.3114,
+          0.3576,
           0.9608,
-          0.2543
+          0.284
         ]
       },
       "precons": {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 17424,
+        "bytes": 18076,
         "quality": 60,
         "halo": [
           0.0569,
@@ -7027,11 +10153,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 20224,
+        "bytes": 19352,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -7040,12 +10166,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 14432,
+        "bytes": 14870,
         "quality": 60,
         "halo": [
-          0.4812,
-          0.4709,
-          0.0376,
+          0.4803,
+          0.47,
+          0.04,
           0.06
         ]
       },
@@ -7053,33 +10179,33 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 13752,
+        "bytes": 14358,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
       },
       "top-off": {
         "capture": "d-deck-top",
-        "w": 1929,
-        "h": 1285,
-        "bytes": 60068,
+        "w": 1839,
+        "h": 1225,
+        "bytes": 51252,
         "quality": 60,
         "halo": [
-          0.0373,
-          0.488,
-          0.9627,
-          0.2197
+          0.0196,
+          0.5547,
+          0.9608,
+          0.2693
         ]
       },
       "wishlist": {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 23114,
+        "bytes": 23834,
         "quality": 60,
         "halo": [
           0.4452,
@@ -7094,11 +10220,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-upload",
         "w": 1070,
         "h": 713,
-        "bytes": 17610,
+        "bytes": 17612,
         "quality": 60,
         "halo": [
           0.0337,
-          0.2669,
+          0.2682,
           0.9313,
           0.4642
         ]
@@ -7107,7 +10233,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 68494,
+        "bytes": 68678,
         "quality": 60,
         "halo": [
           0.1646,
@@ -7120,11 +10246,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 9196,
+        "bytes": 9540,
         "quality": 60,
         "halo": [
           0.4757,
-          0.4692,
+          0.469,
           0.0492,
           0.06
         ]
@@ -7133,12 +10259,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-friends",
         "w": 975,
         "h": 650,
-        "bytes": 16948,
+        "bytes": 16062,
         "quality": 60,
         "halo": [
-          0.7369,
+          0.7284,
           0.0831,
-          0.2031,
+          0.2116,
           0.1016
         ]
       },
@@ -7146,7 +10272,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-discover",
         "w": 975,
         "h": 650,
-        "bytes": 16720,
+        "bytes": 16986,
         "quality": 60,
         "halo": [
           0.3648,
@@ -7159,7 +10285,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 16360,
+        "bytes": 17242,
         "quality": 60,
         "halo": [
           0.339,
@@ -7169,14 +10295,14 @@ export const PAGE_MANIFEST: PageManifest = {
         ]
       },
       "mana-balance": {
-        "capture": "d-analysis-describe",
+        "capture": "d-analysis-tuning",
         "w": 975,
-        "h": 649,
-        "bytes": 8182,
+        "h": 650,
+        "bytes": 7874,
         "quality": 60,
         "halo": [
           0.0554,
-          0.4277,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -7185,20 +10311,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-games",
         "w": 1839,
         "h": 1226,
-        "bytes": 33914,
+        "bytes": 45814,
         "quality": 60,
         "halo": [
           0.0196,
-          0.3114,
+          0.3576,
           0.9608,
-          0.2543
+          0.284
         ]
       },
       "precons": {
         "capture": "d-decks2",
         "w": 975,
         "h": 650,
-        "bytes": 17390,
+        "bytes": 17862,
         "quality": 60,
         "halo": [
           0.0569,
@@ -7211,11 +10337,11 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 20630,
+        "bytes": 19734,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
@@ -7224,12 +10350,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-shopping",
         "w": 975,
         "h": 650,
-        "bytes": 14678,
+        "bytes": 15186,
         "quality": 60,
         "halo": [
-          0.4812,
-          0.4709,
-          0.0376,
+          0.4803,
+          0.47,
+          0.04,
           0.06
         ]
       },
@@ -7237,33 +10363,33 @@ export const PAGE_MANIFEST: PageManifest = {
         "capture": "d-analysis-tuning",
         "w": 975,
         "h": 650,
-        "bytes": 13886,
+        "bytes": 14382,
         "quality": 60,
         "halo": [
           0.0508,
-          0.3712,
+          0.3718,
           0.8985,
           0.2587
         ]
       },
       "top-off": {
         "capture": "d-deck-top",
-        "w": 1929,
-        "h": 1285,
-        "bytes": 61460,
+        "w": 1839,
+        "h": 1225,
+        "bytes": 51678,
         "quality": 60,
         "halo": [
-          0.0373,
-          0.488,
-          0.9627,
-          0.2197
+          0.0196,
+          0.5547,
+          0.9608,
+          0.2693
         ]
       },
       "wishlist": {
         "capture": "d-collection2",
         "w": 975,
         "h": 650,
-        "bytes": 23510,
+        "bytes": 24234,
         "quality": 60,
         "halo": [
           0.4452,

@@ -7,6 +7,7 @@ import {
   DECK_NOTES, FRIEND_DECK_NAME, FRIEND_NAMES, OPPONENT_LABEL, PLAYED_V1_NOTE, PLAYER_NAME, POD_NAMES, UPLOADS, VERSION_NOTES,
 } from "./names";
 import { writeExtras } from "./extras";
+import { writeValueHistory } from "./value-history";
 import { purgeEverything } from "./purge";
 import { ABOUT_DECK_IDS, streamFor, uuidV5, type DeckRole } from "./rng";
 import { deckMark } from "../about-fixture-ids.mjs";
@@ -141,6 +142,8 @@ export async function baseStage(ctx: Ctx): Promise<void> {
 
   // 3b. Extras that touch no deck: collection history (the app's own write) and proxy marks. See extras.ts.
   await writeExtras(ctx, { decks: plan.decks, basics: new Set(Object.values(catalog.basics)), exclude: [buys.dear, buys.spare, ...buys.missing, ...cast.all, ...faces.map((f) => f.oracleId)], proxyOnPlayed: cast.proxy });
+  // 3c. A few months of prices and the app's own daily value write, so History draws its Value box. See value-history.ts.
+  await writeValueHistory(ctx);
 
   // 4. Played's STORED analysis, last, over the list with its pending change: the app's own compute, no model call.
   const { readCatalogGeneration } = await import("../../../src/lib/cache/catalog-generation");

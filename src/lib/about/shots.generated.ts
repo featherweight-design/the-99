@@ -6,247 +6,35 @@ export const SHOTS = {
     "tool-collection-sync": {
       "width": 780,
       "height": 520,
-      "bytes": 13474,
+      "bytes": 10248,
       "quality": 75,
       "halo": [
-        0.0462,
-        0.2088,
-        0.9077,
+        0.041,
+        0.2099,
+        0.9179,
         0.5799
       ]
     },
     "tool-find-a-deck": {
       "width": 780,
       "height": 520,
-      "bytes": 7194,
+      "bytes": 7236,
       "quality": 75,
       "halo": [
         0.0513,
-        0.4167,
-        0.3771,
-        0.1692
-      ]
-    },
-    "tool-friend-spares": {
-      "width": 780,
-      "height": 520,
-      "bytes": 11716,
-      "quality": 75,
-      "halo": [
-        0.5256,
-        0.4515,
-        0.0821,
-        0.1
-      ]
-    },
-    "tool-friends": {
-      "width": 780,
-      "height": 520,
-      "bytes": 15616,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.4069,
-        0.9179,
-        0.1846
-      ]
-    },
-    "tool-help-me-choose": {
-      "width": 780,
-      "height": 520,
-      "bytes": 15832,
-      "quality": 75,
-      "halo": [
-        0.0846,
-        0.4135,
-        0.8308,
-        0.1692
-      ]
-    },
-    "tool-lineup": {
-      "width": 780,
-      "height": 520,
-      "bytes": 11708,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.4115,
-        0.5008,
-        0.1769
-      ]
-    },
-    "tool-mana-balance": {
-      "width": 780,
-      "height": 520,
-      "bytes": 14092,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.2655,
-        0.9179,
-        0.4702
-      ]
-    },
-    "tool-matchups": {
-      "width": 780,
-      "height": 520,
-      "bytes": 16700,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.4116,
-        0.9179,
-        0.1769
-      ]
-    },
-    "tool-precons": {
-      "width": 780,
-      "height": 520,
-      "bytes": 10886,
-      "quality": 75,
-      "halo": [
-        0.0846,
-        0.4154,
-        0.8308,
-        0.1692
-      ]
-    },
-    "tool-proposed-cuts": {
-      "width": 780,
-      "height": 520,
-      "bytes": 10724,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.218,
-        0.9179,
-        0.5615
-      ]
-    },
-    "tool-stand-ins": {
-      "width": 780,
-      "height": 520,
-      "bytes": 14932,
-      "quality": 75,
-      "halo": [
-        0.545,
-        0.4515,
-        0.0627,
-        0.1
-      ]
-    },
-    "tool-suggested-changes": {
-      "width": 780,
-      "height": 520,
-      "bytes": 14952,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.2645,
-        0.9179,
-        0.4702
-      ]
-    },
-    "tool-top-off": {
-      "width": 780,
-      "height": 520,
-      "bytes": 13496,
-      "quality": 75,
-      "halo": [
-        0.6795,
-        0.4296,
-        0.2462,
-        0.1385
-      ]
-    },
-    "tool-wishlist": {
-      "width": 780,
-      "height": 520,
-      "bytes": 6590,
-      "quality": 75,
-      "halo": [
-        0.0949,
         0.4148,
-        0.8103,
-        0.1692
-      ]
-    },
-    "tour-commanders": {
-      "width": 780,
-      "height": 520,
-      "bytes": 12012,
-      "quality": 75
-    },
-    "tour-decks": {
-      "width": 780,
-      "height": 520,
-      "bytes": 11982,
-      "quality": 75
-    },
-    "tour-friends": {
-      "width": 780,
-      "height": 520,
-      "bytes": 8070,
-      "quality": 75
-    },
-    "tour-pods": {
-      "width": 780,
-      "height": 520,
-      "bytes": 18468,
-      "quality": 75
-    },
-    "tour-requests": {
-      "width": 780,
-      "height": 520,
-      "bytes": 15256,
-      "quality": 75
-    },
-    "tour-shopping": {
-      "width": 780,
-      "height": 520,
-      "bytes": 13624,
-      "quality": 75
-    },
-    "tour-wishlist": {
-      "width": 780,
-      "height": 520,
-      "bytes": 10362,
-      "quality": 75
-    }
-  },
-  "kamigawa": {
-    "tool-collection-sync": {
-      "width": 780,
-      "height": 520,
-      "bytes": 13504,
-      "quality": 75,
-      "halo": [
-        0.0462,
-        0.2088,
-        0.9077,
-        0.5799
-      ]
-    },
-    "tool-find-a-deck": {
-      "width": 780,
-      "height": 520,
-      "bytes": 6816,
-      "quality": 75,
-      "halo": [
-        0.0513,
-        0.4167,
-        0.3771,
+        0.3862,
         0.1692
       ]
     },
     "tool-friend-spares": {
       "width": 780,
       "height": 520,
-      "bytes": 11664,
+      "bytes": 12130,
       "quality": 75,
       "halo": [
         0.5256,
-        0.4515,
+        0.4498,
         0.0821,
         0.1
       ]
@@ -254,7 +42,7 @@ export const SHOTS = {
     "tool-friends": {
       "width": 780,
       "height": 520,
-      "bytes": 15302,
+      "bytes": 16502,
       "quality": 75,
       "halo": [
         0.041,
@@ -266,7 +54,7 @@ export const SHOTS = {
     "tool-help-me-choose": {
       "width": 780,
       "height": 520,
-      "bytes": 14778,
+      "bytes": 15808,
       "quality": 75,
       "halo": [
         0.0846,
@@ -278,7 +66,7 @@ export const SHOTS = {
     "tool-lineup": {
       "width": 780,
       "height": 520,
-      "bytes": 11550,
+      "bytes": 12966,
       "quality": 75,
       "halo": [
         0.041,
@@ -290,11 +78,11 @@ export const SHOTS = {
     "tool-mana-balance": {
       "width": 780,
       "height": 520,
-      "bytes": 13956,
+      "bytes": 13290,
       "quality": 75,
       "halo": [
         0.041,
-        0.2655,
+        0.2649,
         0.9179,
         0.4702
       ]
@@ -302,11 +90,11 @@ export const SHOTS = {
     "tool-matchups": {
       "width": 780,
       "height": 520,
-      "bytes": 16576,
+      "bytes": 12576,
       "quality": 75,
       "halo": [
         0.041,
-        0.4116,
+        0.4112,
         0.9179,
         0.1769
       ]
@@ -314,7 +102,7 @@ export const SHOTS = {
     "tool-precons": {
       "width": 780,
       "height": 520,
-      "bytes": 10322,
+      "bytes": 10670,
       "quality": 75,
       "halo": [
         0.0846,
@@ -326,11 +114,11 @@ export const SHOTS = {
     "tool-proposed-cuts": {
       "width": 780,
       "height": 520,
-      "bytes": 10686,
+      "bytes": 10386,
       "quality": 75,
       "halo": [
         0.041,
-        0.218,
+        0.2203,
         0.9179,
         0.5615
       ]
@@ -338,23 +126,23 @@ export const SHOTS = {
     "tool-stand-ins": {
       "width": 780,
       "height": 520,
-      "bytes": 14852,
+      "bytes": 15370,
       "quality": 75,
       "halo": [
-        0.545,
-        0.4515,
-        0.0627,
+        0.541,
+        0.4508,
+        0.0667,
         0.1
       ]
     },
     "tool-suggested-changes": {
       "width": 780,
       "height": 520,
-      "bytes": 14742,
+      "bytes": 15584,
       "quality": 75,
       "halo": [
         0.041,
-        0.2645,
+        0.2639,
         0.9179,
         0.4702
       ]
@@ -362,219 +150,7 @@ export const SHOTS = {
     "tool-top-off": {
       "width": 780,
       "height": 520,
-      "bytes": 13448,
-      "quality": 75,
-      "halo": [
-        0.6795,
-        0.4296,
-        0.2462,
-        0.1385
-      ]
-    },
-    "tool-wishlist": {
-      "width": 780,
-      "height": 520,
-      "bytes": 6432,
-      "quality": 75,
-      "halo": [
-        0.0949,
-        0.4148,
-        0.8103,
-        0.1692
-      ]
-    },
-    "tour-commanders": {
-      "width": 780,
-      "height": 520,
-      "bytes": 11198,
-      "quality": 75
-    },
-    "tour-decks": {
-      "width": 780,
-      "height": 520,
-      "bytes": 9606,
-      "quality": 75
-    },
-    "tour-friends": {
-      "width": 780,
-      "height": 520,
-      "bytes": 7792,
-      "quality": 75
-    },
-    "tour-pods": {
-      "width": 780,
-      "height": 520,
-      "bytes": 18198,
-      "quality": 75
-    },
-    "tour-requests": {
-      "width": 780,
-      "height": 520,
-      "bytes": 15122,
-      "quality": 75
-    },
-    "tour-shopping": {
-      "width": 780,
-      "height": 520,
-      "bytes": 13560,
-      "quality": 75
-    },
-    "tour-wishlist": {
-      "width": 780,
-      "height": 520,
-      "bytes": 10150,
-      "quality": 75
-    }
-  },
-  "ixalan": {
-    "tool-collection-sync": {
-      "width": 780,
-      "height": 520,
-      "bytes": 13538,
-      "quality": 75,
-      "halo": [
-        0.0462,
-        0.2088,
-        0.9077,
-        0.5799
-      ]
-    },
-    "tool-find-a-deck": {
-      "width": 780,
-      "height": 520,
-      "bytes": 6960,
-      "quality": 75,
-      "halo": [
-        0.0513,
-        0.4167,
-        0.3771,
-        0.1692
-      ]
-    },
-    "tool-friend-spares": {
-      "width": 780,
-      "height": 520,
-      "bytes": 11616,
-      "quality": 75,
-      "halo": [
-        0.5256,
-        0.4515,
-        0.0821,
-        0.1
-      ]
-    },
-    "tool-friends": {
-      "width": 780,
-      "height": 520,
-      "bytes": 15376,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.4069,
-        0.9179,
-        0.1846
-      ]
-    },
-    "tool-help-me-choose": {
-      "width": 780,
-      "height": 520,
-      "bytes": 15402,
-      "quality": 75,
-      "halo": [
-        0.0846,
-        0.4135,
-        0.8308,
-        0.1692
-      ]
-    },
-    "tool-lineup": {
-      "width": 780,
-      "height": 520,
-      "bytes": 11650,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.4115,
-        0.5008,
-        0.1769
-      ]
-    },
-    "tool-mana-balance": {
-      "width": 780,
-      "height": 520,
-      "bytes": 14254,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.2655,
-        0.9179,
-        0.4702
-      ]
-    },
-    "tool-matchups": {
-      "width": 780,
-      "height": 520,
-      "bytes": 16594,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.4116,
-        0.9179,
-        0.1769
-      ]
-    },
-    "tool-precons": {
-      "width": 780,
-      "height": 520,
-      "bytes": 10710,
-      "quality": 75,
-      "halo": [
-        0.0846,
-        0.4154,
-        0.8308,
-        0.1692
-      ]
-    },
-    "tool-proposed-cuts": {
-      "width": 780,
-      "height": 520,
-      "bytes": 10726,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.218,
-        0.9179,
-        0.5615
-      ]
-    },
-    "tool-stand-ins": {
-      "width": 780,
-      "height": 520,
-      "bytes": 14778,
-      "quality": 75,
-      "halo": [
-        0.545,
-        0.4515,
-        0.0627,
-        0.1
-      ]
-    },
-    "tool-suggested-changes": {
-      "width": 780,
-      "height": 520,
-      "bytes": 14902,
-      "quality": 75,
-      "halo": [
-        0.041,
-        0.2645,
-        0.9179,
-        0.4702
-      ]
-    },
-    "tool-top-off": {
-      "width": 780,
-      "height": 520,
-      "bytes": 13390,
+      "bytes": 11690,
       "quality": 75,
       "halo": [
         0.6795,
@@ -598,13 +174,437 @@ export const SHOTS = {
     "tour-commanders": {
       "width": 780,
       "height": 520,
-      "bytes": 11948,
+      "bytes": 12196,
       "quality": 75
     },
     "tour-decks": {
       "width": 780,
       "height": 520,
-      "bytes": 9776,
+      "bytes": 10228,
+      "quality": 75
+    },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 8070,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18468,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15858,
+      "quality": 75
+    },
+    "tour-shopping": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10878,
+      "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 9710,
+      "quality": 75
+    }
+  },
+  "kamigawa": {
+    "tool-collection-sync": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10454,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2099,
+        0.9179,
+        0.5799
+      ]
+    },
+    "tool-find-a-deck": {
+      "width": 780,
+      "height": 520,
+      "bytes": 6824,
+      "quality": 75,
+      "halo": [
+        0.0513,
+        0.4148,
+        0.3862,
+        0.1692
+      ]
+    },
+    "tool-friend-spares": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11910,
+      "quality": 75,
+      "halo": [
+        0.5256,
+        0.4498,
+        0.0821,
+        0.1
+      ]
+    },
+    "tool-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 16450,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4069,
+        0.9179,
+        0.1846
+      ]
+    },
+    "tool-help-me-choose": {
+      "width": 780,
+      "height": 520,
+      "bytes": 14886,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4135,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-lineup": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12906,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4115,
+        0.5008,
+        0.1769
+      ]
+    },
+    "tool-mana-balance": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13234,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2649,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-matchups": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12502,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4112,
+        0.9179,
+        0.1769
+      ]
+    },
+    "tool-precons": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10382,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4154,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-proposed-cuts": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10312,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2203,
+        0.9179,
+        0.5615
+      ]
+    },
+    "tool-stand-ins": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15012,
+      "quality": 75,
+      "halo": [
+        0.541,
+        0.4508,
+        0.0667,
+        0.1
+      ]
+    },
+    "tool-suggested-changes": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15538,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2639,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-top-off": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11822,
+      "quality": 75,
+      "halo": [
+        0.6795,
+        0.4296,
+        0.2462,
+        0.1385
+      ]
+    },
+    "tool-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 6366,
+      "quality": 75,
+      "halo": [
+        0.0949,
+        0.4148,
+        0.8103,
+        0.1692
+      ]
+    },
+    "tour-commanders": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11428,
+      "quality": 75
+    },
+    "tour-decks": {
+      "width": 780,
+      "height": 520,
+      "bytes": 9956,
+      "quality": 75
+    },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7792,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18198,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15450,
+      "quality": 75
+    },
+    "tour-shopping": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10600,
+      "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 9440,
+      "quality": 75
+    }
+  },
+  "ixalan": {
+    "tool-collection-sync": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10318,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2099,
+        0.9179,
+        0.5799
+      ]
+    },
+    "tool-find-a-deck": {
+      "width": 780,
+      "height": 520,
+      "bytes": 6948,
+      "quality": 75,
+      "halo": [
+        0.0513,
+        0.4148,
+        0.3862,
+        0.1692
+      ]
+    },
+    "tool-friend-spares": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11886,
+      "quality": 75,
+      "halo": [
+        0.5256,
+        0.4498,
+        0.0821,
+        0.1
+      ]
+    },
+    "tool-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 16404,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4069,
+        0.9179,
+        0.1846
+      ]
+    },
+    "tool-help-me-choose": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15364,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4135,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-lineup": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12924,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4115,
+        0.5008,
+        0.1769
+      ]
+    },
+    "tool-mana-balance": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13292,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2649,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-matchups": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12430,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4112,
+        0.9179,
+        0.1769
+      ]
+    },
+    "tool-precons": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10652,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4154,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-proposed-cuts": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10350,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2203,
+        0.9179,
+        0.5615
+      ]
+    },
+    "tool-stand-ins": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15216,
+      "quality": 75,
+      "halo": [
+        0.541,
+        0.4508,
+        0.0667,
+        0.1
+      ]
+    },
+    "tool-suggested-changes": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15642,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2639,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-top-off": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11704,
+      "quality": 75,
+      "halo": [
+        0.6795,
+        0.4296,
+        0.2462,
+        0.1385
+      ]
+    },
+    "tool-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 6342,
+      "quality": 75,
+      "halo": [
+        0.0949,
+        0.4148,
+        0.8103,
+        0.1692
+      ]
+    },
+    "tour-commanders": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12084,
+      "quality": 75
+    },
+    "tour-decks": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10030,
       "quality": 75
     },
     "tour-friends": {
@@ -622,19 +622,19 @@ export const SHOTS = {
     "tour-requests": {
       "width": 780,
       "height": 520,
-      "bytes": 15114,
+      "bytes": 15574,
       "quality": 75
     },
     "tour-shopping": {
       "width": 780,
       "height": 520,
-      "bytes": 13518,
+      "bytes": 10646,
       "quality": 75
     },
     "tour-wishlist": {
       "width": 780,
       "height": 520,
-      "bytes": 10372,
+      "bytes": 9572,
       "quality": 75
     }
   },
@@ -642,35 +642,35 @@ export const SHOTS = {
     "tool-collection-sync": {
       "width": 780,
       "height": 520,
-      "bytes": 13322,
+      "bytes": 10066,
       "quality": 75,
       "halo": [
-        0.0462,
-        0.2088,
-        0.9077,
+        0.041,
+        0.2099,
+        0.9179,
         0.5799
       ]
     },
     "tool-find-a-deck": {
       "width": 780,
       "height": 520,
-      "bytes": 5716,
+      "bytes": 5818,
       "quality": 75,
       "halo": [
         0.0513,
-        0.4151,
-        0.3771,
+        0.4171,
+        0.3862,
         0.1692
       ]
     },
     "tool-friend-spares": {
       "width": 780,
       "height": 520,
-      "bytes": 11492,
+      "bytes": 12228,
       "quality": 75,
       "halo": [
         0.5256,
-        0.4515,
+        0.4498,
         0.0821,
         0.1
       ]
@@ -678,7 +678,7 @@ export const SHOTS = {
     "tool-friends": {
       "width": 780,
       "height": 520,
-      "bytes": 14760,
+      "bytes": 15506,
       "quality": 75,
       "halo": [
         0.041,
@@ -690,7 +690,7 @@ export const SHOTS = {
     "tool-help-me-choose": {
       "width": 780,
       "height": 520,
-      "bytes": 15350,
+      "bytes": 15344,
       "quality": 75,
       "halo": [
         0.0846,
@@ -702,7 +702,7 @@ export const SHOTS = {
     "tool-lineup": {
       "width": 780,
       "height": 520,
-      "bytes": 11326,
+      "bytes": 12526,
       "quality": 75,
       "halo": [
         0.041,
@@ -714,11 +714,11 @@ export const SHOTS = {
     "tool-mana-balance": {
       "width": 780,
       "height": 520,
-      "bytes": 13772,
+      "bytes": 12932,
       "quality": 75,
       "halo": [
         0.041,
-        0.2655,
+        0.2641,
         0.9179,
         0.4702
       ]
@@ -726,11 +726,11 @@ export const SHOTS = {
     "tool-matchups": {
       "width": 780,
       "height": 520,
-      "bytes": 15912,
+      "bytes": 12232,
       "quality": 75,
       "halo": [
         0.041,
-        0.4116,
+        0.4132,
         0.9179,
         0.1769
       ]
@@ -738,7 +738,7 @@ export const SHOTS = {
     "tool-precons": {
       "width": 780,
       "height": 520,
-      "bytes": 10002,
+      "bytes": 10228,
       "quality": 75,
       "halo": [
         0.0846,
@@ -750,11 +750,11 @@ export const SHOTS = {
     "tool-proposed-cuts": {
       "width": 780,
       "height": 520,
-      "bytes": 10508,
+      "bytes": 10234,
       "quality": 75,
       "halo": [
         0.041,
-        0.218,
+        0.2195,
         0.9179,
         0.5615
       ]
@@ -762,23 +762,23 @@ export const SHOTS = {
     "tool-stand-ins": {
       "width": 780,
       "height": 520,
-      "bytes": 14676,
+      "bytes": 14904,
       "quality": 75,
       "halo": [
-        0.545,
-        0.4515,
-        0.0627,
+        0.541,
+        0.4508,
+        0.0667,
         0.1
       ]
     },
     "tool-suggested-changes": {
       "width": 780,
       "height": 520,
-      "bytes": 14502,
+      "bytes": 15080,
       "quality": 75,
       "halo": [
         0.041,
-        0.2645,
+        0.2632,
         0.9179,
         0.4702
       ]
@@ -786,7 +786,7 @@ export const SHOTS = {
     "tool-top-off": {
       "width": 780,
       "height": 520,
-      "bytes": 13036,
+      "bytes": 11350,
       "quality": 75,
       "halo": [
         0.6795,
@@ -798,7 +798,7 @@ export const SHOTS = {
     "tool-wishlist": {
       "width": 780,
       "height": 520,
-      "bytes": 6000,
+      "bytes": 5654,
       "quality": 75,
       "halo": [
         0.0949,
@@ -810,13 +810,13 @@ export const SHOTS = {
     "tour-commanders": {
       "width": 780,
       "height": 520,
-      "bytes": 11958,
+      "bytes": 12252,
       "quality": 75
     },
     "tour-decks": {
       "width": 780,
       "height": 520,
-      "bytes": 9796,
+      "bytes": 10048,
       "quality": 75
     },
     "tour-friends": {
@@ -834,19 +834,19 @@ export const SHOTS = {
     "tour-requests": {
       "width": 780,
       "height": 520,
-      "bytes": 14366,
+      "bytes": 14520,
       "quality": 75
     },
     "tour-shopping": {
       "width": 780,
       "height": 520,
-      "bytes": 13104,
+      "bytes": 10120,
       "quality": 75
     },
     "tour-wishlist": {
       "width": 780,
       "height": 520,
-      "bytes": 9910,
+      "bytes": 9308,
       "quality": 75
     }
   },
@@ -854,35 +854,35 @@ export const SHOTS = {
     "tool-collection-sync": {
       "width": 780,
       "height": 520,
-      "bytes": 13470,
+      "bytes": 10262,
       "quality": 75,
       "halo": [
-        0.0462,
-        0.2088,
-        0.9077,
+        0.041,
+        0.2099,
+        0.9179,
         0.5799
       ]
     },
     "tool-find-a-deck": {
       "width": 780,
       "height": 520,
-      "bytes": 6584,
+      "bytes": 6576,
       "quality": 75,
       "halo": [
         0.0513,
-        0.4167,
-        0.3771,
+        0.4148,
+        0.3862,
         0.1692
       ]
     },
     "tool-friend-spares": {
       "width": 780,
       "height": 520,
-      "bytes": 11532,
+      "bytes": 11246,
       "quality": 75,
       "halo": [
         0.5256,
-        0.4515,
+        0.4498,
         0.0821,
         0.1
       ]
@@ -890,7 +890,7 @@ export const SHOTS = {
     "tool-friends": {
       "width": 780,
       "height": 520,
-      "bytes": 15312,
+      "bytes": 16292,
       "quality": 75,
       "halo": [
         0.041,
@@ -902,7 +902,7 @@ export const SHOTS = {
     "tool-help-me-choose": {
       "width": 780,
       "height": 520,
-      "bytes": 14398,
+      "bytes": 14154,
       "quality": 75,
       "halo": [
         0.0846,
@@ -914,7 +914,7 @@ export const SHOTS = {
     "tool-lineup": {
       "width": 780,
       "height": 520,
-      "bytes": 11728,
+      "bytes": 12962,
       "quality": 75,
       "halo": [
         0.041,
@@ -926,11 +926,11 @@ export const SHOTS = {
     "tool-mana-balance": {
       "width": 780,
       "height": 520,
-      "bytes": 14046,
+      "bytes": 13142,
       "quality": 75,
       "halo": [
         0.041,
-        0.2655,
+        0.2649,
         0.9179,
         0.4702
       ]
@@ -938,11 +938,11 @@ export const SHOTS = {
     "tool-matchups": {
       "width": 780,
       "height": 520,
-      "bytes": 16432,
+      "bytes": 12418,
       "quality": 75,
       "halo": [
         0.041,
-        0.4116,
+        0.4112,
         0.9179,
         0.1769
       ]
@@ -950,7 +950,7 @@ export const SHOTS = {
     "tool-precons": {
       "width": 780,
       "height": 520,
-      "bytes": 10074,
+      "bytes": 10350,
       "quality": 75,
       "halo": [
         0.0846,
@@ -962,11 +962,11 @@ export const SHOTS = {
     "tool-proposed-cuts": {
       "width": 780,
       "height": 520,
-      "bytes": 10300,
+      "bytes": 10306,
       "quality": 75,
       "halo": [
         0.041,
-        0.2209,
+        0.2203,
         0.9179,
         0.5615
       ]
@@ -974,23 +974,23 @@ export const SHOTS = {
     "tool-stand-ins": {
       "width": 780,
       "height": 520,
-      "bytes": 14692,
+      "bytes": 14470,
       "quality": 75,
       "halo": [
-        0.545,
-        0.4515,
-        0.0627,
+        0.541,
+        0.4508,
+        0.0667,
         0.1
       ]
     },
     "tool-suggested-changes": {
       "width": 780,
       "height": 520,
-      "bytes": 14658,
+      "bytes": 15410,
       "quality": 75,
       "halo": [
         0.041,
-        0.2645,
+        0.2639,
         0.9179,
         0.4702
       ]
@@ -998,7 +998,7 @@ export const SHOTS = {
     "tool-top-off": {
       "width": 780,
       "height": 520,
-      "bytes": 13130,
+      "bytes": 11520,
       "quality": 75,
       "halo": [
         0.6795,
@@ -1010,7 +1010,7 @@ export const SHOTS = {
     "tool-wishlist": {
       "width": 780,
       "height": 520,
-      "bytes": 6492,
+      "bytes": 6432,
       "quality": 75,
       "halo": [
         0.0949,
@@ -1022,13 +1022,13 @@ export const SHOTS = {
     "tour-commanders": {
       "width": 780,
       "height": 520,
-      "bytes": 11562,
+      "bytes": 11716,
       "quality": 75
     },
     "tour-decks": {
       "width": 780,
       "height": 520,
-      "bytes": 9584,
+      "bytes": 9902,
       "quality": 75
     },
     "tour-friends": {
@@ -1046,19 +1046,19 @@ export const SHOTS = {
     "tour-requests": {
       "width": 780,
       "height": 520,
-      "bytes": 14882,
+      "bytes": 15350,
       "quality": 75
     },
     "tour-shopping": {
       "width": 780,
       "height": 520,
-      "bytes": 13440,
+      "bytes": 10492,
       "quality": 75
     },
     "tour-wishlist": {
       "width": 780,
       "height": 520,
-      "bytes": 10206,
+      "bytes": 9642,
       "quality": 75
     }
   },
@@ -1066,35 +1066,35 @@ export const SHOTS = {
     "tool-collection-sync": {
       "width": 780,
       "height": 520,
-      "bytes": 13310,
+      "bytes": 10088,
       "quality": 75,
       "halo": [
-        0.0462,
-        0.2088,
-        0.9077,
+        0.041,
+        0.2099,
+        0.9179,
         0.5799
       ]
     },
     "tool-find-a-deck": {
       "width": 780,
       "height": 520,
-      "bytes": 6666,
+      "bytes": 6708,
       "quality": 75,
       "halo": [
         0.0513,
-        0.4167,
-        0.3771,
+        0.4148,
+        0.3862,
         0.1692
       ]
     },
     "tool-friend-spares": {
       "width": 780,
       "height": 520,
-      "bytes": 11576,
+      "bytes": 12064,
       "quality": 75,
       "halo": [
         0.5256,
-        0.4515,
+        0.4498,
         0.0821,
         0.1
       ]
@@ -1102,7 +1102,7 @@ export const SHOTS = {
     "tool-friends": {
       "width": 780,
       "height": 520,
-      "bytes": 15462,
+      "bytes": 16484,
       "quality": 75,
       "halo": [
         0.041,
@@ -1114,7 +1114,7 @@ export const SHOTS = {
     "tool-help-me-choose": {
       "width": 780,
       "height": 520,
-      "bytes": 15640,
+      "bytes": 15638,
       "quality": 75,
       "halo": [
         0.0846,
@@ -1126,7 +1126,7 @@ export const SHOTS = {
     "tool-lineup": {
       "width": 780,
       "height": 520,
-      "bytes": 11416,
+      "bytes": 12714,
       "quality": 75,
       "halo": [
         0.041,
@@ -1138,11 +1138,11 @@ export const SHOTS = {
     "tool-mana-balance": {
       "width": 780,
       "height": 520,
-      "bytes": 14008,
+      "bytes": 13218,
       "quality": 75,
       "halo": [
         0.041,
-        0.2655,
+        0.2649,
         0.9179,
         0.4702
       ]
@@ -1150,11 +1150,11 @@ export const SHOTS = {
     "tool-matchups": {
       "width": 780,
       "height": 520,
-      "bytes": 16272,
+      "bytes": 12074,
       "quality": 75,
       "halo": [
         0.041,
-        0.4116,
+        0.4112,
         0.9179,
         0.1769
       ]
@@ -1162,7 +1162,7 @@ export const SHOTS = {
     "tool-precons": {
       "width": 780,
       "height": 520,
-      "bytes": 10794,
+      "bytes": 10738,
       "quality": 75,
       "halo": [
         0.0846,
@@ -1174,11 +1174,11 @@ export const SHOTS = {
     "tool-proposed-cuts": {
       "width": 780,
       "height": 520,
-      "bytes": 10516,
+      "bytes": 10160,
       "quality": 75,
       "halo": [
         0.041,
-        0.218,
+        0.2203,
         0.9179,
         0.5615
       ]
@@ -1186,23 +1186,23 @@ export const SHOTS = {
     "tool-stand-ins": {
       "width": 780,
       "height": 520,
-      "bytes": 14782,
+      "bytes": 15052,
       "quality": 75,
       "halo": [
-        0.545,
-        0.4515,
-        0.0627,
+        0.541,
+        0.4508,
+        0.0667,
         0.1
       ]
     },
     "tool-suggested-changes": {
       "width": 780,
       "height": 520,
-      "bytes": 14612,
+      "bytes": 15314,
       "quality": 75,
       "halo": [
         0.041,
-        0.2645,
+        0.2639,
         0.9179,
         0.4702
       ]
@@ -1210,7 +1210,7 @@ export const SHOTS = {
     "tool-top-off": {
       "width": 780,
       "height": 520,
-      "bytes": 13330,
+      "bytes": 11516,
       "quality": 75,
       "halo": [
         0.6795,
@@ -1222,7 +1222,7 @@ export const SHOTS = {
     "tool-wishlist": {
       "width": 780,
       "height": 520,
-      "bytes": 6564,
+      "bytes": 6442,
       "quality": 75,
       "halo": [
         0.0949,
@@ -1234,13 +1234,13 @@ export const SHOTS = {
     "tour-commanders": {
       "width": 780,
       "height": 520,
-      "bytes": 12072,
+      "bytes": 12228,
       "quality": 75
     },
     "tour-decks": {
       "width": 780,
       "height": 520,
-      "bytes": 9776,
+      "bytes": 10104,
       "quality": 75
     },
     "tour-friends": {
@@ -1258,19 +1258,19 @@ export const SHOTS = {
     "tour-requests": {
       "width": 780,
       "height": 520,
-      "bytes": 14602,
+      "bytes": 15028,
       "quality": 75
     },
     "tour-shopping": {
       "width": 780,
       "height": 520,
-      "bytes": 13388,
+      "bytes": 10920,
       "quality": 75
     },
     "tour-wishlist": {
       "width": 780,
       "height": 520,
-      "bytes": 10038,
+      "bytes": 9434,
       "quality": 75
     }
   }

@@ -89,10 +89,10 @@ export const ABOUT_REGIONS = {
   // ---- decks: a deck's Your deck. The TOP shot leads with the to-do card (its commit row), the Recommended mix and
   // the toolbar's Lock cards; the LIST shot with the rows. ------------------------------------------------------------
   "decks/your-deck/commit": both("p-deck-top", "d-deck-top", "[data-todo-card] a[href$='/changes']"),
-  "decks/your-deck/mix": both("p-deck-top", "d-deck-top", "section[aria-label='Recommended mix']"),
-  "decks/your-deck/lock": both("p-deck-top", "d-deck-top", "#panel-deck [data-lock-mode]:visible"),
+  "decks/your-deck/mix": both("p-deck-top", "d-deck-top", "role=region[name=/^Recommended mix/i]"),
+  "decks/your-deck/lock": both("p-deck-top", "d-deck-list", "#panel-deck [data-lock-mode]:visible"),
   // The grouping well's third segment, drawn on the reader's own deck (per-deck card tags T5); under 400px it reads Tag.
-  "decks/your-deck/by-tag": both("p-deck-top", "d-deck-top", "#panel-deck [aria-label='Group the list'] [aria-label='By tag']:visible"),
+  "decks/your-deck/by-tag": both("p-deck-top", "d-deck-list", "#panel-deck [aria-label='Group the list'] [aria-label='By tag']:visible"),
   // The Maybeboard box at the foot of Your deck, holding the fixture's three cards (extras.ts).
   "decks/your-deck/maybe": both("p-deck-maybe", "d-deck-maybe", "[data-maybe-box]"),
   // About refresh R2: the deck head's Sample hand button (unscrolled on a phone; the desktop head shows it beside Export),
@@ -127,7 +127,7 @@ export const ABOUT_REGIONS = {
   "decks/analysis/cuts": both("p-analysis-tuning", "d-analysis-tuning", "[data-tool-tile='cuts'] >> nth=0"),
   "decks/analysis/describe": both("p-deck-analysis", "d-analysis-describe", "#deck-description-field"),
   // Desktop Mana Balance stays on the un-analyzed deck's shot until the About pages are re-captured (tool discovery B3).
-  "decks/analysis/mana": both("p-analysis-tuning", "d-analysis-describe", "[data-tool-tile='mana'] >> nth=0"),
+  "decks/analysis/mana": both("p-analysis-tuning", "d-analysis-tuning", "[data-tool-tile='mana'] >> nth=0"),
 
   // ---- decks: Versions, Games, Stats, Notes ----------------------------------------------------------------------
   "decks/versions/version": both("p-deck-versions", "d-versions-precon", "#panel-versions button[aria-expanded] >> nth=0"),
@@ -135,11 +135,11 @@ export const ABOUT_REGIONS = {
   "decks/games/log": both("p-deck-games", "d-games", "#panel-games button:has-text('Log a game') >> nth=0"),
   "decks/games/matchups": both("p-deck-games", "d-games", "section[aria-labelledby='game-matchups-heading']"),
   "decks/stats/curve": both("p-deck-stats", "d-stats", "[data-stats-card='curve']"),
-  "decks/notes/note": both("p-deck-notes", "d-notes", "input[placeholder^='Add a note']"),
+  "decks/notes/note": both("p-deck-notes", "d-notes", "textarea[placeholder^='Add a note']:visible"),
 
   // ---- shopping: a deck's Shopping ---------------------------------------------------------------------------------
   "shopping/deck-shopping/total": both("p-deck-shopping", "d-shopping", "[data-price-strip]:visible >> nth=0"),
-  "shopping/deck-shopping/limit": both("p-deck-shopping", "d-shopping", "[data-testid='stand-in-limit']:visible >> nth=0"),
+  "shopping/deck-shopping/limit": both("p-deck-shopping", "d-shopping", "[data-price-strip] button[aria-label^='Change the price limit']:visible >> nth=0"),
   "shopping/deck-shopping/standins": both(
     "p-deck-shopping",
     "d-shopping",
@@ -161,8 +161,8 @@ export const ABOUT_REGIONS = {
   "shopping/all-decks/buy": both("p-cart", "d-cart", "[data-cart-row] button[aria-label^='Bought ']:visible >> nth=0"),
 
   // ---- friends -----------------------------------------------------------------------------------------------------
-  "friends/friends/face": both("p-friends", "d-friends", "[data-face-button]:visible >> nth=0"),
-  "friends/friends/add": both("p-friends", "d-friends", "[data-about-invite] button:has-text('Add a friend'):visible >> nth=0"),
+  "friends/friends/face": both("p-friends-head", "d-friends", "[data-face-button]:visible >> nth=0"),
+  "friends/friends/add": both("p-friends-head", "d-friends", "[data-about-invite] button:has-text('Add a friend'):visible >> nth=0"),
   "friends/friends/pod": both("p-friends", "d-friends", "[data-testid='pod-card'] >> nth=0"),
   // About pod's own row; the phone frame is scrolled just far enough that it clears the tab bar (`reveal`).
   "friends/friends/rule0": both("p-friends", "d-friends", "[data-testid='pod-rule-zero'] >> nth=0"),
@@ -205,7 +205,7 @@ export const TOOL_REGIONS = {
   "top-off": { capture: "d-deck-top", locator: ABOUT_REGIONS["decks/your-deck/mix"].desktop.locator },
   "suggested-changes": { capture: "d-analysis-tuning", locator: ABOUT_REGIONS["decks/analysis/suggested"].desktop.locator },
   "proposed-cuts": { capture: "d-analysis-tuning", locator: ABOUT_REGIONS["decks/analysis/cuts"].desktop.locator },
-  "mana-balance": { capture: "d-analysis-describe", locator: ABOUT_REGIONS["decks/analysis/mana"].desktop.locator },
+  "mana-balance": { capture: "d-analysis-tuning", locator: ABOUT_REGIONS["decks/analysis/mana"].desktop.locator },
   matchups: { capture: "d-games", locator: ABOUT_REGIONS["decks/games/matchups"].desktop.locator },
   "find-a-deck": { capture: "d-collection2", locator: ABOUT_REGIONS["collection/cards/taken"].desktop.locator },
   wishlist: { capture: "d-collection2", locator: "nav[aria-label='Collection sections'] a[href='/collection/wishlist']" },
