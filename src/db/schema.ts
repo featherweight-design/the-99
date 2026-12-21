@@ -3207,11 +3207,12 @@ export const modelCalls = pgTable("model_calls", {
   // THE CREDITS THE RUN COSTS (migration 0205). 1 for every feature but a Suggested changes v2 run asking
   // for more than 10 swaps, which costs 2 (`unitsFor`, `tuning/v2/charge.ts`), and 0 for the Overview an
   // upgraded precon deck is started with, which its run's 2 credits already paid for (migration 0234,
-  // `reserveModelCall`: a player call whose dollars count toward the month and whose credits do not). Written at reserve, never
+  // `reserveModelCall`: a player call whose dollars count toward the month and whose credits do not). A guided build v2
+  // run costs 3 (`GUIDED_V2_UNITS`, migration 0317). Written at reserve, never
   // moved; every counter over this table sums it, never counts rows. One source funds the whole run.
   units: smallint("units").notNull().default(1),
 }, (t) => [
-  check("model_calls_units_check", sql`${t.units} between 0 and 2`),
+  check("model_calls_units_check", sql`${t.units} between 0 and 3`),
   check("model_calls_feature_check", sql`${t.feature} in ('tuning', 'synopsis', 'intake', 'proposed_cuts', 'fits_read', 'labels', 'prose', 'precon_overview', 'suggested_changes_v2', 'precon_upgrade', 'guided_build')`),
   check("model_calls_origin_check", sql`${t.origin} in ('player', 'system')`),
   check("model_calls_status_check", sql`${t.status} in ('reserved', 'spent', 'refunded')`),
