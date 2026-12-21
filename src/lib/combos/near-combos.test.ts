@@ -224,19 +224,20 @@ describe("loadNearCombos", () => {
     expect(loadPrices.mock.calls[0][3]).toBe("tcgplayer");
   });
 
-  it("maxPieces keeps only combos of that many pieces or fewer", async () => {
-    selects.push([{ commander: "id-Cmdr", partner: null }], [{ oracleId: "id-Held" }, { oracleId: "id-Held2" }], [{ oracleId: "id-Cmdr", identity: ["U"] }]);
-    execute.mockResolvedValueOnce({
-      rows: [
-        piece("pair", "Held"), piece("pair", "Buy", { held: false }),
-        ...["Held", "Held2", "Buy3"].map((n) => piece("triple", n, { card_count: 3, held: n !== "Buy3" })),
-      ],
-    }).mockResolvedValueOnce({ rows: [] });
-    loadAvailability.mockResolvedValue(new Map());
-    loadPrices.mockResolvedValue({ prices: new Map(), newestAsOf: null, cents: new Map() });
-    const out = await loadNearCombos({ store: "manapool", userId: "u", deckId: "d", maxPieces: 2 });
-    expect(out.combos.map((c) => c.variantId)).toEqual(["pair"]);
-    expect(out.total).toBe(1);
+  it("maxPieces bounds the query itself, so the deck page's list of pairs never reads the larger combos", async () => {
+    const { PgDialect } = await import("drizzle-orm/pg-core");
+    const sizeOf = async (maxPieces?: number) => {
+      execute.mockReset();
+      selects.push([{ commander: "id-Cmdr", partner: null }], [{ oracleId: "id-Held" }], [{ oracleId: "id-Cmdr", identity: ["U"] }]);
+      execute.mockResolvedValueOnce({ rows: [] });
+      expect(await loadNearCombos({ store: "manapool", userId: "u", deckId: "d", maxPieces })).toEqual({ combos: [], total: 0 });
+      const q = new PgDialect().sqlToQuery(execute.mock.calls[0][0]);
+      const bound = q.sql.match(/v\.card_count (?:= (2)|between 2 and \$(\d+)) and cardinality/)!;
+      return bound[1] ? "pairs" : q.params[Number(bound[2]) - 1];
+    };
+    expect(await sizeOf(2)).toBe("pairs");
+    expect(await sizeOf(3)).toBe(3);
+    expect(await sizeOf()).toBe(6);
   });
 });
 
