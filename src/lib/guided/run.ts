@@ -214,17 +214,21 @@ export type GuidedV2Start = (userId: string, deckId: string, picks: GuidedPicks,
 
 /**
  * A v2 run from the sheet's picks. The words' chips are read again HERE, never taken from the client (`beginGuidedV2` trusts its
- * chips): the same read the sheet made, the player's removals then applied by chip id. A refused or repeated press is turned
- * away before that read, so it makes no call. Past the read's own gate or daily count the words still go to the draft as text.
+ * chips): the same read the sheet made, the player's removals then applied by chip id. A press with picks the run would refuse
+ * (a bracket, pool or budget out of range, a strategy not offered) or a repeated one is turned away before that read, so it makes
+ * no call; one short of credits is refused only at the start, after it (the read is free to the player and counted per day).
+ * Past the read's own gate or daily count the words still go to the draft as text.
  */
 export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, now) => {
   if (!isBracketTarget(picks.bracket) || !isPoolMode(picks.poolMode)) return { ok: false, reason: "notOffered" };
+  if (picks.poolMode === "budget" && (!Number.isInteger(picks.budgetCents) || picks.budgetCents! < BUDGET_MIN_CENTS || picks.budgetCents! > BUDGET_MAX_CENTS)) return { ok: false, reason: "notOffered" };
   const blocked = await guidedStartBlocked(userId, deckId);
   if (blocked) return { ok: false, reason: blocked === "in_flight" ? "inFlight" : "current" };
   let chips: WordsChip[] = [];
   if (words.trim() !== "") {
     const deck = await loadGuidedDeck(userId, deckId);
     if (!deck) return { ok: false, reason: "notFound" };
+    if (!(await guidedStrategies(userId, deck.commanderIds, deck.lines)).some((s) => s.key === picks.strategyKey)) return { ok: false, reason: "notOffered" };
     const out = await readWords(userId, words, deck.commanderIds, { allowed: await noteCallAllowed(userId, env, now), now });
     if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);
     const sent = picks.words && typeof picks.words === "object" && Array.isArray(picks.words.removed) ? picks.words.removed : [];

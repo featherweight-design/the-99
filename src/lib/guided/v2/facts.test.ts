@@ -27,7 +27,8 @@ describe("draftFacts", () => {
   });
 
   it("counts what the run wrote and tagged, never a model's say-so", () => {
-    expect(facts.lands).toEqual({ count: 22, avg: 3, reveals: 1, basics: 20 });
+    // (1 + 4 + 3) / 3, one decimal.
+    expect(facts.lands).toEqual({ count: 22, avg: 2.7, reveals: 1, basics: 20 });
     expect(facts.gameChangers).toEqual(["b"]);
     expect(facts.gcMax).toBe(3);
     expect(facts.spares).toBe(1);

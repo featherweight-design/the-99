@@ -231,6 +231,9 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
     bracket: picks.bracket, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34,
   });
 
+  // The read is keyed on the strategies the Strategy step offered, which it reads before the deck exists (`loadGuidedOffer`: the
+  // commanders alone), so the run reads the same offer and finds the sheet's read in the cache. Its theme keys stay offers.
+  const offered = (await guidedStrategies(userId, deck.commanderIds, [])).map((x) => ({ key: x.key, label: x.label }));
   const started = await startGuided(userId, deckId, {
     strategy: { key: pick.key, label: pick.label }, bracketTarget: picks.bracket, poolMode: picks.poolMode, poolCapCents: null, budgetCents, kept,
     direction: resolved?.body.trim() || null, draft: { startDeck }, units: GUIDED_V2_UNITS,
@@ -239,7 +242,6 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   if (started.kind !== "started") return { ok: false, reason: started.kind };
   const handle: GuidedHandle = { runId: started.runId, callId: started.callId };
   const stage = deps.stage ?? setGuidedStage;
-  const offered = strategies.map((x) => ({ key: x.key, label: x.label }));
 
   const run = async (): Promise<V2Report> => {
     const billed: Billed[] = [];
@@ -299,6 +301,8 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       // Below bracket 4 a deck holds no two-card combo (Hugh, 2026-12-20, the bracket rules): for each one the deck assembles,
       // the lower-ranked piece that is not a commander (nor a Keep card) comes out and the ranked list fills its slot, a few rounds over.
       const banned = new Set<string>();
+      // The combos the check broke up, for the wait (one piece taken out can break several).
+      let combosBroken = 0;
       const combosOf = deps.combosOf ?? liveCombos;
       if (picks.bracket < 4) {
         try {
@@ -309,6 +313,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
               .filter((id) => !banned.has(id));
             if (fresh.length === 0) break;
             for (const id of fresh) banned.add(id);
+            combosBroken += combos.filter((c) => c.some((id) => fresh.includes(id))).length;
             // The last round lists no spares, so its freed slots cannot bring in a piece of a combo no one checked.
             const removed = new Set([...preCritic].filter((id) => !checked.picks.some((p) => p.oracleId === id)));
             checked = checkDraft(rankedReply(checked, draftOut.value, pool, { removed, spares: round < COMBO_ROUNDS - 1 }), pool, { ...checkOpts, banned });
@@ -319,7 +324,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         }
       }
       report.checked = checked;
-      await stage(handle, "lands", { swaps: report.applied.length, ...(picks.bracket < 4 ? { combosBroken: banned.size } : {}) });
+      await stage(handle, "lands", { swaps: report.applied.length, ...(picks.bracket < 4 ? { combosBroken } : {}) });
 
       // The mana base is code over a catalog read; if that read fails, the draft goes in without it and the fill's own lands
       // stay (a short draft leaves the fill's cards it does not replace, `draft.ts`), rather than losing the paid draft.
