@@ -182,7 +182,10 @@ export const guidedBuildCopy = {
         label: "What we weighed",
         read: (commanderName: string) => `Built around ${commanderName}’s text`,
         lands: (n: number) => `${n} lands for this curve`,
-        landsLine: (avg: string, reveals: number) => `Average mana value ${avg}.${reveals > 0 ? ` ${reveals} ${reveals === 1 ? "card is a reveal" : "cards are reveals"} you rarely pay for, so ${reveals === 1 ? "it doesn’t add" : "they don’t add"} lands.` : ""}`,
+        landsLine: (avg: string) => `Average mana value ${avg}.`,
+        /** After landsLine, with a space, when the draft holds reveal cards. */
+        revealsOne: "1 card is a reveal you rarely pay for, so it doesn’t add lands.",
+        reveals: (n: number) => `${n} cards are reveals you rarely pay for, so they don’t add lands.`,
         /** After the bracket mark: the name alone (Hugh, R1b). */
         bracket: (name: string) => `${name}, as a ceiling`,
         bracketLine: (gc: readonly string[], max: number, bracket: number, combos: boolean) => {
@@ -198,7 +201,8 @@ export const guidedBuildCopy = {
         winConsLine: (names: readonly string[]) => names.join(" · "),
         words: "Your words held",
         wordsLine: (labels: readonly string[]) => labels.join(" · "),
-        critic: (n: number) => `A second look swapped ${n} ${n === 1 ? "card" : "cards"}`,
+        criticOne: "A second look swapped 1 card",
+        critic: (n: number) => `A second look swapped ${n} cards`,
         criticLine: "For the curve and protection, after the first draft.",
       },
       /** Guided v2 (R3): the 99 by the role the build gave each card; a tile opens its cards and their reasons. */
@@ -208,7 +212,12 @@ export const guidedBuildCopy = {
         names: { lands: "Lands", ramp: "Ramp", draw: "Card draw", removal: "Removal", wipe: "Board wipes", protection: "Protection", engine: "Engines", payoff: "Payoffs", wincon: "Win conditions", theme: "Theme", reveal: "Reveals", utility: "Utility" },
         kept: "stays in",
         buy: "buy",
-        lands: (basics: number, others: number) => `${basics} ${basics === 1 ? "basic" : "basics"} and ${others} other ${others === 1 ? "land" : "lands"}, set from the curve.`,
+        /** The Lands tile's line: `{basics} and {others}, set from the curve.` */
+        lands: (basics: string, others: string) => `${basics} and ${others}, set from the curve.`,
+        basicOne: "1 basic",
+        basics: (n: number) => `${n} basics`,
+        otherOne: "1 other land",
+        others: (n: number) => `${n} other lands`,
       },
       plays: (deckName: string) => `How ${deckName} plays`,
       playsLine: "The game plan this build aimed at. Analyze the deck for the full Overview.",

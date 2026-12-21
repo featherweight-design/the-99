@@ -12,6 +12,15 @@ import { BracketMark } from "../bracket-mark";
 import { StrategyIcon } from "../strategy-icon";
 
 const copy = guidedBuildCopy.run.result;
+const landsLine = (avg: number, reveals: number) => {
+  const w = copy.weighed;
+  const tail = reveals === 0 ? "" : ` ${reveals === 1 ? w.revealsOne : w.reveals(reveals)}`;
+  return w.landsLine(avgText(avg)) + tail;
+};
+const landsTileLine = (basics: number, others: number) => {
+  const r = copy.roles;
+  return r.lands(basics === 1 ? r.basicOne : r.basics(basics), others === 1 ? r.otherOne : r.others(others));
+};
 const KICK = "font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]";
 const CHECK = "mt-[1px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--accent)_22%,var(--surface))] font-mono text-[10px] text-[color:var(--accent-text)]";
 
@@ -43,12 +52,12 @@ export function Weighed({ facts, commanderName, bracket, money }: {
   const w = copy.weighed;
   const rows: { head: string; line: ReactNode; mark?: ReactNode }[] = [
     ...(facts.notes.length > 0 && commanderName ? [{ head: w.read(commanderName), line: facts.notes.join(" ") }] : []),
-    { head: w.lands(facts.lands.count), line: w.landsLine(avgText(facts.lands.avg), facts.lands.reveals) },
+    { head: w.lands(facts.lands.count), line: landsLine(facts.lands.avg, facts.lands.reveals) },
     { head: w.bracket(BRACKET_NAMES[bracket]), line: w.bracketLine(facts.gameChangers, facts.gcMax, bracket, facts.combos), mark: <BracketMark bracket={bracket} px={22} /> },
     { head: money, line: w.moneyLine(facts.spares) },
     ...(facts.winCons.length > 0 ? [{ head: w.winCons, line: w.winConsLine(facts.winCons) }] : []),
     ...(facts.wordsHeld.length > 0 ? [{ head: w.words, line: w.wordsLine(facts.wordsHeld) }] : []),
-    ...(facts.criticSwaps > 0 ? [{ head: w.critic(facts.criticSwaps), line: w.criticLine }] : []),
+    ...(facts.criticSwaps > 0 ? [{ head: facts.criticSwaps === 1 ? w.criticOne : w.critic(facts.criticSwaps), line: w.criticLine }] : []),
   ];
   return (
     <section data-testid="guided-weighed" className="flex flex-col gap-[12px] rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px] md:p-[16px]">
@@ -97,7 +106,7 @@ export function Roles({ roles, lands, basics }: { roles: readonly ReadyRole[]; l
           );
         })}
       </ul>
-      {open === "lands" && <p id={panelId} className="m-0 rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{r.lands(basics, Math.max(0, lands - basics))}</p>}
+      {open === "lands" && <p id={panelId} className="m-0 rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{landsTileLine(basics, Math.max(0, lands - basics))}</p>}
       {group && (
         <ul id={panelId} aria-label={(r.names as Record<string, string>)[group.role] ?? group.role} className="m-0 flex list-none flex-col rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-0">
           {group.cards.map((c) => (

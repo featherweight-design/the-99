@@ -59,6 +59,6 @@ describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
     expect(screen.queryByText("Sol Ring")).toBeNull();
     expect(screen.getByText(copy.roles.buy)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Lands/ }));
-    expect(screen.getByText(copy.roles.lands(14, 17))).toBeTruthy();
+    expect(screen.getByText(copy.roles.lands(copy.roles.basics(14), copy.roles.others(17)))).toBeTruthy();
   });
 });
