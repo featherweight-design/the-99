@@ -193,7 +193,10 @@ describe("CostsView, other months", () => {
     expect(screen.getByRole("link", { name: adminCopy.costs.period.next })).toHaveAttribute("href", "/admin/money");
     expect(screen.queryByText(adminCopy.costs.trend.onPace)).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByText("$4.50 by Sep 30")).toBeInTheDocument();
+    // R4 D2: a whole month reads its total above the plot, under Month total, never "so far".
+    const head = screen.getByText(adminCopy.costs.trend.totalHead);
+    expect(head.parentElement).toHaveTextContent("$4.50");
+    expect(screen.queryByText(adminCopy.costs.trend.soFarHead)).toBeNull();
   });
 });
 
