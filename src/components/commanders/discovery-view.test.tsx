@@ -1020,14 +1020,14 @@ describe("DiscoveryView", () => {
   // the count under the presses.
   it("offers each built match its own page when several are held back", async () => {
     findExcluded.mockResolvedValue([
-      { oracleId: "g1", name: "Ghalta, Primal Hunger", cause: "built", pct: null, slug: "ghalta-primal-hunger" },
+      { oracleId: "g1", name: "Ghalta, Fixture Hunger", cause: "built", pct: null, slug: "ghalta-primal-hunger" },
       { oracleId: "g2", name: "Ghalta, Stampede Tyrant", cause: "built", pct: null, slug: "ghalta-stampede-tyrant" },
     ]);
     render(<DiscoveryView basis="classifier" encoded={list({ items: named(), candidateCount: 2 })} />);
     fireEvent.change(field(), { target: { value: "ghalta" } });
 
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: excluded.hiddenCtaNamed("Ghalta, Primal Hunger") })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: excluded.hiddenCtaNamed("Ghalta, Fixture Hunger") })).toHaveAttribute(
         "href",
         "/commanders/ghalta-primal-hunger",
       ),

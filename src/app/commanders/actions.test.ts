@@ -182,12 +182,12 @@ describe("findOwnedExcludedMatches", () => {
 
   // An owned commander a deck is built around is out of For you, and Discover lists unowned ones only.
   it("reports an owned built match ahead of a hidden one, each with its page's slug", async () => {
-    loadBuiltNameMatches.mockResolvedValue([{ oracleId: "b1", name: "Ghalta, Primal Hunger" }]);
+    loadBuiltNameMatches.mockResolvedValue([{ oracleId: "b1", name: "Ghalta, Fixture Hunger" }]);
     loadOwnedHiddenNameMatches.mockResolvedValue([{ oracleId: "h1", name: "Ghalta, Stampede Tyrant" }]);
     loadBuiltSlugs.mockResolvedValueOnce(new Map([["b1", "ghalta-primal-hunger"]]));
     loadHiddenSlugs.mockResolvedValueOnce(new Map([["h1", "ghalta-stampede-tyrant"]]));
     expect(await findOwnedExcludedMatches("ghal")).toEqual([
-      { oracleId: "b1", name: "Ghalta, Primal Hunger", cause: "built", pct: null, slug: "ghalta-primal-hunger" },
+      { oracleId: "b1", name: "Ghalta, Fixture Hunger", cause: "built", pct: null, slug: "ghalta-primal-hunger" },
       { oracleId: "h1", name: "Ghalta, Stampede Tyrant", cause: "hidden", pct: null, slug: "ghalta-stampede-tyrant" },
     ]);
     expect(loadBuiltNameMatches).toHaveBeenCalledWith("user_1", "ghal", { ownedOnly: true });

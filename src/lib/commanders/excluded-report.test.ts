@@ -153,14 +153,14 @@ describe("resolveExcludedReport", () => {
   it("lists a page for every built match that has one", () => {
     const out = resolve({
       server: [
-        server({ cause: "built", pct: null, name: "Ghalta, Primal Hunger", slug: "ghalta-primal-hunger" }),
+        server({ cause: "built", pct: null, name: "Ghalta, Fixture Hunger", slug: "ghalta-primal-hunger" }),
         server({ oracleId: "b", cause: "built", pct: null, name: "Ghalta, Stampede Tyrant", slug: "ghalta-stampede-tyrant" }),
         server({ oracleId: "c", cause: "built", pct: null, name: "Ghalta, No Slug" }),
       ],
       listHasRows: false,
     });
     expect(out?.pages).toEqual([
-      { name: "Ghalta, Primal Hunger", slug: "ghalta-primal-hunger" },
+      { name: "Ghalta, Fixture Hunger", slug: "ghalta-primal-hunger" },
       { name: "Ghalta, Stampede Tyrant", slug: "ghalta-stampede-tyrant" },
     ]);
   });
