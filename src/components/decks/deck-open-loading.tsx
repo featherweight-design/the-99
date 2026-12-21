@@ -34,7 +34,7 @@ import { DeckHeaderArt, DECK_HEADER_LABEL_INSET } from "./deck-header-art";
 import { IdentityPips } from "../commanders/commander-art";
 import { StatusPillBadge } from "./status-pill";
 import { parseOpenEntry, readOpenRaw, type HeaderFacts, type LeanOpenFacts, type OpenPlace } from "../../lib/decks/open-entry";
-import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../../lib/guided/sheet";
+import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../../lib/guided/address";
 import { pathOf } from "../../lib/shell/pending-routes";
 import { GuidedWaitLoading } from "./guided/guided-wait-loading";
 

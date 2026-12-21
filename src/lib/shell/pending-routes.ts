@@ -1,5 +1,5 @@
 import type { shellCopy } from "../copy/shell";
-import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../guided/sheet";
+import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../guided/address";
 
 export type LoadingKey = keyof typeof shellCopy.loading;
 
