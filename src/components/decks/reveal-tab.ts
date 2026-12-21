@@ -53,6 +53,30 @@ export function landOnTabPanel(panelId: string) {
   });
 }
 
+/** How much of a panel must show under the tab row for a press that opened it to leave the page where it is. */
+export const TAB_PRESS_ROOM_PX = 160;
+
+/**
+ * A press elsewhere on the page that opens a tab (the deck header's bracket chip opens Analysis, deck header chips T2).
+ * The tab changes under the row, so when the row stands near the window's foot (a phone, where the header is taller than
+ * the screen's room for it) or has scrolled above the top, the press would look like it did nothing. Then the row comes
+ * to 8px under the top, eased (a jump under reduced motion). With `TAB_PRESS_ROOM_PX` of the panel already showing under
+ * the row, nothing moves: every desktop window 768px tall or more. Focus goes to the panel either way, as in F4.
+ */
+export function landOnTabPress(panelId: string) {
+  requestAnimationFrame(() => {
+    const panel = document.getElementById(panelId);
+    const row = panel?.parentElement?.querySelector<HTMLElement>('[role="tablist"]') ?? document.querySelector<HTMLElement>('[role="tablist"]');
+    if (!panel || !row) return;
+    panel.focus({ preventScroll: true });
+    const box = row.getBoundingClientRect();
+    if (box.top >= 0 && box.bottom <= window.innerHeight - TAB_PRESS_ROOM_PX) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    noteAppScroll();
+    window.scrollBy({ top: box.top - 8, behavior: reduce ? "auto" : "smooth" });
+  });
+}
+
 /** How far a tab switch's landing eases; the rest of a longer trip jumps. */
 export const TAB_SWITCH_GLIDE_PX = 240;
 

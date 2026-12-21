@@ -85,6 +85,11 @@ export function NoticesBody({
       aside={notices.analyzedAt ? copy.sheet.since(formatShortDeckDate(new Date(notices.analyzedAt), zone)) : deckName}
       closeLabel={copy.sheet.closeAria}
       onClose={onClose}
+      // Phone: the sheet hugs its rows with the foot at its bottom, so no empty ground shows under Re-analyze; 360
+      // keeps it from shrinking to a sliver when a Re-analyze clears the rows (Hugh, 2026-12-21).
+      fit
+      fitMin={360}
+      foot={foot.kind !== "none" && notices.groups.length > 0 ? <Foot foot={foot} applied={allApplied} /> : undefined}
     >
       <div data-testid="notices-body">
         {/* Nothing left, as after the foot's Re-analyze absorbs every entry: the sheet says so rather than drawing an
@@ -131,7 +136,6 @@ export function NoticesBody({
           </section>
         ))}
       </div>
-      {foot.kind !== "none" && notices.groups.length > 0 && <Foot foot={foot} applied={allApplied} />}
     </ModalChrome>
     </HoverPreviewProvider>
   );

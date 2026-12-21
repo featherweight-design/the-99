@@ -1,5 +1,5 @@
-// Hidden from friends on the deck page header (friend decks README 4): the mark in both spines' chips row, only for a
-// deck hidden on its own, and the header's ⋯ menu handed the deck's status and the owner's rules.
+// Hidden from friends on the deck page header (friend decks README 4): the header's ⋯ menu handed the deck's status and
+// the owner's rules. The worded mark left the chips row (deck header chips C1): the menu states it.
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CardDetailProvider } from "../cards/card-detail-provider";
@@ -12,7 +12,6 @@ vi.mock("../../app/decks/hide-actions", () => ({ setDeckHiddenFromFriendsAction:
 
 const { SpineDesktop } = await import("./spine-desktop");
 const { SpineMobile } = await import("./spine-mobile");
-const { HiddenFromFriendsMark } = await import("./hidden-from-friends-mark");
 
 const w = socialCopy.hideDeck;
 const DEFAULTS = { seeDecks: true, seeUnfinished: false };
@@ -26,27 +25,11 @@ function draw(Spine: (typeof spines)[number][1], friendHide?: { hidden: boolean;
   );
 }
 
-describe("HiddenFromFriendsMark", () => {
-  it("is the 14px glyph and the words, a mark and not a press", () => {
-    const { container } = render(<HiddenFromFriendsMark />);
-    const mark = container.querySelector("[data-hidden-from-friends]")!;
-    expect(mark.textContent).toBe(w.mark);
-    expect(mark.querySelector("svg")!.getAttribute("width")).toBe("14");
-    expect(mark.querySelector("path:last-child")!.getAttribute("d")).toBe("M2.6 2.6l14.8 14.8");
-    expect(container.querySelector("button, a")).toBeNull();
-  });
-});
-
 describe.each(spines)("the %s header", (_, Spine) => {
-  it("draws the mark in the chips row for a deck hidden on its own", () => {
-    const { container } = draw(Spine, { hidden: true, prefs: DEFAULTS });
-    const chips = container.querySelector("[data-spine-chips]") as HTMLElement;
-    expect(within(chips).getByText(w.mark)).toBeTruthy();
-  });
-
-  it("draws no mark for a deck only Settings hides, nor with the switch off", () => {
-    const hidden = draw(Spine, { hidden: false, prefs: { seeDecks: false, seeUnfinished: false } });
+  it("draws no worded mark in the header, hidden or not (deck header chips C1)", () => {
+    const hidden = draw(Spine, { hidden: true, prefs: DEFAULTS });
     expect(hidden.container.querySelector("[data-hidden-from-friends]")).toBeNull();
+    expect(within(hidden.container.querySelector("[data-spine-chips]") as HTMLElement).queryByText(w.row)).toBeNull();
     hidden.unmount();
     const off = draw(Spine);
     expect(off.container.querySelector("[data-hidden-from-friends]")).toBeNull();

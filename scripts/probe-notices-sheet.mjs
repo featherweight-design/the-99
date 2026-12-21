@@ -44,8 +44,8 @@ const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
 if (!EMAIL.includes("+clerk_test") && !PASSWORD) throw new Error("Set E2E_AUDIT_USER_PASSWORD.");
 
-/** F18's threshold, as `spine-mobile.tsx` ships it. */
-const F18_AT = 344;
+/** F18's threshold, as `bracket-chip.tsx` ships it (`F18_FACED`; 372 since the presses gained their `›`, deck header chips C2). */
+const F18_AT = 372;
 
 let failures = 0;
 const check = (label, actual, expected) => {

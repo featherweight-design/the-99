@@ -132,8 +132,9 @@ function Body({ wide, tab }: { wide: boolean; tab: string }) {
 
 /**
  * The phone label block, drawn as the loaded header draws it (`spine-mobile`): the same block geometry and ramp (`BlockScrim`),
- * the inline title with the rename glyph's room, the tagline row, the commander line and the chips row. The controls that arrive
- * with the page (the pencil, the bracket chip, the notice tag) are not drawn inert; their room is, so nothing moves.
+ * the inline title with the rename glyph's room, the tagline row and the commander line. The chips row stands under the band, as the loaded header's does (deck header
+ * chips C4). The controls that arrive with the page (the pencil, the bracket chip, the notice tag) are not drawn inert;
+ * their room is, so nothing moves.
  */
 function PhoneLabel({ facts }: { facts: HeaderFacts }) {
   return (
@@ -169,9 +170,6 @@ function PhoneLabel({ facts }: { facts: HeaderFacts }) {
           )}
         </span>
       </div>
-      <div data-spine-chips className="@container flex w-full flex-wrap items-center" style={{ gap: 8 }}>
-        {facts.status ? <StatusPillBadge status={facts.status} className="flex h-[22px] flex-none items-center rounded-[6px] px-[7px] font-mono text-[10px]" /> : <span aria-hidden className={`anim-skeleton ${BAR} h-[22px] w-[64px]`} />}
-      </div>
     </div>
   );
 }
@@ -185,7 +183,7 @@ function FactsHeader({ wide, facts, strip }: { wide: boolean; facts: HeaderFacts
   // The page header's own type (`deck-header-type`), so the title and the commander line do not jump when the page lands.
   const size = deckBodySize(facts.partner);
   const label = (
-    <div className="flex min-w-0 flex-1 basis-[280px] flex-col">
+    <div className="flex min-w-0 flex-1 basis-[280px] flex-col @max-[880px]:flex-none @max-[880px]:basis-auto">
       <div className="flex items-center">
         <h1 className={`flex min-w-0 items-end ${DECK_TITLE_CLASS}`} style={{ ...DECK_TITLE.desktop, color: "var(--fg)", margin: 0 }}>
           <span data-deck-title className="min-w-0" style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{facts.name}</span>
@@ -224,7 +222,7 @@ function FactsHeader({ wide, facts, strip }: { wide: boolean; facts: HeaderFacts
   // focusable or pressable until the page lands. The commit offer, when the deck has one, arrives with the page.
   const actions = (
     <div className="min-w-0 shrink-[4] grow-0 basis-auto" aria-hidden="true" data-inert-actions>
-      <div className="flex flex-wrap items-center justify-end" style={{ gap: 9 }}>
+      <div className="flex flex-wrap items-center justify-end @max-[880px]:justify-start" style={{ gap: 9 }}>
         {facts.built !== null && facts.built > 0 ? (
           <>
             <GhostButton disabled tabIndex={-1} className="flex h-[32px] items-center px-[14px] font-sans text-[12.5px]">
@@ -270,7 +268,8 @@ function FactsHeader({ wide, facts, strip }: { wide: boolean; facts: HeaderFacts
         <div className="relative bg-[color:var(--surface-sunken)]" style={{ minHeight: 288, borderBottom: "1px solid var(--border)" }}>
           <DeckHeaderArt artCropUri={facts.artCropUri} colorIdentity={facts.artIdentity ?? facts.identity} />
           <InertChangeCommanderDoor width="desktop" hasCrop={Boolean(facts.artCropUri)} pair={facts.partner} />
-          <div className={`relative flex min-h-[288px] items-end ${DECK_HEADER_LABEL_INSET}`} style={{ paddingRight: 24, paddingBottom: 18, gap: 18 }}>{label}{actions}</div>
+          {/* The loaded row's geometry, the 880px column included (deck header chips T1), so nothing moves on landing. */}
+          <div className={`relative flex min-h-[288px] items-end gap-[18px] @max-[880px]:flex-col @max-[880px]:items-stretch @max-[880px]:justify-end @max-[880px]:gap-[14px] ${DECK_HEADER_LABEL_INSET}`} style={{ paddingTop: 24, paddingRight: 24, paddingBottom: 18 }}>{label}{actions}</div>
         </div>
         <div className="flex" style={{ borderBottom: "1px solid var(--border)", padding: "6px 24px" }}>{strip}</div>
       </div>
@@ -285,6 +284,10 @@ function FactsHeader({ wide, facts, strip }: { wide: boolean; facts: HeaderFacts
       </div>
       <div className="flex flex-col items-center" style={{ borderTop: "1px solid var(--border)", padding: "14px 16px 12px", gap: 8 }}>
         {strip}
+        {/* Under the band, above the bar, as the loaded header draws it (deck header chips C4). */}
+        <div data-spine-chips className="@container flex w-full flex-wrap items-center" style={{ gap: 8 }}>
+          {facts.status ? <StatusPillBadge status={facts.status} className="flex h-[22px] flex-none items-center rounded-[6px] px-[7px] font-mono text-[10px]" /> : <span aria-hidden className={`anim-skeleton ${BAR} h-[22px] w-[64px]`} />}
+        </div>
         <div className="flex w-full items-center" style={{ gap: 10 }}>
           <div className="min-w-0 flex-1" style={{ height: 6, borderRadius: 999, background: "var(--elevated)", boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.4)", overflow: "hidden" }}>
             {facts.status !== null && facts.built !== null ? <div className="h-full" style={statusBarStyle(facts.status, facts.built, size)} /> : null}
