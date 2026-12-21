@@ -11,7 +11,7 @@ import { z } from "zod";
  *
  * Why its own call: the draft prompt already asks the model to "carry every theme the commander rewards", and the eval showed it
  * still built Dogmeat (Equipment AND Auras) as Equipment alone. A read with counts gives code a target it can check, and the critic
- * a shortfall it must fix first (`themeShortfalls`).
+ * a shortfall it must fix first (`readShortfalls`).
  */
 
 export const READ_THEMES_MAX = 3;

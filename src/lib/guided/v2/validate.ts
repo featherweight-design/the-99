@@ -31,9 +31,9 @@ export const LANDS_MIN = 26;
 export const LANDS_MAX = 40;
 /** A lands-lean chip moves the count this far. */
 export const LANDS_LEAN = 2;
-/** Cards drafted as "reveal" left out of the land count, at most. */
+/** Cards left out of the land count, at most: those drafted as "reveal", then an uncast commander's big cards, together. */
 export const REVEAL_UNCOUNTED_MAX = 8;
-/** With an `uncast` commander, nonland cards of this mana value or more count as revealed, not cast, for the land count. */
+/** With an `uncast` commander, nonland cards of this mana value or more count as revealed, not cast, for the land count (within `REVEAL_UNCOUNTED_MAX`, so the land count cannot collapse). */
 export const UNCAST_MV_MIN = 7;
 
 /**
