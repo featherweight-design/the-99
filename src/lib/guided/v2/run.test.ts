@@ -87,11 +87,13 @@ describe("beginGuidedV2", () => {
     const begun = await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv, { draftCall, criticCall, readCall, combosOf: noCombos });
     expect(begun.ok).toBe(true);
     if (!begun.ok) return;
+    // The pool loads inside the run, after the row is reserved: the press hands off to the wait at once.
+    expect(poolLoad).not.toHaveBeenCalled();
+    expect(start.mock.calls[0][2]).toMatchObject({ draft: { startDeck: [{ oracleId: "fill1", quantity: 1, auto: true }, { oracleId: "mine", quantity: 1, auto: false }] } });
+    const report = await begun.run();
     expect(poolLoad.mock.calls[0][3]).toMatchObject({ pinned: new Set(["mine"]) });
     // The shipped run is trimmed for cost (V2_TRIM): 12-word reasons, the full pool.
     expect(poolLoad.mock.calls[0][3]).not.toHaveProperty("poolMax", expect.anything());
-    expect(start.mock.calls[0][2]).toMatchObject({ draft: { startDeck: [{ oracleId: "fill1", quantity: 1, auto: true }, { oracleId: "mine", quantity: 1, auto: false }] } });
-    const report = await begun.run();
     expect(prompts[0].system).toContain("at most 12 words");
     expect(report.applied).toEqual([{ out: "Card 1", in: "Card 3", reason: "better" }]);
     const write = finish.mock.calls[0][1] as { status: string; calls: number; draft: { oracleId: string; quantity: number }[] };
@@ -148,16 +150,20 @@ describe("beginGuidedV2", () => {
     expect((finish.mock.calls[0][1] as { facts: { combos: boolean } }).facts.combos).toBe(true);
   });
 
-  it("fails the run, billing what came back, when the draft call fails; refuses an empty pool before reserving", async () => {
+  it("fails the run, billing what came back, when the draft call fails; fails an empty pool with nothing billed", async () => {
     poolLoad.mockResolvedValue([card(1)]);
     const begun = await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv, { draftCall: async () => ({ ok: false, errorClass: "timeout", usage }), readCall, combosOf: noCombos });
     if (!begun.ok) throw new Error("not begun");
     expect((await begun.run()).failed).toBe("timeout");
     expect(finish.mock.calls[0][1]).toEqual({ status: "failed", errorClass: "timeout" });
     poolLoad.mockResolvedValue([]);
-    start.mockClear();
-    expect(await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv)).toEqual({ ok: false, reason: "noPool" });
-    expect(start).not.toHaveBeenCalled();
+    finish.mockClear();
+    const empty = await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv, { readCall, combosOf: noCombos });
+    if (!empty.ok) throw new Error("not begun");
+    expect((await empty.run()).failed).toBe("no_pool");
+    // Failed before any call: nothing billed, so the run's credits come back (`finishGuided` refunds a failed run).
+    expect(finish.mock.calls[0][1]).toEqual({ status: "failed", errorClass: "no_pool" });
+    expect(finish.mock.calls[0][2]).toEqual([]);
   });
 });
 

@@ -231,8 +231,9 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   const pinned = new Set([...kept, ...startDeck.filter((r) => !r.auto).map((r) => r.oracleId)]);
   const themeTypes = chips.flatMap((c) => (c.rule.kind === "theme" && c.rule.type ? [c.rule.type] : []));
   const store = await readerStoreForPage(userId);
-  const pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, poolMax: models.trim?.poolMax });
-  if (pool.length === 0) return { ok: false, reason: "noPool" };
+  // The pool loads inside the run, once the row exists (Hugh, 2026-12-21): the press hands off to the wait at once and the player
+  // watches the pool step, rather than the button holding while it loads and the wait opening with two steps already done.
+  let pool: DraftPoolCard[] = [];
 
   const body = deckBodySize(deck.commanderIds.length > 1);
   const commanders = deck.lines.filter((l) => l.isCommander);
@@ -256,13 +257,17 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
 
   const run = async (): Promise<V2Report> => {
     const billed: Billed[] = [];
-    const report: V2Report = { checked: null, applied: [], billed, failed: null, poolSize: pool.length };
+    const report: V2Report = { checked: null, applied: [], billed, failed: null, poolSize: 0 };
     const fail = async (errorClass: string) => {
       report.failed = errorClass;
       await finishGuided(handle, { status: "failed", errorClass: errorClass === "upstream_rejected" ? "upstream_busy" : errorClass }, billed, new Date()).catch(() => false);
       return report;
     };
     try {
+      pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, poolMax: models.trim?.poolMax });
+      report.poolSize = pool.length;
+      // Nothing to draft from: failed before any call, so nothing is billed and the run's credits come back.
+      if (pool.length === 0) return await fail("no_pool");
       // The commander read is a help, never a gate: any way it fails, the draft goes on without it.
       await stage(handle, "reading", { candidates: pool.length, spare: pool.filter((p) => p.source === "spare").length });
       let read: CommanderRead | null = null;

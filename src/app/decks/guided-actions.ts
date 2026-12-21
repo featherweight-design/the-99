@@ -155,7 +155,7 @@ export async function readCommanderReadAction(commanderOracleId: string, partner
 async function introFacts(userId: string, commanderOracleId: string): Promise<GuidedIntroFacts> {
   const [seen, art] = await Promise.all([
     readGuidedIntroSeen(userId).then((at) => at !== null, () => false),
-    loadCommanderArt(commanderOracleId).catch(() => null),
+    loadCommanderArt(userId, commanderOracleId).catch(() => null),
   ]);
   return { seen, art };
 }

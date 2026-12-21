@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   seenWrite: vi.fn(async (_u: string, _r: string) => undefined),
   introSeen: vi.fn(async (_u: string): Promise<Date | null> => null),
   introMark: vi.fn(async (_u: string) => true),
-  art: vi.fn(async (_id: string): Promise<string | null> => "https://cards.scryfall.io/art_crop/x.jpg"),
+  art: vi.fn(async (_user: string, _id: string): Promise<string | null> => "https://cards.scryfall.io/art_crop/x.jpg"),
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "u1" }));
@@ -112,6 +112,8 @@ describe("readCommanderReadAction", () => {
     const read = { themes: [{ label: "Equipment", key: "equipment", cardWord: "Equipment", target: 12, why: "" }], notes: [] };
     h.cachedRead.mockResolvedValueOnce({ read, billed: null, cached: true });
     expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "read", read, intro: { seen: false, art: "https://cards.scryfall.io/art_crop/x.jpg" } });
+    // The art is the reader's own printing (Hugh, 2026-12-21), so the read names the player.
+    expect(h.art).toHaveBeenCalledWith("u1", CMDR);
     expect(h.cachedRead.mock.calls.at(-1)?.[1]).toEqual([{ key: "equipment", label: "Equipment" }]);
   });
 
