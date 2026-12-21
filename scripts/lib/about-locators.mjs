@@ -126,7 +126,6 @@ export const ABOUT_REGIONS = {
   "decks/analysis/suggested": both("p-analysis-tuning", "d-analysis-tuning", "[data-tool-tile='suggested'] >> nth=0"),
   "decks/analysis/cuts": both("p-analysis-tuning", "d-analysis-tuning", "[data-tool-tile='cuts'] >> nth=0"),
   "decks/analysis/describe": both("p-deck-analysis", "d-analysis-describe", "#deck-description-field"),
-  // Desktop Mana Balance stays on the un-analyzed deck's shot until the About pages are re-captured (tool discovery B3).
   "decks/analysis/mana": both("p-analysis-tuning", "d-analysis-tuning", "[data-tool-tile='mana'] >> nth=0"),
 
   // ---- decks: Versions, Games, Stats, Notes ----------------------------------------------------------------------

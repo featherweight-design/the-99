@@ -718,14 +718,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-set-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 48642,
+          "bytes": 79406,
           "quality": 60,
           "regions": {
             "collection/cards/set-deck": [
               0.041,
-              0.5942,
+              0.2422,
               0.9179,
-              0.4058
+              0.4485
             ]
           },
           "tools": {}
@@ -2266,14 +2266,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-set-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 48026,
+          "bytes": 79224,
           "quality": 60,
           "regions": {
             "collection/cards/set-deck": [
               0.041,
-              0.5586,
+              0.2422,
               0.9179,
-              0.4414
+              0.4485
             ]
           },
           "tools": {}
@@ -3814,14 +3814,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-set-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 48856,
+          "bytes": 79538,
           "quality": 60,
           "regions": {
             "collection/cards/set-deck": [
               0.041,
-              0.5586,
+              0.2422,
               0.9179,
-              0.4414
+              0.4485
             ]
           },
           "tools": {}
@@ -5362,14 +5362,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-set-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 46476,
+          "bytes": 77152,
           "quality": 60,
           "regions": {
             "collection/cards/set-deck": [
               0.041,
-              0.5942,
+              0.2422,
               0.9179,
-              0.4058
+              0.4485
             ]
           },
           "tools": {}
@@ -6910,14 +6910,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-set-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 47032,
+          "bytes": 78834,
           "quality": 60,
           "regions": {
             "collection/cards/set-deck": [
               0.041,
-              0.5586,
+              0.2422,
               0.9179,
-              0.4414
+              0.4485
             ]
           },
           "tools": {}
@@ -8458,14 +8458,14 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-set-deck": {
           "w": 780,
           "h": 1688,
-          "bytes": 48468,
+          "bytes": 79058,
           "quality": 60,
           "regions": {
             "collection/cards/set-deck": [
               0.041,
-              0.5942,
+              0.2422,
               0.9179,
-              0.4058
+              0.4485
             ]
           },
           "tools": {}

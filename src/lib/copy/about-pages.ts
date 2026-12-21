@@ -643,8 +643,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
       " Suggested changes, Proposed cuts and Mana Balance help you tune it.": ["TUNING_ENABLED", "MANA_BALANCE_ENABLED"],
     },
     screens: [{ screen: "deck", view: "tuning" }],
-    // Desktop Mana Balance is still pictured on the un-analyzed deck's shot until the About pages are re-captured.
-    captures: { phone: ["p-analysis-tuning"], desktop: ["d-analysis-tuning", "d-analysis-describe"] },
+    captures: { phone: ["p-analysis-tuning"], desktop: ["d-analysis-tuning"] },
     labels: [
       {
         id: "suggested",
@@ -946,7 +945,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
       [ABOUT_SCREEN_OFF]: "!SOCIAL_FRIENDS_ENABLED",
     },
     screens: [{ screen: "friends" }],
-    captures: { phone: ["p-friends"], desktop: ["d-friends"] },
+    captures: { phone: ["p-friends-head", "p-friends"], desktop: ["d-friends"] },
     labels: [
       {
         id: "face",

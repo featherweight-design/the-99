@@ -46,7 +46,8 @@ export const PAGE_FRAMES = {
   "p-deck-head": { width: "phone", deck: "played", view: "your-deck" },
   "p-deck-share": { width: "phone", deck: "played", view: "your-deck", press: DECK_MENU },
   // A set page with the played deck picked in Deck ▾ (`:fitSet`, the fixture's set with the most cards for it).
-  "p-set-deck": { width: "phone", path: "/collection/sets/:fitSet?deck=:played" },
+  // Revealed so the picked deck's box is whole above the tab bar: clipped at the foot, its pin fell off the picture.
+  "p-set-deck": { width: "phone", path: "/collection/sets/:fitSet?deck=:played", reveal: "[aria-labelledby^='set-deck-']" },
   "p-deck-your-deck": { width: "phone", deck: "played", view: "your-deck", scroll: "[data-decklist-row]:has([data-testid^='card-fact-'])" },
   "p-deck-maybe": { width: "phone", deck: "played", view: "your-deck", scroll: "[data-maybe-box]" },
   "p-deck-analysis": { width: "phone", deck: "fresh", view: "analysis", scroll: "#deck-description-field" },
