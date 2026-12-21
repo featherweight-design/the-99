@@ -6,7 +6,7 @@ import { FLAGS, SWITCH_NAMES } from "../flags/registry";
 import { TOOLS } from "../discovery/tools";
 import { resolveEnv, type SwitchSnapshot } from "../flags/resolve";
 import {
-  afterVisit, answeredKeys, heldAnswer, labelKey, resolveDiagram, showMeLabel, ruleKey, seenKeysOf, sentenceKey, unitSeen, unseenUnits, visibleSections, type VisibleSection,
+  afterVisit, answeredKeys, heldAnswer, labelKey, resolveDiagram, showMeLabel, ruleKey, seenKeysOf, sentenceKey, sentenceSeen, unitSeen, unseenUnits, visibleSections, type VisibleSection,
 } from "./pages-visible";
 import { readerAt as readerAtFloor } from "@/test/about-reader";
 import { NEVER_SEEN, type SeenState } from "./visible";
@@ -225,10 +225,16 @@ describe("seen translation", () => {
     };
     // The credits card's pack sentence (Suggested changes v2's pick card was the example until its switch retired,
     // 2026-12-21; the Analysis tab's bracket label before that).
-    const credits = (e: NodeJS.ProcessEnv) => units(visibleSections(e)).find((u) => u.key === "rule/credits")!.text;
-    expect(credits(OFF)).not.toContain(PACK_SENTENCE);
+    const credits = (e: NodeJS.ProcessEnv) => units(visibleSections(e)).find((u) => u.key === "rule/credits")!;
+    expect(credits(OFF).text).not.toContain(PACK_SENTENCE);
     const reader = resolveEnv(OFF, snapshot, "u1");
-    expect(credits(reader)).toContain(PACK_SENTENCE);
+    const card = credits(reader);
+    expect(card.text).toContain(PACK_SENTENCE);
+    // Heard: a reader who visited About at 16 with the switch on only through the app-wide row was written the old
+    // `buying-credits` entry, so the sentence is seen; one who visited with it off, or before it, was not.
+    expect(sentenceSeen(card, "PAYMENTS_ENABLED", readerAt(16, reader))).toBe(true);
+    expect(sentenceSeen(card, "PAYMENTS_ENABLED", readerAt(16, OFF))).toBe(false);
+    expect(sentenceSeen(card, "PAYMENTS_ENABLED", { version: card.since - 1, ids: ["anything"] })).toBe(false);
   });
 
   it("carries a legacy variant to the sentence it became", () => {

@@ -51,7 +51,7 @@ export default async function SetGridPage({
   // modal a front with no back, which is exactly the printing mismatch this shape closes.
   //
   // The reader's store (store preference) prices the grid and keys the entry, so a store change can never serve
-  // another store's figures from a warm cache. Mana Pool while the switch is off for them or the read fails.
+  // another store's figures from a warm cache. Mana Pool when they chose none or the read fails.
   const env = await requestFlags(userId);
   const store = await readerStoreForPage(userId);
   const colourRelease = colourFitsRelease(code, env, new Date());

@@ -191,6 +191,11 @@ registry alone, the admin readers filter with `isOverrideName`/`isSwitchName`, a
 a leftover row changes nothing. About keeps the names (`AboutSwitch`, mapped to always on in `visible.ts`) because
 seen-state keys carry them. The `suggested_changes_v2` model feature key is unchanged.
 
+`SUGGESTED_CHANGES_V2_ENABLED` was a `model` switch: its app-wide kill could stop Suggested changes v2's spend alone,
+leaving every other paid run on. That lever is gone with it; `MODEL_CALLS_ENABLED` (every paid run) is the remaining
+stop. At retirement production held no user or group Off rows for any of the three (checked 2026-12-21): an app-wide
+On row for each, and one user-scope On row for Suggested changes v2.
+
 ## From AGENTS.md (moved 2026-10-28)
 
 The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbatim. Where they and the text above differ in wording, both are current.

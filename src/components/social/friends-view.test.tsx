@@ -40,6 +40,8 @@ const link = (i: number, expiresAt = new Date("2026-10-22T21:41:00Z")) => ({
   token: `tok${String(i).padStart(19, "0")}`, createdAt: new Date("2026-10-15T21:41:00Z"), expiresAt,
 });
 
+// friendLinks={false}: the pre-links single-use flow these cases cover. FRIEND_LINKS_ENABLED retired 2026-12-21 and the
+// component defaults to the links flow; this flow stays in the component until it is removed with these cases.
 function view(over: Partial<Parameters<typeof FriendsView>[0]> = {}) {
   return (
     <FriendsView
@@ -50,6 +52,7 @@ function view(over: Partial<Parameters<typeof FriendsView>[0]> = {}) {
       origin="https://the-99.dev"
       nowMs={NOW.getTime()}
       maxLinks={10}
+      friendLinks={false}
       {...over}
     />
   );

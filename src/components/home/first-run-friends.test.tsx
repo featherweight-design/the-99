@@ -37,7 +37,9 @@ const NOW = "2026-10-16T12:00:00.000Z";
 const inDays = (d: number) => new Date(Date.parse(NOW) + d * 86_400_000);
 const friend = (name: string) => ({ publicId: `pub-${name}`, displayName: named(name), commander: null });
 const link = (expiresAt: Date, token = "t1") => ({ token, createdAt: new Date(NOW), expiresAt });
-const props = (over: Partial<FirstRunFriendsProps> = {}): FirstRunFriendsProps => ({ friends: [], links: [], now: NOW, invites: null, ...over });
+// friendLinks={false}: the pre-links single-use flow these cases cover. FRIEND_LINKS_ENABLED retired 2026-12-21 and the
+// component defaults to the links flow; this flow stays in the component until it is removed with these cases.
+const props = (over: Partial<FirstRunFriendsProps> = {}): FirstRunFriendsProps => ({ friends: [], links: [], now: NOW, invites: null, friendLinks: false, ...over });
 const c = socialCopy.checklist;
 const row = (container: HTMLElement) => container.querySelector("[data-friends-row]")!;
 

@@ -25,7 +25,7 @@ export default async function CollectionWishlistPage({ searchParams }: { searchP
   // Try it's landing (discovery R2·3): `?tool=wishlist` haloes the search; anything else is stripped.
   const { landing, request } = pageLanding((await searchParams)[TOOL_PARAM], env, "wishlist");
   const [{ tiles, newestAsOf }, notices, hasFriend, { decks, offer }] = await Promise.all([
-    // The reader's store's figures (store preference); Mana Pool while the switch is off for them or the read fails.
+    // The reader's store's figures (store preference); Mana Pool when they chose none or the read fails.
     readerStoreForPage(userId).then((store) => loadWishlistTiles(userId, store)),
     loadCollectedNotices(userId),
     // A friends read that fails draws the meta line without `Your friends can see this list`, never a broken page. The

@@ -41,13 +41,9 @@ describe("Credits", () => {
     expect(text).not.toMatch(/\+1|free run|every day/i);
   });
 
-  it("draws the three-times sentence with its Suggested changes qualifier only while the 2-credit rule is live", () => {
-    const { unmount } = render(<Credits claims={ON} />);
+  it("draws the three-times sentence with its Suggested changes qualifier (the 2-credit rule)", () => {
+    render(<Credits claims={ON} />);
     expect(screen.getByText(new RegExp(c.enoughV2.replace(/[()]/g, "\\$&")))).toBeInTheDocument();
-    unmount();
-    render(<Credits claims={{ ...ON, suggestedTwo: false }} />);
-    expect(screen.getByText(new RegExp(c.enough))).toBeInTheDocument();
-    expect(screen.queryByText(/up to 10 changes/)).toBeNull();
   });
 
   it("omits every welcome line when welcome credits are off, and the three-times claim with it", () => {
@@ -57,13 +53,10 @@ describe("Credits", () => {
     expect(screen.getByText(c.daily.label)).toBeInTheDocument();
   });
 
-  it("draws the chip on the credits column: 1–2 per run under the 2-credit rule, 1 per run without it", () => {
-    const { unmount } = render(<Credits claims={ON} />);
+  it("draws the chip on the credits column: 1–2 per run under the 2-credit rule", () => {
+    render(<Credits claims={ON} />);
     expect(screen.getByText(c.paid.chip)).toBeInTheDocument();
-    unmount();
-    render(<Credits claims={{ ...ON, suggestedTwo: false }} />);
-    expect(screen.getByText(c.paid.chipOne)).toBeInTheDocument();
-    expect(screen.queryByText(c.paid.chip)).toBeNull();
+    expect(screen.queryByText(c.paid.chipOne)).toBeNull();
   });
 
   it("with welcome credits off and payments on, the buy line has its own words, not Keep going", () => {
@@ -85,13 +78,10 @@ describe("Credits", () => {
     expect(screen.getByTestId("landing-credits").textContent).not.toMatch(/\$\d/);
   });
 
-  it("states the cost of each paid tool, Suggested changes as 1 to 2 credits only under the 2-credit rule", () => {
-    const { unmount } = render(<Credits claims={ON} />);
+  it("states the cost of each paid tool, Suggested changes as 1 to 2 credits under the 2-credit rule", () => {
+    render(<Credits claims={ON} />);
     expect(screen.getByText(c.suggestedV2)).toBeInTheDocument();
-    unmount();
-    render(<Credits claims={{ ...ON, suggestedTwo: false }} />);
-    expect(screen.queryByText(c.suggestedV2)).toBeNull();
-    expect(screen.getAllByText(c.one)).toHaveLength(5);
+    expect(screen.getAllByText(c.one)).toHaveLength(4);
   });
 
   it("draws the picture only for a grant of exactly three runs of the five tools", () => {
@@ -135,11 +125,6 @@ describe("Credits", () => {
       render(<Credits claims={{ ...UP, welcome: { units: 18, days: 30 } }} />);
       expect(screen.getByText(new RegExp(c.twiceV2.replace(/[()]/g, "\\$&")))).toBeInTheDocument();
       expect(screen.queryByText(/three times over/)).toBeNull();
-    });
-    it("reads 1–2 per run on the chip even without the 2-credit rule", () => {
-      render(<Credits claims={{ ...UP, suggestedTwo: false, welcome: { units: 18, days: 30 } }} />);
-      expect(screen.getByText(c.paid.chip)).toBeInTheDocument();
-      expect(screen.getByText(new RegExp(c.twice))).toBeInTheDocument();
     });
     it("says twice only when the grant covers every tool twice at its low cost (18 of the seven)", () => {
       expect(coversEveryToolTwice({ units: 18, days: 30 }, { units: 2 })).toBe(true);

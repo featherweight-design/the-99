@@ -101,7 +101,7 @@ export function FriendsView({
   invites = null,
   openInviteNew = false,
   decksSeen = null,
-  friendLinks = false,
+  friendLinks = true,
   requestSent = null,
 }: {
   profile: OwnProfile;
@@ -131,7 +131,7 @@ export function FriendsView({
   /**
    * Friend links R1: Add a friend opens the one-screen sheet with the reader's reusable link, QR and code, and no
    * single-use link, chooser or invite QR is made (G7). The count line moves into the sheet (call 6). Invite someone new
-   * by email still opens the shipped email screen. FRIEND_LINKS_ENABLED was retired 2026-12-21 and every page passes
+   * by email still opens the shipped email screen. FRIEND_LINKS_ENABLED was retired 2026-12-21, so this defaults to
    * true; false keeps the pre-links single-use flow, which only tests still draw.
    */
   friendLinks?: boolean;

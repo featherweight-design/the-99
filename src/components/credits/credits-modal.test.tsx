@@ -26,7 +26,7 @@ const GROUPS: ShowcaseGroup[] = [
 const sheet = (cards: number, decks: number) => welcomeSheet({ written: writtenForYouCopy.rows, cards, decks, groups: GROUPS, firstDeckId: "d1" })!;
 
 function open(cards: number, decks: number, over: Partial<CreditUses> = {}, onCreditsPage = false) {
-  const uses: CreditUses = { suggestedTwo: false, upgradeUnits: 2, lot: facts(), standing: null, payments: true, sheet: sheet(cards, decks), ...over };
+  const uses: CreditUses = { suggestedTwo: true, upgradeUnits: 2, lot: facts(), standing: null, payments: true, sheet: sheet(cards, decks), ...over };
   render(<main><CreditsModal uses={uses} onClose={() => {}} onCreditsPage={onCreditsPage} /></main>);
   return screen.getByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
 }
@@ -65,7 +65,7 @@ describe("CreditsModal", () => {
   });
 
   it("costs read 1 credit, 1–2 credits for Suggested changes and N credits for Upgrade", () => {
-    const d = open(12, 2, { suggestedTwo: true, upgradeUnits: 2 });
+    const d = open(12, 2);
     expect(d.textContent).toContain(landingCopy.credits.suggestedV2);
     expect(d.textContent).toContain(landingCopy.credits.many(2));
     expect(d.textContent).toContain(landingCopy.credits.paid.chip);

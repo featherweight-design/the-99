@@ -21,7 +21,7 @@ const SHEET: WelcomeSheet = welcomeSheet({ written: writtenForYouCopy.rows, card
 // The press reads the modal's data through the shell's loader (D9); the test supplies one.
 const loader = vi.hoisted(() => vi.fn());
 const withLoader = (ui: React.ReactElement, over: Partial<CreditUses> = {}) => {
-  const uses: CreditUses = { suggestedTwo: false, upgradeUnits: null, lot: facts(), standing: null, payments: true, sheet: SHEET, ...over };
+  const uses: CreditUses = { suggestedTwo: true, upgradeUnits: null, lot: facts(), standing: null, payments: true, sheet: SHEET, ...over };
   loader.mockImplementation(async () => uses);
   return <CreditUsesContext.Provider value={loader}>{ui}</CreditUsesContext.Provider>;
 };

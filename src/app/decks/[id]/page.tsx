@@ -220,7 +220,7 @@ async function DeckBuilderBody({
   // fatal in Node. The marking does not swallow anything: the promise itself still rejects for
   // the `Promise.all` that awaits it.
   const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => {}); return p; };
-  // The reader's store (store choice, design #3200): Mana Pool unless the switch is on and they chose another. The
+  // The reader's store (store choice, design #3200): Mana Pool unless they chose another. The
   // deck's prices and its tokens' are read in it, and every price surface below draws its name. An
   // unreadable preference prices in Mana Pool, the default, rather than failing the page.
   const storeRead = readerStoreForPage(userId);

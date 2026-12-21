@@ -146,7 +146,7 @@ export function FirstRunChecklist({
   commandersPlace = false,
   store = null,
 }: {
-  /** The reader's store for the first-run store row (store choice, Q1), or null: no row (the switch off, or a failed read). */
+  /** The reader's store for the first-run store row (store choice, Q1), or null: no row (a failed read). */
   store?: Store | null;
   /** The Choose your news row, last in the setup group (always on now). */
   news?: boolean;

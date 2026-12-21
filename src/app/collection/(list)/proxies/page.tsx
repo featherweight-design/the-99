@@ -28,7 +28,7 @@ export default async function ProxiesPage() {
   // for a flippable deck, the user-wide claim and seniority query behind
   // `loadDeckBuyRows` — all of it discarded here for one boolean.
   const [list, hasDecks, stats] = await Promise.all([
-    // The reader's store's figures (store preference); Mana Pool while the switch is off for them or the read fails.
+    // The reader's store's figures (store preference); Mana Pool when they chose none or the read fails.
     readerStoreForPage(userId).then((store) => loadProxyList(userId, store).then((list) => ({ ...list, store }))),
     userHasDecks(userId),
     getCollectionStats(userId),

@@ -24,10 +24,8 @@ const c = creditsPageCopy;
 /** How the reader came back from Checkout: closed on Stripe's page, or finished (with the Session to follow). */
 export type ReturnProp = { kind: "cancelled" } | { kind: "done"; sessionId: string; initial: ReturnRead | null };
 
-export function CreditsView({ model, suggestedV2, ret, timing, planTiming, welcome = null }: {
+export function CreditsView({ model, ret, timing, planTiming, welcome = null }: {
   model: CreditsModel;
-  /** For the sub (`CreditsHead`): always true from the page since Suggested changes v2's switch retired (2026-12-21). */
-  suggestedV2: boolean;
   ret: ReturnProp | null;
   timing?: BandTiming;
   planTiming?: PlanTiming;
@@ -58,7 +56,7 @@ export function CreditsView({ model, suggestedV2, ret, timing, planTiming, welco
 
   return (
     <div className={PAGE}>
-      <CreditsHead suggestedV2={suggestedV2} />
+      <CreditsHead />
       {ret?.kind === "cancelled" ? <CancelledBand /> : null}
       {ret?.kind === "done" ? (
         <ReturnBand

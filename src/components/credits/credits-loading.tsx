@@ -13,8 +13,7 @@ export function CreditsLoading() {
     <div data-loading-screen className={PAGE}>
       <span role="status" className="sr-only">{creditsLoadingCopy.status}</span>
       <StallWatch />
-      {/* No switch is read before this draws: `subV2` names no 2-credit price, so v1 readers see a neutral line. */}
-      <CreditsHead suggestedV2={null} />
+      <CreditsHead />
       <div className="anim-skeleton flex flex-col gap-[22px] md:gap-[26px]" aria-hidden="true">
         <div className="flex flex-col gap-[12px]">
           <span className={`${BLOCK} h-[40px] w-[140px] rounded-[8px]`} />

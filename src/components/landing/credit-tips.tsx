@@ -54,8 +54,10 @@ function restingOffset(el: Element): number {
  * role), a press elsewhere leaves it open (it covers nothing), and a press or keyboard focus that opens it keeps the pressed row
  * where it was on screen and then brings the whole tip into view. Hover only shows and hides it, as shipped.
  */
-export function CreditTips({ suggestedTwo, tools = c.tools, upgradeUnits = 0, whereFor, divider }: {
-  suggestedTwo: boolean;
+export function CreditTips({ suggestedTwo = true, tools = c.tools, upgradeUnits = 0, whereFor, divider }: {
+  /** Suggested changes reads 1–2 credits (v2). Its switch retired 2026-12-21, so this defaults to true; false (1 credit a
+   *  run) is no longer drawn. */
+  suggestedTwo?: boolean;
   /** The rows (`listedTools`: Upgrade this precon then the Guided build last while they are listed), with what Upgrade's run charges (the Guided build's is `GUIDED_UNITS`). */
   tools?: readonly Tool[];
   upgradeUnits?: number;

@@ -45,11 +45,11 @@ vi.mock("../../db", () => {
   };
 });
 vi.mock("../flags/snapshot", () => ({ readSwitchSnapshot: async () => ({}) }));
-// Each reader's env names whether their store choice is on; every reader wants price-drop news.
-vi.mock("../flags/resolve", () => ({ resolveEnv: (_b: unknown, _s: unknown, userId: string) => ({ storeOn: userId.startsWith("on") ? "1" : "" }) }));
+// Every reader wants price-drop news; their store is their own choice, Mana Pool with none.
+vi.mock("../flags/resolve", () => ({ resolveEnv: () => ({}) }));
 vi.mock("./flag", () => ({ availableFeedKinds: () => ["price-drop"] }));
 vi.mock("../stores/preference", () => ({
-  storeOf: (env: { storeOn?: string }, preferred: string | null) => (env.storeOn ? preferred ?? "manapool" : "manapool"),
+  storeOf: (preferred: string | null) => preferred ?? "manapool",
 }));
 vi.mock("../decks/price-query", () => ({
   loadPrices: h.loadPrices,
@@ -99,13 +99,6 @@ describe("noticePriceDrops, store by store", () => {
     // Only the baselined line is written (emptied); the empty one is not written again.
     expect(h.baselineWrites).toEqual([[["on-1"], ["a"], [null], [null], ["tcgplayer"], ["tcgplayer"]]]);
     expect(r).toMatchObject({ backfilled: 1, awaiting: 2 });
-  });
-
-  it("with the switch off, a TCGplayer baseline moves back to Mana Pool and the line reads Mana Pool's figure", async () => {
-    h.baselineLines = [line({ user_id: "off-1", price_store: "tcgplayer" })];
-    h.prices = { manapool: { a: 700 } };
-    await run();
-    expect(h.baselineWrites).toEqual([[["off-1"], ["a"], [null], [700], ["manapool"], ["tcgplayer"]]]);
   });
 
   it("skips a baselined line whose store is not the reader's, without reading a price or opening a transaction", async () => {

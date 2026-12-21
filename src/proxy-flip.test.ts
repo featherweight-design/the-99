@@ -3,8 +3,10 @@
 // the copy model and the response is the code that ships.
 //
 // What it proves that the pure tests cannot: since the gate and the sheet retired (About visual PR 6b) the proxy says
-// nothing about About on any load, and Home's banner tells a current reader each flipped unit once: after the visit
-// that answers it, a second flip tells only the new one. The same walk in a browser is `probe:about-banner`.
+// nothing about About on any load, and Home's banner tells a current reader a flipped unit once, until the visit that
+// answers it. (A second flip telling only the new unit was walked here too until Suggested changes v2 retired,
+// 2026-12-21: payments' credits sentences are the only About text a live switch still gates, so no second switch is
+// left to flip.) The same walk in a browser is `probe:about-banner`.
 
 import type { NextResponse } from "next/server";
 import { NextRequest } from "next/server";
@@ -74,7 +76,8 @@ describe("a switch flipped on", () => {
     visit("decks");
     expect(line()).toBeNull();
     // A later flip telling only its own unit was shown here with Suggested changes v2 until its switch retired
-    // (2026-12-21); no other About sentence or label has a live switch left (`pages-visible.test.ts` keeps the rule).
+    // (2026-12-21). PAYMENTS_ENABLED, flipped above, is now the only live switch gating About text (the credits rule's
+    // sentences), so there is no second one to flip; `pages-visible.test.ts` keeps the rule.
     quiet(await load());
   });
 });

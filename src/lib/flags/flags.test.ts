@@ -84,7 +84,7 @@ describe("MODEL_CAPABILITIES", () => {
   // The paid runs no switch gates (their switches are deleted): always offered, and only the model-call kill switch
   // (`reserveModelCall`) stops them.
   it("offers the ungated paid runs with every switch off", () => {
-    for (const key of ["synopsis", "tuning", "proposed_cuts", "intake", "fits_read"] as const) {
+    for (const key of ["synopsis", "tuning", "suggested_changes_v2", "proposed_cuts", "intake", "fits_read"] as const) {
       expect(MODEL_CAPABILITIES.find((c) => c.key === key)?.on(all("false")), key).toBe(true);
     }
   });

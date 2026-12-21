@@ -104,11 +104,11 @@ describe("what a write raises", () => {
 
   // About's line on Home announces a unit, or a switched sentence of one, that a reader is newly drawn.
   it("counts the accounts About's line on Home gains a launch for", () => {
-    // Push notifications: its own entry draws while its switch is on.
-    const g = rise({}, snap([], { u1: G }), write({ name: "PUSH_ENABLED", scope: "group", groupId: G }));
+    // Payments: the credits rule's pack and plan sentences draw while its switch is on.
+    const g = rise({}, snap([], { u1: G }), write({ name: "PAYMENTS_ENABLED", scope: "group", groupId: G }));
     expect(g.aboutGains).toEqual(["u1"]);
-    const on = snap([{ switchName: "PUSH_ENABLED", scope: "app", groupId: null, userId: null, value: "on" }]);
-    expect(rise({}, on, write({ name: "PUSH_ENABLED", scope: "app", value: "on" })).aboutGains).toEqual([]);
+    const on = snap([{ switchName: "PAYMENTS_ENABLED", scope: "app", groupId: null, userId: null, value: "on" }]);
+    expect(rise({}, on, write({ name: "PAYMENTS_ENABLED", scope: "app", value: "on" })).aboutGains).toEqual([]);
   });
 
   it("raises on clearing an account's off under an app-wide on", () => {

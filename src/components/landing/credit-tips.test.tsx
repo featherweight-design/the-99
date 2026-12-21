@@ -55,21 +55,21 @@ describe("CreditTips, 768 and up", () => {
   });
 
   it("draws Help me choose's row with the field's own name, and keeps the whole name for its tip and its ⓘ", () => {
-    render(<CreditTips suggestedTwo={false} />);
+    render(<CreditTips />);
     const row = screen.getByRole("button", { name: landingCopy.tip.open(tools[3].name) }).closest("li");
     expect(row).toHaveTextContent(tools[3].row);
     expect(row).not.toHaveTextContent(tools[3].name);
   });
 
   it("lists the five paid tools, each with an ⓘ, and every tip closed", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     expect(screen.getAllByRole("button")).toHaveLength(5);
     expect(screen.queryByRole("tooltip")).toBeNull();
     for (const b of screen.getAllByRole("button")) expect(b).toHaveAttribute("aria-expanded", "false");
   });
 
   it("a press opens the tip with its sentence and its What you get preview, and a second press closes it", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(1));
     const tip = screen.getByRole("tooltip");
     expect(within(tip).getByText(tools[1].tip)).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe("CreditTips, 768 and up", () => {
   });
 
   it("holds one tip open at a time", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(0));
     fireEvent.click(info(3));
     const tips = screen.getAllByRole("tooltip");
@@ -90,7 +90,7 @@ describe("CreditTips, 768 and up", () => {
   });
 
   it("Escape closes an open tip, and so does a press outside", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(2));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).toBeNull();
@@ -100,7 +100,7 @@ describe("CreditTips, 768 and up", () => {
   });
 
   it("a mouse hovering the ⓘ shows the tip and leaving it hides an unpinned one; a pinned one stays", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.pointerEnter(info(4), { pointerType: "mouse" });
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
     fireEvent.pointerLeave(info(4), { pointerType: "mouse" });
@@ -112,7 +112,7 @@ describe("CreditTips, 768 and up", () => {
   });
 
   it("a mouse over the row but not the ⓘ opens nothing, and an unpinned tip takes no pointer", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.pointerEnter(info(1).closest("li") as HTMLElement, { pointerType: "mouse" });
     expect(screen.queryByRole("tooltip")).toBeNull();
     fireEvent.pointerEnter(info(1), { pointerType: "mouse" });
@@ -122,7 +122,7 @@ describe("CreditTips, 768 and up", () => {
   });
 
   it("a pinned tip survives the button's blur (a press inside the tip blurs it), and closes on a second press", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(0));
     fireEvent.blur(info(0));
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
@@ -131,14 +131,14 @@ describe("CreditTips, 768 and up", () => {
   });
 
   it("an unpinned (keyboard or hover) tip closes on blur", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.pointerEnter(info(2), { pointerType: "mouse" });
     fireEvent.blur(info(2));
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
   it("a touch never opens a tip by hover, and a touch press on another ⓘ moves the one open tip", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.pointerEnter(info(0), { pointerType: "touch" });
     expect(screen.queryByRole("tooltip")).toBeNull();
     fireEvent.pointerDown(info(0), { pointerType: "touch" });
@@ -151,7 +151,7 @@ describe("CreditTips, 768 and up", () => {
   });
 
   it("every preview draws its tool's own example rows, labelled an example", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     for (let i = 0; i < tools.length; i++) {
       fireEvent.click(info(i));
       const tip = screen.getByRole("tooltip");
@@ -173,7 +173,7 @@ describe("CreditTips, 768 and up", () => {
       if (el.getAttribute("role") === "tooltip") return { top: 700, height: 250 };
       return null;
     });
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(0));
     fireEvent.click(info(2));
     expect(window.innerHeight).toBeLessThan(950);
@@ -187,7 +187,7 @@ describe("CreditTips, 768 and up", () => {
   it("is the in-flow phone tip at 767, one pixel under the split", () => {
     vi.restoreAllMocks();
     stubWidth(767);
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(1));
     expect(screen.queryByRole("tooltip")).toBeNull();
     expect(info(1)).toHaveAttribute("aria-controls");
@@ -196,7 +196,7 @@ describe("CreditTips, 768 and up", () => {
   it("is still the floating tooltip at exactly 768", () => {
     vi.restoreAllMocks();
     stubWidth(768);
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(1));
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
     expect(info(1)).toHaveAttribute("aria-describedby", screen.getByRole("tooltip").id);
@@ -236,7 +236,7 @@ describe("CreditTips, below 768 (A4)", () => {
   });
 
   it("opens the tip inside its row, in the flow: the row wraps and the tip takes the whole line, never floated", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(2));
     const tip = tipOf(2)!;
     const row = info(2).closest("li")!;
@@ -252,14 +252,14 @@ describe("CreditTips, below 768 (A4)", () => {
   });
 
   it("the card arrives with the phone-only entrance (anim-tip-in), never the all-widths anim-menu-in", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(0));
     expect(tipOf(0)!.className.split(/\s+/)).toContain("anim-tip-in");
     expect(tipOf(0)!.className).not.toContain("anim-menu-in");
   });
 
   it("is a disclosure: aria-expanded, aria-controls only while open, no tooltip role and no aria-describedby", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     for (let i = 0; i < tools.length; i++) expect(info(i)).not.toHaveAttribute("aria-controls");
     fireEvent.click(info(3));
     const tip = tipOf(3)!;
@@ -279,7 +279,7 @@ describe("CreditTips, below 768 (A4)", () => {
   });
 
   it("a press elsewhere leaves the tip open; the same ⓘ and Escape close it; one tip at a time", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(1));
     fireEvent.pointerDown(document.body);
     expect(tipOf(1)).not.toBeNull();
@@ -294,7 +294,7 @@ describe("CreditTips, below 768 (A4)", () => {
   });
 
   it("a mouse in a narrow window follows the shipped hover: an unpinned tip, pointer-events-none, gone on leave, no scroll", () => {
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.pointerEnter(info(1), { pointerType: "mouse" });
     expect(tipOf(1)!.className.split(/\s+/)).toContain("pointer-events-none");
     fireEvent.pointerLeave(info(1), { pointerType: "mouse" });
@@ -310,7 +310,7 @@ describe("CreditTips, below 768 (A4)", () => {
 
   it("keyboard focus opens the tip as shipped and scrolls it into view; blur closes it", () => {
     stubRects((el) => (el.id && el.id === tipIdOf(4) ? { top: 700, height: 220 } : null));
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     const b = info(4);
     const matches = b.matches.bind(b);
     b.matches = (s: string) => s === ":focus-visible" || matches(s);
@@ -330,7 +330,7 @@ describe("CreditTips, below 768 (A4)", () => {
       if (el.id && el.id === button(2)?.getAttribute("aria-controls")) return { top: 700, height: 250 };
       return null;
     });
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(0));
     scrollBy.mockClear();
     fireEvent.click(info(2));
@@ -342,7 +342,7 @@ describe("CreditTips, below 768 (A4)", () => {
 
   it("a tip already in view never moves the page, and closing never scrolls", () => {
     stubRects((el) => (el.id && el.id === tipIdOf(1) ? { top: 200, height: 260 } : null));
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(1));
     expect(tipOf(1)).not.toBeNull();
     fireEvent.click(info(1));
@@ -355,19 +355,19 @@ describe("CreditTips, below 768 (A4)", () => {
     const foot = window.innerHeight - 16;
     let height = foot - 500;
     stubRects((el) => (el.id && el.id === tipIdOf(1) ? { top: 500, height } : null));
-    const { unmount } = render(<CreditTips suggestedTwo />);
+    const { unmount } = render(<CreditTips />);
     fireEvent.click(info(1));
     expect(scrollBy).not.toHaveBeenCalled();
     unmount();
     height = foot + 1 - 500;
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(1));
     expect(scrollBy.mock.calls).toEqual([[{ top: 1, behavior: "smooth" }]]);
   });
 
   it("a tip taller than the screen puts its top 16px under the top of the screen", () => {
     stubRects((el) => (el.id && el.id === tipIdOf(1) ? { top: 300, height: window.innerHeight } : null));
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(1));
     expect(scrollBy.mock.calls).toEqual([[{ top: 300 - 16, behavior: "smooth" }]]);
   });
@@ -383,7 +383,7 @@ describe("CreditTips, below 768 (A4)", () => {
         }) as unknown as MediaQueryList,
     );
     stubRects((el) => (el.id && el.id === tipIdOf(4) ? { top: 700, height: 220 } : null));
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(4));
     expect(scrollBy.mock.calls).toEqual([[{ top: 920 - (window.innerHeight - 16), behavior: "instant" }]]);
   });
@@ -391,7 +391,7 @@ describe("CreditTips, below 768 (A4)", () => {
   it("widening the window past 768 turns an open in-flow tip back into the floating tooltip", () => {
     vi.restoreAllMocks();
     const vp = stubWidth(390);
-    render(<CreditTips suggestedTwo />);
+    render(<CreditTips />);
     fireEvent.click(info(2));
     expect(screen.queryByRole("tooltip")).toBeNull();
     act(() => vp.resizeTo(1300));

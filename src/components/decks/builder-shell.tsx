@@ -351,7 +351,7 @@ interface BuilderShellProps {
   gameQuick?: QuickLog | null;
   /** Suggested changes v2 (plan 2026-10-27, P5): Suggested changes draws the v2 intake and press, and its hub tile goes
    *  inert off 99 with a link to the tool that brings the deck back. Its switch, `SUGGESTED_CHANGES_V2_ENABLED`, was
-   *  retired 2026-12-21 and the deck page always passes true; false keeps the v10 panel and hub, which only tests draw. */
+   *  retired 2026-12-21, so this defaults to true; false keeps the v10 panel and hub, which only tests draw. */
   suggestedChangesV2?: boolean;
   /** The account has the Tuning intro's mark (`user_prefs.tuning_intro_seen_at`): the intro draws folded. */
   tuningIntroSeen?: boolean;
@@ -441,7 +441,7 @@ export function BuilderShell({
   gamePrefill = null,
   gameLanding = null,
   gameQuick = null,
-  suggestedChangesV2 = false,
+  suggestedChangesV2 = true,
   tuningIntroSeen = false,
   landing = null,
   landingRequest = null,

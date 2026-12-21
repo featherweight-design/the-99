@@ -28,11 +28,14 @@ import { plain } from "../../lib/person-name/testing";
 
 const NOW = "2026-10-16T12:00:00.000Z";
 const friend = (name: string) => ({ publicId: `pub-${name}`, displayName: named(name), commander: null });
+// friendLinks={false}: the pre-links single-use flow these cases cover. FRIEND_LINKS_ENABLED retired 2026-12-21 and the
+// component defaults to the links flow; this flow stays in the component until it is removed with these cases.
 const props = (over: Partial<FriendsSectionProps> = {}): FriendsSectionProps => ({
   you: { displayName: "Hugh", commander: null },
   friends: [],
   links: [],
   now: NOW,
+  friendLinks: false,
   ...over,
 });
 const inDays = (d: number) => new Date(Date.parse(NOW) + d * 86_400_000);

@@ -356,7 +356,7 @@ export const loadCardDetail = cache(async function loadCardDetail(
   const { cards, printings, sets } = await import("../../db/schema");
   const { eq } = await import("drizzle-orm");
   // The reader's store (store preference): every figure and link the modal draws comes from it. Started with stage 1,
-  // since it is keyed on the reader alone; Mana Pool, with no read, while the switch is off for them, and on a failed read.
+  // since it is keyed on the reader alone; Mana Pool when they chose none or the read fails.
   const store = import("../stores/preference").then(({ readerStoreForPage }) => readerStoreForPage(userId)).catch((): Store => "manapool");
   // Both started now; only the collection is awaited before branching. An owned card never
   // reads the catalog row, so it must not wait on it either — a slow catalog read would

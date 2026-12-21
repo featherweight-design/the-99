@@ -1,18 +1,13 @@
 /**
- * The reader's store for a server action (store preference, design #3200): their switches resolved for this request,
- * then their store, Mana Pool when either read fails. An action's result is drawn under the page's `StoreProvider`,
- * so the figures it returns come from the same store the page's links and labels name.
+ * The reader's store for a server action (store preference, design #3200): their saved store, Mana Pool when the read
+ * fails (`readerStoreForPage`, which logs the failure and never rejects). An action's result is drawn under the page's
+ * `StoreProvider`, so the figures it returns come from the same store the page's links and labels name.
  *
  * Server-side by its imports.
  */
 import { readerStoreForPage } from "./preference";
 import type { Store } from "./rows";
 
-export async function readerStoreForAction(userId: string): Promise<Store> {
-  try {
-    return await readerStoreForPage(userId);
-  } catch (error) {
-    console.error("[store] reader switches read failed; drawing Mana Pool", error);
-    return "manapool";
-  }
+export function readerStoreForAction(userId: string): Promise<Store> {
+  return readerStoreForPage(userId);
 }

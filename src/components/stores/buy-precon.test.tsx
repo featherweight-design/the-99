@@ -22,7 +22,7 @@ describe("BuyPrecon", () => {
     expect(capture).toHaveBeenCalledWith("shopping_linkout", { store: "tcgplayer", via: "precon" });
   });
 
-  it("names the set's decks on a release page, and draws no Change store where the reader can't change it", () => {
+  it("names the set's decks on a release page, and draws no Change store on a page that offers none", () => {
     render(<StoreProvider store="manapool" canChange={false}><BuyPrecon query="Nauctis Commander Deck" set="Nauctis" /></StoreProvider>);
     expect(screen.getByRole("link", { name: new RegExp(storeCopy.buyDecks("Nauctis", STORE_INFO.manapool)) }).getAttribute("href")).toBe("https://manapool.com/sealed?q=Nauctis%20Commander%20Deck");
     expect(screen.queryByRole("link", { name: new RegExp(storeCopy.change) })).toBeNull();
