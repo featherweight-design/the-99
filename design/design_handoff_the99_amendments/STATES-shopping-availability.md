@@ -18,7 +18,7 @@ returns `free` before anything else, so an unowned card is never `over`.
 | `missing` | `spokenFor` | pill | intro | groups | footer | drawn |
 |---|---|---|---|---|---|---|
 | 0 | 0, deck filled | `Shopping 0` | — | *Nothing to buy. Your shelf covered it.* | — | shipped, canvas E1 |
-| 0 | 0, never filled | `Shopping 0` | — | *No cards to buy.* | — | shipped, canvas E2 |
+| 0 | 0, never filled | `Shopping 0` | — | *Nothing to buy.* (+ body line, empty-states handoff 2026-12-20) | — | shipped, canvas E2 |
 | 8 | 0, all auto | `Shopping 8` | `intro` (the fill's sentence) | 4 role groups | `footer` | **shipped, byte-identical** |
 | 8 | 0, mixed | `Shopping 8` | `introUnfilled` | 4 role groups | `footerMixed` | **shipped, byte-identical** |
 | **8** | **2** | `Shopping 10` | `introSplit` | 4 role groups **+ Spoken for** | `footerSplit` | **new** — canvas A1/A2 |
