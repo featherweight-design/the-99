@@ -8,6 +8,7 @@ export const readyCards = {
   /** A plan role's sheet (K8). */
   sheetLeadTold: "What each card does in this deck.",
   hint: "Open a role to see its cards.",
+  again: (row: string) => `Come back to this any time: “${row}” in the deck’s ⋯ menu.`,
   winHint: "How this deck ends a game.",
   winRest: (names: readonly string[]) => `Also: ${names.join(" · ")}`,
   sheetClose: (role: string) => `Close ${role}`,
