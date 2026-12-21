@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CardDetailProvider } from "../../cards/card-detail-provider";
+import { cardDetailCopy } from "../../cards/card-detail-context";
 import { KeyCards, Roles, ThemesFact, Weighed, WinConditions } from "./guided-ready-v2";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { GuidedFacts, ReadyRole } from "../../../lib/guided/ready-v2";
@@ -99,8 +100,8 @@ describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
     const { container, rerender } = render(<WinConditions cards={wins} />, { wrapper: Cards });
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
     // The ones past four are named, and each name opens its card.
-    expect(screen.getByRole("button", { name: "E" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "F" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: cardDetailCopy.triggerAria("E") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: cardDetailCopy.triggerAria("F") })).toBeTruthy();
     rerender(<Roles roles={[{ role: "wincon", cards: wins }, { role: "ramp", cards: [card("Sol Ring", null)] }]} lands={0} basics={0} />);
     expect(screen.getByText(copy.roles.labelOther(1))).toBeTruthy();
     expect(screen.queryByText(copy.roles.names.wincon)).toBeNull();
