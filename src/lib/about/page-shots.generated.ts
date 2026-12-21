@@ -485,7 +485,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0,
               0.1682,
               1,
-              0.8318
+              0.8164
             ]
           },
           "tools": {}
@@ -1247,7 +1247,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0738,
               0.1526,
               0.9,
-              0.8115
+              0.8019
             ]
           },
           "tools": {}
@@ -2033,7 +2033,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0,
               0.1682,
               1,
-              0.8318
+              0.8164
             ]
           },
           "tools": {}
@@ -2795,7 +2795,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0738,
               0.1526,
               0.9,
-              0.8115
+              0.8019
             ]
           },
           "tools": {}
@@ -3581,7 +3581,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0,
               0.1682,
               1,
-              0.8318
+              0.8164
             ]
           },
           "tools": {}
@@ -4343,7 +4343,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0738,
               0.1526,
               0.9,
-              0.8115
+              0.8019
             ]
           },
           "tools": {}
@@ -5129,7 +5129,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0,
               0.1682,
               1,
-              0.8318
+              0.8164
             ]
           },
           "tools": {}
@@ -5891,7 +5891,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0738,
               0.1526,
               0.9,
-              0.8115
+              0.8019
             ]
           },
           "tools": {}
@@ -6677,7 +6677,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0,
               0.1682,
               1,
-              0.8318
+              0.8164
             ]
           },
           "tools": {}
@@ -7439,7 +7439,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0738,
               0.1526,
               0.9,
-              0.8115
+              0.8019
             ]
           },
           "tools": {}
@@ -8225,7 +8225,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0,
               0.1682,
               1,
-              0.8318
+              0.8164
             ]
           },
           "tools": {}
@@ -8987,7 +8987,7 @@ export const PAGE_MANIFEST: PageManifest = {
               0.0738,
               0.1526,
               0.9,
-              0.8115
+              0.8019
             ]
           },
           "tools": {}

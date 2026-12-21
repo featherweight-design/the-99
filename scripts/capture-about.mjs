@@ -850,10 +850,16 @@ async function firstDrawn(page, locator, view) {
 /** Why a region is not labelled: nothing drawn, or too little of it shown. */
 const notShown = (r) => (r ? `only ${Math.round(r.v.share * 100)}% of it is shown on the frame (a sliver, or behind chrome)` : "its locator draws nothing on the frame");
 
-/** `r` clipped to the frame, as fractions of it; null when nothing of it is on the frame. */
+/**
+ * `r` clipped to the frame, as fractions of it; null when nothing of it is on the frame. Its foot is held a 32nd of the
+ * frame's width above the frame's foot (12px on a phone, 31px on a desktop): the About page draws a capture as narrow as
+ * 258px (phone) or 340px (desktop), and a region that runs to the foot, like a bottom sheet, rounds its bracket past
+ * the picture's edge there (`pins.test.ts`).
+ */
 function fractionOf(r, view) {
+  const foot = view.height - Math.ceil(view.width / 32);
   const x0 = Math.max(0, r.x), y0 = Math.max(0, r.y);
-  const x1 = Math.min(view.width, r.x + r.width), y1 = Math.min(view.height, r.y + r.height);
+  const x1 = Math.min(view.width, r.x + r.width), y1 = Math.min(foot, r.y + r.height);
   if (x1 <= x0 || y1 <= y0) return null;
   return [round4(x0 / view.width), round4(y0 / view.height), round4((x1 - x0) / view.width), round4((y1 - y0) / view.height)];
 }
