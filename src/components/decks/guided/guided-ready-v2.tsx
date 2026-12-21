@@ -15,14 +15,15 @@ const KICK = "font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(
 const CHECK = "mt-[1px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--accent)_22%,var(--surface))] font-mono text-[10px] text-[color:var(--accent-text)]";
 
 /** R4: the lead theme's icon, the lead in semibold, the rest after it in body ink, on one truncating line. Spans two fact cells. */
-export function ThemesFact({ themes }: { themes: readonly ReadyTheme[] }) {
+export function ThemesFact({ themes, fallbackKey }: { themes: readonly ReadyTheme[]; /** The run's strategy pick: its icon leads when the lead theme has no key (READINESS 2). */ fallbackKey: string | null }) {
   const [lead, ...rest] = themes;
   if (!lead) return null;
+  const icon = lead.key ?? fallbackKey;
   return (
     <div className="col-span-2 flex min-w-0 flex-col gap-[3px] rounded-[7px] px-[12px] py-[8px]">
       <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{copy.themesFact}</span>
       <span className="flex min-w-0 items-baseline gap-[6px] text-[14px] font-semibold text-[color:var(--fg)]">
-        {lead.key && <span className="self-center text-[color:var(--accent-text)]"><StrategyIcon strategy={lead.key as StrategyKey} size={14} /></span>}
+        {icon && <span className="self-center text-[color:var(--accent-text)]"><StrategyIcon strategy={icon as StrategyKey} size={14} /></span>}
         <span className="min-w-0 truncate">{lead.label}{rest.length > 0 && <span className="font-normal text-[color:var(--fg-body)]">{` · ${rest.map((t) => t.label).join(" · ")}`}</span>}</span>
       </span>
     </div>
@@ -43,8 +44,8 @@ export function Weighed({ facts, commanderName, bracket, money }: {
     { head: w.lands(facts.lands.count), line: w.landsLine(avgText(facts.lands.avg), facts.lands.reveals) },
     { head: w.bracket(BRACKET_NAMES[bracket]), line: w.bracketLine(facts.gameChangers, facts.gcMax, bracket, facts.combos), mark: <BracketMark bracket={bracket} px={22} /> },
     { head: money, line: w.moneyLine(facts.spares) },
-    ...(facts.winCons.length > 0 ? [{ head: w.winCons, line: facts.winCons.join(" · ") }] : []),
-    ...(facts.wordsHeld.length > 0 ? [{ head: w.words, line: facts.wordsHeld.join(" · ") }] : []),
+    ...(facts.winCons.length > 0 ? [{ head: w.winCons, line: w.winConsLine(facts.winCons) }] : []),
+    ...(facts.wordsHeld.length > 0 ? [{ head: w.words, line: w.wordsLine(facts.wordsHeld) }] : []),
     ...(facts.criticSwaps > 0 ? [{ head: w.critic(facts.criticSwaps), line: w.criticLine }] : []),
   ];
   return (
@@ -87,7 +88,7 @@ export function Roles({ roles, lands, basics }: { roles: readonly ReadyRole[]; l
               <button type="button" aria-expanded={on} aria-controls={on ? panelId : undefined} onClick={() => setOpen(on ? null : t.role)}
                 className={"flex min-h-[44px] flex-1 cursor-pointer items-center justify-between gap-[8px] rounded-[8px] border border-solid px-[12px] py-[8px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:min-h-[40px] "
                   + (on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border-strong)] bg-[color:var(--surface)]")}>
-                <span className="text-[13px] text-[color:var(--fg)]">{r.names[t.role]}</span>
+                <span className="text-[13px] text-[color:var(--fg)]">{(r.names as Record<string, string>)[t.role] ?? t.role}</span>
                 <span className="flex items-center gap-[6px] font-mono text-[12px] text-[color:var(--fg-body)]">{t.n}<span aria-hidden className="text-[10px] text-[color:var(--fg-faint)]">{on ? "▴" : "▾"}</span></span>
               </button>
             </li>
@@ -96,7 +97,7 @@ export function Roles({ roles, lands, basics }: { roles: readonly ReadyRole[]; l
       </ul>
       {open === "lands" && <p id={panelId} className="m-0 rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{r.lands(basics, Math.max(0, lands - basics))}</p>}
       {group && (
-        <ul id={panelId} aria-label={r.names[group.role as keyof typeof r.names]} className="m-0 flex list-none flex-col rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-0">
+        <ul id={panelId} aria-label={(r.names as Record<string, string>)[group.role] ?? group.role} className="m-0 flex list-none flex-col rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-0">
           {group.cards.map((c) => (
             <li key={c.name} className="flex flex-col gap-[2px] border-0 border-t border-solid border-[color:var(--border)] p-[10px_14px] first:border-t-0">
               <span className="flex flex-wrap items-baseline gap-x-[8px] text-[13.5px] font-semibold text-[color:var(--fg)]">{c.name}

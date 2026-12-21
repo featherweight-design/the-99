@@ -224,8 +224,9 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   const built = run.built ?? null;
   const plan = run.plan ?? null;
   const held = !h || h.decks.length === 0 ? null : h.decks.length === 1 ? copy.result.heldIn(h.count, h.decks[0]) : copy.result.heldAcross(h.count, h.decks.length);
-  // Guided v2 (addendum-ready-trust): a draft run that stored its themes, facts and roles reads them instead of Sharpened and Built.
-  const v2 = run.facts && run.roles && run.themes && run.themes.length > 0 ? { facts: run.facts, roles: run.roles, themes: run.themes } : null;
+  // Guided v2 (addendum-ready-trust): a draft run that stored its themes reads them instead of Sharpened and Built; What we weighed
+  // needs its facts, What's in the 99 its roles (an older v2 run may hold neither: STATES "no facts stored").
+  const v2 = run.themes && run.themes.length > 0 ? { themes: run.themes, facts: run.facts ?? null, roles: run.roles ?? null } : null;
   const w = copy.result.weighed;
   const money = run.poolMode === "owned" ? w.moneyOwned
     : run.poolMode === "budget" && run.budgetCents ? w.moneyBudget(dollars(run.buyTotalCents ?? 0), dollars(run.budgetCents))
@@ -234,7 +235,7 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   return (
     <div className="flex flex-col gap-[16px]">
       <div className="grid grid-cols-2 gap-[2px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[3px] md:grid-cols-4">
-        {v2 ? <ThemesFact themes={v2.themes} /> : <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>}
+        {v2 ? <ThemesFact themes={v2.themes} fallbackKey={run.strategyKey} /> : <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>}
         {/* Hugh 2026-12-20: the bracket's mark, then its name; no numeral. */}
         <Fact label={copy.result.facts.bracket}><span className="self-center"><BracketMark bracket={p.bracket} px={22} /></span>{BRACKET_NAMES[p.bracket]}</Fact>
         {!v2 && <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>}
@@ -246,8 +247,8 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
       {!v2 && built && <Built parts={built} strategy={run.strategyLabel} />}
       {plan && <Plays plan={plan} deckName={deckName} strategyKey={playsKey} />}
-      {v2 && <Weighed facts={v2.facts} commanderName={run.commanderName ?? deckName} bracket={p.bracket} money={money} />}
-      {v2 && <Roles roles={v2.roles} lands={v2.facts.lands.count} basics={v2.facts.lands.basics} />}
+      {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? deckName} bracket={p.bracket} money={money} />}
+      {v2?.roles && <Roles roles={v2.roles} lands={v2.facts?.lands.count ?? 0} basics={v2.facts?.lands.basics ?? 0} />}
     </div>
   );
 }

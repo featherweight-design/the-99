@@ -20,7 +20,7 @@ const card = (name: string, reason: string | null, more: Partial<{ kept: boolean
 
 describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
   it("leads the Themes fact with the first theme, the rest after it (R4)", () => {
-    render(<ThemesFact themes={[{ label: "Ninjas", key: "ninjas" }, { label: "Reveal", key: null }]} />);
+    render(<ThemesFact themes={[{ label: "Ninjas", key: "ninjas" }, { label: "Reveal", key: null }]} fallbackKey="ninjas" />);
     expect(screen.getByText(copy.themesFact)).toBeTruthy();
     expect(screen.getByText("Ninjas")).toBeTruthy();
     expect(screen.getByText("· Reveal")).toBeTruthy();

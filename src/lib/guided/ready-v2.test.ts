@@ -7,7 +7,7 @@ describe("ready-v2", () => {
     expect([...READY_ROLE_ORDER]).toEqual([...DRAFT_ROLES]);
   });
 
-  it("draws Lands first, then roles in draft order, leaving out empty and unknown roles", () => {
+  it("draws Lands first, then roles in draft order, leaving out empty roles and drawing an unknown one last", () => {
     const card = { name: "x", reason: null, kept: false, buy: false };
     const tiles = roleTiles([
       { role: "theme", cards: [card, card] },
@@ -15,6 +15,6 @@ describe("ready-v2", () => {
       { role: "wipe", cards: [] },
       { role: "mystery", cards: [card] },
     ], 29);
-    expect(tiles).toEqual([{ role: "lands", n: 29 }, { role: "ramp", n: 1 }, { role: "theme", n: 2 }]);
+    expect(tiles).toEqual([{ role: "lands", n: 29 }, { role: "ramp", n: 1 }, { role: "theme", n: 2 }, { role: "mystery", n: 1 }]);
   });
 });
