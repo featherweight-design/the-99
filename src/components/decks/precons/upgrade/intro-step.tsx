@@ -38,7 +38,7 @@ export function IntroStep({ versions, short, onMore, welcomeLeft = 0 }: { versio
                 <span className="font-semibold text-[color:var(--fg)]">{l.head}</span> {l.body}
               </span>
               {l.icon === "credit" && !short && welcomeLeft > 0 && (
-                <span className="flex items-center gap-[6px] font-mono text-[11px] leading-[1.5] text-[color:var(--accent-text)]"><WelcomeMark />{copy.welcome(welcomeLeft)}</span>
+                <span className="flex items-start gap-[6px] font-mono text-[11px] leading-[1.5] text-[color:var(--accent-text)]"><WelcomeMark /><span>{copy.welcome} <span className="whitespace-nowrap">{copy.welcomeLeft(welcomeLeft)}</span></span></span>
               )}
               {l.icon === "credit" && short && (
                 <>

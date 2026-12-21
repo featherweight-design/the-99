@@ -12,6 +12,7 @@ import { GuidedRunDialog } from "./guided-run-view";
 import { useGuidedRun } from "./use-guided-run";
 import { useClock } from "../precons/upgrade/wait-view";
 import { stageRow } from "../../../lib/guided/stages";
+import { mirrorUrl } from "../../../lib/url/mirror";
 
 const copy = guidedBuildCopy.line;
 
@@ -31,7 +32,7 @@ export function RefusedLine() {
   );
 }
 
-export function GuidedRunLine({ deckId, deckName, refused = false }: { deckId: string; deckName: string; refused?: boolean }) {
+export function GuidedRunLine({ deckId, deckName, refused = false, watch = false }: { deckId: string; deckName: string; refused?: boolean; /** P5 (proposal): landed straight from Create with the run started: open its wait once. */ watch?: boolean }) {
   const [initial, setInitial] = useState<GuidedState | null>(null);
   // The refused line waits for the read: a deck that does have a run must not flash it.
   const [read, setRead] = useState(false);
@@ -43,14 +44,19 @@ export function GuidedRunLine({ deckId, deckName, refused = false }: { deckId: s
   return (
     <>
       {refused && read && !initial && <RefusedLine />}
-      {initial ? <Line key={initial.id} deckId={deckId} deckName={deckName} initial={initial} /> : null}
+      {initial ? <Line key={initial.id} deckId={deckId} deckName={deckName} initial={initial} watch={watch} /> : null}
     </>
   );
 }
 
-function Line({ deckId, deckName, initial }: { deckId: string; deckName: string; initial: GuidedState }) {
+function Line({ deckId, deckName, initial, watch }: { deckId: string; deckName: string; initial: GuidedState; watch: boolean }) {
   const g = useGuidedRun(deckId, initial);
-  const [open, setOpen] = useState(false);
+  // P5: the wait opens by itself only on the landing from Create, and only while the run is going; the param leaves the address
+  // bar so a reload or Back to the page draws the line, not the window.
+  const [open, setOpen] = useState(() => watch && initial.state === "running");
+  useEffect(() => {
+    if (watch) mirrorUrl(window.location.pathname);
+  }, [watch]);
   const [now] = useState(() => Date.now());
   const { run } = g;
   // A run that finishes while the window is shut retires its line; while it is open the window stays, and shows the result.

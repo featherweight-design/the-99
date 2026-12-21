@@ -1,7 +1,6 @@
-import { UPGRADE_UNITS } from "../precons/upgrade/constants";
-
-/** Credits one guided run costs, flat: the same two as Upgrade this precon, no Overview (Hugh, 2026-11-21). Reserved whole, refunded whole. */
-export const GUIDED_UNITS = UPGRADE_UNITS;
+/** Credits one guided run costs, flat: 3 for guided v2's drafted 99 (Hugh, 2026-12-20; Upgrade this precon stays 2), no Overview
+ *  (Hugh, 2026-11-21). Reserved whole, refunded whole. Every surface that names the cost reads this (landing, Where credits work, New deck). */
+export const GUIDED_UNITS = 3;
 
 /** The three pools a run can add from (G4): what the player owns, anything up to the per-card cap, or anything within a total budget. */
 export const POOL_MODES = ["owned", "cap", "budget"] as const;

@@ -57,7 +57,9 @@ export const preconUpgradeCopy = {
     ],
     standing: (balanceText: string) => `${balanceText} · this run uses 2`,
     /** Addendum-guided-wait N3: under `2 credits a run.` while the welcome lot can pay for a run. */
-    welcome: (left: number) => `Your welcome credits cover it · ${left} left`,
+    welcome: "Welcome credits cover it",
+    /** Kept whole on one line (never "15" / "left" apart). */
+    welcomeLeft: (left: number) => `· ${left} left`,
     // Under `2 credits a run.` when only more credits can fund a run (addendum credits, call 1), in --warning. `standing`
     // steps aside then, so the shortfall is said once on the intro.
     shortMore: "A free credit covers 1, so you’ll need more credits to run one.",

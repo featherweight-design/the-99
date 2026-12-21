@@ -68,9 +68,12 @@ export type GuidedStart = "none" | "started" | string;
  */
 export const GUIDED_REFUSED_PARAM = "guided";
 export const GUIDED_REFUSED_VALUE = "refused";
+/** Addendum-guided-wait P5 (proposal): a run that started lands with its wait open, so the player sees the steps without a press. */
+export const GUIDED_WATCH_VALUE = "watch";
 export function landingAfterCreate(deckId: string, start: GuidedStart): string {
   const base = `/decks/${deckId}`;
-  return start === "none" || start === "started" ? base : `${base}?${GUIDED_REFUSED_PARAM}=${GUIDED_REFUSED_VALUE}`;
+  if (start === "none") return base;
+  return `${base}?${GUIDED_REFUSED_PARAM}=${start === "started" ? GUIDED_WATCH_VALUE : GUIDED_REFUSED_VALUE}`;
 }
 
 /** D8: the words as drawn back to the player: a tag (`[[id|Name]]`) shows its name. */

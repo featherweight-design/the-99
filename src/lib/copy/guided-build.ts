@@ -18,7 +18,9 @@ export const guidedBuildCopy = {
       line: "You pick the themes, a bracket and which cards it can use. We draft the whole 99 toward them and check it against your picks.",
       back: "All 3 credits come back if it doesn’t come through.",
       /** Guided v2 (addendum-guided-wait N1): while the welcome lot can pay for a build. Not a pre-pick: the row only says so. */
-      welcome: (left: number) => `Your welcome credits cover it · ${left} left`,
+      welcome: "Welcome credits cover it",
+      /** Kept whole on one line (never "15" / "left" apart). */
+      welcomeLeft: (left: number) => `· ${left} left`,
       /** No strategy has enough cards behind it for this commander: the row is drawn, off, with its reason. */
       none: "Your cards don’t back a strategy for this commander yet.",
       /** Under the row when only more credits can fund it, in --warning. */
@@ -189,8 +191,8 @@ export const guidedBuildCopy = {
       cards: "cards",
       none: "none",
       short: (cardCount: number, bracket: number) => (cardCount === 0
-      ? `No cards could be sharpened at bracket ${bracket}, so both credits are back.`
-      : `Only ${cardCount} ${cardCount === 1 ? "card" : "cards"} could be sharpened at bracket ${bracket}, so both credits are back. ${cardCount === 1 ? "It is" : `The ${cardCount} are`} in the deck.`),
+      ? `No cards could be sharpened at bracket ${bracket}, so all 3 credits are back.`
+      : `Only ${cardCount} ${cardCount === 1 ? "card" : "cards"} could be sharpened at bracket ${bracket}, so all 3 credits are back. ${cardCount === 1 ? "It is" : `The ${cardCount} are`} in the deck.`),
       open: (deck: string) => `Open ${deck}`,
       /** R1b 2026-12-20: the overview before the deck. Where its 99 came from (the ledger's passes, same names), then the plan. */
       built: {

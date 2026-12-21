@@ -109,7 +109,7 @@ import { storePreferenceEnabled } from "../../../lib/stores/flag";
 import { StoreProvider } from "../../../components/stores/store-provider";
 import { preconUpgradeEnabled } from "../../../lib/precons/upgrade/flag";
 import { GuidedRunLine } from "../../../components/decks/guided/guided-run-line";
-import { GUIDED_REFUSED_PARAM, GUIDED_REFUSED_VALUE } from "../../../lib/guided/sheet";
+import { GUIDED_REFUSED_PARAM, GUIDED_REFUSED_VALUE, GUIDED_WATCH_VALUE } from "../../../lib/guided/sheet";
 import { SWITCH_FLAGS } from "../../../lib/flags/flags";
 import { TOOL_PARAM, deckToolLanding } from "../../../lib/discovery/tools";
 import { loadRecentSet } from "../../../lib/decks/new-in";
@@ -910,7 +910,7 @@ async function DeckBuilderBody({
       ownProvenance={tokenNewest ? provenanceForm(tokenNewest, new Date()) : null}
     >
       {/* The guided build's line (G6): drawn from its own read, so the cached payload above never carries a run. */}
-      {preconUpgradeEnabled(env) && <GuidedRunLine deckId={id} deckName={detail.name} refused={query[GUIDED_REFUSED_PARAM] === GUIDED_REFUSED_VALUE} />}
+      {preconUpgradeEnabled(env) && <GuidedRunLine deckId={id} deckName={detail.name} refused={query[GUIDED_REFUSED_PARAM] === GUIDED_REFUSED_VALUE} watch={query[GUIDED_REFUSED_PARAM] === GUIDED_WATCH_VALUE} />}
       {/* The deck tour, from its own uncached read like the guided line: the cached payload never carries it. */}
       <DeckTour due={toursSeen !== null && toursSeen.deck === null} />
       <StoreProvider store={await storeRead} canChange={storePreferenceEnabled(env)}>

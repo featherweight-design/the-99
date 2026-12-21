@@ -57,7 +57,7 @@ describe("a refused start is never silent", () => {
     for (const reason of ["allowance", "inFlight", "ownerShare", "paused", "notOffered", "noPool", "error"]) {
       expect(landingAfterCreate("d1", reason)).toBe("/decks/d1?guided=refused");
     }
-    expect(landingAfterCreate("d1", "started")).toBe("/decks/d1");
+    expect(landingAfterCreate("d1", "started")).toBe("/decks/d1?guided=watch");
     expect(landingAfterCreate("d1", "none")).toBe("/decks/d1");
   });
 

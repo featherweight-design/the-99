@@ -143,13 +143,14 @@ export function WelcomeStrip({
           )
         ) : sheet ? (
           <>
-          {/* N2 (proposal): the first spend we point at, while the lot can pay for a guided build (3). */}
+          {/* N2 R2 (proposal): the spends we point at, each while the lot can pay for one (guided 3, Upgrade 2), then "more" opens Where they work. */}
           {facts.left >= 3 && (
-            <>
-              <Link href="/decks/new" data-welcome-guided className={LINK}>{c.tryGuided}<PendingReporter href="/decks/new" /></Link>
-              <span aria-hidden className="text-[color:var(--fg-faint)]">{" · "}</span>
-            </>
+            <><Link href="/decks/new" data-welcome-guided className={LINK}>{c.tryGuided}<PendingReporter href="/decks/new" /></Link>{", "}</>
           )}
+          {facts.left >= 2 && (
+            <><Link href="/decks/precons" data-welcome-upgrade className={LINK}>{c.tryUpgrade}<PendingReporter href="/decks/precons" /></Link>{", "}</>
+          )}
+          {facts.left >= 2 && c.andThen}
           <button
             ref={where}
             type="button"
@@ -159,7 +160,7 @@ export function WelcomeStrip({
             onClick={credits.press}
             className={`${LINK} cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit]`}
           >
-            {c.where}
+            {facts.left >= 2 ? c.more2 : c.where}
           </button>
           </>
         ) : null}

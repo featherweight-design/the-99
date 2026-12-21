@@ -130,7 +130,7 @@ export const writtenForYouCopy = {
     // does; the five 1-credit pills stay bare. Listed while the reader's PRECON_UPGRADE_ENABLED is on (`writtenForYou`). Run 12 to 18
     // swaps (`MIN_SWAPS`, `MAX_SWAPS`), flat 2 credits (`UPGRADE_UNITS`).
     { id: 'upgrade', name: 'Upgrade this precon', where: 'A precon’s page', what: 'Swaps 12 to 18 of a precon’s cards toward the strategy you pick.', cost: '2 credits per run', short: '2 per run', tour: '2 per run', tourCost: '2 credits per run' },
-    // About refresh R2, G7 (Hugh 2026-12-20): the Guided build on New deck's build choice, flat 2 credits (`GUIDED_UNITS`). It rides
+    // About refresh R2, G7 (Hugh 2026-12-20): the Guided build on New deck's build choice, flat 3 credits since guided v2 (`GUIDED_UNITS`). It rides
     // Upgrade's switch, so it is listed with it, last. Its words follow the choice row's line (`guidedBuildCopy.choice.guided.line`): a run can add cards you don't own.
     { id: 'guided', name: 'Guided build', where: 'New deck, or a commander’s page', what: 'Drafts the whole 99 toward the themes you pick, then checks it against your bracket and budget.', cost: '3 credits per build', short: '3 per build', tour: '3 per build', tourCost: '3 credits per build' },
   ],
