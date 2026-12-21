@@ -1,0 +1,15 @@
+# States: Ready key cards and role sheets
+
+| State | Draws |
+|---|---|
+| Full run | Key cards, then the role tiles (drawn) |
+| Fewer than six cards qualify | The ones that do; an odd one leaves its neighbour cell empty |
+| No card qualifies | No Key cards section |
+| Older run: no short notes | The full notes, a line each |
+| Older run: cards without image, price or id | No Key cards. The sheet's rows drop the image column and are not pressable; a buy wears `BuyTag` with no figure |
+| Older run: no `lands` entry | The Lands sheet holds its basics line alone |
+| Card image fails to load | Key cards: the image goes and the text takes the row. Sheet: the empty plate stays |
+| Card with no reason (older run) | Name alone |
+| Buy with no live price | `BuyTag`'s own states (`buy`, `sold out`) |
+| Look back from the deck (How it was built) | The same sheet, over the dialog. Escape closes the sheet first |
+| Three win conditions or fewer | All named, no `more` |
