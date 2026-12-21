@@ -284,19 +284,26 @@ export const deckImportCopy = {
     // commander CAN pair, the player just owns nothing to pair it with, and that
     // is a collection fact rather than a disabled control.
     partnerAvailable: (ability: string, commanderCount: number, noun: SecondNoun) =>
-      noun === "background" ? `${ability} · ${commanderCount} of your Backgrounds`
+      noun === "background" ? `${commanderCount} of your Backgrounds`
       : commanderCount === 1
         ? `${ability} · 1 of your commanders can pair`
         : `${ability} · ${commanderCount} of your commanders can pair`,
     // A new deck lists partners to buy as well (Hugh, 2026-12-21), so its slot counts both.
-    partnerYoursAndBuy: (ability: string, ownedCount: number, buyCount: number) => `${ability} · ${ownedCount} yours, ${buyCount} to buy`,
-    partnerBuyOnly: (ability: string, buyCount: number) => `${ability} · ${buyCount} to buy`,
+    // A Background's slot leaves the ability out: its label and its button already say it, and the line would wrap.
+    partnerYoursAndBuy: (ability: string, ownedCount: number, buyCount: number, noun: SecondNoun) =>
+      noun === "background" ? `${ownedCount} yours, ${buyCount} to buy` : `${ability} · ${ownedCount} yours, ${buyCount} to buy`,
+    partnerBuyOnly: (ability: string, buyCount: number, noun: SecondNoun) =>
+      noun === "background" ? `${buyCount} to buy` : `${ability} · ${buyCount} to buy`,
     partnerGroupYours: (commanderCount: number) => `Yours · ${commanderCount}`,
     partnerGroupBuy: (commanderCount: number) => `To buy · ${commanderCount}`,
     partnerGroupYoursNote: "A to Z",
-    partnerGroupBuyNote: "most played first",
+    // No play counts exist for a Background, so that list runs A to Z.
+    partnerGroupBuyNote: (noun: SecondNoun) => (noun === "background" ? "A to Z" : "most played first"),
+    backgroundSearch: "Search Backgrounds…",
+    backgroundSearchAria: "Search Backgrounds",
+    backgroundNoMatch: (query: string) => `No Backgrounds match “${query}”.`,
     partnerNoneOwned: (ability: string, noun: SecondNoun) =>
-      noun === "background" ? `${ability} · no Backgrounds here` : `${ability} · none of your commanders can pair`,
+      noun === "background" ? "no Backgrounds here" : `${ability} · none of your commanders can pair`,
     // The list could not be read and the player owns none: the press on the slot reads it again.
     partnerUnread: (ability: string) => `${ability} · couldn’t load the list, press to try again`,
 

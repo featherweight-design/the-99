@@ -131,7 +131,7 @@ describe("CreatePicker — the partner list", () => {
     pick(/Ishai/);
     await settle();
     expect(partnerChoicesAction).toHaveBeenCalledWith("oracle-a");
-    expect(screen.getAllByText(slotLines.partnerYoursAndBuy("Partner", 1, 1))).toHaveLength(2);
+    expect(screen.getAllByText(slotLines.partnerYoursAndBuy("Partner", 1, 1, "partner"))).toHaveLength(2);
     fireEvent.click(addButton());
     const sheet = within(screen.getByRole("dialog"));
     expect(sheet.getByRole("button", { name: /Bruse/ })).toBeTruthy();

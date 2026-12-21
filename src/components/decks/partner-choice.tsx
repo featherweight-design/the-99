@@ -6,7 +6,7 @@
 import { useEffect, useRef } from "react";
 import { commanderDisplayName } from "../../lib/cards/printed-name";
 import { deckImportCopy } from "../../lib/copy/deck-import";
-import { partnerAbilityLabel, type PartnerAbility } from "../../lib/decks/partner";
+import { partnerAbilityLabel, secondNoun, type PartnerAbility } from "../../lib/decks/partner";
 import type { PartnerChoices } from "../../lib/decks/partner-choices";
 import type { OwnedLegalCommander } from "../../lib/decks/read";
 import { AvailabilityMarker } from "../ui/availability-marker";
@@ -26,9 +26,10 @@ export function pickedPartner(choices: PartnerChoices | null, partnerId: string 
 function partnerLine({ ability, yours, toBuy }: PartnerChoices): string | undefined {
   if (toBuy.length === 0) return undefined;
   const label = partnerAbilityLabel(ability);
+  const noun = secondNoun(ability);
   return yours.length === 0
-    ? copy.partnerBuyOnly(label, toBuy.length)
-    : copy.partnerYoursAndBuy(label, yours.length, toBuy.length);
+    ? copy.partnerBuyOnly(label, toBuy.length, noun)
+    : copy.partnerYoursAndBuy(label, yours.length, toBuy.length, noun);
 }
 
 export function PartnerChoiceSlot({ primaryName, ability, choices, partnerId, unread = false, busy = false, held, onOpen, onRemove }: {

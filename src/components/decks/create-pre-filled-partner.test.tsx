@@ -108,7 +108,7 @@ describe("CreatePreFilled's partner slot", () => {
   it("lists the partners to buy under the player's own, and the picked one keeps its buy tag", async () => {
     const tana = { ...partner("tana", "Tana, the Bloodsower", ["R", "G"]), price: null };
     render(<CreatePreFilled {...base} pairing={{ ...pairing([THRASIOS]), toBuy: [tana] }} />);
-    expect(screen.getAllByText(copy.partnerYoursAndBuy("Partner", 1, 1))).toHaveLength(2);
+    expect(screen.getAllByText(copy.partnerYoursAndBuy("Partner", 1, 1, "partner"))).toHaveLength(2);
     add();
     const sheet = within(screen.getByRole("dialog"));
     expect(sheet.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([copy.partnerGroupYours(1), copy.partnerGroupBuy(1)]);
@@ -145,7 +145,7 @@ describe("CreatePreFilled's partner slot", () => {
     long.unmount();
     // None owned: the slot counts only the ones to buy.
     render(<CreatePreFilled {...base} pairing={{ ...pairing([]), toBuy: many.slice(0, 2) }} />);
-    expect(screen.getAllByText(copy.partnerBuyOnly("Partner", 2))).toHaveLength(2);
+    expect(screen.getAllByText(copy.partnerBuyOnly("Partner", 2, "partner"))).toHaveLength(2);
     add();
     expect(screen.queryByLabelText(addPanelCopy.createPicker.searchAria)).toBeNull();
   });
@@ -154,6 +154,7 @@ describe("CreatePreFilled's partner slot", () => {
     const cultist = { ...partner("cultist", "Cultist of the Absolute", ["B"]), typeLine: "Legendary Enchantment — Background", oracleText: null, price: null };
     render(<CreatePreFilled {...base} pairing={{ ability: { kind: "chooseBackground" }, yours: [], toBuy: [cultist], newestAsOf: null }} />);
     expect(screen.getAllByText(copy.partnerLabel("background"))).toHaveLength(2);
+    expect(screen.getAllByText(copy.partnerBuyOnly("Choose a Background", 1, "background"))).toHaveLength(2);
     fireEvent.click(screen.getAllByRole("button", { name: copy.addPartnerAria(partnerAddCopy.section.title("chooseBackground"), base.name) })[0]);
     expect(screen.getByRole("dialog", { name: copy.pairingSheet(base.name, "background") })).toBeTruthy();
   });

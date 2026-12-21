@@ -9,7 +9,7 @@
 import { useState, type ReactNode } from "react";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { deckImportCopy } from "../../lib/copy/deck-import";
-import { secondNoun } from "../../lib/decks/partner";
+import { secondNoun, type SecondNoun } from "../../lib/decks/partner";
 import type { PartnerChoices, PartnerOwned, PartnerToBuy } from "../../lib/decks/partner-choices";
 import type { OwnedLegalCommander } from "../../lib/decks/read";
 import { escapeDismisses } from "../../lib/ui/search-dismiss";
@@ -40,13 +40,14 @@ export function PartnerSheet(props: PartnerSheetProps) {
 function ShortPartners({ primaryShort, choices, selectedId, onPick, onClose }: PartnerSheetProps) {
   return (
     <SocialModal title={copy.pairingSheet(primaryShort, secondNoun(choices.ability))} closeLabel={addPanelCopy.createPicker.buildSheetClose} onClose={onClose} width={520}>
-      <Groups yours={choices.yours} toBuy={choices.toBuy} newestAsOf={choices.newestAsOf} selectedId={selectedId} onPick={onPick} />
+      <Groups yours={choices.yours} toBuy={choices.toBuy} newestAsOf={choices.newestAsOf} noun={secondNoun(choices.ability)} selectedId={selectedId} onPick={onPick} />
     </SocialModal>
   );
 }
 
 function SearchedPartners({ primaryShort, choices, selectedId, onPick, onClose }: PartnerSheetProps) {
   const [query, setQuery] = useState("");
+  const backgrounds = secondNoun(choices.ability) === "background";
   const needle = query.trim().toLowerCase();
   // Either name, as the picker's search matches.
   const found = <T extends OwnedLegalCommander>(list: readonly T[]) => list.filter(
@@ -62,16 +63,16 @@ function SearchedPartners({ primaryShort, choices, selectedId, onPick, onClose }
           onChange={(e) => setQuery(e.target.value)}
           onClear={() => setQuery("")}
           onKeyDown={(e) => escapeDismisses(e, query !== "", () => setQuery(""))}
-          placeholder={addPanelCopy.createPicker.searchPlaceholder}
-          aria-label={addPanelCopy.createPicker.searchAria}
+          placeholder={backgrounds ? copy.backgroundSearch : addPanelCopy.createPicker.searchPlaceholder}
+          aria-label={backgrounds ? copy.backgroundSearchAria : addPanelCopy.createPicker.searchAria}
           autoComplete="off"
           containerClassName="h-[46px] flex-none md:h-[44px]"
           className="text-[16px] [@media(pointer:fine)]:md:text-[14px]"
         />
       </div>
       {yours.length + toBuy.length === 0
-        ? <Line>{addPanelCopy.createPicker.noMatch(query)}</Line>
-        : <Groups yours={yours} toBuy={toBuy} newestAsOf={choices.newestAsOf} selectedId={selectedId} onPick={onPick} />}
+        ? <Line>{backgrounds ? copy.backgroundNoMatch(query) : addPanelCopy.createPicker.noMatch(query)}</Line>
+        : <Groups yours={yours} toBuy={toBuy} newestAsOf={choices.newestAsOf} noun={secondNoun(choices.ability)} selectedId={selectedId} onPick={onPick} />}
     </SocialModal>
   );
 }
@@ -80,10 +81,11 @@ function Line({ children }: { children: ReactNode }) {
   return <p className="py-[32px] text-center font-mono text-[12px]" style={{ color: "var(--fg-faint)" }}>{children}</p>;
 }
 
-function Groups({ yours, toBuy, newestAsOf, selectedId, onPick }: {
+function Groups({ yours, toBuy, newestAsOf, noun, selectedId, onPick }: {
   yours: PartnerOwned[];
   toBuy: PartnerToBuy[];
   newestAsOf: Date | null;
+  noun: SecondNoun;
 } & Pick<PartnerSheetProps, "selectedId" | "onPick">) {
   return (
     <div className="flex flex-col gap-[22px] pt-[4px]">
@@ -103,7 +105,7 @@ function Groups({ yours, toBuy, newestAsOf, selectedId, onPick }: {
         </Group>
       )}
       {toBuy.length > 0 && (
-        <Group label={copy.partnerGroupBuy(toBuy.length)} note={toBuy.length > 1 ? copy.partnerGroupBuyNote : ""}>
+        <Group label={copy.partnerGroupBuy(toBuy.length)} note={toBuy.length > 1 ? copy.partnerGroupBuyNote(noun) : ""}>
           {toBuy.map((p) => (
             <li key={p.oracleId}>
               <CommanderPickerRow
