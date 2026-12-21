@@ -113,6 +113,8 @@ type Over = {
   printedIn?: LanePrintedIn;
   /** Ranked rows the player has hidden, which the list leaves out. */
   hiddenCount?: number;
+  /** No deck yet. False by default: most readers here have built something. */
+  firstRun?: boolean;
 };
 
 // The mode is the URL's alone now, so a test that opens in `free` says so by
@@ -139,7 +141,7 @@ function el(list: CommanderRowItem[], over: Over = {}) {
       uniqueCardsRead={1418}
       candidateCount={list.length}
       hiddenCount={over.hiddenCount}
-      firstRun={false}
+      firstRun={over.firstRun ?? false}
       // The tests state the free ranking as the list it is, and it reaches the
       // view the way the server sends it — through the diff. Every free-mode
       // assertion below therefore also asserts the round-trip.
@@ -525,6 +527,24 @@ describe("CommandersView · hidden commanders", () => {
     expect(screen.queryByText("Fixture Commander is here. You hid it")).toBeNull();
   });
 
+  // A deck built around an owned commander takes it out of For you, and Discover lists unowned ones
+  // only, so this list says why it is missing and opens its page (Hugh, 2026-12-21).
+  it("names a commander a deck is built around, and opens its page", async () => {
+    findOwnedExcludedMatches.mockResolvedValue([
+      { oracleId: "g", name: "Fixture Commander", cause: "built", pct: null, slug: "fixture-commander" },
+    ]);
+    view(results(3));
+    searchFor("fixture c");
+    expect(await screen.findByText(planeCopy.excluded.heldBuiltHeading("Fixture Commander"))).toBeInTheDocument();
+    expect(screen.getByText(planeCopy.excluded.heldBuilt)).toBeInTheDocument();
+    // The canonical page: no list ranks a built commander, in either mode.
+    expect(screen.getByRole("link", { name: planeCopy.excluded.hiddenCta })).toHaveAttribute(
+      "href",
+      "/commanders/fixture-commander",
+    );
+    expect(screen.queryByText(commandersCopy.emptySearch.heading)).toBeNull();
+  });
+
   it("falls back to the list's own search state when nothing hidden is named that", async () => {
     view(results(3), { hiddenCount: 1 });
     searchFor("jodah");
@@ -532,10 +552,10 @@ describe("CommandersView · hidden commanders", () => {
     expect(findOwnedExcludedMatches).toHaveBeenCalledWith("jodah");
   });
 
-  // Nothing hidden on this list: no search can find a hidden match, so nothing is asked and nothing
-  // waits on an answer.
-  it("asks nothing, and draws the miss at once, when nothing on the list is hidden", async () => {
-    view(results(3));
+  // Nothing hidden on this list and no deck built: no search can find a held match, so nothing is
+  // asked and nothing waits on an answer.
+  it("asks nothing, and draws the miss at once, when nothing is hidden and no deck is built", async () => {
+    view(results(3), { firstRun: true });
     searchFor("jodah");
     expect(screen.getByText(commandersCopy.emptySearch.heading)).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 400));

@@ -28,6 +28,13 @@ const loadHiddenSlugs = vi.hoisted(() =>
   vi.fn<(...a: unknown[]) => Promise<Map<string, string>>>(async () => new Map()),
 );
 vi.mock("../../lib/commanders/hidden-matches", () => ({ loadOwnedHiddenNameMatches, loadHiddenSlugs }));
+const loadBuiltNameMatches = vi.hoisted(() =>
+  vi.fn<(...a: unknown[]) => Promise<{ oracleId: string; name: string }[] | null>>(async () => []),
+);
+const loadBuiltSlugs = vi.hoisted(() =>
+  vi.fn<(...a: unknown[]) => Promise<Map<string, string>>>(async () => new Map()),
+);
+vi.mock("../../lib/commanders/built-matches", () => ({ loadBuiltNameMatches, loadBuiltSlugs }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => ({}) }));
 vi.mock("../../lib/recs/store", () => ({}));
 const hideCommander = vi.fn(async () => {});
@@ -120,6 +127,23 @@ describe("findExcludedMatches", () => {
     expect(out?.some((m) => m.oracleId === "h1" && m.cause === "floor")).toBe(false);
   });
 
+  // A built commander is in neither list, so its report opens its page (Hugh, 2026-12-21).
+  it("gives a built match the slug its page opens at", async () => {
+    classifyMatches.mockReturnValue([{ oracleId: "b1", name: "Asmoranomardicadaistinaculdacar", cause: "built", pct: null }]);
+    loadBuiltSlugs.mockResolvedValueOnce(new Map([["b1", "asmoranomardicadaistinaculdacar"]]));
+    expect(await findExcludedMatches("asmor", { sort: "fit" })).toEqual([
+      {
+        oracleId: "b1",
+        name: "Asmoranomardicadaistinaculdacar",
+        cause: "built",
+        pct: null,
+        slug: "asmoranomardicadaistinaculdacar",
+      },
+    ]);
+    expect(loadBuiltSlugs).toHaveBeenCalledWith("user_1", ["b1"]);
+    expect(loadHiddenSlugs).not.toHaveBeenCalled();
+  });
+
   it("reads no owned hides when no match is hidden", async () => {
     loadOwnedHiddenNameMatches.mockClear();
     classifyMatches.mockReturnValue([{ oracleId: "f1", name: "Ghave", cause: "floor", pct: 12 }]);
@@ -150,7 +174,30 @@ describe("findOwnedExcludedMatches", () => {
   beforeEach(() => {
     loadOwnedHiddenNameMatches.mockReset();
     loadOwnedHiddenNameMatches.mockResolvedValue([]);
+    loadBuiltNameMatches.mockReset();
+    loadBuiltNameMatches.mockResolvedValue([]);
     loadHiddenSlugs.mockClear();
+    loadBuiltSlugs.mockClear();
+  });
+
+  // An owned commander a deck is built around is out of For you, and Discover lists unowned ones only.
+  it("reports an owned built match ahead of a hidden one, each with its page's slug", async () => {
+    loadBuiltNameMatches.mockResolvedValue([{ oracleId: "b1", name: "Ghalta, Primal Hunger" }]);
+    loadOwnedHiddenNameMatches.mockResolvedValue([{ oracleId: "h1", name: "Ghalta, Stampede Tyrant" }]);
+    loadBuiltSlugs.mockResolvedValueOnce(new Map([["b1", "ghalta-primal-hunger"]]));
+    loadHiddenSlugs.mockResolvedValueOnce(new Map([["h1", "ghalta-stampede-tyrant"]]));
+    expect(await findOwnedExcludedMatches("ghal")).toEqual([
+      { oracleId: "b1", name: "Ghalta, Primal Hunger", cause: "built", pct: null, slug: "ghalta-primal-hunger" },
+      { oracleId: "h1", name: "Ghalta, Stampede Tyrant", cause: "hidden", pct: null, slug: "ghalta-stampede-tyrant" },
+    ]);
+    expect(loadBuiltNameMatches).toHaveBeenCalledWith("user_1", "ghal", { ownedOnly: true });
+    // The built ids never reach the hidden slug lookup, whose collection stand-in is the hidden ids alone.
+    expect(loadHiddenSlugs.mock.calls[0].slice(0, 3)).toEqual(["user_1", ["h1"], ["h1"]]);
+  });
+
+  it("answers null when the built matches pass the cap", async () => {
+    loadBuiltNameMatches.mockResolvedValue(null);
+    expect(await findOwnedExcludedMatches("ghal")).toBeNull();
   });
 
   it("asks nothing of a query under two characters", async () => {

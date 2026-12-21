@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ENV_VIEW } from "@/test/env-view";
 
-const { findScoredCommander, getRankedList, loadDiscoveryPool, loadCandidateSlugRows, loadHiddenIds } =
+const { findScoredCommander, getRankedList, loadDiscoveryPool, loadCandidateSlugRows, loadHiddenIds, loadBuiltSlugRows } =
   vi.hoisted(() => ({
+    loadBuiltSlugRows: vi.fn(),
     findScoredCommander: vi.fn(),
     getRankedList: vi.fn(),
     loadDiscoveryPool: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock("./list", () => ({ loadDiscoveryPool }));
 vi.mock("./candidates", () => ({ loadCandidateSlugRows }));
 // The hidden ids are a database read: mocked so no case here reaches one.
 vi.mock("../commanders/hidden", () => ({ loadHiddenIds }));
+vi.mock("../commanders/built-matches", () => ({ loadBuiltSlugRows }));
 
 const { resolveCommanderSlug } = await import("./resolve-slug");
 
@@ -29,6 +31,7 @@ beforeEach(() => {
   loadDiscoveryPool.mockReset().mockResolvedValue({ collection: [] });
   loadCandidateSlugRows.mockReset().mockResolvedValue([]);
   loadHiddenIds.mockReset().mockResolvedValue([]);
+  loadBuiltSlugRows.mockReset().mockResolvedValue([]);
 });
 
 describe("resolveCommanderSlug", () => {
@@ -39,6 +42,21 @@ describe("resolveCommanderSlug", () => {
     expect(getRankedList).not.toHaveBeenCalled();
     // The store answers the hidden flag itself, so a hit reads no hidden ids.
     expect(loadHiddenIds).not.toHaveBeenCalled();
+  });
+
+  // A commander the player has built around is in no ranking, and its page opens all the same, with no
+  // rank, before either expensive ranking is read (Hugh, 2026-12-21).
+  it("resolves a built commander after a store miss, with no rank", async () => {
+    loadBuiltSlugRows.mockResolvedValue([{ oracleId: "b", slug: "asmoranomardicadaistinaculdacar" }]);
+    expect(await resolveCommanderSlug("user", "asmoranomardicadaistinaculdacar", ENV_VIEW)).toEqual({
+      oracleId: "b",
+      rank: null,
+      hidden: false,
+      built: true,
+      anyDegraded: false,
+    });
+    expect(getRankedList).not.toHaveBeenCalled();
+    expect(loadCandidateSlugRows).not.toHaveBeenCalled();
   });
 
   it("falls through to the computed owned ranking on a store miss", async () => {

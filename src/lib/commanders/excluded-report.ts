@@ -8,8 +8,9 @@ const copy = planeCopy.excluded;
  * One report for a search whose matches are not all on screen (§2b, §2c).
  *
  * ONE control is named. A row can be excluded by three at once, and naming all
- * three turns a one-tap fix into a diagnosis, so the outermost wins: built, then
- * the pips or the mode, then the sort's floor. The player's own hide is reported
+ * three turns a one-tap fix into a diagnosis, so the outermost wins: built (whose
+ * CTA opens the commander's page: no list draws it), then the pips or the mode,
+ * then the sort's floor. The player's own hide is reported
  * only when it is the one cause left: its CTA opens a commander's page and puts
  * nothing back on the list, so while a pip, the mode or the floor holds another
  * match back, that correction is the one offered, and once it is taken the hide
@@ -31,8 +32,8 @@ export type ExcludedReport = {
   /** `1 match, 0 shown`, printed beside the CTA when the list is empty so the
       offer is not a guess. Null above a live list, where the rows are the count. */
   aside: string | null;
-  /** The commander page the `hidden` cause's CTA opens. Null for every other cause, and for a hidden
-      match no list holds a slug for: the surface then draws no CTA rather than a link that 404s. */
+  /** The commander page the `hidden` and `built` causes' CTA opens. Null for every other cause, and for
+      a match no list holds a slug for: the surface then draws no CTA rather than a link that 404s. */
   slug: string | null;
 };
 
@@ -78,19 +79,36 @@ export function resolveExcludedReport(input: {
     total > 1 ? planeCopy.search.heldMany(rows, control) : one;
 
   const built = server.filter((m) => m.cause === "built");
+  // A built commander is in neither list, so no control here brings it back: like a hide, the state says
+  // why in its own heading and its CTA opens the commander's page (Hugh, 2026-12-21). It outranks every
+  // other cause, as before: the one correction that would show it is no correction at all.
   if (built.length > 0) {
+    const first = built[0];
     return {
       cause: "built",
-      name: held || built.length > 1 ? null : built[0].name,
-      heading: heading(built[0].name),
+      name: held || built.length > 1 ? null : first.name,
+      // Every match built: the heading says so. Built beside other causes: the shared count heading, and
+      // the body counts the built ones, as it did before.
+      heading: held
+        ? total === 1
+          ? copy.heldBuiltHeading(first.name)
+          : built.length === total
+            ? copy.heldBuiltHeadingMany(total)
+            : planeCopy.search.heldHeadingMany(total)
+        : null,
       body: held
-        ? heldBody(built.length, copy.control.scope, copy.heldScope)
+        ? total === 1
+          ? copy.heldBuilt
+          : built.length === total
+            ? copy.heldBuiltMany
+            : planeCopy.search.heldMany(built.length, copy.control.scope)
         : built.length === 1
-          ? copy.scopeAlso(built[0].name)
-          : more(built.length, copy.control.scope),
-      cta: copy.scopeCta,
+          ? copy.builtAlso(first.name)
+          : copy.builtMore(built.length),
+      // One page per report, as the hide's: with several, the first by name, and the CTA names it.
+      cta: built.length === 1 ? copy.hiddenCta : copy.hiddenCtaNamed(first.name),
       aside,
-      slug: null,
+      slug: first.slug ?? null,
     };
   }
 

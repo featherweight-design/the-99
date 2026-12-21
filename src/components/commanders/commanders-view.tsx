@@ -713,7 +713,9 @@ export function CommandersView({
   // Nothing on this list is hidden, by the payload and by this visit: no search can find a hidden
   // match here, so none is asked about and none waits on an answer. `hiddenCount` counts the hidden
   // rows among this ranking's own, which is the population the lookup reports.
-  const mayHoldHidden = hiddenCount > 0 || hidesSettled > 0;
+  // A deck built around an owned commander takes it out of this list too (Hugh, 2026-12-21), and the
+  // page knows whether any deck exists (`firstRun` is "no deck yet"), so a reader with a deck asks.
+  const mayHoldHidden = hiddenCount > 0 || hidesSettled > 0 || !firstRun;
   const namesNothingHeld = useCallback(
     (q: string) => {
       if (!mayHoldHidden || q.length < 2) return false;
@@ -895,8 +897,8 @@ export function CommandersView({
             the reader owns no commanders — and the list's own emptiness is the
             honest thing to show. */}
         {filtered.length === 0 && hiddenReport ? (
-          // The held state (READINESS Y4): the shared zero state, naming the hidden commander and
-          // opening its page, which still opens while it is hidden. The aside keeps its figures
+          // The held state (READINESS Y4): the shared zero state, naming the hidden or built commander
+          // and opening its page, which still opens for both (a built one draws the canonical mode). The aside keeps its figures
           // beside the button, inert, as Discover's does.
           <ZeroState
             heading={hiddenReport.heading ?? ""}
@@ -904,7 +906,7 @@ export function CommandersView({
             primary={
               hiddenReport.slug ? (
                 <PrimaryButton
-                  href={commanderDetailHref(hiddenReport.slug, avail)}
+                  href={commanderDetailHref(hiddenReport.slug, hiddenReport.cause === "built" ? "all" : avail)}
                   className={ZERO_PRIMARY}
                 >
                   {hiddenReport.cta}
@@ -949,7 +951,11 @@ export function CommandersView({
                 <ExcludedMatchAside
                   report={hiddenReport}
                   onCorrect={() => {}}
-                  href={hiddenReport.slug ? commanderDetailHref(hiddenReport.slug, avail) : undefined}
+                  href={
+                    hiddenReport.slug
+                      ? commanderDetailHref(hiddenReport.slug, hiddenReport.cause === "built" ? "all" : avail)
+                      : undefined
+                  }
                 />
               </div>
             ) : null}

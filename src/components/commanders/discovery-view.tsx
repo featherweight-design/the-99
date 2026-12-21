@@ -724,17 +724,16 @@ export function DiscoveryView({
     [discovery, items, inSets, inThemes, colors, params.match],
   );
 
-  // Where the owned lane's copy of this search lives. The `scope` cause is the
-  // one exclusion this lane cannot undo from here — the commander is missing
-  // because a deck is already built around it, and the list that shows those is
-  // the other route — so its correction is a link rather than a control, and
-  // `correct` below has no case for it.
+  // Where the owned lane's copy of this search lives.
   const ownedHref = laneHref("owned", trimmedQuery, place);
-  // The hidden cause's correction is the commander's own page, which opens while it is hidden. A
-  // route, so a link. Absent when no list holds a slug for it: the state then offers no page. The
-  // default scope, as every row link here carries: this lane has no availability control.
-  const hiddenHref =
-    report?.cause === "hidden" && report.slug ? commanderDetailHref(report.slug, "all") : undefined;
+  // The built and hidden causes' correction is the commander's own page: no list here draws either, and
+  // the page opens for both (a built commander is in neither lane; Hugh, 2026-12-21). A route, so a
+  // link. Absent when no list holds a slug for it: the state then offers no page. The default scope, as
+  // every row link here carries: this lane has no availability control.
+  const pageHref =
+    (report?.cause === "hidden" || report?.cause === "built") && report.slug
+      ? commanderDetailHref(report.slug, "all")
+      : undefined;
 
   // The one control that would bring the named row back, per cause. One each,
   // because the report names one cause: a correction that flipped two controls
@@ -825,13 +824,9 @@ export function DiscoveryView({
             heading={report.heading ?? planeCopy.search.noneHeading(trimmedQuery)}
             body={report.body}
             primary={
-              report.cause === "built" ? (
-                <PrimaryButton href={ownedHref} className={ZERO_PRIMARY}>
-                  {report.cta}
-                </PrimaryButton>
-              ) : report.cause === "hidden" ? (
-                hiddenHref ? (
-                  <PrimaryButton href={hiddenHref} className={ZERO_PRIMARY}>
+              report.cause === "built" || report.cause === "hidden" ? (
+                pageHref ? (
+                  <PrimaryButton href={pageHref} className={ZERO_PRIMARY}>
                     {report.cta}
                   </PrimaryButton>
                 ) : undefined
@@ -982,7 +977,7 @@ export function DiscoveryView({
                 <ExcludedMatchAside
                   report={report}
                   onCorrect={correct}
-                  href={report.cause === "built" ? ownedHref : report.cause === "hidden" ? hiddenHref : undefined}
+                  href={pageHref}
                 />
               </div>
             ) : null}

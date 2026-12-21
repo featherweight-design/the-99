@@ -1,3 +1,4 @@
+import { loadBuiltSlugRows } from "../commanders/built-matches";
 import { loadHiddenIds } from "../commanders/hidden";
 import { rankAmongShown } from "../commanders/shown-rows";
 import { getRankedList } from "../recs/ranked-list";
@@ -13,6 +14,9 @@ export type ResolvedCommander = {
   /** Its place in the list it was clicked from. Null while the player has it hidden: no list draws it. */
   rank: number | null;
   hidden: boolean;
+  /** A commander the player has built a deck around: no list draws it, so it has no rank either, and
+   *  nothing on its page re-ranks it. Absent (false) for every other row. */
+  built?: boolean;
   anyDegraded: boolean;
   /** The player's hidden ids, when a fallback below already read them: handed on so the page's own
    *  re-ranks do not read them a second time. Absent when the store answered. */
@@ -30,7 +34,11 @@ export type ResolvedCommander = {
  *    no persisted score and no place in the owned list, but the discovery list
  *    links to it all the same — roughly 3,100 rows resolve nowhere else.
  *
- * A HIDDEN COMMANDER RESOLVES, with no rank: its page still opens. The hidden ids are read only when a
+ * 4. A commander the player has built a deck around, which every ranking above leaves out. Asked
+ *    straight after the store, because it is one small read and the two rankings below are not.
+ *
+ * A HIDDEN COMMANDER RESOLVES, with no rank: its page still opens. So does a BUILT one, for the same
+ * reason (Hugh, 2026-12-21): a search that names it opens its page. The hidden ids are read only when a
  * fallback runs; the store answers the flag in its own statement.
  *
  * Shared with `retryCoverageFigures` rather than inlined in the page: the retry
@@ -46,6 +54,9 @@ export async function resolveCommanderSlug(
 ): Promise<ResolvedCommander | null> {
   const found = await findScoredCommander(userId, slug, env);
   if (found) return found;
+
+  const built = (await loadBuiltSlugRows(userId)).find((r) => r.slug === slug);
+  if (built) return { oracleId: built.oracleId, rank: null, hidden: false, built: true, anyDegraded: false };
 
   // Read once, beside the owned list, and shared with the discovery fallback below. Schema lag reads as
   // nothing hidden, as `findScoredCommander` reads it as a miss: a late migration slows the page rather

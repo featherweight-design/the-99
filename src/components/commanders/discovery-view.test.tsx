@@ -913,7 +913,7 @@ describe("DiscoveryView", () => {
   // The row is not in the payload at all, so only the server can say why.
   it("reports a match the server held back, once the typing settles", async () => {
     findExcluded.mockResolvedValue([
-      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null },
+      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null, slug: "atraxa-praetors-voice" },
     ]);
     const { container } = render(
       <DiscoveryView basis="classifier" encoded={list({ items: named(), candidateCount: 2 })} />,
@@ -925,14 +925,14 @@ describe("DiscoveryView", () => {
     expect(container.textContent).not.toContain(search.noneHeading("atraxa"));
 
     await waitFor(() =>
-      expect(container.textContent).toContain(search.heldHeading("Atraxa, Praetors' Voice")),
+      expect(container.textContent).toContain(excluded.heldBuiltHeading("Atraxa, Praetors' Voice")),
     );
-    expect(container.textContent).toContain(excluded.heldScope);
-    // The one cause this lane cannot undo in place: the owned list is another
-    // route, so the correction is a link carrying the search, not a control.
-    expect(screen.getByRole("link", { name: excluded.scopeCta })).toHaveAttribute(
+    expect(container.textContent).toContain(excluded.heldBuilt);
+    // A built commander is in neither lane, so the correction is its own page: a
+    // link, not a control, and never the owned lane, which does not list it either.
+    expect(screen.getByRole("link", { name: excluded.hiddenCta })).toHaveAttribute(
       "href",
-      "/commanders?q=atraxa",
+      "/commanders/atraxa-praetors-voice",
     );
     // No `avail` in the ask: this lane scores the whole collection, so the
     // lookup has only one pool it could be asking about.
@@ -1016,17 +1016,17 @@ describe("DiscoveryView", () => {
   // The same correction above a live list, where the aside draws it rather than
   // the zero state. Both call sites, because the link is the whole fix and a
   // button here would be the bug again.
-  it("links the aside’s correction to the owned lane when a deck already holds the match", async () => {
+  it("links the aside’s correction to the commander’s page when a deck already holds the match", async () => {
     findExcluded.mockResolvedValue([
-      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null },
+      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null, slug: "atraxa-praetors-voice" },
     ]);
     render(<DiscoveryView basis="classifier" encoded={list({ items: named(), candidateCount: 2 })} />);
     fireEvent.change(field(), { target: { value: "the" } });
 
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: excluded.scopeCta })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: excluded.hiddenCta })).toHaveAttribute(
         "href",
-        "/commanders?q=the",
+        "/commanders/atraxa-praetors-voice",
       ),
     );
     expect(screen.getAllByText("Yarok, the Desecrated").length).toBeGreaterThan(0);
@@ -1103,7 +1103,7 @@ describe("DiscoveryView", () => {
   // commander the reader is no longer asking about.
   it("drops the server’s answer when the query changes", async () => {
     findExcluded.mockResolvedValue([
-      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null },
+      { oracleId: "z", name: "Atraxa, Praetors' Voice", cause: "built", pct: null, slug: "atraxa-praetors-voice" },
     ]);
     const { container } = render(
       <DiscoveryView basis="classifier" encoded={list({ items: named(), candidateCount: 2 })} />,

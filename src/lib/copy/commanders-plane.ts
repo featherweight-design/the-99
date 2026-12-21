@@ -170,7 +170,12 @@ export const planeCopy = {
       `It matches, but Exactly ${identity(
         filtered,
       )} excludes it: its identity is ${identity(own)}.`,
-    heldScope: "It matches, but you have already built a deck around it.",
+    // A commander the player has built a deck around is in neither list (Hugh, 2026-12-21), so the
+    // held state says so in its heading, as the hide does, and its CTA opens the commander's page.
+    heldBuiltHeading: (name: string) => `${name} is here. You built a deck around it`,
+    heldBuilt: "It matches, but you have already built a deck around it, so it stays out of your lists.",
+    heldBuiltHeadingMany: (matches: number) => `${n(matches)} matches are here. You built decks around them`,
+    heldBuiltMany: "They match, but you have already built decks around them, so they stay out of your lists.",
     // The player's own hide (hide-commander handoff §4). The heading names the commander, as
     // `search.heldHeading` does; a hidden commander's page still opens, so the CTA is a link to it.
     heldHiddenHeading: (name: string) => `${name} is here. You hid it`,
@@ -188,12 +193,14 @@ export const planeCopy = {
     heldFloor: (ownedPercent: number, floorPct: number) =>
       `It matches, but Something new only shows commanders you could build, and you own ${ownedPercent}% of the cards decks with it play, against the ${floorPct}% floor.`,
 
-    scope: (name: string) => `${name} matches, but you have already built a deck around it.`,
-    scopeAlso: (name: string) =>
-      `${name} also matches, but you have already built a deck around it.`,
-    // The destination is the other lane, so it is named the way that lane names
-    // itself. `Commanders I own` was the deleted scope control's option label.
-    scopeCta: "Switch to your commanders",
+    builtAlso: (name: string) =>
+      `${name} also matches, but you have already built a deck around it, so it stays out of your lists.`,
+    // A deck is the player's own doing, not a control, so the count says so rather than naming a
+    // control through `search.asideMore`, as `hiddenMore` does.
+    builtMore: (built: number) =>
+      built === 1
+        ? "1 more match already has a deck of yours."
+        : `${n(built)} more matches already have decks of yours.`,
 
     colors: (name: string, filtered: string[], own: string[]) =>
       `${name} matches, but the ${identity(

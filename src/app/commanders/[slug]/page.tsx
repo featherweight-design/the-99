@@ -84,7 +84,8 @@ export default async function CommanderDetailPage({
   // A hidden commander draws the canonical mode, with no rank: there is no free rank to pair a free score
   // with while it is hidden. Rendered, NOT redirected: pressing Hide on a `?avail=free` page re-renders this
   // route inside the action's response, and a redirect there would refuse the action or navigate away.
-  if (requested === "free" && !hidden) {
+  // A built commander draws the canonical mode too: no list ranks it, in either mode.
+  if (requested === "free" && !hidden && !found.built) {
     const [{ items: ranked }, ids] = await Promise.all([getRankedList(userId, env), readHiddenIds()]);
     // Only what the list shows is re-ranked, as `loadCommanderRankings` does, so a hidden row ahead of this one
     // takes no free place either.

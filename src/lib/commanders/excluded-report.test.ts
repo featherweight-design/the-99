@@ -32,14 +32,28 @@ describe("resolveExcludedReport", () => {
     expect(resolve()).toBeNull();
   });
 
-  it("names the scope over every other cause", () => {
+  it("names a built commander over every other cause, and opens its page", () => {
     const out = resolve({
-      server: [server({ cause: "built", pct: null }), server({ oracleId: "b" })],
+      server: [server({ cause: "built", pct: null, slug: "atraxa-praetors-voice" }), server({ oracleId: "b" })],
       colour: [colour()],
       colors: ["G"],
     });
     expect(out?.cause).toBe("built");
-    expect(out?.cta).toBe(planeCopy.excluded.scopeCta);
+    // No list draws a built commander, so the correction is its page, never another lane.
+    expect(out?.cta).toBe(planeCopy.excluded.hiddenCta);
+    expect(out?.slug).toBe("atraxa-praetors-voice");
+  });
+
+  it("offers no page for a built match no slug was found for", () => {
+    expect(resolve({ server: [server({ cause: "built", pct: null })] })?.slug).toBeNull();
+  });
+
+  it("names the first built commander's page when several are built", () => {
+    const out = resolve({
+      server: [server({ cause: "built", pct: null }), server({ oracleId: "b", name: "Meren", cause: "built", pct: null })],
+    });
+    expect(out?.body).toBe(planeCopy.excluded.builtMore(2));
+    expect(out?.cta).toBe(planeCopy.excluded.hiddenCtaNamed("Atraxa, Praetors' Voice"));
   });
 
   it("names the mode only when the mode is the cause", () => {
@@ -84,11 +98,12 @@ describe("resolveExcludedReport", () => {
       server: [server({ cause: "built", pct: null })],
       listHasRows: false,
     });
-    expect(out?.heading).toBe(planeCopy.search.heldHeading("Atraxa, Praetors' Voice"));
+    // A deck is not a filter: the heading says what is holding it back.
+    expect(out?.heading).toBe(planeCopy.excluded.heldBuiltHeading("Atraxa, Praetors' Voice"));
     expect(out?.aside).toBe(planeCopy.search.heldAside(1));
     // The heading has already named it, so the body opens with "It".
     expect(out?.name).toBeNull();
-    expect(out?.body).toBe(planeCopy.excluded.heldScope);
+    expect(out?.body).toBe(planeCopy.excluded.heldBuilt);
   });
 
   // The singular held pair names a commander and then diagnoses it from that one row's
@@ -114,7 +129,17 @@ describe("resolveExcludedReport", () => {
     // Two matches, one of them the outermost cause: the aside counts both, the body only
     // the ones the named control would return.
     expect(out?.aside).toBe(planeCopy.search.heldAside(2));
+    expect(out?.heading).toBe(planeCopy.search.heldHeadingMany(2));
     expect(out?.body).toBe(planeCopy.search.heldMany(1, planeCopy.excluded.control.scope));
+  });
+
+  it("says every match is built when every one is", () => {
+    const out = resolve({
+      server: [server({ cause: "built", pct: null }), server({ oracleId: "b", name: "Meren", cause: "built", pct: null })],
+      listHasRows: false,
+    });
+    expect(out?.heading).toBe(planeCopy.excluded.heldBuiltHeadingMany(2));
+    expect(out?.body).toBe(planeCopy.excluded.heldBuiltMany);
   });
 
   describe("a hidden match", () => {
