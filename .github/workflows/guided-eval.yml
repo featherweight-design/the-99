@@ -59,14 +59,14 @@ on:
         required: false
         default: claude-sonnet-5-5
       trim:
-        description: "v2 only: the cost-trim arm (draft effort low, 12-word reasons; pool size from trim_pool)"
+        description: "v2 only: the shipped cost trim (draft effort low, 12-word reasons, full pool)"
         type: boolean
         required: false
         default: false
       trim_pool:
-        description: "v2 trim only: the nonland pool cap (250 is the untrimmed pool)"
+        description: "v2 trim only: a smaller nonland pool cap to try; empty keeps the full pool"
         required: false
-        default: "180"
+        default: ""
 
 permissions:
   contents: read
@@ -155,7 +155,7 @@ jobs:
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
           if [ "$RAISE_BRACKET" = "true" ]; then args+=(--raise-bracket); fi
           if [ "$ENGINE" = "v2" ]; then args+=(--engine v2 --draft-model "$DRAFT_MODEL" --critic-model "$CRITIC_MODEL"); fi
-          if [ "$ENGINE" = "v2" ] && [ "$TRIM" = "true" ]; then args+=(--trim --trim-pool "${TRIM_POOL:-180}"); fi
+          if [ "$ENGINE" = "v2" ] && [ "$TRIM" = "true" ]; then args+=(--trim); if [ -n "$TRIM_POOL" ]; then args+=(--trim-pool "$TRIM_POOL"); fi; fi
           before=$(wc -l < eval-out/ledger-guided-v2.jsonl 2>/dev/null || echo 0)
           status=0
           NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/guided/run.mts "${args[@]}" || status=$?

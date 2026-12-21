@@ -89,7 +89,7 @@ describe("beginGuidedV2", () => {
     if (!begun.ok) return;
     expect(poolLoad.mock.calls[0][3]).toMatchObject({ pinned: new Set(["mine"]) });
     // The shipped run is trimmed for cost (V2_TRIM): 12-word reasons, the full pool.
-    expect((poolLoad.mock.calls[0][3] as { poolMax?: number }).poolMax).toBeUndefined();
+    expect(poolLoad.mock.calls[0][3]).not.toHaveProperty("poolMax", expect.anything());
     expect(start.mock.calls[0][2]).toMatchObject({ draft: { startDeck: [{ oracleId: "fill1", quantity: 1, auto: true }, { oracleId: "mine", quantity: 1, auto: false }] } });
     const report = await begun.run();
     expect(prompts[0].system).toContain("at most 12 words");
@@ -102,6 +102,8 @@ describe("beginGuidedV2", () => {
     expect(write.draft.reduce((n, d) => n + d.quantity, 0)).toBe(2 + report.checked!.landsToAdd);
     // The read, the draft and the critic are all billed; the read reached the report.
     expect(finish.mock.calls[0][2]).toHaveLength(3);
+    // The shipped draft runs at low effort (V2_TRIM), billed as such.
+    expect(finish.mock.calls[0][2]).toContainEqual(expect.objectContaining({ step: "draft", effort: "low" }));
     expect(report.read).toEqual({ themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"], wins: [], uncast: false, protect: false });
     // Guided v2 costs 3 credits, reserved with the row.
     expect(start.mock.calls[0][2]).toMatchObject({ units: 3 });
