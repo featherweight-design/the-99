@@ -4,7 +4,8 @@
 // faint rules for text. Tokens only, so every theme redraws them. All decorative: the heading beside a mark says the same
 // thing in words, so each is `aria-hidden`.
 //
-// Each draws on a 120 x 100 grid scaled to `size`, so `size` 100 is the Notes mark's desktop footprint and 64 its phone one.
+// Each draws on a 120 x 100 grid scaled to `size` (120 x 100 at 100, 76.8 x 64 at 64), the same sizes the Notes mark is
+// drawn at (100 desktop, 64 phone).
 // Panel boxes (a dashed box under a section head) take `PanelMark` at 64/80 beside their words.
 
 import type { ReactNode } from "react";
@@ -154,7 +155,7 @@ export function UploadMark({ size = 100 }: { size?: number }) {
   );
 }
 
-/** Two speech bubbles, the accent one adding someone. Friends and Pods. */
+/** Two speech bubbles, the accent one adding someone. Friends list. */
 export function PeopleMark({ size = 100 }: { size?: number }) {
   return (
     <Frame size={size} name="people">
@@ -343,12 +344,9 @@ export function ShelfMark({ size = 100 }: { size?: number }) {
 }
 
 /** Two empty card slots, dashed and hatched: Wishlist's ghost cards, for a list that holds decks or cards to come. */
-export function GhostCards({ small = false }: { small?: boolean }) {
+export function GhostCards() {
   const ghost =
-    (small
-      ? "h-[64px] w-[46px] md:h-[81px] md:w-[58px]"
-      : "h-[81px] w-[58px] md:h-[103px] md:w-[74px]") +
-    " flex-none rounded-[7px] border border-dashed border-[color:var(--border-dashed)] [background:repeating-linear-gradient(135deg,var(--surface)_0_3px,var(--surface-rail)_3px_6px)]";
+    "h-[81px] w-[58px] md:h-[103px] md:w-[74px] flex-none rounded-[7px] border border-dashed border-[color:var(--border-dashed)] [background:repeating-linear-gradient(135deg,var(--surface)_0_3px,var(--surface-rail)_3px_6px)]";
   return (
     <span
       aria-hidden

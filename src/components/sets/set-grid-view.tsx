@@ -1830,7 +1830,7 @@ export function SetGridView(props: SetGridViewProps) {
         // cards match your filters", which blames the reader for a catalog that has not been
         // indexed. A set with no base run never reaches here (`sectionsOf`).
         <EmptyState>
-          <div className="mb-[22px] sm:mb-[26px]">
+          <div className="mb-[22px] md:mb-[26px]">
             <PageMark mark={(size) => <SetGemMark size={size} />} />
           </div>
           <EmptyStateTitle>{setPageCopy.notIndexed.heading(name)}</EmptyStateTitle>

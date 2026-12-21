@@ -5,7 +5,7 @@
  * Drawn from tokens only, so it follows every theme. Decorative: the heading beside it says the same thing in words.
  */
 export function ShoppingMark({ size = 100 }: { size?: number }) {
-  // Drawn on a 120 x 100 grid, scaled to `size` (the Notes mark's footprint at the same size).
+  // Drawn on a 120 x 100 grid, scaled to `size` (the empty-state marks' grid, `ui/empty-marks.tsx`).
   const k = size / 100;
   return (
     <svg

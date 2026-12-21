@@ -74,7 +74,7 @@ export default async function SetGridPage({
     return (
       <Shell code={code}>
         <EmptyState>
-          <div className="mb-[22px] sm:mb-[26px]">
+          <div className="mb-[22px] md:mb-[26px]">
             <PageMark mark={(size) => <SetGemMark size={size} />} />
           </div>
           <EmptyStateTitle>{setPageCopy.unknownCode.heading(code)}</EmptyStateTitle>

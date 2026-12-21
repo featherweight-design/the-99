@@ -39,24 +39,27 @@ describe("empty-state marks", () => {
     expect(Number(svg.getAttribute("height"))).toBeCloseTo(64);
   });
 
-  it.each(MARKS)("%s draws in theme tokens only, never a literal colour", (_name, Mark) => {
-    const { container } = render(<Mark />);
-    for (const el of container.querySelectorAll("svg *")) {
+  // A literal colour anywhere in a value (even inside a color-mix beside a token) fails.
+  const tokensOnly = (root: Element) => {
+    for (const el of root.querySelectorAll("svg *")) {
       for (const attr of ["fill", "stroke"]) {
         const value = el.getAttribute(attr);
-        if (value && value !== "none") expect(value).toMatch(/var\(--/);
+        if (!value || value === "none") continue;
+        expect(value).toMatch(/var\(--/);
+        expect(value).not.toMatch(/#[0-9a-f]{3}|rgba?\(|hsla?\(|\b(white|black)\b/i);
       }
     }
+  };
+
+  it.each(MARKS)("%s draws in theme tokens only, never a literal colour", (_name, Mark) => {
+    tokensOnly(render(<Mark />).container);
   });
 
   it("the Shopping mark is decorative and drawn in tokens", () => {
     const { container } = render(<ShoppingMark size={64} />);
     const svg = container.querySelector("svg[data-shopping-mark]")!;
     expect(svg.getAttribute("aria-hidden")).toBe("true");
-    for (const el of container.querySelectorAll("svg *")) {
-      const fill = el.getAttribute("fill");
-      if (fill && fill !== "none") expect(fill).toMatch(/var\(--/);
-    }
+    tokensOnly(container);
   });
 
   it("a panel mark draws 64 on phones and 80 from md; a page mark 64 and 100", () => {

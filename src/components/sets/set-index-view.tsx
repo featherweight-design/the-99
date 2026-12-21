@@ -272,7 +272,7 @@ export function SetIndexView({
           aria-label={setsIndexCopy.search.ariaLabel}
         />
         <EmptyState>
-          <div className="mb-[22px] sm:mb-[26px]">
+          <div className="mb-[22px] md:mb-[26px]">
             <PageMark mark={(size) => <SetGemMark size={size} />} />
           </div>
           <EmptyStateTitle level={2}>{setsIndexCopy.noCollectibleSets.heading}</EmptyStateTitle>
@@ -295,7 +295,7 @@ export function SetIndexView({
           aria-label={setsIndexCopy.search.ariaLabel}
         />
         <EmptyState>
-        <div className="mb-[22px] sm:mb-[26px]">
+        <div className="mb-[22px] md:mb-[26px]">
           <PageMark mark={(size) => <SetGemMark size={size} />} />
         </div>
         <EmptyStateTitle level={2}>{setsIndexCopy.firstRun.heading}</EmptyStateTitle>
