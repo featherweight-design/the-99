@@ -16,7 +16,7 @@ import type { DraftCard, StartRow } from "../draft";
 import { guidedStrategies, loadGuidedDeck } from "../inputs";
 import { finishGuided, reapGuided, startGuided, type GuidedHandle } from "../store";
 import { loadAssembledCombos } from "../../profile/load";
-import { buildCommanderReadPrompt, cleanRead, commanderReadSchema, hasWord, themeShortfalls, type CommanderRead, type CommanderReadReply } from "./commander-read";
+import { buildCommanderReadPrompt, cleanRead, commanderReadSchema, readShortfalls, type CommanderRead, type CommanderReadReply } from "./commander-read";
 import { buildCriticPrompt, criticNumbering, criticReplySchema, takeCritic, type CriticReply } from "./critic";
 import { planManaBase, type Basic } from "./mana";
 import type { DraftPoolCard } from "./pool";
@@ -238,7 +238,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft))(promptFor(read));
       if (draftOut.usage) billed.push({ model: models.draft, usage: draftOut.usage, step: "draft", effort: null });
       if (!draftOut.ok) return await fail(draftOut.errorClass);
-      const checkOpts = { body, bracket: picks.bracket, mode: picks.poolMode, budgetCents, landReserveCents: 0, chips };
+      const checkOpts = { body, bracket: picks.bracket, mode: picks.poolMode, budgetCents, landReserveCents: 0, chips, uncast: read?.uncast === true };
       let checked = checkDraft(draftOut.value, pool, checkOpts);
       let calls: 1 | 2 = 1;
       const byPoolId = new Map(pool.map((p) => [p.oracleId, p]));
@@ -248,8 +248,8 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       if (models.critic) {
         // The critic is polish on a paid draft: any way it fails, the checked draft stands as it was.
         try {
-          const short = themeShortfalls(read, nonlandOf(checked));
-          const numbered = criticNumbering(checked, pool, short.length ? (c) => short.some((t) => hasWord(c.typeLine, t.cardWord)) : undefined);
+          const short = readShortfalls(read, nonlandOf(checked));
+          const numbered = criticNumbering(checked, pool, short.length ? (c) => short.some((t) => t.test(c)) : undefined);
           const criticOut = await (deps.criticCall ?? liveCriticCall(models.critic))(buildCriticPrompt({ commanders, strategy: `${pick.label}. ${pick.blurb}`, checked, numbered, short }));
           if (criticOut.usage) billed.push({ model: models.critic, usage: criticOut.usage, step: "critic", effort: null });
           calls = 2;

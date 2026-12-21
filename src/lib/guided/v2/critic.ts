@@ -55,10 +55,10 @@ export function buildCriticPrompt(args: {
   checked: DraftChecked;
   numbered: readonly DraftPoolCard[];
   /** The commander read's themes the draft falls short of (`themeShortfalls`). */
-  short?: readonly { label: string; cardWord: string; have: number; target: number }[];
+  short?: readonly { label: string; what: string; have: number; target: number }[];
 }): { system: string; user: string } {
   const { checked, numbered } = args;
-  const short = (args.short ?? []).map((t) => `SHORT OF ${t.label}: ${t.have} of about ${t.target} cards whose type line says ${t.cardWord}.`).join("\n");
+  const short = (args.short ?? []).map((t) => `SHORT OF ${t.label}: ${t.have} of about ${t.target} cards ${t.what}.`).join("\n");
   const picks = checked.picks.filter((p) => !p.land);
   const roleOf = new Map(picks.map((p) => [p.oracleId, p] as const));
   const counts = new Map<string, number>();

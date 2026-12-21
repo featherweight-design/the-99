@@ -33,6 +33,8 @@ export const LANDS_MAX = 40;
 export const LANDS_LEAN = 2;
 /** Cards drafted as "reveal" left out of the land count, at most. */
 export const REVEAL_UNCOUNTED_MAX = 8;
+/** With an `uncast` commander, nonland cards of this mana value or more count as revealed, not cast, for the land count. */
+export const UNCAST_MV_MIN = 7;
 
 /**
  * Lands for a nonland list: rises with the curve, falls with cheap ramp. Fitted to two decks a player plays: a two-drop ninja
@@ -66,6 +68,8 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   chips: readonly WordsChip[];
   /** Cards taken out to break a two-card combo below bracket 4 (`run.ts`); a Keep card is never taken out. */
   banned?: ReadonlySet<string>;
+  /** The commander read says the commander gets value from cards it never casts: its most expensive cards leave the land count too. */
+  uncast?: boolean;
 }): DraftChecked {
   const drops: DraftDrop[] = [];
   const wins = new Set(reply.winCons);
@@ -110,7 +114,8 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   const draftedLands = inBracket.filter((p) => p.land);
   // A card drafted to be revealed, never cast (role "reveal") is no part of the curve the lands pay for; a handful at most, so
   // the role cannot talk a deck out of its lands.
-  const revealIds = new Set(nonland.filter((p) => p.role === "reveal").slice(0, REVEAL_UNCOUNTED_MAX).map((p) => p.oracleId));
+  const uncastPicks = opts.uncast ? nonland.filter((p) => p.role !== "reveal" && byId.get(p.oracleId)!.cmc >= UNCAST_MV_MIN) : [];
+  const revealIds = new Set([...nonland.filter((p) => p.role === "reveal"), ...uncastPicks].slice(0, REVEAL_UNCOUNTED_MAX).map((p) => p.oracleId));
   const facts = (list: readonly DraftPick[]) => list.filter((p) => !revealIds.has(p.oracleId)).map((p) => byId.get(p.oracleId)!);
   let lands = landCountFor(facts(nonland.slice(0, opts.body - 36)), leanOf);
   lands = landCountFor(facts(nonland.slice(0, opts.body - lands)), leanOf);

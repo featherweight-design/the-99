@@ -261,7 +261,7 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
       return {
         ...base, begin: "started", facts: await factsOf(deckId, c, mode, withWords, budget, before, latencyMs, calls),
         v2: { criticSwaps: report.applied.length, poolSize: report.poolSize, failed: report.failed, chips: chips.map((x) => x.label),
-          read: [...(report.read?.themes.map((t) => `${t.label}${t.cardWord ? ` (${t.cardWord} ${t.target})` : ""}`) ?? []), ...(report.read?.notes ?? []), ...(report.read?.wins ?? []).map((w) => `wins: ${w}`)], combosBroken: report.combosBroken ?? 0 },
+          read: [...(report.read?.themes.map((t) => `${t.label}${t.cardWord ? ` (${t.cardWord} ${t.target})` : ""}`) ?? []), ...(report.read?.notes ?? []), ...(report.read?.wins ?? []).map((w) => `wins: ${w}`), ...(report.read?.uncast ? ["uncast"] : []), ...(report.read?.protect ? ["protect"] : [])], combosBroken: report.combosBroken ?? 0 },
       };
     }
     const started = Date.now();

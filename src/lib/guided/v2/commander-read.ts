@@ -17,6 +17,8 @@ import { z } from "zod";
 export const READ_THEMES_MAX = 3;
 export const READ_NOTES_MAX = 3;
 export const READ_WINS_MAX = 2;
+/** About how many cards protect the commander and the player's creatures when the read says the deck must protect them. */
+export const PROTECT_TARGET = 6;
 export const READ_TARGET_MAX = 30;
 const TEXT_MAX = 200;
 
@@ -34,6 +36,10 @@ export const commanderReadSchema = z.object({
   notes: z.array(z.string()),
   /** How the deck closes games: the draft must carry a card for each, so a theme count never crowds out the win. */
   wins: z.array(z.string()).nullish(),
+  /** The commander gets value from cards' mana value without casting them (it reveals them, or puts them into play free). */
+  uncast: z.boolean().nullish(),
+  /** The deck needs cards that protect the commander and its own creatures (it must attack, or one piece carries the plan). */
+  protect: z.boolean().nullish(),
 });
 export type CommanderReadReply = z.infer<typeof commanderReadSchema>;
 
@@ -41,7 +47,7 @@ export type ReadTheme = { label: string; key: string | null; cardWord: string | 
 /** A strategy the Strategy step offers: a theme may name it by key. */
 export type OfferedStrategy = { key: string; label: string };
 /** `wins` is absent on a read made before it existed. */
-export type CommanderRead = { themes: ReadTheme[]; notes: string[]; wins?: string[] };
+export type CommanderRead = { themes: ReadTheme[]; notes: string[]; wins?: string[]; uncast?: boolean; protect?: boolean };
 
 export const COMMANDER_READ_SYSTEM = `You read a Magic: The Gathering commander's rules text and say what a Commander deck built around it must carry. You see only the commander (two, when they are partners).
 
@@ -51,8 +57,10 @@ export const COMMANDER_READ_SYSTEM = `You read a Magic: The Gathering commander'
 - Give "target": about how many of the deck's roughly 62 nonland cards should be that theme's cards, as a whole number. Leave room for ramp, card draw and removal.
 - Give "why": one short sentence, at most 20 words, naming the words of the commander's text that ask for it.
 - Give "notes": up to ${READ_NOTES_MAX} short sentences, at most 25 words each, on how the commander plays that a deckbuilder could miss. Say when the commander gets value from cards it reveals or puts into play without casting them, so their mana value is a payoff and not a cost (a commander that deals damage equal to a revealed card's mana value wants a few very expensive cards it never casts). Say when the deck must protect the commander or a single win condition. Never advise on the land count: code sets it from the curve.
+- Give "uncast": true only when the commander's own text gets value from a card's mana value without that card being cast (it reveals cards and counts their mana value, or puts them into play for free); else false.
+- Give "protect": true when the deck must keep its commander or its own creatures alive to win (the commander must attack or connect, or one piece carries the whole plan); else false.
 - Give "wins": one or two short sentences, at most 25 words each, on how a deck around this commander closes out games. Name the kind of card that does it (an alternate win condition, a mass pump, a drain, a self-mill win such as a card that wins with an empty library) when the commander's colours and text support one.
-- Reply with one JSON object and nothing else, no code fence: {"themes": [{"label": "Equipment", "key": "equipment", "cardWord": "Equipment", "target": 12, "why": "<short>"}], "notes": ["<short>"], "wins": ["<short>"]}`;
+- Reply with one JSON object and nothing else, no code fence: {"themes": [{"label": "Equipment", "key": "equipment", "cardWord": "Equipment", "target": 12, "why": "<short>"}], "notes": ["<short>"], "wins": ["<short>"], "uncast": false, "protect": true}`;
 
 const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 
@@ -84,7 +92,7 @@ export function cleanRead(reply: CommanderReadReply, offeredKeys: ReadonlySet<st
   }
   const notes = reply.notes.map((n) => clip(n, TEXT_MAX)).filter(Boolean).slice(0, READ_NOTES_MAX);
   const wins = (reply.wins ?? []).map((n) => clip(n, TEXT_MAX)).filter(Boolean).slice(0, READ_WINS_MAX);
-  return { themes, notes, wins };
+  return { themes, notes, wins, uncast: reply.uncast === true, protect: reply.protect === true };
 }
 
 /** The card word on a type line, as written or as its singular (a read may say "Auras" or "Ninjas"; type lines say Aura, Ninja). */
@@ -101,6 +109,21 @@ export function themeShortfalls(read: CommanderRead | null, nonland: readonly { 
     const have = nonland.filter((c) => hasWord(c.typeLine, t.cardWord!)).length;
     return have < t.target ? [{ label: t.label, cardWord: t.cardWord, have, target: t.target }] : [];
   });
+}
+
+/** A card that protects the commander or the player's creatures: hexproof, indestructible, protection, phasing, counters, or a tax on attacking you. */
+const PROTECTS = /\b(hexproof|indestructible|protection from|phases? out|counter target (spell|activated|ability)|can't attack you|can't be the target|unless (its|their) controller pays)/i;
+export const protects = (c: { oracleText: string | null }) => PROTECTS.test(c.oracleText ?? "");
+
+/** A shortfall the critic must fix first: a theme the read counts by type line, or protection the read asks for. */
+export type Shortfall = { label: string; what: string; have: number; target: number; test: (c: { typeLine: string; oracleText: string | null }) => boolean };
+
+/** The read's countable needs the drafted nonland cards fall short of. */
+export function readShortfalls(read: CommanderRead | null, nonland: readonly { typeLine: string; oracleText: string | null }[]): Shortfall[] {
+  const themes: Shortfall[] = themeShortfalls(read, nonland).map((t) => ({ label: t.label, what: `whose type line says ${t.cardWord}`, have: t.have, target: t.target, test: (c) => hasWord(c.typeLine, t.cardWord) }));
+  if (!read?.protect) return themes;
+  const have = nonland.filter(protects).length;
+  return have < PROTECT_TARGET ? [...themes, { label: "Protection", what: "that protect the commander or your creatures (hexproof, indestructible, counters, attack taxes)", have, target: PROTECT_TARGET, test: protects }] : themes;
 }
 
 /** The read as the draft prompt shows it; empty when there is nothing to show. */

@@ -82,6 +82,14 @@ describe("checkDraft reveal and combo", () => {
     expect(asReveal.picks.filter((p) => p.role === "reveal")).toHaveLength(8);
   });
 
+  it("with an uncast commander, its most expensive cards leave the land count even when the draft did not tag them", () => {
+    const pool = [...range(1, 62).map((i) => card(i, { cmc: 2 })), ...range(63, 66).map((i) => card(i, { cmc: 12 })), card(67, { cmc: 6 })];
+    const draft = { cards: [...range(63, 67), ...range(1, 62)].map((n) => ({ n, role: "engine", reason: "r" })), winCons: [], plan: null };
+    const plain = checkDraft(draft, pool, opts);
+    const uncast = checkDraft(draft, pool, { ...opts, uncast: true });
+    expect(uncast.landsToAdd).toBeLessThan(plain.landsToAdd);
+  });
+
   it("takes a banned combo piece out, the next ranked card in, but never a Keep card", () => {
     const pool = [card(1), card(2), card(3), card(4, { keep: true })];
     const out = checkDraft(reply([1, 2, 3, 4]), pool, { ...opts, banned: new Set(["o2", "o4"]) });
