@@ -1,0 +1,9 @@
+[{"id": "st-390", "w": 390, "h": 1500, "fix": {}, "click": ["text=Ninjas"]},
+ {"id": "stp-390", "w": 390, "h": 1500, "fix": {"prop": true}},
+ {"id": "rm-390", "w": 390, "h": 1500, "fix": {"prop": true, "removed": ["castFree"]}},
+ {"id": "rdg-390", "w": 390, "h": 1500, "fix": {"prop": true, "reading": true}},
+ {"id": "dog-390", "w": 390, "h": 1500, "fix": {"prop": true, "cmd": "dogmeat"}, "click": ["button:has-text('+ Add')"]},
+ {"id": "trk-390", "w": 390, "h": 844, "fix": {"prop": true, "cmd": "dogmeat"}, "click": ["button:has-text('+ Add')", "text=Next · Bracket"]},
+ {"id": "st-1300", "w": 1300, "h": 1300, "fix": {}, "click": ["text=Ninjas"]},
+ {"id": "stp-1300", "w": 1300, "h": 1300, "fix": {"prop": true}},
+ {"id": "dog-1300", "w": 1300, "h": 1300, "fix": {"prop": true, "cmd": "dogmeat"}, "click": ["button:has-text('+ Add')"]}]

@@ -1,0 +1,5 @@
+[{"id": "rd-390", "w": 390, "h": 3200, "fix": {}},
+ {"id": "rdp-390", "w": 390, "h": 3200, "fix": {"prop": true}},
+ {"id": "rdo-390", "w": 390, "h": 3800, "fix": {"prop": true, "open": "payoff"}},
+ {"id": "rd-1300", "w": 1300, "h": 2600, "fix": {}},
+ {"id": "rdo-1300", "w": 1300, "h": 3000, "fix": {"prop": true, "open": "payoff"}}]

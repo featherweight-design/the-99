@@ -1,0 +1,413 @@
+diff --git a/src/components/decks/guided/guided-run-view.tsx b/src/components/decks/guided/guided-run-view.tsx
+index 01bd6f4d..61335c31 100644
+--- a/src/components/decks/guided/guided-run-view.tsx
++++ b/src/components/decks/guided/guided-run-view.tsx
+@@ -4,7 +4,7 @@
+ // the wait, the failed run or the result. It is the engine's view only: the picks steps are PR D's. The window reads the run through
+ // `useGuidedRun`; closing it leaves the run going (the deck holds it, and its page says so).
+ import Link from "next/link";
+-import { useId, useRef, type ReactNode } from "react";
++import { useId, useRef, useState, type ReactNode } from "react";
+ import { useDialogA11y } from "../../../lib/a11y/dialog";
+ import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
+ import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
+@@ -21,6 +21,7 @@ import { useAiSweepRef } from "../../ui/use-ai-sweep";
+ import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
+ import { PendingReporter } from "../../shell/pending-reporter";
+ import { StrategyIcon } from "../strategy-icon";
++import { BracketMark } from "../bracket-mark";
+ import { GamePlan } from "../synopsis-stages";
+ import type { FindingArt } from "../receipt-modal";
+ import type { BuiltPart, RunPlan } from "../../../lib/guided/ready";
+@@ -212,6 +213,105 @@ function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: strin
+   );
+ }
+ 
++/** Guided v2's Ready read (proposal): the themes kept, what code held the draft to, and the draft's cards by role with their reasons. */
++export type V2Ready = {
++  commanderName: string;
++  themes: { key: string; label: string }[];
++  weighed: {
++    mechanics: string[];
++    lands: { count: number; avg: string; reveals: number; basics: number };
++    gc: string[];
++    gcMax: number;
++    combos: boolean;
++    spares: number;
++    winCons: string[];
++    words: string[];
++    critic: number;
++  };
++  roles: { role: string; cards: { name: string; reason: string; kept?: boolean; buy?: boolean }[] }[];
++};
++
++const CHECK = "mt-[1px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--accent)_22%,var(--surface))] font-mono text-[10px] text-[color:var(--accent-text)]";
++
++/** What the build held itself to: each row a check code ran on the draft, a head and one line. Never a model's say-so. */
++function Weighed({ v, run }: { v: V2Ready; run: GuidedState }) {
++  const w = copy.result.weighed;
++  const p = runPicks(run);
++  const w2 = v.weighed;
++  const money = run.poolMode === "owned" ? w.moneyOwned : run.poolMode === "budget" && run.budgetCents ? w.moneyBudget(dollars(run.buyTotalCents ?? 0), dollars(run.budgetCents)) : w.money(dollars(run.buyTotalCents ?? 0));
++  const rows: [string, string, ReactNode?][] = [
++    [w.read(v.commanderName), w.readLine(w2.mechanics)],
++    [w.lands(w2.lands.count), w.landsLine(w2.lands.avg, w2.lands.reveals)],
++    [w.bracket(p.bracket, BRACKET_NAMES[p.bracket]), w.bracketLine(w2.gc, w2.gcMax, w2.combos), <BracketMark key="b" bracket={p.bracket} px={22} />],
++    [money, w.moneyLine(w2.spares)],
++    [w.winCons, w.winConsLine(w2.winCons)],
++    ...(w2.words.length > 0 ? [[w.words, w.wordsLine(w2.words)] as [string, string]] : []),
++    ...(w2.critic > 0 ? [[w.critic(w2.critic), w.criticLine] as [string, string]] : []),
++  ];
++  return (
++    <section className="flex flex-col gap-[12px] rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px] md:p-[16px]">
++      <h3 className={`m-0 font-normal ${KICK}`}>{w.label}</h3>
++      <ul className="m-0 grid list-none grid-cols-1 gap-[12px] p-0 md:grid-cols-2 md:gap-x-[20px]">
++        {rows.map(([head, line, mark]) => (
++          <li key={head} className="flex items-start gap-[10px]">
++            {mark ? <span aria-hidden className="-ml-[2px] -mt-[1px] flex w-[22px] flex-none justify-center">{mark}</span> : <span aria-hidden className={CHECK}>✓</span>}
++            <span className="flex min-w-0 flex-col gap-[2px]">
++              <span className="text-[13.5px] font-semibold leading-[1.35] text-[color:var(--fg)]">{head}</span>
++              <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{line}</span>
++            </span>
++          </li>
++        ))}
++      </ul>
++    </section>
++  );
++}
++
++/** The 99 by role: a count per role, each opening its cards with the build's one-line reason. One open at a time. */
++function Roles({ v, openRole }: { v: V2Ready; openRole?: string }) {
++  const r = copy.result.roles;
++  const [open, setOpen] = useState<string | null>(openRole ?? null);
++  const total = v.roles.reduce((n, g) => n + g.cards.length, 0) + v.weighed.lands.count;
++  const tiles = [{ role: "lands", n: v.weighed.lands.count }, ...v.roles.map((g) => ({ role: g.role, n: g.cards.length }))];
++  const group = v.roles.find((g) => g.role === open) ?? null;
++  return (
++    <section className="flex flex-col gap-[10px]">
++      <div className="flex flex-col gap-[2px]">
++        <h3 className="m-0 font-sans text-[15px] font-semibold text-[color:var(--fg)]">{r.label(total)}</h3>
++        <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{r.hint}</span>
++      </div>
++      <ul className="m-0 grid list-none grid-cols-2 gap-[6px] p-0 md:grid-cols-4">
++        {tiles.map((t) => {
++          const on = open === t.role;
++          return (
++            <li key={t.role} className="flex">
++              <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : t.role)}
++                className={"flex min-h-[44px] flex-1 cursor-pointer items-center justify-between gap-[8px] rounded-[8px] border border-solid px-[12px] py-[8px] text-left md:min-h-[40px] "
++                  + (on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border-strong)] bg-[color:var(--surface)]")}>
++                <span className="text-[13px] text-[color:var(--fg)]">{r.names[t.role] ?? t.role}</span>
++                <span className="flex items-center gap-[6px] font-mono text-[12px] text-[color:var(--fg-body)]">{t.n}<span aria-hidden className="text-[10px] text-[color:var(--fg-faint)]">{on ? "▴" : "▾"}</span></span>
++              </button>
++            </li>
++          );
++        })}
++      </ul>
++      {open === "lands" && <p className="m-0 rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{r.lands(v.weighed.lands.basics, v.weighed.lands.count - v.weighed.lands.basics)}</p>}
++      {group && (
++        <ul className="m-0 flex list-none flex-col rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-0">
++          {group.cards.map((c) => (
++            <li key={c.name} className="flex flex-col gap-[2px] border-0 border-t border-solid border-[color:var(--border)] p-[10px_14px] first:border-t-0">
++              <span className="flex flex-wrap items-baseline gap-x-[8px] text-[13.5px] font-semibold text-[color:var(--fg)]">{c.name}
++                {c.kept && <span className="font-mono text-[9.5px] font-normal uppercase tracking-[0.08em] text-[color:var(--accent-text)]">{r.kept}</span>}
++                {c.buy && <span className="font-mono text-[9.5px] font-normal uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{r.buy}</span>}
++              </span>
++              <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{c.reason}</span>
++            </li>
++          ))}
++        </ul>
++      )}
++    </section>
++  );
++}
++
+ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
+   const p = runPicks(run);
+   const short = run.state === "short";
+@@ -221,21 +321,33 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
+   // Guided polish T2: `built` from the deck's fill passes, `plan` from the run's own reply (no extra call), read beside a finished run.
+   const built = run.built ?? null;
+   const plan = run.plan ?? null;
++  const v2 = (run as GuidedState & { v2?: V2Ready; openRole?: string }).v2 ?? null;
++  const openRole = (run as GuidedState & { openRole?: string }).openRole;
+   const held = !h || h.decks.length === 0 ? null : h.decks.length === 1 ? copy.result.heldIn(h.count, h.decks[0]) : copy.result.heldAcross(h.count, h.decks.length);
+   return (
+     <div className="flex flex-col gap-[16px]">
+       <div className="grid grid-cols-2 gap-[2px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[3px] md:grid-cols-4">
+-        <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>
+-        <Fact label={copy.result.facts.bracket}>{p.bracket} <span className={SUB}>{BRACKET_NAMES[p.bracket]}</span></Fact>
+-        <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>
++        {v2 ? (
++          <div className="col-span-2 flex min-w-0 flex-col gap-[3px] rounded-[7px] px-[12px] py-[8px]">
++            <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{copy.result.themesFact}</span>
++            <span className="flex min-w-0 items-baseline gap-[6px] text-[14px] font-semibold text-[color:var(--fg)]">
++              <span className="self-center text-[color:var(--accent-text)]"><StrategyIcon strategy={v2.themes[0]!.key as StrategyKey} size={14} /></span>
++              <span className="min-w-0 truncate">{v2.themes[0]!.label}{v2.themes.length > 1 && <span className="font-normal text-[color:var(--fg-body)]">{` · ${v2.themes.slice(1).map((t) => t.label).join(" · ")}`}</span>}</span>
++            </span>
++          </div>
++        ) : <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>}
++        <Fact label={copy.result.facts.bracket}><span className="self-center"><BracketMark bracket={p.bracket} px={22} /></span>{p.bracket} <span className={SUB}>{BRACKET_NAMES[p.bracket]}</span></Fact>
++        {!v2 && <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>}
+         <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
+         {words && <YouWrote text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
+       </div>
+       {/* Held copies L3 (H6): the run's buys that another deck holds, named. Under the facts, above the short line. */}
+       {held && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{held}</p>}
+       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
+-      {built && <Built parts={built} strategy={run.strategyLabel} />}
+-      {plan && <Plays plan={plan} deckName={deckName} strategyKey={run.strategyKey} />}
++      {!v2 && built && <Built parts={built} strategy={run.strategyLabel} />}
++      {plan && <Plays plan={plan} deckName={deckName} strategyKey={v2 ? v2.themes[0]!.key : run.strategyKey} />}
++      {v2 && <Weighed v={v2} run={run} />}
++      {v2 && <Roles v={v2} openRole={openRole} />}
+     </div>
+   );
+ }
+diff --git a/src/components/decks/guided/guided-sheet.tsx b/src/components/decks/guided/guided-sheet.tsx
+index 12cb27d2..7f785958 100644
+--- a/src/components/decks/guided/guided-sheet.tsx
++++ b/src/components/decks/guided/guided-sheet.tsx
+@@ -21,7 +21,8 @@ import { useTaggedField } from "../../cards/use-tagged-field";
+ import { InfoTip } from "../../ui/info-tip";
+ import { BRACKET_TARGETS, type BracketTarget } from "../../../lib/precons/upgrade/targets";
+ import { CreditsText } from "../../ui/credits-text";
+-import { held, waiting } from "../../ui/pending-mark";
++import { held, PendingMark, waiting } from "../../ui/pending-mark";
++import { FilterChipPill } from "../../ui/filter-chassis";
+ import { SteadyLabel } from "../../ui/steady-label";
+ import { useSheetDrag } from "../../ui/sheet-drag";
+ import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
+@@ -167,7 +168,62 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
+   );
+ }
+ 
+-export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {} }: {
++/** Guided v2 (proposal): the commander read, cached per commander: 1 to 3 weighted themes (lead first) and the mechanics it plays around. */
++export type CommanderRead = { at: "reading" } | { at: "read"; themes: { key: string; label: string }[]; mechanics: string[] };
++export const THEMES_MAX = 3;
++const HEAD = "m-0 font-sans text-[14px] font-semibold leading-[1.3] text-[color:var(--fg)]";
++const ROW_LABEL = "font-sans text-[12px] font-medium leading-[1.3] text-[color:var(--fg-muted)] md:w-[104px] md:flex-none md:pt-[4px]";
++const TEXT_PRESS = "relative cursor-pointer border-0 bg-transparent p-0 font-sans text-[12.5px] text-[color:var(--accent-text)] pointer-coarse:after:absolute pointer-coarse:after:-inset-[12px] pointer-coarse:after:content-['']";
++
++/** The read-back chips' look (words-read-back.tsx R1b) for the commander read: Themes (removable, lead first) and Built around (held). */
++function ReadThemes({ commanderName, read, themes, removed, onRemove, onPutBack }: {
++  commanderName: string;
++  read: CommanderRead;
++  themes: { key: string; label: string }[];
++  removed: { key: string; label: string }[];
++  onRemove: (key: string) => void;
++  onPutBack: () => void;
++}) {
++  const r = copy.read;
++  return (
++    <div data-testid="commander-read" className="flex flex-col gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px]">
++      <p className={HEAD}>{r.head(commanderName)}</p>
++      {read.at === "reading" ? (
++        <span role="status" className="flex items-center gap-[10px] text-[12.5px] text-[color:var(--fg-muted)]"><span className="text-[color:var(--fg-faint)]"><PendingMark /></span>{r.reading(commanderName)}</span>
++      ) : (
++        <>
++          <div className="flex flex-col gap-[7px] md:flex-row md:gap-[10px]">
++            <span className={ROW_LABEL}>{r.themes}</span>
++            {themes.length > 0 ? (
++              <ul className="m-0 flex min-w-0 flex-1 list-none flex-wrap items-center gap-[6px] p-0">
++                {themes.map((t) => (
++                  <li key={t.key} className="flex items-center gap-[6px]">
++                    <FilterChipPill chip={{ key: t.key, label: t.label, leading: <span aria-hidden className="flex text-[color:var(--accent-text)]"><StrategyIcon strategy={t.key as StrategyKey} size={12} /></span>, removeAria: r.removeAria(t.label), onRemove: () => onRemove(t.key) }} />
++                  </li>
++                ))}
++              </ul>
++            ) : <span className="text-[12px] leading-[1.5]" style={{ color: "var(--warning)" }}>{r.none}</span>}
++          </div>
++          {read.mechanics.length > 0 && (
++            <div className="flex flex-col gap-[4px] md:flex-row md:gap-[10px]">
++              <span className={ROW_LABEL}>{r.mechanics}</span>
++              <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] md:pt-[3px]">{read.mechanics.join(" · ")}</span>
++            </div>
++          )}
++          <p className="m-0 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{r.line}</p>
++          {removed.length > 0 && (
++            <span className="flex flex-wrap items-baseline gap-x-[12px] gap-y-[4px] text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">
++              <span>{r.removed(removed.map((t) => t.label))}</span>
++              <button type="button" onClick={onPutBack} className={TEXT_PRESS}>{r.putBack}</button>
++            </span>
++          )}
++        </>
++      )}
++    </div>
++  );
++}
++
++export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {}, commanderRead, removedAtOpen = [] }: {
+   /** The commander's short name, for the strategy line. */
+   commanderName: string;
+   deckName: string;
+@@ -197,6 +253,10 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+   onReadRemove?: (chipId: string) => void;
+   onReadPutBack?: () => void;
+   onReadRetry?: () => void;
++  /** Guided v2 (proposal): the commander read. Absent, the step is the shipped single pick. */
++  commanderRead?: CommanderRead;
++  /** Proposal rig: themes removed at open. */
++  removedAtOpen?: string[];
+ }) {
+   const [picks, setPicks] = useState(() => {
+     const p = initialPicks(carry);
+@@ -204,6 +264,9 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+   });
+   const carried = { strategy: carry.strategyKey !== null && picks.strategyKey === carry.strategyKey, bracket: carry.bracket !== null && picks.bracket === carry.bracket, pool: carry.poolMode !== null && picks.poolMode === carry.poolMode };
+   const [step, setStep] = useState<SheetStep>("strategy");
++  // Guided v2: the read's themes start kept; an offered strategy can be added up to three. Order is weight: the read's, then added.
++  const [themes, setThemes] = useState<{ key: string; label: string }[]>(() => commanderRead?.at === "read" ? commanderRead.themes.filter((t) => !removedAtOpen.includes(t.key)) : []);
++  const [removedThemes, setRemovedThemes] = useState<{ key: string; label: string }[]>(() => commanderRead?.at === "read" ? commanderRead.themes.filter((t) => removedAtOpen.includes(t.key)) : []);
+   const dialog = useRef<HTMLDivElement>(null);
+   const closeRef = useRef<HTMLButtonElement>(null);
+   const titleId = useId();
+@@ -212,8 +275,12 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+   const inertRef = useInertWhileOpen(true);
+   const visible = useVisualViewportFrame();
+   const chosen = strategies.find((s) => s.key === picks.strategyKey) ?? null;
++  const v2 = commanderRead !== undefined;
++  // Guided v2: the lead theme stands as the run's strategy pick, so the tracker and the confirm read it.
++  const lead = themes[0]?.key ?? null;
++  useEffect(() => { if (v2) setPicks((p) => (p.strategyKey === lead ? p : { ...p, strategyKey: lead })); }, [v2, lead]);
+   const labels: Record<SheetStep, string | null> = {
+-    strategy: chosen?.label ?? null,
++    strategy: v2 ? (themes.length > 0 ? copy.read.tracker(themes[0]!.label, themes.length - 1) : null) : chosen?.label ?? null,
+     bracket: picks.bracket === null ? null : `${picks.bracket} · ${BRACKET_NAMES[picks.bracket]}`,
+     cards: picks.poolMode === null ? null : picks.poolMode === "owned" ? copy.cards.own.name : picks.poolMode === "cap" ? copy.cards.buy.name : copy.cards.budget.name,
+   };
+@@ -249,8 +316,46 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+         <div className="relative flex min-h-0 flex-1 flex-col">
+           <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
+             {step === "strategy" && (
+-              <Step q={copy.strategy.q} sub={copy.strategy.sub(commanderName)}>
+-                <div role="radiogroup" aria-label={copy.strategy.q} className="grid gap-[10px] md:grid-cols-2">
++              <Step q={copy.strategy.q} sub={v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>
++                {v2 && commanderRead && (() => {
++                  const offered = strategies.filter((s) => !themes.some((t) => t.key === s.key));
++                  const full = themes.length >= THEMES_MAX;
++                  return (
++                    <>
++                      <ReadThemes commanderName={commanderName} read={commanderRead} themes={themes} removed={removedThemes}
++                        onRemove={(k) => { const t = themes.find((x) => x.key === k); if (!t) return; setThemes(themes.filter((x) => x.key !== k)); setRemovedThemes([...removedThemes, t]); }}
++                        onPutBack={() => { setThemes([...themes, ...removedThemes].slice(0, THEMES_MAX)); setRemovedThemes([]); }} />
++                      {commanderRead.at === "read" && offered.length > 0 && (
++                        <div className="flex flex-col gap-[8px]">
++                          <span className="flex flex-wrap items-baseline justify-between gap-x-[10px]">
++                            <span className="font-mono text-[10px] uppercase tracking-[.14em] text-[color:var(--fg-faint)]">{copy.read.add}</span>
++                            {full && <span className="text-[11.5px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.read.full}</span>}
++                          </span>
++                          <div className="grid gap-[10px] md:grid-cols-2">
++                            {offered.map((s) => {
++                              const shown = s.backing.slice(0, 3);
++                              return (
++                                <button key={s.key} type="button" disabled={full} onClick={() => setThemes([...themes, { key: s.key, label: s.label }])} className={`${OPTION}flex-col ${OFF} disabled:cursor-default disabled:opacity-50`}>
++                                  <span className="flex items-start gap-[10px]">
++                                    <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]"><StrategyIcon strategy={s.key as StrategyKey} size={18} /></span>
++                                    <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
++                                      <span className="font-sans text-[14px] font-semibold text-[color:var(--fg)]">{s.label}</span>
++                                      <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.strategy.count(s.backing.length)}</span>
++                                    </span>
++                                    <span className="mt-[2px] font-sans text-[12.5px] font-semibold text-[color:var(--accent-text)]">+ {copy.read.addPress}</span>
++                                  </span>
++                                  <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{s.blurb}</span>
++                                  <span className="text-[11.5px] leading-[1.5] text-[color:var(--fg-muted)]">{shown.map((c) => c.name).join(" · ")}{s.backing.length > shown.length ? ` · ${copy.strategy.more(s.backing.length - shown.length)}` : ""}</span>
++                                </button>
++                              );
++                            })}
++                          </div>
++                        </div>
++                      )}
++                    </>
++                  );
++                })()}
++                {!v2 && <div role="radiogroup" aria-label={copy.strategy.q} className="grid gap-[10px] md:grid-cols-2">
+                   {strategies.map((s) => {
+                     const on = s.key === picks.strategyKey;
+                     const shown = s.backing.slice(0, 3);
+@@ -271,7 +376,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+                       </button>
+                     );
+                   })}
+-                </div>
++                </div>}
+                 <DirectionField id={dirId} value={words} onChange={setWords} carried={wordsCarried} search={searchCards} />
+               </Step>
+             )}
+@@ -354,7 +459,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
+                 <SteadyLabel hold={[copy.confirm.press(chosen?.label ?? ""), copy.confirm.pressing]}>{pending ? copy.confirm.pressing : copy.confirm.press(chosen?.label ?? "")}</SteadyLabel>
+               </button>
+             ) : (
+-              <button type="button" disabled={!stepDone(picks, step)} onClick={() => { if (step === "strategy") onLeaveStrategy(words); setStep(SHEET_STEPS[idx + 1]); }} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{nextLabel}</button>
++              <button type="button" disabled={v2 && step === "strategy" ? themes.length === 0 || commanderRead?.at === "reading" : !stepDone(picks, step)} onClick={() => { if (step === "strategy") onLeaveStrategy(words); setStep(SHEET_STEPS[idx + 1]); }} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{nextLabel}</button>
+             )}
+             {idx > 0 && <button type="button" {...held(pending)} onClick={() => !pending && setStep(SHEET_STEPS[idx - 1])} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.back}</button>}
+           </div>
+diff --git a/src/lib/copy/guided-build.ts b/src/lib/copy/guided-build.ts
+index ddafcb0f..156a757a 100644
+--- a/src/lib/copy/guided-build.ts
++++ b/src/lib/copy/guided-build.ts
+@@ -52,6 +52,24 @@ export const guidedBuildCopy = {
+     steps: { label: "Your picks", strategy: "Strategy", bracket: "Bracket", cards: "Cards" },
+     choosing: " (choosing)",
+     source: "from your answers",
++    /** Guided v2 (Hugh 2026-12-20): the commander read first, as up to three themes the player keeps or removes, plus its mechanics. */
++    read: {
++      sub: (commanderName: string) => `We read ${commanderName}’s text and your cards. Keep up to three themes.`,
++      head: (commanderName: string) => `We read ${commanderName} as`,
++      themes: "Themes",
++      mechanics: "Built around",
++      line: "The first theme leads. Remove any we got wrong.",
++      lead: "leads",
++      add: "Add a theme",
++      addPress: "Add",
++      full: "Three themes at most. Remove one to add another.",
++      none: "Keep at least one theme to build toward.",
++      reading: (commanderName: string) => `Reading ${commanderName}’s text…`,
++      removed: (labels: readonly string[]) => `Removed: ${labels.join(", ")}`,
++      putBack: "Put back",
++      removeAria: (label: string) => `Remove ${label}`,
++      tracker: (lead: string, more: number) => (more > 0 ? `${lead} +${more}` : lead),
++    },
+     strategy: {
+       q: "Where should it go?",
+       sub: (commanderName: string) => `Worked out for ${commanderName} from the cards you own.`,
+@@ -157,6 +175,37 @@ export const guidedBuildCopy = {
+         openLine: "Choose them on the deck",
+         buy: (n: number) => ` · ${n} to buy`,
+       },
++      /** Guided v2: the themes fact, the lead's icon then every theme. */
++      themesFact: "Themes",
++      /** Guided v2: what the build held itself to, each a check code ran, said in a head and one line. */
++      weighed: {
++        label: "What we weighed",
++        read: (commanderName: string) => `Built around ${commanderName}’s text`,
++        readLine: (mechanics: readonly string[]) => mechanics.join(" · "),
++        lands: (n: number) => `${n} lands for this curve`,
++        landsLine: (avg: string, reveals: number) => `Average mana value ${avg}.${reveals > 0 ? ` ${reveals} cards are reveals you rarely pay for, so they don’t add lands.` : ""}`,
++        bracket: (b: number, name: string) => `Bracket ${b} · ${name}, as a ceiling`,
++        bracketLine: (gc: readonly string[], max: number, combos: boolean) => `${gc.length === 0 ? "No Game Changers" : `${gc.length} of ${max} Game Changers: ${gc.join(", ")}`}.${combos ? " Two-card combos allowed." : " No two-card combos."}`,
++        money: (spent: string) => `${spent} to buy, no card over $12`,
++        moneyBudget: (spent: string, budget: string) => `${spent} of your ${budget} budget`,
++        moneyOwned: "Only cards you own",
++        moneyLine: (spares: number) => `${spares} cards come from your spare copies first, at no cost.`,
++        winCons: "Its win conditions stay in",
++        winConsLine: (names: readonly string[]) => names.join(" · "),
++        words: "Your words held",
++        wordsLine: (labels: readonly string[]) => labels.join(" · "),
++        critic: (n: number) => `A second look swapped ${n} ${n === 1 ? "card" : "cards"}`,
++        criticLine: "For the curve and protection, after the first draft.",
++      },
++      /** Guided v2: the 99 by the role the build gave each card; a row opens its cards and their reasons. */
++      roles: {
++        label: (n: number) => `What’s in the ${n}`,
++        hint: "Open a role for each card and why it’s in.",
++        names: { lands: "Lands", ramp: "Ramp", draw: "Card draw", removal: "Removal", wipe: "Board wipes", protection: "Protection", engine: "Engines", payoff: "Payoffs", wincon: "Win conditions", theme: "Theme", utility: "Utility" } as Record<string, string>,
++        kept: "stays in",
++        buy: "buy",
++        lands: (basics: number, others: number) => `${basics} basics and ${others} other lands, set from the curve.`,
++      },
+       plays: (deckName: string) => `How ${deckName} plays`,
+       playsLine: "The game plan this build aimed at. Analyze the deck for the full Overview.",
+       /** Held copies L3 (H6): the run's buys that another deck holds, named. */
