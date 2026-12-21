@@ -20,6 +20,8 @@ import { HoverPreviewProvider } from "../decks/hover-preview";
 import { ModalChrome } from "../decks/receipt-modal";
 import { ReplacingLine, Thumb } from "../decks/stand-ins-sheet";
 import { TodoRow } from "../decks/todo-card";
+import { DeckBoxFoot } from "../decks/deck-box";
+import { ACTION_SIZE, GhostButton } from "../ui/button";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { WishlistTileFace, type WishlistTileCard } from "../wishlist/wishlist-tile";
@@ -39,11 +41,12 @@ const SETTINGS_SPARES = "/settings#settings-spares";
 
 /**
  * What a friend's Wishlist tab can do about a trade (handoff `addendum-wishlist-trade`, W1 and W2). `held` is the reader's
- * own open offer cap; `live` is the reader's live trade carrying a card on the reader's side. `pending` is the press whose
+ * own open offer cap, `open` the live trades with this friend (the call-out's press then reads Propose another trade); `live` is the reader's live trade carrying a card on the reader's side. `pending` is the press whose
  * sheet is being read (none, once the visit's prime has landed).
  */
 export type HaveTrade = {
   held: boolean;
+  open: number;
   live: (oracleId: string) => TradeMarkLine | null;
   onPropose: () => void;
   onTrade: (oracleId: string) => void;
@@ -82,6 +85,29 @@ export function HaveTileFace({ tile, eager, press }: { tile: WishlistTileCard; e
   return <WishlistTileFace tile={tile} eager={eager} pressRoom={press ? 1 : 0} tall={press} />;
 }
 
+/** The Spares tab's Trades box foot (`TradesHead`), on this call-out while a trade with the friend is live: one more trade, or why not yet. */
+function ProposeAnother({ held: cap, busy, locked, onPropose }: { held: boolean; busy: boolean; locked: boolean; onPropose: () => void }) {
+  return (
+    <DeckBoxFoot>
+      <div className="flex flex-col gap-[8px] md:flex-row md:items-center md:justify-end md:gap-[14px]">
+        {cap ? <span data-testid="have-cap" className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)] md:mr-auto">{tradeCopy.capLine}</span> : null}
+        <GhostButton
+          data-testid="have-propose"
+          disabled={cap}
+          aria-haspopup="dialog"
+          {...held(locked)}
+          {...waiting(busy)}
+          onClick={() => { if (!locked) onPropose(); }}
+          className={`${ACTION_SIZE} ${BUSY_HOST} flex-none self-start font-medium md:self-auto`}
+        >
+          {tradeCopy.proposeAnother}
+          <BusyEdge busy={busy} />
+        </GhostButton>
+      </div>
+    </DeckBoxFoot>
+  );
+}
+
 /** The statement (the deck page's to-do row, no press), then the filter under it and the key. Nothing when there is no spare. */
 export function HaveCallout({ haves, total, filter, onFilter, trade }: {
   haves: readonly HaveItCard[]; total: number; filter: HaveFilter; onFilter: (f: HaveFilter) => void; trade?: HaveTrade;
@@ -92,8 +118,11 @@ export function HaveCallout({ haves, total, filter, onFilter, trade }: {
   const under = haves.filter((c) => c.under);
   const min = under[0]?.under ?? 0;
   const marks = new Set(offerable.map((c) => c.mark));
-  const press = trade && offerable.length > 0 && !trade.held
-    ? { label: tradeCopy.sheet.press, name: tradeCopy.sheet.press, onPress: trade.onPropose, disabled: trade.pending !== null }
+  // The Spares tab's two forms: Trade on the row while no trade with this friend is live, else its box's foot.
+  const canTrade = trade && offerable.length > 0 ? trade : undefined;
+  const another = canTrade && (canTrade.held || canTrade.open > 0) ? canTrade : undefined;
+  const press = canTrade && !another
+    ? { label: tradeCopy.sheet.press, name: tradeCopy.sheet.press, onPress: canTrade.onPropose, disabled: canTrade.pending !== null }
     : undefined;
   const key: Array<{ label: string; mark: SpareMark | "under" }> = [
     ...(offerable.length ? [{ label: h.key.spare, mark: null }] : []),
@@ -117,11 +146,10 @@ export function HaveCallout({ haves, total, filter, onFilter, trade }: {
           body={offerable.length
             ? `${h.callout.body}${under.length ? ` ${h.under.more(under.length)}` : ""}`
             : h.under.body(min)}
-          // No Trade while the reader's own offer to this friend waits unanswered (Q10), or when every spare is under the
-          // reader's threshold (Q1). Any other live trade keeps it: this tab has no trades box, so unlike the Spares tab's
-          // call-out nothing else here says Propose another trade.
+          // None when every spare is under the reader's threshold (Q1).
           press={press}
         />
+        {another ? <ProposeAnother held={another.held} busy={another.pending === "new"} locked={another.pending !== null} onPropose={another.onPropose} /> : null}
       </div>
       <div className="flex flex-col items-start gap-[10px]">
         {offerable.length > 0 && <SegmentedSwitch<HaveFilter>

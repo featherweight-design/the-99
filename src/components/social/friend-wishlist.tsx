@@ -52,6 +52,7 @@ function useHaveTrade({ friendPublicId, trade, canTrade, closeSheet, reopen }: {
   const from = { kind: "wishlist" as const, publicId: friendPublicId };
   return {
     held: trade.held,
+    open: trade.open,
     live: (oracleId) => trade.yoursLive[oracleId] ?? null,
     pending: host.pending,
     onPropose: () => host.open(friendPublicId, { kind: "new", side: "you" }, "new"),
