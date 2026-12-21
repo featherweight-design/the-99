@@ -376,6 +376,8 @@ describe("read B: a card's combos", () => {
       .mockResolvedValueOnce({ rows: [row("v", "Card", { card_count: 4 }), row("v", "InDeck", { card_count: 4 }), row("v", "Away", { card_count: 4 }), row("v", "Gone", { card_count: 4 })] })
       .mockResolvedValueOnce({ rows: [] });
     loadAvailability.mockResolvedValue(new Map([["id-Away", avail({ owned: 1, free: 0, claims: [claim("d2", "Elves")] })]]));
+    loadPrices.mockReset();
+    loadPrices.mockResolvedValue({ prices: new Map(), newestAsOf: null, cents: new Map() });
     const out = await loadCardCombos({ store: "manapool", userId: "u", oracleId: CARD, deck: { oracleIds: ["id-InDeck"], commanderOracleIds: [] } });
     expect(out.combos[0].others.map((p) => [p.name, p.state, p.decks.map((d) => d.name)])).toEqual([["Away", "elsewhere", ["Elves"]], ["Gone", "notOwned", []], ["InDeck", "inDeck", []]]);
     expect(loadAvailability).toHaveBeenCalledWith("u", expect.objectContaining({ oracleIds: ["id-InDeck", "id-Away", "id-Gone"] }));
