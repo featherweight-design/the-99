@@ -1,0 +1,415 @@
+diff --git a/src/components/social/friend-spares-tab.tsx b/src/components/social/friend-spares-tab.tsx
+index b2c33ec9..d84c9fd3 100644
+--- a/src/components/social/friend-spares-tab.tsx
++++ b/src/components/social/friend-spares-tab.tsx
+@@ -23,8 +23,8 @@ import { socialCopy, spareCopy, sparesSearchCopy } from "../../lib/copy/social";
+ import { PersonText, type ThirdPartyName } from "../../lib/person-name";
+ import { mirrorUrl } from "../../lib/url/mirror";
+ import {
+-  NO_SPARE_FILTERS, filterSpares, hasSpareFilters, sortSpares, withDeckNeed, writeSpareParams,
+-  type SpareBrowseLine, type SpareFilters, type SpareSort,
++  NO_SPARE_FILTERS, filterSpares, boxSpares, newestWanted, hasSpareFilters, sortSpares, withDeckNeed, writeSpareParams,
++  type SpareBrowseLine, type DeckRef, type SpareBox, type SpareFilters, type SpareSort,
+ } from "../../lib/social/spare-browse";
+ import type { PriceFact } from "../../lib/decks/price";
+ import { CardDetailProvider, CardDetailTrigger, cardDetailCopy, type SiblingCard } from "../cards/card-detail-provider";
+@@ -37,10 +37,16 @@ import { TradePressBridge, TradesOnTab, useNoteAsk, type TabTrades } from "./tra
+ import { TradeSheetHost } from "./trade-sheet-host";
+ import { TradeFromList } from "./trade-from-list";
+ import { SparesWantedCallout } from "./spares-wanted-callout";
+-import { AskChip, TileChip, WantedChip } from "./tile-chip";
++import { AskChip, OtherDecksChip, TileChip, WantedChip } from "./tile-chip";
+ import { addableCopies } from "../../lib/social/spare-rules";
+ import { friendShareCopy } from "../../lib/copy/friend-share";
+ import { FriendSharesDown, FriendSharesOpen } from "./friend-share-empty";
++import Link from "next/link";
++import { wishlistCopy } from "../../lib/copy/wishlist";
++import { DeckBox } from "../decks/deck-box";
++import { useStoredKeys } from "../decks/use-folded-shelves";
++import { PendingReporter } from "../shell/pending-reporter";
++import { WishlistBoxBand } from "../wishlist/wishlist-groups";
+ import { GhostButton, PrimaryButton } from "../ui/button";
+ import { ZERO_PRIMARY, ZERO_SECONDARY, ZeroState } from "../ui/zero-state";
+ 
+@@ -68,10 +74,13 @@ export type FriendSparesShare = {
+ 
+ const p = socialCopy.friendPage;
+ const EAGER_TILES = 4;
++/** The wanted boxes this browser has folded, `hand` or a deck's id, on any friend's page. */
++const SPARE_FOLD_KEY = "the99.friend-spares.folded";
+ 
+ /** The tab's search, filters and order as the address carries them (`?q=`, `?colors=`, `?types=`, `?wanted=`, `?sort=`). */
+ export type SparesView = { filters: SpareFilters; sort: SpareSort };
+ const NO_NEED: Record<string, number> = {};
++const NO_REFS: Record<string, readonly DeckRef[]> = {};
+ const NO_NAMES: Record<string, readonly string[]> = {};
+ const REST_VIEW: SparesView = { filters: NO_SPARE_FILTERS, sort: "wanted" };
+ 
+@@ -96,7 +105,7 @@ export function FriendSparesTab({ back = null, ...props }: Parameters<typeof Spa
+ 
+ const NO_LINES: FriendSpareLine[] = [];
+ 
+-function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckNames = NO_NAMES, initial = REST_VIEW }: {
++function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckNames = NO_NAMES, deckRefs = NO_REFS, initial = REST_VIEW }: {
+   name: string | ThirdPartyName;
+   spares: FriendSpareList | null;
+   asks?: FriendSparesAsks;
+@@ -105,14 +114,25 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckName
+   deckNeed?: Record<string, number>;
+   /** Those decks by name (oracle id to names), for the spares sheet's deck line; a failed read is `{}`. */
+   deckNames?: Record<string, readonly string[]>;
++  /** The same decks with their ids, for the wanted boxes. */
++  deckRefs?: Record<string, readonly DeckRef[]>;
+   initial?: SparesView;
+ }) {
+   const router = useRouter();
+   // A wishlist write from a spare's details moves its mark and its place: refresh the page, as the Wishlist tab does.
+   const onWishlistWrite = useCallback(() => router.refresh(), [router]);
+   const [view, setView] = useState(initial);
+-  const all = useMemo(() => withDeckNeed(spares?.lines ?? [], deckNeed, deckNames), [spares, deckNeed, deckNames]);
++  const all = useMemo(() => withDeckNeed(spares?.lines ?? [], deckNeed, deckNames, deckRefs), [spares, deckNeed, deckNames, deckRefs]);
+   const visible = useMemo(() => sortSpares(filterSpares(all, view.filters), view.sort), [all, view]);
++  // Wanted on: the spares sit in the reader's own Wishlist's boxes, and the first order is that tab's Newest. The sort
++  // holds within a box, as it does there.
++  const boxed = asks !== undefined && view.filters.wanted.length > 0 && all.some((l) => l.decks.length > 0);
++  const boxes = useMemo(() => {
++    if (!boxed) return null;
++    const drawn = boxSpares(view.sort === "wanted" ? newestWanted(visible) : visible);
++    // "A deck needs it" alone asks for the decks' boxes only.
++    return view.filters.wanted.includes("wishlist") ? drawn : drawn?.filter((b) => b.deck !== null) ?? null;
++  }, [boxed, visible, view]);
+   const update = useCallback((next: SparesView) => {
+     setView(next);
+     const url = new URL(window.location.href);
+@@ -136,6 +156,7 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckName
+       onFilters={(filters) => update({ ...view, filters })}
+       sort={view.sort}
+       onSort={(sort) => update({ ...view, sort })}
++      boxed={boxed}
+     />
+   );
+   const none = visible.length === 0 ? (
+@@ -148,11 +169,11 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckName
+     />
+   ) : null;
+   const callout = asks?.trades ? (
+-    <SparesWantedCallout all={all} shown={visible} yours={asks.trades.yours} trades={asks.trades} wanted={view.filters.wanted}
++    <SparesWantedCallout all={all} shown={visible} yours={asks.trades.yours} trades={asks.trades} wanted={view.filters.wanted} boxed={boxes !== null}
+       onWanted={(wanted) => update({ ...view, filters: { ...view.filters, wanted } })} />
+   ) : null;
+   const line = friendShareCopy.empty.line(spares.direct, spares.pods);
+-  if (asks) return <AskTab spares={spares} all={all} lines={visible} callout={callout} frame={frame} none={none} asks={asks} onWishlistWrite={onWishlistWrite} />;
++  if (asks) return <AskTab spares={spares} all={all} lines={visible} boxes={boxes} callout={callout} frame={frame} none={none} asks={asks} onWishlistWrite={onWishlistWrite} />;
+   return (
+     <>
+       {frame}
+@@ -217,12 +238,14 @@ const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--
+ /** Keyboard focus only (focus rule F1): a tap that opens the sheet, and the sheet handing focus back after a tap on its ✕, draw no ring. */
+ const RING_ON_FOCUS = "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[color:var(--accent)]";
+ 
+-function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrite }: {
++function AskTab({ spares, all, lines, boxes, callout, frame, none, asks, onWishlistWrite }: {
+   spares: FriendSpareList; asks: FriendSparesAsks; onWishlistWrite: () => void;
+   /** Every spare the friend offers: the provider reads all of them and `?spare=` finds any, whatever the filters leave. */
+   all: readonly SpareBrowseLine[];
+   /** The spares the filters and the order leave. */
+   lines: readonly SpareBrowseLine[];
++  /** The same spares in the Wishlist's boxes, or null for the plain grid. */
++  boxes: SpareBox[] | null;
+   /** Friend trades' Wanted call-out and switch, above the chassis; null without trades. */
+   callout: ReactNode;
+   frame: ReactNode;
+@@ -243,6 +266,7 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
+   const line = friendShareCopy.empty.line(spares.direct, spares.pods);
+   const press = asks.trades ? p.spares.pressToAskOrTrade : p.spares.pressToAsk;
+   const noteAsk = useNoteAsk();
++  const folds = useStoredKeys(SPARE_FOLD_KEY);
+   const sheets = (
+     <TradePressBridge friend={friend.publicId} held={asks.trades?.held ?? false}
+       wants={asks.trades?.yours.filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name) ?? []}
+@@ -250,6 +274,15 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
+       <SparesSheetHost first={friend.publicId} kickerFor={kickerFor} decksFor={decksFor} fallback={fallback} />
+     </TradePressBridge>
+   );
++  // Four columns until xl: at md's narrow end six leave a tile too narrow for its one-line Requested caption.
++  const grid = (list: readonly SpareBrowseLine[], box: { id: string; deck: boolean } | null, first: boolean) => (
++    <ul id={box?.id} className={`${box ? "p-[12px] md:p-[16px]" : "p-0"} m-0 grid list-none grid-cols-2 gap-x-[8px] gap-y-[12px] md:grid-cols-4 md:gap-[20px] xl:grid-cols-6`}>
++      {list.map((line, i) => (
++        <AskTile key={line.oracleId} line={line} box={box ? (box.deck ? "deck" : "hand") : null} price={asks.prices[line.oracleId] ?? null} eager={first && i < EAGER_TILES} friend={friend.publicId}
++          tileRef={(el) => { if (el) tiles.current.set(line.oracleId, el); else tiles.current.delete(line.oracleId); }} />
++      ))}
++    </ul>
++  );
+   // The providers wrap the call-out too: its key names the Asked and Accepted chips the tiles draw (addendum-agreed C10).
+   return (
+     <CardDetailProvider onWishlistWrite={onWishlistWrite}>
+@@ -267,13 +300,28 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
+             <TradeFromList from={{ kind: "friend", publicId: friend.publicId }} skip={friend.publicId}>{sheets}</TradeFromList>
+           </TradeSheetHost>
+         ) : sheets}
+-        {/* Four columns until xl: at md's narrow end six leave a tile too narrow for its one-line Requested caption. */}
+-        <ul className="m-0 mt-[12px] grid list-none grid-cols-2 gap-x-[8px] gap-y-[12px] p-0 md:grid-cols-4 md:gap-[20px] xl:grid-cols-6">
+-          {lines.map((line, i) => (
+-            <AskTile key={line.oracleId} line={line} price={asks.prices[line.oracleId] ?? null} eager={i < EAGER_TILES} friend={friend.publicId}
+-              tileRef={(el) => { if (el) tiles.current.set(line.oracleId, el); else tiles.current.delete(line.oracleId); }} />
+-          ))}
+-        </ul>
++        {boxes ? (
++          <div className="mt-[24px] flex flex-col gap-[28px] md:mt-[40px] md:gap-[50px]">
++            {boxes.map((b, i) => {
++              const folded = folds.has(b.key);
++              const id = `spare-box-${b.key}`;
++              return (
++                <DeckBox key={b.key} aria-labelledby={id} data-testid="spare-box" data-folded={folded ? "true" : undefined} className="!mt-0">
++                  <WishlistBoxBand id={id} title={b.deck ? wishlistCopy.page.groups.deck(b.deck.name) : sparesSearchCopy.wanted.added} count={b.lines.length}
++                    folded={folded} onToggle={() => folds.toggle(b.key)} bodyId={`${id}-grid`}
++                    aside={b.deck ? (
++                      <Link href={`/decks/${b.deck.id}`} aria-label={wishlistCopy.page.groups.openDeckAria(b.deck.name)}
++                        className="flex min-h-[44px] flex-none items-center whitespace-nowrap font-sans text-[13px] font-medium text-[color:var(--fg-muted)] md:min-h-0 md:hover:text-[color:var(--accent-text)]">
++                        {wishlistCopy.page.groups.openDeck}
++                        <PendingReporter href={`/decks/${b.deck.id}`} />
++                      </Link>
++                    ) : null} />
++                  {folded ? null : grid(b.lines, { id: `${id}-grid`, deck: b.deck !== null }, i === 0)}
++                </DeckBox>
++              );
++            })}
++          </div>
++        ) : <div className="mt-[12px]">{grid(lines, null, true)}</div>}
+         <SpareLanding asks={asks} find={(id) => {
+           const line = byId.get(id);
+           return line ? { card: asSpareCard(line, asks.prices[id] ?? null), tile: tiles.current.get(id) ?? null } : null;
+@@ -287,7 +335,9 @@ const asSpareCard = (line: FriendSpareLine, price: PriceFact | null): SpareCard
+   oracleId: line.oracleId, name: line.name, printedName: null, layout: null, imageUri: line.imageUri, price,
+ });
+ 
+-function AskTile({ line, price, eager, friend, tileRef }: {
++function AskTile({ line, price, eager, friend, tileRef, box = null }: {
++  /** The box the tile sits in, whose title already says why the card is wanted; null in the plain grid. */
++  box?: "hand" | "deck" | null;
+   line: SpareBrowseLine; price: PriceFact | null; eager: boolean; friend: string; tileRef: (el: HTMLButtonElement | null) => void;
+ }) {
+   const ctx = usePageSpares();
+@@ -330,7 +380,7 @@ function AskTile({ line, price, eager, friend, tileRef }: {
+         ) : (
+           <TileChip tone="muted" testId="spare-count" label={count} />
+         )}
+-        <WantedChip line={line} />
++        {box === null ? <WantedChip line={line} /> : <OtherDecksChip others={box === "deck" ? line.deckNeed - 1 : 0} />}
+       </span>
+     </li>
+   );
+diff --git a/src/components/social/spares-chassis.tsx b/src/components/social/spares-chassis.tsx
+index 52f86e31..3c9156a5 100644
+--- a/src/components/social/spares-chassis.tsx
++++ b/src/components/social/spares-chassis.tsx
+@@ -33,7 +33,7 @@ const WANTED_PANEL = cartPanel(copy.wanted.label);
+ 
+ const toggle = <T extends string>(list: readonly T[], code: T): T[] => (list.includes(code) ? list.filter((c) => c !== code) : [...list, code]);
+ 
+-export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort }: {
++export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort, boxed = false }: {
+   /** Every spare the friend offers: option counts read these under the other filters. */
+   lines: readonly SpareBrowseLine[];
+   /** How many the filters leave. */
+@@ -42,6 +42,8 @@ export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort }
+   onFilters: (next: SpareFilters) => void;
+   sort: SpareSort;
+   onSort: (next: SpareSort) => void;
++  /** The Wanted filter is on, so the grid is in the Wishlist's boxes and the first order is its Newest. */
++  boxed?: boolean;
+ }) {
+   const wide = useMinWidth(`(min-width: ${CHASSIS_WIDE_MIN_PX}px)`);
+   const [sheet, setSheet] = useState(false);
+@@ -138,7 +140,7 @@ export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort }
+         )
+       }
+       sort={
+-        <OrderMenu value={sort} order={SPARE_SORTS} labels={SORT_LABEL} triggerLabel={copy.sort.trigger} heading={copy.sort.panelAria} onChange={onSort} />
++        <OrderMenu value={sort} order={SPARE_SORTS} labels={boxed ? { ...SORT_LABEL, wanted: copy.sort.newest } : SORT_LABEL} triggerLabel={copy.sort.trigger} heading={copy.sort.panelAria} onChange={onSort} />
+       }
+       chips={chips}
+       onClearAll={clearAll}
+diff --git a/src/components/social/spares-wanted-callout.tsx b/src/components/social/spares-wanted-callout.tsx
+index c3f625ee..bf2f2a6c 100644
+--- a/src/components/social/spares-wanted-callout.tsx
++++ b/src/components/social/spares-wanted-callout.tsx
+@@ -33,7 +33,7 @@ type Want = "all" | "want";
+ export const isYouWant = (wanted: readonly SpareWanted[]) => SPARE_WANTED.every((w) => wanted.includes(w));
+ export const wantsIt = (l: SpareBrowseLine) => l.onWishlist || l.deckNeed > 0;
+ 
+-export function SparesWantedCallout({ all, shown, yours, trades, wanted, onWanted }: {
++export function SparesWantedCallout({ all, shown, yours, trades, wanted, onWanted, boxed = false }: {
+   /** Every spare the friend offers, joined to the reader's deck need. */
+   all: readonly SpareBrowseLine[];
+   /** The spares the grid draws under the filters: the key names a chip only while one of these carries it. */
+@@ -43,6 +43,8 @@ export function SparesWantedCallout({ all, shown, yours, trades, wanted, onWante
+   trades: TabTrades;
+   wanted: readonly SpareWanted[];
+   onWanted: (next: SpareWanted[]) => void;
++  /** The grid is in the Wishlist's boxes, whose titles say what each card is for: the key leaves out both wanted marks. */
++  boxed?: boolean;
+ }) {
+   const open = useOpenTrade();
+   const friend = trades.friend.displayName;
+@@ -60,7 +62,7 @@ export function SparesWantedCallout({ all, shown, yours, trades, wanted, onWante
+   // The tiles' own ask read (`rowAsk`, THIS friend's), so the key names a chip only while one is drawn.
+   const requests = usePageSpares()?.requests ?? null;
+   const asks = requests ? shown.map((l) => rowAsk(requests.asksFor(l.oracleId), trades.friend.publicId).kind) : [];
+-  const marks = theirKeyMarks({ wanted: youWant.length > 0, asked: asks.includes("requested"), accepted: asks.includes("accepted") });
++  const marks = theirKeyMarks({ wanted: youWant.length > 0 && !boxed, asked: asks.includes("requested"), accepted: asks.includes("accepted") });
+   return (
+     <div data-testid="wanted-callout" className="mt-[14px] flex flex-col gap-[10px]">
+       <div className="overflow-hidden rounded-[10px] bg-[color:var(--surface-rail)] [border:1px_solid_var(--border)]">
+diff --git a/src/components/social/tile-chip.tsx b/src/components/social/tile-chip.tsx
+index bf1e80c6..189672db 100644
+--- a/src/components/social/tile-chip.tsx
++++ b/src/components/social/tile-chip.tsx
+@@ -52,6 +52,11 @@ export function wantedKind(line: { onWishlist: boolean; deckNeed: number }): "wi
+   return line.onWishlist ? "wishlist" : line.deckNeed > 0 ? "deck" : null;
+ }
+ 
++/** In a wanted box, whose title says why the card is wanted: only the other decks that need it too, else nothing. */
++export function OtherDecksChip({ others }: { others: number }) {
++  return others > 0 ? <TileChip tone="muted" testId="spare-other-decks" glyph={<DeckDot />} label={tradeCopy.chipOtherDecks(others)} /> : null;
++}
++
+ /** The Wishlist chip, or the A deck chip. Null when nothing wants the card. */
+ export function WantedChip({ line, size = "tile", hug = false }: { line: { onWishlist: boolean; deckNeed: number }; size?: keyof typeof CHIP_SIZE; hug?: boolean }) {
+   const kind = wantedKind(line);
+diff --git a/src/components/social/trade-sheet.test.tsx b/src/components/social/trade-sheet.test.tsx
+index f4518296..4663bb81 100644
+--- a/src/components/social/trade-sheet.test.tsx
++++ b/src/components/social/trade-sheet.test.tsx
+@@ -35,7 +35,7 @@ function sheet({ theirs = [], yours = [], promised = {}, asked = {}, open = { ki
+   open?: TradeOpen; onClose?: () => void;
+ }) {
+   return render(
+-    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, deckNames: [], ...l }))} yourSpares={yours} offered={{}} promised={promised} asked={asked}
++    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, deckNames: [], decks: [], ...l }))} yourSpares={yours} offered={{}} promised={promised} asked={asked}
+       prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onOpen={() => {}} />,
+   );
+ }
+diff --git a/src/lib/copy/social.ts b/src/lib/copy/social.ts
+index 6dd5fc60..bef7c45e 100644
+--- a/src/lib/copy/social.ts
++++ b/src/lib/copy/social.ts
+@@ -649,9 +649,11 @@ export const sparesSearchCopy = {
+     label: "Wanted",
+     wishlist: "On your wishlist",
+     deck: "A deck needs it",
++    // The box of hand-added cards on a friend's page, where the Wishlist's own "Added by you" could read as the friend's spares.
++    added: "Added to your wishlist",
+     panelAria: "Filter by what you want",
+   },
+-  sort: { trigger: (current: string) => `Sort · ${current}`, wantedFirst: "Wanted first", name: "Name", most: "Most spares", panelAria: "Sort spares" },
++  sort: { trigger: (current: string) => `Sort · ${current}`, wantedFirst: "Wanted first", newest: "Newest", name: "Name", most: "Most spares", panelAria: "Sort spares" },
+   sheet: { title: "Filter spares", colourHeading: "Color identity", typeHeading: "Type", wantedHeading: "Wanted", show: (spareCount: number) => (spareCount === 1 ? "Show 1 spare" : `Show ${spareCount} spares`), match: (shown: number, total: number) => `${shown} of ${total} match` },
+   chip: { search: (query: string) => `“${query}”`, colours: (colorCount: number) => (colorCount === 1 ? "1 color" : `${colorCount} colors`), types: (typeCount: number, first: string) => (typeCount === 1 ? first : `${typeCount} types`), wanted: (wantedCount: number, first: string) => (wantedCount === 1 ? first : `${wantedCount} wanted`) },
+   tile: { deck: (deckCount: number) => (deckCount === 1 ? "a deck needs it" : `${deckCount} decks need it`) },
+diff --git a/src/lib/copy/trades.ts b/src/lib/copy/trades.ts
+index 5b272598..800f9ef3 100644
+--- a/src/lib/copy/trades.ts
++++ b/src/lib/copy/trades.ts
+@@ -190,6 +190,8 @@ export const tradeCopy = {
+   },
+   chipWishlist: "Wishlist",
+   chipDeck: "A deck",
++  /** In a deck's wanted box: how many other decks need the card too. */
++  chipOtherDecks: (n: number) => (n === 1 ? "+1 deck" : `+${n} decks`),
+   /** The spares sheet over a deck or All shopping: Trade beside Ask, and the trade made in the sheet. */
+   sheet: {
+     press: "Trade",
+diff --git a/src/lib/social/spare-browse.ts b/src/lib/social/spare-browse.ts
+index a19c550b..f2116f84 100644
+--- a/src/lib/social/spare-browse.ts
++++ b/src/lib/social/spare-browse.ts
+@@ -17,8 +17,12 @@ export type SpareBrowseLine = FriendSpareLine & {
+   deckNeed: number;
+   /** Those decks by name, for the spares sheet's deck line (spare sheet decks R1); empty when none, or the names' read failed. */
+   deckNames: readonly string[];
++  /** The same decks with their ids, for the wanted boxes and their Open deck. */
++  decks: readonly DeckRef[];
+ };
+ 
++export type DeckRef = { id: string; name: string };
++
+ export type SpareWanted = "wishlist" | "deck";
+ export const SPARE_WANTED: readonly SpareWanted[] = ["wishlist", "deck"];
+ export type SpareSort = "wanted" | "name" | "most";
+@@ -43,8 +47,9 @@ export function withDeckNeed(
+   lines: readonly FriendSpareLine[],
+   need: Readonly<Record<string, number>>,
+   names: Readonly<Record<string, readonly string[]>> = {},
++  refs: Readonly<Record<string, readonly DeckRef[]>> = {},
+ ): SpareBrowseLine[] {
+-  return lines.map((l) => ({ ...l, deckNeed: need[l.oracleId] ?? 0, deckNames: names[l.oracleId] ?? [] }));
++  return lines.map((l) => ({ ...l, deckNeed: need[l.oracleId] ?? 0, deckNames: names[l.oracleId] ?? [], decks: refs[l.oracleId] ?? [] }));
+ }
+ 
+ /** True when any dimension (search included) narrows the list. */
+@@ -132,6 +137,29 @@ export function sortSpares(lines: readonly SpareBrowseLine[], sort: SpareSort):
+   return [...lines].sort(COMPARATORS[sort]);
+ }
+ 
++/** A box of the wanted spares, as on the reader's own Wishlist: `Added by you` (deck null) or one deck's. */
++export type SpareBox = { key: string; deck: DeckRef | null; lines: SpareBrowseLine[] };
++
++/**
++ * The wanted spares in the Wishlist tab's boxes and order (`groupTiles`): `Added by you`, then the decks by name, each
++ * box keeping the order the lines come in. One difference: a card added by hand that a deck also needs is in that
++ * deck's box too, since a deck's box here answers what this friend has for it. Null when no line names a deck.
++ */
++export function boxSpares(lines: readonly SpareBrowseLine[]): SpareBox[] | null {
++  const decks = [...new Map(lines.flatMap((l) => l.decks).map((d) => [d.id, d])).values()].sort((a, b) => a.name.localeCompare(b.name, "en") || (a.id < b.id ? -1 : 1));
++  if (decks.length === 0) return null;
++  const hand = lines.filter((l) => l.onWishlist && (l.wish?.source !== "deck" || l.decks.length === 0));
++  return [
++    ...(hand.length > 0 ? [{ key: "hand", deck: null, lines: hand }] : []),
++    ...decks.map((deck) => ({ key: deck.id, deck, lines: lines.filter((l) => l.decks.some((d) => d.id === deck.id)) })),
++  ];
++}
++
++/** The Wishlist's Newest: last added first, then the cards not on it by name. */
++export function newestWanted(lines: readonly SpareBrowseLine[]): SpareBrowseLine[] {
++  return [...lines].sort((a, b) => (b.wish?.addedAt ?? "").localeCompare(a.wish?.addedAt ?? "") || byName(a, b));
++}
++
+ /** `?q=&colors=WU&match=exactly&types=Creature,Land&wanted=wishlist,deck&sort=name`; absent is the rest state. */
+ export function parseSpareParams(params: URLSearchParams): { filters: SpareFilters; sort: SpareSort } {
+   const rawColors = (params.get("colors") ?? "").toUpperCase();
+diff --git a/src/lib/social/spares.ts b/src/lib/social/spares.ts
+index 4fb95437..444a69c5 100644
+--- a/src/lib/social/spares.ts
++++ b/src/lib/social/spares.ts
+@@ -542,6 +542,8 @@ export type FriendSpareLine = {
+   spare: number;
+   /** The viewer wants this card (a line on their own wishlist). */
+   onWishlist: boolean;
++  /** That line on the viewer's own Wishlist: added by hand or by their decks, and when. Absent when there is none. */
++  wish?: { source: "hand" | "deck"; addedAt: string };
+   /**
+    * Of `spare`, the copies a Yes of the holder's already committed, to the viewer or any other friend (`committedQuery`):
+    * drawn as committed and never added to a trade. `addableCopies` is what is left.
+@@ -745,18 +747,18 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
+     }).from(cards).where(inArray(cards.oracleId, ids)),
+     wishlist
+       // The viewer's own still-wanted lines, both sides (cart on your wishlist): a card a deck put there counts too.
+-      ? db.execute<{ oracle_id: string }>(ownerLinesQuery(viewerId, ids)).then((r) => r.rows.map((w) => ({ oracleId: w.oracle_id })))
++      ? db.execute<{ oracle_id: string; source: "hand" | "deck"; added_at: Date | string }>(ownerLinesQuery(viewerId, ids)).then((r) => r.rows.map((w) => ({ oracleId: w.oracle_id, wish: { source: w.source, addedAt: new Date(w.added_at).toISOString() } })))
+       : Promise.resolve([]),
+   ]);
+   const byId = new Map(info.map((c) => [c.oracleId, c]));
+-  const onList = new Set(wanted.map((w) => w.oracleId));
++  const onList = new Map(wanted.map((w) => [w.oracleId, w.wish]));
+   const lines = read.offered.flatMap((o) => {
+     const c = byId.get(o.oracleId);
+     const held = committed[o.oracleId];
+     const copies = Math.min(held?.copies ?? 0, o.spare);
+     return c ? [{
+       oracleId: o.oracleId, name: c.name, imageUri: c.imageUri, spare: o.spare, committed: copies, committedToReader: readerShare(held, copies),
+-      onWishlist: onList.has(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity, ...notLegalFlag(c),
++      onWishlist: onList.has(o.oracleId), wish: onList.get(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity, ...notLegalFlag(c),
+     }] : [];
+   });
+   lines.sort(spareLineOrder);
