@@ -12,7 +12,7 @@ vi.mock("../../app/collection/actions", () => ({
 }));
 
 const {
-  CardDetailProvider, CardDetailTrigger, cardDetailCopy, useCardDetail, INTENT_DELAY_MS, PREFETCH_WAIT_MS,
+  CardDetailProvider, CardDetailTrigger, cardDetailCopy, useCardDetail, INTENT_DELAY_MS, PREFETCH_WAIT_MS, PAGE_PREFETCH_WAIT_MS,
 } = await import("./card-detail-provider");
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
 await (await import("./card-detail-provider")).warmCardModal();
@@ -1857,7 +1857,7 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
     await waitFor(() => expect(prefetchCard.mock.calls.map((c) => c[0])).toEqual(["o-c", "o-a"]));
   });
 
-  it("reads TWO cards forward, then the previous one, so a swipe before a cell read answers has one in hand", async () => {
+  it("reads the next card, the previous one, then the card after next, so a swipe before a cell read answers has one in hand", async () => {
     const D = card("o-d", "Card D");
     const E = card("o-e", "Card E");
     const all: Record<string, BrowseCard> = { ...byId, "o-d": D, "o-e": E };
@@ -1868,7 +1868,7 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
       </CardDetailProvider>,
     );
     await press();
-    await waitFor(() => expect(prefetchCard.mock.calls.map((c) => c[0])).toEqual(["o-c", "o-d", "o-a"]));
+    await waitFor(() => expect(prefetchCard.mock.calls.map((c) => c[0])).toEqual(["o-c", "o-a", "o-d"]));
   });
 
   it("pages onto a card whose read-ahead is still out by waiting on it past PREFETCH_WAIT_MS, not by reading again", async () => {
@@ -1891,6 +1891,23 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
     await act(async () => { releaseC(); });
     await waitFor(() => expect(document.getElementById("card-modal-title")).toHaveTextContent("Card C"));
     expect(fetchCard.mock.calls.map((c) => c[0])).not.toContain("o-c");
+  });
+
+  it("still reads for itself when a page's read-ahead outlasts PAGE_PREFETCH_WAIT_MS (a cold or hung route)", async () => {
+    const prefetchCard = vi.fn((id: string) =>
+      id === "o-c" ? new Promise<BrowseCard | null>(() => {}) : Promise.resolve(byId[id] ?? null));
+    const fetchCard = vi.fn(async (id: string) => byId[id] ?? null);
+    render(
+      <CardDetailProvider fetchCard={fetchCard} prefetchCard={prefetchCard}>
+        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c"]}>open</CardDetailTrigger>
+      </CardDetailProvider>,
+    );
+    await press();
+    await waitFor(() => expect(prefetchCard.mock.calls.map((c) => c[0])).toContain("o-c"));
+    await click(footer(cardCarouselCopy.nextAria));
+    await act(() => new Promise((r) => setTimeout(r, PAGE_PREFETCH_WAIT_MS + 50)));
+    await waitFor(() => expect(document.getElementById("card-modal-title")).toHaveTextContent("Card C"));
+    expect(fetchCard.mock.calls.map((c) => c[0])).toContain("o-c");
   });
 
   it("reads only the one neighbor a card at an end has", async () => {

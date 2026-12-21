@@ -17,7 +17,7 @@ import { isLive } from "./price-fact";
  * tile never showed): the modal's price tag belongs to the printing on screen, so it opens on the oracle's own
  * printing when the shop carries it NOW, else the cheapest live printing with art of its own, else on neither
  * (null: the caller keeps the oracle-level art it holds). Live is AGENTS.md's rule: a non-foil price at the newest
- * `as_of`.
+ * `as_of`, or, for the oracle's own printing only, a foil or etched one when it has no non-foil price (`foilOnlyLive`).
  */
 export type OpeningCandidate = {
   scryfallId: string;

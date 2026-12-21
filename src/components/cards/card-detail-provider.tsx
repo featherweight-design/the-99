@@ -181,10 +181,11 @@ export const PREFETCH_WAIT_MS = 180;
  * `PREFETCH_WAIT_MS`: that is a local `next start` p90, and on a phone's cell connection the read-ahead for the next
  * card is routinely still out at 180ms. Giving up on it there sent a second, fresh read for the same card from zero,
  * so the swipe held on the card being left for a whole round trip more (Hugh, 2026-12-20: pauses between cards on a
- * deck, fewer on Collection, whose reads carry no deck scope). The read-ahead started first, so it answers first; the
- * cap is only for a read that has hung.
+ * deck, fewer on Collection, whose reads carry no deck scope). The read-ahead started first, so on a warm route it
+ * answers first. The cap is about one cell round trip of the warm action: a read-ahead on a cold `GET /api/card-detail`
+ * function (see `prefetchCard`) or one that has hung costs the page at most this before it reads for itself.
  */
-export const PAGE_PREFETCH_WAIT_MS = 4000;
+export const PAGE_PREFETCH_WAIT_MS = 1000;
 
 /**
  * The prefetch's answer if it arrives within `ms` (`PREFETCH_WAIT_MS` for a press, `PAGE_PREFETCH_WAIT_MS` for a
@@ -1451,8 +1452,8 @@ export function CardDetailProvider({
     : card?.oracleId ?? "";
 
   // READ AHEAD BOTH WAYS once a card has arrived (carousel handoff note 2: "Today nothing reads
-  // ahead"). The next two cards first, since paging forward is the common press, then the previous
-  // one, each when the read before it settles. Through `prefetch` and nothing else, so a page landing
+  // ahead"). The next card first, since paging forward is the common press, then the previous one (already filed when
+  // the reader paged forward onto this card, so free), then the card after next; each when the read before it settles. Through `prefetch` and nothing else, so a page landing
   // mid-read waits on it (`PAGE_PREFETCH_WAIT_MS`), and a neighbor already
   // cached costs nothing. `prefetch` yields to any read in flight, so the card's own re-read of a
   // cache hit goes first: this effect retries on `settleTick` once that re-read settles, whether
@@ -1460,7 +1461,7 @@ export function CardDetailProvider({
   // exactly as `show(hit)` set it, with nothing else to re-run the effect.
   // The live card's list: with a card held under a sheet, that is the TOP card's, which pages its
   // own list (carousel PR 4, call #9). The held card pages nothing and reads nothing ahead.
-  // TWO cards forward, then one back (Hugh, 2026-12-20): with one, a swipe made before the next card's read had
+  // TWO cards forward and one back (Hugh, 2026-12-20): with one, a swipe made before the next card's read had
   // answered (a cell connection's round trip is longer than a reading-pace swipe) held on the card being left. Two
   // keep a read in hand while the next one goes out, and still one read per page in the steady state.
   const nextId = index >= 0 && index < siblingIds.length - 1 ? siblingIds[index + 1] : null;
@@ -1469,7 +1470,7 @@ export function CardDetailProvider({
   useEffect(() => {
     if (!card || (nextId === null && prevId === null)) return;
     const shownId = card.oracleId;
-    const order = [nextId, afterNextId, prevId].filter((id): id is string => id !== null);
+    const order = [nextId, prevId, afterNextId].filter((id): id is string => id !== null);
     let cancelled = false;
     void (async () => {
       for (const id of order) {
