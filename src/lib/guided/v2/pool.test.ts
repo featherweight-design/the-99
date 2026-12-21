@@ -53,11 +53,12 @@ describe("shapePool", () => {
     expect(ids(shapePool(rows, rules({ bracket: 3 }))).sort()).toEqual(["gc", "x"]);
   });
 
-  it("never offers mass land denial, at any bracket, unless the player keeps it", () => {
+  it("offers mass land denial only at Unlimited and extra turns only from High-Power, unless the player keeps one", () => {
     const rows = [row("mld", { landDenial: true }), row("turn", { extraTurn: true }), row("x")];
+    expect(ids(shapePool(rows, rules({ bracket: 3 })))).toEqual(["x"]);
     expect(ids(shapePool(rows, rules({ bracket: 4 }))).sort()).toEqual(["turn", "x"]);
-    expect(ids(shapePool(rows, rules({ bracket: 3, chips: [chip("keep", "mld")] }))).sort()).toEqual(["mld", "turn", "x"]);
-    expect(shapePool(rows, rules()).find((c) => c.oracleId === "turn")?.extraTurn).toBe(true);
+    expect(ids(shapePool(rows, rules({ bracket: 5 }))).sort()).toEqual(["mld", "turn", "x"]);
+    expect(ids(shapePool(rows, rules({ bracket: 3, chips: [chip("keep", "mld"), chip("keep", "turn")] }))).sort()).toEqual(["mld", "turn", "x"]);
   });
 
   it("ranks keep, then theme, then inclusion, and bounds the list", () => {

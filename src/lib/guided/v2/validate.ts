@@ -1,4 +1,4 @@
-import { EXTRA_TURN_LIMIT, FAST_MANA_LIMIT, GAME_CHANGER_LIMIT } from "../../bracket/rules";
+import { FAST_MANA_LIMIT, GAME_CHANGER_LIMIT } from "../../bracket/rules";
 import type { WordsChip } from "../../words/rules";
 import type { PoolMode } from "../constants";
 import type { DraftPoolCard } from "./pool";
@@ -12,7 +12,7 @@ import { DRAFT_REASON_MAX, type DraftReply } from "./prompt";
  */
 
 export type DraftPick = { oracleId: string; name: string; role: string; reason: string; cents: number; land: boolean; protected: boolean };
-export type DraftDropRule = "notInPool" | "duplicate" | "gameChanger" | "fastMana" | "budget" | "trimmed" | "combo" | "extraTurn";
+export type DraftDropRule = "notInPool" | "duplicate" | "gameChanger" | "fastMana" | "budget" | "trimmed" | "combo";
 export type DraftDrop = { name: string; rule: DraftDropRule };
 
 export type DraftChecked = {
@@ -98,17 +98,12 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   const gcMax = opts.bracket >= 5 ? Infinity : GAME_CHANGER_LIMIT[opts.bracket as 1 | 2 | 3 | 4];
   const fastMax = opts.bracket >= 5 ? Infinity : opts.bracket === 4 ? FAST_MANA_LIMIT[4] : 0;
   const byId = new Map(pool.map((p) => [p.oracleId, p]));
-  // Extra turns: one card at most below High-Power (`EXTRA_TURN_LIMIT`), none counted above it.
-  const turnsMax = opts.bracket >= 4 ? Infinity : EXTRA_TURN_LIMIT;
   let gcs = 0;
   let fast = 0;
-  let turns = 0;
   const inBracket = ranked.filter((p) => {
     const c = byId.get(p.oracleId)!;
     if (c.fastMana && fast >= fastMax && !c.keep) { drops.push({ name: p.name, rule: "fastMana" }); return false; }
     if (c.gameChanger && gcs >= gcMax && !c.keep) { drops.push({ name: p.name, rule: "gameChanger" }); return false; }
-    if (c.extraTurn && turns >= turnsMax && !c.keep) { drops.push({ name: p.name, rule: "extraTurn" }); return false; }
-    if (c.extraTurn) turns += 1;
     if (c.fastMana) fast += 1;
     if (c.gameChanger) gcs += 1;
     return true;

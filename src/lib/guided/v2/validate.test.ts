@@ -62,15 +62,6 @@ describe("checkDraft", () => {
     expect(b2.picks.map((x) => x.oracleId)).toEqual(["o4"]);
   });
 
-  it("keeps one extra-turn card below High-Power, and any number at it", () => {
-    const p = [card(1, { extraTurn: true }), card(2, { extraTurn: true }), card(3)];
-    const b3 = checkDraft(reply([1, 2, 3]), p, { ...opts, bracket: 3 });
-    expect(b3.picks.map((x) => x.oracleId)).toEqual(["o1", "o3"]);
-    expect(b3.drops).toContainEqual({ name: "Card 2", rule: "extraTurn" });
-    const b4 = checkDraft(reply([1, 2, 3]), p, { ...opts, bracket: 4 });
-    expect(b4.picks.map((x) => x.oracleId)).toEqual(["o1", "o2", "o3"]);
-  });
-
   it("spends a whole-deck budget: the land share first, then the lowest-ranked buys go", () => {
     const p = [card(1, { cents: 1000 }), card(2, { cents: 0 }), card(3, { cents: 1000 }), card(4, { cents: 500 })];
     const out = checkDraft(reply([1, 2, 3, 4], [3]), p, { ...opts, mode: "budget", budgetCents: 2500, landReserveCents: 500 });
