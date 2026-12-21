@@ -180,6 +180,103 @@ export function PeopleMark({ size = 100 }: { size?: number }) {
   );
 }
 
+/** A pod: an accent play table from above with four chairs round it, the chairs in the faint ink so they read on the
+ * panel. Pods (Friends keeps the talk bubbles; Hugh 2026-12-20). */
+export function PodMark({ size = 100 }: { size?: number }) {
+  return (
+    <Frame size={size} name="pod">
+      <g transform="rotate(45 86.2 23.8)">
+        <rect
+          x={76.2}
+          y={15.8}
+          width={20}
+          height={16}
+          rx={5}
+          fill="var(--elevated)"
+          stroke="var(--fg-faint)"
+          strokeWidth={2}
+        />
+        <path
+          d="M79.2 26.8 H93.2"
+          fill="none"
+          stroke="var(--fg-faint)"
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+      </g>
+      <g transform="rotate(135 86.2 76.2)">
+        <rect
+          x={76.2}
+          y={68.2}
+          width={20}
+          height={16}
+          rx={5}
+          fill="var(--elevated)"
+          stroke="var(--fg-faint)"
+          strokeWidth={2}
+        />
+        <path
+          d="M79.2 79.2 H93.2"
+          fill="none"
+          stroke="var(--fg-faint)"
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+      </g>
+      <g transform="rotate(225 33.8 76.2)">
+        <rect
+          x={23.8}
+          y={68.2}
+          width={20}
+          height={16}
+          rx={5}
+          fill="var(--elevated)"
+          stroke="var(--fg-faint)"
+          strokeWidth={2}
+        />
+        <path
+          d="M26.8 79.2 H40.8"
+          fill="none"
+          stroke="var(--fg-faint)"
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+      </g>
+      <g transform="rotate(315 33.8 23.8)">
+        <rect
+          x={23.8}
+          y={15.8}
+          width={20}
+          height={16}
+          rx={5}
+          fill="var(--elevated)"
+          stroke="var(--fg-faint)"
+          strokeWidth={2}
+        />
+        <path
+          d="M26.8 26.8 H40.8"
+          fill="none"
+          stroke="var(--fg-faint)"
+          strokeWidth={2}
+          strokeLinecap="round"
+        />
+      </g>
+      <circle cx={60} cy={50} r={25} {...FRONT} />
+      <circle
+        cx={60}
+        cy={50}
+        r={18}
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray="4 3"
+      />
+    </Frame>
+  );
+}
+
 /** Two crossed swords: your blade (accent) and an opponent’s. Game matchups. */
 export function MatchupsMark({ size = 100 }: { size?: number }) {
   return (

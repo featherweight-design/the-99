@@ -33,11 +33,13 @@ import { BandText } from "../decks/deck-box";
 import { PodAddFriends } from "./pod-add-friends";
 import { compareNames, type ThirdPartyName } from "../../lib/person-name";
 import { SocialToast, type SocialToastState } from "./social-toast";
-import { PanelMark, PeopleMark } from "../ui/empty-marks";
+import { PanelMark, PodMark } from "../ui/empty-marks";
 
 const copy = socialCopy.pods;
-const byName = (a: { name: string | ThirdPartyName }, b: { name: string | ThirdPartyName }) => compareNames(a.name, b.name, "en-US", { sensitivity: "base" });
-
+const byName = (
+  a: { name: string | ThirdPartyName },
+  b: { name: string | ThirdPartyName },
+) => compareNames(a.name, b.name, "en-US", { sensitivity: "base" });
 
 export function PodsPane({
   pods,
@@ -76,11 +78,15 @@ export function PodsPane({
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   // The open Add dialog, with the opening it belongs to: a request that finishes closes only its own opening.
-  const [adding, setAdding] = useState<{ podId: string; seq: number } | null>(null);
+  const [adding, setAdding] = useState<{ podId: string; seq: number } | null>(
+    null,
+  );
   const openings = useRef(0);
   // A spares write per pod at a time: its box holds while one is in flight, so a rollback is never to a value that
   // was itself unsaved.
-  const [sharePending, setSharePending] = useState<ReadonlySet<string>>(() => new Set());
+  const [sharePending, setSharePending] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const addSeats = useRef(new Map<string, HTMLButtonElement>());
   const addReturn = useRef<HTMLElement | null>(null);
   // Where focus goes when a card leaves under it (a leave or a delete): the head's New pod, always drawn.
@@ -94,7 +100,9 @@ export function PodsPane({
   const shown = pods
     .filter((p) => !gone.has(p.id))
     .map((p) => {
-      const members = p.members.filter((m) => !removed.has(`${p.id}:${m.publicId}`));
+      const members = p.members.filter(
+        (m) => !removed.has(`${p.id}:${m.publicId}`),
+      );
       return { ...p, name: renamed[p.id] ?? p.name, members };
     })
     .sort(byName);
@@ -125,11 +133,12 @@ export function PodsPane({
   async function remove(pod: Pick<Pod, "id">, member: PodMember) {
     const held = `${pod.id}:${member.publicId}`;
     setRemoved((prev) => new Set(prev).add(held));
-    const back = () => setRemoved((prev) => {
-      const next = new Set(prev);
-      next.delete(held);
-      return next;
-    });
+    const back = () =>
+      setRemoved((prev) => {
+        const next = new Set(prev);
+        next.delete(held);
+        return next;
+      });
     try {
       // Any answer is done: `changed: false` is a member already out (E12).
       await removeMemberAction(pod.id, member.publicId);
@@ -197,7 +206,10 @@ export function PodsPane({
   }
 
   // Leave and delete answer whether the pod is gone for this reader; the card leaves at once when it is.
-  async function leaveCard(podId: string, write: () => Promise<{ ok: boolean; reason?: string }>): Promise<boolean> {
+  async function leaveCard(
+    podId: string,
+    write: () => Promise<{ ok: boolean; reason?: string }>,
+  ): Promise<boolean> {
     try {
       const r = await write();
       // `notMember` from a leave is a reader already out (E12): done, and the page is stale.
@@ -207,9 +219,13 @@ export function PodsPane({
       }
       if (!r.ok) router.refresh();
       // The section leaves with its last pod when the reader has no friend, so focus goes to the page's title.
-      const lastOut = friends.length === 0 && shown.every((p) => p.id === podId);
+      const lastOut =
+        friends.length === 0 && shown.every((p) => p.id === podId);
       setGone((prev) => new Set(prev).add(podId));
-      (lastOut ? document.getElementById("friends-title") : newPodRef.current)?.focus();
+      (lastOut
+        ? document.getElementById("friends-title")
+        : newPodRef.current
+      )?.focus();
       return true;
     } catch (e) {
       captureClientError("pods.leave-card", e);
@@ -233,14 +249,29 @@ export function PodsPane({
   }
 
   const candidates = adding_
-    ? friends.filter((f) => !adding_.members.some((m) => m.publicId === f.publicId)).sort((a, b) => compareNames(a.displayName, b.displayName, "en-US", { sensitivity: "base" }))
+    ? friends
+        .filter((f) => !adding_.members.some((m) => m.publicId === f.publicId))
+        .sort((a, b) =>
+          compareNames(a.displayName, b.displayName, "en-US", {
+            sensitivity: "base",
+          }),
+        )
     : [];
 
   return (
-    <section aria-labelledby="pods-head" className={`relative ${PANEL}`} data-testid="pods-pane">
+    <section
+      aria-labelledby="pods-head"
+      className={`relative ${PANEL}`}
+      data-testid="pods-pane"
+    >
       <TargetBox id="tour:friends-pods" />
       <div className={BAND}>
-        <h2 id="pods-head" className="m-0 text-[length:inherit] font-[inherit] leading-[inherit]"><BandText text={copy.head(shown.length)} /></h2>
+        <h2
+          id="pods-head"
+          className="m-0 text-[length:inherit] font-[inherit] leading-[inherit]"
+        >
+          <BandText text={copy.head(shown.length)} />
+        </h2>
         <button
           ref={newPodRef}
           type="button"
@@ -256,108 +287,134 @@ export function PodsPane({
         </button>
       </div>
       <div className="flex flex-col gap-[12px] p-[12px] md:p-[14px] [&>*]:mt-0!">
-      {creating ? (
-        <form
-          className="mt-[12px] flex flex-col gap-[8px] rounded-[12px] bg-[color:var(--surface-rail)] p-[14px] [border:1px_solid_var(--border-strong)] md:mt-[14px] md:px-[18px] md:py-[16px]"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void create();
-          }}
-          onKeyDown={(e) => {
-            // Escape while composing cancels the composition, not the field.
-            if (e.key === "Escape" && !e.nativeEvent.isComposing) {
-              setCreating(false);
-              setName("");
-            }
-          }}
-        >
-          <label htmlFor="pod-new-name" className="text-[13px] font-semibold text-[color:var(--fg)]">{copy.nameLabel}</label>
-          <div className="flex flex-col gap-[8px] md:flex-row md:items-center">
-            {/* The field draws its focus (the accent edge the board shows while it is open), the input none (AFFIX). */}
-            <div className={`box-border flex h-[46px] w-full rounded-[8px] bg-[color:var(--surface-sunken)] [border:1px_solid_var(--border-strong)] md:h-[40px] md:flex-1 md:rounded-[6px] ${AFFIX_FOCUS}`}>
-              <input
-                id="pod-new-name"
-                autoFocus
-                value={name}
-                onChange={(e) => setName(capName(e.target.value, POD_NAME_MAX))}
-                autoComplete="off"
-                className={`h-full w-full min-w-0 px-[12px] text-[16px] text-[color:var(--fg)] [@media(pointer:fine)]:md:text-[14px] ${AFFIX_INPUT}`}
+        {creating ? (
+          <form
+            className="mt-[12px] flex flex-col gap-[8px] rounded-[12px] bg-[color:var(--surface-rail)] p-[14px] [border:1px_solid_var(--border-strong)] md:mt-[14px] md:px-[18px] md:py-[16px]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void create();
+            }}
+            onKeyDown={(e) => {
+              // Escape while composing cancels the composition, not the field.
+              if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+                setCreating(false);
+                setName("");
+              }
+            }}
+          >
+            <label
+              htmlFor="pod-new-name"
+              className="text-[13px] font-semibold text-[color:var(--fg)]"
+            >
+              {copy.nameLabel}
+            </label>
+            <div className="flex flex-col gap-[8px] md:flex-row md:items-center">
+              {/* The field draws its focus (the accent edge the board shows while it is open), the input none (AFFIX). */}
+              <div
+                className={`box-border flex h-[46px] w-full rounded-[8px] bg-[color:var(--surface-sunken)] [border:1px_solid_var(--border-strong)] md:h-[40px] md:flex-1 md:rounded-[6px] ${AFFIX_FOCUS}`}
+              >
+                <input
+                  id="pod-new-name"
+                  autoFocus
+                  value={name}
+                  onChange={(e) =>
+                    setName(capName(e.target.value, POD_NAME_MAX))
+                  }
+                  autoComplete="off"
+                  className={`h-full w-full min-w-0 px-[12px] text-[16px] text-[color:var(--fg)] [@media(pointer:fine)]:md:text-[14px] ${AFFIX_INPUT}`}
+                />
+              </div>
+              <div className="flex gap-[8px] max-md:order-last">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreating(false);
+                    setName("");
+                  }}
+                  className="h-[44px] flex-1 cursor-pointer rounded-[8px] bg-transparent px-[14px] text-[14px] text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] md:h-[40px] md:flex-none md:rounded-[6px] md:text-[13px]"
+                >
+                  {copy.cancel}
+                </button>
+                <button
+                  type="submit"
+                  aria-disabled={!name.trim() || busy || undefined}
+                  className={`h-[44px] flex-1 cursor-pointer rounded-[8px] border-0 bg-[color:var(--accent)] px-[16px] text-[14px] font-semibold text-[color:var(--bg)] aria-disabled:cursor-default md:h-[40px] md:flex-none md:rounded-[6px] md:text-[13px] ${!name.trim() && !busy ? "opacity-50" : ""}`}
+                >
+                  {copy.create}
+                </button>
+              </div>
+              <p className="m-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:hidden">
+                {copy.nameHint}
+              </p>
+            </div>
+            <p className="m-0 hidden font-mono text-[11px] text-[color:var(--fg-faint)] md:block">
+              {copy.nameHint}
+            </p>
+          </form>
+        ) : null}
+        {shown.length === 0 && !creating ? (
+          <div
+            className="mt-[12px] flex items-center gap-[16px] rounded-[12px] px-[18px] py-[20px] [border:1px_dashed_var(--border-dashed)] md:mt-[14px] md:gap-[24px] md:px-[28px] md:py-[26px]"
+            data-testid="pods-empty"
+          >
+            <PanelMark mark={(s) => <PodMark size={s} />} />
+            <div className="flex min-w-0 flex-col gap-[6px]">
+              <b className="font-display text-[16px] font-bold text-[color:var(--fg)] md:text-[17px]">
+                {copy.emptyTitle}
+              </b>
+              <span className="text-[13px] leading-[1.55] text-[color:var(--fg-muted)] md:max-w-[560px] md:text-[13.5px]">
+                {copy.emptyBody}
+              </span>
+            </div>
+          </div>
+        ) : null}
+        {shown.map((p) => (
+          <PodCard
+            key={p.id}
+            pod={p}
+            shared={shared(p.id)}
+            ruleZero={
+              <PodRuleZeroRow
+                podId={p.id}
+                table={ruleZero.tables.find((t) => t.podId === p.id) ?? null}
+                now={ruleZero.now}
               />
-            </div>
-            <div className="flex gap-[8px] max-md:order-last">
-              <button
-                type="button"
-                onClick={() => {
-                  setCreating(false);
-                  setName("");
-                }}
-                className="h-[44px] flex-1 cursor-pointer rounded-[8px] bg-transparent px-[14px] text-[14px] text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] md:h-[40px] md:flex-none md:rounded-[6px] md:text-[13px]"
-              >
-                {copy.cancel}
-              </button>
-              <button
-                type="submit"
-                aria-disabled={!name.trim() || busy || undefined}
-                className={`h-[44px] flex-1 cursor-pointer rounded-[8px] border-0 bg-[color:var(--accent)] px-[16px] text-[14px] font-semibold text-[color:var(--bg)] aria-disabled:cursor-default md:h-[40px] md:flex-none md:rounded-[6px] md:text-[13px] ${!name.trim() && !busy ? "opacity-50" : ""}`}
-              >
-                {copy.create}
-              </button>
-            </div>
-            <p className="m-0 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:hidden">{copy.nameHint}</p>
-          </div>
-          <p className="m-0 hidden font-mono text-[11px] text-[color:var(--fg-faint)] md:block">{copy.nameHint}</p>
-        </form>
-      ) : null}
-      {shown.length === 0 && !creating ? (
-        <div className="mt-[12px] flex items-center gap-[16px] rounded-[12px] px-[18px] py-[20px] [border:1px_dashed_var(--border-dashed)] md:mt-[14px] md:gap-[24px] md:px-[28px] md:py-[26px]" data-testid="pods-empty">
-          <PanelMark mark={(s) => <PeopleMark size={s} />} />
-          <div className="flex min-w-0 flex-col gap-[6px]">
-            <b className="font-display text-[16px] font-bold text-[color:var(--fg)] md:text-[17px]">{copy.emptyTitle}</b>
-            <span className="text-[13px] leading-[1.55] text-[color:var(--fg-muted)] md:max-w-[560px] md:text-[13.5px]">{copy.emptyBody}</span>
-          </div>
-        </div>
-      ) : null}
-      {shown.map((p) => (
-        <PodCard
-          key={p.id}
-          pod={p}
-          shared={shared(p.id)}
-          ruleZero={
-            <PodRuleZeroRow podId={p.id} table={ruleZero.tables.find((t) => t.podId === p.id) ?? null} now={ruleZero.now} />
-          }
-          sharePending={sharePending.has(p.id)}
-          onRemove={(m) => void remove(p, m)}
-          onShare={(on) => void share(p.id, on)}
-          // The heir's seat is removed and not yet redrawn: who the pod passes to is the server's to say again
-          // (a tie on join time is broken by account ids the page never holds), so Leave waits for the redraw.
-          leaveHeld={!!p.nextOwner && removed.has(`${p.id}:${p.nextOwner.publicId}`)}
-          onRename={(next) => void rename(p.id, next)}
-          onLeave={() => leaveCard(p.id, () => leavePodAction(p.id))}
-          onDelete={() => leaveCard(p.id, () => deletePodAction(p.id))}
-          onAdd={() => {
-            addReturn.current = addSeats.current.get(p.id) ?? null;
-            setAdding({ podId: p.id, seq: ++openings.current });
-          }}
-          addRef={(el) => {
-            if (el) addSeats.current.set(p.id, el);
-            else addSeats.current.delete(p.id);
-          }}
-        />
-      ))}
-      {adding_ ? (
-        <PodAddFriends
-          key={adding!.seq}
-          podName={adding_.name}
-          candidates={candidates}
-          hasFriends={friends.length > 0}
-          busy={busy}
-          onAdd={(ids) => void add(adding_.id, adding!.seq, ids)}
-          onClose={() => setAdding(null)}
-          returnFocusRef={addReturn}
-        />
-      ) : null}
-      <SocialToast toast={toast} onDone={() => setToast(null)} />
-    </div>
+            }
+            sharePending={sharePending.has(p.id)}
+            onRemove={(m) => void remove(p, m)}
+            onShare={(on) => void share(p.id, on)}
+            // The heir's seat is removed and not yet redrawn: who the pod passes to is the server's to say again
+            // (a tie on join time is broken by account ids the page never holds), so Leave waits for the redraw.
+            leaveHeld={
+              !!p.nextOwner && removed.has(`${p.id}:${p.nextOwner.publicId}`)
+            }
+            onRename={(next) => void rename(p.id, next)}
+            onLeave={() => leaveCard(p.id, () => leavePodAction(p.id))}
+            onDelete={() => leaveCard(p.id, () => deletePodAction(p.id))}
+            onAdd={() => {
+              addReturn.current = addSeats.current.get(p.id) ?? null;
+              setAdding({ podId: p.id, seq: ++openings.current });
+            }}
+            addRef={(el) => {
+              if (el) addSeats.current.set(p.id, el);
+              else addSeats.current.delete(p.id);
+            }}
+          />
+        ))}
+        {adding_ ? (
+          <PodAddFriends
+            key={adding!.seq}
+            podName={adding_.name}
+            candidates={candidates}
+            hasFriends={friends.length > 0}
+            busy={busy}
+            onAdd={(ids) => void add(adding_.id, adding!.seq, ids)}
+            onClose={() => setAdding(null)}
+            returnFocusRef={addReturn}
+          />
+        ) : null}
+        <SocialToast toast={toast} onDone={() => setToast(null)} />
+      </div>
     </section>
   );
 }
