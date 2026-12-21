@@ -21,6 +21,7 @@ import { useAiSweepRef } from "../../ui/use-ai-sweep";
 import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { StrategyIcon } from "../strategy-icon";
+import { BracketMark } from "../bracket-mark";
 import { GamePlan } from "../synopsis-stages";
 import type { FindingArt } from "../receipt-modal";
 import type { BuiltPart, RunPlan } from "../../../lib/guided/ready";
@@ -238,10 +239,10 @@ function Weighed({ v, run }: { v: V2Ready; run: GuidedState }) {
   const p = runPicks(run);
   const w2 = v.weighed;
   const money = run.poolMode === "owned" ? w.moneyOwned : run.poolMode === "budget" && run.budgetCents ? w.moneyBudget(dollars(run.buyTotalCents ?? 0), dollars(run.budgetCents)) : w.money(dollars(run.buyTotalCents ?? 0));
-  const rows: [string, string][] = [
+  const rows: [string, string, ReactNode?][] = [
     [w.read(v.commanderName), w.readLine(w2.mechanics)],
     [w.lands(w2.lands.count), w.landsLine(w2.lands.avg, w2.lands.reveals)],
-    [w.bracket(p.bracket, BRACKET_NAMES[p.bracket]), w.bracketLine(w2.gc, w2.gcMax, w2.combos)],
+    [w.bracket(p.bracket, BRACKET_NAMES[p.bracket]), w.bracketLine(w2.gc, w2.gcMax, w2.combos), <BracketMark key="b" bracket={p.bracket} px={22} />],
     [money, w.moneyLine(w2.spares)],
     [w.winCons, w.winConsLine(w2.winCons)],
     ...(w2.words.length > 0 ? [[w.words, w.wordsLine(w2.words)] as [string, string]] : []),
@@ -251,9 +252,9 @@ function Weighed({ v, run }: { v: V2Ready; run: GuidedState }) {
     <section className="flex flex-col gap-[12px] rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px] md:p-[16px]">
       <h3 className={`m-0 font-normal ${KICK}`}>{w.label}</h3>
       <ul className="m-0 grid list-none grid-cols-1 gap-[12px] p-0 md:grid-cols-2 md:gap-x-[20px]">
-        {rows.map(([head, line]) => (
+        {rows.map(([head, line, mark]) => (
           <li key={head} className="flex items-start gap-[10px]">
-            <span aria-hidden className={CHECK}>✓</span>
+            {mark ? <span aria-hidden className="-ml-[2px] -mt-[1px] flex w-[22px] flex-none justify-center">{mark}</span> : <span aria-hidden className={CHECK}>✓</span>}
             <span className="flex min-w-0 flex-col gap-[2px]">
               <span className="text-[13.5px] font-semibold leading-[1.35] text-[color:var(--fg)]">{head}</span>
               <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{line}</span>
@@ -335,7 +336,7 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
             </span>
           </div>
         ) : <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>}
-        <Fact label={copy.result.facts.bracket}>{p.bracket} <span className={SUB}>{BRACKET_NAMES[p.bracket]}</span></Fact>
+        <Fact label={copy.result.facts.bracket}><span className="self-center"><BracketMark bracket={p.bracket} px={22} /></span>{p.bracket} <span className={SUB}>{BRACKET_NAMES[p.bracket]}</span></Fact>
         {!v2 && <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>}
         <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
         {words && <YouWrote text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
