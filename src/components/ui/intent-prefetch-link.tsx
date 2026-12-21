@@ -36,6 +36,7 @@
 import Link from "next/link";
 import { AppRouterContext, type AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { writeOpenEntry, type OpenFacts } from "../../lib/decks/open-entry";
+import { PREFETCH_LIFE_MS } from "../../lib/prefetch-life";
 import { savesData } from "../../lib/saves-data";
 import { useCallback, useContext, useEffect, useRef, type ComponentProps } from "react";
 
@@ -84,7 +85,8 @@ const FULL = { kind: "full" } as unknown as PrefetchOptions;
 
 export function IntentPrefetchLink({ eager = false, href, claimPrefetch, opens, onPointerEnter, onFocus, onClick, ref, ...props }: Props) {
   const router = useContext(AppRouterContext);
-  const done = useRef(false);
+  // When this link last spent its prefetch, or null. A press spends it too.
+  const done = useRef<number | null>(null);
   const anchor = useRef<HTMLAnchorElement | null>(null);
   // Stable across renders: Link re-runs its own ref callback, and its viewport prefetch, when this
   // identity changes.
@@ -104,13 +106,14 @@ export function IntentPrefetchLink({ eager = false, href, claimPrefetch, opens, 
     [ref],
   );
   const prefetch = () => {
-    if (done.current || !router) return;
-    done.current = true;
+    if (!router || (done.current !== null && Date.now() - done.current < PREFETCH_LIFE_MS)) return;
+    // A refused claim spends nothing: the budget's slots come back, and the next hover asks again.
     if (claimPrefetch && !claimPrefetch()) return;
+    done.current = Date.now();
     router.prefetch(href, FULL);
   };
   useEffect(() => {
-    if (!eager || !router || done.current || savesData()) return;
+    if (!eager || !router || done.current !== null || savesData()) return;
     if (eager === true) {
       prefetch();
       return;
@@ -148,7 +151,7 @@ export function IntentPrefetchLink({ eager = false, href, claimPrefetch, opens, 
       onClick={(e) => {
         // The press is the navigation: a prefetch still waiting for an idle moment would fetch the
         // page a second time beside it, the duplicate #1571 removed for touches.
-        done.current = true;
+        done.current = Date.now();
         // Not for a press that opens a new tab (modifier or middle click): that tab would inherit the entry.
         if (opens && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) writeOpenEntry(opens, null);
         onClick?.(e);

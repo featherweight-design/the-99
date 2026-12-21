@@ -14,7 +14,9 @@ const REPORTERS = new Set(["PendingPip", "PendingTrack", "PendingReporter"]);
 // Keyed `file :: href expression`, so a new link in a listed file is not exempted by accident.
 // A KEPT route (`/decks/[id]`, `…/changes`, `…/import`, `/decks/new/choose`) keeps its own
 // loading.tsx, which commits at press and ends pending before any mark could paint; a same-page
-// anchor never navigates.
+// anchor never navigates. Not quite so for `/decks/[id]` from a list left open past the prefetch's
+// life (about five minutes): the tile, Home's rows and the Stats names report, so the deck's
+// skeleton shows (`pendingRouteFor`). The rest sit in panels that rarely stay open that long.
 const KEPT = "a kept route: its own screen commits at press";
 // The ? panel's links: a press closes the panel or sheet, which unmounts the link (PR #2023 review).
 const EXEMPT: Record<string, string> = {
@@ -37,15 +39,12 @@ const EXEMPT: Record<string, string> = {
     "✕ and Back on the result: the table page is a kept screen that commits at press",
   "components/tracker/result.tsx :: logHref": KEPT,
   "components/decks/deck-card-overflow.tsx :: `/decks/${deckId}/import`": KEPT,
-  "components/decks/deck-card.tsx :: `/decks/${deck.id}`": KEPT,
-  "components/decks/lineup/deck-link.tsx :: `/decks/${id}`": KEPT,
   "components/decks/deck-card.tsx :: noticesHref(deck.id)": KEPT,
   // The to-do card's one link press is the pending row's Review, onto `…/changes`.
   "components/decks/todo-card.tsx :: press.href": KEPT,
   "components/decks/proxy-list-view.tsx :: `/decks/${deck.id}`": KEPT,
   "components/decks/review-changes.tsx :: `/decks/${deckId}`": KEPT,
   "components/decks/update-diff-row.tsx :: `/decks/${deck.sourceDeckId}`": KEPT,
-  "components/home/resume-decks.tsx :: `/decks/${deck.id}`": KEPT,
   "components/ui/intent-prefetch-link.tsx :: href":
     "forwards its caller's children; each call site is swept as a Link with its own href",
   "components/intake/choose-history.tsx :: row.href": KEPT,

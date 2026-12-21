@@ -1,6 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
+import { PREFETCH_LIFE_MS } from "../../lib/prefetch-life";
+
 // Link's own prefetch is left at its default, so the mock records the prop to prove it is never set.
 vi.mock("next/link", () => ({
   default: ({ prefetch, href, children, ...rest }: Record<string, unknown> & { href: string; children?: React.ReactNode }) => (
@@ -58,6 +60,19 @@ describe("IntentPrefetchLink", () => {
     fireEvent.focus(link);
     fireEvent.pointerEnter(link, { pointerType: "mouse" });
     expect(prefetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again once the prefetch has expired, and not before", () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    render(<IntentPrefetchLink href="/decks/d1">Deck</IntentPrefetchLink>);
+    const link = screen.getByRole("link");
+    fireEvent.pointerEnter(link, { pointerType: "mouse" });
+    now.mockReturnValue(1_000_000 + PREFETCH_LIFE_MS - 1);
+    fireEvent.pointerEnter(link, { pointerType: "mouse" });
+    expect(prefetch).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(1_000_000 + PREFETCH_LIFE_MS);
+    fireEvent.pointerEnter(link, { pointerType: "mouse" });
+    expect(prefetch).toHaveBeenCalledTimes(2);
   });
 
   // A tap's navigation does not reuse a prefetch it overtakes, so a touchstart prefetch fetched the

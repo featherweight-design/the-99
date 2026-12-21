@@ -50,6 +50,7 @@ import {
   sortDecks,
   type DeckSort,
 } from "../../lib/decks/sort";
+import { PREFETCH_LIFE_MS } from "../../lib/prefetch-life";
 import { useStoredView } from "../ui/use-stored-view";
 import { useLiveQuery } from "../../lib/commanders/live-query";
 import { CHASSIS_WIDE_MIN_PX } from "../ui/filter-chassis";
@@ -766,13 +767,16 @@ export function DecksView({
   //
   // The slot is RESERVED synchronously in a ref, at the moment a prefetch would start, so two tiles
   // whose idle moments land in the same frame cannot both take the last one; the state copy only
-  // redraws which tiles are still eager.
-  const spent = useRef(new Set<string>());
+  // redraws which tiles are still eager. A slot comes back when its prefetch has expired (`PREFETCH_LIFE_MS`), so a list left
+  // open is not without one for the rest of the visit; the state copy never forgets, so nothing starts on sight again.
+  const spent = useRef(new Map<string, number>());
   const [prefetched, setPrefetched] = useState<ReadonlySet<string>>(() => new Set());
   const claimPrefetch = useCallback((id: string) => {
+    const now = Date.now();
+    for (const [other, at] of spent.current) if (now - at >= PREFETCH_LIFE_MS) spent.current.delete(other);
     if (spent.current.has(id) || spent.current.size >= 2) return false;
-    spent.current.add(id);
-    setPrefetched(new Set(spent.current));
+    spent.current.set(id, now);
+    setPrefetched((was) => new Set(was).add(id));
     return true;
   }, []);
   // The phone Filters badge counts what the sheet holds: never search, which is on the row and visible (STATES §6).

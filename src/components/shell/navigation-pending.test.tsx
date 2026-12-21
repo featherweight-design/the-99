@@ -5,7 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // from inside its own `<Link>`.
 const state = vi.hoisted(() => ({ path: "/", pending: new Map<string, boolean>() }));
 const routerPush = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ usePathname: () => state.path, useRouter: () => ({ push: routerPush }) }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => state.path,
+  useRouter: () => ({ push: routerPush }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock("next/link", async () => {
   const { useContext, createContext } = await import("react");
   const Href = createContext("");
@@ -30,7 +34,7 @@ vi.mock("./orphan-guard", async (importOriginal) => {
 });
 
 const { default: Link } = await import("next/link");
-const { NavigationPendingProvider, OVERLAY_AFTER_MS, ShellMain } = await import("./navigation-pending");
+const { NavigationPendingProvider, OVERLAY_AFTER_MS, OVERLAY_SOON_MS, ShellMain } = await import("./navigation-pending");
 const { usePendingReport, usePendingContentScope, useHighlightedPath } = await import("./pending-report");
 const { OVERLAY_OUT_MS } = await import("./pending-overlay");
 const { use, useEffect, useLayoutEffect, useRef, useState } = await import("react");
@@ -41,6 +45,7 @@ const { TOAST_MS, ToastFrame, useToastClock } = await import("../collection/edit
 const { createPortal } = await import("react-dom");
 const { skewReloadTarget } = await import("../../lib/skew/nav-target");
 const { COVERED_WITH_MAIN } = await import("./covered-layer");
+const { writeOpenEntry, clearOpenEntry } = await import("../../lib/decks/open-entry");
 const { shellCopy: shellLoading } = await import("../../lib/copy/shell");
 
 function Reporter({ href }: { href: string }) {
@@ -66,7 +71,7 @@ function App({ links }: { links: string[] }) {
   );
 }
 
-const LINKS = ["/commanders", "/discover", "/decks/abc", "/"];
+const LINKS = ["/commanders", "/discover", "/decks/abc", "/decks/abc/import", "/"];
 let rerender: (ui: React.ReactElement) => void;
 
 function press(href: string, pending = true) {
@@ -160,8 +165,42 @@ describe("NavigationPendingProvider", () => {
     expect(overlay()?.textContent).toContain(shellLoading.loading.decks.heading);
   });
 
-  it("never shows a screen for a kept route", () => {
+  it("draws the deck's skeleton at 120ms, with the pressed tile's facts, when the deck's own boundary has not committed", () => {
+    writeOpenEntry(
+      { id: "abc", name: "Counters", commander: "Atraxa", identity: ["W"], artCropUri: null, status: "Draft", built: 40, partner: false },
+      null,
+    );
     press("/decks/abc");
+    act(() => vi.advanceTimersByTime(OVERLAY_SOON_MS - 1));
+    expect(overlay()).toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    // Both widths' headers are in the DOM; the router still names the page being left, so the facts come from the pressed address.
+    expect([...overlay()!.querySelectorAll("[data-deck-title]")].map((el) => el.textContent)).toEqual(["Counters", "Counters"]);
+    // Watched by the provider, not by the skeleton.
+    expect(overlay()!.querySelector("[data-loading-screen]")).toBeNull();
+    clearOpenEntry();
+  });
+
+  it("draws nothing for a deck that lands inside 120ms, as a prefetched one does", () => {
+    press("/decks/abc");
+    act(() => vi.advanceTimersByTime(OVERLAY_SOON_MS - 1));
+    state.path = "/decks/abc";
+    press("/decks/abc", false);
+    act(() => vi.advanceTimersByTime(2000));
+    expect(overlay()).toBeNull();
+  });
+
+  it("shows the deck's skeleton at once when a run past 120ms moves to a deck, and not another route's before 400ms", () => {
+    press("/commanders");
+    act(() => vi.advanceTimersByTime(OVERLAY_SOON_MS));
+    expect(overlay()).toBeNull();
+    state.pending.set("/commanders", false);
+    press("/decks/abc");
+    expect(overlay()?.querySelector("nav")).not.toBeNull();
+  });
+
+  it("never shows a screen for a kept route", () => {
+    press("/decks/abc/import");
     act(() => vi.advanceTimersByTime(2000));
     expect(overlay()).toBeNull();
   });
@@ -173,10 +212,10 @@ describe("NavigationPendingProvider", () => {
     press("/commanders", false);
     expect(overlay()?.className).toContain("pointer-events-none");
     // Pressed within the fade: a kept route.
-    press("/decks/abc");
+    press("/decks/abc/import");
     act(() => vi.advanceTimersByTime(2000));
     expect(overlay()).toBeNull();
-    press("/decks/abc", false);
+    press("/decks/abc/import", false);
     // A fresh run into an overlay route waits the full 400ms again.
     press("/discover");
     act(() => vi.advanceTimersByTime(OVERLAY_AFTER_MS - 1));
@@ -186,10 +225,10 @@ describe("NavigationPendingProvider", () => {
   });
 
   it("escalates at once when a run past 400ms moves from a kept route to an overlay route", () => {
-    press("/decks/abc");
+    press("/decks/abc/import");
     act(() => vi.advanceTimersByTime(OVERLAY_AFTER_MS));
     expect(overlay()).toBeNull();
-    state.pending.set("/decks/abc", false);
+    state.pending.set("/decks/abc/import", false);
     press("/discover");
     expect(overlay()?.textContent).toContain(shellLoading.loading.discover.heading);
   });

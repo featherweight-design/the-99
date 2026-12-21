@@ -34,6 +34,7 @@ import { IdentityPips } from "../commanders/commander-art";
 import { StatusPillBadge } from "./status-pill";
 import { parseOpenEntry, readOpenRaw, type HeaderFacts, type LeanOpenFacts, type OpenPlace } from "../../lib/decks/open-entry";
 import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../../lib/guided/sheet";
+import { pathOf } from "../../lib/shell/pending-routes";
 import { GuidedWaitLoading } from "./guided/guided-wait-loading";
 
 const SH = "rounded-[8px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)]";
@@ -354,19 +355,27 @@ const serverNull = () => null;
  * `lean` is a direct load's header facts (`readDeckOpenFacts`), which the deck page passes once it has them: the name, tagline and
  * commander line are placed once, and the two stats a press carries stay shapes until the page lands. Without it and without a
  * press entry the band draws its art ground alone, no text shapes, so the first flush has no line to place twice.
+ *
+ * `to` is the pending overlay's: the address a press is heading to, read in place of the router's, which still names the page being
+ * left. The provider watches that wait, so this one carries no `StallWatch`.
  */
-export function DeckOpenLoading({ lean }: { lean?: LeanOpenFacts }) {
+export function DeckOpenLoading({ lean, to }: { lean?: LeanOpenFacts; to?: string }) {
   // A drafted guided build that just started owns the page (`GuidedGate`): its loading draws the wait's shape, never the deck's.
   if (useSearchParams().get(GUIDED_REFUSED_PARAM) === GUIDED_BUILDING_VALUE) return <GuidedWaitLoading />;
-  return <DeckShapeLoading lean={lean} />;
+  return <DeckShapeLoading lean={lean} to={to} />;
 }
 
-function DeckShapeLoading({ lean }: { lean?: LeanOpenFacts }) {
-  const params = useSearchParams();
-  const id = usePathname().split("/").filter(Boolean)[1];
+function DeckShapeLoading({ lean, to }: { lean?: LeanOpenFacts; to?: string }) {
+  const here = useSearchParams();
+  const herePath = usePathname();
+  const params = to === undefined ? here : new URLSearchParams(to.split("#")[0]!.split("?")[1] ?? "");
+  const id = (to === undefined ? herePath : pathOf(to)).split("/").filter(Boolean)[1];
   // A press wrote this deck's header facts (`open-entry`); a skeleton for any other deck, or for an entry older than a minute, draws its shapes alone.
   // The server snapshot is absent, so the server and the first hydration draw shapes; a client navigation reads the entry at once.
-  const raw = useSyncExternalStore(noopSubscribe, readOpenRaw, serverNull);
+  const live = useSyncExternalStore(noopSubscribe, readOpenRaw, serverNull);
+  // The overlay holds what it first read: the landed page clears the entry while this one is still fading out over it.
+  const [held] = useState(() => (to === undefined ? null : readOpenRaw()));
+  const raw = to === undefined ? live : held;
   const [now] = useState(Date.now);
   const parsed = parseOpenEntry(raw, now);
   const entry = parsed && parsed.to === id ? parsed : null;
@@ -377,9 +386,9 @@ function DeckShapeLoading({ lean }: { lean?: LeanOpenFacts }) {
   const wanted = rawTab === null ? null : readBuilderView(rawTab);
   const tab = TABS.some((t) => t.id === wanted) ? (wanted as string) : "deck";
   return (
-    <div data-loading-screen>
+    <div data-loading-screen={to === undefined ? "" : undefined}>
       <span role="status" className="sr-only">{facts ? deckOpenLoadingCopy.opening(facts.name) : deckOpenLoadingCopy.status}</span>
-      <StallWatch />
+      {to === undefined ? <StallWatch /> : null}
       <Header wide={false} facts={facts} place={place} />
       <Header wide facts={facts} place={place} />
       <Body wide={false} tab={tab} />

@@ -617,7 +617,7 @@ export function DeckCard({
 
       {/* The whole tile is the target. Last in the DOM so it overlays the body,
           and named with the same five things the tile shows, in the same order.
-          It has no descendants of its own, so the presentation it covers is
+          It draws nothing of its own (its one child only reports the press to the shell), so the presentation it covers is
           marked `aria-hidden` rather than left to be announced a second time. */}
       <IntentPrefetchLink
         href={`/decks/${deck.id}`}
@@ -625,7 +625,9 @@ export function DeckCard({
         claimPrefetch={claimPrefetch}
         className="absolute inset-0"
         aria-label={ariaLabel}
-      />
+      >
+        <PendingReporter href={`/decks/${deck.id}`} />
+      </IntentPrefetchLink>
     </article>
   );
 }
