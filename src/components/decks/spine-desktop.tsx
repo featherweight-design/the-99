@@ -26,9 +26,8 @@ import type { StatusPill } from "../../lib/decks/status";
 import { STATUS_TOKEN, statusBarStyle } from "../../lib/decks/status-style";
 import { FirstCommitOffer } from "./first-commit-offer";
 import { StatusPillBadge } from "./status-pill";
-import { SpineBracketChip } from "./bracket-chip";
-import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
-import { PublicLinkMark } from "./public-link-mark";
+import { SpineBracketChip, F18_FACED, F18_MARKS } from "./bracket-chip";
+import { verdictHead } from "../../lib/bracket/verdict-head";
 import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
 import { HeaderNoticeTag, type HeaderNotice } from "./notice-tag";
 import type { TileBracket } from "../../lib/decks/read";
@@ -268,12 +267,15 @@ export function SpineDesktop({
         // identity block reads up from the bottom edge and the actions sit in the
         // bottom-right corner. `items-center` floated both in the middle of a
         // 288px band with the art's subject behind them.
-        className={`relative flex min-h-[288px] items-end ${DECK_HEADER_LABEL_INSET}`}
+        // Header chips R2 (T1): under 880px of row (768 to ~940 of viewport) the actions can't sit beside the title
+        // column without stacking two by two, so they take their own line under the bar, left-aligned with the title,
+        // as the deck toolbar's act cluster does under its own floor. The row turns into a column there.
+        className={`relative flex min-h-[288px] items-end gap-[18px] @max-[880px]:flex-col @max-[880px]:items-stretch @max-[880px]:justify-end @max-[880px]:gap-[14px] ${DECK_HEADER_LABEL_INSET}`}
         // `paddingRight` alone: a `padding` shorthand here would set
         // `padding-left` too, and an inline declaration outranks the `pl-`
         // classes above — the inset would silently stay at 24px and the title
         // would print over the portrait.
-        style={{ paddingRight: 24, paddingBottom: 18, gap: 18 }}
+        style={{ paddingTop: 24, paddingRight: 24, paddingBottom: 18 }}
       >
         {/* `basis-[280px]`, not a bare `flex-1`: with a zero basis this column
             takes only what the action column leaves, and that column sizes to
@@ -284,7 +286,7 @@ export function SpineDesktop({
             taken out of the actions, which wrap, instead of out of the title,
             which cannot. `min-w-0` stays: it is what keeps the ellipsis
             reachable when the basis itself has to give. */}
-        <div className="flex min-w-0 flex-1 basis-[280px] flex-col">
+        <div className="flex min-w-0 flex-1 basis-[280px] flex-col @max-[880px]:flex-none @max-[880px]:basis-auto">
           <div className="flex items-center">
             {renaming ? (
               // Both fields, one width (STATES-deck-description.md §2, state 3): 560 or the
@@ -532,7 +534,10 @@ export function SpineDesktop({
               line of their own under the commander line, in one order at both widths. It wraps,
               so a chip that does not fit beside the pill takes a second line rather than
               squeezing the names. */}
-          <div data-spine-chips className="flex flex-wrap items-center" style={{ gap: 8, marginTop: 8 }}>
+          {/* Header chips R1: the row is the tile's footer row, status, bracket, notice and nothing else. Hidden from
+              friends and Public link are settings the deck ⋯ menu already states (On ›); the /decks tile keeps their
+              glyphs. The row is its own container for F18's yield, as the phone's is. */}
+          <div data-spine-chips className="@container flex w-full flex-wrap items-center" style={{ gap: 8, marginTop: 8 }}>
             {/* Geometry only; `statusPillStyle` still owns the colour. The prop
                 replaces the tile's class outright, so every box property §B8
                 names has to be restated here — there is no merge. */}
@@ -540,9 +545,18 @@ export function SpineDesktop({
               status={status}
               className="flex flex-none items-center rounded-[6px] px-[8px] py-[3px] font-mono text-[11px]"
             />
-            <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
-            {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
-            {publicLink?.token ? <PublicLinkMark /> : null}
+            {bracket && notice && verdictHead(bracket.permits, bracket.answered).split ? (
+              <>
+                <span className={`contents ${F18_FACED}`}>
+                  <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
+                </span>
+                <span className={`contents ${F18_MARKS}`}>
+                  <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} face={false} />
+                </span>
+              </>
+            ) : (
+              <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
+            )}
             {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
           </div>
 
@@ -691,7 +705,7 @@ export function SpineDesktop({
             // row is wider than the column can be at any desktop width the app
             // draws, so it takes a second line and stays at the band's right
             // edge rather than pushing the title column to zero.
-            <div className="flex flex-wrap items-center justify-end" style={{ gap: 9 }}>
+            <div className="flex flex-wrap items-center justify-end @max-[880px]:justify-start" style={{ gap: 9 }}>
               {/* Absent on an empty deck for the same reason Export is disabled
                   there: nothing to diff. */}
               {built > 0 && (

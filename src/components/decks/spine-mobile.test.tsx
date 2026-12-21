@@ -392,16 +392,20 @@ describe("SpineMobile — the block the ramp is keyed to", () => {
     expect(meta.className).toContain("flex-nowrap");
   });
 
-  // THE CHIPS ROW (Analysis tab handoff §1): the pill left the meta row for a line of its own
-  // under it, followed by the bracket chip, in the order desktop draws.
-  it("draws the status pill on its own row under the commander line", () => {
+  // THE CHIPS ROW (Analysis tab handoff §1; deck header chips C4): the pill left the meta row for a line of its own,
+  // followed by the bracket chip, and the row left the art band for the line under it, above the progress bar (the /decks
+  // tile footer's order), so it no longer covers the commander's art.
+  it("draws the status pill on its own row under the band, above the bar", () => {
     const { container } = renderSpine(<SpineMobile {...props} />);
     const block = container.querySelector("[data-wash-label]")!;
     const meta = block.querySelector("[data-spine-meta]")!;
-    const chips = block.querySelector("[data-spine-chips]")!;
+    expect(block.querySelector("[data-spine-chips]")).toBeNull();
+    const under = container.querySelector("[data-spine-under-band]")!;
+    const chips = under.querySelector("[data-spine-chips]")!;
     expect(chips.textContent).toContain("Building");
     expect(meta.textContent).not.toContain("Building");
-    expect(meta.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const fill = container.querySelector('[data-testid="spine-bar-fill"]')!;
+    expect(chips.compareDocumentPosition(fill) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   // Same row, figure to the right, for the same reason as desktop.

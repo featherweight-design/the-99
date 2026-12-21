@@ -44,8 +44,8 @@ const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
 if (!EMAIL.includes("+clerk_test") && !PASSWORD) throw new Error("Set E2E_AUDIT_USER_PASSWORD.");
 
-/** F18's threshold, as `spine-mobile.tsx` ships it. */
-const F18_AT = 344;
+/** F18's threshold, as `bracket-chip.tsx` ships it (`F18_FACED`; 372 since the presses gained their `›`, deck header chips C2). */
+const F18_AT = 372;
 
 let failures = 0;
 const check = (label, actual, expected) => {
@@ -254,9 +254,10 @@ const READ_HEADER = () => {
     width: row.clientWidth,
     lines,
     boxes: boxes.map((b) => `${b.textContent.trim().slice(0, 18)}@${Math.round(b.getBoundingClientRect().top)}/${Math.round(b.getBoundingClientRect().width)}`),
-    tag: tag && { kind: tag.dataset.noticeTag, text: tag.textContent, dot: !!tag.querySelector("[data-notice-dot]") },
+    tag: tag && { kind: tag.dataset.noticeTag, text: tag.querySelector("[data-notice-words]")?.textContent ?? null, dot: !!tag.querySelector("[data-notice-dot]") },
     tagLast: tag ? boxes[boxes.length - 1] === tag : false,
-    chipFaces: chips.map((c) => c.textContent.trim().length > 0),
+    // A press draws `›` on every chip (deck header chips C2), so a face is its own span, never "any text".
+    chipFaces: chips.map((c) => Boolean(c.querySelector("[data-chip-face]"))),
   };
 };
 
@@ -269,13 +270,14 @@ const MEASURE_WIDEST = () => {
   pill.textContent = "Unresolved";
   for (const wrap of [...clone.children].filter((c) => c.tagName === "SPAN" && c.className.includes("contents"))) {
     const chip = wrap.querySelector("[data-testid='bracket-chip']");
-    if (chip && chip.textContent.trim().length === 0) wrap.remove();
+    if (chip && !chip.querySelector("[data-chip-face]")) wrap.remove();
     else wrap.style.display = "contents";
   }
-  const face = clone.querySelector("[data-testid='bracket-chip'] > span:last-child");
+  const face = clone.querySelector("[data-testid='bracket-chip'] [data-chip-face]");
   if (face) face.textContent = "Exhibition or Core";
   const tag = clone.querySelector("[data-notice-tag]");
-  if (tag) tag.lastChild.textContent = "99 notices";
+  const words = tag?.querySelector("[data-notice-words]");
+  if (words) words.textContent = "99 notices";
   row.parentElement.appendChild(clone);
   const width = clone.getBoundingClientRect().width;
   clone.remove();
@@ -320,7 +322,7 @@ async function main() {
       // 1 · The tag after the chip, legality winning, unread.
       const h = await page.evaluate(READ_HEADER);
       check(`${vp.label} · the header tag is Not legal, unread, last in the chips row`, h && [h.tag?.kind, h.tag?.text, h.tag?.dot, h.tagLast], ["notLegalUnread", "Not legal", true, true]);
-      // ONE LINE is the phone's rule (F18), where the art band's ramp counts the row as one. The
+      // ONE LINE is the phone's rule (F18): the row stands under the band, above the bar (deck header chips C4). The
       // desktop row wraps by design (Analysis tab handoff §1), so there the tag need only follow.
       if (vp.width < 768) {
         check(`${vp.label} · the chips row is one line`, h?.lines, 1);
@@ -376,7 +378,8 @@ async function main() {
       const [before] = await sql`
         select (select count(*) from deck_synopses where deck_id = ${fixture.id}::uuid)::int as overviews,
                (select count(*) from model_calls mc join decks d on d.user_id = mc.user_id where d.id = ${fixture.id}::uuid)::int as calls`;
-      const foot = body.locator("xpath=..").locator("[data-notices-foot='reanalyze']");
+      // The foot is ModalChrome's pinned `foot` (deck header chips N1), a sibling of the scrolling body, not inside it.
+      const foot = page.locator("[role='dialog'] [data-notices-foot='reanalyze']");
       check(`${vp.label} · a clean deck's foot offers Re-analyze`, await foot.count(), 1);
       const button = foot.getByRole("button");
       await button.click();

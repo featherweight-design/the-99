@@ -33,19 +33,10 @@ import { momentsCopy } from "../../lib/copy/moments";
 import { sampleHandCopy } from "../../lib/copy/sample-hand";
 import { SampleHandGlyph } from "./sample-hand-header";
 import { StatusPillBadge } from "./status-pill";
-import { SpineBracketChip } from "./bracket-chip";
-import { HiddenFromFriendsMark } from "./hidden-from-friends-mark";
-import { PublicLinkMark } from "./public-link-mark";
+import { SpineBracketChip, F18_FACED, F18_MARKS } from "./bracket-chip";
 import { HeaderNoticeTag } from "./notice-tag";
 import { verdictHead } from "../../lib/bracket/verdict-head";
 
-/**
- * F18's yield on the phone header: below this row width a range beside a notice draws its marks
- * alone. MEASURED by `probe:notices-sheet` from the widest forms the code produces (`Unresolved`,
- * `Exhibition or Core`, `● 99 notices`), never derived.
- */
-const F18_FACED = "@max-[344px]:hidden";
-const F18_MARKS = "hidden @max-[344px]:contents";
 import { useDeckHeaderEdit } from "./use-deck-header-edit";
 import { CardTagList } from "../cards/card-tag-picker";
 import { TaggedBox } from "../cards/tagged-box";
@@ -132,8 +123,8 @@ export function SpineMobile({
   // its ground, which is the only reason the two call sites take an argument.
   const identity = deckIdentity(commander.colorIdentity, partner?.colorIdentity ?? null);
 
-  // THE CHIPS ROW (Analysis tab handoff §1): the status pill, then the bracket chip, under the
-  // commander line, in the order desktop draws. It WRAPS: the chip takes a second line before it
+  // THE CHIPS ROW (Analysis tab handoff §1): the status pill, then the bracket chip, then the notice,
+  // under the band and above the bar (deck header chips C4), in the order desktop draws. It WRAPS: the chip takes a second line before it
   // squeezes anything.
   // F18 (deck notices readiness): once the notice joins the row, a RANGE yields its name before the
   // row wraps, as the tile's does. The row is its own container, so the twin shown is decided by the
@@ -162,8 +153,6 @@ export function SpineMobile({
       ) : (
         <SpineBracketChip bracket={bracket} onOpen={onOpenBracket} />
       )}
-      {friendHide?.hidden ? <HiddenFromFriendsMark /> : null}
-            {publicLink?.token ? <PublicLinkMark /> : null}
       {notice && onOpenNotices ? <HeaderNoticeTag notice={notice} onOpen={onOpenNotices} /> : null}
     </div>
   );
@@ -194,7 +183,7 @@ export function SpineMobile({
           pair. The colour stays worded beside them: the deck tile's ruling dropped
           pips in favour of the word because a grid cell cannot afford both, and a
           page header can. The status pill and the bracket chip left this row for
-          the chips row under it (Analysis tab handoff §1). */}
+          the chips row, now under the band (Analysis tab handoff §1; deck header chips C4). */}
       <IdentityPips colorIdentity={identity} size={10} />
       {/* Decision 18. The caption is centred inside `left:18 right:18`, so a
           pair of names is already the width of the row at 390 — the identity
@@ -299,8 +288,8 @@ export function SpineMobile({
         />
         {/* A press anywhere on the art opens the commander (Hugh, 2026-10-13), the art behind
             the words included: the label block below lets presses through (`press-through`).
-            Mounted before the door and the block, so the corner controls, the pencil and the
-            block's chips keep their own presses; hidden while editing, with the corner buttons.
+            Mounted before the door and the block, so the corner controls and the pencil keep
+            their own presses; hidden while editing, with the corner buttons.
             Not with no crop: then there is no printing to open (§G). */}
         {!renaming && commander.artCropUri ? <BandTapTarget oracleId={commander.oracleId} siblings={commanderSiblings} /> : null}
         {/* §G — with no crop there is no printing to open; the door then draws its ⇄ half
@@ -514,7 +503,6 @@ export function SpineMobile({
               {/* SECOND in the order (placement addendum r3, E2b), on the art like the name. */}
               <DeckIntentLine intent={deck.intent ?? null} width="phone" />
               {metaRow(true)}
-              {chipsRow}
             </>
           )}
         </div>
@@ -534,12 +522,10 @@ export function SpineMobile({
         }}
       >
         {flipStrip && !renaming ? <DeckFlipStrip flipState={flipStrip} width="phone" /> : null}
-        {renaming ? (
-          <>
-            {metaRow(false)}
-            {chipsRow}
-          </>
-        ) : null}
+        {/* Header chips R1 (C4): the chips row stands under the art at every moment, not only while renaming, so the
+            art keeps the name, the intent and the commander line alone. The tile's footer order: chips, then the bar. */}
+        {renaming ? metaRow(false) : null}
+        {chipsRow}
         {/* The bar and its figure on one row, the figure to the bar's right: the
             count is what the bar is a picture of, and stacking them made the
             reader carry a number down to the thing it describes. */}

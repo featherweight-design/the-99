@@ -7,8 +7,7 @@ export const publicDeckCopy = {
     row: "Share a link",
     on: "On",
     off: "Off",
-    /** The deck header's mark and the /decks key's word (R2): a deck with a live link. */
-    mark: "Public link",
+    /** The /decks key's word (R2): a deck with a live link. The deck header draws no mark (deck header chips C1). */
     key: "public link",
     rowAriaOn: (deckName: string) => `Share a link to ${deckName}, on`,
     rowAriaOff: (deckName: string) => `Share a link to ${deckName}, off`,

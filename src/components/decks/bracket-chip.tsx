@@ -22,6 +22,7 @@ export function BracketChip({
   answered = null,
   face = true,
   compact = false,
+  press = false,
 }: {
   permits: readonly Bracket[];
   /** The declaration, passed only when `declarationAsk` read it as answered. See `lib/bracket/chip-answer`. */
@@ -37,6 +38,11 @@ export function BracketChip({
    * 22px chip beside a 14px name). Every other mount grows to 24/11 on desktop.
    */
   compact?: boolean;
+  /**
+   * True ends the plate in a `›` in the bracket's ink (deck header chips R1, C2): the header's chip is a press, and a
+   * press in a row of marks says so the way the account menu's credit chip does. The tile's chip is not a press.
+   */
+  press?: boolean;
 }) {
   const head = verdictHead(permits, answered);
   const low = head.chip;
@@ -58,8 +64,13 @@ export function BracketChip({
         <BracketMark key={b} bracket={b} px={CHIP_MARK_PX} dim={i > 0} />
       ))}
       {face && (
-        <span className={`font-mono text-[10px] ${compact ? "" : "md:text-[11px]"}`} style={{ color: ink }}>
+        <span data-chip-face className={`font-mono text-[10px] ${compact ? "" : "md:text-[11px]"}`} style={{ color: ink }}>
           {head.face}
+        </span>
+      )}
+      {press && (
+        <span data-chip-press aria-hidden className={`font-mono text-[11px] leading-none ${face ? "-ml-[1px]" : "pr-[4px]"}`} style={{ color: ink }}>
+          ›
         </span>
       )}
     </span>
@@ -83,7 +94,7 @@ export function SpineBracketChip({
 }) {
   if (!bracket) return null;
   const chip = (
-    <BracketChip permits={bracket.permits} answered={bracket.answered} face={face} />
+    <BracketChip permits={bracket.permits} answered={bracket.answered} face={face} press={Boolean(onOpen)} />
   );
   if (!onOpen) return chip;
   return (
@@ -106,6 +117,14 @@ export function SpineBracketChip({
 function chipName(bracket: { permits: Bracket[]; answered: Bracket | null }): string {
   return verdictHead(bracket.permits, bracket.answered).face;
 }
+
+/**
+ * THE ONE YIELD in the deck header's chips row (F18, header chips R1 C3): below this row width a range beside a notice
+ * draws its marks alone, at both widths. The row is its own container. The R1 figure is the widest forms the code
+ * produces with the `›` added (`Unresolved`, `Exhibition or Core ›`, `● 99 notices ›`).
+ */
+export const F18_FACED = "@max-[372px]:hidden";
+export const F18_MARKS = "hidden @max-[372px]:contents";
 
 /** The chip form at 22px (the handoff's `bandChip`), the sanctioned chip size. */
 export const CHIP_MARK_PX = 22;

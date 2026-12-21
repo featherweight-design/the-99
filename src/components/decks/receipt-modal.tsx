@@ -151,6 +151,7 @@ export function ModalChrome({
   lead,
   foot,
   fit = false,
+  fitMin,
   cap = false,
   capEdge = false,
   stand = false,
@@ -193,6 +194,12 @@ export function ModalChrome({
    * sheet is as shipped.
    */
   fit?: boolean;
+  /**
+   * With `fit`, the least the phone sheet stands, in px (never past the 52px from the top), so a sheet whose rows
+   * leave after a press (Notices after Re-analyze) does not collapse to a sliver. The body takes the extra height and
+   * a `foot` stays at the bottom. Unset, `fit` hugs its rows.
+   */
+  fitMin?: number;
   /**
    * The confirmation's caps (Suggested changes v2, handoff H6 and the Apply board): min(640px, 100dvh − 96px) tall on
    * desktop, and a phone sheet sized to its rows up to 88% of the screen, so a 20 + 20 confirmation scrolls its lists
@@ -324,7 +331,7 @@ export function ModalChrome({
           // Phone: a sheet from 52px down, over a card too (stacked sheets R1, call 7: the card under
           // it no longer steps down to 52, so neither does this sheet to 96). Desktop: centered.
           "flex flex-col w-full border-t anim-sheet-in-phone "
-          + (cap ? "rounded-t-[18px] " + (capEdge ? "max-h-[calc(100%-48px)] " : "max-h-[88%] ") : fit ? "rounded-t-[18px] max-h-[calc(100%-52px)] " : "rounded-t-[14px] h-[calc(100%-52px)] ")
+          + (cap ? "rounded-t-[18px] " + (capEdge ? "max-h-[calc(100%-48px)] " : "max-h-[88%] ") : fit ? "rounded-t-[18px] max-h-[calc(100%-52px)] " + (fitMin ? "max-md:min-h-[min(var(--sheet-min),calc(100%-52px))] " : "") : "rounded-t-[14px] h-[calc(100%-52px)] ")
           + "md:rounded-[14px] md:border overflow-hidden "
           // Over a card its top is pushed down, so its height is capped to end 20px above the fold. A sheet that
           // `stand`s is that cap tall; any other hugs its content up to it.
@@ -339,6 +346,7 @@ export function ModalChrome({
         style={{
           background: behind ? "var(--surface-sunken)" : ground,
           boxShadow: "var(--modal-shadow)",
+          ...(fit && fitMin ? ({ "--sheet-min": `${fitMin}px` } as React.CSSProperties) : null),
           ...drag.style,
         }}
       >

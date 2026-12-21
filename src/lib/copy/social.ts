@@ -160,7 +160,7 @@ export const socialCopy = {
     },
   },
 
-  // Hidden from friends (friend decks handoff, README 4 and 4b): the deck ⋯ menu's row, the header's mark, the /decks
+  // Hidden from friends (friend decks handoff, README 4 and 4b): the deck ⋯ menu's row, the /decks
   // tile's glyph and its key. Passed /copy-review.
   hideDeck: {
     row: "Hidden from friends",
@@ -182,7 +182,6 @@ export const socialCopy = {
     inSettings: "In Settings",
     settingsAria: (label: string) => `${label}, in Settings`,
     failed: "We couldn’t change that. Your deck is unchanged.", // toast, role alert
-    mark: "Hidden from friends",
     /** The /decks key's word, and what the tile's name says after its status. */
     key: "hidden from friends",
   },

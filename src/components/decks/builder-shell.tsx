@@ -84,7 +84,7 @@ import { MaybeBox } from "./maybe-box";
 import { TokensGroup } from "./tokens-group";
 import { firstCommitReady } from "../../lib/decks/first-commit";
 import { useMomentHold } from "../../lib/moments/hold";
-import { landOnTabPanel, landOnTabSwitch, revealTabPanel } from "./reveal-tab";
+import { landOnTabPanel, landOnTabPress, landOnTabSwitch, revealTabPanel } from "./reveal-tab";
 import { BuilderTabs, useHiddenOnScrollDown, type BuilderView } from "./builder-tabs";
 import { DECK_CARDS_ATTR } from "./decklist-group";
 import type { TargetId } from "../../lib/discovery/targets";
@@ -1912,7 +1912,12 @@ export function BuilderShell({
               // around it mid-edit.
               status={serverStatus}
               bracket={headerBracket}
-              onOpenBracket={() => setView("analysis")}
+              // Header chips R2 (T2): the press lands on the Analysis tab, not only switches to it. On a phone the tab row
+              // sits a screen below the header, so a bare switch changed nothing the reader could see. `landOnTabPress` leaves a desktop page where it is.
+              onOpenBracket={() => {
+                setView("analysis");
+                landOnTabPress("panel-analysis");
+              }}
               notice={headerNoticeTag}
               onOpenNotices={openNoticesSheet}
               // State 2: a list that has never been committed and has reached a

@@ -1,7 +1,5 @@
 // Hidden from friends (friend decks handoff, README 4, `Hide-Switch.dc.html`): the Friends nav glyph one unit right,
-// struck through, at 1.6. ONE drawing for the deck header's mark, the /decks tile's glyph and the /decks key.
-
-import { socialCopy } from "../../lib/copy/social";
+// struck through, at 1.6. ONE drawing for the /decks tile's glyph and the /decks key (the deck header's worded mark left it: deck header chips C1).
 
 export function HiddenFromFriendsGlyph({ size }: { size: number }) {
   return (
@@ -25,18 +23,5 @@ export function HiddenFromFriendsGlyph({ size }: { size: number }) {
       <path d="M15.6 11.6c1.5.5 2.4 1.9 2.7 4" />
       <path d="M2.6 2.6l14.8 14.8" />
     </svg>
-  );
-}
-
-/** The deck header's mark, in its chips row after the bracket chip: the glyph and its words. A mark, not a press. */
-export function HiddenFromFriendsMark() {
-  return (
-    <span
-      data-hidden-from-friends
-      className="inline-flex h-[24px] flex-none items-center gap-[6px] font-mono text-[11px] text-[color:var(--fg-muted)]"
-    >
-      <HiddenFromFriendsGlyph size={14} />
-      {socialCopy.hideDeck.mark}
-    </span>
   );
 }
