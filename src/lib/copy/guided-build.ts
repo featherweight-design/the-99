@@ -2,6 +2,22 @@
 // is DRAFT until /copy-review; each PR carries the strings it draws and the review of them.
 
 export const guidedBuildCopy = {
+  /** Guided v2 How it works (addendum-guided-wait H1 to H5): at the top of the sheet's first step, open until the first build. Its steps are the wait's rows. */
+  intro: {
+    kicker: "How it works",
+    title: "We draft the whole 99 toward your picks",
+    steps: (commander: string) => [
+      { title: `We read ${commander}`, line: "What its text rewards and how it wins, so every theme it plays is in the deck." },
+      { title: "We draft the 99", line: "Each card picked for a role and for the plan, from your cards first, within your bracket and budget." },
+      { title: "We check it", line: "A second look against your picks and words, then a mana base set from the deck's curve." },
+    ],
+    get: { head: "What you get:", line: "the deck, how it plays, and a reason for every card. Undo puts the free build back." },
+    cost: "3 credits · all 3 come back if it doesn't come through",
+    hide: "Hide",
+    folded: "How Guided build works",
+    foldedTail: "3 credits · a reason for every card",
+    foldedAria: "Show how Guided build works",
+  },
   /** The commander page's one action: it starts a deck and promises nothing about how it is built. */
   commander: {
     press: "Start a deck →",
@@ -140,7 +156,7 @@ export const guidedBuildCopy = {
       usual: "usually about a minute",
       slow: "slower than usual, still going",
       held: "3 credits held until it’s done. All 3 come back if it doesn’t come through.",
-      leave: (deckName: string) => `Leave whenever you like. The build runs on our side, not in this window: it lands in ${deckName}, and the deck’s page shows how far it’s got.`,
+      leave: (deckName: string) => `Leave whenever you like. The build runs on our side, not on this page: come back to ${deckName} from Decks and it picks up at the same step, or shows what was built.`,
       lost: "We can’t reach the build right now. It’s still running on our side, and we’ll keep checking.",
       steps: {
         pool: { now: "Gathering the cards that fit", why: "Every card your picks allow in its colours, your spare copies first." },
@@ -266,17 +282,15 @@ export const guidedBuildCopy = {
   },
   /** On the deck's page while the run is going, and after it came up short or failed (G6). */
   line: {
-    running: (strategyName: string, clock: string) => `Sharpening toward ${strategyName} · ${clock}`,
+    running: (strategyName: string, clock: string) => `Building toward ${strategyName} · ${clock}`,
     short: (strategyName: string) => `The guided build toward ${strategyName} found fewer than 12 cards. Both credits are back.`,
     failed: (strategyName: string) => `The guided build toward ${strategyName} didn’t come through. All 3 credits are back.`,
     open: "See the build",
     /** The deck was created but its guided run did not start (the start refused after the sheet's own check passed): said on the deck's page, never silent. */
     refused: "The guided build didn’t start. The deck has the free build.",
-    /** Guided v2 (addendum-guided-wait P2): the deck page's line names the step the run is on. */
-    stage: (step: string, clock: string) => `Guided build · ${step} · ${clock}`,
     /** Home's resume row has room for the clock alone. */
-    runningStamp: (clock: string) => `Sharpening · ${clock}`,
+    runningStamp: (clock: string) => `Building · ${clock}`,
     /** A tile's accessible name: the running line without the clock, which would change its name every second. */
-    runningSpoken: (strategyName: string) => `Sharpening toward ${strategyName}`,
+    runningSpoken: (strategyName: string) => `Building toward ${strategyName}`,
   },
 } as const;

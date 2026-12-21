@@ -109,7 +109,9 @@ import { storePreferenceEnabled } from "../../../lib/stores/flag";
 import { StoreProvider } from "../../../components/stores/store-provider";
 import { preconUpgradeEnabled } from "../../../lib/precons/upgrade/flag";
 import { GuidedRunLine } from "../../../components/decks/guided/guided-run-line";
-import { GUIDED_REFUSED_PARAM, GUIDED_REFUSED_VALUE, GUIDED_WATCH_VALUE } from "../../../lib/guided/sheet";
+import { GuidedGate } from "../../../components/decks/guided/guided-gate";
+import { markGuidedSeenAction, readGuidedStateAction } from "../../decks/guided-actions";
+import { GUIDED_REFUSED_PARAM, GUIDED_REFUSED_VALUE } from "../../../lib/guided/sheet";
 import { SWITCH_FLAGS } from "../../../lib/flags/flags";
 import { TOOL_PARAM, deckToolLanding } from "../../../lib/discovery/tools";
 import { loadRecentSet } from "../../../lib/decks/new-in";
@@ -895,6 +897,8 @@ async function DeckBuilderBody({
   // as an arrival from another route does. Keyed per deck too.
   const landed = <LandingKeyed key={id} request={landingRequest}>{page}</LandingKeyed>;
   // The deck's tokens reach the decklist through a context, outermost so no wrap above has to know of them.
+  // The guided gate's run, read beside the rest so the first paint is already the wait (never the deck, then the wait).
+  const guidedGateRead = preconUpgradeEnabled(env) ? readGuidedStateAction(id).catch(() => null) : Promise.resolve(null);
   const deckTokens = await tokensRead;
   const deckMaybe = await maybeRead;
   const deckCardTags = await tagsRead;
@@ -910,14 +914,17 @@ async function DeckBuilderBody({
       ownProvenance={tokenNewest ? provenanceForm(tokenNewest, new Date()) : null}
     >
       {/* The guided build's line (G6): drawn from its own read, so the cached payload above never carries a run. */}
-      {preconUpgradeEnabled(env) && <GuidedRunLine deckId={id} deckName={detail.name} refused={query[GUIDED_REFUSED_PARAM] === GUIDED_REFUSED_VALUE} watch={query[GUIDED_REFUSED_PARAM] === GUIDED_WATCH_VALUE} />}
+      {preconUpgradeEnabled(env) && <GuidedRunLine deckId={id} deckName={detail.name} refused={query[GUIDED_REFUSED_PARAM] === GUIDED_REFUSED_VALUE} />}
       {/* The deck tour, from its own uncached read like the guided line: the cached payload never carries it. */}
       <DeckTour due={toursSeen !== null && toursSeen.deck === null} />
       <StoreProvider store={await storeRead} canChange={storePreferenceEnabled(env)}>
         <ZoneProvider zone={await resolveZone()}>
           {/* The Maybeboard's box, outside the deck: only the reader's own deck has one. */}
           <DeckMaybeProvider key={id} deckId={id} cards={deckMaybe}>
-            <DeckCardTagsProvider key={id} deckId={id} read={deckCardTags}>{landed}</DeckCardTagsProvider>
+            <DeckCardTagsProvider key={id} deckId={id} read={deckCardTags}>
+              {/* Guided v2 (addendum-guided-wait G1): a drafted build owns the page while it runs, and shows its result once. */}
+              <GuidedGate deckId={id} deckName={detail.name} initial={await guidedGateRead} onSeen={markGuidedSeenAction}>{landed}</GuidedGate>
+            </DeckCardTagsProvider>
           </DeckMaybeProvider>
         </ZoneProvider>
       </StoreProvider>

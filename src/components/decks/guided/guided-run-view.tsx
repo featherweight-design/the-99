@@ -352,7 +352,6 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
   g: GuidedRun;
   onClose: () => void;
 }) {
-  const { run } = g;
   const dialog = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -360,25 +359,55 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
   const drag = useSheetDrag(true, onClose);
   const inertRef = useInertWhileOpen(true);
   const visible = useVisualViewportFrame();
-
-  // The window's stage: a run out is a wait; a run that finished (kept its charge or short) is the result. No Overview is written for it
-  // (Hugh, 2026-11-21), so there is no stage between.
-  const stage: "wait" | "failed" | "result" = run.state === "running" ? "wait" : run.state === "failed" ? "failed" : "result";
-  const heldLine = stage === "wait";
-  const openHref = `/decks/${deckId}`;
-
   return (
     <div ref={inertRef} className={`fixed inset-0 ${VV_FRAME} z-50 flex flex-col justify-end md:justify-center md:px-[16px]`} style={visible}>
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[rgba(16,13,10,0.74)]" />
       <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={drag.style} className="relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]">
         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
+        <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId}
+          close={<button ref={closeRef} type="button" onClick={onClose} aria-label={copy.close} className="-mr-[10px] -mt-[10px] flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[15px] text-[color:var(--fg-muted)]">{"✕"}</button>} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Guided v2 (addendum-guided-wait G1 to G4, proposal): the run in the deck's place. While a drafted build runs, the deck's page IS
+ * the wait: no deck to edit underneath, nothing for the build to fit around. The shell stays, so the player can go anywhere and
+ * come back to the same step. A finished build shows its result here once; `onOpenDeck` reveals the deck.
+ */
+export function GuidedRunPage({ deckId, deckName, g, onOpenDeck }: { deckId: string; deckName: string; g: GuidedRun; onOpenDeck: () => void }) {
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId} data-guided-page={g.run.state} className="mx-auto flex w-full max-w-[720px] flex-1 flex-col gap-[14px] px-[16px] pt-[18px] pb-[24px] md:px-[24px] md:pt-[32px]">
+      <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} onOpenDeck={onOpenDeck} page />
+    </section>
+  );
+}
+
+function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, page = false }: {
+  deckId: string; deckName: string; g: GuidedRun; titleId: string; close?: ReactNode; onOpenDeck?: () => void; page?: boolean;
+}) {
+  const { run } = g;
+  // The window's stage: a run out is a wait; a run that finished (kept its charge or short) is the result. No Overview is written for it
+  // (Hugh, 2026-11-21), so there is no stage between.
+  const stage: "wait" | "failed" | "result" = run.state === "running" ? "wait" : run.state === "failed" ? "failed" : "result";
+  const heldLine = stage === "wait";
+  const openHref = `/decks/${deckId}`;
+  // On the page the deck is under this frame: its open press reveals it rather than navigating to the same address.
+  const openDeck = (label: ReactNode, cls: string) => onOpenDeck
+    ? <button type="button" onClick={onOpenDeck} className={`${cls} cursor-pointer`}>{label}</button>
+    : <Link href={openHref} className={cls}>{label}<PendingReporter href={openHref} /></Link>;
+  const Title = page ? "h1" : "h2";
+  return (
+    <>
         <div className="flex flex-none items-start justify-between gap-[12px]">
-          <h2 id={titleId} className="m-0 min-w-0 flex-1 font-display text-[20px] font-normal text-[color:var(--fg)]">{stage === "result" ? copy.result.title(deckName) : copy.title(deckName)}</h2>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label={copy.close} className="-mr-[10px] -mt-[10px] flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[15px] text-[color:var(--fg-muted)]">{"✕"}</button>
+          <Title id={titleId} className={`m-0 min-w-0 flex-1 font-display font-normal text-[color:var(--fg)] ${page ? "text-[24px] md:text-[28px]" : "text-[20px]"}`}>{stage === "result" ? copy.result.title(deckName) : copy.title(deckName)}</Title>
+          {close}
         </div>
         {stage !== "result" && <RunTracker run={run} />}
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
+        <div className={page ? "flex flex-col" : "relative flex min-h-0 flex-1 flex-col"}>
+          <div className={page ? "flex flex-col gap-[16px]" : "-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]"}>
             {stage === "wait" && (run.stage ? <StagedWait run={run} deckName={deckName} lost={g.lost} /> : <WaitView run={run} />)}
             {stage === "failed" && <FailedView run={run} deckName={deckName} />}
             {stage === "result" && <ResultView run={run} deckName={deckName} />}
@@ -386,9 +415,12 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
         </div>
         {heldLine && (
           <div className={FOOT}>
-            <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
-              <button type="button" disabled className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.wait.pressing(run.strategyLabel)}</button>
-            </div>
+            {/* On the page nothing is pressable while it runs: the press only stood for the build in the window. */}
+            {!page && (
+              <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
+                <button type="button" disabled className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.wait.pressing(run.strategyLabel)}</button>
+              </div>
+            )}
             <p className={FOOT_LINE}>{run.stage ? copy.staged.held : copy.wait.held}</p>
           </div>
         )}
@@ -398,7 +430,7 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
               <button type="button" onClick={() => !g.starting && g.retry()} {...waiting(g.starting)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
                 <SteadyLabel hold={[copy.failed.retry, guidedBuildCopy.sheet.confirm.pressing]}>{g.starting ? guidedBuildCopy.sheet.confirm.pressing : copy.failed.retry}</SteadyLabel>
               </button>
-              <Link href={openHref} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.failed.open}<PendingReporter href={openHref} /></Link>
+              {openDeck(copy.failed.open, `${GHOST_PRESS} flex-1 md:flex-none`)}
             </div>
             <div className="flex flex-col gap-[4px] md:order-1 md:min-w-0 md:flex-1">
               <p className={FOOT_LINE.replace("md:order-1 ", "")}><CreditsText text={wordsOf(run) ? copy.failed.retryLineWords : copy.failed.retryLine} /></p>
@@ -408,10 +440,9 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
         )}
         {stage === "result" && (
           <div className="flex flex-none md:justify-end">
-            <Link href={openHref} className={`${ACCENT_PRESS} flex-1 md:flex-none`}>{copy.result.open(deckName)}<PendingReporter href={openHref} /></Link>
+            {openDeck(copy.result.open(deckName), `${ACCENT_PRESS} flex-1 md:flex-none`)}
           </div>
         )}
-      </div>
-    </div>
+    </>
   );
 }

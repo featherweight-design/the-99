@@ -11,8 +11,6 @@ import type { GuidedState } from "../../../lib/guided/store";
 import { GuidedRunDialog } from "./guided-run-view";
 import { useGuidedRun } from "./use-guided-run";
 import { useClock } from "../precons/upgrade/wait-view";
-import { stageRow } from "../../../lib/guided/stages";
-import { mirrorUrl } from "../../../lib/url/mirror";
 
 const copy = guidedBuildCopy.line;
 
@@ -32,7 +30,7 @@ export function RefusedLine() {
   );
 }
 
-export function GuidedRunLine({ deckId, deckName, refused = false, watch = false }: { deckId: string; deckName: string; refused?: boolean; /** P5 (proposal): landed straight from Create with the run started: open its wait once. */ watch?: boolean }) {
+export function GuidedRunLine({ deckId, deckName, refused = false }: { deckId: string; deckName: string; refused?: boolean }) {
   const [initial, setInitial] = useState<GuidedState | null>(null);
   // The refused line waits for the read: a deck that does have a run must not flash it.
   const [read, setRead] = useState(false);
@@ -44,19 +42,15 @@ export function GuidedRunLine({ deckId, deckName, refused = false, watch = false
   return (
     <>
       {refused && read && !initial && <RefusedLine />}
-      {initial ? <Line key={initial.id} deckId={deckId} deckName={deckName} initial={initial} watch={watch} /> : null}
+      {/* Guided v2 (addendum-guided-wait G1): a drafted build owns the page through `GuidedGate`, so it draws no line. */}
+      {initial && initial.kind !== "draft" ? <Line key={initial.id} deckId={deckId} deckName={deckName} initial={initial} /> : null}
     </>
   );
 }
 
-function Line({ deckId, deckName, initial, watch }: { deckId: string; deckName: string; initial: GuidedState; watch: boolean }) {
+function Line({ deckId, deckName, initial }: { deckId: string; deckName: string; initial: GuidedState }) {
   const g = useGuidedRun(deckId, initial);
-  // P5: the wait opens by itself only on the landing from Create, and only while the run is going; the param leaves the address
-  // bar so a reload or Back to the page draws the line, not the window.
-  const [open, setOpen] = useState(() => watch && initial.state === "running");
-  useEffect(() => {
-    if (watch) mirrorUrl(window.location.pathname);
-  }, [watch]);
+  const [open, setOpen] = useState(false);
   const [now] = useState(() => Date.now());
   const { run } = g;
   // A run that finishes while the window is shut retires its line; while it is open the window stays, and shows the result.
@@ -71,12 +65,6 @@ function Line({ deckId, deckName, initial, watch }: { deckId: string; deckName: 
 
 function RunningText({ run }: { run: GuidedState }) {
   const clock = useClock(run.createdAt.getTime());
-  // Guided v2 (addendum-guided-wait P2): the step the run is on, so a player who left sees how far it got.
-  if (run.stage) {
-    const st = guidedBuildCopy.run.staged.steps[stageRow(run.stage)];
-    const name = typeof st.now === "function" ? st.now(run.commanderName ?? guidedBuildCopy.run.staged.commander) : st.now;
-    return <>{copy.stage(name, clock)}</>;
-  }
   return <>{copy.running(run.strategyLabel, clock)}</>;
 }
 

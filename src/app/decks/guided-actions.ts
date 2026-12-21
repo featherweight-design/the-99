@@ -106,3 +106,12 @@ export async function readWordsAction(commanderOracleId: string, words: string):
   if (out.ok) return { at: "read", read: out.read };
   return out.reason === "empty" ? { at: "idle" } : out.reason === "failed" ? { at: "failed" } : { at: "skipped" };
 }
+
+/**
+ * Guided v2 (addendum-guided-wait G3, proposal): the player opened the run's result on the deck's page, so the next visit opens on
+ * the deck. Proposal only: the build PR adds `guided_builds.ready_seen_at` and writes it here, scoped to the reader's own run.
+ */
+export async function markGuidedSeenAction(runId: string): Promise<void> {
+  await requireUserId();
+  void runId;
+}

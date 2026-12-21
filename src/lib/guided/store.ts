@@ -173,6 +173,8 @@ export type GuidedState = {
   kind: "swaps" | "draft";
   /** A draft run's landing (`guided/draft.ts`); null on a swaps run or while it runs. */
   draftApplied: DraftApplied | null;
+  /** Guided v2 (addendum-guided-wait G3, proposal): when the player first opened the result; until then it owns the deck's page. */
+  readySeenAt?: Date | null;
   state: "running" | "done" | "short" | "failed";
   strategyKey: string;
   strategyLabel: string;

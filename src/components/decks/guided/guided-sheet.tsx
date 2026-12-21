@@ -11,6 +11,7 @@ import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { CarryIn } from "../../../lib/guided/carry-in";
 import type { GuidedStrategy } from "../../../lib/guided/inputs";
 import type { GuidedPicks } from "../../../lib/guided/run";
+import { GuidedIntro } from "./guided-intro";
 import { directionShown, initialPicks, SHEET_STEPS, stepDone, toGuidedPicks, type SheetPicks, type SheetStep } from "../../../lib/guided/sheet";
 import { DIRECTION_MAX_CHARS, DIRECTION_TAGS_MAX } from "../../../lib/guided/constants";
 import type { NoteCardHit } from "../../../lib/decks/notes-store";
@@ -239,7 +240,7 @@ function ReadThemes({ commanderName, state, themes, removed, onRemove, onPutBack
   );
 }
 
-export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {}, commanderRead }: {
+export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {}, commanderRead, intro }: {
   /** The commander's short name, for the strategy line. */
   commanderName: string;
   deckName: string;
@@ -271,6 +272,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   onReadRetry?: () => void;
   /** Guided v2: the commander read, held by the parent (cached per commander). Absent or failed: the shipped single pick. */
   commanderRead?: CommanderReadState;
+  /** Guided v2 How it works (addendum-guided-wait H1): open while the account has no build and no Hide; absent draws none. */
+  intro?: { open: boolean; onHide: () => void };
 }) {
   const [picks, setPicks] = useState(() => {
     const p = initialPicks(carry);
@@ -357,6 +360,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
         <Tracker picks={effective} step={step} labels={labels} onGo={setStep} />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
+            {step === "strategy" && v2 && intro && <GuidedIntro initiallyOpen={intro.open} commanderName={commanderName} onHide={intro.onHide} />}
             {step === "strategy" && (
               <Step q={copy.strategy.q} sub={v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>
                 {live && (
