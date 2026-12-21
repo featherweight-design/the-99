@@ -233,8 +233,8 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
     const deck = await loadGuidedDeck(userId, deckId);
     if (!deck) return { ok: false, reason: "notFound" };
     if (!(await guidedStrategies(userId, deck.commanderIds, deck.lines)).some((s) => s.key === picks.strategyKey)) return { ok: false, reason: "notOffered" };
-    // The lead commander alone, as the sheet's read (`readWordsAction`), so the two reads see the same thing.
-    const out = await readWords(userId, words, deck.commanderIds.slice(0, 1), { allowed: await noteCallAllowed(userId, env, now), now });
+    // The deck's commander and its partner, as the sheet's read (`readWordsAction`), so the two reads see the same thing.
+    const out = await readWords(userId, words, deck.commanderIds, { allowed: await noteCallAllowed(userId, env, now), now });
     if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);
     if (out.ok) chips = withoutRemoved(out.read.chips, picks.words);
   }

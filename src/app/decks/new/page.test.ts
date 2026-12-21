@@ -44,6 +44,9 @@ describe("/decks/new", () => {
     const p = await props({ commander: COMMANDER }) as { pairing?: { ability: unknown; partners: { oracleId: string }[] } };
     expect(p.pairing?.ability).toEqual({ kind: "generic" });
     expect(p.pairing?.partners.map((c) => c.oracleId)).toEqual(["thrasios"]);
+    // A list that cannot be read draws no slot, and the page still draws.
+    stub.mine.mockRejectedValue(new Error("db down"));
+    expect((await props({ commander: COMMANDER }) as { pairing?: unknown }).pairing).toBeNull();
   });
 
   it("reads a result's press as a hand-off, going back to those results", async () => {

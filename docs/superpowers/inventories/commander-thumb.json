@@ -9,7 +9,7 @@
     {
       "id": "picker-rows",
       "label": "/decks/new — the picker's candidate rows",
-      "view": "src/components/decks/create-picker.tsx",
+      "view": "src/components/decks/commander-picker-row.tsx",
       "steps": [
         {
           "goto": "/decks/new",

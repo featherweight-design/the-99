@@ -22,7 +22,7 @@ A popover or menu that hangs off a button is not a sheet and is out of scope.
 | Shell | Hold a height (S1) |
 | --- | --- |
 | `ModalChrome` (`decks/receipt-modal.tsx`), `SheetFrame` (`decks/pass-sheet.tsx`) | `hold`. It picks the height from `width` (over a card, 640px inside the over-a-card cap). It wins over `fit`, `cap` and `stand`. Trade and the stand-ins sheet `stand` (85dvh), which also holds while neither `fit` nor `cap` is beside it. |
-| `SocialModal` (`social/social-modal.tsx`) | `steady` (its own 86% on the phone and `min(640px,80dvh)` on desktop). The partner sheet (`decks/partner-sheet.tsx`) takes it only when its list is long enough to search; the count is fixed while it is open. |
+| `SocialModal` (`social/social-modal.tsx`) | `steady` (its own 86% on the phone and `min(640px,80dvh)` on desktop) |
 | `Sheet` (`ui/sheet.tsx`) | `hold`, for the default panel. A caller with its own `panelClassName` puts the height in it. |
 | `FilterPanel` (`ui/filter-panel.tsx`) | Nothing to pass: its phone sheet holds when the panel is searchable and fits its rows when it is not. |
 | A dialog with its own box | `HELD_WIDE` or `HELD_NARROW` from `ui/held-height.ts`, in place of `md:h-auto` and its max-height, with `HELD_PHONE` where the phone sheet fitted its content |

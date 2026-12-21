@@ -32,7 +32,7 @@ import { BuildChoice } from "./build-choice";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
 import type { CreateBuildKind } from "../../lib/decks/build-kind";
 import { carryIn } from "../../lib/guided/carry-in";
-import { guidedChoice, GUIDED_READING, type GuidedChoice } from "../../lib/guided/choice";
+import { guidedChoice, GUIDED_READING, OFFER_SETTLE_MS, type GuidedChoice } from "../../lib/guided/choice";
 import type { GuidedOffer } from "../../lib/guided/offer";
 import type { GuidedPicks } from "../../lib/guided/run";
 import { GuidedSheet } from "./guided/guided-sheet";
@@ -118,7 +118,7 @@ export function CreatePreFilled({
   colorIdentity,
   imageUri,
   selectedOracleIds,
-  picks = [],
+  picks: carried = [],
   commanderHref = null,
   pairing = null,
   guided: soloGuided = null,
@@ -136,13 +136,17 @@ export function CreatePreFilled({
   // the partner, so a reply for an earlier pick never lands on a later one.
   const [pairOffer, setPairOffer] = useState<{ partnerId: string; offer: GuidedOffer | null } | null>(null);
   const guidedOn = soloGuided !== null;
+  // A pick carried from the commander's page that now leads the deck is no longer one of the 98: the create drops it, so the count does.
+  const picks = carried.filter((p) => p.oracleId !== partnerId);
   useEffect(() => {
     if (partnerId === null || !guidedOn) return;
     let live = true;
-    guidedOfferAction(oracleId, partnerId)
-      .catch((err: unknown) => { captureClientError("deck.guided-offer", err); return null; })
-      .then((offer) => { if (live) setPairOffer({ partnerId, offer }); });
-    return () => { live = false; };
+    const timer = setTimeout(() => {
+      guidedOfferAction(oracleId, partnerId)
+        .catch((err: unknown) => { captureClientError("deck.guided-offer", err); return null; })
+        .then((offer) => { if (live) setPairOffer({ partnerId, offer }); });
+    }, OFFER_SETTLE_MS);
+    return () => { live = false; clearTimeout(timer); };
   }, [oracleId, partnerId, guidedOn]);
   const guidedReading = guidedOn && partnerId !== null && pairOffer?.partnerId !== partnerId;
   const guided = partnerId === null ? soloGuided : guidedReading ? null : pairOffer?.offer ?? null;
@@ -180,11 +184,21 @@ export function CreatePreFilled({
   const pickPartner = (id: string | null) => {
     setPartnerSheet(false);
     if (id === partnerId) return;
+    slotFocus.current = true;
     setPartnerId(id);
     readSeq.current++;
     readFor.current = "";
     setRead({ at: "idle" });
   };
+  // Picking and Remove each unmount the button pressed (or the one that opened the sheet), so focus goes to the slot's first
+  // button in what replaced it, in the copy of the slot this width draws.
+  const slotFocus = useRef(false);
+  useEffect(() => {
+    if (!slotFocus.current) return;
+    slotFocus.current = false;
+    const slots = [...document.querySelectorAll<HTMLElement>("[data-pre-filled-partner]")];
+    (slots.find((s) => s.getClientRects().length > 0) ?? slots[0])?.querySelector("button")?.focus();
+  }, [partnerId]);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const readReach = handOff?.readReach === true && handOff.drawBlock;
@@ -296,6 +310,7 @@ export function CreatePreFilled({
       pairableCount={pairing.partners.length}
       onAdd={openPartners}
       onChange={openPartners}
+      held={isPending}
       onRemove={() => { if (!isPending) pickPartner(null); }}
     />
   ) : null;
@@ -321,7 +336,7 @@ export function CreatePreFilled({
           direction={direction}
           onDirection={setDirection}
           searchCards={searchGuidedCards}
-          extraKept={selectedOracleIds ?? []}
+          extraKept={(selectedOracleIds ?? []).filter((id) => id !== partnerId)}
           keeps={guidedKeeps}
           pending={isPending}
           onConfirm={confirmGuided}
@@ -417,7 +432,7 @@ export function CreatePreFilled({
               </p>
             </div>
             </div>
-            {partnerSlot}
+            {partnerSlot && <div data-pre-filled-partner="">{partnerSlot}</div>}
           </div>
 
           {/* Desktop: full card §Commander full card: 220px wide, 63/88 aspect, br 12px */}
@@ -458,7 +473,7 @@ export function CreatePreFilled({
             >
               {typeLine}
             </p>
-            {partnerSlot && <div className="w-[220px]">{partnerSlot}</div>}
+            {partnerSlot && <div data-pre-filled-partner="" className="w-[220px]">{partnerSlot}</div>}
           </div>
         </div>
 
@@ -610,7 +625,7 @@ export function CreatePreFilled({
               className="mt-[20px] text-[12.5px] md:text-[13px] leading-[1.55] md:leading-[1.6] md:border-t md:border-[color:var(--border)] md:pt-[16px]"
               style={{ color: "var(--fg-faint)" }}
             >
-              {createPreFilledCopy.note}
+              {partner ? createPreFilledCopy.notePair : createPreFilledCopy.note}
             </p>
           </form>
         </div>

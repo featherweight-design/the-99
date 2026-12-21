@@ -13,6 +13,7 @@
 // `Commander` / `Partner` eyebrows, which appear with the slot and never before
 // it, and it is what leaves a single-commander sidebar pixel-identical to today.
 
+import { held } from "../ui/pending-mark";
 import { CommanderThumb } from "../ui/commander-thumb";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { partnerAbilityLabel, type PartnerAbility } from "../../lib/decks/partner";
@@ -48,6 +49,8 @@ type PartnerSlotProps = {
   onAdd: () => void;
   onChange: () => void;
   onRemove: () => void;
+  /** The create is on its way: the presses keep their look and are held (pending pattern K1, K4). The caller guards the press. */
+  held?: boolean;
 };
 
 // Dashed means not settled — the app's existing vocabulary for a soft claim, and
@@ -70,6 +73,7 @@ export function PartnerSlot({
   onAdd,
   onChange,
   onRemove,
+  held: isHeld = false,
 }: PartnerSlotProps) {
   return (
     <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
@@ -129,6 +133,7 @@ export function PartnerSlot({
             <button
               type="button"
               onClick={onChange}
+              {...held(isHeld)}
               className="font-mono text-[11px] text-[color:var(--fg-body)] border-b border-b-[color:var(--border-strong)] border-[color:var(--border-strong)]"
             >
               {copy.change}
@@ -136,6 +141,7 @@ export function PartnerSlot({
             <button
               type="button"
               onClick={onRemove}
+              {...held(isHeld)}
               className="font-mono text-[11px] text-[color:var(--fg-faint)] border-b border-b-[color:var(--border)] border-[color:var(--border)]"
             >
               {copy.remove}
@@ -149,6 +155,7 @@ export function PartnerSlot({
         <button
           type="button"
           onClick={onAdd}
+          {...held(isHeld)}
           aria-label={copy.addPartnerAria(primaryName)}
           className="w-full flex items-center gap-[11px] min-h-[44px] text-left"
         >

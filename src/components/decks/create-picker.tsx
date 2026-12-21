@@ -49,7 +49,7 @@ import { HANDLE_BAR } from "./deck-menu-sheet";
 import { MutationError } from "../ui/mutation-error";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
 import type { CreateBuildKind } from "../../lib/decks/build-kind";
-import { GUIDED_READING, guidedChoice, type GuidedChoice } from "../../lib/guided/choice";
+import { GUIDED_READING, OFFER_SETTLE_MS, guidedChoice, type GuidedChoice } from "../../lib/guided/choice";
 import type { GuidedOffer } from "../../lib/guided/offer";
 import type { GuidedPicks } from "../../lib/guided/run";
 import { carryIn } from "../../lib/guided/carry-in";
@@ -102,8 +102,6 @@ type CreateModeProps = {
 const searchGuidedCards = (query: string) => searchTagCards("guided", query);
 /** Where the build sheet gives way to the Selected box (Tailwind's md). */
 const WIDE = "(min-width: 48rem)";
-/** How long a pick must stand before its guided offer is read (N6). */
-const OFFER_SETTLE_MS = 250;
 
 type ImportModeProps = {
   mode: "import";

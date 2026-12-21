@@ -95,6 +95,8 @@ export default async function NewDeckPage({
       ]);
       return (
         <CreatePreFilled
+          // A partner, its Guided offer and the typed words are this commander's: another `?commander=` starts over.
+          key={commander.oracleId}
           oracleId={commander.oracleId}
           name={commander.name}
           typeLine={commander.typeLine}

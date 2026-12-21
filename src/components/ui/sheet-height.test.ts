@@ -41,6 +41,7 @@ export const HELD: Held[] = [
   { name: "SeatPicker (phone)", file: "src/components/decks/seat-picker.tsx", tag: "Sheet", by: "hold" },
   { name: "DeckSheet and GamesFilterSheet (phone)", file: "src/components/decks/games-filter-controls.tsx", tag: "Sheet", by: "hold" },
   { name: "LinkPicker", file: "src/components/decks/precons/precon-link-dialogs.tsx", tag: "Shell", by: "hold", within: "LinkPicker" },
+  { name: "PartnerSheet (searched)", file: "src/components/decks/partner-sheet.tsx", tag: "SocialModal", by: "steady", within: "SearchedPartners" },
   { name: "GotItConfirm", file: "src/components/decks/got-it-confirm.tsx", tag: "dialog", by: "HELD_NARROW", phone: true },
   { name: "ExportGuides", file: "src/components/collection/export-guides.tsx", tag: "dialog", by: "HELD_NARROW", phone: true },
 ];
@@ -127,10 +128,6 @@ describe("a sheet whose content can change holds one height", () => {
     expect(read("src/components/ui/filter-panel.tsx")).toContain("${searchable ? `${HELD_PHONE} ${HELD_NARROW}` :");
     // One frame for every width under 1000px, so its height carries no `md:` half.
     expect(read("src/components/decks/cart/cart-filter-sheet.tsx")).toContain("flex h-[calc(var(--vv-h,100dvh)-52px)] flex-col");
-  });
-
-  it("the partner sheet holds when it can be searched and fits its rows when it cannot", () => {
-    expect(readFileSync(join(process.cwd(), "src/components/decks/partner-sheet.tsx"), "utf8")).toContain("steady={searched}");
   });
 
   it("the held heights are 760 and 640, never past 85dvh, and 52px under the top on a phone", () => {

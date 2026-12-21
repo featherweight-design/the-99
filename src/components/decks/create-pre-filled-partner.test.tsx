@@ -47,6 +47,8 @@ describe("CreatePreFilled's partner slot", () => {
     pick(/Thrasios/);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getAllByRole("group", { name: THRASIOS.name })).toHaveLength(2);
+    // The button that opened the sheet is gone, so focus lands on the slot's Change.
+    expect(document.activeElement?.textContent).toBe(copy.change);
     expect(screen.getByText(guidedBuildCopy.choice.empty.pair(base.name, "Thrasios"))).toBeTruthy();
     fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Blue Farm" } });
     await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
@@ -59,9 +61,30 @@ describe("CreatePreFilled's partner slot", () => {
     pick(/Thrasios/);
     fireEvent.click(screen.getAllByRole("button", { name: copy.remove })[0]);
     expect(screen.getAllByText(copy.addPartner)).toHaveLength(2);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(copy.addPartnerAria(base.name));
     fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Solo" } });
     await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
     expect(createDeck).toHaveBeenCalledWith(TYMNA, "Solo", undefined, null, null, "free");
+  });
+
+  it("stops counting a carried pick once it is the partner", () => {
+    const carried = [THRASIOS, partner("card-1", "Sol Ring")].map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: null, owned: true }));
+    render(<CreatePreFilled {...base} pairing={pairing()} selectedOracleIds={carried.map((c) => c.oracleId)} picks={carried as never} />);
+    expect(screen.getByText(guidedBuildCopy.choice.picks.label(2))).toBeTruthy();
+    add();
+    pick(/Thrasios/);
+    expect(screen.getByText(guidedBuildCopy.choice.picks.label(1))).toBeTruthy();
+    expect(screen.getByText(guidedBuildCopy.choice.withPicks.emptyPair(base.name, "Thrasios", 1))).toBeTruthy();
+  });
+
+  it("holds the slot while the deck is being created", async () => {
+    createDeck.mockReturnValueOnce(new Promise(() => {}));
+    render(<CreatePreFilled {...base} pairing={pairing()} />);
+    fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Solo" } });
+    await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
+    expect(screen.getAllByRole("button", { name: copy.addPartnerAria(base.name) })[0].getAttribute("aria-disabled")).toBe("true");
+    add();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("reads the Guided offer again for the pair, waiting on the row meanwhile", async () => {
@@ -71,7 +94,7 @@ describe("CreatePreFilled's partner slot", () => {
     render(<CreatePreFilled {...base} pairing={pairing()} guided={offer} />);
     add();
     pick(/Thrasios/);
-    expect(guidedOfferAction).toHaveBeenCalledWith(TYMNA, "thrasios");
+    await vi.waitFor(() => expect(guidedOfferAction).toHaveBeenCalledWith(TYMNA, "thrasios"));
     expect(document.querySelector('[aria-busy="true"]')).toBeTruthy();
     await act(async () => answer(null));
     expect(screen.queryByRole("radio", { name: /Guided build/ })).toBeNull();
