@@ -154,7 +154,6 @@ export const guidedBuildCopy = {
     pool: { owned: "only cards you own", cap: "buying some", budget: "buying within a budget" },
     /** D8: the player's words under the picks line and on the result, quoted whole. */
     wrote: "You wrote",
-    bracket: (bracket: number) => `bracket ${bracket}`,
     /** Guided v2's wait (addendum-guided-wait W1 to W6): the run's steps as it reaches them, each saying what it found. */
     staged: {
       usual: "usually about a minute",

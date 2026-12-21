@@ -63,18 +63,10 @@ export function runPicks(run: GuidedState) {
   };
 }
 
-function PicksLine({ run }: { run: GuidedState }) {
-  const p = runPicks(run);
-  const parts = [p.strategy, copy.bracket(p.bracket), p.pool];
+/** The player's words above the wait (Hugh R5: the picks themselves are already in the tracker above, so no picks line). */
+function WordsLine({ run }: { run: GuidedState }) {
   const words = wordsOf(run);
-  return (
-    <div className="flex flex-col gap-[10px]">
-      <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">
-        {parts.map((part, i) => <span key={part}>{i > 0 ? " · " : ""}<b className="font-semibold text-[color:var(--fg-body)]">{part}</b></span>)}
-      </p>
-      {words && <YouWrote text={words} clamp={2} />}
-    </div>
-  );
+  return words ? <YouWrote text={words} clamp={2} /> : null;
 }
 
 /** The tracker under the title while a run is out: every step done, the player's pick inside each cell. Not pressable: the picks of a run that has started do not change. */
@@ -123,7 +115,7 @@ function WaitView({ run }: { run: GuidedState }) {
   const s = run.strategyLabel;
   return (
     <div className="flex flex-col gap-[12px]" aria-busy="true">
-      <PicksLine run={run} />
+      <WordsLine run={run} />
       {/* One live region for the whole wait: the clock ticks inside it, so it is `off` and the phase is announced by the rows' own text. */}
       <div ref={sweepRef} role="status" className="ai-sweep flex flex-col gap-[8px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px]">
         <p className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[13px] text-[color:var(--fg-body)]">
@@ -188,7 +180,7 @@ function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: strin
   const nowName = (k: StepKey) => (k === "reading" ? s.steps.reading.now(commander) : s.steps[k].now);
   return (
     <div className="flex flex-col gap-[14px]" aria-busy="true">
-      <PicksLine run={run} />
+      <WordsLine run={run} />
       <div ref={sweepRef} className="ai-sweep flex flex-col gap-[10px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px]">
         <p className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[13px] text-[color:var(--fg-body)]">
           <span aria-hidden className="font-mono text-[13px] font-semibold text-[color:var(--fg)]">{clock}</span>
@@ -233,7 +225,7 @@ function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: strin
 function FailedView({ run, deckName }: { run: GuidedState; deckName: string }) {
   return (
     <div className="flex flex-col gap-[10px]">
-      <PicksLine run={run} />
+      <WordsLine run={run} />
       <p role="alert" className="m-0 font-mono text-[11.5px] leading-[1.55]" style={{ color: "var(--danger)" }}>{copy.failed.line}</p>
       <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.failed.kept(deckName)}</p>
     </div>
