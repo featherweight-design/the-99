@@ -85,7 +85,8 @@ describe("readCommanderReadAction", () => {
     expect(await readCommanderReadAction("nope", null)).toBeNull();
     vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [{ key: "equipment", label: "Equipment" }] } as never);
     h.cachedRead.mockResolvedValueOnce(null);
-    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed" });
+    // A read that could not be made still carries How it works' facts: the sheet is v2 either way.
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed", intro: { seen: false, art: "https://cards.scryfall.io/art_crop/x.jpg" } });
     h.cachedRead.mockRejectedValueOnce(new Error("timeout"));
     expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed" });
   });

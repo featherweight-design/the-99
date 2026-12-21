@@ -117,7 +117,7 @@ export async function readWordsAction(commanderOracleId: string, words: string):
 }
 
 /** The Strategy step's commander read (guided v2, S1/S4): the themes and how the commander plays, or why there are none. */
-export type CommanderReadAnswer = { at: "read"; read: CommanderRead; intro: GuidedIntroFacts } | { at: "failed" };
+export type CommanderReadAnswer = { at: "read"; read: CommanderRead; intro: GuidedIntroFacts } | { at: "failed"; intro?: GuidedIntroFacts };
 /** What How it works (addendum-guided-wait H4, A1) needs, read with the commander read: whether the account is done with it, and the
  *  lead commander's art crop. */
 export type GuidedIntroFacts = { seen: boolean; art: string | null };
@@ -141,17 +141,23 @@ export async function readCommanderReadAction(commanderOracleId: string, partner
       mayCall: async () => (await noteCallAllowed(userId, env, now)) && (await enforceHit(userId, "commander-read", now)) === null,
     });
     if (got?.billed) console.info(`[commander-read] model=${got.billed.model} in=${got.billed.usage.inputTokens} out=${got.billed.usage.outputTokens}`);
-    if (!got || got.read.themes.length === 0) return { at: "failed" };
-    // How it works rides the read (H4, A1): a failed side read draws it open, without art, rather than failing the read.
-    const [seen, art] = await Promise.all([
-      readGuidedIntroSeen(userId).then((at) => at !== null, () => false),
-      loadCommanderArt(commanderOracleId).catch(() => null),
-    ]);
-    return { at: "read", read: got.read, intro: { seen, art } };
+    // How it works rides the read (H4, A1), and a read that could not be made still carries it: the sheet is v2 either way.
+    const intro = await introFacts(userId, commanderOracleId);
+    if (!got || got.read.themes.length === 0) return { at: "failed", intro };
+    return { at: "read", read: got.read, intro };
   } catch (err) {
     console.warn("commander read failed", err);
     return { at: "failed" };
   }
+}
+
+/** A failed side read draws How it works open, without art, rather than failing the commander read. */
+async function introFacts(userId: string, commanderOracleId: string): Promise<GuidedIntroFacts> {
+  const [seen, art] = await Promise.all([
+    readGuidedIntroSeen(userId).then((at) => at !== null, () => false),
+    loadCommanderArt(commanderOracleId).catch(() => null),
+  ]);
+  return { seen, art };
 }
 
 /**
