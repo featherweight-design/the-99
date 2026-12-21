@@ -103,8 +103,7 @@ export function BracketStep({ boxBracket, picked, onPick }: { boxBracket: number
               style={on ? { background: `color-mix(in oklab, ${ink} 12%, var(--surface))`, borderColor: ink } : undefined}
             >
               <span className="flex items-center gap-[8px] md:gap-[9px]">
-                <span className="md:hidden"><BracketMark bracket={b} px={on ? 26 : 22} /></span>
-                <span className="hidden md:inline-flex"><BracketMark bracket={b} px={on ? 36 : 26} /></span>
+                <BracketMark bracket={b} px={26} />
                 <span className="flex flex-1 items-baseline gap-[8px] md:flex-none md:flex-col md:items-start md:gap-[2px]">
                   <span className={on ? "text-[13px] font-semibold text-[color:var(--fg)]" : "text-[12.5px] font-semibold text-[color:var(--fg-body)]"}>{BRACKET_NAMES[b]}</span>
                   {b === boxBracket && <span className="ml-auto font-mono text-[8.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:ml-0 md:text-[9px]">{copy.boxOwn}</span>}

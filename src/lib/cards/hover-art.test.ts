@@ -110,6 +110,8 @@ const FEEDERS: Record<string, string> = {
   // An announced set's revealed commander previews that set's printing and hands the same URL as the modal's art
   // (`art: imageUri`); a card not yet released has no printing the reader could own, so there is no chain to apply.
   "components/decks/precons/announced-parts.tsx": "",
+  // Guided Ready's Key cards and role sheets: the owned printing, else the catalog's (`withOwnedCardArt` in `readDraftReady`).
+  "components/decks/guided/guided-ready-v2.tsx": "lib/guided/v2/ready-read.ts",
   "components/decks/lineup/shared-card.tsx": "lib/lineup/load.ts",
   "components/decks/lineup/collection-card.tsx": "lib/lineup/collection-read.ts",
 };

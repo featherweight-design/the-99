@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DRAFT_ROLES } from "./v2/prompt";
-import { READY_ROLE_ORDER, roleTiles } from "./ready-v2";
+import { KEY_CARD_COUNT, keyCards, READY_ROLE_ORDER, roleTiles, type ReadyCard } from "./ready-v2";
 
 describe("ready-v2", () => {
   it("keeps the tile order equal to the draft's roles", () => {
@@ -16,5 +16,25 @@ describe("ready-v2", () => {
       { role: "mystery", cards: [card] },
     ], 29);
     expect(tiles).toEqual([{ role: "lands", n: 29 }, { role: "ramp", n: 1 }, { role: "theme", n: 2 }, { role: "mystery", n: 1 }]);
+  });
+
+  describe("keyCards", () => {
+    const card = (id: string, more: Partial<ReadyCard> = {}): ReadyCard => ({ oracleId: id, name: id, imageUri: `${id}.jpg`, reason: "Why.", kept: false, buy: false, price: null, ...more });
+    const ids = (roles: Parameters<typeof keyCards>[0], shown: string[] = []) => keyCards(roles, new Set(shown)).map((k) => k.card.oracleId);
+
+    it("takes one card per role before a second from any, and stops at the count", () => {
+      const roles = [
+        { role: "ramp", cards: [card("r1")] },
+        { role: "wincon", cards: [card("w1"), card("w2"), card("w3"), card("w4")] },
+        { role: "engine", cards: [card("e1"), card("e2"), card("e3")] },
+      ];
+      expect(ids(roles)).toEqual(["w1", "e1", "w2", "e2", "w3", "e3"]);
+      expect(ids(roles)).toHaveLength(KEY_CARD_COUNT);
+    });
+
+    it("passes over kept cards, cards the game plan shows, and cards with no reason or image", () => {
+      const cards = [card("kept", { kept: true }), card("shown"), card("mute", { reason: null }), card("bare", { imageUri: null }), card("ok")];
+      expect(ids([{ role: "payoff", cards }], ["shown"])).toEqual(["ok"]);
+    });
   });
 });

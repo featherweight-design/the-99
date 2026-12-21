@@ -273,7 +273,7 @@ export const guidedBuildCopy = {
         moneyOwned: "Only cards you own",
         moneyLine: (spares: number) => (spares === 1 ? "1 card comes from your spare copies first, at no cost." : `${spares} cards come from your spare copies first, at no cost.`),
         winCons: "Its win conditions stay in",
-        winConsLine: (names: readonly string[]) => names.join(" · "),
+        winConsLine: (names: readonly string[]) => names.slice(0, 3).join(" · ") + (names.length > 3 ? ` · ${names.length - 3} more` : ""),
         words: "Your words held",
         wordsLine: (labels: readonly string[]) => labels.join(" · "),
         criticOne: "A second look swapped 1 card",
@@ -284,9 +284,15 @@ export const guidedBuildCopy = {
       roles: {
         label: (n: number) => `What’s in the ${n}`,
         hint: "Open a role for each card and why it’s in.",
+        key: "Key cards",
+        keyHint: "Cards this build added that carry the plan.",
+        sheetTitle: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
+        sheetLead: "Why each card is in the deck.",
+        sheetClose: (role: string) => `Close ${role}`,
         names: { lands: "Lands", ramp: "Ramp", draw: "Card draw", removal: "Removal", wipe: "Board wipes", protection: "Protection", engine: "Engines", payoff: "Payoffs", wincon: "Win conditions", theme: "Theme", reveal: "Reveals", utility: "Utility" },
+        /** One card's role, on Key cards. */
+        one: { payoff: "Payoff", engine: "Engine", wincon: "Win condition", reveal: "Reveal" },
         kept: "stays in",
-        buy: "buy",
         /** A free spell code added to fill a short draft (`topUpFree`): it has no model's reason, so this is its line. */
         topUp: "A card you own that fills out the deck.",
         /** The Lands tile's line: `{basics} and {others}, set from the curve.` */

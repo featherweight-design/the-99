@@ -24,7 +24,7 @@ import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { StrategyIcon } from "../strategy-icon";
 import { BracketMark } from "../bracket-mark";
-import { Roles, ThemesFact, Weighed } from "./guided-ready-v2";
+import { KeyCards, Roles, ThemesFact, Weighed } from "./guided-ready-v2";
 import { GamePlan } from "../synopsis-stages";
 import type { FindingArt } from "../receipt-modal";
 import type { BuiltPart, RunPlan } from "../../../lib/guided/ready";
@@ -333,6 +333,7 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
       {!v2 && built && <Built parts={built} strategy={run.strategyLabel} />}
       {plan && <Plays plan={plan} deckName={deckName} strategyKey={playsKey} />}
       {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? null} bracket={p.bracket} money={money} />}
+      {v2?.roles && <KeyCards roles={v2.roles} shown={new Set(Object.values(plan?.cards ?? {}).map((c) => c.oracleId))} />}
       {v2?.roles && <Roles roles={v2.roles} lands={v2.facts?.lands.count ?? 0} basics={v2.facts?.lands.basics ?? 0} />}
     </div>
   );

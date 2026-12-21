@@ -20,9 +20,10 @@ Frames are the shipped `GuidedRunPage` and `GuidedSheet` from main 74cd28ca with
 | K4 | **A buy wears the shipped `BuyTag`** (row variant, with its price). `stays in` keeps its look. | Main, Desktop |
 | K5 | **The read row is up to three short lines**, about 10 words each, never one paragraph. The win conditions row names three, then `{n} more`. | Main, Desktop |
 | K6 | **A bracket mark never changes form or size on selection**: 26px for every option, in the guided Bracket step and in Upgrade's picker at both widths. | Main |
+| K7 | **Built around on the Strategy step takes K5's lines** (Hugh, 2026-12-21): the same dotted short lines as Ready, one per note, under We read {commander} as. Themes are unchanged. A read made before the short lines exist draws its full notes, one per line. | none |
 
 ## Data (guided build thread)
-- **E1** A short display line per commander note, stored beside the full note. The draft prompt keeps the full one.
+- **E1** A short display line per commander note, stored beside the full note, on the read as well as the run (K7). The draft prompt keeps the full one.
 - **E2** A reason on every drafted card, top-ups and critic swaps included.
 - **E3** `ReadyRole` cards gain `oracleId`, `imageUri` (the owned printing first), `price` (`PriceFact`) and `quantity`.
 - **E4** A `lands` entry in roles.
