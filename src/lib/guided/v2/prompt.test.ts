@@ -9,7 +9,7 @@ describe("buildDraftPrompt reasons", () => {
   it("asks key-role cards for a 15 to 25 word sentence and the rest for none", () => {
     const { system } = buildDraftPrompt(input({ reasonWords: 12, keySentences: true }));
     expect(system).toContain("wincon, payoff, engine, theme, reveal");
-    expect(system).toContain("one sentence of 15 to 25 words");
+    expect(system).toContain("one full sentence of 15 to 25 words, never fewer than 15");
     expect(system).toContain('give "reason": ""');
     expect(system).toContain('For a card in "winCons", the sentence says how it ends the game');
     expect(system).not.toContain("at most 12 words");

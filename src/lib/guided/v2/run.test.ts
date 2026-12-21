@@ -97,7 +97,7 @@ describe("beginGuidedV2", () => {
     expect(poolLoad.mock.calls[0][3]).toMatchObject({ pinned: new Set(["mine"]) });
     // The shipped run is trimmed for cost (V2_TRIM): key-role sentences and no reason elsewhere, the full pool.
     expect(poolLoad.mock.calls[0][3]).not.toHaveProperty("poolMax", expect.anything());
-    expect(prompts[0].system).toContain("one sentence of 15 to 25 words");
+    expect(prompts[0].system).toContain("one full sentence of 15 to 25 words");
     expect(prompts[0].system).toContain('give "reason": ""');
     expect(prompts[0].system).not.toContain("at most 12 words");
     expect(report.applied).toEqual([{ out: "Card 1", in: "Card 3", reason: "better" }]);
