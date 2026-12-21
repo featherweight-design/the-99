@@ -1,5 +1,5 @@
 diff --git a/src/components/decks/guided/guided-run-view.tsx b/src/components/decks/guided/guided-run-view.tsx
-index 01bd6f4d..61335c31 100644
+index 01bd6f4d..9851097b 100644
 --- a/src/components/decks/guided/guided-run-view.tsx
 +++ b/src/components/decks/guided/guided-run-view.tsx
 @@ -4,7 +4,7 @@
@@ -147,7 +147,7 @@ index 01bd6f4d..61335c31 100644
 +            </span>
 +          </div>
 +        ) : <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>}
-+        <Fact label={copy.result.facts.bracket}><span className="self-center"><BracketMark bracket={p.bracket} px={22} /></span>{p.bracket} <span className={SUB}>{BRACKET_NAMES[p.bracket]}</span></Fact>
++        <Fact label={copy.result.facts.bracket}><span className="self-center"><BracketMark bracket={p.bracket} px={22} /></span>{BRACKET_NAMES[p.bracket]}</Fact>
 +        {!v2 && <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>}
          <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
          {words && <YouWrote text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
@@ -345,7 +345,7 @@ index 12cb27d2..7f785958 100644
              {idx > 0 && <button type="button" {...held(pending)} onClick={() => !pending && setStep(SHEET_STEPS[idx - 1])} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.back}</button>}
            </div>
 diff --git a/src/lib/copy/guided-build.ts b/src/lib/copy/guided-build.ts
-index ddafcb0f..156a757a 100644
+index ddafcb0f..7586691e 100644
 --- a/src/lib/copy/guided-build.ts
 +++ b/src/lib/copy/guided-build.ts
 @@ -52,6 +52,24 @@ export const guidedBuildCopy = {
@@ -386,7 +386,7 @@ index ddafcb0f..156a757a 100644
 +        readLine: (mechanics: readonly string[]) => mechanics.join(" · "),
 +        lands: (n: number) => `${n} lands for this curve`,
 +        landsLine: (avg: string, reveals: number) => `Average mana value ${avg}.${reveals > 0 ? ` ${reveals} cards are reveals you rarely pay for, so they don’t add lands.` : ""}`,
-+        bracket: (b: number, name: string) => `Bracket ${b} · ${name}, as a ceiling`,
++        bracket: (_b: number, name: string) => `${name}, as a ceiling`,
 +        bracketLine: (gc: readonly string[], max: number, combos: boolean) => `${gc.length === 0 ? "No Game Changers" : `${gc.length} of ${max} Game Changers: ${gc.join(", ")}`}.${combos ? " Two-card combos allowed." : " No two-card combos."}`,
 +        money: (spent: string) => `${spent} to buy, no card over $12`,
 +        moneyBudget: (spent: string, budget: string) => `${spent} of your ${budget} budget`,

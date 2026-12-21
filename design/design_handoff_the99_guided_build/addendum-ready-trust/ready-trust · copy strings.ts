@@ -28,7 +28,7 @@
         readLine: (mechanics: readonly string[]) => mechanics.join(" · "),
         lands: (n: number) => `${n} lands for this curve`,
         landsLine: (avg: string, reveals: number) => `Average mana value ${avg}.${reveals > 0 ? ` ${reveals} cards are reveals you rarely pay for, so they don’t add lands.` : ""}`,
-        bracket: (b: number, name: string) => `Bracket ${b} · ${name}, as a ceiling`,
+        bracket: (_b: number, name: string) => `${name}, as a ceiling`,
         bracketLine: (gc: readonly string[], max: number, combos: boolean) => `${gc.length === 0 ? "No Game Changers" : `${gc.length} of ${max} Game Changers: ${gc.join(", ")}`}.${combos ? " Two-card combos allowed." : " No two-card combos."}`,
         money: (spent: string) => `${spent} to buy, no card over $12`,
         moneyBudget: (spent: string, budget: string) => `${spent} of your ${budget} budget`,
