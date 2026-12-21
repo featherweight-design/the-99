@@ -454,10 +454,10 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         lead: "New deck",
         // About refresh R2, G1: the build choice New deck's commander pick opens (#4010). The Guided build rides
         // Upgrade this precon's switch, so the sentence that names it shows only with that switch on.
-        rest: " starts from a commander. Build it from your cards for free, take a Guided build for 2 credits, or start with just the commander. Build it from your cards for free, or start with just the commander. Import brings in a list you already play.",
+        rest: " starts from a commander. Build it from your cards for free, take a Guided build for 3 credits, or start with just the commander. Build it from your cards for free, or start with just the commander. Import brings in a list you already play.",
         flag: null,
         sentences: {
-          " Build it from your cards for free, take a Guided build for 2 credits, or start with just the commander.": "PRECON_UPGRADE_ENABLED",
+          " Build it from your cards for free, take a Guided build for 3 credits, or start with just the commander.": "PRECON_UPGRADE_ENABLED",
           " Build it from your cards for free, or start with just the commander.": "!PRECON_UPGRADE_ENABLED",
         },
         since: 17,
@@ -1281,7 +1281,7 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
     },
   },
   credits: {
-    text: "Reading a bracket is free. Anything written just for you uses a credit, and a run that comes back empty-handed gives it back. An Overview uses one. So does each Suggested changes run. So does each Suggested changes run, or two for more than 10 changes. So does each Proposed cuts run. A Guided build uses 2, and both come back if it doesn’t come through or finds fewer than 12. A Suggested changes run that comes back short gives its credit back too, unless your limits, like a price cap, held it short. Pack and gift credits never expire. Plan credits end with the period after you cancel.",
+    text: "Reading a bracket is free. Anything written just for you uses a credit, and a run that comes back empty-handed gives it back. An Overview uses one. So does each Suggested changes run. So does each Suggested changes run, or two for more than 10 changes. So does each Proposed cuts run. A Guided build uses 3, and all 3 come back if it doesn’t come through. A Suggested changes run that comes back short gives its credit back too, unless your limits, like a price cap, held it short. Pack and gift credits never expire. Plan credits end with the period after you cancel.",
     flag: null,
     sentences: {
       "Reading a bracket is free. ": "ANALYSIS_TAB_ENABLED",
@@ -1292,7 +1292,7 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
       " So does each Suggested changes run, or two for more than 10 changes.": "SUGGESTED_CHANGES_V2_ENABLED",
       " So does each Proposed cuts run.": "PROPOSED_CUTS_ENABLED",
       // About refresh R2, G5: the Guided build rides Upgrade this precon's switch.
-      " A Guided build uses 2, and both come back if it doesn’t come through or finds fewer than 12.": "PRECON_UPGRADE_ENABLED",
+      " A Guided build uses 3, and all 3 come back if it doesn’t come through.": "PRECON_UPGRADE_ENABLED",
       " Pack and gift credits never expire.": "PAYMENTS_ENABLED",
       " Plan credits end with the period after you cancel.": "PAYMENTS_ENABLED",
     },
@@ -1305,7 +1305,7 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
         { part: "row", name: "Suggested changes run", tag: { text: "1 credit", tone: "accent" }, flag: ["TUNING_ENABLED", "!SUGGESTED_CHANGES_V2_ENABLED"] },
         { part: "row", name: "Suggested changes run", tag: { text: "1–2 credits", tone: "accent" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
         { part: "row", name: "Proposed cuts", tag: { text: "1 credit", tone: "accent" }, flag: "PROPOSED_CUTS_ENABLED" },
-        { part: "row", name: "Guided build", tag: { text: "2 credits", tone: "accent" }, flag: "PRECON_UPGRADE_ENABLED" },
+        { part: "row", name: "Guided build", tag: { text: "3 credits", tone: "accent" }, flag: "PRECON_UPGRADE_ENABLED" },
         // Small items 6, item 3 (call b): with v2 on, the empty-handed row gives way to two dashed rows (drafts for
         // /copy-review); with it off the shipped row stays.
         { part: "row", name: "Came back empty-handed", dim: true, tag: { text: "credit back", tone: "success" }, flag: "!SUGGESTED_CHANGES_V2_ENABLED" },
