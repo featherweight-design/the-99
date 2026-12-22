@@ -62,10 +62,24 @@ describe("removeLanguageDuplicates", () => {
     expect(await removeLanguageDuplicates([{ duplicate: "ja", english: "en" }])).toBe(1);
     expect(H.transactions).toBe(1);
     const statements = text();
-    for (const table of ["wishlist_items", "social_profiles", "precon_cards", "lore_pieces"]) {
-      expect(statements.slice(0, -1).some((s) => s.includes(`update ${table} `))).toBe(true);
+    const moves = [
+      ["collection_items", "scryfall_id"], ["trade_cards", "scryfall_id"], ["wishlist_items", "scryfall_id"],
+      ["social_profiles", "commander_printing_id"], ["lore_pieces", "scryfall_id"],
+    ];
+    for (const [table, column] of moves) {
+      const move = statements.slice(0, -1).find((s) => s.includes(`update ${table} `));
+      expect(move).toContain(`set ${column} = p.english`);
+      expect(move).toContain(`where t.${column} = p.duplicate`);
     }
-    expect(statements.at(-1)).toContain("delete from printings x using pairs p where x.scryfall_id = p.duplicate");
+    // A baseline read off the other printing would announce a price drop that never happened.
+    expect(statements.find((s) => s.includes("update wishlist_items"))).toContain("price_at_add_cents = null, price_noticed_at = null");
+    expect(statements[0]).toContain("for update of d");
+    // The tables with no foreign key are healed on every run, whether or not the duplicate is still stored.
+    for (const table of ["collection_items", "trade_cards", "lore_pieces"]) {
+      expect(statements.find((s) => s.includes(`update ${table} `))).not.toContain("d.scryfall_id = v.duplicate");
+    }
+    expect(statements.at(-1)).toContain("join printings d on d.scryfall_id = v.duplicate");
+    expect(statements.at(-1)).toContain("delete from printings t using p where t.scryfall_id = p.duplicate");
     // Never without the English row in the table.
     for (const s of statements) expect(s).toContain("join printings e on e.scryfall_id = v.english");
   });

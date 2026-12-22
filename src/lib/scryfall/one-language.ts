@@ -8,7 +8,7 @@ export type LanguageDuplicate = { duplicate: string; english: string };
 const CHUNK = 500;
 
 /**
- * One printing per card, set and collector number, in English when there is one (Hugh, 2026-12-21).
+ * A foreign record never stands beside an English one with the same card, set and collector number (Hugh, 2026-12-21).
  *
  * `default_cards` promises "every card object in English, or the printed language if the card is only
  * available in one language", and the refresh of 2026-11-12 broke it: 80 Japan Showcase numbers in six
@@ -50,13 +50,16 @@ const keyOf = (r: PrintingRow) => `${r.oracleId}|${r.setCode}|${r.collectorNumbe
 /**
  * Deletes the duplicates an earlier refresh stored, and answers how many went.
  *
- * What names one moves to its English twin first, in the same transaction: a wishlist line's printing, a
- * profile's face, a precon's card and a lore piece's picture. The first three would otherwise go null, and
- * a wishlist line would quietly become "any printing". The rest needs no move: prices cascade and belong to
- * the duplicate, and a holding matches its set page by set and number, as a copy in any other language does.
+ * What names one moves to its English twin first, in the same transaction, so nothing a player saved is lost:
+ * a holding (the wishlist's held count and the face picker match it by id), a trade's card, a wishlist line,
+ * a profile's face and a lore piece's picture. A wishlist line's price baseline clears with the move, as
+ * `setWishlistPrinting` clears it, or the English card's price would read as a drop from the other one's; the
+ * price job fills it again. `precon_cards` is not moved: the precons ingest rewrites it whole from the feed's own
+ * ids. Prices cascade, and `scan_index` rows are left, since a scan already ignores an id the catalog lacks.
  *
  * It deletes only ids this run's own bulk paired with an English record, and only while that record is in
- * the table, so a short or failed read can never remove a card's one printing.
+ * the table, so a short or failed read can never remove a card's one printing. The other side of that: a
+ * duplicate Scryfall withdraws before a run has paired it stays stored, as any withdrawn printing does.
  */
 export async function removeLanguageDuplicates(pairs: LanguageDuplicate[]): Promise<number> {
   let removed = 0;
@@ -65,25 +68,36 @@ export async function removeLanguageDuplicates(pairs: LanguageDuplicate[]): Prom
       pairs.slice(i, i + CHUNK).map((p) => sql`(${p.duplicate}::uuid, ${p.english}::uuid)`),
       sql`, `,
     );
-    // Only pairs whose two rows are both stored: on an ordinary day that is none, and every write is a no-op.
-    const pairsCte = sql`
-      pairs as (
-        select v.duplicate, v.english
-          from (values ${values}) as v(duplicate, english)
-          join printings d on d.scryfall_id = v.duplicate
-          join printings e on e.scryfall_id = v.english
-      )`;
+    const paired = sql`
+      select v.duplicate, v.english
+        from (values ${values}) as v(duplicate, english)
+        join printings e on e.scryfall_id = v.english`;
+    // The duplicate itself still in the table: on an ordinary day that is none, and these writes are no-ops.
+    const stored = sql`${paired} join printings d on d.scryfall_id = v.duplicate`;
     removed += await db.transaction(async (tx) => {
-      await tx.execute(sql`with ${pairsCte}
-        update wishlist_items w set scryfall_id = p.english from pairs p where w.scryfall_id = p.duplicate`);
-      await tx.execute(sql`with ${pairsCte}
-        update social_profiles s set commander_printing_id = p.english from pairs p where s.commander_printing_id = p.duplicate`);
-      await tx.execute(sql`with ${pairsCte}
-        update precon_cards c set scryfall_id = p.english from pairs p where c.scryfall_id = p.duplicate`);
-      await tx.execute(sql`with ${pairsCte}
-        update lore_pieces l set scryfall_id = p.english from pairs p where l.scryfall_id = p.duplicate`);
-      const gone = await tx.execute(sql`with ${pairsCte}
-        delete from printings x using pairs p where x.scryfall_id = p.duplicate returning x.scryfall_id`);
+      // Locked first, so a pick of the duplicate made meanwhile waits on its foreign key and is refused
+      // rather than landing after the move and going null with the delete.
+      await tx.execute(sql`${stored} for update of d`);
+      // These three carry no foreign key, so an upload naming the foreign copy, an undo or a write that
+      // raced this one can store the id after its row is gone. Every run heals them, not only the first.
+      await tx.execute(sql`with p as (${paired})
+        update collection_items t set scryfall_id = p.english from p where t.scryfall_id = p.duplicate`);
+      await tx.execute(sql`with p as (${paired})
+        update trade_cards t set scryfall_id = p.english from p where t.scryfall_id = p.duplicate`);
+      await tx.execute(sql`with p as (${paired})
+        update lore_pieces t set scryfall_id = p.english from p where t.scryfall_id = p.duplicate`);
+      await tx.execute(sql`with p as (${stored})
+        update wishlist_items t set scryfall_id = p.english, price_at_add_cents = null, price_noticed_at = null
+          from p where t.scryfall_id = p.duplicate`);
+      await tx.execute(sql`with p as (${stored})
+        update social_profiles t set commander_printing_id = p.english from p where t.commander_printing_id = p.duplicate`);
+      // The duplicate ties its twin for representative, so it may hold the mark. Handed over here, the set is
+      // never without one, even if the run dies before the representative pass.
+      await tx.execute(sql`with p as (${stored})
+        update printings t set is_representative = true from p join printings d on d.scryfall_id = p.duplicate
+         where t.scryfall_id = p.english and d.is_representative`);
+      const gone = await tx.execute(sql`with p as (${stored})
+        delete from printings t using p where t.scryfall_id = p.duplicate returning t.scryfall_id`);
       return gone.rows.length;
     });
   }
