@@ -36,7 +36,7 @@
       "steps": [
         {
           "goto": "/friends/${RIN_PUBLIC_ID}/spares?wanted=wishlist,deck",
-          "wait": "[data-testid=\"wanted-key\"]",
+          "wait": "[data-testid=\"spare-tile\"]",
           "settle": 1500
         }
       ]

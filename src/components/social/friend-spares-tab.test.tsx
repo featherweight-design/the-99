@@ -9,7 +9,7 @@ import { notLegalSpoken } from "../../lib/cards/not-legal";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 import type { AskStateLine } from "../../lib/social/spare-requests";
 import type { FriendSpareList } from "../../lib/social/spares";
-import { socialCopy, spareCopy } from "../../lib/copy/social";
+import { socialCopy, spareCopy, sparesSearchCopy } from "../../lib/copy/social";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 import type { DecksNeeding } from "../../lib/decks/deck-need";
 import { FriendSparesTab, type FriendSparesAsks } from "./friend-spares-tab";
@@ -579,7 +579,7 @@ describe("the wanted boxes (spares by deck addendum)", () => {
   it("draws the reader's own cards first, then each deck's, a card in every box that wants it", async () => {
     await draw("wanted=wishlist,deck");
     expect(boxes()).toEqual([
-      { title: expect.stringContaining("Added to your wishlist"), tiles: 1 },
+      { title: expect.stringContaining(sparesSearchCopy.wanted.added), tiles: 1 },
       { title: expect.stringContaining("For Elves"), tiles: 2 },
       { title: expect.stringContaining("For Wizards"), tiles: 1 },
     ]);
@@ -588,7 +588,7 @@ describe("the wanted boxes (spares by deck addendum)", () => {
 
   it("marks only the other decks inside a box, and leaves the wanted marks out of the key", async () => {
     await draw("wanted=wishlist,deck");
-    expect(within(titled("Elves")).getAllByTestId("spare-other-decks").map((c) => c.textContent)).toEqual(["+1 deck"]);
+    expect(within(titled("Elves")).getAllByTestId("spare-other-decks").map((c) => c.textContent)).toEqual([tradeCopy.chipOtherDecks(1)]);
     expect(screen.queryByTestId("spare-on-wishlist")).toBeNull();
     expect(screen.queryByTestId("wanted-key")?.textContent ?? "").not.toContain(tradeCopy.callout.keyWish);
   });
@@ -606,7 +606,7 @@ describe("the wanted boxes (spares by deck addendum)", () => {
   it("keeps the first box alone when a search leaves no deck's card", async () => {
     const own = { ...ghalta, oracleId: PLAIN, name: "Own Pick", wish: { source: "hand" as const, addedAt: "2026-12-02T00:00:00.000Z", deckIds: [] } };
     await draw("wanted=wishlist,deck&q=own", { lines: [...LINES.slice(0, 2), own] });
-    expect(boxes().map((b) => b.title)).toEqual([expect.stringContaining("Added to your wishlist")]);
+    expect(boxes().map((b) => b.title)).toEqual([expect.stringContaining(sparesSearchCopy.wanted.added)]);
   });
 
   it("draws the decks' boxes alone for A deck needs it", async () => {
@@ -629,5 +629,41 @@ describe("the wanted boxes (spares by deck addendum)", () => {
     const inWizards = within(titled("Wizards")).getByTestId("spare-tile-press");
     await act(async () => { fireEvent.click(inWizards); });
     expect(screen.getAllByTestId("spare-tile-press").filter((t) => t.hasAttribute("data-open"))).toEqual([inWizards]);
+  });
+
+  it("rings the card's first tile when the pressed one leaves with its box", async () => {
+    const tab = (lines: FriendSpareList["lines"]) => (
+      <FriendSparesTab name="Colin" spares={{ ...SPARES, lines }} share={SHARE} asks={a} decks={DECKS} initial={parseSpareParams(new URLSearchParams("wanted=wishlist,deck"))} />
+    );
+    const a = ON({ trades: TRADES() });
+    let view!: ReturnType<typeof render>;
+    await act(async () => { view = render(tab(LINES)); });
+    await act(async () => { fireEvent.click(within(titled(sparesSearchCopy.wanted.added)).getByTestId("spare-tile-press")); });
+    // The card comes off the wishlist from its details, and the page refreshes under the sheet.
+    await act(async () => { view.rerender(tab(LINES.map((l) => (l.oracleId === GHALTA ? { ...l, onWishlist: false, wish: undefined } : l)))); });
+    const open = screen.getAllByTestId("spare-tile-press").filter((t) => t.hasAttribute("data-open"));
+    expect(open).toHaveLength(1);
+    expect(titled("Elves").contains(open[0]!)).toBe(true);
+  });
+
+  it("reads Newest in the boxes, last added first, and Wanted first in the plain grid", async () => {
+    const wish = (day: string) => ({ source: "hand" as const, addedAt: `2026-12-${day}T00:00:00.000Z`, deckIds: [] });
+    const lines = [
+      { ...ghalta, name: "Aged Card", wish: wish("01") },
+      { ...ghalta, oracleId: PLAIN, name: "Newer Card", wish: wish("05") },
+      sai,
+    ];
+    await draw("wanted=wishlist,deck", { lines });
+    expect(within(titled(sparesSearchCopy.wanted.added)).getAllByTestId("spare-tile").map((t) => t.getAttribute("data-card"))).toEqual([PLAIN, GHALTA]);
+    expect(document.body.textContent).toContain(sparesSearchCopy.sort.newest);
+    cleanup();
+    await draw("", { lines });
+    expect(document.body.textContent).not.toContain(sparesSearchCopy.sort.newest);
+  });
+
+  it("says the other deck when it wants the card without being short of it", async () => {
+    const commander = { ...ghalta, wish: { source: "deck" as const, addedAt: "2026-12-01T00:00:00.000Z", deckIds: [WIZARDS.id] } };
+    await draw("wanted=wishlist,deck", { lines: [commander] });
+    expect(within(titled("Elves")).getByTestId("spare-tile-press").getAttribute("aria-label")).toContain(tradeCopy.chipOtherDecks(1));
   });
 });

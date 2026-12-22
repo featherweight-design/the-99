@@ -16,7 +16,7 @@ import type { FriendSpareLine } from "./spares";
 /** A spare as the tab filters it: the loader's line, plus how many of the reader's decks still need the card. */
 export type SpareBrowseLine = FriendSpareLine & {
   deckNeed: number;
-  /** Those decks by name, for the spares sheet's deck line (spare sheet decks R1); empty when none, or the names' read failed. */
+  /** Those decks by name, for the spares sheet's deck line (spare sheet decks R1); empty when none, when the read failed, or from `withDeckNeed`, which has only counts. */
   deckNames: readonly string[];
   /** The decks whose wanted box the card sits in: those, and any deck that put it on the reader's wishlist (a commander). */
   decks: readonly DeckRef[];
@@ -159,9 +159,13 @@ export function boxSpares(lines: readonly SpareBrowseLine[], decks: readonly Dec
   ].filter((b) => b.lines.length > 0);
 }
 
-/** The Wishlist's Newest: last added first, then the cards not on it by name. */
+/** The Wishlist's Newest, ties included (`ownerLinesQuery`: last added first, then card id), then the cards not on it by name. */
 export function newestWanted(lines: readonly SpareBrowseLine[]): SpareBrowseLine[] {
-  return [...lines].sort((a, b) => (b.wish?.addedAt ?? "").localeCompare(a.wish?.addedAt ?? "") || byName(a, b));
+  return [...lines].sort((a, b) => {
+    if (!a.wish || !b.wish) return Number(!a.wish) - Number(!b.wish) || byName(a, b);
+    if (a.wish.addedAt !== b.wish.addedAt) return a.wish.addedAt < b.wish.addedAt ? 1 : -1;
+    return a.oracleId < b.oracleId ? -1 : a.oracleId > b.oracleId ? 1 : 0;
+  });
 }
 
 /** `?q=&colors=WU&match=exactly&types=Creature,Land&wanted=wishlist,deck&sort=name`; absent is the rest state. */

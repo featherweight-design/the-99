@@ -52,7 +52,7 @@ export function wantedKind(line: { onWishlist: boolean; deckNeed: number }): "wi
   return line.onWishlist ? "wishlist" : line.deckNeed > 0 ? "deck" : null;
 }
 
-/** In a wanted box, whose title says why the card is wanted: only the other decks that need it too, else nothing. */
+/** In a wanted box, whose title says why the card is wanted: only how many other decks' boxes it sits in, else nothing. */
 export function OtherDecksChip({ others }: { others: number }) {
   return others > 0 ? <TileChip tone="muted" testId="spare-other-decks" glyph={<DeckDot />} label={tradeCopy.chipOtherDecks(others)} /> : null;
 }

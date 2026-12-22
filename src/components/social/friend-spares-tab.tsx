@@ -44,6 +44,7 @@ import { AskChip, OtherDecksChip, TileChip, WantedChip } from "./tile-chip";
 import { addableCopies } from "../../lib/social/spare-rules";
 import { friendShareCopy } from "../../lib/copy/friend-share";
 import { FriendSharesDown, FriendSharesOpen } from "./friend-share-empty";
+import { tradeCopy } from "../../lib/copy/trades";
 import { DeckBox } from "../decks/deck-box";
 import { useStoredKeys } from "../decks/use-folded-shelves";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -88,7 +89,7 @@ export function FriendSparesTab({ back = null, ...props }: Parameters<typeof Spa
   back?: FriendBack | null;
 }) {
   const { asks, spares, decks = NO_DECKS } = props;
-  // The trade picker's friend side reads the same wanted order the tab does (wishlist, then deck, then name).
+  // The trade picker's friend side is one plain list, in the plain grid's wanted order (wishlist, then deck, then name).
   const theirSpares = useMemo(() => sortSpares(withDecks(spares?.lines ?? NO_LINES, decks), "wanted"), [spares, decks]);
   return (
     <>
@@ -256,7 +257,7 @@ function AskTab({ spares, all, lines, boxes, callout, frame, none, asks, onWishl
     return line ? [{ oracleId: id, friend: spares.friend, spare: line.spare }] : [];
   }, [byId, spares.friend]);
   const kickerFor = useCallback((id: string) => (byId.get(id)?.onWishlist ? p.spares.onWishlist : null), [byId]);
-  // The box's deck line (call 1): the reader's decks still short of the card, by name, in `loadDeckNeed`'s order.
+  // The box's deck line (call 1): the reader's decks still short of the card, by name, in `loadDecksNeeding`'s order.
   const decksFor = useCallback((id: string) => byId.get(id)?.deckNames ?? [], [byId]);
   // One card can sit in two boxes, so a tile is keyed by its box and card; `lead` is the first one drawn of each card.
   const tiles = useRef(new Map<string, HTMLButtonElement>());
@@ -273,14 +274,25 @@ function AskTab({ spares, all, lines, boxes, callout, frame, none, asks, onWishl
     </TradePressBridge>
   );
   const lead = new Map<string, string>();
-  if (boxes) for (const b of boxes) if (!folds.has(b.key)) for (const l of b.lines) if (!lead.has(l.oracleId)) lead.set(l.oracleId, `${b.key}:${l.oracleId}`);
+  const drawn = new Set<string>();
+  for (const b of boxes ?? []) {
+    if (folds.has(b.key)) continue;
+    for (const l of b.lines) {
+      const key = `${b.key}:${l.oracleId}`;
+      drawn.add(key);
+      if (!lead.has(l.oracleId)) lead.set(l.oracleId, key);
+    }
+  }
+  // The pressed tile can leave while its sheet is open (the card comes off the wishlist from its details): the first tile
+  // left stands for it.
+  const pressedKey = pressed && (!boxes || drawn.has(pressed.key)) ? pressed.key : null;
   // Four columns until xl: at md's narrow end six leave a tile too narrow for its one-line Requested caption.
   const grid = (list: readonly SpareBrowseLine[], box: { id: string; key: string; deck: boolean } | null, first: boolean) => (
     <ul id={box?.id} className={`${box ? "p-[12px] md:p-[16px]" : "p-0"} m-0 grid list-none grid-cols-2 gap-x-[8px] gap-y-[12px] md:grid-cols-4 md:gap-[20px] xl:grid-cols-6`}>
       {list.map((line, i) => {
         const key = box ? `${box.key}:${line.oracleId}` : line.oracleId;
         // The ring goes on the tile that was pressed; a sheet opened from the address rings the card's first tile.
-        const rings = pressed?.oracleId === line.oracleId ? pressed.key === key : (lead.get(line.oracleId) ?? key) === key;
+        const rings = pressed?.oracleId === line.oracleId && pressedKey ? pressedKey === key : (lead.get(line.oracleId) ?? key) === key;
         return (
           <AskTile key={key} line={line} box={box ? (box.deck ? "deck" : "hand") : null} price={asks.prices[line.oracleId] ?? null} eager={first && i < EAGER_TILES} friend={friend.publicId}
             rings={rings} onPress={() => setPressed({ oracleId: line.oracleId, key })}
@@ -359,9 +371,12 @@ function AskTile({ line, price, eager, friend, tileRef, box, rings, onPress }: {
   const tradeAccepted = ctx?.requests?.tradesFor?.(line.oracleId).some((t) => t.friendPublicId === friend && t.state === "accepted") ?? false;
   const ask = tradeAccepted ? "accepted" : asked;
   const state = ask === "requested" ? p.spares.chipAsked : ask === "accepted" ? p.spares.chipYours : null;
-  const aria = [spareCopy.markerAria(line.name), line.notLegal ? deckNoticesCopy.card.spoken : null, count, line.onWishlist ? p.spares.onWishlist : null, line.deckNeed > 0 ? sparesSearchCopy.tile.deck(line.deckNeed) : null, state].filter(Boolean).join(", ");
+  const others = box === "deck" ? line.decks.length - 1 : 0;
+  // A deck can want the card without being short of it (its commander): the count above leaves it out, so its chip is said.
+  const alsoBoxed = others > 0 && line.decks.length > line.deckNeed ? tradeCopy.chipOtherDecks(others) : null;
+  const aria = [spareCopy.markerAria(line.name), line.notLegal ? deckNoticesCopy.card.spoken : null, count, line.onWishlist ? p.spares.onWishlist : null, line.deckNeed > 0 ? sparesSearchCopy.tile.deck(line.deckNeed) : null, alsoBoxed, state].filter(Boolean).join(", ");
   return (
-    <li data-testid="spare-tile" className="flex min-w-0 flex-col gap-[6px]">
+    <li data-testid="spare-tile" data-card={line.oracleId} className="flex min-w-0 flex-col gap-[6px]">
       <button
         type="button"
         ref={tileRef}
@@ -390,7 +405,7 @@ function AskTile({ line, price, eager, friend, tileRef, box, rings, onPress }: {
         ) : (
           <TileChip tone="muted" testId="spare-count" label={count} />
         )}
-        {box === null ? <WantedChip line={line} /> : <OtherDecksChip others={box === "deck" ? line.decks.length - 1 : 0} />}
+        {box === null ? <WantedChip line={line} /> : <OtherDecksChip others={others} />}
       </span>
     </li>
   );

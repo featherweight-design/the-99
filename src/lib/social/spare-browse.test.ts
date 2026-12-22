@@ -127,6 +127,11 @@ describe("the wanted boxes", () => {
   it("leaves out a box with no card", () => {
     expect(drawn(lines.filter((l) => l.name === "Synced"))).toEqual([["d1", ["Synced"]]]);
   });
+  it("breaks a tie on the date by card id, as the Wishlist does: one sync adds a deck's cards at one moment", () => {
+    const wish = { source: "deck" as const, addedAt: "2026-12-01T00:00:00.000Z", deckIds: ["d1"] };
+    const tied = [line("Apple", { oracleId: "z", onWishlist: true, wish }), line("Pear", { oracleId: "a", onWishlist: true, wish })];
+    expect(names(newestWanted(withDecks(tied, { byCard: {}, decks: [] })))).toEqual(["Pear", "Apple"]);
+  });
   it("orders by the last added, then the cards off the wishlist by name", () => {
     expect(names(newestWanted([line("Zed"), ...lines].map((l) => ({ deckNeed: 0, deckNames: [], decks: [], ...l }))))).toEqual(["Commander", "Both", "Synced", "Hand", "Orphan", "Off list", "Zed"]);
   });

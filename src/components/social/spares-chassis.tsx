@@ -42,7 +42,7 @@ export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort, 
   onFilters: (next: SpareFilters) => void;
   sort: SpareSort;
   onSort: (next: SpareSort) => void;
-  /** The Wanted filter is on, so the grid is in the Wishlist's boxes and the first order is its Newest. */
+  /** The grid is in the Wishlist's boxes (Wanted on, and a deck wants a spare), so the first order is that tab's Newest. */
   boxed?: boolean;
 }) {
   const wide = useMinWidth(`(min-width: ${CHASSIS_WIDE_MIN_PX}px)`);
