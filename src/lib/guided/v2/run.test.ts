@@ -155,10 +155,32 @@ describe("beginGuidedV2", () => {
     const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf, models: { draft: "m", critic: null } });
     if (!begun.ok) throw new Error("not begun");
     const report = await begun.run();
-    // Only the facts' one look at the finished deck: nothing is taken out, and Ready says a combo stays.
-    expect(combosOf).toHaveBeenCalledTimes(1);
+    // The pool's combos for the draft, the bracket read and the facts' look at the finished deck: nothing is taken out, the
+    // combo reaches High-Power, and Ready says a combo stays.
+    expect(combosOf).toHaveBeenCalledTimes(3);
     expect(report.checked!.picks.map((p) => p.oracleId)).toEqual(["o1", "o2"]);
+    expect(report.reach).toEqual({ target: 4, reached: true, heldBy: null });
     expect((finish.mock.calls[0][1] as { facts: { combos: boolean } }).facts.combos).toBe(true);
+  });
+
+  it("adds the pool's best route when the draft leaves a bracket 4 deck short, and says when the player's cards held it back", async () => {
+    const pool = [...[1, 2, 3, 4].map((i) => card(i)), ...[5, 6, 7, 8].map((i) => card(i, { gameChanger: true }))];
+    poolLoad.mockResolvedValue(pool);
+    const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [1, 2, 3, 4].map((n) => ({ n, role: "engine", reason: "r" })), winCons: [], plan: null } });
+    const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, models: { draft: "m", critic: null } });
+    if (!begun.ok) throw new Error("not begun");
+    const report = await begun.run();
+    expect(report.reach).toEqual({ target: 4, reached: true, heldBy: null });
+    expect(report.reachAdded).toEqual({ kind: "gameChangers", add: ["o5", "o6", "o7", "o8"] });
+    expect(report.checked!.picks.map((p) => p.oracleId)).toEqual(expect.arrayContaining(["o5", "o6", "o7", "o8"]));
+    expect((finish.mock.calls[0][1] as { facts: { reach: unknown } }).facts.reach).toEqual({ target: 4, reached: true, heldBy: null });
+
+    // Only cards the player owns, and none of them reaches: the deck stands and the miss is the player's limit.
+    finish.mockClear();
+    poolLoad.mockResolvedValue([1, 2, 3, 4].map((i) => card(i, { source: "spare", cents: 0 })));
+    const owned = await beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "owned" }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, models: { draft: "m", critic: null } });
+    if (!owned.ok) throw new Error("not begun");
+    expect((await owned.run()).reach).toEqual({ target: 4, reached: false, heldBy: "owned" });
   });
 
   it("fails the run, billing what came back, when the draft call fails; fails an empty pool with nothing billed", async () => {

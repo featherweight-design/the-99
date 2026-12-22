@@ -24,6 +24,31 @@ describe("buildDraftPrompt reasons", () => {
   });
 });
 
+describe("buildDraftPrompt bracket", () => {
+  const card = (id: string, over: Record<string, unknown> = {}) => ({
+    oracleId: id, name: id, manaCost: null, typeLine: "Sorcery", oracleText: null, cmc: 2, roles: [], inclusion: null, gameChanger: false,
+    fastMana: false, theme: false, land: false, source: "buy" as const, cents: 100, keep: false, inDeck: false, ...over,
+  });
+
+  it("makes Clash and High-Power a target as well as a ceiling", () => {
+    expect(buildDraftPrompt(input({ bracket: 3 })).user).toContain("Draft 1 to 3 cards marked GC");
+    const high = buildDraftPrompt(input({ bracket: 4 })).user;
+    expect(high).toContain("a target and a ceiling");
+    expect(high).toContain("two or more marked XTURN");
+    expect(high).toContain("a combo may also be a backup way to win");
+  });
+
+  it("marks extra turns and lists the pool's combos by number at High-Power only", () => {
+    const pool = [card("a"), card("b", { extraTurn: true }), card("c")];
+    const high = buildDraftPrompt(input({ bracket: 4, pool, combos: [["a", "c"], ["cmd", "b"], ["cmd"]] })).user;
+    expect(high).toContain("2. b | Sorcery | XTURN");
+    expect(high).toContain("COMBOS the pool can build");
+    expect(high).toContain("- 1 + 3");
+    expect(high).toContain("- the commander + 2");
+    expect(buildDraftPrompt(input({ bracket: 3, pool, combos: [["a", "c"]] })).user).not.toContain("COMBOS");
+  });
+});
+
 describe("CRITIC_SYSTEM reasons", () => {
   it("asks each swap for one sentence about the card coming in, never the card it replaces", () => {
     expect(CRITIC_SYSTEM).toContain("one complete sentence, at most 25 words");

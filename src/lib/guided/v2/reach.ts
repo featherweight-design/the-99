@@ -1,0 +1,75 @@
+import { violationsFor } from "../../bracket/rules";
+import type { DraftPoolCard } from "./pool";
+
+/**
+ * Whether a built deck reaches the bracket the player picked (Hugh, 2026-12-22: "if I pick Bracket 4, I expect bracket 4"). The
+ * bracket is a target as well as a ceiling, read by the analysis's own arithmetic (`violationsFor`), so the build and a later
+ * analysis cannot disagree: Clash is reached by a deck Battlecruiser does not permit (a game changer), High-Power by one Clash does
+ * not permit (more than three game changers, a fast mana card, two extra-turn cards, or a two-card combo). Exhibition and
+ * Battlecruiser are reached by any deck within them; Unlimited is the player's statement, never a list's, so it is not chased.
+ */
+
+export type ReachCounts = { gameChangers: number; fastMana: number; extraTurns: number; combos: number };
+
+/** What a deck holds that the bracket rules count. `cards` are the deck's (commanders included where they count). */
+export function reachCounts(cards: readonly Pick<DraftPoolCard, "gameChanger" | "fastMana" | "extraTurn">[], combos: number): ReachCounts {
+  return {
+    gameChangers: cards.filter((c) => c.gameChanger).length,
+    fastMana: cards.filter((c) => c.fastMana).length,
+    extraTurns: cards.filter((c) => c.extraTurn === true).length,
+    combos,
+  };
+}
+
+export function reaches(target: 1 | 2 | 3 | 4 | 5, counts: ReachCounts): boolean {
+  if (target <= 2 || target >= 5) return true;
+  const v = violationsFor({ ...counts, massLandDenial: 0, loops: 0 });
+  return target === 3 ? v.violatesB2 : v.violatesB3;
+}
+
+/** Why a deck that missed its bracket missed it: something the player set, or nothing (code's miss, which the run logs). */
+export type ReachHeldBy = "owned" | "budget" | "words" | null;
+
+export type ReachFacts = { target: 1 | 2 | 3 | 4 | 5; reached: boolean; heldBy: ReachHeldBy };
+
+/** A way into the bracket: the pool cards to add, best first. Combos come as their missing pieces. */
+export type ReachRoute = { kind: "gameChangers" | "fastMana" | "extraTurns" | "combo"; add: string[] };
+
+/**
+ * The routes code can still take when the draft and the critic left the deck short, fewest cards first, then the best-ranked.
+ * Only cards the deck does not hold and the player can have (in the pool, inside the budget that is left). Fast mana is the last
+ * resort: one card reaches High-Power, but it changes how every deck plays, so it is taken only when nothing on the plan reaches.
+ */
+export function reachRoutes(input: {
+  target: 3 | 4;
+  counts: ReachCounts;
+  /** Pool cards the deck does not hold, in pool rank. */
+  spare: readonly DraftPoolCard[];
+  /** Two-card combos the pool can build (oracle ids), whatever the deck holds now. */
+  poolCombos: readonly (readonly string[])[];
+  held: ReadonlySet<string>;
+}): ReachRoute[] {
+  const { target, counts, spare } = input;
+  const routes: ReachRoute[] = [];
+  const gcNeed = (target === 3 ? 1 : 4) - counts.gameChangers;
+  const gcs = spare.filter((c) => c.gameChanger && !c.fastMana).slice(0, gcNeed).map((c) => c.oracleId);
+  if (gcNeed > 0 && gcs.length === gcNeed) routes.push({ kind: "gameChangers", add: gcs });
+  if (target === 4) {
+    const xtNeed = 2 - counts.extraTurns;
+    const xts = spare.filter((c) => c.extraTurn === true).slice(0, xtNeed).map((c) => c.oracleId);
+    if (xtNeed > 0 && xts.length === xtNeed) routes.push({ kind: "extraTurns", add: xts });
+    const spareIds = new Set(spare.map((c) => c.oracleId));
+    for (const combo of input.poolCombos) {
+      const missing = combo.filter((id) => !input.held.has(id));
+      if (missing.length > 0 && missing.every((id) => spareIds.has(id))) routes.push({ kind: "combo", add: missing });
+    }
+  }
+  const rank = new Map(spare.map((c, i) => [c.oracleId, i]));
+  const worst = (r: ReachRoute) => Math.max(...r.add.map((id) => rank.get(id) ?? Infinity));
+  const ordered = routes.sort((a, b) => a.add.length - b.add.length || worst(a) - worst(b));
+  if (target === 4) {
+    const fast = spare.find((c) => c.fastMana);
+    if (fast) ordered.push({ kind: "fastMana", add: [fast.oracleId] });
+  }
+  return ordered;
+}

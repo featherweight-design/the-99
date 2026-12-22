@@ -35,6 +35,8 @@ export type DraftInput = {
   nonlandTarget: number;
   /** The most words a card's reason may take; `DRAFT_REASON_WORDS` when absent (the cost-trim arm asks for fewer). */
   reasonWords?: number;
+  /** Two-card combos the pool can build (oracle ids; a commander's id stands for the commander), shown at High-Power only. */
+  combos?: readonly (readonly string[])[];
   /** Key sentences (Hugh, 2026-12-21): a sentence of `KEY_REASON_WORDS` on a card of `KEY_REASON_ROLES`, no reason on the rest. */
   keySentences?: boolean;
 };
@@ -65,8 +67,8 @@ export const DRAFT_ROLES = ["ramp", "draw", "removal", "wipe", "protection", "en
 const BRACKET_RULE: Record<DraftInput["bracket"], string> = {
   1: "BRACKET 1 (Exhibition): no game changers, no mass land denial, no two-card combos, at most one extra-turn card. The deck is about its theme first.",
   2: "BRACKET 2 (Battlecruiser): no game changers, no mass land denial, no two-card combos, at most one extra-turn card.",
-  3: `BRACKET 3 (Clash): a CEILING, not a target. At most ${GAME_CHANGER_LIMIT[3]} cards marked GC, and only where one truly serves the plan; none marked FAST. No mass land denial, no two-card combos, at most one extra-turn card.`,
-  4: `BRACKET 4 (High-Power): a ceiling. At most ${GAME_CHANGER_LIMIT[4]} cards marked GC, and at most three marked FAST, only where they serve the plan. No mass land denial. Two-card combos are allowed.`,
+  3: `BRACKET 3 (Clash): a target and a ceiling. Draft 1 to ${GAME_CHANGER_LIMIT[3]} cards marked GC, the ones that serve this deck's plan best; none marked FAST. No mass land denial, no two-card combos, at most one extra-turn card.`,
+  4: `BRACKET 4 (High-Power): a target and a ceiling. The deck must hold at least one thing Clash does not allow: 4 to ${GAME_CHANGER_LIMIT[4]} cards marked GC, two or more marked XTURN, a two-card combo from COMBOS below, or, only when none of those fits the plan, a card marked FAST (at most three). Take the route the commander and the plan already lean on (a commander that rewards extra turns takes XTURN cards, one built around a combo takes it); a combo may also be a backup way to win, listed in "winCons". No mass land denial.`,
   5: "BRACKET 5 (Unlimited): no limits beyond the format's. Play the strongest cards the plan can use.",
 };
 
@@ -111,7 +113,7 @@ const KEY_SHAPE = `{"cards": [{"n": 40, "role": "payoff", "reason": "<one senten
 const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 
 function poolLine(c: DraftPoolCard, n: number): string {
-  const marks = [c.gameChanger ? "GC" : "", c.fastMana ? "FAST" : "", c.theme ? "THEME" : "", c.keep ? "KEEP" : "", c.cents === 0 ? "OWN" : money(c.cents)].filter(Boolean).join(" ");
+  const marks = [c.gameChanger ? "GC" : "", c.fastMana ? "FAST" : "", c.extraTurn ? "XTURN" : "", c.theme ? "THEME" : "", c.keep ? "KEEP" : "", c.cents === 0 ? "OWN" : money(c.cents)].filter(Boolean).join(" ");
   return [`${n}. ${c.name}`, c.manaCost ?? "", c.typeLine, c.roles.length ? c.roles.join(",") : "", marks, oracle(c.oracleText)].filter((s) => s !== "").join(" | ");
 }
 
@@ -131,6 +133,19 @@ function asksBlock(chips: readonly WordsChip[]): string {
   return lines.join("\n");
 }
 
+/** Combos the pool can build, by pool number (or the commander's name), at most `COMBOS_SHOWN_MAX`. */
+export const COMBOS_SHOWN_MAX = 12;
+
+function combosBlock(i: DraftInput): string {
+  if (i.bracket !== 4 || !i.combos?.length) return "";
+  const numberOf = new Map(i.pool.map((c, n) => [c.oracleId, n + 1]));
+  const lines = i.combos.slice(0, COMBOS_SHOWN_MAX).flatMap((combo) => {
+    const parts = combo.map((id) => (numberOf.has(id) ? String(numberOf.get(id)) : "the commander"));
+    return parts.every((p) => p === "the commander") ? [] : [`- ${parts.join(" + ")}`];
+  });
+  return lines.length ? `\n\nCOMBOS the pool can build (pool numbers; each is a two-card combo that wins or loops)\n${lines.join("\n")}` : "";
+}
+
 export function buildDraftPrompt(i: DraftInput): { system: string; user: string } {
   const commanders = i.commanders.map((c) => `${c.name} | ${c.manaCost ?? ""} | ${c.typeLine} | ${oracle(c.oracleText)}`).join("\n");
   const others = i.otherThemes.length ? `\nThe commander also supports: ${i.otherThemes.join(", ")}. Carry those only where they serve the chosen strategy.` : "";
@@ -142,7 +157,7 @@ ${commanders}
 
 CHOSEN STRATEGY: ${i.strategy.label}. ${i.strategy.blurb}${others}${readBlock(i.read) ? `\n\n${readBlock(i.read)}` : ""}
 
-CHOSEN BRACKET: ${BRACKET_RULE[i.bracket]}
+CHOSEN BRACKET: ${BRACKET_RULE[i.bracket]}${combosBlock(i)}
 
 COST: ${MODE_RULE(i)}${asks ? `\n\nTHE PLAYER'S ASKS\n${asks}` : ""}${words}
 

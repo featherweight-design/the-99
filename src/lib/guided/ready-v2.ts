@@ -28,6 +28,9 @@ export type GuidedFacts = {
   notes: string[];
   /** Each note in ten words or fewer, lined up with `notes`; null where the read gave none. Absent on a run stored before it. */
   notesShort?: (string | null)[];
+  /** Whether the deck reached the picked bracket (Clash and High-Power), and the player's limit that held it back; absent before
+   *  2026-12-22 and below Clash. `heldBy` null on a miss is code's own (logged). */
+  reach?: { target: 1 | 2 | 3 | 4 | 5; reached: boolean; heldBy: "owned" | "budget" | "words" | null };
 };
 
 /**

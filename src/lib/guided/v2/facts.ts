@@ -1,3 +1,4 @@
+import type { ReachFacts } from "./reach";
 import { GAME_CHANGER_LIMIT } from "../../bracket/rules";
 import type { WordsChip } from "../../words/rules";
 import type { DraftCard } from "../draft";
@@ -24,6 +25,8 @@ export function draftFacts(i: {
   criticSwaps: number;
   /** Whether the deck holds a two-card combo: only ever looked for at bracket 4, where one may stay. */
   combos: boolean;
+  /** Whether the deck reached the picked bracket (Clash and High-Power only), and what held it back. */
+  reach?: ReachFacts | null;
 }): GuidedFacts {
   const byId = new Map(i.pool.map((p) => [p.oracleId, p]));
   // The body as written (the picks, then code's own adds such as the free top-up), so the rows describe the deck the apply lands.
@@ -47,6 +50,7 @@ export function draftFacts(i: {
     criticSwaps: i.criticSwaps,
     notes: i.read?.notes ?? [],
     notesShort: i.read ? i.read.notes.map((_, n) => i.read!.notesShort?.[n] ?? null) : [],
+    ...(i.reach ? { reach: i.reach } : {}),
   };
 }
 

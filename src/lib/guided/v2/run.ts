@@ -25,6 +25,7 @@ import { planManaBase, type Basic } from "./mana";
 import type { DraftPoolCard } from "./pool";
 import { loadDraftPool } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
+import { reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
 import { checkDraft, type DraftChecked } from "./validate";
 import { draftFacts, RUN_THEMES_MAX, runThemes } from "./facts";
 import { cachedCommanderRead, type ReadCacheDeps } from "./read-cache";
@@ -92,6 +93,8 @@ export type V2Begin =
 export type V2Report = {
   checked: DraftChecked | null; applied: { out: string; in: string; reason: string }[]; billed: Billed[]; failed: string | null; poolSize: number;
   read?: CommanderRead | null; combosBroken?: number;
+  /** Whether the deck reached the picked bracket, and the route code added when the draft left it short. */
+  reach?: ReachFacts | null; reachAdded?: ReachRoute | null;
 };
 
 export function liveDraftCall(model: string, effort?: V2Trim["draftEffort"]): DraftCall {
@@ -132,6 +135,24 @@ export function rankedReply(checked: DraftChecked, draft: DraftReply, pool: read
     winCons: [...new Set([...draft.winCons.filter((n) => held.has(pool[n - 1]?.oracleId ?? "")), ...protectedNs])],
     plan: checked.plan,
   };
+}
+
+/** Routes code tries when the deck is short of its bracket: each is one re-check, and the first that reaches stands. */
+export const REACH_ROUTES_TRIED = 4;
+
+/**
+ * The checked deck as a ranked reply with a route's cards at its head: ranked first, they make the cut and are paid for before
+ * the rest, so the lowest-ranked unprotected cards make room. Each takes its first role from the pool, and no sentence.
+ */
+export function withReach(checked: DraftChecked, draft: DraftReply, pool: readonly DraftPoolCard[], add: readonly string[]): DraftReply {
+  const ranked = rankedReply(checked, draft, pool);
+  const indexOf = new Map(pool.map((p, i) => [p.oracleId, i + 1]));
+  const head = add.flatMap((id) => {
+    const n = indexOf.get(id);
+    return n === undefined ? [] : [{ n, role: pool[n - 1].roles[0] ?? "utility", reason: "" }];
+  });
+  const inHead = new Set(head.map((h) => h.n));
+  return { ...ranked, cards: [...head, ...ranked.cards.filter((c) => !inHead.has(c.n))] };
 }
 
 /**
@@ -260,9 +281,10 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   let pool: DraftPoolCard[] = [];
 
   const body = deckBodySize(deck.commanderIds.length > 1);
-  const promptFor = (read: CommanderRead | null) => buildDraftPrompt({
+  const promptFor = (read: CommanderRead | null, combos: readonly (readonly string[])[] = []) => buildDraftPrompt({
     commanders, read, strategy: { label: pick.label, blurb: pick.blurb }, otherThemes: strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
     bracket: picks.bracket, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34, reasonWords: models.trim?.reasonWords, keySentences: models.trim?.keySentences,
+    combos,
   });
 
   const offered = [...strategies, ...asked].map((x) => ({ key: x.key, label: x.label }));
@@ -311,7 +333,18 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       if (read || Array.isArray(sent)) read = steerRead(read ?? { themes: [], notes: [] }, themes);
       report.read = read;
       await stage(handle, "drafting", { themes: themes.map((t) => t.label) });
-      const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft, models.trim?.draftEffort))(promptFor(read));
+      const combosOf = deps.combosOf ?? liveCombos;
+      // At High-Power a two-card combo is one way into the bracket: the draft sees the ones the pool can build, so it names one
+      // code can check. A failed read leaves the other routes.
+      let poolCombos: string[][] = [];
+      if (picks.bracket === 4) {
+        try {
+          poolCombos = (await combosOf(pool.filter((c) => !c.land).map((c) => c.oracleId), deck.commanderIds)).map((c) => [...c]);
+        } catch (err) {
+          console.warn("guided v2 pool combo read failed; the draft goes on without combos", err);
+        }
+      }
+      const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft, models.trim?.draftEffort))(promptFor(read, poolCombos));
       if (draftOut.usage) billed.push({ model: models.draft, usage: draftOut.usage, step: "draft", effort: models.trim?.draftEffort ?? null });
       if (!draftOut.ok) return await fail(draftOut.errorClass);
       const checkOpts = { body, bracket: picks.bracket, mode: picks.poolMode, budgetCents, landReserveCents: 0, chips, uncast: read?.uncast === true, freeKinds: read?.freeKinds ?? [] };
@@ -344,7 +377,6 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       const banned = new Set<string>();
       // The combos the check broke up, for the wait (one piece taken out can break several).
       let combosBroken = 0;
-      const combosOf = deps.combosOf ?? liveCombos;
       if (picks.bracket < 4) {
         try {
           for (let round = 0; round < COMBO_ROUNDS; round++) {
@@ -364,6 +396,47 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           console.warn("guided v2 combo check failed; the deck stands", err);
         }
       }
+      // The bracket is a target as well as a ceiling (Hugh, 2026-12-22: "if I pick Bracket 4, I expect bracket 4"), read by the
+      // analysis's arithmetic (`reach.ts`). Short of it, code takes the first route the pool and the budget allow; what still
+      // misses is the player's own limit (only their cards, the budget, their words), which Ready says, or code's miss, logged.
+      let reach: ReachFacts | null = null;
+      if (picks.bracket === 3 || picks.bracket === 4) {
+        const target = picks.bracket;
+        try {
+          const countsOf = async (c: DraftChecked) => reachCounts(
+            c.picks.flatMap((p) => byPoolId.get(p.oracleId) ?? []),
+            target === 4 ? (await combosOf(c.picks.map((p) => p.oracleId), deck.commanderIds)).length : 0,
+          );
+          let counts = await countsOf(checked);
+          let routesTried = 0;
+          if (!reaches(target, counts)) {
+            const held = new Set(checked.picks.map((p) => p.oracleId));
+            const spare = pool.filter((c) => !c.land && !held.has(c.oracleId) && !banned.has(c.oracleId));
+            for (const route of reachRoutes({ target, counts, spare, poolCombos, held }).slice(0, REACH_ROUTES_TRIED)) {
+              routesTried++;
+              const next = checkDraft(withReach(checked, draftOut.value, pool, route.add), pool, { ...checkOpts, banned });
+              const nextCounts = await countsOf(next);
+              if (reaches(target, nextCounts)) {
+                checked = next;
+                counts = nextCounts;
+                report.reachAdded = route;
+                break;
+              }
+            }
+          }
+          const reached = reaches(target, counts);
+          const heldBy: ReachHeldBy = reached ? null
+            : picks.poolMode === "owned" ? "owned"
+            : routesTried > 0 && picks.poolMode === "budget" ? "budget"
+            : chips.some((c) => c.hard) ? "words"
+            : null;
+          if (!reached && heldBy === null) console.warn("guided v2 missed its bracket with no limit of the player's", { target, counts });
+          reach = { target, reached, heldBy };
+        } catch (err) {
+          console.warn("guided v2 bracket reach failed; the deck stands", err);
+        }
+      }
+      report.reach = reach;
       report.checked = checked;
       await stage(handle, "lands", { swaps: report.applied.length, ...(picks.bracket < 4 ? { combosBroken } : {}) });
 
@@ -418,7 +491,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         try { combos = (await combosOf(draft.map((d) => d.oracleId), deck.commanderIds)).length > 0; } catch { combos = false; }
       }
       const basicIds = new Set(mana.rows.filter((r) => basicNames.has(r.oracleId)).map((r) => r.oracleId));
-      const facts = !manaBuilt ? null : draftFacts({ checked, draft, pool, basicIds, read, bracket: picks.bracket, chips, criticSwaps: report.applied.length, combos });
+      const facts = !manaBuilt ? null : draftFacts({ checked, draft, pool, basicIds, read, bracket: picks.bracket, chips, criticSwaps: report.applied.length, combos, reach });
       const written = await finishGuided(handle, {
         status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
         calls, refunded: false, plan: checked.plan, draft, facts, themes,

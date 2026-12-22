@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { WordsChip } from "../../words/rules";
-import { DRAFT_POOL_MAX, shapePool, type PoolInRow, type PoolRules } from "./pool";
+import { DRAFT_POOL_MAX, REACH_SHOWN_MAX, shapePool, type PoolInRow, type PoolRules } from "./pool";
 
 const row = (id: string, over: Partial<PoolInRow> = {}): PoolInRow => ({
   oracleId: id, name: id, manaCost: "{1}{G}", typeLine: "Creature — Elf", oracleText: null, keywords: [], cmc: 2,
@@ -73,5 +73,22 @@ describe("shapePool", () => {
   it("ranks cards the index does not list by how widely they are played, never by name", () => {
     const rows = [row("Aardvark", { inclusion: null, spare: true }), row("Zealot", { inclusion: null, spare: true, edhrecRank: 40 }), row("Middling", { inclusion: null, spare: true, edhrecRank: 900 }), row("Indexed", { spare: true })];
     expect(ids(shapePool(rows, rules({ mode: "owned" })))).toEqual(["Indexed", "Zealot", "Middling", "Aardvark"]);
+  });
+
+  it("always shows the cards that reach the bracket, the best-ranked of them, past the cap", () => {
+    const rows = [
+      ...Array.from({ length: DRAFT_POOL_MAX }, (_, i) => row(`c${i}`, { inclusion: 100 })),
+      ...Array.from({ length: REACH_SHOWN_MAX + 2 }, (_, i) => row(`gc${i}`, { inclusion: 1, gameChanger: true, cents: 500 })),
+      row("turn", { inclusion: 1, extraTurn: true }),
+    ];
+    const b4 = ids(shapePool(rows, rules({ bracket: 4 })));
+    expect(b4.filter((id) => id.startsWith("gc") || id === "turn")).toHaveLength(REACH_SHOWN_MAX);
+    expect(b4).toHaveLength(DRAFT_POOL_MAX);
+    const b3 = ids(shapePool(rows, rules({ bracket: 3 })));
+    expect(b3).toContain("gc0");
+    expect(b3).not.toContain("turn");
+    expect(ids(shapePool(rows, rules({ bracket: 2 }))).some((id) => id.startsWith("gc"))).toBe(false);
+    // The pool card carries its extra-turn mark to the prompt.
+    expect(shapePool([row("turn", { extraTurn: true })], rules({ bracket: 4 }))[0].extraTurn).toBe(true);
   });
 });
