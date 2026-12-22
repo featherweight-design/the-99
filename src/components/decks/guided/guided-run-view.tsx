@@ -205,7 +205,8 @@ function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: strin
         <span aria-hidden className="flex h-[4px] w-full gap-[3px]">
           {GUIDED_STAGES.map((k, i) => (
             <span key={k} className="relative h-full overflow-hidden rounded-full bg-[color:var(--border)]" style={{ flex: `${STAGE_SECONDS[k]} 1 0` }}>
-              {i <= at && <span className="absolute inset-y-0 left-0 rounded-full bg-[color:var(--accent)]" style={{ width: i < at ? "100%" : `${Math.round(nowShare * 100)}%`, transition: "width 1s linear" }} />}
+              {i <= at && <span className={"absolute inset-y-0 left-0 rounded-full bg-[color:var(--accent)]" + (i === at ? " transition-[width] duration-1000 ease-linear motion-reduce:w-[45%]! motion-reduce:transition-none" : "")}
+                style={{ width: i < at ? "100%" : `${Math.round(nowShare * 100)}%` }} />}
             </span>
           ))}
         </span>
