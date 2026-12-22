@@ -30,7 +30,7 @@ import { cutToWindow, decodeDiscovery, encodeDiscovery } from "../src/lib/discov
 import { discoveryRows } from "../src/lib/discovery/window";
 import { REVEAL_STEP } from "../src/lib/commanders/reveal-step";
 import { loadCommanderRankings } from "../src/lib/commanders/rankings";
-import { loadBrowseCards } from "../src/lib/collection/browse-read";
+import { loadBrowseCards, markComboPartners } from "../src/lib/collection/browse-read";
 import { encodeCollection } from "../src/lib/collection/list-wire";
 import { packCollection } from "../src/lib/collection/packed-list";
 import { firstWindowIds, parseBrowseParams } from "../src/lib/collection/window";
@@ -273,10 +273,12 @@ async function main() {
     let worstEntry = { bytes: 0, cards: 0 };
     let worstWire = { bytes: 0, gzip: 0, cards: 0 };
     for (const account of accounts) {
-      const { cards: list } = await loadBrowseCards(account.user_id);
+      const { cards: list, comboPairs } = await loadBrowseCards(account.user_id);
       const availability = await loadAvailability(account.user_id);
       // What `cacheForUser` stores for this list: the packed string (`cache/packed.ts`), JSON-quoted.
-      const entry = Buffer.byteLength(JSON.stringify(packCollection(list)));
+      const entry = Buffer.byteLength(JSON.stringify({ packed: packCollection(list), comboPairs }));
+      // The marks are drawn after the cache and ride the wire.
+      await markComboPartners(account.user_id, list, comboPairs.rows);
       // The page's own cut, for a URL with no filter.
       const keep = firstWindowIds(list, parseBrowseParams(() => null, availability !== null));
       const wireText = JSON.stringify(encodeCollection(list, availability, keep));

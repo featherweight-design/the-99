@@ -105,7 +105,7 @@ const userId = owners[0].user_id;
 // `src/db` reads DATABASE_URL at import, so it is set (over `.env`'s) before any loader is imported. Every loader and every
 // module that reaches `src/db` is imported dynamically below, after this line; a static import of one would read `.env`'s.
 process.env.DATABASE_URL = DB_URL;
-const { loadBrowseCards } = await import("../src/lib/collection/browse-read");
+const { loadBrowseCards, markComboPartners } = await import("../src/lib/collection/browse-read");
 const { loadAvailability } = await import("../src/lib/decks/availability-query");
 const { getCollectionStats } = await import("../src/lib/home/summary");
 const { loadCommanderRankings } = await import("../src/lib/commanders/rankings");
@@ -124,7 +124,8 @@ const { readSynopsisState } = await import("../src/lib/synopsis/read");
 const { readTuningState, tuningInputs } = await import("../src/lib/decks/tuning-read");
 
 const env = await resolveFlagsStrict(userId);
-const [{ cards }, stats, availability] = await Promise.all([loadBrowseCards(userId), getCollectionStats(userId), loadAvailability(userId)]);
+const [{ cards, comboPairs }, stats, availability] = await Promise.all([loadBrowseCards(userId), getCollectionStats(userId), loadAvailability(userId)]);
+await markComboPartners(userId, cards, comboPairs.rows);
 // The two reads are the page's own and must agree: a place head counting one set of cards over a grid drawn from another is wrong.
 if (stats.uniqueCards !== cards.length) {
   throw new Error(`demo:export: the collection stats count ${stats.uniqueCards} distinct cards but the list holds ${cards.length}; nothing written.`);
