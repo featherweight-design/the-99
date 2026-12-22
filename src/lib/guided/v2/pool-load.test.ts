@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../db", () => ({ db: {} }));
 
-import { poolOwnership } from "./pool-load";
+import { poolOwnership, pulledCopies } from "./pool-load";
 
 const a = (owned: number, free: number) => ({ owned, free }) as Parameters<typeof poolOwnership>[0];
 
@@ -33,3 +33,19 @@ describe("poolOwnership", () => {
   });
 });
 
+describe("pulledCopies (Ready's To buy, Hugh 2026-12-22)", () => {
+  const held = (claims: unknown[], owned = 1) => ({ owned, free: -1, claims }) as unknown as Parameters<typeof pulledCopies>[0];
+  const pull = new Set(["d-elves"]);
+  it("counts the copies selected decks hold, only when every holder is one of them and can give it up", () => {
+    expect(pulledCopies(held([{ id: "d-elves", name: "Elves", mature: true, quantity: 1 }]), pull)).toBe(1);
+    expect(pulledCopies(held([{ id: "d-elves", name: "Elves", mature: true, quantity: 1 }, { id: "d-gob", name: "Goblins", mature: true, quantity: 1 }]), pull)).toBe(0);
+    expect(pulledCopies(held([{ id: "d-elves", name: "Elves", mature: true, quantity: 1, commander: true }]), pull)).toBe(0);
+    expect(pulledCopies(held([{ id: "d-elves", name: "Elves", mature: true, quantity: 1, locked: true }]), pull)).toBe(0);
+    // No holder at all (a plain shortfall): nothing is pulled.
+    expect(pulledCopies(held([]), pull)).toBe(0);
+    expect(pulledCopies(held([{ id: "d-elves", name: "Elves", mature: true, quantity: 1 }]), new Set())).toBe(0);
+    // Never more than the player owns, and a brew holds only what it was given.
+    expect(pulledCopies(held([{ id: "d-elves", name: "Elves", mature: true, quantity: 10 }], 2), pull)).toBe(2);
+    expect(pulledCopies(held([{ id: "d-elves", name: "Elves", mature: false, granted: 1, quantity: 4 }], 4), pull)).toBe(1);
+  });
+});

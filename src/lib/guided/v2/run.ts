@@ -567,7 +567,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         }
       }
       const basicIds = new Set(mana.rows.filter((r) => basicNames.has(r.oracleId)).map((r) => r.oracleId));
-      const facts = !manaBuilt ? null : draftFacts({ checked, draft, pool, basicIds, read, bracket: picks.bracket, chips, criticSwaps: report.applied.length, combos, reach });
+      const facts = !manaBuilt ? null : draftFacts({ checked, draft, pool, basicIds, read, bracket: picks.bracket, chips, criticSwaps: report.applied.length, combos, reach, pullDecks: picks.pullDeckIds ?? [] });
       const written = await finishGuided(handle, {
         status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
         calls, refunded: false, plan: checked.plan, draft, facts, themes,

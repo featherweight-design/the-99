@@ -31,6 +31,9 @@ export type GuidedFacts = {
   /** Whether the deck reached the picked bracket (Clash and High-Power), and the player's limit that held it back; absent before
    *  2026-12-22 and below Clash. `heldBy` null on a miss is code's own (logged). */
   reach?: ReadyReach;
+  /** The decks selected under Take cards from your decks?: their copies count free, so Ready's To buy leaves them out
+   *  (Hugh, 2026-12-22). Absent on a run stored before it, or with none selected. */
+  pullDecks?: string[];
 };
 
 export type ReadyReach = {

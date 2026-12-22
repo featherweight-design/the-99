@@ -42,6 +42,12 @@ describe("draftFacts", () => {
     expect(facts).toMatchObject({ criticSwaps: 2, notes: ["Plays wide.", "Protect the commander."], notesShort: ["Goes wide", null] });
   });
 
+  it("stores the decks the player selected to take cards from, so Ready's To buy can leave their copies out", () => {
+    expect(facts).not.toHaveProperty("pullDecks");
+    const read = { themes: [], notes: [] };
+    expect(draftFacts({ checked, draft, pool, basicIds: new Set(), read, bracket: 3, chips: [], criticSwaps: 0, combos: false, pullDecks: ["d-elves"] }).pullDecks).toEqual(["d-elves"]);
+  });
+
   it("says a combo stays only at bracket 4", () => {
     expect(facts.combos).toBe(false);
   });

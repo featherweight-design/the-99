@@ -131,6 +131,8 @@ describe("beginGuidedV2", () => {
     const done = finish.mock.calls[0][1] as { facts: { criticSwaps: number; notes: string[]; combos: boolean; lands: { count: number } }; themes: unknown; draft: { oracleId: string; buy?: boolean }[] };
     expect(done.themes).toEqual([{ label: "Elves", key: null }]);
     expect(done.facts).toMatchObject({ criticSwaps: 1, notes: ["n"], combos: false });
+    // No deck selected to take cards from: none stored.
+    expect(done.facts).not.toHaveProperty("pullDecks");
     expect(done.facts.lands.count).toBe(report.checked!.landsToAdd);
     expect(done.draft.find((d) => d.oracleId === "o3")?.buy).toBe(true);
   });
@@ -317,5 +319,18 @@ describe("steerRead", () => {
 
   it("finds the read's plain theme by name for a keyed one, so its card word and count still count", () => {
     expect(steerRead(read, [{ label: "tokens", key: "tokens" }]).themes[0]).toBe(read.themes[1]);
+  });
+});
+
+describe("the decks selected to take cards from (Hugh, 2026-12-22)", () => {
+  it("price the pool and ride the stored facts, so Ready's To buy leaves their copies out", async () => {
+    finish.mockClear(); poolLoad.mockReset();
+    poolLoad.mockResolvedValue([card(1), card(2), card(3)]);
+    const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [{ n: 1, role: "engine", reason: "r" }], winCons: [], plan: ["a", "b", "c"] } });
+    const begun = await beginGuidedV2("u", "d", { ...picks, pullDeckIds: ["d-elves"] }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, models: { draft: "m", critic: null } });
+    if (!begun.ok) throw new Error("refused");
+    await begun.run();
+    expect(poolLoad.mock.calls[0][3]).toMatchObject({ pullDecks: ["d-elves"] });
+    expect((finish.mock.calls[0][1] as { facts: { pullDecks?: string[] } }).facts.pullDecks).toEqual(["d-elves"]);
   });
 });
