@@ -42,7 +42,8 @@ export function pulledCopies(a: Availability | undefined, pullable: ReadonlySet<
   if (!a || pullable.size === 0 || a.owned <= 0) return 0;
   const holders = a.claims.filter(holdsCopy);
   if (holders.length === 0 || !holders.every((c) => pullable.has(c.id) && !c.commander && c.locked !== true)) return 0;
-  return holders.reduce((n, c) => n + c.quantity, 0);
+  // A sleeved deck holds its whole ask; a brew only what it was given. Never more than the player owns.
+  return Math.min(a.owned, holders.reduce((n, c) => n + (c.mature ? c.quantity : (c.granted ?? 0)), 0));
 }
 
 /**

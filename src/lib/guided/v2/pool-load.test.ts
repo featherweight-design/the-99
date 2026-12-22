@@ -44,5 +44,8 @@ describe("pulledCopies (Ready's To buy, Hugh 2026-12-22)", () => {
     // No holder at all (a plain shortfall): nothing is pulled.
     expect(pulledCopies(held([]), pull)).toBe(0);
     expect(pulledCopies(held([{ id: "d-elves", name: "Elves", mature: true, quantity: 1 }]), new Set())).toBe(0);
+    // Never more than the player owns, and a brew holds only what it was given.
+    expect(pulledCopies(held([{ id: "d-elves", name: "Elves", mature: true, quantity: 10 }], 2), pull)).toBe(2);
+    expect(pulledCopies(held([{ id: "d-elves", name: "Elves", mature: false, granted: 1, quantity: 4 }], 4), pull)).toBe(1);
   });
 });
