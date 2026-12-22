@@ -1,6 +1,6 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, it, expect } from "vitest";
-import { inDeckPairsQuery, ownBothPairsQuery, ownBothQuery, ownOneQuery, pairsWithOnePiece } from "./near-miss";
+import { deckHoldingsQuery, inDeckPairsQuery, ownBothPairsQuery, ownBothQuery, ownOneQuery, pairsWithOnePiece } from "./near-miss";
 
 /**
  * THE EMITTED SQL, rendered rather than executed.
@@ -227,15 +227,24 @@ describe("the assembled-pair rule: the clause drops them, the view keeps them", 
     expect(view).toContain("d.partner_oracle_id = b.oracle_id");
   });
 
-  // Guards the list's cheaper form: same pair set, no lateral and no deck name, a boolean instead.
-  it("the list's count form has no lateral and the same pair-set text", () => {
+  // Guards the list's form, whose rows are SAVED: the same pair set, and no deck read at all.
+  it("the list's form reads no deck and has the same pair-set text", () => {
     const count = dialect.sqlToQuery(ownBothPairsQuery("u-1", { deck: false })).sql.replace(/\s+/g, " ");
-    expect(count).not.toContain("lateral");
-    expect(count).not.toContain("d.name");
-    expect(count).toContain("exists (select 1 from decks d where");
+    expect(count).not.toMatch(/\bdecks\b|\bdeck_cards\b/);
     const pairSet = (q: string) => q.slice(q.indexOf("with owned"), q.indexOf("select p.variant_id"));
     expect(pairSet(count)).toBe(pairSet(view));
     const tail = (q: string) => q.slice(q.indexOf("join cards ca"), q.indexOf("left join lateral") > 0 ? q.indexOf("left join lateral") : q.indexOf("where a.oracle_id"));
     expect(tail(count)).toBe(tail(view));
+  });
+
+  // Guards the request's own read: the reader's decks alone, and the three places a deck can hold a card.
+  it("deckHoldingsQuery reads the list, the commander and the partner of the reader's decks", () => {
+    const { sql, params } = dialect.sqlToQuery(deckHoldingsQuery("u-1", ["11111111-1111-1111-1111-111111111111"]));
+    const text = sql.replace(/\s+/g, " ");
+    expect(text.match(/d\.user_id = \$\d+/g)).toHaveLength(3);
+    expect(params.filter((p) => p === "u-1")).toHaveLength(3);
+    for (const col of ["dc.oracle_id", "d.commander_oracle_id", "d.partner_oracle_id"]) {
+      expect(text).toMatch(new RegExp(`${col.replace(".", "\\.")} = any\\(\\$\\d+::uuid\\[\\]\\)`));
+    }
   });
 });

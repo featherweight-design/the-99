@@ -72,6 +72,8 @@ export default async function CollectionPage({
     // (`cache/deployment.ts`), a deploy retires the previous build's entry on its own, and
     // a new field needs no new `browse-N`. The record of why each one moved:
     //
+    // "browse-9" because the entry keeps the own-both pairs and no longer the marks drawn from them.
+    //
     // "browse-8" because the entry gained the reader's tokens (`kind: "token"` rows); an entry written before has none.
     //
     // "browse-7" because the entry gained `comboPairCount` beside the packed cards (the Two-card combos
@@ -91,12 +93,8 @@ export default async function CollectionPage({
     // draw no clause until the hour ceiling expired it, with the loader never running. The
     // key WAS the version then; the deployment id does that job now.
     //
-    // THE DECK-DEPENDENT HALF IS INVALIDATED, and an earlier revision of this comment said
-    // the opposite at length. `comboPartner` means "both halves owned AND no single deck
-    // holds both", so it depends on deck contents — and every deck write calls
-    // `revalidateClaims`, which calls `revalidateUserLists`, which drops exactly the tag
-    // `cacheForUser` put on this entry. Building a deck holding both pieces retires the
-    // clause on the spot rather than at the hour ceiling.
+    // THE DECK-DEPENDENT HALF IS NOT SAVED. `comboPartner` means "both halves owned AND no single
+    // deck holds both", so `loadCollectionList` keeps the pairs and reads the decks on every visit.
     perf.timed("list", () => storeRead.then((store) => loadCollectionList(userId, store))),
     // Set names + release dates for the Set ▾ panel (#86).
     perf.timed("ownedSets", () => loadOwnedSetMeta(userId)),

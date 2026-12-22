@@ -58,9 +58,10 @@ export type PairRow = {
   /** `ownBothPairsQuery` only: the reader's deck that holds BOTH pieces (`held_deck_rule`), null when none does. */
   held_deck_id?: string | null;
   held_deck_name?: string | null;
-  /** `ownBothPairsQuery` without the deck lookup: whether SOME deck of the reader's holds both pieces. */
-  held?: boolean;
 };
+
+/** An own-both row as the collection's saved list keeps it: what `choosePartners` reads, and nothing about a deck. */
+export type OwnBothRow = Pick<PairRow, "variant_id" | "popularity" | "present_id" | "missing_id" | "missing_name">;
 
 /** One combo as a PAIR of cards, whichever piece a row happened to call present. */
 export type DistinctPair = {
@@ -219,10 +220,14 @@ export function pairsWithOnePiece(args: {
  * tail so the choice cannot move between two reads of an unchanged collection.
  */
 export function bestPartnerPerCard(rows: PairRow[]): Map<string, ComboPartner> {
+  return choosePartners(rows.filter((r) => isInfiniteOrGameEnding(r.produces)));
+}
+
+/** `bestPartnerPerCard` over rows already held to `isInfiniteOrGameEnding`, which carry no `produces` (`loadOwnBothPairs`). */
+function choosePartners(rows: readonly OwnBothRow[]): Map<string, ComboPartner> {
   const best = new Map<string, ComboPartner>();
   const partnersSeen = new Map<string, Set<string>>();
   for (const r of rows) {
-    if (!isInfiniteOrGameEnding(r.produces)) continue;
     const candidate: ComboPartner = {
       oracleId: r.present_id,
       partnerOracleId: r.missing_id,
@@ -455,13 +460,12 @@ export function ownBothQuery(userIdValue: string, oracleIds: readonly string[] |
  * commander or its partner, for both pieces). WHEN SEVERAL DECKS HOLD THE PAIR, the rule is alphabetical by deck
  * name, then id: stable between loads, and it names no deck the reader did not build with.
  *
- * `{ deck: false }` is the LIST's form: the same pair set with a semi-join `held` boolean instead of the lateral deck
- * lookup, because the list needs only the marks (the not-held rows, exactly what `ownBothQuery` returns) and the
- * chip's count (every pair). Only the view's route pays for the deck's name.
+ * `{ deck: false }` is the LIST's form: the same pair set and nothing about any deck, because the collection's saved
+ * list keeps these rows and a deck write must not be able to make them wrong. Which pairs a deck holds is read per
+ * request (`loadUnassembledPartners`). Only the view's route pays for the deck's name.
  */
 export function ownBothPairsQuery(userIdValue: string, opts: { deck: boolean }) {
   const userId = sql.param(userIdValue);
-  // The one holding test, shared by both forms so they cannot disagree on which pairs are assembled.
   const holds = sql`
         d.user_id = ${userId}
         and (exists (select 1 from deck_cards dc
@@ -472,11 +476,7 @@ export function ownBothPairsQuery(userIdValue: string, opts: { deck: boolean }) 
                      where dc.deck_id = d.id and dc.oracle_id = b.oracle_id)
              or d.commander_oracle_id = b.oracle_id
              or d.partner_oracle_id = b.oracle_id)`;
-  // `deck: false` is the LIST's form (the marks and the chip's count need only WHETHER a deck holds the pair): a
-  // semi-join boolean, no lateral and no deck name. `deck: true` is the view's, which draws the deck.
-  const heldCols = opts.deck
-    ? sql`hd.id as held_deck_id, hd.name as held_deck_name`
-    : sql`exists (select 1 from decks d where ${holds}) as held`;
+  const heldCols = opts.deck ? sql`, hd.id as held_deck_id, hd.name as held_deck_name` : sql``;
   const heldJoin = opts.deck
     ? sql`left join lateral (
       select d.id, d.name from decks d
@@ -505,7 +505,7 @@ export function ownBothPairsQuery(userIdValue: string, opts: { deck: boolean }) 
            ca.name as present_name,
            b.oracle_id as missing_id,
            c.name as missing_name,
-           false as missing_must_be_commander,
+           false as missing_must_be_commander
            ${heldCols}
     from pair p
     join ${spellbookVariantCards} a on a.variant_id = p.variant_id
@@ -571,41 +571,70 @@ export function ownOneQuery(userIdValue: string) {
 }
 
 /**
- * What `loadOwnBothPartners` hands back: the per-card partners the list's marks read, and the same rows as
- * distinct PAIRS, which the Two-card combos chip counts and the view draws. One read for both, so a page that
- * asks for the partners pays nothing more for the count.
+ * The fields route's read: the per-card partners of the cards asked about. The pairing still takes the other piece
+ * from the reader's WHOLE collection (`ownBothQuery`'s `owned`), so a card's partner is the one the list names.
+ *
+ * Never for the whole collection: the ids arrive as an array parameter every row is matched against (913ms on staging
+ * over 2,805 cards, against 492ms for the set form `loadOwnBothPairs` reads, same 65 answers).
  */
-export type OwnBothRead = { partners: Map<string, ComboPartner>; pairs: DistinctPair[] };
+export async function loadOwnBothPartners(args: { userId: string; oracleIds: readonly string[] }): Promise<Map<string, ComboPartner>> {
+  if (args.oracleIds.length === 0) return new Map();
+  return bestPartnerPerCard((await db.execute(ownBothQuery(args.userId, args.oracleIds))).rows as PairRow[]);
+}
 
-export async function loadOwnBothPartners(args: {
-  userId: string;
-  /**
-   * The cards to answer about. OMIT IT for the whole collection, which is what `/collection` does: that surface
-   * ships every card in one payload and windows client-side, so there is no server page to scope to and any
-   * card can scroll into view.
-   *
-   * Omitting is also FASTER than passing every id, which is the opposite of what it looks like: the ids then
-   * arrive as a 2,805-element array parameter that every row is matched against, where the unscoped form joins
-   * `owned` to itself as a set. Measured on staging over a 2,805-card collection, same 65 answers both ways:
-   * **492ms unscoped, 913ms** with every id passed.
-   *
-   * `pairs` is the collection's whole list, and only when this is omitted: a window returns none.
-   */
-  oracleIds?: readonly string[];
-}): Promise<OwnBothRead> {
-  if (args.oracleIds?.length === 0) return { partners: new Map(), pairs: [] };
+/**
+ * Every pair the reader owns both pieces of, as the collection's saved list keeps it. NO DECK IS READ, so the entry
+ * turns on the collection and the combo index alone. `pairCount` is the Two-card combos chip's figure (distinct pairs,
+ * assembled ones included, the set the combos view draws); `rows` are what `loadUnassembledPartners` chooses from.
+ */
+export type OwnBothPairs = { rows: OwnBothRow[]; pairCount: number };
 
-  // The whole collection reads `ownBothPairsQuery`: ONE read for both answers. The marks keep the rule of the
-  // card-detail clause (a pair no deck holds both of), which is the rows with no holding deck; the pairs are
-  // every row, because the view draws assembled ones too. A window is the fields route's, which has no use
-  // for the pairs, so it keeps the clause's own query untouched.
-  if (args.oracleIds == null) {
-    const all = (await db.execute(ownBothPairsQuery(args.userId, { deck: false }))).rows as PairRow[];
-    return { partners: bestPartnerPerCard(all.filter((r) => !r.held)), pairs: distinctPairs(all) };
+export async function loadOwnBothPairs(userId: string): Promise<OwnBothPairs> {
+  const all = (await db.execute(ownBothPairsQuery(userId, { deck: false }))).rows as PairRow[];
+  return {
+    rows: all
+      .filter((r) => isInfiniteOrGameEnding(r.produces))
+      .map(({ variant_id, popularity, present_id, missing_id, missing_name }) => ({ variant_id, popularity, present_id, missing_id, missing_name })),
+    pairCount: distinctPairs(all).length,
+  };
+}
+
+/**
+ * Which of these cards each of the reader's decks holds: in its list, as its commander or as its partner. The same
+ * three places `ownBothQuery` and `ownBothPairsQuery` test, so the list and the card-detail clause agree.
+ */
+export function deckHoldingsQuery(userIdValue: string, oracleIds: readonly string[]) {
+  const userId = sql.param(userIdValue);
+  const ids = sql.param([...oracleIds]);
+  return sql`
+    select dc.deck_id, dc.oracle_id
+    from deck_cards dc join decks d on d.id = dc.deck_id
+    where d.user_id = ${userId} and dc.oracle_id = any(${ids}::uuid[])
+    union
+    select d.id, d.commander_oracle_id from decks d
+    where d.user_id = ${userId} and d.commander_oracle_id = any(${ids}::uuid[])
+    union
+    select d.id, d.partner_oracle_id from decks d
+    where d.user_id = ${userId} and d.partner_oracle_id = any(${ids}::uuid[])
+  `;
+}
+
+/**
+ * The list's marks, from the saved pairs and the reader's decks AS THEY ARE NOW: a pair one deck holds both pieces of
+ * is assembled and marks nothing (the card-detail clause's rule), and the rest choose a partner per card.
+ */
+export async function loadUnassembledPartners(userId: string, rows: readonly OwnBothRow[]): Promise<Map<string, ComboPartner>> {
+  if (rows.length === 0) return new Map();
+  const pieces = [...new Set(rows.flatMap((r) => [r.present_id, r.missing_id]))];
+  const held = (await db.execute(deckHoldingsQuery(userId, pieces))).rows as { deck_id: string; oracle_id: string }[];
+  const byDeck = new Map<string, Set<string>>();
+  for (const { deck_id, oracle_id } of held) {
+    const cards = byDeck.get(deck_id);
+    if (cards) cards.add(oracle_id);
+    else byDeck.set(deck_id, new Set([oracle_id]));
   }
-  const rows = (await db.execute(ownBothQuery(args.userId, args.oracleIds))).rows as PairRow[];
-  // A window is the fields route's, which draws marks and never a count: no pairs are built for it.
-  return { partners: bestPartnerPerCard(rows), pairs: [] };
+  const decks = [...byDeck.values()];
+  return choosePartners(rows.filter((r) => !decks.some((d) => d.has(r.present_id) && d.has(r.missing_id))));
 }
 
 /**

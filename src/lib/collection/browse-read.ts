@@ -22,7 +22,7 @@ import { recordSoftFailure } from "../cache/soft-failure";
 import { perfRead } from "../perf/timing";
 import { timePhase, type Phases } from "./rebuild-timing";
 import type { Store } from "../stores/rows";
-import type { DistinctPair } from "../combos/near-miss";
+import type { OwnBothPairs, OwnBothRow } from "../combos/near-miss";
 
 /**
  * Server query — joins collection_items × cards for the user, optionally narrowed to one
@@ -95,17 +95,11 @@ export async function attachBracketFacts(
 }
 
 /**
- * STATE 1 of combo awareness, attached to a PAGE of cards.
+ * STATE 1 of combo awareness, for a batch of the fields route: each card asked about names the card it pairs with.
  *
  * Modelled on `attachBracketFacts` deliberately, down to the injected read: the alternative is
  * an untested attachment path, where deleting every line here leaves the suite green while the
  * clause silently vanishes from the list.
- *
- * THE WHOLE COLLECTION, in one set-based read — 492ms on staging for 2,805 cards. This surface
- * has no server page to scope to: it ships every card in one payload and windows client-side.
- *
- * A separate pass rather than a join, because the list query is already the largest payload in
- * the app and this touches 65 rows of it on the reference collection.
  *
  * DEGRADES TO SILENCE. A failed read leaves every card without a clause, which is the same
  * thing the absence of a combo looks like, and is the honest outcome — nothing here is load
@@ -115,44 +109,62 @@ export async function attachBracketFacts(
 export async function attachComboPartners(
   userId: string,
   cards: BrowseCard[],
-  read?: (args: {
-    userId: string;
-    oracleIds?: readonly string[];
-  }) => Promise<{
-    partners: Map<string, { partnerOracleId: string; partnerName: string; otherPartners?: number }>;
-    pairs: readonly DistinctPair[];
-  }>,
-  /**
-   * Answer about these cards only (a batch of the fields route). The pairing still reads the
-   * reader's WHOLE collection for the other piece (`ownBothQuery`'s `owned`), so a card's partner
-   * is the same one the whole-list read names; only the cards asked about are narrowed.
-   */
-  scoped = false,
-): Promise<{ cards: BrowseCard[]; comboPairCount: number }> {
-  if (cards.length === 0) return { cards, comboPairCount: 0 };
+  read?: (args: { userId: string; oracleIds: readonly string[] }) => Promise<Map<string, Partner>>,
+): Promise<BrowseCard[]> {
+  if (cards.length === 0) return cards;
   const load = read ?? (await import("../combos/near-miss")).loadOwnBothPartners;
-  // NO ID WINDOW. `/collection` ships every card in one payload and windows client-side, so
-  // there is no server page to scope to and any card can scroll into view — and passing all
-  // 2,805 ids is the SLOWER of the two forms, not the faster one (913ms against 492ms on
-  // staging, for the same 65 answers).
-  const read1 = await load(scoped ? { userId, oracleIds: cards.map((c) => c.oracleId) } : { userId }).catch(() => {
+  const partners = await load({ userId, oracleIds: cards.map((c) => c.oracleId) }).catch(() => {
     recordSoftFailure();
     return null;
   });
-  if (!read1) return { cards, comboPairCount: 0 };
-  const { partners } = read1;
-  // The Two-card combos chip's figure: the whole collection's distinct pairs, so a scoped read (a fields batch)
-  // reports it as 0 and the caller does not use it.
-  const comboPairCount = scoped ? 0 : read1.pairs.length;
-  if (partners.size === 0) return { cards, comboPairCount };
+  if (partners) mark(cards, partners, (hit) => ({ oracleId: hit.partnerOracleId, name: hit.partnerName }));
+  return cards;
+}
+
+type Partner = { partnerOracleId: string; partnerName: string; otherPartners?: number };
+
+function mark<C extends { oracleId: string; comboPartner?: unknown; comboOtherPartners?: number }>(
+  cards: C[],
+  partners: ReadonlyMap<string, Partner>,
+  partnerOf: (hit: Partner) => C["comboPartner"],
+): void {
+  if (partners.size === 0) return;
   for (const card of cards) {
     const hit = partners.get(card.oracleId);
-    if (hit) {
-      card.comboPartner = { oracleId: hit.partnerOracleId, name: hit.partnerName };
-      if (hit.otherPartners) card.comboOtherPartners = hit.otherPartners;
-    }
+    if (!hit) continue;
+    card.comboPartner = partnerOf(hit);
+    if (hit.otherPartners) card.comboOtherPartners = hit.otherPartners;
   }
-  return { cards, comboPairCount };
+}
+
+/**
+ * The same marks on the WHOLE list, from its saved pairs and the reader's decks as they are now. Run on every visit's
+ * read of the list, after the cache: "you own both" means no single deck holds both, so a deck write moves it, and the saved
+ * list must not turn on a deck. One small read (3ms on staging at 200 pieces and 30 decks), and none for a reader who owns no pair.
+ *
+ * Degrades to silence, as the batch's does.
+ */
+export async function markComboPartners(
+  userId: string,
+  cards: BrowseListCard[],
+  rows: readonly OwnBothRow[],
+  read?: (userId: string, rows: readonly OwnBothRow[]) => Promise<Map<string, Partner>>,
+): Promise<void> {
+  if (rows.length === 0) return;
+  const load = read ?? (await import("../combos/near-miss")).loadUnassembledPartners;
+  // Runs after the cache, on a list already read, so a failure has nothing it could be stored in.
+  const partners = await load(userId, rows).catch(() => /* not a fallback: nothing is stored after this */ null);
+  if (partners) mark(cards, partners, (hit) => ({ name: hit.partnerName }));
+}
+
+/** The whole collection's own-both pairs, deck-free. A failed read is no pairs, recorded so the list is not stored. */
+async function loadPairs(userId: string): Promise<OwnBothPairs> {
+  try {
+    return await (await import("../combos/near-miss")).loadOwnBothPairs(userId);
+  } catch {
+    recordSoftFailure();
+    return { rows: [], pairCount: 0 };
+  }
 }
 
 async function loadTokens(userId: string, store: Store): Promise<BrowseListCard[]> {
@@ -173,7 +185,9 @@ export const loadBrowseCards = cache(async function loadBrowseCards(
   store: Store = "manapool",
   /** Filled with each phase's milliseconds, for the rebuild's log line. Left out, nothing is timed. */
   phases?: Phases,
-): Promise<{ cards: BrowseListCard[]; pricesFailed: boolean; comboPairCount: number }> {
+  // `comboPairs` is handed back beside the cards and never drawn on them here: which pairs a deck holds is the request's
+  // own read (`markComboPartners`).
+): Promise<{ cards: BrowseListCard[]; pricesFailed: boolean; comboPairs: OwnBothPairs }> {
   // THE TOKENS THE READER HOLDS (task 8.12, PR 4), read beside the cards and appended after them: `kind: "token"` rows
   // over the effective totals. QUIET ON FAILURE like the facts, and never cached (`recordSoftFailure`): a list that
   // lost its tokens must not be stored as the reader's whole collection.
@@ -188,16 +202,15 @@ export const loadBrowseCards = cache(async function loadBrowseCards(
   const loadPrices: (oracleIds: readonly string[], store: Store) => Promise<Map<string, PrintingPrices>> =
     readPrices ?? (await import("../cards/prices")).loadOwnedPrintingPrices;
   const prices = startPriceRead(aggregated, (ids) => timePhase(phases, "prices", () => perfRead("browse.prices", () => loadPrices(ids, store))));
-  // SEQUENTIAL, and the order is not arbitrary: both passes mutate the same card objects, and
-  // running them together would be two concurrent writers to one array for no gain — the combo
-  // read is 492ms of database time that does not overlap with the flags read's own round trip
-  // in any way this function can express.
-  const withFacts = await timePhase(phases, "bracket", () => perfRead("browse.bracketFacts", () => attachBracketFacts(aggregated)));
-  const { cards: attached, comboPairCount } = await timePhase(phases, "combos", () => perfRead("browse.combos", () => attachComboPartners(userId, withFacts)));
+  // Beside each other: the facts pass writes the cards and the pairs read touches none of them.
+  const [withFacts, comboPairs] = await Promise.all([
+    timePhase(phases, "bracket", () => perfRead("browse.bracketFacts", () => attachBracketFacts(aggregated))),
+    timePhase(phases, "combos", () => perfRead("browse.combos", () => loadPairs(userId))),
+  ]);
   const read = await timePhase(phases, "pricesWait", () => perfRead("browse.pricesWait", () => prices));
-  const cards = toListCards(attached);
-  attachPrices(attached, cards, read);
-  return { cards: [...cards, ...(await tokenRows)], pricesFailed: read === null, comboPairCount };
+  const cards = toListCards(withFacts);
+  attachPrices(withFacts, cards, read);
+  return { cards: [...cards, ...(await tokenRows)], pricesFailed: read === null, comboPairs };
 });
 
 /**
@@ -216,8 +229,7 @@ export async function loadBrowseCardsFor(userId: string, oracleIds: readonly str
   if (oracleIds.length === 0) return [];
   const aggregated = aggregateCollection(await selectCollectionRows(userId, [...oracleIds]));
   const withFacts = await attachBracketFacts(aggregated);
-  const { cards: attached } = await attachComboPartners(userId, withFacts, undefined, true);
-  return toListCards(attached);
+  return toListCards(await attachComboPartners(userId, withFacts));
 }
 
 /**
