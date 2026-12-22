@@ -42,6 +42,7 @@ import { OpenFailedToast } from "./open-failed-toast";
 import { useAsk } from "./use-ask";
 import { SearchField } from "../ui/text-field";
 import { useOnlineStatus } from "../../lib/pwa/use-online-status";
+import { sessionTokenRenewed } from "../../lib/session-token";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import type { SiblingCard } from "../cards/card-detail-provider";
 import { useVisualViewportFrame, VV_FRAME } from "../ui/visual-viewport";
@@ -262,8 +263,9 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
     if (!open || !online || recentSignals !== null || recentsFailed) return;
     if (recents.length === 0) return;
     let live = true;
-    cardSignalsAction(recents.map((r) => r.oracleId))
-      .then((s) => live && setRecentSignals(s))
+    sessionTokenRenewed()
+      .then(() => (live ? cardSignalsAction(recents.map((r) => r.oracleId)) : null))
+      .then((s) => live && s && setRecentSignals(s))
       // A failure is its own state (S6 with Try again), never a list of cards drawn as not owned.
       .catch((e) => {
         if (!live) return;
@@ -280,8 +282,9 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
   useEffect(() => {
     if (signalsAttempt === 0 || !online || recents.length === 0) return;
     let live = true;
-    cardSignalsAction(recents.map((r) => r.oracleId))
-      .then((s) => live && setRecentSignals(s))
+    sessionTokenRenewed()
+      .then(() => (live ? cardSignalsAction(recents.map((r) => r.oracleId)) : null))
+      .then((s) => live && s && setRecentSignals(s))
       .catch((e) => {
         if (live) captureClientError("search.recents-refresh", e);
       });
@@ -303,9 +306,10 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
     const n = ++seq.current;
     const timer = window.setTimeout(() => {
       setPhase("searching");
-      searchAllCardsAction(trimmed)
+      sessionTokenRenewed()
+        .then(() => (n === seq.current ? searchAllCardsAction(trimmed) : null))
         .then((found) => {
-          if (n !== seq.current) return;
+          if (n !== seq.current || found === null) return;
           setRows(found);
           setRowsFor(trimmed);
           setActive(-1);

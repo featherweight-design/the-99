@@ -1,16 +1,16 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ start: vi.fn(), renewed: vi.fn() }));
-vi.mock("../../app/ask-actions", () => ({ askStartAction: () => m.start(), askToolsAction: async () => [] }));
+const m = vi.hoisted(() => ({ start: vi.fn(), tools: vi.fn(), renewed: vi.fn() }));
+vi.mock("../../app/ask-actions", () => ({ askStartAction: () => m.start(), askToolsAction: (ids: string[]) => m.tools(ids) }));
 vi.mock("../../lib/session-token", () => ({ sessionTokenRenewed: () => m.renewed() }));
 
 const { useAsk } = await import("./use-ask");
 
 const START = { hasDecks: true, off: [] };
-type Props = { open: boolean; online: boolean };
+type Props = { open: boolean; online: boolean; query?: string };
 const mount = async (props: Props) => {
-  const hook = renderHook((p: Props) => useAsk({ ...p, query: "", searching: false }), { initialProps: props });
+  const hook = renderHook((p: Props) => useAsk({ query: "", ...p, searching: !!p.query }), { initialProps: props });
   await act(async () => {});
   return async (next: Props) => {
     hook.rerender(next);
@@ -55,5 +55,35 @@ describe("the read when the search opens", () => {
     await set({ open: false, online: true });
     await act(async () => renew());
     expect(m.start).not.toHaveBeenCalled();
+  });
+});
+
+describe("the tools a question answers", () => {
+  /** Opened, with "wishlist" typed and its debounce spent, and the session still renewing. */
+  async function typed() {
+    m.renewed.mockResolvedValueOnce(undefined);
+    m.start.mockResolvedValue(START);
+    m.tools.mockResolvedValue([]);
+    const set = await mount({ open: true, online: true });
+    await vi.dynamicImportSettled();
+    let renew = () => {};
+    m.renewed.mockReturnValue(new Promise<void>((resolve) => { renew = resolve; }));
+    await set({ open: true, online: true, query: "wishlist" });
+    await vi.waitFor(() => expect(m.renewed).toHaveBeenCalledTimes(2));
+    return { set, renew: () => act(async () => renew()) };
+  }
+
+  it("waits for the session's renewal before it asks", async () => {
+    const { renew } = await typed();
+    expect(m.tools).not.toHaveBeenCalled();
+    await renew();
+    expect(m.tools).toHaveBeenCalledWith(["wishlist"]);
+  });
+
+  it("does not ask for a question cleared during the wait", async () => {
+    const { set, renew } = await typed();
+    await set({ open: true, online: true });
+    await renew();
+    expect(m.tools).not.toHaveBeenCalled();
   });
 });

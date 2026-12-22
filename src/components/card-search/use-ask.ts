@@ -5,7 +5,7 @@
 // fails, the tools still answer, from their registry landing and without the reader's own figures.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { askStartAction, askToolsAction } from "../../app/ask-actions";
 import { sessionTokenRenewed } from "../../lib/session-token";
 import type { ToolCardModel } from "../../lib/discovery/showcase";
@@ -70,27 +70,29 @@ export function useAsk({ open, online, query, searching }: { open: boolean; onli
   const ids = useMemo(() => (engine && searching && !waiting ? engine.matchTools(query, on) : []), [engine, searching, waiting, query, on]);
   const key = ids.join(",");
   const [read, setRead] = useState<{ key: string; models: ToolCardModel[] }>({ key: "", models: [] });
-  const seq = useRef(0);
   useEffect(() => {
     if (key === "" || !engine) return;
     const wanted = key.split(",") as ToolId[];
-    const n = ++seq.current;
     const fallback = () => setRead({ key, models: wanted.map(engine.offlineModel) });
     if (!online) {
       fallback();
       return;
     }
+    let live = true;
     const timer = window.setTimeout(() => {
       sessionTokenRenewed()
-        .then(() => (n === seq.current ? askToolsAction(wanted) : null))
-        .then((models) => n === seq.current && models && setRead({ key, models }))
+        .then(() => (live ? askToolsAction(wanted) : null))
+        .then((models) => live && models && setRead({ key, models }))
         .catch((e) => {
-          if (n !== seq.current) return;
+          if (!live) return;
           captureClientError("ask.tools", e);
           fallback();
         });
     }, SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
   }, [key, online, engine]);
 
   const starters = useMemo(() => (engine ? engine.startersFor(on, start?.hasDecks ?? null) : []), [engine, on, start]);
