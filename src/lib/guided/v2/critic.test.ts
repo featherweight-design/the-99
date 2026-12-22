@@ -17,6 +17,8 @@ describe("critic", () => {
 
   it("numbers the drafted cards first, then the pool left out", () => {
     expect(numbered.map((c) => c.oracleId)).toEqual(["o1", "o2", "o3", "o4", "o5", "o6"]);
+    // A card past Budget's per-card cap is code's route alone: never offered to the critic.
+    expect(criticNumbering(checked, [...pool, card(7, { overCap: true })]).map((c) => c.oracleId)).not.toContain("o7");
     expect(buildCriticPrompt({ commanders: [{ name: "C", typeLine: "Legendary Creature", oracleText: null }], strategy: "Elves", checked, numbered }).user)
       .toContain("3. Card 3 | Creature | drafted as engine | PROTECTED");
   });

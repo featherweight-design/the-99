@@ -70,3 +70,12 @@ describe("reachRoutes, Budget's per-card cap", () => {
     expect(routes[1]).toEqual({ kind: "combo", add: ["dearGc"] });
   });
 });
+
+describe("reachRoutes, fast mana and the cap", () => {
+  it("tries fast mana within the cap before a route past it", () => {
+    const gcs = [1, 2, 3].map((i) => card(`gc${i}`, { gameChanger: true }));
+    const spare = [card("dearGc", { gameChanger: true, overCap: true }), card("crypt", { fastMana: true })];
+    const routes = reachRoutes({ target: 4, counts: { ...none, gameChangers: 3 }, spare: [...spare], poolCombos: [], held: new Set(gcs.map((c) => c.oracleId)) });
+    expect(routes.map((r) => r.kind)).toEqual(["fastMana", "gameChangers"]);
+  });
+});

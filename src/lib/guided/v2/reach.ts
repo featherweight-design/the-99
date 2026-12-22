@@ -94,7 +94,12 @@ export function reachRoutes(input: {
   const ordered = routes.sort((a, b) => pastCap(a) - pastCap(b) || a.add.length - b.add.length || worst(a) - worst(b));
   if (target === 4) {
     const fast = spare.find((c) => c.fastMana);
-    if (fast) ordered.push({ kind: "fastMana", add: [fast.oracleId] });
+    // Fast mana within the cap still comes before any route past it; past the cap, last of all.
+    if (fast) {
+      const route: ReachRoute = { kind: "fastMana", add: [fast.oracleId] };
+      const at = fast.overCap ? ordered.length : ordered.findIndex((r) => pastCap(r) === 1);
+      ordered.splice(at < 0 ? ordered.length : at, 0, route);
+    }
   }
   return ordered;
 }

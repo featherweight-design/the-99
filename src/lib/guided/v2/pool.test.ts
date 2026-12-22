@@ -107,3 +107,13 @@ describe("Budget's per-card cap (Hugh, 2026-12-22)", () => {
     expect(shaped.filter((c) => c.overCap).map((c) => c.oracleId)).toEqual(["dearGc"]);
   });
 });
+
+describe("the reach quota under Budget's cap", () => {
+  it("shows the bracket cards within the cap before those past it", () => {
+    const dear = Array.from({ length: REACH_SHOWN_MAX }, (_, i) => row(`dear${i}`, { gameChanger: true, cents: 9000, inclusion: 900 }));
+    const cheap = row("cheapGc", { gameChanger: true, cents: 800, inclusion: 0 });
+    const filler = Array.from({ length: DRAFT_POOL_MAX }, (_, i) => row(`f${i}`, { inclusion: 500 }));
+    const shaped = shapePool([...dear, cheap, ...filler], rules({ mode: "budget", bracket: 4, cardCapCents: 2500 }));
+    expect(ids(shaped)).toContain("cheapGc");
+  });
+});

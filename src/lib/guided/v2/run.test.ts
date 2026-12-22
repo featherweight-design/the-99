@@ -330,6 +330,8 @@ describe("protection the read asks for (Hugh, 2026-12-22)", () => {
     expect(protectionAdds(read, checkedOf(["o1"]), pool, { mode: "budget", banned: new Set() })).toEqual(["o2", "o4", "o3"]);
     expect(protectionAdds(read, checkedOf(["o1"]), pool, { mode: "owned", banned: new Set() })).toEqual(["o2"]);
     expect(protectionAdds({ themes: [], notes: [] } as never, checkedOf([]), pool, { mode: "budget", banned: new Set() })).toEqual([]);
+    // Never a game changer: it would take a bracket slot the draft spent on its plan.
+    expect(protectionAdds(read, checkedOf(["o1"]), [prot(7, { cents: 0, source: "spare", gameChanger: true })], { mode: "budget", banned: new Set() })).toEqual([]);
   });
 
   it("tops up with what the read still finds short before the rest of the pool", () => {
@@ -337,5 +339,8 @@ describe("protection the read asks for (Hugh, 2026-12-22)", () => {
     const pool = [free("elf1"), free("elf2"), free("greaves", "Equipped creature has shroud and haste.")];
     const out = topUpFree([], 1, pool, [], new Set(), (c) => (c.oracleText ?? "").includes("shroud"));
     expect(out.map((c) => c.oracleId)).toEqual(["greaves"]);
+    // Only as many as the gap; past it the pool's rank.
+    const two = topUpFree([], 2, [free("elf1"), free("boots", "hexproof"), free("greaves", "shroud")], [], new Set(), (c) => /shroud|hexproof/.test(c.oracleText ?? ""), 1);
+    expect(two.map((c) => c.oracleId)).toEqual(["boots", "elf1"]);
   });
 });

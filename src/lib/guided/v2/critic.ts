@@ -43,7 +43,8 @@ export function criticNumbering(checked: DraftChecked, pool: readonly DraftPoolC
     return c;
   });
   const taken = new Set(checked.picks.map((p) => p.oracleId));
-  const left = pool.filter((p) => !taken.has(p.oracleId) && !p.land);
+  // A card past Budget's per-card cap is code's bracket route alone: the critic is never offered it.
+  const left = pool.filter((p) => !taken.has(p.oracleId) && !p.land && !p.overCap);
   // A theme the draft is short of lists its cards first, so they are shown even when they rank low in the pool.
   const ordered = prefer ? [...left.filter(prefer), ...left.filter((c) => !prefer(c))] : left;
   return [...picked, ...ordered.slice(0, CRITIC_POOL_MAX)];

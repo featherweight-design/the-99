@@ -169,7 +169,9 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
   const lands = ranked.filter((c) => c.land);
   // The bracket is a target as well as a ceiling (Hugh, 2026-12-22: "if I pick Bracket 4, I expect bracket 4"): the cards that
   // reach it are always shown, the best-ranked `REACH_SHOWN_MAX` of them, so a commander whose index plays few never hides them.
-  const reach = new Set(spells.filter((c) => !shown0(c) && reachCard(c, rules.bracket)).slice(0, REACH_SHOWN_MAX).map((c) => c.oracleId));
+  // Cards within Budget's per-card cap fill the quota first: the route tries them before any past it.
+  const reachable = spells.filter((c) => !shown0(c) && reachCard(c, rules.bracket));
+  const reach = new Set([...reachable.filter((c) => !c.overCap), ...reachable.filter((c) => c.overCap)].slice(0, REACH_SHOWN_MAX).map((c) => c.oracleId));
   const shown = (c: DraftPoolCard) => shown0(c) || reach.has(c.oracleId);
   let room = (rules.poolMax ?? DRAFT_POOL_MAX) - spells.filter(shown).length;
   const listed = spells.filter((c) => shown(c) || room-- > 0);

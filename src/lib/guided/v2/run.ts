@@ -159,7 +159,8 @@ export function protectionAdds(read: CommanderRead | null, checked: DraftChecked
   if (need <= 0) return [];
   const held = new Set(checked.picks.map((p) => p.oracleId));
   const asProtection = (c: DraftPoolCard) => protects({ oracleText: c.oracleText, role: null });
-  const open = pool.filter((c) => !c.land && !c.overCap && !held.has(c.oracleId) && !opts.banned.has(c.oracleId) && asProtection(c));
+  // Never a game changer or fast mana: a protection add must not take a bracket slot the draft spent on its plan.
+  const open = pool.filter((c) => !c.land && !c.overCap && !c.gameChanger && !c.fastMana && !held.has(c.oracleId) && !opts.banned.has(c.oracleId) && asProtection(c));
   const free = open.filter((c) => c.cents === 0);
   const buys = opts.mode === "owned" ? [] : open.filter((c) => c.cents > 0 && c.cents <= PROTECT_BUY_MAX_CENTS).sort((a, b) => a.cents - b.cents);
   return [...free, ...buys].slice(0, need).map((c) => c.oracleId);
@@ -247,7 +248,7 @@ const BASIC_COLOR: Record<string, string> = { Plains: "W", Island: "U", Swamp: "
  * after the deck rows the apply keeps as they are (`pinned`: the player's own and kept rows) at their full deck quantity, since
  * a pinned stack the draft lists once still fills its copies. What free cards cannot cover stays the fill's, as before.
  */
-export function topUpFree(draft: DraftCard[], body: number, pool: readonly DraftPoolCard[], pinnedRows: readonly StartRow[], skip: ReadonlySet<string> = new Set(), first?: (c: DraftPoolCard) => boolean): DraftCard[] {
+export function topUpFree(draft: DraftCard[], body: number, pool: readonly DraftPoolCard[], pinnedRows: readonly StartRow[], skip: ReadonlySet<string> = new Set(), first?: (c: DraftPoolCard) => boolean, firstMax = Infinity): DraftCard[] {
   const inDraft = new Map(draft.map((c) => [c.oracleId, c.quantity]));
   const pinnedExtra = pinnedRows.reduce((n, r) => n + Math.max(0, r.quantity - (inDraft.get(r.oracleId) ?? 0)), 0);
   let short = body - draft.reduce((n, c) => n + c.quantity, 0) - pinnedExtra;
@@ -255,7 +256,9 @@ export function topUpFree(draft: DraftCard[], body: number, pool: readonly Draft
   const pinnedIds = new Set(pinnedRows.map((r) => r.oracleId));
   const adds: DraftCard[] = [];
   // What the commander read still finds short (protection, a counted theme) fills first (Hugh, 2026-12-22): the rest in pool rank.
-  const order = first ? [...pool.filter(first), ...pool.filter((p) => !first(p))] : pool;
+  // Only as many as the gap (`firstMax`): past it the rest fill in pool rank.
+  const firstIds = new Set(first ? pool.filter((p) => first(p) && p.cents === 0 && !p.land && !inDraft.has(p.oracleId) && !skip.has(p.oracleId)).slice(0, firstMax).map((p) => p.oracleId) : []);
+  const order = [...pool.filter((p) => firstIds.has(p.oracleId)), ...pool.filter((p) => !firstIds.has(p.oracleId))];
   for (const p of order) {
     if (short <= 0) break;
     if (p.land || p.cents !== 0 || inDraft.has(p.oracleId) || pinnedIds.has(p.oracleId) || skip.has(p.oracleId)) continue;
@@ -377,7 +380,8 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           console.warn("guided v2 pool combo read failed; the draft goes on without combos", err);
         }
       }
-      // A combo with an over-cap piece is code's route alone (the draft never takes ROUTE-ONLY cards), so the draft is not shown it.
+      // A combo with a ROUTE-ONLY piece (an over-cap game changer or extra-turn card) is code's route alone, so the draft is not shown
+      // it. A combo piece past the cap that is neither is out of the pool, so no combo route reaches past the cap through it.
       const routeOnly = new Set(pool.filter((c) => c.overCap).map((c) => c.oracleId));
       const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft, models.trim?.draftEffort))(promptFor(read, poolCombos.filter((c) => !c.some((id) => routeOnly.has(id)))));
       if (draftOut.usage) billed.push({ model: models.draft, usage: draftOut.usage, step: "draft", effort: models.trim?.draftEffort ?? null });
@@ -407,6 +411,15 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         }
       }
 
+      // Protection the read asks for and the critic left short: code adds it before the combo check (so a card it adds is checked
+      // like any other) and the bracket route (which keeps the picks it finds).
+      const guard = protectionAdds(read, checked, pool, { mode: picks.poolMode, banned: new Set() });
+      if (guard.length > 0) {
+        const removed = new Set([...preCritic].filter((id) => !checked.picks.some((p) => p.oracleId === id)));
+        checked = checkDraft(withReach(checked, draftOut.value, pool, guard, removed), pool, checkOpts);
+        report.protectionAdded = guard.length;
+      }
+
       // Below bracket 4 a deck holds no two-card combo (Hugh, 2026-12-20, the bracket rules): for each one the deck assembles,
       // the lower-ranked piece that is not a commander (nor a Keep card) comes out and the ranked list fills its slot, a few rounds over.
       const banned = new Set<string>();
@@ -430,13 +443,6 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         } catch (err) {
           console.warn("guided v2 combo check failed; the deck stands", err);
         }
-      }
-      // Protection the read asks for and the critic left short: code adds it before the bracket route, which keeps the picks it finds.
-      const guard = protectionAdds(read, checked, pool, { mode: picks.poolMode, banned });
-      if (guard.length > 0) {
-        const removed = new Set([...preCritic].filter((id) => !checked.picks.some((p) => p.oracleId === id)));
-        checked = checkDraft(withReach(checked, draftOut.value, pool, guard, removed), pool, { ...checkOpts, banned });
-        report.protectionAdded = guard.length;
       }
       // The bracket is a target as well as a ceiling (Hugh, 2026-12-22: "if I pick Bracket 4, I expect bracket 4"), read by the
       // analysis's arithmetic (`reach.ts`) over the commanders and the picks. Short of it, code takes the first route the pool and
@@ -536,7 +542,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         mana = planManaBase({
           landsToAdd: checked.landsToAdd,
           draftedLands: checked.picks.filter((p) => p.land).length,
-          lands: pool.filter((p) => p.land && !taken.has(p.oracleId) && !banned.has(p.oracleId)),
+          lands: pool.filter((p) => p.land && !p.overCap && !taken.has(p.oracleId) && !banned.has(p.oracleId)),
           costs: [...commanders.map((c) => c.manaCost), ...checked.picks.map((p) => byId.get(p.oracleId)?.manaCost ?? null)],
           identity: [...new Set(commanders.flatMap((c) => c.colorIdentity))],
           basics,
@@ -555,7 +561,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       // Without a mana base the gap is the fill's lands, which must stay: only a built deck is topped up with free spells.
       const stillShort = readShortfalls(read, checked.picks.filter((p) => !p.land).map((p) => ({ ...byPoolId.get(p.oracleId)!, role: p.role })));
       const fillsShort = (c: DraftPoolCard) => stillShort.some((t) => t.test({ ...c, role: null }));
-      let draft = manaBuilt ? topUpFree(drafted, body, pool, startDeck.filter((r) => pinned.has(r.oracleId)), banned, stillShort.length ? fillsShort : undefined) : drafted;
+      let draft = manaBuilt ? topUpFree(drafted, body, pool, startDeck.filter((r) => pinned.has(r.oracleId)), banned, stillShort.length ? fillsShort : undefined, stillShort.reduce((n, t) => n + Math.max(0, t.target - t.have), 0)) : drafted;
       // Code's own adds (the mana base's nonbasics, the free top-up) were never in the combo check: one more look, and a combo
       // they complete loses the piece code added, a land's slot going to a basic.
       if (picks.bracket < 4 && manaBuilt) {
