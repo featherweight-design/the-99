@@ -163,6 +163,8 @@ describe("SynopsisOverview", () => {
     expect(screen.getByText(copy.notWritten)).toBeTruthy();
     expect(screen.getByText(copy.overviewRefused)).toBeTruthy();
     expect(screen.getByText(copy.failedCount(3, 8))).toBeTruthy();
+    // The AI icon belongs to a written Overview only.
+    expect(screen.queryByTestId("ai-label")).toBeNull();
     expect(screen.queryByRole("button", { name: new RegExp(copy.entry) })).toBeNull();
   });
 

@@ -187,13 +187,13 @@ describe("the landing preview", () => {
 
 describe("the legal pages", () => {
   // /privacy and /terms are read before an account exists (launch epic B1): public at their exact path, either slash form.
-  it("makes /privacy and /terms public at their exact path, and nothing that only starts with them", async () => {
-    for (const path of ["/privacy", "/privacy/", "/terms", "/terms/"]) {
+  it("makes /privacy, /terms and /ai public at their exact path, and nothing that only starts with them", async () => {
+    for (const path of ["/privacy", "/privacy/", "/terms", "/terms/", "/ai", "/ai/"]) {
       protect.mockClear();
       await proxy(auth, request(path));
       expect(protect).not.toHaveBeenCalled();
     }
-    for (const path of ["/privacy-policy", "/terms-x", "/privacy/x", "/terms/x"]) {
+    for (const path of ["/privacy-policy", "/terms-x", "/privacy/x", "/terms/x", "/aix", "/ai/x"]) {
       protect.mockClear();
       await proxy(auth, request(path));
       expect(protect).toHaveBeenCalled();

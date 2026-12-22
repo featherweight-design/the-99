@@ -1,10 +1,14 @@
 import { Fragment } from "react";
-import { EMAIL_TOKEN, legalCopy, type LegalBlock, type LegalDoc } from "../../lib/copy/legal/shared";
+import { AI_TOKEN, EMAIL_TOKEN, legalCopy, type LegalBlock, type LegalDoc } from "../../lib/copy/legal/shared";
+import { AiMark } from "../ui/ai-label";
 import { SupportLink } from "../credits/support-link";
 import { LegalToc } from "./legal-toc";
 
-/** Text with `{email}` drawn as the support mailto link, the one `/credits` draws. */
+/** Text with `{email}` drawn as the support mailto link, the one `/credits` draws, and `{ai}` as the icon /ai explains. */
 function Text({ text }: { text: string }) {
+  const [before, after] = text.split(AI_TOKEN);
+  // A picture of the icon, not the control: pressing it here would only offer the way to this page.
+  if (after !== undefined) return <>{before}<span role="img" aria-label={legalCopy.aiMark} className="mx-[2px] relative -top-px inline-flex align-middle text-[color:var(--fg-muted)]"><AiMark /></span>{after}</>;
   const parts = text.split(EMAIL_TOKEN);
   return (
     <>
@@ -42,7 +46,7 @@ function Block({ block }: { block: LegalBlock }) {
 }
 
 /**
- * One prose page for `/privacy` and `/terms` (Fan Content notice R1, `LegalPage`): a 680px article (the 356px phone
+ * One prose page for `/privacy`, `/terms` and `/ai` (Fan Content notice R1, `LegalPage`): a 680px article (the 356px phone
  * measure), a mono `Last updated` line, the title in the theme's display face, `On this page`, 18px section headings
  * and 15px / 1.65 body. It is an `<article>`: the caller supplies the landmark (the shell's `<main>` signed in, its own
  * `<main>` signed out). The Fan Content notice follows from the shell and is not drawn here.

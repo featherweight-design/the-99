@@ -90,6 +90,11 @@ describe("the public commander page", () => {
     expect(widths[0]).toBe(`${(8 / 1141) * 100}%`);
   });
 
+  it("carries the AI icon beside the write-up's heading", () => {
+    draw();
+    expect(within(screen.getByTestId("public-commander-why")).getByTestId("ai-label")).toBeTruthy();
+  });
+
   it("unmounts the prose section, heading too, when there is no sentence", () => {
     draw({ prose: null });
     expect(screen.queryByText(publicPagesCopy.commander.why)).toBeNull();

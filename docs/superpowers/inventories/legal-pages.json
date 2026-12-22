@@ -1,5 +1,5 @@
 {
-  "feature": "/privacy and /terms, signed in (launch epic B1): LegalPage inside the shell, no tab lit",
+  "feature": "/privacy, /terms and /ai, signed in (launch epic B1): LegalPage inside the shell, no tab lit",
   "note": "Signed in as the audit account. The Fan Content notice that follows the article is outside <main>, so a sheet cannot reach it; pnpm probe:fan-content-notice measures it on both pages.",
   "out": "contact-sheets/legal-pages",
   "clearAbout": true,
@@ -69,6 +69,18 @@
         {
           "scrollTo": "#questions",
           "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "legal-in-ai",
+      "label": "/ai signed in: title, Last updated, On this page and the first section with the AI icon in it",
+      "view": "src/components/legal/legal-page.tsx",
+      "steps": [
+        {
+          "goto": "/ai",
+          "wait": "article",
+          "settle": 900
         }
       ]
     }

@@ -1,0 +1,711 @@
+diff -ruN base/src/components/admin/source-links-parts.tsx prop/src/components/admin/source-links-parts.tsx
+--- a/src/components/admin/source-links-parts.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/src/components/admin/source-links-parts.tsx	2026-12-22 19:56:34.593222648 +0000
+@@ -0,0 +1,3 @@
++export function PlainButton({ children, filled }: { children: React.ReactNode; filled?: boolean }) {
++  return <button type="button" className={`flex h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-[10px] px-[16px] text-[14px] md:h-[32px] md:flex-none md:rounded-[8px] md:px-[14px] md:text-[12.5px] ${filled ? "border-0 bg-[color:var(--fg)] font-medium text-[color:var(--bg)]" : "border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg)]"}`}>{children}</button>;
++}
+diff -ruN base/src/components/admin/source-links.tsx prop/src/components/admin/source-links.tsx
+--- a/src/components/admin/source-links.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/src/components/admin/source-links.tsx	2026-12-22 19:56:34.593233530 +0000
+@@ -0,0 +1,53 @@
++"use client";
++import { sourceLinksCopy as c } from "../../lib/copy/open-sign-up";
++import { PlainButton } from "./source-links-parts";
++const CARD = "overflow-hidden rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]";
++const TEXT_BUTTON = "inline-flex min-h-[44px] items-center whitespace-nowrap px-[6px] text-[13px] font-medium md:min-h-[32px] text-[color:var(--accent-text)] cursor-pointer border-0 bg-transparent";
++const FIELD = "h-[40px] w-full rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[12px] text-[16px] text-[color:var(--fg)] md:text-[14px]";
++const LABEL = "text-[13px] font-semibold text-[color:var(--fg)] md:leading-[17px]";
++const HELP = "text-[12px] leading-[1.5] text-[color:var(--fg-muted)]";
++const COLS = "md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.7fr)_70px_80px_100px_90px]";
++export type LinkRow = { name: string; path: string | null; visits: number | null; signups: number; deck: number; back: number; copied?: boolean };
++function Num({ k, v }: { k: string; v: number | null }) {
++  return <span className="flex flex-col gap-[2px]"><small className="font-mono text-[10px] text-[color:var(--fg-faint)] md:hidden">{k}</small><b className="font-mono text-[13px] font-medium text-[color:var(--fg)]">{v === null ? "" : v.toLocaleString("en-US")}</b></span>;
++}
++function Row({ r }: { r: LinkRow }) {
++  return (
++    <li className={`grid grid-cols-4 items-center gap-x-[10px] gap-y-[6px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] py-[12px] first:border-t-0 ${COLS} md:min-h-[52px] md:gap-[14px] md:px-[16px] md:py-0`}>
++      <span className={`col-span-4 truncate text-[14px] md:col-span-1 ${r.path ? "font-medium text-[color:var(--fg)]" : "text-[color:var(--fg-muted)]"}`}>{r.name}</span>
++      <span className={`col-span-4 flex min-w-0 items-center justify-between gap-[8px] md:col-span-1 md:justify-start ${r.path ? "" : "max-md:hidden"}`}>
++        {r.path && <><span className="truncate font-mono text-[12px] text-[color:var(--fg-body)]">the-99.dev/from/{r.path}</span><button type="button" aria-label={`${c.copy} ${r.name}`} className={TEXT_BUTTON}>{r.copied ? c.copied : c.copy}</button></>}
++      </span>
++      {r.path ? <Num k={c.cols.visits} v={r.visits} /> : <span className="max-md:hidden" />}
++      <Num k={c.cols.signups} v={r.signups} /><Num k={c.cols.deck} v={r.deck} /><Num k={c.cols.back} v={r.back} />
++    </li>
++  );
++}
++export function SourceLinks({ rows, others, form }: { rows: LinkRow[]; others: LinkRow[]; form?: { name: string; slug: string; taken?: boolean } }) {
++  return (
++    <section aria-label={c.section} data-testid="source-links" className="flex flex-col gap-[12px] px-[16px] pt-[16px] md:px-[28px] md:pt-[22px]">
++      <div className="flex flex-wrap items-baseline gap-x-[10px] gap-y-[2px] pt-[10px]">
++        <h2 className="m-0 text-[15px] font-semibold text-[color:var(--fg)]">{c.section}</h2>
++        <small className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{rows.length ? c.meta(rows.length) : c.metaNone}</small>
++        {!form && <button type="button" className={`${TEXT_BUTTON} ml-auto md:px-0 md:font-normal`}>{c.newLink}</button>}
++      </div>
++      {form && (
++        <form className="flex flex-col gap-[14px] rounded-[12px] border border-solid border-[color:var(--accent-shadow)] bg-[color:var(--surface)] p-[16px]">
++          <div className="grid grid-cols-1 gap-[14px] md:grid-cols-2">
++            <div className="flex flex-col gap-[6px]"><label className={LABEL}>{c.nameLabel}</label><input readOnly value={form.name} className={FIELD} /><small className={HELP}>{c.nameHelp}</small></div>
++            <div className="flex flex-col gap-[6px]"><label className={LABEL}>{c.slugLabel}</label>
++              <div className={`${FIELD} flex items-center ${form.taken ? "!border-[color:var(--warning)]" : ""}`}><span className="font-mono text-[12.5px] text-[color:var(--fg-faint)]">the-99.dev/from/</span><span className="font-mono text-[12.5px]">{form.slug}</span></div>
++              {form.taken ? <small role="alert" className="text-[12.5px] leading-[1.5] text-[color:var(--warning)]">{c.taken}</small> : <small className={HELP}>{c.slugHelp}</small>}
++            </div>
++          </div>
++          <div className="flex items-center gap-[10px] md:justify-end"><PlainButton>{c.cancel}</PlainButton><PlainButton filled>{c.make}</PlainButton></div>
++        </form>
++      )}
++      <div className={CARD}>
++        {rows.length === 0 && <p className="m-0 px-[16px] py-[18px] text-[13px] leading-[1.6] text-[color:var(--fg-muted)]">{c.empty}</p>}
++        {rows.length > 0 && <div aria-hidden className={`hidden min-h-[36px] items-center gap-[14px] bg-[color:var(--surface-rail)] px-[16px] font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)] md:grid ${COLS}`}>{Object.values(c.cols).map((x) => <span key={x}>{x}</span>)}</div>}
++        {rows.length > 0 && <ul role="list" className="m-0 list-none p-0">{[...rows, ...others].map((r) => <Row key={r.name} r={r} />)}</ul>}
++      </div>
++    </section>
++  );
++}
+diff -ruN base/src/components/commanders/why-section.tsx prop/src/components/commanders/why-section.tsx
+--- a/src/components/commanders/why-section.tsx	2026-12-22 18:04:03.328840994 +0000
++++ b/src/components/commanders/why-section.tsx	2026-12-22 20:10:03.453063942 +0000
+@@ -6,6 +6,7 @@
+ // unmounts rather than drawing a heading over nothing.
+ 
+ import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
++import { AiLabel, aiLook } from "../ui/ai-label";
+ import type { JSX, ReactNode } from "react";
+ import { explainedCopy, ROLE_SUBJECTS, spellOut } from "../../lib/copy/commander-explained";
+ import type { RoleName } from "../../lib/recs/score";
+@@ -65,6 +66,7 @@
+ }: WhySectionProps & { foot?: string | null }): JSX.Element | null {
+   // The deck clause needs both a deck to name and a count above zero: naming a
+   // deck that holds none of these cards is a sentence about nothing.
++  const look = aiLook();
+   const namedDeck =
+     committedSupport.topDeck !== null && committedSupport.count > 0
+       ? committedSupport.topDeck
+@@ -91,7 +93,7 @@
+ 
+   return (
+     <DeckBox className="!mt-0">
+-      <DeckBoxBand title={explainedCopy.prose.heading} />
++      <DeckBoxBand title={prose !== null ? <>{explainedCopy.prose.heading}<AiLabel look={look} className="ml-[8px] -translate-y-px" /></> : explainedCopy.prose.heading} />
+       {!saysNothing && (
+       <div className="px-[14px] py-[14px] md:px-[16px]">
+       <p
+diff -ruN base/src/components/credits/credits-modal.tsx prop/src/components/credits/credits-modal.tsx
+--- a/src/components/credits/credits-modal.tsx	2026-12-22 18:04:03.329293591 +0000
++++ b/src/components/credits/credits-modal.tsx	2026-12-22 20:09:20.830863474 +0000
+@@ -17,6 +17,7 @@
+ import { ModalChrome } from "../decks/receipt-modal";
+ import { CreditTips } from "../landing/credit-tips";
+ import { PendingReporter } from "../shell/pending-reporter";
++import { AiLabel, aiLook } from "../ui/ai-label";
+ import { GetMoreLink } from "../ui/get-more-link";
+ import { useHydrated } from "../ui/hydrated-art";
+ import { Lock } from "../ui/lock";
+@@ -137,6 +138,7 @@
+         <div className="rounded-[14px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_45%,var(--border))] bg-[color:var(--surface-inset)] p-[16px]">
+           <h3 className="m-0 mb-[4px] flex items-center gap-[10px] font-sans text-[16px] font-semibold text-[color:var(--fg)]">
+             {c.paid.title}
++            <AiLabel tools look={aiLook()} />
+             <span className="inline-flex h-[22px] items-center gap-[5px] whitespace-nowrap rounded-[6px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_50%,transparent)] px-[8px] font-mono text-[10.5px] font-medium tracking-[0.04em] text-[color:var(--accent-text)]">
+               <i aria-hidden="true" className="block h-[6px] w-[6px] rotate-45 bg-[color:var(--accent)]" />
+               {uses.upgradeUnits ? c.paid.chipGuided : uses.suggestedTwo ? c.paid.chip : c.paid.chipOne}
+diff -ruN base/src/components/decks/decklist-group-header.tsx prop/src/components/decks/decklist-group-header.tsx
+--- a/src/components/decks/decklist-group-header.tsx	2026-12-22 18:04:03.334054075 +0000
++++ b/src/components/decks/decklist-group-header.tsx	2026-12-22 19:56:34.720235409 +0000
+@@ -62,6 +62,8 @@
+   diamond?: boolean;
+   /** A ⋮ at the head's end, every width (a tag group's Rename / Delete tag). */
+   menu?: ReactNode;
++  /** A label beside the heading (the AI label). */
++  after?: ReactNode;
+ }
+ 
+ export function DecklistGroupHeader({
+@@ -79,6 +81,7 @@
+   toggle,
+   diamond = false,
+   menu,
++  after,
+ }: DecklistGroupHeaderProps) {
+   // The mobile gap was absent, not zero by intent: "Lands 1" rendered as
+   // "Lands1". 6px matches the tab's own label/count pairing.
+@@ -148,6 +151,7 @@
+               : count}
+           </span>
+         )}
++        {after}
+       </div>
+ 
+       {note && (
+diff -ruN base/src/components/decks/precons/precon-overview.tsx prop/src/components/decks/precons/precon-overview.tsx
+--- a/src/components/decks/precons/precon-overview.tsx	2026-12-22 18:04:03.338194721 +0000
++++ b/src/components/decks/precons/precon-overview.tsx	2026-12-22 20:10:03.449556852 +0000
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+ import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../deck-box";
++import { AiLabel, aiLook } from "../../ui/ai-label";
+ import { useMemo, useState } from "react";
+ import { preconsCopy } from "../../../lib/copy/precons";
+ import { synopsisCopy } from "../../../lib/copy/synopsis";
+@@ -35,6 +36,7 @@
+     }
+     return out;
+   }, [listArt, overview.art]);
++  const look = aiLook();
+   const { content } = overview;
+   if (!content.overview) return null;
+   // Its own preview provider: the header sits above the list's, and a card name here previews as it
+@@ -44,8 +46,8 @@
+     <DeckBox aria-labelledby="precon-overview-label" data-testid="precon-overview" className="!mt-0">
+       <DeckBoxBand
+         id="precon-overview-label"
+-        title={synopsisCopy.label}
+-        aside={<small className="font-mono text-[11px] font-normal text-[color:var(--fg-faint)]">{preconsCopy.open.overview.aside}</small>}
++        title={<span className="whitespace-nowrap">{synopsisCopy.label}<AiLabel look={look} className="ml-[8px] -translate-y-px" /></span>}
++        aside={<small className="min-w-0 flex-none font-mono text-[11px] max-md:text-[10px] font-normal text-[color:var(--fg-faint)]">{preconsCopy.open.overview.aside}</small>}
+       />
+       <p className="m-0 px-[14px] py-[12px] text-[14px] leading-[1.7] text-[color:var(--fg-body)] [text-wrap:pretty] md:px-[16px]">
+         <MarkedCardSet lines={[content.overview]} cards={content.cards} art={art}><SynopsisText text={content.overview} cards={content.cards} art={art} /></MarkedCardSet>
+diff -ruN base/src/components/decks/synopsis-body.tsx prop/src/components/decks/synopsis-body.tsx
+--- a/src/components/decks/synopsis-body.tsx	2026-12-22 18:04:03.340937967 +0000
++++ b/src/components/decks/synopsis-body.tsx	2026-12-22 20:09:30.994651549 +0000
+@@ -1,5 +1,6 @@
+ "use client";
+ 
++import { AiLabel, aiLook } from "../ui/ai-label";
+ import { useId, type ReactNode } from "react";
+ 
+ import { preconsCopy } from "../../lib/copy/precons";
+@@ -197,7 +198,10 @@
+   const aside = preconsCopy.open.overview.modalAside(preconName);
+   return (
+     <ModalChrome
+-      title={synopsisCopy.modal.title}
++      title=""
++      pendingName={synopsisCopy.modal.title}
++      titleNode={<span className="flex items-center gap-[9px]">{synopsisCopy.modal.title}<AiLabel look={aiLook()} /></span>}
++      titleClassName="leading-tight text-[15px] md:text-[16px]"
+       // D5: the Overview modal's head at both widths (8.5): the line is the kicker, then the commander's art band.
+       // Long names clamp to one line beside the close (undrawn; the eyebrow's one-line pattern).
+       eyebrow={<span className="block truncate" data-testid="synopsis-aside">{aside}</span>}
+diff -ruN base/src/components/decks/synopsis-overview.tsx prop/src/components/decks/synopsis-overview.tsx
+--- a/src/components/decks/synopsis-overview.tsx	2026-12-22 18:04:03.341023797 +0000
++++ b/src/components/decks/synopsis-overview.tsx	2026-12-22 20:18:23.747578018 +0000
+@@ -1,5 +1,6 @@
+ "use client";
+ 
++import { AiLabel, aiLook } from "../ui/ai-label";
+ import { useEffect, useMemo, useRef, useState } from "react";
+ 
+ import { creditsCopy } from "../../lib/copy/credits";
+@@ -302,7 +303,7 @@
+       <DeckBoxBand
+         id="synopsis-overview-label"
+         as="h3"
+-        title={synopsisCopy.label}
++        title={synopsis ? <span className="whitespace-nowrap">{synopsisCopy.label}<AiLabel look={aiLook()} className="ml-[8px] -translate-y-px" /></span> : synopsisCopy.label}
+         aside={carriedAside || (synopsis && writing) ? (
+           <span className="flex min-w-0 flex-wrap items-center justify-end gap-[10px]">
+             {carriedAside ? (
+diff -ruN base/src/components/landing/landing-credit.tsx prop/src/components/landing/landing-credit.tsx
+--- a/src/components/landing/landing-credit.tsx	2026-12-22 18:04:03.346318437 +0000
++++ b/src/components/landing/landing-credit.tsx	2026-12-22 19:56:34.618888758 +0000
+@@ -4,9 +4,10 @@
+ // draws nothing off `/`, so every other page's footer is unchanged.
+ 
+ import { usePathname } from "next/navigation";
++import { LegalLinks } from "../legal/legal-links";
+ import { landingCopy } from "../../lib/copy/landing";
+ 
+ export function LandingCredit() {
+   if (usePathname() !== "/") return null;
+-  return <p className="m-0 mb-[6px]">{landingCopy.footer.credit}</p>;
++  return <><LegalLinks className="mb-[14px] justify-center" /><p className="m-0 mb-[6px]">{landingCopy.footer.credit}</p></>;
+ }
+diff -ruN base/src/components/landing/launch-panel.tsx prop/src/components/landing/launch-panel.tsx
+--- a/src/components/landing/launch-panel.tsx	2026-12-22 18:04:03.346379304 +0000
++++ b/src/components/landing/launch-panel.tsx	2026-12-22 19:56:34.618943970 +0000
+@@ -13,6 +13,7 @@
+ import { captureClientError } from "../../lib/sentry/capture-client";
+ import { createContext, useContext, useId, useState, type FormEvent, type ReactNode } from "react";
+ import { landingCopy } from "../../lib/copy/landing";
++import { openSignUpCopy } from "../../lib/copy/open-sign-up";
+ import { AFFIX_FOCUS, AFFIX_INPUT } from "../ui/text-field";
+ import { isEmailShape } from "../../lib/email-shape";
+ import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
+@@ -21,6 +22,7 @@
+ import { SteadyLabel } from "../ui/steady-label";
+ 
+ const c = landingCopy.launch;
++const FRAME = "mt-[24px] rounded-[16px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_55%,var(--border-strong))] bg-[color:var(--surface-raised)] p-[18px] shadow-[0_14px_36px_rgba(0,0,0,.35)] md:px-[24px] md:py-[22px]";
+ 
+ /** What the action answers: saved (or already listed), or the field's refusal, or too many tries. */
+ export type LaunchAction = (email: string) => Promise<{ ok: true } | { ok: false; reason: "invalid" | "throttled" }>;
+@@ -50,6 +52,27 @@
+  * same thing in its own line just above the panel.
+  */
+ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolean } = {}) {
++  if ((globalThis as any).__OPEN) return <OpenPanel />;
++  return <ListPanel invitationLine={invitationLine} />;
++}
++
++/** The panel once sign-up is open: the same frame, one press to `/sign-up`. */
++function OpenPanel() {
++  const o = openSignUpCopy.panel;
++  return (
++    <section aria-label={o.title} data-testid="open-panel" className={`${FRAME} text-left`}>
++      <h2 className="m-0 flex items-center gap-[10px] font-sans text-[16px] font-semibold text-[color:var(--fg)]">
++        <i aria-hidden="true" className="block h-[8px] w-[8px] flex-none rotate-45 bg-[color:var(--accent)]" />
++        {o.title}
++      </h2>
++      <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{o.body}</p>
++      <a href="/sign-up" className={`${PRIMARY} mt-[14px] box-border flex h-[48px] w-full items-center justify-center rounded-[8px] font-sans text-[15px] font-semibold no-underline`}>{o.press}</a>
++      <p className="m-0 mt-[10px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)]">{o.fine} {o.have} <a href="/sign-in" className="text-[color:var(--accent-text)] no-underline">Sign in</a></p>
++    </section>
++  );
++}
++
++function ListPanel({ invitationLine }: { invitationLine: boolean }) {
+   const shared = useContext(Launch);
+   const id = useId();
+   const [email, setEmail] = useState("");
+@@ -80,7 +103,7 @@
+     }
+   }
+ 
+-  const frame = "mt-[24px] rounded-[16px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_55%,var(--border-strong))] bg-[color:var(--surface-raised)] p-[18px] shadow-[0_14px_36px_rgba(0,0,0,.35)] md:px-[24px] md:py-[22px]";
++  const frame = FRAME;
+ 
+   if (listed) {
+     return (
+diff -ruN base/src/components/landing/who-writes.tsx prop/src/components/landing/who-writes.tsx
+--- a/src/components/landing/who-writes.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/src/components/landing/who-writes.tsx	2026-12-22 19:56:34.619033048 +0000
+@@ -0,0 +1,16 @@
++import { openSignUpCopy } from "../../lib/copy/open-sign-up";
++const c = openSignUpCopy.who;
++const HEAD = "m-0 font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]";
++const TEXT = "m-0 text-[14px] leading-[1.6] text-[color:var(--fg-body)] md:text-[15px]";
++/** Who writes The 99: under the write-ups it speaks of. `person` turns on after the copy audit; `lore` with the first piece. */
++export function WhoWrites({ person, lore }: { person: boolean; lore: boolean }) {
++  return (
++    <div data-testid="who-writes" className="mt-[28px] border-t border-solid border-t-[color:var(--border)] pt-[22px] md:mt-[36px] md:pt-[26px]">
++      <h3 className="m-0 font-display text-[18px] font-bold leading-[1.25] text-[color:var(--fg)] md:text-[20px]">{c.title}</h3>
++      <div className="mt-[16px] grid gap-[18px] md:grid-cols-2 md:gap-[40px]">
++        <div className="flex flex-col gap-[6px]"><h4 className={HEAD}>{c.wordsHead}</h4><p className={TEXT}>{c.ai}{person ? ` ${c.person}` : ""}</p></div>
++        <div className="flex flex-col gap-[6px]"><h4 className={HEAD}>{c.artHead}</h4><p className={TEXT}>{c.art}{lore ? ` ${c.lore}` : ""}</p></div>
++      </div>
++    </div>
++  );
++}
+diff -ruN base/src/components/landing/written.tsx prop/src/components/landing/written.tsx
+--- a/src/components/landing/written.tsx	2026-12-22 18:04:03.346461390 +0000
++++ b/src/components/landing/written.tsx	2026-12-22 19:56:34.619023283 +0000
+@@ -6,6 +6,7 @@
+ import { ART_CROP_TRIM } from "../ui/art-crop-trim";
+ import { PreconCard } from "./precon-card";
+ import { Lead, rise, Section } from "./section";
++import { WhoWrites } from "./who-writes";
+ 
+ const c = landingCopy.written;
+ 
+@@ -80,6 +81,7 @@
+         ))}
+         {precon && <PreconCard precon={precon} n={cards.length} className={CARD} />}
+       </div>
++      {(globalThis as any).__WHO && <WhoWrites {...(globalThis as any).__WHO} />}
+     </Section>
+   );
+ }
+diff -ruN base/src/components/legal/legal-links.tsx prop/src/components/legal/legal-links.tsx
+--- a/src/components/legal/legal-links.tsx	2026-12-22 18:04:03.346528748 +0000
++++ b/src/components/legal/legal-links.tsx	2026-12-22 19:56:34.619113344 +0000
+@@ -12,6 +12,7 @@
+     <nav aria-label={legalCopy.links} className={`flex gap-[16px] font-mono text-[11.5px] ${className}`}>
+       <Link href="/terms" className={link}>{legalCopy.termsTitle}<PendingReporter href="/terms" /></Link>
+       <Link href="/privacy" className={link}>{legalCopy.privacyTitle}<PendingReporter href="/privacy" /></Link>
++      <Link href="/ai" className={link}>How we use AI<PendingReporter href="/ai" /></Link>
+     </nav>
+   );
+ }
+diff -ruN base/src/components/legal/legal-page.tsx prop/src/components/legal/legal-page.tsx
+--- a/src/components/legal/legal-page.tsx	2026-12-22 18:04:03.346565580 +0000
++++ b/src/components/legal/legal-page.tsx	2026-12-22 19:56:34.722515707 +0000
+@@ -2,10 +2,15 @@
+ import { EMAIL_TOKEN, legalCopy, type LegalBlock, type LegalDoc } from "../../lib/copy/legal/shared";
+ import { SupportLink } from "../credits/support-link";
+ import { LegalToc } from "./legal-toc";
++import { AiLabel, aiLook } from "../ui/ai-label";
+ 
+ /** Text with `{email}` drawn as the support mailto link, the one `/credits` draws. */
+ function Text({ text }: { text: string }) {
+   const parts = text.split(EMAIL_TOKEN);
++  if (text.includes("{label}")) {
++    const [before, after] = text.split("{label}");
++    return <>{before}<AiLabel look={aiLook()} className="mx-[2px] align-[1px]" />{after}</>;
++  }
+   return (
+     <>
+       {parts.map((part, i) => (
+diff -ruN base/src/components/public/commander-page.tsx prop/src/components/public/commander-page.tsx
+--- a/src/components/public/commander-page.tsx	2026-12-22 18:04:03.347008908 +0000
++++ b/src/components/public/commander-page.tsx	2026-12-22 20:09:20.828684874 +0000
+@@ -1,3 +1,4 @@
++import { AiLabel, aiLook } from "../ui/ai-label";
+ import type { Bracket } from "../../lib/bracket/types";
+ import { shortName } from "../../lib/cards/short-name";
+ import { guildLabel } from "../../lib/copy/color-labels";
+@@ -35,9 +36,10 @@
+ 
+ /** `Why this commander`: the stored sentence, the column's lead (README call 3). Unmounted, heading too, when there is none. */
+ function Why({ prose }: { prose: string }) {
++  const look = aiLook();
+   return (
+     <section aria-labelledby="public-commander-why" data-testid="public-commander-why">
+-      <PublicSectionHead id="public-commander-why" title={c.why} />
++      <PublicSectionHead id="public-commander-why" title={c.why} after={<AiLabel look={look} />} />
+       <p className="m-0 max-w-[720px] text-[16px] md:text-[17.5px] leading-[1.6] text-[color:var(--fg-body)] [text-wrap:pretty]">{prose}</p>
+     </section>
+   );
+diff -ruN base/src/components/public/page-shell.tsx prop/src/components/public/page-shell.tsx
+--- a/src/components/public/page-shell.tsx	2026-12-22 18:04:03.347188855 +0000
++++ b/src/components/public/page-shell.tsx	2026-12-22 19:56:34.711082406 +0000
+@@ -139,10 +139,10 @@
+ }
+ 
+ /** S4: every section's head is the deck list's group head (◆, display face, accent count); its gloss sits under it. */
+-export function PublicSectionHead({ id, title, count = null, sub }: { id: string; title: string; count?: number | null; sub?: string }) {
++export function PublicSectionHead({ id, title, count = null, sub, after }: { id: string; title: string; count?: number | null; sub?: string; after?: ReactNode }) {
+   return (
+     <div className="mb-[10px]">
+-      <DecklistGroupHeader label={title} count={count} diamond headingId={id} headingLevel={2} />
++      <DecklistGroupHeader label={title} count={count} diamond headingId={id} headingLevel={2} after={after} />
+       {sub ? <p className="m-0 -mt-[6px] pl-[17px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{sub}</p> : null}
+     </div>
+   );
+diff -ruN base/src/components/sign-up/open-sign-up.tsx prop/src/components/sign-up/open-sign-up.tsx
+--- a/src/components/sign-up/open-sign-up.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/src/components/sign-up/open-sign-up.tsx	2026-12-22 19:56:34.623092337 +0000
+@@ -0,0 +1,93 @@
++"use client";
++// Open sign-up (R1), drawn from the shipped sign-in and sign-up pieces: email, code, then name and password.
++import { useRef } from "react";
++import Link from "next/link";
++import { FriendCard, type CardFace } from "../social/friend-card";
++import { FORM, NewcomerColumn } from "../join/newcomer-column";
++import { CodeBoxes, LINKS, QUIET, QUIET_LINK, link, press, quietPress } from "../join/join-parts";
++import { CODE_ERR, Field, GOOGLE, GoogleMark, HINT, OR, SignLine } from "../sign-in/auth-parts";
++import { STRENGTH_ID, StrengthPanel } from "../sign-in/strength-panel";
++import { waiting } from "../ui/pending-mark";
++import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
++import { flyerJoinCopy, joinCopy, signInCopy, signUpCopy } from "../../lib/copy/join";
++import { openSignUpCopy as c } from "../../lib/copy/open-sign-up";
++
++const FACE: CardFace = { name: signUpCopy.cardName, commander: null, type: c.cardType, rules: signUpCopy.cardRules, crown: { credit: signUpCopy.cardCredit, mark: flyerJoinCopy.cardMark } };
++const LEGAL = "m-0 mt-[14px] max-w-[320px] text-center text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)] [text-wrap:pretty]";
++const A = "text-[color:var(--fg-muted)] underline decoration-[color:var(--fg-faint)] underline-offset-2 hover:text-[color:var(--fg)]";
++const noop = () => {};
++
++export type OpenState = { screen: "email" | "code" | "name"; email?: string; digits?: string; name?: string; password?: string; line?: string; busy?: "google" | "press"; resend?: string; reading?: any; failed?: any };
++
++export function OpenSignUp({ s }: { s: OpenState }) {
++  const ref = useRef<HTMLInputElement>(null);
++  const email = s.email ?? "", working = s.busy === "press", google = s.busy === "google";
++  const have = <p className={QUIET.replace("mt-[22px]", "mt-[18px]")}>{c.haveOne} <Link href="/sign-in" className={QUIET_LINK}>{c.signIn}</Link></p>;
++  const go = (label: string, off = false) => (
++    <button type="button" disabled={off} {...waiting(working)} className={`${press(working ? "busy" : "ready")} ${BUSY_HOST}`}>{label}<BusyEdge busy={working} /></button>
++  );
++  let title: string, body: any, actions: React.ReactNode;
++  if (s.screen === "email") {
++    title = c.title; body = c.body;
++    actions = (
++      <>
++        <button type="button" {...waiting(google)} className={`${GOOGLE} ${BUSY_HOST}`}><GoogleMark />{signInCopy.google}<BusyEdge busy={google} /></button>
++        <div className={OR}>{signInCopy.or}</div>
++        <form noValidate className={FORM.replace("mt-[22px]", "mt-[14px]")}>
++          <Field label={joinCopy.emailLabel} value={email} line={!!s.line} locked={working} danger={s.line === joinCopy.notAnEmail} type="email" placeholder={joinCopy.emailPlaceholder} onChange={noop} />
++          {s.line && <SignLine line={s.line} />}
++          {go(working ? signInCopy.sendingCode : signInCopy.continue)}
++        </form>
++      </>
++    );
++  } else if (s.screen === "code") {
++    const digits = s.digits ?? "";
++    title = c.codeTitle; body = c.codeBody(email);
++    actions = (
++      <form noValidate className={FORM}>
++        <CodeBoxes digits={digits} label={joinCopy.codeAria} wrong={s.line === joinCopy.codeWrong} busy={working} inputRef={ref} onChange={noop} />
++        {s.line && <SignLine line={s.line} className={CODE_ERR} />}
++        {go(working ? joinCopy.confirming : joinCopy.confirm, digits.length < 6)}
++        <div className={LINKS}>
++          <button type="button" disabled={!!s.resend} className={link(!!s.resend)}>{s.resend ? joinCopy.resendIn(s.resend) : joinCopy.resend}</button>
++          <button type="button" className={link(false)}>{joinCopy.otherEmail}</button>
++        </div>
++      </form>
++    );
++  } else {
++    title = c.nameTitle; body = c.nameBody(email);
++    actions = (
++      <form noValidate className={FORM}>
++        <Field label={signUpCopy.nameLabel} value={s.name ?? ""} line={false} locked={working} onChange={noop} />
++        <p className={HINT}>{signUpCopy.nameHint}</p>
++        <Field top="mt-[14px]" label={signInCopy.passwordLabel} value={s.password ?? ""} line={!!s.line} locked={working} danger={!!s.line} type="password" describedBy={STRENGTH_ID} onChange={noop} />
++        <StrengthPanel reading={s.reading} line={s.line ?? null} live="" failed={s.failed ?? null} />
++        {go(working ? signUpCopy.making : signUpCopy.make)}
++      </form>
++    );
++  }
++  return (
++    <>
++      <FriendCard face={FACE} up compact word={c.cardType} />
++      <NewcomerColumn variant="join" title={title} body={body} actions={actions} balance />
++      {s.screen !== "name" && have}
++      {s.screen === "code" ? null : (
++        <p className={LEGAL}>{c.legal[0]}<Link href="/terms" className={A}>Terms</Link>{c.legal[1]}<Link href="/privacy" className={A}>Privacy</Link>{c.legal[2]}</p>
++      )}
++    </>
++  );
++}
++
++/** A door that no longer opens (a dead invitation, an invite QR, a used-up store code): making an account is the way on. */
++export function OpenDoor({ title, body }: { title: string; body: string }) {
++  return (
++    <>
++      <FriendCard face={null} up={false} compact word={joinCopy.cardType} />
++      <NewcomerColumn variant="join" title={title} body={body} balance actions={
++        <div className={FORM}>
++          <Link href="/sign-up" className={press()}>{c.make}</Link>
++          <Link href="/sign-in" className={quietPress()}>{c.signIn}</Link>
++        </div>} />
++    </>
++  );
++}
+diff -ruN base/src/components/ui/ai-label.tsx prop/src/components/ui/ai-label.tsx
+--- a/src/components/ui/ai-label.tsx	1970-01-01 00:00:00.000000000 +0000
++++ b/src/components/ui/ai-label.tsx	2026-12-22 20:09:20.827041617 +0000
+@@ -0,0 +1,75 @@
++"use client";
++
++import Link from "next/link";
++import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
++import { aiUseCopy as c } from "../../lib/copy/ai-use";
++
++/** The two looks on the canvas; one is kept. */
++export type AiLook = "mono" | "chip";
++export const aiLook = (): AiLook => (globalThis as unknown as { __MARK?: AiLook }).__MARK ?? "mono";
++
++function Mark({ look }: { look: AiLook }) {
++  if (look === "mono") {
++    return <span aria-hidden="true" className="flex h-[17px] w-[20px] items-center justify-center rounded-[4px] border border-solid border-current font-sans text-[10px] font-semibold leading-none tracking-[0.02em]">AI</span>;
++  }
++  return (
++    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
++      <rect x="4" y="4" width="10" height="10" rx="1.8" /><rect x="7.2" y="7.2" width="3.6" height="3.6" rx=".6" />
++      <path d="M7 1.6V4M11 1.6V4M7 14v2.4M11 14v2.4M1.6 7H4M1.6 11H4M14 7h2.4M14 11h2.4" />
++    </svg>
++  );
++}
++
++/** Says a piece of writing is AI. Hover, focus or a press opens the full sentence and the way to /ai; a press pins it. */
++export function AiLabel({ look, tools = false, className = "", align = "left" }: { look: AiLook; tools?: boolean; className?: string; align?: "left" | "right" }) {
++  const [hover, setHover] = useState(false);
++  const [pinned, setPinned] = useState(false);
++  const open = hover || pinned;
++  const box = useRef<HTMLSpanElement>(null);
++  const id = useId();
++  const pop = useRef<HTMLSpanElement>(null);
++  // Slides left just enough to stay 16px inside the screen.
++  useLayoutEffect(() => {
++    const el = pop.current;
++    if (!open || !el) return;
++    const over = el.getBoundingClientRect().right - (document.documentElement.clientWidth - 16);
++    if (over > 0) el.style.marginLeft = `${-Math.ceil(over)}px`;
++  }, [open]);
++  useEffect(() => {
++    if (!open) return;
++    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setPinned(false); };
++    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setPinned(false); setHover(false); } };
++    document.addEventListener("pointerdown", away);
++    document.addEventListener("keydown", esc);
++    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
++  }, [open]);
++  return (
++    <span
++      ref={box}
++      data-testid="ai-label"
++      className={`relative inline-flex align-middle font-sans font-normal normal-case tracking-normal ${className}`}
++      onPointerEnter={(e) => { if (e.pointerType === "mouse") setHover(true); }}
++      onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(false); }}
++    >
++      <button
++        type="button"
++        aria-label={tools ? c.tools : c.line}
++        aria-expanded={open}
++        aria-controls={open ? id : undefined}
++        onClick={() => setPinned((v) => !v)}
++        className={`relative inline-flex cursor-pointer items-center whitespace-nowrap after:absolute after:-inset-x-[12px] after:-inset-y-[13px] after:content-[''] hover:text-[color:var(--fg)] ${open ? "text-[color:var(--fg)]" : "text-[color:var(--fg-muted)]"}`}
++      >
++        <Mark look={look} />
++      </button>
++      {open && (
++        // The 6px above the box is part of it, so the pointer can cross to the link.
++        <span id={id} ref={pop} className={`absolute top-full z-20 pt-[8px] ${align === "right" ? "right-0" : "left-0"}`}>
++          <span className="block w-[250px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[14px] py-[12px] text-left text-[13px] leading-[1.5] text-[color:var(--fg-body)] shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
++            {tools ? c.tools : c.line}
++            <Link href={c.href} className="block w-fit whitespace-nowrap text-[color:var(--accent-text)] underline underline-offset-2">{c.link}</Link>
++          </span>
++        </span>
++      )}
++    </span>
++  );
++}
+diff -ruN base/src/lib/copy/ai-use.ts prop/src/lib/copy/ai-use.ts
+--- a/src/lib/copy/ai-use.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/lib/copy/ai-use.ts	2026-12-22 20:09:20.828360644 +0000
+@@ -0,0 +1,45 @@
++// How we use AI: the public page at /ai, and the small line under anything AI wrote. Plain and short; it never sells.
++import type { LegalDoc } from "./legal/shared";
++
++export const aiUseCopy = {
++  /** Under AI writing. The link opens /ai. */
++  line: "Written with AI, may be inaccurate",
++  tools: "Uses AI, may be inaccurate",
++  link: "How we use AI",
++  href: "/ai",
++} as const;
++
++export const aiUseDoc: LegalDoc = {
++  title: "How we use AI",
++  updated: "January 28, 2027",
++  intro: [{ kind: "p", text: "Some of the writing on The 99 is AI, and so are the tools that read your deck. Here is where we use it, why, and where we don’t." }],
++  sections: [
++    { id: "where", title: "Where we use it", blocks: [
++      { kind: "list", items: [
++        { lead: "Commander write-ups:", text: "the sentence that says how a commander’s decks tend to play." },
++        { lead: "Overviews:", text: "the write-ups of precons and of your own decks." },
++        { lead: "The smart tools:", text: "suggesting changes and cuts, helping you choose a commander or a deck, and drafting or upgrading a deck." },
++        { lead: "Sorting cards:", text: "some of the labels that say what a card does in a deck." },
++        { lead: "Card scanning:", text: "image matching that works out which card your camera sees. Your photos stay on your phone." },
++      ] },
++      { kind: "p", text: "Look for {label} beside a heading. It means the writing there is AI. Hover over it or press it for a link back to this page." },
++    ] },
++    { id: "why", title: "Why we use it", blocks: [
++      { kind: "p", text: "There are more than 3,700 commanders with a write-up here, and no limit to the decks people build. That’s more than a person could write and keep current with every new set. We want the commander nobody else writes about to have something useful too." },
++    ] },
++    { id: "rules", title: "How we keep it in check", blocks: [
++      { kind: "p", text: "It follows rules people wrote, with help from writers: what to cover, how to sound, and what never to claim. An Overview is checked against the deck’s real cards before you see it, and we test the tools on decks we know well." },
++      { kind: "p", text: "Nobody reads every write-up before it goes up, so some will be wrong. If you spot one, tell us at {email} and we’ll fix it or take it down." },
++    ] },
++    { id: "never", title: "What we don’t use it for", blocks: [
++      { kind: "list", items: [
++        { lead: "Artwork.", text: "We never use AI-generated art. The art you see is from the cards, by the artists who made it." },
++        { lead: "Lore.", text: "Our stories about the cards and the people behind them are written by a person." },
++        { lead: "Facts we can look up.", text: "Card text, prices, legality and combos come from card data. Your stats come from your own games." },
++      ] },
++    ] },
++    { id: "made", title: "How the app is made", blocks: [
++      { kind: "p", text: "We design and build The 99 with AI tools, and a person decides what ships. That includes the logo and icons, which are simple shapes and lettering. We don’t count those as artwork, but we’d rather tell you than leave you wondering." },
++    ] },
++  ],
++};
+diff -ruN base/src/lib/copy/friend-links.ts prop/src/lib/copy/friend-links.ts
+--- a/src/lib/copy/friend-links.ts	2026-12-22 18:04:03.370576570 +0000
++++ b/src/lib/copy/friend-links.ts	2026-12-22 19:56:34.641328489 +0000
+@@ -74,11 +74,11 @@
+     selfBody: "Send it to anyone you want to add.",
+     endedBody: "Its owner may have reset it. Ask them for their new link or code.",
+     signedOutTitle: (name: Name) => personText`${name} wants to be friends on The 99`,
+-    signedOutBody: (name: Name) => personText`New to The 99? Join with one of ${name}’s invites. Already playing? Sign in to send your request.`,
++    signedOutBody: (name: Name) => personText`New to The 99? Make a free account and your request goes to ${name}. Already playing? Sign in to send it.`,
+     signedOutBodyNone: "Already playing? Sign in to send your request.",
+     join: "Join The 99",
+     joining: "Opening…",
+-    joinFine: (name: Name) => personText`Joining uses one of ${name}’s invites, only once your account is made.`,
++    joinFine: (name: Name) => personText`Free to join. No card details.`,
+     noneFine: (name: Name) => personText`${name} is out of invites, so someone new can’t join through this link yet.`,
+     signedOutRules: (name: Name) => personText`You’re friends once ${name} accepts.`,
+     signedOutRulesNone: (name: Name) => personText`Sign in and your request goes to ${name}.`,
+diff -ruN base/src/lib/copy/join.ts prop/src/lib/copy/join.ts
+--- a/src/lib/copy/join.ts	2026-12-22 18:04:03.370843788 +0000
++++ b/src/lib/copy/join.ts	2026-12-22 19:56:34.639825765 +0000
+@@ -126,8 +126,8 @@
+   signingIn: "Signing in…",
+   or: "or",
+   continue: "Continue",
+-  newHere: "New to The 99? It’s invite-only for now.",
+-  howToJoin: "How to join",
++  newHere: "New to The 99?",
++  howToJoin: "Make an account",
+   passwordTitle: "Enter your password",
+   forEmail: (email: string): Parts => ["For ", { em: email }, "."],
+   passwordLabel: "Password",
+@@ -163,7 +163,7 @@
+   cantUse: "This password can’t be used. Reset it to sign in.",
+   resetPassword: "Reset password",
+   /** G1: back from Google with nothing to sign in to. */
+-  googleRefused: "That Google account can’t sign in here. Use your email, or open your invitation link if you’re new.",
++  googleRefused: "There’s no account for that Google email yet. Make one below, or type the email you signed up with.",
+ } as const;
+ 
+ /**
+diff -ruN base/src/lib/copy/open-sign-up.ts prop/src/lib/copy/open-sign-up.ts
+--- a/src/lib/copy/open-sign-up.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/lib/copy/open-sign-up.ts	2026-12-22 19:56:34.639491990 +0000
+@@ -0,0 +1,56 @@
++// Open sign-up (R1): the words anyone sees when making an account with no invitation. Password lines, the or rule and Google's
++// press are `signInCopy`'s; the code boxes, Confirm and resend are `joinCopy`'s; the name step's press is `signUpCopy`'s.
++import type { Parts } from "./join";
++
++export const openSignUpCopy = {
++  cardType: "Commander companion",
++  title: "Make your account",
++  body: "It’s free. Use Google, or type your email.",
++  haveOne: "Already on The 99?",
++  legal: ["You need to be 18 or older. By making an account, you agree to the ", ". ", " covers what we keep."] as const,
++  codeTitle: "Check your email",
++  /** True for a new email and for one that already has an account, so the page never says which it was. */
++  codeBody: (email: string): Parts => ["We sent an email to ", { em: email }, ". If you’re new, it has a 6-digit code that works for 10 minutes. If you already have an account, it tells you so."],
++  nameTitle: "Finish your account",
++  nameBody: (email: string): Parts => [{ em: email }, " is confirmed. Add your first name and a password."],
++  deadTitle: "This invitation link doesn’t work",
++  deadBody: "It may have been used already, or it may have run out. You don’t need it: anyone can make a free account.",
++  qrBody: "You don’t need it to join: anyone can make a free account. Afterward, ask your friend for their friend link.",
++  make: "Make your account",
++  signIn: "Sign in",
++  panel: { title: "Make your free account", body: "Bring your collection and start building. 15 welcome credits are waiting.", press: "Sign up", fine: "Free to join. No card details.", have: "Already a member?" },
++  who: {
++    title: "Who writes The 99",
++    wordsHead: "The words",
++    ai: "Some of the writing is AI, including the commander write-ups.",
++    person: "The app’s own words are written by a person.",
++    artHead: "The artists and writers",
++    art: "Card pages name the artist and show the flavor text.",
++    lore: "Lore pieces tell the stories behind the cards and point you to the people who made them.",
++  },
++  friend: {
++    body: (name: string) => `New to The 99? Make a free account and your request goes to ${name}. Already playing? Sign in to send it.`,
++    fine: (name: string) => `Nothing is shared until ${name} accepts.`,
++  },
++  flyerFull: "You can still join: anyone can make a free account.",
++} as const;
++
++export const sourceLinksCopy = {
++  section: "Links",
++  meta: (n: number) => `${n} links · each remembers where a sign-up came from`,
++  metaNone: "none yet",
++  newLink: "New link",
++  empty: "No links yet: make one for each place you post, then see which ones bring people in.",
++  cols: { name: "Name", link: "Link", visits: "Visits", signups: "Sign-ups", deck: "Made a deck", back: "Came back" },
++  copy: "Copy",
++  copied: "Copied",
++  nameLabel: "Name",
++  nameHelp: "Only you read it.",
++  slugLabel: "Link",
++  slugHelp: "Anyone can see this part. It can’t change once it’s made.",
++  taken: "That link is already in use. Pick another ending.",
++  make: "Make link",
++  making: "Making…",
++  cancel: "Cancel",
++  others: { friends: "Friend links and invitations", stores: "Store codes", none: "No link" },
++} as const;

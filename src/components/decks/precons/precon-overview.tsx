@@ -1,5 +1,6 @@
 "use client";
 
+import { AiLabel } from "../../ui/ai-label";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../deck-box";
 import { useMemo, useState } from "react";
 import { preconsCopy } from "../../../lib/copy/precons";
@@ -45,7 +46,8 @@ export function PreconOverview({ overview, preconName, commanderId = null, comma
       <DeckBoxBand
         id="precon-overview-label"
         title={synopsisCopy.label}
-        aside={<small className="font-mono text-[11px] font-normal text-[color:var(--fg-faint)]">{preconsCopy.open.overview.aside}</small>}
+        after={<AiLabel />}
+        aside={<small className="flex-none font-mono text-[10px] font-normal md:text-[11px] text-[color:var(--fg-faint)]">{preconsCopy.open.overview.aside}</small>}
       />
       <p className="m-0 px-[14px] py-[12px] text-[14px] leading-[1.7] text-[color:var(--fg-body)] [text-wrap:pretty] md:px-[16px]">
         <MarkedCardSet lines={[content.overview]} cards={content.cards} art={art}><SynopsisText text={content.overview} cards={content.cards} art={art} /></MarkedCardSet>

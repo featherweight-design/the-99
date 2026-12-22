@@ -5,6 +5,7 @@
 // whole. Each sentence can be absent independently, and when all of them are the section
 // unmounts rather than drawing a heading over nothing.
 
+import { AiLabel } from "../ui/ai-label";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import type { JSX, ReactNode } from "react";
 import { explainedCopy, ROLE_SUBJECTS, spellOut } from "../../lib/copy/commander-explained";
@@ -91,7 +92,7 @@ export function WhySection({
 
   return (
     <DeckBox className="!mt-0">
-      <DeckBoxBand title={explainedCopy.prose.heading} />
+      <DeckBoxBand title={explainedCopy.prose.heading} after={prose !== null ? <AiLabel /> : null} />
       {!saysNothing && (
       <div className="px-[14px] py-[14px] md:px-[16px]">
       <p

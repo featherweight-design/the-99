@@ -2,13 +2,16 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { LegalPage } from "./legal-page";
+import { aiUseDoc } from "../../lib/copy/legal/ai-use";
 import { privacyDoc } from "../../lib/copy/legal/privacy";
 import { termsDoc } from "../../lib/copy/legal/terms";
-import { legalCopy, LEGAL_EMAIL } from "../../lib/copy/legal/shared";
+import { creditsPageCopy } from "../../lib/copy/credits-page";
+import { legalCopy } from "../../lib/copy/legal/shared";
 
 afterEach(cleanup);
+const LEGAL_EMAIL = creditsPageCopy.supportEmail;
 
-describe.each([["privacy", privacyDoc], ["terms", termsDoc]] as const)("LegalPage · %s", (_name, doc) => {
+describe.each([["privacy", privacyDoc], ["terms", termsDoc], ["ai", aiUseDoc]] as const)("LegalPage · %s", (_name, doc) => {
   it("is one article with one h1 and the dated mono line, and brings no landmark of its own", () => {
     render(<LegalPage doc={doc} />);
     expect(screen.getAllByRole("article")).toHaveLength(1);
@@ -46,6 +49,15 @@ describe.each([["privacy", privacyDoc], ["terms", termsDoc]] as const)("LegalPag
     render(<LegalPage doc={doc} />);
     const bad = [...document.querySelectorAll("*")].filter((e) => /(^|\s)(fixed|absolute)(\s|$)/.test(e.getAttribute("class") ?? "") && e.tagName !== "SPAN");
     expect(bad).toEqual([]);
+  });
+});
+
+describe("/ai", () => {
+  it("draws the icon it explains as a picture, not a control", () => {
+    render(<LegalPage doc={aiUseDoc} />);
+    expect(screen.getByRole("img", { name: legalCopy.aiMark })).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\{\w+\}/);
   });
 });
 

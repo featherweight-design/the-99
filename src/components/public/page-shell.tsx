@@ -139,10 +139,10 @@ export function PublicHeadLink({ href, label, testId }: { href: string; label: s
 }
 
 /** S4: every section's head is the deck list's group head (◆, display face, accent count); its gloss sits under it. */
-export function PublicSectionHead({ id, title, count = null, sub }: { id: string; title: string; count?: number | null; sub?: string }) {
+export function PublicSectionHead({ id, title, count = null, sub, after }: { id: string; title: string; count?: number | null; sub?: string; after?: ReactNode }) {
   return (
     <div className="mb-[10px]">
-      <DecklistGroupHeader label={title} count={count} diamond headingId={id} headingLevel={2} />
+      <DecklistGroupHeader label={title} count={count} diamond headingId={id} headingLevel={2} after={after} />
       {sub ? <p className="m-0 -mt-[6px] pl-[17px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{sub}</p> : null}
     </div>
   );

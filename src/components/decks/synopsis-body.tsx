@@ -19,6 +19,7 @@ import { analyzedWhen } from "./verdict-block";
 import { CreditsText } from "../ui/credits-text";
 import { useZone } from "../zone-context";
 import { BandText } from "./deck-box";
+import { AiLabel } from "../ui/ai-label";
 
 /**
  * The full overview, `ModalChrome`'s fourth body (`SYNOPSIS-modal.md`; the `Synopsis Sheet`
@@ -68,6 +69,7 @@ export function SynopsisModal({
   return (
     <ModalChrome
       title={synopsisCopy.modal.title}
+      titleAfter={<AiLabel />}
       // 8.5: the pass sheet's head (`.hd2`) at both widths: the deck and when it was written as the kicker, so the phone
       // no longer opens the body with it.
       eyebrow={aside}
@@ -145,6 +147,7 @@ export function VersionSynopsisModal({
   return (
     <ModalChrome
       title={synopsisCopy.modal.title}
+      titleAfter={<AiLabel />}
       // D5: the Overview modal's head at both widths (8.5): the line is the kicker, then the commander's art band.
       // Long names clamp to one line beside the close (undrawn; the eyebrow's one-line pattern).
       eyebrow={<span className="block truncate" data-testid="synopsis-aside">{aside}</span>}
@@ -198,6 +201,7 @@ export function PreconSynopsisModal({
   return (
     <ModalChrome
       title={synopsisCopy.modal.title}
+      titleAfter={<AiLabel />}
       // D5: the Overview modal's head at both widths (8.5): the line is the kicker, then the commander's art band.
       // Long names clamp to one line beside the close (undrawn; the eyebrow's one-line pattern).
       eyebrow={<span className="block truncate" data-testid="synopsis-aside">{aside}</span>}
