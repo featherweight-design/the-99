@@ -20,6 +20,7 @@ import { useAnswerSheet } from "../home/answer-sheet";
 import { PendingReporter } from "../shell/pending-reporter";
 import { FeedItemRow, type FeedFaces } from "./feed-item";
 import type { SheetPlace } from "./use-feed-sheet";
+import { useDiscardedScroll } from "../ui/scroll-reset";
 
 const c = feedCopy.home;
 const s = feedSheetCopy;
@@ -75,10 +76,11 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
   const inertRef = useInertWhileOpen(true);
   const pending = useAnswerSheet()?.pending ?? null;
   const [kind, setKind] = useState<FeedKind | null>(place?.kind ?? null);
-  const bodyRef = useRef<HTMLDivElement>(null);
   const kinds = useMemo(() => kindCounts(items), [items]);
   // A chip whose kind has no row left (the last one hidden or cleared) falls back to All.
   const active = kind && kinds.some((k) => k.kind === kind) ? kind : null;
+  // Another kind is another list, read from its first row. Before `place` below, so a return from a combo still wins on mount.
+  const bodyRef = useDiscardedScroll<HTMLDivElement>([active]);
   const shown = active ? items.filter((i) => i.kind === active) : items;
   const groups = sheetGroups(shown, now);
   // A combo row's press opens the combo view in the page, under `<main>`, which this sheet holds inert while it is up (the sheet is

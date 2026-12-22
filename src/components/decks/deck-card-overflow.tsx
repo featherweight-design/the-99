@@ -867,17 +867,18 @@ export function DeckCardOverflow({
           // rely on to open a new tab.
           onClick={(e) => e.stopPropagation()}
         >
+          {/* Keyed: a step in the same slot would take the rows' scroll box, and its offset, with it. */}
           {mode === "menu" ? (
             // Flush 38px rows divided by hairlines inside each group, not inset pills: the panel
             // clips its own corners, so `first:border-t-0` is the whole in-group rule and it
             // survives the Update row being absent. A BLOCK scroller, not a flex column: a capped
             // flex column shrinks its 38px rows toward their text before it scrolls; a block keeps
             // every row at 38px and scrolls the list.
-            <div data-menu-scroller className="min-h-0 overflow-y-auto">
+            <div key="menu" data-menu-scroller className="min-h-0 overflow-y-auto">
               {rows(false)}
             </div>
           ) : mode === "share" ? (
-            <div className="min-h-0 overflow-y-auto">
+            <div key="share" className="min-h-0 overflow-y-auto">
               <ShareMode token={tokenNow} onChange={handleShare} failed={shareFailed} />
             </div>
           ) : mode === "move" && move ? (
@@ -887,7 +888,7 @@ export function DeckCardOverflow({
             // scrolling body, so scrolling to the buttons never hides which deck is going.
             <DeleteMode deckId={deckId} deckName={deckName} onCancel={stepBack} onBusy={setBusy} />
           ) : (
-            <div className="min-h-0 overflow-y-auto p-[12px]">
+            <div key="rename" className="min-h-0 overflow-y-auto p-[12px]">
               <RenameForm deckId={deckId} currentName={deckName} onDone={handleClose} />
             </div>
           )}

@@ -236,12 +236,18 @@ describe("UpgradeFlow", () => {
       expect(screen.getByText(preconUpgradeCopy.history.sub)).toBeInTheDocument();
       const rows = screen.getAllByRole("button", { name: /led by/ });
       expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining("Spells · led by Rootha · bracket 3"), expect.stringContaining("Tokens · led by")]);
+      const body = screen.getByRole("dialog").querySelector<HTMLElement>(".overflow-y-auto")!;
+      body.scrollTop = 250;
+      fireEvent.scroll(body);
       fireEvent.click(rows[0]);
+      expect(body.scrollTop).toBe(0);
       // An unused run draws no note (addendum fresh start, call 5).
       expect(document.querySelector("[data-used-note]")).toBeNull();
       expect(screen.queryByRole("list", { name: preconUpgradeCopy.flow.stepsLabel })).toBeNull();
       press(preconUpgradeCopy.history.back);
       expect(screen.getByText(preconUpgradeCopy.history.sub)).toBeInTheDocument();
+      // Back to the list, at the row that was pressed.
+      expect(body.scrollTop).toBe(250);
       press(preconUpgradeCopy.history.newUpgrade);
       expect(screen.getByText(/We swap 12 to 18 cards/)).toBeInTheDocument();
     });
@@ -716,5 +722,21 @@ describe("UpgradeFlow marks a shown result seen (fresh start 1/4)", () => {
     press(/Try another strategy/);
     expect(screen.getAllByRole("radio").length).toBeGreaterThan(0);
     expect(seen).not.toHaveBeenCalled();
+  });
+});
+
+describe("UpgradeFlow's scroll", () => {
+  it("opens each step at its top", () => {
+    open();
+    const body = screen.getByRole("dialog").querySelector<HTMLElement>(".overflow-y-auto")!;
+    body.scrollTop = 300;
+    press("Next · Commander");
+    expect(body.scrollTop).toBe(0);
+    body.scrollTop = 300;
+    // A pick is made in the step, so it moves nothing.
+    fireEvent.click(screen.getByRole("radio", { name: /Rootha/ }));
+    expect(body.scrollTop).toBe(300);
+    press(guidedBuildCopy.sheet.next.bracket);
+    expect(body.scrollTop).toBe(0);
   });
 });

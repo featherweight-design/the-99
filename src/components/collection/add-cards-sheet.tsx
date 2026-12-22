@@ -29,6 +29,7 @@ import { captureEngagement } from "../../lib/analytics/posthog";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { PendingReporter } from "../shell/pending-reporter";
 import { usePendingPush } from "../shell/pending-push";
+import { useDiscardedScroll } from "../ui/scroll-reset";
 import { PRIMARY } from "../ui/button";
 import { useSheetHost } from "../ui/sheet-host";
 import { SearchField } from "../ui/text-field";
@@ -249,6 +250,8 @@ function AddMode({
   const choosing = lines.find(asksPrinting) ?? null;
   const blocked = choosing !== null || loadingCard !== null;
   const saving = phase === "saving";
+  // The receipt takes the lines' place in the same scroll box, and Add more gives it back.
+  const bodyRef = useDiscardedScroll<HTMLDivElement>([phase === "saved"]);
   // A scanned card still loading its printings lands on the list later: a search pick in the meantime would build
   // from a list without it, and drop it.
   const searchDisabled = blocked || saving || scanPending > 0 || swapping;
@@ -727,7 +730,7 @@ function AddMode({
         )}
 
         {/* Under the desktop's webcam panel the body starts 10px down (W2/W3's inline padding-top), else 12px. */}
-        <div inert={covered} className={`min-h-0 flex-1 overflow-y-auto px-[18px] pb-[12px] md:px-[22px] ${scanning && !phone ? "pt-[10px]" : "pt-[12px]"}`}>
+        <div ref={bodyRef} inert={covered} className={`min-h-0 flex-1 overflow-y-auto px-[18px] pb-[12px] md:px-[22px] ${scanning && !phone ? "pt-[10px]" : "pt-[12px]"}`}>
           {notice && (
             <p
               role={notice.kind === "error" ? "alert" : "status"}

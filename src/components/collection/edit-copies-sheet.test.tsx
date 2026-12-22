@@ -315,3 +315,16 @@ describe("Edit copies, the deck warning on a lowering", () => {
     expect(screen.getAllByText("−1")).toHaveLength(2);
   });
 });
+
+describe("Edit copies: the removal's scroll", () => {
+  it("opens the removal list at its top, and Keep returns the lines to where they were", async () => {
+    await mount();
+    const box = screen.getByRole("dialog").querySelector<HTMLElement>(".overflow-y-auto")!;
+    box.scrollTop = 220;
+    fireEvent.scroll(box);
+    await press(screen.getByRole("button", { name: r.action }));
+    expect(box.scrollTop).toBe(0);
+    await press(screen.getByRole("button", { name: r.keep(5) }));
+    expect(box.scrollTop).toBe(220);
+  });
+});

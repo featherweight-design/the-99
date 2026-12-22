@@ -7,7 +7,7 @@
 // whose way back reads `← Change commander`.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { HoverPreviewProvider } from "./hover-preview";
 import { ModalChrome } from "./receipt-modal";
 import { BuyTag } from "./buy-tag";
@@ -97,7 +97,7 @@ export function ChangeCommanderSheet({
   const [staysBy, setStaysBy] = useState<Record<string, string>>({});
   // Back to the list restores it as it was: the list stays mounted behind the confirm (its open
   // row and each group's Show all survive), and the scroll offset is put back by hand, because the
-  // confirm's height moved it.
+  // confirm's height moved it. The confirm itself opens at its top.
   const listScroll = useRef<number | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const scroller = () => {
@@ -105,12 +105,12 @@ export function ChangeCommanderSheet({
     while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
     return el;
   };
-  useEffect(() => {
-    if (chosen === null && adding === null && listScroll.current !== null) {
-      const el = scroller();
-      if (el) el.scrollTop = listScroll.current;
-      listScroll.current = null;
-    }
+  useLayoutEffect(() => {
+    if (listScroll.current === null) return;
+    const listed = chosen === null && adding === null;
+    const el = scroller();
+    if (el) el.scrollTop = listed ? listScroll.current : 0;
+    if (listed) listScroll.current = null;
   }, [chosen, adding]);
 
   useEffect(() => {

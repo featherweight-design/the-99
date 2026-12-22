@@ -340,13 +340,16 @@ export function IssueInspector({
               }
             />
           ) : tab === "unmatched" ? (
+            // Keyed: the two tabs share this slot, and one list's box would hand its offset to the other.
             <IssueInspectorList
+              key="unmatched"
               variant="unmatched"
               rows={filteredUnmatched}
               query={query}
             />
           ) : (
             <IssueInspectorList
+              key="errors"
               variant="errors"
               rows={filteredErrors}
               query={query}

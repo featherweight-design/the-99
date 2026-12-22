@@ -442,3 +442,19 @@ describe("ChangeCommanderSheet hover preview", () => {
     expect(screen.getByTestId("hover-preview").getAttribute("style")).toContain("https://img.test/elves.jpg");
   });
 });
+
+describe("the confirm's scroll", () => {
+  it("opens at its top, and Back returns the list to where it was", async () => {
+    readChangeCandidates.mockResolvedValue(data());
+    mount();
+    const choose = await screen.findByRole("button", { name: "Choose Prosper" });
+    // jsdom reads no stylesheet, so the sheet's scroll box says so itself.
+    const box = choose.closest<HTMLElement>(".overflow-y-auto")!;
+    box.style.overflowY = "auto";
+    box.scrollTop = 500;
+    fireEvent.click(choose);
+    expect(box.scrollTop).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: changeCommanderCopy.confirm.backList }));
+    expect(box.scrollTop).toBe(500);
+  });
+});

@@ -27,6 +27,7 @@ import { FilterChipPill } from "../../ui/filter-chassis";
 import { UNAVAILABLE_OUTLINED } from "../../ui/button";
 import { SteadyLabel } from "../../ui/steady-label";
 import { HELD_WIDE } from "../../ui/held-height";
+import { useDiscardedScroll } from "../../ui/scroll-reset";
 import { useSheetDrag } from "../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
 import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
@@ -348,6 +349,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
     setRemovedThemes((rs) => rs.filter((r) => r.key !== s.key));
     setRefocusRead((n) => n + 1);
   };
+  const body = useDiscardedScroll<HTMLDivElement>([step]);
   const idx = SHEET_STEPS.indexOf(step);
   const last = step === "cards";
   const nextLabel = step === "strategy" ? copy.next.bracket : copy.next.cards;
@@ -363,7 +365,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
         </div>
         <Tracker picks={effective} step={step} labels={labels} onGo={setStep} />
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
+          <div ref={body} className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
             {step === "strategy" && (commanderRead?.at === "read" || commanderRead?.at === "failed") && commanderRead.intro && (
               <GuidedIntro initiallyOpen={!commanderRead.intro.seen && !introHidden} commanderName={commanderName} art={commanderRead.intro.art} onHide={() => { setIntroHidden(true); onIntroHide(); }} />
             )}

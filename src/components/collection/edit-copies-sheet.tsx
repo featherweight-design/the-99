@@ -40,6 +40,7 @@ import { ShortDeckChooser, choosable } from "./short-deck-chooser";
 import { ShortDeckWarning } from "./short-deck-warning";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { useMomentHold } from "../../lib/moments/hold";
+import { useScreenScroll } from "../ui/scroll-reset";
 
 const c = collectionEditCopy.copies;
 const r = collectionEditCopy.remove;
@@ -94,6 +95,8 @@ export function EditCopiesSheet({
   const [reload, setReload] = useState(0);
   const [lines, setLines] = useState<EditLineState[]>([]);
   const [removing, setRemoving] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useScreenScroll(bodyRef, removing ? "remove" : "edit");
   const [phase, setPhase] = useState<Phase>("editing");
   const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [warning, setWarning] = useState<Warning | null>(null);
@@ -367,7 +370,7 @@ export function EditCopiesSheet({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-[18px] py-[12px] md:px-[22px]">
+        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-[18px] py-[12px] md:px-[22px]">
           {notice ? (
             <p
               role={notice.kind === "alert" ? "alert" : "status"}
