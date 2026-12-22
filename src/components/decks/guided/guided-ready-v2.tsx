@@ -4,6 +4,7 @@
 // (R3), and Key cards with its role sheets (addendum-ready-cards). A draft run that stored its themes draws the Themes fact; What we weighed needs its facts, What's in the 99 its roles. A v1 run
 // never reaches them.
 import { Fragment, useId, useState, type ReactNode } from "react";
+import { GAME_CHANGER_LIMIT } from "../../../lib/bracket/rules";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import { avgText, keyCards, roleTiles, TOLD_ROLES, WIN_CARD_COUNT, type GuidedFacts, type ReadyCard, type ReadyRole, type ReadyTheme } from "../../../lib/guided/ready-v2";
@@ -48,6 +49,29 @@ export function ThemesFact({ themes, fallbackKey }: { themes: readonly ReadyThem
   );
 }
 
+/** How the deck got to its bracket: what put it there leads, then the Game Changer count. On a miss, the bracket it plays as with no route named. */
+function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4) {
+  const w = copy.weighed;
+  const r = facts.reach;
+  const plays = r && !r.reached ? (r.plays ?? picked) : picked;
+  const mark = <BracketMark bracket={plays} px={22} />;
+  const xt = r?.extraTurns ?? [];
+  const fast = r?.fastMana ?? [];
+  const combos = r?.comboCards ?? [];
+  const gcRoute = plays === 3 ? facts.gameChangers.length > 0 : plays === 4 && facts.gameChangers.length > 3;
+  const gc = w.bracketLine(facts.gameChangers, plays === picked ? facts.gcMax : GAME_CHANGER_LIMIT[plays], plays, facts.combos && combos.length === 0);
+  if (!r?.reached || plays < 3) return { head: w.bracket(BRACKET_NAMES[plays], []), line: gc, mark };
+  const high = plays === 4;
+  const routes = [
+    ...(high && combos.length > 0 ? [{ name: combos.length === 1 ? w.routes.comboOne : w.routes.combos, line: w.combosLine(combos) }] : []),
+    ...(high && xt.length > 1 ? [{ name: w.routes.extraTurns, line: w.extraTurnsLine(xt) }] : []),
+    ...(high && fast.length > 0 ? [{ name: w.routes.fastMana, line: w.fastManaLine(fast) }] : []),
+    ...(gcRoute ? [{ name: w.routes.gameChangers, line: gc }] : []),
+  ];
+  const lines = [...routes.map((x) => x.line), ...(gcRoute || facts.gameChangers.length === 0 ? [] : [gc])];
+  return { head: w.bracket(BRACKET_NAMES[plays], routes.map((x) => x.name)), line: lines.map((l) => <span key={l} className="block">{l}</span>), mark };
+}
+
 /** R2: up to seven rows, each a fact code checked on the draft. The bracket row leads with the bracket's mark, the rest with a check. */
 export function Weighed({ facts, commanderName, bracket, money, winsShown = false }: {
   facts: GuidedFacts;
@@ -63,7 +87,7 @@ export function Weighed({ facts, commanderName, bracket, money, winsShown = fals
   const rows: { head: string; line: ReactNode; mark?: ReactNode }[] = [
     ...(facts.notes.length > 0 && commanderName ? [{ head: w.read(commanderName), line: <ReadNotes notes={facts.notes} short={facts.notesShort} /> }] : []),
     { head: w.lands(facts.lands.count), line: landsLine(facts.lands.avg, facts.lands.reveals) },
-    { head: w.bracket(BRACKET_NAMES[bracket]), line: w.bracketLine(facts.gameChangers, facts.gcMax, bracket, facts.combos), mark: <BracketMark bracket={bracket} px={22} /> },
+    bracketRow(facts, bracket),
     { head: money, line: w.moneyLine(facts.spares) },
     ...(facts.winCons.length > 0 && !winsShown ? [{ head: w.winCons, line: w.winConsLine(facts.winCons) }] : []),
     ...(facts.wordsHeld.length > 0 ? [{ head: w.words, line: w.wordsLine(facts.wordsHeld) }] : []),
