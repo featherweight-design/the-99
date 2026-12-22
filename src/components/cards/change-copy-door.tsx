@@ -18,7 +18,7 @@ import { dropOtherDeckPick, openMoveCopy, pickOtherDeck, type PickOtherResult } 
 import { CopyChooserDialog } from "../decks/copy-chooser-dialog";
 import { OtherDecksDisclosure } from "../decks/other-decks-disclosure";
 import { RECEIPT_LINK_CLASS } from "./card-modal-shared";
-import { useCardDetailIfAny } from "./card-detail-context";
+import { useCardDetailActionsIfAny } from "./card-detail-context";
 
 const contested = cardAssignmentsCopy.contested;
 
@@ -65,7 +65,7 @@ export function ChangeCopyDoor({ oracleId, cardName, owned, onWritten }: {
   const writes = useRef(0);
   // Whether anything was written since the chooser opened: card details re-reads on close, so its list shows the DB.
   const dirty = useRef(false);
-  const evict = useCardDetailIfAny()?.evict;
+  const evict = useCardDetailActionsIfAny()?.evict;
 
   const close = useCallback(() => {
     setOpen(false);

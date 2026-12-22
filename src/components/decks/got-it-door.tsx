@@ -18,7 +18,7 @@ import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { deckRowTag } from "../../lib/decks/row-tag";
 import { isSpokenFor } from "../../lib/decks/shopping";
 import { RECEIPT_LINK_CLASS } from "../cards/card-modal-shared";
-import { useCardDetail } from "../cards/card-detail-provider";
+import { useCardDetailActions } from "../cards/card-detail-provider";
 import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
 import { useGotIt } from "./got-it";
 import { MutationError } from "../ui/mutation-error";
@@ -54,7 +54,7 @@ function landOnLink() {
 
 function GotItDetailsLink({ card, newestAsOf }: { card: DeckDetailCard; newestAsOf: Date | null }) {
   const gotIt = useGotIt();
-  const { registerSheet, evict } = useCardDetail();
+  const { registerSheet, evict } = useCardDetailActions();
   if (!gotIt) return null;
   // While a write for this card is out (its Add, or an Undo of it) a second write would go stale (A9), as on the tag.
   // Pending pattern K1: the link waits, it is not switched off. It keeps its ink and underline, draws the busy edge
@@ -104,7 +104,7 @@ function GotItDetailsLink({ card, newestAsOf }: { card: DeckDetailCard; newestAs
  * button: body rows and commander rows alike, as the tag is. Mounted only with I got it on.
  */
 export function GotItDoorRegistration({ shoppingCards, newestAsOf }: { shoppingCards: DeckDetailCard[]; newestAsOf: Date | null }) {
-  const { registerReceiptLink } = useCardDetail();
+  const { registerReceiptLink } = useCardDetailActions();
   // Re-registered whenever the rows are read again, not only when which cards are buyable moves: a
   // partial purchase leaves the card buyable with a smaller need, and the provider renders the link
   // during its own render, so a renderer holding the previous rows would preset the old need.

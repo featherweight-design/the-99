@@ -9,7 +9,7 @@ import { cutsAsk } from "../../lib/tuning/cuts-ask";
 import { CutsFrame, CutsFreeCount } from "./cuts-free-count";
 
 // The panel imports server actions and the card-detail provider; neither runs here.
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetail: () => ({ open: vi.fn() }), useCardIntent: () => ({}) }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetail: () => ({ open: vi.fn() }), useCardIntent: () => ({}) }));
 vi.mock("../../app/decks/cuts-actions", () => ({
   cutProposed: vi.fn(), sendProposedCut: vi.fn(), keepProposedCut: vi.fn(), readCutsPanel: vi.fn(),
   restoreProposedCut: vi.fn(), runProposedCuts: vi.fn(), undoProposedCut: vi.fn(),

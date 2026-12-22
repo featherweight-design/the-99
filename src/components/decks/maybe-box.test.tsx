@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 const stub = vi.hoisted(() => ({ promote: vi.fn(), unpark: vi.fn(), undo: vi.fn(), open: vi.fn() }));
 
 vi.mock("../../app/decks/maybe-actions", () => ({ promoteMaybeCard: stub.promote, unparkCard: stub.unpark, undoMaybeMove: stub.undo }));
-vi.mock("../cards/card-detail-provider", () => ({
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   cardDetailCopy: { triggerAria: (name: string) => `View details for ${name}` },
   useCardDetail: () => ({ open: stub.open }),
   useCardDetailIfAny: () => ({ open: stub.open }),

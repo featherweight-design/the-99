@@ -9,7 +9,7 @@ import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { inertExemptProps, useInertWhileOpen } from "../../lib/a11y/inert-page";
 import type { CardRef, ComboLive } from "../../lib/profile/types";
-import { CardDetailTrigger, useCardDetailIfAny, type SheetFooter, type Sibling } from "../cards/card-detail-context";
+import { CardDetailTrigger, useCardDetailActionsIfAny, useCardDetailSelectIfAny, type SheetFooter, type Sibling } from "../cards/card-detail-context";
 import { CostPips } from "../ui/cost-pips";
 import { useMinWidth } from "../ui/use-min-width";
 import { FindingMark } from "./finding-mark";
@@ -263,10 +263,10 @@ export function ModalChrome({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
   // Outside a CardDetailProvider (the admin's Revoke confirm) no card ever stacks on the sheet.
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   const registerSheet = detail?.registerSheet;
-  const openOracleId = detail?.openOracleId ?? null;
-  const revealing = detail?.revealing ?? false;
+  const openOracleId = useCardDetailSelectIfAny((s) => s.openOracleId, null);
+  const revealing = useCardDetailSelectIfAny((s) => s.revealing, false);
   useTallest(ref, tallest !== undefined, tallest === true ? 0 : tallest);
   useDialogA11y(ref, onClose, { initialFocusRef: initialFocusRef ?? headingRef, returnFocusRef });
   const inertRef = useInertWhileOpen(true);

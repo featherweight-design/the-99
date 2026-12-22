@@ -18,7 +18,7 @@ import { Face } from "../social/face";
 import { BuyPrecon } from "../stores/buy-precon";
 import { PANEL } from "../social/section-panel";
 import { CARD_GRID_TRACKS } from "../ui/card-grid";
-import { CardDetailProvider, useCardDetailIfAny, type SiblingCard } from "../cards/card-detail-provider";
+import { CardDetailProvider, useCardDetailActionsIfAny, type SiblingCard } from "../cards/card-detail-provider";
 import { ReleaseHero } from "./release-hero";
 import { ReleaseStory } from "./release-story";
 import { releaseCopy as c } from "../../lib/copy/release";
@@ -84,7 +84,7 @@ function ReleaseBody({ view, friends = [], push = null, preview }: { view: Relea
     if (live && code) captureEngagement("release_viewed", { code, stage: view.fit === "edhrec" ? "day14" : "day0" });
   }, [live, code, view.fit]);
   const deckOpen = live ? () => captureEngagement("release_deck_open", { fit: view.fit }) : undefined;
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   const prices = useMemo(() => {
     const byId = new Map<string, PriceFact>();
     for (const p of view.prices) {

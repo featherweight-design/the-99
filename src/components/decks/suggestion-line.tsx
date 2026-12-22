@@ -11,7 +11,7 @@ import type { Bracket } from "../../lib/profile/types";
 import { bracketShift } from "../../lib/tuning/bracket-shift";
 import { heldInOtherDecks } from "../../lib/tuning/limits";
 import type { LineItem } from "../../lib/tuning/state";
-import { useCardDetail, useCardIntent } from "../cards/card-detail-context";
+import { useCardDetailActions, useCardIntent } from "../cards/card-detail-context";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { BracketChip } from "./bracket-chip";
@@ -249,7 +249,7 @@ function lineSiblings(items: readonly LineItem[]) {
 
 /** `siblings`: the list this line sits in. Absent, the card opens alone. */
 function useOpen(item: LineItem, siblings?: readonly LineItem[]) {
-  const { open } = useCardDetail();
+  const { open } = useCardDetailActions();
   const preview = usePreviewRow(item.cardImageUri);
   const intent = useCardIntent(item.cardOracleId);
   return {

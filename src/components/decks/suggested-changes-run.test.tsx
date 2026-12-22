@@ -18,7 +18,7 @@ import { afterStaged, NEW_MARK_MS, SLOW_NOTE_MS, SuggestedChangesRun, type Sugge
 import { historyDay } from "./tuning-history";
 
 const openCard = vi.hoisted(() => vi.fn());
-vi.mock("../cards/card-detail-provider", async (importActual) => ({
+vi.mock("../cards/card-detail-provider", async (importActual) => (await import("../../test/card-detail-mock")).withSplitHooks({
   // The rest of the module as shipped: the confirmation's Pull (Small items 4, item 2) names the row's card trigger.
   ...(await importActual<typeof import("../cards/card-detail-provider")>()),
   useCardDetail: () => ({ open: openCard, registerSheet: () => () => {}, openOracleId: null, revealing: false }),
@@ -29,7 +29,7 @@ vi.mock("../cards/card-detail-provider", async (importActual) => ({
     <button type="button" aria-label={ariaLabel ?? `View details for ${name}`}>{children ?? name}</button>
   ),
 }));
-vi.mock("../cards/card-detail-context", async (importActual) => ({
+vi.mock("../cards/card-detail-context", async (importActual) => (await import("../../test/card-detail-mock")).withSplitHooks({
   // The rest of the module as shipped: the confirmation's Pull (Small items 4, item 2) names the row's card trigger.
   ...(await importActual<typeof import("../cards/card-detail-context")>()),
   useCardDetail: () => ({ open: openCard, registerSheet: () => () => {}, openOracleId: null, revealing: false }),

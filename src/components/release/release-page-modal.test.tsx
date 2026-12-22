@@ -6,12 +6,12 @@ import { createContext, useContext, type ReactNode } from "react";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 // The real provider's context, reduced to `open`: the page must supply it itself (no provider above it on this route).
 const open = vi.hoisted(() => vi.fn());
-vi.mock("../cards/card-detail-provider", () => {
+vi.mock("../cards/card-detail-provider", async () => {
   const Ctx = createContext<{ open: typeof open } | null>(null);
-  return {
+  return (await import("../../test/card-detail-mock")).withSplitHooks({
     CardDetailProvider: ({ children }: { children: ReactNode }) => <Ctx.Provider value={{ open }}>{children}</Ctx.Provider>,
     useCardDetailIfAny: () => useContext(Ctx),
-  };
+  });
 });
 
 import { ReleasePage } from "./release-page";

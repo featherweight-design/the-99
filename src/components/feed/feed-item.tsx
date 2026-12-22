@@ -28,7 +28,7 @@ import type { ProfileCommander } from "../../lib/social/commander";
 import { ComboGlyph } from "../cards/combo-glyph";
 import { comboSheetOpenOpts } from "../cards/card-detail-context";
 import { comboViewHref } from "../../lib/feed/combo-view-href";
-import { useCardDetailIfAny } from "../cards/card-detail-provider";
+import { useCardDetailActionsIfAny } from "../cards/card-detail-provider";
 import { usePreviewRow } from "../decks/hover-preview";
 import { PendingReporter } from "../shell/pending-reporter";
 import { Face } from "../social/face";
@@ -269,7 +269,7 @@ export function FeedPress({
   stretch: string;
   describedBy?: string;
 }) {
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   const trade = useTradeAsk();
   const answers = useAnswerSheet();
   // An answer to the reader's own ask, on a page that can open it (Home's What's new): its one request over the page

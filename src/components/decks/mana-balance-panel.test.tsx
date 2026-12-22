@@ -15,14 +15,14 @@ const openCard = vi.fn();
 // The trigger is a stand-in that presses through `openCard` and hovers through the REAL preview hook, as the shipped one does.
 vi.mock("../cards/card-detail-provider", async () => {
   const { usePreviewRow } = await import("./hover-preview");
-  return {
+  return (await import("../../test/card-detail-mock")).withSplitHooks({
     useCardDetail: () => ({ open: openCard }),
     useCardIntent: () => ({}),
     CardDetailTrigger: ({ oracleId, siblings, imageUri, preview, children }: { oracleId: string; siblings?: string[]; imageUri?: string | null; preview?: boolean; children: React.ReactNode }) => {
       const hover = usePreviewRow(preview ? imageUri : null);
       return <button type="button" {...(preview ? hover : {})} onClick={(e) => openCard(oracleId, siblings, undefined, { opener: e.currentTarget })}>{children}</button>;
     },
-  };
+  });
 });
 vi.mock("../../app/decks/mana-actions", () => ({ readManaBalance: vi.fn(), readManaHelpFor: vi.fn(), readManaHelpReview: vi.fn(), applyManaTrade: vi.fn(), undoManaTrade: vi.fn() }));
 

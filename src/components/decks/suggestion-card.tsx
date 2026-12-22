@@ -16,7 +16,7 @@ import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 import { bracketShift } from "../../lib/tuning/bracket-shift";
 import type { PairItem as TuningItem } from "../../lib/tuning/state";
 import type { Bracket } from "../../lib/profile/types";
-import { useCardDetail, useCardSet, useCardIntent } from "../cards/card-detail-context";
+import { useCardDetailActions, useCardSet, useCardIntent } from "../cards/card-detail-context";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { BracketChip } from "./bracket-chip";
@@ -245,7 +245,7 @@ export function Arrow({ ink }: { ink: string }) {
 
 /** The run's `CardSet` when the list holds one, so a press pages every pair; the pair alone otherwise. */
 function useOpen(item: TuningItem, side: "cut" | "add") {
-  const { open } = useCardDetail();
+  const { open } = useCardDetailActions();
   const setOf = useCardSet();
   const id = side === "cut" ? item.cutOracleId : item.addOracleId;
   const preview = usePreviewRow(side === "cut" ? item.cutImageUri : item.addImageUri);

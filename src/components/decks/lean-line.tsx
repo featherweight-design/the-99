@@ -7,7 +7,7 @@ import type { BracketLean } from "../../lib/bracket/types";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import type { CardRef } from "../../lib/profile/types";
 import { ComboGlyph } from "../cards/combo-glyph";
-import { CardDetailTrigger, comboOpenOpts, useCardDetailIfAny } from "../cards/card-detail-context";
+import { CardDetailTrigger, comboOpenOpts, useCardDetailActionsIfAny } from "../cards/card-detail-context";
 import { ModalChrome, type FindingArt } from "./receipt-modal";
 import { ArtLayer } from "../ui/art-layer";
 import { ArrivalOrder } from "../ui/arrival-queue";
@@ -314,7 +314,7 @@ function ReasoningModal({
 
 /** 8.5: `see the combo →` in the reasoning's foot: the combo's own sheet, the one the findings' Two-card infinites opens. */
 function SeeCombo({ variantId, pieces, art }: { variantId: string; pieces: CardRef[]; art: FindingArt }) {
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   const piece = pieces[0];
   // No card-detail provider (a surface that mounts the line outside the deck page) means no sheet to open: draw no dead press.
   if (!piece || !detail) return null;

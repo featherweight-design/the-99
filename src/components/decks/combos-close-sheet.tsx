@@ -16,7 +16,7 @@
 // sheet as they always did (the dialog owns one history entry, and a second for the combo would have
 // to be unwound by every way out). `← N combos` is the way back to the list, at its scroll position.
 
-import { useCardDetail } from "../cards/card-detail-provider";
+import { useCardDetailSelect } from "../cards/card-detail-provider";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { addCardToDeck } from "../../app/decks/actions";
@@ -109,8 +109,7 @@ export function CombosCloseSheet({
   // An Add answers for ITS combo only (a reader who went back and opened another keeps it), and it
   // returns to the list only when no card is over the combo or on its way (a plate's card shown or
   // still loading): otherwise the reader stays on the combo, its Add spent, until they go back.
-  const { openOracleId, pendingOracleId } = useCardDetail();
-  const cardOver = openOracleId !== null || pendingOracleId !== null;
+  const cardOver = useCardDetailSelect((s) => s.openOracleId !== null || s.pendingOracleId !== null);
   const cardOverRef = useRef(cardOver);
   useLayoutEffect(() => {
     cardOverRef.current = cardOver;

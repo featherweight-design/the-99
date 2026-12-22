@@ -6,7 +6,7 @@ const save = vi.hoisted(() => vi.fn());
 const closeOffer = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: nav.refresh, push: vi.fn() }), usePathname: () => "/" }));
 vi.mock("../../app/settings/feed-actions", () => ({ saveFeedKinds: save, closeFeedOfferAction: closeOffer }));
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => null }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetailIfAny: () => null }));
 
 import { FEED_SHOWN, TEASE_ORDER, WhatsNew, feedGroups, teasedKinds } from "./whats-new";
 import type { FeedView, HomeFeed } from "../../lib/feed/home";

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const open = vi.hoisted(() => vi.fn());
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => ({ open }) }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetailIfAny: () => ({ open }) }));
 
 const actions = vi.hoisted(() => ({ answerSpareAction: vi.fn(), answerOfferAction: vi.fn() }));
 vi.mock("../../app/friends/spare-actions", () => actions);

@@ -3,7 +3,7 @@
 // open the shared card modal through CardDetailProvider, which detail.tsx
 // already mounts for the role chips further down the page.
 
-import { useCardDetail, useCardIntent, type Sibling } from "../cards/card-detail-provider";
+import { useCardDetailActions, useCardDetailSelect, useCardIntent, type Sibling } from "../cards/card-detail-provider";
 import { BusyEdge } from "../ui/pending-mark";
 import { changeCommanderCopy } from "../../lib/copy/change-commander";
 import { deckHeaderCopy } from "../../lib/copy/decks-builder";
@@ -102,7 +102,7 @@ const targetInset = (at: Record<string, number>, labelled: boolean) =>
     accessible control. It draws under whatever follows it in the band, so a band that
     also carries a title or a pencil mounts it before them and they keep their presses. */
 export function BandTapTarget({ oracleId, siblings }: { oracleId: string; siblings?: readonly Sibling[] }) {
-  const { open } = useCardDetail();
+  const { open } = useCardDetailActions();
   const intent = useCardIntent(oracleId);
   return (
     <div
@@ -129,9 +129,9 @@ export function FullCardTrigger({
   /** The list the card pages through. The deck header passes the deck's own (`useCommanderSiblings`). */
   siblings?: readonly Sibling[];
 }) {
-  const { open, pendingOracleId } = useCardDetail();
+  const { open } = useCardDetailActions();
   const intent = useCardIntent(oracleId);
-  const pending = pendingOracleId === oracleId;
+  const pending = useCardDetailSelect((s) => s.pendingOracleId === oracleId);
   const labelled = LABELLED.has(placement);
 
   return (

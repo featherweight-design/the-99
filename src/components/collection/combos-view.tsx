@@ -8,7 +8,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useState } from "react";
 import { addToWishlistAction } from "../../app/collection/wishlist/actions";
-import { comboRootOpenOpts, useCardDetail } from "../cards/card-detail-context";
+import { comboRootOpenOpts, useCardDetailActions } from "../cards/card-detail-context";
 import { ComboGlyph } from "../cards/combo-glyph";
 import { GhostButton } from "../ui/button";
 import { PreviewButton } from "../ui/preview-button";
@@ -243,7 +243,7 @@ export function CombosView({
   newVariantId: string | null;
   wide: boolean;
 }) {
-  const detail = useCardDetail();
+  const detail = useCardDetailActions();
   // The list's own windowing: PAGE_SIZE pairs, then `Show more` in steps. A side can hold ~1,000 pairs, so they never all
   // mount at once. A filter or side change hands this a new `pairs` array, which starts the window over.
   const [windowed, setWindowed] = useState({ pairs, n: PAGE_SIZE });

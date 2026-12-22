@@ -20,12 +20,12 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("../../cards/card-detail-provider", async () => {
   const React = await import("react");
-  return {
+  return (await import("../../../test/card-detail-mock")).withSplitHooks({
     CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
     CardDetailProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
     CardDetailTrigger: ({ children, name }: { children: React.ReactNode; name: string }) => <button type="button" aria-label={name}>{children}</button>,
     useCardDetail: () => ({ registerSheet: () => () => {}, openOracleId: null, revealing: false, close: () => {} }),
-  };
+  });
 });
 
 const { CartView } = await import("./cart-view");

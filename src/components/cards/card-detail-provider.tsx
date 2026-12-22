@@ -49,13 +49,13 @@ import {
   arrivalOf, focusableOpener, plateFor, preloadWindow, slotOf, useAnnouncer, usePagedReturnFocus, usePagingArrival, usePagingHandlers, usePreloadArt, type PageFrom,
 } from "./card-detail-paging";
 import {
-  CardDetailActionsContext, CardDetailContext, cardDetailCopy, createCardDetailStore, siblingCards,
+  CardDetailActionsContext, CardDetailContext, cardDetailCopy, createCardDetailStore, sameSiblings, siblingCards,
   type CardDetailActions, type CardDetailContextValue, type CardDoor, type CommanderBox, type ReceiptLink, type SheetFooter, type Sibling, type SiblingCard, type ViewPrinting,
 } from "./card-detail-context";
 
 export {
-  cardDetailCopy, CardDetailTrigger, CardSet, INTENT_DELAY_MS, siblingCards, useCardDetail, useCardDetailActions, useCardDetailIfAny,
-  useCardDetailSelect, useCardIntent,
+  cardDetailCopy, CardDetailTrigger, CardSet, INTENT_DELAY_MS, siblingCards, useCardDetail, useCardDetailActions, useCardDetailActionsIfAny, useCardDetailIfAny,
+  useCardDetailSelect, useCardDetailSelectIfAny, useCardIntent,
   useCardIntentIfAny, useCardSet, useCardTrigger,
   type CardDoor, type ReceiptLink, type SheetFooter, type SheetFooterLayout, type Sibling, type SiblingCard, type ViewFinish,
   type ViewPrinting,
@@ -427,7 +427,11 @@ export function CardDetailProvider({
   // what every paging test reads; the cards beside it carry whatever art an opener passed.
   const [siblings, setSiblingList] = useState<SiblingCard[]>([]);
   const siblingIds = useMemo(() => siblings.map((s) => s.oracleId), [siblings]);
-  const setSiblings = useCallback((list: readonly Sibling[]) => setSiblingList(siblingCards(list)), []);
+  // An unchanged list keeps the array it has, so a surface re-filing its list on each page re-renders nothing.
+  const setSiblings = useCallback((list: readonly Sibling[]) => {
+    const next = siblingCards(list);
+    setSiblingList((prev) => (sameSiblings(prev, next) ? prev : next));
+  }, []);
   // WHERE in the list the card stands, not only which card: a list of printings (a set page's cells) can name one oracle
   // twice, and an index found by id lands on the first of them (#291's showcase Squee paged as #146's). `askedSlot` is the
   // position the latest read asked for, committed to `slot` when that card arrives (`show`); `pendingSlot` is the one a

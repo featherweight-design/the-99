@@ -47,7 +47,7 @@ const openCard = vi.fn();
 const setSiblings = vi.fn();
 const closeCard = vi.fn();
 let openOracleId: string | null = null;
-vi.mock("../cards/card-detail-provider", () => ({
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({
     open: openCard, setSiblings, close: closeCard, openOracleId,
   }),

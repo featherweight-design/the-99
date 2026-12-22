@@ -8,8 +8,8 @@ import type { CardActions } from "./suggestion-card";
 import { addMarkOf, SuggestionLine } from "./suggestion-line";
 
 const open = vi.fn();
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetail: () => ({ open }), useCardIntent: () => ({}) }));
-vi.mock("../cards/card-detail-context", () => ({ useCardDetail: () => ({ open }), useCardIntent: () => ({}) }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetail: () => ({ open }), useCardIntent: () => ({}) }));
+vi.mock("../cards/card-detail-context", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetail: () => ({ open }), useCardIntent: () => ({}) }));
 
 const copy = deckTuningCopy.lists;
 

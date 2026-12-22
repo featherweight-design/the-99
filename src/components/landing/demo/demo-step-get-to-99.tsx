@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 
-import { CardDetailTrigger, useCardDetail, useCardIntent } from "../../cards/card-detail-context";
+import { CardDetailTrigger, useCardDetailActions, useCardIntent } from "../../cards/card-detail-context";
 import { CutRowView, CutsView } from "../../decks/cuts-view";
 import { ManaBalanceView, type ManaSectionId } from "../../decks/mana-balance-view";
 import { usePreviewRow } from "../../decks/hover-preview";
@@ -33,7 +33,7 @@ const DEMO_ALLOWANCE: Allowance = { used: 0, limit: 1, reopensAt: null, nextAt: 
 const noop = () => {};
 
 function DemoCutRow({ item, items, verdict, chips, onAnswer }: { item: CutItem; items: CutItem[]; verdict: CutItem["verdict"]; chips: CutsPanel["chips"]; onAnswer: (kind: "cut" | "undo" | "keep" | "restore") => void }) {
-  const { open } = useCardDetail();
+  const { open } = useCardDetailActions();
   const intent = useCardIntent(item.cutOracleId);
   const previewHandlers = usePreviewRow(item.cutImageUri);
   return (

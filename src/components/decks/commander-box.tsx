@@ -4,7 +4,7 @@
 // section sits first in the list. Registered by the deck list, so a card opened anywhere else draws none.
 
 import { useEffect } from "react";
-import { useCardDetail } from "../cards/card-detail-provider";
+import { useCardDetailActions } from "../cards/card-detail-provider";
 import { partnerAddCopy } from "../../lib/copy/partner-add";
 import { shortName } from "../../lib/cards/short-name";
 import { GhostButton } from "../ui/button";
@@ -12,7 +12,7 @@ import { useChangeCommander } from "./change-commander-context";
 import { Sheet } from "./change-commander-door";
 
 export function CommanderBoxRegistration({ commanderName }: { commanderName: string }) {
-  const { registerCommanderBox, close } = useCardDetail();
+  const { registerCommanderBox, close } = useCardDetailActions();
   const door = useChangeCommander();
   const addPartner = door?.addPartner ?? null;
   const openSheet = door?.openSheet;

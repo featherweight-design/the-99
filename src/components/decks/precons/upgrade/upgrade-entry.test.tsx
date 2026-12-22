@@ -14,7 +14,7 @@ vi.mock("../../../../lib/precons/upgrade/actions", () => ({
   pickUpgradeLineAction: picked, upgradeSetBracketAction: setBracket,
 }));
 // The result's lists are Suggested changes' own (fresh start R2): their lines read the precon page's card details.
-vi.mock("../../../cards/card-detail-context", async (importActual) => ({
+vi.mock("../../../cards/card-detail-context", async (importActual) => (await import("../../../../test/card-detail-mock")).withSplitHooks({
   ...(await importActual<typeof import("../../../cards/card-detail-context")>()),
   useCardDetail: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false, prefetch: () => {} }),
   useCardIntent: () => ({}),

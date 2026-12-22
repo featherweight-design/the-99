@@ -1,13 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../cards/card-detail-provider", () => {
+vi.mock("../cards/card-detail-provider", async () => {
   const detail = () => ({ registerSheet: () => () => {}, openOracleId: null, pendingOracleId: null, revealing: false });
-  return { useCardDetail: detail, useCardDetailIfAny: detail };
+  return (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetail: detail, useCardDetailIfAny: detail });
 });
-vi.mock("../cards/card-detail-context", () => {
+vi.mock("../cards/card-detail-context", async () => {
   const detail = () => ({ registerSheet: () => () => {}, openOracleId: null, pendingOracleId: null, revealing: false });
-  return { useCardDetail: detail, useCardDetailIfAny: detail };
+  return (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetail: detail, useCardDetailIfAny: detail });
 });
 
 const { ModalChrome, ModalPanel } = await import("../decks/receipt-modal");

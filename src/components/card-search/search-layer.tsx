@@ -19,7 +19,7 @@ import type { DeckPick, ToolCardModel } from "../../lib/discovery/showcase";
 import { DeckPicker, NoTool, picksOf, Starters, ToolRow, ToolsHeading } from "./ask-results";
 import { SearchListbox } from "./search-listbox";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
-import { CardDetailProvider, useCardDetail, type SiblingCard } from "../cards/card-detail-provider";
+import { CardDetailProvider, useCardDetailActions, useCardDetailSelect, type SiblingCard } from "../cards/card-detail-provider";
 import type { SearchPhase } from "./card-search";
 import { SearchRow } from "./search-row";
 
@@ -127,7 +127,9 @@ function Bridge({
   onCardFailed: () => void;
   onCardShown: () => void;
 }) {
-  const { open, pendingOracleId, openOracleId } = useCardDetail();
+  const { open } = useCardDetailActions();
+  const pendingOracleId = useCardDetailSelect((s) => s.pendingOracleId);
+  const openOracleId = useCardDetailSelect((s) => s.openOracleId);
   // The card asked for, and whether its read was seen in flight: a read that ends with no card drawn failed, and the
   // provider says so only in its own live region, with no dialog and no dismissal to bring the search back.
   const asked = useRef<{ id: string; pending: boolean } | null>(null);

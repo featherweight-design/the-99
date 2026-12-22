@@ -5,7 +5,7 @@ const load = vi.hoisted(() => vi.fn());
 const mirror = vi.hoisted(() => vi.fn());
 vi.mock("../../app/announcements/actions", () => ({ loadArchivePageAction: load }));
 vi.mock("../../lib/url/mirror", () => ({ mirrorUrl: mirror }));
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => null }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetailIfAny: () => null }));
 
 import { ArchiveView } from "./archive-view";
 import { stubViewport } from "../../test-utils/stub-viewport";

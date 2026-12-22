@@ -7,8 +7,8 @@ import type { PairItem as TuningItem } from "../../lib/tuning/state";
 import { SuggestionCard, type CardActions } from "./suggestion-card";
 
 const open = vi.fn();
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetail: () => ({ open }), useCardIntent: () => ({}) }));
-vi.mock("../cards/card-detail-context", () => ({ useCardDetail: () => ({ open }), useCardIntent: () => ({}), useCardSet: () => () => null }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetail: () => ({ open }), useCardIntent: () => ({}) }));
+vi.mock("../cards/card-detail-context", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetail: () => ({ open }), useCardIntent: () => ({}), useCardSet: () => () => null }));
 vi.mock("../../app/decks/tuning-actions", () => ({
   applySuggestion: vi.fn(), dismissSuggestion: vi.fn(),
   readTuningPanel: vi.fn(), restoreSuggestion: vi.fn(), runTuning: vi.fn(), saveDeckIntent: vi.fn(), undoSuggestion: vi.fn(),

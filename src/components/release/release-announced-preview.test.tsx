@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/release/nau/preview" }));
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => null, CardDetailProvider: ({ children }: { children: React.ReactNode }) => children }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetailIfAny: () => null, CardDetailProvider: ({ children }: { children: React.ReactNode }) => children }));
 
 import { ReleaseAnnouncedPreview } from "./release-announced-preview";
 import { ReleasePreviewBar } from "./release-preview-bar";

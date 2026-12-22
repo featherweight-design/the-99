@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 const stub = vi.hoisted(() => ({ held: vi.fn(), open: vi.fn() }));
 
 vi.mock("../../app/decks/token-actions", () => ({ setTokenHeld: stub.held, setTokenJoined: vi.fn() }));
-vi.mock("../cards/card-detail-provider", () => ({
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ open: stub.open }),
   useCardIntent: () => ({}),
 }));

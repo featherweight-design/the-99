@@ -31,7 +31,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../lib/a11y/inert-page";
 import { useIsDesktop } from "../ui/use-is-desktop";
-import { useCardDetail, type Sibling } from "../cards/card-detail-provider";
+import { useCardDetailActions, useCardDetailSelect, type Sibling } from "../cards/card-detail-provider";
 import { useSearchParams } from "next/navigation";
 import { ColourControl } from "../commanders/rack/colour-control";
 import { FilterPanel } from "../ui/filter-panel";
@@ -145,7 +145,11 @@ export function SetGridView(props: SetGridViewProps) {
   const store = useStoreInfo();
   // Every cell opens the shipped modal. Prev/Next pages through the cells as drawn, so
   // the sibling list is the order on screen rather than the order rows came back in.
-  const { open, openOracleId, setSiblings, close } = useCardDetail();
+  // The actions and one boolean, never the card on screen: a grid that read the open card re-drew every cell on
+  // every swipe (a set of 462 printings), a long task in the middle of the page's slide (Hugh, 2026-12-22, Reality
+  // Fracture). `OpenCardSync` follows the card on screen instead, as Collection's does.
+  const { open } = useCardDetailActions();
+  const cardOpen = useCardDetailSelect((s) => s.openOracleId !== null);
   const urlFilters = parseFilters(new URLSearchParams(params.toString()));
 
   // history.replaceState, not the router: every cell is already loaded, so a toggle is a
@@ -475,36 +479,17 @@ export function SetGridView(props: SetGridViewProps) {
   }));
   const bareSiblingIds = siblingCells.map((c) => c.oracleId);
 
-  // The provider keeps whatever sibling list it was handed at open, so a filter change or
-  // a Back while the modal is up would leave Prev/Next paging through cells the grid no
-  // longer draws. Reconciled the way CollectionBrowser reconciles its own: the list
-  // follows, and a card that has left the grid closes the modal rather than stranding it.
+  // The list follows the grid in `OpenCardSync`, below.
   // Bumped when the card modal closes. The printing picker lives in that modal, and a
   // pick moves which cell is filled — a change window focus never sees, because focus does
   // not fire for an action taken in this tab.
   const [modalGeneration, setModalGeneration] = useState("0");
   const [wasOpen, setWasOpen] = useState(false);
-  if (wasOpen !== (openOracleId !== null)) {
-    setWasOpen(openOracleId !== null);
-    if (openOracleId === null) setModalGeneration((g) => String(Number(g) + 1));
+  if (wasOpen !== cardOpen) {
+    setWasOpen(cardOpen);
+    if (!cardOpen) setModalGeneration((g) => String(Number(g) + 1));
   }
-
-  const openInGrid = openOracleId !== null && bareSiblingIds.includes(openOracleId);
   const siblingKey = bareSiblingIds.join(",");
-  // Closes only when the GRID moves and the open card is not in it, as `/collection` does
-  // (collection/browser.tsx). A card opened from inside another surface is off the grid by
-  // nature: a partner named in Find a deck's reason line, stacked over the picker. Closing on
-  // "not in the grid" alone shut that card the instant it opened.
-  const lastSiblingKey = useRef(siblingKey);
-  useEffect(() => {
-    const gridMoved = lastSiblingKey.current !== siblingKey;
-    lastSiblingKey.current = siblingKey;
-    if (openOracleId === null) return;
-    if (openInGrid) setSiblings(siblingIds);
-    else if (gridMoved) close();
-    // `siblingKey` stands in for the array, which is rebuilt every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siblingKey, openOracleId, openInGrid, setSiblings, close]);
 
 
   // The strip is scoped, and its population must match its label: "Cost to complete" is
@@ -796,6 +781,7 @@ export function SetGridView(props: SetGridViewProps) {
     // off permanently it would cost the reader their place on a filter change instead, which
     // is the case anchoring is for, so it is switched rather than set.
     <div ref={containerRef}>
+      <OpenCardSync siblings={siblingIds} siblingIds={bareSiblingIds} siblingKey={siblingKey} />
       <div
         ref={headRef}
         data-set-head-shy={shy ? "" : undefined}
@@ -1954,6 +1940,33 @@ export function SetGridView(props: SetGridViewProps) {
  * hand-rolled version here got the first three and missed the fourth, which is exactly the
  * kind of gap a shared hook exists to close.
  */
+/**
+ * Keeps the modal's paging order in step with the grid, and closes a card the grid no longer draws. A leaf of its own, so
+ * a swipe re-renders this and nothing else on the page (Collection's `OpenCardSync`).
+ *
+ * The provider keeps whatever sibling list it was handed at open, so a filter change or a Back while the modal is up would
+ * leave Prev/Next paging through cells the grid no longer draws. Closes only when the GRID moves and the open card is not
+ * in it, as `/collection` does (collection/browser.tsx). A card opened from inside another surface is off the grid by
+ * nature: a partner named in Find a deck's reason line, stacked over the picker. Closing on "not in the grid" alone shut
+ * that card the instant it opened.
+ */
+function OpenCardSync({ siblings, siblingIds, siblingKey }: { siblings: readonly Sibling[]; siblingIds: readonly string[]; siblingKey: string }) {
+  const { setSiblings, close } = useCardDetailActions();
+  const openOracleId = useCardDetailSelect((s) => s.openOracleId);
+  const openInGrid = openOracleId !== null && siblingIds.includes(openOracleId);
+  const lastSiblingKey = useRef(siblingKey);
+  useEffect(() => {
+    const gridMoved = lastSiblingKey.current !== siblingKey;
+    lastSiblingKey.current = siblingKey;
+    if (openOracleId === null) return;
+    if (openInGrid) setSiblings(siblings);
+    else if (gridMoved) close();
+    // `siblingKey` stands in for the array, which the grid rebuilds on each of its renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siblingKey, openOracleId, openInGrid, setSiblings, close]);
+  return null;
+}
+
 function FilterSheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
   const sheet = useRef<HTMLDivElement>(null);
   useDialogA11y(sheet, onClose);

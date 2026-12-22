@@ -78,6 +78,14 @@ vi.mock("../cards/card-detail-provider", async (actual) => {
     const ctx = real.useCardDetail();
     return { ...ctx, registerSheet: wrapRegister(ctx.registerSheet) };
   },
+  useCardDetailActionsIfAny: () => {
+    const ctx = real.useCardDetailActionsIfAny();
+    return ctx && { ...ctx, registerSheet: wrapRegister(ctx.registerSheet) };
+  },
+  useCardDetailActions: () => {
+    const ctx = real.useCardDetailActions();
+    return { ...ctx, registerSheet: wrapRegister(ctx.registerSheet) };
+  },
   CardDetailTrigger: (
     { siblings, children }: { siblings?: readonly (string | { oracleId: string; name?: string; imageUri?: string | null })[]; children: React.ReactNode },
   ) => (
@@ -113,6 +121,14 @@ vi.mock("../cards/card-detail-context", async (actual) => {
   },
   useCardDetail: () => {
     const ctx = real.useCardDetail();
+    return { ...ctx, registerSheet: wrapRegister(ctx.registerSheet) };
+  },
+  useCardDetailActionsIfAny: () => {
+    const ctx = real.useCardDetailActionsIfAny();
+    return ctx && { ...ctx, registerSheet: wrapRegister(ctx.registerSheet) };
+  },
+  useCardDetailActions: () => {
+    const ctx = real.useCardDetailActions();
     return { ...ctx, registerSheet: wrapRegister(ctx.registerSheet) };
   },
   CardDetailTrigger: (

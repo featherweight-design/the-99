@@ -19,7 +19,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { notLegalMatch, searchCards, type SearchResult } from "../../app/decks/[id]/search-action";
 import { addCardToDeck } from "../../app/decks/actions";
 import { DECK_ADD_FALLBACK_MESSAGE } from "../../lib/decks/mutation-result";
-import { cardDetailCopy, useCardDetailIfAny, useCardIntentIfAny } from "../cards/card-detail-provider";
+import { cardDetailCopy, useCardDetailActionsIfAny, useCardDetailSelectIfAny, useCardIntentIfAny } from "../cards/card-detail-provider";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { maybeCopy } from "../../lib/copy/maybe";
 import { MaybeMark } from "./maybe-mark";
@@ -132,13 +132,15 @@ export function QuickAddBar({
   }, []);
   // The shipped card detail, which a row's name opens. Absent only where the bar is drawn outside a deck page's
   // provider (the About figure's test), and there the name is not a control and the cell stays on Add.
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   // Escape, or a press outside the bar and its results, clears the query, which closes the list
   // with it (one rule for every pick-from-a-list field, `useSearchDismiss`). Not for the whole card detail
   // session: a press inside it (its ✕, or a sheet opened over the card, where the card is held and neither id
   // is set) is outside the bar, and closing it returns to the query and list kept. Escape while the card is
   // still loading is `handleKeyDown`'s: focus is still in the field, and it cancels the open instead.
-  const detailUp = detail?.sessionActive ?? false;
+  const detailUp = useCardDetailSelectIfAny((s) => s.sessionActive, false);
+  // Whether a card's read is in flight with nothing drawn yet: Escape abandons that open (`handleKeyDown`).
+  const cardPending = useCardDetailSelectIfAny((s) => s.pendingOracleId !== null, false);
   // ONE INVALIDATOR for the bridge's ring: every change the reader makes to the search (typing, clearing, the filter
   // either way, a dismiss) moves it. A ring, or a re-run still on its way, belongs to the input it was made for; and a
   // close that arrives after the reader has changed the input (the sheet leaves the page a beat before its close reaches
@@ -367,7 +369,7 @@ export function QuickAddBar({
       else if (column === "maybe") {
         if (!inDeck(active) && !active.notLegal) maybeRef.current?.(active);
       } else if (!inDeck(active) && !active.notLegal) addRef.current?.(active);
-    } else if (detail && escapeDismisses(e, detail.pendingOracleId !== null, detail.close)) {
+    } else if (detail && escapeDismisses(e, cardPending, detail.close)) {
       // The card's read is in flight and nothing is drawn yet: Escape abandons that open, and the query
       // and list stay, as a close of the card would leave them.
       return;

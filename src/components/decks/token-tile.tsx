@@ -6,7 +6,7 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { tokensCopy } from "../../lib/copy/tokens";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import type { DeckToken } from "../../lib/tokens/read";
-import { cardDetailCopy, useCardDetailIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
+import { cardDetailCopy, useCardDetailActionsIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
 import { CardTileCaption, TILE_ART_CLIP_SCALED, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
 import { FoilTally } from "../cards/foil-mark";
 import { foilTallyOfCounts } from "../../lib/collection/foil-tally";
@@ -32,7 +32,7 @@ export function TokenTile({
   siblings?: readonly SiblingCard[];
 }) {
   const { press, toast } = useTokenPress();
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   const intent = useCardIntentIfAny(token.oracleId);
   const artRef = useRef<HTMLButtonElement>(null);
   const openDetails = (e: MouseEvent<HTMLElement>) => {

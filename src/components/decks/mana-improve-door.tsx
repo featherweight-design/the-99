@@ -31,7 +31,7 @@ import type { ManaHelp, SourceChange, TradeMove } from "../../lib/tuning/mana-he
 import type { StapleCandidate, StapleFact } from "../../lib/tuning/mana-staples";
 import { colorName, colorWord, type ClientManaBalance } from "../../lib/tuning/mana-view";
 import { reveal } from "../../lib/ui/reveal";
-import { useCardDetail, useCardIntent } from "../cards/card-detail-provider";
+import { useCardDetailActions, useCardIntent } from "../cards/card-detail-provider";
 import { usePreviewRow } from "./hover-preview";
 import { BuyTag } from "./buy-tag";
 import { ColorDisc, NeedsExplainer } from "./mana-evidence";
@@ -531,7 +531,7 @@ function StapleRow({ staple, siblings, trade, stale = false, picked, commander, 
   busy: string | null;
   refused: string | null;
 }) {
-  const { open } = useCardDetail();
+  const { open } = useCardDetailActions();
   const store = useStoreInfo();
   // The decklist's preview and intent prefetch, so a hover or a tap-and-hold acts as it does on a list row.
   const preview = usePreviewRow(staple.imageUri);
