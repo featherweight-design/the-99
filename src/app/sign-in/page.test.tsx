@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: m.host }) }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: m.userId }) }));
-vi.mock("../../lib/flags/snapshot", () => ({ resolveFlags: async () => ({ OPEN_SIGN_UP_ENABLED: m.open }) }));
+vi.mock("../../lib/flags/snapshot", () => ({ resolveFlags: async () => ({ OPEN_SIGN_UP_ENABLED: m.open ? "true" : "false" }) }));
 vi.mock("../../components/sign-in/sign-in-flow", () => ({ SignInFlow: () => null }));
 vi.mock("../../components/sign-in/sso-callback", () => ({ SsoCallback: () => null }));
 
