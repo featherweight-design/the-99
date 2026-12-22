@@ -2,10 +2,12 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tradeCopy as t } from "../../lib/copy/trades";
-import { socialCopy } from "../../lib/copy/social";
+import { wishlistCopy } from "../../lib/copy/wishlist";
+import { socialCopy, sparesSearchCopy } from "../../lib/copy/social";
 import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
 import type { FriendSpareLine } from "../../lib/social/spares";
+import type { DeckRef } from "../../lib/decks/deck-need";
 import type { PromisedTo } from "../../lib/social/trade-reads";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 
@@ -30,12 +32,12 @@ const line = (oracleId: string, name: string, over: Partial<FriendSpareLine> & {
 });
 const PROMISE: PromisedTo = { requestId: "9b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b", friend: ASH, at: "2026-11-26T18:00:00.000Z" };
 
-function sheet({ theirs = [], yours = [], promised = {}, asked = {}, open = { kind: "new" } as TradeOpen, onClose = () => {} }: {
-  theirs?: (FriendSpareLine & { deckNeed?: number; deckNames?: readonly string[] })[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; asked?: Record<string, number>;
+function sheet({ theirs = [], decks = [], yours = [], promised = {}, asked = {}, open = { kind: "new" } as TradeOpen, onClose = () => {} }: {
+  theirs?: (FriendSpareLine & { deckNeed?: number; deckNames?: readonly string[]; decks?: readonly DeckRef[] })[]; decks?: readonly DeckRef[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; asked?: Record<string, number>;
   open?: TradeOpen; onClose?: () => void;
 }) {
   return render(
-    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, deckNames: [], decks: [], ...l }))} yourSpares={yours} offered={{}} promised={promised} asked={asked}
+    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, deckNames: [], decks: [], ...l }))} decks={decks} yourSpares={yours} offered={{}} promised={promised} asked={asked}
       prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onOpen={() => {}} />,
   );
 }
@@ -146,6 +148,111 @@ describe("wanted cards on the friend's side", () => {
     expect(screen.getByText(plain(t.pickTheirs(COLIN.displayName)))).toBeTruthy();
     toYours();
     expect(screen.queryByTestId("spare-on-wishlist")).toBeNull();
+  });
+});
+
+describe("the Wanted filter", () => {
+  const [ELVES, WIZARDS]: DeckRef[] = [{ id: "d1", name: "Elves" }, { id: "d2", name: "Wizards" }];
+  const HAND = { onWishlist: true, wish: { source: "hand" as const, addedAt: "2026-12-01T00:00:00.000Z", deckIds: [] } };
+  const forDeck = wishlistCopy.page.groups.deck;
+  const added = sparesSearchCopy.wanted.added;
+  const theirs = [
+    line(SOL, "Sol Ring", HAND),
+    { ...line(LATH, "Lathril", { deckNeed: 1 }), decks: [ELVES] },
+    line(ORGANIC, "Organic Extinction"),
+  ];
+  const names = () => screen.queryAllByTestId("trade-pick-tile").map((el) => ["Sol Ring", "Lathril", "Organic Extinction"].find((n) => el.textContent?.includes(n)));
+  // A trigger with `triggerCount` names itself by its words and then its panel: "Wanted 2, Wanted options, collapsed".
+  const WANTED = new RegExp(t.pick.wanted.panelAriaLabel);
+  const trigger = () => within(screen.getByTestId("trade-pick-search")).getByRole("button", { name: WANTED });
+  const options = () => screen.getAllByRole("option").map((o) => o.getAttribute("aria-label"));
+  const pick = (code: string) => {
+    if (screen.queryAllByRole("option").length === 0) fireEvent.click(trigger());
+    fireEvent.click(screen.getAllByRole("option").find((o) => o.dataset.code === code)!);
+  };
+  const done = () => fireEvent.click(screen.getByRole("button", { name: t.pick.wanted.done }));
+  const search = (value: string) => fireEvent.change(within(screen.getByTestId("trade-pick-search")).getByRole("searchbox"), { target: { value } });
+  const chips = () => screen.queryByTestId("trade-pick-wanted-on");
+
+  it("lists the hand-added cards, then each deck in the order given, and no deck with nothing here", () => {
+    sheet({ theirs: [...theirs, { ...line("4b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b", "Both", HAND), decks: [ELVES] }], decks: [WIZARDS, ELVES] });
+    fireEvent.click(trigger());
+    expect(options()).toEqual([t.pick.wanted.optionAria(added, 2, false), t.pick.wanted.optionAria(forDeck("Elves"), 2, false)]);
+  });
+
+  it("narrows to any group that is on, names each in a chip and counts the cards", () => {
+    sheet({ theirs, decks: [ELVES] });
+    expect(chips()).toBeNull();
+    pick("d1");
+    expect(names()).toEqual(["Lathril"]);
+    pick("hand");
+    expect(names()).toEqual(["Sol Ring", "Lathril"]);
+    done();
+    expect(chips()?.textContent).toContain(added);
+    expect(chips()?.textContent).toContain(forDeck("Elves"));
+    expect(trigger().textContent).toContain(t.pick.wanted.triggerCount(2));
+    expect(screen.getByTestId("trade-pick-result").textContent).toBe(sparesSearchCopy.result(2, 3));
+    // "2 of them are ones you want, listed first" would say the count twice.
+    expect(screen.queryByText(plain(t.youWantListed(COLIN.displayName, 2)))).toBeNull();
+  });
+
+  it("takes a group off at its chip and leaves focus on the filter", () => {
+    sheet({ theirs, decks: [ELVES] });
+    pick("d1");
+    done();
+    fireEvent.click(within(chips()!).getByRole("button"));
+    expect(chips()).toBeNull();
+    expect(names()).toHaveLength(3);
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("keeps a picked card it hides in the trade, and says so", () => {
+    sheet({ theirs, decks: [ELVES] });
+    fireEvent.click(within(tile("Organic Extinction")).getByTestId("trade-pick-press"));
+    pick("d1");
+    expect(screen.getByTestId("trade-pick-hidden").textContent).toBe(t.pick.hidden(["Organic Extinction"]));
+    expect(within(screen.getByTestId("trade-side-them")).getAllByTestId("trade-card")).toHaveLength(1);
+  });
+
+  it("searches inside the groups, and Keep only search clears them alone", () => {
+    sheet({ theirs, decks: [ELVES] });
+    pick("d1");
+    done();
+    search("sol");
+    expect(names()).toEqual([]);
+    fireEvent.click(screen.getByTestId("trade-pick-keep-search"));
+    expect(names()).toEqual(["Sol Ring"]);
+    expect(chips()).toBeNull();
+    search("nothing like this");
+    expect(screen.queryByTestId("trade-pick-keep-search")).toBeNull();
+  });
+
+  it("offers one group on your side, the friend's wishlist, and keeps each side's own", () => {
+    sheet({ theirs, decks: [ELVES], yours: [line(LATH, "Lathril", { onWishlist: true }), line(ORGANIC, "Organic Extinction")] });
+    pick("d1");
+    done();
+    toYours();
+    expect(chips()).toBeNull();
+    expect(names()).toHaveLength(2);
+    fireEvent.click(trigger());
+    expect(options()).toEqual([t.pick.wanted.optionAria(t.pick.onTheirList, 1, false)]);
+    pick("theirs");
+    done();
+    expect(names()).toEqual(["Lathril"]);
+    fireEvent.click(screen.getByTestId("trade-pick-them"));
+    expect(chips()?.textContent).toContain(forDeck("Elves"));
+  });
+
+  it("draws no filter on a side with nothing wanted", () => {
+    sheet({ theirs: [line(SOL, "Sol Ring")], decks: [ELVES], yours: [line(LATH, "Lathril")] });
+    // The control is there while a side has something wanted, so a missing one is not just a name this test got wrong.
+    const none = () => within(screen.getByTestId("trade-pick-search")).queryByRole("button", { name: WANTED });
+    expect(none()).toBeNull();
+    toYours();
+    expect(none()).toBeNull();
+    cleanup();
+    sheet({ theirs, decks: [ELVES] });
+    expect(none()).not.toBeNull();
   });
 });
 

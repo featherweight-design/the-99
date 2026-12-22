@@ -123,7 +123,7 @@ function HostSheet({ sheet, onSheet, refresh }: {
   return (
     <CardDetailProvider onWishlistWrite={() => router.refresh()}>
     <TradeSheet key={sheetKey(sheet.open)} friend={sheet.data.friend} open={sheet.open} held={sheet.data.held}
-      theirSpares={sheet.data.theirSpares} yourSpares={sheet.data.yours} offered={sheet.data.offered} promised={sheet.data.promised} asked={sheet.data.asked} prices={sheet.data.prices}
+      theirSpares={sheet.data.theirSpares} decks={sheet.data.decks} yourSpares={sheet.data.yours} offered={sheet.data.offered} promised={sheet.data.promised} asked={sheet.data.asked} prices={sheet.data.prices}
       back={sheet.from && sheet.open.kind === "new"
         ? { label: sheet.from.label?.text ?? t.sheet.back, aria: sheet.from.label?.aria ?? t.sheet.backAria, onBack: () => { const from = sheet.from; onSheet(null); from?.back(); } }
         : undefined}

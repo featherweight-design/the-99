@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { FilterChassis, type FilterChip } from "./filter-chassis";
+import { FilterChassis, FilterChipPill, type FilterChip } from "./filter-chassis";
 import { chassisCopy } from "../../lib/copy/filter-chassis";
 
 const base = {
@@ -11,6 +11,19 @@ const base = {
 };
 
 const chip = (key: string, label: string): FilterChip => ({ key, label, onRemove: () => {} });
+
+describe("FilterChipPill fit", () => {
+  it("cuts a long label inside the row, and only for a mount that asks", () => {
+    const chip: FilterChip = { key: "d1", label: "For a deck with a very long name", onRemove: () => {} };
+    const { rerender } = render(<FilterChipPill chip={chip} fit />);
+    const label = screen.getByText(chip.label as string);
+    expect(label.className).toMatch(/\btruncate\b/);
+    expect(label.parentElement!.className).toMatch(/\bmax-w-full\b/);
+    expect(label.nextElementSibling).toBe(screen.getByRole("button"));
+    rerender(<FilterChipPill chip={chip} />);
+    expect(screen.getByText(chip.label as string).className).toMatch(/\bshrink-0\b/);
+  });
+});
 
 describe("FilterChassis", () => {
   it("sits the compact chips row 16px under the controls and the result line 10px under it; the wide form keeps 10 (cart R3 §2.5)", () => {

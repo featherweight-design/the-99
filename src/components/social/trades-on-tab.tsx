@@ -10,6 +10,7 @@ import { mirrorUrl } from "../../lib/url/mirror";
 import { useHydrated } from "../ui/hydrated-art";
 import type { FriendSpareLine } from "../../lib/social/spares";
 import type { SpareBrowseLine } from "../../lib/social/spare-browse";
+import type { DeckRef } from "../../lib/decks/deck-need";
 import type { OtherSide } from "../../lib/social/spare-requests";
 import type { OfferedTo, PromisedTo, TradeListRow, TradePrices, TradeView } from "../../lib/social/trade-reads";
 import { TradesHead } from "./trades-head";
@@ -42,8 +43,8 @@ export type TabTrades = {
 const OpenTrade = createContext<((open: TradeOpen) => void) | null>(null);
 const NoteAsk = createContext<((press: AskPress) => void) | null>(null);
 
-export function TradesOnTab({ friend, theirSpares, trades, children }: {
-  friend: OtherSide; theirSpares: readonly SpareBrowseLine[]; trades: TabTrades; children: ReactNode;
+export function TradesOnTab({ friend, theirSpares, decks, trades, children }: {
+  friend: OtherSide; theirSpares: readonly SpareBrowseLine[]; decks: readonly DeckRef[]; trades: TabTrades; children: ReactNode;
 }) {
   const router = useRouter();
   const refresh = useCallback(() => router.refresh(), [router]);
@@ -80,7 +81,7 @@ export function TradesOnTab({ friend, theirSpares, trades, children }: {
       {children}
       {open ? (
         <CardDetailProvider onWishlistWrite={refresh}>
-        <TradeSheet key={open.kind === "trade" ? open.id : "new"} friend={friend} open={open} held={trades.held} theirSpares={theirSpares} yourSpares={trades.yours}
+        <TradeSheet key={open.kind === "trade" ? open.id : "new"} friend={friend} open={open} held={trades.held} theirSpares={theirSpares} decks={decks} yourSpares={trades.yours}
           offered={trades.offered} promised={trades.promised} asked={asked} prices={trades.prices} onClose={() => setOpen(null)} onOpen={setOpen} />
         </CardDetailProvider>
       ) : null}

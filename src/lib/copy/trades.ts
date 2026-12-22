@@ -5,6 +5,7 @@
 // short, over, better or worse.
 import { joinNames, personText, type PersonParts, type ThirdPartyName } from "../person-name/brand";
 import type { TradeEvent } from "../feed/kinds";
+import { cartPanel } from "./all-decks-cart";
 
 /**
  * A list of card names for a line: `A`, `A and B`, and past two `A, B and N more` (N the rest). Plain card names, never a
@@ -124,6 +125,14 @@ export const tradeCopy = {
     yours: "Your spares",
     /** A picked card the search hides stays in the box above; the line under the result count says so. */
     hidden: (names: readonly string[]) => (names.length === 1 ? `Not shown here: ${names[0]}, in the trade above.` : `Not shown here: ${names.length} cards in the trade above.`),
+    /** The Wanted filter's one row on your own spares: the friend's wishlist is never split by their decks. */
+    onTheirList: "On their wishlist",
+    /** `Wanted ▾`: a count on the trigger; the chips under it name what is on. */
+    wanted: {
+      ...cartPanel("Wanted"),
+      triggerOne: undefined,
+      triggerCount: (groupCount: number) => (groupCount === 0 ? "Wanted" : `Wanted ${groupCount}`),
+    },
     searchAria: { them: (f: Name) => personText`Search ${f}’s spares by name or type`, you: "Search your spares by name or type" },
   },
   wantsListed: (f: Name, n: number) => personText`${n === 1 ? "One is" : `${n} are`} on ${f}’s wishlist, listed first.`,
