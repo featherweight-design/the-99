@@ -101,6 +101,47 @@ describe("the search sheet (phone)", () => {
     online.mockRestore();
   });
 
+  // A tab that has just woken: Clerk's cookie is stale, and an action sent before the renewal reads as signed out.
+  describe("while the session renews", () => {
+    let renew = () => {};
+    beforeEach(() => {
+      const getToken = () => new Promise((resolve) => (renew = () => resolve("t")));
+      (window as { Clerk?: unknown }).Clerk = { session: { getToken } };
+    });
+    afterEach(() => {
+      delete (window as { Clerk?: unknown }).Clerk;
+    });
+
+    it("sends the search once the renewal is in", async () => {
+      const icon = mount();
+      await act(async () => fireEvent.click(icon));
+      await type("sol");
+      await act(async () => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
+      expect(searchAllCardsAction).not.toHaveBeenCalled();
+      await act(async () => renew());
+      expect(searchAllCardsAction).toHaveBeenCalledWith("sol");
+    });
+
+    it("never sends a search the reader cleared during the wait", async () => {
+      const icon = mount();
+      await act(async () => fireEvent.click(icon));
+      await type("sol");
+      await act(async () => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
+      await type("");
+      await act(async () => renew());
+      expect(searchAllCardsAction).not.toHaveBeenCalled();
+    });
+
+    it("reads the recent cards' signals once the renewal is in", async () => {
+      pushRecent("u1", { oracleId: "a", name: "Alpha", imageUri: null, flavorName: null });
+      const icon = mount();
+      await act(async () => fireEvent.click(icon));
+      expect(cardSignalsAction).not.toHaveBeenCalled();
+      await act(async () => renew());
+      expect(cardSignalsAction).toHaveBeenCalledWith(["a"]);
+    });
+  });
+
   it("draws the clear as the board's bare ✕, which still empties the field and keeps focus there", async () => {
     const icon = mount();
     await act(async () => fireEvent.click(icon));
