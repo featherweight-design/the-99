@@ -27,3 +27,4 @@ Art: `art/ce-<p|d>-<state>.webp` (phone 390 at 2x, desktop 1300 at 1.5x).
 
 - `ADDENDUM-insert-fill.md` (2026-11-25, approved): a fill-in can be removed (chip ✕, Backspace) and inserted (Insert at cursor row). States 5a to 5c. Overrides row 4 and the chip line "Moves, never deletes".
 - `ADDENDUM-done-unsent.md` (2026-11-27, approved): Done with unsent edits leaves as today, shows a notice with Open pull request, and the door keeps a waiting count. States 13a to 13c.
+- `addendum-all-lines/` (2026-12-22, approved): All lines, every line of copy in one searchable list, opened from the bar.
