@@ -191,6 +191,15 @@ jobs:
         if: ${{ steps.docs.outputs.docs_only != 'true' }}
         run: pnpm check:migrations
 
+      # Migrations apply during the build, so the version already live meets them first, and an open tab can stay on
+      # an old version for hours. One that removes, renames, narrows or rewrites names the live commit that stopped
+      # using the old shape, or says why it is safe (docs/agents/ops.md).
+      - name: Migrations leave the live version working
+        if: ${{ steps.docs.outputs.docs_only != 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm check:migration-live
+
       # A route that renders a figure out of collection_items and is not invalidated
       # by the collection replace serves a stale count until its cache expires. The
       # list it checks against was built by reading and was wrong three rounds running.
