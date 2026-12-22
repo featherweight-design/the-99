@@ -20,7 +20,7 @@
 // The target must be NAMED: the branch the caller expects is checked against the one the database
 // reports before anything is altered, so a pasted URL for some other database stops the run. The
 // same rule as `pull:staging`. `enable` puts the stamp back in the write path, but a stamp that sat
-// still while writes landed says nothing about them, so `enable` also moves every reader's stamp: each one starts
+// still while writes landed says nothing about them, so `enable` also moves every reader's stamps, both of them: each one starts
 // on a fresh miss. Turn the cache back on only after it. A deploy does not do this job: Home, `/decks` and the cart keep
 // their entries across one (`src/lib/cache/code-key.ts`).
 import { requireEnv } from "./lib/env.mjs";
@@ -75,7 +75,7 @@ async function main() {
       );
       const readers = owned.map((r) => `select user_id from "${r.table}" where user_id is not null`).join(" union ");
       await client.query(`insert into user_data_stamps (user_id, stamp) select user_id, 0 from (${readers}) readers on conflict do nothing`);
-      await client.query("update user_data_stamps set stamp = stamp + 1");
+      await client.query("update user_data_stamps set stamp = stamp + 1, collection_stamp = collection_stamp + 1");
     }
     await client.query("commit");
     const { rows: after } = await client.query<{ n: string }>(

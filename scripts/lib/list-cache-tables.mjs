@@ -26,6 +26,14 @@ export const CACHED_PAGES = [
 const OWNER_COLUMNS = ["user_id", "deck_id", "version_id"];
 export const STAMP_TABLE = "user_data_stamps";
 
+/**
+ * The tables that say what a reader OWNS, and so move `collection_stamp` as well as `stamp`. The trigger's function names
+ * the same set (`collectionStampTables` reads it back out of the migrations), and each is keyed on `user_id`.
+ */
+export const COLLECTION_STAMP_TABLES = [
+  "collection_items", "card_art_preferences", "token_ownership", "token_printing_holdings", "token_hand_counts", "token_hand_printings",
+];
+
 /** Every `pgTable` in the schema: binding → { name, owner column or null }. */
 export function schemaTables(source = readFileSync("src/db/schema.ts", "utf8")) {
   const out = new Map();
@@ -185,6 +193,13 @@ export function triggeredTables(sources = migrationSources()) {
     }
   }
   return out;
+}
+
+/** The tables the shipped `user_data_touch` function moves `collection_stamp` for: the last definition's own list. */
+export function collectionStampTables(sources = migrationSources()) {
+  const bodies = sources.flatMap((s) => [...s.matchAll(/CREATE OR REPLACE FUNCTION user_data_touch\(\)[\s\S]*?\$\$ LANGUAGE plpgsql/g)].map((m) => m[0]));
+  const list = /TG_TABLE_NAME IN \(([^)]*)\)/.exec(bodies.at(-1) ?? "");
+  return list ? [...list[1].matchAll(/'(\w+)'/g)].map((m) => m[1]) : [];
 }
 
 /**

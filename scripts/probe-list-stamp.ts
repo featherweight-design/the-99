@@ -23,6 +23,9 @@
 //      median of 3. `--timing` runs that section alone, which is how the figure is taken on a
 //      database the migration has not reached yet.
 //
+//   7. The collection's own counter (`collection_stamp`, 0318): once for a table of what the reader owns, never for
+//      another, and once each when one transaction writes both kinds.
+//
 // It writes a fixture under a per-run user_id and deletes it in a `finally`, reading the pulled
 // account's collection and largest deck only to size the fixture. Refused on production and
 // staging; point it at `local-dev` or a scratch branch.
@@ -31,7 +34,7 @@
 import { requireEnv } from "./lib/env.mjs";
 import { Pool, neonConfig, type PoolClient } from "@neondatabase/serverless";
 import ws from "ws";
-import { tablesRead } from "./lib/list-cache-tables.mjs";
+import { COLLECTION_STAMP_TABLES, tablesRead } from "./lib/list-cache-tables.mjs";
 import { replaceCollection } from "../src/lib/collection/import";
 import { commitVersion } from "../src/lib/decks/versions";
 import type { PendingItem } from "../src/lib/collection/pending";
@@ -60,6 +63,10 @@ const stamp = async () =>
   Number((await one<{ stamp: string } | undefined>(
     "select stamp from user_data_stamps where user_id = $1", [USER],
   ))?.stamp ?? 0);
+
+/** The counter that moves only for what the reader owns (`COLLECTION_STAMP_TABLES`). */
+const collectionStamp = async () =>
+  Number((await one<{ n: string } | undefined>("select collection_stamp as n from user_data_stamps where user_id = $1", [USER]))?.n ?? 0);
 
 /** Runs `write`, commits, and returns how far the stamp moved. */
 const moved = async (write: (c: PoolClient) => Promise<unknown>) => {
@@ -210,12 +217,45 @@ async function main() {
       ];
       for (const [event, write] of events) {
         let step: number | string;
+        const owned = await collectionStamp();
         try {
           step = await moved(write);
         } catch (error) {
           step = error instanceof Error ? error.message : String(error);
         }
         check(`${event} on ${table.name}`, step === 1, `stamp moved ${step}`);
+        const own = (await collectionStamp()) - owned;
+        check(`${event} on ${table.name}, the collection's counter`, own === (COLLECTION_STAMP_TABLES.includes(table.name) ? 1 : 0), `moved ${own}`);
+      }
+    }
+
+    // ---- 7. Both kinds of table in ONE transaction, in either order: each counter moves once ---
+    // The function returns early for a reader it has already stamped, so a deck row first is the order that would lose the card's.
+    const deckWrite = "update decks set name = name where user_id = $1";
+    const cardWrite = "update collection_items set quantity = quantity where user_id = $1";
+    for (const [label, order] of [["a deck then a card", [deckWrite, cardWrite]], ["a card then a deck", [cardWrite, deckWrite]]] as const) {
+      const was = await collectionStamp();
+      const step = await moved(async (c) => { for (const text of order) await c.query(text, [USER]); });
+      const own = (await collectionStamp()) - was;
+      check(`${label} in one transaction`, step === 1 && own === 1, `stamp moved ${step}, the collection's ${own}`);
+    }
+    // The tokens a reader holds: on Collection's list and on no page the loop above covers.
+    const token = await one<{ oracle_id: string; scryfall_id: string } | undefined>(
+      "select t.oracle_id, p.scryfall_id from tokens t join token_printings p on p.token_oracle_id = t.oracle_id limit 1");
+    if (!token) check("token writes", false, "no token in the catalog to write");
+    else {
+      for (const [table, insert] of [
+        ["token_ownership", `insert into token_ownership (user_id, token_oracle_id, quantity, source) values ($1, '${token.oracle_id}', 1, 'manual')`],
+        ["token_printing_holdings", `insert into token_printing_holdings (user_id, token_printing_id, quantity, source) values ($1, '${token.scryfall_id}', 1, 'upload')`],
+        ["token_hand_counts", `insert into token_hand_counts (user_id, token_oracle_id, quantity) values ($1, '${token.oracle_id}', 1)`],
+        ["token_hand_printings", `insert into token_hand_printings (user_id, token_printing_id, finish, quantity) values ($1, '${token.scryfall_id}', 'nonfoil', 1)`],
+      ] as const) {
+        for (const text of [insert, `update ${table} set quantity = quantity where user_id = $1`, `delete from ${table} where user_id = $1`]) {
+          const was = await collectionStamp();
+          const step = await moved((c) => c.query(text, [USER]));
+          const own = (await collectionStamp()) - was;
+          check(`${text.split(" ")[0]} on ${table}`, step === 1 && own === 1, `stamp moved ${step}, the collection's ${own}`);
+        }
       }
     }
 
@@ -290,7 +330,8 @@ async function main() {
   } finally {
     // Decks cascade to every deck-keyed row; the rest are keyed on the fixture user.
     for (const table of ["decks", "deck_folders", "pull_releases", "card_assignments", "collection_items",
-      "card_art_preferences", "csv_uploads", "commander_scores", "deck_profiles", "deck_games", "model_calls", "user_prefs", "user_data_stamps"]) {
+      "card_art_preferences", "csv_uploads", "commander_scores", "deck_profiles", "deck_games", "model_calls", "user_prefs",
+      "token_ownership", "token_printing_holdings", "token_hand_counts", "token_hand_printings", "user_data_stamps"]) {
       await pool.query(`delete from ${table} where user_id = $1`, [USER]).catch((error) => {
         console.warn(`cleanup of ${table} failed: ${error instanceof Error ? error.message : error}`);
       });

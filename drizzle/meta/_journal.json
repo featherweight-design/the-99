@@ -2206,6 +2206,13 @@
       "when": 1797864169718,
       "tag": "0317_guided_v2_units",
       "breakpoints": true
+    },
+    {
+      "idx": 318,
+      "version": "7",
+      "when": 1797907427655,
+      "tag": "0318_collection_stamp",
+      "breakpoints": true
     }
   ]
 }

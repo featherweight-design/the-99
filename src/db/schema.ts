@@ -4111,10 +4111,15 @@ export const judgedLabels = pgTable("judged_labels", {
  * pages read lacks the trigger; `pnpm probe:list-stamp` proves each one moves the stamp.
  *
  * No row means no write since the trigger shipped, which reads as stamp 0.
+ *
+ * `collectionStamp` moves with it, but only for the tables that say what a reader OWNS (`COLLECTION_STAMP_TABLES` in
+ * `scripts/lib/list-cache-tables.mjs`; the function names the same set): the collection's lists turn on those alone, and
+ * a deck edit must not retire them. One row and one lock for both counters, so neither adds a lock a write must wait on.
  */
 export const userDataStamps = pgTable("user_data_stamps", {
   userId: text("user_id").primaryKey(),
   stamp: bigint("stamp", { mode: "number" }).notNull().default(0),
+  collectionStamp: bigint("collection_stamp", { mode: "number" }).notNull().default(0),
 });
 
 /**
