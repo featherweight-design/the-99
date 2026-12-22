@@ -59,8 +59,11 @@ export function GuidedWaitLoading({ watch = true }: { watch?: boolean }) {
             </li>
           ))}
         </ul>
-        {/* The held-credits line under the steps. */}
-        <span className={`${LINE} h-[16px]`}><span className={`${BAR} h-[8px]`} style={{ width: "48%" }} /></span>
+        {/* The held-credits line under the steps: two lines on a phone, one wider. */}
+        <span className="flex flex-col">
+          <span className={`${LINE} h-[16px]`}><span className={`${BAR} h-[8px]`} style={{ width: "48%" }} /></span>
+          <span className={`${LINE} h-[16px] md:hidden`}><span className={`${BAR} h-[8px]`} style={{ width: "30%" }} /></span>
+        </span>
       </section>
     </div>
   );
