@@ -60,7 +60,7 @@ export const PRESSES = [
 /**
  * Runs in every page from its first moment. `window.__drawnAt` is the first frame where `<main>` holds words and no loading
  * screen. `window.__arm(path)` times one press instead: `at` its pointerdown, `lit` the first frame that answers it (the
- * pressed link pending, the overlay, or the new page), `drew` the first frame holding the new page.
+ * pressed link pending or marked current, the overlay, or the new page), `drew` the first frame holding the new page.
  */
 export function watch() {
   const drawn = () => {
