@@ -4,14 +4,16 @@
 
 import type { CSSProperties, ReactNode } from "react";
 
-export function LoadingShapes({ label, className, children }: {
+export function LoadingShapes({ label, role = "status", className, children }: {
   /** The status a screen reader hears. */
   label: string;
+  /** Null inside a listbox, which may own only its options. */
+  role?: "status" | null;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <div role="status" data-loading-shapes>
+    <div role={role ?? undefined} data-loading-shapes>
       <span className="sr-only">{label}</span>
       <div aria-hidden className={`anim-skeleton ${className ?? ""}`}>{children}</div>
     </div>

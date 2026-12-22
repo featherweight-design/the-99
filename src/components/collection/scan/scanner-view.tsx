@@ -744,12 +744,6 @@ function CameraIcon({ size, radius }: { size: number; radius: number }) {
   );
 }
 
-/**
- * Normal's printing step, in the camera. With the printings the server scored for the scan (`orderPrintings`), the step
- * leads with them, best first and the best selected, behind `Show all printings`, and Add this printing takes the
- * selection (Hugh, 2026-10-16). Without them (a server built before the scores) every printing is drawn and a tap
- * takes it, as before. Tiles draw Scryfall's small picture, the one the scanner fetched ahead as the card was answered.
- */
 /** The printings on the way: `PrintingRegion`'s own line and tiles, one row on a phone and three across on the desktop. */
 function PrintingsLoading({ phone }: { phone: boolean }) {
   return (
@@ -769,6 +763,12 @@ function PrintingsLoading({ phone }: { phone: boolean }) {
   );
 }
 
+/**
+ * Normal's printing step, in the camera. With the printings the server scored for the scan (`orderPrintings`), the step
+ * leads with them, best first and the best selected, behind `Show all printings`, and Add this printing takes the
+ * selection (Hugh, 2026-10-16). Without them (a server built before the scores) every printing is drawn and a tap
+ * takes it, as before. Tiles draw Scryfall's small picture, the one the scanner fetched ahead as the card was answered.
+ */
 function ChoosePrintings({ guess, choices, phone, onChoose }: { guess: ScanGuess; choices: PrintingChoice[]; phone: boolean; onChoose: (c: PrintingChoice) => void }) {
   const order = orderPrintings(choices, guess.printings ?? []);
   const scored = order.short.length > 0;

@@ -86,5 +86,5 @@ The global `aria-busy` strip is a background, so an inset `box-shadow` hairline 
 
 - **Nothing on screen yet**: draw the shapes of what lands, with the real rows' own classes, so nothing moves when it does. `LoadingShapes` breathes them (`anim-skeleton`, still under reduced motion) and says the words to a screen reader; `LineShape` is one line of text as a bar inside that line's height.
 - **Something already stands** (a search over a list): it stays at full ink (K7), the busy edge runs on the field, and only a count nobody has computed becomes a bar (Set collections' search).
-- **Text on purpose**: a control's waiting word (`Saving…`) and a short note beside content already on screen (the plan card's working line, the Fits door, the cart's friend filter).
+- **Text on purpose**: a control's waiting word (`Saving…`) and a short note beside content already on screen (the plan card's working line, the Fits door, the cart's friend filter). The card search's Searching line stays over its shapes or rows, under the sweep. Internal tools (the scan lab, admin) are out of scope.
 - A full empty state takes a mark from `ui/empty-marks.tsx`. A one-line "no results" inside a search box or menu stays text (the 2026-12-20 audit).

@@ -430,7 +430,7 @@ export function CardTagList({
             </div>
           ))}
           {remoteStatus === "pending" && (
-            <LoadingShapes label={p.searching}>
+            <LoadingShapes label={p.searching} role={null}>
               {[138, 104].map((w) => (
                 <div key={w} className="flex min-h-[48px] flex-col justify-center px-[12px] py-[4px] md:min-h-0">
                   <LineShape w={w} line={19.5} />

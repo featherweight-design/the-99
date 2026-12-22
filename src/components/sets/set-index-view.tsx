@@ -143,21 +143,15 @@ function Row({ set }: { set: SetIndexRow }) {
   );
 }
 
-/** A search with nothing standing under it draws the rows it becomes, by the width of each name. */
+/** A search with nothing standing under it draws the rows it becomes, by the width of each name: a found set carries no counts (`uncounted`), so its shape has none. */
 const ROW_SHAPES = [132, 164, 96, 188, 84, 176, 148, 172];
 
 function RowShape({ name }: { name: number }) {
   return (
     <li className="flex items-center gap-[12px] px-[12px] py-[11px] min-h-[44px] md:min-h-[auto]">
       <span className="h-[26px] w-[26px] shrink-0 rounded-full bg-[color:var(--elevated)]" />
-      <span className="min-w-0 flex-1">
-        <LineShape w={name} h={11} line={21} />
-        <span className="mt-[6px] block h-[4px] w-full rounded-full bg-[color:var(--surface-sunken)]" />
-      </span>
-      <span className="shrink-0">
-        <LineShape w={92} line={16.5} />
-        <LineShape w={62} h={8} line={15} className="mt-[2px] justify-end" />
-      </span>
+      <LineShape w={name} h={11} line={21} />
+      <LineShape w={64} h={8} line={15} className="-ml-[4px]" />
     </li>
   );
 }

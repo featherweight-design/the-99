@@ -97,7 +97,7 @@ function CopiesLoading({ removing }: { removing: boolean }) {
           <span className={`${pill} w-[132px] rounded-[9px] md:w-[92px] md:rounded-[7px]`} />
         </div>
       </div>
-      <span className={`mt-[12px] block h-[44px] w-full md:h-[38px] ${GHOST} border-dashed`} />
+      <span className={`mt-[12px] block h-[44px] w-full md:h-[38px] ${GHOST} pointer-events-none border-dashed`} />
     </LoadingShapes>
   );
 }

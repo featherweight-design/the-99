@@ -86,7 +86,7 @@ function useCommanderSearch(query: string, run: (q: string) => Promise<OpponentC
   return { search, reset };
 }
 
-/** The most of a friend's decks drawn as shapes, about a phone sheet of them. Another commander and Just <name> follow. */
+/** The most of a friend's decks drawn as shapes, about a phone sheet of them. Another commander and Just <name> follow, and A deck not listed for a friend who withholds decks. */
 const DECK_SHAPES = 6;
 
 /** The picker's rows on the way, at `ROW`'s height: the art, the name, and a deck row's second line. */
@@ -213,7 +213,7 @@ function Decks({ friend, onPick, onCommander, onBack, describedBy }: {
       </div>
       <div data-seat-body className={SCROLL_BODY}>
       <ul className="m-0 list-none p-0 pb-[6px]">
-        {decks.state === "busy" && <li><RowShapes rows={Math.min(friend.deckCount, DECK_SHAPES) + 2} twoLine /></li>}
+        {decks.state === "busy" && <li><RowShapes rows={Math.min(friend.deckCount, DECK_SHAPES) + (friend.withheld ? 3 : 2)} twoLine /></li>}
         {decks.state === "failed" && <li role="alert" className={NOTE}><PersonText text={copy.decksFailed(friend.displayName)} /></li>}
         {/* "has no decks" would be untrue of a friend whose rules withhold decks: they get A deck not listed instead. */}
         {none && !friend.withheld && <li className={NOTE}><PersonText text={copy.noDecks(friend.displayName)} /></li>}
