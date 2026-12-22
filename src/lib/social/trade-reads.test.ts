@@ -299,6 +299,7 @@ describe("loadOwnSparesFor", () => {
     exec.mockResolvedValueOnce(rows([{ public_id: PV }]));
     vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [{ oracleId: A }] } as never);
     expect(await loadOwnSparesFor("v", PF)).toEqual([{ oracleId: A }]);
+    // Exactly these: with `wishLines` the friend's own wishlist lines (source, date, decks) would reach the reader.
     expect(loadFriendSpareList).toHaveBeenCalledWith("f", PV, true);
   });
 });

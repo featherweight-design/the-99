@@ -190,6 +190,8 @@ export const tradeCopy = {
   },
   chipWishlist: "Wishlist",
   chipDeck: "A deck",
+  /** In a deck's wanted box: how many other decks need the card too. */
+  chipOtherDecks: (n: number) => (n === 1 ? "+1 deck" : `+${n} decks`),
   /** The spares sheet over a deck or All shopping: Trade beside Ask, and the trade made in the sheet. */
   sheet: {
     press: "Trade",

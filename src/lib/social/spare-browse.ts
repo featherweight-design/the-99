@@ -10,13 +10,16 @@ import { AVAILABLE_TYPES, matchesSearch } from "../collection/browse";
 import { COLOR_NAMES, PIPS } from "../collection/color-filter";
 import { isColorless, readPips } from "../colour-pips";
 import { matchesColors, type JoinMode } from "../commanders/filter";
+import type { DeckRef, DecksNeeding } from "../decks/deck-need";
 import type { FriendSpareLine } from "./spares";
 
 /** A spare as the tab filters it: the loader's line, plus how many of the reader's decks still need the card. */
 export type SpareBrowseLine = FriendSpareLine & {
   deckNeed: number;
-  /** Those decks by name, for the spares sheet's deck line (spare sheet decks R1); empty when none, or the names' read failed. */
+  /** Those decks by name, for the spares sheet's deck line (spare sheet decks R1); empty when none, when the read failed, or from `withDeckNeed`, which has only counts. */
   deckNames: readonly string[];
+  /** The decks whose wanted box the card sits in: those, and any deck that put it on the reader's wishlist (a commander). */
+  decks: readonly DeckRef[];
 };
 
 export type SpareWanted = "wishlist" | "deck";
@@ -42,9 +45,17 @@ export const NO_SPARE_FILTERS: SpareFilters = { search: "", colors: [], match: "
 export function withDeckNeed(
   lines: readonly FriendSpareLine[],
   need: Readonly<Record<string, number>>,
-  names: Readonly<Record<string, readonly string[]>> = {},
 ): SpareBrowseLine[] {
-  return lines.map((l) => ({ ...l, deckNeed: need[l.oracleId] ?? 0, deckNames: names[l.oracleId] ?? [] }));
+  return lines.map((l) => ({ ...l, deckNeed: need[l.oracleId] ?? 0, deckNames: [], decks: [] }));
+}
+
+/** The same join from the read that carries the decks themselves (`loadDecksNeeding`), in that read's order. */
+export function withDecks(lines: readonly FriendSpareLine[], { byCard, decks }: DecksNeeding): SpareBrowseLine[] {
+  return lines.map((l) => {
+    const need = byCard[l.oracleId] ?? [];
+    const boxed = new Set([...need.map((d) => d.id), ...(l.wish?.deckIds ?? [])]);
+    return { ...l, deckNeed: need.length, deckNames: need.map((d) => d.name), decks: boxed.size > 0 ? decks.filter((d) => boxed.has(d.id)) : [] };
+  });
 }
 
 /** True when any dimension (search included) narrows the list. */
@@ -57,7 +68,8 @@ export function activeSpareDimensions(f: SpareFilters): number {
   return (f.colors.length > 0 ? 1 : 0) + (f.types.length > 0 ? 1 : 0) + (f.wanted.length > 0 ? 1 : 0);
 }
 
-const isWanted = (l: SpareBrowseLine, w: SpareWanted) => (w === "wishlist" ? l.onWishlist : l.deckNeed > 0);
+/** "A deck needs it" is every card a deck's box draws: one a deck is short of, or one a deck put on the wishlist (its commander). */
+const isWanted = (l: SpareBrowseLine, w: SpareWanted) => (w === "wishlist" ? l.onWishlist : l.deckNeed > 0 || l.decks.length > 0);
 
 /**
  * Every dimension but the ones named in `skip`, so an option's count can leave out its own dimension (a selected type
@@ -130,6 +142,31 @@ const COMPARATORS: Record<SpareSort, (a: SpareBrowseLine, b: SpareBrowseLine) =>
 
 export function sortSpares(lines: readonly SpareBrowseLine[], sort: SpareSort): SpareBrowseLine[] {
   return [...lines].sort(COMPARATORS[sort]);
+}
+
+/** A box of the wanted spares: the cards the reader added to their wishlist (deck null), or one deck's. */
+export type SpareBox = { key: string; deck: DeckRef | null; lines: SpareBrowseLine[] };
+
+/**
+ * The wanted spares in the Wishlist tab's boxes and order (`groupTiles`): the hand-added cards, then the decks in the
+ * order given, each box keeping the order the lines come in. A box with no card is left out. One difference: a card
+ * added by hand that a deck also wants is in that deck's box too, since a deck's box here answers what this friend has for it.
+ */
+export function boxSpares(lines: readonly SpareBrowseLine[], decks: readonly DeckRef[]): SpareBox[] {
+  const hand = lines.filter((l) => l.onWishlist && (l.wish?.source !== "deck" || l.decks.length === 0));
+  return [
+    { key: "hand", deck: null, lines: hand },
+    ...decks.map((deck) => ({ key: deck.id, deck, lines: lines.filter((l) => l.decks.some((d) => d.id === deck.id)) })),
+  ].filter((b) => b.lines.length > 0);
+}
+
+/** The Wishlist's Newest, ties included (`ownerLinesQuery`: last added first, then card id), then the cards not on it by name. */
+export function newestWanted(lines: readonly SpareBrowseLine[]): SpareBrowseLine[] {
+  return [...lines].sort((a, b) => {
+    if (!a.wish || !b.wish) return Number(!a.wish) - Number(!b.wish) || byName(a, b);
+    if (a.wish.addedAt !== b.wish.addedAt) return a.wish.addedAt < b.wish.addedAt ? 1 : -1;
+    return a.oracleId < b.oracleId ? -1 : a.oracleId > b.oracleId ? 1 : 0;
+  });
 }
 
 /** `?q=&colors=WU&match=exactly&types=Creature,Land&wanted=wishlist,deck&sort=name`; absent is the rest state. */

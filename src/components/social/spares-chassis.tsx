@@ -33,7 +33,7 @@ const WANTED_PANEL = cartPanel(copy.wanted.label);
 
 const toggle = <T extends string>(list: readonly T[], code: T): T[] => (list.includes(code) ? list.filter((c) => c !== code) : [...list, code]);
 
-export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort }: {
+export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort, boxed = false }: {
   /** Every spare the friend offers: option counts read these under the other filters. */
   lines: readonly SpareBrowseLine[];
   /** How many the filters leave. */
@@ -42,6 +42,8 @@ export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort }
   onFilters: (next: SpareFilters) => void;
   sort: SpareSort;
   onSort: (next: SpareSort) => void;
+  /** The grid is in the Wishlist's boxes (Wanted on, and a deck wants a spare), so the first order is that tab's Newest. */
+  boxed?: boolean;
 }) {
   const wide = useMinWidth(`(min-width: ${CHASSIS_WIDE_MIN_PX}px)`);
   const [sheet, setSheet] = useState(false);
@@ -138,7 +140,7 @@ export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort }
         )
       }
       sort={
-        <OrderMenu value={sort} order={SPARE_SORTS} labels={SORT_LABEL} triggerLabel={copy.sort.trigger} heading={copy.sort.panelAria} onChange={onSort} />
+        <OrderMenu value={sort} order={SPARE_SORTS} labels={boxed ? { ...SORT_LABEL, wanted: copy.sort.newest } : SORT_LABEL} triggerLabel={copy.sort.trigger} heading={copy.sort.panelAria} onChange={onSort} />
       }
       chips={chips}
       onClearAll={clearAll}

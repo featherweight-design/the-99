@@ -13,7 +13,8 @@ import { loadFriendDecks } from "./decks";
 import { loadFriendShareBox, loadFriendSpareList } from "./spares";
 import { loadFriendWishlist } from "./wishlist";
 
-export const friendSpareList = cache((viewerId: string, publicId: string, wishlist: boolean) => loadFriendSpareList(viewerId, publicId, wishlist));
+// The last `true`: the reader's own wishlist line on each card, for the wanted boxes.
+export const friendSpareList = cache((viewerId: string, publicId: string, wishlist: boolean) => loadFriendSpareList(viewerId, publicId, wishlist, true));
 export const friendWishlist = cache((viewerId: string, publicId: string) => loadFriendWishlist(viewerId, publicId));
 /** The box on the friend's page (Social R3 addendum): read by the layout and the Spares tab, once. */
 export const friendShareBox = cache((viewerId: string, publicId: string) => loadFriendShareBox(viewerId, publicId));

@@ -16,16 +16,19 @@ import { deckNoticesCopy } from "../../lib/copy/notices";
 import { FriendBackFrom } from "./friend-back";
 import type { FriendBack } from "../../lib/social/trade-back";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FriendSpare, FriendSpareLine, FriendSpareList } from "../../lib/social/spares";
 import type { ProfileCommander } from "../../lib/social/commander";
 import { socialCopy, spareCopy, sparesSearchCopy } from "../../lib/copy/social";
 import { PersonText, type ThirdPartyName } from "../../lib/person-name";
 import { mirrorUrl } from "../../lib/url/mirror";
+import { wishlistCopy } from "../../lib/copy/wishlist";
 import {
-  NO_SPARE_FILTERS, filterSpares, hasSpareFilters, sortSpares, withDeckNeed, writeSpareParams,
-  type SpareBrowseLine, type SpareFilters, type SpareSort,
+  NO_SPARE_FILTERS, boxSpares, filterSpares, hasSpareFilters, newestWanted, sortSpares, withDecks, writeSpareParams,
+  type SpareBox, type SpareBrowseLine, type SpareFilters, type SpareSort,
 } from "../../lib/social/spare-browse";
+import type { DecksNeeding } from "../../lib/decks/deck-need";
 import type { PriceFact } from "../../lib/decks/price";
 import { CardDetailProvider, CardDetailTrigger, cardDetailCopy, type SiblingCard } from "../cards/card-detail-provider";
 import { HydratedImg } from "../ui/hydrated-art";
@@ -37,10 +40,15 @@ import { TradePressBridge, TradesOnTab, useNoteAsk, type TabTrades } from "./tra
 import { TradeSheetHost } from "./trade-sheet-host";
 import { TradeFromList } from "./trade-from-list";
 import { SparesWantedCallout } from "./spares-wanted-callout";
-import { AskChip, TileChip, WantedChip } from "./tile-chip";
+import { AskChip, OtherDecksChip, TileChip, WantedChip } from "./tile-chip";
 import { addableCopies } from "../../lib/social/spare-rules";
 import { friendShareCopy } from "../../lib/copy/friend-share";
 import { FriendSharesDown, FriendSharesOpen } from "./friend-share-empty";
+import { tradeCopy } from "../../lib/copy/trades";
+import { DeckBox } from "../decks/deck-box";
+import { useStoredKeys } from "../decks/use-folded-shelves";
+import { PendingReporter } from "../shell/pending-reporter";
+import { WishlistBoxBand } from "../wishlist/wishlist-groups";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { ZERO_PRIMARY, ZERO_SECONDARY, ZeroState } from "../ui/zero-state";
 
@@ -68,20 +76,21 @@ export type FriendSparesShare = {
 
 const p = socialCopy.friendPage;
 const EAGER_TILES = 4;
+/** The wanted boxes this browser has folded, `hand` or a deck's id, on any friend's page. */
+const SPARE_FOLD_KEY = "the99.friend-spares.folded";
 
 /** The tab's search, filters and order as the address carries them (`?q=`, `?colors=`, `?types=`, `?wanted=`, `?sort=`). */
 export type SparesView = { filters: SpareFilters; sort: SpareSort };
-const NO_NEED: Record<string, number> = {};
-const NO_NAMES: Record<string, readonly string[]> = {};
+const NO_DECKS: DecksNeeding = { byCard: {}, decks: [] };
 const REST_VIEW: SparesView = { filters: NO_SPARE_FILTERS, sort: "wanted" };
 
 export function FriendSparesTab({ back = null, ...props }: Parameters<typeof SparesTabBody>[0] & {
   /** The place Open the trade came from, for the friend head's way back (FromDeck D4); checked on the server. */
   back?: FriendBack | null;
 }) {
-  const { asks, spares, deckNeed = NO_NEED } = props;
-  // The trade picker's friend side reads the same wanted order the tab does (wishlist, then deck, then name).
-  const theirSpares = useMemo(() => sortSpares(withDeckNeed(spares?.lines ?? NO_LINES, deckNeed), "wanted"), [spares, deckNeed]);
+  const { asks, spares, decks = NO_DECKS } = props;
+  // The trade picker's friend side is one plain list, in the plain grid's wanted order (wishlist, then deck, then name).
+  const theirSpares = useMemo(() => sortSpares(withDecks(spares?.lines ?? NO_LINES, decks), "wanted"), [spares, decks]);
   return (
     <>
       <FriendBackFrom back={back} />
@@ -96,23 +105,31 @@ export function FriendSparesTab({ back = null, ...props }: Parameters<typeof Spa
 
 const NO_LINES: FriendSpareLine[] = [];
 
-function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckNames = NO_NAMES, initial = REST_VIEW }: {
+function SparesTabBody({ name, spares, asks, share, decks = NO_DECKS, initial = REST_VIEW }: {
   name: string | ThirdPartyName;
   spares: FriendSpareList | null;
   asks?: FriendSparesAsks;
   share: FriendSparesShare;
-  /** How many of the reader's decks still need each card (oracle id to count); a failed read is `{}`. */
-  deckNeed?: Record<string, number>;
-  /** Those decks by name (oracle id to names), for the spares sheet's deck line; a failed read is `{}`. */
-  deckNames?: Record<string, readonly string[]>;
+  /** The reader's decks and which of them still need each card, for the marks, the sheet's deck line and the wanted boxes. */
+  decks?: DecksNeeding;
   initial?: SparesView;
 }) {
   const router = useRouter();
   // A wishlist write from a spare's details moves its mark and its place: refresh the page, as the Wishlist tab does.
   const onWishlistWrite = useCallback(() => router.refresh(), [router]);
   const [view, setView] = useState(initial);
-  const all = useMemo(() => withDeckNeed(spares?.lines ?? [], deckNeed, deckNames), [spares, deckNeed, deckNames]);
+  const all = useMemo(() => withDecks(spares?.lines ?? [], decks), [spares, decks]);
   const visible = useMemo(() => sortSpares(filterSpares(all, view.filters), view.sort), [all, view]);
+  // Wanted on: the spares sit in the reader's own Wishlist's boxes (spares by deck addendum), and the first order is that
+  // tab's Newest. Read before the other filters, so a search cannot flip the tab between boxes and a plain grid; with no
+  // deck wanting any of this friend's spares there is nothing to split.
+  const boxed = asks !== undefined && view.filters.wanted.length > 0 && all.some((l) => l.decks.length > 0);
+  const boxes = useMemo(() => {
+    if (!boxed) return null;
+    const drawn = boxSpares(view.sort === "wanted" ? newestWanted(visible) : visible, decks.decks);
+    // "A deck needs it" alone asks for the decks' boxes only.
+    return view.filters.wanted.includes("wishlist") ? drawn : drawn.filter((b) => b.deck !== null);
+  }, [boxed, visible, view, decks]);
   const update = useCallback((next: SparesView) => {
     setView(next);
     const url = new URL(window.location.href);
@@ -136,6 +153,7 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckName
       onFilters={(filters) => update({ ...view, filters })}
       sort={view.sort}
       onSort={(sort) => update({ ...view, sort })}
+      boxed={boxed}
     />
   );
   const none = visible.length === 0 ? (
@@ -148,11 +166,11 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckName
     />
   ) : null;
   const callout = asks?.trades ? (
-    <SparesWantedCallout all={all} shown={visible} yours={asks.trades.yours} trades={asks.trades} wanted={view.filters.wanted}
+    <SparesWantedCallout all={all} shown={visible} yours={asks.trades.yours} trades={asks.trades} wanted={view.filters.wanted} boxed={boxed}
       onWanted={(wanted) => update({ ...view, filters: { ...view.filters, wanted } })} />
   ) : null;
   const line = friendShareCopy.empty.line(spares.direct, spares.pods);
-  if (asks) return <AskTab spares={spares} all={all} lines={visible} callout={callout} frame={frame} none={none} asks={asks} onWishlistWrite={onWishlistWrite} />;
+  if (asks) return <AskTab spares={spares} all={all} lines={visible} boxes={boxes} callout={callout} frame={frame} none={none} asks={asks} onWishlistWrite={onWishlistWrite} />;
   return (
     <>
       {frame}
@@ -217,12 +235,14 @@ const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--
 /** Keyboard focus only (focus rule F1): a tap that opens the sheet, and the sheet handing focus back after a tap on its ✕, draw no ring. */
 const RING_ON_FOCUS = "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[color:var(--accent)]";
 
-function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrite }: {
+function AskTab({ spares, all, lines, boxes, callout, frame, none, asks, onWishlistWrite }: {
   spares: FriendSpareList; asks: FriendSparesAsks; onWishlistWrite: () => void;
   /** Every spare the friend offers: the provider reads all of them and `?spare=` finds any, whatever the filters leave. */
   all: readonly SpareBrowseLine[];
   /** The spares the filters and the order leave. */
   lines: readonly SpareBrowseLine[];
+  /** The same spares in the Wishlist's boxes, or null for the plain grid. */
+  boxes: SpareBox[] | null;
   /** Friend trades' Wanted call-out and switch, above the chassis; null without trades. */
   callout: ReactNode;
   frame: ReactNode;
@@ -237,18 +257,49 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
     return line ? [{ oracleId: id, friend: spares.friend, spare: line.spare }] : [];
   }, [byId, spares.friend]);
   const kickerFor = useCallback((id: string) => (byId.get(id)?.onWishlist ? p.spares.onWishlist : null), [byId]);
-  // The box's deck line (call 1): the reader's decks still short of the card, by name, in `loadDeckNeed`'s order.
+  // The box's deck line (call 1): the reader's decks still short of the card, by name, in `loadDecksNeeding`'s order.
   const decksFor = useCallback((id: string) => byId.get(id)?.deckNames ?? [], [byId]);
+  // One card can sit in two boxes, so a tile is keyed by its box and card; `lead` is the first one drawn of each card.
   const tiles = useRef(new Map<string, HTMLButtonElement>());
+  const [pressed, setPressed] = useState<{ oracleId: string; key: string } | null>(null);
   const line = friendShareCopy.empty.line(spares.direct, spares.pods);
   const press = asks.trades ? p.spares.pressToAskOrTrade : p.spares.pressToAsk;
   const noteAsk = useNoteAsk();
+  const folds = useStoredKeys(SPARE_FOLD_KEY);
   const sheets = (
     <TradePressBridge friend={friend.publicId} held={asks.trades?.held ?? false}
       wants={asks.trades?.yours.filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name) ?? []}
       open={asks.trades?.rows.filter((r) => r.status === "open" || r.status === "accepted").length ?? 0}>
       <SparesSheetHost first={friend.publicId} kickerFor={kickerFor} decksFor={decksFor} fallback={fallback} />
     </TradePressBridge>
+  );
+  const lead = new Map<string, string>();
+  const drawn = new Set<string>();
+  for (const b of boxes ?? []) {
+    if (folds.has(b.key)) continue;
+    for (const l of b.lines) {
+      const key = `${b.key}:${l.oracleId}`;
+      drawn.add(key);
+      if (!lead.has(l.oracleId)) lead.set(l.oracleId, key);
+    }
+  }
+  // The pressed tile can leave while its sheet is open (the card comes off the wishlist from its details): the first tile
+  // left stands for it.
+  const pressedKey = pressed && (boxes ? drawn.has(pressed.key) : pressed.key === pressed.oracleId) ? pressed.key : null;
+  // Four columns until xl: at md's narrow end six leave a tile too narrow for its one-line Requested caption.
+  const grid = (list: readonly SpareBrowseLine[], box: { id: string; key: string; deck: boolean } | null, first: boolean) => (
+    <ul id={box?.id} className={`${box ? "p-[12px] md:p-[16px]" : "p-0"} m-0 grid list-none grid-cols-2 gap-x-[8px] gap-y-[12px] md:grid-cols-4 md:gap-[20px] xl:grid-cols-6`}>
+      {list.map((line, i) => {
+        const key = box ? `${box.key}:${line.oracleId}` : line.oracleId;
+        // The ring goes on the tile that was pressed; a sheet opened from the address rings the card's first tile.
+        const rings = pressed?.oracleId === line.oracleId && pressedKey ? pressedKey === key : (lead.get(line.oracleId) ?? key) === key;
+        return (
+          <AskTile key={key} line={line} box={box ? (box.deck ? "deck" : "hand") : null} price={asks.prices[line.oracleId] ?? null} eager={first && i < EAGER_TILES} friend={friend.publicId}
+            rings={rings} onPress={() => setPressed({ oracleId: line.oracleId, key })}
+            tileRef={(el) => { if (el) tiles.current.set(key, el); else tiles.current.delete(key); }} />
+        );
+      })}
+    </ul>
   );
   // The providers wrap the call-out too: its key names the Asked and Accepted chips the tiles draw (addendum-agreed C10).
   return (
@@ -267,16 +318,32 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
             <TradeFromList from={{ kind: "friend", publicId: friend.publicId }} skip={friend.publicId}>{sheets}</TradeFromList>
           </TradeSheetHost>
         ) : sheets}
-        {/* Four columns until xl: at md's narrow end six leave a tile too narrow for its one-line Requested caption. */}
-        <ul className="m-0 mt-[12px] grid list-none grid-cols-2 gap-x-[8px] gap-y-[12px] p-0 md:grid-cols-4 md:gap-[20px] xl:grid-cols-6">
-          {lines.map((line, i) => (
-            <AskTile key={line.oracleId} line={line} price={asks.prices[line.oracleId] ?? null} eager={i < EAGER_TILES} friend={friend.publicId}
-              tileRef={(el) => { if (el) tiles.current.set(line.oracleId, el); else tiles.current.delete(line.oracleId); }} />
-          ))}
-        </ul>
+        {boxes ? (
+          <div className="mt-[24px] flex flex-col gap-[28px] md:mt-[40px] md:gap-[50px]">
+            {boxes.map((b, i) => {
+              const folded = folds.has(b.key);
+              const id = `spare-box-${b.key}`;
+              return (
+                <DeckBox key={b.key} aria-labelledby={id} data-testid="spare-box" data-folded={folded ? "true" : undefined} className="!mt-0">
+                  <WishlistBoxBand id={id} title={b.deck ? wishlistCopy.page.groups.deck(b.deck.name) : sparesSearchCopy.wanted.added} count={b.lines.length}
+                    folded={folded} onToggle={() => folds.toggle(b.key)} bodyId={`${id}-grid`}
+                    aside={b.deck ? (
+                      <Link href={`/decks/${b.deck.id}`} aria-label={wishlistCopy.page.groups.openDeckAria(b.deck.name)}
+                        className="flex min-h-[44px] flex-none items-center whitespace-nowrap font-sans text-[13px] font-medium text-[color:var(--fg-muted)] md:min-h-0 md:hover:text-[color:var(--accent-text)]">
+                        {wishlistCopy.page.groups.openDeck}
+                        <PendingReporter href={`/decks/${b.deck.id}`} />
+                      </Link>
+                    ) : null} />
+                  {folded ? null : grid(b.lines, { id: `${id}-grid`, key: b.key, deck: b.deck !== null }, i === 0)}
+                </DeckBox>
+              );
+            })}
+          </div>
+        ) : <div className="mt-[12px]">{grid(lines, null, true)}</div>}
+        <FocusLeftTile tileOf={(id) => tiles.current.get(lead.get(id) ?? id) ?? null} />
         <SpareLanding asks={asks} find={(id) => {
           const line = byId.get(id);
-          return line ? { card: asSpareCard(line, asks.prices[id] ?? null), tile: tiles.current.get(id) ?? null } : null;
+          return line ? { card: asSpareCard(line, asks.prices[id] ?? null), tile: tiles.current.get(lead.get(id) ?? id) ?? null } : null;
         }} />
       </FriendSparesProvider>
     </CardDetailProvider>
@@ -287,11 +354,16 @@ const asSpareCard = (line: FriendSpareLine, price: PriceFact | null): SpareCard 
   oracleId: line.oracleId, name: line.name, printedName: null, layout: null, imageUri: line.imageUri, price,
 });
 
-function AskTile({ line, price, eager, friend, tileRef }: {
+function AskTile({ line, price, eager, friend, tileRef, box, rings, onPress }: {
+  /** The box the tile sits in, whose title already says why the card is wanted; null in the plain grid. */
+  box: "hand" | "deck" | null;
+  /** This tile stands for the open sheet: the pressed one, when the card sits in two boxes. */
+  rings: boolean;
+  onPress: () => void;
   line: SpareBrowseLine; price: PriceFact | null; eager: boolean; friend: string; tileRef: (el: HTMLButtonElement | null) => void;
 }) {
   const ctx = usePageSpares();
-  const open = ctx?.opened?.oracleId === line.oracleId;
+  const open = rings && ctx?.opened?.oracleId === line.oracleId;
   const count = p.spares.count(line.spare);
   // THIS friend's ask for the card, in the modal's words: Requested while open, Accepted after a yes, else nothing. A
   // live trade with this friend that carries the card and was accepted reads Accepted too (Shopping marks addendum C2:
@@ -300,9 +372,12 @@ function AskTile({ line, price, eager, friend, tileRef }: {
   const tradeAccepted = ctx?.requests?.tradesFor?.(line.oracleId).some((t) => t.friendPublicId === friend && t.state === "accepted") ?? false;
   const ask = tradeAccepted ? "accepted" : asked;
   const state = ask === "requested" ? p.spares.chipAsked : ask === "accepted" ? p.spares.chipYours : null;
-  const aria = [spareCopy.markerAria(line.name), line.notLegal ? deckNoticesCopy.card.spoken : null, count, line.onWishlist ? p.spares.onWishlist : null, line.deckNeed > 0 ? sparesSearchCopy.tile.deck(line.deckNeed) : null, state].filter(Boolean).join(", ");
+  const others = box === "deck" ? line.decks.length - 1 : 0;
+  // A deck can want the card without being short of it (its commander): the count above leaves it out, so its chip is said.
+  const alsoBoxed = others > 0 && line.decks.length > line.deckNeed ? tradeCopy.chipOtherDecks(others) : null;
+  const aria = [spareCopy.markerAria(line.name), line.notLegal ? deckNoticesCopy.card.spoken : null, count, line.onWishlist ? p.spares.onWishlist : null, line.deckNeed > 0 ? sparesSearchCopy.tile.deck(line.deckNeed) : null, alsoBoxed, state].filter(Boolean).join(", ");
   return (
-    <li data-testid="spare-tile" className="flex min-w-0 flex-col gap-[6px]">
+    <li data-testid="spare-tile" data-card={line.oracleId} className="flex min-w-0 flex-col gap-[6px]">
       <button
         type="button"
         ref={tileRef}
@@ -315,6 +390,7 @@ function AskTile({ line, price, eager, friend, tileRef }: {
           // Safari does not focus a pressed button, and the sheet hands focus back to whatever held it at open: the tile
           // takes it first, so ✕ returns to the tile (and its ring) on every engine.
           e.currentTarget.focus();
+          onPress();
           ctx?.open(asSpareCard(line, price));
         }}
         className={`${TILE_BOX} ${RING_ON_FOCUS} ${open ? RING : ""}`}
@@ -330,7 +406,7 @@ function AskTile({ line, price, eager, friend, tileRef }: {
         ) : (
           <TileChip tone="muted" testId="spare-count" label={count} />
         )}
-        <WantedChip line={line} />
+        {box === null ? <WantedChip line={line} /> : <OtherDecksChip others={others} />}
       </span>
     </li>
   );
@@ -369,6 +445,21 @@ function NoSpares({ name, query, filtered, onKeepSearch, onClearAll }: {
       secondary={<GhostButton type="button" onClick={onClearAll} className={ZERO_SECONDARY}>{c.clear}</GhostButton>}
     />
   );
+}
+
+/**
+ * The sheet hands focus back to the tile that opened it. When that tile left while the sheet was open (its box lost the
+ * card, or folded), focus has nowhere to go: the card's first tile still drawn takes it.
+ */
+function FocusLeftTile({ tileOf }: { tileOf: (oracleId: string) => HTMLButtonElement | null }) {
+  const opened = usePageSpares()?.opened?.oracleId ?? null;
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    const closed = opened === null ? last.current : null;
+    last.current = opened;
+    if (closed && document.activeElement === document.body) tileOf(closed)?.focus();
+  }, [opened, tileOf]);
+  return null;
 }
 
 /**

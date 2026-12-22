@@ -24,7 +24,7 @@ const { shareSparesWith } = await import("../src/lib/social/spares");
 const { applyCollectionChange } = await import("../src/lib/collection/write");
 const { purgeAccount } = await import("../src/lib/account/purge");
 const { loadDeckBuyRows } = await import("../src/lib/decks/availability-query");
-const { deckNamesByCard } = await import("../src/lib/decks/deck-need");
+const { decksByCard } = await import("../src/lib/decks/deck-need");
 
 const { rows: old } = await db.execute<{ user_id: string }>(sql`select user_id from social_profiles where user_id like 'sheet-fixture-%'`);
 for (const o of old) await purgeAccount(o.user_id);
@@ -35,7 +35,7 @@ const buyRows = await loadDeckBuyRows(viewer);
 const slots = (await db.execute<{ id: string; name: string; commander: string | null; partner: string | null }>(sql`
   select id, name, commander_oracle_id as commander, partner_oracle_id as partner from decks where user_id = ${viewer}
   order by lower(name), id`)).rows;
-const names = deckNamesByCard(buyRows, slots);
+const names = Object.fromEntries(Object.entries(decksByCard(buyRows, slots)).map(([id, list]) => [id, list.map((d) => d.name)]));
 const { rows: owned } = await db.execute<{ oracle_id: string }>(sql`select distinct oracle_id from collection_items where user_id = ${viewer}`);
 const have = new Set(owned.map((r) => r.oracle_id));
 const card = Object.keys(names).sort().find((id) => !have.has(id));

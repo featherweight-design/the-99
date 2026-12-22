@@ -24,6 +24,7 @@ const m = vi.hoisted(() => ({
   readPageTours: vi.fn(),
   tourProps: vi.fn(),
   captureServerError: vi.fn(),
+  loadDecksNeeding: vi.fn(async (): Promise<unknown> => ({ byCard: {}, decks: [] })),
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => m.pathname,
@@ -31,6 +32,7 @@ vi.mock("next/navigation", () => ({
   redirect: (url: string) => { throw new Error(`REDIRECT ${url}`); },
   useRouter: () => ({ replace: m.replace, push: vi.fn(), refresh: vi.fn() }),
 }));
+vi.mock("../../../../lib/decks/deck-need", async (orig) => ({ ...(await orig<typeof import("../../../../lib/decks/deck-need")>()), loadDecksNeeding: m.loadDecksNeeding }));
 vi.mock("../../../../lib/auth", () => ({ requireUserId: m.requireUserId }));
 vi.mock("../../../../lib/social/access", () => ({ loadFriend: m.loadFriend }));
 vi.mock("../../../../lib/social/wishlist", () => ({ loadFriendWishlist: m.loadFriendWishlist }));
@@ -215,7 +217,7 @@ describe("a friend's page group", () => {
   it("draws the spares tab: wishlist cards marked and first, each with its count", async () => {
     const html = renderToString(await FriendSparesPage({ params: params() }));
     expect(html).toContain(plain(friendShareCopy.empty.line(false, [named("Thursday pod")])!));
-    expect(m.loadFriendSpareList).toHaveBeenCalledWith("user_viewer", COLIN.publicId, true);
+    expect(m.loadFriendSpareList).toHaveBeenCalledWith("user_viewer", COLIN.publicId, true, true);
     expect(html.indexOf("Fixture Card")).toBeLessThan(html.indexOf("Sol Ring"));
     expect(html).toContain("2 spares");
     expect(html).toContain(p.spares.count(1));
@@ -229,8 +231,8 @@ describe("a friend's page group", () => {
     m.loadFriendSpareList.mockClear();
     await FriendSparesPage({ params: params() });
     renderToString(await FriendPageLayout({ children: null, params: params() }));
-    expect(m.loadFriendSpareList).toHaveBeenCalledWith("user_viewer", COLIN.publicId, true);
-    expect(m.loadFriendSpareList).not.toHaveBeenCalledWith("user_viewer", COLIN.publicId, false);
+    expect(m.loadFriendSpareList).toHaveBeenCalledWith("user_viewer", COLIN.publicId, true, true);
+    expect(m.loadFriendSpareList).not.toHaveBeenCalledWith("user_viewer", COLIN.publicId, false, true);
   });
 
   it("says a friend who shares nothing with the reader is not sharing, and an empty share is empty", async () => {
@@ -452,6 +454,16 @@ describe("FriendHead and the wishlist tab", () => {
     m.resolveTradeBack.mockRejectedValueOnce(new Error("db"));
     const plainBack = await FriendSparesPage({ params: params(), searchParams: Promise.resolve({ from: "shopping" }) });
     expect((plainBack as { props: { back: unknown } }).props.back).toBeNull();
+  });
+
+  it("hands the tab the reader's own decks and what each needs, for the deck line and the wanted boxes", async () => {
+    m.loadPrices.mockResolvedValue({ prices: new Map(), newestAsOf: null });
+    const deck = { id: "22222222-2222-4222-8222-222222222222", name: "Elves" };
+    const need = { byCard: { [SPARE.oracleId]: [deck] }, decks: [deck] };
+    m.loadDecksNeeding.mockResolvedValueOnce(need);
+    const page = await FriendSparesPage({ params: params(), searchParams: Promise.resolve({}) });
+    expect(m.loadDecksNeeding).toHaveBeenLastCalledWith("user_viewer");
+    expect((page as { props: { decks: unknown } }).props.decks).toEqual(need);
   });
 
   it("prices the spare's buy tag at the reader's store", async () => {

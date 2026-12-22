@@ -119,9 +119,11 @@ async function reads(page, touch, tag) {
   const url = new URL(page.url());
   report(`${tag}: You want writes ?wanted=wishlist,deck`, url.searchParams.get("wanted") === "wishlist,deck", `url=${url.pathname}${url.search}`);
   report(`${tag}: You want is the chosen segment`, (await want.getAttribute("aria-checked")) === "true", `aria-checked=${await want.getAttribute("aria-checked")}`);
-  await page.waitForFunction((n) => document.querySelectorAll('main [data-testid="spare-tile-press"]').length === n, wantCount, { timeout: 10_000 }).catch(() => {});
-  const cut = await tiles(page);
-  report(`${tag}: the grid cuts to the wanted spares`, cut === wantCount && cut < all, `tiles ${all} -> ${cut}, You want count ${wantCount}`);
+  // A card two decks need is drawn in each deck's box, so the count is of cards, not tiles.
+  const cards = () => page.evaluate(() => new Set([...document.querySelectorAll('main [data-testid="spare-tile"]')].map((t) => t.getAttribute("data-card"))).size);
+  await page.waitForFunction((n) => new Set([...document.querySelectorAll('main [data-testid="spare-tile"]')].map((t) => t.getAttribute("data-card"))).size === n, wantCount, { timeout: 10_000 }).catch(() => {});
+  const cut = await cards();
+  report(`${tag}: the grid cuts to the wanted spares`, cut === wantCount && cut < all, `cards ${all} -> ${cut}, You want count ${wantCount}`);
   await press(page, touch, callout.getByRole("radio", { name: /^All/ }));
   await page.waitForFunction((n) => document.querySelectorAll('main [data-testid="spare-tile-press"]').length === n, all, { timeout: 10_000 }).catch(() => {});
   report(`${tag}: All brings the whole grid back`, (await tiles(page)) === all && !new URL(page.url()).searchParams.has("wanted"), `tiles=${await tiles(page)}, was ${before === page.url() ? "same url" : page.url()}`);

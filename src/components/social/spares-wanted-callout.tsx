@@ -33,7 +33,7 @@ type Want = "all" | "want";
 export const isYouWant = (wanted: readonly SpareWanted[]) => SPARE_WANTED.every((w) => wanted.includes(w));
 export const wantsIt = (l: SpareBrowseLine) => l.onWishlist || l.deckNeed > 0;
 
-export function SparesWantedCallout({ all, shown, yours, trades, wanted, onWanted }: {
+export function SparesWantedCallout({ all, shown, yours, trades, wanted, onWanted, boxed = false }: {
   /** Every spare the friend offers, joined to the reader's deck need. */
   all: readonly SpareBrowseLine[];
   /** The spares the grid draws under the filters: the key names a chip only while one of these carries it. */
@@ -43,6 +43,8 @@ export function SparesWantedCallout({ all, shown, yours, trades, wanted, onWante
   trades: TabTrades;
   wanted: readonly SpareWanted[];
   onWanted: (next: SpareWanted[]) => void;
+  /** The grid is in the Wishlist's boxes, whose titles say what each card is for: the key leaves out both wanted marks. */
+  boxed?: boolean;
 }) {
   const open = useOpenTrade();
   const friend = trades.friend.displayName;
@@ -60,7 +62,7 @@ export function SparesWantedCallout({ all, shown, yours, trades, wanted, onWante
   // The tiles' own ask read (`rowAsk`, THIS friend's), so the key names a chip only while one is drawn.
   const requests = usePageSpares()?.requests ?? null;
   const asks = requests ? shown.map((l) => rowAsk(requests.asksFor(l.oracleId), trades.friend.publicId).kind) : [];
-  const marks = theirKeyMarks({ wanted: youWant.length > 0, asked: asks.includes("requested"), accepted: asks.includes("accepted") });
+  const marks = theirKeyMarks({ wanted: youWant.length > 0 && !boxed, asked: asks.includes("requested"), accepted: asks.includes("accepted") });
   return (
     <div data-testid="wanted-callout" className="mt-[14px] flex flex-col gap-[10px]">
       <div className="overflow-hidden rounded-[10px] bg-[color:var(--surface-rail)] [border:1px_solid_var(--border)]">
