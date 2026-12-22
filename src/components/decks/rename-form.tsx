@@ -48,7 +48,7 @@ export function RenameForm({ deckId, currentName, onDone, sheet = false, onCance
           e.preventDefault();
           commit();
         }}
-        className="flex flex-col px-[6px] pt-[8px]"
+        className="flex grow flex-col px-[6px] pt-[8px]"
       >
         <label htmlFor={fieldId} className="block font-mono text-[11px] leading-none tracking-[0.12em] text-[color:var(--fg-faint)] uppercase">
           {renameCopy.fieldAria}
@@ -69,7 +69,7 @@ export function RenameForm({ deckId, currentName, onDone, sheet = false, onCance
             {error}
           </p>
         )}
-        <div className="mt-[14px] flex gap-[10px]">
+        <div className="mt-auto flex gap-[10px] pt-[14px]">
           <button
             type="button"
             onClick={() => { if (!isPending) (onCancel ?? cancel)(); }}

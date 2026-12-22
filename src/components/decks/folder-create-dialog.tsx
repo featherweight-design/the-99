@@ -23,6 +23,7 @@ import { useVisualViewportFrame, VV_FRAME } from "../ui/visual-viewport";
 import { held, waiting } from "../ui/pending-mark";
 import { folderCopy } from "../../lib/copy/folders";
 import { FOLDER_NAME_MAX } from "../../lib/decks/folder-name";
+import { FLOOR_PHONE } from "../ui/held-height";
 
 /** The characters `validateFolderName` refuses: C0, DEL and C1. */
 const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F]/g;
@@ -98,7 +99,7 @@ export function FolderCreateDialog({
         aria-modal="true"
         aria-label={folderCopy.create.heading}
         tabIndex={-1}
-        className="relative z-10 mx-auto flex max-h-[calc(100dvh-32px)] max-md:max-h-[min(calc(100dvh-32px),calc(var(--vv-h,100dvh)-32px))] w-full max-w-[380px] flex-col gap-[12px] rounded-[14px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-inset)] p-[16px] max-md:max-w-none max-md:rounded-[16px_16px_0_0] max-md:border-x-0 max-md:border-b-0 max-md:pb-[max(16px,env(safe-area-inset-bottom))] anim-sheet-in-phone"
+        className={`relative z-10 mx-auto flex ${FLOOR_PHONE} max-h-[calc(100dvh-32px)] max-md:max-h-[min(calc(100dvh-32px),calc(var(--vv-h,100dvh)-32px))] w-full max-w-[380px] flex-col gap-[12px] rounded-[14px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-inset)] p-[16px] max-md:max-w-none max-md:rounded-[16px_16px_0_0] max-md:border-x-0 max-md:border-b-0 max-md:pb-[max(16px,env(safe-area-inset-bottom))] anim-sheet-in-phone`}
       >
         <h2 className="m-0 font-display text-[18px] font-semibold text-[color:var(--fg)]">
           {folderCopy.create.heading}
@@ -109,7 +110,7 @@ export function FolderCreateDialog({
             e.preventDefault();
             void submit();
           }}
-          className="flex flex-col gap-[10px]"
+          className="flex grow flex-col gap-[10px]"
         >
           <TextField
             value={value}
@@ -142,7 +143,7 @@ export function FolderCreateDialog({
             </p>
           )}
 
-          <div className="flex justify-end gap-[8px]">
+          <div className="mt-auto flex justify-end gap-[8px]">
             <button
               type="button"
               {...held(pending)}

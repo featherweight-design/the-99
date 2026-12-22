@@ -208,8 +208,9 @@ export function DeckMenuSheet({
       handleClassName={HANDLE}
       handleBarClassName={HANDLE_BAR}
     >
-      {/* A BLOCK, not a flex column: a capped flex column shrinks its rows toward their text before it scrolls. */}
-      <div data-deck-menu-sheet className="block pt-[4px]">
+      {/* A BLOCK, not a flex column: a capped flex column shrinks its rows toward their text before it scrolls. A step
+          fills the sheet instead, so its buttons stand at the bottom of the minimum height. */}
+      <div data-deck-menu-sheet className={step ? "flex grow shrink-0 flex-col pt-[4px] *:shrink-0" : "block pt-[4px]"}>
         {children}
       </div>
     </Sheet>

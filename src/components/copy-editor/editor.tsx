@@ -11,6 +11,7 @@ import { fillValues, type Match } from "../../lib/copy-editor/match";
 import type { EditorRow } from "../../lib/copy-editor/rows";
 import { FillField, type FillFieldHandle } from "./fill-field";
 import { OVERLAY_ATTR, type Box } from "./scan";
+import { FLOOR_PHONE } from "../ui/held-height";
 
 const t = copyEditorCopy.editor;
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -91,7 +92,7 @@ export function Editor({ rows, matches, visible, box, edits, onSave, onClose }: 
         role="dialog"
         aria-label={row ? keyLabel(row.key).path : t.whichKey}
         style={{ "--pop-top": `${top}px`, "--pop-left": `${left}px` } as React.CSSProperties}
-        className="fixed inset-x-0 bottom-0 z-[111] max-h-[85dvh] overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] md:inset-x-auto md:bottom-auto md:left-[var(--pop-left)] md:top-[var(--pop-top)] md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]"
+        className={`fixed inset-x-0 bottom-0 z-[111] ${FLOOR_PHONE} max-h-[85dvh] max-md:flex max-md:flex-col max-md:*:shrink-0 overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] md:inset-x-auto md:bottom-auto md:left-[var(--pop-left)] md:top-[var(--pop-top)] md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]`}
       >
         {row === null ? <Which choices={choices} onPick={setRow} onClose={onClose} /> : <Body key={row.key} rows={rows} row={row} visible={visible} edits={edits} onSave={onSave} onClose={onClose} />}
       </div>
@@ -192,7 +193,7 @@ function Body({
         <Head row={row} kind={`🔒 ${copyEditorCopy.readOnly.kind}`} onClose={onClose} />
         <p className="mb-3 text-[14px] text-[color:var(--fg-muted)]">{row.text}</p>
         <p className="mb-4 rounded-[10px] border border-[color:var(--border-strong)] px-3 py-2 text-[13px] text-[color:var(--fg-muted)]">{sentence(row.readOnly)}</p>
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-2 max-md:mt-auto">
           <button
             type="button"
             onClick={() => {
@@ -262,7 +263,7 @@ function Body({
       <div aria-live="polite" className="sr-only">
         {said}
       </div>
-      <div className="mt-4 flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-2 pt-4 max-md:mt-auto">
         {reopened && (
           <button type="button" onClick={() => onSave([], set.filter((r) => made(r.key)).map((r) => r.key))} className="mr-auto text-[13px] text-[color:var(--danger)] underline">
             {t.remove}

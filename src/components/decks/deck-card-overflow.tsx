@@ -915,7 +915,7 @@ export function DeckCardOverflow({
           mode={mode}
         >
           {/* React bubbles a portal's events through its owner tree; the tile behind must not hear them. */}
-          <div onClick={(e) => e.stopPropagation()}>
+          <div onClick={(e) => e.stopPropagation()} className={mode === "menu" ? undefined : "flex grow flex-col"}>
             {mode === "menu" ? (
               rows(true)
             ) : mode === "share" ? (

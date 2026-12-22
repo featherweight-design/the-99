@@ -41,6 +41,7 @@ import { ShortDeckWarning } from "./short-deck-warning";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { useMomentHold } from "../../lib/moments/hold";
 import { useScreenScroll } from "../ui/scroll-reset";
+import { FLOOR_PHONE } from "../ui/held-height";
 
 const c = collectionEditCopy.copies;
 const r = collectionEditCopy.remove;
@@ -535,7 +536,8 @@ export function EditCopiesSheet({
             role="alertdialog"
             aria-modal="true"
             aria-labelledby={warnId}
-            className="anim-sheet-in-phone max-h-[88%] w-full overflow-y-auto rounded-t-[16px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] p-[20px] md:w-[400px] md:rounded-[12px]"
+            // The question fills the phone's minimum height, so its buttons stand at the bottom.
+            className={`anim-sheet-in-phone flex max-h-[88%] w-full ${FLOOR_PHONE} flex-col overflow-y-auto rounded-t-[16px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] p-[20px] *:shrink-0 *:grow md:w-[400px] md:rounded-[12px]`}
           >
             {warning.choice ? (
               <ShortDeckChooser
@@ -575,11 +577,11 @@ export function EditCopiesSheet({
             aria-modal="true"
             aria-labelledby={`${titleId}-discard`}
             aria-describedby={`${titleId}-discard-body`}
-            className="anim-sheet-in-phone w-full rounded-t-[16px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] p-[20px] md:w-[360px] md:rounded-[12px]"
+            className={`anim-sheet-in-phone flex w-full ${FLOOR_PHONE} flex-col rounded-t-[16px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] p-[20px] md:w-[360px] md:rounded-[12px]`}
           >
             <p id={`${titleId}-discard`} className="m-0 font-display text-[17px] font-semibold">{c.discardTitle}</p>
             <p id={`${titleId}-discard-body`} className="mb-0 mt-[8px] text-[13.5px] text-[color:var(--fg-body)]">{c.discardBody}</p>
-            <div className="mt-[16px] flex gap-[10px]">
+            <div className="mt-auto flex gap-[10px] pt-[16px]">
               <button type="button" onClick={() => onClose({ saved: null })} className={`min-h-[44px] flex-1 text-[14px] ${GHOST}`}>
                 {c.discard}
               </button>

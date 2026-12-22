@@ -17,6 +17,7 @@ import { isUuid } from "../../lib/uuid";
 import { ArtLayer } from "../ui/art-layer";
 import { PRIMARY } from "../ui/button";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
+import { FLOOR_PHONE } from "../ui/held-height";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../lib/a11y/inert-page";
@@ -344,7 +345,7 @@ function ModalFrame({
         data-toast="modal"
         data-toast-kind={kind}
         onClick={(e) => e.stopPropagation()}
-        className="anim-sheet-in-phone relative flex w-full flex-col gap-[18px] rounded-[16px_16px_0_0] bg-[color:var(--surface)] px-[18px] pb-[18px] pt-[10px] [border-top:1px_solid_var(--border-strong)] md:w-[520px] md:rounded-[14px] md:px-[24px] md:pb-[20px] md:pt-[24px] md:[border:1px_solid_var(--border-strong)] md:[box-shadow:var(--modal-shadow)]"
+        className={`anim-sheet-in-phone relative flex w-full ${FLOOR_PHONE} flex-col gap-[18px] rounded-[16px_16px_0_0] bg-[color:var(--surface)] px-[18px] pb-[18px] pt-[10px] [border-top:1px_solid_var(--border-strong)] md:w-[520px] md:rounded-[14px] md:px-[24px] md:pb-[20px] md:pt-[24px] md:[border:1px_solid_var(--border-strong)] md:[box-shadow:var(--modal-shadow)]`}
       >
         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
         <button
@@ -366,7 +367,7 @@ function ModalFrame({
             {body ? <span className="mt-[4px] text-[13.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{body}</span> : null}
           </span>
         </div>
-        <div className="flex items-center gap-[6px] border-0 border-t border-solid border-[color:var(--border)] pt-[14px]">
+        <div className="mt-auto flex items-center gap-[6px] border-0 border-t border-solid border-[color:var(--border)] pt-[14px]">
           {actions}
           <button type="button" onClick={onDismiss} className={`ml-auto h-[46px] cursor-pointer rounded-[10px] px-[26px] text-[15px] font-semibold md:h-[40px] md:rounded-[8px] md:text-[14px] ${PRIMARY}`}>
             {doneLabel}

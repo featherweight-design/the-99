@@ -70,6 +70,7 @@ export function CloseTable({ podName, run }: { podName: ThirdPartyName | null; r
           onClose={leave}
           width={480}
           fit
+          small
         >
           <div className="flex justify-end gap-[8px] px-[20px] pb-[20px] pt-[16px]">{actions}</div>
         </ModalChrome>
@@ -130,7 +131,7 @@ function ConfirmSheet({
       }
     >
       <p className="m-0 px-[20px] pt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.body}</p>
-      <div className="flex flex-col gap-[8px] px-[20px] pb-[26px] pt-[16px]">{children}</div>
+      <div className="mt-auto flex flex-col gap-[8px] px-[20px] pb-[26px] pt-[16px]">{children}</div>
     </Sheet>
   );
 }

@@ -29,7 +29,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import { useBackDismiss, useScrollLock } from "../../lib/a11y/dialog";
 import { inertExemptProps, useInertWhileOpen } from "../../lib/a11y/inert-page";
-import { HELD_NARROW, HELD_PHONE } from "./held-height";
+import { FLOOR_DESKTOP, FLOOR_PHONE, HELD_NARROW, HELD_PHONE } from "./held-height";
 import { useSheetDrag } from "./sheet-drag";
 import { useSheetHost } from "./sheet-host";
 import { useVisualViewportFrame, VV_BOTTOM } from "./visual-viewport";
@@ -1228,9 +1228,9 @@ export function FilterPanel({
               tabIndex={-1}
               aria-label={copy.panelAriaLabel}
               onKeyDown={onPanelKeyDown}
-              className={`fixed inset-x-0 bottom-0 ${VV_BOTTOM} z-50 flex ${searchable ? `${HELD_PHONE} ${HELD_NARROW}` : "max-h-[78dvh] max-md:max-h-[min(78dvh,calc(var(--vv-h,100dvh)*0.78))]"} flex-col rounded-t-[16px] bg-[color:var(--surface-rail)] border-t border-solid border-[color:var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-in`}
+              className={`fixed inset-x-0 bottom-0 ${VV_BOTTOM} z-50 flex ${searchable ? `${HELD_PHONE} ${HELD_NARROW}` : `max-h-[78dvh] max-md:max-h-[min(78dvh,calc(var(--vv-h,100dvh)*0.78))] ${FLOOR_PHONE} ${FLOOR_DESKTOP}`} flex-col rounded-t-[16px] bg-[color:var(--surface-rail)] border-t border-solid border-[color:var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-in`}
               // A searchable sheet holds one height, so a query that leaves two rows does not shrink it
-              // (docs/agents/sheet-height.md, S1). A short list with no search fits its rows.
+              // (docs/agents/sheet-height.md, S1). A short list with no search fits its rows, from the minimum up (M1).
               // The drag offset is per-pixel and only exists mid-gesture, so it
               // cannot be a class. Not color or border — the inline-style rule
               // is about styles that outrank hover: utilities.

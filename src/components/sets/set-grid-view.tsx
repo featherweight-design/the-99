@@ -69,6 +69,7 @@ import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { storeCopy } from "../../lib/copy/store";
 import { PageMark, SetGemMark } from "../ui/empty-marks";
 import { DiamondRule } from "../ui/diamond-rule";
+import { FLOOR_PHONE } from "../ui/held-height";
 
 export type SetGridViewProps = {
   code: string;
@@ -1659,7 +1660,7 @@ export function SetGridView(props: SetGridViewProps) {
               </>
             ) : null}
 
-            <div className="flex items-center gap-[10px]">
+            <div className="mt-auto flex items-center gap-[10px]">
               {/* The same search-aware name the chip line's Clear carries. This one clears
                   the query too, and the field is OUTSIDE the `aria-modal` sheet — so
                   without it a screen-reader user has no way to know their search is about
@@ -1973,7 +1974,7 @@ function FilterSheet({ onClose, children }: { onClose: () => void; children: Rea
         aria-modal="true"
         aria-label={setFilterCopy.label}
         tabIndex={-1}
-        className="anim-sheet-in-phone relative z-10 rounded-t-[14px] px-[16px] pt-[14px] pb-[20px]"
+        className={`anim-sheet-in-phone relative z-10 flex ${FLOOR_PHONE} flex-col rounded-t-[14px] px-[16px] pt-[14px] pb-[20px]`}
         style={{ background: "var(--surface)", borderTop: "1px solid var(--border)" }}
       >
         {children}

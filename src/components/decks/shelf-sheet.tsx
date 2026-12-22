@@ -24,6 +24,7 @@ import type { Shelf } from "../../lib/decks/folder-view";
 import type { ShelfSegment } from "./shelf-line";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { useMinWidth } from "../ui/use-min-width";
+import { FLOOR_PHONE } from "../ui/held-height";
 
 const ROW =
   "flex min-h-[48px] w-full cursor-pointer items-center gap-[12px] border-x-0 border-b-0 "
@@ -94,7 +95,7 @@ export function ShelfSheet({
         // Bounded, and the ROWS are what scrolls: a player with a dozen shelves
         // would otherwise push `New folder…` and `Done` off the bottom of a
         // sheet that has no scroll of its own.
-        className="relative z-10 flex max-h-[80dvh] flex-col anim-sheet-in-phone rounded-t-[22px] border-x-0 border-b-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] pb-[16px]"
+        className={`relative z-10 flex max-h-[80dvh] ${FLOOR_PHONE} flex-col anim-sheet-in-phone rounded-t-[22px] border-x-0 border-b-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] pb-[16px]`}
       >
         <div
           aria-hidden="true"

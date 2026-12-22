@@ -12,6 +12,7 @@ import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { captureClientError } from "../../../lib/sentry/capture-client";
 import { spendTesterNoteAction } from "../../../app/tester-note-actions";
+import { FLOOR_DESKTOP, FLOOR_PHONE } from "../../ui/held-height";
 import { CreatorFace } from "./creator-face";
 import { noteSignatureFont } from "./note-signature-font";
 import { ITALIC, Paw } from "./note-parts";
@@ -50,7 +51,7 @@ function NoteBody({ tourDue, onClose }: { tourDue: boolean; onClose: () => void 
         aria-modal="true"
         aria-label={testerNoteCopy.title}
         data-tester-note
-        className="anim-sheet-in-phone relative flex max-h-[92dvh] w-full flex-col rounded-t-[18px] border border-b-0 border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] md:max-h-[90dvh] md:w-[640px] md:rounded-[16px] md:border-b-[1px] md:border-b-[color:var(--border-strong)] md:shadow-[0_40px_100px_rgba(0,0,0,0.7)]"
+        className={`anim-sheet-in-phone relative flex ${FLOOR_PHONE} ${FLOOR_DESKTOP} max-h-[92dvh] w-full flex-col rounded-t-[18px] border border-b-0 border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] md:max-h-[90dvh] md:w-[640px] md:rounded-[16px] md:border-b-[1px] md:border-b-[color:var(--border-strong)] md:shadow-[0_40px_100px_rgba(0,0,0,0.7)]`}
       >
         <div data-note-band className="relative h-[132px] flex-none overflow-hidden rounded-t-[17px] md:h-[156px] md:rounded-t-[15px]">
           <PackBand />

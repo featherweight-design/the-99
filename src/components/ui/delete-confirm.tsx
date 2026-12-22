@@ -68,7 +68,7 @@ export function DeleteConfirm({
     // heading is what names WHICH thing is going. The 12px padding and 10px gap are split across the
     // two so the pane reads as before; the body carries its own padding so a focus ring is not cut at
     // its edge. In a box that does not cap it, the body never scrolls.
-    <div data-delete-confirm className="flex min-h-0 flex-col">
+    <div data-delete-confirm className={sheet ? "flex grow flex-col" : "flex min-h-0 flex-col"}>
       {/* `line-clamp-2` and `break-words`: the heading carries a name the reader chose, with no rule
           against an unbroken run, and the pane can hang inside a clipped box (the deck tile's art
           band). Two lines name anything a player can tell apart; three clipped the heading of a pane that exists to say WHICH thing is going. */}
@@ -77,13 +77,13 @@ export function DeleteConfirm({
         <PersonText text={heading} />
       </p>
       )}
-      <div data-delete-confirm-body className={sheet ? "px-[6px] pt-[8px]" : "min-h-0 overflow-y-auto px-[12px] pt-[10px] pb-[12px]"}>
-      <div className="flex flex-col gap-[10px]">
+      <div data-delete-confirm-body className={sheet ? "flex grow flex-col px-[6px] pt-[8px]" : "min-h-0 overflow-y-auto px-[12px] pt-[10px] pb-[12px]"}>
+      <div className={`flex flex-col gap-[10px] ${sheet ? "grow" : ""}`}>
       {/* `[overflow-wrap:anywhere]`: a body can name a person, and a name may be one unbroken run. */}
       <p className={`m-0 ${sheet ? "text-[14px]" : "text-[12.5px]"} leading-[1.5] text-[color:var(--fg-body)] [overflow-wrap:anywhere]`}><PersonText text={body} /></p>
       {/* The refusal is a line in the pane (error placement W1), the one MutationError look. */}
       {error && <MutationError message={error} />}
-      <div className={sheet ? "mt-[10px] flex gap-[10px]" : "flex gap-[8px]"}>
+      <div className={sheet ? "mt-auto flex gap-[10px] pt-[10px]" : "flex gap-[8px]"}>
         <button
           ref={cancel}
           type="button"
