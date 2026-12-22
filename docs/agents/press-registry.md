@@ -119,3 +119,4 @@ Rows were seeded on 2026-12-05 from what shipped, each class checked against the
 2. If the class is Instant or Waits, add the delayed-reply probe (2 s) and cite it.
 3. If the class is Heavy by latency, measure server p95 on staging and record the figure here. A figure that was not measured is left as "not measured".
 4. If the class is Design, stop and report it; the row stays "Design (pending)" until Design rules.
+| Any phone sheet: swipe down from the top, handle drag | `src/components/ui/sheet-drag.ts` and every sheet that spreads its handle | Instant | Local only: the sheet follows the finger and closes on release (`docs/agents/sheet-swipe.md`). It answers as the ✕ does, so a running write or a "Discard?" springs it back. | n/a | `sheet-drag.test.tsx`; `sheet-grabber.test.ts` (every rising sheet has it) |
