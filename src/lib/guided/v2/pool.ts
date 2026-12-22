@@ -51,7 +51,8 @@ export type DraftPoolCard = {
   /** A Keep chip names it: the draft must hold it. */
   keep: boolean;
   edhrecRank?: number | null;
-  /** A Budget buy past the per-card cap (`budgetCardCap`): never drafted, offered only to code's bracket route (Hugh, 2026-12-22). */
+  /** A Budget buy past the per-card cap (`budgetCardCap`), kept only as a bracket route (Hugh, 2026-12-22): shown to the draft marked
+   *  ROUTE-ONLY and dropped by `checkDraft` if taken; only code's route (`overCapOk`) puts one in the deck. */
   overCap?: boolean;
 };
 
@@ -152,7 +153,8 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
     if (!(kept ? keepOk : offered(rules.mode, source, r.cents))) continue;
     // Past Budget's per-card cap a buy stays in the pool only as a bracket route (`reachCard`); any other is left out.
     const overCap = !kept && rules.cardCapCents !== undefined && (source === "buy" || source === "held") && (r.cents ?? 0) > rules.cardCapCents;
-    if (overCap && !reachCard({ gameChanger: r.gameChanger, fastMana: r.fastMana, extraTurn: r.extraTurn }, rules.bracket)) continue;
+    // Fast mana is High-Power's last-resort route (`reachRoutes`), so it stays too.
+    if (overCap && !reachCard({ gameChanger: r.gameChanger, fastMana: r.fastMana, extraTurn: r.extraTurn }, rules.bracket) && !(r.fastMana && rules.bracket === 4)) continue;
     out.push({
       oracleId: r.oracleId, name: r.name, manaCost: r.manaCost, typeLine: r.typeLine, oracleText: r.oracleText, cmc: r.cmc,
       roles: classifyRoles({ typeLine: r.typeLine, oracleText: r.oracleText, keywords: [...r.keywords] }),

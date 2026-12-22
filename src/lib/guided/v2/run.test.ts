@@ -359,3 +359,22 @@ describe("the decks selected to take cards from (Hugh, 2026-12-22)", () => {
     expect((finish.mock.calls[0][1] as { facts: { pullDecks?: string[] } }).facts.pullDecks).toEqual(["d-elves"]);
   });
 });
+
+describe("Budget's per-card cap and protection, through the run (Hugh, 2026-12-22)", () => {
+  it("adds the free protection the read asks for, and only code's bracket route takes a card past the cap", async () => {
+    finish.mockClear(); poolLoad.mockReset();
+    const hexproof = "Equipped creature has hexproof and haste.";
+    // The draft takes the plain card and the route-only game changer; the cap drops the game changer, then the route adds it back.
+    poolLoad.mockResolvedValue([card(1), card(2, { source: "spare", cents: 0, oracleText: hexproof }), ...[3, 4, 5, 6].map((i) => card(i, { gameChanger: true, cents: 9000, overCap: true }))]);
+    const protectRead: ReadCall = async () => ({ ok: true, usage, value: { themes: [], notes: ["n"], protect: true } });
+    const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [{ n: 1, role: "engine", reason: "r" }, { n: 3, role: "engine", reason: "r" }], winCons: [], plan: ["a", "b", "c"] } });
+    const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "budget", budgetCents: 100000 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall: protectRead, combosOf: noCombos, reachFlags: noFlags, models: { draft: "m", critic: null } });
+    if (!begun.ok) throw new Error("not begun");
+    const report = await begun.run();
+    expect(poolLoad.mock.calls[0][3]).toMatchObject({ cardCapCents: 15000 });
+    expect(report.protectionAdded).toBe(1);
+    expect(report.reachAdded?.kind).toBe("gameChangers");
+    const ids = (finish.mock.calls[0][1] as { draft: { oracleId: string }[] }).draft.map((d) => d.oracleId);
+    expect(ids).toEqual(expect.arrayContaining(["o1", "o2", "o3", "o4", "o5", "o6"]));
+  });
+});

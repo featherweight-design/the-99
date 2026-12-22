@@ -257,7 +257,8 @@ export function topUpFree(draft: DraftCard[], body: number, pool: readonly Draft
   const adds: DraftCard[] = [];
   // What the commander read still finds short (protection, a counted theme) fills first (Hugh, 2026-12-22): the rest in pool rank.
   // Only as many as the gap (`firstMax`): past it the rest fill in pool rank.
-  const firstIds = new Set(first ? pool.filter((p) => first(p) && p.cents === 0 && !p.land && !inDraft.has(p.oracleId) && !skip.has(p.oracleId)).slice(0, firstMax).map((p) => p.oracleId) : []);
+  const pinnedIdsFirst = new Set(pinnedRows.map((r) => r.oracleId));
+  const firstIds = new Set(first ? pool.filter((p) => first(p) && p.cents === 0 && !p.land && !inDraft.has(p.oracleId) && !pinnedIdsFirst.has(p.oracleId) && !skip.has(p.oracleId)).slice(0, firstMax).map((p) => p.oracleId) : []);
   const order = [...pool.filter((p) => firstIds.has(p.oracleId)), ...pool.filter((p) => !firstIds.has(p.oracleId))];
   for (const p of order) {
     if (short <= 0) break;

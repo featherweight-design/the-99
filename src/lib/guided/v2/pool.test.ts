@@ -100,11 +100,12 @@ describe("Budget's per-card cap (Hugh, 2026-12-22)", () => {
   });
 
   it("leaves out a buy past the cap, keeps one that reaches the bracket as route-only, and never caps a Keep card or a spare", () => {
-    const rows = [row("dear", { cents: 6400 }), row("dearGc", { cents: 6400, gameChanger: true }), row("kept", { cents: 6400 }), row("mine", { spare: true, cents: 6400 }), row("fine", { cents: 2400 })];
+    const rows = [row("dear", { cents: 6400 }), row("dearGc", { cents: 6400, gameChanger: true }), row("kept", { cents: 6400 }), row("mine", { spare: true, cents: 6400 }), row("fine", { cents: 2400 }), row("dearFast", { cents: 6400, fastMana: true })];
     const shaped = shapePool(rows, rules({ mode: "budget", bracket: 4, cardCapCents: 2500, chips: [chip("keep", "kept")] }));
-    expect(ids(shaped).sort()).toEqual(["dearGc", "fine", "kept", "mine"]);
+    // Fast mana past the cap stays too: it is High-Power's last-resort route.
+    expect(ids(shaped).sort()).toEqual(["dearFast", "dearGc", "fine", "kept", "mine"]);
     expect(shaped.find((c) => c.oracleId === "dearGc")).toMatchObject({ overCap: true });
-    expect(shaped.filter((c) => c.overCap).map((c) => c.oracleId)).toEqual(["dearGc"]);
+    expect(shaped.filter((c) => c.overCap).map((c) => c.oracleId).sort()).toEqual(["dearFast", "dearGc"]);
   });
 });
 
