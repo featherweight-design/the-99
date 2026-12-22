@@ -31,7 +31,7 @@ import { useStoreInfo } from "../stores/store-provider";
 import { PriceFigure, priceSpoken } from "../collection/price-figure";
 import { copiesPriceCode } from "../../lib/collection/copy-price";
 import type { Cell } from "../../lib/sets/completion";
-import { FadingImg } from "../ui/hydrated-art";
+import { HydratedImg } from "../ui/hydrated-art";
 
 // The cell carries NO width or height literal, at any width (addendum R2 §27). The grid
 // track sets the width and `aspect-ratio: 63/88` sets the height, which makes the
@@ -45,7 +45,10 @@ export function SetCell({
   newestAsOf,
   onOpen,
   showcase = false,
+  eager = false,
 }: {
+  /** One of the first screen's tiles (`GRID_EAGER_TILES`): its art is asked for in the server HTML. Every other waits for the page. */
+  eager?: boolean;
   /**
    * Set release R16: the release page shows a new set's art at full strength, owned or not (Hugh 2026-12-18: seeing the
    * art is the fun of a release). Missing keeps its other two carriers, the dashed edge and the price tag; only the dim
@@ -72,6 +75,9 @@ export function SetCell({
   onOpen?: (oracleId: string) => void;
 }) {
   const num = cell.collectorNumber;
+  // The `normal` picture (488px), as `/collection`'s grid draws on these same tracks. `small` is 146px wide, under one
+  // pixel per CSS pixel on a 178px tile, so it is only the fallback. It is also the picture the modal opens with.
+  const picture = cell.imageUri ?? cell.imageUriSmall;
   // The store the cell's price is from (store preference): it names the no-figure states.
   const store = useStoreInfo();
   // An explicit aria-label on the button REPLACES everything its descendants would have
@@ -135,11 +141,12 @@ export function SetCell({
             : "1px dashed var(--fg-locked)",
         }}
       >
-        {cell.imageUriSmall ? (
-          <FadingImg
-            src={cell.imageUriSmall}
+        {picture ? (
+          <HydratedImg
+            eager={eager}
+            src={picture}
             alt=""
-            loading="lazy"
+            decoding="async"
             className="art-lift h-full w-full object-cover"
             style={cell.owned || showcase
               ? { opacity: 1 }

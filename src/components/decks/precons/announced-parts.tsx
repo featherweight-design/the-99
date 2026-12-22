@@ -127,8 +127,10 @@ function CommanderPress({ card, siblings, className, style, children }: {
   );
 }
 
-/** One revealed commander in the rows view's strip: its small art, its name (two lines at most) and its dots. */
+/** One revealed commander in the rows view's strip: its art, its name (two lines at most) and its dots. */
 function RevealedCard({ card, siblings }: { card: RevealedCommander; siblings: readonly string[] }) {
+  // The `normal` picture: `small` is 146px wide, short of this box on any 2x screen. It is the one the press opens with.
+  const art = card.imageUri ?? card.imageUriSmall;
   return (
     <li className="flex w-[76px] flex-none flex-col gap-[5px] md:w-[84px]" data-testid="revealed-card">
       <CommanderPress
@@ -136,8 +138,8 @@ function RevealedCard({ card, siblings }: { card: RevealedCommander; siblings: r
         siblings={siblings}
         className="relative block h-[106px] w-[76px] overflow-hidden rounded-[4px] bg-[color:var(--surface-sunken)] md:h-[117px] md:w-[84px]"
       >
-        {card.imageUriSmall && (
-          <HydratedImg src={card.imageUriSmall} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+        {art && (
+          <HydratedImg src={art} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         )}
         <span className={INNER_EDGE} />
       </CommanderPress>

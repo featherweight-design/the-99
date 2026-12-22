@@ -493,6 +493,13 @@ describe("AnnouncedGroup", () => {
 
     const openTrc = () => fireEvent.click(within(screen.getAllByTestId("announced-row")[0]).getByRole("button", { name: /Star Trek Commander/ }));
 
+    it("draws each card's normal picture, not the 146px small one its box outgrows on a 2x screen", () => {
+      draw({ view: "rows", opensByItself: true });
+      openTrc();
+      const card = screen.getAllByTestId("revealed-card")[0];
+      expect(card.querySelector("img")?.getAttribute("src")).toBe("https://img/normal/78.jpg");
+    });
+
     it("is a named region while it scrolls sideways, and no stop of its own: its cards are", () => {
       wide = 1200;
       draw({ view: "rows", opensByItself: true });

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { SetCell } from "./set-cell";
 import { StoreProvider } from "../stores/store-provider";
@@ -22,6 +23,26 @@ const fact = (over: Partial<PriceFact>): PriceFact => ({
 
 const art = (c: HTMLElement) => c.querySelector("img") as HTMLImageElement;
 const plate = (c: HTMLElement) => c.querySelector("button > span") as HTMLElement;
+
+describe("SetCell — the picture", () => {
+  const NORMAL = "https://cards.scryfall.io/normal/a.jpg";
+
+  it("draws the normal picture, never the 146px small one a tile would stretch", () => {
+    const { container } = render(<SetCell cell={cell({ imageUri: NORMAL })} newestAsOf={null} />);
+    expect(art(container).getAttribute("src")).toBe(NORMAL);
+  });
+
+  it("falls back to the small picture when the printing has no other", () => {
+    const { container } = render(<SetCell cell={cell({ imageUri: null })} newestAsOf={null} />);
+    expect(art(container).getAttribute("src")).toBe("https://cards.scryfall.io/small/a.jpg");
+  });
+
+  it("asks for it in the server HTML only on a first-screen tile, so the rest never hold up the page", () => {
+    const html = (eager: boolean) => renderToString(<SetCell eager={eager} cell={cell({ imageUri: NORMAL })} newestAsOf={null} />);
+    expect(html(true)).toContain(NORMAL);
+    expect(html(false)).not.toContain(NORMAL);
+  });
+});
 
 describe("SetCell — the dim", () => {
   it("dims the art and dashes the edge on a missing cell", () => {
