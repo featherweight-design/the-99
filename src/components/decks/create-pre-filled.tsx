@@ -376,10 +376,10 @@ export function CreatePreFilled({
 
           {/* §Subtitle: mobile mono 10px var(--fg-faint) mt 1; desktop IBM Plex Sans 14px var(--fg-muted) mb 26 */}
           <p className="font-mono text-[10px] mt-[1px] md:hidden" style={{ color: "var(--fg-faint)", marginBottom: 0 }}>
-            {handOff && build === "free" ? handOffCopy.subPhone : createPreFilledCopy.subPhone}
+            {handOff && build !== "empty" ? handOffCopy.subPhone : createPreFilledCopy.subPhone}
           </p>
           <p className="font-sans hidden md:block text-[14px]" style={{ color: "var(--fg-muted)", marginBottom: 26 }}>
-            {handOff && build === "free" ? handOffCopy.sub : createPreFilledCopy.sub}
+            {handOff && build !== "empty" ? handOffCopy.sub : createPreFilledCopy.sub}
           </p>
         </div>
       </div>
@@ -522,10 +522,11 @@ export function CreatePreFilled({
             </div>
           </div>
 
-          {handOff?.drawBlock && build === "free" && (
+          {/* Guided starts from the same answers, so they stay on screen; the reach and its choice are the free build's alone. */}
+          {handOff?.drawBlock && build !== "empty" && (
             <HandOffAnswersBlock
               answers={handOff.answers} changeHref={handOff.changeHref}
-              reach={reach} choice={choice} onChoose={setChoice}
+              reach={build === "free" ? reach : undefined} choice={choice} onChoose={setChoice}
             />
           )}
 
@@ -549,7 +550,7 @@ export function CreatePreFilled({
               placeholder={createPreFilledCopy.namePlaceholder}
               disabled={isPending}
               className={`block w-full rounded-[8px] md:rounded-[9px] p-[12px_14px] md:p-[14px_16px] text-[16px] border-[color:var(--accent)] ${
-                error || (mustChoose && choice === null) ? "mb-[8px]" : "mb-[24px]"
+                error || (build === "free" && mustChoose && choice === null) ? "mb-[8px]" : "mb-[24px]"
               }`}
             />
 
@@ -562,7 +563,7 @@ export function CreatePreFilled({
               >
                 {error}
               </p>
-            ) : mustChoose && choice === null ? (
+            ) : build === "free" && mustChoose && choice === null ? (
               <p data-testid="bracket-choice-waiting" className="font-mono text-[11px] mb-[16px]" style={{ color: "var(--fg-muted)" }}>
                 {handOffCopy.reach.waiting}
               </p>

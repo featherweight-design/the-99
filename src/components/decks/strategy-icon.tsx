@@ -17,7 +17,8 @@ type Glyph = LabelTheme | JudgedTheme | FixedAxis | "typal" | "graveyard" | "fal
  */
 const SLUG_GLYPHS: Record<string, Glyph> = {
   graveyard: "graveyard", reanimator: "recursion", sacrifice: "sacOutlet", flying: "evasion",
-  "1-1-counters": "counters", "-1-1-counters": "minusCounters", ramp: "bigMana", lands: "landfall",
+  "1-1-counters": "counters", "-1-1-counters": "minusCounters", ramp: "bigMana", lands: "landfall", "lands-matter": "landfall",
+  "plus-1-plus-1-counters": "counters", "minus-1-minus-1-counters": "minusCounters", "card-draw": "draw", enchantress: "enchantments", "group-hug": "groupHug",
   equipment: "voltron", auras: "enchantments", wheels: "draw", group: "groupHug",
 };
 

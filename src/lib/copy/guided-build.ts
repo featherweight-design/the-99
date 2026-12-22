@@ -91,9 +91,15 @@ export const guidedBuildCopy = {
     read: {
       sub: (commanderName: string) => `We read ${commanderName}’s text and your cards. Keep up to three themes.`,
       head: (commanderName: string) => `We read ${commanderName} as`,
+      /** The commander read could not be made: the answers' themes stand alone, or with none the player reads again. */
+      headUnread: "Your themes",
+      unread: (commanderName: string) => `We couldn’t read ${commanderName}’s text.`,
+      readAgain: "Try again",
       themes: "Themes",
       notes: "Built around",
       line: "The first theme leads. Remove any we got wrong.",
+      /** Help me choose's themes lead the list. */
+      lineAnswers: (labels: string) => `${labels} came from your answers. The first theme leads. Remove any you don’t want.`,
       add: "Add a theme",
       addPress: "Add",
       addAria: (label: string) => `Add ${label}`,

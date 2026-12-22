@@ -55,12 +55,12 @@ function Radio({ on }: { on: boolean }) {
   );
 }
 
-function Step({ q, sub, children }: { q: string; sub: string; children: ReactNode }) {
+function Step({ q, sub, children }: { q: string; sub?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-[14px]">
       <div className="flex flex-col gap-[4px]">
         <p className="m-0 font-sans text-[16px] font-semibold text-[color:var(--fg)]">{q}</p>
-        <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)]">{sub}</p>
+        {sub && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)]">{sub}</p>}
       </div>
       {children}
     </div>
@@ -188,11 +188,13 @@ const ROW_LABEL = "font-sans text-[12px] font-medium leading-[1.3] text-[color:v
 const TEXT_PRESS = "relative cursor-pointer border-0 bg-transparent p-0 font-sans text-[12.5px] text-[color:var(--accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] pointer-coarse:after:absolute pointer-coarse:after:-inset-[12px] pointer-coarse:after:content-['']";
 
 /** S1/S2: the read-back chips' look (words-read-back.tsx R1b) for the commander read: Themes (removable, lead first), then Built around (held). */
-function ReadThemes({ commanderName, state, themes, removed, onRemove, onPutBack, headRef }: {
+function ReadThemes({ commanderName, state, answered, themes, removed, onRemove, onPutBack, headRef }: {
   commanderName: string;
   /** The head takes focus after a press that unmounts its own button (×, Put back, + Add), as the words read-back does. */
   headRef: RefObject<HTMLParagraphElement | null>;
   state: { at: "reading" } | { at: "read"; read: CommanderRead };
+  /** The kept themes Help me choose carried in. */
+  answered: readonly ReadyTheme[];
   themes: readonly ReadyTheme[];
   removed: readonly ReadyTheme[];
   onRemove: (t: ReadyTheme) => void;
@@ -201,7 +203,7 @@ function ReadThemes({ commanderName, state, themes, removed, onRemove, onPutBack
   const r = copy.read;
   return (
     <div data-testid="commander-read" className="flex flex-col gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px]">
-      <p ref={headRef} tabIndex={-1} className={`${HEAD} outline-none`}>{r.head(commanderName)}</p>
+      <p ref={headRef} tabIndex={-1} className={`${HEAD} outline-none`}>{state.at === "read" && state.read.themes.length === 0 ? r.headUnread : r.head(commanderName)}</p>
       {state.at === "reading" ? (
         <span role="status" className="flex items-center gap-[10px] text-[12.5px] text-[color:var(--fg-muted)]"><span className="text-[color:var(--fg-faint)]"><PendingMark /></span>{r.reading(commanderName)}</span>
       ) : (
@@ -230,7 +232,7 @@ function ReadThemes({ commanderName, state, themes, removed, onRemove, onPutBack
               <span className="min-w-0 flex-1 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] md:pt-[3px]"><ReadNotes notes={state.read.notes} short={state.read.notesShort} /></span>
             </div>
           )}
-          <p className="m-0 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{r.line}</p>
+          <p className="m-0 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{answered.length > 0 ? r.lineAnswers(new Intl.ListFormat("en-US").format(answered.map((t) => t.label))) : r.line}</p>
           {removed.length > 0 && (
             <span className="flex flex-wrap items-baseline gap-x-[12px] gap-y-[4px] text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">
               <span>{r.removed(removed.map((t) => t.label))}</span>
@@ -243,7 +245,7 @@ function ReadThemes({ commanderName, state, themes, removed, onRemove, onPutBack
   );
 }
 
-export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {}, commanderRead, onIntroHide = () => {} }: {
+export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {}, commanderRead, onCommanderReadRetry = () => {}, onIntroHide = () => {} }: {
   /** The commander's short name, for the strategy line. */
   commanderName: string;
   deckName: string;
@@ -275,6 +277,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   onReadRetry?: () => void;
   /** Guided v2: the commander read, held by the parent (cached per commander). Absent or failed: the shipped single pick. */
   commanderRead?: CommanderReadState;
+  onCommanderReadRetry?: () => void;
   /** How it works' Hide (addendum-guided-wait H4): writes the account's mark. The panel itself rides the commander read. */
   onIntroHide?: () => void;
 }) {
@@ -287,13 +290,16 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   // How it works unmounts off the strategy step: a Hide pressed in this sheet keeps it folded on the way back (H4).
   const [introHidden, setIntroHidden] = useState(false);
   // Guided v2 (S1, S3): the read's themes start kept, lead first; an offered strategy can be added, three at most. Order is weight.
-  const live = commanderRead?.at === "reading" || commanderRead?.at === "read" ? commanderRead : null;
+  // With no strategy to fall back on, a failed read keeps the answers' themes; with none of those either, the step reads again.
+  const bare = commanderRead?.at === "failed" && strategies.length === 0;
+  const live: { at: "reading" } | { at: "read"; read: CommanderRead } | null = commanderRead?.at === "reading" || commanderRead?.at === "read" ? commanderRead
+    : bare && carry.themes.length > 0 ? { at: "read", read: { themes: [], notes: [] } } : null;
   // Null until the player changes them: the read's own themes stand, so a read that lands after the sheet opens still seeds them.
   const [themesTouched, setThemesTouched] = useState<ReadyTheme[] | null>(null);
   const [removedThemes, setRemovedThemes] = useState<ReadyTheme[]>([]);
   // One chip per theme: a read naming the same key (or plain label) twice keeps the first.
   const themes: ReadyTheme[] = themesTouched ?? (live?.at === "read"
-    ? live.read.themes.map((t) => ({ label: t.label, key: t.key })).filter((t, i, all) => all.findIndex((x) => themeId(x) === themeId(t)) === i).slice(0, THEMES_MAX)
+    ? [...carry.themes, ...live.read.themes.map((t) => ({ label: t.label, key: t.key }))].filter((t, i, all) => all.findIndex((x) => themeId(x) === themeId(t)) === i).slice(0, THEMES_MAX)
     : []);
   const setThemes = (f: (ts: ReadyTheme[]) => ReadyTheme[]) => setThemesTouched(f(themes));
   // ×, Put back and + Add each unmount the button pressed: focus goes to the read's head, not to the page.
@@ -310,7 +316,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   const chosen = strategies.find((s) => s.key === picks.strategyKey) ?? null;
   const v2 = live !== null;
   // The run's strategy pick is the first kept theme an offered strategy names; a read naming none still builds toward the first offer.
-  const leadKey = !v2 ? null : themes.length === 0 ? null : (themes.find((t) => t.key && strategies.some((s) => s.key === t.key))?.key ?? strategies[0]?.key ?? null);
+  const leadKey = !v2 ? null : themes.length === 0 ? null : (themes.find((t) => t.key && strategies.some((s) => s.key === t.key))?.key ?? themeId(themes[0]!));
   // Guided v2: the lead stands as the strategy pick wherever the shipped steps read one (tracker, step checks, the confirm's picks).
   const effective = v2 ? { ...picks, strategyKey: leadKey } : picks;
   const leadLabel = v2 ? (themes[0]?.label ?? "") : (chosen?.label ?? "");
@@ -370,9 +376,9 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
               <GuidedIntro initiallyOpen={!commanderRead.intro.seen && !introHidden} commanderName={commanderName} art={commanderRead.intro.art} onHide={() => { setIntroHidden(true); onIntroHide(); }} />
             )}
             {step === "strategy" && (
-              <Step q={copy.strategy.q} sub={v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>
+              <Step q={copy.strategy.q} sub={bare ? undefined : v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>
                 {live && (
-                  <ReadThemes headRef={readHead} commanderName={commanderName} state={live} themes={themes} removed={removedThemes} onRemove={removeTheme} onPutBack={putBack} />
+                  <ReadThemes headRef={readHead} commanderName={commanderName} state={live} answered={themes.filter((t) => carry.themes.some((c) => c.key === t.key))} themes={themes} removed={removedThemes} onRemove={removeTheme} onPutBack={putBack} />
                 )}
                 {live?.at === "read" && (() => {
                   const offered = strategies.filter((s) => !themes.some((t) => t.key === s.key));
@@ -406,7 +412,12 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     </div>
                   );
                 })()}
-                {!v2 && <div role="radiogroup" aria-label={copy.strategy.q} className="grid gap-[10px] md:grid-cols-2">
+                {bare && !live && (
+                  <p role="status" className="m-0 flex flex-wrap items-baseline gap-x-[10px] font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}>
+                    {copy.read.unread(commanderName)}<button type="button" onClick={onCommanderReadRetry} className={TEXT_PRESS}>{copy.read.readAgain}</button>
+                  </p>
+                )}
+                {!v2 && !bare && <div role="radiogroup" aria-label={copy.strategy.q} className="grid gap-[10px] md:grid-cols-2">
                   {strategies.map((s) => {
                     const on = s.key === picks.strategyKey;
                     const shown = s.backing.slice(0, 3);

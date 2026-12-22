@@ -8,7 +8,7 @@ import type { WordsReadState } from "../../../lib/words/state";
 
 const copy = guidedBuildCopy.sheet;
 const strategies = [{ key: "artifacts", label: "Artifacts", blurb: "Play many artifacts.", source: "edhrec", backing: [{ oracleId: "o1", name: "Etherium Sculptor" }] }] as never;
-const carry: CarryIn = { strategyKey: "artifacts", bracket: 3, poolMode: "cap", budgetCents: null, kept: [], direction: null };
+const carry: CarryIn = { strategyKey: "artifacts", bracket: 3, poolMode: "cap", budgetCents: null, kept: [], direction: null, themes: [] };
 
 function toCards(read: WordsReadState, onLeaveStrategy: (w: string) => void = () => {}, direction = "Keep Approach of the Second Sun") {
   render(<GuidedSheet onLeaveStrategy={onLeaveStrategy} commanderName="Brago" deckName="Brago" strategies={strategies} carry={carry} extraKept={[]} keeps={[]} pending={false} onConfirm={() => {}} onClose={() => {}} direction={direction} read={read} />);

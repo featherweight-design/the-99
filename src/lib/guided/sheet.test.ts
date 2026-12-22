@@ -9,7 +9,7 @@ describe("the sheet's picks", () => {
     const p = initialPicks(NO_CARRY);
     expect(p).toMatchObject({ strategyKey: null, bracket: null, poolMode: null, kept: [] });
     expect(toGuidedPicks(p)).toBeNull();
-    const c = initialPicks({ strategyKey: "tokens", bracket: 3, poolMode: "budget", budgetCents: 7500, kept: ["x"], direction: null });
+    const c = initialPicks({ strategyKey: "tokens", bracket: 3, poolMode: "budget", budgetCents: 7500, kept: ["x"], direction: null, themes: [] });
     expect(c).toMatchObject({ strategyKey: "tokens", bracket: 3, poolMode: "budget", budgetText: "75", kept: ["x"] });
   });
 

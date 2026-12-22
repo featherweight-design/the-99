@@ -13,7 +13,7 @@ const strategies = [
   { key: "tokens", label: "Tokens", blurb: "Go wide.", source: "edhrec", backing },
   { key: "artifacts", label: "Artifacts", blurb: "Artifacts.", source: "edhrec", backing },
 ] as never;
-const carry: CarryIn = { strategyKey: null, bracket: 3, poolMode: "cap", budgetCents: null, kept: [], direction: null };
+const carry: CarryIn = { strategyKey: null, bracket: 3, poolMode: "cap", budgetCents: null, kept: [], direction: null, themes: [] };
 const read = (themes: { label: string; key: string | null }[], notes: string[] = []): CommanderReadState => ({
   at: "read",
   read: { themes: themes.map((t) => ({ ...t, cardWord: null, target: 10, why: "x" })), notes },
