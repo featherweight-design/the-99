@@ -74,7 +74,7 @@ describe("a sheet with screens", () => {
       const trigger = useRef<HTMLElement>(null);
       const back = () => setMode("menu");
       return (
-        <DeckMenuSheet panelId="p" headId="h" deckName="Deck" commanderName={null} step={mode === "menu" ? null : { title: "Move to", onBack: back }}
+        <DeckMenuSheet panelId="p" headId="h" deckName="Deck" commanderName={null} step={mode === "menu" ? null : { title: "A step", onBack: back }}
           busy={false} onClose={() => {}} onBackStep={() => false} returnFocusRef={trigger} mode={mode}>
           <button type="button" onClick={() => setMode(mode === "menu" ? "move" : "menu")}>swap</button>
         </DeckMenuSheet>

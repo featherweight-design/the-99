@@ -12,7 +12,7 @@ vi.mock("../../app/settings/feed-actions", () => ({ saveFeedKinds: vi.fn() }));
 vi.mock("../../app/friends/spare-actions", () => ({ answerSpareAction: vi.fn() }));
 vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => null }));
 const capture = vi.hoisted(() => vi.fn());
-vi.mock("../../lib/analytics/posthog", () => ({ captureEngagement: capture }));
+vi.mock("../../lib/analytics/posthog", () => ({ captureEngagement: capture, captureToolEvent: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
 
 import { WhatsNew } from "../home/whats-new";
