@@ -34,13 +34,13 @@ export type ReadFailureActions = { onChoose: () => void; onPaste: () => void; on
 export type ReadingState = { stage: "reading" | "comparing" } | ({ failure: ReadFailure } & ReadFailureActions);
 
 /**
- * The card search's 2px progress bar, run along the top edge of the step body (its parent is `relative`), so it takes
- * no room and nothing below it moves when the figures land. Still under reduced motion (the bar's own rule).
+ * A 2px progress bar along the top edge of the step body (its parent is `relative`), so it takes no room and nothing below
+ * it moves when the figures land. It creeps and never fills (`anim-creep`); still at 45% under reduced motion.
  */
 export function ProgressEdge() {
   return (
     <div aria-hidden className="absolute inset-x-0 top-0 z-[1] h-[2px] overflow-hidden bg-[color:var(--border)]">
-      <div className="anim-search-progress h-full w-[38%] translate-x-[70%] bg-[color:var(--accent)]" />
+      <div className="anim-creep h-full bg-[color:var(--accent)]" />
     </div>
   );
 }

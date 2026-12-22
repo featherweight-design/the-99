@@ -72,12 +72,12 @@ describe("ReturnBand states", () => {
   it("R4: after a minute it is the honest copy, with no bar", async () => {
     const read = vi.fn().mockResolvedValue(processing);
     const { container } = band(read);
-    expect(container.querySelector(".anim-search-progress")).not.toBeNull();
+    expect(container.querySelector(".anim-creep")).not.toBeNull();
     await tick(60_000);
     expect(screen.getByText(creditsPageCopy.ret.slowTitle)).toBeTruthy();
     expect(screen.getByText(/You won’t be charged twice/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "support@the-99.dev" }).getAttribute("href")).toBe("mailto:support@the-99.dev");
-    expect(container.querySelector(".anim-search-progress")).toBeNull();
+    expect(container.querySelector(".anim-creep")).toBeNull();
   });
 });
 

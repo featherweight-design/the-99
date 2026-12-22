@@ -480,13 +480,15 @@ function LoadingBar({ loading, headId }: { loading: ScanLoading; headId: string 
         {...(loading.kind === "reopen" ? { "aria-labelledby": headId } : { "aria-label": copy.loading.barLabel })}
         className={TRACK}
       >
-        <i className={`${FILL} anim-search-progress w-[34%] [--sweep-end:295%] motion-reduce:w-full motion-reduce:opacity-45`} />
+        <i className={`${FILL} anim-creep`} />
       </div>
     );
   }
   const { done, total } = loading;
   const almost = loading.kind === "almost";
   const value = almost || !total ? 100 : Math.min(100, Math.floor((done / total) * 100));
+  // Loading bars never fill: the drawn bar stops at 95% (the scanner opening replaces it); the progressbar keeps the true count.
+  const drawn = Math.min(95, value);
   return (
     <div className="flex flex-col gap-[8px]">
       <div
@@ -497,7 +499,7 @@ function LoadingBar({ loading, headId }: { loading: ScanLoading; headId: string 
         aria-valuenow={almost ? undefined : value}
         className={TRACK}
       >
-        <i className={FILL} style={{ width: `${value}%` }}>
+        <i className={FILL} style={{ width: `${drawn}%` }}>
           {almost && <span aria-hidden="true" className="anim-scan-shim absolute inset-0 motion-reduce:hidden" />}
         </i>
       </div>

@@ -129,7 +129,7 @@ export function ReturnBand({ sessionId, planRenews = null, initial, timing = BAN
       </div>
       {slow ? null : (
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-[color:var(--border)]">
-          <i className="anim-search-progress block h-full w-[38%] bg-[color:var(--accent)]" />
+          <i className="anim-creep block h-full bg-[color:var(--accent)]" />
         </span>
       )}
     </div>
