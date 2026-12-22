@@ -323,6 +323,8 @@ export const helpMeChooseCopy = {
       reachedOne: (card: string, bracket: number) => `The fill places ${card}, a Game Changer you own, so the deck is bracket ${bracket}.`,
       /** A combo, or several cards: named, never called a Game Changer. */
       reachedMany: (cards: readonly string[], bracket: number) => `The fill places ${nameList(cards)} from your cards, so the deck is bracket ${bracket}.`,
+      /** Short of the answer: a statement, no choice (Hugh, 2026-12-21). Buying toward a bracket is Guided's. */
+      short: (deckBracket: string) => `From your cards, the free build is bracket ${deckBracket}.`,
       shortLead: (deckBracket: string) => `From your cards this deck is bracket ${deckBracket}. Choose how to build it:`,
       fromMine: "From my collection",
       fromMineLine: (deckBracket: string) => `Builds from your cards: bracket ${deckBracket}.`,

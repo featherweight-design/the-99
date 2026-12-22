@@ -18,7 +18,7 @@ import { TextField } from "@/components/ui/text-field";
 import { DECK_NAME_MAX } from "../../lib/decks/deck-name";
 import { CommanderThumb, CARD_ART_RING } from "../ui/commander-thumb";
 import {
-  HandOffAnswersBlock, needsBracketChoice, type BracketChoice, type BracketReachState,
+  HandOffAnswersBlock, fallsShort, type BracketReachState,
 } from "../intake/hand-off-answers";
 import { handOffBracketReach } from "../../app/decks/new/hand-off-actions";
 import { fromMineBracket } from "../../lib/intake/hand-off-reach";
@@ -200,15 +200,13 @@ export function CreatePreFilled({
   // with no pick DURING RENDER, never corrected in an effect: a stale "Hit" must not submit even once.
   const create = handOff?.create;
   const readKey = readReach && create ? JSON.stringify([oracleId, create, selectedOracleIds ?? [], partnerId]) : null;
-  const [stored, setStored] = useState<{ key: string | null; reach: BracketReachState | undefined; choice: BracketChoice }>(
-    { key: readKey, reach: readKey ? { status: "pending" } : undefined, choice: null },
+  const [stored, setStored] = useState<{ key: string | null; reach: BracketReachState | undefined }>(
+    { key: readKey, reach: readKey ? { status: "pending" } : undefined },
   );
   const current = stored.key === readKey
     ? stored
-    : { key: readKey, reach: readKey ? { status: "pending" as const } : undefined, choice: null };
+    : { key: readKey, reach: readKey ? { status: "pending" as const } : undefined };
   const reach = current.reach;
-  const choice = current.choice;
-  const setChoice = (c: BracketChoice) => setStored({ ...current, choice: c });
   useEffect(() => {
     if (readKey === null) return;
     let live = true;
@@ -217,7 +215,7 @@ export function CreatePreFilled({
     const land = (r: BracketReachState) => {
       if (!live) return;
       // The pick stays only when it was made for these same inputs.
-      setStored((prev) => ({ key: readKey, reach: r, choice: prev.key === readKey ? prev.choice : null }));
+      setStored({ key: readKey, reach: r });
     };
     // The picks the create places too: the read must see the deck the create builds.
     handOffBracketReach(id, asked, picks, second)
@@ -225,9 +223,8 @@ export function CreatePreFilled({
       .catch((e) => { captureClientError("deck.bracket-reach", e); land({ status: "failed" }); });
     return () => { live = false; };
   }, [readKey]);
-  const mustChoose = needsBracketChoice(reach);
-  // Just the commander runs no fill, so the bracket reach and its choice have nothing to decide: they never hold the press.
-  const waiting = build === "free" && (reach?.status === "pending" || (mustChoose && choice === null));
+  // Just the commander runs no fill, so the bracket reach has nothing to decide: it never holds the press.
+  const waiting = build === "free" && reach?.status === "pending";
 
   const gradient = commanderGradient(colorIdentity);
 
@@ -244,12 +241,10 @@ export function CreatePreFilled({
     setError(null);
     // Guided: the sheet picks first, and its confirm is what creates the deck (`confirmGuided`).
     if (build === "guided" && guided) { setSheet(true); return; }
-    // *From my collection* builds to the highest bracket the deck permits; *Hit* to the target, buying.
+    // Short of the answer, the free build is asked for the highest bracket the player's cards permit. It buys nothing to reach one.
     const done = reach?.status === "done" ? reach.reach : null;
-    const asked = handOff?.create && mustChoose && done
-      ? choice === "mine"
-        ? { ...handOff.create, bracket: fromMineBracket(done), bracketBuys: false }
-        : { ...handOff.create, bracketBuys: true }
+    const asked = handOff?.create && done && fallsShort(reach)
+      ? { ...handOff.create, bracket: fromMineBracket(done), bracketBuys: false }
       : handOff?.create ?? null;
     startTransition(async () => {
       try {
@@ -522,11 +517,11 @@ export function CreatePreFilled({
             </div>
           </div>
 
-          {/* Guided starts from the same answers, so they stay on screen; the reach and its choice are the free build's alone. */}
+          {/* Guided starts from the same answers, so they stay on screen; the reach is the free build's alone. */}
           {handOff?.drawBlock && build !== "empty" && (
             <HandOffAnswersBlock
               answers={handOff.answers} changeHref={handOff.changeHref}
-              reach={build === "free" ? reach : undefined} choice={choice} onChoose={setChoice}
+              reach={build === "free" ? reach : undefined}
             />
           )}
 
@@ -550,22 +545,17 @@ export function CreatePreFilled({
               placeholder={createPreFilledCopy.namePlaceholder}
               disabled={isPending}
               className={`block w-full rounded-[8px] md:rounded-[9px] p-[12px_14px] md:p-[14px_16px] text-[16px] border-[color:var(--accent)] ${
-                error || (build === "free" && mustChoose && choice === null) ? "mb-[8px]" : "mb-[24px]"
+                error ? "mb-[8px]" : "mb-[24px]"
               }`}
             />
 
-            {/* The error slot. A name error wins; otherwise, while the choice waits, the line that
-                says why *Create deck* is not live yet, in muted ink (board C). */}
+            {/* The error slot. */}
             {error ? (
               <p
                 className="font-mono text-[11px] mb-[16px]"
                 style={{ color: "var(--danger)" }}
               >
                 {error}
-              </p>
-            ) : build === "free" && mustChoose && choice === null ? (
-              <p data-testid="bracket-choice-waiting" className="font-mono text-[11px] mb-[16px]" style={{ color: "var(--fg-muted)" }}>
-                {handOffCopy.reach.waiting}
               </p>
             ) : null}
 
@@ -587,7 +577,7 @@ export function CreatePreFilled({
               {/* §"Create deck →" primary button */}
               <PrimaryButton
                 type="submit"
-                disabled={deckName.trim().length === 0 || (build === "free" && mustChoose && choice === null)}
+                disabled={deckName.trim().length === 0}
                 {...waitingMark(isPending || (build === "free" && reach?.status === "pending"))}
                 className="w-full md:w-auto text-[15px] transition-opacity py-[13px] px-[26px]"
               >
