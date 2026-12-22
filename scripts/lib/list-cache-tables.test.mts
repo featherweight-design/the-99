@@ -151,7 +151,7 @@ describe("the lists saved from a file of their own", () => {
   it("reports a table no exemption names, and an exemption for a table nothing reads", () => {
     const file = "src/lib/commanders/payload.ts";
     expect(keyedListProblems({ [file]: {} }).join("\n")).toMatch(/MISSING hidden_commanders/);
-    expect(keyedListProblems({ [file]: { ...KEYED_LISTS[file], pods: "not read" } }).join("\n")).toMatch(/STALE .* pods/);
+    expect(keyedListProblems({ [file]: { ...KEYED_LISTS[file], pods: "no loader here reads it" } }).join("\n")).toMatch(/STALE .* pods/);
   });
 });
 
