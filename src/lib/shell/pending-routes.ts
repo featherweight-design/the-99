@@ -1,5 +1,4 @@
 import type { shellCopy } from "../copy/shell";
-import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../guided/address";
 
 export type LoadingKey = keyof typeof shellCopy.loading;
 
@@ -41,8 +40,8 @@ export function pathOf(href: string): string {
  * A deck (`/decks/<id>`) has the same gap: its `loading.tsx` commits at once from a live prefetch entry, but Next drops that
  * entry about five minutes after the list was drawn, and the next press then showed nothing for the whole server wait. Its
  * overlay is `soon` (the 120ms every navigation mark waits), not `atPress`: a hovered tile's whole page is often already
- * here, and a screen painted at the press would flash over a deck that has landed. A building guided deck's address keeps its own
- * boundary, which draws the wait and never the deck.
+ * here, and a screen painted at the press would flash over a deck that has landed. A building guided deck's address
+ * (`?guided=building`, `deckOpenHref`) takes the same overlay, which reads the address and draws the wait, never the deck.
  */
 export function pendingRouteFor(href: string, from?: string): PendingRoute {
   const route = routeFor(href);
@@ -52,7 +51,7 @@ export function pendingRouteFor(href: string, from?: string): PendingRoute {
   if (route.kind === "kept" && route.screen === "choose" && from !== undefined && !isResultsAddress(href)) {
     return { kind: "overlay", key: "deckNew", atPress: true };
   }
-  if (from !== undefined && isDeckPage(href) && queryOf(href).get(GUIDED_REFUSED_PARAM) !== GUIDED_BUILDING_VALUE) {
+  if (from !== undefined && isDeckPage(href)) {
     return { kind: "overlay", key: "decks", soon: true, shape: "deck" };
   }
   return route;

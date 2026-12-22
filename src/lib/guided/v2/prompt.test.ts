@@ -27,6 +27,7 @@ describe("buildDraftPrompt reasons", () => {
 describe("CRITIC_SYSTEM reasons", () => {
   it("asks each swap for one sentence about the card coming in, never the card it replaces", () => {
     expect(CRITIC_SYSTEM).toContain("one complete sentence, at most 25 words");
-    expect(CRITIC_SYSTEM).toContain("never the card it replaces");
+    expect(CRITIC_SYSTEM).toContain("Never name the card it replaces or compare the two");
+    expect(CRITIC_SYSTEM).toContain("do not open with the card's own name");
   });
 });

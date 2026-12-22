@@ -58,8 +58,8 @@ describe("pendingRouteFor: the screen each route shows while it loads", () => {
       expect(pendingRouteFor(`/decks/${id}`, from)).toEqual(deck);
       expect(pendingRouteFor(`/decks/${id}?tab=games`, from)).toEqual(deck);
     }
-    // A guided build's page draws its wait, never the deck.
-    expect(pendingRouteFor(`/decks/${id}?guided=building`, "/decks")).toEqual({ kind: "kept", screen: "decks" });
+    // A guided build's page takes the deck's overlay too, which reads the address and draws the wait (`DeckOpenLoading`).
+    expect(pendingRouteFor(`/decks/${id}?guided=building`, "/decks")).toEqual(deck);
     expect(pendingRouteFor(`/decks/${id}?guided=refused`, "/decks")).toEqual(deck);
     expect(pendingRouteFor(`/decks/${id}/changes`, "/decks")).toEqual({ kind: "kept", screen: "decks" });
     expect(pendingRouteFor(`/decks/${id}/import`, "/decks")).toEqual({ kind: "kept", screen: "deckUpdate" });

@@ -67,11 +67,15 @@ describe("GuidedGate", () => {
 
   it("catches a mark that rejects, and hands focus to the deck's heading once Open reveals it", async () => {
     const onSeen = vi.fn(() => Promise.reject(new Error("offline")));
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     render(<main><GuidedGate deckId="d1" deckName="Zimone" initial={run({ state: "done" })} onSeen={onSeen}><h1>Zimone</h1></GuidedGate></main>);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "open" })); });
     expect(onSeen).toHaveBeenCalledWith("r1");
     expect(capture).toHaveBeenCalledWith("guided.seen", expect.any(Error));
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Zimone" }));
+    // Hugh, 2026-12-21: the deck opens at its top, not at the offset the result page was scrolled to.
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
   });
 
   it("draws the deck with no menu row for a swaps run or a failed one already seen", () => {

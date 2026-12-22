@@ -33,6 +33,7 @@ import { BracketChip } from "../decks/bracket-chip";
 import { StatusPillBadge } from "../decks/status-pill";
 import { ArtWash } from "../ui/art-wash";
 import { HomeSectionHead } from "./home-section-head";
+import { deckOpenHref } from "../../lib/guided/address";
 
 export const RESUME_COUNT = 4;
 
@@ -119,7 +120,7 @@ function ResumeRow(
   const clause = copies !== null && partnerName === null;
   return (
     <IntentPrefetchLink
-      href={`/decks/${deck.id}`}
+      href={deckOpenHref(deck.id, deck.guided)}
       opens={openFactsOf(deck)}
       // The deck touched last is prefetched on sight (speed plan (b)): it is the one most likely
       // opened next, and the others wait for intent.
@@ -309,7 +310,7 @@ function ResumeRow(
           </span>
         </span>
       </span>
-      <PendingReporter href={`/decks/${deck.id}`} />
+      <PendingReporter href={deckOpenHref(deck.id, deck.guided)} />
     </IntentPrefetchLink>
   );
 }
