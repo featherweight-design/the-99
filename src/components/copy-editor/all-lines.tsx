@@ -6,12 +6,14 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { copyEditorCopy } from "../../lib/copy/copy-editor";
 import type { Edit } from "../../lib/copy-editor/edits";
 import { keyLabel } from "../../lib/copy-editor/key-label";
-import { linesByArea, searchLines, type AreaId, type AreaLines, type Line } from "../../lib/copy-editor/lines";
+import { linesByArea, searchLines, shownWording, type AreaId, type AreaLines, type Line } from "../../lib/copy-editor/lines";
 import type { EditorRow } from "../../lib/copy-editor/rows";
-import { FLOOR_PHONE } from "../ui/held-height";
+import { HELD_NARROW, HELD_PHONE } from "../ui/held-height";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
 import { SearchField } from "../ui/text-field";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
+import { useVisualViewportFrame, VV_BOTTOM } from "../ui/visual-viewport";
 import { focusDoor } from "./chrome";
 import { OVERLAY_ATTR } from "./scan";
 
@@ -34,6 +36,7 @@ export function AllLines({ rows, edits, covered, onEdit, onClose }: AllLinesProp
   const panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const drag = useSheetDrag(!covered, onClose);
+  const visible = useVisualViewportFrame();
   const [area, setArea] = useState<AreaId | null>(null);
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(STEP);
@@ -58,6 +61,27 @@ export function AllLines({ rows, edits, covered, onEdit, onClose }: AllLinesProp
     if (body.current) body.current.scrollTop = 0;
   }, [area, asked]);
 
+  // The press that opens or leaves an area goes with the view it was on: focus stays in the dialog, on its box.
+  const openArea = (id: AreaId | null) => {
+    setArea(id);
+    setQuery("");
+    setShown(STEP);
+    panel.current?.focus();
+  };
+  // Show more goes once the last lines are in: a keyboard moves on to the first new line.
+  const firstNew = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (firstNew.current === null) return;
+    body.current?.querySelectorAll<HTMLElement>("li > button")[firstNew.current]?.focus({ preventScroll: true });
+    firstNew.current = null;
+  }, [shown]);
+  // The line editor hands focus back to what had it: the line for a keyboard, the box after a tap, never the search
+  // field, which would raise the phone's keyboard.
+  const edit = (row: EditorRow, from: HTMLElement) => {
+    if (document.activeElement !== from) panel.current?.focus();
+    onEdit(row);
+  };
+
   // Escape goes back one step (a search, an area, the list) wherever the focus is, and reaches no menu or sheet under it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -65,7 +89,11 @@ export function AllLines({ rows, edits, covered, onEdit, onClose }: AllLinesProp
       e.preventDefault();
       e.stopImmediatePropagation();
       if (query) setQuery("");
-      else if (area) setArea(null);
+      else if (area) {
+        setArea(null);
+        setShown(STEP);
+        panel.current?.focus();
+      }
       else onClose();
     };
     window.addEventListener("keydown", onKey, true);
@@ -90,8 +118,8 @@ export function AllLines({ rows, edits, covered, onEdit, onClose }: AllLinesProp
         tabIndex={-1}
         role="dialog"
         aria-label={t.title}
-        className={`fixed inset-x-0 bottom-0 z-[104] ${FLOOR_PHONE} flex h-[85dvh] flex-col rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] shadow-[var(--modal-shadow)] outline-none md:inset-x-auto md:bottom-[84px] md:right-6 md:h-[min(720px,calc(100dvh-108px))] md:w-[420px] md:rounded-[14px]`}
-        style={drag.style}
+        className={`fixed inset-x-0 bottom-0 ${VV_BOTTOM} z-[104] flex ${HELD_PHONE} ${HELD_NARROW} flex-col rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] shadow-[var(--modal-shadow)] outline-none md:inset-x-auto md:bottom-[84px] md:right-6 md:w-[420px] md:rounded-[14px]`}
+        style={{ ...drag.style, ...visible }}
       >
         <div className="flex-none px-4 pt-4">
           <SheetGrabber handlers={drag.handle} className={GRAB_AREA} barClassName="mb-[10px]" />
@@ -99,7 +127,7 @@ export function AllLines({ rows, edits, covered, onEdit, onClose }: AllLinesProp
             <div className="min-w-0 flex-1">
               {area ? (
                 <>
-                  <button type="button" onClick={() => { setArea(null); setQuery(""); setShown(STEP); }} className="-my-2 flex h-10 items-center text-[13px] text-[color:var(--accent-text)]">
+                  <button type="button" onClick={() => openArea(null)} className={`${TOUCH_HIT_INLINE} mb-[2px] flex items-center text-[13px] text-[color:var(--accent-text)]`}>
                     <span aria-hidden className="mr-[6px]">‹</span>
                     {t.back}
                   </button>
@@ -134,7 +162,7 @@ export function AllLines({ rows, edits, covered, onEdit, onClose }: AllLinesProp
             <ul className="m-0 list-none p-0">
               {areas.map((a) => (
                 <li key={a.id} className="border-b border-b-[color:var(--border)] last:border-b-0">
-                  <button type="button" onClick={() => { setArea(a.id); setShown(STEP); }} className="flex min-h-[44px] w-full items-center gap-3 py-2 text-left">
+                  <button type="button" onClick={() => openArea(a.id)} className="flex min-h-[44px] w-full items-center gap-3 py-2 text-left">
                     <span className="min-w-0 flex-1 text-[14px] text-[color:var(--fg)]">{t.areas[a.id]}</span>
                     {editsIn(a) > 0 && <span className="flex-none text-[12px] text-[color:var(--accent-text)]">{t.edited(editsIn(a))}</span>}
                     <span className={`flex-none ${MONO} text-[11px] text-[color:var(--fg-muted)]`}>{figure(a.lines.length)}</span>
@@ -152,13 +180,16 @@ export function AllLines({ rows, edits, covered, onEdit, onClose }: AllLinesProp
                   {!area && <h3 className="m-0 pb-1 pt-4 text-[12px] font-medium text-[color:var(--fg-muted)]">{t.areas[a.id]}</h3>}
                   <ul className="m-0 list-none p-0">
                     {a.lines.map((l) => (
-                      <LineRow key={l.row.key} line={l} edited={edited} query={asked} onEdit={onEdit} />
+                      <LineRow key={l.row.key} line={l} edited={edited} query={asked} onEdit={edit} />
                     ))}
                   </ul>
                 </section>
               ))}
               {hits > shown && (
-                <button type="button" onClick={() => setShown((n) => n + STEP)} className="mt-3 flex h-10 w-full items-center justify-center rounded-full border border-[color:var(--border-strong)] text-[13px] text-[color:var(--fg)]">
+                <button type="button" onClick={(e) => {
+                    if (document.activeElement === e.currentTarget) firstNew.current = shown;
+                    setShown(shown + STEP);
+                  }} className="mt-3 flex h-10 w-full items-center justify-center rounded-full border border-[color:var(--border-strong)] text-[13px] text-[color:var(--fg)]">
                   {t.more(figure(Math.min(STEP, hits - shown)))}
                 </button>
               )}
@@ -171,16 +202,13 @@ export function AllLines({ rows, edits, covered, onEdit, onClose }: AllLinesProp
 }
 
 /** One line: its words (today's struck through once edited), then where it lives and how many variations it has. */
-function LineRow({ line, edited, query, onEdit }: { line: Line; edited: ReadonlyMap<string, string>; query: string; onEdit: (row: EditorRow) => void }) {
-  const q = query.trim().toLowerCase();
-  // The wording to show: one already edited, else the one the search found, else the line's first.
-  const changed = line.wordings.find((w) => edited.has(w.key));
-  const row = changed ?? (q ? line.wordings.find((w) => w.text.toLowerCase().includes(q)) : undefined) ?? line.row;
+function LineRow({ line, edited, query, onEdit }: { line: Line; edited: ReadonlyMap<string, string>; query: string; onEdit: (row: EditorRow, from: HTMLElement) => void }) {
+  const row = shownWording(line, query, edited);
   const { file, path } = keyLabel(line.row.key);
   return (
     <li className="border-b border-b-[color:var(--border)] last:border-b-0">
-      <button type="button" onClick={() => onEdit(row)} className="flex w-full flex-col items-stretch py-[10px] text-left">
-        {changed ? (
+      <button type="button" onClick={(e) => onEdit(row, e.currentTarget)} className="flex w-full flex-col items-stretch py-[10px] text-left">
+        {edited.has(row.key) ? (
           <>
             <span className="line-clamp-2 text-[13px] text-[color:var(--fg-faint)] line-through">{row.text}</span>
             <span className="line-clamp-3 text-[14px] text-[color:var(--fg)]">{edited.get(row.key)}</span>

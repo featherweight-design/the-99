@@ -8,6 +8,7 @@ import { copyEditorCopy } from "../../lib/copy/copy-editor";
 import { keyLabel } from "../../lib/copy-editor/key-label";
 import { indexRows, type RowIndex } from "../../lib/copy-editor/match";
 import type { EditorRow } from "../../lib/copy-editor/rows";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import { AllLines } from "./all-lines";
 import { headerBottom } from "./chrome";
 import { Editor } from "./editor";
@@ -249,13 +250,14 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
         aria-label={copyEditorCopy.bar.region}
         aria-keyshortcuts={copyEditorCopy.bar.shortcuts}
         style={{ "--bar-top": `${barTop}px` } as CSSProperties}
-        className={`fixed inset-x-0 z-[101] flex h-[46px] items-center gap-3 border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] md:inset-x-auto md:right-6 md:h-10 md:rounded-full md:shadow-[var(--modal-shadow)] ${
+        className={`fixed inset-x-0 z-[101] flex h-[46px] items-center gap-2 border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] md:inset-x-auto md:right-6 md:h-10 md:gap-3 md:rounded-full md:shadow-[var(--modal-shadow)] ${
           moved ? "bottom-0 md:bottom-auto md:top-6" : "top-[var(--bar-top)] md:bottom-6 md:top-auto"
         }`}
       >
         <span aria-hidden className="inline-block h-2 w-2 flex-none rounded-full bg-[color:var(--warning)]" />
         <span className="font-medium">{copyEditorCopy.bar.title}</span>
-        <span className="font-[family-name:var(--font-mono)] text-[11px] text-[color:var(--fg-muted)]">{copyEditorCopy.bar.env}</span>
+        {/* A phone has no room for these words beside ⇅ and the count; the amber dot still says staging. */}
+        <span className={`font-[family-name:var(--font-mono)] text-[11px] text-[color:var(--fg-muted)] ${modalUp ? "max-md:hidden" : ""}`}>{copyEditorCopy.bar.env}</span>
         {load.state === "ready" && (edits.length > 0 || sub.phase === "sent") ? (
           <button type="button" aria-haspopup="dialog" aria-expanded={trayOpen} onClick={() => setTrayOpen(true)} className="min-w-0 flex-1 truncate text-left text-[color:var(--accent-text)] md:flex-none">
             {edits.length > 0 ? copyEditorCopy.barTray.edits(edits.length) : sub.phase === "sent" && sub.pr ? copyEditorCopy.barTray.open(sub.pr.number) : copyEditorCopy.barTray.sent}
@@ -274,7 +276,7 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
           </button>
         )}
         {rows && (
-          <button type="button" aria-haspopup="dialog" aria-expanded={listOpen} onClick={() => setListOpen(true)} className="-my-1 h-10 flex-none text-[color:var(--accent-text)]">
+          <button type="button" aria-haspopup="dialog" aria-expanded={listOpen} onClick={() => setListOpen(true)} className={`${TOUCH_HIT_INLINE} flex-none text-[color:var(--accent-text)]`}>
             {copyEditorCopy.list.open}
           </button>
         )}
@@ -301,9 +303,9 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
       )}
       {opened && rows && <Editor rows={rows} matches={opened.entry.matches} visible={opened.text} box={opened.box} edits={edits} onSave={saveEdits} onClose={() => setOpened(null)} />}
       {editRow && rows && (
-        <Editor rows={rows} matches={[{ row: editRow, how: "exact" }]} box={{ x: listOpen ? window.innerWidth - 876 : 8, y: window.innerHeight - (listOpen ? 70 : 0), w: 0, h: 0 }} edits={edits} onSave={saveEdits} onClose={() => setEditRow(null)} />
+        <Editor rows={rows} matches={[{ row: editRow, how: "exact" }]} box={besideList(listOpen)} edits={edits} onSave={saveEdits} onClose={() => setEditRow(null)} />
       )}
-      {listOpen && rows && <AllLines rows={rows} edits={edits} covered={editRow !== null} onEdit={setEditRow} onClose={closeList} />}
+      {listOpen && !trayOpen && rows && <AllLines rows={rows} edits={edits} covered={editRow !== null} onEdit={setEditRow} onClose={closeList} />}
       {trayOpen && (
         <Tray
           edits={edits}
@@ -323,6 +325,12 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
       )}
     </div>
   );
+}
+
+/** Where a line opened from a panel edits: left of the list when both fit, else at the foot of the window. */
+function besideList(listOpen: boolean) {
+  const fits = listOpen && window.innerWidth >= 900;
+  return { x: fits ? window.innerWidth - 876 : 8, y: window.innerHeight - (fits ? 70 : 0), w: 0, h: 0 };
 }
 
 /** The line above a targeted text: `file · key` in mono, then what a press does (or why it can't). */

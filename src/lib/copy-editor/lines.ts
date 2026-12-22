@@ -28,7 +28,7 @@ export const AREAS: Record<AreaId, readonly string[]> = {
   admin: ["admin", "admin-lore", "copy-editor"],
 };
 
-/** One line: the row that opens the editor, and every wording it can take. */
+/** One line: the row that stands for it, and every wording it can take. */
 export type Line = { row: EditorRow; wordings: readonly EditorRow[] };
 export type AreaLines = { id: AreaId; lines: readonly Line[] };
 
@@ -51,13 +51,23 @@ export function linesByArea(rows: readonly EditorRow[]): AreaLines[] {
   const order = Object.values(AREAS).flat();
   const at = (f: string) => (order.includes(f) ? order.indexOf(f) : order.length);
   for (const [file, lines] of [...files].sort(([a], [b]) => at(a) - at(b))) {
-    for (const wordings of lines.values()) out.get(area.get(file) ?? "shared")!.push({ row: wordings.find((w) => !w.part) ?? wordings[0], wordings });
+    for (const wordings of lines.values()) {
+      const worded = wordings.filter((w) => w.text.trim() !== "");
+      // A line with no words in any wording has nothing to show or edit.
+      if (worded.length > 0) out.get(area.get(file) ?? "shared")!.push({ row: worded.find((w) => !w.part) ?? worded[0], wordings });
+    }
   }
   return [...out].filter(([, lines]) => lines.length > 0).map(([id, lines]) => ({ id, lines }));
 }
 
 /** Straight quotes and one space, so a phrase typed or pasted from a page finds a line with typeset marks. */
 const plain = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+
+/** The wording a row shows: one with an unsent edit, else the first the search matches, else the line's own. */
+export function shownWording(line: Line, query: string, edited: ReadonlyMap<string, string>): EditorRow {
+  const q = plain(query);
+  return line.wordings.find((w) => edited.has(w.key)) ?? (q ? line.wordings.find((w) => plain(w.text).includes(q)) : undefined) ?? line.row;
+}
 
 /** The areas with only the lines whose words or key hold the query; an area with none is left out. An edited line is found by its new words too. */
 export function searchLines(areas: readonly AreaLines[], query: string, edited: ReadonlyMap<string, string>): AreaLines[] {
