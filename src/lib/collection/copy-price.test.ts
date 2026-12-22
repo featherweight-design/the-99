@@ -97,9 +97,9 @@ describe("the price seam in loadBrowseCards", () => {
   const prices = indexPriceRows([row("a", "ONE", "1", 590, 960, null)]);
 
   it("reads prices for exactly the snapshot's cards", async () => {
-    const seen: (readonly string[])[] = [];
-    const read = await startPriceRead([{ oracleId: "x" }, { oracleId: "y" }], async (ids) => {
-      seen.push(ids);
+    const seen: string[][] = [];
+    const read = await startPriceRead([{ oracleId: "x" }, { oracleId: "y" }], async (cards) => {
+      seen.push(cards.map((c) => c.oracleId));
       return new Map([["x", prices]]);
     });
     expect(seen).toEqual([["x", "y"]]);

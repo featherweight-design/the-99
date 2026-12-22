@@ -37,7 +37,7 @@ vi.mock("../cache/soft-failure", () => ({ recordSoftFailure: softFailures, watch
 const tokensRead = vi.fn(async (_userId: string, _store: string): Promise<unknown[]> => []);
 vi.mock("../tokens/list-cards", () => ({ loadTokenListCards: (userId: string, store: string) => tokensRead(userId, store) }));
 const pricesRead = vi.fn();
-vi.mock("../cards/prices", () => ({ loadOwnedPrintingPrices: (ids: string[]) => pricesRead(ids) }));
+vi.mock("../cards/prices", () => ({ loadHeldPrintingPrices: (cards: { oracleId: string }[]) => pricesRead(cards.map((c) => c.oracleId)) }));
 
 const { loadBrowseCards, loadBrowseCardsFor, markComboPartners } = await import("./browse-read");
 const { collectionDrawFieldsFor } = await import("./list-wire");
@@ -291,7 +291,7 @@ describe("loadBrowseCardsFor", () => {
   // Store preference: the whole list's figures come from the reader's store, and Mana Pool's when none is named.
   it("reads the whole list's prices at the reader's store, Mana Pool by default", async () => {
     const stores: string[] = [];
-    const read = async (_ids: readonly string[], store: string) => (stores.push(store), new Map());
+    const read = async (_cards: readonly unknown[], store: string) => (stores.push(store), new Map());
     await loadBrowseCards("u1", read, "tcgplayer");
     await loadBrowseCards("u1", read);
     expect(stores).toEqual(["tcgplayer", "manapool"]);
