@@ -12,23 +12,15 @@ const OWNER = "components/ui/sheet-grabber.tsx";
 
 /** file -> [bars it draws, why it is not `SheetGrabber`]. A listed file must still draw exactly that many. */
 const ALLOWED: Record<string, [number, string]> = {
-  "components/decks/shelf-sheet.tsx": [1, "36 wide, 9px top margin, always a sheet"],
-  "components/decks/precons/precon-link-dialogs.tsx": [1, "36 wide"],
-  "components/decks/precons/start-precon.tsx": [1, "36 wide"],
   "components/ui/sheet.tsx": [1, "the Sheet shell's own draggable 36 wide handle (HANDLE_BAR)"],
   "components/ui/filter-panel.tsx": [1, "36 wide"],
   "components/commanders/rack/filter-sheet.tsx": [1, "36 wide"],
-  "components/ui/set-list-sheet.tsx": [1, "38 wide"],
   "components/collection/filter-sheet.tsx": [1, "38 wide, a Sheet handleBarClassName"],
   "components/collection/issue-inspector.tsx": [1, "38 wide, a Sheet handleBarClassName"],
   "components/decks/deck-filter-sheet.tsx": [1, "38 wide, a Sheet handleBarClassName"],
   "components/decks/deck-menu-sheet.tsx": [1, "40 wide at radius 2, a Sheet handleBarClassName (the draggable handle)"],
   "components/social/spares-chassis.tsx": [1, "38 wide, dashed ink, a Sheet handleBarClassName"],
   "components/decks/cart/cart-filter-sheet.tsx": [1, "38 wide, dashed ink"],
-  "components/decks/got-it-confirm.tsx": [1, "36 wide, dashed ink"],
-  "components/about/reference/creator-note.tsx": [1, "dashed ink, 8px top margin"],
-  "components/about/reference/tester-note.tsx": [1, "dashed ink, 8px top margin, the creator note's frame"],
-  "components/shell/account-menu.tsx": [1, "40 wide but no md:hidden (a phone-only menu)"],
   "components/cards/card-modal-sheet.tsx": [1, "36 wide, inside the interactive grip button"],
 };
 
@@ -88,5 +80,20 @@ describe("sheet grabber", () => {
     expect(twMerge("mb-[4px] h-[4px] w-[40px] rounded-full bg-[color:var(--border-strong)]", "mb-0")).toBe(
       "h-[4px] w-[40px] rounded-full bg-[color:var(--border-strong)] mb-0",
     );
+  });
+
+  // A sheet that rises from the bottom on a phone closes on a swipe (docs/agents/sheet-swipe.md), which it gets with its
+  // handle: from `useSheetDrag` itself, or from the `Sheet` it is drawn in.
+  it("comes with the drag on every sheet that rises on a phone", () => {
+    const rises = /anim-sheet-(?:in-phone|up|in)\b/;
+    const dragged = /useSheetDrag|from "[^"]*\/sheet"/;
+    const still = walk(SRC)
+      .filter((f) => f.endsWith(".tsx"))
+      .filter((f) => {
+        const text = readFileSync(f, "utf8");
+        return rises.test(text) && !dragged.test(text);
+      })
+      .map((f) => relative(SRC, f));
+    expect(still, `A phone sheet with no working handle. Spread useSheetDrag's handle on a <SheetGrabber />:\n${still.join("\n")}`).toEqual([]);
   });
 });

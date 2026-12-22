@@ -25,6 +25,8 @@ import type { ShelfSegment } from "./shelf-line";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { useMinWidth } from "../ui/use-min-width";
 import { FLOOR_PHONE } from "../ui/held-height";
+import { SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
 
 const ROW =
   "flex min-h-[48px] w-full cursor-pointer items-center gap-[12px] border-x-0 border-b-0 "
@@ -57,6 +59,7 @@ export function ShelfSheet({
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   useDialogA11y(dialog, onDismiss, { initialFocusRef: dialog });
+  const drag = useSheetDrag(true, onDismiss);
   // Only drawn under 1000px; wider, the wrapper is display:none and holding the page would strand it.
   const phone = !useMinWidth("(min-width: 1000px)");
   const inertRef = useInertWhileOpen(phone);
@@ -92,15 +95,13 @@ export function ShelfSheet({
         aria-modal="true"
         aria-label={folderCopy.shelves.sheetTitle}
         tabIndex={-1}
+        style={drag.style}
         // Bounded, and the ROWS are what scrolls: a player with a dozen shelves
         // would otherwise push `New folder…` and `Done` off the bottom of a
         // sheet that has no scroll of its own.
         className={`relative z-10 flex max-h-[80dvh] ${FLOOR_PHONE} flex-col anim-sheet-in-phone rounded-t-[22px] border-x-0 border-b-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] pb-[16px]`}
       >
-        <div
-          aria-hidden="true"
-          className="mt-[9px] mb-[4px] h-[4px] w-[36px] self-center rounded-[2px] bg-[color:var(--border-strong)]"
-        />
+        <SheetGrabber handlers={drag.handle} className="touch-none cursor-grab md:flex" />
 
         <div className="flex items-center justify-between px-[16px] pb-[10px]">
           <h2 className="m-0 font-display text-[18px] font-semibold text-[color:var(--fg)]">

@@ -17,6 +17,8 @@ import { CreatorFace } from "./creator-face";
 import { noteSignatureFont } from "./note-signature-font";
 import { ITALIC, Paw } from "./note-parts";
 import { PackBand } from "./pack-band";
+import { SheetGrabber } from "../../ui/sheet-grabber";
+import { useSheetDrag } from "../../ui/sheet-drag";
 
 /**
  * `tourDue`: the first-run tour is still owed, so the button leads into it. `preview`: an admin's on-demand look
@@ -41,6 +43,7 @@ export function TesterNote({ tourDue, preview = false }: { tourDue: boolean; pre
 function NoteBody({ tourDue, onClose }: { tourDue: boolean; onClose: () => void }) {
   const ref = useRef<HTMLElement>(null);
   useDialogA11y(ref, onClose);
+  const drag = useSheetDrag(true, onClose);
   const inertHost = useInertWhileOpen(true);
   return (
     <div ref={inertHost} className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
@@ -52,10 +55,11 @@ function NoteBody({ tourDue, onClose }: { tourDue: boolean; onClose: () => void 
         aria-label={testerNoteCopy.title}
         data-tester-note
         className={`anim-sheet-in-phone relative flex ${FLOOR_PHONE} ${FLOOR_DESKTOP} max-h-[92dvh] w-full flex-col rounded-t-[18px] border border-b-0 border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] md:max-h-[90dvh] md:w-[640px] md:rounded-[16px] md:border-b-[1px] md:border-b-[color:var(--border-strong)] md:shadow-[0_40px_100px_rgba(0,0,0,0.7)]`}
+        style={drag.style}
       >
         <div data-note-band className="relative h-[132px] flex-none overflow-hidden rounded-t-[17px] md:h-[156px] md:rounded-t-[15px]">
           <PackBand />
-          <span className="absolute left-1/2 top-[8px] z-[1] h-[4px] w-[40px] -translate-x-1/2 rounded-full bg-[color:var(--border-dashed)] md:hidden" />
+          <SheetGrabber handlers={drag.handle} className="absolute inset-x-0 top-0 z-[1] touch-none cursor-grab pt-[8px] pb-[20px]" barClassName="mb-0 bg-[color:var(--border-dashed)]" />
         </div>
         <button
           type="button"

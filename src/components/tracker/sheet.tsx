@@ -16,6 +16,8 @@ import { useDiscardedScroll } from "../ui/scroll-reset";
 import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import type { PlaySeat } from "./panel";
 import { damageCommanders } from "../../lib/tracker/seat";
+import { SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
 
 const copy = trackerCopy;
 
@@ -114,7 +116,8 @@ function Stepper({ count, what, onStep, max, size = "counter", tone, stacked, ho
   const noMenu = hold ? (e: ReactMouseEvent) => e.preventDefault() : undefined;
   const holdCls = hold ? " select-none [-webkit-touch-callout:none]" : "";
   return (
-    <span className={stacked ? "grid grid-cols-2 justify-items-center gap-1.5 @[600px]:flex @[600px]:items-center" : "flex items-center justify-center gap-1.5"}>
+    // A held button counts up under a finger that drifts, so a touch that starts on it is never the sheet's swipe.
+    <span data-sheet-nodrag={hold ? "" : undefined} className={stacked ? "grid grid-cols-2 justify-items-center gap-1.5 @[600px]:flex @[600px]:items-center" : "flex items-center justify-center gap-1.5"}>
       <button type="button" className={BTN + " " + z.btn + holdCls} aria-label={copy.sheet.fewer(what)} disabled={shown <= 0 && run === 0} onClick={press(-1)} onPointerDown={hold ? (e) => down(-1, e) : undefined} onKeyDown={hold ? keyed : undefined} onPointerUp={hold ? up : undefined} onPointerLeave={hold ? up : undefined} onPointerCancel={hold ? up : undefined} onContextMenu={noMenu}>−</button>
       <span className={"text-center font-display font-bold leading-none tabular-nums " + (stacked ? "order-first col-span-2 @[600px]:order-none @[600px]:col-span-1 " : "") + z.count + (tone === "set" || run !== 0 ? " text-[color:var(--accent-text)]" : " text-[color:var(--fg)]")} aria-live={run !== 0 ? "off" : "polite"}>{shown}</span>
       <button type="button" className={BTN + " " + z.btn + holdCls} aria-label={copy.sheet.more(what)} disabled={max !== undefined && shown >= max} onClick={press(1)} onPointerDown={hold ? (e) => down(1, e) : undefined} onKeyDown={hold ? keyed : undefined} onPointerUp={hold ? up : undefined} onPointerLeave={hold ? up : undefined} onPointerCancel={hold ? up : undefined} onContextMenu={noMenu}>+</button>
@@ -172,6 +175,7 @@ export function Sheet({
   const [ending, setEnding] = useState(false);
   // Another tab, seat or the End game step is drawn in the same scroll box.
   const panel = useDiscardedScroll<HTMLDivElement>([view.seat, view.tab, ending]);
+  const drag = useSheetDrag(true, onClose, { turn: rot });
   // preventScroll: focusing the × must not scroll the tracker under it to bring a turned seat's corner into view.
   useEffect(() => closeRef.current?.focus({ preventScroll: true }), []);
 
@@ -215,7 +219,9 @@ export function Sheet({
               : "flex h-full w-full flex-col gap-2 bg-[color:var(--surface-raised)] px-4 pb-3 pt-2 text-[color:var(--fg)] motion-safe:animate-[sheet-in_.26s_cubic-bezier(.2,.8,.2,1)]"
           }
           data-testid="tracker-sheet"
+          style={drag.style}
         >
+          <SheetGrabber handlers={drag.handle} className="touch-none cursor-grab -mt-2 -mb-2 pt-[8px] md:flex" barClassName="mb-0" />
           <div className="flex h-[52px] items-center gap-3">
             {seat.art ? <FadingImg src={seat.art} alt="" className="h-10 w-10 rounded-full object-cover object-top" /> : null}
             <span id="sheet-title" className="sr-only">{seat.you ? copy.sheet.ariaYou : <PersonText text={copy.sheet.aria(seat.name)} />}</span>

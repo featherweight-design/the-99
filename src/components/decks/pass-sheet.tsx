@@ -205,6 +205,7 @@ export function SheetFrame({
   hold = false,
   tallest,
   doneLabel = ledger.sheetDone,
+  done = true,
   back,
   backLabel,
   backKind,
@@ -227,6 +228,8 @@ export function SheetFrame({
   /** Its rows can leave: keep the height it opened at (`ModalChrome`'s `tallest`). */
   tallest?: true;
   doneLabel?: string;
+  /** False for a list with nothing to finish (a role's cards): no foot, the sheet closes by its ✕, its handle or a swipe. */
+  done?: boolean;
   /** A body pushed inside the sheet: the header is its way back (`ModalChrome`'s `back`), and Done goes. */
   back?: SheetBack;
   /** What a card stacked on the sheet calls it, where that is not the eyebrow (a pushed body's own name). */
@@ -252,7 +255,7 @@ export function SheetFrame({
       tallest={tallest}
       ground="var(--surface)"
       back={back}
-      foot={back ? undefined : (
+      foot={back || !done ? undefined : (
         <div
           className={`flex items-center gap-[8px] px-[14px] pt-[12px] pb-[26px] md:px-[16px] md:pb-[14px] [border-top:1px_solid_var(--border)] ${
             note ? "flex-col md:flex-row" : "flex-wrap"

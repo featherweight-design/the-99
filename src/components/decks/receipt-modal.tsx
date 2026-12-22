@@ -274,7 +274,7 @@ export function ModalChrome({
   // sheet (an action in flight) snaps back.
   const drag = useSheetDrag(true, () => {
     if (!closeHeld) onClose();
-  });
+  }, { leaves: !closeHeld });
   // The footer is read through a ref, so a sheet whose state moves does not re-register itself (and
   // flicker the stacked card's way back) on every render.
   const footerRef = useRef(stackFooter);

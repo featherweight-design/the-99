@@ -27,6 +27,8 @@ import { CommanderThumb } from "../../ui/commander-thumb";
 import { SearchField } from "../../ui/text-field";
 import { escapeDismisses } from "../../../lib/ui/search-dismiss";
 import { SteadyLabel } from "../../ui/steady-label";
+import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
+import { useSheetDrag } from "../../ui/sheet-drag";
 
 const copy = preconsCopy.link;
 
@@ -77,6 +79,7 @@ function Shell({ title, pending, onDismiss, initialFocusRef, hold = false, small
   // A dismissal mid-flight would hide a write the reader thinks they cancelled.
   const dismiss = () => { if (!pending) onDismiss(); };
   useDialogA11y(dialog, dismiss, { initialFocusRef });
+  const drag = useSheetDrag(true, dismiss, { leaves: !pending });
   const inertRef = useInertWhileOpen(true);
   // Its search raises the keyboard: on the phone the frame is the visible window (ui/visual-viewport.ts).
   const visible = useVisualViewportFrame();
@@ -90,8 +93,9 @@ function Shell({ title, pending, onDismiss, initialFocusRef, hold = false, small
         aria-labelledby={titleId}
         tabIndex={-1}
         className={`anim-sheet-in-phone relative z-10 mx-auto flex ${hold ? `${HELD_PHONE} ${HELD_NARROW}` : `max-h-[90dvh] max-md:max-h-[min(90dvh,calc(var(--vv-h,100dvh)*0.9))] ${FLOOR_PHONE} ${small ? "" : FLOOR_DESKTOP}`} w-full flex-col gap-[16px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:max-w-[500px] md:rounded-[14px] md:p-[24px_24px_20px]`}
+        style={drag.style}
       >
-        <span aria-hidden className="mx-auto h-[4px] w-[36px] flex-none rounded-full bg-[color:var(--border-strong)] md:hidden" />
+        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} barClassName="mb-0" />
         <div className="flex flex-none items-start justify-between gap-[12px]">
           <h2 id={titleId} className="m-0 font-display text-[20px] font-normal text-[color:var(--fg)]">{title}</h2>
           <button

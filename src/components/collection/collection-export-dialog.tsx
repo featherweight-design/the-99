@@ -21,6 +21,8 @@ import { useTallest } from "../ui/tallest";
 import { PrimaryButton } from "../ui/button";
 import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
 import { TOUCH_HIT } from "../ui/touch-hit";
+import { SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
 
 export const SLOW_MS = 2000;
 /** Saved with its skipped-tokens line, the tallest state, which the dialog opens at; `filtered` adds a line of its own. */
@@ -61,6 +63,7 @@ export function CollectionExportDialog({
     onClose();
   }, [onClose]);
   useDialogA11y(dialogRef, close, { lockScroll: true, returnFocusRef });
+  const drag = useSheetDrag(true, close);
   const inertRef = useInertWhileOpen(true);
   const host = useCallback(
     (el: HTMLDivElement | null) => {
@@ -175,7 +178,8 @@ export function CollectionExportDialog({
         <div ref={wideRef} className="pointer-events-auto hidden min-h-[min(var(--sheet-min,0px),85dvh,760px)] md:flex md:flex-col" style={{ width: 560, maxHeight: "min(85dvh, 760px)", background: "var(--surface-rail)", border: "1px solid var(--border-strong)", borderRadius: 16, boxShadow: "var(--modal-shadow)", overflow: "hidden" }}>
           {body(false)}
         </div>
-        <div ref={phoneRef} className="anim-sheet-in-phone pointer-events-auto absolute bottom-0 left-0 right-0 flex max-h-[calc(100dvh-52px)] min-h-[min(var(--sheet-min,0px),calc(100dvh-52px))] flex-col md:hidden" style={{ background: "var(--surface-rail)", borderTop: "1px solid var(--border-strong)", borderRadius: "22px 22px 0 0", boxShadow: "0 -20px 50px rgba(0,0,0,0.5)" }}>
+        <div ref={phoneRef} data-sheet-panel="" className="anim-sheet-in-phone pointer-events-auto absolute bottom-0 left-0 right-0 flex max-h-[calc(100dvh-52px)] min-h-[min(var(--sheet-min,0px),calc(100dvh-52px))] flex-col md:hidden" style={{ background: "var(--surface-rail)", borderTop: "1px solid var(--border-strong)", borderRadius: "22px 22px 0 0", boxShadow: "0 -20px 50px rgba(0,0,0,0.5)", ...drag.style }}>
+          <SheetGrabber handlers={drag.handle} className="touch-none cursor-grab" />
           {body(true)}
         </div>
       </div>

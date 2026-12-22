@@ -51,6 +51,8 @@ import { ArrivalOrder } from "../ui/arrival-queue";
 import { useMomentHold } from "../../lib/moments/hold";
 import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
 import { FLOOR_PHONE } from "../ui/held-height";
+import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
 
 const copy = collectionEditCopy.add;
 const scanCopy = collectionEditCopy.scan;
@@ -349,6 +351,9 @@ function AddMode({
   const visible = useVisualViewportFrame(phone);
   // It locks no scroll, so it holds moments and the tour off itself while it is up (hold.ts).
   useMomentHold(true);
+  // The ✕'s own path: a list not saved is asked about, so the sheet comes back up to hold the question.
+  const drag = useSheetDrag(!(scanning && phone) && !discarding, requestClose, { leaves: lines.length === 0 && !saving });
+  const discardDrag = useSheetDrag(discarding, () => setDiscarding(false));
   // `lockScroll: false` also turns the hook's Back handling off; Back still has to ask before
   // it throws away an unsaved list.
   useBackDismiss(true, requestClose);
@@ -661,9 +666,10 @@ function AddMode({
       aria-modal="true"
       aria-labelledby={titleId}
       className={SHEET_PANEL_CLASS}
-      style={visible}
+      style={{ ...visible, ...drag.style }}
     >
       <div inert={discarding || undefined} className="flex min-h-0 flex-1 flex-col">
+        {covered ? null : <SheetGrabber handlers={drag.handle} className="touch-none cursor-grab" barClassName="mb-0" />}
         <div inert={covered} className="flex items-center gap-[12px] px-[18px] pb-[12px] pt-[16px] md:px-[22px] md:pb-[14px] md:pt-[20px]">
           <h2 id={titleId} className="m-0 flex-1 font-display text-[19px] font-bold md:text-[21px]">
             {copy.title}
@@ -931,7 +937,9 @@ function AddMode({
             aria-labelledby={`${titleId}-discard`}
             aria-describedby={`${titleId}-discard-body`}
             className={`anim-sheet-in-phone flex w-full ${FLOOR_PHONE} flex-col rounded-t-[16px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] p-[20px] md:w-[360px] md:rounded-[12px]`}
+            style={discardDrag.style}
           >
+            <SheetGrabber handlers={discardDrag.handle} className={`${GRAB_AREA} -mt-[20px]`} barClassName="mb-[10px]" />
             <p id={`${titleId}-discard`} className="m-0 font-display text-[17px] font-semibold">{copy.discardTitle(lines.length - stats.tokenLines, stats.tokens)}</p>
             <p id={`${titleId}-discard-body`} className="mb-0 mt-[8px] text-[13.5px] text-[color:var(--fg-body)]">{copy.discardBody}</p>
             <div className="mt-auto flex gap-[10px] pt-[16px]">

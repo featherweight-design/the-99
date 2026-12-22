@@ -21,6 +21,8 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { FeedItemRow, type FeedFaces } from "./feed-item";
 import type { SheetPlace } from "./use-feed-sheet";
 import { useDiscardedScroll } from "../ui/scroll-reset";
+import { SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
 
 const c = feedCopy.home;
 const s = feedSheetCopy;
@@ -102,6 +104,7 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
     row?.querySelector<HTMLElement>("[data-feed-press]")?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at the return
   }, []);
+  const drag = useSheetDrag(true, onClose);
   const group = (label: string, rows: FeedView[], after: boolean) =>
     rows.length === 0 ? null : (
       <section key={label} aria-label={label} className={`flex flex-col ${after ? "[border-top:1px_solid_var(--border)]" : ""}`}>
@@ -146,8 +149,9 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
         data-feed-sheet
         onClick={(e) => e.stopPropagation()}
         className="anim-sheet-in-phone flex h-full w-full flex-col overflow-hidden bg-[color:var(--bg)] md:w-[460px] md:[border-left:1px_solid_var(--border-strong)]"
-        style={{ boxShadow: "var(--modal-shadow)" }}
+        style={{ boxShadow: "var(--modal-shadow)", ...drag.style }}
       >
+        <SheetGrabber handlers={drag.handle} className="touch-none cursor-grab" barClassName="mb-0" />
         <div className="flex flex-none flex-col gap-[12px] [border-bottom:1px_solid_var(--border)] px-[16px] pt-[14px] pb-[12px] md:px-[20px] md:pt-[18px]">
           <div className="flex items-center gap-[10px]">
             <span aria-hidden="true" className="h-[7px] w-[7px] flex-none rotate-45 bg-[color:var(--accent)] opacity-85" />
