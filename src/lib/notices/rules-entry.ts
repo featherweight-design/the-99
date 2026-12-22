@@ -53,10 +53,16 @@ export function neonRulesEntryDb(databaseUrl: string): RulesEntryDb {
       // head read under it, which is only a watermark if no entry can be uncommitted beside a higher one. The statement
       // timeout bounds the wait: an ingest running through a deploy skips the entry, and the next deploy writes it
       // (`highestLogged`).
+      //
+      // An entry written also stamps the catalog (`stampCatalogRefresh`'s row), because the saved lists draw the notice and
+      // a deploy no longer retires them (`src/lib/cache/code-key.ts`).
       await query(
-        `insert into deck_data_changes (kind, direction, oracle_ids, detail)
-         select 'rules', 'moved', '{}', $1::jsonb from (select pg_advisory_xact_lock(hashtextextended($2, 0))) held
-         on conflict do nothing`,
+        `with entry as (
+           insert into deck_data_changes (kind, direction, oracle_ids, detail)
+           select 'rules', 'moved', '{}', $1::jsonb from (select pg_advisory_xact_lock(hashtextextended($2, 0))) held
+           on conflict do nothing returning 1
+         )
+         update catalog_refreshes set refreshed_at = now() at time zone 'utc' where exists (select 1 from entry)`,
         [JSON.stringify({ ...detail, rulesVersion: String(version) }), CATALOG_INGEST_LOCK],
       );
     },

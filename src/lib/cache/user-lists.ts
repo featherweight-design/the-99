@@ -23,6 +23,8 @@
  *
  * So is the DEPLOYMENT (`deployment.ts`): a build that changes what a payload says for
  * unchanged rows must not serve the previous build's entries, and the tag cannot see a deploy.
+ * Home, `/decks` and the cart name the CODE that makes the payload instead (`code-key.ts`), so
+ * their entries outlive a release that leaves it alone.
  *
  * And the DATABASE (`database-key.ts`): staging and production share one data cache.
  */
@@ -30,6 +32,7 @@
 import { unstable_cache, updateTag } from "next/cache";
 
 import { catalogGeneration } from "./catalog-generation";
+import { UNSTAMPED } from "./code-key";
 import { databaseKey } from "./database-key";
 import { DEPLOYMENT_ID } from "./deployment";
 
@@ -47,7 +50,7 @@ function tagFor(userId: string): string {
  * left out of the key is an input two different answers get filed under.
  *
  * The DEPLOYMENT is not one you pass: it is added to every key here
- * (`DEPLOYMENT_ID`), so a build that changes what a payload says for unchanged
+ * (`DEPLOYMENT_ID`) unless `opts.code` takes its place, so a build that changes what a payload says for unchanged
  * rows never serves the previous build's entries. The tag cannot do that job —
  * it is dropped only by the reader's own writes. The version strings some
  * callers still carry (`browse-5`, `commanderRankingsKey`) predate this and are
@@ -78,12 +81,15 @@ function tagFor(userId: string): string {
  * names (the set page's deck fits read `edhrec_cache`, whose writes clear no tag). The ceiling only backstops a missed tag call, and a
  * short one is paid by every reader who is idle for longer than it: with a few real visitors most
  * visits land after the entry expired, and each of those rebuilds the list.
+ *
+ * `opts.code` is the fingerprint of the code behind the payload (`codeKey`), and it takes the deployment's place in the
+ * key. Only for an entry whose rows are named by the key as well: a deploy also hid a missed tag call, and this does not.
  */
 export async function cacheForUser<T>(
   userId: string,
   key: string[],
   load: () => Promise<T>,
-  opts: { store?: (value: T) => boolean; ceilingSeconds?: number } = {},
+  opts: { store?: (value: T) => boolean; ceilingSeconds?: number; code?: string | null } = {},
 ): Promise<T> {
   // THE CATALOG IS AN INPUT TO EVERY ONE OF THESE PAYLOADS, and the tag cannot express it:
   // the tag is per reader, and the weekly refresh has no list of readers to drop. In the key
@@ -93,6 +99,8 @@ export async function cacheForUser<T>(
   // build's entries. That used to be a version each caller had to remember to bump.
   const catalog = await catalogGeneration();
   const { store } = opts;
+  // With the catalog's generation unread, nothing in the key says how old the entry's catalog is, so the deployment does.
+  const code = catalog === UNSTAMPED ? null : (opts.code ?? null);
   const run = store
     ? async () => {
         const value = await load();
@@ -101,8 +109,10 @@ export async function cacheForUser<T>(
         return value;
       }
     : load;
+  // Next puts the function's own text in the key, and a build names its variables afresh each time.
+  const filed = code ? Object.assign(() => run(), { toString: () => "user-lists" }) : run;
   try {
-    return await unstable_cache(run, ["user-lists", userId, DEPLOYMENT_ID, catalog, ...key, databaseKey()], {
+    return await unstable_cache(filed, ["user-lists", userId, code ?? DEPLOYMENT_ID, catalog, ...key, databaseKey()], {
       tags: [tagFor(userId)],
       revalidate: opts.ceilingSeconds ?? CEILING_SECONDS,
     })();

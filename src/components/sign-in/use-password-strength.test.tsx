@@ -42,6 +42,17 @@ const hook = (pw = "", quiet = false) =>
     return usePasswordStrength(pw, ["colin"], quiet);
   }, { initialProps: { pw, quiet } });
 const flush = () => act(() => vi.advanceTimersByTimeAsync(0));
+/** The real clock's turn, taken before the cases fake it. */
+const turn = ((wait) => () => new Promise<void>((resolve) => wait(resolve, 5)))(setTimeout);
+/**
+ * Waits until the estimator has been asked for `n` times, then flushes. An `import()` is resolved outside the faked clock,
+ * so on a busy machine a flush alone can return before the first one lands, and its load is counted in the next case.
+ */
+const loaded = async (n: number) => {
+  for (let i = 0; i < 400 && m.loads < n; i++) await turn();
+  await act(turn);
+  await flush();
+};
 const pause = (ms = ANNOUNCE_MS) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 describe("usePasswordStrength: the lazy estimator", () => {
@@ -52,7 +63,7 @@ describe("usePasswordStrength: the lazy estimator", () => {
     expect(h.result.current.reading.strength).toBe("short");
     expect(h.result.current.reading.guides.common).toBe(false);
     act(() => h.result.current.prime());
-    await flush();
+    await loaded(1);
     h.rerender({ pw: "longenough", quiet: false });
     await flush();
     expect(m.loads).toBe(1);
@@ -68,7 +79,7 @@ describe("usePasswordStrength: the lazy estimator", () => {
     await flush();
     expect(m.loads).toBe(0);
     h.rerender({ pw: "longenough", quiet: false });
-    await flush();
+    await loaded(1);
     expect(m.loads).toBe(1);
     expect(h.result.current.reading.strength).toBe("good");
   });
@@ -77,7 +88,7 @@ describe("usePasswordStrength: the lazy estimator", () => {
     mockEstimator(true);
     const h = hook("");
     act(() => h.result.current.prime());
-    await flush();
+    await loaded(1);
     expect(m.loads).toBe(1);
     expect(h.result.current.reading.strength).toBe("short");
     // Inside the backoff: neither a focus nor a keystroke tries again.
@@ -91,7 +102,7 @@ describe("usePasswordStrength: the lazy estimator", () => {
     // Past it, the next keystroke loads it.
     await act(() => vi.advanceTimersByTimeAsync(RETRY_MS));
     h.rerender({ pw: "longenough2", quiet: false });
-    await flush();
+    await loaded(2);
     expect(m.loads).toBe(2);
     expect(h.result.current.reading.strength).toBe("good");
   });
@@ -101,18 +112,18 @@ describe("usePasswordStrength: the lazy estimator", () => {
     const h = hook("longenough1");
     expect(h.result.current.checking).toBe(true);
     act(() => h.result.current.prime());
-    await flush();
+    await loaded(1);
     expect(h.result.current.checking).toBe(true);
     await act(() => vi.advanceTimersByTimeAsync(RETRY_MS));
     h.rerender({ pw: "longenough12", quiet: false });
-    await flush();
+    await loaded(2);
     expect(h.result.current.checking).toBe(false);
     // An empty field is never checking, and a loaded estimator ends it.
     vi.resetModules();
     mockEstimator(false);
     const ok = hook("longenough1");
     act(() => ok.result.current.prime());
-    await flush();
+    await loaded(3);
     expect(ok.result.current.checking).toBe(false);
     expect(hook("").result.current.checking).toBe(false);
   });
@@ -120,7 +131,7 @@ describe("usePasswordStrength: the lazy estimator", () => {
   it("passes the player's inputs to the estimator", async () => {
     const h = hook("colin1994x");
     act(() => h.result.current.prime());
-    await flush();
+    await loaded(1);
     expect(h.result.current.reading.strength).toBe("weak");
   });
 
@@ -128,7 +139,7 @@ describe("usePasswordStrength: the lazy estimator", () => {
     mockEstimator(true);
     const h = hook("longenough1");
     act(() => h.result.current.prime());
-    await flush();
+    await loaded(1);
     expect(h.result.current.reading.strength).toBe("short");
     expect(h.result.current.reading.guides).toEqual({ length: true, numberOrSymbol: true, common: false });
   });
@@ -157,7 +168,7 @@ describe("usePasswordStrength: the polite line", () => {
   it("speaks only when the word or the count changes", async () => {
     const h = hook();
     act(() => h.result.current.prime());
-    await flush();
+    await loaded(1);
     h.rerender({ pw: "abcdefgh", quiet: false });
     await pause();
     expect(h.result.current.live).toBe("Good. 2 of 3 done.");

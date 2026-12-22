@@ -107,6 +107,11 @@ export const SCRIPTS_ALLOWED = [
     reason: "`redactSecrets` takes `.env`'s secrets back out of the environment under Vitest: it edits the environment, and decides no switch",
   },
   {
+    path: "scripts/list-code-keys.mjs",
+    uses: { "<module>:property:env": 1 },
+    reason: "the build's environment, whose values of the variables a cached list's code names are hashed into its fingerprint: no switch is decided, and a reader's switches are in the list's key already",
+  },
+  {
     path: "scripts/probe-card-scan-match.mts",
     uses: { "<module>:spread": 1 },
     reason: "the `env` of the `db:seed:scan-index` child (`spawnSync`), with a misnamed target pair: a child process's environment, never a switch read",

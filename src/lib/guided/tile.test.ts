@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { loadGuidedTiles } from "./tile";
+import { guidedTileLive, loadGuidedTiles } from "./tile";
 
 const h = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], selects: 0 }));
 
@@ -24,6 +24,16 @@ const HOUR = 60 * MIN;
 const run = (deckId: string, over: Record<string, unknown>) => ({ deckId, strategyLabel: "Artifacts", status: "done", refunded: false, createdAt: ago(HOUR), kind: "swaps", ...over });
 
 beforeEach(() => { h.rows = []; h.selects = 0; });
+
+describe("guidedTileLive", () => {
+  it("keeps a running run for five minutes and a short or failed one for a day", () => {
+    const startedAt = new Date(0);
+    const live = (status: "running" | "short" | "failed", ms: number) => guidedTileLive({ status, startedAt }, ms);
+    expect([live("running", 5 * 60_000 - 1), live("running", 5 * 60_000)]).toEqual([true, false]);
+    expect([live("failed", 86_400_000 - 1), live("failed", 86_400_000)]).toEqual([true, false]);
+    expect([live("short", 86_400_000 - 1), live("short", 86_400_000)]).toEqual([true, false]);
+  });
+});
 
 describe("loadGuidedTiles", () => {
   it("asks nothing for no decks", async () => {

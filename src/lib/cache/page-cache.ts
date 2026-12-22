@@ -10,7 +10,9 @@
  *
  * Also in the key, by way of `cacheForUser`: the catalog generation, which retires every entry
  * after an ingest, and the DEPLOYMENT, so a build that changes what a payload says for
- * unchanged rows never serves the previous build's entries.
+ * unchanged rows never serves the previous build's entries. Home, `/decks` and the cart carry
+ * the fingerprint of their own code there instead (`code-key.ts`), so a release that leaves
+ * it alone keeps the reader's entry.
  *
  * A `load` that returns `store: false` is served and not stored. That is how a degraded
  * ranking stays out of the cache: it recomputes on every visit by design, and a stored copy
@@ -19,6 +21,7 @@
  */
 import { switchBits } from "../flags/resolve";
 import { requestFlags } from "../flags/request";
+import { codeKey } from "./code-key";
 import { listCacheEnabled } from "./list-cache-flag";
 import { cacheForUser } from "./user-lists";
 import { decodePlain, encodePlain } from "./plain";
@@ -70,7 +73,7 @@ export async function cachePageForUser<T>(
       // Thrown rather than returned: the data cache stores whatever the function returns.
       if (!result.store || fellBack) throw new NotStored(result.value);
       return encodePlain(result.value);
-    });
+    }, { code: codeKey(page) });
     return decodePlain<T>(text);
   } catch (error) {
     // not a fallback: a result carried out unstored, or the load's own error rethrown.

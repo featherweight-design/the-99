@@ -20,8 +20,9 @@
 // The target must be NAMED: the branch the caller expects is checked against the one the database
 // reports before anything is altered, so a pasted URL for some other database stops the run. The
 // same rule as `pull:staging`. `enable` puts the stamp back in the write path, but a stamp that sat
-// still while writes landed says nothing about them: turn the cache back on only after `enable`,
-// and after a deploy (a new deployment starts every reader on a fresh miss).
+// still while writes landed says nothing about them, so `enable` also moves every reader's stamp: each one starts
+// on a fresh miss. Turn the cache back on only after it. A deploy does not do this job: Home, `/decks` and the cart keep
+// their entries across one (`src/lib/cache/code-key.ts`).
 import { requireEnv } from "./lib/env.mjs";
 import { Pool, neonConfig } from "@neondatabase/serverless";
 import ws from "ws";
@@ -63,6 +64,18 @@ async function main() {
     await client.query("set local statement_timeout = 0");
     for (const { table } of rows) {
       await client.query(`alter table "${table}" ${mode} trigger user_data_touch`);
+    }
+    if (mode === "enable") {
+      // Every reader who owns a row in one of those tables, not only those with a stamp: a reader's first write may have
+      // landed while the triggers were off, and they read as stamp 0 with an entry filed under it. A table keyed on a
+      // deck or a version has no `user_id`, and its reader owns the deck.
+      const { rows: owned } = await client.query<{ table: string }>(
+        "select table_name as table from information_schema.columns where table_schema = 'public' and column_name = 'user_id' and table_name = any($1)",
+        [rows.map((r) => r.table)],
+      );
+      const readers = owned.map((r) => `select user_id from "${r.table}" where user_id is not null`).join(" union ");
+      await client.query(`insert into user_data_stamps (user_id, stamp) select user_id, 0 from (${readers}) readers on conflict do nothing`);
+      await client.query("update user_data_stamps set stamp = stamp + 1");
     }
     await client.query("commit");
     const { rows: after } = await client.query<{ n: string }>(

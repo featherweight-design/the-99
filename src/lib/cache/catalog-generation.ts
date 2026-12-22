@@ -21,10 +21,8 @@ import { cache } from "react";
 
 import { db } from "../../db";
 import { catalogRefreshes, CATALOG_ROW_ID } from "../../db/schema";
+import { UNSTAMPED } from "./code-key";
 import { databaseKey } from "./database-key";
-
-/** Used when the stamp cannot be read, and when no ingest has ever run. */
-const UNSTAMPED = "0";
 
 /**
  * The stamp as a key segment, from the epoch millis the query computed.
