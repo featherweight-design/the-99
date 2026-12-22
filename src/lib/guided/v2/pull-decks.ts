@@ -1,7 +1,7 @@
-import { and, arrayContained, desc, eq, inArray, ne, notExists, sql } from "drizzle-orm";
+import { and, arrayContained, desc, eq, gt, inArray, ne, notExists, sql } from "drizzle-orm";
 
 import { db } from "../../../db";
-import { cards, deckCards, deckLocks, decks } from "../../../db/schema";
+import { cards, collectionItems, deckCards, deckLocks, decks } from "../../../db/schema";
 import { PULL_DECKS_MAX, type PullDeck } from "../pull-deck-ids";
 
 export type { PullDeck };
@@ -9,8 +9,8 @@ export type { PullDeck };
 
 
 /**
- * The player's decks holding at least one card the build could take for these commanders: legal in Commander, inside their colors,
- * not a basic land and not locked in that deck. A commander is never a deck_cards row, so it never counts. A deck led by this same
+ * The player's decks holding at least one card the build could take for these commanders: one the collection owns, legal in
+ * Commander, inside their colors, not a basic land and not locked in that deck. A commander is never a deck_cards row, so it never counts. A deck led by this same
  * commander is left out: it is most likely the deck being rebuilt. Most such cards first, so the useful deck leads; then by name.
  */
 export async function loadPullDecks(userId: string, commanderIds: readonly string[]): Promise<PullDeck[]> {
@@ -27,6 +27,8 @@ export async function loadPullDecks(userId: string, commanderIds: readonly strin
       eq(cards.commanderLegal, true),
       identity.length > 0 ? arrayContained(cards.colorIdentity, identity) : sql`${cards.colorIdentity} = '{}'`,
       sql`split_part(${cards.typeLine}, ' // ', 1) !~ '\\yBasic\\y'`,
+      // A card the collection holds no copy of is a buy wherever it sits, so a deck of those frees nothing.
+      inArray(deckCards.oracleId, db.select({ id: collectionItems.oracleId }).from(collectionItems).where(and(eq(collectionItems.userId, userId), gt(collectionItems.quantity, 0)))),
       notExists(db.select({ one: sql`1` }).from(deckLocks)
         .where(and(eq(deckLocks.deckId, deckCards.deckId), eq(deckLocks.oracleId, deckCards.oracleId), sql`${deckLocks.removedAt} is null`))),
     ))

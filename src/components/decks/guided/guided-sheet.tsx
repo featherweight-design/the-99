@@ -297,7 +297,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   const carried = { strategy: carry.strategyKey !== null && picks.strategyKey === carry.strategyKey, bracket: carry.bracket !== null && picks.bracket === carry.bracket, pool: carry.poolMode !== null && picks.poolMode === carry.poolMode };
   const [step, setStep] = useState<SheetStep>("strategy");
   // Take cards from your decks? (Hugh, 2026-12-22): the decks offered ride the commander read; a deck the words name arrives
-  // selected, once per chip, so clearing it wins over the words. The read-back draws no chip for it: the box shows it.
+  // selected, once per chip, so clearing it wins over the words. The read-back draws no pull chip: the start reads only the box
+  // (`pullDeckIds`), so a chip for a deck the box does not offer would promise free cards the build never gets.
   const offered = (commanderRead && commanderRead.at !== "reading" ? commanderRead.pullDecks : undefined) ?? NO_PULL_DECKS;
   const [pulls, setPulls] = useState<ReadonlySet<string>>(() => new Set());
   const seenPull = useRef(new Set<string>());
