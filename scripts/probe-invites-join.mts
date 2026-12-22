@@ -174,6 +174,7 @@ async function main() {
         check(`${w}: L1 no sideways scroll`, !(await sideways()));
         await page.screenshot({ path: `${OUT}/${w}-l1-friend-link.png` });
 
+        // Needs `OPEN_SIGN_UP_ENABLED` off: with it on, /sign-up is the open sign-up.
         r = await open("/sign-up", "i1-invite-only");
         check(`${w}: I1 /sign-up public and invite-only`, (await heading()) === inviteOnlyCopy.title && (await page.getByRole("button", { name: inviteOnlyCopy.signIn }).count()) === 1);
         check(`${w}: I1 no sideways scroll`, !(await sideways()));

@@ -401,5 +401,33 @@ describe("SsoCallback and the open sign-up", () => {
     render(<SsoCallback fromSignUp />);
     await waitFor(() => expect(m.replace).toHaveBeenCalledWith(GOOGLE_FAILED));
     expect(create).not.toHaveBeenCalled();
+    // Cleared, so the next press on Google starts fresh.
+    expect((m.signUp as { reset: unknown }).reset).toHaveBeenCalled();
+  });
+
+  it("gives the transfer's own challenge a whole clock", async () => {
+    vi.useFakeTimers();
+    try {
+      signUpAs({ status: "missing_requirements", isTransferable: true }, "transferable");
+      create.mockResolvedValue({ error: null });
+      let passed!: () => void;
+      m.protect = vi.fn((flow?: string) => (flow === "signUp" ? new Promise<void>((r) => (passed = r)) : new Promise<void>(() => {})));
+      render(<SsoCallback fromSignUp />);
+      await act(async () => {});
+      await act(async () => vi.advanceTimersByTime(SSO_STEP_TIMEOUT_MS.protect - 1000));
+      await act(async () => passed());
+      await act(async () => vi.advanceTimersByTime(SSO_STEP_TIMEOUT_MS.protect - 1000));
+      expect(m.replace).not.toHaveBeenCalled();
+      await act(async () => vi.advanceTimersByTime(1000));
+      expect(m.replace).toHaveBeenCalledWith(GOOGLE_FAILED);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("draws the sign-in's open foot while it works on a sign-in", () => {
+    m.loaded = false;
+    render(<SsoCallback open />);
+    expect(screen.getByRole("link", { name: openSignUpCopy.makeOne })).toBeTruthy();
   });
 });

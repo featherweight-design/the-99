@@ -94,6 +94,8 @@ describe("/sign-up", () => {
   it("keeps the sign-up out of search, and leaves R1 its own metadata", async () => {
     expect(await robots({ __clerk_ticket: "tkt_1" })).toEqual({ index: false, follow: false });
     expect(await robots({ google: "missing" })).toEqual({ index: false, follow: false });
+    expect(await robots({ google: "failed" })).toEqual({ index: false, follow: false });
+    expect(await robots({ redirect_url: "/decks" })).toEqual({ index: false, follow: false });
     expect(await robots({})).toBeUndefined();
     expect(await robots({ ticket: "" })).toBeUndefined();
   });

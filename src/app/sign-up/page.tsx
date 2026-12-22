@@ -36,9 +36,10 @@ import { requestHost, signInReturn } from "../../lib/auth/return-to";
 
 type Props = { searchParams: Promise<SignUpQuery> };
 
-/** The sign-up's render is kept out of search; R1 keeps the page's own (the layout's). */
+/** The sign-up's render, a way back from Google and an address carrying a destination are kept out of search; the bare page keeps the page's own (the layout's). */
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  return signUpEntry(await searchParams) ? { robots: { index: false, follow: false } } : {};
+  const query = await searchParams;
+  return signUpEntry(query) || query.google || query.redirect_url ? { robots: { index: false, follow: false } } : {};
 }
 
 export default async function SignUpPage({ searchParams }: Props) {

@@ -181,6 +181,52 @@ describe("OpenSignUpFlow by email", () => {
     expect(s.verifications.verifyEmailCode).not.toHaveBeenCalled();
   });
 
+  it("sends nothing again for an email Clerk refused by name, whatever sign-up is still held", async () => {
+    s.create.mockResolvedValue({ error: refusal("form_identifier_exists") });
+    render(<OpenSignUpFlow />);
+    await toCode();
+    await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60_000); });
+    press(joinCopy.resend);
+    await settle();
+    expect(s.verifications.sendEmailCode).not.toHaveBeenCalled();
+    expect(alert()).toBeNull();
+  });
+
+  it("after the account is made but not opened, the press only opens it", async () => {
+    s.finalize.mockResolvedValueOnce({ error: new Error("network") });
+    render(<OpenSignUpFlow />);
+    await toName();
+    type(signUpCopy.nameLabel, "Sam");
+    type(signInCopy.passwordLabel, "a long password");
+    press(signUpCopy.make);
+    await settle();
+    expect(alert()).toBe(joinCopy.failed);
+    press(signUpCopy.make);
+    await settle();
+    expect(s.update).toHaveBeenCalledTimes(1);
+    expect(m.push).toHaveBeenCalledWith("/");
+  });
+
+  it("starts again when Clerk no longer holds the sign-up, the email kept", async () => {
+    s.update.mockResolvedValue({ error: refusal("resource_not_found", 404) });
+    render(<OpenSignUpFlow />);
+    await toName();
+    type(signUpCopy.nameLabel, "Sam");
+    type(signInCopy.passwordLabel, "a long password");
+    press(signUpCopy.make);
+    await settle();
+    expect(heading()).toBe(copy.title);
+    expect(alert()).toBe(joinCopy.failed);
+    expect((screen.getByLabelText(joinCopy.emailLabel) as HTMLInputElement).value).toBe(EMAIL);
+  });
+
+  it("asks for the name even where Clerk leaves it optional", async () => {
+    s.missingFields = ["password"];
+    render(<OpenSignUpFlow />);
+    await toName();
+    expect(screen.getByLabelText(signUpCopy.nameLabel)).toBeTruthy();
+  });
+
   it("a sign-up that needs something the page does not draw stops with the failed line, reported", async () => {
     s.missingFields = ["first_name", "password", "legal_accepted"];
     render(<OpenSignUpFlow />);

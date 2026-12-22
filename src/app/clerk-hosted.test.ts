@@ -24,7 +24,7 @@ describe("Clerk's UI and the app's sign-in", () => {
   it("reaches the sign-up flow only by a document load, or from inside a document that has the UI", () => {
     // Clerk reads `prefetchUI` once per document, so a soft navigation to a sign-up that draws its flow (a ticket, or
     // `?google=missing`) would land without the UI that draws the challenge. Only `/sso-callback`, itself a document with the
-    // UI, hands off that way; every other in-app address for the sign-up is the bare, invite-only page.
+    // UI, hands off that way; every other way to a sign-up that draws its flow is `SignUpLink`, a plain anchor (next test).
     const src = join(HERE, "..");
     const hits: string[] = [];
     const walk = (dir: string) => {
@@ -38,6 +38,24 @@ describe("Clerk's UI and the app's sign-in", () => {
     };
     walk(src);
     expect(hits).toEqual(["components/sign-in/sso-callback.tsx"]);
+  });
+
+  it("links to the open sign-up as a document load, never softly", () => {
+    const src = join(HERE, "..");
+    const link = readFileSync(join(src, "components/sign-up/sign-up-link.tsx"), "utf8");
+    expect(link).toMatch(/<a href=\{withReturn\(SIGN_UP_PATH, landing\)\}/);
+    expect(link).not.toMatch(/next\/link|useRouter/);
+    // A soft link to the bare address is right only while it is the invite-only page, so each file that keeps one is named.
+    const soft: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.tsx$/.test(e.name) && !/\.test\./.test(e.name) && /<Link\b[^>]*href=(["']\/sign-up["']|\{[^}]*(SIGN_UP_PATH|["'`]\/sign-up["'`]))/.test(readFileSync(p, "utf8"))) soft.push(relative(src, p));
+      }
+    };
+    walk(src);
+    expect(soft).toEqual(["components/sign-in/sign-in-flow.tsx"]);
   });
 
   it("sends Clerk's sign-in and sign-up to the app's own pages", () => {

@@ -157,6 +157,8 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
     // Clerk's challenge could not be shown: the press tries again.
     if (challengeUnshown(missing) && !beyondPage(missing)) return setLine(joinCopy.failed);
     const wants = { name: missing.includes("first_name"), password: missing.includes("password") };
+    // An emailed sign-up asks for the name even where Clerk leaves it optional, as an invitation's does: friends see it.
+    if (wants.password && !signUp.firstName) wants.name = true;
     // Something this page does not draw, or a sign-up Clerk no longer holds: it cannot be finished here.
     if (signUp.status !== "missing_requirements" || beyondPage(missing) || (!wants.name && !wants.password)) {
       captureClientError("open-sign-up.unfinished", new Error("unfinished"));
@@ -314,9 +316,15 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
         ...(asks.password ? { password } : {}),
       };
       const { error } = await signUp.update(params);
-      if (error) return setLine(passwordLine(error) ?? pausedLine(error) ?? joinCopy.failed);
+      const line = passwordLine(error) ?? pausedLine(error);
+      if (line) return setLine(line);
+      // No answer from Clerk (a dropped connection): the same press can be tried again.
+      if (error && codesOf(error).length === 0) return setLine(joinCopy.failed);
       if (complete()) return finish();
-      captureClientError("open-sign-up.incomplete", new Error("incomplete"));
+      // A sign-up Clerk no longer holds, or one still short of something: no press here can finish it, so start again.
+      captureClientError("open-sign-up.incomplete", error ?? new Error("incomplete"));
+      setCode("");
+      to("email");
       setLine(joinCopy.failed);
     });
   }

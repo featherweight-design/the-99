@@ -101,16 +101,17 @@ export function SsoCallback({ fromInvite = false, fromSignUp = false, open = fal
 
   // The watchdog: one deadline per step, from the first paint (not gated on `clerk.loaded`, so a Clerk that never loads is
   // covered too). `step` moves it on; the step it times out at is the report's tag.
-  const [step, setStep] = useState<Step>("load");
+  // An object, so a step entered twice (the transfer's own challenge) starts its clock again.
+  const [at, setAt] = useState<{ step: Step }>({ step: "load" });
   useEffect(() => {
     const timer = setTimeout(() => {
       if (ended.current) return;
-      const tag: SsoStuckAt = `sso-callback-${step}-timeout`;
+      const tag: SsoStuckAt = `sso-callback-${at.step}-timeout`;
       Sentry.captureException(new Error(tag), { tags: { site: tag } });
       refuse(null);
-    }, SSO_STEP_TIMEOUT_MS[step]);
+    }, SSO_STEP_TIMEOUT_MS[at.step]);
     return () => clearTimeout(timer);
-  }, [step, refuse]);
+  }, [at, refuse]);
 
   useEffect(() => {
     if (!clerk.loaded || ran.current || ended.current) return;
@@ -124,7 +125,7 @@ export function SsoCallback({ fromInvite = false, fromSignUp = false, open = fal
       // Clerk's challenge for suspicious sign-ups can be pending when Google sends the reader back, and it is drawn here:
       // the state below is not final until it passes (clerk.com/docs/nextjs/guides/development/custom-flows/authentication/
       // bot-sign-up-protection). Clerk's own `<HandleSSOCallback />` runs this same step, but it also transfers a sign-in
-      // into a sign-up, which the invitation-only rule forbids, and it cannot carry the invitation's, second factor's or
+      // into a sign-up, which only `/sign-up` may start, and it cannot carry the invitation's, second factor's or
       // missing-fields ways back; so this callback stays and takes the one step. The server enforces the challenge, so a
       // missing or failing call fails closed (the reader is refused) and never lets a bot through. It is an `__internal_`
       // function: `sso-callback-protect.test.ts` fails if a Clerk bump drops it, and a miss at runtime is reported.
@@ -135,7 +136,7 @@ export function SsoCallback({ fromInvite = false, fromSignUp = false, open = fal
         Sentry.captureException(new Error("sso-callback-protect-missing"), { tags: { site: "sso-callback-protect-missing" } });
         return refuse(null);
       }
-      setStep("protect");
+      setAt({ step: "protect" });
       try {
         await resolveProtect.call(clerk, fromInvite || fromSignUp ? "signUp" : "signIn");
       } catch (e) {
@@ -145,7 +146,7 @@ export function SsoCallback({ fromInvite = false, fromSignUp = false, open = fal
         return refuse(null);
       }
       if (ended.current) return;
-      setStep("finalize");
+      setAt({ step: "finalize" });
       // A finalized session always lands, even after the watchdog gave up: a reader who is signed in is never left on G1.
       const navigate = toLanding((url) => {
         ended.current = true;
@@ -164,8 +165,8 @@ export function SsoCallback({ fromInvite = false, fromSignUp = false, open = fal
         if (google === "verified" && signUp.status === "complete") finalize = () => signUp.finalize({ navigate });
         else if (signUp.isTransferable) {
           // Already on The 99: the sign-up becomes a sign-in to that account.
-          // Clerk may challenge the new sign-in as it does any, so it runs on that step's longer clock.
-          setStep("protect");
+          // Clerk may challenge the new sign-in as it does any, so that step's clock starts again.
+          setAt({ step: "protect" });
           try {
             if ((await signIn.create({ transfer: true })).error) return refuse("open-signup-state");
             await resolveProtect.call(clerk, "signIn");
@@ -174,7 +175,7 @@ export function SsoCallback({ fromInvite = false, fromSignUp = false, open = fal
             return refuse("open-signup-state");
           }
           if (ended.current) return;
-          setStep("finalize");
+          setAt({ step: "finalize" });
           // Read again: the transfer moved the sign-in on, so its earlier status is not narrowed from.
           const status = signIn.status as string | null;
           if (status === "needs_second_factor" || status === "needs_client_trust") return go(withReturn(GOOGLE_CODE, landing));

@@ -160,6 +160,11 @@ describe("SignUpFlow: the landing", () => {
     await screen.findByRole("heading", { name: openSignUpCopy.deadTitle });
     expect(screen.getByRole("link", { name: openSignUpCopy.make }).getAttribute("href")).toBe("/sign-up");
     expect(screen.queryByText(signUpCopy.refusedBody)).toBeNull();
+    // A full page load: the press shows its edge until the new page arrives.
+    const make = screen.getByRole("link", { name: openSignUpCopy.make });
+    make.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(make);
+    expect(make).toHaveAttribute("aria-busy", "true");
   });
 
   it("draws R3 identically for an existing holder and for a dead ticket", async () => {
