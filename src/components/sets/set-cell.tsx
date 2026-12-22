@@ -72,6 +72,9 @@ export function SetCell({
   onOpen?: (oracleId: string) => void;
 }) {
   const num = cell.collectorNumber;
+  // The `normal` picture (488px), as `/collection`'s grid draws on these same tracks. `small` is 146px wide, under one
+  // pixel per CSS pixel on a 178px tile, so it is only the fallback. It is also the picture the modal opens with.
+  const picture = cell.imageUri ?? cell.imageUriSmall;
   // The store the cell's price is from (store preference): it names the no-figure states.
   const store = useStoreInfo();
   // An explicit aria-label on the button REPLACES everything its descendants would have
@@ -135,9 +138,9 @@ export function SetCell({
             : "1px dashed var(--fg-locked)",
         }}
       >
-        {cell.imageUriSmall ? (
+        {picture ? (
           <FadingImg
-            src={cell.imageUriSmall}
+            src={picture}
             alt=""
             loading="lazy"
             className="art-lift h-full w-full object-cover"

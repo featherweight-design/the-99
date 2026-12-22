@@ -210,7 +210,7 @@ export type LorePrinting = { scryfallId: string; setName: string; collectorNumbe
 /** A card's paper printings, newest first, for the card picker's second step. */
 export async function readLorePrintings(oracleId: string): Promise<LorePrinting[]> {
   const rows = await db
-    .select({ scryfallId: printings.scryfallId, setName: sets.name, collectorNumber: printings.collectorNumber, image: printings.imageUriSmall, released: sets.releasedAt })
+    .select({ scryfallId: printings.scryfallId, setName: sets.name, collectorNumber: printings.collectorNumber, image: sql<string | null>`coalesce(${printings.imageUri}, ${printings.imageUriSmall})`, released: sets.releasedAt })
     .from(printings)
     .innerJoin(sets, eq(sets.code, printings.setCode))
     .where(and(eq(printings.oracleId, oracleId), eq(sets.digital, false), isNotNull(printings.imageUriSmall)))
