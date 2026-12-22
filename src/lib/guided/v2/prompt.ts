@@ -35,11 +35,20 @@ export type DraftInput = {
   nonlandTarget: number;
   /** The most words a card's reason may take; `DRAFT_REASON_WORDS` when absent (the cost-trim arm asks for fewer). */
   reasonWords?: number;
+  /** Key sentences (Hugh, 2026-12-21): a sentence of `KEY_REASON_WORDS` on a card of `KEY_REASON_ROLES`, no reason on the rest. */
+  keySentences?: boolean;
 };
+
+/** The roles whose cards the draft writes a sentence for, with every card it lists in `winCons` (Hugh 2026-12-21: Ready's Key
+ *  cards and Win conditions show these; its role sheets draw the other roles' cards as images). Every other card gets none, except
+ *  a critic swap-in, which keeps the critic's sentence. */
+export const KEY_REASON_ROLES = ["wincon", "payoff", "engine", "theme", "reveal"] as const;
+/** A key-role card's sentence: at most 25 words, short is fine when complete (Hugh 2026-12-21: no floor, to avoid padding). */
+export const KEY_REASON_WORDS = { max: 25 } as const;
 
 /** Ranked cards asked for past the target: the land count is set from the curve after the draft, so the trim needs room. */
 export const DRAFT_SPARE = 8;
-export const DRAFT_REASON_MAX = 200;
+export const DRAFT_REASON_MAX = 240;
 
 export const draftReplySchema = z.object({
   cards: z.array(z.object({ n: z.number().int(), role: z.string(), reason: z.string() })),
@@ -70,7 +79,11 @@ const MODE_RULE = (i: DraftInput): string => {
 
 export const DRAFT_REASON_WORDS = 20;
 
-const draftSystem = (reasonWords: number) => `You build Magic: The Gathering Commander decks. You are given the commander, the strategy the player chose, the bracket, and a numbered pool of the only cards you may use. Code adds the lands afterwards, so you draft the nonland cards only (a land in the pool may be drafted only for what it does beyond mana).
+const reasonRule = (reasonWords: number, keySentences: boolean) => keySentences
+  ? `Give each card a role (one of: ${DRAFT_ROLES.join(", ")}). For a card whose role is ${KEY_REASON_ROLES.join(", ")}, or that you list in "winCons", give "reason": one complete sentence, at most ${KEY_REASON_WORDS.max} words, saying what it does for THIS deck: how it uses the commander, the theme or the plan, never what the card does in general. For a card in "winCons", the sentence says how it ends the game. For every other card, give "reason": "" (nobody reads it).`
+  : `Give each card a role (one of: ${DRAFT_ROLES.join(", ")}) and one short reason, at most ${reasonWords} words.`;
+
+const draftSystem = (reasonWords: number, keySentences = false) => `You build Magic: The Gathering Commander decks. You are given the commander, the strategy the player chose, the bracket, and a numbered pool of the only cards you may use. Code adds the lands afterwards, so you draft the nonland cards only (a land in the pool may be drafted only for what it does beyond mana).
 
 How to build:
 - Commit to the chosen strategy, and read the commander's own text: carry every theme it rewards, not one label (a commander that pays off equipment AND auras wants both).
@@ -81,7 +94,7 @@ How to build:
 - Know how the deck wins. List the cards that close games in "winCons"; code never trims them. Keep alternate win conditions the strategy supports, even when a theme falls short of its count: a theme never crowds out the win.
 - Use the pool numbers. Never use a card outside the pool, and never use a card twice.
 - Rank the cards: the most important first. Code keeps a prefix of your list sized to the land count, so the last cards are the ones it drops.
-- Give each card a role (one of: ${DRAFT_ROLES.join(", ")}) and one short reason, at most ${reasonWords} words.
+- ${reasonRule(reasonWords, keySentences)}
 - Give "plan": exactly three sentences, at most 30 words each: the early game, the mid game, and how it closes out a game. Name the cards that carry each stage in double square brackets, like [[Card Name]].
 - The plan says what is particular to THIS deck. Never name a staple any Commander deck plays (Sol Ring, Arcane Signet, Command Tower, Signets, Talismans, Commander's Sphere, Lightning Greaves and the like) as what carries a stage: the early game names the first pieces of this deck's own plan it sets up.
 - Reply with one JSON object and nothing else, no code fence.
@@ -92,6 +105,8 @@ ${PLAYER_TEXT_SYSTEM_RULE}
 export const DRAFT_SYSTEM = draftSystem(DRAFT_REASON_WORDS);
 
 const SHAPE = `{"cards": [{"n": 12, "role": "ramp", "reason": "<short reason>"}], "winCons": [40, 7], "plan": ["<early game>", "<mid game>", "<how it closes>"]}`;
+/** With key sentences, the example shows a key card's sentence and a ramp card's empty reason, so the model copies neither wrongly. */
+const KEY_SHAPE = `{"cards": [{"n": 40, "role": "payoff", "reason": "<one sentence>"}, {"n": 12, "role": "ramp", "reason": ""}], "winCons": [40, 7], "plan": ["<early game>", "<mid game>", "<how it closes>"]}`;
 
 const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 
@@ -135,6 +150,7 @@ POOL (number. name | cost | type | roles | marks and price | rules text)
 ${i.pool.map((c, n) => poolLine(c, n + 1)).join("\n")}
 
 Draft ${want} nonland cards, ranked, most important first (the deck will hold about ${i.nonlandTarget}). Reply with this JSON shape:
-${SHAPE}`;
-  return { system: i.reasonWords && i.reasonWords !== DRAFT_REASON_WORDS ? draftSystem(i.reasonWords) : DRAFT_SYSTEM, user };
+${i.keySentences ? KEY_SHAPE : SHAPE}`;
+  const reasonWords = i.reasonWords ?? DRAFT_REASON_WORDS;
+  return { system: i.keySentences || reasonWords !== DRAFT_REASON_WORDS ? draftSystem(reasonWords, i.keySentences === true) : DRAFT_SYSTEM, user };
 }
