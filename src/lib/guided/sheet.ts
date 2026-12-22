@@ -2,6 +2,7 @@ import type { BracketTarget } from "../precons/upgrade/targets";
 import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, type PoolMode } from "./constants";
 import { NO_CARRY, type CarryIn } from "./carry-in";
 import type { GuidedPicks } from "./run";
+import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "./address";
 
 /** The sheet's steps, in order (G1 to G3). */
 export const SHEET_STEPS = ["strategy", "bracket", "cards"] as const;
@@ -66,13 +67,8 @@ export type GuidedStart = "none" | "started" | string;
  * passed: a race, a second tab, an unbacked strategy) lands on the deck with `?guided=refused`, which the deck's page reads and draws as
  * the refused line. A refused start is never silent, and never claims credits came back: none was taken.
  */
-export const GUIDED_REFUSED_PARAM = "guided";
+export { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM };
 export const GUIDED_REFUSED_VALUE = "refused";
-/**
- * A drafted (v2) run that started lands with `?guided=building`: the deck's loading screen reads it and draws the wait's shape, so the
- * deck never shows before the build page (Hugh, 2026-12-21, staging). The gate drops it once the page is up (`GuidedGate`).
- */
-export const GUIDED_BUILDING_VALUE = "building";
 export function landingAfterCreate(deckId: string, start: GuidedStart, drafted = false): string {
   const base = `/decks/${deckId}`;
   if (start === "none") return base;

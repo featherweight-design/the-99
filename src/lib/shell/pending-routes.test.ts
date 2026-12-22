@@ -51,6 +51,21 @@ describe("pendingRouteFor: the screen each route shows while it loads", () => {
     expect(pendingRouteFor("/commanders/discover")).not.toEqual(pendingRouteFor("/commanders"));
   });
 
+  it("gives a deck its own skeleton soon after a press, and keeps every other deck route's boundary", () => {
+    const id = "0b49cb44-8ae2-4c19-b558-633344a2f4ed";
+    const deck = { kind: "overlay", key: "decks", soon: true, shape: "deck" };
+    for (const from of ["/decks", "/", "/decks/other", `/decks/${id}/changes`]) {
+      expect(pendingRouteFor(`/decks/${id}`, from)).toEqual(deck);
+      expect(pendingRouteFor(`/decks/${id}?tab=games`, from)).toEqual(deck);
+    }
+    // A guided build's page draws its wait, never the deck.
+    expect(pendingRouteFor(`/decks/${id}?guided=building`, "/decks")).toEqual({ kind: "kept", screen: "decks" });
+    expect(pendingRouteFor(`/decks/${id}?guided=refused`, "/decks")).toEqual(deck);
+    expect(pendingRouteFor(`/decks/${id}/changes`, "/decks")).toEqual({ kind: "kept", screen: "decks" });
+    expect(pendingRouteFor(`/decks/${id}/import`, "/decks")).toEqual({ kind: "kept", screen: "deckUpdate" });
+    expect(pendingRouteFor("/decks/precons", "/decks")).toEqual({ kind: "kept", screen: "precons" });
+  });
+
   it("gives Help me choose the overlay when the press leaves a page outside the Commanders place (#3656)", () => {
     const overlay = { kind: "overlay", key: "deckNew" };
     for (const from of ["/", "/friends", "/decks/new", "/collection", "/commanders/atraxa-praetors-voice-0b3f2c9e6a41"]) {

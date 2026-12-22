@@ -1,4 +1,5 @@
 import type { shellCopy } from "../copy/shell";
+import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../guided/address";
 
 export type LoadingKey = keyof typeof shellCopy.loading;
 
@@ -9,11 +10,11 @@ export type LoadingKey = keyof typeof shellCopy.loading;
  * `loading.tsx` files resolved: each route's nearest boundary.
  *
  * KEPT routes keep their own `loading.tsx`, so their screen commits at press, and they get no
- * overlay (addendum, "Files and tests"). `choose` is Help me choose's own screen (`ChooseLoading`),
+ * overlay (addendum, "Files and tests"), bar the two `pendingRouteFor` names. `choose` is Help me choose's own screen (`ChooseLoading`),
  * which picks the form or the results skeleton by address, never the crown screen.
  */
 export type PendingRoute =
-  | { kind: "overlay"; key: LoadingKey; atPress?: true; shape?: "stats" }
+  | { kind: "overlay"; key: LoadingKey; atPress?: true; soon?: true; shape?: "stats" | "deck" }
   | { kind: "kept"; screen: LoadingKey | "choose" | "precons" | "credits" };
 
 /** The path a link or push goes to, without its query or hash. */
@@ -24,7 +25,7 @@ export function pathOf(href: string): string {
 
 /**
  * `from` is the page the press leaves, when there is one (the navigation provider has it; a direct load has none). It
- * matters for exactly one route. Help me choose keeps its own `loading.tsx`, which commits at press only while the
+ * matters for two routes. Help me choose keeps its own `loading.tsx`, which commits at press only while the
  * Commanders place's layout is already mounted. From a page outside the place that layout is new, it awaits the place
  * counts, collection stats and tour stamp, and no boundary below it can paint until it resolves: the old page stays up
  * and then jumps (#3656). Such a press takes the overlay's form screen at 400ms like every other route, and the
@@ -36,6 +37,12 @@ export function pathOf(href: string): string {
  * kept route draws no overlay. A press on the form address (no results) therefore takes the form screen at PRESS
  * (`atPress`), confined under the strip like every in-place run; the boundary's identical screen takes over beneath it
  * when it commits. A results address keeps its own boundary: its screen is a header and rows the overlay cannot draw.
+ *
+ * A deck (`/decks/<id>`) has the same gap: its `loading.tsx` commits at once from a live prefetch entry, but Next drops that
+ * entry about five minutes after the list was drawn, and the next press then showed nothing for the whole server wait. Its
+ * overlay is `soon` (the 120ms every navigation mark waits), not `atPress`: a hovered tile's whole page is often already
+ * here, and a screen painted at the press would flash over a deck that has landed. A building guided deck's address keeps its own
+ * boundary, which draws the wait and never the deck.
  */
 export function pendingRouteFor(href: string, from?: string): PendingRoute {
   const route = routeFor(href);
@@ -45,7 +52,20 @@ export function pendingRouteFor(href: string, from?: string): PendingRoute {
   if (route.kind === "kept" && route.screen === "choose" && from !== undefined && !isResultsAddress(href)) {
     return { kind: "overlay", key: "deckNew", atPress: true };
   }
+  if (from !== undefined && isDeckPage(href) && queryOf(href).get(GUIDED_REFUSED_PARAM) !== GUIDED_BUILDING_VALUE) {
+    return { kind: "overlay", key: "decks", soon: true, shape: "deck" };
+  }
   return route;
+}
+
+function queryOf(href: string): URLSearchParams {
+  return new URLSearchParams(href.split("#")[0]!.split("?")[1] ?? "");
+}
+
+/** `/decks/<id>` itself: not one of its sub-routes, and not a named route under `/decks`. */
+function isDeckPage(href: string): boolean {
+  const route = routeFor(href);
+  return route.kind === "kept" && route.screen === "decks" && pathOf(href).split("/").filter(Boolean).length === 2;
 }
 
 /**
@@ -54,14 +74,12 @@ export function pendingRouteFor(href: string, from?: string): PendingRoute {
  * and the shell is imported by every route, which would make every route read the collection (`check:collection-routes`).
  */
 function isResultsAddress(href: string): boolean {
-  const query = href.split("#")[0].split("?")[1] ?? "";
-  return new URLSearchParams(query).get("v") === "results";
+  return queryOf(href).get("v") === "results";
 }
 
 /** The `?view=` a `/decks` address asks for (`page.tsx` reads the same parameter). */
 function viewOf(href: string): string | null {
-  const query = href.split("#")[0].split("?")[1] ?? "";
-  return new URLSearchParams(query).get("view");
+  return queryOf(href).get("view");
 }
 
 /** The four routes under `commanders/(list)/layout.tsx`: `/commanders/[slug]` is a sibling outside the group. */

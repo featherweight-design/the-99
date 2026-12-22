@@ -13,6 +13,7 @@
 // last edit, commit and logged game, and each row prints the act that won, so
 // the order states its own evidence.
 
+import { PendingReporter } from "../shell/pending-reporter";
 import { IntentPrefetchLink } from "../ui/intent-prefetch-link";
 import { GhostButton } from "@/components/ui/button";
 import { shortCommanderName } from "../../lib/copy/decks-builder";
@@ -308,6 +309,7 @@ function ResumeRow(
           </span>
         </span>
       </span>
+      <PendingReporter href={`/decks/${deck.id}`} />
     </IntentPrefetchLink>
   );
 }

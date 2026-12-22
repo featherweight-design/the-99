@@ -16,7 +16,7 @@ import {
   type RefObject,
 } from "react";
 
-import { pendingRouteFor, type LoadingKey } from "../../lib/shell/pending-routes";
+import { pendingRouteFor, type LoadingKey, type PendingRoute } from "../../lib/shell/pending-routes";
 import { noteNavTarget } from "../../lib/skew/nav-target";
 import { PendingTarget, Report, targetOf, useReportPending, type PendingScope, type Reporter } from "./pending-report";
 import { PendingOverlay } from "./pending-overlay";
@@ -40,9 +40,12 @@ import { newNavigation, pressSettled, pressStarted, StallContext, watchFetches, 
  * run. A link into a kept route does run, but draws no screen when the reader is already inside
  * its place: its own `loading.tsx` commits at press. Help me choose is the exception (`pendingRouteFor`'s
  * `from`): from outside the Commanders place it takes the overlay at 400ms, and from inside it takes the
- * form screen at press, because its boundary commits only once the router can paint it.
+ * form screen at press, because its boundary commits only once the router can paint it. A deck takes its own skeleton at
+ * `OVERLAY_SOON_MS`, for the same reason.
  */
 export const OVERLAY_AFTER_MS = 400;
+/** A `soon` route's screen: the 120ms every navigation mark waits, so a page already prefetched lands with no flash. */
+export const OVERLAY_SOON_MS = 120;
 
 
 const MainRef = createContext<React.RefObject<HTMLElement | null> | null>(null);
@@ -89,24 +92,33 @@ export function NavigationPendingProvider({ children, stall = null }: { children
   // The same presses by their whole href, query kept: `pending` holds paths (the nav and the stall watch read paths), but a route
   // that draws by its query (`/decks?view=stats`) has to be told apart before its path is stripped.
   const hrefs = useRef(new Map<string, string>());
-  const routeOfPress = useCallback((to: string, from: string) => {
+  const hrefOfPress = useCallback((to: string) => {
     const id = [...pending.current].reverse().find(([, path]) => path === to)?.[0];
-    return pendingRouteFor((id && hrefs.current.get(id)) || to, from);
+    return (id && hrefs.current.get(id)) || to;
   }, []);
+  const routeOfPress = useCallback((to: string, from: string) => pendingRouteFor(hrefOfPress(to), from), [hrefOfPress]);
   const running = useRef(false);
   // The run has been pending 400ms: from here any overlay route it points at shows at once.
   const due = useRef(false);
+  // The run has been pending 120ms: from here a `soon` route it points at shows at once.
+  const soonDue = useRef(false);
+  const soonTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [shown, setShown] = useState<LoadingKey | null>(null);
   // The shown route's own shape (Stats loading R1, L1), kept with `shown` so a leaving screen fades as the shape it was.
-  const [shownShape, setShownShape] = useState<"stats" | undefined>(undefined);
+  const [shownShape, setShownShape] = useState<"stats" | "deck" | undefined>(undefined);
+  // The whole href the screen is for: a deck's skeleton reads its deck and its tab from it, since the address is still the old page's.
+  const [shownHref, setShownHref] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const end = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    if (soonTimer.current) clearTimeout(soonTimer.current);
+    soonTimer.current = null;
     running.current = false;
     due.current = false;
+    soonDue.current = false;
     setTarget(null);
     // Shown: fade out over the committed page. Never shown: nothing to undo, and `leaving` with no screen
     // draws nothing. Not decided from a ref of `shown`: a mirror that lags the state is how a screen is left up.
@@ -140,13 +152,17 @@ export function NavigationPendingProvider({ children, stall = null }: { children
     }
     const last = [...pending.current.values()].at(-1)!;
     setTarget(last);
+    const show = (to: string, route: Extract<PendingRoute, { kind: "overlay" }>) => {
+      setShown(route.key);
+      setShownShape(route.shape);
+      setShownHref(hrefOfPress(to));
+      setOverlayBox(boxFor(pathname, to));
+    };
     if (running.current) {
       // A run that began on a kept route and moved to an overlay route after 400ms shows now.
       const route = routeOfPress(last, pathname);
-      if (route.kind === "overlay" && (due.current || route.atPress)) {
-        setShown(route.key);
-        setShownShape(route.shape);
-        setOverlayBox(boxFor(pathname, last));
+      if (route.kind === "overlay" && (due.current || route.atPress || (route.soon && soonDue.current))) {
+        show(last, route);
       } else if (!due.current) {
         // A press-time screen belongs to its own target: a run that moves on to one owing nothing yet drops it.
         setShown(null);
@@ -156,30 +172,30 @@ export function NavigationPendingProvider({ children, stall = null }: { children
     }
     running.current = true;
     // A new run owes nothing to the last one's screen, even one still fading out: it waits its
-    // own 400ms, and a run into a kept route shows none (bar Help me choose from outside its place).
+    // own 400ms, and a run into a kept route shows none (bar the two `pendingRouteFor` names).
     setShown(null);
     setOverlayBox(null);
     setLeaving(false);
     // A route that owes its screen at press (Help me choose's form from inside its place) paints it now, not at 400ms.
     const atPress = routeOfPress(last, pathname);
-    if (atPress.kind === "overlay" && atPress.atPress) {
-      setShown(atPress.key);
-      setShownShape(atPress.shape);
-      setOverlayBox(boxFor(pathname, last));
-    }
+    if (atPress.kind === "overlay" && atPress.atPress) show(last, atPress);
+    soonTimer.current = setTimeout(() => {
+      soonTimer.current = null;
+      soonDue.current = true;
+      if (pending.current.size === 0) return;
+      const to = [...pending.current.values()].at(-1)!;
+      const route = routeOfPress(to, pathname);
+      if (route.kind === "overlay" && route.soon) show(to, route);
+    }, OVERLAY_SOON_MS);
     timer.current = setTimeout(() => {
       timer.current = null;
       due.current = true;
       if (pending.current.size === 0) return;
       const to = [...pending.current.values()].at(-1)!;
       const route = routeOfPress(to, pathname);
-      if (route.kind === "overlay") {
-        setShown(route.key);
-        setShownShape(route.shape);
-        setOverlayBox(boxFor(pathname, to));
-      }
+      if (route.kind === "overlay") show(to, route);
     }, OVERLAY_AFTER_MS);
-  }, [reports, pathname, end, boxFor, routeOfPress]);
+  }, [reports, pathname, end, boxFor, hrefOfPress, routeOfPress]);
 
   // Code-started navigations (`usePendingPush`) run in `CodePushes`, which this provider mounts,
   // rather than in the component that starts them: that component can unmount before the new page
@@ -324,6 +340,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
+    if (soonTimer.current) clearTimeout(soonTimer.current);
   }, []);
 
   return (
@@ -337,6 +354,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
           <PendingOverlay
             screen={screen}
             shape={shape}
+            href={shownHref}
             leaving={leaving}
             box={overlayBox ?? mainRef}
             onLeft={onLeft}
