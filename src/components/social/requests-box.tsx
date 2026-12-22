@@ -18,6 +18,7 @@ import type { TradeListRow } from "../../lib/social/trade-reads";
 import { useHydrated } from "../ui/hydrated-art";
 import { TradeRows } from "./trade-rows";
 import { useTradeSheet } from "./trade-sheet-host";
+import { WaitingLeftContext } from "./waiting-left";
 import { PersonText } from "../../lib/person-name";
 import type { WithdrawnNotice } from "../../lib/social/withdrawn-notices";
 
@@ -54,6 +55,10 @@ export function RequestsBox({ waiting, mine, waitingCount, mineCount, unseenAnsw
   const tradeWaits = trades.rows.some((r) => r.row.waitsOnYou) || trades.restWaiting > 0;
   // Asks first, as shipped; with none waiting, a trade that waits on the reader opens its tab.
   const [tab, setTab] = useState<Tab>(waitingCount > 0 ? "waiting" : tradeWaits ? "trades" : "mine");
+  // The rows the list shows now: it drops one at the press, before the server's count follows, and the empty state and the
+  // tab's figure go with the rows.
+  const [reported, setReported] = useState<number | null>(null);
+  const waitingLeft = reported ?? waitingCount;
   const count = (n: number) => <span className="ml-[6px] font-mono text-[11px] text-[color:var(--fg-faint)]">{n}</span>;
   return (
     <section aria-label={b.label} data-testid="requests-box" className={`relative ${PANEL}`}>
@@ -67,7 +72,7 @@ export function RequestsBox({ waiting, mine, waitingCount, mineCount, unseenAnsw
           value={tab}
           onChange={setTab}
           segments={[
-            { value: "waiting", label: <span className={waitingCount > 0 ? "text-[color:var(--accent-text)]" : undefined}>{b.waiting}</span>, count: count(waitingCount) },
+            { value: "waiting", label: <span className={waitingLeft > 0 ? "text-[color:var(--accent-text)]" : undefined}>{b.waiting}</span>, count: count(waitingLeft) },
             {
               value: "mine",
               label: (
@@ -97,9 +102,9 @@ export function RequestsBox({ waiting, mine, waitingCount, mineCount, unseenAnsw
         </ul>
       ) : null}
       <div role="tabpanel" aria-label={b.waiting} hidden={tab !== "waiting"}>
-        <div className="peer">{waiting}</div>
+        <div className="peer"><WaitingLeftContext value={setReported}>{waiting}</WaitingLeftContext></div>
         {/* An answered last row stays as a receipt in the list (`WaitingOnYou` keeps it), so the empty state yields to it. */}
-        {waitingCount === 0 ? <div className="peer-has-[[data-testid=waiting-on-you]]:hidden"><PanelEmpty title={b.waitingEmpty.title} body={b.waitingEmpty.body} /></div> : null}
+        {waitingLeft === 0 ? <div className="peer-has-[[data-testid=waiting-on-you]]:hidden"><PanelEmpty title={b.waitingEmpty.title} body={b.waitingEmpty.body} /></div> : null}
       </div>
       <div role="tabpanel" aria-label={b.mine} hidden={tab !== "mine"}>
         <div className="peer">{mine}</div>
