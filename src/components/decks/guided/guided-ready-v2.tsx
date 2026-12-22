@@ -49,6 +49,20 @@ export function ThemesFact({ themes, fallbackKey }: { themes: readonly ReadyThem
   );
 }
 
+/** A limit the player set kept the deck short of its bracket: a call-out in the warning ink under the facts, the bracket picked, then the one it plays as and why. */
+export function MissedBracket({ picked, plays, why }: { picked: 2 | 3 | 4; plays: 2 | 3 | 4; why: string }) {
+  const w = copy.weighed;
+  return (
+    <div data-testid="guided-missed-bracket" className="flex items-start gap-[10px] rounded-[10px] border border-solid border-[color:color-mix(in_oklab,var(--warning)_40%,var(--border))] bg-[color:color-mix(in_oklab,var(--warning)_8%,var(--surface-sunken))] p-[12px_14px]">
+      <span aria-hidden className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full font-mono text-[12px] font-semibold leading-none text-[color:var(--warning)] [border:1.5px_solid_color-mix(in_oklab,var(--warning)_55%,transparent)]">!</span>
+      <span className="flex min-w-0 flex-col gap-[2px]">
+        <span className="text-[14px] font-semibold leading-[22px] text-[color:var(--fg)]">{w.missed(w.named(picked, BRACKET_NAMES[picked]))}</span>
+        <span className="text-[12.5px] leading-[1.5] [text-wrap:pretty] text-[color:var(--fg-body)]">{w.missedLine(w.named(plays, BRACKET_NAMES[plays]), why)}</span>
+      </span>
+    </div>
+  );
+}
+
 /** How the deck got to its bracket: what put it there leads, then the Game Changer count. On a miss, the bracket it plays as with no route named. */
 function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4) {
   const w = copy.weighed;
@@ -60,7 +74,7 @@ function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4) {
   const combos = r?.comboCards ?? [];
   const gcRoute = plays === 3 ? facts.gameChangers.length > 0 : plays === 4 && facts.gameChangers.length > 3;
   const gc = w.bracketLine(facts.gameChangers, plays === picked ? facts.gcMax : GAME_CHANGER_LIMIT[plays], plays, facts.combos && combos.length === 0);
-  if (!r?.reached || plays < 3) return { head: w.bracket(BRACKET_NAMES[plays], []), line: gc, mark };
+  if (!r?.reached || plays < 3) return { head: w.bracket(w.named(plays, BRACKET_NAMES[plays]), []), line: gc, mark };
   const high = plays === 4;
   const routes = [
     ...(high && combos.length > 0 ? [{ name: combos.length === 1 ? w.routes.comboOne : w.routes.combos, line: w.combosLine(combos) }] : []),
@@ -69,7 +83,7 @@ function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4) {
     ...(gcRoute ? [{ name: w.routes.gameChangers, line: gc }] : []),
   ];
   const lines = [...routes.map((x) => x.line), ...(gcRoute || facts.gameChangers.length === 0 ? [] : [gc])];
-  return { head: w.bracket(BRACKET_NAMES[plays], routes.map((x) => x.name)), line: lines.map((l) => <span key={l} className="block">{l}</span>), mark };
+  return { head: w.bracket(w.named(plays, BRACKET_NAMES[plays]), routes.map((x) => x.name)), line: lines.map((l) => <span key={l} className="block">{l}</span>), mark };
 }
 
 /** R2: up to seven rows, each a fact code checked on the draft. The bracket row leads with the bracket's mark, the rest with a check. */

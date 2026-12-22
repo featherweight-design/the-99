@@ -278,13 +278,16 @@ export const guidedBuildCopy = {
         extraTurnsLine: (names: readonly string[]) => `${names.length} extra-turn cards: ${names.join(", ")}.`,
         combosLine: (combos: readonly (readonly string[])[]) => `${combos.length === 1 ? "Two-card combo" : `${combos.length} two-card combos`}: ${combos.slice(0, 2).map((c) => c.join(" + ")).join("; ")}${combos.length > 2 ? `; ${combos.length - 2} more` : ""}.`,
         fastManaLine: (names: readonly string[]) => `${names.length === 1 ? "1 fast mana card" : `${names.length} fast mana cards`}: ${names.join(", ")}.`,
-        /** Only when a limit the player set kept the deck short of its bracket (Hugh, 2026-12-22). */
-        missed: (picked: string, plays: string) => `You picked ${picked}, but this deck plays as ${plays}.`,
+        /** A bracket by number and name, as Help me choose writes it. */
+        named: (bracket: number, name: string) => `${bracket} · ${name}`,
+        /** Only when a limit the player set kept the deck short of its bracket (Hugh, 2026-12-22): a head, then why in one line. */
+        missed: (picked: string) => `Short of Bracket ${picked}`,
+        missedLine: (plays: string, why: string) => `It plays as ${plays}. ${why}`,
         missedWhy: {
-          owned: (picked: string) => `Your collection doesn’t have enough of the cards that would make it ${picked}. Buying a few would open more ways there.`,
-          cap: (picked: string, cap: string) => `Making it ${picked} takes cards that cost more than ${cap}. A budget has no limit per card.`,
-          budget: (picked: string, budget: string) => `The cards that would make it ${picked} don’t fit in your ${budget} budget.`,
-          words: (picked: string) => `What you wrote rules out the cards that would make it ${picked}.`,
+          owned: (bracket: number) => `You don’t own enough cards for a ${bracket}.`,
+          cap: (bracket: number, cap: string) => `A ${bracket} needs cards over ${cap}.`,
+          budget: (bracket: number, budget: string) => `Your ${budget} budget can’t reach a ${bracket}.`,
+          words: (bracket: number) => `Your words rule out a ${bracket}.`,
         },
         bracketLine: (gc: readonly string[], max: number, bracket: number, combos: boolean) => {
           const g = gc.length === 0 ? "No Game Changers." : `${gc.length} of ${max} Game Changers: ${gc.join(", ")}.`;
