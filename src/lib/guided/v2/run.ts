@@ -25,7 +25,7 @@ import { planManaBase, type Basic } from "./mana";
 import type { DraftPoolCard } from "./pool";
 import { loadDraftPool, loadReachFlags } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
-import { lands, reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
+import { lands, reachBy, reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
 import { checkDraft, type DraftChecked } from "./validate";
 import { draftFacts, RUN_THEMES_MAX, runThemes } from "./facts";
 import { cachedCommanderRead, type ReadCacheDeps } from "./read-cache";
@@ -523,9 +523,13 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           if (outside.length) flagsOf = new Map([...flagsOf, ...(await reachFlags(outside))]);
           // Inside the bracket as well as up to it: a land or a top-up card that takes the deck past the target is not a reach.
           const final = await countsOf(ids);
-          const reached = (reach.target === 3 || reach.target === 4) ? lands(reach.target, final) : true;
-          if (reaches(reach.target, final) && !reached) console.warn("guided v2 code's own adds took the deck past its bracket", { target: reach.target, final });
-          reach = { ...reach, reached, heldBy: reached ? null : reach.heldBy };
+          const target = reach.target as 3 | 4;
+          const reached = lands(target, final);
+          if (reaches(target, final) && !reached) console.warn("guided v2 code's own adds took the deck past its bracket", { target, final });
+          // What Ready says took it there: the routes, the extra-turn count, and the combos by name.
+          const nameOf = new Map([...pool.map((c) => [c.oracleId, c.name] as const), ...commanders.map((c) => [c.oracleId, c.name] as const)]);
+          const combos = final.combos === 0 ? [] : (await combosOf(ids, deck.commanderIds)).map((c) => c.map((id) => nameOf.get(id) ?? "")).filter((c) => c.every((n) => n !== ""));
+          reach = { ...reach, reached, heldBy: reached ? null : reach.heldBy, by: reachBy(target, final), extraTurns: final.extraTurns, combos };
           report.reach = reach;
         } catch (err) {
           console.warn("guided v2 final bracket read failed; the earlier read stands", err);

@@ -30,7 +30,11 @@ export type GuidedFacts = {
   notesShort?: (string | null)[];
   /** Whether the deck reached the picked bracket (Clash and High-Power), and the player's limit that held it back; absent before
    *  2026-12-22 and below Clash. `heldBy` null on a miss is code's own (logged). */
-  reach?: { target: 1 | 2 | 3 | 4 | 5; reached: boolean; heldBy: "owned" | "cap" | "budget" | "words" | null };
+  reach?: {
+    target: 1 | 2 | 3 | 4 | 5; reached: boolean; heldBy: "owned" | "cap" | "budget" | "words" | null;
+    /** What takes the finished deck into its bracket, its extra-turn cards, and its two-card combos by name (from 2026-12-22). */
+    by?: ("gameChangers" | "fastMana" | "extraTurns" | "combo")[]; extraTurns?: number; combos?: string[][];
+  };
 };
 
 /**

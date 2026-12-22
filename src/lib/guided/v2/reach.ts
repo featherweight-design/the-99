@@ -37,10 +37,27 @@ export function lands(target: 3 | 4, counts: ReachCounts): boolean {
  *  their words), or nothing (code's miss, which the run logs). */
 export type ReachHeldBy = "owned" | "cap" | "budget" | "words" | null;
 
-export type ReachFacts = { target: 1 | 2 | 3 | 4 | 5; reached: boolean; heldBy: ReachHeldBy };
+export type ReachKind = "gameChangers" | "fastMana" | "extraTurns" | "combo";
+
+export type ReachFacts = {
+  target: 1 | 2 | 3 | 4 | 5; reached: boolean; heldBy: ReachHeldBy;
+  /** For Ready: what takes the finished deck into its bracket, the extra-turn cards it holds, and its two-card combos by name. */
+  by?: ReachKind[]; extraTurns?: number; combos?: string[][];
+};
+
+/** What takes a deck into the bracket: each count past what the bracket below allows. */
+export function reachBy(target: 3 | 4, counts: ReachCounts): ReachKind[] {
+  if (target === 3) return counts.gameChangers > 0 ? ["gameChangers"] : [];
+  return [
+    ...(counts.gameChangers > 3 ? ["gameChangers" as const] : []),
+    ...(counts.fastMana > 0 ? ["fastMana" as const] : []),
+    ...(counts.extraTurns > 1 ? ["extraTurns" as const] : []),
+    ...(counts.combos > 0 ? ["combo" as const] : []),
+  ];
+}
 
 /** A way into the bracket: the pool cards to add, best first. Combos come as their missing pieces. */
-export type ReachRoute = { kind: "gameChangers" | "fastMana" | "extraTurns" | "combo"; add: string[] };
+export type ReachRoute = { kind: ReachKind; add: string[] };
 
 /**
  * The routes code can still take when the draft and the critic left the deck short, fewest cards first, then the best-ranked.
