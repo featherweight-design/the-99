@@ -35,7 +35,8 @@ export function AiLabel({ tools = false, className = "" }: { tools?: boolean; cl
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setPinned(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setPinned(false); setHover(false); } };
+    // Stopped here, before a dialog's own Esc on `window`: the first Esc closes this panel, the next one the dialog.
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setPinned(false); setHover(false); } };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
@@ -55,7 +56,7 @@ export function AiLabel({ tools = false, className = "" }: { tools?: boolean; cl
         aria-label={words}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        onClick={() => setPinned((v) => !v)}
+        onClick={() => { setPinned(!pinned); if (pinned) setHover(false); }}
         className={`relative inline-flex cursor-pointer items-center rounded-[4px] after:absolute after:-inset-x-[12px] after:-inset-y-[13px] after:content-[''] hover:text-[color:var(--fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] ${open ? "text-[color:var(--fg)]" : "text-[color:var(--fg-muted)]"}`}
       >
         <AiMark />

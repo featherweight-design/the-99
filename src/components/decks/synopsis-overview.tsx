@@ -304,7 +304,7 @@ export function SynopsisOverview({
         id="synopsis-overview-label"
         as="h3"
         title={synopsisCopy.label}
-        after={synopsis ? <AiLabel /> : null}
+        after={content?.overview ? <AiLabel /> : null}
         aside={carriedAside || (synopsis && writing) ? (
           <span className="flex min-w-0 flex-wrap items-center justify-end gap-[10px]">
             {carriedAside ? (

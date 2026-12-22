@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { aiUseCopy as c } from "../../lib/copy/ai-use";
 import { AiLabel } from "./ai-label";
 
@@ -17,6 +17,31 @@ describe("AiLabel", () => {
     expect(link()!.getAttribute("href")).toBe("/ai");
     fireEvent.click(button);
     expect(link()).toBeNull();
+  });
+
+  it("closes on a second press while the mouse is still over it", () => {
+    render(<AiLabel />);
+    const button = screen.getByRole("button");
+    fireEvent.pointerEnter(screen.getByTestId("ai-label"), { pointerType: "mouse" });
+    expect(link()).toBeTruthy();
+    fireEvent.click(button);
+    expect(link()).toBeTruthy();
+    fireEvent.click(button);
+    expect(link()).toBeNull();
+  });
+
+  it("keeps the Esc that closes it from a dialog's own handler, and lets the next one through", () => {
+    const dialog = vi.fn();
+    window.addEventListener("keydown", dialog);
+    render(<AiLabel />);
+    const button = screen.getByRole("button");
+    fireEvent.click(button);
+    fireEvent.keyDown(button, { key: "Escape" });
+    expect(link()).toBeNull();
+    expect(dialog).not.toHaveBeenCalled();
+    fireEvent.keyDown(button, { key: "Escape" });
+    expect(dialog).toHaveBeenCalledTimes(1);
+    window.removeEventListener("keydown", dialog);
   });
 
   it("says the tools' words on Where credits work", () => {
