@@ -35,6 +35,7 @@ import { BAND, PANEL } from "./section-panel";
 import { BandText } from "../decks/deck-box";
 import { TradeAskLabel, tradeAskAria, useTradeAsk } from "./trade-ask";
 import { AskBackPress } from "./trade-sheet-host";
+import { useReportWaitingLeft } from "./waiting-left";
 import { AnswerPresses, receiptText, useLandFocus, useSpareAnswer, type Answer } from "./spare-answer";
 
 const w = socialCopy.waiting;
@@ -88,6 +89,7 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
   const dismissed = useFeedDismiss(() => document.getElementById("waiting-on-you") ?? document.getElementById("friends-title"));
   // An answered ask stays out even before the action's redraw drops it from the server's rows; so does one hidden (✕).
   const waiting = rows.filter((row) => !receipts.has(row.key) && !dismissed.hidden.has(dismissKey(row)));
+  useReportWaitingLeft(waiting.length);
   // The last row can leave while its answer is out (the friend's spare went): the failure toast still shows.
   const friendToastEl = <SocialToast toast={friendToast} onDone={() => setFriendToast(null)} />;
   if (waiting.length === 0 && receipts.size === 0) return <>{toast}{dismissed.toast}{friendToastEl}</>;
