@@ -12,6 +12,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { refreshCopy } from "../../lib/copy/refresh";
+import { useScreenScroll } from "../ui/scroll-reset";
 import { Sheet } from "../ui/sheet";
 import { VV_BOTTOM } from "../ui/visual-viewport";
 
@@ -128,6 +129,8 @@ export function DeckMenuSheet({
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, onClose, { closeOnEscape: !busy, onBackStep, returnFocusRef });
   const { body: bodyRef, foot: footRef, capped, fade } = useCappedBody(mode);
+  // After the cap, so a step opens at its top and ‹ puts the rows back where they were, inside the height just measured.
+  useScreenScroll(bodyRef, mode);
 
   const head = (
     // The top fade hangs off the head's foot, over the rows, once the list is scrolled to its end (C5).

@@ -522,3 +522,24 @@ describe("AddCardsSheet (add): the precon row", () => {
     });
   });
 });
+
+describe("AddCardsSheet: the receipt's scroll", () => {
+  it("opens the receipt at its top, and Add more after it", async () => {
+    add.mockResolvedValue({ applied: { id: "x" } });
+    mount();
+    await find("sol ring", [card()]);
+    await pickFirst();
+    fireEvent.click((await screen.findAllByRole("radio"))[0]);
+    await waitFor(() => expect(field()).not.toBeDisabled());
+    const save = screen.getByRole("button", { name: copy.save(1) });
+    const boxes = () => Array.from(screen.getByRole("dialog").querySelectorAll<HTMLElement>(".overflow-y-auto"));
+    for (const box of boxes()) box.scrollTop = 300;
+    fireEvent.click(save);
+    const receipt = (await screen.findByText(copy.savedTitle(1))).closest<HTMLElement>(".overflow-y-auto")!;
+    expect(receipt.scrollTop).toBe(0);
+    receipt.scrollTop = 120;
+    fireEvent.click(screen.getByRole("button", { name: copy.addMore }));
+    expect(receipt.isConnected).toBe(true);
+    expect(receipt.scrollTop).toBe(0);
+  });
+});

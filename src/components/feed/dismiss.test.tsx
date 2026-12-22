@@ -21,6 +21,7 @@ import { HeldLeadProvider, useHeldLead } from "../home/held-lead";
 import { nextDismiss } from "./dismiss";
 import { WaitingOnYou } from "../social/waiting-on-you";
 import { FeedItemRow } from "./feed-item";
+import { FeedSheet } from "./feed-sheet";
 import type { FeedView, HomeFeed } from "../../lib/feed/home";
 import type { WaitingRow } from "../../lib/social/waiting";
 import { bandName } from "../decks/deck-box";
@@ -404,5 +405,19 @@ describe("the waiting list", () => {
     const tradeX = within(tradeRow).getAllByRole("button", { name: /^Hide/ });
     expect(tradeX).toHaveLength(1);
     expect(tradeX[0].previousElementSibling!.textContent).toContain("Colin");
+  });
+});
+
+describe("the sheet's kind chips", () => {
+  it("read another kind from its first row, and keep the place while the kind holds", () => {
+    const drop = view(2, { key: "drop:a", kind: "price-drop", name: "Sol Ring", drop: { fromCents: 900, toCents: 500, printing: null } });
+    render(<FeedSheet items={[view(1), drop]} now={NOW} zone={null} unseen={0} onDismiss={vi.fn()} onClear={vi.fn()} onClose={vi.fn()} />);
+    const body = document.querySelector<HTMLElement>("[data-feed-sheet-body]")!;
+    const chips = () => Array.from(document.querySelectorAll<HTMLElement>("[data-feed-chip]"));
+    body.scrollTop = 300;
+    fireEvent.click(chips()[0]);
+    expect(body.scrollTop).toBe(300);
+    fireEvent.click(chips()[1]);
+    expect(body.scrollTop).toBe(0);
   });
 });

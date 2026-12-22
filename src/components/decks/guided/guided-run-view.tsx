@@ -18,6 +18,7 @@ import { PendingMark, waiting } from "../../ui/pending-mark";
 import { GUIDED_SLOW_MS, GUIDED_STAGES, STAGE_SECONDS, stageRow, type StageFacts } from "../../../lib/guided/stages";
 import { SteadyLabel } from "../../ui/steady-label";
 import { HELD_WIDE } from "../../ui/held-height";
+import { useDiscardedScroll, useWindowTop } from "../../ui/scroll-reset";
 import { useSheetDrag } from "../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
 import { useAiSweepRef } from "../../ui/use-ai-sweep";
@@ -405,6 +406,9 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, open
   // The window's stage: a run out is a wait; a run that finished (kept its charge or short) is the result. No Overview is written for it
   // (Hugh, 2026-11-21), so there is no stage between.
   const stage: "wait" | "failed" | "result" = run.state === "running" ? "wait" : run.state === "failed" ? "failed" : "result";
+  // The result (or the failed run) takes the wait's place in the same box, or on the same page: either opens at its top.
+  const body = useDiscardedScroll<HTMLDivElement>([stage]);
+  useWindowTop(stage, page);
   const heldLine = stage === "wait";
   const openHref = `/decks/${deckId}`;
   // On the page the deck is under this frame: its open press reveals it rather than navigating to the same address.
@@ -422,7 +426,7 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, open
         {revisit && stage === "result" && <p className="mb-0 -mt-[8px] flex-none font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.result.revisit.since(BUILT_ON.format(run.createdAt))}</p>}
         {stage !== "result" && <RunTracker run={run} />}
         <div className={page ? "flex flex-col" : "relative flex min-h-0 flex-1 flex-col"}>
-          <div className={page ? "flex flex-col gap-[16px]" : "-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]"}>
+          <div ref={body} className={page ? "flex flex-col gap-[16px]" : "-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]"}>
             {stage === "wait" && (run.kind === "draft" ? <StagedWait run={run} deckName={deckName} lost={g.lost} /> : <WaitView run={run} />)}
             {stage === "failed" && <FailedView run={run} deckName={deckName} />}
             {stage === "result" && <ResultView run={run} deckName={deckName} />}

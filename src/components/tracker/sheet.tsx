@@ -12,6 +12,7 @@ import type { Cell } from "../../lib/tracker/layouts";
 import { ManaPip } from "../cards/mana-pips";
 import { FadingImg } from "../ui/hydrated-art";
 import { CounterIcon } from "./icons";
+import { useDiscardedScroll } from "../ui/scroll-reset";
 import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import type { PlaySeat } from "./panel";
 import { damageCommanders } from "../../lib/tracker/seat";
@@ -169,6 +170,8 @@ export function Sheet({
   const sideways = rot === 90 || rot === -90;
   const closeRef = useRef<HTMLButtonElement>(null);
   const [ending, setEnding] = useState(false);
+  // Another tab, seat or the End game step is drawn in the same scroll box.
+  const panel = useDiscardedScroll<HTMLDivElement>([view.seat, view.tab, ending]);
   // preventScroll: focusing the × must not scroll the tracker under it to bring a turned seat's corner into view.
   useEffect(() => closeRef.current?.focus({ preventScroll: true }), []);
 
@@ -253,7 +256,7 @@ export function Sheet({
               </button>
             ))}
           </div>
-          <div role="tabpanel" id="sheet-panel" aria-labelledby={`sheet-tab-${view.tab}`} className="@container min-h-0 flex-1 overflow-y-auto">
+          <div ref={panel} role="tabpanel" id="sheet-panel" aria-labelledby={`sheet-tab-${view.tab}`} className="@container min-h-0 flex-1 overflow-y-auto">
             {body[view.tab]}
           </div>
         </div>

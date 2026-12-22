@@ -23,6 +23,7 @@ import { picksOf, type UpgradeActionDeps } from "./upgrade-lines";
 import { markUpgradeSeenAction, pickUpgradeLineAction, upgradeSetBracketAction } from "../../../../lib/precons/upgrade/actions";
 import { CreditsText } from "../../../ui/credits-text";
 import { HELD_WIDE } from "../../../ui/held-height";
+import { useScreenScroll } from "../../../ui/scroll-reset";
 import { useSheetDrag } from "../../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../../ui/sheet-grabber";
 import { captureClientError } from "../../../../lib/sentry/capture-client";
@@ -110,6 +111,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
   // The deck page's Apply refused this run for a reason that holds (A2c): the press stays off, with the line saying why.
   const refused = (apply && shown ? apply.refusals[shown.id] : undefined) ?? null;
   const body = useRef<HTMLDivElement>(null);
+  useScreenScroll(body, `${stage}/${step}/${resultId}`);
   const [scrolls, setScrolls] = useState(false);
   const leave = () => {
     // Closed from the intro: forget picks a press of Get more credits kept without leaving the tab (G22).

@@ -205,3 +205,24 @@ describe("the box's order while composing (addendum many-cards C3)", () => {
     expect(names).toEqual(["Lathril", "Sol Ring"]);
   });
 });
+
+describe("the picker's side switch", () => {
+  it("shows the other side from its first card when the list had gone under the pinned switch", () => {
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => { f(0); return 1; });
+    const into = vi.fn();
+    const had = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = into;
+    try {
+      sheet({ theirs: [line(ORGANIC, "Organic Extinction")], yours: [line(SOL, "Sol Ring")] });
+      const stack = screen.getByTestId("trade-pick-stack");
+      stack.getBoundingClientRect = () => ({ top: 0, bottom: 100 }) as DOMRect;
+      stack.nextElementSibling!.getBoundingClientRect = () => ({ top: -600, bottom: -600 }) as DOMRect;
+      into.mockClear();
+      toYours();
+      expect(into.mock.instances).toEqual([stack.nextElementSibling]);
+    } finally {
+      Element.prototype.scrollIntoView = had;
+      vi.unstubAllGlobals();
+    }
+  });
+});

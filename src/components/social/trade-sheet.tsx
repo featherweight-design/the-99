@@ -15,11 +15,11 @@ import { ModalChrome, type SheetBack } from "../decks/receipt-modal";
 import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
 import { DeckSearchField } from "../decks/deck-filter-column";
 import { TilePrice } from "./tile-price";
-import { noteAppScroll } from "../../lib/ui/reveal";
 import { matchesSearch } from "../../lib/collection/browse";
 import { formatCents } from "../../lib/cards/price-fact";
 import { spareCopy, sparesSearchCopy } from "../../lib/copy/social";
 import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
+import { startUnder } from "../ui/scroll-reset";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { HydratedImg, useHydrated } from "../ui/hydrated-art";
@@ -362,21 +362,13 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
     const next = now.includes(id) ? now.filter((x) => x !== id) : now.length >= TRADE_SIDE_MAX ? now : [...now, id];
     setCompose({ ...compose, [key]: next });
   };
+  // A new query, or the other side, puts the list's first row under the stuck switch and field, not wherever the scroll was (S8).
+  const listFromTop = () => requestAnimationFrame(() => startUnder(anchor.current, stack.current));
   const type = (next: string) => {
     setPopOpen(null);
     setMore({ ...more, [side]: PAGE });
     setCompose({ ...compose, query: { ...compose.query, [side]: next } });
-    // A new query puts the list's first row under the stuck switch and field, not wherever the scroll was (S8).
-    requestAnimationFrame(() => {
-      const at = anchor.current;
-      const bar = stack.current;
-      if (!at || !bar) return;
-      if (at.getBoundingClientRect().top < bar.getBoundingClientRect().bottom) {
-        at.style.scrollMarginTop = `${bar.offsetHeight}px`;
-        noteAppScroll();
-        at.scrollIntoView({ block: "start" });
-      }
-    });
+    listFromTop();
   };
   // After Show more the press goes with the button, so focus lands on the first tile it added (the Collection's pattern).
   const focusFrom = useRef<number | null>(null);
@@ -394,7 +386,7 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
           popover opens over them rather than behind. */}
       <div ref={stack} data-testid="trade-pick-stack" className="sticky top-0 z-[5] -mx-[2px] mt-[18px] flex flex-col gap-[10px] bg-[color:var(--surface-raised)] px-[2px] pb-[10px] [border-bottom:1px_solid_var(--border)] shadow-[0_8px_16px_-10px_rgba(0,0,0,.7)]">
         <div className="flex">
-          <SegmentedSwitch kind="tabs" ariaLabel={t.pick.aria} fill value={side} onChange={(s) => { setPopOpen(null); setCompose({ ...compose, side: s }); }}
+          <SegmentedSwitch kind="tabs" ariaLabel={t.pick.aria} fill value={side} onChange={(s) => { setPopOpen(null); setCompose({ ...compose, side: s }); listFromTop(); }}
             segments={[
               { value: "them", label: <PersonText text={t.pick.theirs(name)} />, count: count(theirSpares.length), data: { "data-testid": "trade-pick-them" } },
               { value: "you", label: t.pick.yours, count: count(yourSpares.length), data: { "data-testid": "trade-pick-you" } },

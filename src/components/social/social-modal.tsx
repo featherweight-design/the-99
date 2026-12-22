@@ -12,7 +12,8 @@
 // A modal with more than one screen (Add a friend's chooser and its two paths, invites PR 4) names the one it shows
 // as `screen` and passes `onBack` on every screen but the first: a ‹ sits left of the title, and the title (and so
 // the dialog's name) follows the screen. A screen change moves focus to the ‹, or to the ✕ when there is none, since
-// the press that changed it is gone with the screen it was on. Escape and ✕ close from any screen.
+// the press that changed it is gone with the screen it was on, and a new screen opens at its top, while Back returns to
+// the last one where it was left (`useScreenScroll`). Escape and ✕ close from any screen.
 
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { useInertWhileOpen } from "../../lib/a11y/inert-page";
@@ -20,6 +21,7 @@ import { createPortal } from "react-dom";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { PersonText, type PersonParts } from "../../lib/person-name";
 import { useSheetDrag } from "../ui/sheet-drag";
+import { useScreenScroll } from "../ui/scroll-reset";
 import { SheetGrabber } from "../ui/sheet-grabber";
 import { useTallest, type TallestFloor } from "../ui/tallest";
 import { useSheetHost } from "../ui/sheet-host";
@@ -76,6 +78,7 @@ export function SocialModal({
   const close = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const back = useRef<HTMLButtonElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const id = useId();
   const shownScreen = useRef(screen);
   useEffect(() => {
@@ -83,6 +86,7 @@ export function SocialModal({
     shownScreen.current = screen;
     (back.current ?? close.current)?.focus();
   }, [screen]);
+  useScreenScroll(body, screen, host !== null);
   useTallest(panel, tallest !== undefined, tallest === true ? 0 : tallest);
   useDialogA11y(panel, onClose, { initialFocusRef: initialFocusRef ?? heading, returnFocusRef });
   const drag = useSheetDrag(true, onClose);
@@ -144,7 +148,7 @@ export function SocialModal({
         {sub ? (
           <p className={`mx-[18px] mt-0 text-[13px] text-[color:var(--fg-muted)] ${setup ? "mb-[12px] leading-[1.55] md:mx-[24px] md:mb-[16px]" : "mb-[14px] leading-[1.5] md:mx-[20px]"}`}><PersonText text={sub} /></p>
         ) : null}
-        <div data-social-modal-body="" className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-[18px] ${setup ? "pb-[18px] md:px-[24px] md:pb-[22px]" : "pb-[24px] md:px-[20px] md:pb-[18px]"}`}>{children}</div>
+        <div ref={body} data-social-modal-body="" className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-[18px] ${setup ? "pb-[18px] md:px-[24px] md:pb-[22px]" : "pb-[24px] md:px-[20px] md:pb-[18px]"}`}>{children}</div>
         {footer ? (
           <div data-social-modal-footer="" className="flex flex-none items-center justify-between gap-[12px] border-t border-t-[color:var(--border)] px-[24px] pb-[18px] pt-[14px]">
             {footer}
