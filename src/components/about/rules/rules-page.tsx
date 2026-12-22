@@ -11,7 +11,7 @@ import { PendingReporter } from "../../shell/pending-reporter";
 import { formatDeckDate } from "../../../lib/decks/format";
 import { BracketMark } from "../../decks/bracket-mark";
 import { FindingMark } from "../../decks/finding-mark";
-import { RULES_CHANGES_LOG, RULES_IN_USE, SCALE_NOW, rulesPageCopy as copy, type RulesChange } from "../../../lib/copy/rules-history";
+import { RULES_CHANGES_LOG, RULES_IN_USE, rulesKindLabels, SCALE_NOW, rulesPageCopy as copy, type RulesChange } from "../../../lib/copy/rules-history";
 
 type B = 1 | 2 | 3 | 4 | 5;
 /** A deck whose reading moved under the newest brackets change: its art, name, and the range before and after. */
@@ -20,6 +20,8 @@ export type RulesDeckMove = { id: string; name: string; art: string | null; from
 /** A change's anchor: its date, and its kind when two posts share a day (`/about/rules#2026-12-14-banned-list`). */
 export const anchorOf = (c: RulesChange): string =>
   c.kind === "Brackets" ? c.date : `${c.date}-${c.kind.toLowerCase().replace(/\s+/g, "-")}`;
+/** A change's kind as its band is titled. */
+const KIND_LABEL: Record<RulesChange["kind"], string> = { Brackets: rulesKindLabels.brackets, "Banned list": rulesKindLabels.bannedList, "Game Changers": rulesKindLabels.gameChangers };
 const day = (ymd: string) => formatDeckDate(new Date(`${ymd}T12:00:00Z`), "UTC");
 const LABEL = "m-0 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[color:var(--fg-faint)]";
 const OUT = "text-[13px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline";
@@ -156,7 +158,7 @@ function Change({ c, moves }: { c: RulesChange; moves?: readonly RulesDeckMove[]
     <DeckBox id={anchorOf(c)} data-rules-change={c.date}>
       <DeckBoxBand
         as="h3"
-        title={c.kind}
+        title={KIND_LABEL[c.kind]}
         aside={<span className="flex-none font-mono text-[11px] tracking-[.06em] text-[color:var(--fg-muted)] md:hidden">{day(c.date)}</span>}
       />
       {moves && <YourDecks moves={moves} />}

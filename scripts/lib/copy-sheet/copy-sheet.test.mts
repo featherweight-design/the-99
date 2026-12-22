@@ -43,6 +43,7 @@ export const demo = {
     if (n === 0) return "None left.";
     return \`Pick \${cardsOf(n)}.\${tail}\`;
   },
+  href: (id: string) => \`/decks/\${id}?tour=1\`,
   when: (d: Date) => d.toLocaleDateString("en-US", { month: "short" }),
   legal: "Write to {email}.",
 };
@@ -110,6 +111,7 @@ describe("walk", () => {
     expect(at("demo.tag")).toEqual(["optional"]);
     expect(at("demo.kind")).toEqual([]);
     expect(at("demo.when")).toEqual([]);
+    expect(at("demo.href")).toEqual([]);
     expect(at("demo.spare")).toEqual(["{who} wants {h1} yours.", "one of", "{n} of"]);
     expect(at("demo.picks")).toEqual([" Nothing leaves.", "None left.", "Pick {h1}.{tail}"]);
     expect(inner.some((r) => r.readOnly)).toBe(false);
@@ -204,6 +206,11 @@ describe("applySheet", () => {
     const root = tree({ "demo.ts": INNER });
     const out = applySheet(sheet(root, { "demo.spare": "{who} needs {h1} them.", "demo.spare#t2": "just one of" }), root).files.get("src/lib/copy/demo.ts")!;
     expect(out).toContain('`${who} needs ${n === 1 ? "just one of" : `${n} of`} them.`');
+  });
+  it("does not report an edit inside a hole the line's own edit takes out", () => {
+    const root = tree({ "demo.ts": INNER });
+    const { changes } = applySheet(sheet(root, { "demo.spare": "{who} wants yours.", "demo.spare#t2": "just one of" }), root);
+    expect(changes.map((c) => c.to)).toEqual(["{who} wants yours."]);
   });
   it("leaves a string that holds its caller's slot a plain string", () => {
     const root = tree({ "demo.ts": INNER });

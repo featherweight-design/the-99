@@ -1,4 +1,5 @@
 import { refOf } from "./claims";
+import { colorLabels } from "../copy/labels";
 import { ACTIVATED_HATE_EXAMPLE } from "./hate-example";
 import { engineCandidates } from "./engine-candidates";
 import { alternateBudget, CHAR_BUDGETS, EVIDENCE_MAX, SECTION_COUNTS, STAGES_LENGTH_FACTOR, stagesLengthCeiling, TIP_MIN_CARDS } from "./limits";
@@ -379,8 +380,8 @@ function stagesSections(facts: SynopsisFacts, stages: StagesOption): string[] {
  * is lowercased and the digit spelled out. Contract 12 and older, and iteration 2 of the stages test shape, keep the display label byte for byte.
  */
 export function stagesColorName(label: string): string {
-  if (label === "5-color") return "five-color";
-  if (label === "Multi") return "multicolor";
+  if (label === colorLabels.five) return "five-color";
+  if (label === colorLabels.multi) return "multicolor";
   const proper = new Set(["Azorius", "Dimir", "Rakdos", "Gruul", "Selesnya", "Orzhov", "Izzet", "Golgari", "Boros", "Simic", "Bant", "Esper", "Grixis", "Jund", "Naya", "Abzan", "Jeskai", "Sultai", "Mardu", "Temur"]);
   return proper.has(label) ? label : label.toLowerCase();
 }

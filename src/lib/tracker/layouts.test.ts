@@ -38,7 +38,7 @@ describe("layouts", () => {
     expect(names("phone", 3)).toEqual([seatings.oneAtTheEnd, seatings.alongOneSide]);
     expect(names("phone", 4)).toEqual([seatings.twoAndTwo, seatings.oneOnEachSide]);
     expect(names("phone", 5)).toEqual([seatings.threeAndTwo, seatings.oneAtTheEnd]);
-    expect(names("phone", 6)).toEqual([seatings.threeAndThree, "Ends"]);
+    expect(names("phone", 6)).toEqual([seatings.threeAndThree, seatings.ends]);
     const at = (id: string) => layoutById(id)!.cells.map((c) => [c.x, c.y, c.w, c.h, c.rot]);
     expect(at("tablet-4-around")).toEqual([[270, 452, 640, 358, 0], [10, 10, 250, 800, 90], [270, 10, 640, 358, 180], [920, 10, 250, 800, -90]]);
     expect(at("phone-5-sides")).toEqual([[6, 425, 155, 413, 90], [6, 6, 155, 413, 90], [229, 6, 155, 273, -90], [229, 285, 155, 274, -90], [229, 565, 155, 273, -90]]);
@@ -48,7 +48,7 @@ describe("layouts", () => {
 
   it("keeps a saved game's seats where they were: phone-6 is Ends with its cells, phone-5 resolves but is not offered", () => {
     const at = (id: string) => layoutById(id)!.cells.map((c) => [c.x, c.y, c.w, c.h, c.rot]);
-    expect(layoutById("phone-6")?.label).toBe("Ends");
+    expect(layoutById("phone-6")?.label).toBe(seatings.ends);
     expect(at("phone-6")).toEqual([[6, 648, 378, 190, 0], [6, 425, 155, 217, 90], [6, 202, 155, 217, 90], [6, 6, 378, 190, 180], [229, 202, 155, 217, -90], [229, 425, 155, 217, -90]]);
     expect(at("phone-5")).toEqual([[6, 648, 378, 190, 0], [6, 425, 155, 217, 90], [6, 202, 155, 217, 90], [6, 6, 378, 190, 180], [229, 202, 155, 440, -90]]);
     expect(layoutsFor("phone", 5).map((l) => l.id)).not.toContain("phone-5");

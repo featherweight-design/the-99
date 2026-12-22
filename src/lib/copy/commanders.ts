@@ -27,11 +27,11 @@ export const commandersCopy = {
     viewCollection: "View collection",
     retry: "Retry",
   },
-  /** The degraded banner's synergy variant. */
   /** Said to a screen reader after Show more: the counts and ranks arrive formatted. */
   revealed: (shown: string, more: string, from: string) => `${shown} shown, ${more} more below. Ranks ${from} to ${shown} added.`,
   /** The fit bar's three parts. */
   fitBar: { pool: "Pool", roles: "Roles", synergy: "Synergy" },
+  /** The degraded banner's synergy variant. */
   degradedSynergy: {
     heading: "Synergy data unavailable",
     /** The phone's button; the wider page's is `retryNow`. */

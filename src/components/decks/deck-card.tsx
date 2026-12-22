@@ -29,6 +29,7 @@ import { GuidedTileText, guidedTileSpoken } from "./guided/guided-tile-line";
 import { FactTooltip } from "../cards/fact-tooltip";
 import { verdictHead } from "../../lib/bracket/verdict-head";
 
+import { whenLabels } from "../../lib/copy/labels";
 import { proxyCopy } from "../../lib/copy/proxies";
 import { deckOpenHref } from "../../lib/guided/address";
 
@@ -165,11 +166,11 @@ function statusDetailFor(
   const c = refreshCopy.decks;
   switch (figureFor) {
     case "New":
-      // `detailDraft` is the literal `created today`, so it is only true on the
+      // `detailDraft` reads `created today`, so it is only true on the
       // day of creation. An older Draft draws no figure rather than being told
       // a date it does not have — a Draft deck older than a day is a real state
       // the copy file does not cover, and the gap report says so.
-      return formatWhen(deck.createdAt, now, zone) === "today" ? c.detailDraft : null;
+      return formatWhen(deck.createdAt, now, zone) === whenLabels.today ? c.detailDraft : null;
     case "Building":
       // No figure. Building's count IS its explanation, and the count already
       // has its own slot in the same row — a second copy of `87 / 99` beside

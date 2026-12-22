@@ -59,12 +59,13 @@ export const cardSheetCopy = {
   },
 } as const;
 
-/** The card details modal's own labels: the close control, the meta grid's field names, the footer's visible Prev / Next. */
+/** What opens a card's details, and the wait while they load. */
 export const cardDetailCopy = {
   triggerAria: (name: string) => `View details for ${name}`,
   loading: "Loading card details…",
 };
 
+/** The card details modal's own labels: the close control, the meta grid's field names, the footer's visible Prev / Next. */
 export const cardModalCopy = {
   closeAria: "Close card details",
   unavailable: "Card details are unavailable.",

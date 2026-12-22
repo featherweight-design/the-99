@@ -51,6 +51,12 @@ function renderSpan(src: string, start: number, end: number, edits: readonly Row
   return out + src.slice(at, end);
 }
 
+/** The keys of the edits inside a hole that `e`'s new text no longer uses. */
+function droppedBy(e: RowEdit, list: readonly RowEdit[]): string[] {
+  const lost = Object.entries(e.row.holeSpans ?? {}).filter(([name]) => !e.next.includes(`{${name}}`)).map(([, span]) => span);
+  return list.filter((o) => lost.some((s) => s.start <= o.row.start && o.row.end <= s.end)).map((o) => o.row.key);
+}
+
 /** The source that replaces a node: the literal or template, quotes kept. */
 function render({ row, next }: RowEdit, src: string, others: readonly RowEdit[]): string {
   // A plain string that gains a fill-in (only one its function passes; `problems` refused any other) becomes a template.
@@ -94,6 +100,8 @@ export function applySheet(csv: string, root: string): Applied {
     changes.push({ key, from: row.text, to: next });
   });
   if (errors.length) throw new Error(`${errors.length} bad row${errors.length === 1 ? "" : "s"}, nothing applied:\n${errors.join("\n")}`);
+  // An edit inside a hole goes with the hole when the line's own edit takes that hole out: it is not a change that was made.
+  const gone = new Set([...edits.values()].flatMap((list) => list.flatMap((e) => droppedBy(e, list))));
   const files = new Map<string, string>();
   for (const [file, list] of edits) {
     const before = readFileSync(join(root, file), "utf8");
@@ -102,5 +110,5 @@ export function applySheet(csv: string, root: string): Applied {
     if (syntax.length) throw new Error(`${file}: the edit left invalid source (${ts.flattenDiagnosticMessageText(syntax[0].messageText, " ")}); nothing applied`);
     files.set(file, src);
   }
-  return { files, changes };
+  return { files, changes: changes.filter((c) => !gone.has(c.key)) };
 }

@@ -54,8 +54,11 @@ function quoteOf(n: ts.Node, sf: ts.SourceFile): CopyRow["quote"] {
  * rows only the middle cell is a name: the lead and the reason beside it are copy. Two diagrams name actions and games, not cards.
  */
 export const DATA_ROW = /^(?!.*\.(?:credits|this-device)\.).*\.parts\[\d+\]\.name$|\.example\.rows\[\d+\]\[1\]$|\.moved\.cards\[\d+\]\.names\[/;
+/** Values the code is typed and compared by, which only look like words: the rules record's kinds and lists, a diagram tile's status, colors and price state, the pip order, the card facts. */
+const VALUE_ROW = /#RULES_CHANGES_LOG\[\d+\]\.(kind|moved\.cards\[\d+\]\.list)$|\.parts\[\d+\]\.(status|colors\[\d+\]|price\.state)$|#(PIP_ORDER|CARD_FACTS)\[\d+\]$/;
 
 function push(ctx: Ctx, key: string, n: ts.Node, row: Pick<CopyRow, "text" | "placeholders" | "context" | "readOnly"> & { isTemplate: boolean; holes?: Record<string, string>; holeSpans?: CopyRow["holeSpans"]; inner?: true }, params: readonly string[] = []) {
+  if (VALUE_ROW.test(key)) return;
   if (!row.readOnly && DATA_ROW.test(key)) row = { ...row, readOnly: "edit in code: data, not copy (a card name)" };
   const fills = row.readOnly ? [] : [...new Set([...row.placeholders, ...params])];
   ctx.rows.push({ key, file: ctx.file, holes: {}, ...row, fills, start: n.getStart(ctx.sf), end: n.getEnd(), quote: quoteOf(n, ctx.sf) });
@@ -168,7 +171,9 @@ function leaf(ctx: Ctx, key: string, n0: ts.Node) {
 /** Property names whose lowercase value is a code value (an id, a style, a glyph name), never a word on screen. */
 const CODE_NAME = /^(id|code|kind|icon|glyph|image|source|flag|tone|part|region|screen|view|area|lead|state|dot|announcedWith)$|Key$/;
 /** Values that are options of a date format or a sort direction wherever they sit. */
-const CODE_VALUE = /^(numeric|short|long|narrow|asc|desc|en-US)$/;
+const CODE_VALUE = /^(numeric|short|long|narrow|asc|desc|en-US|WUBRG)$/;
+/** An address the code links to, not a sentence. */
+const ADDRESS = /^(\/[a-z]|https?:)/;
 /** Calls whose string arguments steer code: formatting, matching, lookups. */
 const CODE_CALL = /(^|\.)(toLocale\w*|toFixed|DateTimeFormat|NumberFormat|PluralRules|split|replace|replaceAll|includes|startsWith|endsWith|test|match|indexOf|padStart|padEnd|get|has|\w*[sS]priteBackground|RegExp|Error)$/;
 /** One lowercase word, which is a label ("optional") or a code value ("md"): only where it sits can tell. */
@@ -179,6 +184,9 @@ function shownText(n: ts.StringLiteralLike | ts.TemplateExpression, inFunction: 
   const p = n.parent;
   if (ts.isPropertyAssignment(p) && p.name === n) return false;
   if (ts.isLiteralTypeNode(p) || ts.isCaseClause(p) || ts.isElementAccessExpression(p) || ts.isImportDeclaration(p) || ts.isExportDeclaration(p)) return false;
+  // `"typal:".length` counts a prefix; a parameter's default is one of its values.
+  if ((ts.isPropertyAccessExpression(p) && p.name.text === "length") || ts.isParameter(p)) return false;
+  if (ADDRESS.test(ts.isTemplateExpression(n) ? n.head.text : n.text)) return false;
   if (ts.isBinaryExpression(p) && ![ts.SyntaxKind.PlusToken, ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.AmpersandAmpersandToken].includes(p.operatorToken.kind)) return false;
   for (let a: ts.Node | undefined = p; a && !ts.isStatement(a); a = a.parent) {
     if (ts.isTemplateSpan(a)) break; // the call around the whole template, if any, was judged with it
@@ -188,6 +196,8 @@ function shownText(n: ts.StringLiteralLike | ts.TemplateExpression, inFunction: 
   if (!/\p{L}/u.test(n.text) || CODE_VALUE.test(n.text)) return false;
   if (isCopyText(n.text)) return true;
   if (!LOWER_WORD.test(n.text)) return false;
+  // One word handed to a helper is a value it switches on, but for the plural helpers.
+  if (ts.isCallExpression(p) && !/^(plural|count|n)$/.test(p.expression.getText())) return false;
   if (inFunction) return true;
   return ts.isPropertyAssignment(p) && !CODE_NAME.test(nameOf(p.name) ?? "") && !/\/about[\w-]*\.ts$/.test(file);
 }
@@ -220,6 +230,7 @@ function innerRows(ctx: Ctx) {
   for (const r of first) if (!r.readOnly) next.set(base(r.key), (next.get(base(r.key)) ?? 0) + 1);
 
   const visit = (n: ts.Node, key: string, top: ts.Node, fn: ts.SignatureDeclarationBase | null, part: boolean) => {
+    if (VALUE_ROW.test(key)) return;
     if (ts.isTypeNode(n) || ts.isInterfaceDeclaration(n) || ts.isTypeAliasDeclaration(n) || ts.isImportDeclaration(n)) return;
     if ((ts.isStringLiteralLike(n) || ts.isTemplateExpression(n)) && !data.has(n.getStart(ctx.sf)) && !spans.has(n.getStart(ctx.sf)) && shownText(n, fn !== null, ctx.file)) {
       const count = (next.get(key) ?? 0) + 1;

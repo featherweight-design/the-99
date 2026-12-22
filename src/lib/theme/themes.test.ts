@@ -37,7 +37,7 @@ describe("theme registry", () => {
     expect(THEMES.map((t) => t.name)).toEqual([
       themeNames.amonkhet.name,
       themeNames.kamigawa.name,
-      "Canopy",
+      themeNames.ixalan.name,
       themeNames.phyrexia.name,
       themeNames.eldraine.name,
       themeNames.kaldheim.name,
