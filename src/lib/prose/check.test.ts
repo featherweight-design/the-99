@@ -12,6 +12,14 @@ describe("buildProseCheckPrompt", () => {
     expect(p).toContain("Sentence:\nOb Nixilis decks punish draws.\n");
   });
 
+  it("fails broken English and overstatement on either basis", () => {
+    for (const tags of [[], [{ slug: "burn", label: "Burn", count: 441 }]]) {
+      const p = buildProseCheckPrompt("Lady Orca", tags, CARD, "x");
+      expect(p).toContain("- It is not correct, finished English");
+      expect(p).toContain("- It overstates or softens the card");
+    }
+  });
+
   it("fails a claim about decks when there are too few to say", () => {
     expect(buildProseCheckPrompt("Lady Orca", [], CARD, "x")).toContain("- It says what decks do, usually do or tend to do.");
   });

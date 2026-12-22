@@ -1,6 +1,7 @@
 // The second read (Hugh, 2026-12-22): every sentence that passes the form contract (`accept.ts`) is checked against the card's
 // rules text and the theme counts before it is stored. The form checks cannot see a false claim: of 60 stored sentences read by
-// hand, 2 were wrong and 3 misleading, and all 60 had passed them.
+// hand, 2 were wrong and 3 misleading, and all 60 had passed them. Version 4 also has it refuse broken English and overstatement:
+// the 172 version 3 sentences read by hand held "La La Forge", "it's under the controller's control" and a cost called free.
 
 import type { EdhrecTag } from "../edhrec/parse";
 import { cardLines, themeLine, type ProseCard } from "./prompt";
@@ -26,14 +27,17 @@ export function buildProseCheckPrompt(commanderName: string, tags: EdhrecTag[], 
     themes !== null
       ? "- It presents a minor theme as the main plan."
       : "- It says what decks do, usually do or tend to do.",
+    "- It overstates or softens the card in a way that changes what it does: calling a cost free, a counter that stays spent, or",
+    "  something the card forbids merely hard.",
+    "- It is not correct, finished English: a word repeated or missing, a name garbled, or two sentences joined by only a comma.",
     "",
-    "Do not fail it for style, for leaving something out, for a fair summary in plain words, or for common play patterns that",
+    "Do not fail it for plain or dull style, for leaving something out, for a fair summary in plain words, or for common play patterns that",
     "follow directly from the rules text or a listed theme.",
     "",
     "Write one short line per claim: the claim, then what supports it or what contradicts it. Then a last line, either",
     "PASS",
     "or",
-    "FAIL: the false or unsupported claim, and what is true instead, in one sentence.",
+    "FAIL: what is wrong with it, and what is true or correct instead, in one sentence.",
   ].join("\n");
 }
 
