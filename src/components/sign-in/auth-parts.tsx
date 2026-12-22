@@ -131,7 +131,8 @@ export function passwordLine(error: unknown): string | null {
  * "a few minutes". A press during the pause asks Clerk again and so reads the wait it gives then; nothing here counts down.
  */
 export function pausedLine(error: unknown): string | null {
-  if (!isClerkAPIResponseError(error)) return null;
+  // Clerk's guard throws when handed nothing, so a call that succeeded is answered first.
+  if (!error || !isClerkAPIResponseError(error)) return null;
   // Clerk's error parse keeps only a few `meta` keys, so a lock's own expiry never reaches us: the wait is the response's Retry-After, when it sends one.
   if (error.status !== 429 && !error.errors.some((e) => e.code === "user_locked")) return null;
   const seconds = error.retryAfter;

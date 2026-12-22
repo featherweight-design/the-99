@@ -49,7 +49,7 @@ let s = fresh();
 
 const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label, { selector: "input" }), { target: { value } });
 const alert = () => screen.queryByRole("alert")?.textContent ?? null;
 /** Past the floor every emailed press is padded to. */
 const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(1600); });
