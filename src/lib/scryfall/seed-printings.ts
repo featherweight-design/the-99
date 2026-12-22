@@ -3,6 +3,7 @@ import { db } from "../../db";
 import { cards, printings, skippedPrintings } from "../../db/schema";
 import { fetchBulkIndex, streamBulkEntries } from "./bulk";
 import { stampCatalogRefresh } from "../cache/stamp-catalog";
+import { OneLanguage, removeLanguageDuplicates } from "./one-language";
 import {
   classifyPrinting,
   type PrintingRow,
@@ -20,6 +21,10 @@ export type SeedPrintingsResult = {
   skippedOrphan: number;
   skippedLayout: number;
   skippedReversible: number;
+  /** Foreign-language records whose number the bulk also has in English (`one-language.ts`). */
+  skippedLanguage: number;
+  /** Of those, the ones an earlier refresh had stored and this one deleted. */
+  removedLanguage: number;
   representatives: number;
   baseSetSizes: number;
 };
@@ -194,13 +199,13 @@ export function unsizedRunFailure(
  * The file is stream-parsed so it is never materialized. Idempotent throughout: printings and
  * the skipped ledger both upsert on `scryfall_id`, and the representative pass is reset-then-set.
  *
- * IT UPSERTS AND NEVER DELETES, and nothing reconciles the table against the bulk it just
- * read. A printing Scryfall withdraws therefore stays in `printings` forever, which means
+ * IT UPSERTS, AND DELETES ONLY A FOREIGN-LANGUAGE DUPLICATE of an English printing in the same
+ * bulk (`one-language.ts`); nothing else reconciles the table against the bulk it just read. A printing Scryfall withdraws therefore stays in `printings` forever, which means
  * a set grid can draw a cell for a card no longer in the catalogue and `base_set_size` can
  * count it. The figure is then very slightly wrong in the reader's favour — a denominator
  * one too large — and the cell is a card nobody can buy.
  *
- * Not fixed here on purpose. Reconciling means DELETING catalog rows, and a partial run
+ * Not fixed here on purpose. Reconciling means DELETING whatever the bulk lacks, and a partial run
  * that fails mid-stream would delete live ones; doing it safely needs a staging table and
  * a swap, which is a change to the ingest rather than to the feature that reads it.
  * Withdrawals are rare and the damage is one stale cell, so this is recorded as a known
@@ -221,6 +226,7 @@ export async function seedPrintings(): Promise<SeedPrintingsResult> {
 
   let upserted = 0, skippedOrphan = 0, skippedLayout = 0, skippedReversible = 0;
   const tokenBuilder = new TokenCatalogBuilder();
+  const oneLanguage = new OneLanguage();
   let batch: PrintingRow[] = [];
   let skippedBatch: SkippedPrintingRow[] = [];
 
@@ -283,11 +289,20 @@ export async function seedPrintings(): Promise<SeedPrintingsResult> {
       continue;
     }
     if (!known.has(result.row.oracleId)) { skippedOrphan++; continue; }
-    batch.push(result.row);
+    const row = oneLanguage.add(result.row, value.lang);
+    if (!row) continue;
+    batch.push(row);
+    if (batch.length >= BATCH_SIZE) await flush();
+  }
+  const { keep, duplicates } = oneLanguage.finish();
+  for (const row of keep) {
+    batch.push(row);
     if (batch.length >= BATCH_SIZE) await flush();
   }
   await flush();
   await flushSkipped();
+  // After the last flush, so every English twin is stored; before the passes below, which count these rows.
+  const removedLanguage = await removeLanguageDuplicates(duplicates);
 
   const representatives = await setRepresentativePrintings();
   // Denominators are published only from a run that saw the WHOLE bulk. Orphans are
@@ -317,6 +332,7 @@ export async function seedPrintings(): Promise<SeedPrintingsResult> {
   }
   return {
     tokens,
-    upserted, skippedOrphan, skippedLayout, skippedReversible, representatives, baseSetSizes,
+    upserted, skippedOrphan, skippedLayout, skippedReversible,
+    skippedLanguage: duplicates.length, removedLanguage, representatives, baseSetSizes,
   };
 }

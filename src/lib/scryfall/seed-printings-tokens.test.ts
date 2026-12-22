@@ -60,6 +60,22 @@ const entries = () => [
   { id: "emb-1", oracle_id: "eeeeeeee-0000-4000-8000-000000000001", layout: "emblem", name: "Emblem", type_line: "Emblem", set: "temb", collector_number: "1" },
 ];
 
+describe("seedPrintings keeps one language per number", () => {
+  beforeEach(() => {
+    H.order = []; H.published = []; H.inserted = []; H.conflicts = []; H.publishThrows = false;
+    H.known = [{ oracleId: CARD }];
+  });
+  const printing = (id: string, lang: string, number: string) =>
+    ({ id, lang, oracle_id: CARD, layout: "normal", name: "Maker", type_line: "Creature", set: "tst", collector_number: number });
+
+  it("stores the English record and the foreign-only number, never the foreign twin", async () => {
+    H.entries = [printing("ja-1", "ja", "1"), printing("en-1", "en", "1"), printing("ja-2", "ja", "2")];
+    const r = await seedPrintings();
+    expect((H.inserted as { scryfallId: string }[]).map((p) => p.scryfallId)).toEqual(["en-1", "ja-2"]);
+    expect(r).toMatchObject({ upserted: 2, skippedLanguage: 1 });
+  });
+});
+
 describe("seedPrintings feeds the token collector", () => {
   beforeEach(() => {
     H.order = []; H.published = []; H.inserted = []; H.conflicts = []; H.publishThrows = false;

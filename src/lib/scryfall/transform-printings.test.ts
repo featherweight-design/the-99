@@ -120,7 +120,7 @@ describe("classifyPrinting", () => {
     });
   });
 
-  it("keeps a non-English printing — default_cards is already language-deduped", () => {
+  it("keeps a non-English printing — only the ingest knows whether it also came in English", () => {
     // The 4 Japanese alt-art Neo lands in the real collection would vanish under a lang filter.
     expect(asPrinting({ ...plains, lang: "ja" }).setCode).toBe("ecl");
   });
