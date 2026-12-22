@@ -34,12 +34,12 @@ import { prefersReducedMotion } from "../../lib/ui/motion";
 export const DRAG_DISMISS_PX = 80;
 
 /** A shorter drag dismisses when it was thrown: the card sheet's flick speed (`SHEET.flickPxPerMs`), over at least this far. */
-export const FLICK = { pxPerMs: 0.5, minPx: 48, windowMs: 100 } as const;
+export const FLICK = { pxPerMs: 0.5, minPx: 48, windowMs: 100, minMs: 24 } as const;
 
 /** How far a swipe on the sheet travels before it is the sheet's: the card sheet's axis lock (`SWIPE.lockPx`). */
 const LOCK_PX = 10;
 
-/** `--motion-quick` and `--motion-ease-out`, the card sheet's own release (`motion-tokens.test.ts` holds them together). */
+/** `--motion-quick` and `--motion-ease-out`, the card sheet's own release (`sheet-drag.test.tsx` holds them to the tokens). */
 const SPRING_MS = 200;
 const SPRING_EASE = "cubic-bezier(0.2, 0.7, 0.2, 1)";
 
@@ -50,7 +50,7 @@ const SPRING_EASE = "cubic-bezier(0.2, 0.7, 0.2, 1)";
 const NO_DRAG = 'button, a, input, textarea, select, label, [role="tab"], [role="button"], [data-sheet-nodrag]';
 
 /** What a swipe on the sheet leaves alone. Not a button or a link: a sheet of cards is all buttons, and a swipe that moves presses none. */
-const NO_SWIPE = 'textarea, input[type="range"], [contenteditable="true"], [data-sheet-nodrag]';
+const NO_SWIPE = 'input[type="range"], [contenteditable="true"], [data-sheet-nodrag]';
 
 /** The sheet a handle or a touch belongs to. `data-sheet-panel` marks the box where the dialog is a wrapper around it. */
 const PANEL = '[data-sheet-panel], [role="dialog"], [role="alertdialog"]';
@@ -86,8 +86,8 @@ type Sample = { t: number; y: number };
 export function dismisses(travelled: number, samples: readonly Sample[]): boolean {
   const last = samples[samples.length - 1];
   const first = last && samples.find((s) => s.t >= last.t - FLICK.windowMs);
-  // The press, two moves and the release: fewer is a jump, not a speed anyone's finger had.
-  const v = last && first && samples.length >= 4 && last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;
+  // A finger takes a frame or two to cross 48px: less is a jump, not a speed anyone's finger had.
+  const v = last && first && last.t - first.t >= FLICK.minMs ? (last.y - first.y) / (last.t - first.t) : 0;
   if (travelled >= DRAG_DISMISS_PX) return v > -FLICK.pxPerMs;
   return travelled >= FLICK.minPx && v >= FLICK.pxPerMs;
 }
@@ -207,7 +207,7 @@ export function useSheetDrag(open: boolean, onDismiss: () => void, { leaves = tr
     const panel = handle?.closest<HTMLElement>(PANEL);
     if (!handle || !panel) return;
     /** A touch that may become a swipe: where it began, until it picks a direction. */
-    let armed: { id: number; x: number; y: number } | null = null;
+    let armed: { id: number; x: number; y: number; t: number } | null = null;
     let swiping = false;
 
     const at = (t: Touch) => inSheet(t.clientX, t.clientY, latest.current.turn);
@@ -223,7 +223,7 @@ export function useSheetDrag(open: boolean, onDismiss: () => void, { leaves = tr
       // Closed or covered, the handle's own pointer has it already, or the handle is not drawn at this width.
       if (!latest.current.open || gesture.current !== null || getComputedStyle(handle).display === "none") return;
       const t = e.touches[0];
-      armed = t && swipeIsSheets(e.target, panel) ? { id: t.identifier, ...at(t) } : null;
+      armed = t && swipeIsSheets(e.target, panel) ? { id: t.identifier, ...at(t), t: e.timeStamp } : null;
     };
     const onMove = (e: TouchEvent) => {
       const t = [...e.touches].find((x) => x.identifier === armed?.id);
@@ -238,8 +238,8 @@ export function useSheetDrag(open: boolean, onDismiss: () => void, { leaves = tr
         e.preventDefault();
         if (dy < LOCK_PX) return;
         swiping = true;
-        begin(armed.id, panel, now.y, e.timeStamp);
-        return;
+        // Only the lock's own travel is spent on picking a direction, however far the first move jumped.
+        begin(armed.id, panel, armed.y + LOCK_PX, armed.t);
       }
       if (e.cancelable) e.preventDefault();
       follow(at(t).y, e.timeStamp);
