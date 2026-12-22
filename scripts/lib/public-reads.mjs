@@ -242,6 +242,10 @@ export const PAGE_ONLY_MODULES = new Map([
   // The page's own switch, decided with NO account (`resolveFlags(null)`): a plumbing switch takes the app-wide
   // override alone, so every visitor gets the same answer.
   ["src/lib/flags/snapshot.ts", "decides the page's plumbing switch app-wide, with no account"],
+  // The launch list's server action. A page file only hands it down as a prop; it runs on the visitor's press, never while
+  // the page is drawn. It writes one address, capped per visitor and across everyone, and answers saved or refused alone
+  // (an address already listed answers like a new one), so nothing about any reader comes back.
+  ["src/app/landing-actions.ts", "handed to the signed-out block as a prop; saves an address for launch and returns only saved or refused"],
 ]);
 
 /**

@@ -12,6 +12,8 @@ describe("the public not-found (C3)", () => {
     render(<PublicNotFound />);
     expect(screen.getByTestId("public-top-bar")).toBeTruthy();
     expect(screen.getByText("404")).toBeTruthy();
+    // No signed-out block here, so no Join to jump to it.
+    expect(screen.queryByTestId("public-join")).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(shellCopy.notFound.heading);
     expect(screen.getByText(shellCopy.notFound.caption)).toBeTruthy();
     const main = screen.getByRole("main");

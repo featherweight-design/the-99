@@ -1,0 +1,565 @@
+diff --git a/src/app/card/[slug]/page.tsx b/src/app/card/[slug]/page.tsx
+index 4a5aa49d..fd9c078d 100644
+--- a/src/app/card/[slug]/page.tsx
++++ b/src/app/card/[slug]/page.tsx
+@@ -8,7 +8,8 @@ import { readPublicCard } from "../../../lib/public/cached-card";
+ import { readCardStory } from "../../../lib/public/card-story";
+ import { captureServerError } from "../../../lib/sentry/capture";
+ import { loreEnabled } from "../../../lib/lore/flag";
+-import { publicPagesEnabled } from "../../../lib/public/flag";
++import { publicLandingEnabled, publicPagesEnabled } from "../../../lib/public/flag";
++import { saveLandingLaunchEmailAction } from "../../landing-actions";
+ import { cardDescription } from "../../../lib/public/preview";
+ import { siteOrigin } from "../../../lib/public/site-origin";
+ import { publicPagesCopy } from "../../../lib/copy/public-pages";
+@@ -69,5 +70,5 @@ export default async function PublicCardRoute({ params }: Params) {
+     return null;
+   });
+   await observeAnonymousHit(await headers());
+-  return <PublicCardPage card={card} commanderLinks story={story} />;
++  return <PublicCardPage card={card} commanderLinks story={story} launchAction={publicLandingEnabled(env) ? saveLandingLaunchEmailAction : null} />;
+ }
+diff --git a/src/app/commander/[slug]/page.tsx b/src/app/commander/[slug]/page.tsx
+index 739dda1d..1a89a07b 100644
+--- a/src/app/commander/[slug]/page.tsx
++++ b/src/app/commander/[slug]/page.tsx
+@@ -10,7 +10,8 @@ import { readCardStory } from "../../../lib/public/card-story";
+ import { loreEnabled } from "../../../lib/lore/flag";
+ import { captureServerError } from "../../../lib/sentry/capture";
+ import { publicPagesCopy } from "../../../lib/copy/public-pages";
+-import { publicPagesEnabled } from "../../../lib/public/flag";
++import { publicLandingEnabled, publicPagesEnabled } from "../../../lib/public/flag";
++import { saveLandingLaunchEmailAction } from "../../landing-actions";
+ import { siteOrigin } from "../../../lib/public/site-origin";
+ import { observeAnonymousHit } from "../../../lib/rate/anon";
+ import { resolveFlags } from "../../../lib/flags/snapshot";
+@@ -64,5 +65,5 @@ export default async function PublicCommanderRoute({ params }: Params) {
+     return null;
+   });
+   await observeAnonymousHit(await headers());
+-  return <PublicCommanderPage commander={commander} story={story} />;
++  return <PublicCommanderPage commander={commander} story={story} launchAction={publicLandingEnabled(env) ? saveLandingLaunchEmailAction : null} />;
+ }
+diff --git a/src/app/d/[token]/page.tsx b/src/app/d/[token]/page.tsx
+index 2bf58b33..48c5c9bf 100644
+--- a/src/app/d/[token]/page.tsx
++++ b/src/app/d/[token]/page.tsx
+@@ -9,7 +9,8 @@ import { publicDeckCopy } from "../../../lib/copy/public-deck";
+ import { publicPagesCopy } from "../../../lib/copy/public-pages";
+ import { publicDeckPath } from "../../../lib/decks/public-link-token";
+ import { resolveFlags } from "../../../lib/flags/snapshot";
+-import { publicPagesEnabled } from "../../../lib/public/flag";
++import { publicLandingEnabled, publicPagesEnabled } from "../../../lib/public/flag";
++import { saveLandingLaunchEmailAction } from "../../landing-actions";
+ import { siteOrigin } from "../../../lib/public/site-origin";
+ import { observeAnonymousHit } from "../../../lib/rate/anon";
+ import { loadPublicDeck } from "../../../lib/social/public-deck";
+@@ -55,5 +56,5 @@ export default async function PublicDeckRoute({ params }: Params) {
+   const deck = await readPublicDeck(token);
+   if (!deck) notFound();
+   await observeAnonymousHit(await headers());
+-  return <PublicDeckPage deck={deck} links={publicPagesEnabled(env)} />;
++  return <PublicDeckPage deck={deck} links={publicPagesEnabled(env)} launchAction={publicLandingEnabled(env) ? saveLandingLaunchEmailAction : null} />;
+ }
+diff --git a/src/components/landing/launch-panel.tsx b/src/components/landing/launch-panel.tsx
+index 484d3219..bc1a49a9 100644
+--- a/src/components/landing/launch-panel.tsx
++++ b/src/components/landing/launch-panel.tsx
+@@ -45,18 +45,39 @@ const CHECK = (
+   </svg>
+ );
+ 
+-/**
+- * `invitationLine` draws the fine print about an invitation, shown by default. `/sign-up` turns it off: that page says the
+- * same thing in its own line just above the panel.
+- */
+-export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolean } = {}) {
++/** The address left on this page, or null. Shared, so every form on the page answers together. */
++export function useListed(): string | null {
++  const shared = useContext(Launch);
++  if (!shared) throw new Error("useListed needs a LaunchListProvider");
++  return shared.listed;
++}
++
++/** The list's answer: the check, `You’re on the list` and the address. The caller owns the frame and its `role="status"`. */
++export function LaunchSent({ email }: { email: string }) {
++  return (
++    <>
++      <span className="flex h-[28px] w-[28px] flex-none items-center justify-center rounded-full border-[1.5px] border-solid border-[color:var(--success)] text-[color:var(--success)]">{CHECK}</span>
++      <div className="min-w-0">
++        <b className="block text-[15px] font-semibold text-[color:var(--fg)]">{c.sentTitle}</b>
++        <p className="m-0 mt-[3px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">
++          {c.sentBody(email).map((p, i) =>
++            typeof p === "string" ? p : <b key={i} className="ph-no-capture font-medium text-[color:var(--fg)]">{p.em}</b>,
++          )}
++        </p>
++      </div>
++    </>
++  );
++}
++
++/** The field and `Tell me at launch`. `stacked` keeps the press under the field at every width (the public pages' 384px column). */
++export function LaunchForm({ stacked = false }: { stacked?: boolean }) {
+   const shared = useContext(Launch);
+   const id = useId();
+   const [email, setEmail] = useState("");
+   const [busy, setBusy] = useState(false);
+   const [line, setLine] = useState<string | null>(null);
+-  if (!shared) throw new Error("LaunchPanel needs a LaunchListProvider");
+-  const { action, listed, setListed } = shared;
++  if (!shared) throw new Error("LaunchForm needs a LaunchListProvider");
++  const { action, setListed } = shared;
+ 
+   async function submit(e?: FormEvent) {
+     e?.preventDefault();
+@@ -80,20 +101,67 @@ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolea
+     }
+   }
+ 
++  return (
++    <form onSubmit={submit} noValidate className={`flex flex-col gap-[10px] ${stacked ? "" : "md:flex-row md:items-start"}`}>
++      <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
++        <label htmlFor={`${id}-email`} className={`font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] ${stacked ? "" : "md:sr-only"}`}>
++          {c.emailLabel}
++        </label>
++        {/* The frame takes the border and the focus (`AFFIX_FOCUS`); the input inside wears only `AFFIX_INPUT`. */}
++        <div
++          className={`box-border flex h-[48px] w-full items-center rounded-[8px] bg-[color:var(--surface-inset)] px-[14px] ${AFFIX_FOCUS} ${
++            line === c.notAnEmail ? "[border:1px_solid_var(--warning)]" : "[border:1px_solid_var(--border-strong)]"
++          }`}
++        >
++          <input
++            id={`${id}-email`}
++            type="email"
++            name="email"
++            autoComplete="email"
++            inputMode="email"
++            value={email}
++            placeholder={c.emailPlaceholder}
++            aria-invalid={line === c.notAnEmail ? true : undefined}
++            aria-describedby={line ? `${id}-msg` : undefined}
++            onChange={(e) => {
++              setEmail(e.target.value);
++              if (line) setLine(null);
++            }}
++            className={`ph-no-capture min-w-0 flex-1 ${AFFIX_INPUT} font-sans text-[16px] text-[color:var(--fg)] placeholder:text-[color:var(--fg-placeholder)]`}
++          />
++        </div>
++        {/* The shared refusal line (error-placement R1, R3): `--warning` ink under the field. The column's gap is the space, so the line's own top margin is taken back. */}
++        {line && (
++          <div id={`${id}-msg`} className="-mt-[6px]">
++            <MutationError message={line} />
++          </div>
++        )}
++      </div>
++      {/* The app's bone primary (`PRIMARY`), never an accent fill. Waiting swaps to its waiting word at a held width and keeps the full look (pending K1/K2): `aria-busy` + `aria-disabled` and the busy edge. */}
++      <button
++        type="submit"
++        {...waiting(busy)}
++        className={`${PRIMARY} ${BUSY_HOST} box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 px-[22px] font-sans text-[15px] font-semibold aria-disabled:cursor-default ${stacked ? "" : "md:w-auto"}`}
++      >
++        <SteadyLabel hold={[c.press, c.sending]}>{busy ? c.sending : c.press}</SteadyLabel>
++        <BusyEdge busy={busy} />
++      </button>
++    </form>
++  );
++}
++
++/**
++ * `invitationLine` draws the fine print about an invitation, shown by default. `/sign-up` turns it off: that page says the
++ * same thing in its own line just above the panel.
++ */
++export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolean } = {}) {
++  const listed = useListed();
+   const frame = "mt-[24px] rounded-[16px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_55%,var(--border-strong))] bg-[color:var(--surface-raised)] p-[18px] shadow-[0_14px_36px_rgba(0,0,0,.35)] md:px-[24px] md:py-[22px]";
+ 
+   if (listed) {
+     return (
+       <div role="status" aria-label={c.regionLabel} data-testid="launch-sent" className={`${frame} flex items-start gap-[12px]`}>
+-        <span className="flex h-[28px] w-[28px] flex-none items-center justify-center rounded-full border-[1.5px] border-solid border-[color:var(--success)] text-[color:var(--success)]">{CHECK}</span>
+-        <div>
+-          <b className="block text-[15px] font-semibold text-[color:var(--fg)]">{c.sentTitle}</b>
+-          <p className="m-0 mt-[3px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">
+-            {c.sentBody(listed).map((p, i) =>
+-              typeof p === "string" ? p : <b key={i} className="ph-no-capture font-medium text-[color:var(--fg)]">{p.em}</b>,
+-            )}
+-          </p>
+-        </div>
++        <LaunchSent email={listed} />
+       </div>
+     );
+   }
+@@ -105,51 +173,9 @@ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolea
+         {c.title}
+       </h2>
+       <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{c.body}</p>
+-      <form onSubmit={submit} noValidate className="mt-[14px] flex flex-col gap-[10px] md:flex-row md:items-start">
+-        <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
+-          <label htmlFor={`${id}-email`} className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:sr-only">
+-            {c.emailLabel}
+-          </label>
+-          {/* The frame takes the border and the focus (`AFFIX_FOCUS`); the input inside wears only `AFFIX_INPUT`. */}
+-          <div
+-            className={`box-border flex h-[48px] w-full items-center rounded-[8px] bg-[color:var(--surface-inset)] px-[14px] ${AFFIX_FOCUS} ${
+-              line === c.notAnEmail ? "[border:1px_solid_var(--warning)]" : "[border:1px_solid_var(--border-strong)]"
+-            }`}
+-          >
+-            <input
+-              id={`${id}-email`}
+-              type="email"
+-              name="email"
+-              autoComplete="email"
+-              inputMode="email"
+-              value={email}
+-              placeholder={c.emailPlaceholder}
+-              aria-invalid={line === c.notAnEmail ? true : undefined}
+-              aria-describedby={line ? `${id}-msg` : undefined}
+-              onChange={(e) => {
+-                setEmail(e.target.value);
+-                if (line) setLine(null);
+-              }}
+-              className={`ph-no-capture min-w-0 flex-1 ${AFFIX_INPUT} font-sans text-[16px] text-[color:var(--fg)] placeholder:text-[color:var(--fg-placeholder)]`}
+-            />
+-          </div>
+-          {/* The shared refusal line (error-placement R1, R3): `--warning` ink under the field. The column's gap is the space, so the line's own top margin is taken back. */}
+-          {line && (
+-            <div id={`${id}-msg`} className="-mt-[6px]">
+-              <MutationError message={line} />
+-            </div>
+-          )}
+-        </div>
+-        {/* The app's bone primary (`PRIMARY`), never an accent fill. Waiting swaps to its waiting word at a held width and keeps the full look (pending K1/K2): `aria-busy` + `aria-disabled` and the busy edge. */}
+-        <button
+-          type="submit"
+-          {...waiting(busy)}
+-          className={`${PRIMARY} ${BUSY_HOST} box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 px-[22px] font-sans text-[15px] font-semibold aria-disabled:cursor-default md:w-auto`}
+-        >
+-          <SteadyLabel hold={[c.press, c.sending]}>{busy ? c.sending : c.press}</SteadyLabel>
+-          <BusyEdge busy={busy} />
+-        </button>
+-      </form>
++      <div className="mt-[14px]">
++        <LaunchForm />
++      </div>
+       {invitationLine ? (
+         <p className="m-0 mt-[10px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)]">{c.fine}</p>
+       ) : null}
+diff --git a/src/components/public/card-page.tsx b/src/components/public/card-page.tsx
+index 33750a9c..ac4da355 100644
+--- a/src/components/public/card-page.tsx
++++ b/src/components/public/card-page.tsx
+@@ -16,6 +16,7 @@ import { LinkOutLabel } from "../ui/link-out-icon";
+ import { PublicCardArt } from "./card-art";
+ import { commanderPagePath, scryfallArtistUrl, scryfallCardUrl } from "./links";
+ import { PublicPrintings } from "./printings";
++import type { LaunchAction } from "../landing/launch-panel";
+ import { costWraps, faceCostsOf, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
+ import { guildLabel } from "../../lib/copy/color-labels";
+ 
+@@ -198,9 +199,12 @@ export function PublicCardPage({
+   card,
+   commanderLinks,
+   story = null,
++  launchAction = null,
+ }: {
+   card: PublicCard;
+   story?: CardStory | null;
++  /** The launch list's action (the signed-out block's form), or null while there is no list. */
++  launchAction?: LaunchAction | null;
+   commanderLinks: boolean;
+ }) {
+   const pictured = card.imageUri !== null;
+@@ -210,6 +214,7 @@ export function PublicCardPage({
+   return (
+     <PublicShell
+       testId="public-card-page"
++      launchAction={launchAction}
+       left={
+         <>
+           <PublicCardBand imageUri={card.imageUri} identity={card.colorIdentity} testId="public-card-wash">
+diff --git a/src/components/public/commander-page.tsx b/src/components/public/commander-page.tsx
+index 8d4f79a6..b2a942fc 100644
+--- a/src/components/public/commander-page.tsx
++++ b/src/components/public/commander-page.tsx
+@@ -7,6 +7,7 @@ import type { PublicCommander } from "../../lib/public/commander";
+ import { BracketMark } from "../decks/bracket-mark";
+ import { PublicCardArt } from "./card-art";
+ import { cardPagePath, commanderPagePath } from "./links";
++import type { LaunchAction } from "../landing/launch-panel";
+ import { costWraps, faceCostsOf, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
+ import { PublicLinkRows, PublicLinkTiles } from "./deck-list";
+ import { StoryBox } from "./card-page";
+@@ -194,13 +195,14 @@ function Sections({ commander, short, story }: { commander: PublicCommander; sho
+  * left; on the right, the prose, *The story* (when the card has one), then the EDHREC sections under the deck list's
+  * group head. Catalog only; `engine` and `budgetCounts` are never drawn, nor anything that reads a visitor.
+  */
+-export function PublicCommanderPage({ commander, story = null }: { commander: PublicCommander; story?: CardStory | null }) {
++export function PublicCommanderPage({ commander, story = null, launchAction = null }: { commander: PublicCommander; story?: CardStory | null; launchAction?: LaunchAction | null }) {
+   const short = shortName(commander.name);
+   const faces = commander.name.split(" // ").map((name) => ({ name }));
+   const identity = identityName(commander.colorIdentity);
+   return (
+     <PublicShell
+       testId="public-commander-page"
++      launchAction={launchAction}
+       left={
+         <>
+           <PublicCardBand imageUri={commander.imageUri} identity={commander.colorIdentity} testId="public-commander-wash">
+diff --git a/src/components/public/deck-page.tsx b/src/components/public/deck-page.tsx
+index 9596d8d5..4f06ce6f 100644
+--- a/src/components/public/deck-page.tsx
++++ b/src/components/public/deck-page.tsx
+@@ -14,16 +14,19 @@ import { publicDeckCopy } from "../../lib/copy/public-deck";
+ import type { PublicDeck } from "../../lib/social/public-deck";
+ import { PublicCardArt } from "./card-art";
+ import { PublicDeckList } from "./deck-list";
++import type { LaunchAction } from "../landing/launch-panel";
+ import { IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicShell } from "./page-shell";
+ import { cardsCount } from "./deck-preview";
+ import { commanderPagePath } from "./links";
+ 
+ const c = publicDeckCopy.page;
+ 
+-export function PublicDeckPage({ deck, links }: {
++export function PublicDeckPage({ deck, links, launchAction = null }: {
+   deck: PublicDeck;
+   /** Whether the public card and commander pages answer (`PUBLIC_PAGES_ENABLED`): off, nothing links to them. */
+   links: boolean;
++  /** The launch list's action (the signed-out block's form), or null while there is no list. */
++  launchAction?: LaunchAction | null;
+ }) {
+   const head = deck.commanders[0];
+   const commanderLine = deck.commanders.map((x) => printedNameOf(x)).join(" + ");
+@@ -33,6 +36,7 @@ export function PublicDeckPage({ deck, links }: {
+   return (
+     <PublicShell
+       testId="public-deck-page"
++      launchAction={launchAction}
+       left={
+         <>
+           <PublicCardBand imageUri={head?.imageUri ?? null} identity={deck.colorIdentity}>
+diff --git a/src/components/public/links.ts b/src/components/public/links.ts
+index 41dd2e30..69f469a0 100644
+--- a/src/components/public/links.ts
++++ b/src/components/public/links.ts
+@@ -41,3 +41,8 @@ export const commanderPagePath = (slug: string) => `/commander/${slug}`;
+ export const SIGN_IN_PATH = "/sign-in";
+ /** The sign-up page (`app/sign-up`), Clerk's `signUpUrl`. */
+ export const SIGN_UP_PATH = "/sign-up";
++
++/** The landing page, for a stranger who wants to see more. */
++export const LANDING_PATH = "/";
++/** The signed-out block's id: where the top bar's `Join` jumps. */
++export const JOIN_ANCHOR = "join";
+diff --git a/src/components/public/page-shell.tsx b/src/components/public/page-shell.tsx
+index 3a1bd496..713ba469 100644
+--- a/src/components/public/page-shell.tsx
++++ b/src/components/public/page-shell.tsx
+@@ -6,25 +6,25 @@ import type { ReactNode } from "react";
+ 
+ import { identityGradient } from "../../lib/cards/gradients";
+ import { faceRowsOf } from "../../lib/cards/face-rows";
++import { SignedOutBlock } from "./signed-out-block";
+ import { DecklistGroupHeader } from "../decks/decklist-group-header";
+ import { ARROW_CLASS } from "../ui/chevron";
+-import { PublicTopBar } from "./top-bar";
+-import { SignedOutBlock } from "./signed-out-block";
++import type { LaunchAction } from "../landing/launch-panel";
++import { GROUP_RING, PublicTopBar } from "./top-bar";
+ 
+-/** The keyboard ring on a drawn part inside a link (`group`) whose hit area is larger than what is drawn. */
+-export const GROUP_RING = "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[color:var(--accent)] group-focus-visible:[outline-style:solid]";
++export { GROUP_RING };
+ 
+ /** S1: one frame for every public page, the deck link's: 1320px, a 384px left column, 56px apart from `lg`. */
+-export function PublicShell({ testId, left, right }: { testId: string; left: ReactNode; right: ReactNode }) {
++export function PublicShell({ testId, left, right, launchAction }: { testId: string; left: ReactNode; right: ReactNode; launchAction: LaunchAction | null }) {
+   return (
+     <div className="flex min-h-dvh flex-col bg-[color:var(--bg)] text-[color:var(--fg)]">
+-      <PublicTopBar />
++      <PublicTopBar join />
+       <main data-testid={testId} className="flex-1 md:px-[40px] md:pt-[44px] md:pb-[80px]">
+         <div className="mx-auto grid max-w-[1320px] grid-cols-1 lg:grid-cols-[384px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-[56px]">
+           <div className="flex flex-col md:gap-[14px] lg:col-start-1 lg:row-start-1">{left}</div>
+           <div className="mt-[22px] min-w-0 px-[16px] md:px-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">{right}</div>
+           <div className="mt-[30px] px-[16px] pb-[36px] md:p-0 lg:col-start-1 lg:row-start-2 lg:mt-[26px]">
+-            <SignedOutBlock />
++            <SignedOutBlock launchAction={launchAction} />
+           </div>
+         </div>
+       </main>
+diff --git a/src/components/public/signed-out-block.tsx b/src/components/public/signed-out-block.tsx
+index e244ac89..db64c8fd 100644
+--- a/src/components/public/signed-out-block.tsx
++++ b/src/components/public/signed-out-block.tsx
+@@ -1,21 +1,31 @@
++"use client";
++
++import { landingCopy } from "../../lib/copy/landing";
+ import { publicPagesCopy } from "../../lib/copy/public-pages";
++import { LaunchForm, LaunchListProvider, LaunchSent, useListed, type LaunchAction } from "../landing/launch-panel";
++import { PRIMARY } from "../ui/button";
+ import { Crowned99 } from "../marks";
+-import { SIGN_IN_PATH } from "./links";
++import { ARROW_CLASS } from "../ui/chevron";
++import { JOIN_ANCHOR, LANDING_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from "./links";
++import { GROUP_RING } from "./top-bar";
+ 
+ const c = publicPagesCopy.signedOut;
+ 
+ /**
+  * The signed-out block (C1, README call 4): one in-flow block, the same on every public page, under the card from `md` and
+- * last before the footer on the phone. The mark, `This is The 99`, what it does and how the invite works, one `Sign in`
+- * (the app's own `/sign-in`) and the fine print. No field, no form, never "Sign up". It reads no session:
+- * a member who opens a public page is shown it too, so the page stays the same for everyone.
++ * last before the footer on the phone, where the top bar's `Join` jumps to it. The mark, `This is The 99`, what it does,
++ * then something a stranger can do: leave an address for launch (the landing's own form and action, handed down by the
++ * route) or see how it works. `Sign in` stays, quieter. It reads no session: a member who opens a public page is shown it
++ * too, so the page stays the same for everyone. `launchAction` is null while there is no launch list
++ * (`PUBLIC_LANDING_ENABLED` off): the block then says the way in is a friend, and has no field or tour link.
+  */
+-export function SignedOutBlock() {
++export function SignedOutBlock({ launchAction, open = (globalThis as any).__OPEN ?? false }: { launchAction: LaunchAction | null; open?: boolean }) {
+   return (
+     <section
++      id={JOIN_ANCHOR}
+       aria-label={c.regionLabel}
+       data-testid="public-signed-out"
+-      className="flex flex-col gap-[14px] rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface-rail)] px-[16px] py-[18px] md:px-[22px] md:py-[20px]"
++      className="flex scroll-mt-[20px] flex-col rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface-rail)] px-[16px] pt-[18px] pb-[14px] md:px-[22px] md:pt-[20px]"
+     >
+       <div className="flex items-start gap-[14px]">
+         <span aria-hidden="true" className="flex h-[30px] w-[30px] flex-none items-center justify-center">
+@@ -23,18 +33,54 @@ export function SignedOutBlock() {
+         </span>
+         <div className="flex min-w-0 flex-col gap-[6px]">
+           <h2 className="m-0 font-display font-semibold text-[16px] leading-[1.25] text-[color:var(--fg)]">{c.title}</h2>
+-          <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{c.body}</p>
++          <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{launchAction ? c.body : `${c.body} ${c.inviteOnly}`}</p>
+         </div>
+       </div>
+-      <div className="flex flex-wrap items-center gap-[14px] pl-[44px]">
+-        <a
+-          href={SIGN_IN_PATH}
+-          className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-[20px] text-[14px] font-semibold text-[color:var(--fg)] no-underline hover:bg-[color:var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]"
+-        >
+-          {c.signIn}
+-        </a>
+-        <span className="font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{c.fine}</span>
++      {open ? (
++        <div className="mt-[14px] flex flex-col gap-[14px]">
++          <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">Bring your collection and start building. 15 welcome credits are waiting.</p>
++          <a href={SIGN_UP_PATH} className={`${PRIMARY} box-border inline-flex h-[48px] w-full items-center justify-center rounded-[8px] font-sans text-[15px] font-semibold no-underline`}>Sign up free</a>
++        </div>
++      ) : launchAction ? (
++        <LaunchListProvider action={launchAction}>
++          <Launch />
++        </LaunchListProvider>
++      ) : null}
++      <div className="mt-[16px] flex items-center justify-between gap-[14px] border-t border-solid border-t-[color:var(--border)] pt-[4px]">
++        {launchAction ? <FootLink href={LANDING_PATH} label={c.tour} arrow /> : null}
++        <FootLink href={SIGN_IN_PATH} label={c.signIn} />
+       </div>
++      <p className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{open ? "Free to join. No card details." : c.fine}</p>
+     </section>
+   );
+ }
++
++/** The form, or once an address is left, the list's answer in its place. */
++function Launch() {
++  const listed = useListed();
++  if (listed) {
++    return (
++      <div role="status" aria-label={landingCopy.launch.regionLabel} data-testid="launch-sent" className="mt-[16px] flex items-start gap-[12px]">
++        <LaunchSent email={listed} />
++      </div>
++    );
++  }
++  return (
++    <div className="mt-[14px] flex flex-col gap-[14px]">
++      <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{c.untilLaunch}</p>
++      <LaunchForm stacked />
++    </div>
++  );
++}
++
++/** A quiet way out: a 44px target, the keyboard ring round the words. A plain `<a>`, as every exit from a public page is. */
++function FootLink({ href, label, arrow = false }: { href: string; label: string; arrow?: boolean }) {
++  return (
++    <a href={href} className="group inline-flex min-h-[44px] items-center text-[14px] font-semibold text-[color:var(--accent-text)] no-underline outline-none">
++      <span className={`inline-flex items-center gap-[8px] rounded-[2px] ${GROUP_RING}`}>
++        {label}
++        {arrow ? <span aria-hidden className={ARROW_CLASS}>→</span> : null}
++      </span>
++    </a>
++  );
++}
+diff --git a/src/components/public/top-bar.tsx b/src/components/public/top-bar.tsx
+index ef263bf0..c607344e 100644
+--- a/src/components/public/top-bar.tsx
++++ b/src/components/public/top-bar.tsx
+@@ -1,16 +1,19 @@
+ import { publicPagesCopy } from "../../lib/copy/public-pages";
+ import { Crowned99 } from "../marks";
+ import { ExternalLink } from "../ui/external-link";
+-import { SCRYFALL_SEARCH } from "./links";
++import { JOIN_ANCHOR, SCRYFALL_SEARCH } from "./links";
+ 
+ const c = publicPagesCopy.shell;
+ 
++/** The keyboard ring on a drawn part inside a link (`group`) whose hit area is larger than what is drawn. */
++export const GROUP_RING = "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[color:var(--accent)] group-focus-visible:[outline-style:solid]";
++
+ /**
+  * The public pages' top bar (README call 5): the mark and wordmark home on the left, and the Scryfall hand-off where a
+  * search box would be on the right, `Find another card on Scryfall` from `md` and `Search Scryfall` on the phone (each ending in the link-out icon), in a
+- * 44px target. 64px tall from `md`, 56px on the phone. A plain `<a>` home: a public page's exits never soft-navigate.
++ * 44px target. `join` adds the press that jumps to the signed-out block (the unknown address has no block, so no press). 64px tall from `md`, 56px on the phone. A plain `<a>` home: a public page's exits never soft-navigate.
+  */
+-export function PublicTopBar() {
++export function PublicTopBar({ join = false }: { join?: boolean } = {}) {
+   return (
+     <header
+       data-testid="public-top-bar"
+@@ -29,9 +32,14 @@ export function PublicTopBar() {
+         </span>
+       </a>
+       {/* The 44px target is the link itself, not a wrapper around it. */}
+-      <span className="flex items-center">
++      <span className="flex items-center gap-[4px] md:gap-[18px]">
+         <ExternalLink href={SCRYFALL_SEARCH} label={c.scryfallSearchPhone} className="md:hidden inline-flex min-h-[44px] items-center px-[8px] text-[13.5px]" />
+         <ExternalLink href={SCRYFALL_SEARCH} label={c.scryfallSearch} className="max-md:hidden inline-flex min-h-[44px] items-center" />
++        {join ? (
++          <a href={`#${JOIN_ANCHOR}`} data-testid="public-join" className="group inline-flex min-h-[44px] items-center px-[8px] no-underline outline-none md:px-0">
++            <span className={`inline-flex h-[34px] items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-[14px] font-sans text-[13.5px] font-semibold text-[color:var(--fg)] group-hover:bg-[color:var(--elevated)] ${GROUP_RING}`}>{c.join}</span>
++          </a>
++        ) : null}
+       </span>
+     </header>
+   );
+diff --git a/src/lib/copy/public-pages.ts b/src/lib/copy/public-pages.ts
+index 5ad8976e..c8088b2b 100644
+--- a/src/lib/copy/public-pages.ts
++++ b/src/lib/copy/public-pages.ts
+@@ -12,12 +12,20 @@ export const publicPagesCopy = {
+     homeLabel: "The 99, home",
+     scryfallSearch: "Find another card on Scryfall",
+     scryfallSearchPhone: "Search Scryfall",
++    /** Jumps to the signed-out block, which on a phone sits under the whole list. */
++    join: "Join",
+   },
+   signedOut: {
+     regionLabel: "About The 99",
+     title: "This is The 99",
+     body:
+-      "A Commander companion: it reads the cards you own and builds decks from them. It’s invite-only, so the way in is a friend who already plays.",
++      "A Commander companion: it reads the cards you own and builds decks from them.",
++    /** While the launch list is open: under the body, over the field (the field, the press and the answer are `landingCopy.launch`). */
++    untilLaunch: "It’s invite-only until launch. Leave your email and we’ll tell you the day it opens to everyone.",
++    /** While there is no launch list (`PUBLIC_LANDING_ENABLED` off): the way in is a friend. */
++    inviteOnly: "It’s invite-only, so the way in is a friend who already plays.",
++    /** To the landing page, which has the walk-through on a made-up collection. */
++    tour: "See how it works",
+     /** Shipped. Never "Sign up": the way in is an invitation. */
+     signIn: "Sign in",
+     /** The sign-up page's line (`joinCopy.fine`), said plainly: where the link is. */

@@ -63,6 +63,9 @@ name label (`Simic`, `Blue`, `Red`, `Golgari`).
 | gradient | linear-gradient(180deg, rgba(20,17,14,0) 40%, rgba(20,17,14,.92) 100%) (same) | — |
 
 ### B-05 Signed-out block
+
+Superseded 2026-12-22 by `design/design_handoff_the99_strangers_join/` (J1–J3): the block takes the launch email form and two text links, and the top bar gets a link that jumps to it.
+
 | Property | Mobile | Desktop |
 |---|---|---|
 | block internals | identical to card page (section aria-label `About The 99`, radius 12, border 1px `--border`, bg `--surface-rail`, padding 18px 16px / 20px 22px, 30px mark, title Cinzel 600 16px, body 13.5/1.6 `--fg-body`, Sign in 44px, fine print mono 11px) | identical |

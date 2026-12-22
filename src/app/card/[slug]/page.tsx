@@ -8,7 +8,8 @@ import { readPublicCard } from "../../../lib/public/cached-card";
 import { readCardStory } from "../../../lib/public/card-story";
 import { captureServerError } from "../../../lib/sentry/capture";
 import { loreEnabled } from "../../../lib/lore/flag";
-import { publicPagesEnabled } from "../../../lib/public/flag";
+import { publicLandingEnabled, publicPagesEnabled } from "../../../lib/public/flag";
+import { saveLandingLaunchEmailAction } from "../../landing-actions";
 import { cardDescription } from "../../../lib/public/preview";
 import { siteOrigin } from "../../../lib/public/site-origin";
 import { publicPagesCopy } from "../../../lib/copy/public-pages";
@@ -69,5 +70,5 @@ export default async function PublicCardRoute({ params }: Params) {
     return null;
   });
   await observeAnonymousHit(await headers());
-  return <PublicCardPage card={card} commanderLinks story={story} />;
+  return <PublicCardPage card={card} commanderLinks story={story} launchAction={publicLandingEnabled(env) ? saveLandingLaunchEmailAction : null} />;
 }

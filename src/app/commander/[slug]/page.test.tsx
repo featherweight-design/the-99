@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const read = vi.hoisted(() => vi.fn());
@@ -17,6 +18,8 @@ vi.mock("next/navigation", () => ({
   permanentRedirect: (to: string) => { throw new Error(`308 ${to}`); },
 }));
 vi.mock("../../../components/public/commander-page", () => ({ PublicCommanderPage: () => null }));
+const saveLaunchEmail = vi.hoisted(() => vi.fn());
+vi.mock("../../landing-actions", () => ({ saveLandingLaunchEmailAction: saveLaunchEmail }));
 
 import PublicCommanderRoute, { generateMetadata } from "./page";
 import { publicPagesCopy } from "../../../lib/copy/public-pages";
@@ -54,6 +57,14 @@ describe("the public commander route", () => {
     read.mockResolvedValue({ kind: "ok", commander, canonicalSlug: "zimone-infinite-analyst-0b3f2c9e6a41" });
     expect(await route("zimone-infinite-analyst-0b3f2c9e6a41")).toBeTruthy();
     expect(hit).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands the signed-out block the launch list's action only while the public landing is on", async () => {
+    read.mockResolvedValue({ kind: "ok", commander, canonicalSlug: "zimone-infinite-analyst-0b3f2c9e6a41" });
+    const handed = async () => ((await route("zimone-infinite-analyst-0b3f2c9e6a41")) as ReactElement<{ launchAction: unknown }>).props.launchAction;
+    expect(await handed()).toBeNull();
+    env.value = { PUBLIC_PAGES_ENABLED: "true", PUBLIC_LANDING_ENABLED: "true" };
+    expect(await handed()).toBe(saveLaunchEmail);
   });
 
   it("reads The story for the pictured printing's set, with the piece row only under LORE_ENABLED (alignment Q1)", async () => {

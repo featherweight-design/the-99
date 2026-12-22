@@ -41,3 +41,8 @@ export const commanderPagePath = (slug: string) => `/commander/${slug}`;
 export const SIGN_IN_PATH = "/sign-in";
 /** The sign-up page (`app/sign-up`), Clerk's `signUpUrl`. */
 export const SIGN_UP_PATH = "/sign-up";
+
+/** The landing page, for a stranger who wants to see more. */
+export const LANDING_PATH = "/";
+/** The signed-out block's id: where the top bar's `Join` jumps. */
+export const JOIN_ANCHOR = "join";

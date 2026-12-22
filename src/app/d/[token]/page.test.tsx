@@ -1,4 +1,4 @@
-import { isValidElement } from "react";
+import { isValidElement, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const load = vi.hoisted(() => vi.fn());
@@ -11,6 +11,8 @@ vi.mock("../../../lib/rate/anon", () => ({ observeAnonymousHit: hit }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-real-ip": "203.0.113.9" }) }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
 vi.mock("../../../components/public/deck-page", () => ({ PublicDeckPage: () => null }));
+const saveLaunchEmail = vi.hoisted(() => vi.fn());
+vi.mock("../../landing-actions", () => ({ saveLandingLaunchEmailAction: saveLaunchEmail }));
 
 import PublicDeckRoute, { dynamic, generateMetadata } from "./page";
 
@@ -47,6 +49,14 @@ describe("the public deck route", () => {
     env.value = {};
     const off = await PublicDeckRoute(params);
     expect(isValidElement(off) && (off.props as { links: boolean }).links).toBe(false);
+  });
+
+  it("hands the signed-out block the launch list's action only while the public landing is on", async () => {
+    load.mockResolvedValue(deck);
+    const handed = async () => ((await PublicDeckRoute(params)) as ReactElement<{ launchAction: unknown }>).props.launchAction;
+    expect(await handed()).toBeNull();
+    env.value = { PUBLIC_PAGES_ENABLED: "true", PUBLIC_LANDING_ENABLED: "true" };
+    expect(await handed()).toBe(saveLaunchEmail);
   });
 });
 

@@ -7,6 +7,7 @@ import type { PublicCommander } from "../../lib/public/commander";
 import { BracketMark } from "../decks/bracket-mark";
 import { PublicCardArt } from "./card-art";
 import { cardPagePath, commanderPagePath } from "./links";
+import type { LaunchAction } from "../landing/launch-panel";
 import { costWraps, faceCostsOf, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
 import { PublicLinkRows, PublicLinkTiles } from "./deck-list";
 import { StoryBox } from "./card-page";
@@ -194,13 +195,14 @@ function Sections({ commander, short, story }: { commander: PublicCommander; sho
  * left; on the right, the prose, *The story* (when the card has one), then the EDHREC sections under the deck list's
  * group head. Catalog only; `engine` and `budgetCounts` are never drawn, nor anything that reads a visitor.
  */
-export function PublicCommanderPage({ commander, story = null }: { commander: PublicCommander; story?: CardStory | null }) {
+export function PublicCommanderPage({ commander, story = null, launchAction = null }: { commander: PublicCommander; story?: CardStory | null; launchAction?: LaunchAction | null }) {
   const short = shortName(commander.name);
   const faces = commander.name.split(" // ").map((name) => ({ name }));
   const identity = identityName(commander.colorIdentity);
   return (
     <PublicShell
       testId="public-commander-page"
+      launchAction={launchAction}
       left={
         <>
           <PublicCardBand imageUri={commander.imageUri} identity={commander.colorIdentity} testId="public-commander-wash">
