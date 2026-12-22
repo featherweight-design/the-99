@@ -42,9 +42,9 @@ export type ReadyCard = {
   name: string;
   /** The player's own printing where they own one, else the catalog's. */
   imageUri: string | null;
-  /** 25 words at most (`READY_REASON_WORDS`). A win con, payoff, engine, theme or reveal card has its sentence, a free top-up its
-   *  own line; null for a land, a card of any other role (the draft writes it none, though a critic swap-in keeps the critic's sentence),
-   *  and a run stored before reasons. */
+  /** Capped at `READY_REASON_WORDS` (25). A win con, payoff, engine, theme or reveal card has its sentence, a free top-up its own
+   *  line; null for a land, a card of any other role (the draft writes it none, though a critic swap-in keeps the critic's
+   *  sentence), and a run stored before reasons. A run stored before key sentences has a short reason on every card. */
   reason: string | null;
   kept: boolean;
   buy: boolean;
@@ -56,15 +56,31 @@ export type ReadyCard = {
 /** A role's cards. `lands` is the mana base's entry (last), with the land cards themselves. */
 export type ReadyRole = { role: string; cards: ReadyCard[] };
 
-/** The roles that carry the plan, in the order Key cards draws from them. */
-const KEY_ROLES = ["wincon", "payoff", "engine", "theme", "reveal", "draw", "protection"] as const;
+/** The roles that carry the plan, in the order Key cards draws from them. Win conditions have their own section above it. */
+const KEY_ROLES = ["payoff", "engine", "theme", "reveal"] as const;
+/** The roles whose sheet draws a sentence a card. Every other role's opens as an image grid, on a run that stored reasons for it too. */
+export const TOLD_ROLES: ReadonlySet<string> = new Set(KEY_ROLES);
+/** Win conditions drawn as cards; the rest are named under them. */
+export const WIN_CARD_COUNT = 4;
+
+/**
+ * The cards the deck wins with: the ones the build gave that job, then any other it named as a win condition (`GuidedFacts.winCons`,
+ * by name). Cards with a sentence come first, so the drawn ones say how they win.
+ */
+export function winCards(roles: readonly ReadyRole[], named: readonly string[]): ReadyCard[] {
+  const names = new Set(named);
+  const job = roles.find((r) => r.role === "wincon")?.cards ?? [];
+  const others = roles.filter((r) => r.role !== "wincon").flatMap((r) => r.cards.filter((c) => names.has(c.name)));
+  const all = [...job, ...others];
+  return [...all.filter((c) => c.reason), ...all.filter((c) => !c.reason)];
+}
 export const KEY_CARD_COUNT = 6;
 /** A card Key cards can draw: it has its image and a reason. */
 export type KeyCard = ReadyCard & { imageUri: string; reason: string };
 
 /**
  * Key cards: up to six cards the build added, one role at a time so no role takes the section. A card the player kept, one the game
- * plan above already shows, and one with no reason or no image are passed over.
+ * plan or Win conditions above already shows, and one with no reason or no image are passed over.
  */
 export function keyCards(roles: readonly ReadyRole[], shown: ReadonlySet<string>): { role: string; card: KeyCard }[] {
   const qualifies = (c: ReadyCard): c is KeyCard => !c.kept && !!c.reason && !!c.imageUri && !shown.has(c.oracleId);
@@ -76,11 +92,11 @@ export function keyCards(roles: readonly ReadyRole[], shown: ReadonlySet<string>
   return out;
 }
 
-/** The role tiles in draw order (R3): Lands first, then the draft's roles in `READY_ROLE_ORDER`, empty roles left out, a role this list does not know drawn last. */
+/** The role tiles in draw order (R3): Lands first, then the draft's roles in `READY_ROLE_ORDER`, empty roles left out, a role this list does not know drawn last. Win conditions have their own section (`winCards`), so no tile repeats them. */
 export function roleTiles(roles: readonly ReadyRole[], lands: number): { role: string; n: number }[] {
   const by = new Map(roles.map((r) => [r.role, r.cards.length]));
   const out: { role: string; n: number }[] = lands > 0 ? [{ role: "lands", n: lands }] : [];
-  for (const r of READY_ROLE_ORDER) { const n = by.get(r) ?? 0; if (n > 0) out.push({ role: r, n }); }
+  for (const r of READY_ROLE_ORDER) { if (r === "wincon") continue; const n = by.get(r) ?? 0; if (n > 0) out.push({ role: r, n }); }
   // A role the draft names that this list does not know still counts: drawn last, under its own name.
   const known = new Set<string>(READY_ROLE_ORDER);
   for (const r of roles) if (!known.has(r.role) && r.role !== "lands" && r.cards.length > 0) out.push({ role: r.role, n: r.cards.length });
