@@ -6,7 +6,8 @@
 //
 // Not an exact replacement, unlike `db:copy:index`: a row is installed only when the hash the
 // source stored equals the hash the TARGET's own inputs produce (`copyCommanderProse`), so a
-// sentence describing themes the target no longer records is never written. Nothing is deleted.
+// sentence describing themes the target no longer records is never written. A sentence is emptied only for a commander with
+// nothing to write from (no rules text and no theme in five decks).
 // No build ledger either: the input hash is the check that the sentence fits the row it lands on.
 import "./lib/env.mjs";
 import { eq } from "drizzle-orm";
@@ -38,6 +39,7 @@ const loadTarget = (tx: CopyDb | CopyTx) =>
     oracleId: commanderSupport.commanderOracleId,
     name: cards.name,
     tags: commanderSupport.tags,
+    oracleText: cards.oracleText,
     prose: commanderSupport.prose,
     proseInputHash: commanderSupport.proseInputHash,
   })
@@ -49,12 +51,12 @@ runCopyMain(() => withCopyPair(async ({ source, sourceUrl, target, sourceBranch,
   const sentences = await readSourceSnapshot({ source, sourceUrl }, loadSource);
   console.log(`source holds ${sentences.length} sentences`);
 
-  const run = (db: CopyDb | CopyTx, write: (row: ProseSource) => Promise<void>) =>
-    copyCommanderProse({ loadSource: async () => sentences, loadTarget: () => loadTarget(db), write });
+  const run = (db: CopyDb | CopyTx, write: (row: ProseSource) => Promise<void>, clear: (oracleId: string) => Promise<void>) =>
+    copyCommanderProse({ loadSource: async () => sentences, loadTarget: () => loadTarget(db), write, clear });
 
   let r: CopyResult;
   if (dryRun) {
-    r = await run(target, async () => {});
+    r = await run(target, async () => {}, async () => {});
   } else {
     let result: CopyResult | null = null;
     await publishOnTarget(target, async (tx) => {
@@ -62,6 +64,10 @@ runCopyMain(() => withCopyPair(async ({ source, sourceUrl, target, sourceBranch,
         await tx.update(commanderSupport)
           .set({ prose: row.prose, proseInputHash: row.proseInputHash, prosePromptVersion: row.prosePromptVersion })
           .where(eq(commanderSupport.commanderOracleId, row.oracleId));
+      }, async (oracleId) => {
+        await tx.update(commanderSupport)
+          .set({ prose: null, proseInputHash: null, prosePromptVersion: null })
+          .where(eq(commanderSupport.commanderOracleId, oracleId));
       });
     });
     r = result!;
@@ -70,7 +76,7 @@ runCopyMain(() => withCopyPair(async ({ source, sourceUrl, target, sourceBranch,
   console.log(
     `${dryRun ? "Would install" : "Installed"} ${r.installed} sentences; ${r.fresh} already ` +
     `current, ${r.suppressed} suppressed, ${r.missing} absent from the source, ${r.drifted} ` +
-    `generated from inputs the target no longer has.`,
+    `generated from inputs the target no longer has, ${r.cleared} emptied with nothing to write from.`,
   );
   // Rows the copy left alone are not a failure: the generator writes them, and saying so here
   // saves the reader working out what to do with the two numbers above.

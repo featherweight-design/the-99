@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { copyCommanderProse, type ProseSource, type ProseTarget } from "./copy";
+import { copyCommanderProse as copy, type CopyOptions, type ProseSource, type ProseTarget } from "./copy";
 import { legacyProseInputHash, proseInputHash, PROSE_PROMPT_VERSION } from "./prompt";
 
 const TAGS = [{ slug: "spellslinger", label: "Spellslinger", count: 900 }];
 const NAME = "Kess, Dissident Mage";
 const ORACLE = "oracle-kess";
-const HASH = proseInputHash(ORACLE, NAME, TAGS);
+const TEXT = "Flying";
+const HASH = proseInputHash(ORACLE, NAME, TAGS, TEXT);
 
 const SENTENCE =
   "Kess decks tend to cast the same few spells twice, leaning on cheap draw and graveyard value rather than one combo line.";
@@ -25,11 +26,14 @@ function targetRow(overrides: Partial<ProseTarget> = {}): ProseTarget {
     oracleId: ORACLE,
     name: NAME,
     tags: TAGS,
+    oracleText: TEXT,
     prose: null,
     proseInputHash: null,
     ...overrides,
   };
 }
+
+const copyCommanderProse = (o: Omit<CopyOptions, "clear"> & Partial<Pick<CopyOptions, "clear">>) => copy({ clear: async () => {}, ...o });
 
 describe("copyCommanderProse", () => {
   it("installs a sentence whose hash matches the target's own inputs", async () => {
@@ -40,7 +44,7 @@ describe("copyCommanderProse", () => {
       write,
     });
     expect(write).toHaveBeenCalledWith(sourceRow());
-    expect(r).toEqual({ installed: 1, fresh: 0, suppressed: 0, missing: 0, drifted: 0 });
+    expect(r).toEqual({ installed: 1, fresh: 0, suppressed: 0, missing: 0, drifted: 0, cleared: 0 });
   });
 
   // The guard that makes the copy safe: the source's hash was computed from the source's
@@ -55,7 +59,7 @@ describe("copyCommanderProse", () => {
       write,
     });
     expect(write).not.toHaveBeenCalled();
-    expect(r).toEqual({ installed: 0, fresh: 0, suppressed: 0, missing: 0, drifted: 1 });
+    expect(r).toEqual({ installed: 0, fresh: 0, suppressed: 0, missing: 0, drifted: 1, cleared: 0 });
   });
 
   it("leaves a row alone when the target's name has moved under the same oracle id", async () => {
@@ -66,7 +70,7 @@ describe("copyCommanderProse", () => {
       write,
     });
     expect(write).not.toHaveBeenCalled();
-    expect(r).toEqual({ installed: 0, fresh: 0, suppressed: 0, missing: 0, drifted: 1 });
+    expect(r).toEqual({ installed: 0, fresh: 0, suppressed: 0, missing: 0, drifted: 1, cleared: 0 });
   });
 
   it("counts a commander the source never generated as missing", async () => {
@@ -75,7 +79,7 @@ describe("copyCommanderProse", () => {
       loadTarget: async () => [targetRow()],
       write: async () => {},
     });
-    expect(r).toEqual({ installed: 0, fresh: 0, suppressed: 0, missing: 1, drifted: 0 });
+    expect(r).toEqual({ installed: 0, fresh: 0, suppressed: 0, missing: 1, drifted: 0, cleared: 0 });
   });
 
   // Re-running the copy must not rewrite what it already wrote.
@@ -87,7 +91,7 @@ describe("copyCommanderProse", () => {
       write,
     });
     expect(write).not.toHaveBeenCalled();
-    expect(r).toEqual({ installed: 0, fresh: 1, suppressed: 0, missing: 0, drifted: 0 });
+    expect(r).toEqual({ installed: 0, fresh: 1, suppressed: 0, missing: 0, drifted: 0, cleared: 0 });
   });
 
   // The list is the only recourse for a sentence that reads as confident and is false, and a
@@ -102,7 +106,7 @@ describe("copyCommanderProse", () => {
       suppressed: (oracleId) => oracleId === ORACLE,
     });
     expect(write).not.toHaveBeenCalled();
-    expect(r).toEqual({ installed: 0, fresh: 0, suppressed: 1, missing: 0, drifted: 0 });
+    expect(r).toEqual({ installed: 0, fresh: 0, suppressed: 1, missing: 0, drifted: 0, cleared: 0 });
   });
 
   // Suppression outranks freshness: a stored sentence for a newly suppressed id must not be
@@ -116,7 +120,7 @@ describe("copyCommanderProse", () => {
       suppressed: () => true,
     });
     expect(write).not.toHaveBeenCalled();
-    expect(r).toEqual({ installed: 0, fresh: 0, suppressed: 1, missing: 0, drifted: 0 });
+    expect(r).toEqual({ installed: 0, fresh: 0, suppressed: 1, missing: 0, drifted: 0, cleared: 0 });
   });
 
   // A sentence the target generated under older inputs is worth replacing with one that is
@@ -129,7 +133,7 @@ describe("copyCommanderProse", () => {
       write,
     });
     expect(write).toHaveBeenCalledWith(sourceRow());
-    expect(r).toEqual({ installed: 1, fresh: 0, suppressed: 0, missing: 0, drifted: 0 });
+    expect(r).toEqual({ installed: 1, fresh: 0, suppressed: 0, missing: 0, drifted: 0, cleared: 0 });
   });
 
   // A source stamped before the hash changed still fits a target whose inputs produce that
@@ -143,6 +147,19 @@ describe("copyCommanderProse", () => {
       write,
     });
     expect(write).toHaveBeenCalledWith({ ...legacy, proseInputHash: HASH });
-    expect(r).toEqual({ installed: 1, fresh: 0, suppressed: 0, missing: 0, drifted: 0 });
+    expect(r).toEqual({ installed: 1, fresh: 0, suppressed: 0, missing: 0, drifted: 0, cleared: 0 });
+  });
+
+  it("empties a target sentence that has nothing to be written from", async () => {
+    const write = vi.fn(async () => {});
+    const clear = vi.fn(async () => {});
+    const r = await copyCommanderProse({
+      loadSource: async () => [sourceRow()],
+      loadTarget: async () => [targetRow({ tags: [{ slug: "cats", label: "Cats", count: 1 }], oracleText: "", prose: "old", proseInputHash: "h" })],
+      write, clear,
+    });
+    expect(clear).toHaveBeenCalledWith(ORACLE);
+    expect(write).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ installed: 0, cleared: 1 });
   });
 });

@@ -148,3 +148,19 @@ describe("checkProse", () => {
     expect(checkProse("Kess decks win.")).toBe("length");
   });
 });
+
+describe("spelling and the card basis", () => {
+  const themed = (word: string) => `Kess decks lean on ${word}, tending to cast the same few cheap spells twice and grind out value from the graveyard over long games.`;
+
+  it("rejects a British spelling, but not one in the card's own name", () => {
+    expect(checkProse(themed("colour"))).toBe("spelling");
+    expect(checkProse(themed("color"))).toBeNull();
+    expect(checkProse(themed("color").replace("Kess", "Armoured Kess"), "themes", "Armoured Kess")).toBeNull();
+  });
+
+  it("asks for a hedge about decks and none about the card", () => {
+    const flat = "Kess rewards a full graveyard, since every turn offers one more instant or sorcery to cast again from among the cards there.";
+    expect(checkProse(flat)).toBe("hedge");
+    expect(checkProse(flat, "card")).toBeNull();
+  });
+});

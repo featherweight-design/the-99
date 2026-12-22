@@ -25,6 +25,14 @@ on:
         description: Optional commander name; makes ONE call for it, writes nothing and prints the reply's shape (2026-11-09)
         type: string
         default: ""
+      check_stored:
+        description: Optional names split by "|"; fact-checks the sentences they hold now, one call each, and writes nothing
+        type: string
+        default: ""
+      max_commanders:
+        description: At most this many commanders (a random sample when it is fewer than the run needs); empty is no limit
+        type: string
+        default: ""
       max_usd:
         description: Spend cap in dollars (PROSE_MAX_USD); the run stops once one more commander could cross it
         type: string
@@ -61,6 +69,8 @@ jobs:
       PROSE_MAX_USD: ${{ github.event.inputs.max_usd }}
       # An input reaches the shell as an environment variable, never spliced into the command line.
       PROSE_DIAGNOSE: ${{ github.event.inputs.diagnose }}
+      PROSE_CHECK_STORED: ${{ github.event.inputs.check_stored }}
+      PROSE_MAX_COMMANDERS: ${{ github.event.inputs.max_commanders }}
       PROSE_NULL_ONLY: ${{ github.event.inputs.null_only }}
     steps:
       - uses: actions/checkout@v4
@@ -84,7 +94,9 @@ jobs:
             echo "- Code at: \`$(git rev-parse --short HEAD)\` (a staging run checks out \`staging-deployed\`, not main)"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ -n "$PROSE_DIAGNOSE" ]; then
+          if [ -n "$PROSE_CHECK_STORED" ]; then
+            pnpm --silent db:build:prose --check-stored "$PROSE_CHECK_STORED" | tee -a "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$PROSE_DIAGNOSE" ]; then
             pnpm --silent db:build:prose --diagnose "$PROSE_DIAGNOSE" | tee -a "$GITHUB_STEP_SUMMARY"
           else
             pnpm --silent db:build:prose | tee -a "$GITHUB_STEP_SUMMARY"

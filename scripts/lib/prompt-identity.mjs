@@ -37,6 +37,7 @@ export const BUILDERS = [
   { file: "src/lib/labels/prompt.ts", fns: ["buildRequest"] },
   { file: "src/lib/labels/judged.ts", fns: ["buildJudgedRequest", "renderJudgedBody"] },
   { file: "src/lib/prose/prompt.ts", fns: ["buildProsePrompt", "buildProseRetryPrompt"] },
+  { file: "src/lib/prose/check.ts", fns: ["buildProseCheckPrompt"] },
   // The eval harness's prompt variants, which append to a shipped builder's system and user. A non-callable export
   // (a variant table) is walked as a value: every function in it, its parameters and its return.
   { file: "scripts/eval/variants/tuning.mts", fns: ["TUNING_VARIANTS", "applyVariant", "setStrategyInput"] },
@@ -66,9 +67,9 @@ export const CALLERS = {
   "src/lib/swaps/fits-read-run.ts": { builders: ["src/lib/swaps/fits-read.ts"] },
   "src/lib/intake/the-read-run.ts": { builders: ["src/lib/intake/the-read.ts", "src/lib/intake/the-read-run.ts"] },
   "src/lib/synopsis/generate.ts": { builders: ["src/lib/synopsis/prompt.ts", "src/lib/synopsis/generate.ts"] },
-  "scripts/generate-commander-prose.ts": { builders: ["src/lib/prose/prompt.ts"] },
+  "scripts/generate-commander-prose.ts": { builders: ["src/lib/prose/prompt.ts", "src/lib/prose/check.ts"] },
   // The prose call's request (`sendProse`), built from the prompt `generate-commander-prose.ts` hands it.
-  "scripts/lib/prose-request.ts": { builders: ["src/lib/prose/prompt.ts"], note: "sends the prompt generate-commander-prose.ts builds with buildProsePrompt; adds nothing of its own" },
+  "scripts/lib/prose-request.ts": { builders: ["src/lib/prose/prompt.ts", "src/lib/prose/check.ts"], note: "sends the prompts generate-commander-prose.ts builds with buildProsePrompt and buildProseCheckPrompt; adds nothing of its own" },
   "scripts/lib/precon-overview-request.ts": { builders: ["src/lib/synopsis/prompt.ts"], note: "builds a precon Overview's request from the catalog; sends nothing" },
   "scripts/build-card-labels.ts": { builders: ["src/lib/labels/prompt.ts"] },
   "scripts/build-judged-labels.ts": { builders: ["src/lib/labels/judged.ts"] },

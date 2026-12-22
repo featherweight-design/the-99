@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 
-import { MAX_TOKENS, requestBody, sendProse, TIMEOUT_MS } from "./prose-request";
+import { CHECK_MAX_TOKENS, MAX_TOKENS, requestBody, sendProse, TIMEOUT_MS } from "./prose-request";
 
 const MODEL = "claude-sonnet-5-5";
 
@@ -12,6 +12,10 @@ describe("the commander prose request", () => {
   it("is the body the raw fetch sent", () => {
     expect(requestBody(MODEL, "p")).toBe(OLD_BODY);
     expect(MAX_TOKENS).toBe(200);
+  });
+
+  it("gives the fact check room for its lines and a verdict", () => {
+    expect(JSON.parse(requestBody(MODEL, "p", CHECK_MAX_TOKENS))).toEqual({ ...JSON.parse(OLD_BODY), max_tokens: 500 });
   });
 
   it("goes to the same URL with the same headers and body as the raw fetch did, authenticated by the env key", async () => {

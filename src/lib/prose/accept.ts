@@ -31,7 +31,13 @@ const HEDGES = /\b(tend|tends|tending|usually|mostly|often|typically)\b/i;
 const NAME_PERIOD = /\b(?:Mr|Mrs|Ms|Dr|St|Sgt|Capt|Lt|Cmdr)\.|\bNo\.(?=\s*\d)|\b[A-Z]\./g;
 
 /** Which check a string failed. One per string: the first failure ends the run. */
-export type ProseRejection = "length" | "sentences" | "front-loading" | "hedge";
+export type ProseRejection = "length" | "sentences" | "front-loading" | "hedge" | "spelling" | "unsupported";
+
+/** British spellings the model reaches for (36 of 3,735 stored sentences, 2026-12-22). The app writes American English. */
+const BRITISH = /\b(?:colour|favour|honour|armour|flavour|behaviour|neighbour|vigour|rumour|defence|offence|artefact|centre|maximis|optimis|utilis|organis|specialis|capitalis|stabilis|prioritis|travell)\w*/i;
+
+/** What a sentence is written from (`proseBasis`): the themes of the decks, or only the card's own text. */
+export type SentenceBasis = "themes" | "card";
 
 /**
  * The failing check, or null when the string satisfies the contract.
@@ -39,8 +45,12 @@ export type ProseRejection = "length" | "sentences" | "front-loading" | "hedge";
  * The reason is carried out rather than collapsed to a boolean because a run that rejects
  * most of what it generates is a fixable run only if the log says which of four rules did
  * the rejecting — and three of the four are fixed by a different change to the prompt.
+ *
+ * `basis` "card" asks for no hedge: a sentence about what the card itself does is not about a distribution. `subject` is
+ * taken out before the spelling check, since a card's name is spelled as printed. "unsupported" is never answered here:
+ * it is the second read's (`check.ts`).
  */
-export function checkProse(s: string): ProseRejection | null {
+export function checkProse(s: string, basis: SentenceBasis = "themes", subject = ""): ProseRejection | null {
   const t = s.trim();
   if (t.length < OK_MIN || t.length > HARD_MAX) return "length";
 
@@ -61,7 +71,8 @@ export function checkProse(s: string): ProseRejection | null {
   const claimEnd = firstBreak === -1 ? t.length - 1 : firstBreak;
   if (claimEnd > CLAIM_BY) return "front-loading";
 
-  return HEDGES.test(t) ? null : "hedge";
+  if (BRITISH.test(subject ? t.replaceAll(subject, "") : t)) return "spelling";
+  return basis === "card" || HEDGES.test(t) ? null : "hedge";
 }
 
 export function acceptProse(s: string): boolean {

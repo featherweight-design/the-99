@@ -4,6 +4,7 @@ import {
   buildProsePrompt,
   buildProseRetryPrompt,
   legacyProseInputHash,
+  proseBasis,
   proseInputHash,
   shortName,
 } from "./prompt";
@@ -12,6 +13,8 @@ const TAGS = [
   { slug: "spellslinger", label: "Spellslinger", count: 900 },
   { slug: "reanimator", label: "Reanimator", count: 400 },
 ];
+
+const CARD = { typeLine: "Legendary Creature — Human Wizard", oracleText: "Flying\nWhen this enters, draw a card." };
 
 describe("shortName", () => {
   it("drops the epithet after the comma", () => {
@@ -39,7 +42,7 @@ describe("shortName", () => {
 
 describe("buildProsePrompt", () => {
   it("names the commander in full and the subject in short", () => {
-    const p = buildProsePrompt("Kess, Dissident Mage", TAGS);
+    const p = buildProsePrompt("Kess, Dissident Mage", TAGS, CARD);
     expect(p).toContain("Kess, Dissident Mage decks tend to play");
     expect(p).toContain('"Kess decks"');
   });
@@ -49,7 +52,7 @@ describe("buildProsePrompt", () => {
   // Doing the subtraction here is the fix, so the figure is pinned.
   it("states the characters left for the claim once the subject is spent", () => {
     // "Kess decks " is 11 characters of the 55.
-    expect(buildProsePrompt("Kess, Dissident Mage", TAGS)).toContain(
+    expect(buildProsePrompt("Kess, Dissident Mage", TAGS, CARD)).toContain(
       `leaving about ${CLAIM_BY - 11} characters for the claim`,
     );
   });
@@ -58,19 +61,19 @@ describe("buildProsePrompt", () => {
     // "Shang-Chi and the Ten Rings" carries no comma, so the subject stays long: 34
     // characters with " decks " and the trailing space. That leaves 21 — tight, but a claim
     // fits in 21 characters, where version 1's mandated "decks tend to" opening left 13.
-    expect(buildProsePrompt("Shang-Chi and the Ten Rings", TAGS)).toContain(
+    expect(buildProsePrompt("Shang-Chi and the Ten Rings", TAGS, CARD)).toContain(
       `leaving about ${CLAIM_BY - 34} characters for the claim`,
     );
   });
 
   it("lists the themes most common first", () => {
-    expect(buildProsePrompt("Kess, Dissident Mage", TAGS)).toContain(
-      "most common first: Spellslinger, Reanimator.",
+    expect(buildProsePrompt("Kess, Dissident Mage", TAGS, CARD)).toContain(
+      "most common first: Spellslinger (900), Reanimator (400).",
     );
   });
 
-  it("says so when there are no themes rather than listing none", () => {
-    expect(buildProsePrompt("Kess, Dissident Mage", [])).toContain("No theme data is available");
+  it("says so when there are no themes, and asks about the card instead", () => {
+    expect(buildProsePrompt("Kess, Dissident Mage", [], CARD)).toContain("Too few decks are recorded");
   });
 
   // Every value the prompt names comes from outside this repo — the name from the catalog,
@@ -78,9 +81,9 @@ describe("buildProsePrompt", () => {
   it("flattens the commander name and the theme labels onto their own lines", () => {
     const p = buildProsePrompt("Kess,\nDissident Mage", [
       { slug: "spellslinger", label: "Spell\nslinger", count: 900 },
-    ]);
+    ], CARD);
     expect(p).toContain("how Kess, Dissident Mage decks tend to play");
-    expect(p).toContain("most common first: Spell slinger.");
+    expect(p).toContain("most common first: Spell slinger (900).");
   });
 });
 
@@ -91,13 +94,13 @@ describe("buildProseRetryPrompt", () => {
   // Retrying the identical prompt returned byte-identical sentences three times over, so a
   // retry that does not carry the rejection back is three generations bought for one answer.
   it("differs from the first attempt's prompt", () => {
-    expect(buildProseRetryPrompt("Urabrask the Hidden", TAGS, rejected, "front-loading")).not.toBe(
-      buildProsePrompt("Urabrask the Hidden", TAGS),
+    expect(buildProseRetryPrompt("Urabrask the Hidden", TAGS, CARD, rejected, "front-loading")).not.toBe(
+      buildProsePrompt("Urabrask the Hidden", TAGS, CARD),
     );
   });
 
   it("quotes the rejected string back", () => {
-    expect(buildProseRetryPrompt("Urabrask the Hidden", TAGS, rejected, "front-loading")).toContain(
+    expect(buildProseRetryPrompt("Urabrask the Hidden", TAGS, CARD, rejected, "front-loading")).toContain(
       rejected,
     );
   });
@@ -106,7 +109,7 @@ describe("buildProseRetryPrompt", () => {
   // fresh instructions rather than as the quotation it is.
   it("flattens a multi-line rejection onto one quoted line", () => {
     const messy = "  Kess decks grind,\n\n  leaning on the graveyard.  ";
-    const p = buildProseRetryPrompt("Kess, Dissident Mage", TAGS, messy, "length");
+    const p = buildProseRetryPrompt("Kess, Dissident Mage", TAGS, CARD, messy, "length");
     expect(p).toContain("It was:\nKess decks grind, leaning on the graveyard.");
     expect(p).not.toContain("\n\n  leaning");
   });
@@ -117,6 +120,7 @@ describe("buildProseRetryPrompt", () => {
     const p = buildProseRetryPrompt(
       "Kess, Dissident Mage",
       TAGS,
+      CARD,
       'Kess decks "grind", leaning on the graveyard.',
       "length",
     );
@@ -124,7 +128,7 @@ describe("buildProseRetryPrompt", () => {
   });
 
   it("names the rule that was broken, not just that one was", () => {
-    const p = buildProseRetryPrompt("Urabrask the Hidden", TAGS, rejected, "front-loading");
+    const p = buildProseRetryPrompt("Urabrask the Hidden", TAGS, CARD, rejected, "front-loading");
     expect(p).toContain(`first comma, semicolon or em dash fell after character ${CLAIM_BY}`);
     expect(p).not.toContain("carried no hedge");
   });
@@ -132,51 +136,88 @@ describe("buildProseRetryPrompt", () => {
   // The check measures any of a comma, a semicolon or an em dash, so advice naming only the
   // comma told a sentence broken by an em dash that its comma was late when it had none.
   it("names every break the front-loading check measures, not just the comma", () => {
-    const p = buildProseRetryPrompt("Urabrask the Hidden", TAGS, rejected, "front-loading");
+    const p = buildProseRetryPrompt("Urabrask the Hidden", TAGS, CARD, rejected, "front-loading");
     expect(p).toContain("semicolon or em dash");
     expect(p).toContain("or it had none at all");
   });
 
   it("gives different advice for a different rule", () => {
-    const p = buildProseRetryPrompt("Urabrask the Hidden", TAGS, rejected, "hedge");
+    const p = buildProseRetryPrompt("Urabrask the Hidden", TAGS, CARD, rejected, "hedge");
     expect(p).toContain("carried no hedge");
   });
 
   it("keeps the whole first-attempt prompt, so the retry is still under every rule", () => {
-    expect(buildProseRetryPrompt("Urabrask the Hidden", TAGS, rejected, "length")).toContain(
-      buildProsePrompt("Urabrask the Hidden", TAGS),
+    expect(buildProseRetryPrompt("Urabrask the Hidden", TAGS, CARD, rejected, "length")).toContain(
+      buildProsePrompt("Urabrask the Hidden", TAGS, CARD),
     );
+  });
+});
+
+describe("what the sentence is written from", () => {
+  const THIN = [{ slug: "cats", label: "Cats", count: 4 }];
+
+  it("carries the type line and the rules text, on one line each", () => {
+    const p = buildProsePrompt("Kess, Dissident Mage", TAGS, CARD);
+    expect(p).toContain("Rules text: Flying When this enters, draw a card.");
+    expect(p).toContain("Type: Legendary Creature — Human Wizard");
+  });
+
+  it("never names a theme fewer than five decks carry", () => {
+    expect(buildProsePrompt("Kess, Dissident Mage", [...TAGS, ...THIN], CARD)).not.toContain("Cats");
+  });
+
+  it("asks for no claim about decks when no theme is supported", () => {
+    const p = buildProsePrompt("Kess, Dissident Mage", THIN, CARD);
+    expect(p).toContain("Make no claim about what its decks do");
+    expect(p).toContain('Open with the subject, "Kess", then');
+    expect(p).not.toContain("Hedge with");
+  });
+
+  it("is the themes, else the card, else nothing", () => {
+    expect(proseBasis(TAGS, null)).toBe("themes");
+    expect(proseBasis(THIN, "Flying")).toBe("card");
+    expect(proseBasis(THIN, " ")).toBe("none");
   });
 });
 
 describe("proseInputHash", () => {
   const KESS = "Kess, Dissident Mage";
+  const TEXT = "Flying";
+
+  it("moves when the rules text moves, since the sentence is written from it", () => {
+    expect(proseInputHash("o", KESS, TAGS, "Flying")).not.toBe(proseInputHash("o", KESS, TAGS, "Flying, haste"));
+  });
+
+  it("holds when a theme too rare to be named moves", () => {
+    const rare = { slug: "cats", label: "Cats", count: 4 };
+    expect(proseInputHash("o", KESS, [...TAGS, rare], TEXT)).toBe(proseInputHash("o", KESS, TAGS, TEXT));
+  });
 
   it("is stable for the same inputs", () => {
-    expect(proseInputHash("oracle-kess", KESS, TAGS)).toBe(
-      proseInputHash("oracle-kess", KESS, TAGS),
+    expect(proseInputHash("oracle-kess", KESS, TAGS, TEXT)).toBe(
+      proseInputHash("oracle-kess", KESS, TAGS, TEXT),
     );
   });
 
   it("ignores the order the tags arrive in, since it sorts by count", () => {
-    expect(proseInputHash("oracle-kess", KESS, [...TAGS].reverse())).toBe(
-      proseInputHash("oracle-kess", KESS, TAGS),
+    expect(proseInputHash("oracle-kess", KESS, [...TAGS].reverse(), TEXT)).toBe(
+      proseInputHash("oracle-kess", KESS, TAGS, TEXT),
     );
   });
 
   it("moves when the tags move", () => {
-    expect(proseInputHash("oracle-kess", KESS, TAGS)).not.toBe(
+    expect(proseInputHash("oracle-kess", KESS, TAGS, TEXT)).not.toBe(
       proseInputHash("oracle-kess", KESS, [
         { slug: "aristocrats", label: "Aristocrats", count: 900 },
-      ]),
+      ], TEXT),
     );
   });
 
   // A sentence has to open with the subject the name produces, so a card renamed under its
   // existing oracle id leaves a stored string naming a card that no longer exists.
   it("moves when the name moves under the same oracle id", () => {
-    expect(proseInputHash("oracle-kess", KESS, TAGS)).not.toBe(
-      proseInputHash("oracle-kess", "Kess, Dissident Magus", TAGS),
+    expect(proseInputHash("oracle-kess", KESS, TAGS, TEXT)).not.toBe(
+      proseInputHash("oracle-kess", "Kess, Dissident Magus", TAGS, TEXT),
     );
   });
 
@@ -184,8 +225,8 @@ describe("proseInputHash", () => {
   // of its whitespace is the same input and must not mark every row stale.
   it("ignores whitespace shape in a tag label", () => {
     expect(
-      proseInputHash("oracle-kess", KESS, [{ slug: "s", label: "Spell\nslinger", count: 9 }]),
-    ).toBe(proseInputHash("oracle-kess", KESS, [{ slug: "s", label: "Spell slinger", count: 9 }]));
+      proseInputHash("oracle-kess", KESS, [{ slug: "s", label: "Spell\nslinger", count: 9 }], TEXT),
+    ).toBe(proseInputHash("oracle-kess", KESS, [{ slug: "s", label: "Spell slinger", count: 9 }], TEXT));
   });
 
   // The top eight enter as a SET and the top three IN ORDER (2026-09-28): a reorder below the
@@ -201,31 +242,31 @@ describe("proseInputHash", () => {
 
     it("holds when two themes below the top three swap places", () => {
       const swapped = withCounts({ e: 350, f: 450 });
-      expect(proseInputHash("o", KESS, swapped)).toBe(proseInputHash("o", KESS, EIGHT));
+      expect(proseInputHash("o", KESS, swapped, TEXT)).toBe(proseInputHash("o", KESS, EIGHT, TEXT));
       expect(legacyProseInputHash("o", KESS, swapped)).not.toBe(legacyProseInputHash("o", KESS, EIGHT));
     });
 
     it("moves when two of the top three swap places", () => {
-      expect(proseInputHash("o", KESS, withCounts({ b: 750, a: 700 }))).not.toBe(
-        proseInputHash("o", KESS, EIGHT),
+      expect(proseInputHash("o", KESS, withCounts({ b: 750, a: 700 }), TEXT)).not.toBe(
+        proseInputHash("o", KESS, EIGHT, TEXT),
       );
     });
 
     it("moves when the third and fourth swap places", () => {
-      expect(proseInputHash("o", KESS, withCounts({ c: 550, d: 650 }))).not.toBe(
-        proseInputHash("o", KESS, EIGHT),
+      expect(proseInputHash("o", KESS, withCounts({ c: 550, d: 650 }), TEXT)).not.toBe(
+        proseInputHash("o", KESS, EIGHT, TEXT),
       );
     });
 
     it("moves when a theme leaves the top eight", () => {
       const ninth = [...EIGHT, { slug: "i", label: "I", count: 50 }];
-      expect(proseInputHash("o", KESS, ninth)).toBe(proseInputHash("o", KESS, EIGHT));
-      expect(proseInputHash("o", KESS, withCounts({ h: 10 }).concat({ slug: "i", label: "I", count: 50 })))
-        .not.toBe(proseInputHash("o", KESS, EIGHT));
+      expect(proseInputHash("o", KESS, ninth, TEXT)).toBe(proseInputHash("o", KESS, EIGHT, TEXT));
+      expect(proseInputHash("o", KESS, withCounts({ h: 10 }).concat({ slug: "i", label: "I", count: 50 }), TEXT))
+        .not.toBe(proseInputHash("o", KESS, EIGHT, TEXT));
     });
 
     it("is not the legacy hash, so nothing reads a legacy stamp as current", () => {
-      expect(proseInputHash("o", KESS, EIGHT)).not.toBe(legacyProseInputHash("o", KESS, EIGHT));
+      expect(proseInputHash("o", KESS, EIGHT, TEXT)).not.toBe(legacyProseInputHash("o", KESS, EIGHT));
     });
   });
 });
