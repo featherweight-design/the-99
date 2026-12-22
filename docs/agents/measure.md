@@ -39,7 +39,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   - `MEASURE_SERVER_LOG`: the stdout of a server started with `PERF_TIMING=1`. The `[perf]` lines
     `src/lib/perf/timing.ts` logs after each request are attached to the route they timed, so a
     before/after says WHICH read moved. Off, `perfRoute` hands every request one frozen no-op
-    tracker, and the test pins that. The line carries route patterns, labels and milliseconds, and
+    tracker, and the test pins that. The line carries route patterns, labels, milliseconds and a request count, and
     never an id or a name.
   - `MEASURE_DB_URL` with `MEASURE_DB_BRANCH`: database execution time per warm load, from
     `pg_stat_statements`, reset before each load. The reset is a write, and the figure means
@@ -144,7 +144,10 @@ Hugh: measure many decks rather than one, on production, without asking him to o
 
 - **The app's pages** (Hugh, 2026-12-22: "measure the entire application so we have benchmarks"): dispatch the `Measure decks` workflow with `what=pages` (the default), and `width=desktop` or `phone`. `scripts/measure-pages.mjs` opens each address in `scripts/lib/measure-pages-lib.mjs`, then presses the links between the main ones. `drawn` is the first frame holding words and no loading screen; `answered` is the first frame that shows a press was taken. Add a new page to that list. The script's header lists what is not timed and why; a page switched off for the account is listed as not open, not as a failure.
 - **Every deck**: the same workflow with `what=decks`, and `rounds`. Each deck of the timing account is opened `rounds` times at 1300 wide. `list` is when the first card row is drawn; `full` is when the server has sent the whole page. Each deck's first load of the run is kept apart from its later ones. None of them is a cold start: the job signs in and opens `/decks` first.
-- **Which read was slow**: with `PERF_TIMING=1` on the project, each load's request id finds its `[perf]` line in Vercel's runtime logs. The line holds the route pattern and milliseconds, never a player or a deck.
+- **Which read was slow**: with `PERF_TIMING=1` on the project, each load's request id finds its `[perf]` line in Vercel's runtime logs. The line holds the route pattern, milliseconds and a request count, never a player or a deck.
+  `busy` on it is time the server's one thread spent running code, for any request, and `nth` is how many requests that route has had
+  on that server: with `busy` near the wait, the server was running code and not waiting on a query. If that only happens at
+  `nth=1`, loading the route's code is the likely reason. What loads before the page function starts is not in it.
 - **The timing account** is nobody's (`src/lib/measure/account.ts`): copies of Hugh's decks and collection as of 2026-12-22, no credits, no welcome. `POST /api/measure/session` hands a ticket for that account alone, to a token GitHub signed for that workflow file on main. There is no secret to keep. Delete the account in Clerk and the purge takes its rows; the next run makes an empty one.
 - **The runner is not a phone in Denver**: compare runs with each other, never with a person's stopwatch.
 - The repository is public, so the log numbers the decks and names nothing.

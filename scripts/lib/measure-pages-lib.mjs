@@ -60,7 +60,7 @@ export const PRESSES = [
 /**
  * Runs in every page from its first moment. `window.__drawnAt` is the first frame where `<main>` holds words and no loading
  * screen. `window.__arm(path)` times one press instead: `at` its pointerdown, `lit` the first frame that answers it (the
- * pressed link pending, the overlay, or the new page), `drew` the first frame holding the new page.
+ * pressed link pending or marked current, the overlay, or the new page), `drew` the first frame holding the new page.
  */
 export function watch() {
   const drawn = () => {
@@ -81,7 +81,9 @@ export function watch() {
     const tick = () => {
       if (press.at !== null) {
         const there = location.pathname === path;
-        if (there || document.querySelector('[data-pending], [data-testid="pending-overlay"]')) press.lit ??= performance.now();
+        // A tab lights at the press, before its page has loaded.
+        const lit = [...document.querySelectorAll('a[aria-current="page"]')].some((a) => a.pathname === path);
+        if (there || lit || document.querySelector('[data-pending], [data-testid="pending-overlay"]')) press.lit ??= performance.now();
         if (there && drawn()) {
           press.drew = performance.now();
           return;
