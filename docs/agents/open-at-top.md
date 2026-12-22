@@ -24,7 +24,9 @@ leaves the scroll alone.
 | Steps, tabs or states in one scroll box | `useDiscardedScroll([step])`, its ref on the box |
 | Screens with a Back, in one scroll box | `useScreenScroll(ref, screen)`. `SocialModal` (`screen`) and `DeckMenuSheet` (`mode`) already do it. Tabs are not screens: they take `useDiscardedScroll` |
 | Steps of a page the window scrolls | `useWindowTop(step)` |
+| Steps in a card on a longer page | `startInView(card)` when the step changes |
 | A list whose pinned switch, search or sort changes it | `startUnder(list, bar)`, in a frame after the press |
 | Two lists in one slot | A `key` on each |
+| A route whose hash names no element | `windowToTop()` on arrival, and focus with `preventScroll` (`builder-shell.tsx`, `todo-foot.tsx`) |
 
 Deck tabs have their own landing (`decks/reveal-tab.ts`). A set page's filters keep the reader's place on purpose.

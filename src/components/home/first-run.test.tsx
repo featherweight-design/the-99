@@ -171,9 +171,15 @@ describe("FirstRunChecklist", () => {
     fireEvent.change(screen.getByRole("textbox", { name: importReviewCopy.entry.pasteAria }), {
       target: { value: "3 Sol Ring" },
     });
+    // The reader is past the card's top when the review takes the entries' place: its own top comes back.
+    const step1 = container.querySelector<HTMLElement>("[data-step1-card]")!;
+    step1.getBoundingClientRect = () => ({ top: -200, bottom: 600 }) as DOMRect;
+    const intoView = vi.fn();
+    step1.scrollIntoView = intoView;
     fireEvent.click(screen.getByRole("button", { name: /^Preview/ }));
 
     expect(await screen.findByText("Reviewing · pasted list · 1,313 rows")).toBeInTheDocument();
+    expect(intoView).toHaveBeenCalledWith({ block: "start" });
     expect(screen.queryByText(importReviewCopy.review.titlePhone)).toBeNull();
     const card = container.querySelector("[data-reviewing]");
     expect(card?.className.split(/\s+/)).toContain("items-start");

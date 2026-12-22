@@ -15,7 +15,7 @@ import { GuidedRunDialog, GuidedRunPage } from "../decks/guided/guided-run-view"
 import { GuidedSheet } from "../decks/guided/guided-sheet";
 import { SocialModal } from "../social/social-modal";
 import { Sheet as TrackerSheet, type SheetView } from "../tracker/sheet";
-import { startUnder, useWindowTop } from "./scroll-reset";
+import { startInView, startUnder, useWindowTop } from "./scroll-reset";
 
 const scrollTo = vi.fn();
 const atWindow = (y: number) => Object.defineProperty(window, "scrollY", { value: y, configurable: true, writable: true });
@@ -176,7 +176,7 @@ describe("useWindowTop", () => {
   });
 });
 
-describe("a list under a pinned bar", () => {
+describe("a list under a pinned bar, and a card on a longer page", () => {
   const at = (top: number, bottom: number) => {
     const el = document.createElement("div");
     el.getBoundingClientRect = () => ({ top, bottom }) as DOMRect;
@@ -192,5 +192,14 @@ describe("a list under a pinned bar", () => {
     const below = at(210, 900);
     startUnder(below, bar);
     expect(below.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("brings a card's top back only when the window is past it", () => {
+    const past = at(-300, 500);
+    startInView(past);
+    expect(past.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+    const seen = at(40, 500);
+    startInView(seen);
+    expect(seen.scrollIntoView).not.toHaveBeenCalled();
   });
 });

@@ -20,6 +20,7 @@ import {
   isDeckImportTooLargeMessage,
   type DeckImportSource,
 } from "../../lib/upload-limits";
+import { useWindowTop } from "../ui/scroll-reset";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { OptInCheckbox } from "../ui/opt-in-checkbox";
 import { Crown } from "../ui/crown";
@@ -296,6 +297,8 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
 
   const canSubmit =
     deckName.trim().length > 0 && (mode === "paste" ? pasteText.trim().length > 0 : file !== null);
+
+  useWindowTop(pending ? "parsing" : commanderStep ? "commander" : "list", !compact);
 
   if (pending) return <ParsingBlock />;
 

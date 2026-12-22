@@ -27,6 +27,7 @@ import {
   isDeckImportTooLargeMessage,
   type DeckImportSource,
 } from "../../lib/upload-limits";
+import { useWindowTop } from "../ui/scroll-reset";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { Crown } from "../ui/crown";
 import { SegmentedSwitch } from "../ui/segmented-switch";
@@ -189,6 +190,8 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
       }
     });
   }
+
+  useWindowTop(applying ? "applying" : comparing ? "comparing" : refused ? "refused" : step?.kind ?? "list");
 
   if (applying) return <ApplyingBlock />;
   if (comparing) return <ParsingBlock />;

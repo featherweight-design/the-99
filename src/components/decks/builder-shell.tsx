@@ -5,13 +5,15 @@
 "use client";
 
 import { captureClientError } from "../../lib/sentry/capture-client";
+import { COMMIT_RECEIPT_HASH, DISCARD_RECEIPT_HASH } from "./draft-announcer";
+import { windowToTop } from "../ui/scroll-reset";
 import { useStoredView } from "../ui/use-stored-view";
 import { DECK_GROUPING_KEY, isDeckGrouping } from "../../lib/copy/deck-sort";
 import { landOnDeckTokens, SHOW_DECK_TOKENS } from "./deck-tokens-landing";
 import { useDeckTokens } from "./deck-tokens-context";
 import type { DeckStatsInput } from "../../lib/decks/stats";
 import { printedFaceName, type CardArt } from "../../lib/collection/browse";
-import { useState, useMemo, useCallback, useContext, useEffect, useRef, useTransition } from "react";
+import { useState, useMemo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useTransition } from "react";
 import { deckBodySize } from "../../lib/decks/deck-size";
 import type { DeckDetail } from "../../lib/decks/read";
 import { countStatus, statusPill } from "../../lib/decks/status";
@@ -744,6 +746,12 @@ export function BuilderShell({
     },
     [view],
   );
+  // A commit or a discard lands here on a receipt hash that names no element, so the router leaves the scroll where the
+  // review page had it. `VersionSegment` reads the hash, and clears it, in an effect after this one.
+  useLayoutEffect(() => {
+    const { hash } = window.location;
+    if (hash === COMMIT_RECEIPT_HASH || hash === DISCARD_RECEIPT_HASH) windowToTop();
+  }, []);
   // An arrival on Analysis by its address (the welcome sheet's Try it, Overview) lands on the pane, once.
   useEffect(() => {
     if (view === "analysis" && new URL(window.location.href).searchParams.get("tab") === "analysis") landOnTabPanel("panel-analysis");

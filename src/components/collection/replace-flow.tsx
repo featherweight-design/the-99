@@ -25,6 +25,7 @@ import { effectivePick, followUpShown, syncNext, syncNote } from "./sync-choice-
 import { syncBar, syncFigures, type SyncConflictsHandle, type SyncReviewControls } from "./sync-review";
 import { isFirstImport, plainSyncPick, type SyncAnswers, type SyncPick } from "../../lib/collection/sync";
 import { ConfirmModal } from "./confirm-modal";
+import { useWindowTop } from "../ui/scroll-reset";
 import { replaceCopy } from "../../lib/copy/replace";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import type { ShortDeck } from "../../lib/collection/write";
@@ -606,10 +607,16 @@ export function ReplaceFlow({
   // With editing on the page takes a file to replace or add, so "Replace collection" would misname it.
   const pageTitle = deckCheck && knownCount > 0 ? collectionEditCopy.head.upload : replaceCopy.pageTitle(knownCount);
 
+  // Each step takes the last one's place on the page. A step drawn from the file's name alone is the step it fills into, so
+  // its read landing moves nothing. Embedded, the page is the host's: first run brings its card into view (`first-run-step-one.tsx`).
+  const firstRead = isFirstImport(knownCount, sync && syncAnchored);
+  const pickedStep = !picking ? "entry" : firstRead ? "review/replace" : deckCheck ? "choice" : picking.failure ? "review/replace" : "entry";
+  useWindowTop(preview ? (choosing && !reviewing && !confirming ? "choice" : `review/${picked ?? "replace"}`) : pickedStep, !embedded);
+
   // The step the pick opened, from the file's name alone. A first upload's review, or a repeat upload's choice; a repeat
   // upload with no choice (editing off) keeps the entry, which shows the read on its own button, until a failure.
   if (!preview && picking) {
-    const first = isFirstImport(knownCount, sync && syncAnchored);
+    const first = firstRead;
     const failure = picking.failure;
     const failed = failure
       ? { failure, onChoose: () => setChooseTick((n) => n + 1), onPaste: () => leaveRead("paste"), onRetry: failure.kind === "upload" ? () => onFile(picking.file) : undefined }
