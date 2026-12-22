@@ -97,6 +97,8 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   poolMax?: number;
   /** The decks the player selected to take cards from: a copy only they hold counts free (`poolOwnership`). */
   pullDecks?: readonly string[];
+  /** Budget's per-card cap (`budgetCardCap`); absent outside Budget. */
+  cardCapCents?: number;
 }): Promise<DraftPoolCard[]> {
   const deckIds = deck.lines.filter((l) => !l.isCommander).map((l) => l.oracleId);
   const held = [...deck.commanderIds, ...deckIds];
@@ -156,7 +158,7 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
       landDenial: flagOf.get(id)?.landDenial === true, extraTurn: flagOf.get(id)?.extraTurn === true,
     }];
   });
-  return shapePool(rows, { mode: opts.mode, bracket: opts.bracket, chips: opts.chips, inSets, pinned: opts.pinned, poolMax: opts.poolMax });
+  return shapePool(rows, { mode: opts.mode, bracket: opts.bracket, chips: opts.chips, inSets, pinned: opts.pinned, poolMax: opts.poolMax, cardCapCents: opts.cardCapCents });
 }
 
 /** The bracket marks of cards outside the pool (the commanders, the mana base's lands, the free top-up), read as the pool's are. */

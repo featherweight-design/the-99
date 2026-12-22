@@ -58,6 +58,8 @@ export type ReachRoute = { kind: ReachKind; add: string[] };
  * The routes code can still take when the draft and the critic left the deck short, fewest cards first, then the best-ranked.
  * Only cards the deck does not hold and the pool offers; the run leaves out a route the budget cannot pay for. Fast mana is the last
  * resort: one card reaches High-Power, but it changes how every deck plays, so it is taken only when nothing on the plan reaches.
+ * A route with a card past Budget's per-card cap (`overCap`) comes after every route without one: it is taken only when no
+ * cheaper route reaches (Hugh, 2026-12-22).
  */
 export function reachRoutes(input: {
   target: 3 | 4;
@@ -68,7 +70,9 @@ export function reachRoutes(input: {
   poolCombos: readonly (readonly string[])[];
   held: ReadonlySet<string>;
 }): ReachRoute[] {
-  const { target, counts, spare } = input;
+  const { target, counts } = input;
+  // Cards within the cap first, so a route fills from them before reaching past it.
+  const spare = [...input.spare.filter((c) => !c.overCap), ...input.spare.filter((c) => c.overCap)];
   const routes: ReachRoute[] = [];
   const gcNeed = (target === 3 ? 1 : 4) - counts.gameChangers;
   const gcs = spare.filter((c) => c.gameChanger && !c.fastMana).slice(0, gcNeed).map((c) => c.oracleId);
@@ -85,10 +89,17 @@ export function reachRoutes(input: {
   }
   const rank = new Map(spare.map((c, i) => [c.oracleId, i]));
   const worst = (r: ReachRoute) => Math.max(...r.add.map((id) => rank.get(id) ?? Infinity));
-  const ordered = routes.sort((a, b) => a.add.length - b.add.length || worst(a) - worst(b));
+  const over = new Set(spare.filter((c) => c.overCap).map((c) => c.oracleId));
+  const pastCap = (r: ReachRoute) => Number(r.add.some((id) => over.has(id)));
+  const ordered = routes.sort((a, b) => pastCap(a) - pastCap(b) || a.add.length - b.add.length || worst(a) - worst(b));
   if (target === 4) {
     const fast = spare.find((c) => c.fastMana);
-    if (fast) ordered.push({ kind: "fastMana", add: [fast.oracleId] });
+    // Fast mana within the cap still comes before any route past it; past the cap, last of all.
+    if (fast) {
+      const route: ReachRoute = { kind: "fastMana", add: [fast.oracleId] };
+      const at = fast.overCap ? ordered.length : ordered.findIndex((r) => pastCap(r) === 1);
+      ordered.splice(at < 0 ? ordered.length : at, 0, route);
+    }
   }
   return ordered;
 }

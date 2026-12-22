@@ -157,3 +157,13 @@ describe("checkDraft reveal and combo", () => {
     expect(out.drops).toContainEqual({ name: "Card 2", rule: "combo" });
   });
 });
+
+describe("checkDraft, Budget's per-card cap", () => {
+  it("drops a route-only card the draft took, and keeps one code's bracket route adds", () => {
+    const pool = [card(1), card(2, { overCap: true, cents: 6400 }), card(3)];
+    const out = checkDraft(reply([1, 2, 3]), pool, opts);
+    expect(out.picks.map((p) => p.oracleId)).not.toContain("o2");
+    expect(out.drops).toContainEqual({ name: "Card 2", rule: "cardCap" });
+    expect(checkDraft(reply([1, 2, 3]), pool, { ...opts, overCapOk: new Set(["o2"]) }).picks.map((p) => p.oracleId)).toContain("o2");
+  });
+});

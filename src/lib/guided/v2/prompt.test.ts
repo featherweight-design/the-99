@@ -59,3 +59,15 @@ describe("CRITIC_SYSTEM reasons", () => {
     expect(CRITIC_SYSTEM).toContain("do not open with the card's own name");
   });
 });
+
+describe("buildDraftPrompt, Budget's per-card cap (Hugh, 2026-12-22)", () => {
+  it("marks route-only cards, forbids drafting them, and says the budget never shortens the list", () => {
+    const card = { oracleId: "o1", name: "Survival of the Fittest", manaCost: "{1}{G}", typeLine: "Enchantment", oracleText: null, cmc: 2, roles: [], inclusion: null,
+      gameChanger: true, fastMana: false, theme: false, land: false, source: "buy" as const, cents: 6400, keep: false, inDeck: false, overCap: true };
+    const { user } = buildDraftPrompt(input({ mode: "budget", budgetCents: 20000, pool: [card] }));
+    expect(user).toMatch(/1\. Survival of the Fittest .*ROUTE-ONLY/);
+    expect(user).toContain("Never draft a card marked ROUTE-ONLY");
+    expect(user).toContain("The budget never shortens the list");
+  });
+});
+

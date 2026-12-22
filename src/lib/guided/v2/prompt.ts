@@ -75,7 +75,7 @@ const BRACKET_RULE: Record<DraftInput["bracket"], string> = {
 const MODE_RULE = (i: DraftInput): string => {
   if (i.mode === "owned") return "Every card in the pool is one the player owns a free copy of. Cost does not matter.";
   const free = "Cards marked OWN cost the player nothing and win ties.";
-  if (i.mode === "budget") return `${free} BUDGET: the deck's buys (cards with a price shown) may cost ${money(i.budgetCents ?? 0)} in all. Code drops the lowest-ranked buys past it, so rank what matters most first.`;
+  if (i.mode === "budget") return `${free} BUDGET: the deck's buys (cards with a price shown) may cost ${money(i.budgetCents ?? 0)} in all. Code drops the lowest-ranked buys past it, so rank what matters most first. Never draft a card marked ROUTE-ONLY: it costs more than one card should, and code adds one only if nothing cheaper reaches the bracket. The budget never shortens the list: draft the full count, and once the buys you rank highest use it up, fill the rest with OWN cards, which cost nothing.`;
   return `${free} Every other card is a buy at the price shown, each at most ${money(1200)}.`;
 };
 
@@ -113,7 +113,7 @@ const KEY_SHAPE = `{"cards": [{"n": 40, "role": "payoff", "reason": "<one senten
 const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 
 function poolLine(c: DraftPoolCard, n: number): string {
-  const marks = [c.gameChanger ? "GC" : "", c.fastMana ? "FAST" : "", c.extraTurn ? "XTURN" : "", c.theme ? "THEME" : "", c.keep ? "KEEP" : "", c.cents === 0 ? "OWN" : money(c.cents)].filter(Boolean).join(" ");
+  const marks = [c.gameChanger ? "GC" : "", c.fastMana ? "FAST" : "", c.extraTurn ? "XTURN" : "", c.theme ? "THEME" : "", c.keep ? "KEEP" : "", c.overCap ? "ROUTE-ONLY" : "", c.cents === 0 ? "OWN" : money(c.cents)].filter(Boolean).join(" ");
   return [`${n}. ${c.name}`, c.manaCost ?? "", c.typeLine, c.roles.length ? c.roles.join(",") : "", marks, oracle(c.oracleText)].filter((s) => s !== "").join(" | ");
 }
 

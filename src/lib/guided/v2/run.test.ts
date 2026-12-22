@@ -25,7 +25,7 @@ vi.mock("../../decks/revalidate-claims", () => ({ revalidateClaims: vi.fn() }));
 vi.mock("../../cards/tagged-text", () => ({ resolveTaggedText: async (t: string) => ({ text: t, body: t }) }));
 
 import type { DraftPoolCard } from "./pool";
-import { beginGuidedV2, dropCodeAdded, piecesToBan, rankedReply, steerRead, topUpFree, type CombosOf, type CriticCall, type DraftCall, type ReadCall } from "./run";
+import { beginGuidedV2, dropCodeAdded, piecesToBan, protectionAdds, rankedReply, steerRead, topUpFree, type CombosOf, type CriticCall, type DraftCall, type ReadCall } from "./run";
 import { strategiesCopy } from "../../copy/strategies";
 
 const LANDS = strategiesCopy.known["lands-matter"];
@@ -322,6 +322,31 @@ describe("steerRead", () => {
   });
 });
 
+describe("protection the read asks for (Hugh, 2026-12-22)", () => {
+  const prot = (i: number, over: Partial<DraftPoolCard> = {}) => card(i, { oracleText: "Equipped creature has hexproof and haste.", ...over });
+  const checkedOf = (ids: string[]) => ({ picks: ids.map((id) => ({ oracleId: id, name: id, role: "engine", reason: "", cents: 0, land: false, protected: false })) }) as never;
+  const read = { themes: [], notes: [], protect: true } as never;
+
+  it("adds free copies first, then cheap buys by price, up to the read's target, never past the buy limit or in Only cards I own", () => {
+    const pool = [prot(1), prot(2, { cents: 0, source: "spare" }), prot(3, { cents: 400 }), prot(4, { cents: 200 }), prot(5, { cents: 900 }), card(6)];
+    expect(protectionAdds(read, checkedOf(["o1"]), pool, { mode: "budget", banned: new Set() })).toEqual(["o2", "o4", "o3"]);
+    expect(protectionAdds(read, checkedOf(["o1"]), pool, { mode: "owned", banned: new Set() })).toEqual(["o2"]);
+    expect(protectionAdds({ themes: [], notes: [] } as never, checkedOf([]), pool, { mode: "budget", banned: new Set() })).toEqual([]);
+    // Never a game changer: it would take a bracket slot the draft spent on its plan.
+    expect(protectionAdds(read, checkedOf(["o1"]), [prot(7, { cents: 0, source: "spare", gameChanger: true })], { mode: "budget", banned: new Set() })).toEqual([]);
+  });
+
+  it("tops up with what the read still finds short before the rest of the pool", () => {
+    const free = (id: string, text: string | null = null): DraftPoolCard => ({ ...card(0, { source: "spare", cents: 0, oracleText: text }), oracleId: id, name: id });
+    const pool = [free("elf1"), free("elf2"), free("greaves", "Equipped creature has shroud and haste.")];
+    const out = topUpFree([], 1, pool, [], new Set(), (c) => (c.oracleText ?? "").includes("shroud"));
+    expect(out.map((c) => c.oracleId)).toEqual(["greaves"]);
+    // Only as many as the gap; past it the pool's rank.
+    const two = topUpFree([], 2, [free("elf1"), free("boots", "hexproof"), free("greaves", "shroud")], [], new Set(), (c) => /shroud|hexproof/.test(c.oracleText ?? ""), 1);
+    expect(two.map((c) => c.oracleId)).toEqual(["boots", "elf1"]);
+  });
+});
+
 describe("the decks selected to take cards from (Hugh, 2026-12-22)", () => {
   it("price the pool and ride the stored facts, so Ready's To buy leaves their copies out", async () => {
     finish.mockClear(); poolLoad.mockReset();
@@ -332,5 +357,24 @@ describe("the decks selected to take cards from (Hugh, 2026-12-22)", () => {
     await begun.run();
     expect(poolLoad.mock.calls[0][3]).toMatchObject({ pullDecks: ["d-elves"] });
     expect((finish.mock.calls[0][1] as { facts: { pullDecks?: string[] } }).facts.pullDecks).toEqual(["d-elves"]);
+  });
+});
+
+describe("Budget's per-card cap and protection, through the run (Hugh, 2026-12-22)", () => {
+  it("adds the free protection the read asks for, and only code's bracket route takes a card past the cap", async () => {
+    finish.mockClear(); poolLoad.mockReset();
+    const hexproof = "Equipped creature has hexproof and haste.";
+    // The draft takes the plain card and the route-only game changer; the cap drops the game changer, then the route adds it back.
+    poolLoad.mockResolvedValue([card(1), card(2, { source: "spare", cents: 0, oracleText: hexproof }), ...[3, 4, 5, 6].map((i) => card(i, { gameChanger: true, cents: 9000, overCap: true }))]);
+    const protectRead: ReadCall = async () => ({ ok: true, usage, value: { themes: [], notes: ["n"], protect: true } });
+    const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [{ n: 1, role: "engine", reason: "r" }, { n: 3, role: "engine", reason: "r" }], winCons: [], plan: ["a", "b", "c"] } });
+    const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "budget", budgetCents: 100000 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall: protectRead, combosOf: noCombos, reachFlags: noFlags, models: { draft: "m", critic: null } });
+    if (!begun.ok) throw new Error("not begun");
+    const report = await begun.run();
+    expect(poolLoad.mock.calls[0][3]).toMatchObject({ cardCapCents: 15000 });
+    expect(report.protectionAdded).toBe(1);
+    expect(report.reachAdded?.kind).toBe("gameChangers");
+    const ids = (finish.mock.calls[0][1] as { draft: { oracleId: string }[] }).draft.map((d) => d.oracleId);
+    expect(ids).toEqual(expect.arrayContaining(["o1", "o2", "o3", "o4", "o5", "o6"]));
   });
 });

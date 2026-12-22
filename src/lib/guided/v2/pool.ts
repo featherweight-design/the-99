@@ -51,7 +51,20 @@ export type DraftPoolCard = {
   /** A Keep chip names it: the draft must hold it. */
   keep: boolean;
   edhrecRank?: number | null;
+  /** A Budget buy past the per-card cap (`budgetCardCap`), kept only as a bracket route (Hugh, 2026-12-22): shown to the draft marked
+   *  ROUTE-ONLY and dropped by `checkDraft` if taken; only code's route (`overCapOk`) puts one in the deck. */
+  overCap?: boolean;
 };
+
+/**
+ * Budget's per-card cap (Hugh, 2026-12-22: "most players find it hard to justify spending over $20-25 for a single card unless it
+ * really makes a difference"): $25, or 15% of the budget when that is more. A card past it reaches the deck only as code's route to
+ * the picked bracket, when no cheaper route does (`run.ts`); Ready's bracket row then names it.
+ */
+export const BUDGET_CARD_CAP_MIN_CENTS = 2500;
+export function budgetCardCap(budgetCents: number): number {
+  return Math.max(BUDGET_CARD_CAP_MIN_CENTS, Math.round(budgetCents * 0.15));
+}
 
 /** Nonland cards shown to the model at most: past this the list costs more than it adds (plan cold review, ~50k input). */
 export const DRAFT_POOL_MAX = 250;
@@ -68,6 +81,8 @@ export type PoolRules = {
   pinned?: ReadonlySet<string>;
   /** The nonland cap; `DRAFT_POOL_MAX` when absent (the cost-trim arm tries a leaner pool). */
   poolMax?: number;
+  /** Budget's per-card cap (`budgetCardCap`); absent outside Budget. */
+  cardCapCents?: number;
 };
 
 const isLand = (typeLine: string) => /\bLand\b/.test(typeLine.split("//")[0]);
@@ -136,12 +151,17 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
     // be costed, and Only cards I own never takes a card the player has no free copy of.
     const keepOk = source === "deck" || source === "spare" || (rules.mode !== "owned" && r.cents !== null);
     if (!(kept ? keepOk : offered(rules.mode, source, r.cents))) continue;
+    // Past Budget's per-card cap a buy stays in the pool only as a bracket route (`reachCard`); any other is left out.
+    const overCap = !kept && rules.cardCapCents !== undefined && (source === "buy" || source === "held") && (r.cents ?? 0) > rules.cardCapCents;
+    // Fast mana is High-Power's last-resort route (`reachRoutes`), so it stays too.
+    if (overCap && !reachCard({ gameChanger: r.gameChanger, fastMana: r.fastMana, extraTurn: r.extraTurn }, rules.bracket) && !(r.fastMana && rules.bracket === 4)) continue;
     out.push({
       oracleId: r.oracleId, name: r.name, manaCost: r.manaCost, typeLine: r.typeLine, oracleText: r.oracleText, cmc: r.cmc,
       roles: classifyRoles({ typeLine: r.typeLine, oracleText: r.oracleText, keywords: [...r.keywords] }),
       inclusion: r.inclusion, gameChanger: r.gameChanger, fastMana: r.fastMana, theme: r.theme, land, source, inDeck: r.inDeck,
       cents: source === "deck" || source === "spare" ? 0 : (r.cents ?? 0), keep: kept, edhrecRank: r.edhrecRank ?? null,
       ...(r.extraTurn ? { extraTurn: true } : {}),
+      ...(overCap ? { overCap: true } : {}),
     });
   }
   const ranked = out.sort(byRank);
@@ -151,7 +171,9 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
   const lands = ranked.filter((c) => c.land);
   // The bracket is a target as well as a ceiling (Hugh, 2026-12-22: "if I pick Bracket 4, I expect bracket 4"): the cards that
   // reach it are always shown, the best-ranked `REACH_SHOWN_MAX` of them, so a commander whose index plays few never hides them.
-  const reach = new Set(spells.filter((c) => !shown0(c) && reachCard(c, rules.bracket)).slice(0, REACH_SHOWN_MAX).map((c) => c.oracleId));
+  // Cards within Budget's per-card cap fill the quota first: the route tries them before any past it.
+  const reachable = spells.filter((c) => !shown0(c) && reachCard(c, rules.bracket));
+  const reach = new Set([...reachable.filter((c) => !c.overCap), ...reachable.filter((c) => c.overCap)].slice(0, REACH_SHOWN_MAX).map((c) => c.oracleId));
   const shown = (c: DraftPoolCard) => shown0(c) || reach.has(c.oracleId);
   let room = (rules.poolMax ?? DRAFT_POOL_MAX) - spells.filter(shown).length;
   const listed = spells.filter((c) => shown(c) || room-- > 0);

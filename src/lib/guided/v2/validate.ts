@@ -13,7 +13,7 @@ import { DRAFT_REASON_MAX, type DraftReply } from "./prompt";
  */
 
 export type DraftPick = { oracleId: string; name: string; role: string; reason: string; cents: number; land: boolean; protected: boolean };
-export type DraftDropRule = "notInPool" | "duplicate" | "gameChanger" | "fastMana" | "budget" | "trimmed" | "combo";
+export type DraftDropRule = "notInPool" | "duplicate" | "gameChanger" | "fastMana" | "budget" | "trimmed" | "combo" | "cardCap";
 export type DraftDrop = { name: string; rule: DraftDropRule };
 
 export type DraftChecked = {
@@ -83,6 +83,8 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   uncast?: boolean;
   /** The read's `freeKinds`: cards of those kinds weigh `FREE_MV` at most for the land count. */
   freeKinds?: readonly string[];
+  /** Over-cap cards code's bracket route adds (`run.ts`): the only way one reaches the deck. */
+  overCapOk?: ReadonlySet<string>;
 }): DraftChecked {
   const drops: DraftDrop[] = [];
   const wins = new Set(reply.winCons);
@@ -95,6 +97,7 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   for (const line of reply.cards) {
     const c = pool[line.n - 1];
     if (!c) { drops.push({ name: `#${line.n}`, rule: "notInPool" }); continue; }
+    if (c.overCap && !c.keep && !opts.overCapOk?.has(c.oracleId)) { if (!seen.has(c.oracleId)) drops.push({ name: c.name, rule: "cardCap" }); seen.add(c.oracleId); continue; }
     if (opts.banned?.has(c.oracleId) && !c.keep) { if (!seen.has(c.oracleId)) drops.push({ name: c.name, rule: "combo" }); seen.add(c.oracleId); continue; }
     if (seen.has(c.oracleId)) {
       if (!c.keep) drops.push({ name: c.name, rule: "duplicate" });
