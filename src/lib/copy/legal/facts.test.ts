@@ -17,7 +17,7 @@ import { RETAIN_MS } from "../../rate/rules";
 import { privacyDoc } from "./privacy";
 import { type LegalBlock, type LegalDoc } from "./shared";
 import { aiUseDoc } from "./ai-use";
-import { termsDoc } from "./terms";
+import { OPEN_TERMS, openTerms, termsDoc } from "./terms";
 
 const flat = (doc: LegalDoc) =>
   [...doc.intro, ...doc.sections.flatMap((s) => [...s.blocks])]
@@ -175,5 +175,15 @@ describe("the style", () => {
       expect(text).not.toContain("—");
       expect(text).not.toMatch(/\b(colour|organis(e|ed|ation)|behaviour|licence|cancelled|catalogue)\b/i);
     }
+  });
+});
+
+describe("the Terms once anyone can make an account", () => {
+  it("changes its two sections and its day, and nothing else", () => {
+    const open = openTerms();
+    const changed = open.sections.filter((s, i) => JSON.stringify(s) !== JSON.stringify(termsDoc.sections[i])).map((s) => s.id);
+    expect(changed.sort()).toEqual(Object.keys(OPEN_TERMS).sort());
+    expect(open.updated).not.toBe(termsDoc.updated);
+    expect(JSON.stringify(open)).not.toContain("invite");
   });
 });

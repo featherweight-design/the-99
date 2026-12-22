@@ -11,7 +11,7 @@ import { Bring } from "./bring";
 import { HeroShot, HeroSideCards } from "./hero-phone";
 import { Credits } from "./credits";
 import { Demo } from "./demo/demo";
-import { LaunchListProvider, LaunchPanel, type LaunchAction } from "./launch-panel";
+import { LaunchListProvider, LaunchPanel, type LaunchAction, type OpenOffer } from "./launch-panel";
 import { Loop } from "./loop";
 import { rise } from "./section";
 import { ThemeSwitch } from "./theme-switch";
@@ -130,12 +130,12 @@ function Close() {
  * drawn here. Every part is one component at both widths; the phone and the desktop differ in layout only, never in content or
  * order. All data comes in as props, read by `app/landing-entry.tsx`.
  */
-export function Landing({ stats, commanders, launchAction, precon, claims }: { stats: LandingStats; commanders: readonly LandingCommander[]; launchAction: LaunchAction; precon: LandingPrecon | null; claims: LandingClaims }) {
+export function Landing({ stats, commanders, launchAction, precon, claims, open = null }: { stats: LandingStats; commanders: readonly LandingCommander[]; launchAction: LaunchAction; precon: LandingPrecon | null; claims: LandingClaims; open?: OpenOffer | null }) {
   const figures = numbersOf(stats);
   // Server-side: only the start and end cards' art crosses to the client; the fixture itself loads when Start is pressed.
   const demo = projected();
   return (
-    <LaunchListProvider action={launchAction}>
+    <LaunchListProvider action={launchAction} open={open}>
       <main data-testid="landing" className="flex flex-1 flex-col bg-[color:var(--bg)] text-[color:var(--fg)]">
         <TopBar />
         <Hero commanders={commanders} />

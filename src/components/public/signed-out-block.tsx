@@ -1,8 +1,9 @@
 "use client";
 
 import { landingCopy } from "../../lib/copy/landing";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { publicPagesCopy } from "../../lib/copy/public-pages";
-import { LaunchForm, LaunchListProvider, LaunchSent, useListed, type LaunchAction } from "../landing/launch-panel";
+import { LaunchForm, LaunchListProvider, LaunchSent, SignUpPress, offerLine, useListed, type LaunchAction, type OpenOffer } from "../landing/launch-panel";
 import { Crowned99 } from "../marks";
 import { ARROW_CLASS } from "../ui/chevron";
 import { JOIN_ANCHOR, LANDING_PATH, SIGN_IN_PATH } from "./links";
@@ -16,9 +17,10 @@ const c = publicPagesCopy.signedOut;
  * then something a stranger can do: leave an address for launch (the landing's own form and action, handed down by the
  * route) or see how it works (`/`, which is the landing for a stranger and Home for a member). `Sign in` stays, quieter. It reads no session: a member who opens a public page is shown it
  * too, so the page stays the same for everyone. `launchAction` is null while there is no launch list
- * (`PUBLIC_LANDING_ENABLED` off): the block then says the way in is a friend, and has no field or tour link.
+ * (`PUBLIC_LANDING_ENABLED` off): the block then says the way in is a friend, and has no field or tour link. While anyone can make an account (`open`), the form's place holds what a new account gets and
+ * one press to sign-up, whatever the landing's switch says (J4).
  */
-export function SignedOutBlock({ launchAction }: { launchAction: LaunchAction | null }) {
+export function SignedOutBlock({ launchAction, open = null }: { launchAction: LaunchAction | null; open?: OpenOffer | null }) {
   return (
     <section
       id={JOIN_ANCHOR}
@@ -32,10 +34,15 @@ export function SignedOutBlock({ launchAction }: { launchAction: LaunchAction | 
         </span>
         <div className="flex min-w-0 flex-col gap-[6px]">
           <h2 className="m-0 font-display font-semibold text-[16px] leading-[1.25] text-[color:var(--fg)]">{c.title}</h2>
-          <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{launchAction ? c.body : `${c.body} ${c.inviteOnly}`}</p>
+          <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{launchAction || open ? c.body : `${c.body} ${c.inviteOnly}`}</p>
         </div>
       </div>
-      {launchAction ? (
+      {open ? (
+        <div className="mt-[14px] flex flex-col gap-[14px]">
+          <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg-body)]">{offerLine(open)}</p>
+          <SignUpPress />
+        </div>
+      ) : launchAction ? (
         <LaunchListProvider action={launchAction}>
           <Launch />
         </LaunchListProvider>
@@ -44,7 +51,7 @@ export function SignedOutBlock({ launchAction }: { launchAction: LaunchAction | 
         {launchAction ? <FootLink href={LANDING_PATH} label={c.tour} arrow /> : null}
         <FootLink href={SIGN_IN_PATH} label={c.signIn} />
       </div>
-      <p className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{c.fine}</p>
+      <p className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{open ? openSignUpCopy.panel.fine : c.fine}</p>
     </section>
   );
 }

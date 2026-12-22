@@ -12,6 +12,8 @@ import { siteOrigin } from "../lib/public/site-origin";
 import { readLandingCommanders } from "../lib/public/landing-commanders";
 import { readLandingPrecon } from "../lib/public/landing-precon";
 import { readLandingStats } from "../lib/public/landing-stats";
+import { openSignUpEnabled } from "../lib/sign-up/flag";
+import { openOffer } from "../lib/sign-up/offer";
 import { observeAnonymousHit } from "../lib/rate/anon";
 import { saveLandingLaunchEmailAction } from "./landing-actions";
 
@@ -50,7 +52,12 @@ export async function landingTree(
 ): Promise<ReactElement> {
   const [stats, commanders, precon] = await Promise.all([readLandingStats(), readLandingCommanders(), readLandingPrecon()]);
   const claims = landingClaims(flags, { units: WELCOME_UNITS, days: WELCOME_DAYS }, { ...packPriceEnv(), ...planPriceEnv() });
-  return <Landing stats={stats} commanders={commanders} launchAction={launchAction} precon={precon} claims={claims} />;
+  return <Landing stats={stats} commanders={commanders} launchAction={launchAction} precon={precon} claims={claims} open={openOffer(flags)} />;
+}
+
+/** Whether anyone can make an account, for the short sign-in page's line when the landing is off. */
+export async function signUpIsOpen(): Promise<boolean> {
+  return openSignUpEnabled(await resolveFlags(null));
 }
 
 /**
@@ -66,7 +73,7 @@ function siteJsonLd(): string {
 
 /**
  * The landing's page metadata, or null while its switch is off (the caller keeps `/`'s own). Decided from `resolveFlags(null)`
- * like the page, so it adds no auth or cookie read; `page.tsx` calls it only for a signed-out reader. Indexable since 2026-12-22 (Hugh), while the app is still invite-only: the page says so and takes an email. No image: no shipped asset is OG-shaped.
+ * like the page, so it adds no auth or cookie read; `page.tsx` calls it only for a signed-out reader. Indexable since 2026-12-22 (Hugh), invite-only or not: the page says which, and takes an email or leads to sign-up. No image: no shipped asset is OG-shaped.
  */
 export async function landingMetadata(): Promise<Metadata | null> {
   if (!publicLandingEnabled(await resolveFlags(null))) return null;

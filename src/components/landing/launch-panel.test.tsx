@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { landingCopy } from "../../lib/copy/landing";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { LaunchListProvider, LaunchPanel, type LaunchAction } from "./launch-panel";
 
 const c = landingCopy.launch;
@@ -19,6 +20,25 @@ const press = (at = 0) => fireEvent.click(screen.getAllByRole("button", { name: 
 beforeEach(() => {
   action.mockReset();
   action.mockResolvedValue({ ok: true });
+});
+
+describe("LaunchPanel once anyone can make an account", () => {
+  const o = openSignUpCopy.panel;
+  const open = (welcome: number | null) => render(<LaunchListProvider action={action} open={{ welcome }}><LaunchPanel /></LaunchListProvider>);
+
+  it("is one press to sign-up and a way to sign in, with no field and no launch list", () => {
+    open(15);
+    expect(screen.getByRole("link", { name: o.press })).toHaveAttribute("href", "/sign-up");
+    expect(screen.getByRole("link", { name: openSignUpCopy.signIn })).toHaveAttribute("href", "/sign-in");
+    expect(screen.getByText(`${o.body} ${o.welcome(15)}`)).toBeInTheDocument();
+    expect(screen.queryByLabelText(c.emailLabel)).toBeNull();
+    expect(screen.queryByText(c.body)).toBeNull();
+  });
+
+  it("promises no credits while a new account gets none", () => {
+    open(null);
+    expect(screen.getByText(o.body)).toBeInTheDocument();
+  });
 });
 
 describe("LaunchPanel states", () => {

@@ -329,6 +329,8 @@ export const socialCopy = {
     signedOutBody: "Sign in to turn the card over and see who it’s from.",
     signIn: "Sign in",
     signedOutFine: "No account? The 99 is invite-only. Ask whoever sent this to invite you.",
+    /** While anyone can make an account. */
+    signedOutFineOpen: "No account? Make one free, then open this link again.",
     openTitle: (name: ThirdPartyName) => personText`${name} wants to be friends`,
     typeRequest: "Friend request",
     typeOwn: "Your friend link",

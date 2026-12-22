@@ -27,7 +27,7 @@ import { CODE_LENGTH, CODE_RESEND_MS, isEmailShape, parseCode } from "../../lib/
 import { CodeBoxes, LINKS, QUIET, QUIET_LINK, link, mmss, press, useTicking } from "../join/join-parts";
 import { FORM, NewcomerColumn } from "../join/newcomer-column";
 import { PendingReporter } from "../shell/pending-reporter";
-import { CODE_ERR, Field, GOOGLE, GoogleMark, HINT, LINE_ID, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK_SIGN_UP, SignLine, codeOf, codesOf, failedGuide, holdsEmail, isPasswordRefusal, liftOnPhone, passwordLine, pausedLine, toLanding, useCacheRestore, useLeaveDeadline } from "../sign-in/auth-parts";
+import { CODE_ERR, Field, GOOGLE, GoogleMark, HINT, LINE_ID, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK_SIGN_UP, SignLine, codeOf, codesOf, failedGuide, holdsEmail, isPasswordRefusal, liftOnPhone, passwordLine, pausedLine, toLanding, useLeaveDeadline } from "../sign-in/auth-parts";
 import { FLOOR_MS, RESET_FLOOR_MS } from "../sign-in/sign-in-flow";
 import { beyondPage, challengeUnshown } from "./sign-up-flow";
 import { STRENGTH_ID, StrengthPanel } from "../sign-in/strength-panel";
@@ -36,6 +36,7 @@ import { FriendCard, type CardFace } from "../social/friend-card";
 import { held, waiting } from "../ui/pending-mark";
 import { useWindowTop } from "../ui/scroll-reset";
 import { SteadyLabel } from "../ui/steady-label";
+import { useCacheRestore } from "../ui/use-cache-restore";
 
 /** The card is the 99's own face, as an invitation's is, with no word of an invitation. */
 const FACE: CardFace = {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { flyerJoinCopy, inviteOnlyCopy, joinCopy } from "../../lib/copy/join";
 
 const m = vi.hoisted(() => ({
@@ -10,6 +11,8 @@ const m = vi.hoisted(() => ({
   readFlyerJoin: vi.fn(),
   cookie: vi.fn(),
 }));
+const flags = vi.hoisted(() => ({ open: "false" }));
+vi.mock("../../lib/flags/snapshot", () => ({ resolveFlags: async () => ({ OPEN_SIGN_UP_ENABLED: flags.open }) }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: m.auth }));
 vi.mock("@clerk/nextjs", () => ({ SignInButton: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("next/navigation", () => ({ redirect: m.redirect }));
@@ -26,7 +29,7 @@ vi.mock("../../components/sign-up/sign-up-flow", () => ({ SignUpFlow: () => null
 import JoinPage from "./[token]/page";
 import SignUpPage from "../sign-up/page";
 
-afterEach(() => { cleanup(); Object.values(m).forEach((f) => f.mockClear()); });
+afterEach(() => { cleanup(); flags.open = "false"; Object.values(m).forEach((f) => f.mockClear()); });
 
 describe("/join/[token]", () => {
   it("sends a signed-in reader Home: they already have an account", async () => {
@@ -57,6 +60,39 @@ describe("/join/[token]", () => {
     expect(h1.className).toContain("mt-[28px]");
     expect(h1.className).toContain("text-[22px]");
     expect(h1.className).not.toContain("md:");
+  });
+});
+
+describe("/join once anyone can make an account", () => {
+  const draw = async (token: string) => {
+    flags.open = "true";
+    m.auth.mockResolvedValue({ userId: null });
+    m.cookie.mockReturnValue(undefined);
+    render(await JoinPage({ params: Promise.resolve({ token }) }));
+  };
+  const leadsToSignUp = () => expect(screen.getByRole("link", { name: openSignUpCopy.make }).getAttribute("href")).toBe("/sign-up");
+
+  it.each([["ended", joinCopy.endedTitle], ["expired", joinCopy.expiredTitle]])("an invite QR that is %s leads to sign-up", async (kind, title) => {
+    m.readJoin.mockResolvedValue({ kind });
+    await draw("tok");
+    expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+    expect(screen.getByText(openSignUpCopy.qrBody)).toBeTruthy();
+    leadsToSignUp();
+  });
+
+  it.each([["full", flyerJoinCopy.fullTitle], ["revoked", flyerJoinCopy.revokedTitle]])("a store code that is %s leads to sign-up, with no launch list", async (closed, title) => {
+    m.readFlyerJoin.mockResolvedValue({ kind: "closed", closed });
+    await draw("MAX4QK");
+    expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: flyerJoinCopy.listPress })).toBeNull();
+    leadsToSignUp();
+  });
+
+  it("a store code that still works says nothing of a launch", async () => {
+    m.readFlyerJoin.mockResolvedValue({ kind: "email" });
+    await draw("MAX4QK");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(openSignUpCopy.storeTitle);
+    expect(screen.queryByText(/before (it )?launch/)).toBeNull();
   });
 });
 

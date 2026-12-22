@@ -15,6 +15,7 @@ import { saveLandingLaunchEmailAction } from "../../landing-actions";
 import { siteOrigin } from "../../../lib/public/site-origin";
 import { observeAnonymousHit } from "../../../lib/rate/anon";
 import { resolveFlags } from "../../../lib/flags/snapshot";
+import { openOffer } from "../../../lib/sign-up/offer";
 
 /**
  * The public commander page (launch epic F3, PR 3), the card page's twin (`/card/[slug]`): the same switch, the same
@@ -65,5 +66,5 @@ export default async function PublicCommanderRoute({ params }: Params) {
     return null;
   });
   await observeAnonymousHit(await headers());
-  return <PublicCommanderPage commander={commander} story={story} launchAction={publicLandingEnabled(env) ? saveLandingLaunchEmailAction : null} />;
+  return <PublicCommanderPage commander={commander} story={story} launchAction={publicLandingEnabled(env) ? saveLandingLaunchEmailAction : null} open={openOffer(env)} />;
 }

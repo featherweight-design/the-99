@@ -15,6 +15,7 @@ import { siteOrigin } from "../../../lib/public/site-origin";
 import { publicPagesCopy } from "../../../lib/copy/public-pages";
 import { observeAnonymousHit } from "../../../lib/rate/anon";
 import { resolveFlags } from "../../../lib/flags/snapshot";
+import { openOffer } from "../../../lib/sign-up/offer";
 
 /**
  * The public card page (launch epic F3, PR 2a). Its CONTENT is the same for every visitor: nothing here reads a session, a
@@ -70,5 +71,5 @@ export default async function PublicCardRoute({ params }: Params) {
     return null;
   });
   await observeAnonymousHit(await headers());
-  return <PublicCardPage card={card} commanderLinks story={story} launchAction={publicLandingEnabled(env) ? saveLandingLaunchEmailAction : null} />;
+  return <PublicCardPage card={card} commanderLinks story={story} launchAction={publicLandingEnabled(env) ? saveLandingLaunchEmailAction : null} open={openOffer(env)} />;
 }

@@ -5,6 +5,8 @@
 // the hero sees the same `sent` card in the close, so the list's answer is shared between the two panels (`LaunchListProvider`)
 // while each keeps its own field.
 //
+// While anyone can make an account (`open`), every panel is the sign-up panel instead: the same frame, one press to `/sign-up`.
+//
 // The save is a server action the ROUTE hands in as a prop (the root page's `app/landing-entry.tsx`, `/sign-up`, and the public
 // card, commander and deck pages, whose signed-out block draws `LaunchForm`): this directory is walked as public
 // surface (`check:public-reads`), which forbids importing an action. `Already on the list` answers exactly as `sent` does
@@ -14,6 +16,9 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { createContext, useContext, useId, useState, type FormEvent, type ReactNode } from "react";
 import { landingCopy } from "../../lib/copy/landing";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
+import { SIGN_IN_PATH } from "../public/links";
+import { SignUpLink } from "../sign-up/sign-up-link";
 import { AFFIX_FOCUS, AFFIX_INPUT } from "../ui/text-field";
 import { isEmailShape } from "../../lib/email-shape";
 import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
@@ -22,16 +27,21 @@ import { MutationError } from "../ui/mutation-error";
 import { SteadyLabel } from "../ui/steady-label";
 
 const c = landingCopy.launch;
+const o = openSignUpCopy.panel;
 
 /** What the action answers: saved (or already listed), or the field's refusal, or too many tries. */
 export type LaunchAction = (email: string) => Promise<{ ok: true } | { ok: false; reason: "invalid" | "throttled" }>;
 
-type Shared = { action: LaunchAction; listed: string | null; setListed: (email: string) => void };
+/** What the open sign-up says on a public page: the welcome credits a new account gets, or null while they are off. */
+export type OpenOffer = { welcome: number | null };
+
+type Shared = { action: LaunchAction; open: OpenOffer | null; listed: string | null; setListed: (email: string) => void };
 const Launch = createContext<Shared | null>(null);
 
-export function LaunchListProvider({ action, children }: { action: LaunchAction; children: ReactNode }) {
+/** `open` (anyone can make an account) turns every panel under it into the sign-up panel. */
+export function LaunchListProvider({ action, open = null, children }: { action: LaunchAction; open?: OpenOffer | null; children: ReactNode }) {
   const [listed, setListed] = useState<string | null>(null);
-  return <Launch.Provider value={{ action, listed, setListed }}>{children}</Launch.Provider>;
+  return <Launch.Provider value={{ action, open, listed, setListed }}>{children}</Launch.Provider>;
 }
 
 /** One line per refusal, keyed by reason: a reason the action gains is a type error here until it has its words. */
@@ -154,24 +164,54 @@ export function LaunchForm({ stacked = false }: { stacked?: boolean }) {
   );
 }
 
+const FRAME = "mt-[24px] rounded-[16px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_55%,var(--border-strong))] bg-[color:var(--surface-raised)] p-[18px] shadow-[0_14px_36px_rgba(0,0,0,.35)] md:px-[24px] md:py-[22px]";
+
+/** What a new account gets, as the panel and the public pages' box both say it. */
+export const offerLine = ({ welcome }: OpenOffer) => (welcome === null ? o.body : `${o.body} ${o.welcome(welcome)}`);
+
+/** The one press to the open sign-up, the launch form's own size and fill. */
+export function SignUpPress() {
+  return <SignUpLink className={`${PRIMARY} box-border flex h-[48px] w-full items-center justify-center rounded-[8px] font-sans text-[15px] font-semibold no-underline`}>{o.press}</SignUpLink>;
+}
+
+/** The panel once anyone can make an account: the same frame, one press. */
+function OpenPanel({ offer }: { offer: OpenOffer }) {
+  return (
+    <section aria-label={o.title} data-testid="open-panel" className={`${FRAME} text-left`}>
+      <h2 className="m-0 flex items-center gap-[10px] font-sans text-[16px] font-semibold text-[color:var(--fg)]">
+        <i aria-hidden="true" className="block h-[8px] w-[8px] flex-none rotate-45 bg-[color:var(--accent)]" />
+        {o.title}
+      </h2>
+      <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{offerLine(offer)}</p>
+      <div className="mt-[14px]">
+        <SignUpPress />
+      </div>
+      <p className="m-0 mt-[10px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)]">
+        {o.fine} {o.have} <a href={SIGN_IN_PATH} className="text-[color:var(--accent-text)] no-underline hover:text-[color:var(--accent-hover)]">{openSignUpCopy.signIn}</a>
+      </p>
+    </section>
+  );
+}
+
 /**
  * `invitationLine` draws the fine print about an invitation, shown by default. `/sign-up` turns it off: that page says the
  * same thing in its own line just above the panel.
  */
 export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolean } = {}) {
   const listed = useListed();
-  const frame = "mt-[24px] rounded-[16px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_55%,var(--border-strong))] bg-[color:var(--surface-raised)] p-[18px] shadow-[0_14px_36px_rgba(0,0,0,.35)] md:px-[24px] md:py-[22px]";
+  const open = useContext(Launch)?.open;
+  if (open) return <OpenPanel offer={open} />;
 
   if (listed) {
     return (
-      <div role="status" aria-label={c.regionLabel} data-testid="launch-sent" className={`${frame} flex items-start gap-[12px]`}>
+      <div role="status" aria-label={c.regionLabel} data-testid="launch-sent" className={`${FRAME} flex items-start gap-[12px]`}>
         <LaunchSent email={listed} />
       </div>
     );
   }
 
   return (
-    <section aria-label={c.regionLabel} data-testid="launch-panel" className={`${frame} text-left`}>
+    <section aria-label={c.regionLabel} data-testid="launch-panel" className={`${FRAME} text-left`}>
       <h2 className="m-0 flex items-center gap-[10px] font-sans text-[16px] font-semibold text-[color:var(--fg)]">
         <i aria-hidden="true" className="block h-[8px] w-[8px] flex-none rotate-45 bg-[color:var(--accent)]" />
         {c.title}

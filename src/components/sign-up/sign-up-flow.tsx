@@ -31,11 +31,12 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { LegalLinks } from "../legal/legal-links";
 import { FORM, NewcomerColumn } from "../join/newcomer-column";
 import { field, press, quietPress } from "../join/join-parts";
-import { Field, GOOGLE, GoogleMark, HINT, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK_INVITE, SignLine, codesOf, failedGuide, holdsEmail, isPasswordRefusal, liftOnPhone, passwordLine, toLanding, useCacheRestore, useLeaveDeadline } from "../sign-in/auth-parts";
+import { Field, GOOGLE, GoogleMark, HINT, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK_INVITE, SignLine, codesOf, failedGuide, holdsEmail, isPasswordRefusal, liftOnPhone, passwordLine, toLanding, useLeaveDeadline } from "../sign-in/auth-parts";
 import { STRENGTH_ID, StrengthPanel } from "../sign-in/strength-panel";
 import { usePasswordStrength } from "../sign-in/use-password-strength";
 import { passwordLength } from "../../lib/auth/password";
 import { SteadyLabel } from "../ui/steady-label";
+import { useCacheRestore } from "../ui/use-cache-restore";
 import { held, waiting } from "../ui/pending-mark";
 
 /** Q1's card: the 99's own face, as a flyer's is, typed Invitation. */

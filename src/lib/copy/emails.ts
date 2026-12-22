@@ -132,9 +132,9 @@ export const launchEmailCopy = {
     },
   ],
   /** Drawn twice: under the lead, and after the features with `buttonFine`. One action, one word, one link. */
-  button: "Sign up free",
-  textLinkLabel: "Sign up free:",
-  buttonFine: "No card details needed.",
+  button: "Sign up",
+  textLinkLabel: "Sign up:",
+  buttonFine: "Free to join. No card details needed.",
   reason: {
     landing: "You’re getting this because this address was left on The 99’s launch list at the-99.dev.",
     flyer: "You’re getting this because this address was left on The 99’s launch list from a flyer.",

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { landingCopy } from "../../lib/copy/landing";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { publicPagesCopy } from "../../lib/copy/public-pages";
 import type { LaunchAction } from "../landing/launch-panel";
 import { JOIN_ANCHOR } from "./links";
@@ -16,6 +17,17 @@ const block = () => within(screen.getByRole("region", { name: c.regionLabel }));
 beforeEach(() => {
   action.mockReset();
   action.mockResolvedValue({ ok: true });
+});
+
+describe("the signed-out block once anyone can make an account (J4)", () => {
+  it.each([["with", action], ["without", null]])("leads to sign-up %s a launch list, and says nothing of an invitation", (_, launchAction) => {
+    render(<SignedOutBlock launchAction={launchAction} open={{ welcome: 15 }} />);
+    expect(block().getByRole("link", { name: openSignUpCopy.panel.press }).getAttribute("href")).toBe("/sign-up");
+    expect(block().getByText(openSignUpCopy.panel.fine)).toBeTruthy();
+    expect(block().queryByLabelText(launch.emailLabel)).toBeNull();
+    expect(block().queryByText(new RegExp(c.inviteOnly))).toBeNull();
+    expect(block().queryByText(c.fine)).toBeNull();
+  });
 });
 
 describe("the signed-out block with a launch list", () => {

@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: (p: string) => h.log.push(`revalidate:${p}`) }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "me" }));
+vi.mock("../../lib/flags/snapshot", () => ({ resolveFlags: async () => h.env }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => h.env }));
 vi.mock("../../lib/social/client-rules", async (orig) => ({
   ...(await orig<typeof import("../../lib/social/client-rules")>()),
@@ -36,6 +37,12 @@ beforeEach(() => {
 describe("friend link actions", () => {
   it("hands back the link at the request's origin, with its code", async () => {
     expect(await loadFriendLinkAction()).toEqual({ ok: true, link: { url: `https://the-99.dev/friend/${"T".repeat(22)}`, code: "K7Q4XM" } });
+  });
+
+  it("says when anyone can make an account, on a read and on a reset, so the sheet names no invites", async () => {
+    h.env = { OPEN_SIGN_UP_ENABLED: "true" };
+    expect(await loadFriendLinkAction()).toMatchObject({ ok: true, link: { open: true } });
+    expect(await resetFriendLinkAction()).toMatchObject({ ok: true, link: { open: true } });
   });
 
   it("reads the origin before a reset counts or writes, so an unreadable host spends nothing", async () => {

@@ -11,6 +11,7 @@ import { SignInButton } from "@clerk/nextjs";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { InviteSender } from "../../lib/social/friends";
 import { flyerJoinCopy as flyerCopy, joinCopy as copy } from "../../lib/copy/join";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { CODE_LENGTH, isEmailShape, parseCode } from "../../lib/invites/rules";
 import { waitPhrase } from "../../lib/copy/wait-phrase";
 import type { FlyerJoinView } from "../../lib/flyer/join-read";
@@ -19,6 +20,7 @@ import { claimInviteAction, confirmCodeAction, handOverAction } from "../../app/
 import { confirmFlyerCodeAction, handOverFlyerAction, saveLaunchListAction, startFlyerClaimAction } from "../../app/join/flyer-actions";
 import { FriendCard, type CardFace } from "../social/friend-card";
 import { FORM, NewcomerColumn } from "./newcomer-column";
+import { OpenDoor } from "../sign-up/open-door";
 import { SignUpLink } from "../sign-up/sign-up-link";
 import { CodeBoxes, ERR, LINKS, PRESS_QUIET, QUIET, QUIET_LINK, field, link, mmss, press, useTicking } from "./join-parts";
 import type { SocialToastState } from "../social/social-toast";
@@ -47,7 +49,8 @@ export type JoinFlowProps =
   /** `token` is the flyer code, in upper case (the page redirects a lower-case one). */
   | { token: string; start: FlyerJoinView; flyer: true };
 
-export function JoinFlow({ token, ...props }: JoinFlowProps) {
+/** `open`: anyone can make an account, so a door that no longer opens leads to sign-up (`OpenDoor`). */
+export function JoinFlow({ token, open = false, ...props }: JoinFlowProps & { open?: boolean }) {
   const flyer = props.flyer === true;
   const start = props.start;
   const sender = "sender" in start ? start.sender : null;
@@ -239,7 +242,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
     : sender
       ? { name: sender.displayName, commander: sender.commander, type: copy.cardType, rules: copy.cardRules(sender.displayName) }
       : flyer
-        ? { name: flyerCopy.cardName, commander: null, type: flyerCopy.cardType, rules: flyerCopy.cardRules, crown: { credit: flyerCopy.cardCredit, mark: flyerCopy.cardMark } }
+        ? { name: flyerCopy.cardName, commander: null, type: flyerCopy.cardType, rules: open ? openSignUpCopy.storeCardRules : flyerCopy.cardRules, crown: { credit: flyerCopy.cardCredit, mark: flyerCopy.cardMark } }
         : null;
   const signIn = (
     <SignInButton mode="redirect">
@@ -247,12 +250,15 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
     </SignInButton>
   );
 
+  if (open && (step === "full" || step === "revoked")) return <OpenDoor title={step === "full" ? flyerCopy.fullTitle : flyerCopy.revokedTitle} body={openSignUpCopy.codeFullBody} />;
+  if (open && (step === "expired" || step === "ended")) return <OpenDoor title={step === "expired" ? copy.expiredTitle : copy.endedTitle} body={openSignUpCopy.qrBody} />;
+
   let column: React.ReactNode;
   if (step === "email" && person) {
     column = (
       <NewcomerColumn
         variant="join"
-        title={sender ? copy.title(sender.displayName) : flyerCopy.title}
+        title={sender ? copy.title(sender.displayName) : open ? openSignUpCopy.storeTitle : flyerCopy.title}
         body={copy.body}
         fine={sender ? copy.fine(sender.displayName) : flyerCopy.fine}
         balance={flyer}

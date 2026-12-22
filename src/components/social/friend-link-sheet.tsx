@@ -242,9 +242,9 @@ function OwnLink({ link, left, fresh, canShare }: { link: FriendLinkView; left: 
       </div>
 
       <p className={`m-0 mt-[12px] font-mono text-[11px] leading-[1.55] text-[color:var(--fg-muted)] md:mt-[10px] ${canShare ? "max-md:text-center" : ""}`}>{c.sheet.meta}</p>
-      {left === null ? null : (
-        <p className={`m-0 mt-[4px] font-mono text-[11px] leading-[1.55] ${left > 0 ? "text-[color:var(--fg-muted)]" : "text-[color:var(--fg-faint)]"} ${canShare ? "max-md:text-center" : ""}`}>
-          {left > 0 ? c.sheet.invitesLeft(left) : c.sheet.invitesNone}
+      {left === null && !link.open ? null : (
+        <p className={`m-0 mt-[4px] font-mono text-[11px] leading-[1.55] ${link.open || (left ?? 0) > 0 ? "text-[color:var(--fg-muted)]" : "text-[color:var(--fg-faint)]"} ${canShare ? "max-md:text-center" : ""}`}>
+          {link.open ? c.sheet.openToAll : left !== null && left > 0 ? c.sheet.invitesLeft(left) : c.sheet.invitesNone}
         </p>
       )}
       {fresh ? (

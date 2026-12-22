@@ -21,6 +21,8 @@ export const friendLinkCopy = {
     invitesLeft: (invitesLeft: number) => `Someone new joins with one of your invites · ${invitesLeft} left`,
     invitesNone: "Out of invites. Players already on The 99 can still add you, but someone new can’t join yet.",
     email: "Invite someone new by email",
+    /** In place of both lines above while anyone can make an account: a friend link spends no invite. */
+    openToAll: "Someone new can make a free account from your link.",
     emailSub: (invitesLeft: number) => (invitesLeft > 0 ? `Uses an invite when they join · ${invitesLeft} left` : "Out of invites"),
     loadFailed: "We couldn’t load your link. Try again.",
     retry: "Try again",
@@ -79,6 +81,9 @@ export const friendLinkCopy = {
     join: "Join The 99",
     joining: "Opening…",
     joinFine: (name: Name) => personText`Joining uses one of ${name}’s invites, only once your account is made.`,
+    /** While anyone can make an account: Join leads to sign-up, which comes back to this link. */
+    signedOutBodyOpen: (name: Name) => personText`New to The 99? Make a free account and your request goes to ${name}. Already playing? Sign in to send it.`,
+    joinFineOpen: "Free to join. No card details.",
     noneFine: (name: Name) => personText`${name} is out of invites, so someone new can’t join through this link yet.`,
     signedOutRules: (name: Name) => personText`You’re friends once ${name} accepts.`,
     signedOutRulesNone: (name: Name) => personText`Sign in and your request goes to ${name}.`,

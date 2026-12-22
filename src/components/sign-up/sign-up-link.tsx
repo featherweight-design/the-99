@@ -6,8 +6,8 @@
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { HOME, withReturn } from "../../lib/auth/return-to";
 import { SIGN_UP_PATH } from "../public/links";
-import { useCacheRestore } from "../sign-in/auth-parts";
 import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
+import { useCacheRestore } from "../ui/use-cache-restore";
 
 export function SignUpLink({ landing = HOME, className = "", children }: {
   /** Where the new member lands: a same-site path. */

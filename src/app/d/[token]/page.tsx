@@ -9,6 +9,7 @@ import { publicDeckCopy } from "../../../lib/copy/public-deck";
 import { publicPagesCopy } from "../../../lib/copy/public-pages";
 import { publicDeckPath } from "../../../lib/decks/public-link-token";
 import { resolveFlags } from "../../../lib/flags/snapshot";
+import { openOffer } from "../../../lib/sign-up/offer";
 import { publicLandingEnabled, publicPagesEnabled } from "../../../lib/public/flag";
 import { saveLandingLaunchEmailAction } from "../../landing-actions";
 import { siteOrigin } from "../../../lib/public/site-origin";
@@ -56,5 +57,5 @@ export default async function PublicDeckRoute({ params }: Params) {
   const deck = await readPublicDeck(token);
   if (!deck) notFound();
   await observeAnonymousHit(await headers());
-  return <PublicDeckPage deck={deck} links={publicPagesEnabled(env)} launchAction={publicLandingEnabled(env) ? saveLandingLaunchEmailAction : null} />;
+  return <PublicDeckPage deck={deck} links={publicPagesEnabled(env)} launchAction={publicLandingEnabled(env) ? saveLandingLaunchEmailAction : null} open={openOffer(env)} />;
 }

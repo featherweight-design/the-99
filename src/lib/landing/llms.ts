@@ -1,4 +1,5 @@
 import { landingCopy } from "../copy/landing";
+import { openSignUpCopy } from "../copy/open-sign-up";
 import { publicPagesCopy } from "../copy/public-pages";
 
 /**
@@ -7,7 +8,7 @@ import { publicPagesCopy } from "../copy/public-pages";
  * modules, so a copy edit there reaches this file too. Google says it ignores the file, and no AI
  * company documents reading it; it costs nothing and helps an agent that is handed the address.
  */
-export function llmsText(origin: string, upgrade: boolean): string {
+export function llmsText(origin: string, upgrade: boolean, open = false): string {
   const { hero, loop, credits, launch, meta } = landingCopy;
   // The landing's own rule (`listedTools`): Upgrade this precon and the Guided build ride one switch.
   const tools = upgrade ? [...landingCopy.tools, landingCopy.upgradeTool, landingCopy.guidedTool] : landingCopy.tools;
@@ -32,9 +33,9 @@ export function llmsText(origin: string, upgrade: boolean): string {
     "",
     ...tools.map((t) => `- ${t.name}: ${t.tip}`),
     "",
-    `## ${launch.regionLabel}`,
+    `## ${open ? openSignUpCopy.panel.title : launch.regionLabel}`,
     "",
-    launch.body,
+    open ? openSignUpCopy.anyone : launch.body,
     "",
     "## Pages",
     "",

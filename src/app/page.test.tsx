@@ -3,6 +3,9 @@
 // whether the banner was read.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Fragment, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { landingCopy } from "../lib/copy/landing";
+import { openSignUpCopy } from "../lib/copy/open-sign-up";
 
 const stub = vi.hoisted(() => ({
   env: {} as Record<string, string>,
@@ -27,6 +30,7 @@ const stub = vi.hoisted(() => ({
   after: vi.fn(),
   userId: "user_1" as string | null,
   landing: vi.fn(async (): Promise<unknown> => null),
+  signUpIsOpen: vi.fn(async () => false),
   landingMeta: vi.fn(async (): Promise<unknown> => null),
 }));
 vi.mock("next/server", async (orig) => ({ ...(await orig<object>()), after: stub.after }));
@@ -35,7 +39,7 @@ vi.mock("../lib/zone/server", () => ({ resolveZone: async () => null }));
 vi.mock("../lib/feed/home", async (orig) => ({ ...(await orig<object>()), loadHomeFeed: stub.loadFeed, loadFeedOffer: stub.feedOffer, homeFeedAfter: stub.feedAfter }));
 
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: stub.userId }) }));
-vi.mock("./landing-entry", () => ({ SignedOutLanding: stub.landing, landingMetadata: stub.landingMeta }));
+vi.mock("./landing-entry", () => ({ SignedOutLanding: stub.landing, signUpIsOpen: stub.signUpIsOpen, landingMetadata: stub.landingMeta }));
 vi.mock("@clerk/nextjs", () => ({ SignInButton: () => null }));
 vi.mock("../lib/flags/request", () => ({ requestFlags: async () => stub.env as NodeJS.ProcessEnv }));
 vi.mock("../lib/cache/page-cache", () => ({
@@ -533,6 +537,16 @@ describe("Home signed out (public landing PR 4a)", () => {
     expect(parts(page)[0].type).toBe(DeletedToast);
     expect(parts(page)[1].type).toBe("section");
     expect(stub.landing).toHaveBeenCalledTimes(1);
+  });
+
+  it("the short sign-in page stops saying invite-only once anyone can make an account", async () => {
+    stub.userId = null;
+    stub.landing.mockResolvedValue(null);
+    expect(renderToStaticMarkup(await HomePage())).toContain(landingCopy.fallback.invite);
+    stub.signUpIsOpen.mockResolvedValueOnce(true);
+    const html = renderToStaticMarkup(await HomePage());
+    expect(html).toContain(openSignUpCopy.fallback);
+    expect(html).not.toContain(landingCopy.fallback.invite);
   });
 
   it("never asks for the landing when a reader is signed in", async () => {

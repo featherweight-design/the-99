@@ -6,6 +6,7 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
+  openSignUp: "false",
   auth: vi.fn(),
   requireUserId: vi.fn(),
   requestFlags: vi.fn(),
@@ -68,7 +69,7 @@ vi.mock("../../lib/invites/spend", async (orig) => ({
   spendInviteOnSignUp: m.spendInviteOnSignUp,
 }));
 vi.mock("../../lib/flyer/spend", () => ({ spendFlyerOnSignUp: m.spendFlyerOnSignUp }));
-vi.mock("../../lib/flags/snapshot", () => ({ clearSwitchSnapshot: () => {}, resolveFlagsStrict: m.resolveFlags }));
+vi.mock("../../lib/flags/snapshot", () => ({ clearSwitchSnapshot: () => {}, resolveFlagsStrict: m.resolveFlags, resolveFlags: async () => ({ OPEN_SIGN_UP_ENABLED: m.openSignUp }) }));
 vi.mock("../../lib/social/deck-visibility", () => ({ loadFriendDeckPrefs: async () => ({ seeDecks: true, seeUnfinished: false }) }));
 vi.mock("../../lib/social/access", () => ({ listFriends: m.listFriends, listPods: m.listPods }));
 vi.mock("../../lib/social/spares", () => ({ listSharedPods: m.listSharedPods }));
@@ -424,6 +425,18 @@ describe("/friend/[token]", () => {
     // Signing in comes back to this link, so the card turns over for them.
     expect(screen.getByTestId("sign-in").dataset.return).toBe(`/friend/${TOKEN}`);
     expect(m.readInvite).not.toHaveBeenCalled();
+  });
+
+  it("tells a signed-out reader to make an account once anyone can", async () => {
+    m.auth.mockResolvedValue({ userId: null });
+    m.openSignUp = "true";
+    try {
+      render(await FriendLinkPage({ params: params() }));
+      expect(screen.getByText(socialCopy.landing.signedOutFineOpen)).toBeTruthy();
+      expect(screen.queryByText(socialCopy.landing.signedOutFine)).toBeNull();
+    } finally {
+      m.openSignUp = "false";
+    }
   });
 
   it("spends an open link from a friend after mount, and the render itself spends nothing", async () => {
