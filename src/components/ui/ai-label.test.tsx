@@ -5,7 +5,9 @@ import { aiUseCopy as c } from "../../lib/copy/ai-use";
 import { AiLabel } from "./ai-label";
 
 afterEach(cleanup);
-const link = () => screen.queryByRole("link", { name: c.link });
+// By its words, not its role: jsdom has no `showPopover`, and its stylesheet hides a `popover` that was never shown. The panel is
+// drawn only while it is open, so finding the link is still the claim.
+const link = () => screen.queryByText(c.link)?.closest("a") ?? null;
 
 describe("AiLabel", () => {
   it("opens on a press with the words and the way to /ai, and a second press closes it", () => {
