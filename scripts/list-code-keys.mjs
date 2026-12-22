@@ -1,4 +1,4 @@
-// pnpm list:code-keys
+// node scripts/list-code-keys.mjs (part of `pnpm build`); `pnpm check:list-code-keys` in CI
 // Writes .generated/list-code-keys.json, the fingerprint of the code behind each cached page, which next.config.ts hands
 // to the build (`scripts/lib/list-code-keys.mjs`). Runs before `next build`, after the migrations.
 //

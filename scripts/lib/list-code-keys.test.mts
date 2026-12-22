@@ -66,7 +66,6 @@ describe("listCodeKeys", () => {
     write("drizzle/meta/_journal.json", "[]");
     write("src/app/page.tsx", page());
     write("src/lib/cache/page-cache.ts", "export const cachePageForUser = (...a: unknown[]) => a;");
-    write("src/lib/notices/rules-entry.ts", "export const rules = 1;");
     write("src/lib/decks.ts", `import { deep } from "./deep"; export const loadDecks = (id: string) => [id, deep, process.env.MODE];`);
     write("src/lib/deep.ts", "export const deep = 1;");
     write("src/lib/helper.ts", "export const helper = 1;");

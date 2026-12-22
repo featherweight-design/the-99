@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUserId } from "../../lib/auth";
 import { readPreconSummary } from "../../lib/precons/summary";
 import { listDecksWithStats } from "../../lib/decks/read";
+import { guidedTileLive } from "../../lib/guided/tile";
 import { listFolders } from "../../lib/decks/folders";
 import { loadShoppingRollup } from "../../lib/decks/shopping-rollup";
 import { selectParamSuffix } from "../../lib/decks/selection-param";
@@ -135,6 +136,9 @@ export default async function DecksPage({
       store: !ranked?.degraded,
     };
   }, env);
+  // A guided run's line lasts a day, and a saved list can be older than that: its age is judged again on every request.
+  const now = new Date();
+  const decks = data.decks.map((d) => (d.guided && !guidedTileLive(d.guided, now.getTime()) ? { ...d, guided: null } : d));
   // Hidden from friends (friend decks README 4): the reader's own two Settings rules, which decide whether a tile's ⋯
   // row draws locked. Read per request, AFTER the cached payload and outside it (`PER_REQUEST_READS`): the module is
   // the one cross-user reads share, and a payload reaching it would be keyed on every friend's stamp for no reason.
@@ -164,7 +168,7 @@ export default async function DecksPage({
     <ZoneProvider zone={await resolveZone()}>
       <StoreProvider store={store}>
       <DecksView
-        decks={data.decks}
+        decks={decks}
         folders={data.folders}
         shopping={data.shopping}
         precons={preconSummary ? { summary: await preconSummary } : null}
@@ -176,7 +180,7 @@ export default async function DecksPage({
         cards={data.cards}
         // One clock for the whole page, read on the server. Every relative date
         // below agrees because they are all measured against this instant.
-        now={new Date().toISOString()}
+        now={now.toISOString()}
         lineup={{
           data: lineupData ? await lineupData : null,
           view,

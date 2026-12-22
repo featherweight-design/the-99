@@ -50,7 +50,7 @@ function tagFor(userId: string): string {
  * left out of the key is an input two different answers get filed under.
  *
  * The DEPLOYMENT is not one you pass: it is added to every key here
- * (`DEPLOYMENT_ID`), so a build that changes what a payload says for unchanged
+ * (`DEPLOYMENT_ID`) unless `opts.code` takes its place, so a build that changes what a payload says for unchanged
  * rows never serves the previous build's entries. The tag cannot do that job —
  * it is dropped only by the reader's own writes. The version strings some
  * callers still carry (`browse-5`, `commanderRankingsKey`) predate this and are

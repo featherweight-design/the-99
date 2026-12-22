@@ -1,5 +1,5 @@
 /**
- * The deployment every cached payload is filed under.
+ * The deployment every cached payload is filed under, except those filed under their own code (`code-key.ts`).
  *
  * A build that changes what a payload says for unchanged rows would otherwise go on serving the
  * previous build's entries, for up to the hour ceiling, to a reader who writes nothing: the

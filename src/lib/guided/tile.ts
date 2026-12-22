@@ -13,6 +13,11 @@ import { GUIDED_LINE_HOURS } from "./constants";
  */
 export type GuidedTile = { startedAt: Date; status: "running" | "short" | "failed"; strategyLabel: string; draft?: boolean };
 
+/** Whether a tile still draws a run: a pending one until the reaper's limit, past which it is dead, and a short or failed one for its day. */
+export function guidedTileLive({ status, startedAt }: Pick<GuidedTile, "status" | "startedAt">, now: number): boolean {
+  return now - startedAt.getTime() < (status === "running" ? UPGRADE_REAP_MS : GUIDED_LINE_HOURS * 3_600_000);
+}
+
 /** The newest run per deck among `deckIds`, filtered to the ones a tile draws. Keyed by deck id. The `user_data_touch` trigger on `guided_builds` keeps the cached list honest. */
 export async function loadGuidedTiles(deckIds: readonly string[], now = Date.now()): Promise<Map<string, GuidedTile>> {
   const out = new Map<string, GuidedTile>();
@@ -28,8 +33,7 @@ export async function loadGuidedTiles(deckIds: readonly string[], now = Date.now
     const startedAt = new Date(r.createdAt);
     const status = r.status === "pending" ? "running" : r.status === "failed" ? "failed" : r.refunded ? "short" : null;
     if (!status) continue;
-    // A pending row the reaper has not reached yet is not drawn as running: past its limit the run is dead.
-    if (status === "running" ? now - startedAt.getTime() >= UPGRADE_REAP_MS : now - startedAt.getTime() >= GUIDED_LINE_HOURS * 3_600_000) continue;
+    if (!guidedTileLive({ status, startedAt }, now)) continue;
     out.set(r.deckId, { startedAt, status, strategyLabel: r.strategyLabel, draft: r.kind === "draft" });
   }
   return out;

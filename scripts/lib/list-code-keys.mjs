@@ -21,8 +21,8 @@ export const CODE_KEYED_PAGES = {
   cart: "src/app/decks/shopping/page.tsx",
 };
 
-/** Behind every entry whichever page it is: the wrapper that keys and encodes it, and the bracket-rules row a production build writes. */
-const ALWAYS = ["src/lib/cache/page-cache.ts", "src/lib/notices/rules-entry.ts"];
+/** Behind every entry whichever page it is: the wrapper that keys and encodes it. */
+const ALWAYS = ["src/lib/cache/page-cache.ts"];
 
 const sha = (text) => createHash("sha256").update(text).digest("hex");
 
