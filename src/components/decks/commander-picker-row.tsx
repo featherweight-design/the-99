@@ -53,7 +53,7 @@ export function CommanderPickerRow({ row, selected, onPick, mark, lazy = false, 
   /** Drawn at the end of the caption, so the name keeps the row: a partner to buy carries its buy tag, one
    *  other decks hold its count-only marker. */
   mark?: ReactNode;
-  /** A list opened by a press fetches a row's art as the row nears the screen. */
+  /** For a list that can be long: a row's art is fetched as the row nears the screen, not with the page. */
   lazy?: boolean;
   /** With `lazy`: a row in the first screen, whose art is asked for in the server HTML. */
   eager?: boolean;

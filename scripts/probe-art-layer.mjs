@@ -76,9 +76,9 @@ try {
       // (`?commander=<oracle id>`) draws the converted card face.
       const create = COMMANDER ? `/decks/new?commander=${COMMANDER}` : null;
       if (!create && width === 1300) console.log("  skip  create pre-filled — set PROBE_COMMANDER_ORACLE_ID to load it");
-      // Pages expected to paint background art; `/decks/precons` draws its art as <img>s and may read none.
+      // Pages expected to paint background art; the create picker's rows and `/decks/precons` draw theirs as <img>s and may read none.
       const routes = [
-        [deck, true], ["/decks", true], ["/commanders", true], [detail, true], ["/decks/new", true],
+        [deck, true], ["/decks", true], ["/commanders", true], [detail, true], ["/decks/new", false],
         ...(create ? [[create, true]] : []), ["/decks/precons", false],
       ];
       for (const [path, paints] of routes) {

@@ -482,13 +482,17 @@ const READ_THUMBS = `() => {
       const s = getComputedStyle(el);
       const r = el.getBoundingClientRect();
       // The art and its crop sit on the thumb's own layer since the card-art fades (\`ArtLayer\`), not the host.
-      const art = [el, ...el.querySelectorAll('*')].find((e) => getComputedStyle(e).backgroundImage.includes('url('));
+      // A long list draws it as an <img> instead (\`lazy\`), which has no source until its row nears the screen.
+      const art = [el, ...el.querySelectorAll('*')].find((e) => e.tagName === 'IMG' || getComputedStyle(e).backgroundImage.includes('url('));
+      const img = art?.tagName === 'IMG';
+      // Over an <img> the ring is on the layer above it, and the host carries none.
+      const ring = img ? [...el.children].find((e) => getComputedStyle(e).boxShadow !== 'none') : el;
       return {
         size: el.getAttribute('data-commander-thumb'),
         box: [Math.round(r.width), Math.round(r.height)],
         radius: s.borderTopLeftRadius,
-        shadow: s.boxShadow,
-        position: art ? getComputedStyle(art).backgroundPosition : s.backgroundPosition,
+        shadow: ring ? getComputedStyle(ring).boxShadow : 'none',
+        position: img ? getComputedStyle(art).objectPosition : art ? getComputedStyle(art).backgroundPosition : s.backgroundPosition,
         hasArt: Boolean(art),
       };
     });

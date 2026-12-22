@@ -88,7 +88,7 @@ export function CommanderThumb({
   /** OPT-IN: draw the art as an `<img>` that waits for hydration and the viewport (`HydratedImg`),
       rather than a CSS background, which a browser fetches for every rendered thumb on or off
       screen. The precon list's rows asked for all ~186 commanders' `normal` art (~16MB) that way.
-      Every other call site draws a handful of thumbs and keeps the background. */
+      Lists that can be long pass it; a call site that draws a handful of thumbs keeps the background. */
   lazy?: boolean;
   /** With `lazy`: this thumb is in the first screen, so its art is in the server HTML. */
   eager?: boolean;
