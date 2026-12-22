@@ -15,6 +15,8 @@ import { redirect } from "next/navigation";
 import { FLYER_MAIN } from "../../components/join/newcomer-column";
 import { SignInFlow } from "../../components/sign-in/sign-in-flow";
 import { requestHost, signInReturn } from "../../lib/auth/return-to";
+import { resolveFlags } from "../../lib/flags/snapshot";
+import { openSignUpEnabled } from "../../lib/sign-up/flag";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -26,7 +28,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   return (
     // A <main> of its own: signed out, the shell draws none (`Shell`).
     <main className={FLYER_MAIN}>
-      <SignInFlow landing={landing} googleRefused={params.google === "refused"} googleCode={params.google === "code"} />
+      <SignInFlow landing={landing} googleRefused={params.google === "refused"} googleCode={params.google === "code"} open={openSignUpEnabled(await resolveFlags(null))} />
     </main>
   );
 }

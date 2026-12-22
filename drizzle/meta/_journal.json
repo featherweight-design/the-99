@@ -2213,6 +2213,13 @@
       "when": 1797907427655,
       "tag": "0318_collection_stamp",
       "breakpoints": true
+    },
+    {
+      "idx": 319,
+      "version": "7",
+      "when": 1797979535802,
+      "tag": "0319_open_sign_up",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { signInCopy } from "../../lib/copy/join";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
@@ -24,7 +25,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: m.replace, push
 vi.mock("../ui/hydrated-art", () => ({ FadingImg: () => null, useHydrated: () => true }));
 vi.mock("../ui/art-layer", () => ({ ArtLayer: () => null }));
 
-import { GOOGLE_CODE, GOOGLE_MISSING, GOOGLE_REFUSED, SSO_STEP_TIMEOUT_MS, SsoCallback } from "./sso-callback";
+import { GOOGLE_CODE, GOOGLE_FAILED, GOOGLE_MISSING, GOOGLE_REFUSED, SSO_STEP_TIMEOUT_MS, SsoCallback } from "./sso-callback";
 import { act } from "@testing-library/react";
 
 const finalize = vi.fn(async ({ navigate }: { navigate: (p: { decorateUrl: (u: string) => string }) => void }) => {
@@ -336,5 +337,97 @@ describe("SsoCallback", () => {
     render(<SsoCallback />);
     await new Promise((r) => setTimeout(r, 0));
     expect(m.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("SsoCallback and the open sign-up", () => {
+  const signUpAs = (over: Record<string, unknown>, google: string | null) => {
+    m.signUp = { ...m.signUp, isTransferable: false, reset: vi.fn(async () => ({ error: null })), ...over, verifications: { externalAccount: { status: google } } };
+  };
+
+  it("lands a new account where the visitor was headed", async () => {
+    signUpAs({ status: "complete" }, "verified");
+    render(<SsoCallback fromSignUp landing="/friend/abc" />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith("/friend/abc"));
+    expect(m.protect).toHaveBeenCalledWith("signUp");
+  });
+
+  it("asks for what Google did not send", async () => {
+    signUpAs({ status: "missing_requirements" }, "verified");
+    render(<SsoCallback fromSignUp />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith(GOOGLE_MISSING));
+  });
+
+  it("signs in a Google account that is already on The 99", async () => {
+    signUpAs({ status: "missing_requirements", isTransferable: true }, "transferable");
+    create.mockImplementation(async () => { m.signIn.status = "complete"; return { error: null }; });
+    render(<SsoCallback fromSignUp landing="/friend/abc" />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith("/friend/abc"));
+    expect(create).toHaveBeenCalledWith({ transfer: true });
+    expect(m.protect).toHaveBeenLastCalledWith("signIn");
+    expect(finalize).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a transferred account at a second factor on to the emailed code", async () => {
+    signUpAs({ status: "missing_requirements", isTransferable: true }, "transferable");
+    create.mockImplementation(async () => { m.signIn.status = "needs_second_factor"; return { error: null }; });
+    render(<SsoCallback fromSignUp />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith(GOOGLE_CODE));
+    expect(finalize).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["refuses", async () => ({ error: new Error("refused") })],
+    ["throws", async () => { throw new Error("network"); }],
+    ["leaves unfinished", async () => ({ error: null })],
+  ])("goes back to the sign-up when Clerk %s the transfer", async (_, answer) => {
+    signUpAs({ status: "missing_requirements", isTransferable: true }, "transferable");
+    create.mockImplementation(answer);
+    render(<SsoCallback fromSignUp />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith(GOOGLE_FAILED));
+    expect(finalize).not.toHaveBeenCalled();
+  });
+
+  it("draws the sign-up, not the sign-in, while it works", () => {
+    m.loaded = false;
+    signUpAs({ status: null }, null);
+    render(<SsoCallback fromSignUp />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(openSignUpCopy.title);
+    expect(screen.getByRole("button", { name: signInCopy.google })).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("goes back to the sign-up, never to the sign-in, when nothing was made", async () => {
+    signUpAs({ status: "missing_requirements" }, "failed");
+    render(<SsoCallback fromSignUp />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith(GOOGLE_FAILED));
+    expect(create).not.toHaveBeenCalled();
+    // Cleared, so the next press on Google starts fresh.
+    expect((m.signUp as { reset: unknown }).reset).toHaveBeenCalled();
+  });
+
+  it("gives the transfer's own challenge a whole clock", async () => {
+    vi.useFakeTimers();
+    try {
+      signUpAs({ status: "missing_requirements", isTransferable: true }, "transferable");
+      create.mockResolvedValue({ error: null });
+      let passed!: () => void;
+      m.protect = vi.fn((flow?: string) => (flow === "signUp" ? new Promise<void>((r) => (passed = r)) : new Promise<void>(() => {})));
+      render(<SsoCallback fromSignUp />);
+      await act(async () => {});
+      await act(async () => vi.advanceTimersByTime(SSO_STEP_TIMEOUT_MS.protect - 1000));
+      await act(async () => passed());
+      await act(async () => vi.advanceTimersByTime(SSO_STEP_TIMEOUT_MS.protect - 1000));
+      expect(m.replace).not.toHaveBeenCalled();
+      await act(async () => vi.advanceTimersByTime(1000));
+      expect(m.replace).toHaveBeenCalledWith(GOOGLE_FAILED);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("draws the sign-in's open foot while it works on a sign-in", () => {
+    m.loaded = false;
+    render(<SsoCallback open />);
+    expect(screen.getByRole("link", { name: openSignUpCopy.makeOne })).toBeTruthy();
   });
 });

@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ userId: null as string | null, landing: "true" as string | undefined }));
+const m = vi.hoisted(() => ({ userId: null as string | null, landing: "true" as string | undefined, open: undefined as string | undefined }));
 class Redirect extends Error {
   constructor(readonly to: string, readonly permanent = false) {
     super(`${permanent ? "308" : "307"} ${to}`);
@@ -14,9 +14,12 @@ vi.mock("next/navigation", () => ({
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: m.userId }) }));
 vi.mock("@clerk/nextjs", () => ({ SignInButton: () => null }));
 vi.mock("../../components/sign-up/sign-up-flow", () => ({ SignUpFlow: () => null }));
+vi.mock("../../components/sign-up/open-sign-up-flow", () => ({ OpenSignUpFlow: () => null }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "the-99.dev" }) }));
 // The switch is decided with no account, from the app-wide answer (`resolveFlags(null)`).
-vi.mock("../../lib/flags/snapshot", () => ({ resolveFlags: async () => ({ PUBLIC_LANDING_ENABLED: m.landing }) }));
+vi.mock("../../lib/flags/snapshot", () => ({ resolveFlags: async () => ({ PUBLIC_LANDING_ENABLED: m.landing, OPEN_SIGN_UP_ENABLED: m.open }) }));
 
+import { OpenSignUpFlow } from "../../components/sign-up/open-sign-up-flow";
 import { SignUpFlow } from "../../components/sign-up/sign-up-flow";
 import { FLYER_MAIN, INVITE_MAIN } from "../../components/join/newcomer-column";
 import { LaunchListProvider } from "../../components/landing/launch-panel";
@@ -39,6 +42,7 @@ const launchPanels = (page: Page) => {
 beforeEach(() => {
   m.userId = null;
   m.landing = "true";
+  m.open = undefined;
 });
 
 describe("/sign-up", () => {
@@ -53,7 +57,7 @@ describe("/sign-up", () => {
     const page = await visit({ __clerk_ticket: "tkt_1" });
     expect(page.props.className).toBe(FLYER_MAIN);
     expect(page.props.children.type).toBe(SignUpFlow);
-    expect(page.props.children.props).toEqual({ ticket: "tkt_1", googleMissing: false });
+    expect(page.props.children.props).toEqual({ ticket: "tkt_1", googleMissing: false, open: false });
     expect(page.props.children.key).toBe("tkt_1");
     expect((await props({ ticket: "tkt_2" })).ticket).toBe("tkt_2");
     expect((await props({ ticket: " tkt_3 " })).ticket).toBe("tkt_3");
@@ -63,8 +67,8 @@ describe("/sign-up", () => {
     const page = await visit({ google: "missing" });
     expect(page.props.children.type).toBe(SignUpFlow);
     expect(page.props.children.key).toBe("google");
-    expect(page.props.children.props).toEqual({ ticket: null, googleMissing: true });
-    expect(await props({ google: "missing", ticket: "tkt_1" })).toEqual({ ticket: null, googleMissing: true });
+    expect(page.props.children.props).toEqual({ ticket: null, googleMissing: true, open: false });
+    expect(await props({ google: "missing", ticket: "tkt_1" })).toEqual({ ticket: null, googleMissing: true, open: false });
   });
 
   // A render, never a redirect: a redirect to /sign-up from here would send the reader to itself.
@@ -90,7 +94,39 @@ describe("/sign-up", () => {
   it("keeps the sign-up out of search, and leaves R1 its own metadata", async () => {
     expect(await robots({ __clerk_ticket: "tkt_1" })).toEqual({ index: false, follow: false });
     expect(await robots({ google: "missing" })).toEqual({ index: false, follow: false });
+    expect(await robots({ google: "failed" })).toEqual({ index: false, follow: false });
+    expect(await robots({ redirect_url: "/decks" })).toEqual({ index: false, follow: false });
     expect(await robots({})).toBeUndefined();
     expect(await robots({ ticket: "" })).toBeUndefined();
+  });
+});
+
+describe("/sign-up with open sign-up on", () => {
+  beforeEach(() => {
+    m.open = "true";
+  });
+
+  it("draws the open sign-up for an address with no ticket, landing only on this site", async () => {
+    const page = await visit();
+    expect(page.props.children.type).toBe(OpenSignUpFlow);
+    expect(page.props.children.props).toEqual({ landing: "/", google: null });
+    expect(await props({ redirect_url: "/friend/abc" })).toEqual({ landing: "/friend/abc", google: null });
+    expect(await props({ redirect_url: "https://evil.example/x" })).toEqual({ landing: "/", google: null });
+  });
+
+  it("takes Google's ways back itself", async () => {
+    expect(await props({ google: "missing" })).toEqual({ landing: "/", google: "missing" });
+    expect(await props({ google: "failed" })).toEqual({ landing: "/", google: "failed" });
+  });
+
+  it("still takes an invitation's ticket, and a dead one leads to the open sign-up", async () => {
+    const page = await visit({ __clerk_ticket: "tkt_1" });
+    expect(page.props.children.type).toBe(SignUpFlow);
+    expect(page.props.children.props).toEqual({ ticket: "tkt_1", googleMissing: false, open: true });
+  });
+
+  it("sends a reader already signed in where the address was headed", async () => {
+    m.userId = "user_1";
+    await expect(visit({ redirect_url: "/friend/abc" })).rejects.toThrow(new Redirect("/friend/abc"));
   });
 });

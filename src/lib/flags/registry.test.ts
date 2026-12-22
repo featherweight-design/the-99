@@ -54,7 +54,7 @@ describe("the switch registry", () => {
   // MODEL_CALLS is the model-call kill switch: one answer for the whole app, never per reader.
   it("keeps plumbing app-wide only, and marks the switches that spend model calls", () => {
     expect(SWITCH_NAMES.filter((n) => switchKind(n) === "plumbing")).toEqual([
-      "LIST_CACHE_ENABLED", "LORE_ENABLED", "MODEL_CALLS_ENABLED", "PUBLIC_LANDING_ENABLED", "PUBLIC_PAGES_ENABLED", "SCAN_LAB_ENABLED",
+      "LIST_CACHE_ENABLED", "LORE_ENABLED", "MODEL_CALLS_ENABLED", "OPEN_SIGN_UP_ENABLED", "PUBLIC_LANDING_ENABLED", "PUBLIC_PAGES_ENABLED", "SCAN_LAB_ENABLED",
     ]);
     expect(SWITCH_NAMES.filter((n) => switchKind(n) === "model").sort()).toEqual(["PRECON_UPGRADE_ENABLED"]);
   });

@@ -12,7 +12,7 @@ import { noteAppScroll } from "../../lib/ui/reveal";
 import { field, quietPress } from "../join/join-parts";
 
 export { MAX_PASSWORD, MIN_PASSWORD, holdsEmail } from "../../lib/auth/password";
-export { SSO_CALLBACK, SSO_CALLBACK_INVITE, SSO_FROM_INVITE } from "./sso-paths";
+export { SSO_CALLBACK, SSO_CALLBACK_INVITE, SSO_CALLBACK_SIGN_UP, SSO_FROM_INVITE } from "./sso-paths";
 
 /** K1's Google press: the outline press (`.gbtn`) with Google's mark. */
 export const GOOGLE = `${quietPress("mt-[22px]")} gap-[10px]`;
@@ -131,7 +131,8 @@ export function passwordLine(error: unknown): string | null {
  * "a few minutes". A press during the pause asks Clerk again and so reads the wait it gives then; nothing here counts down.
  */
 export function pausedLine(error: unknown): string | null {
-  if (!isClerkAPIResponseError(error)) return null;
+  // Clerk's guard throws when handed nothing, so a call that succeeded is answered first.
+  if (!error || !isClerkAPIResponseError(error)) return null;
   // Clerk's error parse keeps only a few `meta` keys, so a lock's own expiry never reaches us: the wait is the response's Retry-After, when it sends one.
   if (error.status !== 429 && !error.errors.some((e) => e.code === "user_locked")) return null;
   const seconds = error.retryAfter;

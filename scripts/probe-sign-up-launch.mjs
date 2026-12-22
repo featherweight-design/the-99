@@ -7,6 +7,8 @@
 // Why it needs an engine: the panel is a client component inside a server page; whether it renders inside the column,
 // within the viewport and with a working field is a layout and hydration claim jsdom cannot make.
 //
+// Needs `OPEN_SIGN_UP_ENABLED` off in the dev server's database: with it on, /sign-up is the open sign-up and has no panel.
+//
 // READ-ONLY and signed out: it never sends a well-formed address, so no launch-list row is written (a malformed one is
 // refused in the browser before the action runs).
 //
