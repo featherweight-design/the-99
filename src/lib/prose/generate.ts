@@ -1,14 +1,18 @@
+import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, commanderSupport } from "../../db/schema";
 import { stampCatalogRefresh } from "../cache/stamp-catalog";
 import type { EdhrecTag } from "../edhrec/parse";
 import { checkProse, type ProseRejection } from "./accept";
+import { shortName } from "../cards/short-name";
+import { buildProseCheckPrompt, readProseVerdict } from "./check";
 import {
   buildProsePrompt,
   buildProseRetryPrompt,
   PROSE_PROMPT_VERSION,
   legacyProseInputHash,
+  proseBasis,
   proseInputHash,
 } from "./prompt";
 import { NoTextReplyError } from "./reply-shape";
@@ -18,6 +22,8 @@ export type ProseCandidate = {
   oracleId: string;
   name: string;
   tags: EdhrecTag[];
+  typeLine: string;
+  oracleText: string | null;
   prose: string | null;
   proseInputHash: string | null;
 };
@@ -25,8 +31,12 @@ export type ProseCandidate = {
 export type GenerateOptions = {
   /** Asks the model for one sentence. Returns null when the call itself failed. */
   complete: (prompt: string) => Promise<string | null>;
+  /** The second read: sends the fact-check prompt and answers with the reply. Null when the call failed, which never passes. */
+  check: (prompt: string) => Promise<string | null>;
   loadCandidates?: () => PromiseLike<ProseCandidate[]>;
   write?: (oracleId: string, prose: string, hash: string) => Promise<void>;
+  /** Empties a row's sentence: a commander with nothing to write from keeps none. */
+  clear?: (oracleId: string) => Promise<void>;
   /** Replaces a row's stored hash and nothing else: the re-stamp from the legacy hash. */
   restamp?: (oracleId: string, hash: string) => Promise<void>;
   /**
@@ -51,6 +61,8 @@ export type GenerateOptions = {
    * counted under `stale`, not regenerated: the fill of the rows that have never had one.
    */
   nullOnly?: boolean;
+  /** Commanders worked on at once. Each is up to six calls in a row, so one at a time does not fit a job's four hours. */
+  concurrency?: number;
   /** Count what would be generated, and call nothing. */
   dryRun?: boolean;
   /**
@@ -82,9 +94,13 @@ export type GenerateResult = {
   /**
    * Rejected attempts by the rule that rejected them, counted per attempt rather than per
    * commander — a run that rejects most of what it generates is only fixable if the summary
-   * says which rule did it, and the four rules are fixed by four different changes.
+   * says which rule did it, and each rule is fixed by a different change.
    */
   rejectedBy: Record<ProseRejection, number>;
+  /** Nothing to write from (`proseBasis` "none"): no call, and any stored sentence is emptied. */
+  noBasis: number;
+  /** Commanders whose last rejection was a failed fact check, by name, for a person to look at. */
+  unsupported: { name: string; text: string; problem: string }[];
   /** Needed a sentence and were not asked for one: a cap was reached, or the run was dry. */
   deferred: number;
   /** Has a sentence under an out-of-date hash and was left alone because the run was `nullOnly`. */
@@ -93,20 +109,34 @@ export type GenerateResult = {
 
 const DEFAULT_ATTEMPTS = 3;
 
-const loadFromDb = () =>
-  db.select({
+/** A fixed shuffle, so a run stopped by a cap has written a random sample of commanders and the next run carries on from it. */
+const shuffleKey = (oracleId: string) => createHash("sha256").update(oracleId).digest("hex");
+
+const loadFromDb = async (): Promise<ProseCandidate[]> => {
+  const rows = await db.select({
     oracleId: commanderSupport.commanderOracleId,
     name: cards.name,
     tags: commanderSupport.tags,
+    typeLine: cards.typeLine,
+    oracleText: cards.oracleText,
     prose: commanderSupport.prose,
     proseInputHash: commanderSupport.proseInputHash,
   })
     .from(commanderSupport)
     .innerJoin(cards, eq(cards.oracleId, commanderSupport.commanderOracleId));
+  const keyed = rows.map((row) => ({ row, key: shuffleKey(row.oracleId) }));
+  return keyed.sort((a, b) => (a.key < b.key ? -1 : 1)).map((k) => k.row);
+};
 
 const restampInDb = async (oracleId: string, hash: string) => {
   await db.update(commanderSupport)
     .set({ proseInputHash: hash })
+    .where(eq(commanderSupport.commanderOracleId, oracleId));
+};
+
+const clearInDb = async (oracleId: string) => {
+  await db.update(commanderSupport)
+    .set({ prose: null, proseInputHash: null, prosePromptVersion: null })
     .where(eq(commanderSupport.commanderOracleId, oracleId));
 };
 
@@ -134,7 +164,7 @@ export async function restampCommanderProse(
   const r: RestampResult = { restamped: 0, fresh: 0, stale: 0 };
   for (const c of await load()) {
     if (c.prose === null || suppressed(c.oracleId)) continue;
-    const hash = proseInputHash(c.oracleId, c.name, c.tags);
+    const hash = proseInputHash(c.oracleId, c.name, c.tags, c.oracleText);
     if (c.proseInputHash === hash) { r.fresh++; continue; }
     if (c.proseInputHash === legacyProseInputHash(c.oracleId, c.name, c.tags)) {
       if (!opts.dryRun) await restamp(c.oracleId, hash);
@@ -157,6 +187,7 @@ export async function generateCommanderProse(opts: GenerateOptions): Promise<Gen
   const load = opts.loadCandidates ?? loadFromDb;
   const write = opts.write ?? writeToDb;
   const restamp = opts.restamp ?? restampInDb;
+  const clear = opts.clear ?? clearInDb;
   const suppressed = opts.suppressed ?? isSuppressed;
   const attempts = opts.attempts ?? DEFAULT_ATTEMPTS;
   const stamp = opts.stamp ?? stampCatalogRefresh;
@@ -169,83 +200,118 @@ export async function generateCommanderProse(opts: GenerateOptions): Promise<Gen
     suppressed: 0,
     rejected: 0,
     failed: 0,
-    rejectedBy: { length: 0, sentences: 0, "front-loading": 0, hedge: 0 },
+    rejectedBy: { length: 0, sentences: 0, "front-loading": 0, hedge: 0, spelling: 0, unsupported: 0 },
+    noBasis: 0,
+    unsupported: [],
     deferred: 0,
     stale: 0,
   };
   let asked = 0;
+  let cleared = 0;
 
-  // In a `finally`, so a run that dies part-way still retires the payloads its writes changed.
-  try {
-    for (const c of candidates) {
-      // Consulted before generation, not after: a suppressed commander is never asked for.
-      if (suppressed(c.oracleId)) { r.suppressed++; continue; }
+  const one = async (c: ProseCandidate): Promise<void> => {
+    // Consulted before generation, not after: a suppressed commander is never asked for.
+    if (suppressed(c.oracleId)) { r.suppressed++; return; }
 
-      const hash = proseInputHash(c.oracleId, c.name, c.tags);
-      if (c.prose !== null && c.proseInputHash === hash) { r.fresh++; continue; }
-      if (opts.nullOnly && c.prose !== null) { r.stale++; continue; }
-      // Before the dry run and the cap: a re-stamp calls no model, so it is never a commander asked.
-      if (c.prose !== null && c.proseInputHash === legacyProseInputHash(c.oracleId, c.name, c.tags)) {
-        if (!opts.dryRun) await restamp(c.oracleId, hash);
-        r.restamped++;
-        continue;
-      }
-      if (opts.dryRun || (opts.maxCommanders !== undefined && asked >= opts.maxCommanders) || opts.shouldStop?.()) {
-        r.deferred++;
-        continue;
-      }
-      asked++;
-
-      let accepted: string | null = null;
-      let called = false;
-      // Carried between attempts so a retry can be told which rule it broke. Null until the
-      // first rejection, and the last real rejection then stands until a newer one replaces
-      // it — a call that returned nothing produces no sentence to feed back, and the rule the
-      // attempt before it broke is still the most useful thing to say.
-      let last: { text: string; reason: ProseRejection } | null = null;
-      for (let i = 0; i < attempts && accepted === null; i++) {
-        const prompt =
-          last === null
-            ? buildProsePrompt(c.name, c.tags)
-            : buildProseRetryPrompt(c.name, c.tags, last.text, last.reason);
-        // A model client that throws is failing the same way the documented `null` names,
-        // and one commander's timeout is not a reason to abandon the rest of the batch.
-        // Narrow on purpose: only the call is guarded, so a bug in the accept contract
-        // below still surfaces as a crash rather than a silently failed attempt.
-        let reply: string | null;
-        try {
-          reply = await opts.complete(prompt);
-        } catch (err) {
-          // Not a failed attempt: a request shape that yields no text fails every call the same way, and each is billed.
-          if (err instanceof NoTextReplyError) throw err;
-          console.warn(`prose: request failed for ${c.name}: ${String(err)}`);
-          continue;
-        }
-        if (reply === null) continue;
-        called = true;
-        const trimmed = reply.trim();
-        const reason = checkProse(trimmed);
-        if (reason === null) {
-          accepted = trimmed;
-        } else {
-          r.rejectedBy[reason]++;
-          last = { text: trimmed, reason };
-          console.warn(
-            `prose: rejected for ${c.name} (${reason}, ${trimmed.length} chars): ${trimmed}`,
-          );
-        }
-      }
-
-      if (accepted === null) {
-        if (called) r.rejected++; else r.failed++;
-        continue;
-      }
-      await write(c.oracleId, accepted, hash);
-      r.written++;
+    const basis = proseBasis(c.tags, c.oracleText);
+    if (basis === "none") {
+      if (opts.nullOnly && c.prose !== null) { r.stale++; return; }
+      r.noBasis++;
+      if (c.prose !== null && !opts.dryRun) { await clear(c.oracleId); cleared++; }
+      return;
     }
+    const hash = proseInputHash(c.oracleId, c.name, c.tags, c.oracleText);
+    if (c.prose !== null && c.proseInputHash === hash) { r.fresh++; return; }
+    if (opts.nullOnly && c.prose !== null) { r.stale++; return; }
+    // Before the dry run and the cap: a re-stamp calls no model, so it is never a commander asked.
+    if (c.prose !== null && c.proseInputHash === legacyProseInputHash(c.oracleId, c.name, c.tags)) {
+      if (!opts.dryRun) await restamp(c.oracleId, hash);
+      r.restamped++;
+      return;
+    }
+    if (opts.dryRun || (opts.maxCommanders !== undefined && asked >= opts.maxCommanders) || opts.shouldStop?.()) {
+      r.deferred++;
+      return;
+    }
+    asked++;
+
+    let accepted: string | null = null;
+    let called = false;
+    // Carried between attempts so a retry can be told which rule it broke. Null until the
+    // first rejection, and the last real rejection then stands until a newer one replaces
+    // it — a call that returned nothing produces no sentence to feed back, and the rule the
+    // attempt before it broke is still the most useful thing to say.
+    let last: { text: string; reason: ProseRejection; detail: string } | null = null;
+    for (let i = 0; i < attempts && accepted === null; i++) {
+      const prompt: string =
+        last === null
+          ? buildProsePrompt(c.name, c.tags, c)
+          : buildProseRetryPrompt(c.name, c.tags, c, last.text, last.reason, last.detail);
+      const reply = await ask(opts.complete, prompt, c.name);
+      if (reply === null) continue;
+      called = true;
+      const trimmed = reply.trim();
+      let reason = checkProse(trimmed, basis, shortName(c.name));
+      let detail = "";
+      if (reason === null) {
+        // Only a sentence that passed the form is worth the second call.
+        const checked = await ask(opts.check, buildProseCheckPrompt(c.name, c.tags, c, trimmed), c.name);
+        const verdict = checked === null ? null : readProseVerdict(checked);
+        if (verdict?.ok) { accepted = trimmed; break; }
+        // No verdict is no pass, and nothing to tell the writer: the next attempt starts from the last real rejection.
+        if (verdict === null) { console.warn(`prose: no verdict for ${c.name}: ${trimmed}`); continue; }
+        reason = "unsupported";
+        detail = verdict.problem;
+      }
+      r.rejectedBy[reason]++;
+      last = { text: trimmed, reason, detail };
+      console.warn(
+        `prose: rejected for ${c.name} (${reason}, ${trimmed.length} chars): ${trimmed}${detail ? ` [${detail}]` : ""}`,
+      );
+    }
+
+    if (accepted === null) {
+      if (called) r.rejected++; else r.failed++;
+      if (last?.reason === "unsupported") r.unsupported.push({ name: c.name, text: last.text, problem: last.detail });
+      return;
+    }
+    await write(c.oracleId, accepted, hash);
+    r.written++;
+  };
+
+  // In a `finally`, so a run that dies part-way still retires the payloads its writes changed. Every worker is waited for
+  // before the stamp, and the first error stops the others from taking another commander.
+  const queue = candidates[Symbol.iterator]();
+  let died = false;
+  const worker = async () => {
+    for (const c of queue) {
+      if (died) return;
+      try { await one(c); } catch (err) { died = true; throw err; }
+    }
+  };
+  try {
+    const ended = await Promise.allSettled(Array.from({ length: Math.max(1, opts.concurrency ?? 1) }, worker));
+    const bad = ended.find((e) => e.status === "rejected");
+    if (bad) throw bad.reason;
   } finally {
-    if (r.written > 0) await stamp();
+    if (r.written + cleared > 0) await stamp();
   }
 
   return r;
+}
+
+/**
+ * One call. A model client that throws is failing the same way the documented `null` names, and one commander's timeout is
+ * not a reason to abandon the rest of the batch. Narrow on purpose: only the call is guarded, so a bug in the contract still
+ * surfaces as a crash. A reply with no text is not a failed attempt: that request shape fails every call the same way, and
+ * each is billed.
+ */
+async function ask(send: (prompt: string) => Promise<string | null>, prompt: string, name: string): Promise<string | null> {
+  try {
+    return await send(prompt);
+  } catch (err) {
+    if (err instanceof NoTextReplyError) throw err;
+    console.warn(`prose: request failed for ${name}: ${String(err)}`);
+    return null;
+  }
 }

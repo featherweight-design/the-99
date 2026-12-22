@@ -1,5 +1,5 @@
 import type { EdhrecTag } from "../edhrec/parse";
-import { legacyProseInputHash, proseInputHash } from "./prompt";
+import { legacyProseInputHash, proseBasis, proseInputHash } from "./prompt";
 import { isSuppressed } from "./suppressed";
 
 /** A sentence generated elsewhere, with the hash of the inputs it was generated from. */
@@ -15,6 +15,7 @@ export type ProseTarget = {
   oracleId: string;
   name: string;
   tags: EdhrecTag[];
+  oracleText: string | null;
   prose: string | null;
   proseInputHash: string | null;
 };
@@ -23,6 +24,8 @@ export type CopyOptions = {
   loadSource: () => PromiseLike<ProseSource[]>;
   loadTarget: () => PromiseLike<ProseTarget[]>;
   write: (row: ProseSource) => Promise<void>;
+  /** Empties the target row's sentence: nothing to write from (`proseBasis` "none"), so none stands. */
+  clear: (oracleId: string) => Promise<void>;
   suppressed?: (oracleId: string) => boolean;
 };
 
@@ -39,6 +42,8 @@ export type CopyResult = {
    * its tags or its name have moved. Left alone, so the generator writes it from scratch.
    */
   drifted: number;
+  /** Held a sentence with nothing to write it from, and was emptied. */
+  cleared: number;
 };
 
 /**
@@ -58,7 +63,7 @@ export async function copyCommanderProse(opts: CopyOptions): Promise<CopyResult>
   const [source, target] = await Promise.all([opts.loadSource(), opts.loadTarget()]);
   const suppressed = opts.suppressed ?? isSuppressed;
   const bySourceOracleId = new Map(source.map((row) => [row.oracleId, row]));
-  const r: CopyResult = { installed: 0, fresh: 0, suppressed: 0, missing: 0, drifted: 0 };
+  const r: CopyResult = { installed: 0, fresh: 0, suppressed: 0, missing: 0, drifted: 0, cleared: 0 };
 
   for (const t of target) {
     // First, exactly as the generator consults it first. The list is the only recourse for a
@@ -67,7 +72,12 @@ export async function copyCommanderProse(opts: CopyOptions): Promise<CopyResult>
     // a pulled sentence back.
     if (suppressed(t.oracleId)) { r.suppressed++; continue; }
 
-    const hash = proseInputHash(t.oracleId, t.name, t.tags);
+    if (proseBasis(t.tags, t.oracleText) === "none") {
+      if (t.prose !== null) { await opts.clear(t.oracleId); r.cleared++; }
+      continue;
+    }
+
+    const hash = proseInputHash(t.oracleId, t.name, t.tags, t.oracleText);
     if (t.prose !== null && t.proseInputHash === hash) { r.fresh++; continue; }
 
     const row = bySourceOracleId.get(t.oracleId);

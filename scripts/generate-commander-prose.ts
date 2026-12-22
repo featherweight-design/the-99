@@ -1,9 +1,10 @@
 import "./lib/env.mjs";
 import Anthropic from "@anthropic-ai/sdk";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "../src/db";
 import { cards, commanderSupport } from "../src/db/schema";
 import { generateCommanderProse } from "../src/lib/prose/generate";
+import { buildProseCheckPrompt, readProseVerdict } from "../src/lib/prose/check";
 import { buildProsePrompt } from "../src/lib/prose/prompt";
 import { diagnoseRefusal } from "../src/lib/prose/diagnose-guard";
 import { describeReply, NoTextReplyError, proseText, type ProseReply } from "../src/lib/prose/reply-shape";
@@ -11,21 +12,23 @@ import { isSuppressed } from "../src/lib/prose/suppressed";
 import { costUsd, rates, type Usage } from "./eval/lib/pricing.mjs";
 import { recordSystemSpend } from "./lib/system-spend";
 import { requireAnthropic } from "./lib/anthropic-auth.mjs";
-import { MAX_TOKENS, sendProse } from "./lib/prose-request";
+import { CHECK_MAX_TOKENS, MAX_TOKENS, sendProse } from "./lib/prose-request";
 import { assertModelCallsOn, readModelCalls } from "./lib/model-calls-gate.mjs";
 
 // Sonnet 5.5 since 2026-10-30 (Hugh: the 5.5 model wherever one exists); it was Sonnet 4.6.
 export const MODEL = "claude-sonnet-5-5";
 const ATTEMPTS = 3;
+/** Commanders at once: a sentence and its check run one after the other, so one commander at a time would pass the job's four hours. */
+const CONCURRENCY = 4;
 
 /**
  * The spend stop (Hugh, 2026-09-28): every reply's `usage` is priced as it lands, and the run stops
  * cleanly, deferring the rest to the next build, once one more commander could cross
- * PROSE_MAX_USD (default $6). "Could" is its worst case: three attempts, each a prompt priced at
- * PROMPT_TOKEN_BOUND and a reply at max_tokens. Measured prompts average ~340 tokens, so the
- * bound leaves room for the retry prompt, which quotes the rejected sentence back.
+ * PROSE_MAX_USD (default $6). "Could" is its worst case for every commander in flight: three attempts, each a sentence and its
+ * fact check, both prompts priced at PROMPT_TOKEN_BOUND and both replies at their max_tokens. The bound is
+ * for the longest rules text plus the retry prompt, which quotes the rejected sentence back.
  */
-const PROMPT_TOKEN_BOUND = 1_000;
+const PROMPT_TOKEN_BOUND = 1_500;
 // `||`, not `??`: a workflow input cleared to "" is no cap given, not a cap of zero that stops the run before its first commander.
 const maxUsd = Number(process.env.PROSE_MAX_USD || "6");
 if (!(Number.isFinite(maxUsd) && maxUsd >= 0)) {
@@ -33,7 +36,8 @@ if (!(Number.isFinite(maxUsd) && maxUsd >= 0)) {
   process.exit(1);
 }
 const r0 = rates(MODEL);
-const worstCommanderUsd = ATTEMPTS * (PROMPT_TOKEN_BOUND * r0.input + MAX_TOKENS * r0.output) / 1_000_000;
+const worstCallUsd = (maxTokens: number) => (PROMPT_TOKEN_BOUND * r0.input + maxTokens * r0.output) / 1_000_000;
+const worstCommanderUsd = ATTEMPTS * (worstCallUsd(MAX_TOKENS) + worstCallUsd(CHECK_MAX_TOKENS));
 let spentUsd = 0;
 let calls = 0;
 
@@ -41,15 +45,16 @@ let calls = 0;
 // so a paused run needs neither). One call is one bill, so no retry.
 // Built on first use, so a paused run or a dry run constructs nothing.
 let client: Anthropic | null = null;
-const send = <T>(prompt: string) => sendProse<T>((client ??= new Anthropic({ baseURL: "https://api.anthropic.com" })), MODEL, prompt);
+const send = <T>(prompt: string, maxTokens = MAX_TOKENS) =>
+  sendProse<T>((client ??= new Anthropic({ baseURL: "https://api.anthropic.com" })), MODEL, prompt, maxTokens);
 
-async function complete(prompt: string): Promise<string | null> {
+async function call(prompt: string, maxTokens: number): Promise<string | null> {
   try {
     // A non-2xx reply throws an `APIError` carrying its status and body, which the catch below reports.
-    const body = await send<{ content?: { type: string; text?: string }[]; usage?: Usage }>(prompt);
+    const body = await send<{ content?: { type: string; text?: string }[]; usage?: Usage }>(prompt, maxTokens);
     calls += 1;
     // A reply with no usage is priced at its worst case rather than at nothing, so the stop holds.
-    spentUsd += body.usage ? costUsd(MODEL, body.usage, { batch: false }) : worstCommanderUsd / ATTEMPTS;
+    spentUsd += body.usage ? costUsd(MODEL, body.usage, { batch: false }) : worstCallUsd(maxTokens);
     return proseText(body);
   } catch (err) {
     // Not a failed call to retry: see `NoTextReplyError`. It reaches the run's catch, which records the spend and exits 1.
@@ -59,9 +64,12 @@ async function complete(prompt: string): Promise<string | null> {
   }
 }
 
+const complete = (prompt: string) => call(prompt, MAX_TOKENS);
+const check = (prompt: string) => call(prompt, CHECK_MAX_TOKENS);
+
 // `--dry-run` counts what a run would generate and calls nothing. `--max-commanders N` (or
 // PROSE_MAX_COMMANDERS) is the run's spend ceiling: at most N commanders are asked for a
-// sentence, the rest wait for the next run. Each commander costs up to three calls.
+// sentence, the rest wait for the next run. Each commander costs up to six calls.
 const dryRun = process.argv.includes("--dry-run");
 // `--null-only` (or PROSE_NULL_ONLY=true): fill the commanders that have no sentence and leave a stale one as it is.
 const nullOnly = process.argv.includes("--null-only") || process.env.PROSE_NULL_ONLY === "true";
@@ -115,7 +123,7 @@ const diagIdx = process.argv.indexOf("--diagnose");
 // this block took the whole script down (2026-11-09, run 42584822354) even for a run without the flag.
 async function diagnose(): Promise<never> {
   const name = process.argv[diagIdx + 1];
-  const oneCallUsd = worstCommanderUsd / ATTEMPTS;
+  const oneCallUsd = worstCallUsd(MAX_TOKENS);
   const early = diagnoseRefusal({ name, dryRun, oneCallUsd, maxUsd, matches: 1, suppressed: false });
   if (early && !early.includes("commanders are named") && !early.includes("suppressed")) {
     console.error(`generate-commander-prose: --diagnose ${early}.`);
@@ -123,7 +131,7 @@ async function diagnose(): Promise<never> {
   }
   await assertModelCallsOn();
   requireAnthropic("generate-commander-prose");
-  const rows = await db.select({ oracleId: cards.oracleId, name: cards.name, tags: commanderSupport.tags })
+  const rows = await db.select({ oracleId: cards.oracleId, name: cards.name, tags: commanderSupport.tags, typeLine: cards.typeLine, oracleText: cards.oracleText })
     .from(commanderSupport)
     .innerJoin(cards, eq(cards.oracleId, commanderSupport.commanderOracleId))
     .where(eq(cards.name, name!));
@@ -135,7 +143,7 @@ async function diagnose(): Promise<never> {
   let status: number;
   let body: ProseReply & { usage?: Usage };
   try {
-    const sent = await send<ProseReply & { usage?: Usage }>(buildProsePrompt(rows[0].name, rows[0].tags)).withResponse();
+    const sent = await send<ProseReply & { usage?: Usage }>(buildProsePrompt(rows[0].name, rows[0].tags, rows[0])).withResponse();
     status = sent.response.status;
     body = sent.data;
     if (body === null || typeof body !== "object") throw new Error("the reply body was not an object");
@@ -151,7 +159,7 @@ async function diagnose(): Promise<never> {
     process.exit(1);
   }
   const shape = describeReply(body);
-  const usd = body.usage ? costUsd(MODEL, body.usage, { batch: false }) : worstCommanderUsd / ATTEMPTS;
+  const usd = body.usage ? costUsd(MODEL, body.usage, { batch: false }) : worstCallUsd(MAX_TOKENS);
   console.log(`Diagnose "${name}": HTTP ${status}, model ${shape.model}, stop_reason ${shape.stopReason}, ` +
     `blocks [${shape.blockTypes.join(", ")}], text ${shape.textChars} chars, ` +
     `usage in ${shape.inputTokens} / out ${shape.outputTokens}, max_tokens ${MAX_TOKENS}, cost $${usd.toFixed(4)} of the $${maxUsd.toFixed(2)} cap.`);
@@ -160,7 +168,41 @@ async function diagnose(): Promise<never> {
   process.exit(0);
 }
 
-if (diagIdx >= 0) {
+/**
+ * `--check-stored "<name>|<name>"`: the fact check alone, on the sentences those commanders hold now. One call each, nothing
+ * written to commander_support. It is how a change to the check is tried on sentences already known to be right or wrong.
+ */
+const storedIdx = process.argv.indexOf("--check-stored");
+async function checkStored(): Promise<void> {
+  const names = (process.argv[storedIdx + 1] ?? "").split("|").map((n) => n.trim()).filter(Boolean);
+  if (names.length === 0 || names[0].startsWith("--") || dryRun || names.length * worstCallUsd(CHECK_MAX_TOKENS) > maxUsd) {
+    console.error('generate-commander-prose: --check-stored needs names split by "|", no --dry-run, and room under PROSE_MAX_USD');
+    process.exit(1);
+  }
+  await assertModelCallsOn();
+  requireAnthropic("generate-commander-prose");
+  const rows = await db.select({ name: cards.name, tags: commanderSupport.tags, typeLine: cards.typeLine, oracleText: cards.oracleText, prose: commanderSupport.prose })
+    .from(commanderSupport)
+    .innerJoin(cards, eq(cards.oracleId, commanderSupport.commanderOracleId))
+    .where(inArray(cards.name, names));
+  for (const name of names) {
+    const row = rows.find((r) => r.name === name);
+    if (!row?.prose) { console.log(`- ${name}: no stored sentence`); continue; }
+    const reply = await check(buildProseCheckPrompt(row.name, row.tags, row, row.prose));
+    const verdict = reply === null ? null : readProseVerdict(reply);
+    console.log(`- ${name}: ${verdict === null ? "NO VERDICT" : verdict.ok ? "PASS" : `FAIL, ${verdict.problem}`}\n  ${row.prose}`);
+  }
+  console.log(`Spent $${spentUsd.toFixed(4)} on ${calls} checks.`);
+  await recordSpend();
+}
+
+if (storedIdx >= 0) {
+  checkStored().then(() => process.exit(0)).catch(async (err) => {
+    console.error(err);
+    await recordSpend();
+    process.exit(1);
+  });
+} else if (diagIdx >= 0) {
   diagnose().catch((err) => {
     console.error(err);
     process.exit(1);
@@ -174,20 +216,20 @@ if (diagIdx >= 0) {
       requireAnthropic("generate-commander-prose");
       if (!dryRun) watchSwitch();
       return generateCommanderProse({
-        complete, dryRun, nullOnly, maxCommanders, attempts: ATTEMPTS,
-        shouldStop: () => halted !== null || spentUsd + worstCommanderUsd > maxUsd,
+        complete, check, dryRun, nullOnly, maxCommanders, attempts: ATTEMPTS, concurrency: CONCURRENCY,
+        shouldStop: () => halted !== null || spentUsd + CONCURRENCY * worstCommanderUsd > maxUsd,
       });
     })
     .then(async (r) => {
       clearInterval(poll);
       if (dryRun) {
         console.log(`Dry run: ${r.deferred} commanders need a sentence (${r.fresh} already current, ` +
-          `${r.restamped} would be re-stamped, ${r.suppressed} suppressed); at most ${r.deferred * 3} calls. Nothing was called.`);
+          `${r.restamped} would be re-stamped, ${r.suppressed} suppressed); ${r.noBasis} with nothing to write from; at most ${r.deferred * ATTEMPTS * 2} calls. Nothing was called.`);
         return;
       }
       console.log(
         `Wrote ${r.written} sentences; ${r.fresh} already current, ${r.restamped} re-stamped from the legacy hash, ` +
-        `${r.suppressed} suppressed, ` +
+        `${r.suppressed} suppressed, ${r.noBasis} with nothing to write from, ` +
         (nullOnly ? `${r.stale} stale left as they are, ` : "") +
         `${r.rejected} rejected by the contract, ${r.failed} failed to generate` +
         (r.deferred > 0 ? `, ${r.deferred} deferred to the next run by a cap.` : "."),
@@ -197,12 +239,16 @@ if (diagIdx >= 0) {
         `${calls} calls for ${asked} commanders (${asked > 0 ? (calls / asked).toFixed(2) : "0"} per commander).`);
       await recordSpend();
       // Per attempt, not per commander, and broken out by rule. The run that prompted this
-      // rejected nearly everything it generated, and working out which of the four rules did
+      // rejected nearly everything it generated, and working out which of the rules did
       // it meant counting characters by hand off a wall of warnings.
       const byRule = Object.entries(r.rejectedBy)
         .map(([reason, n]) => `${reason} ${n}`)
         .join(", ");
       console.log(`Rejected attempts by rule: ${byRule}.`);
+      if (r.unsupported.length > 0) {
+        console.log(`\nLeft as they were, for a person to look at (${r.unsupported.length}): no attempt passed the fact check.`);
+        for (const u of r.unsupported) console.log(`- ${u.name}: ${u.text} [${u.problem}]`);
+      }
       // Stopped mid-run by the switch: what was written stays; off is a pause, unconfirmed a failure to look at.
       const stoppedBy = halted as { state: "off" | "unconfirmed"; line: string } | null;
       if (stoppedBy) {

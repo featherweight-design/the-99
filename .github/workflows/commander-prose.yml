@@ -1,13 +1,13 @@
 name: Commander prose
 
-# One generated sentence per commander, for "Why this commander". ~3,300 serial
-# model calls with up to three attempts each is well past a Vercel function's
+# One generated sentence per commander, for "Why this commander". ~3,700
+# commanders, each a sentence and its fact check with up to three attempts, is well past a Vercel function's
 # 300s maxDuration, so it runs here for the same reason commander-index.yml does.
 #
 # DISPATCH ONLY since the card-data replicate plan (2026-09-28). The scheduled sentences are
 # written on staging by the `prose` job inside `Commander index`, straight after the build whose
 # tags they describe, and copied to production by that workflow's `copy` job (`db:copy:prose`), so
-# each sentence costs one model call, once. This workflow stays for generating against one
+# each sentence is paid for once. This workflow stays for generating against one
 # database by hand.
 on:
   workflow_dispatch:
@@ -23,6 +23,14 @@ on:
         default: false
       diagnose:
         description: Optional commander name; makes ONE call for it, writes nothing and prints the reply's shape (2026-11-09)
+        type: string
+        default: ""
+      check_stored:
+        description: Optional names split by "|"; fact-checks the sentences they hold now, one call each, and writes nothing
+        type: string
+        default: ""
+      max_commanders:
+        description: At most this many commanders (a random sample when it is fewer than the run needs); empty is no limit
         type: string
         default: ""
       max_usd:
@@ -41,7 +49,7 @@ jobs:
   prose:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # Serial by design, and dominated by model latency rather than compute. A run
+    # Four commanders at a time (`CONCURRENCY`), and dominated by model latency rather than compute. A run
     # that times out mid-batch needs no resume input: every sentence is written as
     # it is accepted, and a re-dispatch skips each row whose stored hash still
     # matches its inputs, so the next run picks up where this one stopped.
@@ -61,6 +69,8 @@ jobs:
       PROSE_MAX_USD: ${{ github.event.inputs.max_usd }}
       # An input reaches the shell as an environment variable, never spliced into the command line.
       PROSE_DIAGNOSE: ${{ github.event.inputs.diagnose }}
+      PROSE_CHECK_STORED: ${{ github.event.inputs.check_stored }}
+      PROSE_MAX_COMMANDERS: ${{ github.event.inputs.max_commanders }}
       PROSE_NULL_ONLY: ${{ github.event.inputs.null_only }}
     steps:
       - uses: actions/checkout@v4
@@ -84,7 +94,9 @@ jobs:
             echo "- Code at: \`$(git rev-parse --short HEAD)\` (a staging run checks out \`staging-deployed\`, not main)"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ -n "$PROSE_DIAGNOSE" ]; then
+          if [ -n "$PROSE_CHECK_STORED" ]; then
+            pnpm --silent db:build:prose --check-stored "$PROSE_CHECK_STORED" | tee -a "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$PROSE_DIAGNOSE" ]; then
             pnpm --silent db:build:prose --diagnose "$PROSE_DIAGNOSE" | tee -a "$GITHUB_STEP_SUMMARY"
           else
             pnpm --silent db:build:prose | tee -a "$GITHUB_STEP_SUMMARY"

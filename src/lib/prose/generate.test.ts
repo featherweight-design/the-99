@@ -4,11 +4,17 @@ const stub = vi.hoisted(() => ({ db: {} as Record<string, unknown> }));
 vi.mock("../../db", () => ({ db: stub.db }));
 vi.mock("../cache/stamp-catalog", () => ({ stampCatalogRefresh: vi.fn(async () => {}) }));
 
-import { generateCommanderProse, restampCommanderProse, type ProseCandidate } from "./generate";
+import { generateCommanderProse as generate, restampCommanderProse, type GenerateOptions, type ProseCandidate } from "./generate";
 import { legacyProseInputHash, proseInputHash } from "./prompt";
 import { NoTextReplyError } from "./reply-shape";
 
 const TAGS = [{ slug: "spellslinger", label: "Spellslinger", count: 900 }];
+
+const TEXT = "You may cast an instant or sorcery spell from your graveyard during each of your turns.";
+
+/** The run with a fact check that passes, unless a test says otherwise. */
+const generateCommanderProse = (o: Omit<GenerateOptions, "check"> & Partial<Pick<GenerateOptions, "check">>) =>
+  generate({ check: async () => "PASS", ...o });
 
 const ACCEPTED =
   "Kess decks tend to cast the same few spells twice, leaning on cheap draw and graveyard value rather than one combo line.";
@@ -18,6 +24,8 @@ function candidate(overrides: Partial<ProseCandidate> = {}): ProseCandidate {
     oracleId: "oracle-kess",
     name: "Kess, Dissident Mage",
     tags: TAGS,
+    typeLine: "Legendary Creature — Human Wizard",
+    oracleText: TEXT,
     prose: null,
     proseInputHash: null,
     ...overrides,
@@ -88,7 +96,7 @@ describe("generateCommanderProse", () => {
   it("counts what a dry run would generate and calls nothing", async () => {
     const complete = vi.fn(async () => ACCEPTED);
     const write = vi.fn(async () => {});
-    const fresh = candidate({ oracleId: "oracle-kess", prose: ACCEPTED, proseInputHash: proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS) });
+    const fresh = candidate({ oracleId: "oracle-kess", prose: ACCEPTED, proseInputHash: proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS, TEXT) });
     const r = await generateCommanderProse({
       complete,
       loadCandidates: async () => [fresh, candidate({ oracleId: "b" })],
@@ -111,7 +119,7 @@ describe("generateCommanderProse", () => {
     expect(write).toHaveBeenCalledWith(
       "oracle-kess",
       ACCEPTED,
-      proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS),
+      proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS, TEXT),
     );
   });
 
@@ -171,7 +179,7 @@ describe("generateCommanderProse", () => {
     expect(write).toHaveBeenCalledWith(
       "oracle-kess",
       ACCEPTED,
-      proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS),
+      proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS, TEXT),
     );
   });
 
@@ -195,7 +203,7 @@ describe("generateCommanderProse", () => {
       loadCandidates: async () => [
         candidate({
           prose: ACCEPTED,
-          proseInputHash: proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS),
+          proseInputHash: proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS, TEXT),
         }),
       ],
       write: async () => {},
@@ -213,7 +221,7 @@ describe("generateCommanderProse", () => {
       write: async () => {},
       attempts: 2,
     });
-    expect(r.rejectedBy).toEqual({ length: 2, sentences: 0, "front-loading": 0, hedge: 0 });
+    expect(r.rejectedBy).toEqual({ length: 2, sentences: 0, "front-loading": 0, hedge: 0, spelling: 0, unsupported: 0 });
   });
 
   it("counts attempts, not commanders, so one commander can fill the tally", async () => {
@@ -304,7 +312,7 @@ describe("generateCommanderProse", () => {
     });
     expect(complete).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
-    expect(restamp).toHaveBeenCalledWith("oracle-kess", proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS));
+    expect(restamp).toHaveBeenCalledWith("oracle-kess", proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS, TEXT));
     expect(r).toMatchObject({ restamped: 1, fresh: 0, written: 0 });
   });
 
@@ -356,7 +364,7 @@ describe("generateCommanderProse", () => {
       const stamp = vi.fn(async () => {});
       await generateCommanderProse({
         complete: async () => ACCEPTED,
-        loadCandidates: async () => [candidate({ prose: ACCEPTED, proseInputHash: proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS) })],
+        loadCandidates: async () => [candidate({ prose: ACCEPTED, proseInputHash: proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS, TEXT) })],
         write: async () => {},
         stamp,
       });
@@ -377,8 +385,119 @@ describe("generateCommanderProse", () => {
   });
 });
 
+describe("the fact check", () => {
+  const FAIL = "claim: ...\nFAIL: it casts spells twice, but the card casts them from the graveyard.";
+
+  it("stores nothing the check fails, and lists the commander", async () => {
+    const write = vi.fn(async () => {});
+    const r = await generateCommanderProse({
+      complete: async () => ACCEPTED, check: async () => FAIL,
+      loadCandidates: async () => [candidate()], write, attempts: 2,
+    });
+    expect(write).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ written: 0, rejected: 1, rejectedBy: { unsupported: 2 } });
+    expect(r.unsupported).toEqual([{ name: "Kess, Dissident Mage", text: ACCEPTED, problem: "it casts spells twice, but the card casts them from the graveyard." }]);
+  });
+
+  it("tells the next attempt what was false", async () => {
+    const prompts: string[] = [];
+    const verdicts = [FAIL, "PASS"];
+    const r = await generateCommanderProse({
+      complete: async (p) => { prompts.push(p); return ACCEPTED; }, check: async () => verdicts.shift()!,
+      loadCandidates: async () => [candidate()], write: async () => {},
+    });
+    expect(r.written).toBe(1);
+    expect(prompts[1]).toContain("the card casts them from the graveyard.");
+  });
+
+  it.each([["a failed call", null], ["a reply cut off before its verdict", "claim: casts spells twice, sup"]])("never reads %s as a pass", async (_n, reply) => {
+    const write = vi.fn(async () => {});
+    const r = await generateCommanderProse({
+      complete: async () => ACCEPTED, check: async () => reply,
+      loadCandidates: async () => [candidate()], write, attempts: 2,
+    });
+    expect(write).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ written: 0, rejected: 1 });
+  });
+
+  it("does not spend a check on a sentence the form contract rejects", async () => {
+    const check = vi.fn(async () => "PASS");
+    await generateCommanderProse({ complete: async () => "Kess decks are good.", check, loadCandidates: async () => [candidate()], write: async () => {} });
+    expect(check).not.toHaveBeenCalled();
+  });
+});
+
+describe("a commander with little to write from", () => {
+  const THIN = [{ slug: "cats", label: "Cats", count: 1 }];
+  const CARD_ONLY = "Kess rewards a graveyard full of cheap spells, since every turn offers one more instant or sorcery to cast again from there.";
+
+  it("takes a sentence about the card, with no hedge, when no theme has enough decks", async () => {
+    const write = vi.fn(async () => {});
+    const r = await generateCommanderProse({ complete: async () => CARD_ONLY, loadCandidates: async () => [candidate({ tags: THIN })], write });
+    expect(r.written).toBe(1);
+  });
+
+  it("asks nothing and empties the sentence when there is no rules text either", async () => {
+    const complete = vi.fn(async () => ACCEPTED);
+    const clear = vi.fn(async () => {});
+    const stamp = vi.fn(async () => {});
+    const r = await generateCommanderProse({
+      complete, clear, stamp,
+      loadCandidates: async () => [candidate({ tags: THIN, oracleText: "", prose: "old" }), candidate({ oracleId: "never", tags: THIN, oracleText: null })],
+    });
+    expect(complete).not.toHaveBeenCalled();
+    expect(clear.mock.calls).toEqual([["oracle-kess"]]);
+    expect(stamp).toHaveBeenCalledTimes(1);
+    expect(r.noBasis).toBe(2);
+  });
+
+  it("leaves a stored sentence alone when only the empty ones are being filled", async () => {
+    const clear = vi.fn(async () => {});
+    const r = await generateCommanderProse({
+      complete: async () => ACCEPTED, clear, nullOnly: true,
+      loadCandidates: async () => [candidate({ tags: THIN, oracleText: "", prose: "old" })],
+    });
+    expect(clear).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ noBasis: 0, stale: 1 });
+  });
+});
+
+describe("several commanders at once", () => {
+  const many = () => Array.from({ length: 9 }, (_, i) => candidate({ oracleId: `c${i}` }));
+
+  it("writes each commander once and keeps to the cap", async () => {
+    const ids: string[] = [];
+    let live = 0, most = 0;
+    const r = await generateCommanderProse({
+      complete: async () => { most = Math.max(most, ++live); await new Promise((d) => setTimeout(d, 1)); live--; return ACCEPTED; },
+      loadCandidates: async () => many(), write: async (id) => { ids.push(id); }, concurrency: 3, maxCommanders: 7,
+    });
+    expect(new Set(ids).size).toBe(7);
+    expect(r).toMatchObject({ written: 7, deferred: 2 });
+    expect(most).toBe(3);
+  });
+
+  it("stops taking commanders after one dies, and stamps once the others have finished", async () => {
+    const stamp = vi.fn(async () => {});
+    let writes = 0, landed = 0, landedAtStamp = -1;
+    stamp.mockImplementation(async () => { landedAtStamp = landed; });
+    await expect(generateCommanderProse({
+      complete: async () => ACCEPTED, loadCandidates: async () => many(), stamp, concurrency: 3,
+      write: async () => {
+        if (++writes === 2) throw new Error("connection lost");
+        await new Promise((d) => setTimeout(d, 5));
+        landed++;
+      },
+    })).rejects.toThrow("connection lost");
+    expect(writes).toBeLessThan(9);
+    expect(landed).toBe(writes - 1);
+    expect(landedAtStamp).toBe(landed);
+    expect(stamp).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("restampCommanderProse", () => {
-  const NEW = proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS);
+  const NEW = proseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS, TEXT);
   const LEGACY = legacyProseInputHash("oracle-kess", "Kess, Dissident Mage", TAGS);
   const rows = () => [
     candidate({ oracleId: "legacy", prose: ACCEPTED, proseInputHash: legacyProseInputHash("legacy", "Kess, Dissident Mage", TAGS) }),
@@ -390,7 +509,7 @@ describe("restampCommanderProse", () => {
   it("re-stamps only the rows current under the legacy hash", async () => {
     const restamp = vi.fn(async () => {});
     const r = await restampCommanderProse({ loadCandidates: async () => rows(), restamp, suppressed: () => false });
-    expect(restamp.mock.calls).toEqual([["legacy", proseInputHash("legacy", "Kess, Dissident Mage", TAGS)]]);
+    expect(restamp.mock.calls).toEqual([["legacy", proseInputHash("legacy", "Kess, Dissident Mage", TAGS, TEXT)]]);
     expect(r).toEqual({ restamped: 1, fresh: 1, stale: 1 });
   });
 
