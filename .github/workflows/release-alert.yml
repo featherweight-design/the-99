@@ -40,38 +40,50 @@ jobs:
           set -euo pipefail
           api="repos/$GITHUB_REPOSITORY"
           commit="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$SHA"
-          open=$(gh api "$api/issues?labels=release&state=open&creator=github-actions%5Bbot%5D" --jq '.[0].number // empty')
-          # Whether the first commit is the second one or comes after it.
-          holds() { [[ $(gh api "$api/compare/$2...$1" --jq .status) =~ ^(ahead|identical)$ ]]; }
+          # Three tries, so one bad answer from GitHub does not lose the alert. An error's body never reaches the caller.
+          ask() {
+            local out n
+            for n in 1 2 3; do
+              if out=$(gh api "$@"); then printf '%s\n' "$out"; return 0; fi
+              sleep "${RETRY_WAIT:-10}"
+            done
+            return 1
+          }
+          open=$(ask "$api/issues?labels=release&state=open&creator=github-actions%5Bbot%5D" --jq '.[0].number // empty')
           body=""
-          if [ -n "$open" ]; then body=$(gh api "$api/issues/$open" --jq '.body // ""'); fi
+          if [ -n "$open" ]; then body=$(ask "$api/issues/$open" --jq '.body // ""'); fi
 
           if [ "$STATE" = "success" ]; then
             [ -n "$open" ] || exit 0
-            # Builds can finish out of order, so ask git, not the clock: close only when this release holds every failed commit.
+            # Builds can finish out of order, so ask git, not the clock: a release older than a failed commit closes nothing.
+            # A failed commit that is not on main (`diverged`) never blocks.
             for failed in $(grep -oE 'commit/[0-9a-f]{40}' <<< "$body" | cut -d/ -f2 | sort -u); do
-              if ! holds "$SHA" "$failed"; then exit 0; fi
+              order=$(ask "$api/compare/$failed...$SHA" --jq .status)
+              if [ "$order" = "behind" ]; then exit 0; fi
             done
-            gh api -X POST "$api/issues/$open/comments" -f body="Releases work again: $commit is live." > /dev/null
-            gh api -X PATCH "$api/issues/$open" -f state=closed > /dev/null
+            ask -X PATCH "$api/issues/$open" -f state=closed > /dev/null
+            ask -X POST "$api/issues/$open/comments" -f body="Releases work again: $commit is live." > /dev/null
             exit 0
           fi
 
-          # A release that worked already holds this commit, so the failure keeps nothing back.
+          # A release that worked already holds this commit, so the failure keeps nothing back. Unread, the alert goes out.
           while read -r other sha; do
-            state=$(gh api "$api/deployments/$other/statuses?per_page=1" --jq '.[0].state // ""')
-            if [ "$state" = "success" ] && holds "$sha" "$SHA"; then exit 0; fi
-          done < <(gh api -X GET "$api/deployments" -f environment="$ENVIRONMENT" -f per_page=10 --jq ".[] | select(.id != $ID) | \"\(.id) \(.sha)\"")
+            [ -n "$other" ] || continue
+            state=$(ask "$api/deployments/$other/statuses?per_page=1" --jq '.[0].state // ""') || state=""
+            [ "$state" = "success" ] || continue
+            order=$(ask "$api/compare/$SHA...$sha" --jq .status) || order=""
+            if [ "$order" = "ahead" ] || [ "$order" = "identical" ]; then exit 0; fi
+          done < <(ask -X GET "$api/deployments" -f environment="$ENVIRONMENT" -f per_page=10 --jq ".[] | select(.id != $ID) | \"\(.id) \(.sha)\"")
 
           # The deployment's own address is the site; the build log's is on the commit's Vercel status.
-          log=$(gh api "$api/commits/$SHA/status" --jq '[.statuses[] | select(.context == "Vercel – the-99") | .target_url][0] // empty')
+          log=$(ask "$api/commits/$SHA/status" --jq '[.statuses[] | select(.context == "Vercel – the-99") | .target_url][0] // empty') || log=""
           line="- $commit, deployment $ID${log:+, [build log]($log)}"
           if [ -n "$open" ]; then
-            gh api -X PATCH "$api/issues/$open" -f body="$body"$'\n'"$line" > /dev/null
+            ask -X PATCH "$api/issues/$open" -f body="$body"$'\n'"$line" > /dev/null
             exit 0
           fi
           # Posting labels[] does not create a missing label, so make it first (422 when it exists: fine).
           gh api -X POST "$api/labels" -f name=release -f color=B60205 -f description="A production release failed" > /dev/null 2>&1 || true
           intro="Vercel could not build this commit, so production is still on the last release that worked. The site is up, but nothing merged since then is live. This issue closes itself when a release succeeds."
-          gh api -X POST "$api/issues" -f title="Production releases are failing" -f "labels[]=release" -f "assignees[]=HartiganHM" \
+          ask -X POST "$api/issues" -f title="Production releases are failing" -f "labels[]=release" -f "assignees[]=HartiganHM" \
             -f body="$intro"$'\n\n'"Failed releases:"$'\n'"$line" > /dev/null
