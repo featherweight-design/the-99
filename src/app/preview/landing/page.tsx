@@ -6,8 +6,11 @@
 // read `resolveFlags(null)`, so it shows what the public would get. The launch form is a no-op action, and a banner says so.
 
 import type { Metadata } from "next";
+import Link from "next/link";
+import { PendingReporter } from "../../../components/shell/pending-reporter";
 import { adminMetadata, requireAdmin } from "../../../lib/admin/access";
 import { landingCopy } from "../../../lib/copy/landing";
+import { openSignUpCopy } from "../../../lib/copy/open-sign-up";
 import { resolveFlags } from "../../../lib/flags/snapshot";
 import { landingTree } from "../../landing-entry";
 import { previewLaunchEmailAction } from "./actions";
@@ -21,11 +24,12 @@ export default async function LandingPreviewPage({ searchParams }: { searchParam
   const flags = await resolveFlags(null);
   // `?sign-up=open`: the page as it is once anyone can make an account, whatever that switch says.
   const open = (await searchParams)?.["sign-up"] === "open";
-  const landing = await landingTree(open ? { ...flags, OPEN_SIGN_UP_ENABLED: "true" } : flags, previewLaunchEmailAction);
+  const landing = await landingTree(open ? { ...flags, OPEN_SIGN_UP_ENABLED: "true" } : flags, previewLaunchEmailAction, open ? "/preview/sign-up" : undefined);
   return (
     <>
       <p className="border-b-[1px] border-b-[color:var(--border)] bg-[color:var(--surface)] px-4 py-2 text-center text-[13px] text-[color:var(--fg-muted)]">
         {landingCopy.preview.note}
+        {open ? <>{" "}<Link href="/preview/sign-up" prefetch={false} className="text-[color:var(--fg)] underline decoration-[color:var(--fg-faint)] underline-offset-2">{openSignUpCopy.preview.back}<PendingReporter href="/preview/sign-up" /></Link></> : null}
       </p>
       {landing}
     </>

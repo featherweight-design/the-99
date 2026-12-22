@@ -49,10 +49,13 @@ export async function SignedOutLanding(): Promise<ReactElement | null> {
 export async function landingTree(
   flags: Awaited<ReturnType<typeof resolveFlags>>,
   launchAction: ComponentProps<typeof Landing>["launchAction"],
+  /** The preview's: where the open panels' press leads. */
+  signUpAt?: string,
 ): Promise<ReactElement> {
+  const offer = openOffer(flags);
   const [stats, commanders, precon] = await Promise.all([readLandingStats(), readLandingCommanders(), readLandingPrecon()]);
   const claims = landingClaims(flags, { units: WELCOME_UNITS, days: WELCOME_DAYS }, { ...packPriceEnv(), ...planPriceEnv() });
-  return <Landing stats={stats} commanders={commanders} launchAction={launchAction} precon={precon} claims={claims} open={openOffer(flags)} />;
+  return <Landing stats={stats} commanders={commanders} launchAction={launchAction} precon={precon} claims={claims} open={offer && signUpAt ? { ...offer, to: signUpAt } : offer} />;
 }
 
 /** Whether anyone can make an account, for the short sign-in page's line when the landing is off. */

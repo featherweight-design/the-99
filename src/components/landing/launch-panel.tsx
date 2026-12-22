@@ -33,7 +33,11 @@ const o = openSignUpCopy.panel;
 export type LaunchAction = (email: string) => Promise<{ ok: true } | { ok: false; reason: "invalid" | "throttled" }>;
 
 /** What the open sign-up says on a public page: the welcome credits a new account gets, or null while they are off. */
-export type OpenOffer = { welcome: number | null };
+export type OpenOffer = {
+  welcome: number | null;
+  /** The admin preview's own steps, in place of `/sign-up`. */
+  to?: string;
+};
 
 type Shared = { action: LaunchAction; open: OpenOffer | null; listed: string | null; setListed: (email: string) => void };
 const Launch = createContext<Shared | null>(null);
@@ -170,8 +174,8 @@ const FRAME = "mt-[24px] rounded-[16px] border border-solid border-[color:color-
 export const offerLine = ({ welcome }: OpenOffer) => (welcome === null ? o.body : `${o.body} ${o.welcome(welcome)}`);
 
 /** The one press to the open sign-up, the launch form's own size and fill. */
-export function SignUpPress() {
-  return <SignUpLink className={`${PRIMARY} box-border flex h-[48px] w-full items-center justify-center rounded-[8px] font-sans text-[15px] font-semibold no-underline`}>{o.press}</SignUpLink>;
+export function SignUpPress({ to }: { to?: string }) {
+  return <SignUpLink to={to} className={`${PRIMARY} box-border flex h-[48px] w-full items-center justify-center rounded-[8px] font-sans text-[15px] font-semibold no-underline`}>{o.press}</SignUpLink>;
 }
 
 /** The panel once anyone can make an account: the same frame, one press. */
@@ -184,7 +188,7 @@ function OpenPanel({ offer }: { offer: OpenOffer }) {
       </h2>
       <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{offerLine(offer)}</p>
       <div className="mt-[14px]">
-        <SignUpPress />
+        <SignUpPress to={offer.to} />
       </div>
       <p className="m-0 mt-[10px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)]">
         {o.fine} {o.have} <a href={SIGN_IN_PATH} className="text-[color:var(--accent-text)] no-underline hover:text-[color:var(--accent-hover)]">{openSignUpCopy.signIn}</a>

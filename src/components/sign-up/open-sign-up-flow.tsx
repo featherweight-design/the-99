@@ -49,6 +49,8 @@ const FACE: CardFace = {
 const LEGAL = "m-0 mt-[14px] max-w-[320px] text-center text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)] [text-wrap:pretty]";
 const LEGAL_LINK = "text-[color:var(--fg-muted)] underline decoration-[color:var(--fg-faint)] underline-offset-2 hover:text-[color:var(--fg)]";
 
+/** Where an admin walks the steps before the switch goes on (`src/app/preview/sign-up`). */
+const PREVIEW = "/preview/sign-up";
 export type SignUpStep = "email" | "code" | "name";
 
 // Read only from presses, as the sign-in's is.
@@ -119,6 +121,8 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null, preview }:
   });
 
   const to = (next: SignUpStep) => {
+    // The preview's steps are addresses, so its banner's links and a reload agree with what is drawn.
+    if (preview) return router.push(`${PREVIEW}?step=${next}`);
     setLine(null);
     setScreen(next);
   };

@@ -47,8 +47,8 @@ beforeEach(() => {
 describe("/preview/landing", () => {
   it("draws the landing for an admin with the no-op action and the banner, whatever the landing switch says", async () => {
     const page = (await LandingPreviewPage()) as ReactElement<{ children: ReactElement[] }>;
-    const [banner, landing] = page.props.children as [ReactElement<{ children: string }>, ReactElement<Record<string, unknown>>];
-    expect(banner.props.children).toBe(landingCopy.preview.note);
+    const [banner, landing] = page.props.children as [ReactElement<{ children: unknown[] }>, ReactElement<Record<string, unknown>>];
+    expect(banner.props.children).toEqual([landingCopy.preview.note, null]);
     expect(landing.type).toBe(Landing);
     expect(landing.props.launchAction).toBe(previewLaunchEmailAction);
     expect(landing.props.launchAction).not.toBe(m.save);
@@ -59,7 +59,7 @@ describe("/preview/landing", () => {
     const openOf = async (page: Promise<unknown>) =>
       ((await page) as ReactElement<{ children: ReactElement<{ open: unknown }>[] }>).props.children[1].props.open;
     expect(await openOf(LandingPreviewPage())).toBeNull();
-    expect(await openOf(LandingPreviewPage({ searchParams: Promise.resolve({ "sign-up": "open" }) }))).toEqual({ welcome: null });
+    expect(await openOf(LandingPreviewPage({ searchParams: Promise.resolve({ "sign-up": "open" }) }))).toEqual({ welcome: null, to: "/preview/sign-up" });
   });
 
   it("answers the no-op action ok and writes nothing", async () => {

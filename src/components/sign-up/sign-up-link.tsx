@@ -9,9 +9,11 @@ import { SIGN_UP_PATH } from "../public/links";
 import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
 import { useCacheRestore } from "../ui/use-cache-restore";
 
-export function SignUpLink({ landing = HOME, className = "", children }: {
+export function SignUpLink({ landing = HOME, to = SIGN_UP_PATH, className = "", children }: {
   /** Where the new member lands: a same-site path. */
   landing?: string;
+  /** The admin preview's own steps, which an account that is signed in can open. */
+  to?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -22,7 +24,7 @@ export function SignUpLink({ landing = HOME, className = "", children }: {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) setLeaving(true);
   };
   return (
-    <a href={withReturn(SIGN_UP_PATH, landing)} className={`${BUSY_HOST} ${className}`} aria-busy={leaving || undefined} onClick={press}>
+    <a href={withReturn(to, landing)} className={`${BUSY_HOST} ${className}`} aria-busy={leaving || undefined} onClick={press}>
       {children}
       <BusyEdge busy={leaving} />
     </a>

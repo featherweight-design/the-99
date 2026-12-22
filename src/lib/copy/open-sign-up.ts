@@ -40,6 +40,8 @@ export const openSignUpCopy = {
     note: "Preview of open sign-up. Nothing you enter is saved. Only admins can see this.",
     steps: { email: "Email", code: "Code", name: "Name and password" },
     home: "Home page",
+    /** On the home page's preview, back to the steps. */
+    back: "Sign-up steps",
   },
   /** The short sign-in page (the landing switched off), in place of the invite-only line. */
   fallback: "Free to join",

@@ -250,18 +250,26 @@ describe("OpenSignUpFlow by email", () => {
 });
 
 describe("OpenSignUpFlow as the admin preview", () => {
-  it("walks the three steps and asks Clerk for nothing", async () => {
-    render(<OpenSignUpFlow preview="email" />);
+  it("moves on by address and asks Clerk for nothing", async () => {
+    const at = (step: string) => expect(m.push).toHaveBeenLastCalledWith(`/preview/sign-up?step=${step}`);
+    const first = render(<OpenSignUpFlow preview="email" />);
+    press(signInCopy.google);
     await toCode();
-    expect(heading()).toBe(copy.codeTitle);
+    at("code");
+    first.unmount();
+    const second = render(<OpenSignUpFlow preview="code" />);
     type(joinCopy.codeAria, "123456");
     press(joinCopy.confirm);
-    expect(heading()).toBe(copy.nameTitle);
+    at("name");
+    press(joinCopy.otherEmail);
+    at("email");
+    second.unmount();
+    render(<OpenSignUpFlow preview="name" />);
     type(signUpCopy.nameLabel, "Sam");
     type(signInCopy.passwordLabel, "a long password");
     press(signUpCopy.make);
-    expect(heading()).toBe(copy.title);
-    press(signInCopy.google);
+    at("email");
+    expect(m.push).toHaveBeenCalledTimes(4);
     await settle();
     for (const call of [s.create, s.verifications.sendEmailCode, s.verifications.verifyEmailCode, s.update, s.finalize, s.sso]) expect(call).not.toHaveBeenCalled();
   });
