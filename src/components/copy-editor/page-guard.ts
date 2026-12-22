@@ -121,11 +121,11 @@ const stop = (e: { stopPropagation: () => void; nativeEvent: Event }) => {
 
 /**
  * Spread on the root of any editor chrome: its mousedown and its typing end there, after its own handlers and before the
- * page's. Only its text field takes focus from a pointer: a press on anything else would blur the page's menu to nowhere.
+ * page's. Only its text fields take focus from a pointer: a press on anything else would blur the page's menu to nowhere.
  */
 export const chromeEvents = {
   onMouseDown: (e: React.MouseEvent) => {
-    if (!(e.target as Element).closest('[contenteditable="true"]')) e.preventDefault();
+    if (!(e.target as Element).closest('[contenteditable="true"], input')) e.preventDefault();
     stop(e);
   },
   onKeyDown: (e: React.KeyboardEvent) => {

@@ -161,7 +161,7 @@ async function runOpen(browser) {
       check(`2 ${tag}: bar shows Editing copy, staging, Done`, /Editing copy/.test(barText) && /staging/.test(barText) && /Done/.test(barText), barText);
       await page.waitForSelector("[data-copy-editor] [data-copy-outline]", { timeout: 10_000 }).catch(() => {});
       const hint = (await bar.innerText().catch(() => "")).replace(/\s+/g, " ");
-      check(`2 ${tag}: hint present`, /Click any text|Tap any text/.test(hint), hint);
+      check(`2 ${tag}: hint present`, /Click any text|Tap text/.test(hint), hint);
       const n = await page.locator("[data-copy-editor] [data-copy-outline]").count();
       const nRo = await page.locator('[data-copy-editor] [data-copy-outline="read-only"]').count();
       check(`2 ${tag}: outlines drawn (${n}, ${nRo} read-only)`, n > 0);
@@ -1203,12 +1203,47 @@ async function runPlaceholder(browser) {
   }
 }
 
+// All lines: opens from the bar, a real press focuses the search, a line edits, and Escape goes back one step at a time.
+async function runList(browser) {
+  for (const vp of VIEWPORTS) {
+    const L = `L ${vp.label}`;
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.touch, isMobile: vp.touch });
+    const page = await ctx.newPage();
+    await signIn(page);
+    await openPage(page, "/commanders/choose");
+    await doorOf(page, vp).first().click();
+    const press = (loc) => (vp.touch ? loc.tap() : loc.click());
+    await press(barOf(page).getByRole("button", { name: "All lines" }));
+    const list = page.getByRole("dialog", { name: "All lines" });
+    const areas = await list.getByRole("listitem").count();
+    check(`${L}: the list opens on its areas`, areas > 10, `${areas}`);
+    await press(list.getByRole("button", { name: /^Emails, push and notices/ }));
+    check(`${L}: an area keeps focus in the dialog`, await list.evaluate((el) => el.contains(document.activeElement)));
+    await press(list.getByRole("searchbox"));
+    await page.keyboard.type("invited you to");
+    check(`${L}: a press focuses the search, and typing filters`, (await list.getByRole("searchbox").inputValue()) === "invited you to" && (await list.getByRole("listitem").count()) > 0);
+    await press(list.getByRole("listitem").first().getByRole("button"));
+    const dialogs = page.locator('[data-copy-editor] [role="dialog"]');
+    check(`${L}: a line opens the editor over the list`, (await dialogs.count()) === 2);
+    await page.keyboard.press("Escape");
+    check(`${L}: Escape closes the editor first`, (await dialogs.count()) === 1);
+    await page.keyboard.press("Escape");
+    check(`${L}: then clears the search`, (await list.getByRole("searchbox").inputValue()) === "");
+    await page.keyboard.press("Escape");
+    check(`${L}: then leaves the area`, (await list.getByRole("button", { name: /^Emails, push and notices/ }).count()) === 1);
+    await page.keyboard.press("Escape");
+    check(`${L}: then closes the list, and the mode stays on`, (await list.count()) === 0 && (await barOf(page).count()) === 1);
+    await ctx.close();
+  }
+}
+
 const browser = await chromium.launch();
 try {
   await clerkSetup();
   if (CLOSED) await runGateClosed(browser);
   else if (process.env.PROBE_ONLY === "done") await runDone(browser);
   else if (process.env.PROBE_ONLY === "placeholder") await runPlaceholder(browser);
+  else if (process.env.PROBE_ONLY === "list") await runList(browser);
   else {
     if (process.env.PROBE_ONLY === "tray") {
       await runTray(browser);
@@ -1223,6 +1258,7 @@ try {
       await runTray(browser);
       await runDone(browser);
       await runPlaceholder(browser);
+      await runList(browser);
     }
   }
 } finally {
