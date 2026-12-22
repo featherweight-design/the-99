@@ -4,8 +4,9 @@
 // account and no flyer: the address goes on the launch list against no code. It lives beside the other root-page actions
 // (`welcome-actions.ts`, `tour-actions.ts`) because the landing is the signed-out branch of `/` (`page.tsx`).
 //
-// Its caller is the landing's launch panel, which receives it as a prop from the root page (`landing-entry.tsx`): the
-// public surface may not import a server action, so the page hands it over.
+// Its callers receive it as a prop, because the public surface may not import a server action: the landing's launch panel
+// from the root page (`landing-entry.tsx`), and the signed-out block from the public card, commander and deck routes, whose
+// page files alone may import this module (`PAGE_ONLY_MODULES` in `scripts/lib/public-reads.mjs`).
 
 import { headers } from "next/headers";
 import { saveLaunchEmailNoCode } from "../lib/flyer/launch-list";

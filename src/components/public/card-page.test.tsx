@@ -247,8 +247,6 @@ describe("the public card page", () => {
     expect(screen.getAllByRole("link", { name: /Scryfall/ }).some((a) => a.getAttribute("href") === "https://scryfall.com/search")).toBe(true);
   });
 
-
-
   it("holds the commander cross-link back while the commander page is not served", () => {
     render(<PublicCardPage card={{ ...rootha, printingsCapped: false }} commanderLinks={false} />);
     expect(screen.queryByTestId("public-commander-link")).toBeNull();

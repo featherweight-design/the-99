@@ -12,12 +12,20 @@ export const publicPagesCopy = {
     homeLabel: "The 99, home",
     scryfallSearch: "Find another card on Scryfall",
     scryfallSearchPhone: "Search Scryfall",
+    /** Jumps to the signed-out block, which on a phone sits under the whole list. */
+    join: "Join",
   },
   signedOut: {
     regionLabel: "About The 99",
     title: "This is The 99",
     body:
-      "A Commander companion: it reads the cards you own and builds decks from them. It’s invite-only, so the way in is a friend who already plays.",
+      "A Commander companion: it reads the cards you own and builds decks from them.",
+    /** While the launch list is open: under the body, over the field (the field, the press and the answer are `landingCopy.launch`). */
+    untilLaunch: "It’s invite-only until launch. Leave your email and we’ll tell you the day it opens to everyone.",
+    /** While there is no launch list (`PUBLIC_LANDING_ENABLED` off): the way in is a friend. */
+    inviteOnly: "It’s invite-only, so the way in is a friend who already plays.",
+    /** To the landing page, which has the walk-through on a made-up collection. */
+    tour: "See how it works",
     /** Shipped. Never "Sign up": the way in is an invitation. */
     signIn: "Sign in",
     /** The sign-up page's line (`joinCopy.fine`), said plainly: where the link is. */

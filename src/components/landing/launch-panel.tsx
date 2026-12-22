@@ -45,18 +45,39 @@ const CHECK = (
   </svg>
 );
 
-/**
- * `invitationLine` draws the fine print about an invitation, shown by default. `/sign-up` turns it off: that page says the
- * same thing in its own line just above the panel.
- */
-export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolean } = {}) {
+/** The address left on this page, or null. Shared, so every form on the page answers together. */
+export function useListed(): string | null {
+  const shared = useContext(Launch);
+  if (!shared) throw new Error("useListed needs a LaunchListProvider");
+  return shared.listed;
+}
+
+/** The list's answer: the check, `You’re on the list` and the address. The caller owns the frame and its `role="status"`. */
+export function LaunchSent({ email }: { email: string }) {
+  return (
+    <>
+      <span className="flex h-[28px] w-[28px] flex-none items-center justify-center rounded-full border-[1.5px] border-solid border-[color:var(--success)] text-[color:var(--success)]">{CHECK}</span>
+      <div className="min-w-0">
+        <b className="block text-[15px] font-semibold text-[color:var(--fg)]">{c.sentTitle}</b>
+        <p className="m-0 mt-[3px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">
+          {c.sentBody(email).map((p, i) =>
+            typeof p === "string" ? p : <b key={i} className="ph-no-capture font-medium text-[color:var(--fg)]">{p.em}</b>,
+          )}
+        </p>
+      </div>
+    </>
+  );
+}
+
+/** The field and `Tell me at launch`. `stacked` keeps the press under the field at every width (the public pages' 384px column). */
+export function LaunchForm({ stacked = false }: { stacked?: boolean }) {
   const shared = useContext(Launch);
   const id = useId();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [line, setLine] = useState<string | null>(null);
-  if (!shared) throw new Error("LaunchPanel needs a LaunchListProvider");
-  const { action, listed, setListed } = shared;
+  if (!shared) throw new Error("LaunchForm needs a LaunchListProvider");
+  const { action, setListed } = shared;
 
   async function submit(e?: FormEvent) {
     e?.preventDefault();
@@ -80,20 +101,67 @@ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolea
     }
   }
 
+  return (
+    <form onSubmit={submit} noValidate className={`flex flex-col gap-[10px] ${stacked ? "" : "md:flex-row md:items-start"}`}>
+      <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
+        <label htmlFor={`${id}-email`} className={`font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] ${stacked ? "" : "md:sr-only"}`}>
+          {c.emailLabel}
+        </label>
+        {/* The frame takes the border and the focus (`AFFIX_FOCUS`); the input inside wears only `AFFIX_INPUT`. */}
+        <div
+          className={`box-border flex h-[48px] w-full items-center rounded-[8px] bg-[color:var(--surface-inset)] px-[14px] ${AFFIX_FOCUS} ${
+            line === c.notAnEmail ? "[border:1px_solid_var(--warning)]" : "[border:1px_solid_var(--border-strong)]"
+          }`}
+        >
+          <input
+            id={`${id}-email`}
+            type="email"
+            name="email"
+            autoComplete="email"
+            inputMode="email"
+            value={email}
+            placeholder={c.emailPlaceholder}
+            aria-invalid={line === c.notAnEmail ? true : undefined}
+            aria-describedby={line ? `${id}-msg` : undefined}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (line) setLine(null);
+            }}
+            className={`ph-no-capture min-w-0 flex-1 ${AFFIX_INPUT} font-sans text-[16px] text-[color:var(--fg)] placeholder:text-[color:var(--fg-placeholder)]`}
+          />
+        </div>
+        {/* The shared refusal line (error-placement R1, R3): `--warning` ink under the field. The column's gap is the space, so the line's own top margin is taken back. */}
+        {line && (
+          <div id={`${id}-msg`} className="-mt-[6px]">
+            <MutationError message={line} />
+          </div>
+        )}
+      </div>
+      {/* The app's bone primary (`PRIMARY`), never an accent fill. Waiting swaps to its waiting word at a held width and keeps the full look (pending K1/K2): `aria-busy` + `aria-disabled` and the busy edge. */}
+      <button
+        type="submit"
+        {...waiting(busy)}
+        className={`${PRIMARY} ${BUSY_HOST} box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 px-[22px] font-sans text-[15px] font-semibold aria-disabled:cursor-default ${stacked ? "" : "md:w-auto"}`}
+      >
+        <SteadyLabel hold={[c.press, c.sending]}>{busy ? c.sending : c.press}</SteadyLabel>
+        <BusyEdge busy={busy} />
+      </button>
+    </form>
+  );
+}
+
+/**
+ * `invitationLine` draws the fine print about an invitation, shown by default. `/sign-up` turns it off: that page says the
+ * same thing in its own line just above the panel.
+ */
+export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolean } = {}) {
+  const listed = useListed();
   const frame = "mt-[24px] rounded-[16px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_55%,var(--border-strong))] bg-[color:var(--surface-raised)] p-[18px] shadow-[0_14px_36px_rgba(0,0,0,.35)] md:px-[24px] md:py-[22px]";
 
   if (listed) {
     return (
       <div role="status" aria-label={c.regionLabel} data-testid="launch-sent" className={`${frame} flex items-start gap-[12px]`}>
-        <span className="flex h-[28px] w-[28px] flex-none items-center justify-center rounded-full border-[1.5px] border-solid border-[color:var(--success)] text-[color:var(--success)]">{CHECK}</span>
-        <div>
-          <b className="block text-[15px] font-semibold text-[color:var(--fg)]">{c.sentTitle}</b>
-          <p className="m-0 mt-[3px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">
-            {c.sentBody(listed).map((p, i) =>
-              typeof p === "string" ? p : <b key={i} className="ph-no-capture font-medium text-[color:var(--fg)]">{p.em}</b>,
-            )}
-          </p>
-        </div>
+        <LaunchSent email={listed} />
       </div>
     );
   }
@@ -105,51 +173,9 @@ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolea
         {c.title}
       </h2>
       <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{c.body}</p>
-      <form onSubmit={submit} noValidate className="mt-[14px] flex flex-col gap-[10px] md:flex-row md:items-start">
-        <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
-          <label htmlFor={`${id}-email`} className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:sr-only">
-            {c.emailLabel}
-          </label>
-          {/* The frame takes the border and the focus (`AFFIX_FOCUS`); the input inside wears only `AFFIX_INPUT`. */}
-          <div
-            className={`box-border flex h-[48px] w-full items-center rounded-[8px] bg-[color:var(--surface-inset)] px-[14px] ${AFFIX_FOCUS} ${
-              line === c.notAnEmail ? "[border:1px_solid_var(--warning)]" : "[border:1px_solid_var(--border-strong)]"
-            }`}
-          >
-            <input
-              id={`${id}-email`}
-              type="email"
-              name="email"
-              autoComplete="email"
-              inputMode="email"
-              value={email}
-              placeholder={c.emailPlaceholder}
-              aria-invalid={line === c.notAnEmail ? true : undefined}
-              aria-describedby={line ? `${id}-msg` : undefined}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (line) setLine(null);
-              }}
-              className={`ph-no-capture min-w-0 flex-1 ${AFFIX_INPUT} font-sans text-[16px] text-[color:var(--fg)] placeholder:text-[color:var(--fg-placeholder)]`}
-            />
-          </div>
-          {/* The shared refusal line (error-placement R1, R3): `--warning` ink under the field. The column's gap is the space, so the line's own top margin is taken back. */}
-          {line && (
-            <div id={`${id}-msg`} className="-mt-[6px]">
-              <MutationError message={line} />
-            </div>
-          )}
-        </div>
-        {/* The app's bone primary (`PRIMARY`), never an accent fill. Waiting swaps to its waiting word at a held width and keeps the full look (pending K1/K2): `aria-busy` + `aria-disabled` and the busy edge. */}
-        <button
-          type="submit"
-          {...waiting(busy)}
-          className={`${PRIMARY} ${BUSY_HOST} box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 px-[22px] font-sans text-[15px] font-semibold aria-disabled:cursor-default md:w-auto`}
-        >
-          <SteadyLabel hold={[c.press, c.sending]}>{busy ? c.sending : c.press}</SteadyLabel>
-          <BusyEdge busy={busy} />
-        </button>
-      </form>
+      <div className="mt-[14px]">
+        <LaunchForm />
+      </div>
       {invitationLine ? (
         <p className="m-0 mt-[10px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)]">{c.fine}</p>
       ) : null}

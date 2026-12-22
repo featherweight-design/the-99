@@ -14,16 +14,19 @@ import { publicDeckCopy } from "../../lib/copy/public-deck";
 import type { PublicDeck } from "../../lib/social/public-deck";
 import { PublicCardArt } from "./card-art";
 import { PublicDeckList } from "./deck-list";
+import type { LaunchAction } from "../landing/launch-panel";
 import { IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicShell } from "./page-shell";
 import { cardsCount } from "./deck-preview";
 import { commanderPagePath } from "./links";
 
 const c = publicDeckCopy.page;
 
-export function PublicDeckPage({ deck, links }: {
+export function PublicDeckPage({ deck, links, launchAction = null }: {
   deck: PublicDeck;
   /** Whether the public card and commander pages answer (`PUBLIC_PAGES_ENABLED`): off, nothing links to them. */
   links: boolean;
+  /** The launch list's action (the signed-out block's form), or null while there is no list. */
+  launchAction?: LaunchAction | null;
 }) {
   const head = deck.commanders[0];
   const commanderLine = deck.commanders.map((x) => printedNameOf(x)).join(" + ");
@@ -33,6 +36,7 @@ export function PublicDeckPage({ deck, links }: {
   return (
     <PublicShell
       testId="public-deck-page"
+      launchAction={launchAction}
       left={
         <>
           <PublicCardBand imageUri={head?.imageUri ?? null} identity={deck.colorIdentity}>

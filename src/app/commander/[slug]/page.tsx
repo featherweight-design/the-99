@@ -10,7 +10,8 @@ import { readCardStory } from "../../../lib/public/card-story";
 import { loreEnabled } from "../../../lib/lore/flag";
 import { captureServerError } from "../../../lib/sentry/capture";
 import { publicPagesCopy } from "../../../lib/copy/public-pages";
-import { publicPagesEnabled } from "../../../lib/public/flag";
+import { publicLandingEnabled, publicPagesEnabled } from "../../../lib/public/flag";
+import { saveLandingLaunchEmailAction } from "../../landing-actions";
 import { siteOrigin } from "../../../lib/public/site-origin";
 import { observeAnonymousHit } from "../../../lib/rate/anon";
 import { resolveFlags } from "../../../lib/flags/snapshot";
@@ -64,5 +65,5 @@ export default async function PublicCommanderRoute({ params }: Params) {
     return null;
   });
   await observeAnonymousHit(await headers());
-  return <PublicCommanderPage commander={commander} story={story} />;
+  return <PublicCommanderPage commander={commander} story={story} launchAction={publicLandingEnabled(env) ? saveLandingLaunchEmailAction : null} />;
 }

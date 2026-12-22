@@ -6,25 +6,25 @@ import type { ReactNode } from "react";
 
 import { identityGradient } from "../../lib/cards/gradients";
 import { faceRowsOf } from "../../lib/cards/face-rows";
+import { SignedOutBlock } from "./signed-out-block";
 import { DecklistGroupHeader } from "../decks/decklist-group-header";
 import { ARROW_CLASS } from "../ui/chevron";
-import { PublicTopBar } from "./top-bar";
-import { SignedOutBlock } from "./signed-out-block";
+import type { LaunchAction } from "../landing/launch-panel";
+import { GROUP_RING, PublicTopBar } from "./top-bar";
 
-/** The keyboard ring on a drawn part inside a link (`group`) whose hit area is larger than what is drawn. */
-export const GROUP_RING = "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[color:var(--accent)] group-focus-visible:[outline-style:solid]";
+export { GROUP_RING };
 
 /** S1: one frame for every public page, the deck link's: 1320px, a 384px left column, 56px apart from `lg`. */
-export function PublicShell({ testId, left, right }: { testId: string; left: ReactNode; right: ReactNode }) {
+export function PublicShell({ testId, left, right, launchAction }: { testId: string; left: ReactNode; right: ReactNode; launchAction: LaunchAction | null }) {
   return (
     <div className="flex min-h-dvh flex-col bg-[color:var(--bg)] text-[color:var(--fg)]">
-      <PublicTopBar />
+      <PublicTopBar join />
       <main data-testid={testId} className="flex-1 md:px-[40px] md:pt-[44px] md:pb-[80px]">
         <div className="mx-auto grid max-w-[1320px] grid-cols-1 lg:grid-cols-[384px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-[56px]">
           <div className="flex flex-col md:gap-[14px] lg:col-start-1 lg:row-start-1">{left}</div>
           <div className="mt-[22px] min-w-0 px-[16px] md:px-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">{right}</div>
           <div className="mt-[30px] px-[16px] pb-[36px] md:p-0 lg:col-start-1 lg:row-start-2 lg:mt-[26px]">
-            <SignedOutBlock />
+            <SignedOutBlock launchAction={launchAction} />
           </div>
         </div>
       </main>

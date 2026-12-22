@@ -167,8 +167,8 @@ describe("the public surface (F3): the page files and every component they draw"
     expect(judgeSurface(files, (f: string) => readFileSync(f, "utf8"), [])).toEqual([]);
   });
 
-  it("lets a PAGE FILE import the counter and the switch resolver unwalked, and walks them from anywhere else", () => {
-    expect([...PAGE_ONLY_MODULES.keys()]).toEqual(["src/lib/rate/anon.ts", "src/lib/flags/snapshot.ts"]);
+  it("lets a PAGE FILE import the counter, the switch resolver and the launch list's action unwalked, and walks them from anywhere else", () => {
+    expect([...PAGE_ONLY_MODULES.keys()]).toEqual(["src/lib/rate/anon.ts", "src/lib/flags/snapshot.ts", "src/app/landing-actions.ts"]);
     const files: Record<string, string> = {
       "src/app/card/[slug]/page.tsx": `import { observeAnonymousHit } from "../../../lib/rate/anon";`,
       "src/components/public/a.tsx": `import { resolveFlags } from "../../lib/flags/snapshot";`,
@@ -180,6 +180,24 @@ describe("the public surface (F3): the page files and every component they draw"
     const fromComponent = surfaceFiles(["src/components/public/a.tsx"], (f) => files[f], resolveFn);
     expect(fromComponent).toContain("src/lib/flags/snapshot.ts");
     expect(judgeSurface(fromComponent, (f: string) => files[f], ["src/components/public/a.tsx"]).map((f) => f.path)).toEqual(["src/lib/flags/snapshot.ts"]);
+  });
+
+  it("lets a PAGE FILE hand the launch list's action down, and fails a component or a layout that imports it", () => {
+    const action = "src/app/landing-actions.ts";
+    const source = `import { saveLandingLaunchEmailAction } from "../../landing-actions";`;
+    const files: Record<string, string> = {
+      "src/app/card/[slug]/page.tsx": source,
+      "src/app/card/[slug]/layout.tsx": source,
+      "src/components/public/a.tsx": source,
+      [action]: `"use server";\nexport async function saveLandingLaunchEmailAction() {}`,
+    };
+    const walk = (entry: string) => {
+      const reached = surfaceFiles([entry], (f) => files[f], (_from: string, spec: string) => (spec.endsWith("landing-actions") ? action : null));
+      return judgeSurface(reached, (f: string) => files[f], [entry]).map((f) => f.path);
+    };
+    expect(walk("src/app/card/[slug]/page.tsx")).toEqual([]);
+    expect(walk("src/app/card/[slug]/layout.tsx")).toContain(action);
+    expect(walk("src/components/public/a.tsx")).toContain(action);
   });
 
   it("lets a link-preview image route import the switch resolver unwalked, but not the counter, and never call headers()", () => {

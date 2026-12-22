@@ -16,6 +16,7 @@ import { LinkOutLabel } from "../ui/link-out-icon";
 import { PublicCardArt } from "./card-art";
 import { commanderPagePath, scryfallArtistUrl, scryfallCardUrl } from "./links";
 import { PublicPrintings } from "./printings";
+import type { LaunchAction } from "../landing/launch-panel";
 import { costWraps, faceCostsOf, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
 import { guildLabel } from "../../lib/copy/color-labels";
 
@@ -198,9 +199,12 @@ export function PublicCardPage({
   card,
   commanderLinks,
   story = null,
+  launchAction = null,
 }: {
   card: PublicCard;
   story?: CardStory | null;
+  /** The launch list's action (the signed-out block's form), or null while there is no list. */
+  launchAction?: LaunchAction | null;
   commanderLinks: boolean;
 }) {
   const pictured = card.imageUri !== null;
@@ -210,6 +214,7 @@ export function PublicCardPage({
   return (
     <PublicShell
       testId="public-card-page"
+      launchAction={launchAction}
       left={
         <>
           <PublicCardBand imageUri={card.imageUri} identity={card.colorIdentity} testId="public-card-wash">
