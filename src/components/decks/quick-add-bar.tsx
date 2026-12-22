@@ -410,6 +410,7 @@ export function QuickAddBar({
           aria-autocomplete="list"
           aria-label={addPanelCopy.quickAdd.fieldAria(identity)}
           placeholder={addPanelCopy.quickAdd.placeholder(identity)}
+          enterKeyHint="go"
           autoComplete="off"
           spellCheck={false}
           value={query}

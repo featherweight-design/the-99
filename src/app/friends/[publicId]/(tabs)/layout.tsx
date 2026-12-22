@@ -16,6 +16,7 @@ import { loadFriend } from "../../../../lib/social/access";
 import { friendDecks, friendShareBox, friendSpareList, friendWishlist } from "../../../../lib/social/friend-page-data";
 import { captureServerError } from "../../../../lib/sentry/capture";
 import { tradesWaitingWith } from "../../../../lib/social/trade-reads";
+import { RefreshOnReturn } from "../../../../components/shell/refresh-on-return";
 import { FriendHead } from "../../../../components/social/friend-head";
 import { FriendStrip, FriendTabsScope } from "../../../../components/social/friend-strip";
 import { FriendBackProvider } from "../../../../components/social/friend-back";
@@ -60,6 +61,7 @@ export default async function FriendPageLayout({
           : null;
   return (
     <div className="w-full px-[14px] pt-[18px] pb-[30px] md:px-[34px] md:pt-[28px] md:pb-[34px]">
+      <RefreshOnReturn deploymentId={process.env.VERCEL_DEPLOYMENT_ID ?? null} />
       <FriendBackProvider>
         <FriendHead friend={friend} nowMs={now.getTime()} />
         {box ? <FriendShareBox publicId={friend.publicId} name={friend.displayName} box={box} nowMs={now.getTime()} /> : null}

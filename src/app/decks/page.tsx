@@ -24,6 +24,7 @@ import { requestFlags } from "../../lib/flags/request";
 import { publicDeckLinksEnabled } from "../../lib/decks/public-link-flag";
 import { pageLanding } from "../../lib/discovery/page-landing";
 import { TOOL_PARAM } from "../../lib/discovery/tool-param";
+import { RefreshOnReturn } from "../../components/shell/refresh-on-return";
 import { ToolLandingMount } from "../../components/discovery/tool-landing-mount";
 import { loadFriendDeckPrefs } from "../../lib/social/deck-visibility";
 import { readWishlistSync } from "../../lib/wishlist/sync-pref";
@@ -165,6 +166,9 @@ export default async function DecksPage({
   return (
     <>
     <ToolLandingMount landing={landing} request={request} />
+    {/* The decks alone. A redraw hands Games back its first window only, under a reader part way down the rest, and one
+        asked for on Stats can land after the reader has flipped back to Decks and pull them to Stats again. */}
+    <RefreshOnReturn deploymentId={process.env.VERCEL_DEPLOYMENT_ID ?? null} plainOnly />
     <ZoneProvider zone={await resolveZone()}>
       <StoreProvider store={store}>
       <DecksView

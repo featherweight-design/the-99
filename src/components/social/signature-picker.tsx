@@ -195,6 +195,8 @@ export function SignaturePicker({
   function onKeyDown(e: React.KeyboardEvent) {
     // An IME's Enter and arrows choose among its candidates; the picker acts only once composing is done.
     if (e.nativeEvent.isComposing) return;
+    // Go before the hits arrive picks nothing, and the field stays for them.
+    if (e.key === "Enter") e.preventDefault();
     if (!fresh || hits.length === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -203,7 +205,6 @@ export function SignaturePicker({
       e.preventDefault();
       setHl((h) => Math.max(0, h - 1));
     } else if (e.key === "Enter") {
-      e.preventDefault();
       pressHit(hits[Math.min(hl, hits.length - 1)]);
     }
   }
@@ -248,6 +249,7 @@ export function SignaturePicker({
               setRefused(null);
             }}
             onKeyDown={onKeyDown}
+            enterKeyHint="go"
             placeholder={s.search}
             aria-label={s.search}
             role="combobox"

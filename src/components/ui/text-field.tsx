@@ -114,6 +114,7 @@ export function SearchField({
   clearTrimmed = false,
   type = "search",
   ref: callerRef,
+  onKeyDown,
   ...rest
 }: SearchFieldProps) {
   dropStyle(rest);
@@ -169,7 +170,20 @@ export function SearchField({
           className,
         )}
         ref={setRef}
+        // What is searched is a card's or a person's name, which a phone's keyboard would correct into a word. A field
+        // that adds or picks on Enter names the key itself (`enterKeyHint`).
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="search"
         {...rest}
+        onKeyDown={(e) => {
+          onKeyDown?.(e);
+          // The list already follows what is typed, so all a phone's Search key owes is the keyboard out of its way.
+          // Not where the field did something with Enter, nor in a form, whose submit is still to come.
+          if (e.key !== "Enter" || e.defaultPrevented || e.nativeEvent.isComposing || e.currentTarget.form) return;
+          if (window.matchMedia?.("(hover: none)")?.matches) e.currentTarget.blur();
+        }}
       />
       {trailing}
       {onClear && (

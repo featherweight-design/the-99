@@ -249,6 +249,7 @@ export function ResolutionExpander({
             }}
             onClear={() => setQuery("")}
             onKeyDown={handleKeyDown}
+            enterKeyHint="go"
           />
 
           {!noResults && (

@@ -638,8 +638,20 @@ type NavSlotProps = {
   moment?: boolean;
   /** An unseen count at the glyph's top-right (menu and Home handoff, R1 Menu 8): drawn above 0, `9+` above 9. */
   badge?: number;
+  /** The tab bar's slot for the page already open: its press returns a scrolled page to its top. */
+  toTop?: boolean;
   children: React.ReactNode;
 };
+
+/** How much of the trip up a tab's press glides: a longer one jumps to here first. About two phone screens. */
+const TO_TOP_GLIDE_PX = 1600;
+
+/** At the top already, or with a modifier held, the press stays the link's own. */
+function returnToTop(e: React.MouseEvent) {
+  if (window.scrollY <= 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  reveal(document.body, "start", undefined, undefined, { beat: false, glide: TO_TOP_GLIDE_PX });
+}
 
 /** The badge's words for a screen reader, by slot: only Home and Friends carry a count. */
 function badgeWords(href: NavHref, count: number): string {
@@ -665,7 +677,7 @@ function NavBadge({ count, rail }: { count: number; rail: boolean }) {
 
 // No `title`: the pointer rail draws its own tag (desktop nav labels R2, audit E3), and a native
 // tooltip would show beside it.
-function NavSlot({ href, name, active, pip, className, handlers, moment = false, badge = 0, children }: NavSlotProps) {
+function NavSlot({ href, name, active, pip, className, handlers, moment = false, badge = 0, toTop = false, children }: NavSlotProps) {
   // M11 (Friends after a game) sits on the Friends slot, as its own anchor (menu and Home audit, erratum 5), beside the
   // rail's slot and above the tab bar's. M12 (Help me choose) is not the bar's: its anchor is the door in /commanders'
   // guided banner (discovery R3 E2). Every slot calls the hook; only the Friends slot is ever eligible.
@@ -684,6 +696,8 @@ function NavSlot({ href, name, active, pip, className, handlers, moment = false,
       aria-label={label}
       {...handlers}
       {...slotMoment}
+      // The rail's handlers carry their own `onClick`; only the tab bar passes `toTop`, and it passes no handlers.
+      {...(toTop ? { onClick: returnToTop } : {})}
       aria-current={active ? "page" : undefined}
       data-nav-slot={href}
       className={`relative z-[1] ${className}`}
@@ -936,6 +950,8 @@ export function TabBar({
         pip="tab"
         moment={momentOnSlot(friendsMoment, href)}
         badge={slotBadge(shown, href)}
+        // Not while a press is on its way elsewhere, a deck under this tab included: this press then cancels that one.
+        toTop={pathname === href && highlighted === href}
         // Unlocked, the wash is the bar's NavPill (call N1) and the ink turns on its timing (N2). Locked keeps the
         // per-slot wash: the bracket's slots do not move it (N6).
         className={`flex h-[52px] flex-1 flex-col items-center justify-center gap-[3px] rounded-[12px] transition-colors duration-[var(--motion-quick)] ease-[var(--motion-ease-out)] motion-reduce:transition-none ${

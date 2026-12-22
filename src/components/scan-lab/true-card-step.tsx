@@ -101,7 +101,6 @@ export function TrueCardStep({ resultId, onDone }: { resultId: string; onDone: (
         placeholder={copy.whatCardField}
         aria-label={copy.whatCardField}
         autoComplete="off"
-        enterKeyHint="search"
         readOnly={saving}
         aria-disabled={saving || undefined}
         containerClassName="min-h-[44px] py-[8px]"
