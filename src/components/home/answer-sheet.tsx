@@ -166,7 +166,8 @@ function AnswerSheet({ request, now, onClose, onCleared }: { request: YourReques
         <div
           data-testid="answer-sheet-row"
           data-state={request.state}
-          className="mx-[16px] mb-[16px] mt-[14px] grid grid-cols-[46px_minmax(0,1fr)] items-center gap-x-[12px] rounded-[14px] bg-[color:var(--surface-inset)] px-[14px] pb-[6px] pt-[12px] [border:1px_solid_var(--border)] md:mx-[18px] md:mb-[18px] md:mt-[16px] md:gap-x-[14px] md:px-[16px]"
+          // The body stretches an only child, and at the minimum height that would stretch this row.
+          className="mx-[16px] mb-[16px] mt-[14px] grid grow-0! grid-cols-[46px_minmax(0,1fr)] items-center gap-x-[12px] rounded-[14px] bg-[color:var(--surface-inset)] px-[14px] pb-[6px] pt-[12px] [border:1px_solid_var(--border)] md:mx-[18px] md:mb-[18px] md:mt-[16px] md:gap-x-[14px] md:px-[16px]"
         >
           {/* The picture spans the words and Clear, centred on both (R1b). */}
           <RequestPicture a={request} className="row-span-2 self-center" />

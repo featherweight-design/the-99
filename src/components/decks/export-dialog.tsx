@@ -22,6 +22,7 @@ import {
   overCopy,
 } from "../../lib/copy/decks-builder";
 import { deckBodySize } from "../../lib/decks/deck-size";
+import { FLOOR_DESKTOP } from "../ui/held-height";
 
 interface ExportDialogProps {
   deckName: string;
@@ -118,7 +119,7 @@ export function ExportDialog({
       >
         {/* Desktop modal — centered in the viewport by the flex wrapper */}
         <div
-          className="hidden md:flex md:flex-col pointer-events-auto"
+          className={`hidden md:flex md:flex-col pointer-events-auto ${FLOOR_DESKTOP}`}
           style={{
             width: 560,
             // The drawing sized the modal to a short list. A 99-card decklist would

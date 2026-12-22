@@ -35,7 +35,7 @@ function RenameTag({ tag, sheet, onDone }: { tag: string; sheet: boolean; onDone
         save();
       }}
       onClick={(e) => e.stopPropagation()}
-      className={sheet ? "flex flex-col px-[6px] pt-[8px]" : "flex flex-col gap-[8px] p-[12px]"}
+      className={sheet ? "flex grow flex-col px-[6px] pt-[8px]" : "flex flex-col gap-[8px] p-[12px]"}
     >
       {sheet ? <label className="block font-mono text-[11px] leading-none tracking-[0.12em] text-[color:var(--fg-faint)] uppercase">{copy.renameField}</label> : null}
       <TextField
@@ -51,7 +51,7 @@ function RenameTag({ tag, sheet, onDone }: { tag: string; sheet: boolean; onDone
           : "w-full rounded-[6px] px-[10px] py-[7px] text-[16px] [@media(pointer:fine)]:text-[13px] font-sans bg-[color:var(--bg)]"}
       />
       {empty ? <MutationError message={copy.emptyField} /> : null}
-      <div className={sheet ? "mt-[14px] flex gap-[10px]" : "flex gap-[8px]"}>
+      <div className={sheet ? "mt-auto flex gap-[10px] pt-[14px]" : "flex gap-[8px]"}>
         {sheet ? (
           <>
             <button type="button" onClick={onDone} className="h-[48px] flex-1 cursor-pointer rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent font-sans text-[15px] font-medium text-[color:var(--fg)]">{copy.cancel}</button>

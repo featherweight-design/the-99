@@ -50,6 +50,7 @@ export function FlyerRevokeModal({ target, onClose }: { target: RevokeTarget; on
       onClose={onClose}
       width={480}
       fit
+      small
       titleClassName="!font-sans !font-semibold text-[15px] leading-tight md:text-[16px] md:leading-[17px]"
       foot={
         <div className="flex gap-[10px] px-[16px] pb-[24px] md:justify-end md:px-[18px] md:pb-[18px]">

@@ -50,7 +50,7 @@
 import { useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { inertExemptProps, useInertPage } from "@/lib/a11y/inert-page";
-import { HELD_NARROW, HELD_PHONE } from "./held-height";
+import { FLOOR_DESKTOP, FLOOR_PHONE, HELD_NARROW, HELD_PHONE } from "./held-height";
 import { DRAG_DISMISS_PX, useSheetDrag } from "./sheet-drag";
 import { useSheetHost } from "./sheet-host";
 import { TOUCH_HIT } from "./touch-hit";
@@ -220,7 +220,8 @@ export function Sheet({
         aria-labelledby={ariaLabelledBy}
         onKeyDown={onKeyDown}
         inert={inert}
-        className={panelClassName}
+        // The minimum every sheet has (docs/agents/sheet-height.md, M1), here so a caller's own box has it too.
+        className={`${panelClassName} ${FLOOR_PHONE} ${FLOOR_DESKTOP}`}
         // The drag offset is per-pixel and only exists mid-gesture, so it cannot
         // be a class. Not colour or border — the inline-style rule is about
         // styles that outrank hover: utilities.

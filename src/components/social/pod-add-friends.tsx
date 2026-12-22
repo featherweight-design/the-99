@@ -59,7 +59,7 @@ export function PodAddFriends({
   return (
     <SocialModal title={copy.addTitle(podName)} sub={copy.addSub} closeLabel={socialCopy.page.close} onClose={onClose} returnFocusRef={returnFocusRef} width={420}>
       {candidates.length === 0 ? (
-        <div data-testid="pod-add-empty">
+        <div data-testid="pod-add-empty" className="flex grow flex-col">
           <p className="m-0 py-[10px] text-[13.5px] leading-[1.5] text-[color:var(--fg-body)]">
             {hasFriends ? copy.addAllIn : copy.addNoFriends}
           </p>
@@ -76,7 +76,7 @@ export function PodAddFriends({
                 friendInvite.invite();
               }}
               aria-disabled={friendInvite.pending || friendInvite.held || undefined}
-              className={`${ACCENT_BUTTON} mt-[6px] h-[44px] w-full ${friendInvite.held ? "!bg-[color:var(--elevated)] !text-[color:var(--fg-locked)]" : ""} max-md:h-[48px] max-md:text-[15px] md:w-auto md:px-[18px]`}
+              className={`${ACCENT_BUTTON} mt-auto h-[44px] w-full flex-none self-start ${friendInvite.held ? "!bg-[color:var(--elevated)] !text-[color:var(--fg-locked)]" : ""} max-md:h-[48px] max-md:text-[15px] md:w-auto md:px-[18px]`}
             >
               <SteadyLabel hold={[socialCopy.page.invitePending, socialCopy.page.invite]}>{friendInvite.pending ? socialCopy.page.invitePending : socialCopy.page.invite}</SteadyLabel>
             </button>

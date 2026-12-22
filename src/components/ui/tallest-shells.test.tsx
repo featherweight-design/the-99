@@ -27,12 +27,14 @@ describe.each(Object.entries(SHELLS))("%s", (_, shell) => {
   it("keeps the height it opened at when it is asked to", () => {
     const dialog = draw(true);
     expect(dialog.style.getPropertyValue("--sheet-min")).toBe("432px");
-    expect(dialog.className).toMatch(/(^| )md:min-h-\[min\(var\(--sheet-min,0px\),/);
+    expect(dialog.className).toMatch(/(^| )md:min-h-\[min\(max\(360px,var\(--sheet-min,0px\)\),/);
   });
 
-  it("fits its content when it is not", () => {
+  it("fits its content from the 360px minimum up when it is not", () => {
     const dialog = draw();
     expect(dialog.style.getPropertyValue("--sheet-min")).toBe("");
-    expect(dialog.className).not.toContain("--sheet-min");
+    expect(dialog.className).toMatch(/(^| )md:min-h-\[min\(max\(360px,/);
+    // The phone sheet too, wherever it fits its content rather than standing at its full height.
+    if (!/(^| )h-\[calc\(100%-52px\)\]/.test(dialog.className)) expect(dialog.className).toMatch(/(^| )max-md:min-h-\[min\(max\(360px,/);
   });
 });

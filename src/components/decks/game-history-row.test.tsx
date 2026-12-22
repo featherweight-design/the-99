@@ -157,8 +157,9 @@ describe("GameHistoryRow", () => {
     fireEvent.click(screen.getByRole("button", { name: gameLogCopy.history.delete }));
     fireEvent.click(screen.getByRole("button", { name: gameLogCopy.history.confirmYes }));
     await screen.findByRole("alert");
+    // A waiting control is `aria-disabled`, never native `disabled`, so `toBeEnabled` would pass while it still waits.
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: gameLogCopy.history.confirmNo })).toBeEnabled(),
+      expect(screen.getByRole("button", { name: gameLogCopy.history.confirmNo })).not.toHaveAttribute("aria-disabled", "true"),
     );
     fireEvent.click(screen.getByRole("button", { name: gameLogCopy.history.confirmNo }));
     fireEvent.click(screen.getByRole("button", { name: gameLogCopy.history.delete }));

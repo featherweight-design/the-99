@@ -42,7 +42,8 @@ export function OfferAnswerSheet({ entry, now, onClose }: { entry: HistoryEntry;
       <div
         data-testid="offer-sheet-row"
         data-state={entry.state}
-        className="mx-[16px] mb-[16px] mt-[14px] grid grid-cols-[46px_minmax(0,1fr)] items-center gap-x-[12px] rounded-[14px] bg-[color:var(--surface-inset)] px-[14px] py-[12px] [border:1px_solid_var(--border)] md:mx-[18px] md:mb-[18px] md:mt-[16px] md:gap-x-[14px] md:px-[16px]"
+        // The body stretches an only child, and at the minimum height that would stretch this row.
+        className="mx-[16px] mb-[16px] mt-[14px] grid grow-0! grid-cols-[46px_minmax(0,1fr)] items-center gap-x-[12px] rounded-[14px] bg-[color:var(--surface-inset)] px-[14px] py-[12px] [border:1px_solid_var(--border)] md:mx-[18px] md:mb-[18px] md:mt-[16px] md:gap-x-[14px] md:px-[16px]"
       >
         <HistoryPicture e={entry} />
         <div className="flex min-w-0 flex-col gap-[3px]">

@@ -21,7 +21,7 @@ import { preconMonth, preconsCopy } from "../../../lib/copy/precons";
 import type { PreconMatch } from "../../../lib/precons/link";
 import type { PreconDeckChoice } from "../../../lib/precons/open-read";
 import { GhostButton, PrimaryButton } from "../../ui/button";
-import { HELD_NARROW, HELD_PHONE } from "../../ui/held-height";
+import { FLOOR_DESKTOP, FLOOR_PHONE, HELD_NARROW, HELD_PHONE } from "../../ui/held-height";
 import { held, waiting } from "../../ui/pending-mark";
 import { CommanderThumb } from "../../ui/commander-thumb";
 import { SearchField } from "../../ui/text-field";
@@ -60,13 +60,15 @@ function useLinkWrite(onDone: () => void) {
  * The three dialogs' shell. The two confirms fit their words up to 90dvh and the picker holds one height (`hold`); the title row and the `footer` (the failed line and the
  * buttons) stay put while `children` scroll between them.
  */
-function Shell({ title, pending, onDismiss, initialFocusRef, hold = false, children, footer }: {
+function Shell({ title, pending, onDismiss, initialFocusRef, hold = false, small = false, children, footer }: {
   title: string;
   pending: boolean;
   onDismiss: () => void;
   initialFocusRef?: RefObject<HTMLElement | null>;
   /** One height from open to close, for the picker: its search changes the list (docs/agents/sheet-height.md). */
   hold?: boolean;
+  /** A question with two buttons keeps its own size on desktop, under the minimum (sheet-height.md, M3). */
+  small?: boolean;
   children: ReactNode;
   footer: ReactNode;
 }) {
@@ -87,7 +89,7 @@ function Shell({ title, pending, onDismiss, initialFocusRef, hold = false, child
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`anim-sheet-in-phone relative z-10 mx-auto flex ${hold ? `${HELD_PHONE} ${HELD_NARROW}` : "max-h-[90dvh] max-md:max-h-[min(90dvh,calc(var(--vv-h,100dvh)*0.9))]"} w-full flex-col gap-[16px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:max-w-[500px] md:rounded-[14px] md:p-[24px_24px_20px]`}
+        className={`anim-sheet-in-phone relative z-10 mx-auto flex ${hold ? `${HELD_PHONE} ${HELD_NARROW}` : `max-h-[90dvh] max-md:max-h-[min(90dvh,calc(var(--vv-h,100dvh)*0.9))] ${FLOOR_PHONE} ${small ? "" : FLOOR_DESKTOP}`} w-full flex-col gap-[16px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:max-w-[500px] md:rounded-[14px] md:p-[24px_24px_20px]`}
       >
         <span aria-hidden className="mx-auto h-[4px] w-[36px] flex-none rounded-full bg-[color:var(--border-strong)] md:hidden" />
         <div className="flex flex-none items-start justify-between gap-[12px]">
@@ -215,7 +217,7 @@ export function UnlinkDialog({ deckId, deckName, fileName, preconName, onDismiss
   const { pending, failed, run } = useLinkWrite(onDismiss);
   return (
     <Shell
-      title={c.title(deckName, preconName)} pending={pending} onDismiss={onDismiss}
+      title={c.title(deckName, preconName)} pending={pending} onDismiss={onDismiss} small
       footer={
         <>
           {failed && <Failed text={c.failed} />}

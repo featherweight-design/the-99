@@ -13,6 +13,7 @@ import { outlineButton, primaryButton } from "./buttons";
 import { focusDoor } from "./chrome";
 import { OVERLAY_ATTR } from "./scan";
 import type { Sub } from "./use-submission";
+import { FLOOR_PHONE } from "../ui/held-height";
 
 const t = copyEditorCopy.tray;
 const RUNS_URL = `https://github.com/${REPO}/actions/workflows/copy-edit.yml`;
@@ -77,7 +78,7 @@ export function Tray({ edits, rows, sub, modeOn, covered, onEdit, onRemove, onCl
         tabIndex={-1}
         role="dialog"
         aria-label={t.region}
-        className="fixed inset-x-0 bottom-0 z-[104] max-h-[85dvh] overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] outline-none md:inset-x-auto md:bottom-[84px] md:right-6 md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]"
+        className={`fixed inset-x-0 bottom-0 z-[104] ${FLOOR_PHONE} max-h-[85dvh] max-md:flex max-md:flex-col max-md:*:shrink-0 overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] outline-none md:inset-x-auto md:bottom-[84px] md:right-6 md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]`}
       >
         {sentView ? (
           <Sent sub={sub} onClose={onClose} />
@@ -137,7 +138,7 @@ export function Tray({ edits, rows, sub, modeOn, covered, onEdit, onRemove, onCl
                 })}
               </ul>
             )}
-            <div className="mt-4 flex items-center gap-2">
+            <div className="flex items-center gap-2 max-md:mt-auto max-md:pt-4 md:mt-4">
               {submitting ? (
                 <span role="status" className="mr-auto text-[12px] text-[color:var(--fg-muted)]">
                   {t.working}
@@ -173,7 +174,7 @@ function Sent({ sub, onClose }: { sub: Sub; onClose: () => void }) {
       <p role="status" className="mb-4 text-[13px] text-[color:var(--fg-muted)]">
         {pr ? t.openedBody(count, branch) : lagging ? t.noPr : t.onItsWayBody(count, branch)}
       </p>
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 max-md:mt-auto">
         {pr ? (
           <a href={pr.url} target="_blank" rel="noreferrer" className={linkClass}>
             {t.github}

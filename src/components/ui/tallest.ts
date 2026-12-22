@@ -4,8 +4,8 @@ import { useLayoutEffect, type RefObject } from "react";
 
 /**
  * A short sheet that swaps one state for another keeps the greatest height it has reached (docs/agents/sheet-height.md,
- * S4): the box's own height is recorded as `--sheet-min`, which the box reads in a `min-h-[min(var(--sheet-min),<its
- * cap>)]`. Bounded by the cap there rather than here, so a keyboard or a shorter window still shrinks the sheet.
+ * S4): the box's own height is recorded as `--sheet-min`, which the box reads in a `min-h-[min(max(360px,var(--sheet-min,0px)),
+ * <its cap>)]`. Bounded by the cap there rather than here, so a keyboard or a shorter window still shrinks the sheet.
  * `floor` is the tallest state's height for a sheet that opens on a shorter one, `[phone, desktop]` when they differ.
  * A window of another width starts over: the same words wrap to another height.
  */

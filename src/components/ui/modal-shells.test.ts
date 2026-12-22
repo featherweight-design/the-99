@@ -48,7 +48,7 @@ const sheetOverride = (name: string, file: string): Shell => ({ name: `Sheet ove
 export const SHELLS: Shell[] = [
   // `Sheet` takes its panel classes as a prop defaulting to PANEL; callers that override them keep the cap in their
   // own class. `SheetHeader` is the header slot it renders above the body, outside the scroller (sheet.test.tsx).
-  { name: "Sheet (+ SheetHeader)", file: "src/components/ui/sheet.tsx", box: "className={panelClassName}", classConsts: ["PANEL"], lockBy: "each caller (sheet.tsx header comment)" },
+  { name: "Sheet (+ SheetHeader)", file: "src/components/ui/sheet.tsx", box: "className={`${panelClassName} ", classConsts: ["PANEL"], lockBy: "each caller (sheet.tsx header comment)" },
   { name: "SocialModal", file: "src/components/social/social-modal.tsx", box: 'data-social-modal=""' },
   { name: "ModalChrome / ModalPanel", file: "src/components/decks/receipt-modal.tsx", box: 'role="dialog"' },
   { name: "FilterPanel popover (desktop)", file: "src/components/ui/filter-panel.tsx", box: "top-[calc(100%+6px)]", styleCap: "maxHeight" },

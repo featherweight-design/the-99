@@ -42,6 +42,7 @@ import { chipAction } from "../../app/credits/actions";
 import type { ChipState } from "../../lib/payments/chip-rule";
 import { clearSignOutPressed, noteSignOutPressed } from "../../lib/analytics/sign-out-evidence";
 import { waiting } from "../ui/pending-mark";
+import { FLOOR_PHONE } from "../ui/held-height";
 
 const { signOut: signOutLabel, triggerLabel, settings: settingsLabel } = shellCopy.accountMenu;
 
@@ -329,7 +330,7 @@ function AccountSheet(props: PanelProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={props.nameId}
-        className="anim-sheet-up fixed inset-x-0 bottom-0 z-50"
+        className={`anim-sheet-up fixed inset-x-0 bottom-0 z-50 ${FLOOR_PHONE}`}
         style={{
           // RD§2: the handoff gives a bare surface hex; that is --surface.
           background: "var(--surface)",
