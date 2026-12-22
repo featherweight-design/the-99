@@ -35,9 +35,24 @@ From Hugh on staging: the card images looked digitized, the reasons were too ter
 
 Approved by Hugh 2026-12-21 23:34Z, with one note: the role sheets follow the steady sheets rule. A role's sheet fits its cards (S3) and keeps the height it opened at if an image fails (S4, `tallest`).
 
+## R3: how the deck reached its bracket (2026-12-22)
+
+From Hugh: "if I pick Bracket 4, I expect bracket 4." The build aims for the bracket and records what it did (`facts.reach`, #4113), so addendum-ready-trust R2's "{bracket}, as a ceiling" is no longer true. R3 replaces that row's head and line. Renders of the real components in `r3/`; the decks are samples.
+
+| # | Ruling | Picture |
+|---|---|---|
+| K12 | **The bracket row says how the deck got there.** Head: the bracket by number and name, then every route it took ("4 · High-Power, through extra turns"). Each route's cards follow on their own line, combos first, then extra turns, fast mana and Game Changers. Game Changers that are not a route still close the list. More than two combos end in a count. | bracket-row |
+| K13 | **A miss gets a call-out**, right under the facts and above every other note: a box in the warning ink with a "!" ring, a head naming the bracket missed, and a sentence on why. It draws **only when a limit the player set caused the miss** (`heldBy`): only their cards, Buy some's price per card, the budget, or their words. A miss that is the build's own draws no reason. | missed-phone, missed-desktop |
+| K14 | **On a miss, Ready shows the bracket the deck plays as**, in the Bracket fact and the row, so it agrees with Analysis. The deck's own goal does not change. The Bracket fact keeps the mark and the name, no numeral (Hugh, 2026-12-20): the mark carries the number. | missed-desktop |
+
+Each reason must be true of the run. `words` is set only when what the player wrote took a route away, and `cap` only when a route exists above the price per card.
+
+Approved by Hugh 2026-12-22 04:04Z. Proposal: branch `design/guided-bracket-reach`.
+
 ## Data (guided build thread)
 - **E1** A short display line per commander note, stored beside the full note, on the read as well as the run (K7). The draft prompt keeps the full one.
 - **E2** A reason on every drafted card, top-ups and critic swaps included.
 - **E3** `ReadyRole` cards gain `oracleId`, `imageUri` (the owned printing first), `price` (`PriceFact`) and `quantity`.
 - **E4** A `lands` entry in roles.
 - **E5** Press registry: a role tile is Instant (local sheet).
+- **E6** `facts.reach` gains `plays` (the bracket the finished deck reads as, on any miss), `extraTurns`, `fastMana` and `comboCards` (card names, commanders included). All optional: an older run draws as in STATES.md.
