@@ -1,5 +1,7 @@
 # Steady modals and sheets — design handoff (approved R1, 2026-12-21)
 
+Round 2, a minimum height (2026-12-22): `Minimum.dc.html`, and the section at the foot.
+
 Boards: `Main.dc.html` (the rule, and the guided build sheet before and after) and `Audit.dc.html` (every modal and
 sheet, sorted), art in `art/`. Review canvas https://claude.ai/artifact/Czfa2rRkxYiGFp57Rf92Hv. The frames are the
 shipped `GuidedSheet` from main 74cd28ca, rendered at 1300 by 900 with fixtures, without and with `proposal.diff`.
@@ -68,3 +70,36 @@ menus that hang off a button are out of scope. No copy, data or press changes.
 
 With the proposal: 760 on every state at 1300 x 900 and 1300 x 1200, 612 at 1300 x 720. Every other sheet in the audit
 was classified by reading its code; each one is measured when it is built.
+
+## Round 2: a minimum height (approved 2026-12-22)
+
+Brief (Hugh, 2026-12-22 01:26Z, on the partner sheet with one partner in it): "This shelf for partners needs to have a min
+height. If we didn't, we should likely have a min height across all modals and shelves, too." Approved 01:51Z: "This LGTM,
+please proceed". Board: `Minimum.dc.html`.
+
+- M1 No sheet is shorter than 360px, on phone and desktop: the minimum Notices already has. Longer sheets do not change.
+  The sheet's own maximum still wins, so a short window or an open keyboard shrinks it.
+- M2 On phones it covers everything, questions included.
+- M3 On desktop, small questions (two buttons) and New folder (one field) keep their size.
+- M4 Content starts at the top and buttons sit at the bottom. The spare room goes between them.
+
+M1 to M4 amend S3: a sheet that fits its content still does, from 360px up. Popovers and menus that hang off a button stay
+out of scope, as in S1 to S5.
+
+| Sheet | Phone, px | Desktop, px |
+| --- | --- | --- |
+| Partners, one in the list (`decks/partner-sheet.tsx`) | 205 to 360 | 199 to 360 |
+| Add to a pod, no one left (`social/pod-add-friends.tsx`) | 160 to 360 | 150 to 360 |
+| Add to a pod, two friends | 294 to 360 | 276 to 360 |
+| Your offer (`home/offer-answer-sheet.tsx`) | 276 to 360 | 237 to 360 |
+| Export decklist (`decks/export-dialog.tsx`) | 590, no change | 293 to 360 |
+| Change deck, two decks (`rule-zero/change-deck.tsx`) | 254 to 360 | a held 640 |
+| Short sort and filter lists (`ui/filter-panel.tsx`) | 279 to 360 | a menu |
+| Folders (`decks/shelf-sheet.tsx`) | 322 to 360 | a menu |
+| Unlink a precon (`decks/precons/precon-link-dialogs.tsx`) | 281 to 360 | stays 247 |
+| Close the table (`rule-zero/close-table.tsx`) | 269 to 360 | stays 166 |
+| New folder (`decks/folder-create-dialog.tsx`) | 162 to 360 | stays 160 |
+| Admin questions (`admin/confirm-frame.tsx`) | 190 to 360 | stays 177 |
+
+"Today" was measured on main be4e3e56 in Chromium with sample data, phone 390 by 844 and desktop 1300 by 900. The "after"
+frames are that same code with the minimum forced on it, not a build. Any short sheet not listed is measured when built.
