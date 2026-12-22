@@ -49,7 +49,16 @@ describe("SignedOutLanding", () => {
     expect(page.type).toBe(Landing);
     expect(page.props.stats).toEqual({ commanders: 3 });
     expect(page.props.launchAction).toBe(saveLandingLaunchEmailAction);
+    expect(page.props.open).toBeNull();
     expect((m.hit.mock.calls[0]![0] as Headers).get("x-real-ip")).toBe("203.0.113.9");
+  });
+});
+
+describe("SignedOutLanding once anyone can make an account", () => {
+  it("hands the panels the sign-up offer", async () => {
+    m.env.mockResolvedValue({ PUBLIC_LANDING_ENABLED: "true", OPEN_SIGN_UP_ENABLED: "true" });
+    const [, page] = ((await SignedOutLanding()) as ReactElement<{ children: ReactElement<Record<string, unknown>>[] }>).props.children;
+    expect(page.props.open).toMatchObject({ welcome: null });
   });
 });
 

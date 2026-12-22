@@ -10,6 +10,7 @@ vi.mock("../../lib/public/sitemap", async (orig) => ({
 }));
 
 import { landingCopy } from "../../lib/copy/landing";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { GET as index } from "./route";
 import { GET as part } from "../sitemaps/[file]/route";
 import { GET as llms } from "../llms.txt/route";
@@ -58,6 +59,9 @@ describe("/llms.txt", () => {
     expect(text).not.toContain(landingCopy.guidedTool.tip);
     flags.env.PRECON_UPGRADE_ENABLED = "true";
     expect(await (await llms(request)).text()).toContain(landingCopy.guidedTool.tip);
+    expect(await (await llms(request)).text()).not.toContain(openSignUpCopy.anyone);
+    flags.env.OPEN_SIGN_UP_ENABLED = "true";
+    expect(await (await llms(request)).text()).toContain(openSignUpCopy.anyone);
     flags.env = { PUBLIC_PAGES_ENABLED: "true" };
     expect((await llms(request)).status).toBe(404);
   });

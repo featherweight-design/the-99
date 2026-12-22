@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PublicCard, PublicPrinting } from "../../lib/public/card";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { publicPagesCopy } from "../../lib/copy/public-pages";
 import { PublicCardPage } from "./card-page";
 import { PHONE_PRINTINGS } from "./printings";
@@ -38,6 +39,11 @@ const many = (n: number) => Array.from({ length: n }, (_, i) => (i === 0 ? print
 const draw = (card: PublicCard, printingsCapped = false) => render(<PublicCardPage card={{ ...card, printingsCapped }} commanderLinks />);
 
 describe("the public card page", () => {
+  it("leads to sign-up once anyone can make an account", () => {
+    render(<PublicCardPage card={rootha} commanderLinks open={{ welcome: 15 }} />);
+    expect(screen.getByRole("link", { name: openSignUpCopy.panel.press }).getAttribute("href")).toBe("/sign-up");
+  });
+
   it("draws a two-cost card's costs one per face: the front's beside the name, the back's beside the back face", () => {
     draw(valki);
     const head = screen.getByRole("heading", { level: 1 }).parentElement!;

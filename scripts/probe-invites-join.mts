@@ -166,7 +166,7 @@ async function main() {
         check(`${w}: a claimed link in another browser is ended`, (await bp.locator("main h1").first().innerText()) === joinCopy.endedTitle);
         await bare.close();
 
-        // L1: a signed-out friend link reads nothing, so any token draws it.
+        // L1: a signed-out friend link reads nothing, so any token draws it. Needs `OPEN_SIGN_UP_ENABLED` off: on, the line says anyone can join.
         await page.goto(`${BASE}/friend/${token()}`, { waitUntil: "networkidle" });
         await page.waitForSelector("main h1");
         await page.waitForTimeout(900);

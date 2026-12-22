@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   openSignUp: "false",
+  readLinkLanding: vi.fn(async (): Promise<unknown> => null),
   auth: vi.fn(),
   requireUserId: vi.fn(),
   requestFlags: vi.fn(),
@@ -55,7 +56,7 @@ vi.mock("@clerk/nextjs", () => ({
 }));
 vi.mock("../../lib/auth", () => ({ requireUserId: m.requireUserId }));
 // A reusable friend link (friend links R1) is read first on /friend/[token]; these routes exercise the single-use link.
-vi.mock("../../lib/social/link-landing", () => ({ readLinkLanding: async () => null }));
+vi.mock("../../lib/social/link-landing", () => ({ readLinkLanding: m.readLinkLanding }));
 vi.mock("../../lib/rate/anon", async (orig) => ({ ...(await orig<typeof import("../../lib/rate/anon")>()), overAnonymousLimit: async () => false }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: m.requestFlags }));
 vi.mock("../../lib/social/friends", () => ({
@@ -107,6 +108,7 @@ vi.mock("./actions", () => ({
 
 import FriendsPage from "./page";
 import FriendLinkPage from "../friend/[token]/page";
+import { friendLinkCopy } from "../../lib/copy/friend-links";
 import { socialCopy, spareCopy } from "../../lib/copy/social";
 import { SpendFriendLink } from "../../components/social/spend-friend-link";
 import { named } from "../../lib/person-name/mint";
@@ -128,6 +130,7 @@ beforeEach(() => {
   m.requireUserId.mockResolvedValue("user_1");
   m.auth.mockResolvedValue({ userId: "user_1" });
   m.requestFlags.mockResolvedValue(READER_ENV);
+  m.readLinkLanding.mockResolvedValue(null);
   m.spendFriendLinkAction.mockResolvedValue({ ok: true, spent: true });
   m.currentUser.mockResolvedValue({ firstName: "Hugh" });
   m.ensureProfile.mockResolvedValue({ publicId: PUB, displayName: "Hugh", commander: null });
@@ -434,6 +437,18 @@ describe("/friend/[token]", () => {
       render(await FriendLinkPage({ params: params() }));
       expect(screen.getByText(socialCopy.landing.signedOutFineOpen)).toBeTruthy();
       expect(screen.queryByText(socialCopy.landing.signedOutFine)).toBeNull();
+    } finally {
+      m.openSignUp = "false";
+    }
+  });
+
+  it("offers Join on a reusable link whose owner is out of invites, once anyone can make an account", async () => {
+    m.auth.mockResolvedValue({ userId: null });
+    m.readLinkLanding.mockResolvedValue({ owner: { publicId: PUB, displayName: named("Ren"), commander: null }, outOfInvites: true });
+    m.openSignUp = "true";
+    try {
+      render(await FriendLinkPage({ params: params() }));
+      expect(screen.getByRole("link", { name: friendLinkCopy.landing.join }).getAttribute("href")).toBe(`/sign-up?redirect_url=${encodeURIComponent(`/friend/${TOKEN}`)}`);
     } finally {
       m.openSignUp = "false";
     }

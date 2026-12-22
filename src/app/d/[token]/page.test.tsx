@@ -58,6 +58,14 @@ describe("the public deck route", () => {
     env.value = { PUBLIC_PAGES_ENABLED: "true", PUBLIC_LANDING_ENABLED: "true" };
     expect(await handed()).toBe(saveLaunchEmail);
   });
+
+  it("hands the signed-out block the sign-up offer only while anyone can make an account", async () => {
+    load.mockResolvedValue(deck);
+    const offered = async () => ((await PublicDeckRoute(params)) as ReactElement<{ open: unknown }>).props.open;
+    expect(await offered()).toBeNull();
+    env.value = { PUBLIC_PAGES_ENABLED: "true", OPEN_SIGN_UP_ENABLED: "true" };
+    expect(await offered()).toEqual({ welcome: null });
+  });
 });
 
 describe("the public deck page's tags", () => {

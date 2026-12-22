@@ -5,6 +5,7 @@ import type { PublicCommander } from "../../lib/public/commander";
 import { MOST_PLAYED_SHOWN, PublicCommanderPage, SIMILAR_SHOWN, THEMES_SHOWN } from "./commander-page";
 import { costWraps } from "./page-shell";
 import { spokenFullManaCost } from "../../lib/copy/card-surfaces";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { publicPagesCopy } from "../../lib/copy/public-pages";
 
 const link = (i: number) => ({ oracleId: `o-${i}`, name: `Card ${i}`, slug: `card-${i}-0000000000${String(i).padStart(2, "0")}`, imageUri: null });
@@ -28,6 +29,11 @@ const draw = (over: Partial<PublicCommander> = {}, withStory: typeof story | nul
   render(<PublicCommanderPage commander={{ ...zimone, ...over }} story={withStory} />);
 
 describe("the public commander page", () => {
+  it("leads to sign-up once anyone can make an account", () => {
+    render(<PublicCommanderPage commander={zimone} open={{ welcome: 15 }} />);
+    expect(screen.getByRole("link", { name: openSignUpCopy.panel.press }).getAttribute("href")).toBe("/sign-up");
+  });
+
   it("draws a two-cost commander's costs one per face, the back's beside the back face", () => {
     draw({ name: "Valki, God of Lies // Tibalt, Cosmic Impostor", manaCost: "{1}{B} // {5}{B}{R}", layout: "modal_dfc" });
     const head = screen.getByRole("heading", { level: 1 }).parentElement!;

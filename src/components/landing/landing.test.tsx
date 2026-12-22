@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { landingCopy } from "../../lib/copy/landing";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import type { LandingClaims } from "../../lib/public/landing-claims";
 import type { LandingStats } from "../../lib/public/landing-stats";
 import { numbersOf, Landing } from "./landing";
@@ -33,6 +34,12 @@ describe("numbersOf", () => {
 });
 
 describe("Landing", () => {
+  it("draws sign-up in every panel once anyone can make an account, and no email field", () => {
+    draw(FULL, [], { open: { welcome: 15 } });
+    expect(screen.getAllByRole("link", { name: openSignUpCopy.panel.press }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByLabelText(landingCopy.launch.emailLabel)).toBeNull();
+  });
+
   it("draws the sections in order: top bar, hero, numbers, how it works, bring your collection, free and credits, close", () => {
     draw();
     const main = screen.getByTestId("landing");

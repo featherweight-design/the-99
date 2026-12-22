@@ -113,7 +113,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   const { userId } = await auth();
 
   if (!userId) {
-    // The landing, when its switch is on; otherwise the short sign-in page below, unchanged. Either one says "Your account is
+    // The landing, when its switch is on; otherwise the short sign-in page below. Either one says "Your account is
     // deleted." after a delete (`DeletedToast`, account settings call 10).
     const landing = await SignedOutLanding();
     const open = landing === null && (await signUpIsOpen());
@@ -176,7 +176,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
             margin-top 18px mobile / 20px desktop
             letter-spacing 0.04em both
             mobile: "Invite-only · access by request"
-            desktop: appends " · a Commander companion" */}
+            desktop: appends " · a Commander companion"
+            Once anyone can make an account it reads `openSignUpCopy.fallback`. */}
         <p
           className="mt-[18px] md:mt-[20px] text-[11px] md:text-[12px] tracking-[0.04em] text-fg-faint font-mono"
         >

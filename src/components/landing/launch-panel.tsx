@@ -1,11 +1,11 @@
 "use client";
 
-// The landing's launch panel, invite-only state (public landing PR 4a, `Launch-List.dc.html`): one email field and
-// `Tell me at launch`. The states are entry, sending, sent, not an email, and throttled. A visitor who left their address in
+// The landing's launch panel in its two states. Invite-only (public landing PR 4a, `Launch-List.dc.html`): one email field and
+// `Tell me at launch`, whose states are entry, sending, sent, not an email, and throttled. A visitor who left their address in
 // the hero sees the same `sent` card in the close, so the list's answer is shared between the two panels (`LaunchListProvider`)
 // while each keeps its own field.
 //
-// While anyone can make an account (`open`), every panel is the sign-up panel instead: the same frame, one press to `/sign-up`.
+// Open sign-up (`open`): every panel is the sign-up panel instead: the same frame, one press to `/sign-up`. The public pages' block draws the same press and line (`SignUpPress`, `offerLine`).
 //
 // The save is a server action the ROUTE hands in as a prop (the root page's `app/landing-entry.tsx`, `/sign-up`, and the public
 // card, commander and deck pages, whose signed-out block draws `LaunchForm`): this directory is walked as public

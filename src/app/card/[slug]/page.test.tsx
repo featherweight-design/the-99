@@ -67,6 +67,14 @@ describe("the public card route", () => {
     expect(await handed()).toBe(saveLaunchEmail);
   });
 
+  it("hands the signed-out block the sign-up offer only while anyone can make an account", async () => {
+    read.mockResolvedValue({ kind: "ok", card, canonicalSlug: "sol-ring-0b3f2c9e6a41" });
+    const offered = async () => ((await route("sol-ring-0b3f2c9e6a41")) as ReactElement<{ open: unknown }>).props.open;
+    expect(await offered()).toBeNull();
+    env.value = { PUBLIC_PAGES_ENABLED: "true", OPEN_SIGN_UP_ENABLED: "true" };
+    expect(await offered()).toEqual({ welcome: null });
+  });
+
   it("reads the story box for the pictured printing's set, with the piece row only under LORE_ENABLED", async () => {
     const pictured = { ...card, oracleId: "o-1", scryfallId: "s-2", printings: [{ scryfallId: "s-2", setCode: "soc" }, { scryfallId: "s-1", setCode: "lea" }] };
     read.mockResolvedValue({ kind: "ok", card: pictured, canonicalSlug: "sol-ring-0b3f2c9e6a41" });

@@ -39,7 +39,7 @@ describe("friend link actions", () => {
     expect(await loadFriendLinkAction()).toEqual({ ok: true, link: { url: `https://the-99.dev/friend/${"T".repeat(22)}`, code: "K7Q4XM" } });
   });
 
-  it("says when anyone can make an account, on a read and on a reset, so the sheet names no invites", async () => {
+  it("says when anyone can make an account, on a read and on a reset, so the line under the link names no invites", async () => {
     h.env = { OPEN_SIGN_UP_ENABLED: "true" };
     expect(await loadFriendLinkAction()).toMatchObject({ ok: true, link: { open: true } });
     expect(await resetFriendLinkAction()).toMatchObject({ ok: true, link: { open: true } });
