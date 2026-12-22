@@ -1,5 +1,7 @@
 "use server";
 
+import type { PullDeck } from "../../lib/guided/pull-deck-ids";
+import { loadPullDecks } from "../../lib/guided/v2/pull-decks";
 import { after } from "next/server";
 
 import { requireUserId } from "../../lib/auth";
@@ -117,7 +119,7 @@ export async function readWordsAction(commanderOracleId: string, words: string, 
 }
 
 /** The Strategy step's commander read (guided v2, S1/S4): the themes and how the commander plays, or why there are none. */
-export type CommanderReadAnswer = { at: "read"; read: CommanderRead; intro: GuidedIntroFacts } | { at: "failed"; intro?: GuidedIntroFacts };
+export type CommanderReadAnswer = { at: "read"; read: CommanderRead; intro: GuidedIntroFacts; pullDecks?: PullDeck[] } | { at: "failed"; intro?: GuidedIntroFacts; pullDecks?: PullDeck[] };
 /** What How it works (addendum-guided-wait H4, A1) needs, read with the commander read: whether the account is done with it, and the
  *  lead commander's art crop. */
 export type GuidedIntroFacts = { seen: boolean; art: string | null };
@@ -142,9 +144,10 @@ export async function readCommanderReadAction(commanderOracleId: string, partner
     });
     if (got?.billed) console.info(`[commander-read] model=${got.billed.model} in=${got.billed.usage.inputTokens} out=${got.billed.usage.outputTokens}`);
     // How it works rides the read (H4, A1), and a read that could not be made still carries it: the sheet is v2 either way.
-    const intro = await introFacts(userId, commanderOracleId);
-    if (!got || got.read.themes.length === 0) return { at: "failed", intro };
-    return { at: "read", read: got.read, intro };
+    // The Cards step's Take cards from your decks? rides it too (Hugh, 2026-12-22): a failed list only leaves the box out.
+    const [intro, pullDecks] = await Promise.all([introFacts(userId, commanderOracleId), loadPullDecks(userId, ids).catch(() => [])]);
+    if (!got || got.read.themes.length === 0) return { at: "failed", intro, pullDecks };
+    return { at: "read", read: got.read, intro, pullDecks };
   } catch (err) {
     console.warn("commander read failed", err);
     return { at: "failed" };

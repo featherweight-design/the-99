@@ -1,4 +1,5 @@
 import { revalidateClaims } from "../decks/revalidate-claims";
+import { pullDeckIds } from "./pull-deck-ids";
 import { callModel } from "../model/client";
 import type { Billed } from "../model/allowance";
 import { UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MODEL } from "../precons/upgrade/constants";
@@ -54,6 +55,8 @@ export type GuidedPicks = {
   /** Guided v2 (addendum-ready-trust S1): the themes the player kept from the commander read, lead first (the lead is `strategyKey`
    *  when it has a key). Absent: the shipped single pick. */
   themes?: readonly ReadyTheme[] | null;
+  /** Guided v2: the decks selected under Take cards from your decks? (Hugh, 2026-12-22). Untrusted: kept to well-formed ids (`pullDeckIds`). */
+  pullDeckIds?: readonly string[] | null;
 };
 
 /** A deck holds 99 cards: more kept ids than that is not a deck's list. */
@@ -247,6 +250,7 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
   const begun = await beginGuidedV2(userId, deckId, {
     strategyKey: picks.strategyKey, bracket: picks.bracket, poolMode: picks.poolMode,
     budgetCents: picks.poolMode === "budget" ? picks.budgetCents : null, kept: picks.kept, direction: words.trim() === "" ? null : words, themes: picks.themes,
+    pullDeckIds: pullDeckIds(picks.pullDeckIds),
   }, chips, env, { now: () => now });
   if (!begun.ok) return begun;
   // H4: the first drafted build folds How it works for good. The pool loads inside the run, so the mark waits for it: a run that

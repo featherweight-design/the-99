@@ -83,6 +83,8 @@ export type V2Picks = {
   /** The themes the player kept on the Strategy step, lead first (untrusted: `runThemes` holds them to the read, the offers and the commander's own themes).
    *  Absent: the read's own themes stand. */
   themes?: unknown;
+  /** The decks the player selected under Take cards from your decks? (Hugh, 2026-12-22): their held copies count free (`poolOwnership`). */
+  pullDeckIds?: readonly string[];
 };
 
 export type V2Begin =
@@ -309,7 +311,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       return report;
     };
     try {
-      pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, poolMax: models.trim?.poolMax });
+      pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, poolMax: models.trim?.poolMax, pullDecks: picks.pullDeckIds ?? [] });
       report.poolSize = pool.length;
       // Nothing to draft from: failed before any call, so nothing is billed and the run's credits come back (a failed run is
       // refunded, `finishGuided`), so a retry on the same picks costs nothing. The pool reads the EDHREC index and the player's

@@ -128,7 +128,7 @@ export const guidedBuildCopy = {
         "A tagged card is wanted, not kept: the build adds it if it fits the strategy and the bracket.",
       ],
       /** Decision 5 (words win on card choice) and 9 (read back before you build). */
-      caption: "Steers which cards the build picks. Name another of your decks and the build can take its cards for free. Your bracket and budget still hold, and you’ll see what we read before you build.",
+      caption: "Steers which cards the build picks. Your bracket and budget still hold, and you’ll see what we read before you build.",
     },
     bracket: {
       q: "How strong should it play?",
@@ -142,8 +142,12 @@ export const guidedBuildCopy = {
     cards: {
       q: "Which cards can it use?",
       sub: "All three start from your cards. A card already in another deck counts as a buy.",
-      /** When the player's words let the build take cards from their decks (Hugh, 2026-12-22): those decks' cards are free. */
-      subPull: (decks: string) => `All three start from your cards. A card already in another deck counts as a buy, except in ${decks}.`,
+      /** Take cards from your decks? (Hugh, 2026-12-22): the player's decks holding cards the build could take; a selected one's are free. */
+      pull: {
+        q: "Take cards from your decks?",
+        line: "These decks hold cards that could go in this one. Select a deck and its cards count as free, not toward your budget.",
+        more: (n: number) => `+ ${n} more`,
+      },
       own: { name: "Only cards I own", line: "Buys nothing. Basics fill what your cards can’t." },
       buy: { name: "Buy some cards", line: "Buys what’s missing, up to $12 a card. They land in Shopping." },
       budget: { name: "Buy within a budget", line: "Buys what’s missing, up to $12 a card and a total you set. They land in Shopping." },

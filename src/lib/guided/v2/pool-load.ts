@@ -22,7 +22,7 @@ import { shapePool, type DraftPoolCard, type PoolInRow } from "./pool";
  * free > 0, the deck's own copy of every singleton reads as held, and Only cards I own drops the whole free fill.
  */
 export function poolOwnership(a: Availability | undefined, inThisDeck: boolean, pullable: ReadonlySet<string> = new Set()): { spare: boolean; held: boolean } {
-  // A held copy every holder of which the player's words let the build pull from is theirs to move: free, like a spare (Hugh, 2026-12-22).
+  // A held copy every holder of which is a deck the player selected to take cards from is theirs to move: free, like a spare (Hugh, 2026-12-22).
   // A commander or a locked card can never be pulled, so a deck holding one that way keeps it a buy.
   if (a && pullable.size > 0 && a.owned > 0) {
     const holders = a.claims.filter(holdsCopy);
@@ -83,6 +83,8 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   pinned: ReadonlySet<string>;
   /** The nonland cap (`PoolRules.poolMax`). */
   poolMax?: number;
+  /** The decks the player selected to take cards from: a copy only they hold counts free (`poolOwnership`). */
+  pullDecks?: readonly string[];
 }): Promise<DraftPoolCard[]> {
   const deckIds = deck.lines.filter((l) => !l.isCommander).map((l) => l.oracleId);
   const held = [...deck.commanderIds, ...deckIds];
@@ -123,7 +125,7 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   const flagOf = new Map(flagRows.map((f) => [f.oracleId, f]));
 
   const inDeck = new Set(deckIds);
-  const pullable = new Set(opts.chips.flatMap((c) => (c.rule.kind === "pull" ? [c.rule.deckId] : [])));
+  const pullable = new Set(opts.pullDecks ?? []);
   // The index reads leave the deck's own cards out, so their inclusion is read here: ranked by it like any card, not last.
   const deckInclusion = deckIds.length === 0 ? [] : await db
     .select({ oracleId: commanderSupportCards.oracleId, inclusion: sql<number | null>`max(${commanderSupportCards.inclusion})` })
