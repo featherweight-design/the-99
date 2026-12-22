@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { WordsChip } from "../../words/rules";
 
 const finish = vi.fn(async (..._a: unknown[]) => true);
 const start = vi.fn(async (..._a: unknown[]) => ({ kind: "started", runId: "run", callId: "call" }));
@@ -210,16 +211,16 @@ describe("beginGuidedV2", () => {
     const tight = await beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "budget", budgetCents: 5000 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: noFlags, models: { draft: "m", critic: null } });
     if (!tight.ok) throw new Error("not begun");
     expect((await tight.run()).reach).toMatchObject({ target: 4, reached: false, heldBy: "budget" });
-    // Words explain a miss only when a card they ruled out would have reached the bracket.
+    // Words explain a miss when the cards they ruled out would, added to the deck, have reached the bracket, or when they named sets.
     poolLoad.mockResolvedValue([card(1), card(2)]);
-    const avoidGc = [{ id: "card:gc", hard: true, label: "No Rhystic Study", rule: { kind: "avoid" as const, oracleId: "gc", name: "Rhystic Study" } }];
-    const gcFlags = async (ids: readonly string[]) => new Map(ids.filter((id) => id === "gc").map((id) => [id, { name: "Rhystic Study", gameChanger: true, fastMana: false, extraTurn: false }]));
-    const ruled = await beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "budget", budgetCents: 50000 }, avoidGc, {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: gcFlags, models: { draft: "m", critic: null } });
-    if (!ruled.ok) throw new Error("not begun");
-    expect((await ruled.run()).reach).toMatchObject({ reached: false, heldBy: "words" });
-    const plain = await beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "budget", budgetCents: 50000 }, [{ ...avoidGc[0], id: "card:x", rule: { ...avoidGc[0].rule, oracleId: "x", name: "Island" } }], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: gcFlags, models: { draft: "m", critic: null } });
-    if (!plain.ok) throw new Error("not begun");
-    expect((await plain.run()).reach).toMatchObject({ reached: false, heldBy: null, plays: 2 });
+    const begin = (said: WordsChip[]) => beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "budget", budgetCents: 50000 }, said, {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: turnFlags, models: { draft: "m", critic: null } });
+    const avoid = (id: string, name: string): WordsChip => ({ id: `card:${id}`, hard: true, label: `No ${name}`, rule: { kind: "avoid", oracleId: id, name } });
+    const turnFlags = async (ids: readonly string[]) => new Map(ids.filter((id) => id.startsWith("xt")).map((id) => [id, { name: id, gameChanger: false, fastMana: false, extraTurn: true }]));
+    const missWith = async (said: WordsChip[]) => { const b = await begin(said); if (!b.ok) throw new Error("not begun"); return (await b.run()).reach; };
+    expect(await missWith([avoid("xt1", "Time Warp"), avoid("xt2", "Temporal Mastery")])).toMatchObject({ reached: false, heldBy: "words" });
+    // One extra-turn card would not make it a 4, so that word does not explain the miss.
+    expect(await missWith([avoid("xt1", "Time Warp")])).toMatchObject({ reached: false, heldBy: null, plays: 2 });
+    expect(await missWith([{ id: "sets:dom", hard: true, label: "Only Dominaria sets", rule: { kind: "sets", setCodes: ["dom"], name: "Dominaria" } }])).toMatchObject({ reached: false, heldBy: "words" });
   });
 
   it("fails the run, billing what came back, when the draft call fails; fails an empty pool with nothing billed", async () => {

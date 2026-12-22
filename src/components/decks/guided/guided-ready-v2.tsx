@@ -63,6 +63,13 @@ export function MissedBracket({ picked, plays, why }: { picked: 2 | 3 | 4; plays
   );
 }
 
+/** Up to two combos by their cards, then how many more. */
+function combosLine(combos: readonly (readonly string[])[]) {
+  const w = copy.weighed;
+  const shown = combos.slice(0, 2).map((c) => c.join(" + ")).join("; ");
+  return combos.length === 1 ? w.comboOneLine(shown) : combos.length > 2 ? w.combosMoreLine(combos.length, shown, combos.length - 2) : w.combosLine(combos.length, shown);
+}
+
 /** How the deck got to its bracket: what put it there leads, then the Game Changer count. On a miss, the bracket it plays as with no route named. */
 function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4) {
   const w = copy.weighed;
@@ -72,18 +79,23 @@ function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4) {
   const xt = r?.extraTurns ?? [];
   const fast = r?.fastMana ?? [];
   const combos = r?.comboCards ?? [];
-  const gcRoute = plays === 3 ? facts.gameChangers.length > 0 : plays === 4 && facts.gameChangers.length > 3;
-  const gc = w.bracketLine(facts.gameChangers, plays === picked ? facts.gcMax : GAME_CHANGER_LIMIT[plays], plays, facts.combos && combos.length === 0);
-  if (!r?.reached || plays < 3) return { head: w.bracket(w.named(plays, BRACKET_NAMES[plays]), []), line: gc, mark };
+  // The reach read counts commanders; facts.gameChangers holds the 99 only, so runs stored before it fall back to that.
+  const gcs = r?.gameChangers ?? facts.gameChangers;
+  const gcRoute = plays === 3 ? gcs.length > 0 : plays === 4 && gcs.length > 3;
+  const gc = w.bracketLine(gcs, plays === picked ? facts.gcMax : GAME_CHANGER_LIMIT[plays], plays, facts.combos && combos.length === 0);
+  const name = w.named(plays, BRACKET_NAMES[plays]);
+  if (!r?.reached || plays < 3) return { head: w.bracket(name), line: gc, mark };
   const high = plays === 4;
   const routes = [
-    ...(high && combos.length > 0 ? [{ name: combos.length === 1 ? w.routes.comboOne : w.routes.combos, line: w.combosLine(combos) }] : []),
+    ...(high && combos.length > 0 ? [{ name: combos.length === 1 ? w.routes.comboOne : w.routes.combos, line: combosLine(combos) }] : []),
     ...(high && xt.length > 1 ? [{ name: w.routes.extraTurns, line: w.extraTurnsLine(xt) }] : []),
-    ...(high && fast.length > 0 ? [{ name: w.routes.fastMana, line: w.fastManaLine(fast) }] : []),
+    ...(high && fast.length > 0 ? [{ name: w.routes.fastMana, line: fast.length === 1 ? w.fastManaOneLine(fast[0]!) : w.fastManaLine(fast) }] : []),
     ...(gcRoute ? [{ name: w.routes.gameChangers, line: gc }] : []),
   ];
-  const lines = [...routes.map((x) => x.line), ...(gcRoute || facts.gameChangers.length === 0 ? [] : [gc])];
-  return { head: w.bracket(w.named(plays, BRACKET_NAMES[plays]), routes.map((x) => x.name)), line: lines.map((l) => <span key={l} className="block">{l}</span>), mark };
+  const lines = [...routes.map((x) => x.line), ...(gcRoute || gcs.length === 0 ? [] : [gc])];
+  const names = routes.map((x) => x.name);
+  const head = names.length === 0 ? w.bracket(name) : names.length === 1 ? w.bracketThroughOne(name, names[0]!) : w.bracketThrough(name, names.slice(0, -1).join(", "), names.at(-1)!);
+  return { head, line: lines.map((l) => <span key={l} className="block">{l}</span>), mark };
 }
 
 /** R2: up to seven rows, each a fact code checked on the draft. The bracket row leads with the bracket's mark, the rest with a check. */

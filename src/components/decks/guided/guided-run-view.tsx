@@ -323,10 +323,11 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   // The bracket is a target (Hugh, 2026-12-22): a miss says so only when a limit the player set caused it.
   const reach = v2?.facts?.reach;
   const plays = reach && !reach.reached && reach.plays !== undefined ? reach.plays : p.bracket;
-  const missedWhy = plays === p.bracket || !reach?.heldBy ? null
-    : reach.heldBy === "owned" ? w.missedWhy.owned(p.bracket)
+  // Only short of it: a deck past its bracket is code's doing, never the player's limit.
+  const missedWhy = plays >= p.bracket || !reach?.heldBy ? null
+    : reach.heldBy === "owned" ? (p.bracket === 4 ? w.missedWhy.ownedHigh : w.missedWhy.ownedClash)
     : reach.heldBy === "cap" ? w.missedWhy.cap(p.bracket, dollars(CARD_CAP_CENTS))
-    : reach.heldBy === "budget" ? w.missedWhy.budget(p.bracket, dollars(run.budgetCents ?? 0))
+    : reach.heldBy === "budget" ? (p.bracket === 4 ? w.missedWhy.budgetHigh : w.missedWhy.budgetClash)(dollars(run.budgetCents ?? 0))
     : w.missedWhy.words(p.bracket);
   const playsKey = v2 ? (v2.themes[0]!.key ?? run.strategyKey) : run.strategyKey;
   return (

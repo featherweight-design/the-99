@@ -450,10 +450,23 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
             report.applied = report.applied.filter((a) => names.has(a.in));
           }
           const reached = reaches(target, counts);
-          // Their words explain a miss only when a card they ruled out would have reached the bracket.
+          // Their words explain a miss when "only these sets" narrowed the pool, or when the cards they ruled out would,
+          // added to the deck, have reached the bracket. A failed read of those cards leaves the miss unexplained.
           const avoided = chips.flatMap((c) => (c.hard && c.rule.kind === "avoid" ? [c.rule.oracleId] : []));
-          const wordsRuled = !reached && avoided.length > 0
-            && [...(await reachFlags(avoided)).values()].some((f) => (target === 3 ? f.gameChanger && !f.fastMana : f.gameChanger || f.extraTurn));
+          const ruledOut = async () => {
+            if (avoided.length === 0) return false;
+            try {
+              const flags = [...(await reachFlags(avoided)).values()].filter((f) => target === 4 || !f.fastMana);
+              return reaches(target, { ...counts,
+                gameChangers: counts.gameChangers + flags.filter((f) => f.gameChanger).length,
+                fastMana: counts.fastMana + flags.filter((f) => f.fastMana).length,
+                extraTurns: counts.extraTurns + flags.filter((f) => f.extraTurn === true).length });
+            } catch (err) {
+              console.warn("guided v2 could not read the cards their words ruled out", err);
+              return false;
+            }
+          };
+          const wordsRuled = !reached && (chips.some((c) => c.hard && c.rule.kind === "sets") || await ruledOut());
           // Only a limit the player set explains a miss; a route refused for overshooting is code's own (logged below).
           const heldBy: ReachHeldBy = reached || overshot ? null
             : picks.poolMode === "owned" ? "owned"
@@ -531,17 +544,19 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           const final = await countsOf(ids);
           const target = reach.target as 3 | 4;
           const reached = lands(target, final);
+          const plays = playsAs(final);
           if (reaches(target, final) && !reached) console.warn("guided v2 code's own adds took the deck past its bracket", { target, final });
           // What Ready shows: the bracket the deck reads as, and its extra-turn cards, fast mana and combos by name.
           const nameOf = new Map([
             ...pool.map((c) => [c.oracleId, c.name] as const), ...commanders.map((c) => [c.oracleId, c.name] as const),
             ...[...flagsOf].map(([id, f]) => [id, f.name] as const),
           ]);
-          const marked = (has: (f: { fastMana: boolean; extraTurn?: boolean }) => boolean) =>
+          const marked = (has: (f: { gameChanger: boolean; fastMana: boolean; extraTurn?: boolean }) => boolean) =>
             [...deck.commanderIds, ...ids].filter((id) => { const f = byPoolId.get(id) ?? flagsOf.get(id); return f ? has(f) : false; }).map((id) => nameOf.get(id) ?? "a card");
           reach = {
-            ...reach, reached, heldBy: reached ? null : reach.heldBy, plays: playsAs(final),
-            extraTurns: marked((f) => f.extraTurn === true), fastMana: marked((f) => f.fastMana),
+            // Past the bracket is code's own doing, never the player's limit.
+            ...reach, reached, heldBy: reached || plays > target ? null : reach.heldBy, plays,
+            gameChangers: marked((f) => f.gameChanger), extraTurns: marked((f) => f.extraTurn === true), fastMana: marked((f) => f.fastMana),
             comboCards: lastCombos.map((c) => c.map((id) => nameOf.get(id) ?? "a card")),
           };
           report.reach = reach;

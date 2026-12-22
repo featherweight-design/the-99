@@ -1,9 +1,6 @@
 // Guided build (design_handoff_the99_guided_build, R1): the copy of the pieces that have shipped. The handoff's strings file
 // is DRAFT until /copy-review; each PR carries the strings it draws and the review of them.
 
-/** What lifts a deck into a bracket: Clash takes a Game Changer, High-Power any of the three. */
-const REACH_CARDS = (bracket: number) => (bracket === 4 ? "Game Changers, extra turns or combos" : "Game Changers");
-
 export const guidedBuildCopy = {
   /** Guided v2 How it works (addendum-guided-wait H1 to H5): at the top of the sheet's first step, open until the first build. Its steps are the wait's rows. */
   /** Guided v2 (addendum-guided-wait M1, proposal): the deck header's ⋯ menu row that opens its Ready overview again. */
@@ -276,20 +273,29 @@ export const guidedBuildCopy = {
         revealsOne: "1 card is a reveal you rarely pay for, so it doesn’t add lands.",
         reveals: (n: number) => `${n} cards are reveals you rarely pay for, so they don’t add lands.`,
         /** After the bracket mark: the bracket the deck plays as, and what put it there. */
-        bracket: (name: string, routes: readonly string[]) => (routes.length === 0 ? name : `${name}, through ${routes.length < 3 ? routes.join(" and ") : `${routes.slice(0, -1).join(", ")} and ${routes[routes.length - 1]}`}`),
+        bracket: (name: string) => name,
+        /** `first` is every route but the last, comma-joined. */
+        bracketThroughOne: (name: string, route: string) => `${name}, through ${route}`,
+        bracketThrough: (name: string, first: string, last: string) => `${name}, through ${first} and ${last}`,
         routes: { gameChangers: "Game Changers", extraTurns: "extra turns", comboOne: "a two-card combo", combos: "two-card combos", fastMana: "fast mana" },
         extraTurnsLine: (names: readonly string[]) => `${names.length} extra-turn cards: ${names.join(", ")}.`,
-        combosLine: (combos: readonly (readonly string[])[]) => `${combos.length === 1 ? "Two-card combo" : `${combos.length} two-card combos`}: ${combos.slice(0, 2).map((c) => c.join(" + ")).join("; ")}${combos.length > 2 ? `; ${combos.length - 2} more` : ""}.`,
-        fastManaLine: (names: readonly string[]) => `${names.length === 1 ? "1 fast mana card" : `${names.length} fast mana cards`}: ${names.join(", ")}.`,
+        /** A combo is its cards joined with " + "; `shown` is up to two combos joined with "; ". */
+        comboOneLine: (combo: string) => `Two-card combo: ${combo}.`,
+        combosLine: (n: number, shown: string) => `${n} two-card combos: ${shown}.`,
+        combosMoreLine: (n: number, shown: string, more: number) => `${n} two-card combos: ${shown}; ${more} more.`,
+        fastManaOneLine: (name: string) => `1 fast mana card: ${name}.`,
+        fastManaLine: (names: readonly string[]) => `${names.length} fast mana cards: ${names.join(", ")}.`,
         /** A bracket by number and name, as Help me choose writes it. */
         named: (bracket: number, name: string) => `${bracket} · ${name}`,
         /** Only when a limit the player set kept the deck short of its bracket (Hugh, 2026-12-22): a head, then why in one line. */
         missed: (picked: string) => `Short of Bracket ${picked}`,
         missedLine: (plays: string, why: string) => `It plays as ${plays}. ${why}`,
         missedWhy: {
-          owned: (bracket: number) => `You don’t own enough ${REACH_CARDS(bracket)} that fit this deck to make it a ${bracket}.`,
+          ownedClash: "You don’t own enough Game Changers that fit this deck to make it a 3.",
+          ownedHigh: "You don’t own enough Game Changers, extra turns or combos that fit this deck to make it a 4.",
           cap: (bracket: number, cap: string) => `Making it a ${bracket} takes cards over ${cap}, the most Buy some spends on one card.`,
-          budget: (bracket: number, budget: string) => `The ${REACH_CARDS(bracket)} that would make it a ${bracket} don’t fit in your ${budget} budget.`,
+          budgetClash: (budget: string) => `The Game Changers that would make it a 3 don’t fit in your ${budget} budget.`,
+          budgetHigh: (budget: string) => `The Game Changers, extra turns or combos that would make it a 4 don’t fit in your ${budget} budget.`,
           words: (bracket: number) => `What you wrote rules out the cards that would make it a ${bracket}.`,
         },
         bracketLine: (gc: readonly string[], max: number, bracket: number, combos: boolean) => {
