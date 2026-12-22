@@ -28,7 +28,13 @@ describe("the deck page's prices", () => {
     expect(more).toHaveLength(0);
     // Then no extra oracle ids, then the reader's store (store choice), so the picks and the figures come from one store.
     expect(read.arguments).toHaveLength(4);
-    expect(read.arguments[1].getText(src)).toBe("await readHeldPricePicks(userId, [id])");
+    expect(read.arguments[1].getText(src)).toBe("await pricePicksRead");
+    // The picks are asked for ahead of the price read, once, for this deck alone.
+    const picks = calls("readHeldPricePicks");
+    expect(picks.map((c) => c.getText(src))).toEqual(["readHeldPricePicks(userId, [id])"]);
+    let at: ts.Node = picks[0];
+    while (!ts.isVariableDeclaration(at)) at = at.parent;
+    expect(at.name.getText(src)).toBe("pricePicksRead");
     expect(read.arguments[3].getText(src)).toBe("await storeRead");
   });
 
