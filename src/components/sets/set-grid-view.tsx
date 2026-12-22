@@ -70,6 +70,8 @@ import { storeCopy } from "../../lib/copy/store";
 import { PageMark, SetGemMark } from "../ui/empty-marks";
 import { DiamondRule } from "../ui/diamond-rule";
 import { FLOOR_PHONE } from "../ui/held-height";
+import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
 
 export type SetGridViewProps = {
   code: string;
@@ -1955,6 +1957,7 @@ export function SetGridView(props: SetGridViewProps) {
 function FilterSheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
   const sheet = useRef<HTMLDivElement>(null);
   useDialogA11y(sheet, onClose);
+  const drag = useSheetDrag(true, onClose);
   const wrapRef = useInertWhileOpen(true);
 
   return (
@@ -1975,8 +1978,9 @@ function FilterSheet({ onClose, children }: { onClose: () => void; children: Rea
         aria-label={setFilterCopy.label}
         tabIndex={-1}
         className={`anim-sheet-in-phone relative z-10 flex ${FLOOR_PHONE} max-h-[calc(100dvh-24px)] flex-col overflow-y-auto overscroll-contain rounded-t-[14px] *:shrink-0 px-[16px] pt-[14px] pb-[20px]`}
-        style={{ background: "var(--surface)", borderTop: "1px solid var(--border)" }}
+        style={{ background: "var(--surface)", borderTop: "1px solid var(--border)", ...drag.style }}
       >
+        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} barClassName="mb-[12px]" />
         {children}
       </div>
     </div>

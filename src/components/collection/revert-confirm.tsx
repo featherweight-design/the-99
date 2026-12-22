@@ -114,7 +114,7 @@ export function RevertConfirm({
   const actionId = useRef<string | null>(null);
 
   useDialogA11y(dialogRef, onClose, { initialFocusRef: closeRef, closeOnEscape: !pending });
-  const drag = useSheetDrag(true, () => { if (!pending) onClose(); });
+  const drag = useSheetDrag(true, () => { if (!pending) onClose(); }, { leaves: !pending });
   // Pressing Revert disables the button that has focus, which would drop focus to the body and let
   // Tab leave the dialog for the length of the write; the dialog takes it instead.
   useEffect(() => {

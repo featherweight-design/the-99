@@ -12,6 +12,8 @@ import { rankSetOptions } from "../../lib/collection/set-filter";
 import { SearchField } from "./text-field";
 import { escapeDismisses } from "../../lib/ui/search-dismiss";
 import { useVisualViewportFrame, VV_FRAME_COMPACT } from "./visual-viewport";
+import { GRAB_AREA, SheetGrabber } from "./sheet-grabber";
+import { useSheetDrag } from "./sheet-drag";
 
 /** 44px, not 36. This is the phone's only route to each filter (R3 §2). */
 // `shrink-0` is the height, not tidiness: in the set panel these are direct
@@ -109,6 +111,7 @@ export function SetListSheet({
   // the sheet does: raising the keyboard on a reader who pressed a row is not
   // what they asked for.
   useDialogA11y(dialog, onDismiss, { initialFocusRef: dialog, returnFocusRef: returnFocusTo });
+  const drag = useSheetDrag(true, onDismiss);
   // Its search raises the keyboard: the frame is the visible window to 999px, the compact stop its callers open it at (ui/visual-viewport.ts).
   const visible = useVisualViewportFrame();
 
@@ -181,12 +184,10 @@ export function SetListSheet({
         aria-modal="true"
         aria-label={copy.panelAriaLabel}
         tabIndex={-1}
+        style={drag.style}
         className="anim-sheet-in-phone relative z-10 flex h-[86dvh] max-[999px]:h-[min(86dvh,calc(var(--vv-h,100dvh)*0.86))] flex-col gap-[12px] rounded-t-[22px] border-x-0 border-b-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-inset)] px-[16px] pt-[12px] pb-[16px]"
       >
-        <div
-          aria-hidden="true"
-          className="h-[4px] w-[38px] shrink-0 self-center rounded-[2px] bg-[color:var(--border-strong)]"
-        />
+        <SheetGrabber handlers={drag.handle} className={`${GRAB_AREA} md:flex`} barClassName="mb-0" />
         <div className="flex shrink-0 items-baseline gap-[10px]">
           <h2 className="m-0 font-display text-[18px] font-semibold text-[color:var(--fg)]">
             {copy.sheetTitle}

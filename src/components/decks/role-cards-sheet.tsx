@@ -76,11 +76,12 @@ export function RoleCardsSheet({
       lead={roleCardsCopy.lead(label)}
       closeLabel={roleCardsCopy.closeAria(label)}
       tallest
+      done={false}
       onClose={onClose}
       // The card detail's aria-label names the role, not the eyebrow with its target; the pill reads `← Back`.
       backLabel={label}
     >
-      <HoverPreviewProvider waitForMove className="flex flex-col px-[12px] py-[10px]">
+      <HoverPreviewProvider waitForMove className="flex flex-col px-[12px] pt-[10px] pb-[26px] md:pb-[10px]">
         <div className="flex flex-col gap-[4px]">
           {spent.map((card) => (
             <DecklistRow key={card.oracleId} deckId={deckId} card={card} siblings={order} spent newestAsOf={newestAsOf} />
