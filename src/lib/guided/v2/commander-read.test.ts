@@ -84,12 +84,24 @@ describe("commander read", () => {
       { typeLine: "Sorcery", oracleText: "Draw two cards." },
     ];
     const short = readShortfalls(read, nonland);
-    expect(short.map((s) => [s.label, s.have, s.target])).toEqual([["Gods", 1, 2], ["Protection", 3, PROTECT_TARGET]]);
+    expect(short.map((s) => [s.label, s.have, s.target])).toEqual([["Gods", 1, 2], ["Protection", 2, PROTECT_TARGET]]); // The indestructible God protects only itself.
     expect(short[1].test({ typeLine: "Instant", oracleText: "Target creature gains hexproof until end of turn." })).toBe(true);
     expect(readShortfalls({ ...read, protect: false }, nonland).map((s) => s.label)).toEqual(["Gods"]);
     expect(protects({ oracleText: "Draw a card." })).toBe(false);
     expect(protects({ oracleText: "Counter target noncreature spell." })).toBe(true);
     expect(protects({ oracleText: "Equipped creature has shroud." })).toBe(true);
     expect(protects({ oracleText: "Draw a card.", role: "protection" })).toBe(true);
+    // Only what protects something else counts (Hugh's Thranduil rebuild, 2026-12-22).
+    expect(protects({ oracleText: "Equipped creature has shroud and haste.\nEquip {0}" })).toBe(true);
+    expect(protects({ oracleText: "Other permanents you control of that type gain hexproof and indestructible until end of turn." })).toBe(true);
+    expect(protects({ oracleText: "Permanents you control gain hexproof and indestructible until end of turn." })).toBe(true);
+    expect(protects({ oracleText: "All permanents you control phase out." })).toBe(true);
+    expect(protects({ oracleText: "{T}: Add one mana of any color.\nParadise Druid has hexproof as long as it's untapped." })).toBe(false);
+    expect(protects({ oracleText: "{B}: Iron-Shield Elf gains indestructible until end of turn. Tap it." })).toBe(false);
+    expect(protects({ oracleText: "Tap another untapped creature you control: Tyvar gains indestructible until end of turn." })).toBe(false);
+    expect(protects({ oracleText: "Ward {2}" })).toBe(false);
+    expect(protects({ oracleText: "Put a +1/+1 counter on target creature you control. It gains hexproof until end of turn." })).toBe(true);
+    expect(protects({ oracleText: "Equipped creature gets +2/+2.\nAs long as equipped creature is legendary, it has hexproof.\nEquip {1}" })).toBe(true);
+    expect(protects({ oracleText: "{5}{G}{G}: Elves you control get +2/+2 and gain deathtouch until end of turn." })).toBe(false);
   });
 });

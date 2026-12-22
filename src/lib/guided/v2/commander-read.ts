@@ -136,8 +136,23 @@ export function themeShortfalls(read: CommanderRead | null, nonland: readonly { 
   });
 }
 
-/** A card that protects the commander or the player's creatures: hexproof, indestructible, protection, phasing, counters, or a tax on attacking you. */
-const PROTECTS = /\b(hexproof|shroud|ward|indestructible|protection from|phases? out|counter target ([\w-]+ )*(spell|ability)|can't attack you|can't be the target|unless (its|their) controller pays)/i;
+/**
+ * A card that protects the commander or the player's other creatures: it gives hexproof, shroud, ward, indestructible or protection
+ * to something else (equipped, enchanted, target, other, or what you control), phases them out, counters a spell or ability, or taxes
+ * attacks on you. A creature that only protects itself (Paradise Druid's hexproof, Iron-Shield Elf's or Tyvar's indestructible) does
+ * not count: Hugh's Thranduil rebuild (2026-12-22) counted three of those, read 6 of 6, and never added his spare Lightning Greaves.
+ * The gaps stop at a colon or a full stop, so "Tap another creature you control: Tyvar gains indestructible" is the creature's own.
+ */
+const KEEPS_SAFE = "(hexproof|shroud|ward|indestructible|protection from)";
+const PROTECTS = new RegExp([
+  `\\b(equipped|enchanted|target|another|other|each|all|(creatures|permanents) you control)\\b[^.:]{0,60}\\b(gains?|has|have|gets?)\\b[^.:]{0,40}\\b${KEEPS_SAFE}`,
+  "\\b(target|creatures you control|permanents you control)\\b[^.:]{0,40}\\bphases? out",
+  // Snakeskin Veil: "…on target creature you control. It gains hexproof…"
+  `\\btarget\\b[^.:]{0,60}\\. (it|they) gains?\\b[^.:]{0,40}\\b${KEEPS_SAFE}`,
+  "counter target ([\\w-]+ )*(spell|ability)",
+  "can't attack you",
+  "unless (its|their) controller pays",
+].join("|"), "i");
 /** A card protects when its text says so, or when the draft picked it to protect (role "protection"). */
 export const protects = (c: { oracleText: string | null; role?: string | null }) => c.role === "protection" || PROTECTS.test(c.oracleText ?? "");
 
