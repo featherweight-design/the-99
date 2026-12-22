@@ -11,6 +11,9 @@ const stub = vi.hoisted(() => ({
   arrivals: vi.fn(),
   receipt: vi.fn(),
   homeFriends: vi.fn(),
+  tables: vi.fn(async () => []),
+  logGames: vi.fn(async () => []),
+  drops: vi.fn(async () => []),
   inviteCount: vi.fn(),
   tourSeen: null as Date | null,
   admin: false,
@@ -27,7 +30,7 @@ const stub = vi.hoisted(() => ({
   landingMeta: vi.fn(async (): Promise<unknown> => null),
 }));
 vi.mock("next/server", async (orig) => ({ ...(await orig<object>()), after: stub.after }));
-vi.mock("../lib/feed/upcoming", async (orig) => ({ ...(await orig<object>()), loadUpcomingDrops: async () => [] }));
+vi.mock("../lib/feed/upcoming", async (orig) => ({ ...(await orig<object>()), loadUpcomingDrops: stub.drops }));
 vi.mock("../lib/zone/server", () => ({ resolveZone: async () => null }));
 vi.mock("../lib/feed/home", async (orig) => ({ ...(await orig<object>()), loadHomeFeed: stub.loadFeed, loadFeedOffer: stub.feedOffer, homeFeedAfter: stub.feedAfter }));
 
@@ -62,7 +65,8 @@ vi.mock("../lib/precons/banner", () => ({ loadArrivalsBanner: stub.arrivals }));
 vi.mock("../lib/precons/pick-receipt-read", () => ({ readPickReceipt: stub.receipt }));
 vi.mock("../lib/social/home-friends", () => ({ loadHomeFriends: stub.homeFriends }));
 vi.mock("../lib/invites/read", () => ({ loadInviteCount: stub.inviteCount }));
-vi.mock("../lib/social/rule-zero-home", () => ({ loadHomeTables: async () => [] }));
+vi.mock("../lib/social/rule-zero-home", () => ({ loadHomeTables: stub.tables }));
+vi.mock("../lib/social/rule-zero-log-home", async (orig) => ({ ...(await orig<object>()), loadHomeLogGames: stub.logGames }));
 vi.mock("../lib/admin/access", async (orig) => ({ ...(await orig<object>()), isAdmin: () => stub.admin }));
 vi.mock("./friends/sender-profile", () => ({ ensureSenderProfile: stub.respend }));
 vi.mock("next/navigation", async (orig) => ({ ...(await orig<object>()), redirect: stub.redirect }));
@@ -431,6 +435,21 @@ describe("Home's feed visit writes (menu and Home PR 6)", () => {
     await HomePage();
     err.mockRestore();
     expect(stub.after).not.toHaveBeenCalled();
+  });
+
+  // One after another, these reads were half of Home's time.
+  it("starts every per-request read before any of them answers", async () => {
+    const release: (() => void)[] = [];
+    const held = <T,>(value: T) => () => new Promise<T>((resolve) => { release.push(() => resolve(value)); });
+    stub.homeFriends.mockImplementation(held(null));
+    stub.inviteCount.mockImplementation(held(null));
+    stub.loadFeed.mockImplementation(held({ chosen: true, on: [], items: [], lead: null, total: 0 }));
+    stub.noteDue.mockImplementationOnce(held(false));
+    for (const read of [stub.tables, stub.logGames, stub.drops]) read.mockImplementationOnce(held([]));
+    const page = HomePage();
+    await vi.waitFor(() => expect(release).toHaveLength(7));
+    for (const answer of release) answer();
+    expect(((await page) as ReactElement).type).toBe(Dashboard);
   });
 
   it("never loads the collection's scoring pool: Ready to build is not on Home, the feed replaces it", async () => {

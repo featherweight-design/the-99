@@ -29,7 +29,7 @@ import {
 } from "../rule-zero/rules";
 import { resolveFlags } from "../flags/snapshot";
 import { ownedDeckArt } from "./rule-zero-art";
-import { tableGamesIn, type TableGame } from "./rule-zero-games";
+import { drawTableGames, tableGamesIn, type TableGame } from "./rule-zero-games";
 import { ruledSeatOwnersOf, SEATS_MAX, seatDeckVisible } from "./rule-zero";
 import { isUuid } from "./rules";
 import { inTableCircle, seatDeckSeen, seatDisplayName, seatPlayer, seatStranger, tableEnded, tableKept, tableOpen } from "./rule-zero-open";
@@ -626,8 +626,11 @@ export async function loadClosedTableWith<R>(viewerId: string, tableId: unknown,
     return { table, rows: await readSeats(viewerId, tableId, tx), loggedAt: await loggedFromTableIn(tx, viewerId, tableId), games: await tableGamesIn(tx, viewerId, tableId), also: await also(tx) };
   }, { isolationLevel: "repeatable read" });
   if (!read) return null;
-  const { table, rows, loggedAt, games } = read;
-  const art = await ownedDeckArt(viewerId, rows.flatMap((r) => (r.deckId ? [r.deckId] : [])));
+  const { table, rows, loggedAt } = read;
+  const [games, art] = await Promise.all([
+    drawTableGames(viewerId, read.games),
+    ownedDeckArt(viewerId, rows.flatMap((r) => (r.deckId ? [r.deckId] : []))),
+  ]);
   const closed: ClosedTable = {
     tableId,
     viewerDeckId: rows.find((r) => r.userId === viewerId)?.deckId ?? null,
