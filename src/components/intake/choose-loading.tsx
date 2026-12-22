@@ -4,7 +4,7 @@
 // handed params, so this reads the address itself.
 //
 // On a results address it draws the handoff's 5c: the results header and *Finding commanders…*
-// over five skeleton rows, which breathe like every loader's. The results bar is NOT drawn here, and neither is the order line's sub:
+// over the skeleton of the results, which breathes like every loader's. The results bar is NOT drawn here, and neither is the order line's sub:
 // both name the answers by labels that come from the database (theme labels are EDHREC tag names,
 // and `a` is an id), so they arrive with the page, above a skeleton already standing, rather than
 // as words this screen would invent. The form's address keeps the shell's screen.
@@ -13,6 +13,7 @@ import { useSearchParams } from "next/navigation";
 import { LoadingScreen } from "../shell/loading-screen";
 import { helpMeChooseCopy as copy } from "../../lib/copy/help-me-choose";
 import { shellCopy } from "../../lib/copy/shell";
+import { figureCount } from "../../lib/intake/present";
 import { parseChooseParams, serializeChooseParams } from "../../lib/intake/params";
 import { useChoosePath } from "../commanders/place-paths";
 import { ChooseHeader, RESULTS_COLUMN } from "./choose-header";
@@ -30,7 +31,7 @@ export function ChooseLoading() {
     <div data-testid="choose-loading" className="flex flex-col">
       <ChooseHeader back={{ href: changeHref, label: copy.results.back }} title={copy.results.title} sub={copy.results.sub} subPhone={copy.results.subPhone} />
       <div className={RESULTS_COLUMN}>
-        <ResultsSkeleton />
+        <ResultsSkeleton reasons={!!p.words.trim() && !!p.readId} figures={figureCount(p)} />
       </div>
     </div>
   );

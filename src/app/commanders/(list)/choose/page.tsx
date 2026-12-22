@@ -34,7 +34,7 @@ import { requestFlags } from "../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../lib/stores/preference";
 import type { Store } from "../../../../lib/stores/rows";
 import { answersOf, parseLiveParams, serializeChooseParams, type ChooseParams } from "../../../../lib/intake/params";
-import { answerChips } from "../../../../lib/intake/present";
+import { answerChips, figureCount } from "../../../../lib/intake/present";
 import { isAnyOf } from "../../../../lib/intake/rank";
 import { buysCard } from "../../../../lib/intake/buys-card";
 import { loadCardChip, loadResultsPage } from "../../../../lib/intake/rows";
@@ -208,6 +208,10 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
   };
   // A change of answers is a new ask: it carries neither the read nor its marks.
   const changeHref = `${chooseAt}${serializeChooseParams({ ...p, notUsed: [], readId: null, results: false })}`;
+  // The form's own submit started this read: the free list was never on screen, and an inaccurate
+  // list replaced moments later reads as a bug. While the read is pending the results' loading
+  // state stands in for it; a settled read (or a stopped or failed one) draws the list as ever.
+  const holdList = !!words && !isPast && sp.get(FORM_PARAM) === "1" && served?.kind === "pending";
   const panel = words && !isPast ? (
     <ReadPanel
       key={served?.kind ?? "unread"}
@@ -218,6 +222,7 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
       changeHref={changeHref}
       repeat={sp.get(REPEAT_PARAM) === "1"}
       busy={sp.get(BUSY_PARAM) === "1"}
+      held={holdList}
       hasDecks={decks === null ? null : decks.length > 0}
     />
   ) : null;
@@ -230,10 +235,6 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
   // but asks for the same commanders, and a new key would swap the list the player is looking at
   // for the loading state. A change of answers changes this, and starts the loading state as ever.
   const resultsKey = serializeChooseParams({ ...p, readId: null }).slice(1);
-  // The form's own submit started this read: the free list was never on screen, and an inaccurate
-  // list replaced moments later reads as a bug. While the read is pending the results' loading
-  // state stands in for it; a settled read (or a stopped or failed one) draws the list as ever.
-  const holdList = !!words && !isPast && sp.get(FORM_PARAM) === "1" && served?.kind === "pending";
   const ranking = [...p.themes.map(labels.theme), ...(card ? [card.name] : [])];
   // Said as the order line will say it: any of with no card ranks by the best-fitting theme.
   const by = isAnyOf(p) && !card
@@ -271,7 +272,7 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
           <DimWhileReading hold={holdList}>
           <Suspense
             key={resultsKey}
-            fallback={isPast ? <><PastRunNote nothing={served?.kind === "nothing"} aged={null} /><ResultsSkeleton by={by} /></> : <ResultsSkeleton by={by} />}
+            fallback={isPast ? <><PastRunNote nothing={served?.kind === "nothing"} aged={null} /><ResultsSkeleton by={by} reasons={picks !== null || holdList} figures={figureCount(p)} /></> : <ResultsSkeleton by={by} reasons={picks !== null || holdList} figures={figureCount(p)} />}
           >
             <Results
               userId={userId}
@@ -337,7 +338,7 @@ async function Results({
     return <SearchFailed changeHref={changeHref} />;
   }
   // The search still runs, for the pool the read's first step names; its rows wait for the read.
-  if (hold !== null) return <HeldResults total={page.total} by={hold} />;
+  if (hold !== null) return <HeldResults total={page.total} by={hold} figures={figureCount(params)} />;
   // The picks that went since the run: a decoration, so a failed read draws the run without the group.
   const gone = past ? await loadGonePicks(userId, page.gone, new Date(past.at), store).catch(() => []) : [];
   const results = (

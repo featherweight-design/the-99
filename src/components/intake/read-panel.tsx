@@ -30,7 +30,6 @@ import { useHydrated } from "../ui/hydrated-art";
 import { bareStanding, closedBy, standingLine, type Standing } from "../../lib/intake/standing";
 import { CreditsText } from "../ui/credits-text";
 import { waiting } from "../ui/pending-mark";
-import { PRIMARY } from "../ui/button";
 import { RESULTS_GAP } from "./choose-header";
 
 
@@ -125,6 +124,7 @@ export function ReadPanel({
   changeHref,
   repeat = false,
   busy = false,
+  held = false,
   hasDecks = null,
   deps = DEPS,
 }: {
@@ -140,6 +140,8 @@ export function ReadPanel({
   repeat?: boolean;
   /** Unread because another of the player's reads was still running. */
   busy?: boolean;
+  /** The results' loading state stands below in place of a list (the player came from the form). */
+  held?: boolean;
   /** Whether the player has any deck (7k); `null` when that read failed, so nothing is claimed. */
   hasDecks?: boolean | null;
   deps?: ReadPanelDeps;
@@ -206,7 +208,7 @@ export function ReadPanel({
     : null;
   const exactly = params.match === "exactly" && params.colors.length > 0;
   const lead =
-    phase === "reading" ? copy.read.pendingLead
+    phase === "reading" ? (held ? copy.read.pendingLeadHeld : copy.read.pendingLead)
     : phase === "stopped" ? copy.read.stoppedLead
     : phase === "failed" ? copy.read.failedLead
     : phase === "unread" ? (busy ? copy.read.busyLead : copy.read.unreadLead)
@@ -220,7 +222,7 @@ export function ReadPanel({
     : phase === "nothing" && result ? copy.read.emptyLead(fmt(result.pool))
     : null;
   const line =
-    // Nothing under the press while it reads: the read runs to its end, whatever the player does.
+    // Nothing under the steps while it reads: the read runs to its end, whatever the player does.
     phase === "reading" ? null
     // A repeat lands on the stored answer, whichever it was, so neither spent a credit.
     : (phase === "done" || phase === "nothing") && repeat ? copy.read.repeatLine
@@ -271,9 +273,9 @@ export function ReadPanel({
           )}
         </h3>
         {lead && (
-          <p data-testid="read-lead" className="m-0 max-w-[520px] text-[12.5px] md:text-[13px] leading-[1.55] [text-wrap:pretty] text-[color:var(--fg-body)]">{lead}</p>
+          // The settled lead runs to two lines below lg; the short held one keeps that room, so the results stay put.
+          <p data-testid="read-lead" className={`m-0 max-w-[520px] ${phase === "reading" ? "max-lg:min-h-[3.1em]" : ""} text-[12.5px] md:text-[13px] leading-[1.55] [text-wrap:pretty] text-[color:var(--fg-body)]`}>{lead}</p>
         )}
-        {phase === "reading" && <Steps step={step} pool={scope.pool} />}
         {phase === "nothing" && (
           <p data-testid="read-widen" className="m-0 max-w-[520px] text-[12.5px] leading-[1.5] [text-wrap:pretty] text-[color:var(--fg-muted)]">
             <Link
@@ -286,21 +288,11 @@ export function ReadPanel({
           </p>
         )}
       </div>
-      <div className="flex flex-col gap-[6px] md:items-end shrink-0 md:max-w-[300px]">
+      {/* The settled read's place for its press and credit line. While it reads, its steps stand here, so from
+          md the panel keeps its height when the read lands; the panel draws no press then (Hugh, 2026-12-22): there is nothing to press. */}
+      <div className={`flex flex-col gap-[6px] shrink-0 ${phase === "reading" ? "" : "md:items-end md:max-w-[300px]"}`}>
         {phase === "reading" ? (
-          <div className="flex w-full items-center gap-[8px] md:w-auto">
-            {/* The submit's press, waiting while the read it started runs (pending pattern K1): its own look, `aria-busy`
-                for the busy edge (globals.css), and the read's waiting word, "Reading…" (K2, Hugh 2026-12-19). */}
-            <button
-              type="button"
-              {...waiting(true)}
-              aria-label={`${copy.read.cost}. ${copy.read.actionPending}`}
-              className={`${buttonBase} ${PRIMARY} flex-auto md:flex-none border-0 cursor-default`}
-            >
-              <span className={`${pillBase} font-semibold text-[color:var(--bg)] bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]`}>{copy.read.cost}</span>
-              {copy.read.actionPending}
-            </button>
-          </div>
+          <Steps step={step} pool={scope.pool} />
         ) : retried ? (
           <button
             type="button"
@@ -332,7 +324,7 @@ function Steps({ step, pool }: { step: "shortlist" | "judge"; pool: number | nul
   ] as const;
   const at = step === "judge" ? 1 : 0;
   return (
-    <ol data-testid="read-steps" className="m-0 mt-[4px] p-0 list-none flex flex-col gap-[5px]">
+    <ol data-testid="read-steps" className="m-0 p-0 list-none flex flex-col gap-[5px]">
       {steps.map((s, i) => {
         const state = i === at ? "now" : i > at ? "next" : "done";
         return (
