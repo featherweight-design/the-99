@@ -143,6 +143,8 @@ export const helpMeChooseCopy = {
     pressAria: "1 credit. Find commanders and read what you wrote.",
     pendingTitle: "Reading what you wrote…",
     pendingLead: "These results stay until it’s done. It usually takes under a minute.",
+    /** From the form: the loading blocks stand below, so there are no results on screen to speak of (Hugh, 2026-12-22). */
+    pendingLeadHeld: "It usually takes under a minute.",
     stepScan: (commanderCountText: string) => `Scanning the ${commanderCountText} commanders your answers allow`,
     /** eng: step 1 before the results below have said how many commanders the answers allow. */
     stepScanAll: "Scanning the commanders your answers allow",

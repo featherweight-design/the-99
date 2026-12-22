@@ -82,7 +82,7 @@ afterEach(() => {
 });
 
 describe("7d: reading", () => {
-  it("draws the steps and the waiting press with its cost, and offers no Stop and no line", () => {
+  it("draws the steps, and no press, no cost and no line", () => {
     draw({ kind: "pending", phase: "shortlist" }, { pool: 3445 });
     expect(panel().dataset.phase).toBe("reading");
     expect(text()).toContain(helpMeChooseCopy.read.pendingTitle);
@@ -92,18 +92,21 @@ describe("7d: reading", () => {
       ["now", "Scanning the 3,445 commanders your answers allownow"],
       ["next", "Weighing the closest few in fullnext"],
     ]);
-    const press = screen.getByRole("button", { name: "1 credit. Reading…" }) as HTMLButtonElement;
-    // Waiting, not unavailable (K1, K4): aria-busy for the busy edge, never native disabled, its own fill.
-    expect(press.disabled).toBe(false);
-    expect(press.getAttribute("aria-busy")).toBe("true");
-    expect(press.getAttribute("aria-disabled")).toBe("true");
-    expect(press.className).not.toContain("text-[color:var(--fg-muted)]");
-    // A read always runs to its end: nothing to press while it reads, and nothing under the press.
-    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    // Nothing to press while it reads (Hugh, 2026-12-22): a read always runs to its end.
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(text()).not.toContain(helpMeChooseCopy.read.cost);
     expect(screen.queryByTestId("read-line")).toBeNull();
     expect(screen.getByTestId("results-dim").dataset.reading).toBe("true");
     noReadIt();
+  });
+
+  it("speaks of no results while the loading state stands in for them (from the form)", () => {
+    render(
+      <ReadScope initial="reading">
+        <ReadPanel readId={READ} served={{ kind: "pending", phase: "shortlist" }} standing={standing()} params={params} changeHref="/decks/new/choose" held deps={deps() as never} />
+      </ReadScope>,
+    );
+    expect(screen.getByTestId("read-lead").textContent).toBe(helpMeChooseCopy.read.pendingLeadHeld);
   });
 
   it("names no count before the results have said how many the answers allow", () => {
