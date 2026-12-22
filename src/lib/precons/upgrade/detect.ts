@@ -1,5 +1,6 @@
 import { strategiesCopy } from "../../copy/strategies";
 import type { EdhrecTag } from "../../edhrec/parse";
+import { singularForms } from "../../strategy/creature-slug";
 import { MAX_STRATEGIES, MIN_BACKING } from "./constants";
 
 /**
@@ -35,37 +36,37 @@ type Matcher = { label: string; blurb: string; test: (c: DeckCardFact) => boolea
 const has = (c: DeckCardFact, re: RegExp) => re.test(c.oracleText ?? "");
 const isType = (c: DeckCardFact, re: RegExp) => re.test(c.typeLine);
 
-/** EDHREC theme slugs we can read off a card. A slug not here (and not a creature type, below) is never offered: no card test, no backing. */
+/** EDHREC theme slugs we can read off a card, spelled as EDHREC spells them (`lands-matter`, not `lands`): a near miss never matches a
+ *  commander's stored tags. A slug not here (and not a creature type, below) is never offered: no card test, no backing. */
 const MATCHERS: Record<string, Matcher> = {
   artifacts: { ...strategiesCopy.known.artifacts, test: (c) => isType(c, /Artifact/) || has(c, /\bartifacts?\b/i) },
   tokens: { ...strategiesCopy.known.tokens, test: (c) => has(c, /\bcreate[s]?\b[^.]*\btokens?\b/i) || has(c, /\btokens?\b/i) },
   treasure: { ...strategiesCopy.known.treasure, test: (c) => has(c, /\bTreasure\b/) },
-  counters: { ...strategiesCopy.known.counters, test: (c) => has(c, /\+1\/\+1 counters?/i) },
-  "1-1-counters": { ...strategiesCopy.known["1-1-counters"], test: (c) => has(c, /\+1\/\+1 counters?/i) },
-  "-1-1-counters": { ...strategiesCopy.known["-1-1-counters"], test: (c) => has(c, /-1\/-1 counters?/i) },
+  "plus-1-plus-1-counters": { ...strategiesCopy.known["plus-1-plus-1-counters"], test: (c) => has(c, /\+1\/\+1 counters?/i) },
+  "minus-1-minus-1-counters": { ...strategiesCopy.known["minus-1-minus-1-counters"], test: (c) => has(c, /-1\/-1 counters?/i) },
   flying: { ...strategiesCopy.known.flying, test: (c) => has(c, /\bflying\b/i) },
   lifegain: { ...strategiesCopy.known.lifegain, test: (c) => has(c, /\bgain[s]?\b[^.]*\blife\b/i) },
   sacrifice: { ...strategiesCopy.known.sacrifice, test: (c) => has(c, /\bsacrifice\b/i) },
   graveyard: { ...strategiesCopy.known.graveyard, test: (c) => has(c, /\bgraveyard\b/i) },
   reanimator: { ...strategiesCopy.known.reanimator, test: (c) => has(c, /\bfrom (?:your|a|any) graveyard to the battlefield\b/i) },
   spellslinger: { ...strategiesCopy.known.spellslinger, test: (c) => isType(c, /Instant|Sorcery/) || has(c, /\binstant or sorcery\b/i) },
-  enchantments: { ...strategiesCopy.known.enchantments, test: (c) => isType(c, /Enchantment/) || has(c, /\benchantments?\b/i) },
+  enchantress: { ...strategiesCopy.known.enchantress, test: (c) => isType(c, /Enchantment/) || has(c, /\benchantments?\b/i) },
   equipment: { ...strategiesCopy.known.equipment, test: (c) => isType(c, /Equipment/) || has(c, /\bequip(?:ped)?\b/i) },
   auras: { ...strategiesCopy.known.auras, test: (c) => isType(c, /Aura/) || has(c, /\bAura\b/) },
   voltron: { ...strategiesCopy.known.voltron, test: (c) => isType(c, /Equipment|Aura/) || has(c, /\bcommander damage\b|\bdouble strike\b|\btrample\b/i) },
   landfall: { ...strategiesCopy.known.landfall, test: (c) => has(c, /\blandfall\b|\bwhenever a land enters\b/i) },
-  lands: { ...strategiesCopy.known.lands, test: (c) => has(c, /\bland cards?\b|\bsearch your library for [^.]*\bland\b/i) },
+  "lands-matter": { ...strategiesCopy.known["lands-matter"], test: (c) => has(c, /\bland cards?\b|\bsearch your library for [^.]*\bland\b/i) },
   ramp: { ...strategiesCopy.known.ramp, test: (c) => has(c, /\badd \{|\bsearch your library for [^.]*\bland\b/i) },
-  draw: { ...strategiesCopy.known.draw, test: (c) => has(c, /\bdraw[s]?\b[^.]*\bcards?\b/i) },
+  "card-draw": { ...strategiesCopy.known["card-draw"], test: (c) => has(c, /\bdraw[s]?\b[^.]*\bcards?\b/i) },
   blink: { ...strategiesCopy.known.blink, test: (c) => has(c, /\bexile (?:target|another|up to)[^.]*\bthen return\b|\bflicker\b/i) },
   burn: { ...strategiesCopy.known.burn, test: (c) => has(c, /\bdeals? \d+ damage\b|\bdeals? damage\b/i) },
   mill: { ...strategiesCopy.known.mill, test: (c) => has(c, /\bmills?\b|\bputs? the top\b[^.]*\bgraveyard\b/i) },
   wheels: { ...strategiesCopy.known.wheels, test: (c) => has(c, /\bdiscards? (?:their|your) hand\b/i) },
   theft: { ...strategiesCopy.known.theft, test: (c) => has(c, /\bgain control of\b|\bexile the top card of (?:target|each) (?:player|opponent)/i) },
-  group: { ...strategiesCopy.known.group, test: (c) => has(c, /\beach player\b|\ball players\b/i) },
+  "group-hug": { ...strategiesCopy.known["group-hug"], test: (c) => has(c, /\beach player\b|\ball players\b/i) },
 };
 
-/** Every theme slug a pick can carry besides a creature type: what the strategy icon must draw (guided polish S1). */
+/** Every theme slug a strategy is offered for besides a creature type: what the strategy icon must draw (guided polish S1). */
 export const DETECT_SLUGS: readonly string[] = Object.keys(MATCHERS);
 
 const GENERIC = new Set(["aggro", "combo", "control", "midrange", "good-stuff", "stax", "budget", "cedh", "ramp-and-big-spells"]);
@@ -73,10 +74,20 @@ const GENERIC = new Set(["aggro", "combo", "control", "midrange", "good-stuff", 
 /** A tribal slug (`dragons`, `thopters`, `elves`) is a creature type: the deck's cards of that type. */
 function tribal(slug: string): Matcher | null {
   if (!/^[a-z]+$/.test(slug) || slug.length < 4) return null;
-  const singular = slug.endsWith("ves") ? `${slug.slice(0, -3)}f` : slug.endsWith("ies") ? `${slug.slice(0, -3)}y` : slug.endsWith("s") ? slug.slice(0, -1) : slug;
-  const type = singular[0]!.toUpperCase() + singular.slice(1);
+  const types = new Set(singularForms(slug));
   const label = slug[0]!.toUpperCase() + slug.slice(1);
-  return { label, blurb: strategiesCopy.tribal(label), test: (c) => c.typeLine.split("—")[1]?.split(/\s+/).some((t) => t === type) ?? false };
+  return { label, blurb: strategiesCopy.tribal(label), test: (c) => c.typeLine.split("—")[1]?.split(/\s+/).some((t) => types.has(t.toLowerCase())) ?? false };
+}
+
+/** What a theme's own slug says of it, for a theme the player asked for by name: the fixed sentence when the slug has one. */
+export function knownBlurb(slug: string): string | null {
+  return Object.hasOwn(MATCHERS, slug) ? MATCHERS[slug]!.blurb : null;
+}
+
+/** A creature-type slug one of these cards belongs to (`elves` under an Elf commander), as a theme; null for any other slug. */
+export function creatureTheme(slug: string, cards: readonly { typeLine: string }[]): { label: string; blurb: string } | null {
+  const m = tribal(slug);
+  return m && cards.some((c) => m.test({ oracleId: "", name: "", oracleText: null, isCommander: true, typeLine: c.typeLine })) ? { label: m.label, blurb: m.blurb } : null;
 }
 
 const nonBasic = (c: DeckCardFact) => !c.isCommander && !/Basic Land/.test(c.typeLine);

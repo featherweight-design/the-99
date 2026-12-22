@@ -23,8 +23,8 @@ export type CreateAnswers = {
   cardOracleId: string | null;
   budgetDollars: number | null;
   bracket: number | null;
-  /** *Hit bracket N* on the hand-off (bracket reach PR 3b): buy the cards that reach the bracket.
-   *  False for *From my collection*, and wherever no choice was drawn. */
+  /** Buy the cards that reach the bracket (*Hit bracket N*, bracket reach PR 3b). No screen sends true
+   *  since 2026-12-22; a tab opened earlier, or a retry of such a create, still may. */
   bracketBuys: boolean;
 };
 

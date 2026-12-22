@@ -4,7 +4,7 @@ import type { GuidedOffer } from "./offer";
 
 /** The Guided row's standing on the new-deck screen (N-Choice, N-Credits): drawn ready, drawn off with its reason, or not drawn (null). */
 export type GuidedChoice = {
-  /** `none`: no strategy has cards behind it. `short`: only more credits can fund a run (`needsMoreCredits`, decided in allowance-rule).
+  /** `none` (v1 only): no strategy has cards behind it. `short`: only more credits can fund a run (`needsMoreCredits`, decided in allowance-rule).
    *  `reading`: the picker's offer for the picked commander is still on its way (pending pattern K1); `guidedChoice` never returns it. */
   state: "ready" | "none" | "short" | "reading";
   /** The credits the reader holds, for the short line. */
@@ -29,7 +29,8 @@ export function guidedChoice(offer: GuidedOffer): GuidedChoice {
   const a = offer.allowance;
   const have = freeCount(a) + heldCredits(a);
   const units = offer.v2 ? GUIDED_V2_UNITS : GUIDED_UNITS;
-  const state = offer.strategies.length === 0 ? "none" : needsMoreCredits(a, units) ? "short" : "ready";
+  // Guided v2 reads the commander and can buy, so owned cards never decide whether it is offered; v1 sharpens owned cards, so it still asks.
+  const state = !offer.v2 && offer.strategies.length === 0 ? "none" : needsMoreCredits(a, units) ? "short" : "ready";
   // Q1 (Hugh 2026-12-21): the welcome line shows whenever the welcome lot pays for the run. Said, never pre-picked.
   const welcomeLeft = state === "ready" && runFunding(a, units).source === "welcome" ? a.welcome ?? 0 : 0;
   return { state, have, payments: a.payments, welcomeLeft, v2: offer.v2 === true };

@@ -54,7 +54,6 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 - A list the player picks from by hand (the top-off list, deck search, Consider) may offer a held copy above the ceiling, with its deck named where the surface has room (H6; deck search names it only in its spoken sentence and card details, the top-off row only in card details).
 - It never arrives already selected (`canSeed`, `src/lib/decks/last-slots.ts`).
 - Picking it is the player's call, the same as Pull it.
-- The same goes for an offer the player presses with its price shown: Help me choose's *Hit bracket N* may include a held copy over the ceiling in the set it buys.
 
 ## Code home
 
@@ -77,7 +76,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Near combos | `whereIs`: spare / elsewhere (named) / buy | Follows H6 |
 | Stand-ins (swaps) | Hand-picked sheet; a held copy reads not free (`freeAfterTake`), so taking it is a buy | Follows H1, H8. H6: holding deck not named |
 | Mana staples (Mana Balance) | Hand-picked; spare copies first (`rankStaples`), price shown | Follows H1, H5, H8. H6: holding deck not named |
-| Help me choose *Hit bracket N* | Priced offer the player presses; may include a held copy over $12 | Follows H8 |
+| Bracket buy (`bracketBuys`; no screen offers it since 2026-12-22, an old tab may still send it) | May include a held copy over $12 in the set it buys | Follows H8 |
 | Shopping list | By role splits Spoken for by holding deck ("12 · in Elves", several decks last); By type / By tag name it in the row marker's tooltip | Follows H6 |
 | Commander page, Role coverage + EDHREC synergy | Hand-picked; held copies show the count-only chip, never selected; synergy + adds a pick, nothing priced as a second copy | Follows H8; H6 count-only exception (C1) |
 | New deck pick tiles | Owned pick draws its capacity chip (`loadSelectedPicks` reads availability) | H6 count-only exception (C4) |

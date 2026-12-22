@@ -11,7 +11,7 @@ import {
 import { readSwapPartners } from "../precons/upgrade/swap-partners";
 import type { StoredPair } from "../precons/upgrade/validate";
 import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from "./constants";
-import { guidedStrategies, loadGuidedDeck, loadGuidedPool } from "./inputs";
+import { commanderThemes, guidedStrategies, loadGuidedDeck, loadGuidedPool } from "./inputs";
 import { noteCallAllowed, noteThemes, type NoteThemes } from "./note-model";
 import { creatureTypesNamed, isOfTypes, NOTE_TYPES_MAX, THEME_HOLD_MAX } from "./note-themes";
 import { CREATURE_TYPES } from "../strategy/creature-types.generated";
@@ -52,7 +52,7 @@ export type GuidedPicks = {
    */
   words?: { read: WordsRead; removed: readonly string[] } | null;
   /** Guided v2 (addendum-ready-trust S1): the themes the player kept from the commander read, lead first (the lead is `strategyKey`
-   *  when it names an offered strategy). Absent: the shipped single pick. */
+   *  when it has a key). Absent: the shipped single pick. */
   themes?: readonly ReadyTheme[] | null;
 };
 
@@ -217,7 +217,7 @@ export type GuidedV2Start = (userId: string, deckId: string, picks: GuidedPicks,
  * A v2 run from the sheet's picks. The words' chips are read again HERE, never taken from the client (`beginGuidedV2` trusts its
  * chips): the same read the sheet made, the player's removals then applied by chip id. A press with picks the run would refuse
  * (a bracket, pool or budget out of range, a strategy not offered) or one after a run already started is turned away before that
- * read, so it makes no call; one short of credits, or two presses racing past that unlocked check, are refused only at the start,
+ * read, so it makes no call; one whose plain theme (`label:`) the cached commander read does not name, one short of credits, or two presses racing past that unlocked check, are refused only at the start,
  * after it (the read is free to the player and counted per day).
  * Past the read's own gate or daily count the words still go to the draft as text.
  */
@@ -232,7 +232,11 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
   if (words.trim() !== "") {
     const deck = await loadGuidedDeck(userId, deckId);
     if (!deck) return { ok: false, reason: "notFound" };
-    if (!(await guidedStrategies(userId, deck.commanderIds, deck.lines)).some((s) => s.key === picks.strategyKey)) return { ok: false, reason: "notOffered" };
+    // A plain theme of the commander read (`label:`) is checked against the cached read at the start (`beginGuidedV2`).
+    const known = picks.strategyKey.startsWith("label:")
+      || (await guidedStrategies(userId, deck.commanderIds, deck.lines)).some((s) => s.key === picks.strategyKey)
+      || (await commanderThemes(deck.commanderIds, deck.lines, [picks.strategyKey])).length > 0;
+    if (!known) return { ok: false, reason: "notOffered" };
     // The deck's commander and its partner, as the sheet's read (`readWordsAction`), so the two reads see the same thing.
     const out = await readWords(userId, words, deck.commanderIds, { allowed: await noteCallAllowed(userId, env, now), now });
     if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);

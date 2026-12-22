@@ -12,8 +12,9 @@ import { buysCard } from "./buys-card";
  * inside the target or above it, or a deck that reaches the target with no card placed to get there
  * (an "any cards" fill can buy a Game Changer the gate admits). Otherwise:
  *  - REACHED (`permits` includes `target`): the line names the owned cards the fill placed;
- *  - SHORT with `buy`: the choice, *From my collection* (lands in `permits`) or *Hit bracket N*;
- *  - SHORT with no `buy`: a statement only, nothing reaches it.
+ *  - SHORT with `buy`: a statement of where it lands; the create asks for that bracket (`fromMineBracket`);
+ *  - SHORT with no `buy`: a statement with the reason nothing reaches it.
+ * No screen offers the buy since 2026-12-22 (Guided build buys toward a bracket); `createDeck` still takes one from an older tab.
  */
 export type HandOffReach = {
   target: Bracket;
@@ -21,7 +22,7 @@ export type HandOffReach = {
   permits: Bracket[];
   /** The owned cards the fill placed to reach a bracket, each marked when it is a Game Changer. */
   placed: (CardChip & { gameChanger: boolean })[];
-  /** What *Hit bracket N* buys, when the deck falls short and buying reaches the target. */
+  /** What a bracket buy (`bracketBuys`) takes, when the deck falls short and buying reaches the target. */
   buy: {
     cards: CardChip[];
     cents: number;
@@ -29,13 +30,13 @@ export type HandOffReach = {
     overBudget: boolean;
     /** By how much; 0 when within the budget. */
     overCents: number;
-    /** The budget the create stores when Hit is picked over it (G1); null when no raise. */
+    /** The budget the create stores for a bracket buy over it (G1); null when no raise. */
     raisedBudgetCents: number | null;
     /** What the budget leaves once the build-around card and the picks are charged; null with no
      *  budget. Under the whole budget when a placed card is bought, and "over" is measured from it. */
     budgetLeftCents: number | null;
     /** The `?select=` picks the create places that must be BOUGHT (`buysCard`), the build-around
-     *  card not among them: charged to the budget before the set, so the Hit line names them too. */
+     *  card not among them: charged to the budget before the set, so they are named with it. */
     selectedBuys: CardChip[];
   } | null;
 };
@@ -87,7 +88,7 @@ export function handOffReachOf(args: {
   };
 }
 
-/** What *From my collection* submits as the bracket: the highest the deck permits, so the create
+/** What a free build short of the answer submits as the bracket: the highest the deck permits, so the create
  *  (and a retry) builds that deck rather than reaching for a target it cannot hit. */
 export function fromMineBracket(r: HandOffReach): Bracket {
   return Math.max(...r.permits) as Bracket;

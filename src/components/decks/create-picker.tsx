@@ -292,7 +292,7 @@ export function CreatePicker(props: CreatePickerProps) {
   const direction = typed.id === selectedId ? typed.text : undefined;
   const currentOffer = offer !== null && offer.key === offerKey ? offer.offer : null;
   // Guided v2 (S1): the commander read, asked once the sheet opens on a v2 offer.
-  const commanderRead = useCommanderRead(selectedId, partnerId, guidedSheet && currentOffer?.v2 === true);
+  const [commanderRead, retryCommanderRead] = useCommanderRead(selectedId, partnerId, guidedSheet && currentOffer?.v2 === true);
   const choice: GuidedChoice | null = offerKey === null ? null
     : offer === null || offer.key !== offerKey ? GUIDED_READING
     : offer.offer === null ? null
@@ -538,6 +538,7 @@ export function CreatePicker(props: CreatePickerProps) {
           onConfirm={confirmGuided}
           onClose={() => { if (!isPending) setGuidedSheet(false); }}
           commanderRead={commanderRead}
+          onCommanderReadRetry={retryCommanderRead}
           onIntroHide={hideGuidedIntro}
         />
       )}

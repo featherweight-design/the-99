@@ -18,7 +18,7 @@ import { isColorless } from "../colour-pips";
  * name one only when every result could offer it, and none can. A result's buying half draws from
  * its commander's own candidates; the one part every commander shares is the universal staples,
  * and the fill's staples step never seeds a Game Changer. So a short reach states what the player's
- * cards come to, and leaves the buy to the commander's own options, on the new deck.
+ * cards come to, and names no buy.
  */
 
 /** One owned card that can move a bracket, with every fact the rule reads about it. */
@@ -95,8 +95,7 @@ export function formReach(args: {
 
 /**
  * The Bracket field's caption, from 3 up (board A). Null below 3, where today's caption stands. A
- * deck that reaches the target says so; a short one says what a collection-only deck would be, and
- * that what reaching the target takes is the commander's to say, on the new deck.
+ * deck that reaches the target says so; a short one says what a collection-only deck would be.
  */
 export function formReachCaption(args: {
   bracket: Bracket;

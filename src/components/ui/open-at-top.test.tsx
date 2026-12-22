@@ -94,7 +94,7 @@ describe("steps in one scroll box", () => {
   it("opens each step of the guided build at its top", () => {
     const strategies = [{ key: "artifacts", label: "Artifacts", blurb: "Play many artifacts.", source: "edhrec", backing: [{ oracleId: "o1", name: "Etherium Sculptor" }] }] as never;
     render(<GuidedSheet onLeaveStrategy={() => {}} commanderName="Brago" deckName="Brago" strategies={strategies}
-      carry={{ strategyKey: "artifacts", bracket: 3, poolMode: "cap", budgetCents: null, kept: [], direction: null }}
+      carry={{ strategyKey: "artifacts", bracket: 3, poolMode: "cap", budgetCents: null, kept: [], direction: null, themes: [] }}
       extraKept={[]} keeps={[]} pending={false} onConfirm={() => {}} onClose={() => {}} direction="" read={{ at: "idle" }} />);
     const body = screen.getByRole("dialog").querySelector<HTMLElement>(".overflow-y-auto")!;
     for (const next of [guidedBuildCopy.sheet.next.bracket, guidedBuildCopy.sheet.next.cards]) {

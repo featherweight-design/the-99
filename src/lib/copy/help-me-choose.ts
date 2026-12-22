@@ -103,7 +103,7 @@ export const helpMeChooseCopy = {
     /**
      * Bracket reach R1b, board A: from 3 up the caption goes on to say what the player's cards in these
      * colors reach, before any commander exists. An ESTIMATE (the commander can move it), so every
-     * line says "would", and promises the choice on the new deck. Under Exactly (and under Colorless, which
+     * line says "would". Under Exactly (and under Colorless, which
      * is the empty identity in either mode) the cards are those in the picked colors (`colorsWhere`); under Any a commander may carry more colors, so the estimate
      * reads every owned card and names no colors.
      */
@@ -112,7 +112,7 @@ export const helpMeChooseCopy = {
         colorless ? " that are colorless" : narrowed && picked > 0 ? " in these colors" : "",
       reached: (bracket: 1 | 2 | 3 | 4 | 5, where: string) => `${bracket} · ${BRACKET_NAMES[bracket]}. Your cards${where} would reach it.`,
       none: (bracket: 1 | 2 | 3 | 4 | 5, where: string, deckBracket: string) =>
-        `${bracket} · ${BRACKET_NAMES[bracket]}. From your cards${where}, a deck would be bracket ${deckBracket}. What reaching ${bracket} takes depends on the commander: the new deck shows it once you pick one.`,
+        `${bracket} · ${BRACKET_NAMES[bracket]}. From your cards${where}, a deck would be bracket ${deckBracket}.`,
     },
     submit: "Find commanders", // canvas
   },
@@ -323,21 +323,8 @@ export const helpMeChooseCopy = {
       reachedOne: (card: string, bracket: number) => `The fill places ${card}, a Game Changer you own, so the deck is bracket ${bracket}.`,
       /** A combo, or several cards: named, never called a Game Changer. */
       reachedMany: (cards: readonly string[], bracket: number) => `The fill places ${nameList(cards)} from your cards, so the deck is bracket ${bracket}.`,
-      shortLead: (deckBracket: string) => `From your cards this deck is bracket ${deckBracket}. Choose how to build it:`,
-      fromMine: "From my collection",
-      fromMineLine: (deckBracket: string) => `Builds from your cards: bracket ${deckBracket}.`,
-      fromMineLineOwn: (deckBracket: string) => `Builds from your cards only: bracket ${deckBracket}.`,
-      hit: (bracket: number) => `Hit bracket ${bracket}`,
-      hitLine: (cards: readonly string[], price: string) =>
-        `Adds ${nameList(cards)}, about ${price}, to buy. ${cards.length === 1 ? "It joins" : "They join"} the deck’s Shopping list.`,
-      /** `left` is set when a placed card already took part of the budget: "over" is past what is left. */
-      hitLineOver: (cards: readonly string[], price: string, over: string, budget: string, raised: string, left: string | null = null) =>
-        left === null
-          ? `Adds ${nameList(cards)}, about ${price}, to buy: ${over} over your ${budget} budget. Picking it raises the budget to ${raised}.`
-          : `Adds ${nameList(cards)}, about ${price}, to buy: ${over} more than the ${left} left of your ${budget} budget. Picking it raises the budget to ${raised}.`,
-      hitLineOwn: (cards: readonly string[], price: string) =>
-        `Adds ${nameList(cards)}, about ${price}, to buy: ${cards.length === 1 ? "the one card" : `the ${spelled(cards.length)} cards`} from outside your collection.`,
-      overTag: "over budget",
+      /** Short of the answer: a statement, no choice (Hugh, 2026-12-21). Buying toward a bracket is Guided's. */
+      short: (deckBracket: string) => `From your cards, the free build is bracket ${deckBracket}.`,
       /** Nothing the fill can place reaches the target: the reason is the target's own. */
       none: (bracketNumber: number, deckBracket: string) =>
         // Dec 14, 2026: Clash is reached by a Game Changer that is not fast mana; High-Power by a fourth Game Changer, a
@@ -345,19 +332,6 @@ export const helpMeChooseCopy = {
         bracketNumber === 3
           ? `No Game Changer the fill can place fits this commander, so the deck is bracket ${deckBracket}.`
           : `The fill can’t place four Game Changers, a fast mana card or a two-card combo for this commander, so the deck is bracket ${deckBracket}.`,
-      /** The error slot while neither row is picked. */
-      waiting: "Choose how to build it under Bracket to create the deck.",
-      /** The Budget row once *Hit* is picked: the cards it pays for first (`budgetFirst`'s shape). */
-      /** Led into the Hit budget line when the build-around card must be bought and has no live price:
-       *  the purchase is still said, and the total leaves it out (`budgetUnknown`'s words). */
-      budgetHitUnknown: (cards: readonly string[]) => cards.length === 1
-        ? `${cards[0]} has no price on record, so the budget can’t count it, and it is left out of the total.`
-        : `${nameList(cards)} have no price on record, so the budget can’t count them, and they are left out of the total.`,
-      budgetHit: (cards: readonly string[], price: string) =>
-        `${nameList(cards)} ${cards.length === 1 ? "takes" : "take"} ${price} of it first. The fill buys the rest in its own order while the price fits, and finishes with basics.`,
-      /** Own-only, or over the budget, with *Hit* picked: those cards are the whole of what is bought. */
-      budgetHitOnly: (cards: readonly string[], price: string) =>
-        `${nameList(cards)} ${cards.length === 1 ? "takes" : "take"} ${price} of it. The fill buys nothing else for the 99.`,
     },
   },
   searchFailed: {

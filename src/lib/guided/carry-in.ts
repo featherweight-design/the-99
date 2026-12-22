@@ -8,6 +8,8 @@ import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, type PoolMode } from "./constants";
  */
 export type CarryIn = {
   strategyKey: string | null;
+  /** Guided v2: every answered theme, in the order asked, by EDHREC slug. They lead the Strategy step's themes. */
+  themes: { label: string; key: string }[];
   bracket: BracketTarget | null;
   poolMode: PoolMode | null;
   budgetCents: number | null;
@@ -17,7 +19,8 @@ export type CarryIn = {
 };
 
 export type CarryAnswers = {
-  themes: readonly { slug: string; label: string }[];
+  /** `pct` is null for a theme the commander has none of (one of an any-of answer): nothing to build toward. */
+  themes: readonly { slug: string; label: string; pct?: number | null }[];
   pool: "any" | "own";
   card: { oracleId: string } | null;
   budgetDollars: number | null;
@@ -26,7 +29,7 @@ export type CarryAnswers = {
   words?: string;
 };
 
-export const NO_CARRY: CarryIn = { strategyKey: null, bracket: null, poolMode: null, budgetCents: null, kept: [], direction: null };
+export const NO_CARRY: CarryIn = { strategyKey: null, themes: [], bracket: null, poolMode: null, budgetCents: null, kept: [], direction: null };
 
 /** The first answered theme the offer backs, by the index's slug or its label; the bracket only if it is one Guided offers (2 to 4). */
 export function carryIn(answers: CarryAnswers | null, offered: readonly { key: string; label: string }[]): CarryIn {
@@ -43,6 +46,7 @@ export function carryIn(answers: CarryAnswers | null, offered: readonly { key: s
   const budget = cents !== null && Number.isFinite(cents) && cents >= BUDGET_MIN_CENTS && cents <= BUDGET_MAX_CENTS ? cents : null;
   return {
     strategyKey: strategy?.key ?? null,
+    themes: answers.themes.filter((t) => t.pct !== null).map((t) => ({ label: t.label, key: t.slug })),
     bracket,
     poolMode: answers.pool === "own" ? "owned" : budget !== null ? "budget" : null,
     budgetCents: budget,

@@ -55,12 +55,12 @@ describe("formReachCaption: board A's caption, from 3 up", () => {
 
   it("short: states the reach and names no buy, since no result row could offer the same one (Hugh's ruling (a))", () => {
     expect(caption(data([]))).toEqual({
-      text: "3 · Clash. From your cards in these colors, a deck would be bracket 1-2. What reaching 3 takes depends on the commander: the new deck shows it once you pick one.",
+      text: "3 · Clash. From your cards in these colors, a deck would be bracket 1-2.",
       short: true,
     });
     // At 5 over one free Game Changer: the deck would be 3, and the buy is still the commander's to say.
     expect(caption(data([card("rift", { gameChanger: true })]), { bracket: 5 })?.text)
-      .toBe("5 · Unlimited. From your cards in these colors, a deck would be bracket 3. What reaching 5 takes depends on the commander: the new deck shows it once you pick one.");
+      .toBe("5 · Unlimited. From your cards in these colors, a deck would be bracket 3.");
   });
 });
 

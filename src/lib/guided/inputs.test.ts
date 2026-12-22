@@ -17,7 +17,11 @@ vi.mock("../precons/upgrade/inputs", () => ({
   mergeLines: vi.fn(),
 }));
 
-import { loadGuidedPool } from "./inputs";
+import { loadSupportMeta } from "../edhrec/support-read";
+import { commanderThemes, loadGuidedPool } from "./inputs";
+import { strategiesCopy } from "../copy/strategies";
+
+const LANDS = strategiesCopy.known["lands-matter"];
 
 const deck = { deckName: "D", commanderIds: ["cmd"], lines: [] };
 const row = (oracleId: string) => ({ oracleId });
@@ -79,5 +83,26 @@ describe("loadGuidedPool", () => {
   it("no named theme reads no theme cards", async () => {
     await loadGuidedPool("u", "deck-1", deck, 2, "cap", "manapool");
     expect(m.readTheme).not.toHaveBeenCalled();
+  });
+});
+
+describe("commanderThemes", () => {
+  const lines = [{ oracleId: "cmd", isCommander: true, typeLine: "Legendary Creature — Elf Druid" }, { oracleId: "x", isCommander: false, typeLine: "Creature — Goblin" }] as never;
+  beforeEach(() => vi.mocked(loadSupportMeta).mockResolvedValue(new Map([["cmd", { tags: [
+    { slug: "lands-matter", label: LANDS.label, count: 14 }, { slug: "charge-counters", label: "Charge Counters", count: 5 },
+  ] }]]) as never));
+
+  it("finds the commander's own tags and its creature type, worded by us, and nothing else", async () => {
+    expect(await commanderThemes(["cmd"], lines, ["charge-counters", "lands-matter", "elves", "goblins", "made-up", 7, null])).toEqual([
+      { key: "charge-counters", label: "Charge Counters", blurb: "Build around Charge Counters." },
+      { key: "lands-matter", label: LANDS.label, blurb: LANDS.blurb },
+      { key: "elves", label: "Elves", blurb: "Play many Elves and reward each one." },
+    ]);
+  });
+
+  it("reads nothing when no key was asked for", async () => {
+    vi.mocked(loadSupportMeta).mockClear();
+    expect(await commanderThemes(["cmd"], lines, [null, undefined])).toEqual([]);
+    expect(loadSupportMeta).not.toHaveBeenCalled();
   });
 });

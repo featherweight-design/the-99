@@ -140,7 +140,7 @@ async function bracketFigure(
 /**
  * The hand-off's trial (bracket reach PR 3b): the ONE deck `createDeck` would build from these
  * answers, filled the way the create fills it (under own-only the sleeveable pool, failing closed),
- * so the choice the Bracket row draws is the create's own. It reads the plan, never re-deriving it:
+ * so the bracket the Bracket row states is the create's own. It reads the plan, never re-deriving it:
  * `bracketAfter` for what that finished deck lands in, `bracketReach` for the set *Hit bracket N*
  * places (the create places it before the fill buys anything, so no part of it is bought twice), and
  * the rows the fill placed to reach a bracket.

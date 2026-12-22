@@ -9,7 +9,7 @@ describe("the sheet's picks", () => {
     const p = initialPicks(NO_CARRY);
     expect(p).toMatchObject({ strategyKey: null, bracket: null, poolMode: null, kept: [] });
     expect(toGuidedPicks(p)).toBeNull();
-    const c = initialPicks({ strategyKey: "tokens", bracket: 3, poolMode: "budget", budgetCents: 7500, kept: ["x"], direction: null });
+    const c = initialPicks({ strategyKey: "tokens", bracket: 3, poolMode: "budget", budgetCents: 7500, kept: ["x"], direction: null, themes: [] });
     expect(c).toMatchObject({ strategyKey: "tokens", bracket: 3, poolMode: "budget", budgetText: "75", kept: ["x"] });
   });
 
@@ -84,5 +84,9 @@ describe("a refused start is never silent", () => {
 
   it("draws the row off with its reason when no strategy is backed", () => {
     expect(guidedChoice(offer(0)).state).toBe("none");
+  });
+
+  it("never draws v2 off for the cards the player owns: only credits decide it", () => {
+    expect(guidedChoice({ ...offer(0, { limit: 20 }), v2: true }).state).toBe("ready");
   });
 });

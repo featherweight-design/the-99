@@ -69,7 +69,7 @@ export default async function NewDeckPage({
           cardOracleId: answers.card?.oracleId ?? (answers.cardUnread ? asked.card : null),
           budgetDollars: answers.budgetDollars,
           bracket: answers.bracket,
-          // *From my collection* or no choice drawn; the hand-off sets it on *Hit bracket N*.
+          // No screen asks for a bracket buy: the free build lands where the player's cards reach.
           bracketBuys: false,
         },
         resultsHref: resultsHref(chooseAt, asked, pastFrom(searchParamsOf(raw))),

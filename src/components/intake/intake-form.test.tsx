@@ -351,13 +351,13 @@ describe("the Bracket field's heads-up (bracket reach R1b, board A)", () => {
     expect(await screen.findByText("3 · Clash. Your cards in these colors would reach it.")).toBeTruthy();
     // Bracket 4 in blue: one free Game Changer, short of four, so the commander decides the rest.
     fireEvent.click(screen.getByRole("radio", { name: "4" }));
-    expect(screen.getByText(/a deck would be bracket 3\. What reaching 4 takes depends on the commander/)).toBeTruthy();
+    expect(screen.getByText("4 · High-Power. From your cards in these colors, a deck would be bracket 3.")).toBeTruthy();
     expect(formReachData).toHaveBeenCalledTimes(1);
   });
 
   it("reruns when the color match changes: under Any a blue-black commander can play the blue card", async () => {
     render(<IntakeForm themes={[]} initial={{ ...emptyParams(), bracket: 3, colors: ["b"], match: "exactly" }} />);
-    expect(await screen.findByText(/a deck would be bracket 1-2\. What reaching 3 takes depends on the commander/)).toBeTruthy();
+    expect(await screen.findByText("3 · Clash. From your cards in these colors, a deck would be bracket 1-2.")).toBeTruthy();
     const group = screen.getByRole("radiogroup", { name: filterCopy.match.legend });
     fireEvent.click(within(group).getAllByRole("radio")[0]);
     expect(screen.getByText("3 · Clash. Your cards would reach it.")).toBeTruthy();

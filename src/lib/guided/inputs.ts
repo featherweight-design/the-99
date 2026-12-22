@@ -10,10 +10,11 @@ import { cheapestNow, loadPrices } from "../decks/price-query";
 import type { Store } from "../stores/rows";
 import { loadSupportMeta } from "../edhrec/support-read";
 import type { DeckLine, PoolRow } from "../precons/upgrade/inputs";
+import { strategiesCopy } from "../copy/strategies";
 import { assembleDeck, assemblePool, mergeLines } from "../precons/upgrade/inputs";
 import type { BracketTarget } from "../precons/upgrade/hold";
 import { readGameChangers, readPool, readThemeCards } from "../precons/upgrade/load";
-import { detectStrategies, type Strategy } from "../precons/upgrade/detect";
+import { creatureTheme, detectStrategies, knownBlurb, type Strategy } from "../precons/upgrade/detect";
 import type { PoolMode } from "./constants";
 import { isOfTypes } from "./note-themes";
 
@@ -94,6 +95,30 @@ export async function guidedStrategies(userId: string, commanderIds: string[], l
   const names = new Map(facts.map((f) => [f.oracleId, f.name] as const));
   return detectStrategies({ tags, deck: facts, overview: [] })
     .map((s) => ({ ...s, backing: s.backingIds.map((id) => ({ oracleId: id, name: names.get(id) ?? "" })) }));
+}
+
+/** A theme a run may build toward: an offered strategy, or one `commanderThemes` found. */
+export type BuildTheme = { key: string; label: string; blurb: string };
+/** More theme keys than this in one ask are junk: the sheet keeps three. */
+const THEME_KEYS_MAX = 8;
+
+/**
+ * The commander's own themes among these keys, whatever the player owns: a theme they answered in Help me choose is one the commander's
+ * EDHREC tags list, or a creature type the commander is (the two ways Help me choose matches one). `guidedStrategies` offers only the
+ * three best backed. The label and the sentence are ours, never the client's; a key that is neither is left out.
+ */
+export async function commanderThemes(commanderIds: string[], lines: readonly DeckLine[], keys: readonly unknown[]): Promise<BuildTheme[]> {
+  const asked = [...new Set(keys.filter((k): k is string => typeof k === "string"))].slice(0, THEME_KEYS_MAX);
+  if (asked.length === 0) return [];
+  const meta = await loadSupportMeta(commanderIds);
+  const tags = new Map(commanderIds.flatMap((id) => meta.get(id)?.tags ?? []).map((t) => [t.slug, t] as const));
+  const heads = lines.filter((l) => l.isCommander);
+  return asked.flatMap((key): BuildTheme[] => {
+    const tag = tags.get(key);
+    if (tag) return [{ key, label: tag.label, blurb: knownBlurb(key) ?? strategiesCopy.other(tag.label) }];
+    const type = creatureTheme(key, heads);
+    return type ? [{ key, ...type }] : [];
+  });
 }
 
 /**
