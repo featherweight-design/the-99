@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { catalogGeneration } from "../cache/catalog-generation";
+import { cacheForCatalog } from "../cache/catalog-read-cache";
 import { isCommanderCandidate } from "../recs/score";
 import { buildCommanderPrintings, type CommanderPrintings } from "./printed-in";
 
@@ -40,18 +41,23 @@ export async function readCommanderPrintings(): Promise<CommanderPrintings> {
 }
 
 // Memoised per catalog generation, the way `intake/search.ts` memoises its theme vocabulary: the
-// index moves only when the catalog does, and every reader shares one copy.
+// index moves only when the catalog does, and every reader shares one copy. Behind the memo, the entry every server
+// shares: a new server reads that rather than the whole catalog.
 const MEMO_MS = 10 * 60 * 1000;
 let memo: { generation: string; at: number; ticket: number; value: Promise<CommanderPrintings> } | null = null;
 // Taken BEFORE the generation read's await, so it orders calls by when they started. A timestamp
 // cannot: two calls in one millisecond tie, and the earlier one could roll the memo back.
 let tickets = 0;
 
+/** The index every server shares. A function of its own, so the build can fingerprint what it reads. */
+const sharedCommanderPrintings = (generation: string): Promise<CommanderPrintings> =>
+  cacheForCatalog(generation, "commander-printings", readCommanderPrintings);
+
 export async function loadCommanderPrintings(now: number = Date.now()): Promise<CommanderPrintings> {
   const ticket = ++tickets;
   const generation = await catalogGeneration();
   if (memo && memo.generation === generation && now - memo.at < MEMO_MS) return memo.value;
-  const entry = { generation, at: now, ticket, value: readCommanderPrintings() };
+  const entry = { generation, at: now, ticket, value: sharedCommanderPrintings(generation) };
   // A read that started earlier never replaces one that started later: around a catalog refresh
   // an old-generation read can finish last, and must not roll the memo back to it.
   if (memo && memo.ticket > ticket) return entry.value;

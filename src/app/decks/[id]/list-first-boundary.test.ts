@@ -1,5 +1,5 @@
 // The page end of "show the card list first" (Hugh, 2026-12-21): a plain open sends the list and streams the rest, the
-// rest's slow reads start only once the list's own have landed, and every other open waits for everything. The page loads
+// rest's slow reads start only once the list's prices and labels have landed, and every other open waits for everything. The page loads
 // too much to render in a unit test, so this reads its source, as `landing-boundary.test.ts` does. What the client draws
 // meanwhile is `deck-stage.test.tsx`.
 import { readFileSync } from "node:fs";
@@ -29,15 +29,30 @@ describe("the deck page sends its card list first", () => {
     expect(statement("restRead")).toContain("await restTurn;");
   });
 
-  it("gives them their turn after the list's last read, right before the page returns", () => {
-    const turn = text.indexOf("  listReady();\n");
-    expect(turn).toBeGreaterThan(-1);
-    for (const last of ["await tokensRead", "await maybeRead", "await tagsRead", "await guidedGateRead", "await pricedRead"]) {
-      const at = text.lastIndexOf(last === "await pricedRead" ? "Promise.all([pricedRead, labelsRead])" : last);
-      expect(at, last).toBeGreaterThan(-1);
-      expect(at, last).toBeLessThan(turn);
+  it("gives them their turn once the list's prices and labels have landed", () => {
+    expect(statement("restTurn")).toContain("d.cards.length > 0 ? listFigures : undefined");
+    expect(text).toMatch(/await Promise\.all\(\[pricedRead, labelsRead\]\);\n {2}restMayStart\(\);/);
+  });
+
+  it("asks for every read the list waits on before that turn, so the rest never queues in front of one", () => {
+    const turn = text.indexOf("  restMayStart();\n");
+    for (const read of [
+      "tokensRead", "maybeRead", "tagsRead", "guidedGateRead", "preconLinkRead", "dismissedRead", "pricePicksRead", "notesRead",
+      "statsJobsRead", "statsLandsRead", "statsSourcesRead", "statsAverageRead", "initialNotices", "storedPermits", "shoppingLimitRead",
+    ]) {
+      const at = text.indexOf(`const ${read} = `);
+      expect(at, read).toBeGreaterThan(-1);
+      expect(at, read).toBeLessThan(turn);
     }
-    expect(text.slice(turn)).toMatch(/^ {2}listReady\(\);\n {2}return \(/);
+    expect(text).not.toContain("await readDismissedSuggestions(");
+  });
+
+  it("asks for the guided run after the deck's cards, so a run that ends in between is drawn over the cards it wrote", () => {
+    expect(text.indexOf("const guidedGateRead = ")).toBeGreaterThan(text.indexOf("const detail = await detailRead;"));
+  });
+
+  it("times the list right before the page returns", () => {
+    expect(text.slice(text.indexOf("  listReady();\n"))).toMatch(/^ {2}listReady\(\);\n {2}return \(/);
   });
 
   it("draws the late combo marks on the list, both commanders and the two sheets that share its rows", () => {

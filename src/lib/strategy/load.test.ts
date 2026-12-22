@@ -10,7 +10,7 @@ import { JUDGED_PROMPT_VERSION, judgedInputHash } from "../labels/judged";
 import { LABEL_PROMPT_VERSION, labelInputHash } from "../labels/prompt";
 import type { Job } from "../labels/types";
 import {
-  baselineFromRows, catalogQuery, deckCardsQuery, freshThemes, loadStrategyBaseline, strategyRead, toStrategyCard,
+  baselineFromRows, catalogQuery, deckCardsQuery, freshThemes, loadStrategyBaseline, restoreBaseline, storeBaseline, strategyRead, toStrategyCard,
   versionCardsQuery, type CardRow,
 } from "./load";
 
@@ -96,6 +96,12 @@ describe("loadStrategyBaseline", () => {
     await loadStrategyBaseline(13, read);
     await loadStrategyBaseline(14, read);
     expect(read).toHaveBeenCalledTimes(4);
+  });
+
+  it("comes back whole from JSON, its Maps included", () => {
+    const b = baselineFromRows([labelled(row("Artifact"), ["mill"]), row("Creature — Elf"), row("Sorcery")]);
+    expect(b.axes.types.size).toBeGreaterThan(0);
+    expect(restoreBaseline(JSON.parse(JSON.stringify(storeBaseline(b))))).toEqual(b);
   });
 
   it("builds the counts from the same rule the deck read uses", () => {
