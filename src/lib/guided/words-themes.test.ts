@@ -34,5 +34,8 @@ describe("wordsThemeTypes", () => {
     expect(wordsThemeTypes({ read, removed: [] }, words)).toEqual(["Elf"]);
     const many = { wordsKey: wordsKey(words), chips: Array.from({ length: 7 }, (_, i) => chip(`t${i}`, "Elf")) };
     expect(wordsThemeTypes({ read: many, removed: [] }, words)).toBeNull();
+    const pull = (i: number) => ({ id: `p${i}`, hard: true, label: "p", rule: { kind: "pull", deckId: `d${i}`, name: "D" } });
+    const withPulls = { wordsKey: wordsKey(words), chips: [...Array.from({ length: 6 }, (_, i) => chip(`t${i}`, "Elf")), pull(1), pull(2)] };
+    expect(wordsThemeTypes({ read: withPulls, removed: [] }, words)).toEqual(["Elf"]);
   });
 });

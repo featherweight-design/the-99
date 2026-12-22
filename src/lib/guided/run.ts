@@ -83,12 +83,18 @@ const CREATURE_TYPE_SET = new Set<string>(CREATURE_TYPES);
  * itself (the note call). The key binds a read to its words but does not prove the app made it: a forged one can only name
  * catalog types, as typing them would, and only skips the free-to-the-player note call.
  */
+/** A read holds at most `WORDS_CHIPS_MAX` drawn chips, and as many pull chips after them (`resolveReading`). */
+function overCap(chips: readonly unknown[]): boolean {
+  const pulls = chips.filter((c) => (c as { rule?: { kind?: unknown } } | null)?.rule?.kind === "pull").length;
+  return pulls > WORDS_CHIPS_MAX || chips.length - pulls > WORDS_CHIPS_MAX;
+}
+
 export function wordsThemeTypes(words: unknown, direction: string): string[] | null {
   if (typeof words !== "object" || words === null) return null;
   const { read, removed } = words as { read?: unknown; removed?: unknown };
   if (typeof read !== "object" || read === null || !Array.isArray(removed) || removed.length > WORDS_CHIPS_MAX || !removed.every((r) => typeof r === "string")) return null;
   const { wordsKey: key, chips } = read as { wordsKey?: unknown; chips?: unknown };
-  if (typeof key !== "string" || key !== wordsKey(direction) || !Array.isArray(chips) || chips.length > 2 * WORDS_CHIPS_MAX) return null; // the drawn chips, then pull chips (`resolveReading`)
+  if (typeof key !== "string" || key !== wordsKey(direction) || !Array.isArray(chips) || overCap(chips)) return null;
   const off = new Set<string>(removed);
   const themes = chips.flatMap((c: unknown) => {
     const chip = c as { id?: unknown; rule?: { kind?: unknown; type?: unknown } } | null;
