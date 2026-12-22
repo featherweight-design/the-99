@@ -88,7 +88,7 @@ export function wordsThemeTypes(words: unknown, direction: string): string[] | n
   const { read, removed } = words as { read?: unknown; removed?: unknown };
   if (typeof read !== "object" || read === null || !Array.isArray(removed) || removed.length > WORDS_CHIPS_MAX || !removed.every((r) => typeof r === "string")) return null;
   const { wordsKey: key, chips } = read as { wordsKey?: unknown; chips?: unknown };
-  if (typeof key !== "string" || key !== wordsKey(direction) || !Array.isArray(chips) || chips.length > WORDS_CHIPS_MAX) return null;
+  if (typeof key !== "string" || key !== wordsKey(direction) || !Array.isArray(chips) || chips.length > 2 * WORDS_CHIPS_MAX) return null; // the drawn chips, then pull chips (`resolveReading`)
   const off = new Set<string>(removed);
   const themes = chips.flatMap((c: unknown) => {
     const chip = c as { id?: unknown; rule?: { kind?: unknown; type?: unknown } } | null;
@@ -243,7 +243,8 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
     // The deck's commander and its partner, as the sheet's read (`readWordsAction`), so the two reads see the same thing.
     const out = await readWords(userId, words, deck.commanderIds, { allowed: await noteCallAllowed(userId, env, now), now });
     if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);
-    if (out.ok) chips = withoutRemoved(out.read.chips, picks.words);
+    // A pull chip only preselects its deck on the sheet: the box (`pullDeckIds`) alone prices the pool, so Ready never names it.
+    if (out.ok) chips = withoutRemoved(out.read.chips, picks.words).filter((c) => c.rule.kind !== "pull");
   }
   // Loaded on use: the v2 run carries its own model calls and catalog reads, which a v1 run never needs.
   const { beginGuidedV2 } = await import("./v2/run");

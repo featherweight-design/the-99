@@ -68,7 +68,13 @@ describe("liveChips", () => {
 describe("pull chips", () => {
   it("names a deck the words let the build take cards from, as a hard chip; a phrase naming none draws nothing", () => {
     const chips = resolveReading(raw({ pull: ["Elves", "Goblins"], themes: ["elf tribal"] }), [], look);
-    expect(chips[0]).toEqual({ id: "pull:d-elves", hard: true, rule: { kind: "pull", deckId: "d-elves", name: "Elves" }, label: "Elves cards are free" });
+    expect(chips.at(-1)).toEqual({ id: "pull:d-elves", hard: true, rule: { kind: "pull", deckId: "d-elves", name: "Elves" }, label: "Elves cards are free" });
     expect(chips.filter((c) => c.rule.kind === "pull")).toHaveLength(1);
+  });
+
+  it("takes none of the drawn chips' places: they ride after them, outside the cap", () => {
+    const chips = resolveReading(raw({ pull: ["Elves"], themes: ["a", "b", "c", "d", "e", "f"] }), [], look);
+    expect(chips.filter((c) => c.rule.kind === "theme")).toHaveLength(WORDS_CHIPS_MAX);
+    expect(chips.at(-1)?.rule.kind).toBe("pull");
   });
 });

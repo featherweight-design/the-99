@@ -90,7 +90,8 @@ const keyOf = (r: WordsRule): string => {
 /**
  * The reading as chips. A card that is not a card, not Commander-legal or off the commanders' colours is dropped before it
  * is drawn. A card named twice keeps its strongest ask (avoid over keep over want: the player turning a card down wins). A
- * tagged card is a want unless the words keep or avoid it. Hard chips come first; past `WORDS_CHIPS_MAX`, soft chips go first.
+ * tagged card is a want unless the words keep or avoid it. Hard chips come first; past `WORDS_CHIPS_MAX`, soft chips go first. Pull chips are
+ * never drawn, so they ride after the drawn ones, outside that cap (as many again at most).
  */
 export function resolveReading(raw: RawReading, taggedIds: readonly { oracleId: string; name: string }[], look: Lookups): WordsChip[] {
   const rules: WordsRule[] = [];
@@ -128,9 +129,11 @@ export function resolveReading(raw: RawReading, taggedIds: readonly { oracleId: 
 
   const seen = new Set<string>();
   const unique = rules.filter((r) => { const k = keyOf(r); if (seen.has(k)) return false; seen.add(k); return true; });
-  const hard = unique.filter((r) => HARD.has(r.kind));
+  // A pull chip is never drawn (the sheet's box shows it), so it takes none of the drawn chips' places.
+  const hard = unique.filter((r) => HARD.has(r.kind) && r.kind !== "pull");
   const soft = unique.filter((r) => !HARD.has(r.kind));
-  return [...hard, ...soft].slice(0, WORDS_CHIPS_MAX).map((rule) => ({ id: keyOf(rule), hard: HARD.has(rule.kind), rule, label: labelOf(rule) }));
+  const pull = unique.filter((r) => r.kind === "pull");
+  return [...[...hard, ...soft].slice(0, WORDS_CHIPS_MAX), ...pull.slice(0, WORDS_CHIPS_MAX)].map((rule) => ({ id: keyOf(rule), hard: HARD.has(rule.kind), rule, label: labelOf(rule) }));
 }
 
 /** The chips a run acts on: the read's, less the ones the player removed. */

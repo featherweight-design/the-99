@@ -121,7 +121,9 @@ export const guidedBuildCopy = {
     direction: {
       label: "In your own words",
       optional: "optional",
-      placeholder: "e.g. sharks and pirates, or take cards from my Elves deck",
+      placeholder: "e.g. sharks and pirates, or steal what the table plays",
+      /** Guided v2, where the Cards step offers Take cards from your decks? (Hugh, 2026-12-22). */
+      placeholderPull: "e.g. sharks and pirates, or take cards from my Elves deck",
       /** The card-tag tip: Help me choose's first line, then what a tag does here. */
       tagHelp: [
         "Type [[ and the start of a card’s name to tag it, or press [[ ]] to start one.",
