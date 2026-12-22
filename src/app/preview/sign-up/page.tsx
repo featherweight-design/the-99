@@ -1,7 +1,7 @@
-// /preview/sign-up: open sign-up's three steps exactly as `/sign-up` draws them (the same `OpenSignUpFlow`), for an admin to
+// /preview/sign-up: open sign-up's three steps as `/sign-up` draws them (the same `OpenSignUpFlow`), for an admin to
 // read and edit before the switch goes on. Anyone else gets the app's 404 (`requireAdmin`). Shown whatever
-// `OPEN_SIGN_UP_ENABLED` says; its presses only move between the steps, so no account is made and no email is sent.
-// Not public in `src/proxy.ts`: only a signed-in admin has a use for it.
+// `OPEN_SIGN_UP_ENABLED` says; nothing pressed here makes an account or sends an email.
+// Public in `src/proxy.ts` for the reason `/preview/landing` is: a signed-out visitor gets the 404 too.
 
 import type { Metadata } from "next";
 import Link from "next/link";

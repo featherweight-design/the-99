@@ -26,6 +26,11 @@ describe("LaunchPanel once anyone can make an account", () => {
   const o = openSignUpCopy.panel;
   const open = (welcome: number | null) => render(<LaunchListProvider action={action} open={{ welcome }}><LaunchPanel /></LaunchListProvider>);
 
+  it("leads to the admin preview's steps when it is given them", () => {
+    render(<LaunchListProvider action={action} open={{ welcome: null, to: "/preview/sign-up" }}><LaunchPanel /></LaunchListProvider>);
+    expect(screen.getByRole("link", { name: o.press })).toHaveAttribute("href", "/preview/sign-up");
+  });
+
   it("is one press to sign-up and a way to sign in, with no field and no launch list", () => {
     open(15);
     expect(screen.getByRole("link", { name: o.press })).toHaveAttribute("href", "/sign-up");

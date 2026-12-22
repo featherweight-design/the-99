@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const m = vi.hoisted(() => ({
   userId: null as string | null,
@@ -13,6 +14,7 @@ const m = vi.hoisted(() => ({
 }));
 class NotFound extends Error {}
 vi.mock("next/navigation", () => ({ notFound: () => { throw new NotFound("NEXT_NOT_FOUND"); } }));
+vi.mock("../../../components/shell/pending-reporter", () => ({ PendingReporter: () => null }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: m.userId }) }));
 vi.mock("../../../lib/admin/access", () => ({
   requireAdmin: async () => {
@@ -56,10 +58,15 @@ describe("/preview/landing", () => {
   });
 
   it("draws the open sign-up's panels when asked, whatever that switch says", async () => {
-    const openOf = async (page: Promise<unknown>) =>
-      ((await page) as ReactElement<{ children: ReactElement<{ open: unknown }>[] }>).props.children[1].props.open;
-    expect(await openOf(LandingPreviewPage())).toBeNull();
-    expect(await openOf(LandingPreviewPage({ searchParams: Promise.resolve({ "sign-up": "open" }) }))).toEqual({ welcome: null, to: "/preview/sign-up" });
+    const drawn = async (page: Promise<unknown>) => {
+      const [banner, landing] = ((await page) as ReactElement<{ children: [ReactElement, ReactElement<{ open: unknown }>] }>).props.children;
+      return { back: renderToStaticMarkup(banner).includes('href="/preview/sign-up"'), open: landing.props.open };
+    };
+    const opened = { back: true, open: { welcome: null, to: "/preview/sign-up" } };
+    expect(await drawn(LandingPreviewPage())).toEqual({ back: false, open: null });
+    expect(await drawn(LandingPreviewPage({ searchParams: Promise.resolve({ "sign-up": "open" }) }))).toEqual(opened);
+    m.env.mockResolvedValue({ OPEN_SIGN_UP_ENABLED: "true" });
+    expect(await drawn(LandingPreviewPage())).toEqual(opened);
   });
 
   it("answers the no-op action ok and writes nothing", async () => {

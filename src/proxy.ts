@@ -57,10 +57,10 @@ import { SIGN_IN_PATH, SIGN_UP_PATH } from "./components/public/links";
 // left pending by a session task: that session reads as signed out, so a protected page there would loop; the page hands
 // it to Clerk's hosted task page (`lib/auth/session-tasks.ts`).
 //
-// /preview/landing is the admin-only landing preview: public HERE only so a signed-out visitor reaches the page, which calls
+// /preview/landing and /preview/sign-up are admin-only previews: public HERE only so a signed-out visitor reaches the page, which calls
 // `auth()` and the admin check itself and answers the app's 404 to anyone else (never a sign-in redirect that would say the page exists).
 // Every future page under /preview/ needs its own entry here: the exact-match list is deliberate, so an unlisted preview path stays protected.
-const isPublic = createRouteMatcher(["/", "/preview/landing", "/preview/landing/", "/offline", "/card/(.*)", "/commander/(.*)", "/d/(.*)", "/lore", "/lore/", "/lore/(.*)", "/friend/(.*)", "/join/(.*)", "/sign-up(/.*)?", "/sign-in", "/sign-in/", "/sign-in/tasks(/.*)?", "/sso-callback", "/sso-callback/", "/privacy", "/privacy/", "/terms", "/terms/", "/ai", "/ai/", "/report", "/report/", "/api/cron(.*)", "/api/health", "/api/health/", "/api/live", "/api/live/", "/api/clerk-webhook", "/api/clerk-webhook/", "/api/csp-report", "/api/csp-report/", "/api/stripe-webhook", "/api/stripe-webhook/", "/api/resend-webhook", "/api/resend-webhook/", "/api/measure/session", "/api/measure/session/", "/unsubscribe", "/unsubscribe/", "/api/unsubscribe", "/api/unsubscribe/"]);
+const isPublic = createRouteMatcher(["/", "/preview/landing", "/preview/landing/", "/preview/sign-up", "/preview/sign-up/", "/offline", "/card/(.*)", "/commander/(.*)", "/d/(.*)", "/lore", "/lore/", "/lore/(.*)", "/friend/(.*)", "/join/(.*)", "/sign-up(/.*)?", "/sign-in", "/sign-in/", "/sign-in/tasks(/.*)?", "/sso-callback", "/sso-callback/", "/privacy", "/privacy/", "/terms", "/terms/", "/ai", "/ai/", "/report", "/report/", "/api/cron(.*)", "/api/health", "/api/health/", "/api/live", "/api/live/", "/api/clerk-webhook", "/api/clerk-webhook/", "/api/csp-report", "/api/csp-report/", "/api/stripe-webhook", "/api/stripe-webhook/", "/api/resend-webhook", "/api/resend-webhook/", "/api/measure/session", "/api/measure/session/", "/unsubscribe", "/unsubscribe/", "/api/unsubscribe", "/api/unsubscribe/"]);
 
 export default clerkMiddleware(async (auth, req) => {
   // `isPublic` is path-only, and "/" is the one public path a SIGNED-IN reader uses constantly: it renders the

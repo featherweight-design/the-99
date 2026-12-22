@@ -257,12 +257,18 @@ describe("OpenSignUpFlow as the admin preview", () => {
     await toCode();
     at("code");
     first.unmount();
+    const resending = render(<OpenSignUpFlow preview="code" />);
+    press(joinCopy.resend);
+    expect(screen.queryByRole("button", { name: joinCopy.resend })).toBeNull();
+    press(joinCopy.otherEmail);
+    at("email");
+    // Held until the step's own page arrives: a second press goes nowhere.
+    press(joinCopy.otherEmail);
+    resending.unmount();
     const second = render(<OpenSignUpFlow preview="code" />);
     type(joinCopy.codeAria, "123456");
     press(joinCopy.confirm);
     at("name");
-    press(joinCopy.otherEmail);
-    at("email");
     second.unmount();
     render(<OpenSignUpFlow preview="name" />);
     type(signUpCopy.nameLabel, "Sam");

@@ -68,7 +68,7 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null, preview }:
    * `returning` is this page with that press busy, as `/sso-callback` draws it while it works.
    */
   google?: "missing" | "failed" | "returning" | null;
-  /** The admin preview (`/preview/sign-up`): opens at this step, each press only moves on, and Clerk is never asked. */
+  /** The admin preview (`/preview/sign-up`): opens at this step, Clerk is never asked. The presses move between the steps, a new code starts its countdown, and Google does nothing. */
   preview?: SignUpStep;
 }) {
   const clerk = useClerk();
@@ -122,7 +122,11 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null, preview }:
 
   const to = (next: SignUpStep) => {
     // The preview's steps are addresses, so its banner's links and a reload agree with what is drawn.
-    if (preview) return router.push(`${PREVIEW}?step=${next}`);
+    if (preview) {
+      setBusy(true);
+      router.push(`${PREVIEW}?step=${next}`);
+      return;
+    }
     setLine(null);
     setScreen(next);
   };
@@ -268,6 +272,18 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null, preview }:
     setByGoogle(false);
     if (preview) return to("code");
     sendCode(send);
+  }
+
+  function resend() {
+    if (locked) return;
+    if (preview) {
+      const at = Date.now();
+      setNow(at);
+      setWaitUntil(at + CODE_RESEND_MS);
+      return;
+    }
+    setResending(true);
+    sendCode(sendAgain);
   }
 
   function confirm(e: FormEvent) {
@@ -436,7 +452,7 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null, preview }:
           <SteadyLabel hold={[joinCopy.confirming, joinCopy.confirm]}>{working ? joinCopy.confirming : joinCopy.confirm}</SteadyLabel>
         </button>
         <div className={LINKS}>
-          <button type="button" className={link(cooling)} disabled={cooling} {...(resending ? waiting(true) : held(locked))} onClick={() => { if (locked || preview) return; setResending(true); sendCode(sendAgain); }}>
+          <button type="button" className={link(cooling)} disabled={cooling} {...(resending ? waiting(true) : held(locked))} onClick={resend}>
             <SteadyLabel hold={[signInCopy.sendingCode, joinCopy.resend, joinCopy.resendIn(mmss(CODE_RESEND_MS))]}>
               {resending ? signInCopy.sendingCode : cooling ? joinCopy.resendIn(mmss(waitUntil - now)) : joinCopy.resend}
             </SteadyLabel>
