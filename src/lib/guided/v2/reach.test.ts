@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DraftPoolCard } from "./pool";
-import { reachCounts, reaches, reachRoutes } from "./reach";
+import { playsAs, reachCounts, reaches, reachRoutes } from "./reach";
 
 const card = (id: string, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
   oracleId: id, name: id, manaCost: null, typeLine: "Sorcery", oracleText: null, cmc: 2, roles: [], inclusion: null, gameChanger: false,
@@ -50,5 +50,14 @@ describe("reachRoutes", () => {
   it("reaches Clash with one game changer, never a fast mana card", () => {
     const spare = [card("fast", { gameChanger: true, fastMana: true }), card("gc1", { gameChanger: true })];
     expect(reachRoutes({ target: 3, counts: none, spare, poolCombos: [], held: new Set() })).toEqual([{ kind: "gameChangers", add: ["gc1"] }]);
+  });
+});
+
+describe("playsAs", () => {
+  it("reads the bracket the deck plays as, held to 2-4", () => {
+    expect(playsAs({ gameChangers: 0, fastMana: 0, extraTurns: 0, combos: 0 })).toBe(2);
+    expect(playsAs({ gameChangers: 2, fastMana: 0, extraTurns: 1, combos: 0 })).toBe(3);
+    expect(playsAs({ gameChangers: 3, fastMana: 0, extraTurns: 2, combos: 0 })).toBe(4);
+    expect(playsAs({ gameChangers: 9, fastMana: 0, extraTurns: 0, combos: 0 })).toBe(4);
   });
 });

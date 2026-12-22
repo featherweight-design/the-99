@@ -4,6 +4,7 @@
 // (R3), and Key cards with its role sheets (addendum-ready-cards). A draft run that stored its themes draws the Themes fact; What we weighed needs its facts, What's in the 99 its roles. A v1 run
 // never reaches them.
 import { Fragment, useId, useState, type ReactNode } from "react";
+import { GAME_CHANGER_LIMIT } from "../../../lib/bracket/rules";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import { avgText, keyCards, roleTiles, TOLD_ROLES, WIN_CARD_COUNT, type GuidedFacts, type ReadyCard, type ReadyRole, type ReadyTheme } from "../../../lib/guided/ready-v2";
@@ -48,6 +49,55 @@ export function ThemesFact({ themes, fallbackKey }: { themes: readonly ReadyThem
   );
 }
 
+/** A limit the player set kept the deck short of its bracket: a call-out in the warning ink under the facts, the bracket picked, then the one it plays as and why. */
+export function MissedBracket({ picked, plays, why }: { picked: 2 | 3 | 4; plays: 2 | 3 | 4; why: string }) {
+  const w = copy.weighed;
+  return (
+    <div data-testid="guided-missed-bracket" className="flex items-start gap-[10px] rounded-[10px] border border-solid border-[color:color-mix(in_oklab,var(--warning)_40%,var(--border))] bg-[color:color-mix(in_oklab,var(--warning)_8%,var(--surface-sunken))] p-[12px_14px]">
+      <span aria-hidden className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full font-mono text-[12px] font-semibold leading-none text-[color:var(--warning)] [border:1.5px_solid_color-mix(in_oklab,var(--warning)_55%,transparent)]">!</span>
+      <span className="flex min-w-0 flex-col gap-[2px]">
+        <span className="text-[14px] font-semibold leading-[22px] text-[color:var(--fg)]">{w.missed(w.named(picked, BRACKET_NAMES[picked]))}</span>
+        <span className="text-[12.5px] leading-[1.5] [text-wrap:pretty] text-[color:var(--fg-body)]">{w.missedLine(w.named(plays, BRACKET_NAMES[plays]), why)}</span>
+      </span>
+    </div>
+  );
+}
+
+/** Up to two combos by their cards, then how many more. */
+function combosLine(combos: readonly (readonly string[])[]) {
+  const w = copy.weighed;
+  const shown = combos.slice(0, 2).map((c) => c.join(" + ")).join("; ");
+  return combos.length === 1 ? w.comboOneLine(shown) : combos.length > 2 ? w.combosMoreLine(combos.length, shown, combos.length - 2) : w.combosLine(combos.length, shown);
+}
+
+/** How the deck got to its bracket: what put it there leads, then the Game Changer count. On a miss, the bracket it plays as with no route named. */
+function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4) {
+  const w = copy.weighed;
+  const r = facts.reach;
+  const plays = r && !r.reached ? (r.plays ?? picked) : picked;
+  const mark = <BracketMark bracket={plays} px={22} />;
+  const xt = r?.extraTurns ?? [];
+  const fast = r?.fastMana ?? [];
+  const combos = r?.comboCards ?? [];
+  // The reach read counts commanders; facts.gameChangers holds the 99 only, so runs stored before it fall back to that.
+  const gcs = r?.gameChangers ?? facts.gameChangers;
+  const gcRoute = plays === 3 ? gcs.length > 0 : plays === 4 && gcs.length > 3;
+  const gc = w.bracketLine(gcs, plays === picked ? facts.gcMax : GAME_CHANGER_LIMIT[plays], plays, facts.combos && combos.length === 0);
+  const name = w.named(plays, BRACKET_NAMES[plays]);
+  if (!r?.reached || plays < 3) return { head: w.bracket(name), line: gc, mark };
+  const high = plays === 4;
+  const routes = [
+    ...(high && combos.length > 0 ? [{ name: combos.length === 1 ? w.routes.comboOne : w.routes.combos, line: combosLine(combos) }] : []),
+    ...(high && xt.length > 1 ? [{ name: w.routes.extraTurns, line: w.extraTurnsLine(xt) }] : []),
+    ...(high && fast.length > 0 ? [{ name: w.routes.fastMana, line: fast.length === 1 ? w.fastManaOneLine(fast[0]!) : w.fastManaLine(fast) }] : []),
+    ...(gcRoute ? [{ name: w.routes.gameChangers, line: gc }] : []),
+  ];
+  const lines = [...routes.map((x) => x.line), ...(gcRoute || gcs.length === 0 ? [] : [gc])];
+  const names = routes.map((x) => x.name);
+  const head = names.length === 0 ? w.bracket(name) : names.length === 1 ? w.bracketThroughOne(name, names[0]!) : w.bracketThrough(name, names.slice(0, -1).join(", "), names.at(-1)!);
+  return { head, line: lines.map((l) => <span key={l} className="block">{l}</span>), mark };
+}
+
 /** R2: up to seven rows, each a fact code checked on the draft. The bracket row leads with the bracket's mark, the rest with a check. */
 export function Weighed({ facts, commanderName, bracket, money, winsShown = false }: {
   facts: GuidedFacts;
@@ -63,7 +113,7 @@ export function Weighed({ facts, commanderName, bracket, money, winsShown = fals
   const rows: { head: string; line: ReactNode; mark?: ReactNode }[] = [
     ...(facts.notes.length > 0 && commanderName ? [{ head: w.read(commanderName), line: <ReadNotes notes={facts.notes} short={facts.notesShort} /> }] : []),
     { head: w.lands(facts.lands.count), line: landsLine(facts.lands.avg, facts.lands.reveals) },
-    { head: w.bracket(BRACKET_NAMES[bracket]), line: w.bracketLine(facts.gameChangers, facts.gcMax, bracket, facts.combos), mark: <BracketMark bracket={bracket} px={22} /> },
+    bracketRow(facts, bracket),
     { head: money, line: w.moneyLine(facts.spares) },
     ...(facts.winCons.length > 0 && !winsShown ? [{ head: w.winCons, line: w.winConsLine(facts.winCons) }] : []),
     ...(facts.wordsHeld.length > 0 ? [{ head: w.words, line: w.wordsLine(facts.wordsHeld) }] : []),

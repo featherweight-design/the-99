@@ -23,9 +23,9 @@ import { commanderReadSchema, readShortfalls, type CommanderRead, type Commander
 import { buildCriticPrompt, criticNumbering, criticReplySchema, takeCritic, type CriticReply } from "./critic";
 import { planManaBase, type Basic } from "./mana";
 import type { DraftPoolCard } from "./pool";
-import { loadDraftPool, loadReachFlags } from "./pool-load";
+import { loadDraftPool, loadReachFlags, type ReachFlags } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
-import { lands, reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
+import { lands, playsAs, reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
 import { checkDraft, type DraftChecked } from "./validate";
 import { draftFacts, RUN_THEMES_MAX, runThemes } from "./facts";
 import { cachedCommanderRead, type ReadCacheDeps } from "./read-cache";
@@ -242,7 +242,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   readCall?: ReadCall;
   combosOf?: CombosOf;
   /** The bracket marks of cards outside the pool; `loadReachFlags` when absent. */
-  reachFlags?: (ids: readonly string[]) => Promise<Map<string, { gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>>;
+  reachFlags?: (ids: readonly string[]) => Promise<Map<string, ReachFlags>>;
   now?: () => Date;
   /** The read's cache; the eval passes none of its own and reads through the same table. */
   readCache?: ReadCacheDeps;
@@ -405,11 +405,13 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       // is the player's own limit (only their cards, the budget, their words), stored for Ready, or code's miss, logged.
       let reach: ReachFacts | null = null;
       const reachFlags = (ids: readonly string[]) => (deps.reachFlags ?? loadReachFlags)(ids);
-      let flagsOf = new Map<string, { gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>();
-      const countsOf = async (ids: readonly string[]) => reachCounts(
-        [...deck.commanderIds, ...ids].flatMap((id) => byPoolId.get(id) ?? flagsOf.get(id) ?? []),
-        (await combosOf(ids, deck.commanderIds)).length,
-      );
+      let flagsOf = new Map<string, ReachFlags>();
+      // The deck's last combo read, kept so the names Ready shows come from the same read as the count.
+      let lastCombos: (readonly string[])[] = [];
+      const countsOf = async (ids: readonly string[]) => {
+        lastCombos = await combosOf(ids, deck.commanderIds);
+        return reachCounts([...deck.commanderIds, ...ids].flatMap((id) => byPoolId.get(id) ?? flagsOf.get(id) ?? []), lastCombos.length);
+      };
       if (picks.bracket === 3 || picks.bracket === 4) {
         const target = picks.bracket;
         try {
@@ -448,12 +450,29 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
             report.applied = report.applied.filter((a) => names.has(a.in));
           }
           const reached = reaches(target, counts);
+          // Their words explain a miss when "only these sets" narrowed the pool, or when the cards they ruled out would,
+          // added to the deck, have reached the bracket. A failed read of those cards leaves the miss unexplained.
+          const avoided = chips.flatMap((c) => (c.hard && c.rule.kind === "avoid" ? [c.rule.oracleId] : []));
+          const ruledOut = async () => {
+            if (avoided.length === 0) return false;
+            try {
+              const flags = [...(await reachFlags(avoided)).values()].filter((f) => target === 4 || !f.fastMana);
+              return reaches(target, { ...counts,
+                gameChangers: counts.gameChangers + flags.filter((f) => f.gameChanger).length,
+                fastMana: counts.fastMana + flags.filter((f) => f.fastMana).length,
+                extraTurns: counts.extraTurns + flags.filter((f) => f.extraTurn === true).length });
+            } catch (err) {
+              console.warn("guided v2 could not read the cards their words ruled out", err);
+              return false;
+            }
+          };
+          const wordsRuled = !reached && (chips.some((c) => c.hard && c.rule.kind === "sets") || await ruledOut());
           // Only a limit the player set explains a miss; a route refused for overshooting is code's own (logged below).
           const heldBy: ReachHeldBy = reached || overshot ? null
             : picks.poolMode === "owned" ? "owned"
             : picks.poolMode === "cap" ? "cap"
             : budgetRefused ? "budget"
-            : chips.some((c) => c.hard) ? "words"
+            : wordsRuled ? "words"
             : null;
           if (!reached && heldBy === null) console.warn("guided v2 missed its bracket with no limit of the player's", { target, counts });
           reach = { target, reached, heldBy };
@@ -523,9 +542,23 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           if (outside.length) flagsOf = new Map([...flagsOf, ...(await reachFlags(outside))]);
           // Inside the bracket as well as up to it: a land or a top-up card that takes the deck past the target is not a reach.
           const final = await countsOf(ids);
-          const reached = (reach.target === 3 || reach.target === 4) ? lands(reach.target, final) : true;
-          if (reaches(reach.target, final) && !reached) console.warn("guided v2 code's own adds took the deck past its bracket", { target: reach.target, final });
-          reach = { ...reach, reached, heldBy: reached ? null : reach.heldBy };
+          const target = reach.target as 3 | 4;
+          const reached = lands(target, final);
+          const plays = playsAs(final);
+          if (reaches(target, final) && !reached) console.warn("guided v2 code's own adds took the deck past its bracket", { target, final });
+          // What Ready shows: the bracket the deck reads as, and its extra-turn cards, fast mana and combos by name.
+          const nameOf = new Map([
+            ...pool.map((c) => [c.oracleId, c.name] as const), ...commanders.map((c) => [c.oracleId, c.name] as const),
+            ...[...flagsOf].map(([id, f]) => [id, f.name] as const),
+          ]);
+          const marked = (has: (f: { gameChanger: boolean; fastMana: boolean; extraTurn?: boolean }) => boolean) =>
+            [...deck.commanderIds, ...ids].filter((id) => { const f = byPoolId.get(id) ?? flagsOf.get(id); return f ? has(f) : false; }).map((id) => nameOf.get(id) ?? "a card");
+          reach = {
+            // Past the bracket is code's own doing, never the player's limit.
+            ...reach, reached, heldBy: reached || plays > target ? null : reach.heldBy, plays,
+            gameChangers: marked((f) => f.gameChanger), extraTurns: marked((f) => f.extraTurn === true), fastMana: marked((f) => f.fastMana),
+            comboCards: lastCombos.map((c) => c.map((id) => nameOf.get(id) ?? "a card")),
+          };
           report.reach = reach;
         } catch (err) {
           console.warn("guided v2 final bracket read failed; the earlier read stands", err);

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { WordsChip } from "../../words/rules";
 
 const finish = vi.fn(async (..._a: unknown[]) => true);
 const start = vi.fn(async (..._a: unknown[]) => ({ kind: "started", runId: "run", callId: "call" }));
@@ -35,7 +36,7 @@ const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
 });
 const usage = { inputTokens: 1000, outputTokens: 500, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const noCombos: CombosOf = async () => [];
-const noFlags = async () => new Map<string, { gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>();
+const noFlags = async () => new Map<string, { name: string; gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>();
 const readCall: ReadCall = async () => ({ ok: true, usage, value: { themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"] } });
 const picks = { strategyKey: "elves", bracket: 2 as const, poolMode: "cap" as const, budgetCents: null, kept: [], direction: "go wide" };
 
@@ -160,7 +161,7 @@ describe("beginGuidedV2", () => {
     // out, the combo reaches High-Power, and Ready says a combo stays.
     expect(combosOf).toHaveBeenCalledTimes(4);
     expect(report.checked!.picks.map((p) => p.oracleId)).toEqual(["o1", "o2"]);
-    expect(report.reach).toEqual({ target: 4, reached: true, heldBy: null });
+    expect(report.reach).toMatchObject({ target: 4, reached: true, heldBy: null, plays: 4, comboCards: [["Card 1", "Card 2"]] });
     expect((finish.mock.calls[0][1] as { facts: { combos: boolean } }).facts.combos).toBe(true);
   });
 
@@ -171,17 +172,18 @@ describe("beginGuidedV2", () => {
     const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: noFlags, models: { draft: "m", critic: null } });
     if (!begun.ok) throw new Error("not begun");
     const report = await begun.run();
-    expect(report.reach).toEqual({ target: 4, reached: true, heldBy: null });
+    expect(report.reach).toMatchObject({ target: 4, reached: true, heldBy: null });
     expect(report.reachAdded).toEqual({ kind: "gameChangers", add: ["o5", "o6", "o7", "o8"] });
+    expect(report.reach).toMatchObject({ plays: 4, extraTurns: [], fastMana: [], comboCards: [] });
     expect(report.checked!.picks.map((p) => p.oracleId)).toEqual(expect.arrayContaining(["o5", "o6", "o7", "o8"]));
-    expect((finish.mock.calls[0][1] as { facts: { reach: unknown } }).facts.reach).toEqual({ target: 4, reached: true, heldBy: null });
+    expect((finish.mock.calls[0][1] as { facts: { reach: unknown } }).facts.reach).toMatchObject({ target: 4, reached: true, heldBy: null });
 
     // Only cards the player owns, and none of them reaches: the deck stands and the miss is the player's limit.
     finish.mockClear();
     poolLoad.mockResolvedValue([1, 2, 3, 4].map((i) => card(i, { source: "spare", cents: 0 })));
     const owned = await beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "owned" }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: noFlags, models: { draft: "m", critic: null } });
     if (!owned.ok) throw new Error("not begun");
-    expect((await owned.run()).reach).toEqual({ target: 4, reached: false, heldBy: "owned" });
+    expect((await owned.run()).reach).toMatchObject({ target: 4, reached: false, heldBy: "owned" });
   });
 
   it("counts a commander's marks, and never reaches Clash by completing a combo", async () => {
@@ -196,19 +198,29 @@ describe("beginGuidedV2", () => {
     poolLoad.mockResolvedValue([card(1), card(2), card(3, { gameChanger: true })]);
     const comboWithGc: CombosOf = async (ids) => (ids.includes("o3") && ids.includes("o1") ? [["o1", "o3"]] : []);
     const clash = await run(3, comboWithGc);
-    expect(clash.reach).toEqual({ target: 3, reached: false, heldBy: null });
+    expect(clash.reach).toMatchObject({ target: 3, reached: false, heldBy: null });
     expect(clash.checked!.picks.map((p) => p.oracleId)).not.toContain("o3");
     // A game-changer commander reaches Clash on its own: nothing is added.
-    const gcCommander = async () => new Map([["cmdr", { gameChanger: true, fastMana: false, extraTurn: false }]]);
+    const gcCommander = async () => new Map([["cmdr", { name: "Cmdr", gameChanger: true, fastMana: false, extraTurn: false }]]);
     const own = await run(3, noCombos, gcCommander);
-    expect(own.reach).toEqual({ target: 3, reached: true, heldBy: null });
+    expect(own.reach).toMatchObject({ target: 3, reached: true, heldBy: null });
     expect(own.reachAdded).toBeUndefined();
     // A budget that cannot pay for any route: the miss is the budget's.
     poolLoad.mockResolvedValue([card(1), card(2), ...[3, 4, 5, 6].map((i) => card(i, { gameChanger: true, cents: 9000 }))]);
     finish.mockClear();
     const tight = await beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "budget", budgetCents: 5000 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: noFlags, models: { draft: "m", critic: null } });
     if (!tight.ok) throw new Error("not begun");
-    expect((await tight.run()).reach).toEqual({ target: 4, reached: false, heldBy: "budget" });
+    expect((await tight.run()).reach).toMatchObject({ target: 4, reached: false, heldBy: "budget" });
+    // Words explain a miss when the cards they ruled out would, added to the deck, have reached the bracket, or when they named sets.
+    poolLoad.mockResolvedValue([card(1), card(2)]);
+    const begin = (said: WordsChip[]) => beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "budget", budgetCents: 50000 }, said, {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: turnFlags, models: { draft: "m", critic: null } });
+    const avoid = (id: string, name: string): WordsChip => ({ id: `card:${id}`, hard: true, label: `No ${name}`, rule: { kind: "avoid", oracleId: id, name } });
+    const turnFlags = async (ids: readonly string[]) => new Map(ids.filter((id) => id.startsWith("xt")).map((id) => [id, { name: id, gameChanger: false, fastMana: false, extraTurn: true }]));
+    const missWith = async (said: WordsChip[]) => { const b = await begin(said); if (!b.ok) throw new Error("not begun"); return (await b.run()).reach; };
+    expect(await missWith([avoid("xt1", "Time Warp"), avoid("xt2", "Temporal Mastery")])).toMatchObject({ reached: false, heldBy: "words" });
+    // One extra-turn card would not make it a 4, so that word does not explain the miss.
+    expect(await missWith([avoid("xt1", "Time Warp")])).toMatchObject({ reached: false, heldBy: null, plays: 2 });
+    expect(await missWith([{ id: "sets:dom", hard: true, label: "Only Dominaria sets", rule: { kind: "sets", setCodes: ["dom"], name: "Dominaria" } }])).toMatchObject({ reached: false, heldBy: "words" });
   });
 
   it("fails the run, billing what came back, when the draft call fails; fails an empty pool with nothing billed", async () => {

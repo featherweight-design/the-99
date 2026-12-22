@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CardDetailProvider } from "../../cards/card-detail-provider";
 import { cardDetailCopy } from "../../cards/card-detail-context";
-import { KeyCards, Roles, ThemesFact, Weighed, WinConditions } from "./guided-ready-v2";
+import { KeyCards, MissedBracket, Roles, ThemesFact, Weighed, WinConditions } from "./guided-ready-v2";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { GuidedFacts, ReadyRole } from "../../../lib/guided/ready-v2";
 
@@ -119,5 +119,34 @@ describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
     expect(screen.getByText(copy.roles.one.payoff)).toBeTruthy();
     const why = screen.getByText("Big reveal.").id;
     expect(screen.getAllByRole("button", { name: /Draco/ }).some((b) => b.getAttribute("aria-describedby") === why)).toBe(true);
+  });
+
+  it("says how the deck reached its bracket, and the bracket it plays as on a miss (bracket round K12-K14)", () => {
+    const w = copy.weighed;
+    const reach = { target: 4 as const, reached: true, heldBy: null, plays: 4 as const, extraTurns: ["Time Warp", "Temporal Mastery"], fastMana: [], comboCards: [] };
+    const { unmount } = render(<Weighed facts={{ ...facts, gcMax: 6, reach }} commanderName={null} bracket={4} money="$1" />);
+    expect(screen.getByText(w.extraTurnsLine(["Time Warp", "Temporal Mastery"]))).toBeTruthy();
+    unmount();
+    const combo = render(<Weighed facts={{ ...facts, gcMax: 6, combos: true, reach: { ...reach, extraTurns: [], comboCards: [["Toralf, God of Fury", "Blasphemous Act"]] } }} commanderName={null} bracket={4} money="$1" />);
+    expect(screen.getByText(w.comboOneLine("Toralf, God of Fury + Blasphemous Act"))).toBeTruthy();
+    expect(screen.getByText(w.bracketThroughOne(w.named(4, "High-Power"), w.routes.comboOne))).toBeTruthy();
+    combo.unmount();
+    // A miss draws the bracket it plays as, naming no route.
+    render(<Weighed facts={{ ...facts, gameChangers: ["Rhystic Study"], reach: { ...reach, reached: false, heldBy: "owned", plays: 3 } }} commanderName={null} bracket={4} money="$1" />);
+    expect(screen.queryByText(w.extraTurnsLine(["Time Warp", "Temporal Mastery"]))).toBeNull();
+    expect(screen.getByTestId("guided-weighed").textContent).toContain("Clash");
+  });
+
+  it("counts a Game Changer commander toward the bracket's route", () => {
+    const w = copy.weighed;
+    render(<Weighed facts={{ ...facts, reach: { target: 3, reached: true, heldBy: null, plays: 3, gameChangers: ["Urza, Lord High Artificer"] } }} commanderName={null} bracket={3} money="$1" />);
+    expect(screen.getByText(w.bracketThroughOne(w.named(3, "Clash"), w.routes.gameChangers))).toBeTruthy();
+    expect(screen.getByTestId("guided-weighed").textContent).toContain("Urza, Lord High Artificer");
+  });
+
+  it("calls out a miss with the player's limit", () => {
+    const w = copy.weighed;
+    render(<MissedBracket picked={4} plays={3} why={w.missedWhy.ownedHigh} />);
+    expect(screen.getByTestId("guided-missed-bracket").textContent).toContain(w.missedWhy.ownedHigh);
   });
 });

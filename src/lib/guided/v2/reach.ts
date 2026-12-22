@@ -1,4 +1,4 @@
-import { violationsFor } from "../../bracket/rules";
+import { permitsFor, violationsFor } from "../../bracket/rules";
 import type { DraftPoolCard } from "./pool";
 
 /**
@@ -37,10 +37,22 @@ export function lands(target: 3 | 4, counts: ReachCounts): boolean {
  *  their words), or nothing (code's miss, which the run logs). */
 export type ReachHeldBy = "owned" | "cap" | "budget" | "words" | null;
 
-export type ReachFacts = { target: 1 | 2 | 3 | 4 | 5; reached: boolean; heldBy: ReachHeldBy };
+export type ReachKind = "gameChangers" | "fastMana" | "extraTurns" | "combo";
+
+export type ReachFacts = {
+  target: 1 | 2 | 3 | 4 | 5; reached: boolean; heldBy: ReachHeldBy;
+  /** For Ready (`ReadyReach`): the bracket the finished deck reads as, and what it holds that the rules count, by card name. */
+  plays?: 2 | 3 | 4; gameChangers?: string[]; extraTurns?: string[]; fastMana?: string[]; comboCards?: string[][];
+};
+
+/** The bracket a deck reads as by the analysis's arithmetic, held to the three a guided build can be shown as. */
+export function playsAs(counts: ReachCounts): 2 | 3 | 4 {
+  const lowest = permitsFor(violationsFor({ ...counts, massLandDenial: 0, loops: 0 }))[0];
+  return lowest <= 2 ? 2 : lowest >= 4 ? 4 : 3;
+}
 
 /** A way into the bracket: the pool cards to add, best first. Combos come as their missing pieces. */
-export type ReachRoute = { kind: "gameChangers" | "fastMana" | "extraTurns" | "combo"; add: string[] };
+export type ReachRoute = { kind: ReachKind; add: string[] };
 
 /**
  * The routes code can still take when the draft and the critic left the deck short, fewest cards first, then the best-ranked.

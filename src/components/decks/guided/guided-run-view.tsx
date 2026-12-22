@@ -26,7 +26,7 @@ import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { StrategyIcon } from "../strategy-icon";
 import { BracketMark } from "../bracket-mark";
-import { KeyCards, Roles, ThemesFact, Weighed, WinConditions } from "./guided-ready-v2";
+import { KeyCards, MissedBracket, Roles, ThemesFact, Weighed, WinConditions } from "./guided-ready-v2";
 import { GamePlan } from "../synopsis-stages";
 import type { FindingArt } from "../receipt-modal";
 import type { BuiltPart, RunPlan } from "../../../lib/guided/ready";
@@ -320,17 +320,27 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   const money = run.poolMode === "owned" ? w.moneyOwned
     : run.poolMode === "budget" && run.budgetCents ? w.moneyBudget(dollars(buyCents), dollars(run.budgetCents))
     : w.money(dollars(buyCents), dollars(CARD_CAP_CENTS));
+  // The bracket is a target (Hugh, 2026-12-22): a miss says so only when a limit the player set caused it.
+  const reach = v2?.facts?.reach;
+  const plays = reach && !reach.reached && reach.plays !== undefined ? reach.plays : p.bracket;
+  // Only short of it: a deck past its bracket is code's doing, never the player's limit.
+  const missedWhy = plays >= p.bracket || !reach?.heldBy ? null
+    : reach.heldBy === "owned" ? (p.bracket === 4 ? w.missedWhy.ownedHigh : w.missedWhy.ownedClash)
+    : reach.heldBy === "cap" ? w.missedWhy.cap(p.bracket, dollars(CARD_CAP_CENTS))
+    : reach.heldBy === "budget" ? (p.bracket === 4 ? w.missedWhy.budgetHigh : w.missedWhy.budgetClash)(dollars(run.budgetCents ?? 0))
+    : w.missedWhy.words(p.bracket);
   const playsKey = v2 ? (v2.themes[0]!.key ?? run.strategyKey) : run.strategyKey;
   return (
     <div className="flex flex-col gap-[16px]">
       <div className="grid grid-cols-2 gap-[2px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[3px] md:grid-cols-4">
         {v2 ? <ThemesFact themes={v2.themes} fallbackKey={run.strategyKey} /> : <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>}
         {/* Hugh 2026-12-20: the bracket's mark, then its name; no numeral. */}
-        <Fact label={copy.result.facts.bracket}><span className="self-center"><BracketMark bracket={p.bracket} px={22} /></span>{BRACKET_NAMES[p.bracket]}</Fact>
+        <Fact label={copy.result.facts.bracket}><span className="self-center"><BracketMark bracket={plays} px={22} /></span>{BRACKET_NAMES[plays]}</Fact>
         {!v2 && <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>}
         <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
         {words && <YouWrote text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
       </div>
+      {missedWhy && <MissedBracket picked={p.bracket} plays={plays} why={missedWhy} />}
       {/* Held copies L3 (H6): the run's buys that another deck holds, named. Under the facts, above the short line. */}
       {held && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{held}</p>}
       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{run.kind === "draft" ? copy.result.shortV2 : copy.result.short(run.pairs.length, p.bracket)}</p>}

@@ -272,8 +272,32 @@ export const guidedBuildCopy = {
         /** After landsLine, with a space, when the draft holds reveal cards. */
         revealsOne: "1 card is a reveal you rarely pay for, so it doesn’t add lands.",
         reveals: (n: number) => `${n} cards are reveals you rarely pay for, so they don’t add lands.`,
-        /** After the bracket mark: the name alone (Hugh, R1b). */
-        bracket: (name: string) => `${name}, as a ceiling`,
+        /** After the bracket mark: the bracket the deck plays as, and what put it there. */
+        bracket: (name: string) => name,
+        /** `first` is every route but the last, comma-joined. */
+        bracketThroughOne: (name: string, route: string) => `${name}, through ${route}`,
+        bracketThrough: (name: string, first: string, last: string) => `${name}, through ${first} and ${last}`,
+        routes: { gameChangers: "Game Changers", extraTurns: "extra turns", comboOne: "a two-card combo", combos: "two-card combos", fastMana: "fast mana" },
+        extraTurnsLine: (names: readonly string[]) => `${names.length} extra-turn cards: ${names.join(", ")}.`,
+        /** A combo is its cards joined with " + "; `shown` is up to two combos joined with "; ". */
+        comboOneLine: (combo: string) => `Two-card combo: ${combo}.`,
+        combosLine: (n: number, shown: string) => `${n} two-card combos: ${shown}.`,
+        combosMoreLine: (n: number, shown: string, more: number) => `${n} two-card combos: ${shown}; ${more} more.`,
+        fastManaOneLine: (name: string) => `1 fast mana card: ${name}.`,
+        fastManaLine: (names: readonly string[]) => `${names.length} fast mana cards: ${names.join(", ")}.`,
+        /** A bracket by number and name, as Help me choose writes it. */
+        named: (bracket: number, name: string) => `${bracket} · ${name}`,
+        /** Only when a limit the player set kept the deck short of its bracket (Hugh, 2026-12-22): a head, then why in one line. */
+        missed: (picked: string) => `Short of Bracket ${picked}`,
+        missedLine: (plays: string, why: string) => `It plays as ${plays}. ${why}`,
+        missedWhy: {
+          ownedClash: "You don’t own enough Game Changers that fit this deck to make it a 3.",
+          ownedHigh: "You don’t own enough Game Changers, extra turns or combos that fit this deck to make it a 4.",
+          cap: (bracket: number, cap: string) => `Making it a ${bracket} takes cards over ${cap}, the most Buy some spends on one card.`,
+          budgetClash: (budget: string) => `The Game Changers that would make it a 3 don’t fit in your ${budget} budget.`,
+          budgetHigh: (budget: string) => `The Game Changers, extra turns or combos that would make it a 4 don’t fit in your ${budget} budget.`,
+          words: (bracket: number) => `What you wrote rules out the cards that would make it a ${bracket}.`,
+        },
         bracketLine: (gc: readonly string[], max: number, bracket: number, combos: boolean) => {
           const g = gc.length === 0 ? "No Game Changers." : `${gc.length} of ${max} Game Changers: ${gc.join(", ")}.`;
           const c = bracket < 4 ? " No two-card combos." : combos ? " Two-card combos allowed." : "";
