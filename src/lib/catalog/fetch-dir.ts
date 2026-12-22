@@ -5,7 +5,8 @@
  * `fetch` job, and each leg ingests those same bytes into its own database. Every network read the
  * ingests make has one seam: when `CATALOG_FETCH_DIR` names a directory, the read comes from the
  * file this module names in it instead of the URL. Unset, every ingest fetches exactly as it did,
- * which is what a local `pnpm db:seed` still does. Everything after the read (the transforms, the
+ * which is what a local `pnpm db:seed` still does. Two reads stay live: Card Kingdom's prices, and the language of
+ * a stored printing the bulk has dropped (`onlyForeign`, `src/lib/scryfall/one-language.ts`). Everything after the read (the transforms, the
  * upserts, the refusals, the stamp) is unchanged and runs per database.
  */
 import { createHash } from "node:crypto";

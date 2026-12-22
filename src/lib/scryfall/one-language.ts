@@ -87,8 +87,11 @@ const LOOKUP_PAUSE_MS = 500;
 /**
  * The pairs whose duplicate Scryfall itself says is not English. An English record reissued under a new id stays
  * stored: precons, price history and scans still name the old one. So does an id Scryfall no longer knows.
- * On an ordinary day there is nothing to ask about and no request is made. A lookup that fails keeps its rows for
- * the next run to settle and never fails the ingest, whose printings are already written.
+ * Those kept are asked about again on each run; with no candidates, no request is made.
+ *
+ * This is the printings ingest's one live read, outside the shared artifact, since the bulk no longer names these ids.
+ * A lookup that fails keeps its rows, says so in the run summary and never fails the ingest, whose printings are
+ * already written: the next run settles them, and until then that database shows the number twice, as it did.
  */
 export async function onlyForeign<T extends LanguageDuplicate>(pairs: T[]): Promise<T[]> {
   const foreign = new Set<string>();
@@ -105,7 +108,8 @@ export async function onlyForeign<T extends LanguageDuplicate>(pairs: T[]): Prom
       const { data } = (await res.json()) as { data: { id: string; lang?: unknown }[] };
       for (const card of data) if (typeof card.lang === "string" && card.lang !== "en") foreign.add(card.id);
     } catch (error) {
-      console.warn(`Could not read the language of ${pairs.length - i} withdrawn printings, so they stay stored: ${String(error)}`);
+      // To stdout, which the refresh pipes into its summary.
+      console.log(`Could not read the language of ${pairs.length - i} withdrawn printings, so they stay stored: ${String(error)}`);
       break;
     }
   }

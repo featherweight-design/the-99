@@ -110,10 +110,23 @@ describe("onlyForeign", () => {
   });
 
   it("removes nothing on an answer that failed, and does not throw", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
     answer(() => "ja", 503);
     expect(await onlyForeign([pair("ja")])).toEqual([]);
-    expect(warn).toHaveBeenCalledOnce();
+    expect(log).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the answers it had when a later request fails, and stops asking", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    let calls = 0;
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      if (++calls > 1) throw new Error("timed out");
+      const { identifiers } = JSON.parse(init.body as string) as { identifiers: { id: string }[] };
+      return new Response(JSON.stringify({ data: identifiers.map(({ id }) => ({ id, lang: "ja" })) }));
+    });
+    const pairs = Array.from({ length: 160 }, (_, i) => pair(`ja-${i}`));
+    expect(await onlyForeign(pairs)).toEqual(pairs.slice(0, 75));
+    expect(calls).toBe(2);
   });
 });
 

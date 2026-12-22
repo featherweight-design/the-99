@@ -33,7 +33,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   `price_history` name the old one. It first moves what names it (holding, trade card, wishlist line,
   profile face, lore piece) to the English one. A number that exists in one foreign language only
   (`sta/65`) is kept. The run's summary counts what went, and names the sets of those the bulk dropped.
-  NEVER replace this with a `lang = 'en'` filter.
+  An id uploaded after its row is gone reads like any other foreign printing's: the card still matches
+  by name, without that printing's picture or price. NEVER replace this with a `lang = 'en'` filter.
 
 - `pnpm fetch:mana` downloads Scryfall's mana symbols into `public/mana/` and rewrites the
   manifest the renderer checks before reaching for one. The five WUBRG files the color filter
