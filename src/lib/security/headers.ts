@@ -93,3 +93,13 @@ export function securityHeaders(opts: {
     ? [...enforced, { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy(opts.clerkHost, opts.sentryHost ?? null, opts.posthogOrigins ?? []) }]
     : enforced;
 }
+
+/**
+ * Keeps every site but production out of search: staging answers the same public pages, and a crawler that found both would
+ * hold two copies of each. `host` is the project's own production domain (`VERCEL_PROJECT_PRODUCTION_URL`), so staging is
+ * `staging.the-99.dev`. A header and not a robots.txt refusal: a refused page can still be listed by its address, and a chat
+ * app could no longer draw a staging link's preview. Unset (a local server) sends nothing.
+ */
+export function searchHeaders(host: string | undefined, isProduction: (hostname: string) => boolean): HeaderEntry[] {
+  return host && !isProduction(host) ? [{ key: "X-Robots-Tag", value: "noindex" }] : [];
+}

@@ -167,6 +167,7 @@ actions, and the signed-in commander page is `/commanders/[slug]`, with per-read
 3. **`PUBLIC_PAGES_ENABLED` stays off in production** until Hugh says otherwise.
 4. **PR 4 (robots and the sitemap) waits on Hugh.** Whether search engines index the public pages while the app is
    invite-only is a product call. PRs 1 to 3 go ahead meanwhile. PR 2 also waits on A1's footer, as planned.
+   **Answered 2026-12-22: Hugh said yes** (search engines and AI agents). Built as route handlers, not `generateSitemaps`.
 
 ## Out of scope
 

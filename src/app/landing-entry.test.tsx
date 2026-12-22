@@ -17,7 +17,7 @@ vi.mock("./landing-actions", () => ({ saveLandingLaunchEmailAction: vi.fn() }));
 import { landingCopy } from "../lib/copy/landing";
 import { Landing } from "../components/landing/landing";
 import { saveLandingLaunchEmailAction } from "./landing-actions";
-import { LANDING_ROBOTS, SignedOutLanding, landingMetadata } from "./landing-entry";
+import { SignedOutLanding, landingMetadata } from "./landing-entry";
 
 beforeEach(() => {
   Object.values(m).forEach((f) => f.mockReset());
@@ -41,7 +41,11 @@ describe("SignedOutLanding", () => {
 
   it("draws the landing with the catalog's data and the launch action as a prop, and counts the read with the request's headers", async () => {
     m.env.mockResolvedValue({ PUBLIC_LANDING_ENABLED: "true" });
-    const page = (await SignedOutLanding()) as ReactElement<Record<string, unknown>>;
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "the99.example");
+    const [data, page] = ((await SignedOutLanding()) as ReactElement<{ children: ReactElement<Record<string, unknown>>[] }>).props.children;
+    vi.unstubAllEnvs();
+    // The name a search engine prints over the result.
+    expect(JSON.parse((data.props.dangerouslySetInnerHTML as { __html: string }).__html)).toMatchObject({ "@type": "WebSite", name: landingCopy.topBar.wordmarkPhone, url: "https://the99.example/" });
     expect(page.type).toBe(Landing);
     expect(page.props.stats).toEqual({ commanders: 3 });
     expect(page.props.launchAction).toBe(saveLandingLaunchEmailAction);
@@ -76,7 +80,6 @@ describe("landingMetadata", () => {
     });
     expect(meta.openGraph).not.toHaveProperty("images");
     expect(meta.twitter).toMatchObject({ card: "summary" });
-    expect(meta.robots).toEqual({ index: false, follow: true });
-    expect(LANDING_ROBOTS).toEqual({ index: false, follow: true });
+    expect(meta).not.toHaveProperty("robots");
   });
 });

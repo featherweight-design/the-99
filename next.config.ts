@@ -3,8 +3,9 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { CLERK_JS_VERSION, CLERK_UI_VERSION } from "./src/lib/shell/clerk-scripts";
 import { sentryIngestHost } from "./src/lib/sentry/options";
-import { clerkFrontendHost, securityHeaders } from "./src/lib/security/headers";
+import { clerkFrontendHost, searchHeaders, securityHeaders } from "./src/lib/security/headers";
 import { posthogCspHosts } from "./src/lib/analytics/posthog";
+import { isProductionHostname } from "./src/lib/analytics/hosts";
 
 // The fingerprints of the code behind the saved lists (`src/lib/cache/code-key.ts`), written just before a production
 // build. Never read by `next dev`: the code moves under it and the file does not.
@@ -50,7 +51,7 @@ const nextConfig: NextConfig = {
       sentryHost: sentryIngestHost(process.env.NEXT_PUBLIC_SENTRY_DSN),
       posthogOrigins: posthogCspHosts(process.env.NEXT_PUBLIC_POSTHOG_KEY, process.env.NEXT_PUBLIC_POSTHOG_HOST),
     });
-    return [{ source: "/:path*", headers }];
+    return [{ source: "/:path*", headers: [...headers, ...searchHeaders(process.env.VERCEL_PROJECT_PRODUCTION_URL, isProductionHostname)] }];
   },
   // The admin's flag pages moved from /admin/switches to /admin/flags (flags-in-DB plan §7). A 308 for the list and
   // every flag's page, so a bookmark or an old link lands; the query (`?account=`) carries over. Redirects run before

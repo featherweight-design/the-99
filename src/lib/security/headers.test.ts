@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clerkFrontendHost, contentSecurityPolicy, CSP_REPORT_PATH, securityHeaders } from "./headers";
+import { clerkFrontendHost, contentSecurityPolicy, CSP_REPORT_PATH, searchHeaders, securityHeaders } from "./headers";
 
 // pk_test_ + base64("fine-owl-1.clerk.accounts.dev$")
 const KEY = `pk_test_${Buffer.from("fine-owl-1.clerk.accounts.dev$").toString("base64")}`;
@@ -91,5 +91,14 @@ describe("securityHeaders", () => {
     expect(p).toContain("camera=(self)");
     expect(p).toContain("microphone=()");
     expect(p).toContain("geolocation=()");
+  });
+});
+
+describe("searchHeaders", () => {
+  const isProduction = (h: string) => h === "the-99.dev";
+  it("keeps staging out of search, and leaves production and a local server alone", () => {
+    expect(searchHeaders("staging.the-99.dev", isProduction)).toEqual([{ key: "X-Robots-Tag", value: "noindex" }]);
+    expect(searchHeaders("the-99.dev", isProduction)).toEqual([]);
+    expect(searchHeaders(undefined, isProduction)).toEqual([]);
   });
 });
