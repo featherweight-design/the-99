@@ -16,9 +16,12 @@ import { previewLaunchEmailAction } from "./actions";
 export const generateMetadata = (): Promise<Metadata> =>
   adminMetadata<Metadata>({ title: "The 99 landing preview", robots: { index: false, follow: false } });
 
-export default async function LandingPreviewPage() {
+export default async function LandingPreviewPage({ searchParams }: { searchParams?: Promise<{ "sign-up"?: string | string[] }> } = {}) {
   await requireAdmin();
-  const landing = await landingTree(await resolveFlags(null), previewLaunchEmailAction);
+  const flags = await resolveFlags(null);
+  // `?sign-up=open`: the page as it is once anyone can make an account, whatever that switch says.
+  const open = (await searchParams)?.["sign-up"] === "open";
+  const landing = await landingTree(open ? { ...flags, OPEN_SIGN_UP_ENABLED: "true" } : flags, previewLaunchEmailAction);
   return (
     <>
       <p className="border-b-[1px] border-b-[color:var(--border)] bg-[color:var(--surface)] px-4 py-2 text-center text-[13px] text-[color:var(--fg-muted)]">

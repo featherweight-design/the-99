@@ -249,6 +249,29 @@ describe("OpenSignUpFlow by email", () => {
   });
 });
 
+describe("OpenSignUpFlow as the admin preview", () => {
+  it("walks the three steps and asks Clerk for nothing", async () => {
+    render(<OpenSignUpFlow preview="email" />);
+    await toCode();
+    expect(heading()).toBe(copy.codeTitle);
+    type(joinCopy.codeAria, "123456");
+    press(joinCopy.confirm);
+    expect(heading()).toBe(copy.nameTitle);
+    type(signUpCopy.nameLabel, "Sam");
+    type(signInCopy.passwordLabel, "a long password");
+    press(signUpCopy.make);
+    expect(heading()).toBe(copy.title);
+    press(signInCopy.google);
+    await settle();
+    for (const call of [s.create, s.verifications.sendEmailCode, s.verifications.verifyEmailCode, s.update, s.finalize, s.sso]) expect(call).not.toHaveBeenCalled();
+  });
+
+  it("opens at the step asked for", () => {
+    render(<OpenSignUpFlow preview="name" />);
+    expect(heading()).toBe(copy.nameTitle);
+  });
+});
+
 describe("OpenSignUpFlow with Google", () => {
   it("leaves for Google with the open sign-up's own way back, the landing on both", async () => {
     render(<OpenSignUpFlow landing="/friend/abc" />);

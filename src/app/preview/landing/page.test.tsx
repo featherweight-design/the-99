@@ -55,6 +55,13 @@ describe("/preview/landing", () => {
     expect(m.env).toHaveBeenCalledWith(null);
   });
 
+  it("draws the open sign-up's panels when asked, whatever that switch says", async () => {
+    const openOf = async (page: Promise<unknown>) =>
+      ((await page) as ReactElement<{ children: ReactElement<{ open: unknown }>[] }>).props.children[1].props.open;
+    expect(await openOf(LandingPreviewPage())).toBeNull();
+    expect(await openOf(LandingPreviewPage({ searchParams: Promise.resolve({ "sign-up": "open" }) }))).toEqual({ welcome: null });
+  });
+
   it("answers the no-op action ok and writes nothing", async () => {
     expect(await previewLaunchEmailAction("a@b.co")).toEqual({ ok: true });
     expect(m.save).not.toHaveBeenCalled();

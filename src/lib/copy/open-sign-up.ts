@@ -34,6 +34,13 @@ export const openSignUpCopy = {
     fine: "Free to join. No card details.",
     have: "Already a member?",
   },
+  /** The admin preview's banner and its links (`/preview/sign-up`). */
+  preview: {
+    title: "Sign-up preview",
+    note: "Preview of open sign-up. Nothing you enter is saved. Only admins can see this.",
+    steps: { email: "Email", code: "Code", name: "Name and password" },
+    home: "Home page",
+  },
   /** The short sign-in page (the landing switched off), in place of the invite-only line. */
   fallback: "Free to join",
   /** What AI assistants read (/llms.txt). */
