@@ -104,7 +104,6 @@ export async function setFriendsTableAction(seats: unknown, timeZone?: unknown):
   const userId = await requireUserId();
   const result = await setFriendsTable(userId, seats, setterZone(timeZone, (await headers()).get("x-vercel-ip-timezone")));
   if (result.kind !== "set") return { ok: false, reason: "refused" };
-  revalidatePath("/");
   revalidatePath("/friends/table/[id]", "page");
   return { ok: true, tableId: result.tableId };
 }

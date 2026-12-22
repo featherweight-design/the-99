@@ -17,7 +17,7 @@ Always on (the `COMMANDERS_PLACE_ENABLED` switch is retired; `place-flag.ts` is 
   (`usePlace`, `useChoosePath`). There is no module-level `CHOOSE_PATH` any more: a builder takes its `path`, so a caller that forgets it fails typecheck.
 - On: the Discover door ("Not sure what you want? Help me choose") and the guided banner's door are not drawn, and with them the M12
   moment's first two anchors. M12's bar-slot fallback (`helpOnSlot`) is PR 2's. The form's "‹ New deck" back link goes (`ChooseHeader`'s `back` is optional).
-- A new path a collection change can stale goes in `COLLECTION_ROUTES` and `claimSurfaces`; the About screen for a path is `screenForPath`.
+- A new path needs no entry anywhere to follow a collection change: its saved lists go through `cacheForUser`, whose tag every collection and claim write clears; the About screen for a path is `screenForPath`.
 
 ## The title line
 

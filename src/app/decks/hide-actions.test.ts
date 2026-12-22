@@ -32,9 +32,9 @@ describe("setDeckHiddenFromFriendsAction", () => {
     expect(m.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("writes the reader's own deck and revalidates its page and /decks", async () => {
+  it("writes the reader's own deck and revalidates that deck's page alone", async () => {
     expect(await setDeckHiddenFromFriendsAction(DECK, false)).toEqual({ ok: true });
     expect(m.setDeckHiddenFromFriends).toHaveBeenCalledWith("user_me", DECK, false);
-    expect(m.revalidatePath.mock.calls.map((c) => c[0])).toEqual([`/decks/${DECK}`, "/decks"]);
+    expect(m.revalidatePath.mock.calls.map((c) => c[0])).toEqual([`/decks/${DECK}`]);
   });
 });

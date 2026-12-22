@@ -1,6 +1,5 @@
 // The deck address a guided build lands on. A leaf with no imports: the shell reads it to pick a deck's loading screen, and the
-// shell is imported by every route, so an import of `sheet.ts` there would make every route read the collection
-// (`check:collection-routes`).
+// shell is imported by every route, so an import of `sheet.ts` there would ship the collection-reading graph to every route.
 
 /** Where the parameter is written, and what `refused` means: `landingAfterCreate` in `sheet.ts`. */
 export const GUIDED_REFUSED_PARAM = "guided";

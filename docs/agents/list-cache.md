@@ -44,6 +44,19 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
     sat still while writes landed says nothing about them, so `enable` moves every reader's stamp
     and each starts on a fresh miss. A deploy does not do that job (next section).
 
+## One reader's write clears only that reader's lists (2026-12-21)
+
+- **Never `revalidatePath` a page readers share.** Next files the page's path on every `unstable_cache` READ as a soft tag,
+  and `revalidatePath` expires that tag, so it retires the entries read there whoever they belong to. Reproduced on Next
+  16.4.5 with two readers' entries on one page: clearing one reader's tag left the other's, and revalidating the path
+  dropped both. Until then a deck edit named `/`, `/decks`, the cart, `/collection` and more.
+- **What to call instead:** `revalidateUserLists(userId)` for the reader's lists, or the deck's own `/decks/<id>`, which has
+  one reader. A page keyed on the data stamp needs no call: the write moves the stamp.
+- **The browser needs no path either.** Next's client drops every page it holds on any revalidation in an action, and
+  redraws the page the action was called from. Inside `after()` the reply has gone, so nothing there reaches the browser.
+- `/settings` is still revalidated by its own few switches; it reads the collection list only for a reader with cards kept
+  back. `pnpm check:shared-paths` holds the rest.
+
 ## A release keeps the saved lists it did not change (2026-12-21)
 
 - **Home, `/decks` and the cart are filed under their CODE, not their deployment** (`src/lib/cache/code-key.ts`).

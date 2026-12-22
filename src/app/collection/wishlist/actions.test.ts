@@ -177,12 +177,10 @@ describe("choosing a printing", () => {
 });
 
 describe("the offer (cart on your wishlist, call 2)", () => {
-  it("Add them turns the sync on for the reader and refreshes the tab, Settings and /decks", async () => {
+  it("Add them turns the sync on for the reader and refreshes the tab and Settings", async () => {
     expect(await actions.acceptWishlistOfferAction()).toEqual({ ok: true });
     expect(m.acceptWishlistOffer).toHaveBeenCalledWith("user_1");
-    expect(m.revalidatePath).toHaveBeenCalledWith("/collection/wishlist");
-    expect(m.revalidatePath).toHaveBeenCalledWith("/settings");
-    expect(m.revalidatePath).toHaveBeenCalledWith("/decks", "layout");
+    expect(m.revalidatePath.mock.calls).toEqual([["/collection/wishlist"], ["/settings"]]);
   });
 
   it("✕ answers the offer for the reader", async () => {

@@ -70,7 +70,7 @@ function isDeckPage(href: string): boolean {
 /**
  * Whether a Help me choose address opens a read's results rather than the form (`ChooseLoading` draws by the same test:
  * `parseChooseParams` reads `v=results`). The parser is not imported: its module reaches the collection-reading graph,
- * and the shell is imported by every route, which would make every route read the collection (`check:collection-routes`).
+ * and the shell is imported by every route, which would ship that graph to every route.
  */
 function isResultsAddress(href: string): boolean {
   return queryOf(href).get("v") === "results";

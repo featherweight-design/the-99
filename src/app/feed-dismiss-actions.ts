@@ -9,16 +9,16 @@ export type DismissResult = { ok: true } | { ok: false; reason: "off" | "invalid
 export type ClearResult = { ok: true; cleared: string[] } | { ok: false; reason: "off" | "invalid" };
 
 /**
- * The ✕ on a What's new item (Home's rows and lead story) or a Waiting on you row (Hugh's ruling 2026-10-27). Revalidates Home and /friends, the two pages that
- * draw a ✕, so the one it was pressed on is redrawn with the shell's counts (the Home slot, the Friends badge), which
- * the press alone cannot move. Neither cached payload holds a feed item, so no data stamp is needed.
+ * The ✕ on a What's new item (Home's rows and lead story) or a Waiting on you row (Hugh's ruling 2026-10-27). Revalidates /friends, and any
+ * revalidation redraws the page the press was made on, so Home or /friends is redrawn with the shell's counts (the Home slot, the Friends badge), which
+ * the press alone cannot move. Home's saved payload holds no feed item, and naming `/` would clear it for
+ * every reader.
  */
 export async function dismissFeedItemAction(key: unknown): Promise<DismissResult> {
   const userId = await requireUserId();
   const target = parseDismissKey(key);
   if (!target) return { ok: false, reason: "invalid" };
   await dismissFeedTarget(userId, target);
-  revalidatePath("/");
   revalidatePath("/friends");
   return { ok: true };
 }
@@ -34,7 +34,6 @@ export async function clearFeedItemsAction(keys: unknown): Promise<ClearResult> 
   const parsed = parseClearKeys(keys);
   if (!parsed) return { ok: false, reason: "invalid" };
   const cleared = await clearFeedKeys(userId, parsed);
-  revalidatePath("/");
   revalidatePath("/friends");
   return { ok: true, cleared };
 }
@@ -45,7 +44,6 @@ export async function restoreFeedItemsAction(keys: unknown): Promise<DismissResu
   const parsed = parseClearKeys(keys);
   if (!parsed) return { ok: false, reason: "invalid" };
   await restoreFeedKeys(userId, parsed);
-  revalidatePath("/");
   revalidatePath("/friends");
   return { ok: true };
 }

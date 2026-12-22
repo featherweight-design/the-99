@@ -13,17 +13,13 @@ import { isUuid } from "../../lib/uuid";
 export type TokenActionResult = { ok: true } | { ok: false; reason: "notThisDeck" };
 
 /**
- * The deck page and the Shopping surfaces a token press changes. NOT Home and NOT `/decks`: a token
- * never moves a deck's counts, money, status or the roll-up, so those pages have nothing to retire.
- * Invalidated BEFORE the reply, as `markBought` does, so the row the player pressed is current when
- * the press resolves.
+ * The deck page a token press is made on, BEFORE the reply, as `markBought` does, so the row the player pressed is
+ * current when the press resolves. The browser drops the cart and every other deck's page with it, and naming either
+ * would clear it for every reader. The cart's saved payload holds no token, and must not until the token tables carry the
+ * `user_data_touch` trigger: nothing else would retire it.
  */
-function revalidateTokenSurfaces(deckId: string, accountWide: boolean): void {
+function revalidateTokenSurfaces(deckId: string): void {
   revalidatePath(`/decks/${deckId}`);
-  revalidatePath("/decks/shopping");
-  // A hand mark is the ACCOUNT's, so every other deck that makes the token draws a different row now.
-  // `revalidatePath` does nothing for a dynamic route without its second argument.
-  if (accountWide) revalidatePath("/decks/[id]", "page");
 }
 
 async function guard(rawDeckId: unknown, rawTokenId: unknown, flag: unknown): Promise<
@@ -49,7 +45,7 @@ export async function setTokenJoined(deckId: string, tokenOracleId: string, join
   } else {
     await leaveToken(g.userId, g.deckId, g.tokenId);
   }
-  revalidateTokenSurfaces(g.deckId, false);
+  revalidateTokenSurfaces(g.deckId);
   return { ok: true };
 }
 
@@ -61,7 +57,7 @@ export async function setTokenHeld(deckId: string, tokenOracleId: string, held: 
   } else {
     if ((await unmarkOwned(g.userId, g.deckId, g.tokenId)) === "notThisDeck") return { ok: false, reason: "notThisDeck" };
   }
-  revalidateTokenSurfaces(g.deckId, true);
+  revalidateTokenSurfaces(g.deckId);
   // The mark moves the token's row on `/collection` (its total, and whether it is listed at all): retire the list.
   invalidateCollectionReaders(g.userId);
   return { ok: true };

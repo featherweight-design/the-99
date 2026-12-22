@@ -1,7 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUserId } from "../../lib/auth";
+import { revalidateUserLists } from "../../lib/cache/user-lists";
 import { isUuid } from "../../lib/uuid";
 import { isUniqueViolation } from "../../lib/db-error";
 import {
@@ -27,20 +27,9 @@ import { validateFolderName } from "../../lib/decks/folder-name";
 // also carries `user_id` in its own where clause, so a folder that is not this
 // player's fails to match rather than being touched.
 //
-// REVALIDATION IS `/decks` AND THE DECK PAGE, AND ONLY THOSE. A folder is not a
-// claim — no card changes hands, no deck's contents move, and no availability
-// marker anywhere reads `decks.folder_id` — so `deckSurfaces`' wider set would
-// invalidate routes that cannot tell the difference. Home is in that set: it
-// renders decks through `ResumeDecks`, which draws no folder, and evicting it
-// would make the next visit pay for its collection, ranking and availability
-// reads to render output that did not change. The deck page draws the shelves in
-// its header menu's Move (the deck's own shelf and every shelf it can go to), so
-// a move, create, rename or delete retires it too; `[id]` with "page", or
-// `revalidatePath` does nothing for a dynamic route.
-const folderSurfaces = () => {
-  revalidatePath("/decks");
-  revalidatePath("/decks/[id]", "page");
-};
+// A FOLDER IS NOT A CLAIM: no card changes hands and no availability marker reads `decks.folder_id`. What draws one is
+// `/decks`, keyed on the data stamp the write moves, and the deck page's Move, read live. Clearing the reader's own tag
+// is what makes the browser drop both. Never `revalidatePath` of either: it clears the page for every reader.
 
 /**
  * `{ ok: false }` carries a reason because exactly one refusal has to be said
@@ -83,7 +72,7 @@ export async function createFolderAction(name: unknown): Promise<CreateFolderRes
 
   try {
     const folder = await createFolder(userId, name);
-    folderSurfaces();
+    revalidateUserLists(userId);
     return { ok: true, folder: { id: folder.id, name: folder.name } };
   } catch (error) {
     // ONLY the unique index. Everything else is a real failure and keeps
@@ -115,10 +104,10 @@ export async function renameFolderAction(
     // removed the folder, the payload this caller is looking at still names it,
     // and that list is the thing that is stale.
     if (!folder) {
-      folderSurfaces();
+      revalidateUserLists(userId);
       return { ok: false, reason: "refused" };
     }
-    folderSurfaces();
+    revalidateUserLists(userId);
     return { ok: true, folder: { id: folder.id, name: folder.name } };
   } catch (error) {
     if (isUniqueViolation(error)) return { ok: false, reason: "duplicate" };
@@ -142,7 +131,7 @@ export async function moveDeckAction(deckId: unknown, folderId: unknown): Promis
   // Revalidated either way, as the other two no-ops are: `false` means the deck
   // or the folder went while this caller was looking at a list that still shows
   // both. A wire-invalid argument returned above and never reaches this.
-  folderSurfaces();
+  revalidateUserLists(userId);
   return moved;
 }
 
@@ -160,6 +149,6 @@ export async function deleteFolderAction(folderId: unknown): Promise<boolean> {
   const deleted = await deleteFolder(folderId as string, userId);
   // Revalidated on a delete that found nothing too: the caller is looking at a
   // list that still names it, and that list is what is stale.
-  folderSurfaces();
+  revalidateUserLists(userId);
   return deleted;
 }

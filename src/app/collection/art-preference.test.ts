@@ -40,13 +40,9 @@ const stub = vi.hoisted(() => {
 vi.mock("../../db", () => ({ db: stub.db }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 vi.mock("next/cache", () => ({
-  // The TYPE argument is recorded, not just the path. `revalidatePath` silently does
-  // nothing for a route with a `[param]` when it is omitted, so a mock that drops it
-  // lets the assertions below pass over exactly the failure they exist to catch.
-  revalidatePath: (p: string, type?: string) => {
-    stub.calls.revalidated.push(type === undefined ? p : `${p} (${type})`);
-  },
-  updateTag: () => {},
+  // A path here would clear that page for every reader, so it is recorded beside the tag.
+  revalidatePath: (p: string) => { stub.calls.revalidated.push(p); },
+  updateTag: (tag: string) => { stub.calls.revalidated.push(tag); },
 }));
 vi.mock("next/server", () => ({
   after: (fn: () => void) => {
@@ -108,17 +104,12 @@ describe("setCardArtPreference", () => {
   // during its own run re-renders the route it was called from into its own response, and
   // this one is called from `/collection`: 1,665,949 bytes of reply inline, 122 deferred.
   //
-  // The mock at the top runs `after` inline, so this asserts the paths; what pins the timing
+  // The mock at the top runs `after` inline, so this asserts what is cleared; what pins the timing
   // is `deferred` below, which holds the callback instead of running it.
-  // The deck routes ride along because a commander's art on both of them is the picked
-  // printing's: a pick on a card leading a deck moves the tile's wash and the header band.
-  it("drops the browse route, the set page, Home, and every deck and commander route", async () => {
+  it("clears the reader's own saved lists, and no page another reader shares", async () => {
     stub.calls.owned.push({ one: 1 });
     await setCardArtPreference(ORACLE, "ZNR", "12");
-    expect(stub.calls.revalidated).toEqual([
-      "/collection", "/collection/sets/[code] (page)", "/", "/decks", "/decks/[id] (page)",
-      "/commanders", "/commanders/[slug] (page)", "/decks/new",
-    ]);
+    expect(stub.calls.revalidated).toEqual(["user-lists:user_1"]);
   });
 
   it("revalidates nothing until the response is out", async () => {
@@ -130,10 +121,7 @@ describe("setCardArtPreference", () => {
       expect(stub.calls.revalidated).toEqual([]);
       expect(stub.calls.deferred).toHaveLength(1);
       stub.calls.deferred[0]();
-      expect(stub.calls.revalidated).toEqual([
-        "/collection", "/collection/sets/[code] (page)", "/", "/decks", "/decks/[id] (page)",
-        "/commanders", "/commanders/[slug] (page)", "/decks/new",
-      ]);
+      expect(stub.calls.revalidated).toEqual(["user-lists:user_1"]);
     } finally {
       stub.calls.hold = false;
     }
@@ -155,12 +143,7 @@ describe("clearCardArtPreference", () => {
       expect(stub.calls.deleted).toBe(true);
       expect(stub.calls.revalidated).toEqual([]);
       stub.calls.deferred[0]();
-      // The set page too: clearing a pick moves the fill back between the same two cells.
-      // And both deck routes, whose commander art returns to the resolver's choice.
-      expect(stub.calls.revalidated).toEqual([
-        "/collection", "/collection/sets/[code] (page)", "/", "/decks", "/decks/[id] (page)",
-        "/commanders", "/commanders/[slug] (page)", "/decks/new",
-      ]);
+      expect(stub.calls.revalidated).toEqual(["user-lists:user_1"]);
     } finally {
       stub.calls.hold = false;
     }

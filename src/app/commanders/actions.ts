@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUserId } from "../../lib/auth";
 import { isAvail, writeCommandersAvail } from "../../lib/commanders/avail-pref";
 import { revalidateUserLists } from "../../lib/cache/user-lists";
@@ -28,10 +27,6 @@ export async function retryRecs() {
   const userId = await requireUserId();
   await deleteAllScores(userId);
   revalidateUserLists(userId);
-  revalidatePath("/commanders");
-  // A recompute can reorder the list, and slugs carry rank-order dedup suffixes,
-  // so cached detail pages go stale too.
-  revalidatePath("/commanders/[slug]", "page");
 }
 
 /**

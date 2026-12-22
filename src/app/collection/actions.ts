@@ -1,7 +1,6 @@
 "use server";
 
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { db } from "../../db";
 import { cardArtPreferences, cards, collectionItems, csvUploads } from "../../db/schema";
@@ -502,11 +501,6 @@ export async function confirmUpload(
   // behind every one of these routes is already wrong; the receipt is a nicety by comparison.
   // Ordered the other way, a failure while assembling the receipt would leave the caches stale
   // too — and the early return above means no retry would ever repair either.
-  //
-  // The ROUTE LIST is `COLLECTION_ROUTES`, and it is checked rather than remembered: this set
-  // was hand-assembled and wrong three review rounds running, each round naming a route the
-  // last had missed. `pnpm check:collection-routes` walks every page and fails when one reads
-  // the collection without being named there.
   invalidateCollectionReaders(userId);
 
   // THE RECEIPT. Assembled and stored by a helper the probe can call directly, because
@@ -582,9 +576,8 @@ export async function setCardArtPreference(
   // from `/collection`, whose payload is the largest in the app.
   //
   // Measured on 2026-09-16 at 1300px, picking a printing: 1,665,949 bytes of reply with the
-  // revalidation inline, 122 bytes with it deferred. Cutting only `revalidatePath("/collection")`
-  // and keeping the other two changed nothing — ONE revalidation of any path re-renders the
-  // current route — so deferring is the whole fix, not the path list.
+  // revalidation inline, 122 bytes with it deferred. ONE revalidation, of any path or tag, re-renders the
+  // current route, so deferring is the whole fix.
   //
   // Nothing on screen is waiting for it: the modal paints the pick optimistically and the
   // browse list patches its own copy of that one card, so the megabyte bought nothing.
@@ -597,32 +590,12 @@ export async function setCardArtPreference(
 }
 
 /**
- * Every cache a card-art pick makes stale. Both writes drop the same set, which is why it is
- * one function rather than two lists that could drift.
+ * Every cache a card-art pick makes stale, for this reader: the browse payload, the set pages and the commander lists
+ * carry the tag, and Home and `/decks` are keyed on the data stamp the write moves. No shared page is named, because
+ * `revalidatePath` would clear it for every reader (`check:shared-paths`).
  */
 function invalidateArtCaches(userId: string): void {
-  // The browse payload carries the chosen printing's art, so it is stale now.
   revalidateUserLists(userId);
-  revalidatePath("/collection");
-  // A pick is keyed (user_id, oracle_id), so choosing #268 fills #268 and EMPTIES #262:
-  // two cells change from one act, with the set's ratio unmoved. The set page is the only
-  // surface where that swap is legible, and without this it happens invisibly.
-  revalidatePath("/collection/sets/[code]", "page");
-  // A commander's art on all three deck surfaces is the picked printing's now, so a pick
-  // on a card leading a deck changes the tile, the header band and Home's resume rows —
-  // which read the same `listDecksWithStats` payload the tile does. `"page"` on the
-  // parameterised one: a route with a `[param]` is silently not invalidated without it.
-  revalidatePath("/");
-  revalidatePath("/decks");
-  revalidatePath("/decks/[id]", "page");
-  // And every commander surface, for the same reason: they draw the picked printing too.
-  // `/commanders` and Home share a payload but not a route, `/decks/new` lists the legends
-  // owned with their art, and the detail page is the row's own link target. Without these
-  // a reader who has already visited one navigates back through the router cache and finds
-  // the pick they just made undone.
-  revalidatePath("/commanders");
-  revalidatePath("/commanders/[slug]", "page");
-  revalidatePath("/decks/new");
 }
 
 /**

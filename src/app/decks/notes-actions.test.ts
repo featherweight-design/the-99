@@ -78,7 +78,7 @@ describe("addNote", () => {
   it("stores one folded line and revalidates the deck's surfaces", async () => {
     expect(await addNote(DECK, "  try\n a second   sweeper ")).toMatchObject({ ok: true });
     expect(stub.calls[0]).toEqual({ fn: "insertNote", args: [DECK, "user-1", "try a second sweeper"] });
-    expect(stub.paths).toEqual([`/decks/${DECK}`, "/decks", "/decks/shopping", "/"]);
+    expect(stub.paths).toEqual([`/decks/${DECK}`]);
   });
 
   it("answers with the notes as they stand after the write, and with null when that read fails (the write stands)", async () => {

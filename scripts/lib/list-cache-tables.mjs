@@ -4,7 +4,7 @@
 // moves when a table carrying the `user_data_touch` trigger is written. So a page reading a
 // per-user table the trigger is not on is a page that goes stale without anything noticing.
 // This computes the set the pages read instead of listing it, because a list assembled by
-// reading has a tail: `check:collection-routes` was wrong three review rounds running before
+// reading has a tail: the collection's route list (retired 2026-12-21) was wrong three review rounds running before
 // it was computed.
 //
 // It follows imports from each page through `src/lib` (the loaders), never into

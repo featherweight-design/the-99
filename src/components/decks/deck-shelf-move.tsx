@@ -20,7 +20,7 @@ export interface DeckShelf {
  * and the same create dialog the Decks list uses, fed the page's own read of the shelves. The deck
  * page draws no shelf of its own, so the menu's Move row is the receipt (`Move · Cube night`), held
  * here optimistically and taken back on a refusal, as the list does. The reader stays on the deck;
- * `moveDeckAction` revalidates `/decks`, whose shelves this changed.
+ * `moveDeckAction` clears the reader's saved lists, so `/decks` redraws with the shelves this changed.
  */
 export function useDeckShelfMove(deckId: string, shelf: DeckShelf): {
   move: DeckMove;

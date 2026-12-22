@@ -358,7 +358,7 @@ export function DecksView({
    */
   // Held for ONE path only — a move whose action rejected, where the server may
   // have committed with its response lost. Every other outcome arrives through
-  // that action's own `revalidatePath`, and refreshing on top of it fetched an
+  // that action's own revalidation, and refreshing on top of it fetched an
   // expensive route twice per write.
   const router = useRouter();
 
@@ -513,8 +513,8 @@ export function DecksView({
   /**
    * THERE IS NO CLIENT REFRESH IN THIS ROUND, and that is deliberate.
    *
-   * Every folder action calls `revalidatePath("/decks")`, and a Server Action
-   * that revalidates the route it was called from already sends the updated RSC
+   * Every folder action clears the reader's saved lists, and a Server Action
+   * that revalidates anything already sends the updated RSC
    * payload back with its own response. Calling `router.refresh()` on top asked
    * for the same expensive route a SECOND time — measured at two round trips per
    * write against one — and that extra fetch is what could land as the route's
@@ -621,7 +621,7 @@ export function DecksView({
         if (answer === "threw") {
           say(failed);
           // THE ONE PATH THAT STILL REFRESHES. Every other outcome reaches the
-          // client through the action's own `revalidatePath`; a rejected action
+          // client through the action's own revalidation; a rejected action
           // may have committed on the server with its response lost, and no
           // payload is coming for that one.
           router.refresh();
@@ -816,7 +816,7 @@ export function DecksView({
   const counts = useMemo(() => shelfCounts(decks, folders), [decks, folders]);
 
   // THE SELECTED SHELF CAN STOP EXISTING UNDER THE READER. A folder action
-  // revalidates `/decks`, and the App Router can hand this client component new
+  // redraws `/decks`, and the App Router can hand this client component new
   // server props without remounting it — so a deleted folder would leave
   // `state.shelf` naming an id that is no longer in `folders`, and the grid and
   // both denominators would read as an empty shelf rather than falling back.

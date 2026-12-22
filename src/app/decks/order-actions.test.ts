@@ -5,16 +5,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stub = vi.hoisted(() => ({
-  paths: [] as string[],
+  cleared: [] as string[],
   calls: [] as unknown[][],
   result: true,
 }));
 
-vi.mock("next/cache", () => ({
-  revalidatePath: (path: string, type?: string) => {
-    stub.paths.push(type ? `${path} ${type}` : path);
-  },
-}));
+// The reader's own tag, never a shared path: `revalidatePath("/decks")` would clear every reader's saved list.
+vi.mock("../../lib/cache/user-lists", () => ({ revalidateUserLists: (userId: string) => { stub.cleared.push(userId); } }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "user-1" }));
 vi.mock("../../lib/decks/order", () => ({
   reorderDecksFor: async (...args: unknown[]) => {
@@ -29,16 +26,16 @@ const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
 
 beforeEach(() => {
-  stub.paths = [];
+  stub.cleared = [];
   stub.calls = [];
   stub.result = true;
 });
 
 describe("reorderDecksAction", () => {
-  it("passes the session's user and the ids, then revalidates /decks and the deck page", async () => {
+  it("passes the session's user and the ids, then clears that reader's saved lists", async () => {
     expect(await reorderDecksAction([A, B])).toBe(true);
     expect(stub.calls).toEqual([["user-1", [A, B]]]);
-    expect(stub.paths).toEqual(["/decks", "/decks/[id] page"]);
+    expect(stub.cleared).toEqual(["user-1"]);
   });
 
   it.each([
@@ -52,12 +49,12 @@ describe("reorderDecksAction", () => {
   ])("refuses %s without reaching the query", async (_label, arg) => {
     expect(await reorderDecksAction(arg)).toBe(false);
     expect(stub.calls).toEqual([]);
-    expect(stub.paths).toEqual([]);
+    expect(stub.cleared).toEqual([]);
   });
 
   it("reports a refusal from the transaction (another user's id, a partial set) and still revalidates", async () => {
     stub.result = false;
     expect(await reorderDecksAction([A])).toBe(false);
-    expect(stub.paths).toEqual(["/decks", "/decks/[id] page"]);
+    expect(stub.cleared).toEqual(["user-1"]);
   });
 });

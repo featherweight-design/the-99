@@ -460,31 +460,12 @@ describe("resolveUnresolvedRow", () => {
       { table: "decks", values: { lastEditedAt: expect.anything() } },
       { table: "deck_profiles", values: { dirty: true } },
     ]);
-    // Resolving a row puts a card in the deck, which is a claim — so the
-    // surfaces that draw availability off deck rows are invalidated with it,
-    // and the commander detail route with them: its rank is counted over a
-    // window that excludes built commanders, so a deck write moves it.
-    // Every other deck's review page comes with them by route pattern: a
-    // membership change here decides whether a row over there still offers a
-    // pull, and `claimSurfaces` names this deck's review page alone.
-    // `/decks/[id]` and `/collection/proxies` ride along since proxies: a claim
-    // change moves figures on OTHER decks' own pages — the copy it frees belongs
-    // to whichever deck was going short for it — and the proxy list reads the
-    // same facts.
+    // Resolving a row puts a card in the deck, which is a claim: this deck's own
+    // pages, and never a page another reader shares.
     expect(stub.state.revalidated).toEqual([
       ...claimSurfaces(DECK),
-      "/commanders/[slug]",
-      "/decks/[id]/changes",
-      // The import receipt: its contested rows are read live against the claim model, so any
-      // claim write can move what an older receipt says about who is short.
-      "/collection/replace/summary/[uploadId]",
-      "/decks/[id]",
-      "/collection/proxies",
-      // Both precon routes name the reader's decks that share a list.
-      "/decks/precons",
-      "/decks/precons/[fileName]",
     ]);
-    // And the reader's cached list payloads, which the revalidated pages read.
+    // And the reader's own saved lists, which every other surface a claim moves reads.
     expect(stub.state.updatedTags).toEqual(["user-lists:user_1"]);
   });
 

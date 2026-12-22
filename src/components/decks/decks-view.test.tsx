@@ -816,7 +816,7 @@ describe("DecksView", () => {
 
   it("refetches the route only when a move threw", async () => {
     // Every other outcome reaches this view through the action's own
-    // `revalidatePath`, and asking for the route again on top of that fetched an
+    // revalidation, and asking for the route again on top of that fetched an
     // expensive payload twice per write. A rejection is the exception: it may
     // have committed with its response lost, so no payload is coming.
     actionStub.move.mockResolvedValueOnce(false);

@@ -149,14 +149,12 @@ describe("fetchDeckProfile", () => {
 });
 
 describe("fetchDeckProfile — the deck list", () => {
-  // The tile's chip reads the row a press stores, so the press retires the `/decks` list the
-  // router may hold — through `after`, never during the action, or the reply carries the page.
-  // Home's resume row draws the same chip (Home bracket-chip addendum, F5), so it goes too, in
-  // the same deferred call.
-  it("retires /decks and Home after a press, deferred", async () => {
+  // The tile and Home's resume row are keyed on the data stamp the stored row moves, so naming `/decks` or `/` would only
+  // clear them for every other reader.
+  it("names no page after a press", async () => {
     await fetchDeckProfile(DECK);
-    expect(stub.revalidated).toEqual(["/decks", "/"]);
-    expect(stub.deferred).toBe(1);
+    expect(stub.revalidated).toEqual([]);
+    expect(stub.deferred).toBe(0);
   });
 
   it("retires nothing when nothing was computed", async () => {

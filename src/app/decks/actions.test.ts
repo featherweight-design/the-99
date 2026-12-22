@@ -91,6 +91,8 @@ const stub = vi.hoisted(() => {
     deleteCalls: [] as { table: string; id: string | null }[],
     // Every path passed to revalidatePath, in order
     revalidated: [] as string[],
+    // Every tag passed to updateTag: the reader's own saved lists
+    updatedTags: [] as string[],
     /** Callbacks handed to `after()`, run by the test that wants them. */
     afters: [] as (() => unknown)[],
     // Lines the deck's import never matched a card for. Only the first-version
@@ -397,7 +399,7 @@ vi.mock("../../lib/decks/notes-store", async (importActual) => ({
 }));
 vi.mock("next/cache", () => ({
   revalidatePath: (path: string) => { stub.state.revalidated.push(path); },
-  updateTag: () => {},
+  updateTag: (tag: string) => { stub.state.updatedTags.push(tag); },
 }));
 vi.mock("next/navigation", () => ({
   redirect: (target: string) => {
@@ -1208,6 +1210,7 @@ describe("logGame", () => {
   beforeEach(() => {
     stub.state.insertCalls.length = 0;
     stub.state.revalidated.length = 0;
+    stub.state.updatedTags.length = 0;
     stub.state.decks = [OWNED_DECK];
   });
 
@@ -1401,12 +1404,7 @@ describe("logGame", () => {
   // logged game moves the games-held tally it draws against a past version.
   it("revalidates only the deck surfaces", async () => {
     await logGame("deck_1", { result: "draw", podSize: 3, worked: [], hurt: [] });
-    expect(stub.state.revalidated).toEqual([
-      "/decks/deck_1",
-      "/decks",
-      "/decks/shopping",
-      "/",
-    ]);
+    expect(stub.state.revalidated).toEqual(["/decks/deck_1"]);
   });
 
   // Opponents (social Feature C) ride the same log.
@@ -1570,18 +1568,14 @@ describe("deleteGame", () => {
     stub.state.deckGames = [{ id: "game_1", deckId: "deck_1" }];
     stub.state.deleteCalls.length = 0;
     stub.state.revalidated.length = 0;
+    stub.state.updatedTags.length = 0;
   });
 
   it("deletes the game and revalidates the deck surfaces", async () => {
     const result = await deleteGame("deck_1", "game_1");
     expect(result).toEqual({ ok: true });
     expect(stub.state.deleteCalls).toEqual([{ table: "deck_games", id: "game_1" }]);
-    expect(stub.state.revalidated).toEqual([
-      "/decks/deck_1",
-      "/decks",
-      "/decks/shopping",
-      "/",
-    ]);
+    expect(stub.state.revalidated).toEqual(["/decks/deck_1"]);
   });
 
   // The axis rows go with it through ON DELETE CASCADE. An explicit delete of
@@ -1639,6 +1633,7 @@ describe("commitDeckVersion", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stub.state.revalidated.length = 0;
+    stub.state.updatedTags.length = 0;
     stub.state.deleteCalls.length = 0;
     stub.state.afters.length = 0;
     vi.mocked(newestVersion).mockResolvedValue(aVersion());
@@ -1746,7 +1741,7 @@ describe("commitDeckVersion", () => {
     stub.state.decks.push({ id: DECK_ID, userId: USER_ID, commanderOracleId: CMD });
     await commitDeckVersion(DECK_ID, null);
     expect(stub.state.revalidated).toContain(`/decks/${DECK_ID}`);
-    expect(stub.state.revalidated).toContain("/collection");
+    expect(stub.state.updatedTags).toContain("user-lists:user_1");
   });
 
   // The pull list is computed BEFORE the write. Afterwards the draft and the
@@ -1911,6 +1906,7 @@ describe("discardDeckDraft", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stub.state.revalidated.length = 0;
+    stub.state.updatedTags.length = 0;
     stub.state.decks.push({ id: DECK_ID, userId: USER_ID, commanderOracleId: CMD });
     vi.mocked(restoreDraftFromVersion).mockResolvedValue("restored");
   });
@@ -2011,7 +2007,7 @@ describe("setCardProxied", () => {
     expect(result).toEqual({ ok: true });
     expect(texts).toContain("delete from deck_proxies");
     expect(texts).not.toContain("insert into deck_proxies");
-    expect(stub.state.revalidated).toContain("/collection/proxies");
+    expect(stub.state.updatedTags).toContain("user-lists:user_1");
   });
 
   it("refuses a non-boolean flag before touching the database", async () => {
@@ -2038,6 +2034,7 @@ describe("setCardLocked", () => {
   beforeEach(() => {
     stub.state.decks = [OWNED_DECK];
     stub.state.revalidated.length = 0;
+    stub.state.updatedTags.length = 0;
     stub.state.afters.length = 0;
   });
 
@@ -2101,8 +2098,7 @@ describe("setCardLocked", () => {
     expect(stub.state.revalidated).toEqual([]);
     expect(stub.state.updateCalls.map((c) => c.table)).not.toContain("decks");
     for (const fn of stub.state.afters) fn();
-    expect(stub.state.revalidated).toContain(`/decks/${DECK_ID}`);
-    expect(stub.state.revalidated).toContain("/decks/[id]/changes");
+    expect(stub.state.revalidated).toEqual([`/decks/${DECK_ID}`]);
   });
 });
 
@@ -2203,6 +2199,7 @@ describe("pullCardFromDeck", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stub.state.revalidated.length = 0;
+    stub.state.updatedTags.length = 0;
     stub.state.deleteCalls.length = 0;
     stub.state.deckRowsByDeck = {};
     // BOTH decks: a pull calls requireDeck on the asking deck as well as the
@@ -2935,6 +2932,7 @@ describe("setBasicQuantity — a basic land's count, set absolutely", () => {
   beforeEach(() => {
     stub.state.deleteCalls.length = 0;
     stub.state.revalidated.length = 0;
+    stub.state.updatedTags.length = 0;
   });
   const cardWrites = () => stub.state.updateCalls.filter((u) => u.table === "deck_cards");
   const cardDeletes = () => stub.state.deleteCalls.filter((d) => d.table === "deck_cards");

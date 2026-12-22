@@ -21,6 +21,9 @@ const m = vi.hoisted(() => ({
   loadTrade: vi.fn(),
   loadTradeSheet: vi.fn(),
   loadTradePresses: vi.fn(),
+  confirmTrade: vi.fn(),
+  undoTradeConfirm: vi.fn(),
+  invalidateCollectionReaders: vi.fn(),
 }));
 vi.mock("../../lib/auth", () => ({ requireUserId: m.requireUserId }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: m.requestFlags }));
@@ -35,9 +38,12 @@ vi.mock("../../lib/social/trades", () => ({
 }));
 vi.mock("../../lib/social/trade-reads", () => ({ loadTrade: m.loadTrade, loadTradeSheet: m.loadTradeSheet, loadTradePresses: m.loadTradePresses }));
 
+vi.mock("../../lib/social/trade-confirm", () => ({ confirmTrade: m.confirmTrade, undoTradeConfirm: m.undoTradeConfirm, previewConfirm: vi.fn() }));
+vi.mock("../../lib/collection/invalidate", () => ({ invalidateCollectionReaders: m.invalidateCollectionReaders }));
+
 import {
-  answerTradeAction, clearTradeAction, counterTradeAction, markTradedAction, openTradeAction, openTradeSheetAction, proposeTradeAction,
-  rescindTradeAction, reviseTradeAction, tradePressesAction, withdrawTradeAction,
+  answerTradeAction, clearTradeAction, confirmTradeAction, counterTradeAction, markTradedAction, openTradeAction, openTradeSheetAction, proposeTradeAction,
+  rescindTradeAction, reviseTradeAction, tradePressesAction, undoTradeConfirmAction, withdrawTradeAction,
 } from "./trade-actions";
 
 const FRIEND = "22222222-2222-4222-8222-222222222222";
@@ -137,6 +143,23 @@ describe("the other presses", () => {
     expect(m.reviseTrade).not.toHaveBeenCalled();
     expect(m.answerTrade).not.toHaveBeenCalled();
     expect(m.clearTrade).not.toHaveBeenCalled();
+  });
+});
+
+// Confirm writes the reader's collection, so Sets, Settings, For you and Discover are as stale as after an upload.
+describe("confirming a trade and its Undo", () => {
+  it.each([
+    ["confirm", confirmTradeAction, m.confirmTrade],
+    ["undo", undoTradeConfirmAction, m.undoTradeConfirm],
+  ] as const)("%s clears the reader's saved lists once it lands, after the response", async (_name, press, write) => {
+    write.mockResolvedValue({ ok: false, reason: "gone" });
+    await press(T);
+    expect(m.invalidateCollectionReaders).not.toHaveBeenCalled();
+    write.mockResolvedValue({ ok: true });
+    await press(T);
+    expect(m.after).toHaveBeenCalledTimes(1);
+    expect(m.invalidateCollectionReaders.mock.calls).toEqual([["user_1"]]);
+    expect(m.revalidatePath.mock.calls).toEqual([["/friends"]]);
   });
 });
 
