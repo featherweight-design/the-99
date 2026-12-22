@@ -5,6 +5,7 @@
 // column reserves the footer's height rather than assuming a constant. The
 // clearance itself is measured at runtime by `scripts/probe-bottom.mjs`.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { deckImportCopy } from "../../lib/copy/deck-import";
@@ -54,6 +55,28 @@ const commanders = [
     poolCount: 42,
   },
 ];
+
+describe("CreatePicker — a long list", () => {
+  const many = Array.from({ length: 40 }, (_, i) => ({
+    ...commanders[0]!, oracleId: `oracle-${i}`, name: `Commander ${i}`, imageUri: `https://cards.scryfall.io/normal/front/a/b/art-${i}.jpg`,
+  }));
+
+  it("asks for the first screen's art with the page, and leaves the rest until its row nears the screen", () => {
+    const html = renderToString(<CreatePicker legalCommanders={many} />);
+    const asked = new Set([...html.matchAll(/art-(\d+)\.jpg/g)].map((m) => Number(m[1])));
+
+    expect([...asked].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
+    // Every row is still in the page, for find-in-page and screen readers.
+    expect(html.match(/data-picker-row=/g)).toHaveLength(40);
+  });
+
+  it("skips layout and paint for rows off screen", () => {
+    const { container } = render(<CreatePicker legalCommanders={many} />);
+    const items = [...container.querySelectorAll("[data-picker-row]")].map((row) => row.closest("li")!);
+
+    for (const item of items) expect(item).toHaveClass("[content-visibility:auto]");
+  });
+});
 
 describe("CreatePicker — phone bottom stack", () => {
   it("pins the footer above the tab bar, not on the bottom edge", () => {

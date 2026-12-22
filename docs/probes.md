@@ -350,7 +350,9 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   `data-arrival` (an `ArtLayer`), and none may still be `pending` after the page is scrolled through and settled. Help
   me choose's best fit needs a model read and is covered by its component test alone. Its failure path is on record:
   against staging before PR 3 deployed, it failed exactly PR 3's surfaces (the commander page's card face, the 273
-  `CommanderThumb`s on `/decks/new`, create pre-filled's thumb and face) and passed every page PRs 1 and 2 converted. The card details sheet's main faces and the
+  `CommanderThumb`s on `/decks/new`, create pre-filled's thumb and face) and passed every page PRs 1 and 2 converted. Since
+  2026-12-22 the create picker's rows draw `<img>`s, as the precon list's do, so `/decks/new` may read no background
+  art. The card details sheet's main faces and the
   hover preview are left unfaded on purpose and are not opened. `art-layer-guard.test.ts` is the static half.
 - `pnpm probe:precon-arrival` proves the precon list's art (/decks/precons) arrives top down, row by row, at 1300x900
   and 390x844 in both views: every art `data-arrival` turning `in` is stamped with its page-relative top, and an
