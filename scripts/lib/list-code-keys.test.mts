@@ -1,3 +1,5 @@
+// @vitest-environment node
+// esbuild refuses to start under jsdom, whose TextEncoder answers with another realm's Uint8Array.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
