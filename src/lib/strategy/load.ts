@@ -8,6 +8,7 @@ import { db } from "../../db";
 import { cardLabels, cards, deckCards, decks, deckVersionCards, judgedLabels } from "../../db/schema";
 import { newestVersion } from "../decks/versions";
 import { catalogGeneration } from "../cache/catalog-generation";
+import { cacheForCatalog } from "../cache/catalog-read-cache";
 import { labelGeneration } from "../labels/generation";
 import { isLandFace } from "../cards/facet";
 import { isGameCard } from "../cards/game-card";
@@ -137,18 +138,37 @@ const MEMO_MS = 10 * 60 * 1000;
 let memo: { generation: string; at: number; ticket: number; value: Promise<StrategyBaseline> } | null = null;
 let tickets = 0;
 
+/** The baseline as plain JSON, and back: its counts are Maps, which JSON drops. */
+type StoredBaseline = { fixed: [string, number][]; types: [string, number][]; changelings: number; total: number; themes: [string, number][] };
+
+export function storeBaseline(b: StrategyBaseline): StoredBaseline {
+  return { fixed: [...b.axes.fixed], types: [...b.axes.types], changelings: b.axes.changelings, total: b.axes.total, themes: [...b.themes] };
+}
+
+export function restoreBaseline(s: StoredBaseline): StrategyBaseline {
+  return {
+    axes: { fixed: new Map(s.fixed) as StrategyBaseline["axes"]["fixed"], types: new Map(s.types), changelings: s.changelings, total: s.total },
+    themes: new Map(s.themes) as StrategyBaseline["themes"],
+  };
+}
+
+/** The counts every server shares, behind the memo. A function of its own, so the build can fingerprint what it reads. */
+const sharedBaseline = (generation: string): Promise<StrategyBaseline> =>
+  cacheForCatalog(generation, "strategy-baseline", async () => storeBaseline(baselineFromRows(await catalogQuery(db)))).then(restoreBaseline);
+
 export async function loadStrategyBaseline(
   now: number = Date.now(),
-  read: () => PromiseLike<readonly CardRow[]> = () => catalogQuery(db),
+  /** The rows, read here and shared with no other server: a test's own. */
+  read?: () => PromiseLike<readonly CardRow[]>,
 ): Promise<StrategyBaseline> {
   const ticket = ++tickets;
   const [catalog, labels] = await Promise.all([catalogGeneration(), labelGeneration()]);
   // An unreadable label generation has no key: read uncached, which is the answer with no key.
-  if (labels === undefined) return Promise.resolve().then(read).then(baselineFromRows);
+  if (labels === undefined) return Promise.resolve().then(read ?? (() => catalogQuery(db))).then(baselineFromRows);
   const generation = `${catalog}|${labels}`;
   if (memo && memo.generation === generation && now - memo.at < MEMO_MS) return memo.value;
   // Settled once: a Drizzle builder is a lazy thenable that would run its query on every `then`.
-  const entry = { generation, at: now, ticket, value: Promise.resolve().then(read).then(baselineFromRows) };
+  const entry = { generation, at: now, ticket, value: read ? Promise.resolve().then(read).then(baselineFromRows) : sharedBaseline(generation) };
   // An older read finishing last never rolls the memo back.
   if (memo && memo.ticket > ticket) return entry.value;
   memo = entry;

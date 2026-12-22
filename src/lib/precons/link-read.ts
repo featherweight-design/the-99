@@ -9,6 +9,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, deckCards, decks, preconCards, precons, printings } from "../../db/schema";
 import { catalogGeneration } from "../cache/catalog-generation";
+import { cacheForCatalog } from "../cache/catalog-read-cache";
 import { pickerOrder, pickSuggestions, type DeckPreconLink, type PreconMatch } from "./link";
 import { preconArt, type Reader } from "./list-read";
 import { sameCommanders } from "./shared";
@@ -134,14 +135,19 @@ export function preconCatalogQuery(q: Reader = db) {
 // Memoised per catalog generation, the way `sets/printed-in-read.ts` memoises the commander
 // printings: precons are published by the catalog refresh, which moves the generation, and every
 // reader shares one copy.
+// Behind the memo, the entry every server shares: a new server reads that rather than the whole catalog.
 const MEMO_MS = 10 * 60 * 1000;
 let memo: { generation: string; at: number; ticket: number; value: Promise<readonly PreconCatalogRow[]> } | null = null;
 // Taken BEFORE the generation read's await, so it orders calls by when they started.
 let tickets = 0;
 
+/** The figures every server shares. A function of its own, so the build can fingerprint what it reads. */
+const sharedPreconCatalog = (generation: string): Promise<readonly PreconCatalogRow[]> =>
+  cacheForCatalog(generation, "precon-catalog", async () => await preconCatalogQuery());
+
 export async function loadPreconCatalog(
   now: number = Date.now(),
-  read: () => PromiseLike<readonly PreconCatalogRow[]> = () => preconCatalogQuery(),
+  read: (generation: string) => PromiseLike<readonly PreconCatalogRow[]> = sharedPreconCatalog,
 ): Promise<readonly PreconCatalogRow[]> {
   const ticket = ++tickets;
   const generation = await catalogGeneration();
@@ -149,8 +155,8 @@ export async function loadPreconCatalog(
   // SETTLED ONCE, whatever `read` returns. A Drizzle query builder is a lazy thenable that runs
   // its query again on every `then` and `catch`, so a memo holding the builder itself memoised
   // nothing: on staging the catalog query ran 126 times at 492ms mean, once per deck page.
-  // `Promise.resolve().then(read)` adopts it with one `then`, and every later await reads that.
-  const entry = { generation, at: now, ticket, value: Promise.resolve().then(read) };
+  // Calling `read` inside a `then` adopts it with one `then`, and every later await reads that.
+  const entry = { generation, at: now, ticket, value: Promise.resolve().then(() => read(generation)) };
   // A read that started earlier never replaces one that started later: around a catalog refresh
   // an old-generation read can finish last, and must not roll the memo back to it.
   if (memo && memo.ticket > ticket) return entry.value;

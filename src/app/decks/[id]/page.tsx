@@ -251,6 +251,15 @@ async function DeckBuilderBody({
     }),
   );
   const detailRead = early(perf.timed("getDeckDetail", () => getDeckDetail(id, userId, availabilityRead)));
+  // The deck's held printing picks, which every price read below takes: read with the detail rather than after it.
+  const pricePicksRead = early(perf.timed("pricePicks", () => readHeldPricePicks(userId, [id])));
+  // The guided gate's run, on the first paint so that is already the wait (never the deck, then the wait). Beside the cards,
+  // not after them: asked for last, it seemed to hold the list about 0.4 s more (staging's spans, 2026-12-22), and a run that ended meanwhile
+  // read as done over cards from before it.
+  // Only a guided v2 reader can have a drafted run the gate holds the page for; a v1 reader's line reads its own run on the client.
+  const guidedGateRead = preconUpgradeEnabled(env) && guidedV2Enabled(env)
+    ? early(perf.timed("guidedGate", () => readGuidedStateAction(id)).catch(() => null))
+    : Promise.resolve(null);
   const restTurn = early(plain ? detailRead.then((d) => (d && d.cards.length > 0 ? listRead : undefined)) : Promise.resolve());
   // The Jobs card's labels start the moment the detail resolves, beside every other read, and are
   // awaited only where the card is drawn.
@@ -441,6 +450,8 @@ async function DeckBuilderBody({
     console.error("precons: the deck's link could not be read", error);
     return null;
   }));
+  // The suggestions the reader closed, beside the link rather than after it.
+  const dismissedRead = readDismissedSuggestions(userId, id).catch(() => new Set<string>());
   const tokensRead = early(Promise.all([detailRead, storeRead]).then(([d, store]) => (d
     ? perf.timed("deckTokens", () => loadDeckTokens(id, userId, new Map([
       ...d.cards.map((c) => [c.oracleId, { imageUri: c.imageUri ?? null, name: printedNameOf(c) }] as const),
@@ -475,7 +486,7 @@ async function DeckBuilderBody({
   // One price rule for both waves: the deck's held printing picks ride in the same statement (deck printings), so a picked
   // card is priced as the buy tag rules, its pick when in stock, else today's figure. A failed read prices nothing.
   const pricesOf = (oracleIds: string[]) => perf.timed("prices", async () => loadPrices(
-    [...new Set(oracleIds)], await readHeldPricePicks(userId, [id]), [], await storeRead,
+    [...new Set(oracleIds)], await pricePicksRead, [], await storeRead,
   )).catch(() => null);
   // The commanders too (H28): an unowned or spoken-for commander is on the Shopping list, and its row carries a price like
   // every other row there.
@@ -847,7 +858,7 @@ async function DeckBuilderBody({
       preconLink={await preconLinkRead.then(async (l) => {
         if (!l || l.linked !== null) return null;
         // A suggestion the reader closed stays closed, on the account (deck messages A11): per deck and precon.
-        const closed = l.suggestions.length > 0 ? await readDismissedSuggestions(userId, id).catch(() => new Set<string>()) : null;
+        const closed = l.suggestions.length > 0 ? await dismissedRead : null;
         return { suggestions: closed ? dropDismissed(l.suggestions, closed) : l.suggestions, picker: l.picker };
       })}
       preconOrigin={(await originRead)?.summary ?? null}
@@ -922,9 +933,6 @@ async function DeckBuilderBody({
   // as an arrival from another route does. Keyed per deck too.
   const landed = <LandingKeyed key={id} request={landingRequest}>{page}</LandingKeyed>;
   // The deck's tokens reach the decklist through a context, outermost so no wrap above has to know of them.
-  // The guided gate's run, read beside the rest so the first paint is already the wait (never the deck, then the wait).
-  // Only a guided v2 reader can have a drafted run the gate holds the page for; a v1 reader's line reads its own run on the client.
-  const guidedGateRead = preconUpgradeEnabled(env) && guidedV2Enabled(env) ? readGuidedStateAction(id).catch(() => null) : Promise.resolve(null);
   const deckTokens = await tokensRead;
   const deckMaybe = await maybeRead;
   const deckCardTags = await tagsRead;

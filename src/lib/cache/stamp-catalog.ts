@@ -33,7 +33,8 @@ export async function stampCatalogRefresh(): Promise<void> {
     // job over a cache hint.
     //
     // The cost of swallowing it is staleness until each list's own ceiling: a day for the lists
-    // keyed on what the reader owns (`collection-cache.ts`, `page-cache.ts`), an hour for the rest. Loud, though: a silent miss here is
+    // keyed on what the reader owns (`collection-cache.ts`, `page-cache.ts`)
+    // and the catalog reads every server shares (`catalog-read-cache.ts`), an hour for the rest. Loud, though: a silent miss here is
     // a week of readers wondering why the refresh did nothing.
     console.warn(
       "catalog generation not stamped — readers keep their cached lists for up to a "
