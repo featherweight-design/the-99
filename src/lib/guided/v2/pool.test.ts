@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { WordsChip } from "../../words/rules";
-import { DRAFT_POOL_MAX, REACH_SHOWN_MAX, shapePool, type PoolInRow, type PoolRules } from "./pool";
+import { budgetCardCap, DRAFT_POOL_MAX, REACH_SHOWN_MAX, shapePool, type PoolInRow, type PoolRules } from "./pool";
 
 const row = (id: string, over: Partial<PoolInRow> = {}): PoolInRow => ({
   oracleId: id, name: id, manaCost: "{1}{G}", typeLine: "Creature — Elf", oracleText: null, keywords: [], cmc: 2,
@@ -90,5 +90,20 @@ describe("shapePool", () => {
     expect(ids(shapePool(rows, rules({ bracket: 2 }))).some((id) => id.startsWith("gc"))).toBe(false);
     // The pool card carries its extra-turn mark to the prompt.
     expect(shapePool([row("turn", { extraTurn: true })], rules({ bracket: 4 }))[0].extraTurn).toBe(true);
+  });
+});
+
+describe("Budget's per-card cap (Hugh, 2026-12-22)", () => {
+  it("is $25, or 15% of the budget when that is more", () => {
+    expect(budgetCardCap(10000)).toBe(2500);
+    expect(budgetCardCap(20000)).toBe(3000);
+  });
+
+  it("leaves out a buy past the cap, keeps one that reaches the bracket as route-only, and never caps a Keep card or a spare", () => {
+    const rows = [row("dear", { cents: 6400 }), row("dearGc", { cents: 6400, gameChanger: true }), row("kept", { cents: 6400 }), row("mine", { spare: true, cents: 6400 }), row("fine", { cents: 2400 })];
+    const shaped = shapePool(rows, rules({ mode: "budget", bracket: 4, cardCapCents: 2500, chips: [chip("keep", "kept")] }));
+    expect(ids(shaped).sort()).toEqual(["dearGc", "fine", "kept", "mine"]);
+    expect(shaped.find((c) => c.oracleId === "dearGc")).toMatchObject({ overCap: true });
+    expect(shaped.filter((c) => c.overCap).map((c) => c.oracleId)).toEqual(["dearGc"]);
   });
 });

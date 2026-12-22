@@ -61,3 +61,12 @@ describe("playsAs", () => {
     expect(playsAs({ gameChangers: 9, fastMana: 0, extraTurns: 0, combos: 0 })).toBe(4);
   });
 });
+
+describe("reachRoutes, Budget's per-card cap", () => {
+  it("takes a route within the cap before one with a card past it, even a longer one", () => {
+    const spare = [card("dearGc", { gameChanger: true, overCap: true }), card("gc1", { gameChanger: true }), card("gc2", { gameChanger: true }), card("gc3", { gameChanger: true }), card("gc4", { gameChanger: true })];
+    const routes = reachRoutes({ target: 4, counts: none, spare, poolCombos: [["a", "dearGc"]], held: new Set(["a"]) });
+    expect(routes[0]).toEqual({ kind: "gameChangers", add: ["gc1", "gc2", "gc3", "gc4"] });
+    expect(routes[1]).toEqual({ kind: "combo", add: ["dearGc"] });
+  });
+});

@@ -25,7 +25,7 @@ vi.mock("../../decks/revalidate-claims", () => ({ revalidateClaims: vi.fn() }));
 vi.mock("../../cards/tagged-text", () => ({ resolveTaggedText: async (t: string) => ({ text: t, body: t }) }));
 
 import type { DraftPoolCard } from "./pool";
-import { beginGuidedV2, dropCodeAdded, piecesToBan, rankedReply, steerRead, topUpFree, type CombosOf, type CriticCall, type DraftCall, type ReadCall } from "./run";
+import { beginGuidedV2, dropCodeAdded, piecesToBan, protectionAdds, rankedReply, steerRead, topUpFree, type CombosOf, type CriticCall, type DraftCall, type ReadCall } from "./run";
 import { strategiesCopy } from "../../copy/strategies";
 
 const LANDS = strategiesCopy.known["lands-matter"];
@@ -317,5 +317,25 @@ describe("steerRead", () => {
 
   it("finds the read's plain theme by name for a keyed one, so its card word and count still count", () => {
     expect(steerRead(read, [{ label: "tokens", key: "tokens" }]).themes[0]).toBe(read.themes[1]);
+  });
+});
+
+describe("protection the read asks for (Hugh, 2026-12-22)", () => {
+  const prot = (i: number, over: Partial<DraftPoolCard> = {}) => card(i, { oracleText: "Equipped creature has hexproof and haste.", ...over });
+  const checkedOf = (ids: string[]) => ({ picks: ids.map((id) => ({ oracleId: id, name: id, role: "engine", reason: "", cents: 0, land: false, protected: false })) }) as never;
+  const read = { themes: [], notes: [], protect: true } as never;
+
+  it("adds free copies first, then cheap buys by price, up to the read's target, never past the buy limit or in Only cards I own", () => {
+    const pool = [prot(1), prot(2, { cents: 0, source: "spare" }), prot(3, { cents: 400 }), prot(4, { cents: 200 }), prot(5, { cents: 900 }), card(6)];
+    expect(protectionAdds(read, checkedOf(["o1"]), pool, { mode: "budget", banned: new Set() })).toEqual(["o2", "o4", "o3"]);
+    expect(protectionAdds(read, checkedOf(["o1"]), pool, { mode: "owned", banned: new Set() })).toEqual(["o2"]);
+    expect(protectionAdds({ themes: [], notes: [] } as never, checkedOf([]), pool, { mode: "budget", banned: new Set() })).toEqual([]);
+  });
+
+  it("tops up with what the read still finds short before the rest of the pool", () => {
+    const free = (id: string, text: string | null = null): DraftPoolCard => ({ ...card(0, { source: "spare", cents: 0, oracleText: text }), oracleId: id, name: id });
+    const pool = [free("elf1"), free("elf2"), free("greaves", "Equipped creature has shroud and haste.")];
+    const out = topUpFree([], 1, pool, [], new Set(), (c) => (c.oracleText ?? "").includes("shroud"));
+    expect(out.map((c) => c.oracleId)).toEqual(["greaves"]);
   });
 });

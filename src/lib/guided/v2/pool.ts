@@ -51,7 +51,19 @@ export type DraftPoolCard = {
   /** A Keep chip names it: the draft must hold it. */
   keep: boolean;
   edhrecRank?: number | null;
+  /** A Budget buy past the per-card cap (`budgetCardCap`): never drafted, offered only to code's bracket route (Hugh, 2026-12-22). */
+  overCap?: boolean;
 };
+
+/**
+ * Budget's per-card cap (Hugh, 2026-12-22: "most players find it hard to justify spending over $20-25 for a single card unless it
+ * really makes a difference"): $25, or 15% of the budget when that is more. A card past it reaches the deck only as code's route to
+ * the picked bracket, when no cheaper route does (`run.ts`); Ready's bracket row then names it.
+ */
+export const BUDGET_CARD_CAP_MIN_CENTS = 2500;
+export function budgetCardCap(budgetCents: number): number {
+  return Math.max(BUDGET_CARD_CAP_MIN_CENTS, Math.round(budgetCents * 0.15));
+}
 
 /** Nonland cards shown to the model at most: past this the list costs more than it adds (plan cold review, ~50k input). */
 export const DRAFT_POOL_MAX = 250;
@@ -68,6 +80,8 @@ export type PoolRules = {
   pinned?: ReadonlySet<string>;
   /** The nonland cap; `DRAFT_POOL_MAX` when absent (the cost-trim arm tries a leaner pool). */
   poolMax?: number;
+  /** Budget's per-card cap (`budgetCardCap`); absent outside Budget. */
+  cardCapCents?: number;
 };
 
 const isLand = (typeLine: string) => /\bLand\b/.test(typeLine.split("//")[0]);
@@ -136,12 +150,16 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
     // be costed, and Only cards I own never takes a card the player has no free copy of.
     const keepOk = source === "deck" || source === "spare" || (rules.mode !== "owned" && r.cents !== null);
     if (!(kept ? keepOk : offered(rules.mode, source, r.cents))) continue;
+    // Past Budget's per-card cap a buy stays in the pool only as a bracket route (`reachCard`); any other is left out.
+    const overCap = !kept && rules.cardCapCents !== undefined && (source === "buy" || source === "held") && (r.cents ?? 0) > rules.cardCapCents;
+    if (overCap && !reachCard({ gameChanger: r.gameChanger, fastMana: r.fastMana, extraTurn: r.extraTurn }, rules.bracket)) continue;
     out.push({
       oracleId: r.oracleId, name: r.name, manaCost: r.manaCost, typeLine: r.typeLine, oracleText: r.oracleText, cmc: r.cmc,
       roles: classifyRoles({ typeLine: r.typeLine, oracleText: r.oracleText, keywords: [...r.keywords] }),
       inclusion: r.inclusion, gameChanger: r.gameChanger, fastMana: r.fastMana, theme: r.theme, land, source, inDeck: r.inDeck,
       cents: source === "deck" || source === "spare" ? 0 : (r.cents ?? 0), keep: kept, edhrecRank: r.edhrecRank ?? null,
       ...(r.extraTurn ? { extraTurn: true } : {}),
+      ...(overCap ? { overCap: true } : {}),
     });
   }
   const ranked = out.sort(byRank);
