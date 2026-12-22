@@ -903,10 +903,6 @@ function PhoneFrame() {
           aria-label={askCopy.placeholder}
           placeholder={askCopy.placeholder}
           autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          enterKeyHint="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onFieldKey}

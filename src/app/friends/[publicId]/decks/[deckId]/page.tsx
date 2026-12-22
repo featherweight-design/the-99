@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { requireUserId } from "../../../../../lib/auth";
 import { loadFriend } from "../../../../../lib/social/access";
 import { loadFriendDeck } from "../../../../../lib/social/decks";
+import { RefreshOnReturn } from "../../../../../components/shell/refresh-on-return";
 import { FriendDeckView } from "../../../../../components/social/friend-deck-view";
 
 export default async function FriendDeckPage({ params }: { params: Promise<{ publicId: string; deckId: string }> }) {
@@ -17,9 +18,12 @@ export default async function FriendDeckPage({ params }: { params: Promise<{ pub
   const [friend, deck] = await Promise.all([loadFriend(userId, publicId), loadFriendDeck(userId, publicId, deckId)]);
   if (!friend || !deck) notFound();
   return (
-    <FriendDeckView
-      deck={deck}
-      friend={{ publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander }}
-    />
+    <>
+      <RefreshOnReturn deploymentId={process.env.VERCEL_DEPLOYMENT_ID ?? null} />
+      <FriendDeckView
+        deck={deck}
+        friend={{ publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander }}
+      />
+    </>
   );
 }

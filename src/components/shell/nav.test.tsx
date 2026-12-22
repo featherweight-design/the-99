@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NavRail, TabBar } from "./nav";
 import { reveal } from "../../lib/ui/reveal";
@@ -259,6 +259,36 @@ describe("TabBar", () => {
     for (const item of within(nav).getAllByRole("link")) {
       expect(item).not.toHaveAttribute("aria-label");
     }
+  });
+
+  describe("the press on the tab already open", () => {
+    // The press's own default is cancelled by the test, after the slot has answered, so jsdom loads nothing.
+    const pressed = (name: string, y: number) => {
+      vi.mocked(reveal).mockClear();
+      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+      render(<TabBar locked={false} />);
+      const after = (e: MouseEvent) => e.preventDefault();
+      window.addEventListener("click", after, { once: true });
+      fireEvent.click(screen.getByRole("link", { name }));
+      Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    };
+
+    it("glides a scrolled page to its top", () => {
+      pathname = "/decks";
+      pressed("Decks", 900);
+      expect(reveal).toHaveBeenCalledWith(document.body, "start", undefined, undefined, expect.objectContaining({ beat: false }));
+    });
+
+    it("stays the link's own at the top, on another tab, and on a page under the tab", () => {
+      pathname = "/decks";
+      pressed("Decks", 0);
+      cleanup();
+      pressed("Friends", 900);
+      cleanup();
+      pathname = "/decks/abc";
+      pressed("Decks", 900);
+      expect(reveal).not.toHaveBeenCalled();
+    });
   });
 });
 

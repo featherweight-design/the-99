@@ -78,13 +78,14 @@ const { FirstRunChecklist } = await import("../components/home/first-run");
 const { PreconPickReceipt } = await import("../components/home/precon-pick-receipt");
 const { HomeTour } = await import("../components/discovery/home-tour");
 const { CheckInPrompt } = await import("../components/feedback/check-in-prompt");
+const { RefreshOnReturn } = await import("../components/shell/refresh-on-return");
 
-// A dashboard Home always ends in the tour's mount (`?tour=1`, always on): the other tests read the page itself, so this
-// hands them the element before the mount. The tour's own tests call `RawHomePage`.
+// A dashboard Home always ends in two mounts that draw nothing on arrival, the tour's (`?tour=1`, always on) and the
+// refresh on a return: the other tests read the page itself, so this hands them the element before the mounts. The tour's own tests call `RawHomePage`.
 const HomePage: typeof RawHomePage = async (...args) => {
   const page = (await RawHomePage(...args)) as ReactElement<{ children?: ReactElement[] }>;
   const kids = page.type === Fragment ? ([] as ReactElement[]).concat(page.props.children ?? []) : [];
-  return kids.length === 2 && kids[1]?.type === HomeTour ? kids[0] : page;
+  return kids.length === 3 && kids[1]?.type === HomeTour && kids[2]?.type === RefreshOnReturn ? kids[0] : page;
 };
 const { TesterNote } = await import("../components/about/reference/tester-note");
 const { TESTER_NOTE_PREVIEW } = await import("../lib/discovery/tester-note-preview");

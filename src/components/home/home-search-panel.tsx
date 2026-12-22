@@ -152,10 +152,6 @@ export function HomeSearchPanel({ userId, foot }: { userId: string; foot?: React
             aria-label={askCopy.placeholder}
             placeholder={askCopy.placeholder}
             autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint="search"
             // A phone's field is a button to the sheet: read-only, so the keyboard waits for the sheet's own field.
             readOnly={!desktop}
             value={hosted ? query : ""}

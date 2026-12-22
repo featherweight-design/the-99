@@ -711,6 +711,7 @@ function AddMode({
               onChange={(e) => setQuery(e.target.value)}
               onClear={waits ? undefined : () => setQuery("")}
               onKeyDown={onSearchKey}
+              enterKeyHint="go"
               containerClassName="h-[48px] min-w-0 flex-1 py-0 md:h-[46px]"
               className="text-[16px] [@media(pointer:fine)]:md:text-[14px]"
             />

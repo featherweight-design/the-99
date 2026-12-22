@@ -44,6 +44,7 @@ import { readPickReceipt, type PickReceipt } from "../lib/precons/pick-receipt-r
 import { PreconPickReceipt } from "../components/home/precon-pick-receipt";
 import { readFreeAllowance, readWelcomeState, welcomeSheetFor } from "../lib/payments/welcome-read";
 import { stripFacts, tourCreditsFor, type WelcomeFacts } from "../lib/payments/welcome-sheet";
+import { RefreshOnReturn } from "../components/shell/refresh-on-return";
 import { WelcomeStrip } from "../components/welcome/welcome-strip";
 import { after } from "next/server";
 import { homeFeedAfter, loadFeedOffer, loadHomeFeed, type HomeFeed } from "../lib/feed/home";
@@ -103,6 +104,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const { userId } = await auth();
   return (userId ? null : await landingMetadata()) ?? {};
 }
+
+/** How long a reader is away before Home is a new visit. */
+const HOME_AWAY_MS = 5 * 60_000;
 
 export default async function HomePage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
   const { userId } = await auth();
@@ -531,5 +535,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   const tour = <HomeTour due={false} mode="dashboard" precons={false} credits={tourCredits} />;
   // Never due for the tour here, so the note's button reads "Close".
   const page = testerNote ? <>{withReceipt}<TesterNote key={notePreview ? "preview" : "due"} tourDue={false} preview={notePreview} /></> : withReceipt;
-  return feedbackEnabled(env) ? <>{page}{tour}<CheckInPrompt /></> : <>{page}{tour}</>;
+  // Drawing Home marks its news seen, so the next drawing takes the lead story away: only after a real absence, never a
+  // glance at another app part way through reading it.
+  const onReturn = <RefreshOnReturn deploymentId={process.env.VERCEL_DEPLOYMENT_ID ?? null} awayMs={HOME_AWAY_MS} />;
+  return feedbackEnabled(env) ? <>{page}{tour}{onReturn}<CheckInPrompt /></> : <>{page}{tour}{onReturn}</>;
 }

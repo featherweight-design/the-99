@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SearchField, TextField } from "./text-field";
 import { searchFieldCopy } from "../../lib/copy/search-field";
 
@@ -37,6 +37,50 @@ describe("TextField", () => {
 });
 
 describe("SearchField", () => {
+  it("keeps a phone's keyboard from correcting names, and labels its Enter key Search", () => {
+    render(<SearchField aria-label="Search" />);
+    const el = screen.getByLabelText("Search");
+    expect(el).toHaveAttribute("autocorrect", "off");
+    expect(el).toHaveAttribute("autocapitalize", "none");
+    expect(el).toHaveAttribute("spellcheck", "false");
+    expect(el).toHaveAttribute("enterkeyhint", "search");
+  });
+
+  it("lets a field whose Enter presses a row name the key itself", () => {
+    render(<SearchField aria-label="Search" enterKeyHint="go" />);
+    expect(screen.getByLabelText("Search")).toHaveAttribute("enterkeyhint", "go");
+  });
+
+  describe("the Search key", () => {
+    const touch = (on: boolean) =>
+      vi.stubGlobal("matchMedia", (q: string) => ({ matches: on && q === "(hover: none)", addEventListener: () => {}, removeEventListener: () => {} }));
+    afterEach(() => vi.unstubAllGlobals());
+    const press = (props: Partial<React.ComponentProps<typeof SearchField>> = {}) => {
+      render(<SearchField aria-label="Search" {...props} />);
+      const el = screen.getByLabelText("Search");
+      el.focus();
+      fireEvent.keyDown(el, { key: "Enter" });
+      return el;
+    };
+
+    it("puts a phone's keyboard away", () => {
+      touch(true);
+      expect(press()).not.toHaveFocus();
+    });
+
+    it("keeps the field where Enter pressed a row", () => {
+      touch(true);
+      const onKeyDown = vi.fn((e: React.KeyboardEvent) => e.preventDefault());
+      expect(press({ onKeyDown })).toHaveFocus();
+      expect(onKeyDown).toHaveBeenCalledOnce();
+    });
+
+    it("keeps the field beside a mouse", () => {
+      touch(false);
+      expect(press()).toHaveFocus();
+    });
+  });
+
   // A div wrapper makes the icon and the box's padding dead space: the field
   // looks clickable across its whole width but only the input focuses.
   it("wraps the input in a label so the icon and chrome focus it", () => {
