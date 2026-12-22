@@ -1,0 +1,159 @@
+[
+ {
+  "id": "m-row",
+  "w": 390,
+  "h": 1400,
+  "fix": {},
+  "click": [
+   "#deck-name-input"
+  ],
+  "type": "Second Star",
+  "pre": "new Promise(r=>setTimeout(r,500))"
+ },
+ {
+  "id": "m-picked",
+  "w": 390,
+  "h": 1400,
+  "fix": {},
+  "click": [
+   "label:has(input[value=guided])",
+   "#deck-name-input"
+  ],
+  "pre": "new Promise(r=>setTimeout(r,500))",
+  "type": "Second Star"
+ },
+ {
+  "w": 390,
+  "h": 844,
+  "fix": {},
+  "pre": "document.querySelector('#deck-name-input').focus()",
+  "id": "m-strategy",
+  "click": [
+   "label:has(input[value=guided])",
+   "#deck-name-input"
+  ],
+  "type": "Second Star",
+  "post": "document.querySelector('form button[type=submit]').click()"
+ },
+ {
+  "w": 390,
+  "h": 844,
+  "fix": {},
+  "pre": "document.querySelector('#deck-name-input').focus()",
+  "id": "m-bracket",
+  "click": [
+   "label:has(input[value=guided])",
+   "#deck-name-input"
+  ],
+  "type": "Second Star",
+  "post": "document.querySelector('form button[type=submit]').click()",
+  "js": "[...document.querySelectorAll('[role=dialog] button')].find(b=>/Bracket/.test(b.textContent)&&!b.disabled&&!b.closest('ol')).click()"
+ },
+ {
+  "id": "d-row",
+  "w": 1300,
+  "h": 1150,
+  "fix": {},
+  "click": [
+   "#deck-name-input"
+  ],
+  "type": "Second Star",
+  "pre": "new Promise(r=>setTimeout(r,500))"
+ },
+ {
+  "id": "d-picked",
+  "w": 1300,
+  "h": 1150,
+  "fix": {},
+  "click": [
+   "label:has(input[value=guided])",
+   "#deck-name-input"
+  ],
+  "type": "Second Star"
+ },
+ {
+  "w": 1300,
+  "h": 900,
+  "fix": {},
+  "pre": "document.querySelector('#deck-name-input').focus()",
+  "id": "d-strategy",
+  "click": [
+   "label:has(input[value=guided])",
+   "#deck-name-input"
+  ],
+  "type": "Second Star",
+  "post": "document.querySelector('form button[type=submit]').click()"
+ },
+ {
+  "w": 1300,
+  "h": 900,
+  "fix": {},
+  "pre": "document.querySelector('#deck-name-input').focus()",
+  "id": "d-bracket",
+  "click": [
+   "label:has(input[value=guided])",
+   "#deck-name-input"
+  ],
+  "type": "Second Star",
+  "post": "document.querySelector('form button[type=submit]').click()",
+  "js": "[...document.querySelectorAll('[role=dialog] button')].find(b=>/Bracket/.test(b.textContent)&&!b.disabled&&!b.closest('ol')).click()"
+ },
+ {
+  "id": "m-fail",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "fail": 1
+  },
+  "pre": "document.querySelector('input[value=guided]').click(); document.querySelector('#deck-name-input').focus()",
+  "click": [
+   "#deck-name-input"
+  ],
+  "type": "Second Star",
+  "post": "document.querySelector('form button[type=submit]').click()"
+ },
+ {
+  "id": "d-fail",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "fail": 1
+  },
+  "pre": "document.querySelector('input[value=guided]').click(); document.querySelector('#deck-name-input').focus()",
+  "click": [
+   "#deck-name-input"
+  ],
+  "type": "Second Star",
+  "post": "document.querySelector('form button[type=submit]').click()"
+ },
+ {
+  "id": "m-failnone",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "fail": 1,
+   "none": 1
+  },
+  "pre": "document.querySelector('input[value=guided]').click(); document.querySelector('#deck-name-input').focus()",
+  "click": [
+   "#deck-name-input"
+  ],
+  "type": "Second Star",
+  "post": "document.querySelector('form button[type=submit]').click()"
+ },
+ {
+  "id": "d-failnone",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "fail": 1,
+   "none": 1
+  },
+  "pre": "document.querySelector('input[value=guided]').click(); document.querySelector('#deck-name-input').focus()",
+  "click": [
+   "#deck-name-input"
+  ],
+  "type": "Second Star",
+  "post": "document.querySelector('form button[type=submit]').click()"
+ }
+]
