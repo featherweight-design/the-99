@@ -8,6 +8,7 @@ import { copyEditorCopy } from "../../lib/copy/copy-editor";
 import { keyLabel } from "../../lib/copy-editor/key-label";
 import { indexRows, type RowIndex } from "../../lib/copy-editor/match";
 import type { EditorRow } from "../../lib/copy-editor/rows";
+import { AllLines } from "./all-lines";
 import { headerBottom } from "./chrome";
 import { Editor } from "./editor";
 import { Tray } from "./tray";
@@ -49,7 +50,7 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
   const [attempt, setAttempt] = useState(0);
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [targetId, setTargetId] = useState<number | null>(null);
-  const [touch, setTouch] = useState(false);
+  const [touch, setTouch] = useState(() => window.matchMedia?.("(hover: none)").matches ?? false);
   const [barTop, setBarTop] = useState(0);
   // The bar covers a strip of a full-height sheet that no scroll can uncover (its title, its foot), so it can change edge there.
   const [barMoved, setBarMoved] = useState(false);
@@ -58,10 +59,14 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
   const [opened, setOpened] = useState<(Placed & { text: string }) | null>(null);
   // An edit reopened from the tray: its line may be on another page, so the editor opens without a target box.
   const [editRow, setEditRow] = useState<EditorRow | null>(null);
-  const trayRef = useRef(false);
+  const [listOpen, setListOpen] = useState(false);
+  if (!on && listOpen) setListOpen(false);
+  const closeList = useCallback(() => setListOpen(false), []);
+  // The tray or the list is up, and takes its own Escape.
+  const panelRef = useRef(false);
   useEffect(() => {
-    trayRef.current = trayOpen;
-  }, [trayOpen]);
+    panelRef.current = trayOpen || listOpen;
+  }, [trayOpen, listOpen]);
   const editorUp = opened !== null || editRow !== null;
   const editingRef = useRef(false);
   useEffect(() => {
@@ -166,8 +171,8 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
       setTargetId(hit ? hit.entry.id : null);
     };
     const key = (e: KeyboardEvent): boolean => {
-      // The line editor and the tray take their own Escape, each on its own capture listener.
-      if (editingRef.current || trayRef.current) return false;
+      // The line editor, the tray and the list take their own Escape, each on its own capture listener.
+      if (editingRef.current || panelRef.current) return false;
       if (e.key === "Escape") {
         // The first Esc lets go of the targeted line; the next one ends the mode. Neither reaches the sheet or menu underneath.
         if (targetRef.current === null) stop();
@@ -257,7 +262,7 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
           </button>
         ) : (
           <span role="status" className="min-w-0 flex-1 truncate text-[color:var(--fg-muted)] md:flex-none">
-            {status}
+            {touch && modalUp && status === hint ? null : status}
           </span>
         )}
         {load.state === "error" && (
@@ -266,6 +271,11 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
               setAttempt((n) => n + 1);
             }} className="text-[color:var(--accent-text)] underline">
             {copyEditorCopy.bar.retry}
+          </button>
+        )}
+        {rows && (
+          <button type="button" aria-haspopup="dialog" aria-expanded={listOpen} onClick={() => setListOpen(true)} className="-my-1 h-10 flex-none text-[color:var(--accent-text)]">
+            {copyEditorCopy.list.open}
           </button>
         )}
         {modalUp && (
@@ -291,8 +301,9 @@ export default function Overlay({ on, stop, session, modalUp }: { on: boolean; s
       )}
       {opened && rows && <Editor rows={rows} matches={opened.entry.matches} visible={opened.text} box={opened.box} edits={edits} onSave={saveEdits} onClose={() => setOpened(null)} />}
       {editRow && rows && (
-        <Editor rows={rows} matches={[{ row: editRow, how: "exact" }]} box={{ x: 8, y: window.innerHeight, w: 0, h: 0 }} edits={edits} onSave={saveEdits} onClose={() => setEditRow(null)} />
+        <Editor rows={rows} matches={[{ row: editRow, how: "exact" }]} box={{ x: listOpen ? window.innerWidth - 876 : 8, y: window.innerHeight - (listOpen ? 70 : 0), w: 0, h: 0 }} edits={edits} onSave={saveEdits} onClose={() => setEditRow(null)} />
       )}
+      {listOpen && rows && <AllLines rows={rows} edits={edits} covered={editRow !== null} onEdit={setEditRow} onClose={closeList} />}
       {trayOpen && (
         <Tray
           edits={edits}

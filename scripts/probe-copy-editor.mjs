@@ -161,7 +161,7 @@ async function runOpen(browser) {
       check(`2 ${tag}: bar shows Editing copy, staging, Done`, /Editing copy/.test(barText) && /staging/.test(barText) && /Done/.test(barText), barText);
       await page.waitForSelector("[data-copy-editor] [data-copy-outline]", { timeout: 10_000 }).catch(() => {});
       const hint = (await bar.innerText().catch(() => "")).replace(/\s+/g, " ");
-      check(`2 ${tag}: hint present`, /Click any text|Tap any text/.test(hint), hint);
+      check(`2 ${tag}: hint present`, /Click any text|Tap text/.test(hint), hint);
       const n = await page.locator("[data-copy-editor] [data-copy-outline]").count();
       const nRo = await page.locator('[data-copy-editor] [data-copy-outline="read-only"]').count();
       check(`2 ${tag}: outlines drawn (${n}, ${nRo} read-only)`, n > 0);
