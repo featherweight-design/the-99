@@ -1161,11 +1161,11 @@ function noFigureLast(sort: SortKey, a: BrowseListCard, b: BrowseListCard): numb
 const hasDate = (c: Pick<BrowseListCard, "added" | "since">) => c.added !== undefined || c.since !== undefined;
 
 /** The price read for the cards of one collection snapshot. Null when it failed. */
-export function startPriceRead(
-  snapshot: readonly Pick<BrowseCard, "oracleId">[],
-  load: (oracleIds: readonly string[]) => Promise<Map<string, PrintingPrices>>,
+export function startPriceRead<C extends Pick<BrowseCard, "oracleId">>(
+  snapshot: readonly C[],
+  load: (cards: readonly C[]) => Promise<Map<string, PrintingPrices>>,
 ): Promise<Map<string, PrintingPrices> | null> {
-  return load(snapshot.map((card) => card.oracleId)).catch(() => {
+  return load(snapshot).catch(() => {
     // not a fallback: the failure is returned as `pricesFailed`, the page says so (F1), and
     // `loadCollectionList` throws such a list past the cache rather than storing it.
     return null;

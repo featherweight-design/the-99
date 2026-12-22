@@ -16,6 +16,7 @@ import {
 } from "./browse";
 import type { OwnedSetMeta } from "./set-filter";
 import type { PrintingPrices } from "../cards/price-lookup";
+import type { HeldCard } from "../cards/prices";
 import { factsFor } from "../bracket/facts";
 import type { CardBracketFlags } from "../bracket/flags-read";
 import { recordSoftFailure } from "../cache/soft-failure";
@@ -180,7 +181,7 @@ async function loadTokens(userId: string, store: Store): Promise<BrowseListCard[
 export const loadBrowseCards = cache(async function loadBrowseCards(
   userId: string,
   /** The price read, injected for tests, as `attachBracketFacts`' flags read is. */
-  readPrices?: (oracleIds: readonly string[], store: Store) => Promise<Map<string, PrintingPrices>>,
+  readPrices?: (cards: readonly HeldCard[], store: Store) => Promise<Map<string, PrintingPrices>>,
   /** The reader's store (store preference): every card's figure and the Price sort read from it alone. */
   store: Store = "manapool",
   /** Filled with each phase's milliseconds, for the rebuild's log line. Left out, nothing is timed. */
@@ -199,9 +200,9 @@ export const loadBrowseCards = cache(async function loadBrowseCards(
   // not, or miss one it has, and that card would ship silent and be cached so. A failure is
   // reported rather than swallowed, because the page says so (F1) and the list must not be cached.
   // Resolved here, outside any catch: an import that fails throws out of this function as it always did.
-  const loadPrices: (oracleIds: readonly string[], store: Store) => Promise<Map<string, PrintingPrices>> =
-    readPrices ?? (await import("../cards/prices")).loadOwnedPrintingPrices;
-  const prices = startPriceRead(aggregated, (ids) => timePhase(phases, "prices", () => perfRead("browse.prices", () => loadPrices(ids, store))));
+  const loadPrices: (cards: readonly HeldCard[], store: Store) => Promise<Map<string, PrintingPrices>> =
+    readPrices ?? (await import("../cards/prices")).loadHeldPrintingPrices;
+  const prices = startPriceRead(aggregated, (held) => timePhase(phases, "prices", () => perfRead("browse.prices", () => loadPrices(held, store))));
   // Beside each other: the facts pass writes the cards and the pairs read touches none of them.
   const [withFacts, comboPairs] = await Promise.all([
     timePhase(phases, "bracket", () => perfRead("browse.bracketFacts", () => attachBracketFacts(aggregated))),
