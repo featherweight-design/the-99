@@ -81,7 +81,9 @@ export function watch() {
     const tick = () => {
       if (press.at !== null) {
         const there = location.pathname === path;
-        if (there || document.querySelector('[data-pending], [data-testid="pending-overlay"]')) press.lit ??= performance.now();
+        // A tab lights at the press, before its page has loaded.
+        const lit = [...document.querySelectorAll('a[aria-current="page"]')].some((a) => a.pathname === path);
+        if (there || lit || document.querySelector('[data-pending], [data-testid="pending-overlay"]')) press.lit ??= performance.now();
         if (there && drawn()) {
           press.drew = performance.now();
           return;

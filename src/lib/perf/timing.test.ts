@@ -1,3 +1,5 @@
+// @vitest-environment node
+// `busy` reads the event loop, which jsdom's `performance` does not carry.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // `after` runs its callback at once, standing in for "the response has finished".
@@ -44,7 +46,7 @@ describe("perfRoute", () => {
     expect(log).not.toHaveBeenCalled();
     finish();
     expect(log).toHaveBeenCalledTimes(1);
-    expect(String(log.mock.calls[0][0])).toMatch(/^\[perf\] \/decks\/\[id\] total=\d+ getDeckDetail=\d+ wave1=\d+$/);
+    expect(String(log.mock.calls[0][0])).toMatch(/^\[perf\] \/decks\/\[id\] total=\d+ busy=\d+ nth=1 getDeckDetail=\d+ wave1=\d+$/);
   });
 
   it("keeps two requests' spans apart", async () => {
@@ -58,6 +60,12 @@ describe("perfRoute", () => {
     finishes.forEach((f) => f());
     expect(String(log.mock.calls[0][0])).toMatch(/ auth=\d+$/);
     expect(String(log.mock.calls[1][0])).toMatch(/ loadCardDetail=\d+$/);
+  });
+
+  it("counts a route's requests on this server, each route apart", () => {
+    vi.stubEnv("PERF_TIMING", "1");
+    for (const route of ["/a", "/a", "/b"]) perfRoute(route);
+    expect(log.mock.calls.map((c: unknown[]) => /nth=\d+/.exec(String(c[0]))![0])).toEqual(["nth=1", "nth=2", "nth=1"]);
   });
 
   it("still records a span whose read throws, and rethrows it", async () => {
@@ -98,7 +106,7 @@ describe("perfRead", () => {
     expect(await perfRead("shell.collectionStats", async () => { pool.emit("connect"); return 5; })).toBe(5);
     pool.emit("connect"); // after it settled: not counted
     expect(log).toHaveBeenCalledTimes(1);
-    expect(String(log.mock.calls[0][0])).toMatch(/^\[perf\] read shell\.collectionStats=\d+ opened=1$/);
+    expect(String(log.mock.calls[0][0])).toMatch(/^\[perf\] read shell\.collectionStats=\d+ opened=1 busy=\d+$/);
     // One listener on the pool, however many reads run.
     await Promise.all(Array.from({ length: 12 }, (_, i) => perfRead(`r${i}`, async () => i)));
     expect(pool.listenerCount("connect")).toBe(1);
@@ -108,6 +116,6 @@ describe("perfRead", () => {
     vi.stubEnv("PERF_TIMING", "1");
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     await expect(perfRead("x", async () => { throw new Error("down"); })).rejects.toThrow("down");
-    expect(String(log.mock.calls[0][0])).toMatch(/^\[perf\] read x=\d+ opened=none$/);
+    expect(String(log.mock.calls[0][0])).toMatch(/^\[perf\] read x=\d+ opened=none busy=\d+$/);
   });
 });
