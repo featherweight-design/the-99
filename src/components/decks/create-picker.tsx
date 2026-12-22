@@ -60,6 +60,18 @@ import { carryIn } from "../../lib/guided/carry-in";
 import { hideGuidedIntroAction, guidedOfferAction } from "../../app/decks/guided-actions";
 import { searchTagCards } from "../../app/cards/tag-actions";
 
+/** Rows whose art is asked for with the page: the ones a 1300x900 window shows. The rest wait to near the screen. */
+const PICKER_EAGER_ROWS = 6;
+
+/**
+ * The list draws every commander the player owns, often hundreds, so a row off screen is neither laid out nor painted
+ * until it nears the screen; it stays in the page for find-in-page and screen readers. The sizes are the row's own
+ * height, so the scrollbar holds still. Skipping clips to the item's box, and the 5px out and back in leaves room for
+ * the row's focus ring (2px, 2px off) without moving anything.
+ */
+const PICKER_ITEM =
+  "-m-[5px] p-[5px] [content-visibility:auto] [contain-intrinsic-size:auto_84px] md:[contain-intrinsic-size:auto_88px]";
+
 /** How it works' Hide (addendum-guided-wait H4): the panel folds on the press; a failed mark only leaves it open next visit. */
 const hideGuidedIntro = () => {
   foldIntroForVisit();
@@ -779,13 +791,13 @@ export function CreatePicker(props: CreatePickerProps) {
             </p>
           ) : (
             <ul className="flex flex-col gap-[10px] md:gap-[11px]">
-              <ArrivalOrder>{visible.map((c) => {
+              <ArrivalOrder>{visible.map((c, i) => {
                 const isSelected = pairing
                   ? partnerId === c.oracleId
                   : selectedId === c.oracleId;
                 return (
-                  <li key={c.oracleId}>
-                    <CommanderPickerRow row={c} selected={isSelected} onPick={() => pickRow(c.oracleId)} />
+                  <li key={c.oracleId} className={PICKER_ITEM}>
+                    <CommanderPickerRow row={c} selected={isSelected} onPick={() => pickRow(c.oracleId)} lazy eager={i < PICKER_EAGER_ROWS} />
                   </li>
                 );
               })}</ArrivalOrder>

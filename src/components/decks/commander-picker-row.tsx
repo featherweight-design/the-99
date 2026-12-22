@@ -46,7 +46,7 @@ export function createRow(c: OwnedLegalCommander): PickerRow {
   };
 }
 
-export function CommanderPickerRow({ row, selected, onPick, mark, lazy = false }: {
+export function CommanderPickerRow({ row, selected, onPick, mark, lazy = false, eager = false }: {
   row: PickerRow;
   selected: boolean;
   onPick: () => void;
@@ -55,6 +55,8 @@ export function CommanderPickerRow({ row, selected, onPick, mark, lazy = false }
   mark?: ReactNode;
   /** A list opened by a press fetches a row's art as the row nears the screen. */
   lazy?: boolean;
+  /** With `lazy`: a row in the first screen, whose art is asked for in the server HTML. */
+  eager?: boolean;
 }) {
   return (
     <button
@@ -73,7 +75,7 @@ export function CommanderPickerRow({ row, selected, onPick, mark, lazy = false }
           both widths. It drew 34×48 on a phone and 40×56 on a
           desktop for the same job, which is a viewport choosing
           a size rather than the thumb's purpose choosing it. */}
-      <CommanderThumb imageUri={row.imageUri} colorIdentity={row.colorIdentity} lazy={lazy} />
+      <CommanderThumb imageUri={row.imageUri} colorIdentity={row.colorIdentity} lazy={lazy} eager={eager} />
 
       {/* Name + pips + meta caption */}
       <div className="flex-1 min-w-0">
