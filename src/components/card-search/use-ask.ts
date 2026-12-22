@@ -7,6 +7,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { askStartAction, askToolsAction } from "../../app/ask-actions";
+import { sessionTokenRenewed } from "../../lib/session-token";
 import type { ToolCardModel } from "../../lib/discovery/showcase";
 import type { ToolId } from "../../lib/discovery/tools";
 
@@ -44,8 +45,10 @@ export function useAsk({ open, online, query, searching }: { open: boolean; onli
   useEffect(() => {
     if (!open || !online) return;
     let live = true;
-    askStartAction()
-      .then((s) => live && setStart(s))
+    // Home keeps this open at rest, so a laptop waking (offline, then online) reads again while its session cookie is stale.
+    sessionTokenRenewed()
+      .then(() => (live ? askStartAction() : null))
+      .then((s) => live && s && setStart(s))
       // Unread: every starter and every tool stay, as when offline.
       .catch((e) => {
         if (!live) return;
@@ -78,8 +81,9 @@ export function useAsk({ open, online, query, searching }: { open: boolean; onli
       return;
     }
     const timer = window.setTimeout(() => {
-      askToolsAction(wanted)
-        .then((models) => n === seq.current && setRead({ key, models }))
+      sessionTokenRenewed()
+        .then(() => (n === seq.current ? askToolsAction(wanted) : null))
+        .then((models) => n === seq.current && models && setRead({ key, models }))
         .catch((e) => {
           if (n !== seq.current) return;
           captureClientError("ask.tools", e);
