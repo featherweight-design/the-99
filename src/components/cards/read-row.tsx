@@ -10,7 +10,7 @@ import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { PlanSource } from "../../lib/swaps/fits-read";
 import type { FitsSentencePart } from "../../lib/swaps/fits-read";
 import { MutationError } from "../ui/mutation-error";
-import { useCardDetailIfAny } from "./card-detail-context";
+import { useCardDetailActionsIfAny } from "./card-detail-context";
 import { PendingReporter } from "../shell/pending-reporter";
 import { held } from "../ui/pending-mark";
 import { PreviewButton } from "../ui/preview-button";
@@ -104,7 +104,7 @@ export function ReadRow({
     "inline-flex items-center justify-center h-[44px] rounded-[8px] px-[12px] text-[13px] leading-none whitespace-nowrap cursor-pointer border border-solid disabled:cursor-default aria-disabled:cursor-default md:h-[32px] md:rounded-[7px] md:text-[12.5px]";
   const swapOff = added || parked || !cut || settled || changed !== null;
   const addOff = swapped || parked || settled || changed !== null;
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   // P3f: an older or missing Overview says so, and points at the deck page; a new Overview's tag says it instead.
   const sourceNote = changed === "overview" ? null
     : planSource === "older" ? { note: copy.srcNoteOlder, link: copy.srcLinkOlder }

@@ -11,7 +11,7 @@
  */
 import { useEffect, useRef } from "react";
 
-import { useCardDetail } from "../cards/card-detail-provider";
+import { useCardDetailActions } from "../cards/card-detail-provider";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { useSwapTools } from "../../lib/swaps/context";
@@ -132,7 +132,7 @@ export function StandInDoorRegistration({
   newestAsOf: Date | null;
 }) {
   const tools = useSwapTools();
-  const { registerDoor } = useCardDetail();
+  const { registerDoor } = useCardDetailActions();
   const rows = useRef({ shoppingCards, receipts: tools?.receipts ?? [], newestAsOf });
   useEffect(() => {
     rows.current = { shoppingCards, receipts: tools?.receipts ?? [], newestAsOf };

@@ -10,7 +10,7 @@ const m = vi.hoisted(() => ({ dismiss: vi.fn(), clear: vi.fn(), restore: vi.fn()
 vi.mock("../../app/feed-dismiss-actions", () => ({ dismissFeedItemAction: m.dismiss, clearFeedItemsAction: m.clear, restoreFeedItemsAction: m.restore }));
 vi.mock("../../app/settings/feed-actions", () => ({ saveFeedKinds: vi.fn() }));
 vi.mock("../../app/friends/spare-actions", () => ({ answerSpareAction: vi.fn() }));
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => null }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetailIfAny: () => null }));
 const capture = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/analytics/posthog", () => ({ captureEngagement: capture, captureToolEvent: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));

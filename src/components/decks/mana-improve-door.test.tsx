@@ -17,7 +17,7 @@ import { reveal } from "../../lib/ui/reveal";
 import { ReviewRunProvider } from "./review-run";
 
 const openCard = vi.fn();
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetail: () => ({ open: openCard }), useCardIntent: () => ({}) }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetail: () => ({ open: openCard }), useCardIntent: () => ({}) }));
 vi.mock("../../app/decks/mana-actions", () => ({ readManaHelpFor: vi.fn(), readManaHelpReview: vi.fn(), applyManaTrade: vi.fn(), undoManaTrade: vi.fn() }));
 
 const A = "11111111-1111-4111-8111-111111111111";

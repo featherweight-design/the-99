@@ -5,7 +5,7 @@
 // its land count, shown as evidence and never a keep/mull verdict. Every press is Instant and client-only.
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { useCardDetailIfAny } from "../cards/card-detail-context";
+import { useCardDetailActionsIfAny } from "../cards/card-detail-context";
 import { BAND_GROUND, BAND_HEIGHT, BandTitle, DeckBox, DeckBoxBand, DeckBoxFoot } from "./deck-box";
 import { GhostButton, PrimaryButton, HAIRLINE } from "../ui/button";
 import { sampleHandCopy as copy } from "../../lib/copy/sample-hand";
@@ -60,7 +60,7 @@ const GRID = "m-0 grid list-none grid-cols-4 gap-[8px] p-0 md:grid-cols-7 md:gap
  * or not.
  */
 export function SampleHand({ cards, dealKey = 0 }: { cards: readonly HandCard[]; dealKey?: number }) {
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   const copies = useMemo(() => handCopies(cards), [cards]);
   const lands = copies.filter((c) => isLandFace(c.card.typeLine)).length;
   const odds = handOdds(lands, copies.length);

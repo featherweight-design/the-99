@@ -9,7 +9,7 @@ import type { OpenCard } from "./search-layer";
 const detail = vi.hoisted(() => ({ openOracleId: null as string | null, pendingOracleId: null as string | null, open: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/collection", useRouter: () => ({ refresh: () => {} }) }));
-vi.mock("../cards/card-detail-provider", () => ({
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   CardDetailProvider: ({ children }: { children?: ReactNode }) => <>{children}</>,
   useCardDetail: () => detail,
 }));

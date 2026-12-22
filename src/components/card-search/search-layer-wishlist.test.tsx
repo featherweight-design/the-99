@@ -8,7 +8,7 @@ const nav = vi.hoisted(() => ({ pathname: "/collection/wishlist", refresh: vi.fn
 const captured = vi.hoisted(() => ({ onWishlistWrite: undefined as (() => void) | undefined }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname, useRouter: () => ({ refresh: nav.refresh }) }));
-vi.mock("../cards/card-detail-provider", () => ({
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   CardDetailProvider: (p: { onWishlistWrite?: () => void; children?: ReactNode }) => {
     captured.onWishlistWrite = p.onWishlistWrite;
     return null;

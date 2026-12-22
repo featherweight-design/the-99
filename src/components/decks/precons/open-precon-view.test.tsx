@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import type { OpenPrecon, OpenPreconCard } from "../../../lib/precons/open-read";
 
 const providerProps = vi.hoisted(() => ({ picks: null as unknown, views: null as unknown }));
-vi.mock("../../cards/card-detail-provider", () => ({
+vi.mock("../../cards/card-detail-provider", async () => (await import("../../../test/card-detail-mock")).withSplitHooks({
   CardDetailProvider: ({ children, deckPrintingPicks, viewPrintings }: { children: React.ReactNode; deckPrintingPicks?: unknown; viewPrintings?: unknown }) => {
     providerProps.picks = deckPrintingPicks;
     providerProps.views = viewPrintings;
@@ -18,7 +18,7 @@ vi.mock("../../cards/card-detail-provider", () => ({
     <button type="button" aria-label={name} data-siblings={(siblings ?? []).join(",")}>{children}</button>
   ),
 }));
-vi.mock("../../cards/card-detail-context", () => ({
+vi.mock("../../cards/card-detail-context", async () => (await import("../../../test/card-detail-mock")).withSplitHooks({
   CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
   CardDetailProvider: ({ children, deckPrintingPicks, viewPrintings }: { children: React.ReactNode; deckPrintingPicks?: unknown; viewPrintings?: unknown }) => {
     providerProps.picks = deckPrintingPicks;

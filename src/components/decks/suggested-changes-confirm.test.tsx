@@ -15,7 +15,7 @@ import { addMarkOf } from "./suggestion-line";
 import { SuggestedChangesConfirm } from "./suggested-changes-confirm";
 
 vi.mock("../../app/decks/actions", () => ({ pullCardFromDeck: vi.fn() }));
-vi.mock("../cards/card-detail-provider", async (importActual) => ({
+vi.mock("../cards/card-detail-provider", async (importActual) => (await import("../../test/card-detail-mock")).withSplitHooks({
   ...(await importActual<typeof import("../cards/card-detail-provider")>()),
   useCardDetail: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false }),
   useCardIntent: () => ({}),
@@ -25,7 +25,7 @@ vi.mock("../cards/card-detail-provider", async (importActual) => ({
     <button type="button" aria-label={ariaLabel ?? `View details for ${name}`}>{children ?? name}</button>
   ),
 }));
-vi.mock("../cards/card-detail-context", async (importActual) => ({
+vi.mock("../cards/card-detail-context", async (importActual) => (await import("../../test/card-detail-mock")).withSplitHooks({
   ...(await importActual<typeof import("../cards/card-detail-context")>()),
   useCardDetail: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false }),
   useCardIntent: () => ({}),

@@ -9,7 +9,7 @@ const m = vi.hoisted(() => ({ open: vi.fn(), close: vi.fn(), dismiss: vi.fn(), p
 vi.mock("../../app/friends/spare-actions", () => ({ openAnswerAction: m.open, closeSpareAction: m.close, askSpareAction: vi.fn(), answerSpareAction: vi.fn() }));
 vi.mock("../../app/feed-dismiss-actions", () => ({ dismissFeedItemAction: m.dismiss }));
 vi.mock("../../app/settings/feed-actions", () => ({ saveFeedKinds: vi.fn() }));
-vi.mock("../cards/card-detail-provider", () => ({
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetailIfAny: () => null,
   useCardDetail: () => ({ registerSheet: () => () => {}, openOracleId: null, pendingOracleId: null, revealing: false }),
 }));

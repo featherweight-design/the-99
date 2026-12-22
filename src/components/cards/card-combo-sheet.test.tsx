@@ -7,7 +7,7 @@ import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 
 // What a card stacked on the sheet calls it, and whether it lifted the card: `registerSheet`'s arguments.
 const registerSheet = vi.fn<(label: string, ...rest: unknown[]) => () => void>(() => () => {});
-vi.mock("./card-detail-provider", () => ({
+vi.mock("./card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ registerSheet, openOracleId: null, pendingOracleId: null, revealing: false }),
   useCardDetailIfAny: () => ({ registerSheet, openOracleId: null, pendingOracleId: null, revealing: false }),
   // A plate is a press that opens the card: drawn as a button, as the real trigger is.
@@ -15,7 +15,7 @@ vi.mock("./card-detail-provider", () => ({
     <button type="button" data-testid={testId}>{children}</button>
   ),
 }));
-vi.mock("./card-detail-context", () => ({
+vi.mock("./card-detail-context", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ registerSheet, openOracleId: null, pendingOracleId: null, revealing: false }),
   useCardDetailIfAny: () => ({ registerSheet, openOracleId: null, pendingOracleId: null, revealing: false }),
   // A plate is a press that opens the card: drawn as a button, as the real trigger is.

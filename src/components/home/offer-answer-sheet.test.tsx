@@ -11,7 +11,7 @@ vi.mock("../../app/friends/spare-actions", () => ({
 vi.mock("../../app/feed-dismiss-actions", () => ({ dismissFeedItemAction: vi.fn() }));
 vi.mock("../../app/settings/feed-actions", () => ({ saveFeedKinds: vi.fn() }));
 vi.mock("../../app/friends/request-history-actions", () => ({ loadMoreHistoryAction: vi.fn() }));
-vi.mock("../cards/card-detail-provider", () => ({
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetailIfAny: () => null,
   useCardDetail: () => ({ registerSheet: () => () => {}, openOracleId: null, pendingOracleId: null, revealing: false }),
 }));

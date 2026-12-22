@@ -13,7 +13,7 @@ import { spokenFullManaCost } from "../../lib/copy/card-surfaces";
 import { CostPips } from "../ui/cost-pips";
 import { TokenMakers } from "./token-makers";
 import { Chevron } from "../ui/chevron";
-import { useCardDetailIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
+import { useCardDetailActionsIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
 import { usePreviewRow } from "./hover-preview";
 import { ArtLayer } from "../ui/art-layer";
 import { useDeckTokens } from "./deck-tokens-context";
@@ -242,7 +242,7 @@ export function TokenRow({
   const canOpen = token.makers.length > 0;
   // The token's image and name open its card details, as a card's do (bug batch 2026-10-12). Outside a
   // card provider (the About specimen) they stay plain.
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   // Focus comes back to the NAME when the details close, whichever of the two opened them: the image
   // is out of the tab order and the accessibility tree, so it is never a place to land.
   const nameRef = useRef<HTMLButtonElement>(null);

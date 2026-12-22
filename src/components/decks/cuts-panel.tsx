@@ -17,7 +17,7 @@ import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 import { isPriorResult, isPriorRun, okKeyOf, visitBaseline, type ToolBaseline } from "../../lib/decks/visit";
 import type { MixRole } from "../../lib/decks/mix";
 import { type CutItem, type CutsPanel } from "../../lib/tuning/cuts-state";
-import { useCardDetail, useCardIntent } from "../cards/card-detail-provider";
+import { useCardDetailActions, useCardIntent } from "../cards/card-detail-provider";
 import { awaitRunMaxFor, awaitRunSettled } from "./await-run";
 import { CUTS_MODEL_TIMEOUT_MS } from "../../lib/tuning/limits";
 import { usePreviewRow } from "./hover-preview";
@@ -302,7 +302,7 @@ function CutRow({ item, panel, deps, items, atLimit = false, onSettled }: {
   item: CutItem; panel: CutsPanel; deps: CutsDeps; items: CutItem[]; atLimit?: boolean; onSettled: (announce: string, refusal?: string) => Promise<boolean>;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
-  const { open } = useCardDetail();
+  const { open } = useCardDetailActions();
   const intent = useCardIntent(item.cutOracleId);
   // Hover and press on the same card, answered or not (Hugh, 2026-10-12): every row that names a card has both. The hover
   // is on the thumbnail and the name ONLY, never the row: the reason below them is prose, and a preview over the row

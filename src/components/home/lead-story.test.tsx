@@ -14,7 +14,7 @@ import { plain } from "../../lib/person-name/testing";
 
 const actions = vi.hoisted(() => ({ answerSpareAction: vi.fn() }));
 vi.mock("../../app/friends/spare-actions", () => actions);
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => null }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetailIfAny: () => null }));
 
 const r = spareCopy.request;
 const NOW = "2026-10-22T12:00:00.000Z";

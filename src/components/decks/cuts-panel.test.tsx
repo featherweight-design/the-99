@@ -20,7 +20,7 @@ import { useEffect } from "react";
 import { TargetsProvider, useTargets, type Targets } from "../discovery/targets-provider";
 
 const detail = vi.hoisted(() => ({ open: vi.fn() }));
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetail: () => ({ open: detail.open }), useCardIntent: () => ({}) }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetail: () => ({ open: detail.open }), useCardIntent: () => ({}) }));
 vi.mock("../../app/decks/cuts-actions", () => ({
   cutProposed: vi.fn(), sendProposedCut: vi.fn(), keepProposedCut: vi.fn(), readCutsPanel: vi.fn(),
   restoreProposedCut: vi.fn(), runProposedCuts: vi.fn(), undoProposedCut: vi.fn(),

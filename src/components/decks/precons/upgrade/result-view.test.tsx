@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 // Card details as the page provides them: present on both mounts, absent where a surface has no provider. The pick lines read the
 // provider itself (`useCardDetail`), which both mounts have, so that stands in for it.
 const provided = { on: false };
-vi.mock("../../../cards/card-detail-context", async (importActual) => ({
+vi.mock("../../../cards/card-detail-context", async (importActual) => (await import("../../../../test/card-detail-mock")).withSplitHooks({
   ...(await importActual<typeof import("../../../cards/card-detail-context")>()),
   useCardDetail: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false, prefetch: () => {} }),
   useCardIntent: () => ({}),

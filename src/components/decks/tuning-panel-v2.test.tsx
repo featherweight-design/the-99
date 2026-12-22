@@ -22,11 +22,11 @@ vi.mock("../../app/decks/tuning-actions", () => ({
   saveDeckLimits: vi.fn(async () => ({ ok: true })), undoSuggestion: vi.fn(),
 }));
 vi.mock("../../app/cards/tag-actions", () => ({ searchTagCards: async () => [] }));
-vi.mock("../cards/card-detail-provider", () => ({
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false }), useCardIntent: () => ({}),
   CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
 }));
-vi.mock("../cards/card-detail-context", () => ({
+vi.mock("../cards/card-detail-context", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false }), useCardIntent: () => ({}),
   CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
 }));

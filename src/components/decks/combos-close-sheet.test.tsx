@@ -15,7 +15,7 @@ import { HELD_WIDE } from "../ui/held-height";
 // The card details over the sheet, if any: shown (`open`) or still loading (`pending`).
 const cardState: { open: string | null; pending: string | null } = { open: null, pending: null };
 const registerSheet = vi.fn<(label: string, ...rest: unknown[]) => () => void>(() => () => {});
-vi.mock("../cards/card-detail-provider", () => ({
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ registerSheet, openOracleId: cardState.open, pendingOracleId: cardState.pending, revealing: false }),
   useCardDetailIfAny: () => ({ registerSheet, openOracleId: cardState.open, pendingOracleId: cardState.pending, revealing: false }),
   // A plate is a press that opens the card: drawn as a button, as the real trigger is.
@@ -23,7 +23,7 @@ vi.mock("../cards/card-detail-provider", () => ({
     <button type="button" data-testid={testId} aria-describedby={describedBy}>{children}</button>
   ),
 }));
-vi.mock("../cards/card-detail-context", () => ({
+vi.mock("../cards/card-detail-context", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ registerSheet, openOracleId: cardState.open, pendingOracleId: cardState.pending, revealing: false }),
   useCardDetailIfAny: () => ({ registerSheet, openOracleId: cardState.open, pendingOracleId: cardState.pending, revealing: false }),
   // A plate is a press that opens the card: drawn as a button, as the real trigger is.

@@ -1,6 +1,6 @@
 "use client";
 
-import { CardSet, useCardDetail, useCardSet } from "../../cards/card-detail-provider";
+import { CardSet, useCardDetailActions, useCardSet } from "../../cards/card-detail-provider";
 import { deckNotesCopy } from "../../../lib/copy/deck-notes";
 import type { NoteDrawn } from "../../../lib/decks/notes-types";
 import { usePreviewRow } from "../hover-preview";
@@ -13,7 +13,7 @@ import { usePreviewRow } from "../hover-preview";
  * drawn as plain text by `NoteTags`, with no press.
  */
 function NoteTag({ tag, faint }: { tag: Extract<NoteDrawn, { kind: "tag" }>; faint: boolean }) {
-  const { open } = useCardDetail();
+  const { open } = useCardDetailActions();
   const setOf = useCardSet();
   const preview = usePreviewRow(tag.imageUri);
   return (

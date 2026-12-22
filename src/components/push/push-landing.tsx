@@ -2,7 +2,7 @@
 
 // A push's landing on Home (plan `2026-10-22-push.md`, PR 5; handoff G5), mounted only with the reader's PUSH_ENABLED
 // on and the visit marks the feed seen (decided on the server). It opens the card a price drop or combo push names
-// (`push-card`, `push-combo`, written by `public/sw.js`) through the card-detail opener (`useCardDetailIfAny().open`, the
+// (`push-card`, `push-combo`, written by `public/sw.js`) through the card-detail opener (`useCardDetailActionsIfAny().open`, the
 // call `FeedPress` makes for a combo; a price drop's row press goes to the reader's store instead, menu-home product call 7, while
 // its push still lands on the card's details), strips both from the address through `mirrorUrl`, and closes every delivered notification,
 // since a Home visit marks every unseen item seen (D4). It marks nothing itself. The decisions are pure
@@ -14,7 +14,7 @@ import { useEffect } from "react";
 import { readPushLanding, strippedLanding } from "../../lib/push/landing";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { comboRootOpenOpts } from "../cards/card-detail-context";
-import { useCardDetailIfAny } from "../cards/card-detail-provider";
+import { useCardDetailActionsIfAny } from "../cards/card-detail-provider";
 
 /** Close every notification this origin's worker has delivered. Never throws, never waits on the page. */
 export async function closeDeliveredNotifications(): Promise<void> {
@@ -33,7 +33,7 @@ export async function closeDeliveredNotifications(): Promise<void> {
 const closedFor = new Set<string>();
 
 export function PushLanding({ visit }: { visit: string }) {
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   useEffect(() => {
     // Read once, from the live address: a tap is a real navigation (`WindowClient.navigate` or a new window), so this
     // mount is the landing's. Stripped first, so a remount (Strict Mode, a kept tree) finds nothing to open twice.

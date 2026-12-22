@@ -24,7 +24,7 @@ vi.mock("../../../lib/ui/reveal", async (importOriginal) => ({
   reveal: vi.fn(),
   appScrolling: vi.fn(() => false),
 }));
-vi.mock("../../cards/card-detail-provider", () => ({
+vi.mock("../../cards/card-detail-provider", async () => (await import("../../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ open: stub.open }),
   CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
 }));

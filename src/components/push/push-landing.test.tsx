@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({
   mirrored: [] as string[],
 }));
 vi.mock("../../lib/url/mirror", () => ({ mirrorUrl: (u: URL | string) => { h.mirrored.push(String(u)); } }));
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => (h.detail ? { open: h.open } : null) }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetailIfAny: () => (h.detail ? { open: h.open } : null) }));
 import { closeDeliveredNotifications, PushLanding } from "./push-landing";
 
 const ID = "2d8a1a3c-5b0e-4f5e-9a51-0d7c6b3e9f10";

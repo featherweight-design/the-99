@@ -26,7 +26,7 @@ import type { SourceDeckFigure } from "../../lib/decks/read";
 import { DECK_REMOVE_FALLBACK_MESSAGE } from "../../lib/decks/mutation-result";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { useDialogA11y } from "../../lib/a11y/dialog";
-import { CardDetailTrigger, cardDetailCopy, useCardDetail } from "../cards/card-detail-context";
+import { CardDetailTrigger, cardDetailCopy, useCardDetailActions, useCardDetailSelect } from "../cards/card-detail-context";
 import { reportMissingWiring, useDeckRowWiring } from "./deck-row-wiring";
 import { ANCHORED_PANEL_CLASS, useAnchoredPanel, type AnchoredAt } from "../ui/anchored-panel";
 import { PANEL as SHEET_PANEL, Sheet } from "../ui/sheet";
@@ -604,11 +604,12 @@ function MobileSheet({
   // A card opened from this list (its head's name, stacked sheets R1 s5) stacks over it, names it as
   // the way back, and REPLACES it on screen: the list stays mounted with the reader's pick, hidden
   // and out of the accessibility tree while the card is up, as every sheet under a card is.
-  const { registerSheet, openOracleId, revealing } = useCardDetail();
+  const { registerSheet } = useCardDetailActions();
+  const revealing = useCardDetailSelect((s) => s.revealing);
   useEffect(() => registerSheet(sourceCopy.backLabel, undefined, false, cardSheetCopy.back.kinds.pull), [registerSheet]);
   // Covered (out of the accessibility tree, no presses) until the card closes; drawn again while it
   // drops (#1268).
-  const covered = openOracleId !== null;
+  const covered = useCardDetailSelect((s) => s.openOracleId !== null);
   const faded = covered && !revealing;
   return (
     <div
@@ -645,14 +646,15 @@ function TitleOpeningCard({ card }: { card: { oracleId: string; name: string } }
   // reading or still up (the sheet dismissed before the read landed, or a phone turned past 768,
   // which swaps the sheet for the popover), the card goes with it rather than arriving, or
   // staying, over a surface with no way back to it (#1267 round 1).
-  const { close, openOracleId, pendingOracleId } = useCardDetail();
+  const { close } = useCardDetailActions();
+  const settled = useCardDetailSelect((s) => s.openOracleId === null && s.pendingOracleId === null);
   const opened = useRef(false);
   const live = useRef({ close, ours: false });
   useEffect(() => {
     // The SESSION, not the id: a combo partner reached from All details replaces the card in place
     // (#1267 round 2), and nothing else can open a card while this sheet is up, since the page under
     // it is behind its scrim and the sheet takes no presses while covered.
-    if (openOracleId === null && pendingOracleId === null) opened.current = false;
+    if (settled) opened.current = false;
     live.current = { close, ours: opened.current };
   });
   useEffect(() => () => {

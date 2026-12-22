@@ -7,7 +7,7 @@ const seen = vi.hoisted(() => vi.fn(async (_runId: string) => ({ ok: true })));
 const picked = vi.hoisted(() => vi.fn(async (_runId: string, lineId: string, _p: boolean) => ({ ok: true as const, unpicked: [lineId] })));
 vi.mock("../../../../lib/precons/upgrade/actions", () => ({ markUpgradeSeenAction: seen, pickUpgradeLineAction: picked, upgradeSetBracketAction: vi.fn(async () => null) }));
 // The result's lists are Suggested changes' own (fresh start R2): their lines read the page's card details, which both mounts provide.
-vi.mock("../../../cards/card-detail-context", async (importActual) => ({
+vi.mock("../../../cards/card-detail-context", async (importActual) => (await import("../../../../test/card-detail-mock")).withSplitHooks({
   ...(await importActual<typeof import("../../../cards/card-detail-context")>()),
   useCardDetail: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false, prefetch: () => {} }),
   useCardIntent: () => ({}),

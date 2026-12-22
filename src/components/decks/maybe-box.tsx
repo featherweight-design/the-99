@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { cardMenuCopy, maybeCopy } from "../../lib/copy/maybe";
 import { CardMenu, type CardMenuItem } from "./card-menu";
 import type { MaybeCard } from "../../lib/decks/maybe-read";
-import { useCardDetailIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
+import { useCardDetailActionsIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { CARD_TILE_CAPTION_H, CardTileCaption, TILE_ART_CLIP_SCALED, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
 import { Chevron } from "../ui/chevron";
@@ -153,7 +153,7 @@ const boxItems = (onAdd: () => void, onRemove: () => void): CardMenuItem[] => [
 
 /** One maybe: the one-line card row with the ⋮ in the ✕'s fixed column. */
 export function MaybeRow({ card, siblings, onAdd, onRemove }: PartProps) {
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   const intent = useCardIntentIfAny(card.oracleId);
   const open = (e: MouseEvent<HTMLElement>) => detail?.open(card.oracleId, siblings, undefined, { opener: e.currentTarget });
   return (
@@ -258,7 +258,7 @@ function MaybeUndoTile({ spent, onUndo }: { spent: MaybeSpent; onUndo: () => Pro
 
 /** One maybe in Card view: the deck tile's shell, art and caption (the dot, the name, the ⋮ in the ✕'s column). */
 export function MaybeTile({ card, siblings, onAdd, onRemove }: PartProps) {
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   const intent = useCardIntentIfAny(card.oracleId);
   const artRef = useRef<HTMLButtonElement>(null);
   const open = (e: MouseEvent<HTMLElement>) => detail?.open(card.oracleId, siblings, undefined, { opener: artRef.current ?? e.currentTarget });

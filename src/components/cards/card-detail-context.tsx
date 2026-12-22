@@ -243,6 +243,20 @@ export function siblingCards(list: readonly Sibling[]): SiblingCard[] {
   return list.map((s) => (typeof s === "string" ? { oracleId: s } : s));
 }
 
+/**
+ * Whether two paging lists say the same thing, entry by entry. A surface re-files its list with a fresh array (each render
+ * builds one), and a fresh array set as the provider's state re-rendered the whole modal in the middle of a swipe's slide.
+ */
+export function sameSiblings(a: readonly SiblingCard[], b: readonly SiblingCard[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] === b[i]) continue;
+    if (JSON.stringify(a[i]) !== JSON.stringify(b[i])) return false;
+  }
+  return true;
+}
+
 /** The swap tools' door for one card, in the desktop art column or the phone's strip, or null. */
 export type CardDoor = (oracleId: string, layout: "art" | "strip") => ReactNode;
 
@@ -356,9 +370,27 @@ export function useCardDetailSelect<T extends string | number | boolean | null>(
   );
 }
 
-/** The provider when there is one, else null: for a row also drawn as an About specimen, outside any. */
+/**
+ * The provider when there is one, else null: for a row also drawn as an About specimen, outside any. Subscribes to
+ * every swipe like `useCardDetail`; a surface behind the modal reads `useCardDetailActionsIfAny` and
+ * `useCardDetailSelectIfAny` instead (`card-detail-subscribers.test.ts`).
+ */
 export function useCardDetailIfAny(): CardDetailContextValue | null {
   return useContext(CardDetailContext);
+}
+
+/** `useCardDetailActions` where there may be no provider: null then. Never re-renders on a swipe. */
+export function useCardDetailActionsIfAny(): CardDetailActions | null {
+  const { split, whole } = useSplitOrWhole();
+  return split?.actions ?? whole;
+}
+
+/** `useCardDetailSelect` where there may be no provider: `fallback` then. */
+export function useCardDetailSelectIfAny<T extends string | number | boolean | null>(select: (state: CardDetailState) => T, fallback: T): T {
+  const { split, whole } = useSplitOrWhole();
+  const store = split?.store;
+  const read = () => (store ? select(store.get()) : whole ? select(whole) : fallback);
+  return useSyncExternalStore(store?.subscribe ?? noSubscribe, read, read);
 }
 
 /** Whether focus arrived from the keyboard rather than with a press. */

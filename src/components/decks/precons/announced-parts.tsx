@@ -19,7 +19,7 @@ import { WUBRG_COLOR } from "../../../lib/collection/browse";
 import { countdown, type AnnouncedMatch } from "../../../lib/precons/arrivals";
 import type { RevealedCommander } from "../../../lib/precons/revealed";
 import { HydratedImg } from "../../ui/hydrated-art";
-import { CardDetailTrigger, useCardDetailIfAny } from "../../cards/card-detail-provider";
+import { CardDetailTrigger, useCardDetailActionsIfAny } from "../../cards/card-detail-provider";
 import { CardTileCaption, TILE_ART_CLIP, TILE_ART_RATIO, TILE_SHELL } from "../../ui/card-tile-caption";
 import { PRECON_TILES_CLASS } from "./precon-grid";
 import { SheetGroupToggle } from "../../ui/sheet-group";
@@ -99,7 +99,7 @@ function CommanderPress({ card, siblings, className, style, children }: {
   style?: CSSProperties;
   children: ReactNode;
 }) {
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   if (!detail) {
     return (
       <>
@@ -362,7 +362,7 @@ function useOverflowsX<T extends HTMLElement>(size: number) {
  */
 export function RevealedStrip({ commanders, className = "" }: { commanders: readonly RevealedCommander[]; className?: string }) {
   const [ref, overflows] = useOverflowsX<HTMLDivElement>(commanders.length);
-  const pressable = useCardDetailIfAny() !== null;
+  const pressable = useCardDetailActionsIfAny() !== null;
   const siblings = commanders.map((c) => c.oracleId);
   return (
     <div
@@ -397,7 +397,7 @@ export const TILE_FOCUS_RING =
 function RevealedTile({ card, siblings, hidden = false }: { card: RevealedCommander; siblings: readonly string[]; hidden?: boolean }) {
   const identity = card.colorIdentity.length > 0 ? card.colorIdentity : ["C"];
   const art = card.imageUri ?? card.imageUriSmall;
-  const pressable = useCardDetailIfAny() !== null;
+  const pressable = useCardDetailActionsIfAny() !== null;
   return (
     <li
       className={`${TILE_SHELL} art-lift-host relative min-w-0 border border-solid border-[color:var(--border)] bg-[color:var(--surface)] md:hover:border-[color:var(--border-strong)] transition-colors ${TILE_FOCUS_RING}`}

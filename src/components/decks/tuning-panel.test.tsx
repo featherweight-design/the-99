@@ -22,8 +22,8 @@ vi.mock("../../app/decks/tuning-actions", () => ({
 vi.mock("../../app/cards/tag-actions", () => ({
   searchTagCards: async () => [{ oracleId: "c0ffee00-0000-4000-8000-000000000001", name: "Sol Ring", typeLine: "Artifact", imageUri: null, commanderLegal: true, flavorName: null }],
 }));
-vi.mock("../cards/card-detail-provider", () => ({ useCardDetail: () => ({ open: vi.fn() }), useCardIntent: () => ({}) }));
-vi.mock("../cards/card-detail-context", () => ({
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetail: () => ({ open: vi.fn() }), useCardIntent: () => ({}) }));
+vi.mock("../cards/card-detail-context", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ open: vi.fn() }), useCardIntent: () => ({}),
   CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
 }));

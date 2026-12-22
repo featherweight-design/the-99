@@ -9,7 +9,7 @@ import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
 
 const open = vi.fn();
 const addToWishlist = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
-vi.mock("../cards/card-detail-context", () => ({
+vi.mock("../cards/card-detail-context", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ open }),
   comboRootOpenOpts: (id: string, missing = false) => ({ combo: true, comboVariantId: id, comboOnly: missing ? { missing } : {} }),
 }));

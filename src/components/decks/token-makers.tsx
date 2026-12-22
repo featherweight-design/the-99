@@ -2,7 +2,7 @@
 
 import { tokensCopy } from "../../lib/copy/tokens";
 import type { TokenMaker } from "../../lib/tokens/read";
-import { useCardDetail, useCardIntent } from "../cards/card-detail-provider";
+import { useCardDetailActions, useCardIntent } from "../cards/card-detail-provider";
 import { usePreviewRow } from "./hover-preview";
 
 /** Columns from md up: one name, two to six, seven or more. */
@@ -37,7 +37,7 @@ export function boxedOnDesktop(count: number): boolean {
 }
 
 function Maker({ maker, siblings, onSelect }: { maker: TokenMaker; siblings: TokenMaker[]; onSelect?: (oracleId: string) => void }) {
-  const { open } = useCardDetail();
+  const { open } = useCardDetailActions();
   const intent = useCardIntent(maker.oracleId, maker.imageUri);
   const preview = usePreviewRow(maker.imageUri);
   return (

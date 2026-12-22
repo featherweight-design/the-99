@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../../cards/card-detail-provider", async () => {
   const React = await import("react");
   const Mounted = React.createContext(false);
-  return {
+  return (await import("../../../test/card-detail-mock")).withSplitHooks({
     CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
     CardDetailProvider: ({ children }: { children: React.ReactNode }) => <Mounted.Provider value>{children}</Mounted.Provider>,
     CardDetailTrigger: ({ children, name }: { children: React.ReactNode; name: string }) => {
@@ -27,7 +27,7 @@ vi.mock("../../cards/card-detail-provider", async () => {
       if (!React.useContext(Mounted)) throw new Error("useCardDetail must be used inside a CardDetailProvider");
       return { registerSheet: () => () => {}, openOracleId: null, revealing: false, close: () => {} };
     },
-  };
+  });
 });
 
 const { CartView } = await import("./cart-view");

@@ -29,7 +29,7 @@ import { COMMA_CLASS, COMPARE_CLASS, GROUP_GAP_CLASS, ITEM_CLASS, TAG_CLASS, TYP
 import { STAND_IN_GROUP_SHOWN } from "../../lib/swaps/stand-ins";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { SheetGroupHeading, SheetGroupToggle } from "../ui/sheet-group";
-import { CardDetailTrigger, useCardDetail, type SheetFooter, type Sibling } from "../cards/card-detail-provider";
+import { CardDetailTrigger, useCardDetailActions, type SheetFooter, type Sibling } from "../cards/card-detail-provider";
 import { Crown } from "../ui/crown";
 import { SheetLoading } from "../ui/sheet-loading";
 import { BUSY_HOST, PendingLabel, waiting } from "../ui/pending-mark";
@@ -388,7 +388,7 @@ export function StandInsSheet({
 }) {
   const tools = useSwapTools();
   const store = useStoreInfo();
-  const { close: closeCard } = useCardDetail();
+  const { close: closeCard } = useCardDetailActions();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   // Friends' spares of this card (Social R2 PR 8a), read beside the stand-ins.
   const spareRead = useCardSpares(card.oracleId);

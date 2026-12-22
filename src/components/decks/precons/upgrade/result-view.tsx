@@ -21,7 +21,7 @@ import { FoldedMarks, type FoldMark } from "../../../cards/folded-marks";
 import { MarkKey } from "../../mark-key";
 import { factComboEntries } from "../../mark-key-entries";
 import { StrategyIcon } from "../../strategy-icon";
-import { CardDetailTrigger, CardSet, useCardDetailIfAny } from "../../../cards/card-detail-context";
+import { CardDetailTrigger, CardSet, useCardDetailActionsIfAny } from "../../../cards/card-detail-context";
 import type { StrategyKey } from "@/lib/strategy/score";
 import { SuggestedChangesRun, type SuggestedChangesPress } from "../../suggested-changes-run";
 import { UpgradePriceLine } from "./upgrade-price-line";
@@ -116,7 +116,7 @@ function Pips({ card }: { card: PanelCard | undefined }) {
 /** The name, as a card details press where the page has card details and the side is one card (Hugh, 2026-11-12: names in
  *  the swaps did not open). The box's own commander pair, two cards on one side, stays text. */
 function Name({ name, oracleId }: { name: string; oracleId: string | null }) {
-  const detail = useCardDetailIfAny();
+  const detail = useCardDetailActionsIfAny();
   if (!detail || !oracleId) return <span className="min-w-0 truncate">{name}</span>;
   return (
     <CardDetailTrigger oracleId={oracleId} name={name} title={name} preview className="min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-sans text-[13px] text-[color:var(--fg)] underline-offset-2 hover:underline">

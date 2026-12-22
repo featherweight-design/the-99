@@ -10,7 +10,7 @@
 
 import { FullCardTrigger } from "../commanders/full-card-trigger";
 import { BusyEdge } from "../ui/pending-mark";
-import { useCardDetail, useCardIntent, type Sibling } from "../cards/card-detail-provider";
+import { useCardDetailActions, useCardDetailSelect, useCardIntent, type Sibling } from "../cards/card-detail-provider";
 import { deckHeaderCopy } from "../../lib/copy/decks-builder";
 import { changeCommanderCopy as copy } from "../../lib/copy/change-commander";
 import { createPortal } from "react-dom";
@@ -50,8 +50,9 @@ export function ChangeCommanderDoor({
   hasCrop: boolean;
 }) {
   const door = useChangeCommander();
-  const { open, pendingOracleId } = useCardDetail();
+  const { open } = useCardDetailActions();
   const intent = useCardIntent(oracleId);
+  const pending = useCardDetailSelect((s) => s.pendingOracleId === oracleId);
   if (!door) {
     // Today's control, exactly, and exactly when today drew it.
     return hasCrop ? (
@@ -63,7 +64,6 @@ export function ChangeCommanderDoor({
       />
     ) : null;
   }
-  const pending = pendingOracleId === oracleId;
   const label = door.pair ? copy.door.pair : copy.door.single;
   const detailsGlyph = (
     <span style={{ color: "var(--fg)", fontSize: 14, lineHeight: 1 }}>
