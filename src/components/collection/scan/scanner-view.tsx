@@ -6,6 +6,7 @@ import { collectionEditCopy } from "../../../lib/copy/collection-edit";
 import { CLOSER_BELOW, outlineInBox, outlineShare, type OutlineStore } from "../../../lib/scan/outline";
 import { PrintingRegion } from "../../cards/printing-region";
 import { TokenTag } from "../../cards/token-tag";
+import { LineShape, LoadingShapes } from "../../ui/loading-shapes";
 import { orderPrintings } from "../../../lib/scan/printing-order";
 import { outlineLook, scanThumb, type ScanGuess, type ScanLoading, type ScanMode, type ScanPanel, type ScanScreen, type ScanTorch } from "./scan-view";
 
@@ -357,9 +358,10 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
         <div data-testid="scan-panel" data-state="choose" className={phone ? box : `${box} min-h-0`}>
           <p className={H}>{panel.guess.name}</p>
           {panel.choices === null ? (
-            <p className={BODY} role="status">
-              {copy.view.loadingPrintings}
-            </p>
+            // Held to the same box as the grid it becomes, so Not this card stays in view under it.
+            <div className={phone ? "min-w-0" : "max-h-[min(320px,40dvh)] min-h-0 overflow-hidden"}>
+              <PrintingsLoading phone={phone} />
+            </div>
           ) : (
             <ChoosePrintings key={panel.guess.oracleId} guess={panel.guess} choices={panel.choices} phone={phone} onChoose={(c) => p.onChoosePrinting?.(c)} />
           )}
@@ -748,6 +750,25 @@ function CameraIcon({ size, radius }: { size: number; radius: number }) {
  * selection (Hugh, 2026-10-16). Without them (a server built before the scores) every printing is drawn and a tap
  * takes it, as before. Tiles draw Scryfall's small picture, the one the scanner fetched ahead as the card was answered.
  */
+/** The printings on the way: `PrintingRegion`'s own line and tiles, one row on a phone and three across on the desktop. */
+function PrintingsLoading({ phone }: { phone: boolean }) {
+  return (
+    <LoadingShapes label={copy.view.loadingPrintings} className="border-t border-dashed border-[color:var(--border-dashed)] pt-[12px]">
+      <LineShape w={210} line={20} />
+      <div className={`mt-[16px] ${phone ? "flex gap-[10px] overflow-hidden py-[4px]" : "grid grid-cols-3 gap-[16px]"}`}>
+        {Array.from({ length: phone ? 4 : 3 }, (_, i) => (
+          <div key={i} className={phone ? "w-[96px] shrink-0" : ""}>
+            <span className="block aspect-[63/88] w-full rounded-[10px] bg-[color:var(--elevated)]" />
+            <LineShape w="82%" line={18} className="mt-[7px]" />
+            {phone ? <LineShape w="54%" line={18} /> : null}
+            <LineShape w="46%" h={8} line={16} className="mt-[2px]" />
+          </div>
+        ))}
+      </div>
+    </LoadingShapes>
+  );
+}
+
 function ChoosePrintings({ guess, choices, phone, onChoose }: { guess: ScanGuess; choices: PrintingChoice[]; phone: boolean; onChoose: (c: PrintingChoice) => void }) {
   const order = orderPrintings(choices, guess.printings ?? []);
   const scored = order.short.length > 0;

@@ -20,6 +20,8 @@ import { PendingTrack } from "../shell/pending-track";
 import type { SetIndexRow } from "../../lib/sets/read";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { PageMark, SetGemMark } from "../ui/empty-marks";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
+import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
 
 function CompletionBar({ percent, complete }: { percent: number; complete: boolean }) {
   return (
@@ -137,6 +139,25 @@ function Row({ set }: { set: SetIndexRow }) {
           ) : null}
         </span>
       </Link>
+    </li>
+  );
+}
+
+/** A search with nothing standing under it draws the rows it becomes, by the width of each name. */
+const ROW_SHAPES = [132, 164, 96, 188, 84, 176, 148, 172];
+
+function RowShape({ name }: { name: number }) {
+  return (
+    <li className="flex items-center gap-[12px] px-[12px] py-[11px] min-h-[44px] md:min-h-[auto]">
+      <span className="h-[26px] w-[26px] shrink-0 rounded-full bg-[color:var(--elevated)]" />
+      <span className="min-w-0 flex-1">
+        <LineShape w={name} h={11} line={21} />
+        <span className="mt-[6px] block h-[4px] w-full rounded-full bg-[color:var(--surface-sunken)]" />
+      </span>
+      <span className="shrink-0">
+        <LineShape w={92} line={16.5} />
+        <LineShape w={62} h={8} line={15} className="mt-[2px] justify-end" />
+      </span>
     </li>
   );
 }
@@ -264,6 +285,21 @@ export function SetIndexView({
     }, 150);
   }
 
+  // The field is what is working while a search is out, so it draws the busy edge; what stands under it stays at full ink (K7).
+  const field = (
+    <div className={`${BUSY_HOST} mb-[14px] rounded-lg`}>
+      <SearchField
+        containerClassName="px-[12px] py-[10px]"
+        className="text-[16px] [@media(pointer:fine)]:text-[14px]"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+        onClear={() => search("")}
+        placeholder={setsIndexCopy.search.placeholder}
+        aria-label={setsIndexCopy.search.ariaLabel}
+      />
+      <BusyEdge busy={pending} />
+    </div>
+  );
   // The two empty states stand until the first answer too, so only a screen reader is told the search is out.
   const looking = pending ? <p role="status" className="sr-only">{setsIndexCopy.search.pending}</p> : null;
 
@@ -273,15 +309,7 @@ export function SetIndexView({
   if (sets.length === 0 && cardCount > 0 && atRest) {
     return (
       <div>
-        <SearchField
-          containerClassName="px-[12px] py-[10px] mb-[14px]"
-          className="text-[16px] [@media(pointer:fine)]:text-[14px]"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-          onClear={() => search("")}
-          placeholder={setsIndexCopy.search.placeholder}
-          aria-label={setsIndexCopy.search.ariaLabel}
-        />
+        {field}
         {looking}
         <EmptyState>
           <div className="mb-[22px] md:mb-[26px]">
@@ -297,15 +325,7 @@ export function SetIndexView({
   if (sets.length === 0 && atRest) {
     return (
       <div>
-        <SearchField
-          containerClassName="px-[12px] py-[10px] mb-[14px]"
-          className="text-[16px] [@media(pointer:fine)]:text-[14px]"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-          onClear={() => search("")}
-          placeholder={setsIndexCopy.search.placeholder}
-          aria-label={setsIndexCopy.search.ariaLabel}
-        />
+        {field}
         {looking}
         <EmptyState>
         <div className="mb-[22px] md:mb-[26px]">
@@ -330,39 +350,34 @@ export function SetIndexView({
 
   return (
     <div>
-      <SearchField
-        containerClassName="px-[12px] py-[10px] mb-[14px]"
-        className="text-[16px] [@media(pointer:fine)]:text-[14px]"
-        value={query}
-        onChange={(e) => search(e.target.value)}
-        onClear={() => search("")}
-        placeholder={setsIndexCopy.search.placeholder}
-        aria-label={setsIndexCopy.search.ariaLabel}
-      />
+      {field}
 
-      {/* While a search is out the last answer stands and this line says "Looking…" in the count's place: a count beside
-          the new query is one nobody has computed. No line after a failure, or with nothing standing under it. */}
-      {answer === null ? null : (
+      {pending && answer === null ? (
+        <LoadingShapes label={setsIndexCopy.search.pending}>
+          <LineShape w={150} line={16.5} className="mb-[10px]" />
+          <ul className="flex flex-col gap-[2px]">
+            {ROW_SHAPES.map((w) => <RowShape key={w} name={w} />)}
+          </ul>
+        </LoadingShapes>
+      ) : answer === null ? null : pending ? (
+        // The last answer stands while the next search is out, and the count waits as a bar in its own line: a count
+        // beside the new query is one nobody has computed.
+        <LoadingShapes label={setsIndexCopy.search.pending}>
+          <LineShape w={150} line={16.5} className="mb-[10px]" />
+        </LoadingShapes>
+      ) : (
         <p role="status" className="mb-[10px] font-mono text-[11px]" style={{ color: "var(--fg-muted)" }}>
-          {pending
-            ? setsIndexCopy.search.pending
-            : atRest
-              ? setsIndexCopy.restLine(sets.length, cardCount)
-              : setsIndexCopy.resultLine(shown.length, newToYou)}
+          {atRest
+            ? setsIndexCopy.restLine(sets.length, cardCount)
+            : setsIndexCopy.resultLine(shown.length, newToYou)}
         </p>
       )}
 
-      {pending && answer === null ? (
-        <p
-          role="status"
-          aria-live="polite"
-          className="py-[24px] text-center text-[13px]"
-          style={{ color: "var(--fg-muted)" }}
-        >
-          {setsIndexCopy.search.pending}
-        </p>
-      ) : !atRest && shown.length === 0 ? (
+      {pending && answer === null ? null : !atRest && shown.length === 0 ? (
         <EmptyState>
+          <div className="mb-[22px] md:mb-[26px]">
+            <PageMark mark={(size) => <SetGemMark size={size} />} />
+          </div>
           <EmptyStateTitle level={2}>
             {failed
               ? setsIndexCopy.searchFailed.heading

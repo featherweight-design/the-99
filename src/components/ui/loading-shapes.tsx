@@ -1,0 +1,31 @@
+// What a list, a sheet or a panel draws while its content is read: the shapes of the rows (or tiles) it becomes, breathing,
+// never a line of text alone (Hugh, 2026-12-22). The caller draws the shapes with its own rows' classes, so nothing moves
+// when they land; the words go to a screen reader only.
+
+import type { CSSProperties, ReactNode } from "react";
+
+export function LoadingShapes({ label, className, children }: {
+  /** The status a screen reader hears. */
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div role="status" data-loading-shapes>
+      <span className="sr-only">{label}</span>
+      <div aria-hidden className={`anim-skeleton ${className ?? ""}`}>{children}</div>
+    </div>
+  );
+}
+
+/**
+ * One line of text as a bar, standing in the height of the line it becomes (`line`, in px). `--border-strong` rather
+ * than `--elevated`: these stand on raised grounds (a sheet, a menu), where `--elevated` disappears.
+ */
+export function LineShape({ w, h = 10, line, className }: { w: CSSProperties["width"]; h?: number; line: number; className?: string }) {
+  return (
+    <span className={`flex items-center ${className ?? ""}`} style={{ height: line }}>
+      <span className="block max-w-full rounded-[3px] bg-[color:var(--border-strong)]" style={{ width: w, height: h }} />
+    </span>
+  );
+}
