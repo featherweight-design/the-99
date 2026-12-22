@@ -5554,6 +5554,33 @@ export const playerFeedback = pgTable("feedback", {
 ]);
 
 /**
+ * A link that remembers where a sign-up came from (open sign-up, board Links): `/from/<slug>` opens the home page and its
+ * cookie carries the slug for 30 days. `slug` never changes once made, because the link may already be posted. `visits`
+ * counts browsers that opened it and ran the page, so a link preview counts nothing. No account's rows: made by an admin.
+ */
+export const sourceLinks = pgTable("source_links", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  visits: integer("visits").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  check("source_links_slug_check", sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(${t.slug}) <= 40`),
+  check("source_links_visits_check", sql`${t.visits} >= 0`),
+]);
+
+/**
+ * One row per account made since source links shipped, written by the sign-up webhook (or by the claim, whichever is first),
+ * with the link its browser remembered. `link_id` null is every other sign-up; which kind is worked out when it is read
+ * (`lib/admin/source-links.ts`). Goes with the account.
+ */
+export const accountSources = pgTable("account_sources", {
+  userId: text("user_id").primaryKey(),
+  linkId: uuid("link_id").references(() => sourceLinks.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("account_sources_link_idx").on(t.linkId)]);
+
+/**
  * Where a player stands with the check-in on Home (flyer trial PR 6): one row per account, made the first time Home
  * asks. `first_seen_at` is the first Home load, `visit_days` the distinct UTC days with a Home load (`last_visit_day`
  * is the latest, so a day counts once), `snoozes` the Not nows so far (`snoozed_until` is when the last one lapses),

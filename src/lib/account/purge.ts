@@ -60,7 +60,7 @@ export const PURGE_ORDER = [
   "push_subscriptions", "push_outbox", "feed_dismissals",
   "account_mailboxes",
   "invite_reservations", "invite_balances",
-  "flyer_claims", "feedback", "check_in_state",
+  "flyer_claims", "feedback", "check_in_state", "account_sources",
   // The Stripe customer mapping before the paid lots: the webhook holds that row while it grants, so a
   // purge taking it first leaves a late payment unattributed, and one waiting on it deletes the new lot.
   "stripe_customers", "subscriptions", "refused_model_calls", "model_calls", "credit_grants",

@@ -44,6 +44,8 @@ import { SIGN_IN_PATH, SIGN_UP_PATH } from "./components/public/links";
 // protected: the pattern needs the slash.
 // /report is public because Report a problem is also for a reader who cannot reach the app: the crash screen is drawn to link
 // there (once the switch is on for everyone), signed in or not (`app/report/page.tsx`). The page decides the feedback switch and answers 404 while it is off.
+// /from/<slug> is a source link (open sign-up): it sets a cookie and opens the home page, and `/api/source-link` counts the
+// visit from the browser, or saves the link with a new account. Neither says anything about anyone.
 // /card/<slug> and /commander/<slug> are the public catalog pages (launch epic F3): the PAGE enforces its switch
 // (`PUBLIC_PAGES_ENABLED`) and answers 404 while it is off, so a stranger is never sent to sign-in from one. `/commanders`
 // stays protected: the pattern needs the slash.
@@ -60,7 +62,7 @@ import { SIGN_IN_PATH, SIGN_UP_PATH } from "./components/public/links";
 // /preview/landing and /preview/sign-up are admin-only previews: public HERE only so a signed-out visitor reaches the page, which calls
 // `auth()` and the admin check itself and answers the app's 404 to anyone else (never a sign-in redirect that would say the page exists).
 // Every future page under /preview/ needs its own entry here: the exact-match list is deliberate, so an unlisted preview path stays protected.
-const isPublic = createRouteMatcher(["/", "/preview/landing", "/preview/landing/", "/preview/sign-up", "/preview/sign-up/", "/offline", "/card/(.*)", "/commander/(.*)", "/d/(.*)", "/lore", "/lore/", "/lore/(.*)", "/friend/(.*)", "/join/(.*)", "/sign-up(/.*)?", "/sign-in", "/sign-in/", "/sign-in/tasks(/.*)?", "/sso-callback", "/sso-callback/", "/privacy", "/privacy/", "/terms", "/terms/", "/ai", "/ai/", "/report", "/report/", "/api/cron(.*)", "/api/health", "/api/health/", "/api/live", "/api/live/", "/api/clerk-webhook", "/api/clerk-webhook/", "/api/csp-report", "/api/csp-report/", "/api/stripe-webhook", "/api/stripe-webhook/", "/api/resend-webhook", "/api/resend-webhook/", "/api/measure/session", "/api/measure/session/", "/unsubscribe", "/unsubscribe/", "/api/unsubscribe", "/api/unsubscribe/"]);
+const isPublic = createRouteMatcher(["/", "/preview/landing", "/preview/landing/", "/preview/sign-up", "/preview/sign-up/", "/offline", "/card/(.*)", "/commander/(.*)", "/d/(.*)", "/lore", "/lore/", "/lore/(.*)", "/friend/(.*)", "/join/(.*)", "/sign-up(/.*)?", "/sign-in", "/sign-in/", "/sign-in/tasks(/.*)?", "/sso-callback", "/sso-callback/", "/privacy", "/privacy/", "/terms", "/terms/", "/ai", "/ai/", "/report", "/report/", "/from/(.*)", "/api/source-link", "/api/source-link/", "/api/cron(.*)", "/api/health", "/api/health/", "/api/live", "/api/live/", "/api/clerk-webhook", "/api/clerk-webhook/", "/api/csp-report", "/api/csp-report/", "/api/stripe-webhook", "/api/stripe-webhook/", "/api/resend-webhook", "/api/resend-webhook/", "/api/measure/session", "/api/measure/session/", "/unsubscribe", "/unsubscribe/", "/api/unsubscribe", "/api/unsubscribe/"]);
 
 export default clerkMiddleware(async (auth, req) => {
   // `isPublic` is path-only, and "/" is the one public path a SIGNED-IN reader uses constantly: it renders the

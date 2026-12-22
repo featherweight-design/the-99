@@ -10,6 +10,7 @@ import { resolveFlagsStrict } from "../../../lib/flags/snapshot";
 import { captureServerError, captureServerWarning } from "../../../lib/sentry/capture";
 import { captureSessionEvent, isSessionEvent } from "../../../lib/analytics/session-events";
 import { trackFunnel } from "../../../lib/analytics/funnel";
+import { recordAccountSource } from "../../../lib/source-links/store";
 import { isMeasureAccount } from "../../../lib/measure/account";
 
 // Pin to Node: the neon-serverless websocket driver does not run on Edge.
@@ -119,6 +120,12 @@ async function handleCreated(data: { id?: unknown; created_at?: unknown; first_n
     console.error("[clerk-webhook] user.created: welcome grant failed");
     captureServerError("clerk-webhook:welcome", error);
     return new Response("Grant failed", { status: 500 });
+  }
+  // Every new account counts in Admin's Links table, with or without a link. A failure costs a figure there, never the sign-up.
+  try {
+    await recordAccountSource(data.id, typeof data.created_at === "number" && Number.isFinite(data.created_at) ? new Date(data.created_at) : new Date());
+  } catch (error) {
+    captureServerError("clerk-webhook:source", error);
   }
   // The funnel's `account_created` (analytics/funnel-events.ts): the account's keyed hash only, sent after the response, and only once
   // every step above has succeeded, so a redelivery after one of their 500s does not count the account twice.
