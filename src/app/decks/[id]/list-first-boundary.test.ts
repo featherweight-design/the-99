@@ -40,6 +40,15 @@ describe("the deck page sends its card list first", () => {
     expect(text.slice(turn)).toMatch(/^ {2}listReady\(\);\n {2}return \(/);
   });
 
+  it("asks for the guided run and the price picks beside the cards, never after them", () => {
+    const cards = text.indexOf("const detail = await detailRead;");
+    for (const read of ["guidedGateRead", "pricePicksRead"]) {
+      expect(statement(read), read).not.toContain("detailRead");
+      expect(text.indexOf(`const ${read} = `), read).toBeLessThan(cards);
+    }
+    expect(text).not.toContain("await readDismissedSuggestions(");
+  });
+
   it("draws the late combo marks on the list, both commanders and the two sheets that share its rows", () => {
     const shell = readFileSync(join(process.cwd(), "src/components/decks/builder-shell.tsx"), "utf8");
     expect(shell).toContain("commander={listCommander}");

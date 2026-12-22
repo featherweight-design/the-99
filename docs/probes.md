@@ -8,7 +8,7 @@ Signed-in screens: `pnpm probe:routes` (docs/agents/signed-in-probe.md) loads a 
 
 Safety rules (restated from AGENTS.md, they govern every entry below):
 
-- Probes never touch production.
+- Probes never touch production, except the two AGENTS.md names.
 - `probe:arrivals` deletes the given user's whole collection via `replaceCollection`;
   mutate on `local-dev` or a scratch branch, never anywhere else, and measure
   comparisons on staging.

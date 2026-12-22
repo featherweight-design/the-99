@@ -82,6 +82,17 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   each other's. The shared wrappers (`cacheForUser`, `cachedWhen`, `servePreview`) add it; a new direct
   `unstable_cache` over a database read must too. The admin's cost entry reads no database and does not.
 
+
+## Catalog reads every server shares (2026-12-22)
+
+- **The precon figures, the commander printings and the strategy baseline** (`cacheForCatalog`, `src/lib/cache/catalog-read-cache.ts`)
+  are read from the catalog alone, so one entry answers for every reader. Each keeps its ten-minute memo in its own process, and
+  the shared entry stands behind it. Before, a new server or a release started empty and the first deck opened on it read the whole
+  catalog three times: on staging 0.5 to 0.9 s of the wait for the card list, and about 2 s of the rest.
+- The key is the catalog generation (with the label generation, for the baseline), the code's fingerprint and the database. An ingest
+  that writes a table one of them reads must call `stampCatalogRefresh`; a day's ceiling heals a missed stamp.
+- `load` may read nothing of any player's, and must return plain JSON (`storeBaseline` turns the baseline's Maps into pairs).
+
 ## The second counter: what a reader owns (migration 0318, 2026-12-22)
 
 - **`user_data_stamps.collection_stamp` moves only for the six tables that say what a reader owns** (`COLLECTION_STAMP_TABLES`:

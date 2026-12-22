@@ -42,7 +42,7 @@ Rules only. A rule with a background doc names it; that doc holds its history, m
 
 Every `pnpm probe:*` script, its fixture discipline and what it proves lives in [docs/probes.md](docs/probes.md). Safety rules for every one of them:
 
-- Probes never touch production, except `scripts/synthetic-probe.mjs` (the hourly synthetic probe): it is read-only (no sign-in, no write, no mail, no Send code) and the owner approved it. `docs/agents/ops.md`.
+- Probes never touch production, except `scripts/synthetic-probe.mjs` (the hourly synthetic probe): it is read-only (no sign-in, no write, no mail, no Send code) and the owner approved it. `docs/agents/ops.md`. The `Measure decks` workflow also opens production, signed in as the timing account alone (Hugh, 2026-12-22). `docs/agents/measure.md`.
 - `probe:arrivals` deletes the given user's whole collection via `replaceCollection`; mutate on `local-dev` or a scratch branch, never anywhere else, and measure comparisons on staging.
 - A probe that DELETES or RESEEDS the headless (or busiest) account's whole collection, history, uploads or decks calls `assertScratchBranch` (`scripts/lib/scratch-branch.mjs`) before its first write. It refuses production, staging AND `local-dev` by `neon.branch_id`: local-dev holds the headless account's real snapshot, which other lanes' probes read, and a probe whose guard refused only production and staging wiped its collection's printings on 2026-10-15. Run it on a scratch branch made from local-dev (how: docs/probes.md safety rules). A probe that writes only rows of its own per-run user id, or deletes only its own marker rows, may still run on local-dev.
 - Never `pkill` or `killall` by pattern. Stop a dev server only by the exact PID you started, checked first with `ps -o pid=,comm= -p <pid>`.
@@ -104,7 +104,7 @@ Every `pnpm probe:*` script, its fixture discipline and what it proves lives in 
 - `judged-labels.md` — the four judgement themes' delta labeller, its `--spend` guard, cap and pass bar.
 - `list-cache.md` — the Home and `/decks` cache, its runbook ORDER, `list-stamp:triggers`.
 - `list-payloads.md` — `/discover` and `/collection` first-window payloads.
-- `measure.md` — `measure:load`, the reverted Tuning tools split, the gap-line measure.
+- `measure.md` — `measure:load`, timing decks on production (the `Measure decks` workflow), the reverted Tuning tools split, the gap-line measure.
 - `moments.md` — moments.
 - `ops.md` — migrations and `MIGRATE_DATABASE_URL`, Vercel skips, staging sync, cost check, nav-stall, security headers, Costs page, Sentry, PostHog.
 - `payments.md` — credits ledger, Stripe webhook, refunds, the plan.
