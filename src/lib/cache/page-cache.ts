@@ -68,7 +68,8 @@ export async function cachePageForUser<T>(
   const resolved = env ?? await requestFlags(userId);
   const run = () => load(resolved);
   // Switched off, the page runs exactly as it did before this cache: no stamp read, nothing stored.
-  // Without a stamp there is nothing to say an entry is still true, so nothing is cached then either.
+  // Without a stamp there is nothing to say an entry is still true, so nothing is cached then either. `unstamped: "tag"`
+  // is the exception to both.
   const stamp = listCacheEnabled(resolved) ? await perfRead("userDataStamp", () => userDataStamp(userId)) : null;
   if (stamp === null && opts.unstamped !== "tag") return (await run()).value;
   try {

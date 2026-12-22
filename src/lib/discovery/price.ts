@@ -101,12 +101,10 @@ export async function loadPrices(oracleIds: string[], store: Store = "manapool")
 /**
  * `loadPrices`, and whether it READ — never a silent empty map.
  *
- * A PRICE FAILURE MUST NOT BECOME A CACHED CLAIM. Both lanes assemble inside
- * `cacheForUser`, so a result computed from a failed read is stored for up to
- * the hour ceiling: an empty map makes every row draw `absent`, which this
- * module defines as a printing the feed has never carried. That is a statement
- * about the market, it stays wrong after prices recover, and nothing
- * distinguishes it from the truth. An earlier version of this wrapper returned
+ * A PRICE FAILURE MUST NOT BECOME A CLAIM. An empty map makes every row draw
+ * `absent`, which this module defines as a printing the feed has never carried.
+ * That is a statement about the market, and nothing distinguishes it from the
+ * truth. The failure is recorded as well, so a list built over it is not saved. An earlier version of this wrapper returned
  * the bare map and argued the absence "makes no claim"; it does.
  *
  * So the read's status travels with it, and the surface omits the figure rather

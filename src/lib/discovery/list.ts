@@ -140,8 +140,7 @@ export type DiscoveryList = {
   /** False when the price read failed. The rows still carry a `price` slot —
       `slotFor(undefined)` is `absent` — and the surface must OMIT the figure
       rather than draw that, because `absent` means the feed has never carried
-      the printing. Cached with the payload, so the distinction survives the
-      hour the wrong claim would otherwise be served for. */
+      the printing. A payload whose price read failed is not saved. */
   priceOk: boolean;
   /** False when the availability read failed. The ranking still stands — it never
       depended on availability — but the receipt counts do, and an empty map

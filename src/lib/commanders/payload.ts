@@ -16,8 +16,9 @@ import { commanderRankingsKey, loadCommanderRankings, type CommanderRankings } f
  * label. With it unreadable the list is served and not saved.
  *
  * A ranking counted by the classifier only because the label read failed is served and never filed under the labels
- * key (admin PR 6d-2). A DEGRADED one (EDHREC missing for a row) is filed: each recompute asks EDHREC again, and the
- * hour's ceiling or the page's Retry repairs it.
+ * key (admin PR 6d-2). Nor is a DEGRADED one (EDHREC missing for a row a reader sees): it
+ * recomputes on every visit until it repairs, and each recompute saves the scores, which moves the stamp it would be
+ * filed under.
  *
  * Packed (`packed.ts`): `cachePageForUser` files its payload as text inside JSON, which spends more of the 2 MB an entry
  * may take than the plain rows did.
@@ -29,7 +30,7 @@ export async function loadRankingsPayload(userId: string, env: NodeJS.ProcessEnv
   ]);
   const packed = await cachePageForUser(userId, "commanders", [...commanderRankingsKey(hiddenIds), `labels:${labels}`], async (resolved) => {
     const rankings = await loadCommanderRankings(userId, resolved, hiddenIds);
-    return { value: packJson(rankings), store: labels !== undefined && !rankings.labelFallback };
+    return { value: packJson(rankings), store: labels !== undefined && !rankings.labelFallback && !rankings.degraded };
   }, env, { unstamped: "tag" });
   return unpackJson<CommanderRankings>(packed);
 }

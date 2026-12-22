@@ -56,10 +56,11 @@ describe("loadRankingsPayload", () => {
     expect(stub.stored).toHaveLength(0);
   });
 
-  it("files a degraded ranking, whose every recompute asks EDHREC again", async () => {
+  // Its recompute saves the scores, which moves the stamp, so an entry filed under the old one could never be read.
+  it("serves a degraded ranking, and never files it", async () => {
     stub.rankings = { degraded: true };
-    await loadRankingsPayload("u1", env);
-    expect(stub.stored).toHaveLength(1);
+    expect(await loadRankingsPayload("u1", env)).toEqual({ degraded: true });
+    expect(stub.stored).toHaveLength(0);
   });
 
   it("serves the list and files nothing when the label generation cannot be read", async () => {

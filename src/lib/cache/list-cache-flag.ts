@@ -4,7 +4,8 @@
  * he has watched it there.
  *
  * Off means OFF, not "cache less": `cachePageForUser` reads no stamp, stores nothing and runs the
- * load exactly as the pages did before the cache existed. That is what makes it the first move
+ * load exactly as the pages did before the cache existed. (Commanders and Discover go back to the reader's tag and the
+ * deployment, which saved them before: `unstamped: "tag"`.) That is what makes it the first move
  * when a cached page looks stale, before any trigger is touched (see the runbook in AGENTS.md).
  *
  * The same shape as the other release switches: server-side, read per request, and OFF for
