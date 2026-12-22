@@ -2,10 +2,10 @@
 // and the editor shows it as one token. That is fine for a count or a name, never for words: the editor would hide a
 // phrase from the copywriter. The one shape that is always avoidable is a ternary whose two branches say the same text,
 // the second only restating the subject the condition already named (`n === '1' ? '1 left' : `${n} left``). It carries
-// no real branch, so the text belongs inline in the template. Real plural or branch holes are a separate, ratcheted
-// backlog (docs/agents/copy-sheet.md).
+// no real branch, so the text belongs inline in the template. The words of a real plural or branch hole are
+// rows of their own (`hiddenHoles`; docs/agents/copy-sheet.md).
 import ts from "typescript";
-import type { CopyRow } from "./walk.mjs";
+import { isCopyText, type CopyRow } from "./walk.mjs";
 
 const parse = (expr: string): ts.Expression | null => {
   const sf = ts.createSourceFile("hole.ts", `(${expr});`, ts.ScriptTarget.Latest, true);
@@ -51,21 +51,31 @@ export function redundantBranchHoles(rows: readonly CopyRow[]): string[] {
   return out;
 }
 
-/** A hole whose source holds a string or template with a letter in it: words the editor shows as one `{hN}` token. */
-export const hasWords = (src: string): boolean => /["'`][^"'`]*[A-Za-z][^"'`]*["'`]/.test(src);
-
-/** Every word-bearing computed hole, as `key: hN = source`. */
-export function wordHoles(rows: readonly CopyRow[]): string[] {
-  const out: string[] = [];
-  for (const r of rows) for (const [name, src] of Object.entries(r.holes)) if (hasWords(src)) out.push(`${r.key}: ${name} = ${src.replace(/\s+/g, " ")}`);
-  return out;
+/** Where in a hole's source a phrase starts: a string or template a reader would see words of, never a code or a format option. */
+function phrases(src: string): number[] {
+  const e = parse(src);
+  const out: number[] = [];
+  const visit = (n: ts.Node) => {
+    if (ts.isStringLiteralLike(n) && isCopyText(n.text) && n.text !== "en-US") out.push(n.getStart());
+    if (ts.isTemplateExpression(n) && /\p{L}{2}/u.test(n.head.text + n.templateSpans.map((s) => s.literal.text).join(""))) out.push(n.getStart());
+    ts.forEachChild(n, visit);
+  };
+  if (e) visit(e);
+  return out.map((at) => at - 1); // `parse` wraps the source in one parenthesis
 }
 
 /**
- * Ratchet on the word-bearing holes left: real plurals (`n === 1 ? "card" : "cards"`, `plural(...)`), optional clauses
- * and nested templates, which a copywriter sees as `{hN}`. Measured 2026-11-28 at 594, then 593 once the deck
- * toolbar's kept-count line was removed. The count may only fall:
- * lowering it is a one-line edit here when a PR splits some into named keys. A new hole that hides words is a new leaf
- * shape to split instead (two keys, or the text inline).
+ * Holes holding a phrase with no row of its own, as `key: hN = source`. The second pass (`walk.mts` `innerRows`) gives every
+ * phrase in a hole its own row, so there should be none: one listed here is a shape that pass misses, and its words are
+ * ones the editor cannot reach.
  */
-export const WORD_HOLE_BASELINE = 579;
+export function hiddenHoles(rows: readonly CopyRow[]): string[] {
+  const starts = new Set(rows.map((r) => `${r.file}:${r.start}`));
+  const out: string[] = [];
+  for (const r of rows) for (const [name, src] of Object.entries(r.holes)) {
+    const at = r.holeSpans?.[name]?.start;
+    if (at === undefined || phrases(src).every((p) => starts.has(`${r.file}:${at + p}`))) continue;
+    out.push(`${r.key}: ${name} = ${src.replace(/\s+/g, " ")}`);
+  }
+  return out;
+}

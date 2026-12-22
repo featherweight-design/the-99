@@ -11,6 +11,7 @@ import { spareCopy } from "../../lib/copy/social";
 import { LeadSlot, LeadStory } from "./lead-story";
 import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
+import { loreArcCopy } from "../../lib/copy/lore-arcs";
 
 const actions = vi.hoisted(() => ({ answerSpareAction: vi.fn() }));
 vi.mock("../../app/friends/spare-actions", () => actions);
@@ -329,12 +330,12 @@ describe("LeadSlot, a release", () => {
   });
 
   it("teases the story while the arc is ahead, into the page's story block, and its line stops naming the story (Lore boost H4–H6)", () => {
-    const story = { arc: "Into Nauctis", weeks: 5, startsOn: "Mon, Feb 15", art: "citadel.jpg" };
+    const story = { arc: loreArcCopy["into-nauctis"].name, weeks: 5, startsOn: "Mon, Feb 15", art: "citadel.jpg" };
     const { container } = render(<LeadSlot lead={{ ...RELEASE, release: { ...RELEASE.release!, story } }} now={NOW} />);
     const teaser = container.querySelector("[data-release-teaser]") as HTMLElement;
     expect(teaser).toHaveAttribute("href", "/release/nau#release-story");
     expect(within(teaser).getByText(releaseCopy.teaser.kicker("Mon, Feb 15"))).toBeTruthy();
-    expect(within(teaser).getByText(releaseCopy.teaser.line("Into Nauctis", 5))).toBeTruthy();
+    expect(within(teaser).getByText(releaseCopy.teaser.line(loreArcCopy["into-nauctis"].name, 5))).toBeTruthy();
     expect(screen.getByText(releaseCopy.home.line(3, 4, true))).toBeTruthy();
     expect(releaseCopy.home.line(3, 4, true)).not.toMatch(/story/);
   });

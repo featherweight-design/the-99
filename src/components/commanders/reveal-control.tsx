@@ -25,7 +25,7 @@ export { REVEAL_STEP };
  */
 export function revealAnnouncement(shown: number, total: number, before: number) {
   const n = (v: number) => v.toLocaleString("en-US");
-  return `${n(shown)} shown, ${n(total - shown)} more below. Ranks ${n(before + 1)} to ${n(shown)} added.`;
+  return commandersCopy.revealed(n(shown), n(total - shown), n(before + 1));
 }
 
 export function RevealControl({

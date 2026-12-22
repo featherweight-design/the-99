@@ -13,6 +13,7 @@ import {
   themeCookieValue,
   themeFor,
 } from "./themes";
+import { themeNames } from "../copy/themes";
 
 const CSS = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), "..", "..", "app", "globals.css"),
@@ -34,12 +35,12 @@ describe("theme registry", () => {
 
   it("carries the handoff's names verbatim", () => {
     expect(THEMES.map((t) => t.name)).toEqual([
-      "Low Sun",
-      "Neon Rain",
-      "Canopy",
-      "Oil Haze",
-      "Witching Hour",
-      "First Frost",
+      themeNames.amonkhet.name,
+      themeNames.kamigawa.name,
+      themeNames.ixalan.name,
+      themeNames.phyrexia.name,
+      themeNames.eldraine.name,
+      themeNames.kaldheim.name,
     ]);
   });
 

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { RULES_CHANGES_LOG, SCALE_NOW, rulesPageCopy } from "../../../lib/rules-history/entries";
+import { RULES_CHANGES_LOG, SCALE_NOW, rulesPageCopy } from "../../../lib/copy/rules-history";
 import { RulesPage, RulesRow } from "./rules-page";
 
 describe("RulesPage", () => {

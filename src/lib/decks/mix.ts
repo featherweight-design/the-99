@@ -4,6 +4,7 @@ import { LABEL_ROLE_TARGETS } from "../recs/roles";
 import type { RoleBasis } from "../profile/build";
 import { FLAT_LAND, landTarget } from "./deck-size";
 import { roleStripCopy } from "../copy/decks-builder";
+import { roleLabels } from "../copy/labels";
 
 // ---------------------------------------------------------------------------
 // Recommended mix constants + role-cell state helper
@@ -86,9 +87,7 @@ export type RecommendedMix = {
   landMeasured?: boolean;
 };
 
-const LABELS: Record<MixRole, string> = {
-  ramp: "Ramp", draw: "Draw", removal: "Removal", wipes: "Wipes", land: "Land",
-};
+const LABELS: Record<MixRole, string> = roleLabels;
 
 /** The asserted baseline, kept for the fallback and for nothing else. These were the whole of
  *  the recommendation until the role pass measured its four. */

@@ -18,7 +18,7 @@ import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 import { useId } from "react";
 
-import { rulesPageCopy } from "../../lib/rules-history/entries";
+import { rulesPageCopy } from "../../lib/copy/rules-history";
 
 import { CardDetailTrigger } from "../cards/card-detail-provider";
 import { GhostButton } from "../ui/button";

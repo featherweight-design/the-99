@@ -5,6 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ThemePicker } from "./theme-picker";
 import { themeCopy } from "../../lib/copy/theme";
+import { themeNames } from "../../lib/copy/themes";
 
 // The layout writes the attribute and the prop from the same cookie, so a first
 // mount always finds the two agreeing. Painting the document alongside the
@@ -128,7 +129,7 @@ describe("ThemePicker", () => {
     render(<ThemePicker current="amonkhet" />);
     const chip = screen.getByRole("radio", { name: "Witching Hour, Wilds of Eldraine" });
     expect(chip).toHaveTextContent("Eldraine");
-    expect(chip).not.toHaveTextContent("Wilds of Eldraine");
+    expect(chip).not.toHaveTextContent(themeNames.eldraine.plane);
   });
 
   it("keeps the mobile sheet’s chips at the 44px minimum touch target", () => {

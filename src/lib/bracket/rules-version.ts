@@ -1,3 +1,5 @@
+import { rulesNoticeCopy } from "../copy/rules-history";
+
 /**
  * The bracket-rules version: bumped only when logic that can move a stored verdict changes
  * (deck notices brief §6, plan D8). Kept apart from `PROFILE_VERSION`, whose bumps are builder
@@ -42,11 +44,10 @@ export function rulesReread(rulesVersion: unknown, profileVersion: number): bool
 }
 
 export const RULES_CHANGES: Readonly<Record<number, { rule: string; reads: string; rereadAt?: number }>> = {
-  // Wizards' Dec 14, 2026 brackets post (rules history; `src/lib/rules-history/entries.ts`).
+  // Wizards' Dec 14, 2026 brackets post (rules history; `src/lib/copy/rules-history.ts`).
   2: {
-    rule: "Brackets, Dec 14, 2026",
-    reads:
-      "The brackets are now Exhibition, Battlecruiser, Clash, High-Power and Unlimited. High-Power allows up to 6 Game Changers, 3 fast mana cards and no mass land denial. Clash allows no fast mana and no two-card combos. Brackets 1 to 3 allow one extra-turn card.",
+    rule: rulesNoticeCopy.dec14.rule,
+    reads: rulesNoticeCopy.dec14.reads,
     rereadAt: 6,
   },
 };

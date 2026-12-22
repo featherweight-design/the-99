@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { StatusPillBadge } from "./status-pill";
 import { refreshCopy } from "../../lib/copy/refresh";
-import type { StatusPill } from "../../lib/decks/status";
+import { TO_BUY_STATUS, type StatusPill } from "../../lib/decks/status";
 
-const ALL: StatusPill[] = ["New", "Draft", "Over", "Building", "Unresolved", refreshCopy.status.toBuy, "Complete"];
+const ALL: StatusPill[] = ["New", "Draft", "Over", "Building", "Unresolved", TO_BUY_STATUS, "Complete"];
 
 describe("StatusPillBadge", () => {
   it("labels every status from the shipped copy file", () => {

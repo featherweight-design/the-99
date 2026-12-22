@@ -184,7 +184,7 @@ export const tradeCopy = {
     eyebrow: "Wanted",
     youWantTitle: (f: Name, n: number) => personText`${f} has ${n === 1 ? "1 card" : `${n} cards`} you want`,
     youWantBody: (cards: string) => `${cards}. Ask from its tile, or trade for it.`,
-    theyWantTitle: (f: Name, n: number) => personText`${f} wants ${n === 1 ? "1 of your spares" : `${n} of your spares`}`,
+    theyWantTitle: (f: Name, n: number) => personText`${f} wants ${n} of your spares`,
     theyWantBody: (cards: string) => `${cards}. Offer them in a trade.`,
     noneTitle: "Trade spares for spares",
     noneBody: "Pick from both sides, then send it.",

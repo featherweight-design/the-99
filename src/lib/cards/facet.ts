@@ -1,3 +1,5 @@
+import { typeLabels } from "../copy/labels";
+
 export type CardFacet =
   | "creature"
   | "spell"
@@ -59,17 +61,14 @@ export function isLandFace(typeLine: string): boolean {
  *  on the `All` facet — property table Slot 3, "Content (`All` facet): Card
  *  type bucket only, e.g. 'Creature'". Under any single facet the row prints
  *  the card's real type line instead, because the bucket would then repeat the
- *  pill above it.
- *
- *  Deliberately not in `synergyCopy`: the handoff's copy file has no key for
- *  these, and they are the game's type nouns rather than product voice. */
+ *  pill above it. */
 export const FACET_TYPE_LABEL: Record<CardFacet, string> = {
-  creature: "Creature",
-  spell: "Spell",
-  artifact: "Artifact",
-  enchantment: "Enchantment",
-  land: "Land",
-  other: "Other",
+  creature: typeLabels.creature,
+  spell: typeLabels.spell,
+  artifact: typeLabels.artifact,
+  enchantment: typeLabels.enchantment,
+  land: typeLabels.land,
+  other: typeLabels.other,
 };
 
 /**
@@ -151,6 +150,6 @@ export function castFaceText(oracleText: string | null, layout: string): string 
 export function typeWord(typeLine: string): string {
   const front = typeLine.split(" // ")[0].toLowerCase();
   const facet = cardFacet(typeLine);
-  if (facet === "spell") return front.includes("instant") ? "Instant" : "Sorcery";
+  if (facet === "spell") return front.includes("instant") ? typeLabels.instant : typeLabels.sorcery;
   return FACET_TYPE_LABEL[facet];
 }

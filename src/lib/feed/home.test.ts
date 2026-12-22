@@ -33,6 +33,7 @@ import { comboPieces, feedCardsQuery, homeFeedAfter, loadFeedOffer, loadHomeFeed
 import type { IncomingAsk } from "../social/spare-requests";
 import type { FeedItem } from "./read";
 import { named } from "../person-name/mint";
+import { loreArcCopy } from "../copy/lore-arcs";
 
 const ON = {} as unknown as NodeJS.ProcessEnv;
 const NOW = new Date("2026-10-22T12:00:00Z");
@@ -265,7 +266,7 @@ describe("a release on Home (Set release R9, readiness C4)", () => {
 
   it("carries the story teaser while the release's arc is still ahead, with Lore on (Lore boost H4–H6)", () => {
     const [v] = withReleaseStory([rel("2027-02-05T07:00:00Z")], [], NOW, true);
-    expect(v.release?.story).toEqual({ arc: "Into Nauctis", weeks: 5, startsOn: "Mon, Feb 15", art: null });
+    expect(v.release?.story).toEqual({ arc: loreArcCopy["into-nauctis"].name, weeks: 5, startsOn: "Mon, Feb 15", art: null });
     expect(withReleaseStory([rel("2027-02-05T07:00:00Z")], [], NOW, false)[0].release?.story).toBeUndefined();
     expect(withReleaseStory([rel("2027-02-05T07:00:00Z")], [], new Date("2027-02-15T15:00:00Z"), true)[0].release?.story).toBeUndefined();
   });

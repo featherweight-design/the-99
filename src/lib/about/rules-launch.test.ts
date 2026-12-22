@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BRACKET_RULES_VERSION } from "../bracket/rules-version";
-import { rulesPageCopy } from "../rules-history/entries";
+import { rulesPageCopy } from "../copy/rules-history";
 import type { AboutLine } from "./banner-line";
 import { rulesLaunch, rulesLaunchClaim, rulesLaunchKey, withRulesLaunch } from "./rules-launch";
 import { NEVER_SEEN, type SeenState } from "./visible";

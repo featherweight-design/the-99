@@ -8,6 +8,8 @@
  * release calendar, not Wizards).
  */
 
+import { loreArcCopy as c } from "../copy/lore-arcs";
+
 export const ARC_KINDS = ["set", "artist", "character", "theme"] as const;
 export type ArcKind = (typeof ARC_KINDS)[number];
 
@@ -30,67 +32,67 @@ const w = (label: string, ...colors: string[]): LoreArcWeek => ({ label, colors 
 export const LORE_ARCS: readonly LoreArc[] = [
   {
     id: "into-nauctis",
-    name: "Into Nauctis",
+    name: c["into-nauctis"].name,
     kind: "set",
     startsOn: "2027-02-15",
-    line: "The new plane’s legends, in the order Wizards’ story meets them.",
-    weeks: [w("The plane"), w("Week 2"), w("Week 3"), w("Week 4"), w("Week 5")],
+    line: c["into-nauctis"].line,
+    weeks: [w(c["into-nauctis"].weeks[0]), w(c.week(2)), w(c.week(3)), w(c.week(4)), w(c.week(5))],
   },
   {
     id: "back-to-strixhaven",
-    name: "Back to Strixhaven",
+    name: c["back-to-strixhaven"].name,
     kind: "character",
     startsOn: "2027-03-29",
-    line: "Five students from the first Strixhaven, back in Wizards’ Secrets of Strixhaven. One college a week.",
-    weeks: [w("Prismari", "U", "R"), w("Silverquill", "W", "B"), w("Witherbloom", "B", "G"), w("Quandrix", "G", "U"), w("Lorehold", "R", "W")],
+    line: c["back-to-strixhaven"].line,
+    weeks: [w(c["back-to-strixhaven"].weeks[0], "U", "R"), w(c["back-to-strixhaven"].weeks[1], "W", "B"), w(c["back-to-strixhaven"].weeks[2], "B", "G"), w(c["back-to-strixhaven"].weeks[3], "G", "U"), w(c["back-to-strixhaven"].weeks[4], "R", "W")],
   },
   {
     id: "kamigawa-titanbreach",
-    name: "Kamigawa: Titanbreach",
+    name: c["kamigawa-titanbreach"].name,
     kind: "set",
     startsOn: "2027-05-10",
-    line: "A look back at Neon Dynasty, then the new set’s legends.",
-    weeks: [w("Neon Dynasty"), w("Week 2"), w("Week 3"), w("Week 4"), w("Week 5"), w("Week 6")],
+    line: c["kamigawa-titanbreach"].line,
+    weeks: [w(c["kamigawa-titanbreach"].weeks[0]), w(c.week(2)), w(c.week(3)), w(c.week(4)), w(c.week(5)), w(c.week(6))],
   },
   {
     id: "artist-you-play-most",
-    name: "The artist you play most",
+    name: c["artist-you-play-most"].name,
     kind: "artist",
     startsOn: "2027-06-28",
-    line: "The artist with the most cards in play across The 99.",
-    weeks: [w("Week 1"), w("Week 2"), w("Week 3"), w("Week 4")],
+    line: c["artist-you-play-most"].line,
+    weeks: [w(c.week(1)), w(c.week(2)), w(c.week(3)), w(c.week(4))],
   },
   {
     id: "teferi-and-zhalfir",
-    name: "Teferi and Zhalfir",
+    name: c["teferi-and-zhalfir"].name,
     kind: "character",
     startsOn: "2027-08-02",
-    line: "Teferi through his printings, and the homeland he phased out of Dominaria.",
-    weeks: [w("Week 1"), w("Week 2"), w("Week 3"), w("Week 4"), w("Week 5")],
+    line: c["teferi-and-zhalfir"].line,
+    weeks: [w(c.week(1)), w(c.week(2)), w(c.week(3)), w(c.week(4)), w(c.week(5))],
   },
   {
     id: "zhalfir",
-    name: "Zhalfir",
+    name: c["zhalfir"].name,
     kind: "set",
     startsOn: "2027-09-06",
-    line: "The set’s legends in story order.",
-    weeks: [w("Week 1"), w("Week 2"), w("Week 3"), w("Week 4"), w("Week 5"), w("Week 6")],
+    line: c["zhalfir"].line,
+    weeks: [w(c.week(1)), w(c.week(2)), w(c.week(3)), w(c.week(4)), w(c.week(5)), w(c.week(6))],
   },
   {
     id: "commanders-you-led",
-    name: "The commanders you led",
+    name: c["commanders-you-led"].name,
     kind: "theme",
     startsOn: "2027-10-25",
-    line: "The four legends most led on The 99 this year, one a week.",
-    weeks: [w("Week 1"), w("Week 2"), w("Week 3"), w("Week 4")],
+    line: c["commanders-you-led"].line,
+    weeks: [w(c.week(1)), w(c.week(2)), w(c.week(3)), w(c.week(4))],
   },
   {
     id: "2027-in-four-legends",
-    name: "2027 in four legends",
+    name: c["2027-in-four-legends"].name,
     kind: "character",
     startsOn: "2027-11-22",
-    line: "One face from each 2027 story arc, and where they ended up.",
-    weeks: [w("Week 1"), w("Week 2"), w("Week 3"), w("Week 4")],
+    line: c["2027-in-four-legends"].line,
+    weeks: [w(c.week(1)), w(c.week(2)), w(c.week(3)), w(c.week(4))],
   },
 ];
 

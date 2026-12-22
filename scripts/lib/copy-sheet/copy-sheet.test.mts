@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { parseCsv, toCsv } from "./csv.mjs";
 import { applySheet, exportSheet, HEADER } from "./sheet.mjs";
-import { problems, wordCount } from "../../../src/lib/copy-editor/validate";
+import { keepEdges, problems, wordCount } from "../../../src/lib/copy-editor/validate";
 import { copyRows } from "./walk.mjs";
 
 const dirs: string[] = [];
@@ -29,6 +29,23 @@ const SRC = `export const demo = {
   noun: (n: number) => plural(n, "card", "cards"),
   list: (xs: string[]) => \`Has \${xs.length > 1 ? xs.join(", ") : xs[0]} here\`,
   built: (a: string) => a.join(" and "),
+  parts: [{ name: "Fixture card" }],
+};
+`;
+// Words the first pass gives no row: inside a hole, in a local, in a helper, one lowercase word.
+const INNER = `const cardsOf = (n: number) => (n === 1 ? "a card" : \`\${n} cards\`);
+export const demo = {
+  tag: "optional",
+  kind: "optional",
+  spare: (n: number, who: string) => \`\${who} wants \${n === 1 ? "one of" : \`\${n} of\`} yours.\`,
+  picks: (n: number) => {
+    const tail = n > 0 ? " Nothing leaves." : "";
+    if (n === 0) return "None left.";
+    return \`Pick \${cardsOf(n)}.\${tail}\`;
+  },
+  href: (id: string) => \`/decks/\${id}?tour=1\`,
+  when: (d: Date) => d.toLocaleDateString("en-US", { month: "short" }),
+  legal: "Write to {email}.",
 };
 `;
 const sheet = (root: string, edits: Record<string, string>) => {
@@ -83,8 +100,28 @@ describe("walk", () => {
     expect(r.text).toBe("Has {h1} here");
     expect(r.holes.h1).toContain("xs.join");
   });
-  it("marks text assembled by a call read-only", () => {
-    expect(by("built")[0].readOnly).toMatch(/edit in code/);
+  it("gives the words inside a call their own row, and keeps a card name read-only", () => {
+    expect(by("built").map((r) => [r.text, r.readOnly])).toEqual([[" and ", ""]]);
+    expect(by("parts[0].name")[0].readOnly).toMatch(/edit in code/);
+  });
+  it("finds every shown word the first pass missed, after its rows, and no code value", () => {
+    const inner = copyRows("src/lib/copy/demo.ts", INNER);
+    const at = (k: string) => inner.filter((r) => r.key.replace(/#t\d+$/, "").endsWith(`#${k}`)).map((r) => r.text);
+    expect(at("cardsOf")).toEqual(["a card", "{n} cards"]);
+    expect(at("demo.tag")).toEqual(["optional"]);
+    expect(at("demo.kind")).toEqual([]);
+    expect(at("demo.when")).toEqual([]);
+    expect(at("demo.href")).toEqual([]);
+    expect(at("demo.spare")).toEqual(["{who} wants {h1} yours.", "one of", "{n} of"]);
+    expect(at("demo.picks")).toEqual([" Nothing leaves.", "None left.", "Pick {h1}.{tail}"]);
+    expect(inner.some((r) => r.readOnly)).toBe(false);
+  });
+  it("says where a word inside a hole goes, and that it is a piece of its line", () => {
+    const row = copyRows("src/lib/copy/demo.ts", INNER).find((r) => r.text === "one of")!;
+    expect(row).toMatchObject({ key: "src/lib/copy/demo.ts#demo.spare#t2", inner: true, part: true });
+    expect(row.context).toContain("when inside {h1} and n === 1");
+    const whole = copyRows("src/lib/copy/demo.ts", INNER).find((r) => r.text === "None left.")!;
+    expect(whole.part).toBeUndefined();
   });
 });
 
@@ -98,6 +135,16 @@ describe("validate", () => {
   });
   it("refuses an emptied line, which the submit parser would refuse after the editor let it save", () => {
     expect(problems(row, "")).toEqual(["no text (a line cannot be emptied)"]);
+  });
+  it("refuses a changed space at either end, and keeps today's", () => {
+    const clause = { ...row, text: " Nothing leaves." };
+    expect(problems(clause, " Nothing goes.")).toEqual([]);
+    expect(problems(clause, "Nothing goes.")).toEqual(["a different space at the start or end"]);
+    expect(problems(clause, keepEdges(clause.text, "Nothing goes. "))).toEqual([]);
+  });
+  it("reads a slot in double braces as one", () => {
+    const slot = { ...row, text: "Your code: {{otp_code}}", placeholders: ["otp_code"], fills: ["otp_code"] };
+    expect(problems(slot, "Here is your code: {{otp_code}}")).toEqual([]);
   });
   it("refuses a fill-in the line's code does not pass, a renamed one included", () => {
     expect(problems(row, "Seen {t} {u}")).toEqual(["{u} is not a fill-in this line has ({t})"]);
@@ -155,6 +202,21 @@ describe("applySheet", () => {
     const out = applySheet(sheet(root, { "demo.list": "Holds {h1}" }), root).files.get("src/lib/copy/demo.ts")!;
     expect(out).toContain("`Holds ${xs.length > 1 ? xs.join(\", \") : xs[0]}`");
   });
+  it("makes an edit inside a hole and one to the line around it, together", () => {
+    const root = tree({ "demo.ts": INNER });
+    const out = applySheet(sheet(root, { "demo.spare": "{who} needs {h1} them.", "demo.spare#t2": "just one of" }), root).files.get("src/lib/copy/demo.ts")!;
+    expect(out).toContain('`${who} needs ${n === 1 ? "just one of" : `${n} of`} them.`');
+  });
+  it("does not report an edit inside a hole the line's own edit takes out", () => {
+    const root = tree({ "demo.ts": INNER });
+    const { changes } = applySheet(sheet(root, { "demo.spare": "{who} wants yours.", "demo.spare#t2": "just one of" }), root);
+    expect(changes.map((c) => c.to)).toEqual(["{who} wants yours."]);
+  });
+  it("leaves a string that holds its caller's slot a plain string", () => {
+    const root = tree({ "demo.ts": INNER });
+    const out = applySheet(sheet(root, { "demo.legal": "Ask {email}." }), root).files.get("src/lib/copy/demo.ts")!;
+    expect(out).toContain('legal: "Ask {email}."');
+  });
   it("edits one branch and leaves the other", () => {
     const root = tree({ "demo.ts": SRC });
     const out = applySheet(sheet(root, { "demo.count#t1": "One card" }), root).files.get("src/lib/copy/demo.ts")!;
@@ -187,7 +249,7 @@ describe("applySheet", () => {
   });
   it("refuses an edit to a read-only row", () => {
     const root = tree({ "demo.ts": SRC });
-    expect(() => applySheet(sheet(root, { "demo.built": "x" }), root)).toThrow(/read-only/);
+    expect(() => applySheet(sheet(root, { "demo.parts[0].name": "x" }), root)).toThrow(/read-only/);
   });
   it("refuses a stale sheet", () => {
     const root = tree({ "demo.ts": SRC });

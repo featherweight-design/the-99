@@ -3,6 +3,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { THEME_COOKIE, THEME_COOKIE_MAX_AGE, THEMES } from "../../lib/theme/themes";
 import { ThemeSwitch } from "./theme-switch";
+import { themeNames } from "../../lib/copy/themes";
 
 afterEach(() => {
   delete document.documentElement.dataset.theme;
@@ -15,7 +16,7 @@ describe("ThemeSwitch", () => {
     render(<ThemeSwitch />);
     expect(screen.getAllByRole("radio")).toHaveLength(THEMES.length);
     expect(screen.getByRole("radio", { checked: true })).toHaveAttribute("aria-label", "Neon Rain, Kamigawa: Neon Dynasty");
-    expect(screen.getByRole("status")).toHaveTextContent("Neon Rain");
+    expect(screen.getByRole("status")).toHaveTextContent(themeNames.kamigawa.name);
   });
 
   it("a press re-themes the page and writes the shipped cookie, name, path and max age", async () => {

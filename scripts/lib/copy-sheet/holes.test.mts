@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { redundantBranchHoles, isRedundantBranch } from "./holes.mjs";
+import { hiddenHoles, redundantBranchHoles, isRedundantBranch } from "./holes.mjs";
 import { readCopyRows } from "./sheet.mjs";
 import { copyRows } from "./walk.mjs";
 
@@ -35,5 +35,16 @@ describe("redundant-branch holes", () => {
 
   it("the copy tree holds none", () => {
     expect(redundantBranchHoles(readCopyRows(process.cwd()))).toEqual([]);
+  });
+});
+
+describe("hidden holes", () => {
+  const PLURAL = 'export const demo = {\n  has: (n: number, d: Date) => `Has ${n === 1 ? "one card" : `${n} cards`} since ${d.toLocaleDateString("en-US")}.`,\n};\n';
+  it("passes a hole whose phrases have rows, and a date's format options", () => {
+    expect(hiddenHoles(copyRows("src/lib/copy/demo.ts", PLURAL))).toEqual([]);
+  });
+  it("flags a phrase that has none", () => {
+    const rows = copyRows("src/lib/copy/demo.ts", PLURAL).filter((r) => r.text !== "one card");
+    expect(hiddenHoles(rows)).toHaveLength(1);
   });
 });

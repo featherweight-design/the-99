@@ -1,16 +1,16 @@
 // The app names the brackets only by Wizards' Dec 14, 2026 names (Exhibition, Battlecruiser, Clash, High-Power,
 // Unlimited). The old ones (Core, Upgraded, Optimized) may appear only where a page is ABOUT the change: the rules
-// history (`src/lib/rules-history/`). Every string and JSX text in `src` is read, so a comment may still name an old
+// history (`src/lib/copy/rules-history.ts`). Every string and JSX text in `src` is read, so a comment may still name an old
 // bracket, and card or set names that happen to hold "Core" ("Core Set 2019", "Mendicant Core") pass: only "Core" in a
 // bracket's shape fails ("Core", "2 · Core", "Exhibition or Core", "Core (2)").
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "..", "..");
 /** Where the old names belong: the record of the change itself. */
-const ALLOWED = [join("lib", "rules-history") + sep];
+const ALLOWED = [join("lib", "copy", "rules-history.ts")];
 
 const OLD = /\b(?:Upgraded|Optimized)\b|^\s*Core\s*$|(?:·|\bor|\band|\bbracket\s+\d)\s+Core\b|\bCore\s+(?:or\b|\(\d|·)/;
 

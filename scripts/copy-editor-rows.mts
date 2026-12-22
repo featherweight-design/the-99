@@ -15,7 +15,12 @@ if (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUC
 }
 
 const out = join(process.cwd(), ".generated", "copy-rows.json");
-const rows: EditorRow[] = readCopyRows(process.cwd()).map((r) => ({ key: r.key, kind: kindOf(r), text: r.text, placeholders: r.placeholders, fills: r.fills, context: kindOf(r) === "text" ? "" : r.context, readOnly: r.readOnly }));
+const found = readCopyRows(process.cwd());
+const base = (key: string) => key.replace(/#t\d+$/, "");
+const leaves = new Map<string, number>();
+for (const r of found) leaves.set(base(r.key), (leaves.get(base(r.key)) ?? 0) + 1);
+// A line whose plural or clause has a row of its own is edited together with it, as a line with two wordings is.
+const rows: EditorRow[] = found.map((r) => ({ key: r.key, kind: !r.readOnly && leaves.get(base(r.key))! > 1 ? "branch" : kindOf(r), ...(r.part && { part: true as const }), text: r.text, placeholders: r.placeholders, fills: r.fills, context: kindOf(r) === "text" && leaves.get(base(r.key)) === 1 ? "" : r.context, readOnly: r.readOnly }));
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify(rows));
 console.log(`copy editor rows: ${rows.length} written to .generated/copy-rows.json`);

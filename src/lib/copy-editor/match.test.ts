@@ -63,6 +63,12 @@ describe("matchText", () => {
     expect(matchText(indexRows([row("t#of", "{a} of {b}", ["a", "b"])]), "3 of 9")).toEqual([]);
   });
 
+  it("offers a piece of a line only when no whole line fits", () => {
+    const i = indexRows([row("p#line#t2", "1 fixture", [], { part: true }), row("q#count", "1 fixture"), row("r#tail#t2", "just in case", [], { part: true })]);
+    expect(matchText(i, "1 fixture").map((m) => m.row.key)).toEqual(["q#count"]);
+    expect(matchText(i, "just in case").map((m) => m.row.key)).toEqual(["r#tail#t2"]);
+  });
+
   it("matches a plural word as its own row", () => {
     expect(keys("card")).toEqual(["a#card"]);
   });

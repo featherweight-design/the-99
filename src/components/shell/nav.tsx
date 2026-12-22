@@ -57,10 +57,10 @@ type NavItem = {
 // Discover left the bar for Commanders' strip (the Commanders place), and
 // Friends, the social door, sits after Decks (menu and Home handoff, R1 Menu 1). It locks with the rest — a lane of 3,301
 // commanders you cannot yet score against is a catalogue, not a tool.
-const HOME: NavItem = { href: "/", label: "Home", lockable: false };
-const COLLECTION: NavItem = { href: "/collection", label: "Collection", lockable: true };
-const COMMANDERS: NavItem = { href: "/commanders", label: "Commanders", lockable: true };
-const DECKS: NavItem = { href: "/decks", label: "Decks", lockable: true };
+const HOME: NavItem = { href: "/", label: shellCopy.nav.home, lockable: false };
+const COLLECTION: NavItem = { href: "/collection", label: shellCopy.nav.collection, lockable: true };
+const COMMANDERS: NavItem = { href: "/commanders", label: shellCopy.nav.commanders, lockable: true };
+const DECKS: NavItem = { href: "/decks", label: shellCopy.nav.decks, lockable: true };
 // Friends never locks: it needs no cards ("Any time, cards or not", menu and Home handoff, R1 Menu 2).
 const FRIENDS: NavItem = { href: "/friends", label: shellCopy.nav.friends, lockable: false };
 

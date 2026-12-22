@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { copyEditorCopy } from "../../lib/copy/copy-editor";
 import { primaryButton } from "./buttons";
-import { baseKey, check, unusedFills, usedFills, variationLabel, variationsOf, type Edit } from "../../lib/copy-editor/edits";
+import { baseKey, check, settled, unusedFills, usedFills, variationLabel, variationsOf, type Edit } from "../../lib/copy-editor/edits";
 import { keyLabel } from "../../lib/copy-editor/key-label";
 import { fillValues, type Match } from "../../lib/copy-editor/match";
 import type { EditorRow } from "../../lib/copy-editor/rows";
@@ -178,16 +178,17 @@ function Body({
   const made = (key: string) => edits.find((e) => e.key === key);
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(set.map((r) => [r.key, made(r.key)?.to ?? r.text])));
   const [copied, setCopied] = useState(false);
-  const checks = set.map((r) => check(r, values[r.key]));
+  const next = (r: EditorRow) => settled(r, values[r.key]);
+  const checks = set.map((r) => check(r, next(r)));
   const bad = checks.some((c) => c.problems.length > 0);
-  const dirty = set.some((r) => values[r.key] !== r.text);
+  const dirty = set.some((r) => next(r) !== r.text);
   const reopened = set.some((r) => made(r.key));
 
   const save = useCallback(() => {
-    const upsert = set.filter((r) => values[r.key] !== r.text).map((r) => ({ key: r.key, from: r.text, to: values[r.key] }));
-    const drop = set.filter((r) => values[r.key] === r.text && made(r.key)).map((r) => r.key);
+    const upsert = set.filter((r) => next(r) !== r.text).map((r) => ({ key: r.key, from: r.text, to: next(r) }));
+    const drop = set.filter((r) => next(r) === r.text && made(r.key)).map((r) => r.key);
     onSave(upsert, drop);
-    // `made` reads the edits prop; saving is a click, so the latest render's closure is the one used.
+    // `made` and `next` read the edits prop and `values`; saving is a click, so the latest render's closure is the one used.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [set, values, onSave]);
 
@@ -259,7 +260,7 @@ function Body({
                   {sentence(p)}.
                 </div>
               ))}
-              {values[r.key] !== r.text && c.problems.length === 0 && <div className="text-[color:var(--fg-muted)]">{t.preview(values[r.key])}</div>}
+              {next(r) !== r.text && c.problems.length === 0 && <div className="text-[color:var(--fg-muted)]">{t.preview(values[r.key])}</div>}
             </div>
           </div>
         );

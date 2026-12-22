@@ -30,6 +30,12 @@ export type CopyRow = {
   isTemplate: boolean;
   /** Computed holes (`${n === 1 ? "card" : "cards"}`) are opaque to the sheet: `{h1}` stands for the source in this map. */
   holes: Record<string, string>;
+  /** Where each computed hole sits in the file, so an edit to the words inside one survives an edit to the line around it. */
+  holeSpans?: Record<string, { start: number; end: number }>;
+  /** Found by the walker's second pass: a word inside a hole, a local or a helper, with no property path a test could read. */
+  inner?: true;
+  /** An inner row that is a piece of a line, not a line: words inside a hole, a local, or a helper other leaves call. */
+  part?: true;
 };
 
 /** British spellings the app does not use. A short list on purpose: a long one flags legitimate words. */
@@ -59,19 +65,28 @@ export function wordCap(key: string): { seg: string; cap: number | undefined } {
   return { seg, cap: CAPS[seg] };
 }
 
+/**
+ * The new text with today's leading and trailing space. A clause the code joins to the one before it (" With Add, nothing leaves.")
+ * needs its space, which a writer cannot see in the field; a whole line has none to add.
+ */
+export function keepEdges(from: string, next: string): string {
+  const [, lead, trail] = /^(\s*)[^]*?(\s*)$/.exec(from) ?? ["", "", ""];
+  return next.trim() === "" ? next.trim() : `${lead}${next.trim()}${trail}`;
+}
+
 /** Why a new text cannot replace the row's, or [] when it can. */
 export function problems(row: CopyRow, next: string): string[] {
   const out: string[] = [];
   if (row.readOnly) return [`this row is read-only (${row.readOnly})`];
   if (next === "") out.push("no text (a line cannot be emptied)");
   if (/[\r\n]/.test(next)) out.push("a line break in the text");
-  if (next !== next.trim()) out.push("leading or trailing space");
+  if (next !== keepEdges(row.text, next)) out.push("a different space at the start or end");
   // Any fill-in the line's code passes may be used, moved, repeated or dropped; a name it does not pass is refused, which is
   // also how an edit made under a name since renamed is refused.
   const fills = fillsOf(row);
   const unknown = [...new Set([...next.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).filter((h) => !fills.includes(h)))];
   if (unknown.length) out.push(`${unknown.map((h) => `{${h}}`).join(" ")} ${unknown.length === 1 ? "is not a fill-in" : "are not fill-ins"} this line has (${fills.length ? fills.map((p) => `{${p}}`).join(" ") : "it has none"})`);
-  if (/[{}]/.test(next.replace(/\{[^{}]*\}/g, ""))) out.push("a brace that is not part of a fill-in");
+  if (/[{}]/.test(next.replace(/\{\{[^{}]*\}\}|\{[^{}]*\}/g, ""))) out.push("a brace that is not part of a fill-in");
   if (next.includes("—") && next !== "—") out.push("an em dash (use a period, comma or colon)");
   if (/!/.test(next)) out.push("an exclamation mark in system copy");
   for (const [re, us] of BRITISH) if (re.test(next)) out.push(`British spelling (US: ${us})`);

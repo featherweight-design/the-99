@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { named } from "../person-name/mint";
 import { FEED_KINDS } from "./kinds";
 import { LORE_FEED_DAYS, catalogBranch, releaseHide, feedQuery, feedUnion, loadFeed, markSeenQuery, toFeedItem, toPost, toSale, unseenCount, unseenCountQuery, unseenFriendsCount } from "./read";
+import { loreArcCopy } from "../copy/lore-arcs";
 
 /** A resolved env for a test. */
 const env = (e: Record<string, string> = {}): NodeJS.ProcessEnv => e as unknown as NodeJS.ProcessEnv;
@@ -245,7 +246,7 @@ describe("toFeedItem", () => {
     });
     expect(item).toMatchObject({
       kind: "lore", href: "/lore/the-paint-that-answers-back",
-      lore: { title: "The paint that answers back", writer: "Robin Hale", arc: "Back to Strixhaven", week: 1, weeks: 5, card: "Rootha, Mercurial Artist", oracleId: "o-1", art: null },
+      lore: { title: "The paint that answers back", writer: "Robin Hale", arc: loreArcCopy["back-to-strixhaven"].name, week: 1, weeks: 5, card: "Rootha, Mercurial Artist", oracleId: "o-1", art: null },
     });
     // An arc no longer in arcs.ts and a missing slug: no arc name, and the key's own slug.
     expect(toFeedItem({ ...row, kind: "lore", key: "lore:x", created_at: NOW, name: "X", data: { arc: "gone" } })).toMatchObject({ href: "/lore/x", lore: { arc: null, weeks: null, title: "X" } });

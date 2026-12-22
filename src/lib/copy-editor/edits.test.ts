@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseKey, check, unusedFills, usedFills, variationLabel, variationsOf } from "./edits";
+import { baseKey, check, settled, unusedFills, usedFills, variationLabel, variationsOf } from "./edits";
 import type { EditorRow } from "./rows";
 
 const row = (key: string, text: string, over: Partial<EditorRow> = {}): EditorRow => ({ key, kind: "text", text, placeholders: [], context: "", readOnly: "", ...over });
@@ -62,6 +62,20 @@ describe("unusedFills", () => {
   });
   it("falls back to placeholders", () => {
     expect(unusedFills({ ...r, fills: undefined }, "none")).toEqual(["tools"]);
+  });
+});
+
+describe("a line edited with its variations", () => {
+  it("never refuses today's own words, so one variation cannot block the others", () => {
+    const r = row("a.ts#x.label", "one two three four five");
+    expect(check(r, r.text).problems).toEqual([]);
+    expect(check(r, "one two three four six").problems.length).toBe(1);
+  });
+  it("puts today's edge spaces back, which the field does not show", () => {
+    const clause = row("a.ts#x.tail#t2", " Nothing leaves.");
+    expect(settled(clause, "Nothing goes. ")).toBe(" Nothing goes.");
+    expect(settled(row("a.ts#x.y", "Whole line."), " Whole line. ")).toBe("Whole line.");
+    expect(settled(clause, "  ")).toBe("");
   });
 });
 

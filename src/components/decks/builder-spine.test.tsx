@@ -5,7 +5,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { BrowseCard } from "../../lib/collection/browse";
 import type { DeckDetail } from "../../lib/decks/read";
-import type { StatusPill } from "../../lib/decks/status";
+import { TO_BUY_STATUS, type StatusPill } from "../../lib/decks/status";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
 await (await import("../cards/card-detail-provider")).warmCardModal();
@@ -56,7 +56,7 @@ function mount({ status = "Building", ...props }: SpineProps) {
 
 describe("BuilderSpine header", () => {
   it("names the deck's status with the shared pill", () => {
-    mount({ status: refreshCopy.status.toBuy });
+    mount({ status: TO_BUY_STATUS });
     expect(screen.getAllByText(refreshCopy.status.toBuy).length).toBeGreaterThan(0);
   });
 

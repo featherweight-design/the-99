@@ -66,6 +66,7 @@ import { RIDES_HEADER, UNDER_HEADER } from "../ui/under-header";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { useStoreInfo } from "../stores/store-provider";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
+import { sortedByLabels } from "../../lib/copy/labels";
 import { storeCopy } from "../../lib/copy/store";
 import { PageMark, SetGemMark } from "../ui/empty-marks";
 import { DiamondRule } from "../ui/diamond-rule";
@@ -1429,8 +1430,7 @@ export function SetGridView(props: SetGridViewProps) {
                 // directions their own words — the same rule `/collection`'s onToggle states.
                 sortAnnounceSeq.current += 1;
                 setSortAnnounce({
-                  text: `Sorted by ${setFilterCopy.sort.options[next.sort]}, `
-                    + `${setFilterCopy.sort.direction[next.sort][next.dir]}.`,
+                  text: sortedByLabels.withDirection(setFilterCopy.sort.options[next.sort], setFilterCopy.sort.direction[next.sort][next.dir]),
                   seq: sortAnnounceSeq.current,
                 });
               }}

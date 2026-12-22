@@ -12,6 +12,8 @@ export const emailShellCopy = {
 
 /** The newcomer's code (QR) and the flyer's code: one template. */
 export const codeEmailCopy = {
+  /** The page title a mail app may show in place of the subject. */
+  title: "Your code for The 99",
   subject: (code: string) => `Your code for The 99: ${code}`,
   preheader: (minutes: number) => `Enter it on the page where you asked for it. It expires in ${minutes} minutes.`,
   kicker: "One-time code",

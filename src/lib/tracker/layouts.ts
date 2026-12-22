@@ -12,6 +12,8 @@
  * The undrawn-tablet addendum (#3115) draws tablet 2 (T1) and tablet 3 (T2, T3), so every count has a layout on both
  * devices, and the upright boards (V2 to V6): each layout turned a quarter (`turned`).
  */
+import { seatings } from "../copy/tracker-seatings";
+
 export type Device = "phone" | "tablet";
 export type Cell = { x: number; y: number; w: number; h: number; rot: 0 | 90 | 180 | -90 };
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -48,25 +50,25 @@ const PHONE_SPINE = r(167, 202, 56, 440);
 const TABLET_SPINE = r(10, 378, 1160, 64);
 
 export const LAYOUTS: readonly Layout[] = [
-  { id: "phone-2", device: "phone", seats: 2, canvas: PHONE, label: "Face to face", cells: [c(6, 648, 378, 190, 0), c(6, 6, 378, 190, 180)], spine: PHONE_SPINE },
-  { id: "phone-3-end", device: "phone", seats: 3, canvas: PHONE, label: "One at the end", cells: [c(6, 648, 378, 190, 0), c(6, 6, 155, 636, 90), c(229, 6, 155, 636, -90)], spine: r(167, 6, 56, 636) },
-  { id: "phone-3-side", device: "phone", seats: 3, canvas: PHONE, label: "Along one side", cells: [c(6, 565, 316, 273, 90), c(6, 285, 316, 274, 90), c(6, 6, 316, 273, 90)], spine: r(328, 6, 56, 832) },
-  { id: "phone-4-sides", device: "phone", seats: 4, canvas: PHONE, label: "Two and two", cells: [c(6, 425, 155, 413, 90), c(6, 6, 155, 413, 90), c(229, 6, 155, 413, -90), c(229, 425, 155, 413, -90)], spine: r(167, 6, 56, 832) },
-  { id: "phone-4-around", device: "phone", seats: 4, canvas: PHONE, label: "One on each side", cells: [c(6, 648, 378, 190, 0), c(6, 202, 155, 440, 90), c(6, 6, 378, 190, 180), c(229, 202, 155, 440, -90)], spine: PHONE_SPINE },
-  { id: "phone-5-sides", device: "phone", seats: 5, canvas: PHONE, label: "Three and two", cells: [c(6, 425, 155, 413, 90), c(6, 6, 155, 413, 90), c(229, 6, 155, 273, -90), c(229, 285, 155, 274, -90), c(229, 565, 155, 273, -90)], spine: r(167, 6, 56, 832) },
-  { id: "phone-5-end", device: "phone", seats: 5, canvas: PHONE, label: "One at the end", cells: [c(6, 648, 378, 190, 0), c(6, 327, 155, 315, 90), c(6, 6, 155, 315, 90), c(229, 6, 155, 315, -90), c(229, 327, 155, 315, -90)], spine: r(167, 6, 56, 636) },
-  { id: "phone-5", retired: true, device: "phone", seats: 5, canvas: PHONE, label: "Around", cells: [c(6, 648, 378, 190, 0), c(6, 425, 155, 217, 90), c(6, 202, 155, 217, 90), c(6, 6, 378, 190, 180), c(229, 202, 155, 440, -90)], spine: PHONE_SPINE },
-  { id: "phone-6-sides", device: "phone", seats: 6, canvas: PHONE, label: "Three and three", cells: [c(6, 565, 155, 273, 90), c(6, 285, 155, 274, 90), c(6, 6, 155, 273, 90), c(229, 6, 155, 273, -90), c(229, 285, 155, 274, -90), c(229, 565, 155, 273, -90)], spine: r(167, 6, 56, 832) },
-  { id: "phone-6", device: "phone", seats: 6, canvas: PHONE, label: "Ends", cells: [c(6, 648, 378, 190, 0), c(6, 425, 155, 217, 90), c(6, 202, 155, 217, 90), c(6, 6, 378, 190, 180), c(229, 202, 155, 217, -90), c(229, 425, 155, 217, -90)], spine: PHONE_SPINE },
-  { id: "tablet-2", foot: true, device: "tablet", seats: 2, canvas: TABLET, label: "Face to face", cells: [c(10, 452, 1160, 358, 0), c(10, 10, 1160, 358, 180)], spine: TABLET_SPINE },
-  { id: "tablet-3-end", foot: true, device: "tablet", seats: 3, canvas: TABLET, label: "One at the end", cells: [c(10, 452, 900, 358, 0), c(10, 10, 900, 358, 180), c(920, 10, 250, 800, -90)], spine: r(10, 378, 900, 64) },
-  { id: "tablet-3-side", foot: true, device: "tablet", seats: 3, canvas: TABLET, label: "Along one side", cells: [c(790, 84, 380, 726, 0), c(400, 84, 380, 726, 0), c(10, 84, 380, 726, 0)], spine: r(10, 10, 1160, 64) },
-  { id: "tablet-4", foot: true, device: "tablet", seats: 4, canvas: TABLET, label: "Two and two", cells: [c(10, 452, 575, 358, 0), c(10, 10, 575, 358, 180), c(595, 10, 575, 358, 180), c(595, 452, 575, 358, 0)], spine: TABLET_SPINE },
-  { id: "tablet-4-around", device: "tablet", seats: 4, canvas: TABLET, label: "One on each side", cells: [c(270, 452, 640, 358, 0), c(10, 10, 250, 800, 90), c(270, 10, 640, 358, 180), c(920, 10, 250, 800, -90)], spine: r(270, 378, 640, 64) },
-  { id: "tablet-5", foot: true, device: "tablet", seats: 5, canvas: TABLET, label: "Three and two", cells: [c(10, 452, 575, 358, 0), c(10, 10, 380, 358, 180), c(400, 10, 380, 358, 180), c(790, 10, 380, 358, 180), c(595, 452, 575, 358, 0)], spine: TABLET_SPINE },
-  { id: "tablet-5-end", device: "tablet", seats: 5, canvas: TABLET, label: "One at the end", cells: [c(10, 452, 445, 358, 0), c(10, 10, 445, 358, 180), c(465, 10, 445, 358, 180), c(920, 10, 250, 800, -90), c(465, 452, 445, 358, 0)], spine: r(10, 378, 900, 64) },
-  { id: "tablet-6", foot: true, device: "tablet", seats: 6, canvas: TABLET, label: "Three and three", cells: [c(10, 452, 380, 358, 0), c(10, 10, 380, 358, 180), c(400, 10, 380, 358, 180), c(790, 10, 380, 358, 180), c(790, 452, 380, 358, 0), c(400, 452, 380, 358, 0)], spine: TABLET_SPINE },
-  { id: "tablet-6-ends", device: "tablet", seats: 6, canvas: TABLET, label: "Ends", cells: [c(270, 452, 315, 358, 0), c(10, 10, 250, 800, 90), c(270, 10, 315, 358, 180), c(595, 10, 315, 358, 180), c(920, 10, 250, 800, -90), c(595, 452, 315, 358, 0)], spine: r(270, 378, 640, 64) },
+  { id: "phone-2", device: "phone", seats: 2, canvas: PHONE, label: seatings.faceToFace, cells: [c(6, 648, 378, 190, 0), c(6, 6, 378, 190, 180)], spine: PHONE_SPINE },
+  { id: "phone-3-end", device: "phone", seats: 3, canvas: PHONE, label: seatings.oneAtTheEnd, cells: [c(6, 648, 378, 190, 0), c(6, 6, 155, 636, 90), c(229, 6, 155, 636, -90)], spine: r(167, 6, 56, 636) },
+  { id: "phone-3-side", device: "phone", seats: 3, canvas: PHONE, label: seatings.alongOneSide, cells: [c(6, 565, 316, 273, 90), c(6, 285, 316, 274, 90), c(6, 6, 316, 273, 90)], spine: r(328, 6, 56, 832) },
+  { id: "phone-4-sides", device: "phone", seats: 4, canvas: PHONE, label: seatings.twoAndTwo, cells: [c(6, 425, 155, 413, 90), c(6, 6, 155, 413, 90), c(229, 6, 155, 413, -90), c(229, 425, 155, 413, -90)], spine: r(167, 6, 56, 832) },
+  { id: "phone-4-around", device: "phone", seats: 4, canvas: PHONE, label: seatings.oneOnEachSide, cells: [c(6, 648, 378, 190, 0), c(6, 202, 155, 440, 90), c(6, 6, 378, 190, 180), c(229, 202, 155, 440, -90)], spine: PHONE_SPINE },
+  { id: "phone-5-sides", device: "phone", seats: 5, canvas: PHONE, label: seatings.threeAndTwo, cells: [c(6, 425, 155, 413, 90), c(6, 6, 155, 413, 90), c(229, 6, 155, 273, -90), c(229, 285, 155, 274, -90), c(229, 565, 155, 273, -90)], spine: r(167, 6, 56, 832) },
+  { id: "phone-5-end", device: "phone", seats: 5, canvas: PHONE, label: seatings.oneAtTheEnd, cells: [c(6, 648, 378, 190, 0), c(6, 327, 155, 315, 90), c(6, 6, 155, 315, 90), c(229, 6, 155, 315, -90), c(229, 327, 155, 315, -90)], spine: r(167, 6, 56, 636) },
+  { id: "phone-5", retired: true, device: "phone", seats: 5, canvas: PHONE, label: seatings.around, cells: [c(6, 648, 378, 190, 0), c(6, 425, 155, 217, 90), c(6, 202, 155, 217, 90), c(6, 6, 378, 190, 180), c(229, 202, 155, 440, -90)], spine: PHONE_SPINE },
+  { id: "phone-6-sides", device: "phone", seats: 6, canvas: PHONE, label: seatings.threeAndThree, cells: [c(6, 565, 155, 273, 90), c(6, 285, 155, 274, 90), c(6, 6, 155, 273, 90), c(229, 6, 155, 273, -90), c(229, 285, 155, 274, -90), c(229, 565, 155, 273, -90)], spine: r(167, 6, 56, 832) },
+  { id: "phone-6", device: "phone", seats: 6, canvas: PHONE, label: seatings.ends, cells: [c(6, 648, 378, 190, 0), c(6, 425, 155, 217, 90), c(6, 202, 155, 217, 90), c(6, 6, 378, 190, 180), c(229, 202, 155, 217, -90), c(229, 425, 155, 217, -90)], spine: PHONE_SPINE },
+  { id: "tablet-2", foot: true, device: "tablet", seats: 2, canvas: TABLET, label: seatings.faceToFace, cells: [c(10, 452, 1160, 358, 0), c(10, 10, 1160, 358, 180)], spine: TABLET_SPINE },
+  { id: "tablet-3-end", foot: true, device: "tablet", seats: 3, canvas: TABLET, label: seatings.oneAtTheEnd, cells: [c(10, 452, 900, 358, 0), c(10, 10, 900, 358, 180), c(920, 10, 250, 800, -90)], spine: r(10, 378, 900, 64) },
+  { id: "tablet-3-side", foot: true, device: "tablet", seats: 3, canvas: TABLET, label: seatings.alongOneSide, cells: [c(790, 84, 380, 726, 0), c(400, 84, 380, 726, 0), c(10, 84, 380, 726, 0)], spine: r(10, 10, 1160, 64) },
+  { id: "tablet-4", foot: true, device: "tablet", seats: 4, canvas: TABLET, label: seatings.twoAndTwo, cells: [c(10, 452, 575, 358, 0), c(10, 10, 575, 358, 180), c(595, 10, 575, 358, 180), c(595, 452, 575, 358, 0)], spine: TABLET_SPINE },
+  { id: "tablet-4-around", device: "tablet", seats: 4, canvas: TABLET, label: seatings.oneOnEachSide, cells: [c(270, 452, 640, 358, 0), c(10, 10, 250, 800, 90), c(270, 10, 640, 358, 180), c(920, 10, 250, 800, -90)], spine: r(270, 378, 640, 64) },
+  { id: "tablet-5", foot: true, device: "tablet", seats: 5, canvas: TABLET, label: seatings.threeAndTwo, cells: [c(10, 452, 575, 358, 0), c(10, 10, 380, 358, 180), c(400, 10, 380, 358, 180), c(790, 10, 380, 358, 180), c(595, 452, 575, 358, 0)], spine: TABLET_SPINE },
+  { id: "tablet-5-end", device: "tablet", seats: 5, canvas: TABLET, label: seatings.oneAtTheEnd, cells: [c(10, 452, 445, 358, 0), c(10, 10, 445, 358, 180), c(465, 10, 445, 358, 180), c(920, 10, 250, 800, -90), c(465, 452, 445, 358, 0)], spine: r(10, 378, 900, 64) },
+  { id: "tablet-6", foot: true, device: "tablet", seats: 6, canvas: TABLET, label: seatings.threeAndThree, cells: [c(10, 452, 380, 358, 0), c(10, 10, 380, 358, 180), c(400, 10, 380, 358, 180), c(790, 10, 380, 358, 180), c(790, 452, 380, 358, 0), c(400, 452, 380, 358, 0)], spine: TABLET_SPINE },
+  { id: "tablet-6-ends", device: "tablet", seats: 6, canvas: TABLET, label: seatings.ends, cells: [c(270, 452, 315, 358, 0), c(10, 10, 250, 800, 90), c(270, 10, 315, 358, 180), c(595, 10, 315, 358, 180), c(920, 10, 250, 800, -90), c(595, 452, 315, 358, 0)], spine: r(270, 378, 640, 64) },
 ];
 
 /** The layouts setup offers for a seat count, the default first. A retired layout still resolves by id but is never offered. */

@@ -9,7 +9,7 @@ export type RulesPost = { title: string; url: string };
 export type RulesChange = {
   /** The post's own date, `YYYY-MM-DD`: the entry's anchor (`/about/rules#2026-12-14`). */
   date: string;
-  /** What kind of rule moved, as the band names it. */
+  /** What kind of rule moved: a value, titled by `rulesKindLabels`. */
   kind: "Brackets" | "Banned list" | "Game Changers";
   posts: RulesPost[];
   /** What Wizards changed, one plain sentence each. */
@@ -174,4 +174,15 @@ export const rulesPageCopy = {
   },
   /** The deck notices' Bracket rules group: the foot link. */
   noticeLink: "What changed",
+} as const;
+
+/** What kind of rule moved, as its band is titled. `RulesChange.kind` is the value the app stores and compares. */
+export const rulesKindLabels = { brackets: "Brackets", bannedList: "Banned list", gameChangers: "Game Changers" } as const;
+
+/** The notice that rules moved: what the change is called, and what the app reads a deck against now. */
+export const rulesNoticeCopy = {
+  dec14: {
+    rule: "Brackets, Dec 14, 2026",
+    reads: "The brackets are now Exhibition, Battlecruiser, Clash, High-Power and Unlimited. High-Power allows up to 6 Game Changers, 3 fast mana cards and no mass land denial. Clash allows no fast mana and no two-card combos. Brackets 1 to 3 allow one extra-turn card.",
+  },
 } as const;

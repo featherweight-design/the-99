@@ -1001,7 +1001,7 @@ describe("CommandersView ranking toggle", () => {
     view(someDegraded(3), { degraded: true });
     expect(
       screen.getByText(
-        "EDHREC is unreachable, so some scores count only your cards and the roles they fill.",
+        commandersPageCopy.degradedSynergy.bodySome,
       ),
     ).toBeInTheDocument();
   });

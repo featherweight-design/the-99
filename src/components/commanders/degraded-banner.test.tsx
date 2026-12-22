@@ -18,12 +18,12 @@ describe("DegradedBanner", () => {
     // would make the two widths read the same.
     expect(
       screen.getByText(
-        "EDHREC is unreachable, so scores count only your cards and the roles they fill.",
+        commandersCopy.degradedSynergy.body,
       ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "EDHREC is unreachable, so fit scores count only your cards and the roles they fill. Synergy details come back when it does.",
+        commandersCopy.degradedSynergy.bodyWide,
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
@@ -36,17 +36,17 @@ describe("DegradedBanner", () => {
     render(<DegradedBanner partial />);
     expect(
       screen.getByText(
-        "EDHREC is unreachable, so some scores count only your cards and the roles they fill.",
+        commandersCopy.degradedSynergy.bodySome,
       ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "EDHREC is unreachable, so some fit scores count only your cards and the roles they fill. Synergy details come back when it does.",
+        commandersCopy.degradedSynergy.bodyWideSome,
       ),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(
-        "EDHREC is unreachable, so scores count only your cards and the roles they fill.",
+        commandersCopy.degradedSynergy.body,
       ),
     ).toBeNull();
   });
@@ -55,7 +55,7 @@ describe("DegradedBanner", () => {
     render(<DegradedBanner partial={false} />);
     expect(
       screen.getByText(
-        "EDHREC is unreachable, so scores count only your cards and the roles they fill.",
+        commandersCopy.degradedSynergy.body,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/some scores|some fit scores/)).toBeNull();

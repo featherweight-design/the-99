@@ -8,7 +8,7 @@
 import type { FeedView } from "../feed/home";
 import { LOG_PUSH_KIND, SEAT_PUSH_KIND } from "../feed/kinds";
 import { cardList } from "../copy/trades";
-import type { LogResult } from "../copy/push";
+import { pushYou, type LogResult } from "../copy/push";
 import { reveal } from "../person-name/reveal";
 import type { SeatNotice } from "../social/rule-zero-notice";
 import type { HomeLogGame } from "../social/rule-zero-log-home";
@@ -21,7 +21,7 @@ export function seatPushItem(notice: SeatNotice, key: string, batch: string): Pu
 
 /** A game to log as a push item: the pod and the winner are revealed server-side, as the seat notice's host is. */
 export function logPushItem(game: HomeLogGame, key: string): PushItem {
-  const result: LogResult = game.result.kind === "you" ? { kind: "you", winner: "You" } : game.result.kind === "won" ? { kind: "won", winner: reveal(game.result.name) } : { kind: game.result.kind };
+  const result: LogResult = game.result.kind === "you" ? { kind: "you", winner: pushYou } : game.result.kind === "won" ? { kind: "won", winner: reveal(game.result.name) } : { kind: game.result.kind };
   return { kind: LOG_PUSH_KIND, key, batch: game.tableId, tableId: game.tableId, gameMs: game.gameMs, deckId: game.deckId, deck: game.deckName, pod: game.podName === null ? null : reveal(game.podName), result };
 }
 

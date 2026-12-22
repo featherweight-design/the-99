@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LoreListPage } from "../../lib/admin/lore-read";
 import type { LoreWriteResult } from "../../lib/admin/lore-writes";
 import { loreAdminCopy as copy } from "../../lib/copy/admin-lore";
+import { loreArcCopy } from "../../lib/copy/lore-arcs";
 
 const match = vi.fn<(url: string, set: string | null) => Promise<LoreWriteResult>>();
 vi.mock("../../app/admin/lore/actions", () => ({ matchLoreStoryPost: (u: string, s: string | null) => match(u, s) }));
@@ -15,8 +16,8 @@ const ID = "11111111-1111-4111-8111-111111111111";
 const URL = "https://magic.wizards.com/en/news/magic-story/nauctis-episode-1";
 const PAGE: LoreListPage = {
   slots: [
-    { kind: "piece", id: ID, monday: "2027-03-29", state: "scheduled", title: "The paint that answers back", arc: "Back to Strixhaven", week: 1, weeks: 5, card: "Rootha", writer: "Robin Hale", words: 820 },
-    { kind: "empty", monday: "2027-04-05", arcId: "back-to-strixhaven", arc: "Back to Strixhaven", week: 2, weeks: 5 },
+    { kind: "piece", id: ID, monday: "2027-03-29", state: "scheduled", title: "The paint that answers back", arc: loreArcCopy["back-to-strixhaven"].name, week: 1, weeks: 5, card: "Rootha", writer: "Robin Hale", words: 820 },
+    { kind: "empty", monday: "2027-04-05", arcId: "back-to-strixhaven", arc: loreArcCopy["back-to-strixhaven"].name, week: 2, weeks: 5 },
     { kind: "off", monday: "2027-05-03" },
   ],
   out: [],
@@ -24,7 +25,7 @@ const PAGE: LoreListPage = {
   allOut: false,
   outMore: false,
   postsTotal: 1,
-  arcs: [{ id: "back-to-strixhaven", name: "Back to Strixhaven", kind: "set", span: "Mar 29 – Apr 26", out: 0, weeks: 5 }],
+  arcs: [{ id: "back-to-strixhaven", name: loreArcCopy["back-to-strixhaven"].name, kind: "set", span: "Mar 29 – Apr 26", out: 0, weeks: 5 }],
   posts: [{ url: URL, title: "Nauctis | Episode 1", date: "Jan 4", guess: "nau" }],
   sets: [{ code: "nau", name: "Nauctis" }],
 };
@@ -46,7 +47,7 @@ describe("LoreList", () => {
   });
 
   it("offers Show all when more went out than the short list, and Show fewer once all are listed", () => {
-    const row = { id: ID, date: "Apr 5", title: "Killian has a lesson plan", arc: "Back to Strixhaven", week: 2, weeks: 5, writer: "Robin Hale" };
+    const row = { id: ID, date: "Apr 5", title: "Killian has a lesson plan", arc: loreArcCopy["back-to-strixhaven"].name, week: 2, weeks: 5, writer: "Robin Hale" };
     const { rerender } = render(<LoreList page={{ ...PAGE, out: [row], outTotal: 7, outMore: true }} />);
     expect(screen.getByRole("link", { name: copy.showAll(7) })).toHaveAttribute("href", "/admin/lore?out=all");
     rerender(<LoreList page={{ ...PAGE, out: [row], outTotal: 7, outMore: true, allOut: true }} />);

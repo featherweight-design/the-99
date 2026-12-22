@@ -20,7 +20,7 @@ if (!targets.length) {
 const root = process.cwd();
 const picksAt = args.indexOf("--picks");
 const picks = picksAt >= 0 ? (JSON.parse(readFileSync(args[picksAt + 1]!, "utf8")) as Record<string, string>) : undefined;
-const rows = readCopyRows(root).filter((r) => r.text.trim().split(/\s+/).length >= MIN_WORDS);
+const rows = readCopyRows(root).filter((r) => !r.inner && r.text.trim().split(/\s+/).length >= MIN_WORDS);
 const all = rewriteTests(rows.map((r) => ({ key: r.key, from: r.text, to: r.text })), root, { disambiguate: true, picks });
 const inScope = (f: string) => targets.some((t) => f === t || f.startsWith(t.endsWith("/") ? t : `${t}/`));
 const hand = all.hand.filter((h) => inScope(h.file));
