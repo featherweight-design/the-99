@@ -64,7 +64,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   whose hash fits the target's inputs and installs it under the new hash, but it never touches
   the target's own rows.
 
-- **A sentence is written from the card and fact-checked before it is stored** (prompt version 3, Hugh, 2026-12-22). The version 2
+- **A sentence is written from the card and fact-checked before it is stored** (since prompt version 3, Hugh, 2026-12-22; version 4 also refuses broken English and overstatement). The version 2
   prompt never saw the rules text, and the contract checks form alone: of 60 stored sentences read by hand, 2 were wrong, 3
   misleading and 5 rested on one or two decks. Now the prompt carries the type line and rules text, a theme is named only with
   5 or more decks (`THEME_MIN_DECKS`), and a commander with no such theme gets a sentence about the card, with no claim about its

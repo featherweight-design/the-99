@@ -8,7 +8,7 @@ import { CLAIM_BY, HARD_MAX, OK_MAX, OK_MIN, type ProseRejection, type SentenceB
  * row generated under an older prompt is identifiable without re-reading this file's
  * history, and it is hashed into the input hash so a prompt change marks every row stale.
  */
-export const PROSE_PROMPT_VERSION = 3;
+export const PROSE_PROMPT_VERSION = 4;
 
 /** The card's own words, which the sentence is written from and checked against (version 3). */
 export type ProseCard = { typeLine: string; oracleText: string | null };
@@ -205,7 +205,8 @@ export function buildProsePrompt(commanderName: string, tags: EdhrecTag[], card:
     "- Name no other cards. Not one.",
     "- Say it in plain words. Do not quote or restate the rules text.",
     '- Never "he", "she", "his" or "her". The commander is a card.',
-    '- Do not address the reader. No "you", no "your".',
+    '- Do not address the reader. No "you", no "your". Where a player must be named, write "its controller".',
+    "- Read it back once: correct English, no word repeated, and no two sentences joined by only a comma.",
     "- American spelling: color, favor, armor.",
     "- Say something true of this commander in particular. A sentence that would fit any",
     "  deck in these colors is a failure, not a safe answer.",
@@ -229,7 +230,7 @@ const REJECTION_ADVICE: Record<ProseRejection, (opening: string, detail: string)
   hedge: () => 'It carried no hedge. Use "tend to", "usually" or "mostly".',
   spelling: () => "It used a British spelling. Use the American one.",
   unsupported: (_opening, detail) =>
-    `A fact check against the rules text and the theme counts found a false or unsupported claim: ${detail} Write it again without that claim.`,
+    `A fact check against the rules text and the theme counts refused it: ${detail} Write it again without that fault.`,
 };
 
 /**
