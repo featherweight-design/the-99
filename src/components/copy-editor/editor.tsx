@@ -11,6 +11,8 @@ import { fillValues, type Match } from "../../lib/copy-editor/match";
 import type { EditorRow } from "../../lib/copy-editor/rows";
 import { FillField, type FillFieldHandle } from "./fill-field";
 import { OVERLAY_ATTR, type Box } from "./scan";
+import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
 
 const t = copyEditorCopy.editor;
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -82,6 +84,7 @@ export function Editor({ rows, matches, visible, box, edits, onSave, onClose }: 
     }
   };
 
+  const drag = useSheetDrag(true, onClose);
   const left = Math.max(8, Math.min(box.x, window.innerWidth - 8 - 420));
   return (
     <div {...{ [OVERLAY_ATTR]: "" }} onKeyDown={onKeyDown}>
@@ -90,9 +93,10 @@ export function Editor({ rows, matches, visible, box, edits, onSave, onClose }: 
         ref={dialog}
         role="dialog"
         aria-label={row ? keyLabel(row.key).path : t.whichKey}
-        style={{ "--pop-top": `${top}px`, "--pop-left": `${left}px` } as React.CSSProperties}
+        style={{ "--pop-top": `${top}px`, "--pop-left": `${left}px`, ...drag.style } as React.CSSProperties}
         className="fixed inset-x-0 bottom-0 z-[111] max-h-[85dvh] overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] md:inset-x-auto md:bottom-auto md:left-[var(--pop-left)] md:top-[var(--pop-top)] md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]"
       >
+        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} barClassName="mb-[10px]" />
         {row === null ? <Which choices={choices} onPick={setRow} onClose={onClose} /> : <Body key={row.key} rows={rows} row={row} visible={visible} edits={edits} onSave={onSave} onClose={onClose} />}
       </div>
     </div>

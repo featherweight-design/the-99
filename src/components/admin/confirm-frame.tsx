@@ -44,7 +44,7 @@ export function ConfirmFrame({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const id = useId();
   useDialogA11y(ref, onCancel, { initialFocusRef: cancelRef, closeOnEscape: !pending });
-  const drag = useSheetDrag(true, () => { if (!pending) onCancel(); });
+  const drag = useSheetDrag(true, () => { if (!pending) onCancel(); }, { leaves: !pending });
   // A caller's field raises the keyboard: on the phone the frame is the visible window (ui/visual-viewport.ts).
   const visible = useVisualViewportFrame();
   return (

@@ -198,7 +198,7 @@ export function Sheet({
   if (!open) return null;
 
   const panelStyle: React.CSSProperties | undefined =
-    height === undefined && !drag.gestured && (frameClassName || !visible)
+    height === undefined && !drag.style && (frameClassName || !visible)
       ? undefined
       : {
           ...(frameClassName ? null : visible),

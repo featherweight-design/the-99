@@ -167,18 +167,18 @@ function RoleSheet({ role, cards, count, lead, onClose }: { role: string; cards:
   // The roles that carry the plan have a sentence a card; the rest are known by their images.
   const told = TOLD_ROLES.has(role);
   return (
-    <SheetFrame eyebrow={name} title={copy.roles.sheetTitle(count)} lead={lead} closeLabel={copy.roles.sheetClose(name)} onClose={onClose} backLabel={name} fit tallest>
+    <SheetFrame eyebrow={name} title={copy.roles.sheetTitle(count)} lead={lead} closeLabel={copy.roles.sheetClose(name)} onClose={onClose} backLabel={name} fit tallest done={false}>
       {cards.length === 0 ? null : told ? (
         <HoverPreviewProvider waitForMove>
           <CardSet cards={setOf(cards)}>
-            <ul className="m-0 grid list-none grid-cols-1 gap-[8px] px-[14px] py-[14px] md:grid-cols-2 md:px-[16px]">
+            <ul className="m-0 grid list-none grid-cols-1 gap-[8px] px-[14px] pt-[14px] pb-[26px] md:grid-cols-2 md:px-[16px] md:pb-[14px]">
               {cards.map((c) => <CardRow key={c.oracleId} card={c} />)}
             </ul>
           </CardSet>
         </HoverPreviewProvider>
       ) : (
         <CardSet cards={setOf(cards)}>
-          <ul className="m-0 grid list-none grid-cols-3 gap-x-[10px] gap-y-[16px] px-[14px] py-[14px] md:grid-cols-4 md:gap-x-[14px] md:px-[16px]">
+          <ul className="m-0 grid list-none grid-cols-3 gap-x-[10px] gap-y-[16px] px-[14px] pt-[14px] pb-[26px] md:grid-cols-4 md:pb-[14px] md:gap-x-[14px] md:px-[16px]">
             {cards.map((c) => <RoleTile key={c.oracleId} card={c} />)}
           </ul>
         </CardSet>

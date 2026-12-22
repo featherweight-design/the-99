@@ -13,6 +13,8 @@ import { outlineButton, primaryButton } from "./buttons";
 import { focusDoor } from "./chrome";
 import { OVERLAY_ATTR } from "./scan";
 import type { Sub } from "./use-submission";
+import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
 
 const t = copyEditorCopy.tray;
 const RUNS_URL = `https://github.com/${REPO}/actions/workflows/copy-edit.yml`;
@@ -38,6 +40,7 @@ const primaryClass = primaryButton;
 
 export function Tray({ edits, rows, sub, modeOn, covered, onEdit, onRemove, onClear, onSubmit, onClose }: TrayProps) {
   const panel = useRef<HTMLDivElement>(null);
+  const drag = useSheetDrag(!covered, onClose);
   // Focus goes in on open and back to what had it on close.
   useEffect(() => {
     const opener = document.activeElement;
@@ -78,7 +81,9 @@ export function Tray({ edits, rows, sub, modeOn, covered, onEdit, onRemove, onCl
         role="dialog"
         aria-label={t.region}
         className="fixed inset-x-0 bottom-0 z-[104] max-h-[85dvh] overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] outline-none md:inset-x-auto md:bottom-[84px] md:right-6 md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]"
+        style={drag.style}
       >
+        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} barClassName="mb-[10px]" />
         {sentView ? (
           <Sent sub={sub} onClose={onClose} />
         ) : (

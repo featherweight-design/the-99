@@ -22,6 +22,8 @@ import {
   overCopy,
 } from "../../lib/copy/decks-builder";
 import { deckBodySize } from "../../lib/decks/deck-size";
+import { SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
 
 interface ExportDialogProps {
   deckName: string;
@@ -67,6 +69,7 @@ export function ExportDialog({
   // Focus trap, Escape, focus-return, body scroll lock — all hooks must run
   // before any early return, so the lock tracks `open` rather than the mount.
   useDialogA11y(dialogRef, onClose, { lockScroll: open, inert, returnFocusRef });
+  const drag = useSheetDrag(open && !inert, onClose);
   // The dialog wrapper is the host; the scrim beside it stays live (exempt) so a press on it still dismisses.
   const inertRef = useInertWhileOpen(open && !inert);
   const dialogHost = useCallback((el: HTMLDivElement | null) => { dialogRef.current = el; inertRef(el); }, [inertRef]);
@@ -147,6 +150,7 @@ export function ExportDialog({
 
         {/* Mobile bottom sheet */}
         <div
+          data-sheet-panel=""
           className="flex flex-col md:hidden absolute left-0 right-0 bottom-0 pointer-events-auto anim-sheet-in-phone"
           style={{
             background: "var(--surface-rail)",
@@ -154,8 +158,10 @@ export function ExportDialog({
             borderRadius: "22px 22px 0 0",
             boxShadow: "0 -20px 50px rgba(0,0,0,0.5)",
             height: 590,
+            ...drag.style,
           }}
         >
+          <SheetGrabber handlers={drag.handle} className="touch-none cursor-grab" />
           <DialogContent
             deckName={deckName}
             activeText={decklistText}

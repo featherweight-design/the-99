@@ -42,6 +42,8 @@ import { chipAction } from "../../app/credits/actions";
 import type { ChipState } from "../../lib/payments/chip-rule";
 import { clearSignOutPressed, noteSignOutPressed } from "../../lib/analytics/sign-out-evidence";
 import { waiting } from "../ui/pending-mark";
+import { SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
 
 const { signOut: signOutLabel, triggerLabel, settings: settingsLabel } = shellCopy.accountMenu;
 
@@ -302,6 +304,7 @@ function AccountSheet(props: PanelProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const chipRef = useRef<HTMLElement | null>(null);
   useDialogA11y(ref, props.onClose, { initialFocusRef: chipRef });
+  const drag = useSheetDrag(true, props.onClose);
 
   // Portalled to the body (card search plan PR B): the phone header that opens it is a fixed, translated layer while
   // quick return has it back over the page, which would make it the backdrop's containing block and trap both under
@@ -337,13 +340,10 @@ function AccountSheet(props: PanelProps) {
           borderRadius: "20px 20px 0 0",
           // The 26px bottom pad sits on top of the safe area, not instead of it.
           padding: "20px 20px calc(26px + env(safe-area-inset-bottom))",
+          ...drag.style,
         }}
       >
-        <div
-          aria-hidden
-          className="mx-auto mb-5 h-1 w-10 rounded-[2px]"
-          style={{ background: "var(--border-strong)" }}
-        />
+        <SheetGrabber handlers={drag.handle} className="touch-none cursor-grab -mt-[20px] pt-[20px] md:flex" barClassName="mb-[20px]" />
         <div
           className="flex items-center gap-[14px]"
           style={{ paddingBottom: 18, borderBottom: "1px solid var(--border)" }}

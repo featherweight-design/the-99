@@ -14,6 +14,8 @@ import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { CreatorFace } from "./creator-face";
 import { noteSignatureFont } from "./note-signature-font";
 import { ITALIC, Paw } from "./note-parts";
+import { SheetGrabber } from "../../ui/sheet-grabber";
+import { useSheetDrag } from "../../ui/sheet-drag";
 
 // Which letter paragraphs carry a set piece: the third (the questions) and the fifth (it quotes more) are italic, and the
 // diamond rule follows the fourth.
@@ -64,6 +66,7 @@ function Rule() {
 export function NoteDialog({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLElement>(null);
   useDialogA11y(ref, onClose);
+  const drag = useSheetDrag(true, onClose);
   const inertHost = useInertWhileOpen(true);
   const paragraphs = aboutCopy.pageIntro.split("\n\n");
   const signature = paragraphs.at(-1);
@@ -78,6 +81,7 @@ export function NoteDialog({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-label={creatorNoteCopy.title}
         data-creator-note
+        style={drag.style}
         className="anim-sheet-in-phone relative flex h-[min(700px,92dvh)] w-full flex-col rounded-t-[18px] border border-b-0 border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] md:h-[min(660px,90dvh)] md:w-[640px] md:rounded-[16px] md:border-b-[1px] md:border-b-[color:var(--border-strong)] md:shadow-[0_40px_100px_rgba(0,0,0,0.7)]"
       >
         <div
@@ -111,7 +115,7 @@ export function NoteDialog({ onClose }: { onClose: () => void }) {
               <span className="note-card note-card-front">99</span>
             </span>
           </div>
-          <span className="absolute left-1/2 top-[8px] h-[4px] w-[40px] -translate-x-1/2 rounded-full bg-[color:var(--border-dashed)] md:hidden" />
+          <SheetGrabber handlers={drag.handle} className="absolute inset-x-0 top-0 z-[1] touch-none cursor-grab pt-[8px] pb-[20px]" barClassName="mb-0 bg-[color:var(--border-dashed)]" />
         </div>
         <button
           type="button"
