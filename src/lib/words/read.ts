@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 
-import { and, inArray, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, notInArray, or, sql } from "drizzle-orm";
 
 import { db } from "../../db";
-import { cards, sets } from "../../db/schema";
+import { cards, decks, sets } from "../../db/schema";
 import { parseBody, plainText } from "../decks/notes-body";
 import { creatureTypesNamed, typedNote } from "../guided/note-themes";
 import type { Billed } from "../model/allowance";
@@ -64,6 +64,7 @@ export function rawOf(reply: WordsReply): RawReading {
     lands: reply.lands === "none" ? null : reply.lands,
     themes: clean(reply.themes),
     styles: clean(reply.styles),
+    pull: clean(reply.pull),
   };
 }
 
@@ -89,7 +90,26 @@ export const SETS_PER_PHRASE_MAX = 8;
  * The catalog lookups `resolveReading` asks, over rows the caller read. `identity`: the commanders' colours joined. `setsByPhrase`:
  * each phrase's matching sets, children included.
  */
-export function lookupsOver(cardRows: readonly CardRow[], setsByPhrase: ReadonlyMap<string, readonly SetRow[]>, identity: ReadonlySet<string>): Lookups {
+export type DeckRow = { id: string; name: string };
+
+/** A deck phrase as a deck name reads folded: "my Elves deck" and "Elves" alike. */
+const deckKey = (s: string) => fold(s).replace(/^(my|the)\s+/, "").replace(/\s+deck$/, "").trim();
+
+/**
+ * The player's deck a phrase names: the one whose name it is, else the only one whose name holds it (or that it holds). Two
+ * candidates name none, since pricing the wrong deck's cards as free would spend the player's cards without their say.
+ */
+export function deckNamed(phrase: string, rows: readonly DeckRow[]): DeckRow | null {
+  const key = deckKey(phrase);
+  if (key.length < 2) return null;
+  const exact = rows.filter((d) => deckKey(d.name) === key);
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return null;
+  const near = rows.filter((d) => { const n = deckKey(d.name); return n.includes(key) || (n.length >= 3 && key.includes(n)); });
+  return near.length === 1 ? near[0] : null;
+}
+
+export function lookupsOver(cardRows: readonly CardRow[], setsByPhrase: ReadonlyMap<string, readonly SetRow[]>, identity: ReadonlySet<string>, deckRows: readonly DeckRow[] = []): Lookups {
   const byName = new Map<string, CardRow>();
   for (const c of cardRows) {
     byName.set(fold(c.name), c);
@@ -109,12 +129,13 @@ export function lookupsOver(cardRows: readonly CardRow[], setsByPhrase: Readonly
       return { codes: [...codes].sort(), name };
     },
     creatureType: creatureTypeOf,
+    deck: (phrase) => deckNamed(phrase, deckRows),
   };
 }
 
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (m) => `\\${m}`);
 
-async function readCatalog(raw: RawReading, tagged: readonly { name: string }[], commanderIds: readonly string[]) {
+async function readCatalog(raw: RawReading, tagged: readonly { name: string }[], commanderIds: readonly string[], userId: string) {
   const names = [...new Set([...raw.keep, ...raw.avoid, ...raw.want, ...tagged.map((t) => t.name)].map(fold))];
   const cardRows: CardRow[] = names.length === 0 ? [] : await db
     .select({ oracleId: cards.oracleId, name: cards.name, colorIdentity: cards.colorIdentity, commanderLegal: cards.commanderLegal })
@@ -138,7 +159,9 @@ async function readCatalog(raw: RawReading, tagged: readonly { name: string }[],
       .where(and(inArray(sets.parentSetCode, codes), notInArray(sets.setType, NOT_DECK_SET_TYPES), sql`not ${sets.digital}`));
     setsByPhrase.set(key, [...new Map([...direct, ...children].map((r) => [r.code, r])).values()]);
   }
-  return lookupsOver(cardRows, setsByPhrase, identity);
+  // Owner-scoped: only the reader's own decks can be named.
+  const deckRows: DeckRow[] = raw.pull.length === 0 ? [] : await db.select({ id: decks.id, name: decks.name }).from(decks).where(eq(decks.userId, userId));
+  return lookupsOver(cardRows, setsByPhrase, identity, deckRows);
 }
 
 /**
@@ -165,7 +188,7 @@ export async function readWords(
   const refused = await (opts.limit ?? ((u, n) => enforceHit(u, "words-read", n)))(userId, now);
   if (refused !== null) return { ok: false, reason: "limit" };
 
-  let raw: RawReading = { sets: [], keep: [], avoid: [], want: [], lands: null, themes: [], styles: [] };
+  let raw: RawReading = { sets: [], keep: [], avoid: [], want: [], lands: null, themes: [], styles: [], pull: [] };
   let billed: Billed | undefined;
   if (typed !== "") {
     let out: ModelOutcome<WordsReply>;
@@ -181,7 +204,7 @@ export async function readWords(
   }
   let look: Lookups;
   try {
-    look = await (opts.catalog ?? readCatalog)(raw, tagged, commanderIds);
+    look = await (opts.catalog ?? readCatalog)(raw, tagged, commanderIds, userId);
   } catch {
     return { ok: false, reason: "failed", billed };
   }

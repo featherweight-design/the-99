@@ -121,14 +121,14 @@ export const guidedBuildCopy = {
     direction: {
       label: "In your own words",
       optional: "optional",
-      placeholder: "e.g. sharks and pirates, or steal what the table plays",
+      placeholder: "e.g. sharks and pirates, or take cards from my Elves deck",
       /** The card-tag tip: Help me choose's first line, then what a tag does here. */
       tagHelp: [
         "Type [[ and the start of a card’s name to tag it, or press [[ ]] to start one.",
         "A tagged card is wanted, not kept: the build adds it if it fits the strategy and the bracket.",
       ],
       /** Decision 5 (words win on card choice) and 9 (read back before you build). */
-      caption: "Steers which cards the build picks. Your bracket and budget still hold, and you’ll see what we read before you build.",
+      caption: "Steers which cards the build picks. Name another of your decks and the build can take its cards for free. Your bracket and budget still hold, and you’ll see what we read before you build.",
     },
     bracket: {
       q: "How strong should it play?",
@@ -142,6 +142,8 @@ export const guidedBuildCopy = {
     cards: {
       q: "Which cards can it use?",
       sub: "All three start from your cards. A card already in another deck counts as a buy.",
+      /** When the player's words let the build take cards from their decks (Hugh, 2026-12-22): those decks' cards are free. */
+      subPull: (decks: string) => `All three start from your cards. A card already in another deck counts as a buy, except in ${decks}.`,
       own: { name: "Only cards I own", line: "Buys nothing. Basics fill what your cards can’t." },
       buy: { name: "Buy some cards", line: "Buys what’s missing, up to $12 a card. They land in Shopping." },
       budget: { name: "Buy within a budget", line: "Buys what’s missing, up to $12 a card and a total you set. They land in Shopping." },

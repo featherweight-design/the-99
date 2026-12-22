@@ -38,6 +38,7 @@ import { ACCENT_PRESS, FOOT, FOOT_LINE, GHOST_PRESS } from "./guided-run-view";
 import { WordsReadBack } from "../words-read-back";
 import { wordsReadCopy } from "../../../lib/copy/words-read";
 import type { WordsReadState } from "../../../lib/words/state";
+import { liveChips } from "../../../lib/words/rules";
 import type { CommanderRead } from "../../../lib/guided/v2/commander-read";
 import { ReadNotes } from "./read-notes";
 import type { ReadyTheme } from "../../../lib/guided/ready-v2";
@@ -290,6 +291,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   });
   const carried = { strategy: carry.strategyKey !== null && picks.strategyKey === carry.strategyKey, bracket: carry.bracket !== null && picks.bracket === carry.bracket, pool: carry.poolMode !== null && picks.poolMode === carry.poolMode };
   const [step, setStep] = useState<SheetStep>("strategy");
+  // The decks the player's words let the build take cards from: their cards are free, so the Cards step says so.
+  const pullDecks = read.at === "read" ? liveChips(read.read, read.removed).flatMap((c) => (c.rule.kind === "pull" ? [c.rule.name] : [])) : [];
   // How it works unmounts off the strategy step: a Hide pressed in this sheet keeps it folded on the way back (H4).
   const [introHidden, setIntroHidden] = useState(false);
   // Guided v2 (S1, S3): the read's themes start kept, lead first; an offered strategy can be added, three at most. Order is weight.
@@ -470,7 +473,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
               </Step>
             )}
             {step === "cards" && (
-              <Step q={copy.cards.q} sub={copy.cards.sub}>
+              <Step q={copy.cards.q} sub={pullDecks.length > 0 ? copy.cards.subPull(pullDecks.join(" and ")) : copy.cards.sub}>
                 <div role="radiogroup" aria-label={copy.cards.q} className="flex flex-col gap-[8px]">
                   {([["owned", copy.cards.own], ["cap", copy.cards.buy], ["budget", copy.cards.budget]] as const).map(([mode, c]) => {
                     const on = picks.poolMode === mode;

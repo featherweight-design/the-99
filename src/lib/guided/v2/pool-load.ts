@@ -2,7 +2,7 @@ import { and, arrayContained, eq, gt, inArray, notInArray, sql } from "drizzle-o
 
 import { db } from "../../../db";
 import { cardBracketFlags, cards, collectionItems, commanderSupportCards } from "../../../db/schema";
-import type { Availability } from "../../cards/availability";
+import { hardDecks, type Availability } from "../../cards/availability";
 import { loadAvailability } from "../../decks/availability-query";
 import { oracleIdsPrintedIn } from "../../decks/fill-plan";
 import { isHeldCopy, isSpareCopy } from "../../decks/held-copy";
@@ -21,7 +21,13 @@ import { shapePool, type DraftPoolCard, type PoolInRow } from "./pool";
  * a card this deck already holds is covered at free >= 0, and short (a copy to get) only below it. Read as `isSpareCopy`'s
  * free > 0, the deck's own copy of every singleton reads as held, and Only cards I own drops the whole free fill.
  */
-export function poolOwnership(a: Availability | undefined, inThisDeck: boolean): { spare: boolean; held: boolean } {
+export function poolOwnership(a: Availability | undefined, inThisDeck: boolean, pullable: ReadonlySet<string> = new Set()): { spare: boolean; held: boolean } {
+  // A held copy every holder of which the player's words let the build pull from is theirs to move: free, like a spare (Hugh, 2026-12-22).
+  if (a && pullable.size > 0 && a.owned > 0) {
+    const holders = hardDecks(a);
+    const short = inThisDeck ? a.free < 0 : isHeldCopy(a);
+    if (short && holders.length > 0 && holders.every((d) => pullable.has(d.id))) return { spare: true, held: false };
+  }
   if (!inThisDeck) return { spare: isSpareCopy(a), held: isHeldCopy(a) };
   const owns = a !== undefined && a.owned > 0;
   return { spare: owns && a.free >= 0, held: owns && a.free < 0 };
@@ -116,6 +122,7 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   const flagOf = new Map(flagRows.map((f) => [f.oracleId, f]));
 
   const inDeck = new Set(deckIds);
+  const pullable = new Set(opts.chips.flatMap((c) => (c.rule.kind === "pull" ? [c.rule.deckId] : [])));
   // The index reads leave the deck's own cards out, so their inclusion is read here: ranked by it like any card, not last.
   const deckInclusion = deckIds.length === 0 ? [] : await db
     .select({ oracleId: commanderSupportCards.oracleId, inclusion: sql<number | null>`max(${commanderSupportCards.inclusion})` })
@@ -130,7 +137,7 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
     return [{
       oracleId: id, name: f.name, manaCost: f.manaCost, typeLine: f.typeLine, oracleText: f.oracleText, keywords: f.keywords, cmc: f.cmc,
       inclusion: inclusion.get(id) ?? null, gameChanger: f.gameChanger === true, fastMana: f.gameChanger === true && f.gameChangerCategory === "fastmana",
-      theme: themeSet.has(id) || (inDeck.has(id) && isOfTypes(f, opts.themeTypes)), inDeck: inDeck.has(id), ...poolOwnership(a, inDeck.has(id)), cents: cheapestNow(prices, id), edhrecRank: f.edhrecRank,
+      theme: themeSet.has(id) || (inDeck.has(id) && isOfTypes(f, opts.themeTypes)), inDeck: inDeck.has(id), ...poolOwnership(a, inDeck.has(id), pullable), cents: cheapestNow(prices, id), edhrecRank: f.edhrecRank,
       landDenial: flagOf.get(id)?.landDenial === true, extraTurn: flagOf.get(id)?.extraTurn === true,
     }];
   });

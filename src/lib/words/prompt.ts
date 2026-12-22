@@ -28,6 +28,8 @@ export const wordsReply = z.object({
   lands: z.enum(["fewer", "more", "none"]),
   themes: names,
   styles: names,
+  /** Optional, so a reply that leaves it out still reads. */
+  pull: names.default([]),
 });
 export type WordsReply = z.infer<typeof wordsReply>;
 
@@ -35,7 +37,7 @@ export function wordsSystem(): string {
   return [
     "You read what a player typed about the Commander deck they want built, and sort its asks into buckets. You never build the deck.",
     "Reply with JSON:",
-    '{"sets": [], "keep": [], "avoid": [], "want": [], "lands": "none", "themes": [], "styles": []}',
+    '{"sets": [], "keep": [], "avoid": [], "want": [], "lands": "none", "themes": [], "styles": [], "pull": []}',
     "- sets: a set, block or Universes Beyond property the player wants the deck's cards LIMITED to (\"only Avatar cards\" gives \"Avatar: The Last Airbender\"). Only when the words limit the deck to it, never when they only mention it.",
     "- keep: card names the player says must stay in or must be in the deck.",
     "- avoid: card names the player turns down (\"no Sol Ring\", \"I hate Cyclonic Rift\").",
@@ -43,6 +45,7 @@ export function wordsSystem(): string {
     "- lands: \"fewer\" or \"more\" when the player asks for fewer or more lands than usual, else \"none\".",
     "- themes: what the deck should do or be about, a few words each (\"equipment and auras\", \"sea creatures\", \"self-mill to win\").",
     "- styles: how it should play or feel, a few words each (\"fast and aggressive\", \"old cards only\", \"flavour over power\").",
+    "- pull: the player's OTHER decks they say the build may take cards from, by the deck's name as written, without \"my\" or \"deck\" (\"pulling from my Elves deck is fine\" gives \"Elves\"). Only when the words allow it, never when they only mention a deck.",
     `At most ${WORDS_BUCKET_MAX} entries in a bucket. Copy card and set names as the player wrote them; do not invent cards the words do not name. Leave a bucket empty when the words say nothing for it.`,
     PLAYER_TEXT_SYSTEM_RULE,
   ].join("\n");
