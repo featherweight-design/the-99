@@ -1,7 +1,7 @@
 import { and, arrayContained, desc, eq, gt, inArray, ne, notExists, sql } from "drizzle-orm";
 
 import { db } from "../../../db";
-import { cards, collectionItems, deckCards, deckLocks, decks } from "../../../db/schema";
+import { cards, collectionItems, deckCards, deckLocks, decks, deckVersions } from "../../../db/schema";
 import { PULL_DECKS_MAX, type PullDeck } from "../pull-deck-ids";
 
 export type { PullDeck };
@@ -23,6 +23,8 @@ export async function loadPullDecks(userId: string, commanderIds: readonly strin
     .innerJoin(cards, eq(cards.oracleId, deckCards.oracleId))
     .where(and(
       eq(decks.userId, userId),
+      // Only a sleeved deck (one with a committed version) holds its copies; a brew's claim is soft, so its cards are spare already.
+      sql`exists (select 1 from ${deckVersions} dv where dv.deck_id = ${decks}.id)`,
       ne(decks.commanderOracleId, commanderIds[0]),
       eq(cards.commanderLegal, true),
       identity.length > 0 ? arrayContained(cards.colorIdentity, identity) : sql`${cards.colorIdentity} = '{}'`,

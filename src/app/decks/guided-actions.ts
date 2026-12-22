@@ -135,22 +135,24 @@ export async function readCommanderReadAction(commanderOracleId: string, partner
   const env = await requestFlags(userId);
   if (!guidedV2Enabled(env) || !isUuid(commanderOracleId) || (partnerOracleId !== null && !isUuid(partnerOracleId))) return null;
   const ids = partnerOracleId === null ? [commanderOracleId] : [commanderOracleId, partnerOracleId];
+  // The Cards step's Take cards from your decks? rides the answer whatever becomes of the read (Hugh, 2026-12-22): a failed list
+  // only leaves the box out.
+  const pulling = loadPullDecks(userId, ids).catch(() => []);
   try {
     const [heads, offer] = await Promise.all([loadCommanderHeads(ids), loadGuidedOffer(userId, ids, env)]);
-    if (heads.length !== ids.length) return { at: "failed" };
+    if (heads.length !== ids.length) return { at: "failed", pullDecks: await pulling };
     const now = new Date();
     const got = await cachedCommanderRead(heads, offer.strategies.map((s) => ({ key: s.key, label: s.label })), liveReadCall(), READ_MODEL, {
       mayCall: async () => (await noteCallAllowed(userId, env, now)) && (await enforceHit(userId, "commander-read", now)) === null,
     });
     if (got?.billed) console.info(`[commander-read] model=${got.billed.model} in=${got.billed.usage.inputTokens} out=${got.billed.usage.outputTokens}`);
     // How it works rides the read (H4, A1), and a read that could not be made still carries it: the sheet is v2 either way.
-    // The Cards step's Take cards from your decks? rides it too (Hugh, 2026-12-22): a failed list only leaves the box out.
-    const [intro, pullDecks] = await Promise.all([introFacts(userId, commanderOracleId), loadPullDecks(userId, ids).catch(() => [])]);
+    const [intro, pullDecks] = await Promise.all([introFacts(userId, commanderOracleId), pulling]);
     if (!got || got.read.themes.length === 0) return { at: "failed", intro, pullDecks };
     return { at: "read", read: got.read, intro, pullDecks };
   } catch (err) {
     console.warn("commander read failed", err);
-    return { at: "failed" };
+    return { at: "failed", pullDecks: await pulling };
   }
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { PullDeck } from "../../../lib/guided/pull-deck-ids";
@@ -20,12 +20,18 @@ const CHIP_OFF = "border-[color:var(--border-strong)] bg-transparent text-[color
 export function PullDecksBox({ decks, selected, onToggle }: { decks: readonly PullDeck[]; selected: ReadonlySet<string>; onToggle: (id: string) => void }) {
   const copy = guidedBuildCopy.sheet.cards.pull;
   const [open, setOpen] = useState(false);
+  // + N more unmounts on its press: focus moves to the first deck it showed, as the sheet's other self-unmounting presses do.
+  const grid = useRef<HTMLDivElement>(null);
+  const showMore = () => {
+    setOpen(true);
+    requestAnimationFrame(() => (grid.current?.children[PHONE_SHOWN] as HTMLElement | undefined)?.focus());
+  };
   const folds = !open && decks.length > PHONE_SHOWN + 1;
   return (
     <div role="group" aria-labelledby="guided-pull-q" className="flex flex-col gap-[10px] rounded-[10px] border border-solid border-[color:var(--border)] p-[14px]">
       <span id="guided-pull-q" className="text-[14px] font-semibold text-[color:var(--fg)]">{copy.q}</span>
       <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.line}</span>
-      <div className="grid grid-cols-2 gap-[8px] md:grid-cols-3">
+      <div ref={grid} className="grid grid-cols-2 gap-[8px] md:grid-cols-3">
         {decks.map((d, i) => {
           const on = selected.has(d.id);
           return (
@@ -37,7 +43,7 @@ export function PullDecksBox({ decks, selected, onToggle }: { decks: readonly Pu
           );
         })}
         {folds && (
-          <button type="button" onClick={() => setOpen(true)} className={`${CHIP} ${CHIP_OFF} text-[color:var(--fg-muted)] md:hidden`}>
+          <button type="button" onClick={showMore} className={`${CHIP} ${CHIP_OFF} text-[color:var(--fg-muted)] md:hidden`}>
             <span className="min-w-0 truncate">{copy.more(decks.length - PHONE_SHOWN)}</span>
           </button>
         )}

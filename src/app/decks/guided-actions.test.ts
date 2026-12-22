@@ -104,7 +104,7 @@ describe("readCommanderReadAction", () => {
     // A read that could not be made still carries How it works' facts: the sheet is v2 either way.
     expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed", intro: { seen: false, art: "https://cards.scryfall.io/art_crop/x.jpg" }, pullDecks: [{ id: "d1", name: "Elves" }] });
     h.cachedRead.mockRejectedValueOnce(new Error("timeout"));
-    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed" });
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed", pullDecks: [{ id: "d1", name: "Elves" }] });
   });
 
   it("lets a read that is not cached call only past the note gate and the daily count", async () => {

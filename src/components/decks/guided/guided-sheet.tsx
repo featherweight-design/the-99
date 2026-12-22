@@ -304,15 +304,18 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   const offered = (commanderRead && commanderRead.at !== "reading" ? commanderRead.pullDecks : undefined) ?? NO_PULL_DECKS;
   const [pulls, setPulls] = useState<ReadonlySet<string>>(() => new Set());
   const seenPull = useRef(new Set<string>());
+  const touched = useRef(new Set<string>());
   useEffect(() => {
     if (read.at !== "read" || offered.length === 0) return;
     const named = liveChips(read.read, read.removed).flatMap((c) => (c.rule.kind === "pull" && !seenPull.current.has(c.id) ? [c] : []));
     if (named.length === 0) return;
     named.forEach((c) => seenPull.current.add(c.id));
-    const ids = named.flatMap((c) => { const r = c.rule; return r.kind === "pull" && offered.some((d) => d.id === r.deckId) ? [r.deckId] : []; });
+    // A deck the player already selected or cleared by hand keeps their choice.
+    const ids = named.flatMap((c) => { const r = c.rule; return r.kind === "pull" && offered.some((d) => d.id === r.deckId) && !touched.current.has(r.deckId) ? [r.deckId] : []; });
     if (ids.length > 0) setPulls((s) => new Set([...s, ...ids]));
   }, [read, offered]);
-  const togglePull = (id: string) => setPulls((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const togglePull = (id: string) => setPulls((s) => {
+    touched.current.add(id); const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const shownRead: WordsReadState = read.at === "read" ? { ...read, read: { ...read.read, chips: read.read.chips.filter((c) => c.rule.kind !== "pull") } } : read;
   // How it works unmounts off the strategy step: a Hide pressed in this sheet keeps it folded on the way back (H4).
   const [introHidden, setIntroHidden] = useState(false);
