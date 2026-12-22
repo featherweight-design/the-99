@@ -3,12 +3,14 @@ import { publicPagesCopy } from "../copy/public-pages";
 
 /**
  * `/llms.txt`: what The 99 is, in plain text, for an AI agent reading the site (llmstxt.org's layout: a title, a quoted
- * summary, then sections of links). Every sentence about the app is one the landing or the public pages already show, taken
- * from their copy modules, so this file cannot say something the site does not. Google says it ignores the file, and no AI
+ * summary, then sections of links). Every sentence about the app comes from the landing's and the public pages' copy
+ * modules, so a copy edit there reaches this file too. Google says it ignores the file, and no AI
  * company documents reading it; it costs nothing and helps an agent that is handed the address.
  */
-export function llmsText(origin: string): string {
+export function llmsText(origin: string, upgrade: boolean): string {
   const { hero, loop, credits, launch, meta } = landingCopy;
+  // The landing's own rule (`listedTools`): Upgrade this precon and the Guided build ride one switch.
+  const tools = upgrade ? [...landingCopy.tools, landingCopy.upgradeTool, landingCopy.guidedTool] : landingCopy.tools;
   return [
     "# The 99",
     "",
@@ -28,7 +30,7 @@ export function llmsText(origin: string): string {
     "",
     `## ${credits.paid.title}`,
     "",
-    ...landingCopy.tools.map((t) => `- ${t.name}: ${t.tip}`),
+    ...tools.map((t) => `- ${t.name}: ${t.tip}`),
     "",
     `## ${launch.regionLabel}`,
     "",

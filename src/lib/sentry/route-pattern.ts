@@ -7,6 +7,9 @@
 export const ROUTE_PATTERNS: readonly string[] = [
   // Metadata routes, at the paths Next serves them.
   "/robots.txt",
+  "/llms.txt",
+  "/sitemap.xml",
+  "/sitemaps/[file]",
   "/manifest.webmanifest",
   "/icon.svg",
   "/apple-icon.png",

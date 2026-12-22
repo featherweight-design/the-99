@@ -5,10 +5,11 @@ const load = vi.hoisted(() => ({ parts: vi.fn(), paths: vi.fn() }));
 vi.mock("../../lib/flags/snapshot", () => ({ resolveFlags: async () => flags.env }));
 vi.mock("../../lib/public/sitemap", async (orig) => ({
   ...(await orig<typeof import("../../lib/public/sitemap")>()),
-  loadSitemapParts: load.parts,
-  loadSitemapPaths: load.paths,
+  readSitemapParts: load.parts,
+  readSitemapPaths: load.paths,
 }));
 
+import { landingCopy } from "../../lib/copy/landing";
 import { GET as index } from "./route";
 import { GET as part } from "../sitemaps/[file]/route";
 import { GET as llms } from "../llms.txt/route";
@@ -41,7 +42,7 @@ describe("the sitemap routes", () => {
   it("are a 404 for an unknown file and a page past the end", async () => {
     expect((await file("decks-1.xml")).status).toBe(404);
     expect(load.paths).not.toHaveBeenCalled();
-    load.paths.mockResolvedValue([]);
+    load.paths.mockResolvedValue(null);
     expect((await file("cards-9.xml")).status).toBe(404);
   });
 });
@@ -54,6 +55,9 @@ describe("/llms.txt", () => {
     expect(text).toMatch(/^# The 99\n/);
     expect(text).toContain("/sitemap.xml)");
     expect(text).not.toMatch(/undefined|\[object/);
+    expect(text).not.toContain(landingCopy.guidedTool.tip);
+    flags.env.PRECON_UPGRADE_ENABLED = "true";
+    expect(await (await llms(request)).text()).toContain(landingCopy.guidedTool.tip);
     flags.env = { PUBLIC_PAGES_ENABLED: "true" };
     expect((await llms(request)).status).toBe(404);
   });

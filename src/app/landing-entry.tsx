@@ -32,7 +32,12 @@ export async function SignedOutLanding(): Promise<ReactElement | null> {
   const flags = await resolveFlags(null);
   if (!publicLandingEnabled(flags)) return null;
   await observeAnonymousHit(await headers());
-  return landingTree(flags, saveLandingLaunchEmailAction);
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: siteJsonLd() }} />
+      {await landingTree(flags, saveLandingLaunchEmailAction)}
+    </>
+  );
 }
 
 /**
@@ -49,14 +54,19 @@ export async function landingTree(
 }
 
 /**
- * Held out of search while the app is invite-only: `robots.ts` allows `/`, so flipping the landing's switch alone would make it
- * indexable. Launch removes `robots` from `landingMetadata()` (a one-line change) and this constant with it.
+ * The site's name and address for search engines (schema.org `WebSite`, which Google reads for the name it prints over a
+ * result). Drawn on `/` alone, never on the admin preview; nothing on the page changes. The words are the copy module's own,
+ * so nothing here needs escaping beyond `<`.
  */
-export const LANDING_ROBOTS = { index: false, follow: true } as const;
+function siteJsonLd(): string {
+  const { title, description } = landingCopy.meta;
+  const data = { "@context": "https://schema.org", "@type": "WebSite", name: landingCopy.topBar.wordmarkPhone, alternateName: [landingCopy.topBar.wordmark, title], url: siteOrigin()?.href, description };
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
 
 /**
  * The landing's page metadata, or null while its switch is off (the caller keeps `/`'s own). Decided from `resolveFlags(null)`
- * like the page, so it adds no auth or cookie read; `page.tsx` calls it only for a signed-out reader. Robots: landing is `LANDING_ROBOTS` (noindex) until launch. No image: no shipped asset is OG-shaped.
+ * like the page, so it adds no auth or cookie read; `page.tsx` calls it only for a signed-out reader. Indexable since 2026-12-22 (Hugh), while the app is still invite-only: the page says so and takes an email. No image: no shipped asset is OG-shaped.
  */
 export async function landingMetadata(): Promise<Metadata | null> {
   if (!publicLandingEnabled(await resolveFlags(null))) return null;
@@ -68,6 +78,5 @@ export async function landingMetadata(): Promise<Metadata | null> {
     alternates: { canonical: "/" },
     openGraph: { title, description, url: "/", type: "website", siteName: landingCopy.topBar.wordmarkPhone },
     twitter: { card: "summary", title, description },
-    robots: LANDING_ROBOTS,
   };
 }
