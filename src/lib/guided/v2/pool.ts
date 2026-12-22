@@ -3,6 +3,7 @@ import { GAME_CHANGER_LIMIT } from "../../bracket/rules";
 import { classifyRoles, type Role } from "../../recs/roles";
 import type { WordsChip } from "../../words/rules";
 import type { PoolMode } from "../constants";
+import { PROTECT_TARGET, protects } from "./commander-read";
 
 /**
  * Guided build v2's pool (plan phase 2b): every card the draft may name, tagged with what it costs the player and what it does.
@@ -104,6 +105,8 @@ function offered(mode: PoolMode, source: Source, cents: number | null): boolean 
 
 /** Cards that reach a bracket shown in the pool whatever their rank: enough for any route, few enough to leave the plan room. */
 export const REACH_SHOWN_MAX = 16;
+/** The most a protection card the pool always shows may cost: `PROTECT_BUY_MAX_CENTS` in `run.ts`, the price of a cheap staple. */
+export const PROTECT_SHOWN_MAX_CENTS = 500;
 
 const shown0 = (c: DraftPoolCard) => c.keep || c.inDeck;
 
@@ -174,7 +177,12 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
   // Cards within Budget's per-card cap fill the quota first: the route tries them before any past it.
   const reachable = spells.filter((c) => !shown0(c) && reachCard(c, rules.bracket));
   const reach = new Set([...reachable.filter((c) => !c.overCap), ...reachable.filter((c) => c.overCap)].slice(0, REACH_SHOWN_MAX).map((c) => c.oracleId));
-  const shown = (c: DraftPoolCard) => shown0(c) || reach.has(c.oracleId);
+  // Protection the player has for free, or can buy cheaply, is always shown too, the best-ranked `PROTECT_TARGET` of it: code adds
+  // it when the read asks (`protectionAdds`), and on Hugh's Thranduil rebuild (2026-12-22) 148 theme Elves ranked his spare Lightning
+  // Greaves out of the 250-card pool, so there was none to add.
+  const protection = new Set(spells.filter((c) => !shown0(c) && !reach.has(c.oracleId) && !c.gameChanger && !c.fastMana && !c.overCap
+    && (c.cents === 0 || c.cents <= PROTECT_SHOWN_MAX_CENTS) && protects({ oracleText: c.oracleText })).slice(0, PROTECT_TARGET).map((c) => c.oracleId));
+  const shown = (c: DraftPoolCard) => shown0(c) || reach.has(c.oracleId) || protection.has(c.oracleId);
   let room = (rules.poolMax ?? DRAFT_POOL_MAX) - spells.filter(shown).length;
   const listed = spells.filter((c) => shown(c) || room-- > 0);
   return [

@@ -22,7 +22,7 @@ import { loadAssembledCombos } from "../../profile/load";
 import { commanderReadSchema, PROTECT_TARGET, protects, readShortfalls, type CommanderRead, type CommanderReadReply } from "./commander-read";
 import { buildCriticPrompt, criticNumbering, criticReplySchema, takeCritic, type CriticReply } from "./critic";
 import { planManaBase, type Basic } from "./mana";
-import { budgetCardCap, type DraftPoolCard } from "./pool";
+import { budgetCardCap, PROTECT_SHOWN_MAX_CENTS, type DraftPoolCard } from "./pool";
 import { loadDraftPool, loadReachFlags, type ReachFlags } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
 import { lands, playsAs, reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
@@ -142,7 +142,7 @@ export function rankedReply(checked: DraftChecked, draft: DraftReply, pool: read
 }
 
 /** Buys code may add for protection at most: a cheap staple's price (Lightning Greaves, Swiftfoot Boots, Heroic Intervention). */
-export const PROTECT_BUY_MAX_CENTS = 500;
+export const PROTECT_BUY_MAX_CENTS = PROTECT_SHOWN_MAX_CENTS;
 
 /**
  * Protection the commander read asks for (`read.protect`) that the draft and the critic still left short (Hugh, 2026-12-22: Thranduil
