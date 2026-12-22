@@ -138,16 +138,18 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
 }
 
 /** The bracket marks of cards outside the pool (the commanders, the mana base's lands, the free top-up), read as the pool's are. */
-export async function loadReachFlags(ids: readonly string[]): Promise<Map<string, { gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>> {
+export type ReachFlags = { name: string; gameChanger: boolean; fastMana: boolean; extraTurn: boolean };
+
+export async function loadReachFlags(ids: readonly string[]): Promise<Map<string, ReachFlags>> {
   if (ids.length === 0) return new Map();
   const [facts, flags] = await Promise.all([
-    db.select({ oracleId: cards.oracleId, gameChanger: cards.gameChanger, gameChangerCategory: cards.gameChangerCategory })
+    db.select({ oracleId: cards.oracleId, name: cards.name, gameChanger: cards.gameChanger, gameChangerCategory: cards.gameChangerCategory })
       .from(cards).where(inArray(cards.oracleId, [...ids])),
     db.select({ oracleId: cardBracketFlags.oracleId, extraTurn: cardBracketFlags.extraTurn })
       .from(cardBracketFlags).where(and(inArray(cardBracketFlags.oracleId, [...ids]), eq(cardBracketFlags.extraTurn, true))),
   ]);
   const turns = new Set(flags.map((f) => f.oracleId));
   return new Map(facts.map((f) => [f.oracleId, {
-    gameChanger: f.gameChanger === true, fastMana: f.gameChanger === true && f.gameChangerCategory === "fastmana", extraTurn: turns.has(f.oracleId),
+    name: f.name, gameChanger: f.gameChanger === true, fastMana: f.gameChanger === true && f.gameChangerCategory === "fastmana", extraTurn: turns.has(f.oracleId),
   }]));
 }
