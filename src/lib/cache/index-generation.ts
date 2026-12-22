@@ -26,6 +26,7 @@ import { cache } from "react";
 
 import { db } from "../../db";
 import { generationKey } from "./catalog-generation";
+import { databaseKey } from "./database-key";
 import { recordSoftFailure } from "./soft-failure";
 
 /** Used when the stamp cannot be read, and when no index run has ever completed. */
@@ -147,7 +148,7 @@ let cached: (() => Promise<string>) | null = null;
 /** One lookup per request, for the reason `catalogGeneration` gives (THE-99-D). */
 export const indexGeneration: () => Promise<string> = cache(async (): Promise<string> => {
   try {
-    cached ??= unstable_cache(readIndexGeneration, ["index-generation"], { revalidate: 60 });
+    cached ??= unstable_cache(readIndexGeneration, ["index-generation", databaseKey()], { revalidate: 60 });
     return await cached();
   } catch {
     recordSoftFailure();

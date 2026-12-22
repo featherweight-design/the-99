@@ -1,5 +1,7 @@
 import { unstable_cache } from "next/cache";
 
+import { databaseKey } from "./database-key";
+
 /**
  * Next's data cache, storing an answer only when `keep` says so: the public loaders' one pattern (`cached-card.ts`,
  * `cached-commander.ts`, `landing-stats.ts`, `precon-overview.ts`). An answer `keep` refuses (not found, a failed count) is
@@ -21,7 +23,7 @@ export async function cachedWhen<T>(
     // Thrown, because `unstable_cache` stores whatever is returned and stores nothing that throws.
     if (!keep(value)) throw new NotStored(value);
     return value;
-  }, key, { revalidate });
+  }, [...key, databaseKey()], { revalidate });
   try {
     return await stored();
   } catch (e) {

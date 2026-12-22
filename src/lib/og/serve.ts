@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { ImageResponse } from "next/og";
 import type { ReactElement } from "react";
 
+import { databaseKey } from "../cache/database-key";
 import { SCRYFALL_HEADERS } from "../scryfall/http";
 import { ogFonts } from "./fonts";
 
@@ -55,7 +56,7 @@ export async function servePreview({ key, revalidate, label, draw, size = OG_IMA
   /** How long a client may keep the stored picture; the artless fallback is always `no-store`. */
   cacheControl?: string;
 }): Promise<Response> {
-  const stored = unstable_cache(async () => drawPng(await draw(true), size), key, { revalidate });
+  const stored = unstable_cache(async () => drawPng(await draw(true), size), [...key, databaseKey()], { revalidate });
   try {
     return png(await stored(), cacheControl);
   } catch (e) {
