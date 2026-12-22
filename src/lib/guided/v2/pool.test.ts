@@ -48,6 +48,23 @@ describe("shapePool", () => {
     expect(ids(shaped)).toContain("mine");
   });
 
+  it("always shows the cheap protection a theme would rank out: free first in rank, never a game changer (Hugh's Thranduil, 2026-12-22)", () => {
+    const shroud = "Equipped creature has haste and shroud.\nEquip {0}";
+    const rows = [
+      ...Array.from({ length: DRAFT_POOL_MAX + 5 }, (_, i) => row(`elf${i}`, { theme: true, inclusion: 100 })),
+      row("greaves", { spare: true, oracleText: shroud, typeLine: "Artifact — Equipment" }),
+      row("cheap", { cents: 300, oracleText: "Permanents you control gain hexproof and indestructible until end of turn.", typeLine: "Instant" }),
+      row("dear", { cents: 900, oracleText: shroud, typeLine: "Artifact — Equipment" }),
+      row("self", { spare: true, oracleText: "This creature has hexproof." }),
+      row("gcProt", { spare: true, gameChanger: true, oracleText: shroud }),
+    ];
+    const shown = ids(shapePool(rows, rules({ mode: "budget", bracket: 4 })));
+    expect(shown).toEqual(expect.arrayContaining(["greaves", "cheap"]));
+    expect(shown).not.toContain("dear");
+    expect(shown).not.toContain("self");
+    expect(ids(shapePool(rows, rules({ mode: "owned", bracket: 4 })))).toContain("greaves");
+  });
+
   it("leaves game changers out where the bracket allows none", () => {
     const rows = [row("gc", { gameChanger: true }), row("x")];
     expect(ids(shapePool(rows, rules({ bracket: 2 })))).toEqual(["x"]);
