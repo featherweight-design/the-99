@@ -45,7 +45,7 @@ describe("SignedOutLanding", () => {
     const [data, page] = ((await SignedOutLanding()) as ReactElement<{ children: ReactElement<Record<string, unknown>>[] }>).props.children;
     vi.unstubAllEnvs();
     // The name a search engine prints over the result.
-    expect(JSON.parse((data.props.dangerouslySetInnerHTML as { __html: string }).__html)).toMatchObject({ "@type": "WebSite", name: "The 99", url: "https://the99.example/" });
+    expect(JSON.parse((data.props.dangerouslySetInnerHTML as { __html: string }).__html)).toMatchObject({ "@type": "WebSite", name: landingCopy.topBar.wordmarkPhone, url: "https://the99.example/" });
     expect(page.type).toBe(Landing);
     expect(page.props.stats).toEqual({ commanders: 3 });
     expect(page.props.launchAction).toBe(saveLandingLaunchEmailAction);
