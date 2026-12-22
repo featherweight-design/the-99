@@ -29,10 +29,10 @@ export function CommandersLineView({ count }: { count: number | "counting" | nul
         }`}
       >
         {typeof count === "number" ? copy.summary.buildable(count) : counting ? copy.summary.counting : copy.summary.buildableUnknown}
-        {/* The card search's 2px sweep along the box's foot, as the credits return band runs it. */}
+        {/* A 2px bar along the box's foot that creeps and never fills, as the credits return band's does. */}
         {counting ? (
           <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-[color:var(--border)]">
-            <i className="anim-search-progress block h-full w-[38%] translate-x-[70%] bg-[color:var(--accent)]" />
+            <i className="anim-creep block h-full bg-[color:var(--accent)]" />
           </span>
         ) : null}
       </p>

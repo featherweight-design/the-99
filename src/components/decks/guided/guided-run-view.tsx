@@ -22,6 +22,7 @@ import { useDiscardedScroll, useWindowTop } from "../../ui/scroll-reset";
 import { useSheetDrag } from "../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
 import { useAiSweepRef } from "../../ui/use-ai-sweep";
+import { creep } from "../../../lib/ui/creep";
 import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { StrategyIcon } from "../strategy-icon";
@@ -164,6 +165,13 @@ function useElapsed(startedAt: number): number {
   return now - startedAt;
 }
 
+/** When the run reached the step it is on, as this page saw it: a step reached before the page opened counts from the opening. */
+function useReachedAt(at: number): number {
+  const [reached, setReached] = useState(() => ({ at, t: Date.now() }));
+  if (reached.at !== at) setReached({ at, t: Date.now() });
+  return reached.t;
+}
+
 /**
  * Guided v2's wait (addendum-guided-wait W1 to W6): one box with the clock, the run's head and the bar, then a row per step. A done row
  * says what the step found, so the deck takes shape on screen; the step it is on says why it takes the time it does. The bar's segments
@@ -178,6 +186,9 @@ function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: strin
   const s = copy.staged;
   // No step written yet (the run has just begun, or the stage write failed): the first row is the one running.
   const at = run.stage ? GUIDED_STAGES.indexOf(stageRow(run.stage)) : 0;
+  const reachedAt = useReachedAt(at);
+  // The step it is on creeps toward full over its usual time and never gets there (loading bars never fill): it ticks with the clock.
+  const nowShare = creep(Date.now() - reachedAt, STAGE_SECONDS[GUIDED_STAGES[at] ?? "pool"] * 1000);
   const facts = run.stageFacts ?? {};
   const commander = run.commanderName ?? s.commander;
   const stateOf = (i: number): RowState => (i < at ? "done" : i === at ? "now" : "next");
@@ -190,11 +201,11 @@ function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: strin
           <span aria-hidden className="font-mono text-[13px] font-semibold text-[color:var(--fg)]">{clock}</span>
           <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{slow ? s.slow : s.usual}</span>
         </p>
-        {/* The bar: one segment per step at its usual share. Done segments fill; the one the run is on shows a quarter, never a guess past it. */}
+        {/* The bar: one segment per step at its usual share. Done segments fill; the one the run is on creeps and never fills. */}
         <span aria-hidden className="flex h-[4px] w-full gap-[3px]">
           {GUIDED_STAGES.map((k, i) => (
             <span key={k} className="relative h-full overflow-hidden rounded-full bg-[color:var(--border)]" style={{ flex: `${STAGE_SECONDS[k]} 1 0` }}>
-              {i <= at && <span className="absolute inset-y-0 left-0 rounded-full bg-[color:var(--accent)]" style={{ width: i < at ? "100%" : "25%" }} />}
+              {i <= at && <span className="absolute inset-y-0 left-0 rounded-full bg-[color:var(--accent)]" style={{ width: i < at ? "100%" : `${Math.round(nowShare * 100)}%`, transition: "width 1s linear" }} />}
             </span>
           ))}
         </span>

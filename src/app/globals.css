@@ -938,6 +938,15 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
   from { transform: translateX(-100%); }
   to { transform: translateX(var(--sweep-end, 265%)); }
 }
+/* Loading bars creep, never fill (Hugh, 2026-12-22; `src/lib/ui/creep.ts`): quick at first, then ever slower, holding short
+   of full until the result replaces the bar. Paced on a ~6 s wait; a longer one sits near the end, still short of it. */
+@keyframes creep {
+  0% { width: 0%; }
+  8% { width: 40%; }
+  25% { width: 66%; }
+  50% { width: 80%; }
+  100% { width: 90%; }
+}
 @keyframes filter-sheet-in {
   0% { transform: translateY(100%); }
   100% { transform: translateY(0); }
@@ -1026,6 +1035,7 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
 /* A line the Add cards sheet folded a duplicate into: its edge pulses once (240ms). */
 .anim-line-pulse { animation: line-pulse 240ms var(--motion-ease) both; }
 .anim-search-progress { animation: search-progress 1100ms var(--motion-ease) infinite; }
+.anim-creep { width: 90%; animation: creep 24s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 .anim-menu-in { animation: menu-in var(--motion-quick) var(--motion-ease) both; }
 /* The landing's credit tip (public landing addendum A4, call 3): below 768 it opens in the list's flow and eases in as the account
    menu does, with no beat; the rows under it move at once (no height animation). From 768 it floats as shipped, which has
@@ -1633,6 +1643,8 @@ img[data-arrival="failed"] ~ [data-foil] { opacity: 0; }
   .anim-line-pulse,
   /* The search bar stands still at its drawn 38%. */
   .anim-search-progress,
+  /* A creeping bar stands still at 45%: part way, never full. */
+  .anim-creep,
   /* Both account-menu surfaces appear at final position, fully opaque. */
   .anim-menu-in,
   /* The landing's phone credit tip appears in place, opaque. */
@@ -1672,6 +1684,7 @@ img[data-arrival="failed"] ~ [data-foil] { opacity: 0; }
        for an animation that will never run. */
     will-change: auto;
   }
+  .anim-creep { width: 45%; }
 
   /* The turn's static state is face replaces face — which is not a fallback invented
      here, it is the swap the un-zoomed control has always done. So the animated path
