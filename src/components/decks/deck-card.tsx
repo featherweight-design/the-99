@@ -30,6 +30,7 @@ import { FactTooltip } from "../cards/fact-tooltip";
 import { verdictHead } from "../../lib/bracket/verdict-head";
 
 import { proxyCopy } from "../../lib/copy/proxies";
+import { deckOpenHref } from "../../lib/guided/address";
 
 /**
  * The one figure that explains the status (`STATES-deck-statuses.md` §7). Total
@@ -620,7 +621,7 @@ export function DeckCard({
           It draws nothing of its own (its one child only reports the press to the shell), so the presentation it covers is
           marked `aria-hidden` rather than left to be announced a second time. */}
       <IntentPrefetchLink
-        href={`/decks/${deck.id}`}
+        href={deckOpenHref(deck.id, deck.guided)}
         eager={eager && "phone-in-view"}
         claimPrefetch={claimPrefetch}
         className="absolute inset-0"

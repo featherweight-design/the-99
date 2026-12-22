@@ -28,7 +28,7 @@ Find the few changes that matter most, at most ${CRITIC_SWAPS_MAX}. A SHORT OF l
 - a theme the commander's text rewards that the deck forgot;
 - a card that does nothing for this commander's plan;
 - a curve that is too high for how the deck wants to win.
-Each swap takes one drafted card OUT and brings one listed card IN, by their numbers. Never take out a card marked PROTECTED. If the deck is already sound, reply with no swaps. Give each swap a reason: one complete sentence, at most 25 words, on what the card coming in does for THIS deck, never what it does in general, and never the card it replaces. Ready shows it beside the card.
+Each swap takes one drafted card OUT and brings one listed card IN, by their numbers. Never take out a card marked PROTECTED. If the deck is already sound, reply with no swaps. Give each swap a reason: one complete sentence, at most 25 words, on what the card coming in does for THIS deck, never what it does in general. Never name the card it replaces or compare the two, and do not open with the card's own name: Ready shows the sentence beside the card.
 Reply with one JSON object and nothing else, no code fence: {"swaps": [{"out": 3, "in": 141, "reason": "<one sentence>"}]}`;
 
 const oracle = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
