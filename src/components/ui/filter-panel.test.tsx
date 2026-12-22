@@ -1,4 +1,4 @@
-import { cleanup, render, screen, fireEvent, within, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, fireEvent, within, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { collectionFilterCopy } from "../../lib/copy/collection";
 import type { BrowseFilters } from "../../lib/collection/browse";
@@ -501,6 +501,31 @@ describe("FilterPanel", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  it("keeps the popover through the scroll its own pick or Clear causes, only for a mount inside a dialog", () => {
+    setViewport(true);
+    vi.useFakeTimers();
+    const { rerender, onToggle, onClear } = renderPanel({ inDialog: true, selected: ["MH3"] });
+    openPanel();
+    fireEvent.click(screen.getByRole("option", { name: /Bloomburrow/ }));
+    fireEvent.scroll(document);
+    expect(screen.queryByRole("listbox")).not.toBeNull();
+    // Later, the reader's own scroll closes it as ever.
+    act(() => { vi.advanceTimersByTime(400); });
+    fireEvent.click(screen.getByRole("button", { name: collectionFilterCopy.set.clear }));
+    expect(onClear).toHaveBeenCalled();
+    fireEvent.scroll(document);
+    expect(screen.queryByRole("listbox")).not.toBeNull();
+    act(() => { vi.advanceTimersByTime(400); });
+    fireEvent.scroll(document);
+    expect(screen.queryByRole("listbox")).toBeNull();
+
+    rerender(<FilterPanel copy={collectionFilterCopy.set} options={OPTIONS} selected={[]} searchable onToggle={onToggle} onClear={onClear} />);
+    openPanel();
+    fireEvent.click(screen.getByRole("option", { name: /Bloomburrow/ }));
+    fireEvent.scroll(document);
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
   // Focus draws ONE accent ring — the 2px outline at +2px. The accent border is
   // reserved for the filled state, where it means "this field is filtering";
   // drawing both at once read as two stacked focus rings.
@@ -550,6 +575,30 @@ describe("FilterPanel", () => {
       setViewport(true);
       renderPanel();
       expect(openAt(400, 1400).style.left).toBe("0px");
+    });
+
+    it("stays inside a dialog's scrolling body for a mount that says it sits in one", () => {
+      setViewport(true);
+      const at = (inDialog: boolean) => {
+        const { unmount } = render(
+          <div role="dialog" aria-label="Outer">
+            <div data-testid="body" style={{ overflowY: "auto" }}>
+              <FilterPanel copy={collectionFilterCopy.set} options={OPTIONS} selected={[]} searchable inDialog={inDialog} onToggle={() => {}} onClear={() => {}} />
+            </div>
+          </div>,
+        );
+        screen.getByTestId("body").getBoundingClientRect = () => ({ top: 50, bottom: 700, left: 300, right: 1000 }) as DOMRect;
+        Object.defineProperty(document.documentElement, "clientWidth", { writable: true, configurable: true, value: 1400 });
+        const trigger = screen.getByRole("button", { name: /Filter by set/ });
+        trigger.getBoundingClientRect = () => ({ left: 764, right: 854, top: 100, bottom: 134 }) as DOMRect;
+        fireEvent.click(trigger);
+        const left = within(screen.getByTestId("body")).getByRole("dialog").style.left;
+        unmount();
+        return left;
+      };
+      // 764 + 340 overshoots the body's 1000 by 104, plus the 16px gutter; the window has room for it.
+      expect(at(true)).toBe("-120px");
+      expect(at(false)).toBe("0px");
     });
 
     it("pulls left by the overflow when the trigger sits near the right edge", () => {

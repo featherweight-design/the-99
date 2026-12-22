@@ -95,7 +95,7 @@ export function FriendSparesTab({ back = null, ...props }: Parameters<typeof Spa
     <>
       <FriendBackFrom back={back} />
       {asks?.trades ? (
-        <TradesOnTab friend={asks.trades.friend} theirSpares={theirSpares} trades={asks.trades}>
+        <TradesOnTab friend={asks.trades.friend} theirSpares={theirSpares} decks={decks.decks} trades={asks.trades}>
           <SparesTabBody {...props} />
         </TradesOnTab>
       ) : <SparesTabBody {...props} />}

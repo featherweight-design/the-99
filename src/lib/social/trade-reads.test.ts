@@ -9,13 +9,13 @@ vi.mock("../../db", () => ({ db: { execute: vi.fn() } }));
 vi.mock("./spares", () => ({ loadCommittedCopies: vi.fn(async () => ({})), loadFriendSpares: vi.fn(async () => []), loadFriendSpareList: vi.fn() }));
 vi.mock("./access", () => ({ resolveFriend: vi.fn(), loadFriend: vi.fn() }));
 vi.mock("../decks/price-query", () => ({ loadPrices: vi.fn() }));
-vi.mock("../decks/deck-need", () => ({ loadDeckNeed: vi.fn(async () => ({})) }));
+vi.mock("../decks/deck-need", () => ({ loadDecksNeeding: vi.fn(async () => ({ byCard: {}, decks: [] })) }));
 vi.mock("./spare-requests", async (orig) => ({ ...(await orig<typeof import("./spare-requests")>()), readShownAsks: vi.fn(async () => []), deriveMyAsks: vi.fn(() => []) }));
 
 import { db } from "../../db";
 import { loadPrices } from "../decks/price-query";
 import { isThirdPartyName } from "../person-name/brand";
-import { loadDeckNeed } from "../decks/deck-need";
+import { loadDecksNeeding } from "../decks/deck-need";
 import { loadFriend, resolveFriend } from "./access";
 import { loadCommittedCopies, loadFriendSpareList, loadFriendSpares } from "./spares";
 import { deriveMyAsks, readShownAsks } from "./spare-requests";
@@ -25,6 +25,7 @@ import {
   tradePrices, tradePricesOf, tradeViewCardsQuery, tradeViewQuery,
 } from "./trade-reads";
 import { tradeOpenFloor } from "./trade-rules";
+import { ownPublicIdQuery } from "./trades";
 
 const NOW = new Date("2026-11-27T12:00:00Z");
 const T = "2b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b";
@@ -63,6 +64,7 @@ beforeEach(() => {
     ids.map((id) => ({ oracleId: id, spare: 1, friend: { publicId: receiver === "v" ? PF : PV } })) as never);
   vi.mocked(loadCommittedCopies).mockResolvedValue({});
   vi.mocked(loadPrices).mockResolvedValue({ prices: new Map(), newestAsOf: null } as never);
+  vi.mocked(loadDecksNeeding).mockResolvedValue({ byCard: {}, decks: [] });
 });
 
 describe("the statements", () => {
@@ -341,24 +343,39 @@ describe("loadTradeSheet", () => {
     expect(loadFriendSpareList).not.toHaveBeenCalled();
     expect(exec).not.toHaveBeenCalled();
   });
+  it("asks for the reader's own wishlist lines on the friend's spares only, never the friend's on the reader's", async () => {
+    vi.mocked(loadFriend).mockResolvedValue({ publicId: PF, displayName: "Colin", commander: null } as never);
+    vi.mocked(resolveFriend).mockResolvedValue("f");
+    // Answered by statement, not by call order: the reads run side by side.
+    const own = render(ownPublicIdQuery("v")).q;
+    exec.mockImplementation((async (q: SQL) => rows(render(q).q === own ? [{ public_id: PV }] : [])) as never);
+    vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [] } as never);
+    await loadTradeSheet("v", PF, "manapool", NOW);
+    expect(vi.mocked(loadFriendSpareList).mock.calls).toHaveLength(2);
+    expect(vi.mocked(loadFriendSpareList).mock.calls).toEqual(expect.arrayContaining([["v", PF, true, true], ["f", PV, true]]));
+  });
   it("joins the friend's spares to the reader's deck need and orders them wishlist, then deck, then name", async () => {
     vi.mocked(loadFriend).mockResolvedValue({ publicId: PF, displayName: "Colin", commander: null } as never);
     exec.mockResolvedValue(rows([]));
     const spare = (oracleId: string, name: string, onWishlist = false) => ({ oracleId, name, onWishlist, spare: 1, committed: 0, committedToReader: 0 });
     vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [spare(A, "Plain"), spare(B, "Deck card"), spare(C, "Wish card", true)] } as never);
-    vi.mocked(loadDeckNeed).mockResolvedValue({ [B]: 2 });
+    const [ELVES, WIZARDS] = [{ id: "d1", name: "Elves" }, { id: "d2", name: "Wizards" }];
+    vi.mocked(loadDecksNeeding).mockResolvedValue({ byCard: { [B]: [ELVES, WIZARDS] }, decks: [ELVES, WIZARDS] });
     const sheet = await loadTradeSheet("viewer", PF, "manapool", NOW);
-    expect(loadDeckNeed).toHaveBeenCalledWith("viewer");
+    expect(loadDecksNeeding).toHaveBeenCalledWith("viewer");
+    // The picker's Wanted groups: which decks each card is for, and the order the decks come in.
+    expect(sheet?.decks).toEqual([ELVES, WIZARDS]);
+    expect(sheet?.theirSpares.map((l) => l.decks)).toEqual([[], [ELVES, WIZARDS], []]);
     expect(sheet?.theirSpares.map((l) => [l.name, l.deckNeed])).toEqual([["Wish card", 0], ["Deck card", 2], ["Plain", 0]]);
   });
 
   it("reads no deck need for a friend with no spares", async () => {
     vi.mocked(loadFriend).mockResolvedValue({ publicId: PF, displayName: "Colin", commander: null } as never);
     exec.mockResolvedValue(rows([]));
-    vi.mocked(loadDeckNeed).mockClear();
+    vi.mocked(loadDecksNeeding).mockClear();
     vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [] } as never);
     expect((await loadTradeSheet("viewer", PF, "manapool", NOW))?.theirSpares).toEqual([]);
-    expect(loadDeckNeed).not.toHaveBeenCalled();
+    expect(loadDecksNeeding).not.toHaveBeenCalled();
   });
 
   it("carries the reader's open asks to THIS friend, by card, with the copies asked for (addendum C6)", async () => {

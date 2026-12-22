@@ -16,7 +16,7 @@ import type { FriendSpareLine } from "./spares";
 /** A spare as the tab filters it: the loader's line, plus how many of the reader's decks still need the card. */
 export type SpareBrowseLine = FriendSpareLine & {
   deckNeed: number;
-  /** Those decks by name, for the spares sheet's deck line (spare sheet decks R1); empty when none, when the read failed, or from `withDeckNeed`, which has only counts. */
+  /** Those decks by name, for the spares sheet's deck line (spare sheet decks R1); empty when none, or when the read failed. */
   deckNames: readonly string[];
   /** The decks whose wanted box the card sits in: those, and any deck that put it on the reader's wishlist (a commander). */
   decks: readonly DeckRef[];
@@ -41,15 +41,7 @@ export type SpareFilters = {
 
 export const NO_SPARE_FILTERS: SpareFilters = { search: "", colors: [], match: "contains", types: [], wanted: [] };
 
-/** Joins the loader's lines to the deck-need read: a card no deck needs is 0, and so is a read that failed. */
-export function withDeckNeed(
-  lines: readonly FriendSpareLine[],
-  need: Readonly<Record<string, number>>,
-): SpareBrowseLine[] {
-  return lines.map((l) => ({ ...l, deckNeed: need[l.oracleId] ?? 0, deckNames: [], decks: [] }));
-}
-
-/** The same join from the read that carries the decks themselves (`loadDecksNeeding`), in that read's order. */
+/** Joins the loader's lines to the reader's decks that need them (`loadDecksNeeding`), in that read's order. A card no deck needs is 0, and so is a read that failed. */
 export function withDecks(lines: readonly FriendSpareLine[], { byCard, decks }: DecksNeeding): SpareBrowseLine[] {
   return lines.map((l) => {
     const need = byCard[l.oracleId] ?? [];

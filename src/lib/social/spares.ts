@@ -544,7 +544,7 @@ export type FriendSpareLine = {
   onWishlist: boolean;
   /**
    * That line on the viewer's own Wishlist: added by hand or by their decks, when, and the decks that want it. Only a
-   * read made for the viewer's own page asks for it (`wishLines`); absent otherwise, and when there is no line.
+   * read of a friend's spares made for the viewer asks for it (`wishLines`); absent otherwise, and when there is no line.
    */
   wish?: { source: LineSource; addedAt: string; deckIds: string[] };
   /**
@@ -717,8 +717,8 @@ export async function loadCommittedCopies(viewerId: string, holderId: string, ex
  * does, so the authorization and the rows are one snapshot, and the friend's own threshold and keeps filter the
  * result through `isOffered`, the one place a spare is decided offered (Settings' Spares, G3). `wishlist` says whether the VIEWER's wishlist is read (always, from the friend page, since its switch retired).
  *
- * `wishLines` adds what each of those lines says (`FriendSpareLine.wish`). Only the viewer's own Spares tab passes it:
- * `loadOwnSparesFor` runs this read AS the friend and sends its lines to the reader, who may not see when or how the
+ * `wishLines` adds what each of those lines says (`FriendSpareLine.wish`). Only a read of a friend's spares made for the viewer passes it (the
+ * Spares tab, `loadTradeSheet`): `loadOwnSparesFor` runs this read AS the friend and sends its lines to the reader, who may not see when or how the
  * friend's wishlist lines came to be.
  */
 export async function loadFriendSpareList(viewerId: string, publicId: unknown, wishlist: boolean, wishLines = false): Promise<FriendSpareList | null> {

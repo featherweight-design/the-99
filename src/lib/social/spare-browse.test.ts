@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
   NO_SPARE_FILTERS, activeSpareDimensions, boxSpares, buildSpareTypeOptions, buildWantedOptions, filterSpares, newestWanted, parseSpareParams, sortSpares,
-  withDeckNeed, withDecks, writeSpareParams, type SpareBrowseLine,
+  withDecks, writeSpareParams, type SpareBrowseLine,
 } from "./spare-browse";
 import type { FriendSpareLine } from "./spares";
 
 const line = (name: string, over: Partial<FriendSpareLine> = {}): FriendSpareLine => ({
   oracleId: name.toLowerCase().replace(/\W/g, "-"), name, imageUri: null, spare: 1, committed: 0, committedToReader: 0, onWishlist: false, typeLine: "Creature — Human", colorIdentity: [], ...over,
 });
-const LINES: SpareBrowseLine[] = withDeckNeed(
+const LINES: SpareBrowseLine[] = withDecks(
   [
     line("Sol Ring", { typeLine: "Artifact", spare: 3 }),
     line("Zombie Cleric", { typeLine: "Creature — Zombie Cleric", colorIdentity: ["B"] }),
     line("Saga of Old", { typeLine: "Enchantment — Saga", colorIdentity: ["W"], onWishlist: true }),
     line("Plains", { typeLine: "Basic Land — Plains" }),
   ],
-  { "zombie-cleric": 2 },
+  { byCard: { "zombie-cleric": [{ id: "e", name: "Elves" }, { id: "w", name: "Wizards" }] }, decks: [{ id: "e", name: "Elves" }, { id: "w", name: "Wizards" }] },
 );
 const names = (l: readonly SpareBrowseLine[]) => l.map((x) => x.name);
 

@@ -135,6 +135,20 @@ function layoutViewportWidth(): number {
   return document.documentElement.clientWidth;
 }
 
+/**
+ * The box the popover has to stay inside: the window, or, for a mount that passes `inDialog`, the dialog's scrolling
+ * body, which clips whatever hangs past it.
+ */
+function roomAround(trigger: HTMLElement, inDialog: boolean): { top: number; right: number; bottom: number } {
+  const page = { top: 0, right: layoutViewportWidth(), bottom: document.documentElement.clientHeight };
+  const dialog = inDialog ? trigger.closest('[role="dialog"]') : null;
+  if (!dialog) return page;
+  let el = trigger.parentElement;
+  while (el && el !== dialog && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+  const box = (el ?? dialog).getBoundingClientRect();
+  return { top: Math.max(page.top, box.top), right: Math.min(page.right, box.right), bottom: Math.min(page.bottom, box.bottom) };
+}
+
 /** The option's name as the copy functions take it: a friend's name is read here, where every element drawing it is marked. */
 const labelText = (option: FilterPanelPersonOption): string => (isThirdPartyName(option.label) ? reveal(option.label) : option.label);
 
@@ -158,6 +172,7 @@ export function FilterPanel({
   onAnnounce,
   busy = null,
   portalSheet = false,
+  inDialog = false,
   note,
   headExtra,
   desktopTriggerHeightPx,
@@ -282,6 +297,11 @@ export function FilterPanel({
    * tab bar paints over it. The desktop popover is anchored to its trigger and never moves.
    */
   portalSheet?: boolean;
+  /**
+   * The trigger sits in a dialog whose body scrolls and clips (the trade sheet's picker). The desktop popover then stays
+   * inside that body, and a pick or Clear that makes the list under it scroll re-places the popover instead of closing it.
+   */
+  inDialog?: boolean;
 }) {
   const ownBreakpoint = useIsDesktop();
   const isDesktop = compact === undefined ? ownBreakpoint : !compact;
@@ -336,6 +356,8 @@ export function FilterPanel({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  /** `inDialog`: set for a moment after a pick or Clear, since the list it filters can shrink or go back to its top, a scroll the reader did not make. */
+  const settling = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const uid = useId();
   const listId = `${uid}-list`;
@@ -370,14 +392,15 @@ export function FilterPanel({
       // height, so the layout effect (placePopover) settles them, still before paint.
       const rect = triggerRef.current?.getBoundingClientRect();
       if (rect) {
-        setPopoverLeft(popoverShift(rect.left, layoutViewportWidth(), widthPx));
+        const room = roomAround(triggerRef.current!, inDialog);
+        setPopoverLeft(popoverShift(rect.left, room.right, widthPx));
         // Unmeasured yet: below unless there is no room there at all. The layout effect below re-places it
         // against the box's measured height before it paints.
-        setPopoverPlace(popoverPlacement(rect.top, rect.bottom, document.documentElement.clientHeight, 0));
+        setPopoverPlace(popoverPlacement(rect.top - room.top, rect.bottom - room.top, room.bottom - room.top, 0));
       }
       setOpen(true);
     },
-    [options, selected, searchable, widthPx],
+    [options, selected, searchable, widthPx, inDialog],
   );
 
   /**
@@ -427,6 +450,23 @@ export function FilterPanel({
     setScrollable(el ? el.scrollHeight > el.clientHeight : false);
   }, [open, options, matches, popoverPlace]);
 
+  // Place the popover against its measured natural height: once it can be measured (a layout effect, so a box
+  // that has to flip never paints on the wrong side), whenever its contents change, and on a window resize.
+  // The natural height is read with the cap lifted for one synchronous reflow, so it does not depend on the cap.
+  const placePopover = useCallback(() => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    const node = panelRef.current;
+    if (!rect || !node) return;
+    const cap = node.style.maxHeight;
+    node.style.maxHeight = "none";
+    const wanted = node.offsetHeight;
+    node.style.maxHeight = cap;
+    const room = roomAround(triggerRef.current!, inDialog);
+    setPopoverLeft(popoverShift(rect.left, room.right, widthPx));
+    const next = popoverPlacement(rect.top - room.top, rect.bottom - room.top, room.bottom - room.top, wanted);
+    setPopoverPlace((prev) => (prev?.side === next.side && prev.maxHeight === next.maxHeight ? prev : next));
+  }, [widthPx, inDialog]);
+
   // Outside click and page scroll dismiss the desktop popover. (The sheet has a
   // backdrop instead, and closes on tap.)
   useEffect(() => {
@@ -450,6 +490,10 @@ export function FilterPanel({
       // unscrollable.
       const target = e.target as Node | null;
       if (target && panelRef.current?.contains(target)) return;
+      if (settling.current !== null) {
+        placePopover();
+        return;
+      }
       if (panelRef.current?.contains(document.activeElement)) close({ preventScroll: true });
       else dismiss();
     };
@@ -459,23 +503,7 @@ export function FilterPanel({
       document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("scroll", onScroll, true);
     };
-  }, [open, isDesktop, close]);
-
-  // Place the popover against its measured natural height: once it can be measured (a layout effect, so a box
-  // that has to flip never paints on the wrong side), whenever its contents change, and on a window resize.
-  // The natural height is read with the cap lifted for one synchronous reflow, so it does not depend on the cap.
-  const placePopover = useCallback(() => {
-    const rect = triggerRef.current?.getBoundingClientRect();
-    const node = panelRef.current;
-    if (!rect || !node) return;
-    const cap = node.style.maxHeight;
-    node.style.maxHeight = "none";
-    const wanted = node.offsetHeight;
-    node.style.maxHeight = cap;
-    setPopoverLeft(popoverShift(rect.left, layoutViewportWidth(), widthPx));
-    const next = popoverPlacement(rect.top, rect.bottom, document.documentElement.clientHeight, wanted);
-    setPopoverPlace((prev) => (prev?.side === next.side && prev.maxHeight === next.maxHeight ? prev : next));
-  }, [widthPx]);
+  }, [open, isDesktop, close, placePopover]);
 
   useLayoutEffect(() => {
     if (open && isDesktop) placePopover();
@@ -515,6 +543,12 @@ export function FilterPanel({
    */
   const byPointer = (event: { detail: number }) => event.detail > 0;
 
+  function settle() {
+    if (!inDialog) return;
+    if (settling.current) clearTimeout(settling.current);
+    settling.current = setTimeout(() => { settling.current = null; }, 300);
+  }
+
   /**
    * @param fromPointer  Which of the two ways this row was activated. It decides only whether
    *   the dismissal that follows a single-select puts the reader back at the trigger: a
@@ -523,6 +557,7 @@ export function FilterPanel({
    */
   function toggle(option: FilterPanelPersonOption, fromPointer: boolean) {
     if (option.disabled) return; // 0-count rows never toggle, by pointer or by key
+    settle();
     onToggle(option.code);
     // A multi-select pick keeps the search it came from: picking several of what one search finds ("bloom",
     // then each of its sets) is the point, so the panel stays open on the same matches (Hugh, 2026-10-29).
@@ -909,7 +944,10 @@ export function FilterPanel({
     const clearButton = (
       <button
         type="button"
-        onClick={onClear}
+        onClick={() => {
+          settle();
+          onClear();
+        }}
         disabled={selected.length === 0}
         className={[
           `font-sans ${bp("text-[12.5px]", "text-[13.5px]")} font-medium`,

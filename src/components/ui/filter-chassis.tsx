@@ -194,7 +194,8 @@ export const CHASSIS_WIDE_MIN_PX = 1000;
  * and the spoken-name split each drifted separately. Duplication is what made
  * the drift possible, so the duplicate is gone rather than corrected again.
  */
-export function FilterChipPill({ chip }: { chip: FilterChip }) {
+/** `fit` cuts a long label with an ellipsis at the row's width, its ✕ still drawn (the trade picker's `For {deck}`). */
+export function FilterChipPill({ chip, fit = false }: { chip: FilterChip; fit?: boolean }) {
   return (
     // The chip is a span and the ✕ inside it is the button, which is
     // how `/collection`'s retired chip row did it, and why. Making
@@ -205,7 +206,8 @@ export function FilterChipPill({ chip }: { chip: FilterChip }) {
     // target is a full chip-width away.
     <span
       className={[
-        "inline-flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-[7px]",
+        "inline-flex items-center gap-[6px] whitespace-nowrap rounded-[7px]",
+        fit ? "min-w-0 max-w-full" : "shrink-0",
         "border border-solid border-[color:var(--border-strong)] bg-[color:var(--bg)]",
         "px-[8px] py-[3px] font-mono text-[11px] leading-[14px] text-[color:var(--fg-body)]",
       ].join(" ")}
@@ -232,6 +234,8 @@ export function FilterChipPill({ chip }: { chip: FilterChip }) {
           <span aria-hidden="true"><PersonText text={chip.label} /></span>
           <span className="sr-only"><PersonText text={chip.spoken} /></span>
         </>
+      ) : fit ? (
+        <span className="min-w-0 truncate"><PersonText text={chip.label} /></span>
       ) : (
         <PersonText text={chip.label} />
       )}
