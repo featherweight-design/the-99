@@ -16,7 +16,7 @@ No brief file: Hugh's design prompt (2026-11-24) is the brief. Its five locked p
 | # | Locked | Where the design meets it |
 |---|---|---|
 | 1 | Admins only, staging only | Door and mode render only when the viewer is an admin and `adminEnvironment()` reads `staging`. Players and production get nothing, not even the script. The bar says `staging`. |
-| 2 | Visible text only | Only on-screen text is outlined and clickable. No search and no hidden-string list; screen-reader labels, alt text and placeholders are left to the review after submit. |
+| 2 | Visible text only | Only on-screen text is outlined and clickable. No search and no hidden-string list on the page itself (since 2026-12-22 the bar opens a list of every line: `addendum-all-lines/`); screen-reader labels, alt text and placeholders are left to the review after submit. |
 | 3 | Tray, one Submit, one PR; staging unchanged until merge | Edits collect in the tray across pages. Open pull request makes one branch and one PR. Submitted says staging changes on merge, and the page returns to today's staging text. |
 | 4 | Current wording, locked fill-in chips, variations together, live rule errors | Every editor shows Now above New. `{fill-ins}` are chips that drag, and can be removed and inserted (see ADDENDUM-insert-fill.md). A line's variations edit together, labelled by when each shows. The copy sheet's refusals run as you type. |
 | 5 | Read-only text visibly not editable, with a reason | Dotted grey outline, a lock in the editor, one-line reason: data not copy (theme names, card names in demo decks), or `edit in code` naming the helper that builds it. |
