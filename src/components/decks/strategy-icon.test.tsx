@@ -30,6 +30,9 @@ describe("StrategyIcon", () => {
     expect(glyphOf("graveyard" as never)).toBe("graveyard");
     expect(glyphOf("elves" as never)).toBe("typal");
     expect(glyphOf("dragons" as never)).toBe("typal");
+    // An answered theme no strategy is offered for is no creature type.
+    expect(glyphOf("aristocrats" as never)).toBe("deathTrigger");
+    expect(glyphOf("devotion" as never)).toBe("fallback");
     expect(glyphOf("overview:1" as never)).toBe("fallback");
     expect(glyphOf("toString" as never)).toBe("fallback");
   });

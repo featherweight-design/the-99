@@ -4,6 +4,9 @@ import { GuidedSheet, THEMES_MAX, type CommanderReadState } from "./guided-sheet
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { CarryIn } from "../../../lib/guided/carry-in";
 import type { GuidedPicks } from "../../../lib/guided/run";
+import { strategiesCopy } from "../../../lib/copy/strategies";
+
+const LANDS = strategiesCopy.known["lands-matter"];
 
 const copy = guidedBuildCopy.sheet;
 const backing = [{ oracleId: "o1", name: "Sword of Fire and Ice" }];
@@ -129,7 +132,7 @@ describe("GuidedSheet commander read (addendum-ready-trust S1 to S5)", () => {
   });
 
   describe("with Help me choose's answers, or nothing offered", () => {
-    const answers = [{ label: "Lands Matter", key: "lands-matter" }, { label: "Landfall", key: "landfall" }];
+    const answers = [{ label: LANDS.label, key: "lands-matter" }, { label: "Landfall", key: "landfall" }];
     const failed: CommanderReadState = { at: "failed" };
     const draw = (commanderRead: CommanderReadState, over: { themes?: CarryIn["themes"]; offers?: never; onConfirm?: (p: GuidedPicks) => void; onRetry?: () => void } = {}) =>
       render(<GuidedSheet commanderName="Dogmeat" deckName="Scrappy" strategies={over.offers ?? ([] as never)} carry={{ ...carry, themes: over.themes ?? [] }} extraKept={[]} keeps={[]} pending={false} onConfirm={over.onConfirm ?? (() => {})} onClose={() => {}} commanderRead={commanderRead} onCommanderReadRetry={over.onRetry} />);
@@ -139,11 +142,11 @@ describe("GuidedSheet commander read (addendum-ready-trust S1 to S5)", () => {
       const confirm = vi.fn();
       // The read has no key for Landfall when nothing was offered: it is the answered one again.
       draw(read([{ label: "Landfall", key: null }, { label: "Charge counters", key: null }, { label: "Flying", key: null }]), { themes: answers, onConfirm: confirm });
-      expect(chips()).toEqual(["Lands Matter", "Landfall", "Charge counters"].map((l) => copy.read.removeAria(l)));
-      expect(screen.getByText(copy.read.lineAnswers("Lands Matter and Landfall"))).toBeTruthy();
+      expect(chips()).toEqual([LANDS.label, "Landfall", "Charge counters"].map((l) => copy.read.removeAria(l)));
+      expect(screen.getByText(copy.read.lineAnswers(`${LANDS.label} and Landfall`))).toBeTruthy();
       fireEvent.click(next());
       fireEvent.click(screen.getByRole("button", { name: copy.next.cards }));
-      fireEvent.click(screen.getByRole("button", { name: copy.confirm.press("Lands Matter") }));
+      fireEvent.click(screen.getByRole("button", { name: copy.confirm.press(LANDS.label) }));
       expect(confirm.mock.calls[0]![0]).toMatchObject({ strategyKey: "lands-matter", themes: [...answers, { label: "Charge counters", key: null }] });
     });
 

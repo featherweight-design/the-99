@@ -62,6 +62,11 @@ describe("runThemes", () => {
     expect(runThemes("junk", null, offered, pick)).toEqual([pick]);
   });
 
+  it("keeps one of a keyed theme and the read's plain one of the same name", () => {
+    expect(runThemes([{ label: "Auras", key: "auras" }, { label: "Auras", key: null }, { key: "tokens" }], read, [...offered, { key: "auras", label: "Auras" }], pick))
+      .toEqual([{ label: "Auras", key: "auras" }, { label: "Tokens", key: "tokens" }]);
+  });
+
   it("drops a repeat and caps at three", () => {
     const sent = [{ key: "equipment" }, { key: "equipment" }, { label: "Auras", key: null }, { key: "tokens" }];
     expect(runThemes([...sent, { key: "tokens" }], { ...read, themes: [...read.themes, { label: "Wide", key: null, cardWord: null, target: 0, why: "" }] }, offered, pick).map((t) => t.label))

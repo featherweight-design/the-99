@@ -76,6 +76,7 @@ describe("theme slugs", () => {
     expect(knownBlurb("constructor")).toBeNull();
     expect(creatureTheme("elves", [{ typeLine: "Legendary Creature — Elf Druid" }])?.label).toBe("Elves");
     expect(creatureTheme("elves", [{ typeLine: "Legendary Creature — Goblin" }])).toBeNull();
+    expect(creatureTheme("zombies", [{ typeLine: "Legendary Creature — Zombie Wizard" }])?.label).toBe("Zombies");
     expect(creatureTheme("lands-matter", [{ typeLine: "Legendary Creature — Elf" }])).toBeNull();
   });
 });

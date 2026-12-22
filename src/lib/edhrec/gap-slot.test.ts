@@ -9,6 +9,9 @@ import {
 } from "./gap-slot";
 import { FORMAT_LABELS, isCreatureTypeLabel, singularForms } from "./tag-kinds";
 import { CREATURE_TYPE_LABELS, MECHANIC_LABELS } from "./tag-kinds.generated";
+import { strategiesCopy } from "../copy/strategies";
+
+const LANDS = strategiesCopy.known["lands-matter"];
 
 const tag = (label: string, count: number, slug = label.toLowerCase()): EdhrecTag => ({
   label,
@@ -209,13 +212,13 @@ describe("the theme floor", () => {
   // it would remove their mechanic equivalents too.
   it("removes the tail the reported row fell into", () => {
     const tags = [
-      tag("Lands Matter", 897),
+      tag(LANDS.label, 897),
       tag("Reanimator", 761),
       tag("Landfall", 2),
       tag("Proliferate", 1),
     ];
     expect(eligibleMechanics(tags, 24054).map((t) => t.label)).toEqual([
-      "Lands Matter",
+      LANDS.label,
       "Reanimator",
     ]);
   });
@@ -227,7 +230,7 @@ describe("gapSlotFor", () => {
   it("names the three most-built unplayed mechanics", () => {
     const slot = gapSlotFor(
       [
-        tag("Lands Matter", 897),
+        tag(LANDS.label, 897),
         tag("Reanimator", 761),
         tag("Combo", 531),
         tag("Midrange", 396),
@@ -237,7 +240,7 @@ describe("gapSlotFor", () => {
     );
     expect(slot).toEqual({
       kind: "unplayed",
-      labels: ["Lands Matter", "Reanimator", "Combo"],
+      labels: [LANDS.label, "Reanimator", "Combo"],
     });
   });
 
@@ -247,7 +250,7 @@ describe("gapSlotFor", () => {
     // against real labels instead.
     expect(gapSlotFor(tags, 24054, none)).toEqual({ kind: "noMechanics" });
 
-    const real = ["Lands Matter", "Reanimator", "Combo", "Midrange", "Ramp", "Control"].map(
+    const real = [LANDS.label, "Reanimator", "Combo", "Midrange", "Ramp", "Control"].map(
       (l, i) => tag(l, 900 - i),
     );
     const slot = gapSlotFor(real, 24054, none);
@@ -263,7 +266,7 @@ describe("gapSlotFor", () => {
   // eligible mechanics and `capped` is false.
   it("reports allPlayed with the commander's top themes when everything is built", () => {
     const tags = [
-      tag("Lands Matter", 897, "lands-matter"),
+      tag(LANDS.label, 897, "lands-matter"),
       tag("Reanimator", 761, "reanimator"),
       tag("Frogs", 598, "frogs"),
       tag("Crocodiles", 2, "crocodiles"),
@@ -271,7 +274,7 @@ describe("gapSlotFor", () => {
     const played = new Set(["lands-matter", "reanimator"]);
     expect(gapSlotFor(tags, 24054, played)).toEqual({
       kind: "allPlayed",
-      labels: ["Lands Matter", "Reanimator"],
+      labels: [LANDS.label, "Reanimator"],
       capped: false,
     });
   });
@@ -280,7 +283,7 @@ describe("gapSlotFor", () => {
   // it holds, so it is asserted on both sides of the cap rather than assumed.
   it("names three themes and caps when the commander has more", () => {
     const tags = [
-      tag("Lands Matter", 897, "lands-matter"),
+      tag(LANDS.label, 897, "lands-matter"),
       tag("Reanimator", 761, "reanimator"),
       tag("Politics", 700, "politics"),
       tag("Group Hug", 614, "group-hug"),
@@ -288,7 +291,7 @@ describe("gapSlotFor", () => {
     const played = new Set(["lands-matter", "reanimator", "politics", "group-hug"]);
     expect(gapSlotFor(tags, 24054, played)).toEqual({
       kind: "allPlayed",
-      labels: ["Lands Matter", "Reanimator", "Politics"],
+      labels: [LANDS.label, "Reanimator", "Politics"],
       capped: true,
     });
   });
@@ -298,13 +301,13 @@ describe("gapSlotFor", () => {
   it("orders the named themes by deck count, not by input order", () => {
     const tags = [
       tag("Group Hug", 614, "group-hug"),
-      tag("Lands Matter", 897, "lands-matter"),
+      tag(LANDS.label, 897, "lands-matter"),
       tag("Politics", 700, "politics"),
     ];
     const played = new Set(["group-hug", "lands-matter", "politics"]);
     const slot = gapSlotFor(tags, 24054, played);
     expect(slot.kind === "allPlayed" && slot.labels).toEqual([
-      "Lands Matter",
+      LANDS.label,
       "Politics",
       "Group Hug",
     ]);

@@ -24,11 +24,11 @@ import { sanitizeSelection } from "../../../lib/decks/selection-param";
  * The hand-off's Bracket row (bracket reach PR 3b): what the deck `createDeck` would build from
  * these answers reaches, read before the player presses *Create deck*. It takes the create's OWN
  * arguments (the commander and the answers `CreatePreFilled` hands `createDeck`), checked by the
- * create's own validator, so the choice it draws is the create's.
+ * create's own validator, so the bracket it states is the create's.
  *
  * A Server Action's arguments are untrusted: the commander is re-checked as the create checks it,
  * and the build-around card is dropped where the create would drop it. One fill per call, like one
- * results row's trial. Null when there is nothing to choose and today's ceiling line stands.
+ * results row's trial. Null when there is nothing to state and today's ceiling line stands.
  */
 export async function handOffBracketReach(
   commanderOracleId: string,

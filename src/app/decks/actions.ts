@@ -122,7 +122,7 @@ export async function createDeck(
   const store = await readerStoreForAction(userId);
   // A guided build rides Upgrade this precon's switch (no switch of its own) and needs its picks: refused before anything is written.
   if (build === "guided" && (!preconUpgradeEnabled(env) || guided === null)) throw new Error("guided build is not available");
-  // *Hit bracket N* is the bracket reach's choice, made on Help me choose's hand-off (its switch is retired, always on).
+  // A bracket buy (`bracketBuys`, *Hit bracket N*) was Help me choose's hand-off choice until 2026-12-22; a tab opened earlier may still send one.
   // Just the commander runs no fill, so the answers have nothing to steer: they are not validated, stored or read.
   const asked = answers === null || build === "empty" ? null : validateCreateAnswers(answers);
   // Shape first: a crafted request can put any string here, and a malformed uuid

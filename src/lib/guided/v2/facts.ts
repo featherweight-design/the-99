@@ -60,14 +60,15 @@ export const RUN_THEMES_MAX = 3;
 export function runThemes(sent: unknown, read: CommanderRead | null, offered: readonly { key: string; label: string }[], pick: { key: string; label: string }): ReadyTheme[] {
   const fromRead = (read?.themes ?? []).map((t) => ({ label: t.label, key: t.key }));
   const allowed = [...fromRead, ...offered.map((o) => ({ label: o.label, key: o.key as string | null }))];
-  const idOf = (t: ReadyTheme) => t.key ?? `label:${t.label}`;
+  // One theme by key or by name: the read has no key for a theme no strategy was offered for.
+  const same = (a: ReadyTheme, b: ReadyTheme) => (a.key !== null && a.key === b.key) || a.label.trim().toLowerCase() === b.label.trim().toLowerCase();
   const kept: ReadyTheme[] = [];
   if (Array.isArray(sent)) {
     for (const s of sent.slice(0, RUN_THEMES_MAX * 2)) {
       if (typeof s !== "object" || s === null) continue;
       const { label, key } = s as { label?: unknown; key?: unknown };
       const match = allowed.find((a) => (typeof key === "string" && a.key === key) || (key == null && a.key === null && a.label === label));
-      if (match && !kept.some((k) => idOf(k) === idOf(match))) kept.push(match);
+      if (match && !kept.some((k) => same(k, match))) kept.push(match);
     }
   }
   if (kept.length > 0) return kept.slice(0, RUN_THEMES_MAX);

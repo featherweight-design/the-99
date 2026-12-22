@@ -24,7 +24,7 @@ vi.mock("../model/allowance", () => ({ readAllowance: async () => ({ paused: tru
 vi.mock("./inputs", () => ({
   loadGuidedDeck: async () => h.deck,
   guidedStrategies: async () => h.strategies,
-  commanderThemes: async (_ids: string[], _lines: unknown, keys: string[]) => keys.filter((k) => k === "lands-matter").map((key) => ({ key, label: "Lands Matter", blurb: "b" })),
+  commanderThemes: async (_ids: string[], _lines: unknown, keys: string[]) => keys.filter((k) => k === "lands-matter").map((key) => ({ key, label: LANDS.label, blurb: "b" })),
   loadGuidedPool: async (...a: unknown[]) => { h.poolArgs.push(a); return { deck: { prompt: [], entries: [] }, pool: h.pool }; },
 }));
 vi.mock("../stores/preference", () => ({ readerStoreForPage: async () => h.store }));
@@ -57,6 +57,9 @@ vi.mock("./v2/run", () => ({ beginGuidedV2: (...a: unknown[]) => v2.begin(...a) 
 vi.mock("./intro-seen", () => ({ markGuidedIntroSeen: (...a: unknown[]) => v2.introMark(...a) }));
 
 import { withoutRemoved, beginGuided, beginV2, type GuidedPicks } from "./run";
+import { strategiesCopy } from "../copy/strategies";
+
+const LANDS = strategiesCopy.known["lands-matter"];
 
 const env = {} as NodeJS.ProcessEnv;
 /** Tags are stored with an oracle uuid id; anything else is not a tag. */

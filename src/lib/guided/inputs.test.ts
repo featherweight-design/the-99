@@ -19,6 +19,9 @@ vi.mock("../precons/upgrade/inputs", () => ({
 
 import { loadSupportMeta } from "../edhrec/support-read";
 import { commanderThemes, loadGuidedPool } from "./inputs";
+import { strategiesCopy } from "../copy/strategies";
+
+const LANDS = strategiesCopy.known["lands-matter"];
 
 const deck = { deckName: "D", commanderIds: ["cmd"], lines: [] };
 const row = (oracleId: string) => ({ oracleId });
@@ -86,13 +89,13 @@ describe("loadGuidedPool", () => {
 describe("commanderThemes", () => {
   const lines = [{ oracleId: "cmd", isCommander: true, typeLine: "Legendary Creature — Elf Druid" }, { oracleId: "x", isCommander: false, typeLine: "Creature — Goblin" }] as never;
   beforeEach(() => vi.mocked(loadSupportMeta).mockResolvedValue(new Map([["cmd", { tags: [
-    { slug: "lands-matter", label: "Lands Matter", count: 14 }, { slug: "charge-counters", label: "Charge Counters", count: 5 },
+    { slug: "lands-matter", label: LANDS.label, count: 14 }, { slug: "charge-counters", label: "Charge Counters", count: 5 },
   ] }]]) as never));
 
   it("finds the commander's own tags and its creature type, worded by us, and nothing else", async () => {
     expect(await commanderThemes(["cmd"], lines, ["charge-counters", "lands-matter", "elves", "goblins", "made-up", 7, null])).toEqual([
       { key: "charge-counters", label: "Charge Counters", blurb: "Build around Charge Counters." },
-      { key: "lands-matter", label: "Lands Matter", blurb: "Get extra lands and use them." },
+      { key: "lands-matter", label: LANDS.label, blurb: LANDS.blurb },
       { key: "elves", label: "Elves", blurb: "Play many Elves and reward each one." },
     ]);
   });

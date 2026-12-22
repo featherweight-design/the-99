@@ -64,8 +64,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   proposes raiser sets smallest first and keeps one only when `permitsOf` says the finished list
   permits the target. Mass land denial and turn loops are never raisers (plan review, d9 agreed), and
   lands are excluded because the land sweep's caps could drop them. Hugh's ruling binds the rest:
-  owned cards only, and a short collection is reported, never filled by buying, until the player
-  chooses on the choice screen.
+  owned cards only, and a short collection is reported, never filled by buying (`bracketBuys` aside, which no
+  screen sends now).
 
 ## From AGENTS.md (moved 2026-10-28)
 

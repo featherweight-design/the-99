@@ -175,7 +175,8 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
   );
 }
 
-/** Guided v2 (addendum-ready-trust S1 to S5): the commander read as the parent holds it. Absent or failed: the shipped single pick. */
+/** Guided v2 (addendum-ready-trust S1 to S5): the commander read as the parent holds it. Absent: the shipped single pick. Failed: the answers' themes, else
+ *  the single pick, else Try again. */
 export type CommanderReadState = { at: "reading" } | { at: "read"; read: CommanderRead; intro?: GuidedIntroState } | { at: "failed"; intro?: GuidedIntroState };
 /** How it works' facts (H4, A1), carried by the commander read whether or not the read itself could be made. */
 export type GuidedIntroState = { seen: boolean; art: string | null };
@@ -277,7 +278,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   onReadRemove?: (chipId: string) => void;
   onReadPutBack?: () => void;
   onReadRetry?: () => void;
-  /** Guided v2: the commander read, held by the parent (cached per commander). Absent or failed: the shipped single pick. */
+  /** Guided v2: the commander read, held by the parent (cached per commander); absent or failed as `CommanderReadState` says. */
   commanderRead?: CommanderReadState;
   onCommanderReadRetry?: () => void;
   /** How it works' Hide (addendum-guided-wait H4): writes the account's mark. The panel itself rides the commander read. */

@@ -52,7 +52,7 @@ export type GuidedPicks = {
    */
   words?: { read: WordsRead; removed: readonly string[] } | null;
   /** Guided v2 (addendum-ready-trust S1): the themes the player kept from the commander read, lead first (the lead is `strategyKey`
-   *  when it names an offered strategy). Absent: the shipped single pick. */
+   *  when it has a key). Absent: the shipped single pick. */
   themes?: readonly ReadyTheme[] | null;
 };
 
@@ -217,7 +217,7 @@ export type GuidedV2Start = (userId: string, deckId: string, picks: GuidedPicks,
  * A v2 run from the sheet's picks. The words' chips are read again HERE, never taken from the client (`beginGuidedV2` trusts its
  * chips): the same read the sheet made, the player's removals then applied by chip id. A press with picks the run would refuse
  * (a bracket, pool or budget out of range, a strategy not offered) or one after a run already started is turned away before that
- * read, so it makes no call; one short of credits, or two presses racing past that unlocked check, are refused only at the start,
+ * read, so it makes no call; one whose plain theme (`label:`) the cached commander read does not name, one short of credits, or two presses racing past that unlocked check, are refused only at the start,
  * after it (the read is free to the player and counted per day).
  * Past the read's own gate or daily count the words still go to the draft as text.
  */

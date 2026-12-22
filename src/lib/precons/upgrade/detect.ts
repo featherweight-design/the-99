@@ -1,5 +1,6 @@
 import { strategiesCopy } from "../../copy/strategies";
 import type { EdhrecTag } from "../../edhrec/parse";
+import { singularForms } from "../../strategy/creature-slug";
 import { MAX_STRATEGIES, MIN_BACKING } from "./constants";
 
 /**
@@ -65,7 +66,7 @@ const MATCHERS: Record<string, Matcher> = {
   "group-hug": { ...strategiesCopy.known["group-hug"], test: (c) => has(c, /\beach player\b|\ball players\b/i) },
 };
 
-/** Every theme slug a pick can carry besides a creature type: what the strategy icon must draw (guided polish S1). */
+/** Every theme slug a strategy is offered for besides a creature type: what the strategy icon must draw (guided polish S1). */
 export const DETECT_SLUGS: readonly string[] = Object.keys(MATCHERS);
 
 const GENERIC = new Set(["aggro", "combo", "control", "midrange", "good-stuff", "stax", "budget", "cedh", "ramp-and-big-spells"]);
@@ -73,10 +74,9 @@ const GENERIC = new Set(["aggro", "combo", "control", "midrange", "good-stuff", 
 /** A tribal slug (`dragons`, `thopters`, `elves`) is a creature type: the deck's cards of that type. */
 function tribal(slug: string): Matcher | null {
   if (!/^[a-z]+$/.test(slug) || slug.length < 4) return null;
-  const singular = slug.endsWith("ves") ? `${slug.slice(0, -3)}f` : slug.endsWith("ies") ? `${slug.slice(0, -3)}y` : slug.endsWith("s") ? slug.slice(0, -1) : slug;
-  const type = singular[0]!.toUpperCase() + singular.slice(1);
+  const types = new Set(singularForms(slug));
   const label = slug[0]!.toUpperCase() + slug.slice(1);
-  return { label, blurb: strategiesCopy.tribal(label), test: (c) => c.typeLine.split("—")[1]?.split(/\s+/).some((t) => t === type) ?? false };
+  return { label, blurb: strategiesCopy.tribal(label), test: (c) => c.typeLine.split("—")[1]?.split(/\s+/).some((t) => types.has(t.toLowerCase())) ?? false };
 }
 
 /** What a theme's own slug says of it, for a theme the player asked for by name: the fixed sentence when the slug has one. */

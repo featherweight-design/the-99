@@ -125,7 +125,7 @@ export type GuidedIntroFacts = { seen: boolean; art: string | null };
 /**
  * Guided v2's commander read for the Strategy step: cached per commander (`commander_reads`), so most opens are a row read. Free to
  * the player; a read not yet cached is gated like the words read (`noteCallAllowed`) and counted per day (`commander-read`), and
- * past either it answers `failed`, which draws the shipped single pick. Null when the reader's v2 switch is off: the sheet is v1.
+ * past either it answers `failed`, and the sheet falls back (`CommanderReadState`). Null when the reader's v2 switch is off: the sheet is v1.
  * PUBLIC ENDPOINT: session, switch and the ids' shape are re-applied; the commanders are catalog rows, nothing of the reader's.
  */
 export async function readCommanderReadAction(commanderOracleId: string, partnerOracleId: string | null): Promise<CommanderReadAnswer | null> {

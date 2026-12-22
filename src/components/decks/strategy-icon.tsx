@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import type { JudgedTheme } from "@/lib/labels/judged-themes";
 import type { LabelTheme } from "@/lib/labels/types";
 import type { FixedAxis } from "@/lib/strategy/axes";
+import { isCreatureSlug } from "@/lib/strategy/creature-slug";
 import type { StrategyKey } from "@/lib/strategy/score";
 
 type Glyph = LabelTheme | JudgedTheme | FixedAxis | "typal" | "graveyard" | "fallback";
@@ -20,6 +21,12 @@ const SLUG_GLYPHS: Record<string, Glyph> = {
   ramp: "bigMana", "lands-matter": "landfall",
   "plus-1-plus-1-counters": "counters", "minus-1-minus-1-counters": "minusCounters", "card-draw": "draw", enchantress: "enchantments", "group-hug": "groupHug",
   equipment: "voltron", auras: "enchantments", wheels: "draw",
+  // Themes no strategy is offered for, which an answer from Help me choose can still carry in.
+  aristocrats: "deathTrigger", "group-slug": "drain", lifedrain: "drain", "big-mana": "bigMana", "x-spells": "bigMana", "pillow-fort": "pillowFort",
+  hatebears: "stax", prison: "stax", infect: "poison", etb: "etbDraw", populate: "tokens", "go-wide": "tokens", "self-mill": "mill", dredge: "mill",
+  stompy: "bigCreatures", "power-matters": "bigCreatures", "extra-turns": "extraTurns", "extra-combats": "extraCombats", flashback: "recursion",
+  cantrips: "draw", unblockable: "evasion", "forced-combat": "goad", pingers: "burn", "counters-matter": "counters", "charge-counters": "counters",
+  "land-animation": "landfall", affinity: "artifacts", superfriends: "planeswalkers", shrines: "enchantments", curses: "enchantments",
 };
 
 /** The spears every creature type is drawn with, and the `tribal` theme a creature type replaces. */
@@ -97,9 +104,8 @@ export function glyphOf(key: StrategyKey): Glyph {
   if (key.startsWith("typal:")) return "typal";
   if (Object.hasOwn(SLUG_GLYPHS, key)) return SLUG_GLYPHS[key]!;
   if (Object.hasOwn(STRATEGY_GLYPHS, key)) return key as Glyph;
-  // Every theme slug `detect.ts` offers (`DETECT_SLUGS`) and every ring key is matched above, so a bare lowercase word
-  // left over is a creature-type slug (`elves`, `dragons`). An Overview plan's `overview:N` keeps the fallback.
-  if (/^[a-z]{4,}$/.test(key)) return "typal";
+  // A creature-type slug (`elves`, `dragons`). Any other theme, and an Overview plan's `overview:N`, keeps the fallback.
+  if (isCreatureSlug(key)) return "typal";
   return "fallback";
 }
 

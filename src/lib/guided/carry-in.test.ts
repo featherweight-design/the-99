@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { carryIn, NO_CARRY, type CarryAnswers } from "./carry-in";
+import { strategiesCopy } from "../copy/strategies";
+
+const LANDS = strategiesCopy.known["lands-matter"];
 
 const offered = [{ key: "dragons", label: "Dragons" }, { key: "treasure", label: "Treasure" }];
 const answers = (o: Partial<CarryAnswers> = {}): CarryAnswers => ({ themes: [], pool: "any", card: null, budgetDollars: null, bracket: null, ...o });
@@ -37,7 +40,7 @@ describe("carryIn", () => {
   });
 
   it("carries every answered theme in the order asked, offered or not, and leaves out one the commander has none of", () => {
-    const themes = [{ slug: "lands-matter", label: "Lands Matter", pct: 14 }, { slug: "mill", label: "Mill", pct: null }, { slug: "landfall", label: "Landfall", pct: 0 }];
-    expect(carryIn(answers({ themes }), offered).themes).toEqual([{ label: "Lands Matter", key: "lands-matter" }, { label: "Landfall", key: "landfall" }]);
+    const themes = [{ slug: "lands-matter", label: LANDS.label, pct: 14 }, { slug: "mill", label: "Mill", pct: null }, { slug: "landfall", label: "Landfall", pct: 0 }];
+    expect(carryIn(answers({ themes }), offered).themes).toEqual([{ label: LANDS.label, key: "lands-matter" }, { label: "Landfall", key: "landfall" }]);
   });
 });
