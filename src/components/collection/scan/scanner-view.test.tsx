@@ -480,8 +480,9 @@ describe("ScannerView loading (loading L1, L2, L4)", () => {
     expect(panel().textContent).toBe(copy.loading.title);
   });
 
-  it("loading L2: Almost ready over a full, unvalued bar", () => {
+  it("loading L2: Almost ready over an unvalued bar drawn at 95%, never full (loading bars never fill)", () => {
     draw({ loading: { kind: "almost", done: 18e6, total: 18e6, firstLine: true } });
+    expect((screen.getByRole("progressbar", { name: copy.loading.barLabel }).firstElementChild as HTMLElement).style.width).toBe("95%");
     expect(panel().querySelector("p")!.textContent).toBe(copy.loading.almost);
     expect(screen.getByRole("progressbar", { name: copy.loading.barLabel }).hasAttribute("aria-valuenow")).toBe(false);
   });

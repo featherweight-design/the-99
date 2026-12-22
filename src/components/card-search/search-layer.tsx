@@ -18,6 +18,7 @@ import type { ToolId } from "../../lib/discovery/tools";
 import type { DeckPick, ToolCardModel } from "../../lib/discovery/showcase";
 import { DeckPicker, NoTool, picksOf, Starters, ToolRow, ToolsHeading } from "./ask-results";
 import { SearchListbox } from "./search-listbox";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { CardDetailProvider, useCardDetailActions, useCardDetailSelect, type SiblingCard } from "../cards/card-detail-provider";
 import type { SearchPhase } from "./card-search";
@@ -307,8 +308,27 @@ function SearchBody(props: SearchLayerProps) {
     // Nothing answers: the tools part is the "Nothing here answers that yet" state, never a dead end. A tool that
     // answers with no card name is `Tools for this` alone: no "no card names" line under tools that answered.
     if (toolsOn) return withTools(null);
-    // Tools matched but are still on the way: the searching line, never the no-results box that the tools would then replace.
-    if (p.ask.ids.length > 0) return <p className={META}>{cardSearchCopy.searching}</p>;
+    // Tools matched but are still on the way: their heading over their rows' shapes, never the no-results box that the tools would then replace.
+    if (p.ask.ids.length > 0) {
+      return (
+        <>
+          <ToolsHeading />
+          <LoadingShapes label={cardSearchCopy.searching}>
+            {p.ask.ids.slice(0, 3).map((id, i) => (
+              <div key={id} className={`flex min-h-[72px] items-center gap-3 px-4 py-2 md:min-h-[58px] md:px-[14px] md:py-[7px] ${i === 0 ? "" : "border-t border-solid border-[color:var(--border)]"}`}>
+                <span className="h-12 w-12 flex-none rounded-[12px] bg-[color:var(--elevated)] md:h-10 md:w-10 md:rounded-[10px]" />
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <LineShape w={132} h={11} line={20} />
+                  <LineShape w="92%" h={9} line={18} />
+                  <LineShape w="60%" h={9} line={18} className="md:hidden" />
+                  <LineShape w={64} h={8} line={16} />
+                </span>
+              </div>
+            ))}
+          </LoadingShapes>
+        </>
+      );
+    }
     if (p.ask.ids.length === 0 && askWords(p.query).length >= 2) {
       return <NoTool questions={p.ask.starters} onPick={p.ask.onStarter} onNavigate={p.ask.onNavigate} />;
     }

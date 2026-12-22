@@ -238,6 +238,64 @@ describe("SetIndexView — completion is exact", () => {
 });
 
 describe("SetIndexView — a search in flight", () => {
+  const never = () => new Promise<SetIndexRow[]>(() => {});
+
+  it("keeps your own sets on the page until the first answer, with the count's line as a shape", async () => {
+    let resolve: (rows: SetIndexRow[]) => void = () => {};
+    const onSearch = vi.fn().mockImplementation(() => new Promise((r) => { resolve = r; }));
+    render(<SetIndexView sets={[set({})]} cardCount={1200} onSearch={onSearch} />);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzzz" } });
+    expect(screen.getByText("Edge of Eternities")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(setsIndexCopy.search.pending);
+    expect(screen.queryByText("1 set · 1,200 cards")).toBeNull();
+    // The words are a screen reader's; the page draws shapes and the field's busy edge.
+    expect(screen.getByText(setsIndexCopy.search.pending)).toHaveClass("sr-only");
+    expect(document.querySelector("[data-loading-shapes] .anim-skeleton")).not.toBeNull();
+    expect(document.querySelector("[data-busy-edge]")).not.toBeNull();
+    await waitFor(() => expect(onSearch).toHaveBeenCalled());
+    resolve([]);
+    await waitFor(() => expect(screen.getByText("No collectible set matches zzzz")).toBeInTheDocument());
+    expect(screen.queryByText("Edge of Eternities")).toBeNull();
+    // Every empty state takes a graphic (Hugh, 2026-12-22).
+    expect(document.querySelector(".mb-\\[22px\\] svg")).not.toBeNull();
+  });
+
+  it("keeps the last results until the next ones land", async () => {
+    const onSearch = vi.fn().mockResolvedValueOnce([set({ code: "dsk", name: "Duskmourn" })]).mockImplementation(never);
+    render(<SetIndexView sets={[set({})]} cardCount={1} onSearch={onSearch} />);
+    const field = screen.getByRole("searchbox");
+    fireEvent.change(field, { target: { value: "dusk" } });
+    await waitFor(() => expect(screen.getByText("Duskmourn")).toBeInTheDocument());
+    fireEvent.change(field, { target: { value: "duskm" } });
+    expect(screen.getByText("Duskmourn")).toBeInTheDocument();
+    expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("keeps a no-match under the query it answered, never the one still out", async () => {
+    const onSearch = vi.fn().mockResolvedValueOnce([]).mockImplementation(never);
+    render(<SetIndexView sets={[set({})]} cardCount={1} onSearch={onSearch} />);
+    const field = screen.getByRole("searchbox");
+    fireEvent.change(field, { target: { value: "zzz" } });
+    await waitFor(() => expect(screen.getByText("No collectible set matches zzz")).toBeInTheDocument());
+    fireEvent.change(field, { target: { value: "zzzz" } });
+    expect(screen.getByText("No collectible set matches zzz")).toBeInTheDocument();
+    expect(screen.queryByText("No collectible set matches zzzz")).toBeNull();
+  });
+
+  it("keeps the first-run state until the first answer", () => {
+    render(<SetIndexView sets={[]} cardCount={0} onSearch={never} />);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "dusk" } });
+    expect(screen.getByText(setsIndexCopy.firstRun.heading)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(setsIndexCopy.search.pending);
+  });
+
+  it("never shows your own sets under a query the link arrived with", () => {
+    search = "q=dusk";
+    render(<SetIndexView sets={[set({})]} cardCount={1} onSearch={never} />);
+    expect(screen.queryByText("Edge of Eternities")).toBeNull();
+    expect(screen.getByText(setsIndexCopy.search.pending)).toBeInTheDocument();
+  });
+
   it("does not say 'no set called that' before the answer arrives", async () => {
     let resolve: (rows: SetIndexRow[]) => void = () => {};
     const onSearch = vi.fn().mockImplementation(() => new Promise((r) => { resolve = r; }));

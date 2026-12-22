@@ -4,8 +4,9 @@
  * Two walls, both counted in `rate_hits` (`src/lib/rate/`), so no new table:
  *  1. per RECIPIENT: 3 an hour and 10 a day (`mail-recipient`, `mail-recipient-day`), keyed on the address folded by
  *     `foldEmail` (so `a+1@gmail.com` and `a.b@gmail.com` share a count) and then hashed: an address is never stored or logged;
- *  2. a global DAILY cap (`mail-all-day`), the number from `RESEND_DAILY_SEND_CAP` (default 70, the free plan's 100 a day
- *     shared with Concert Crawl, less margin). At 80% of it one Sentry warning; past it nothing is sent until the UTC day ends.
+ *  2. a global DAILY cap (`mail-all-day`), the number from `RESEND_DAILY_SEND_CAP`. Production sets 1,000
+ *     (docs/agents/ops.md, "App email limits"); the default of 70 applies only where it is unset. At 80% of it one
+ *     Sentry warning; past it nothing is sent until the UTC day ends.
  *
  * A send is COUNTED when it is attempted, before Resend answers: a refused or failed send still spent the allowance, which is
  * the safe side of a cost cap. The recipient walls come first, so one noisy inbox cannot spend everyone's day. A counting
@@ -19,13 +20,13 @@ import { captureServerError, captureServerWarning } from "../sentry/capture";
 import { logEvent } from "../sentry/log-event";
 import { foldEmail } from "./rules";
 
-/** The free plan's default: Resend's 100 a day, shared with Concert Crawl, less margin. */
+/** Used only where `RESEND_DAILY_SEND_CAP` is unset (production sets 1,000): the free Resend plan's 100 a day, less margin. */
 export const DEFAULT_DAILY_MAIL_CAP = 70;
 
 /** The shared `rate_hits` key for the global count. Not a Clerk id, `anon:` or `code:` key, so it collides with none. */
 export const MAIL_ALL_KEY = "mail:all";
 
-/** The day's cap: `RESEND_DAILY_SEND_CAP` when it is a positive whole number, else the free plan's default. */
+/** The day's cap: `RESEND_DAILY_SEND_CAP` when it is a positive whole number, else the default above. */
 export function mailDailyCap(raw: string | undefined = process.env.RESEND_DAILY_SEND_CAP): number {
   const text = raw?.trim() ?? "";
   // Digits only: `Number` would take "1e3", "0x10" and "+5", and "1e308" would make the cap no cap.

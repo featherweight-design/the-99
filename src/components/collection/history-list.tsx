@@ -33,6 +33,7 @@ import { useHydrated } from "../ui/hydrated-art";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { reveal } from "../../lib/ui/reveal";
 import { BUSY_HOST, waiting } from "../ui/pending-mark";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { DeckBox, DeckBoxBand, DeckBoxFoot, splitBand } from "../decks/deck-box";
 import { ZeroState } from "../ui/zero-state";
 import { HomeSectionHead } from "../home/home-section-head";
@@ -116,6 +117,24 @@ function RowLine({ row, rowDecks, live, onWritten }: {
         {d === 0 ? (row.moved ? (movedSet(row) ? c.rowSetChanged : c.rowFinishChanged) : c.rowDetails) : c.rowDelta(d)}
       </span>
     </li>
+  );
+}
+
+/** An opened entry while its rows are read: as many as it changed, up to a short entry's worth, in `RowLine`'s shape. */
+function EntryLoading({ rows }: { rows: number }) {
+  return (
+    <LoadingShapes label={c.loading}>
+      {rows > SHORT_ENTRY_ROWS ? <span className="mb-[8px] block h-[36px] w-[210px] max-w-full rounded-[9px] bg-[color:var(--elevated)]" /> : null}
+      {Array.from({ length: Math.min(Math.max(rows, 1), SHORT_ENTRY_ROWS) }, (_, i) => (
+        <div key={i} className="flex min-h-[40px] items-center gap-[10px] border-b border-b-[color:var(--border)] py-[6px] last:border-b-0">
+          <span className="min-w-0 flex-1">
+            <LineShape w={`${[46, 34, 52, 40][i % 4]}%`} line={20} />
+            <LineShape w={72} h={8} line={16.5} />
+          </span>
+          <LineShape w={22} line={20} />
+        </div>
+      ))}
+    </LoadingShapes>
   );
 }
 
@@ -507,7 +526,7 @@ export function HistoryEntryItem({
               </button>
             </p>
           ) : (
-            <p role="status" className="m-0 text-[13px] text-[color:var(--fg-muted)]">{c.loading}</p>
+            <EntryLoading rows={e.rowCount} />
           )}
         </div>
       ) : null}

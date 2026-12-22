@@ -13,7 +13,9 @@ import { readGuidedReady } from "../../lib/guided/ready";
 import { markGuidedSeenWrite, readGuidedState, reapGuided, type GuidedState } from "../../lib/guided/store";
 import { markGuidedIntroSeen, readGuidedIntroSeen } from "../../lib/guided/intro-seen";
 import { revalidateClaims } from "../../lib/decks/revalidate-claims";
-import { loadShoppingRollup } from "../../lib/decks/shopping-rollup";
+import { loadShoppingRollup, readBuyRowPrices, rollupBuyRows } from "../../lib/decks/shopping-rollup";
+import { loadAvailability, loadDeckBuyRows } from "../../lib/decks/availability-query";
+import { pulledCopies } from "../../lib/guided/v2/pool-load";
 import { readerStoreForPage } from "../../lib/stores/preference";
 import { preconUpgradeEnabled } from "../../lib/precons/upgrade/flag";
 import { isUuid } from "../../lib/uuid";
@@ -63,7 +65,7 @@ export async function readGuidedStateAction(deckId: string): Promise<GuidedState
     // Guided build v2: a draft run's buys are the whole deck's, read live as Shopping reads them (D1), and its held copies likewise.
     if (run.kind === "draft") {
       const [heldBuys, ready, toBuy, v2] = await Promise.all([
-        heldBuysOfDeck(userId, deckId), readGuidedReady(userId, deckId, run.id), readDeckToBuy(userId, deckId),
+        heldBuysOfDeck(userId, deckId), readGuidedReady(userId, deckId, run.id), readDeckToBuy(userId, deckId, run.facts?.pullDecks ?? []),
         run.themes ? readDraftReady(userId, deckId, run.id).catch(() => ({ roles: null, commanderName: null })) : null,
       ]);
       return { ...run, heldBuys, built: ready.built, plan: ready.plan, toBuy, ...(v2 ? { roles: v2.roles, commanderName: v2.commanderName } : {}) };
@@ -74,15 +76,36 @@ export async function readGuidedStateAction(deckId: string): Promise<GuidedState
   return run;
 }
 
-/** The deck's whole bill at the reader's store, the roll-up Shopping and the deck tile draw. Null when the read failed. */
-async function readDeckToBuy(userId: string, deckId: string): Promise<GuidedState["toBuy"]> {
+/**
+ * The deck's whole bill at the reader's store, the roll-up Shopping and the deck tile draw, less the cards the build counted free
+ * because a deck the player selected to take cards from holds them (`pullDecks`, Hugh 2026-12-22): To buy then agrees with the
+ * budget the build kept. They stay on Shopping (spoken for, named by deck) and on Ready's held line, so the player still moves or
+ * buys them. Null when the read failed.
+ */
+async function readDeckToBuy(userId: string, deckId: string, pullDecks: readonly string[]): Promise<GuidedState["toBuy"]> {
   try {
-    const rollup = await loadShoppingRollup(userId, [deckId], await readerStoreForPage(userId));
+    const store = await readerStoreForPage(userId);
+    const rollup = pullDecks.length === 0 ? await loadShoppingRollup(userId, [deckId], store) : await pulledRollup(userId, deckId, new Set(pullDecks), store);
     // A deck with nothing to buy is absent from the roll-up, not zero.
     return rollup.byDeck.get(deckId) ?? { copies: 0, cents: 0, pricedCopies: 0 };
   } catch {
     return null;
   }
+}
+
+/**
+ * The deck's roll-up less the copies selected decks hold for it: a row loses only the copies those decks hold (`pulledCopies`), so a
+ * card wanted twice with one copy in Elves still bills one.
+ */
+async function pulledRollup(userId: string, deckId: string, pullable: ReadonlySet<string>, store: Awaited<ReturnType<typeof readerStoreForPage>>) {
+  const rows = await loadDeckBuyRows(userId, [deckId]);
+  if (rows.length === 0) return { byDeck: new Map<string, NonNullable<GuidedState["toBuy"]>>() };
+  const seen = await loadAvailability(userId, { oracleIds: rows.map((r) => r.oracleId), excludeDeckId: deckId });
+  const kept = rows
+    .map((r) => ({ ...r, quantity: r.quantity - Math.min(r.quantity, pulledCopies(seen.get(r.oracleId), pullable)) }))
+    .filter((r) => r.quantity > 0);
+  if (kept.length === 0) return { byDeck: new Map<string, NonNullable<GuidedState["toBuy"]>>() };
+  return rollupBuyRows(kept, await readBuyRowPrices(userId, kept, store));
 }
 
 /**

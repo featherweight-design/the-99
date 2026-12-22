@@ -27,6 +27,8 @@ export function draftFacts(i: {
   combos: boolean;
   /** Whether the deck reached the picked bracket (Clash and High-Power only), and what held it back. */
   reach?: ReachFacts | null;
+  /** The decks the player selected to take cards from. */
+  pullDecks?: readonly string[];
 }): GuidedFacts {
   const byId = new Map(i.pool.map((p) => [p.oracleId, p]));
   // The body as written (the picks, then code's own adds such as the free top-up), so the rows describe the deck the apply lands.
@@ -51,6 +53,7 @@ export function draftFacts(i: {
     notes: i.read?.notes ?? [],
     notesShort: i.read ? i.read.notes.map((_, n) => i.read!.notesShort?.[n] ?? null) : [],
     ...(i.reach ? { reach: i.reach } : {}),
+    ...(i.pullDecks && i.pullDecks.length > 0 ? { pullDecks: [...i.pullDecks] } : {}),
   };
 }
 

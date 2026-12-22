@@ -118,7 +118,7 @@ async function run(page, wide, tag) {
   const others = await scope.locator("[data-ask-tool]:not([data-ask-pending])").evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity));
   report(`${tag} the other rows keep full ink`, others.every((o) => Number(o) === 1), others.join(","));
   report(`${tag} the listbox is aria-busy`, (await scope.locator('[role="listbox"][aria-busy="true"]').count()) === 1);
-  report(`${tag} the progress bar runs`, (await page.locator(".anim-search-progress").count()) >= 1);
+  report(`${tag} the progress bar runs`, (await page.locator(".anim-creep").count()) >= 1);
   report(`${tag} the navigation is held`, hold.held() >= 1, `${hold.held()} held`);
 
   // Esc closes the search; the page still arrives.

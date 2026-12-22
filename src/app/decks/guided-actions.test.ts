@@ -16,6 +16,9 @@ const h = vi.hoisted(() => ({
   introMark: vi.fn(async (_u: string) => true),
   art: vi.fn(async (_user: string, _id: string): Promise<string | null> => "https://cards.scryfall.io/art_crop/x.jpg"),
   pullDecks: vi.fn(async (_u: string, _ids: readonly string[]): Promise<{ id: string; name: string }[]> => [{ id: "d1", name: "Elves" }]),
+  buyRows: [] as { deckId: string; oracleId: string; quantity: number }[],
+  seen: new Map<string, unknown>(),
+  priced: vi.fn((rows: { oracleId: string; quantity: number }[]) => rows),
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "u1" }));
@@ -28,7 +31,21 @@ vi.mock("../../lib/guided/ready", () => ({ readGuidedReady: async () => ({ built
 vi.mock("../../lib/guided/store", () => ({ reapGuided: async () => undefined, readGuidedState: async () => h.run, markGuidedSeenWrite: h.seenWrite }));
 vi.mock("../../lib/guided/intro-seen", () => ({ readGuidedIntroSeen: h.introSeen, markGuidedIntroSeen: h.introMark }));
 vi.mock("../../lib/decks/revalidate-claims", () => ({ revalidateClaims: vi.fn() }));
-vi.mock("../../lib/decks/shopping-rollup", () => ({ loadShoppingRollup: () => h.rollup!() }));
+vi.mock("../../lib/decks/shopping-rollup", () => ({
+  loadShoppingRollup: () => h.rollup!(),
+  readBuyRowPrices: async () => ({}),
+  rollupBuyRows: (rows: { deckId: string; quantity: number }[]) => {
+    h.priced(rows as never);
+    const copies = rows.reduce((n, r) => n + r.quantity, 0);
+    return { byDeck: new Map([[rows[0].deckId, { copies, cents: copies * 100, pricedCopies: copies }]]) };
+  },
+}));
+vi.mock("../../lib/decks/availability-query", () => ({
+  loadDeckBuyRows: async () => h.buyRows,
+  // Read from this deck's vantage, or a card it holds reads as another deck's.
+  loadAvailability: async (_u: string, o: { excludeDeckId?: string }) => (o.excludeDeckId ? h.seen : new Map()),
+}));
+vi.mock("../../lib/guided/v2/pool-load", () => ({ pulledCopies: (a: { pulled?: number } | undefined, pullable: ReadonlySet<string>) => (pullable.has("d1") ? a?.pulled ?? 0 : 0) }));
 vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: async () => "tcgplayer" }));
 vi.mock("../../lib/guided/v2/flag", () => ({ guidedV2Enabled: () => h.v2 }));
 vi.mock("../../lib/guided/v2/ready-read", () => ({ readDraftReady: h.draftReady }));
@@ -75,6 +92,17 @@ describe("readGuidedStateAction, a draft run", () => {
     expect((await readGuidedStateAction(DECK))?.toBuy).toEqual({ copies: 0, cents: 0, pricedCopies: 0 });
     h.rollup = async () => { throw new Error("down"); };
     expect((await readGuidedStateAction(DECK))?.toBuy).toBeNull();
+  });
+
+  it("leaves out of To buy the cards a deck the player selected to take from covers (Hugh, 2026-12-22)", async () => {
+    h.run = { id: "r", state: "done", kind: "draft", pairs: [], facts: { pullDecks: ["d1"] } };
+    h.rollup = async () => { throw new Error("the plain roll-up should not run"); };
+    h.buyRows = [{ deckId: DECK, oracleId: "a", quantity: 1 }, { deckId: DECK, oracleId: "b", quantity: 1 }, { deckId: DECK, oracleId: "c", quantity: 4 }];
+    // b is covered; c wants 4 and the selected deck holds 1, so 3 are still bought.
+    h.seen = new Map([["b", { pulled: 1 }], ["c", { pulled: 1 }]]);
+    expect((await readGuidedStateAction(DECK))?.toBuy).toEqual({ copies: 4, cents: 400, pricedCopies: 4 });
+    h.seen = new Map([["a", { pulled: 1 }], ["b", { pulled: 1 }], ["c", { pulled: 4 }]]);
+    expect((await readGuidedStateAction(DECK))?.toBuy).toEqual({ copies: 0, cents: 0, pricedCopies: 0 });
   });
 
   it("leaves a swaps run on its pairs, with no roll-up", async () => {

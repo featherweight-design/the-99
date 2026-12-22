@@ -6,6 +6,7 @@ import { collectionEditCopy } from "../../../lib/copy/collection-edit";
 import { CLOSER_BELOW, outlineInBox, outlineShare, type OutlineStore } from "../../../lib/scan/outline";
 import { PrintingRegion } from "../../cards/printing-region";
 import { TokenTag } from "../../cards/token-tag";
+import { LineShape, LoadingShapes } from "../../ui/loading-shapes";
 import { orderPrintings } from "../../../lib/scan/printing-order";
 import { outlineLook, scanThumb, type ScanGuess, type ScanLoading, type ScanMode, type ScanPanel, type ScanScreen, type ScanTorch } from "./scan-view";
 
@@ -357,9 +358,10 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
         <div data-testid="scan-panel" data-state="choose" className={phone ? box : `${box} min-h-0`}>
           <p className={H}>{panel.guess.name}</p>
           {panel.choices === null ? (
-            <p className={BODY} role="status">
-              {copy.view.loadingPrintings}
-            </p>
+            // Held to the same box as the grid it becomes, so Not this card stays in view under it.
+            <div className={phone ? "min-w-0" : "max-h-[min(320px,40dvh)] min-h-0 overflow-hidden"}>
+              <PrintingsLoading phone={phone} />
+            </div>
           ) : (
             <ChoosePrintings key={panel.guess.oracleId} guess={panel.guess} choices={panel.choices} phone={phone} onChoose={(c) => p.onChoosePrinting?.(c)} />
           )}
@@ -478,13 +480,15 @@ function LoadingBar({ loading, headId }: { loading: ScanLoading; headId: string 
         {...(loading.kind === "reopen" ? { "aria-labelledby": headId } : { "aria-label": copy.loading.barLabel })}
         className={TRACK}
       >
-        <i className={`${FILL} anim-search-progress w-[34%] [--sweep-end:295%] motion-reduce:w-full motion-reduce:opacity-45`} />
+        <i className={`${FILL} anim-creep`} />
       </div>
     );
   }
   const { done, total } = loading;
   const almost = loading.kind === "almost";
   const value = almost || !total ? 100 : Math.min(100, Math.floor((done / total) * 100));
+  // Loading bars never fill: the drawn bar stops at 95% (the scanner opening replaces it); the progressbar keeps the true count.
+  const drawn = Math.min(95, value);
   return (
     <div className="flex flex-col gap-[8px]">
       <div
@@ -495,7 +499,7 @@ function LoadingBar({ loading, headId }: { loading: ScanLoading; headId: string 
         aria-valuenow={almost ? undefined : value}
         className={TRACK}
       >
-        <i className={FILL} style={{ width: `${value}%` }}>
+        <i className={FILL} style={{ width: `${drawn}%` }}>
           {almost && <span aria-hidden="true" className="anim-scan-shim absolute inset-0 motion-reduce:hidden" />}
         </i>
       </div>
@@ -739,6 +743,25 @@ function CameraIcon({ size, radius }: { size: number; radius: number }) {
         <circle cx="12" cy="13" r="3.5" />
       </svg>
     </span>
+  );
+}
+
+/** The printings on the way: `PrintingRegion`'s own line and tiles, one row on a phone and three across on the desktop. */
+function PrintingsLoading({ phone }: { phone: boolean }) {
+  return (
+    <LoadingShapes label={copy.view.loadingPrintings} className="border-t border-dashed border-[color:var(--border-dashed)] pt-[12px]">
+      <LineShape w={210} line={20} />
+      <div className={`mt-[16px] ${phone ? "flex gap-[10px] overflow-hidden py-[4px]" : "grid grid-cols-3 gap-[16px]"}`}>
+        {Array.from({ length: phone ? 4 : 3 }, (_, i) => (
+          <div key={i} className={phone ? "w-[96px] shrink-0" : ""}>
+            <span className="block aspect-[63/88] w-full rounded-[10px] bg-[color:var(--elevated)]" />
+            <LineShape w="82%" line={18} className="mt-[7px]" />
+            {phone ? <LineShape w="54%" line={18} /> : null}
+            <LineShape w="46%" h={8} line={16} className="mt-[2px]" />
+          </div>
+        ))}
+      </div>
+    </LoadingShapes>
   );
 }
 

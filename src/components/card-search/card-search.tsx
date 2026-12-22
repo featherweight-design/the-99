@@ -963,7 +963,7 @@ export function SearchOffline() {
 export function SearchProgress() {
   return (
     <div className="h-[2px] overflow-hidden bg-[color:var(--border)]" aria-hidden>
-      <div className="anim-search-progress h-full w-[38%] bg-[color:var(--accent)]" />
+      <div className="anim-creep h-full bg-[color:var(--accent)]" />
     </div>
   );
 }
