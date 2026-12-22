@@ -71,6 +71,7 @@ export const deckDescriptionCopy = {
     otherDecksLine: "Apply asks whether to pull each one from its deck.",
     // Not in the handoff's copy file — this box's own save had no refusal string there.
     refused: "We couldn’t save that. Your limits are unchanged.",
+    set: "Set",
     removeSet: helpMeChooseCopy.intake.removeSet, // 'Remove {name}', shared with the intake chip
   },
 

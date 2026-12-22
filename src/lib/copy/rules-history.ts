@@ -175,3 +175,11 @@ export const rulesPageCopy = {
   /** The deck notices' Bracket rules group: the foot link. */
   noticeLink: "What changed",
 } as const;
+
+/** The notice that rules moved: what the change is called, and what the app reads a deck against now. */
+export const rulesNoticeCopy = {
+  dec14: {
+    rule: "Brackets, Dec 14, 2026",
+    reads: "The brackets are now Exhibition, Battlecruiser, Clash, High-Power and Unlimited. High-Power allows up to 6 Game Changers, 3 fast mana cards and no mass land denial. Clash allows no fast mana and no two-card combos. Brackets 1 to 3 allow one extra-turn card.",
+  },
+} as const;

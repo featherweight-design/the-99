@@ -8,6 +8,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDialogA11y } from "../../lib/a11y/dialog";
+import { filterCopy } from "../../lib/copy/lanes";
 import { chassisCopy } from "../../lib/copy/filter-chassis";
 import { collectionFilterCopy } from "../../lib/copy/collection";
 import { cartPanel } from "../../lib/copy/all-decks-cart";
@@ -64,7 +65,7 @@ export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort, 
       onRemove: () => onFilters({ ...filters, colors: [], match: "contains" }),
     }] : []),
     ...(filters.colors.length > 0 && filters.colors[0] !== "C" && filters.match === "exactly" ? [{
-      key: "match", label: "Exactly", onRemove: () => onFilters({ ...filters, match: "contains" }),
+      key: "match", label: filterCopy.match.exactlyShort, onRemove: () => onFilters({ ...filters, match: "contains" }),
     }] : []),
     ...(filters.types.length > 0 ? [{
       key: "types", label: copy.chip.types(filters.types.length, filters.types[0]), spoken: filters.types.length > 1 ? filters.types.join(", ") : undefined,

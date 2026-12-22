@@ -12,11 +12,7 @@ const SEGMENT_COLORS: Record<"pool" | "roles" | "synergy", string> = {
   synergy: "var(--accent)",
 };
 
-const SEGMENT_LABELS: Record<"pool" | "roles" | "synergy", string> = {
-  pool:    "Pool",
-  roles:   "Roles",
-  synergy: "Synergy",
-};
+const SEGMENT_LABELS: Record<"pool" | "roles" | "synergy", string> = commandersCopy.fitBar;
 
 type FitBarProps = {
   /** From fitSegments() */

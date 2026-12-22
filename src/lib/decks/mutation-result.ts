@@ -6,18 +6,19 @@
  * digest in production, so the client could never tell the reasons apart.
  */
 
+import { deckRefusalCopy } from "../copy/labels";
 import type { DeckAddRejection } from "./add-validation";
 
 export type DeckMutationResult = { ok: true } | { ok: false; message: string };
 
-export const DECK_ADD_FALLBACK_MESSAGE = "We couldn’t add that card just now. Give it another try in a moment.";
+export const DECK_ADD_FALLBACK_MESSAGE = deckRefusalCopy.addFailed;
 
-export const DECK_REMOVE_FALLBACK_MESSAGE = "We couldn’t remove that. It’s still in the deck.";
+export const DECK_REMOVE_FALLBACK_MESSAGE = deckRefusalCopy.removeFailed;
 
 const REJECTION_MESSAGES: Record<DeckAddRejection, string> = {
-  "not-commander-legal": "This card isn’t legal in Commander, so it can’t join the deck.",
-  "off-color-identity": "This card’s colors sit outside your commander’s color identity.",
-  "is-commander": "This card is already leading the deck as its commander.",
+  "not-commander-legal": deckRefusalCopy.notLegal,
+  "off-color-identity": deckRefusalCopy.offColor,
+  "is-commander": deckRefusalCopy.isCommander,
 };
 
 export function deckAddRejectionMessage(rejection: DeckAddRejection): string {

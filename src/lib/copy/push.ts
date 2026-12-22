@@ -14,6 +14,9 @@ const TRAILING_DATE = /\s+[\u2013\u2014-]\s+(?:January|February|March|April|May|
 
 const t = feedCopy.home.title;
 
+/** The reader, where a push names who won: "You won". */
+export const pushYou = "You";
+
 /** How a game ended as a notification words it: `winner` is `You` for the reader, or a player's name. */
 export type LogResult = { kind: "you" | "won"; winner: string } | { kind: "draw" } | { kind: "unknown" };
 

@@ -43,6 +43,13 @@ export function indexRows(rows: readonly EditorRow[]): RowIndex {
  * live under two keys (the editor asks which one this is).
  */
 export function matchText(index: RowIndex, visible: string): Match[] {
+  const all = matchAny(index, visible);
+  // "1 card" is a whole line under one key and a piece of twenty others: the piece is offered only when nothing else fits.
+  const lines = all.filter((m) => !m.row.part);
+  return lines.length > 0 ? lines : all;
+}
+
+function matchAny(index: RowIndex, visible: string): Match[] {
   const direct = matchWhole(index, visible);
   if (direct.length > 0) return direct;
   // A mark the component draws beside its words ("+ Add", "More ›") is not in the row.

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { pwaCopy } from "../lib/copy/pwa";
 import { trackerCopy } from "../lib/copy/tracker";
 
 // What a phone needs to install the app to its home screen and open it full screen (speed plan,
@@ -15,7 +16,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "The 99",
     short_name: "The 99",
-    description: "MTG Commander companion",
+    description: pwaCopy.description,
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { guessSet } from "./story-match";
 
 const SETS = [
-  { code: "neo", name: "Kamigawa: Neon Dynasty" },
-  { code: "ktb", name: "Kamigawa: Titanbreach" },
+  { code: "vow", name: "Innistrad: Crimson Vow" },
+  { code: "tdm", name: "Tarkir: Dragonstorm" },
   { code: "sos", name: "Secrets of Strixhaven" },
   { code: "stx", name: "Strixhaven: School of Mages" },
   { code: "m", name: "Mh" },
@@ -11,7 +11,7 @@ const SETS = [
 
 describe("guessSet", () => {
   it("picks the set a post title names", () => {
-    expect(guessSet("Kamigawa: Titanbreach | Episode 1", SETS)).toBe("ktb");
+    expect(guessSet("Tarkir: Dragonstorm | Episode 1", SETS)).toBe("tdm");
     expect(guessSet("Planeswalker’s Guide to Secrets of Strixhaven", SETS)).toBe("sos");
   });
   it("prefers the longest name the title holds, ignoring case", () => {

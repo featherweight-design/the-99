@@ -137,9 +137,9 @@ export function rewriteTests(changes: readonly Change[], root: string, opts: Opt
   const all = readCopyRows(root).filter((r) => !DATA_ROW.test(r.key));
   const byKey = new Map(all.map((r) => [r.key, r]));
   const sameText = new Map<string, CopyRow[]>();
-  for (const r of all) sameText.set(r.text, [...(sameText.get(r.text) ?? []), r]);
+  for (const r of all) if (!r.inner) sameText.set(r.text, [...(sameText.get(r.text) ?? []), r]);
   const byFrom = new Map<string, Change>();
-  for (const c of changes) if (byKey.has(c.key) && !byFrom.has(c.from)) byFrom.set(c.from, c);
+  for (const c of changes) if (byKey.has(c.key) && (!byFrom.has(c.from) || byKey.get(byFrom.get(c.from)!.key)!.inner)) byFrom.set(c.from, c);
   const out: TestRewrite = { files: new Map(), rewritten: [], hand: [], soft: [] };
   const words = [...byFrom.keys()].map((t) => t.trim().split(/\s+/)[0]);
   if (byFrom.size === 0) return out;
@@ -160,6 +160,10 @@ export function rewriteTests(changes: readonly Change[], root: string, opts: Opt
         if (change) {
           const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
           const give = (why: string) => hand.push({ file, line, text: n.text, key: change.key, why });
+          if (byKey.get(change.key)!.inner) {
+            give("a phrase inside a line, with no leaf a test could read");
+            return;
+          }
           let use = change;
           const sameTexts = sameText.get(change.from) ?? [];
           const twins = sameTexts.filter((r) => r.key !== change.key);

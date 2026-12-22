@@ -15,7 +15,7 @@ export function codeEmailParts(code: string, origin: string): { subject: string;
     subject: c.subject(code),
     html: renderShell({
       origin,
-      title: `Your code for The 99`,
+      title: c.title,
       preheader: c.preheader(minutes),
       panel: kickerHtml(c.kicker) + headingHtml(c.heading) + leadHtml(c.lead) + codeBoxHtml(code) + fineHtml(fine),
       reason: c.reason,

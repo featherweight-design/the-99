@@ -27,6 +27,7 @@ import { useDeckCardTags } from "./deck-card-tags-handle";
 import { tokenShopping } from "../../lib/tokens/shopping";
 import { StandInLimit } from "./stand-in-limit";
 import { deckStatsCopy } from "@/lib/copy/deck-stats";
+import { sortedByLabels } from "../../lib/copy/labels";
 import { deckNotesCopy } from "../../lib/copy/deck-notes";
 import type { PriceSummary, ProvenanceForm } from "../../lib/decks/price";
 import { viewToggleCopy } from "../../lib/copy/card-surfaces";
@@ -358,7 +359,7 @@ export function GroupToggle({
             onSortChange(next);
             // Announced as authored: the labels carry `A–Z`, and lowercasing
             // changes how a screen reader says it.
-            onSortAnnounce?.(`Sorted by ${deckSortOrderLabel(next.key, next.direction)}.`);
+            onSortAnnounce?.(sortedByLabels.one(deckSortOrderLabel(next.key, next.direction)));
           }}
           onClear={() => {}}
           onAnnounce={(message) => onSortAnnounce?.(message)}

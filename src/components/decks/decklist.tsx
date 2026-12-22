@@ -79,6 +79,7 @@ import { ShoppingKey } from "./shopping-key";
 import { buildMarkKeyEntries } from "./mark-key-entries";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { proxyCopy } from "../../lib/copy/proxies";
+import { roleLabels } from "../../lib/copy/labels";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useGotIt } from "./got-it";
 import { reveal } from "../../lib/ui/reveal";
@@ -93,12 +94,7 @@ const SHOPPING_ROLE_ORDER: Array<"ramp" | "draw" | "removal" | "wipes"> = [
 ];
 
 // Display labels for shopping groups. Mirrors the shelf labels.
-const SHOPPING_ROLE_LABELS: Record<"ramp" | "draw" | "removal" | "wipes", string> = {
-  ramp: "Ramp",
-  draw: "Draw",
-  removal: "Removal",
-  wipes: "Wipes",
-};
+const SHOPPING_ROLE_LABELS: Record<"ramp" | "draw" | "removal" | "wipes", string> = roleLabels;
 
 /**
  * The Lock cards mode's line, drawn where the mark key sits while the mode runs. Exported for the
@@ -151,7 +147,7 @@ export function receiptHome(
   }
   if (isSpokenFor(card)) return { key: spokenForHome(card).key, label: recommendationsCopy.shopping.spokenForGroupLabel };
   const role = SHOPPING_ROLE_ORDER.find((r) => r === card.role);
-  return role ? { key: role, label: SHOPPING_ROLE_LABELS[role] } : { key: "other", label: "Other" };
+  return role ? { key: role, label: SHOPPING_ROLE_LABELS[role] } : { key: "other", label: roleLabels.other };
 }
 
 type DecklistProps = {
@@ -984,7 +980,7 @@ export function Decklist({
         : [
             ...shoppingRoleGroups,
             ...(otherShoppingCards.length > 0
-              ? [{ key: "other", label: "Other", cards: otherShoppingCards }]
+              ? [{ key: "other", label: roleLabels.other, cards: otherShoppingCards }]
               : []),
             // Held copies L1 (H6): one Spoken for group per deck holding its cards, most first; the plain group (no
             // holder named) after them, and the cards more than one deck holds last, counted.

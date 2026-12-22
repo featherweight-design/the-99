@@ -2,6 +2,8 @@
 // READINESS) to The 99. Two claims there are not true here and are left out: The 99 keeps no
 // pages or data on the device, so there is no "cached OK" and no "Saved on your phone" list.
 export const pwaCopy = {
+  /** What a phone shows about the app before it is installed. */
+  description: "MTG Commander companion",
   offline: {
     pill: "Offline",
     pillAria: "You’re offline. Pages load again when you’re back.",

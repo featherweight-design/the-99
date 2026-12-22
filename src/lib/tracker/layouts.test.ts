@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { drawnLayout, LAYOUTS, layoutById, layoutsFor, turned } from "./layouts";
+import { seatings } from "../copy/tracker-seatings";
 
 describe("layouts", () => {
   it("gives every layout one cell per seat, inside its canvas", () => {
@@ -33,11 +34,11 @@ describe("layouts", () => {
   it("offers the same arrangements, by the same names and in the same order, on both devices (addendum R2)", () => {
     const names = (device: "phone" | "tablet", n: number) => layoutsFor(device, n).map((l) => l.label);
     for (const n of [2, 3, 4, 5, 6]) expect(names("phone", n), `${n} seats`).toEqual(names("tablet", n));
-    expect(names("phone", 2)).toEqual(["Face to face"]);
-    expect(names("phone", 3)).toEqual(["One at the end", "Along one side"]);
-    expect(names("phone", 4)).toEqual(["Two and two", "One on each side"]);
-    expect(names("phone", 5)).toEqual(["Three and two", "One at the end"]);
-    expect(names("phone", 6)).toEqual(["Three and three", "Ends"]);
+    expect(names("phone", 2)).toEqual([seatings.faceToFace]);
+    expect(names("phone", 3)).toEqual([seatings.oneAtTheEnd, seatings.alongOneSide]);
+    expect(names("phone", 4)).toEqual([seatings.twoAndTwo, seatings.oneOnEachSide]);
+    expect(names("phone", 5)).toEqual([seatings.threeAndTwo, seatings.oneAtTheEnd]);
+    expect(names("phone", 6)).toEqual([seatings.threeAndThree, "Ends"]);
     const at = (id: string) => layoutById(id)!.cells.map((c) => [c.x, c.y, c.w, c.h, c.rot]);
     expect(at("tablet-4-around")).toEqual([[270, 452, 640, 358, 0], [10, 10, 250, 800, 90], [270, 10, 640, 358, 180], [920, 10, 250, 800, -90]]);
     expect(at("phone-5-sides")).toEqual([[6, 425, 155, 413, 90], [6, 6, 155, 413, 90], [229, 6, 155, 273, -90], [229, 285, 155, 274, -90], [229, 565, 155, 273, -90]]);

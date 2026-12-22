@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVE_NOW_MS, deviceAgo, deviceRows, type SessionLike } from "./devices";
 import { accountCopy } from "../copy/account";
+import { whenLabels } from "../copy/labels";
 
 const NOW = Date.parse("2026-11-14T12:00:00Z");
 const MIN = 60_000;
@@ -23,7 +24,7 @@ describe("deviceAgo", () => {
     expect(deviceAgo(NOW, NOW - 2 * DAY)).toBe("2 days ago");
     expect(deviceAgo(NOW, NOW - 21 * DAY)).toBe("3 weeks ago");
     expect(deviceAgo(NOW, NOW - 60 * DAY)).toBe("2 months ago");
-    expect(deviceAgo(NOW, NOW - 400 * DAY)).toBe("1 year ago");
+    expect(deviceAgo(NOW, NOW - 400 * DAY)).toBe(whenLabels.years(1));
   });
 });
 

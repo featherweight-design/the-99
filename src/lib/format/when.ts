@@ -7,6 +7,7 @@
 // a boundary is crossed at midnight, and cannot be tested without faking time.
 
 import { wall } from "../time/zoned";
+import { whenLabels } from "../copy/labels";
 
 const DAY_MS = 86_400_000;
 
@@ -30,22 +31,18 @@ function daysBetween(then: Date, now: Date, zone: string | null): number {
   return Math.max(0, Math.round((midnight(now) - midnight(then)) / DAY_MS));
 }
 
-function plural(n: number, unit: string): string {
-  return `${n} ${unit}${n === 1 ? "" : "s"} ago`;
-}
-
 export function formatWhen(then: Date | null, now: Date, zone: string | null = null): string {
   // The absent date belongs to this vocabulary and not to a caller's. A page
   // that answered it locally would invent a string, and two pages answering it
   // locally would invent two.
-  if (then === null) return "never";
+  if (then === null) return whenLabels.never;
   const days = daysBetween(then, now, zone);
-  if (days === 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 7) return `${days} days ago`;
-  if (days < 14) return "last week";
-  if (days < 60) return plural(Math.floor(days / 7), "week");
-  if (days < 365) return plural(Math.floor(days / MONTH_DAYS), "month");
-  if (days < 730) return "last year";
-  return plural(Math.floor(days / 365), "year");
+  if (days === 0) return whenLabels.today;
+  if (days === 1) return whenLabels.yesterday;
+  if (days < 7) return whenLabels.days(days);
+  if (days < 14) return whenLabels.lastWeek;
+  if (days < 60) return whenLabels.weeks(Math.floor(days / 7));
+  if (days < 365) return whenLabels.months(Math.floor(days / MONTH_DAYS));
+  if (days < 730) return whenLabels.lastYear;
+  return whenLabels.years(Math.floor(days / 365));
 }

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { recordSoftFailure } from "../cache/soft-failure";
+import { deckRefusalCopy } from "../copy/labels";
 
 /**
  * The refusal a failed proxy read produces on the pull path.
@@ -13,7 +14,7 @@ import { recordSoftFailure } from "../cache/soft-failure";
  * bug refuses for a different reason, or not at all, and an assertion on
  * `ok === false` alone would pass over both.
  */
-export const PROXY_READ_FAILED = "Could not check that deck just now. Try again.";
+export const PROXY_READ_FAILED = deckRefusalCopy.proxyCheckFailed;
 
 /**
  * Refusing a pull for a card the asking deck prints.
@@ -23,7 +24,7 @@ export const PROXY_READ_FAILED = "Could not check that deck just now. Try again.
  * the deck is covered while owning nothing. Saying it the generic way would put
  * the app on the wrong side of the one distinction this feature exists to keep.
  */
-export const PULL_REFUSED_PROXIED = "That deck is running a proxy for this card.";
+export const PULL_REFUSED_PROXIED = deckRefusalCopy.pullProxied;
 
 /**
  * Is this card in this deck right now? A `deck_cards` row, or either commander

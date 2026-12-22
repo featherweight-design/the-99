@@ -6,6 +6,7 @@
 // FilterPanel as Type and Set.
 
 import { filterCards, type BrowseListCard, type BrowseFilters } from "./browse";
+import { colorLabels } from "../copy/labels";
 
 export const WUBRG = ["W", "U", "B", "R", "G"] as const;
 
@@ -13,12 +14,12 @@ export const WUBRG = ["W", "U", "B", "R", "G"] as const;
 export const PIPS = [...WUBRG, "C"] as const;
 
 export const COLOR_NAMES: Record<string, string> = {
-  W: "White",
-  U: "Blue",
-  B: "Black",
-  R: "Red",
-  G: "Green",
-  C: "Colorless",
+  W: colorLabels.W,
+  U: colorLabels.U,
+  B: colorLabels.B,
+  R: colorLabels.R,
+  G: colorLabels.G,
+  C: colorLabels.C,
 };
 
 /** One option row in the Color panel. `code` is the single WUBRG letter. */

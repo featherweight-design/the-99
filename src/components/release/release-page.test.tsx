@@ -18,6 +18,7 @@ import { STORE_INFO } from "../../lib/stores/info";
 import { releaseStory } from "../../lib/releases/story";
 import { RELEASES } from "../../lib/releases/records";
 import { NEWS_SETTINGS_HREF } from "../../lib/feed/kinds";
+import { loreArcCopy } from "../../lib/copy/lore-arcs";
 
 afterEach(() => {
   cleanup();
@@ -144,7 +145,7 @@ describe("ReleasePage", () => {
     it("leads with the newest piece once out, with its byline and the Wizards link beside (B3)", () => {
       render(<ReleasePage view={view({ story: piece })} push />);
       expect(screen.getByRole("heading", { name: "The Ocean Mother" })).toBeInTheDocument();
-      expect(screen.getByText(c.story.pieceKicker(true, "Into Nauctis", 1, 5))).toBeInTheDocument();
+      expect(screen.getByText(c.story.pieceKicker(true, loreArcCopy["into-nauctis"].name, 1, 5))).toBeInTheDocument();
       expect(screen.getByRole("link", { name: c.story.readPiece })).toHaveAttribute("href", "/lore/the-ocean-mother");
       expect(screen.getByRole("link", { name: c.story.wizardsShort })).toHaveAttribute("target", "_blank");
       expect(screen.getByText(/Colin Griffith/)).toBeInTheDocument();

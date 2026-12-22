@@ -11,7 +11,7 @@ import { PendingReporter } from "../../shell/pending-reporter";
 import { formatDeckDate } from "../../../lib/decks/format";
 import { BracketMark } from "../../decks/bracket-mark";
 import { FindingMark } from "../../decks/finding-mark";
-import { RULES_CHANGES_LOG, RULES_IN_USE, SCALE_NOW, rulesPageCopy as copy, type RulesChange } from "../../../lib/rules-history/entries";
+import { RULES_CHANGES_LOG, RULES_IN_USE, SCALE_NOW, rulesPageCopy as copy, type RulesChange } from "../../../lib/copy/rules-history";
 
 type B = 1 | 2 | 3 | 4 | 5;
 /** A deck whose reading moved under the newest brackets change: its art, name, and the range before and after. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatWhen } from "./when";
+import { whenLabels } from "../copy/labels";
 
 const now = new Date("2026-09-07T12:00:00Z");
 const daysBefore = (n: number) => new Date(now.getTime() - n * 86_400_000);
@@ -16,8 +17,8 @@ describe("formatWhen", () => {
   });
 
   it("says last week rather than 7 days ago", () => {
-    expect(formatWhen(daysBefore(7), now)).toBe("last week");
-    expect(formatWhen(daysBefore(13), now)).toBe("last week");
+    expect(formatWhen(daysBefore(7), now)).toBe(whenLabels.lastWeek);
+    expect(formatWhen(daysBefore(13), now)).toBe(whenLabels.lastWeek);
   });
 
   it("counts whole weeks up to two months", () => {
@@ -28,7 +29,7 @@ describe("formatWhen", () => {
   it("counts months beyond that, and years beyond a year", () => {
     expect(formatWhen(daysBefore(70), now)).toBe("2 months ago");
     expect(formatWhen(daysBefore(300), now)).toBe("9 months ago");
-    expect(formatWhen(daysBefore(400), now)).toBe("last year");
+    expect(formatWhen(daysBefore(400), now)).toBe(whenLabels.lastYear);
     expect(formatWhen(daysBefore(900), now)).toBe("2 years ago");
   });
 

@@ -1,13 +1,14 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { recordSoftFailure } from "../cache/soft-failure";
+import { deckRefusalCopy } from "../copy/labels";
 
 /**
  * Refusing a pull from a deck that has locked the card (L2: Pull it never takes from a deck where
  * the card is locked). Here rather than in `actions.ts` for the reason `PULL_REFUSED_PROXIED` is
  * in `proxies.ts`: a `"use server"` module may export functions only. New copy, for /copy-review.
  */
-export const PULL_REFUSED_LOCKED = "That card is locked in that deck.";
+export const PULL_REFUSED_LOCKED = deckRefusalCopy.pullLocked;
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

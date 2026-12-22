@@ -60,6 +60,11 @@ export const cardSheetCopy = {
 } as const;
 
 /** The card details modal's own labels: the close control, the meta grid's field names, the footer's visible Prev / Next. */
+export const cardDetailCopy = {
+  triggerAria: (name: string) => `View details for ${name}`,
+  loading: "Loading card details…",
+};
+
 export const cardModalCopy = {
   closeAria: "Close card details",
   unavailable: "Card details are unavailable.",

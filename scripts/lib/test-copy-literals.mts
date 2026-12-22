@@ -12,7 +12,7 @@ export function copyLeaves(files: string[], read: (f: string) => string = (f) =>
   const leaves = new Map<string, string>();
   for (const f of files) {
     for (const r of copyRows(f, read(f))) {
-      if (/[{}]/.test(r.text) || wordCount(r.text) < MIN_WORDS || leaves.has(r.text) || DATA_ROW.test(r.key)) continue;
+      if (/[{}]/.test(r.text) || wordCount(r.text) < MIN_WORDS || leaves.has(r.text) || DATA_ROW.test(r.key) || r.inner) continue;
       leaves.set(r.text, r.key);
     }
   }

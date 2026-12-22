@@ -22,6 +22,8 @@ export type EditorRow = {
   context: string;
   /** Empty when editable; otherwise why the row cannot be edited here. */
   readOnly: string;
+  /** A piece of a line (a plural, a clause a helper adds): never the whole of what the page shows while another row fits. */
+  part?: true;
 };
 
 export const ROWS_FILE = ".generated/copy-rows.json";

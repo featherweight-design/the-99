@@ -1,6 +1,8 @@
 // The theme registry. One list, shared by the picker, the root layout and the
 // tests, so a seventh theme is one row here and one block in globals.css.
 
+import { retiredThemeNames, themeNames } from "../copy/themes";
+
 export const THEME_COOKIE = "the99_theme";
 export const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -16,12 +18,12 @@ export const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 // shorten Kamigawa and does nothing at all for Wilds of Eldraine, which then
 // truncates mid-word to "Wilds of Eldra…".
 export const THEMES = [
-  { key: "amonkhet", name: "Low Sun", plane: "Amonkhet", short: "Amonkhet" },
-  { key: "kamigawa", name: "Neon Rain", plane: "Kamigawa: Neon Dynasty", short: "Kamigawa" },
-  { key: "ixalan", name: "Canopy", plane: "Ixalan", short: "Ixalan" },
-  { key: "phyrexia", name: "Oil Haze", plane: "New Phyrexia", short: "New Phyrexia" },
-  { key: "eldraine", name: "Witching Hour", plane: "Wilds of Eldraine", short: "Eldraine" },
-  { key: "kaldheim", name: "First Frost", plane: "Kaldheim", short: "Kaldheim" },
+  { key: "amonkhet", ...themeNames.amonkhet },
+  { key: "kamigawa", ...themeNames.kamigawa },
+  { key: "ixalan", ...themeNames.ixalan },
+  { key: "phyrexia", ...themeNames.phyrexia },
+  { key: "eldraine", ...themeNames.eldraine },
+  { key: "kaldheim", ...themeNames.kaldheim },
 ] as const;
 
 export type ThemeKey = (typeof THEMES)[number]["key"];
@@ -45,8 +47,8 @@ export function isThemeKey(value: string | undefined): value is ThemeKey {
  * from a survivor, which is what makes the move nearly invisible.
  */
 export const RETIRED_THEMES = {
-  innistrad: { was: "Moonlit", survivor: "phyrexia" },
-  duskmourn: { was: "Screen Glow", survivor: "kaldheim" },
+  innistrad: { was: retiredThemeNames.innistrad, survivor: "phyrexia" },
+  duskmourn: { was: retiredThemeNames.duskmourn, survivor: "kaldheim" },
 } as const satisfies Record<string, { was: string; survivor: ThemeKey }>;
 
 export type RetiredThemeKey = keyof typeof RETIRED_THEMES;

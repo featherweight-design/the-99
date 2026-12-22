@@ -124,6 +124,10 @@ export const shellCopy = {
   },
   // The bar's slots that are not drawn from another module's copy (menu and Home handoff, R1 Menu).
   nav: {
+    home: "Home",
+    collection: "Collection",
+    commanders: "Commanders",
+    decks: "Decks",
     friends: "Friends",
     // The badge's count for a screen reader: the pill itself is drawn, not read.
     badge: {

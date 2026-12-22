@@ -38,11 +38,11 @@ export function cleanCapInput(raw: string): string | null {
 }
 
 const SETS_PANEL_COPY = {
-  triggerLabel: "Set",
+  triggerLabel: copy.set,
   // `Any set` / `Set 1` / `Sets n`, as Help me choose's trigger reads: `FilterPanel`'s hidden
   // sizers reserve both `Sets 9` and the zero form, so the trigger keeps its width either way.
   triggerCount: setsTriggerCount,
-  sheetTitle: "Set",
+  sheetTitle: copy.set,
   removeSet: copy.removeSet,
 };
 

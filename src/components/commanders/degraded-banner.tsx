@@ -19,11 +19,9 @@ import { RetryGhost, RetryLink } from "./retry-submit";
 export type DegradedVariant = "synergy" | "availability" | "both";
 
 /**
- * The synergy variant's four strings stay literal, and deliberately so. The two
- * widths carry DIFFERENT body copy, and the mobile button reads `Retry` where
- * the copy block's `retry` is `Retry now` — so sourcing them from the block
- * would change shipped mobile text as a side effect of adding two variants.
- * Only the new variants read from `availabilityCopy`.
+ * The synergy variant's lines are `commandersCopy.degradedSynergy`, the other
+ * variants' `availabilityCopy.degraded`. Its two widths carry DIFFERENT body copy
+ * and button words, each under its own key.
  */
 export function DegradedBanner({
   variant = "synergy",
@@ -46,23 +44,19 @@ export function DegradedBanner({
   const bothBody = partial ? degraded.bodyWithSomeSynergy : degraded.bodyWithSynergy;
   const mobileBody = synergy
     ? partial
-      ? "EDHREC is unreachable, so some scores count only your cards and the roles they fill."
-      : "EDHREC is unreachable, so scores count only your cards and the roles they fill."
+      ? commandersCopy.degradedSynergy.bodySome
+      : commandersCopy.degradedSynergy.body
     : variant === "both"
       ? bothBody
       : degraded.body;
   const desktopBody = synergy
     ? partial
-      ? "EDHREC is unreachable, so some fit scores count only your cards and the roles they fill. Synergy details come back when it does."
-      : "EDHREC is unreachable, so fit scores count only your cards and the roles they fill. Synergy details come back when it does."
+      ? commandersCopy.degradedSynergy.bodyWideSome
+      : commandersCopy.degradedSynergy.bodyWide
     : variant === "both"
       ? bothBody
       : degraded.body;
-  // Both retry labels are SHIPPED strings on the synergy variant, and mobile's
-  // `Retry` differs from the copy block's `Retry now`. Both stay literal there
-  // even where the block happens to agree, so a later copy edit cannot move a
-  // pixel this ticket did not touch.
-  const mobileRetry = synergy ? "Retry" : degraded.retry;
+  const mobileRetry = synergy ? commandersCopy.degradedSynergy.retry : degraded.retry;
   const desktopRetry = synergy ? commandersCopy.degradedSynergy.retryNow : degraded.retry;
 
   return (

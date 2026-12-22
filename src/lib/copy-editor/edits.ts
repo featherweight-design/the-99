@@ -1,7 +1,7 @@
 // The copy editor's edits: what an admin has changed in this browser and not yet submitted, the variations a line
 // edits together, and the rule check an edit must pass. The rules are the copy sheet's own (`problems()`), never a
 // second set: the same function the import runs on the server.
-import { fillsOf, problems, wordCap, wordCount } from "./validate";
+import { fillsOf, keepEdges, problems, wordCap, wordCount } from "./validate";
 import type { EditorRow } from "./rows";
 
 export { EDITS_STORAGE_KEY, readEdits, writeEdits, type Edit } from "./edits-store";
@@ -30,8 +30,15 @@ export function variationLabel(context: string, index: number, when: (cond: stri
 
 export type Check = { problems: string[]; words: number; cap: number | undefined };
 
-/** The copy sheet's refusals for a new text, and its word count with fill-ins counted as one. */
+/** What a typed text is checked and saved as: with today's edge spaces, which the field does not show (`keepEdges`). */
+export const settled = (row: EditorRow, typed: string) => keepEdges(row.text, typed);
+
+/**
+ * The copy sheet's refusals for a new text, and its word count with fill-ins counted as one. Today's own words are never
+ * refused: a line edits together with its variations, and one of them breaking a newer rule must not block the rest.
+ */
 export function check(row: EditorRow, next: string): Check {
+  if (next === row.text && !row.readOnly) return { problems: [], words: wordCount(next), cap: wordCap(row.key).cap };
   // `problems` reads only `key`, `placeholders`, `fills` and `readOnly`; the source span fields belong to the build step.
   return { problems: problems(row as unknown as Parameters<typeof problems>[0], next), words: wordCount(next), cap: wordCap(row.key).cap };
 }

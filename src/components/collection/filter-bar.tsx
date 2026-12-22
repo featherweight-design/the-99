@@ -20,6 +20,7 @@ import {
 } from "../../lib/collection/availability-filter";
 import type { AvailabilityState } from "../../lib/decks/availability";
 import { collectionChassisCopy, collectionFilterCopy } from "../../lib/copy/collection";
+import { sortedByLabels } from "../../lib/copy/labels";
 import { filterCopy } from "../../lib/copy/lanes";
 import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
 import { availabilityCopy } from "../../lib/copy/availability";
@@ -371,7 +372,7 @@ export function FilterBar({
             onToggle={(code) => {
               const next = nextSortState({ sort, direction: sortDirection }, code as SortKey);
               onSortChange(next.sort, next.direction);
-              onAnnounce(`Sorted by ${sortOrderLabel(next.sort, next.direction)}.`);
+              onAnnounce(sortedByLabels.one(sortOrderLabel(next.sort, next.direction)));
             }}
             onClear={() => {}}
             onAnnounce={onAnnounce}
@@ -568,7 +569,7 @@ export function FilterBar({
             onToggle={(code) => {
               const next = nextSortState({ sort, direction: sortDirection }, code as SortKey);
               onSortChange(next.sort, next.direction);
-              onAnnounce(`Sorted by ${sortOrderLabel(next.sort, next.direction)}.`);
+              onAnnounce(sortedByLabels.one(sortOrderLabel(next.sort, next.direction)));
             }}
             onClear={() => {}}
             onAnnounce={onAnnounce}

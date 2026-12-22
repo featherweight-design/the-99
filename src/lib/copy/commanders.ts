@@ -28,9 +28,21 @@ export const commandersCopy = {
     retry: "Retry",
   },
   /** The degraded banner's synergy variant. */
+  /** Said to a screen reader after Show more: the counts and ranks arrive formatted. */
+  revealed: (shown: string, more: string, from: string) => `${shown} shown, ${more} more below. Ranks ${from} to ${shown} added.`,
+  /** The fit bar's three parts. */
+  fitBar: { pool: "Pool", roles: "Roles", synergy: "Synergy" },
   degradedSynergy: {
     heading: "Synergy data unavailable",
+    /** The phone's button; the wider page's is `retryNow`. */
+    retry: "Retry",
     retryNow: "Retry now",
+    /** Under the heading on a phone: every score, then only some of them. */
+    body: "EDHREC is unreachable, so scores count only your cards and the roles they fill.",
+    bodySome: "EDHREC is unreachable, so some scores count only your cards and the roles they fill.",
+    /** The same two on a wider page. */
+    bodyWide: "EDHREC is unreachable, so fit scores count only your cards and the roles they fill. Synergy details come back when it does.",
+    bodyWideSome: "EDHREC is unreachable, so some fit scores count only your cards and the roles they fill. Synergy details come back when it does.",
   },
   /** A commander page's Pool section. */
   pool: {

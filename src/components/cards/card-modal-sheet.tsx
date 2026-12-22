@@ -18,6 +18,7 @@ import { countdown } from "../../lib/precons/countdown";
 import { isGameCard } from "../../lib/cards/game-card";
 import { cardCarouselCopy, cardModalCopy, cardSheetCopy } from "../../lib/copy/card-carousel";
 import { deckPrintingsCopy } from "../../lib/copy/deck-printings";
+import { colorLabels, rarityLabels } from "../../lib/copy/labels";
 import { ManaCost } from "./mana-pips";
 import { faceRowsOf } from "../../lib/cards/face-rows";
 import { ComboPartnersDetail } from "./combo-partners-detail";
@@ -33,17 +34,15 @@ import { ProxyDetail, BracketFactsDetail, OwnedLine, AvailabilityDetail } from "
 
 const pickerCopy = printingPickerCopy.printing;
 
-const RARITY_LABEL: Record<BrowseCard["rarity"], string> = {
-  common: "Common", uncommon: "Uncommon", rare: "Rare", mythic: "Mythic",
-};
+const RARITY_LABEL: Record<BrowseCard["rarity"], string> = rarityLabels;
 
 const IDENTITY_NAME: Record<string, string> = {
-  "": "Colorless",
-  W: "White", U: "Blue", B: "Black", R: "Red", G: "Green",
+  "": colorLabels.C,
+  W: colorLabels.W, U: colorLabels.U, B: colorLabels.B, R: colorLabels.R, G: colorLabels.G,
 };
 
 function identityName(id: string[]): string {
-  if (id.length === 0) return "Colorless";
+  if (id.length === 0) return colorLabels.C;
   if (id.length === 1) return IDENTITY_NAME[id[0]];
   return id.join("/");
 }

@@ -291,12 +291,12 @@ describe("beginGuided", () => {
 describe("withoutRemoved", () => {
   const chip = (id: string, label: string) => ({ id, hard: true, label, rule: { kind: "style" as const, text: label } });
   it("drops the chips the player removed, by id or, for a fresh read's rephrasing, by the removed chip's label", () => {
-    const server = [chip("a", "No combos"), chip("b2", "More dragons"), chip("c", "Budget lands")];
-    const words = { read: { chips: [chip("a", "No combos"), chip("b", "more dragons ")] }, removed: ["b", "a"] };
+    const server = [chip("a", "No combos, please"), chip("b2", "More dragons"), chip("c", "Budget lands")];
+    const words = { read: { chips: [chip("a", "No combos, please"), chip("b", "more dragons ")] }, removed: ["b", "a"] };
     expect(withoutRemoved(server, words).map((c) => c.id)).toEqual(["c"]);
   });
   it("takes only removals from the client: a bad shape removes nothing and adds nothing", () => {
-    const server = [chip("a", "No combos")];
+    const server = [chip("a", "No combos, please")];
     expect(withoutRemoved(server, null)).toEqual(server);
     expect(withoutRemoved(server, { read: { chips: [chip("z", "Extra")] }, removed: [7] })).toEqual(server);
   });

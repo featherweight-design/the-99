@@ -21,7 +21,9 @@ const PROXY_TOKEN_SENTENCE = Object.keys(ABOUT_RULES.proxy.sentences ?? {})[0].t
 // The credits rule's payments-gated pack sentence, read from the rule that draws it.
 const PACK_SENTENCE = Object.entries(ABOUT_RULES.credits.sentences ?? {}).find(([, on]) => on === "PAYMENTS_ENABLED")![0].trim();
 // The credits card's Proposed cuts row, read from the card that draws it.
-const CUTS_ROW_NAME = (ABOUT_RULES.credits.diagram!.columns[0].parts[3] as { name: string }).name;
+/** The credits rule's row names, by position: copy, so a reworded row does not fail a test of which rows show. */
+const creditRow = (i: number) => (ABOUT_RULES.credits.diagram!.columns[0].parts[i] as { name: string }).name;
+const CUTS_ROW_NAME = creditRow(3);
 const units = (v: readonly VisibleSection[]) => v.flatMap((s) => [...s.labels, ...s.rules]);
 const keys = (v: readonly VisibleSection[]) => units(v).map((u) => u.key);
 
@@ -81,7 +83,7 @@ describe("each sentence follows its own switch", () => {
     // Suggested changes', Proposed cuts' and the Analysis tab's switches are retired (always on): their sentences draw
     // with nothing on, and their names set off hide none.
     ["a game log with Suggested changes, its switch retired", {}, "decks/games/log", "Suggested changes reads your games", undefined],
-    ["credits with Suggested changes, its switches retired", { ANALYSIS_TAB_ENABLED: "off", TUNING_ENABLED: "off" }, "rule/credits", "Suggested changes run", undefined],
+    ["credits with Suggested changes, its switches retired", { ANALYSIS_TAB_ENABLED: "off", TUNING_ENABLED: "off" }, "rule/credits", creditRow(1), undefined],
     ["credits with Proposed cuts, its switches retired", { ANALYSIS_TAB_ENABLED: "off", PROPOSED_CUTS_ENABLED: "off" }, "rule/credits", "So does each Proposed cuts run.", undefined],
     ["credits with the bracket and the Overview, the tab's switch retired", { ANALYSIS_TAB_ENABLED: "off" }, "rule/credits", "Reading a bracket is free. Anything written just for you", undefined],
     ["credits with payments", { PAYMENTS_ENABLED: "true" }, "rule/credits", "Pack and gift credits never expire", undefined],
@@ -158,14 +160,14 @@ describe("Suggested changes v2's About errata (Small items 6, item 3)", () => {
   it("draws the two v2 rows in place of the empty-handed row", () => {
     // Look deeper's switch and the Analysis tab's are retired (always on), so it sits in the list.
     expect(creditRows(PARENTS))
-      .toEqual(["Read the bracket", "Suggested changes run", CUTS_ROW_NAME, "Came back short or empty", "Short by your price cap"]);
+      .toEqual([creditRow(0), creditRow(1), CUTS_ROW_NAME, creditRow(6), creditRow(7)]);
   });
 
   it("draws the v2 rows whatever the retired switches say, its own name set off included", () => {
     const rows = creditRows({ ANALYSIS_TAB_ENABLED: "off", TUNING_ENABLED: "off", SUGGESTED_CHANGES_V2_ENABLED: "off" });
-    expect(rows).not.toContain("Came back empty-handed");
-    expect(rows).toContain("Came back short or empty");
-    expect(rows).toContain("Short by your price cap");
+    expect(rows).not.toContain(creditRow(5));
+    expect(rows).toContain(creditRow(6));
+    expect(rows).toContain(creditRow(7));
   });
 
   it("announces the pick card as new to a reader who has seen everything else", () => {
@@ -512,14 +514,14 @@ describe("resolveDiagram", () => {
     // A full-column foot keeps its column, its switched parts cut from it.
     const hidden = rule(ALL_ON, "hidden-deck").diagram!.foot;
     expect(hidden && "parts" in hidden ? hidden.w : null).toBe(250);
-    expect(names(rule(ALL_ON, "credits").diagram!)).toContain("Suggested changes run");
+    expect(names(rule(ALL_ON, "credits").diagram!)).toContain(creditRow(1));
     // Suggested changes, Proposed cuts and the bracket followed the Analysis tab, whose switch is retired (always on) as
     // their own are: their rows stay with any of those names set off.
     for (const sw of ["TUNING_ENABLED", "PROPOSED_CUTS_ENABLED", "ANALYSIS_TAB_ENABLED"]) {
       const drawn = names(rule(env({ ...(ALL_ON as Record<string, string>), [sw]: "off" }), "credits").diagram!);
-      expect(drawn, sw).toContain("Suggested changes run");
+      expect(drawn, sw).toContain(creditRow(1));
       expect(drawn, sw).toContain(CUTS_ROW_NAME);
-      expect(drawn, sw).toContain("Read the bracket");
+      expect(drawn, sw).toContain(creditRow(0));
     }
     // The wishlist's switch is retired: its chip draws whatever the env says.
     expect(names(rule(env({ ...(ALL_ON as Record<string, string>), SOCIAL_WISHLIST_ENABLED: "off" }), "friends-see").diagram!)).toContain("Wishlist");
