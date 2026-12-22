@@ -777,7 +777,10 @@ export function DeckCardOverflow({
     // the art header's top-right corner rather than flowed, because the tile's
     // body is a grid of figures and this is not one of them.
     // In the header it is flowed, so it is only the anchor for the panel's absolute fallback.
-    <div className={header ? "relative" : "absolute top-[8px] right-[8px] z-10 sm:top-[10px] sm:right-[10px]"}>
+    // While open it rises to z-20: this wrapper is a stacking context, so the panel's own z-50 cannot leave it, and the
+    // z-10 links drawn after it (this tile's notice mark and To buy figure, the next tiles' and their ⋯) would paint
+    // over the panel and take its presses. `FriendMenu` (`friends-list.tsx`) rises the same way.
+    <div className={header ? "relative" : `absolute top-[8px] right-[8px] ${open ? "z-20" : "z-10"} sm:top-[10px] sm:right-[10px]`}>
       {/* §Deck card — "⋯" overflow button */}
       <button
         ref={buttonRef}
