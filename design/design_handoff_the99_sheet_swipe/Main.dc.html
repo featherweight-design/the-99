@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swipe shelves closed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;family=Chakra+Petch:wght@600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1480px;min-height:1960px;box-sizing:border-box;padding:48px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:36px">
+<h1 style="margin:0;font:600 32px 'Chakra Petch',sans-serif">Swipe shelves closed</h1>
+<div style="display:flex;gap:40px">
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none"><img src="art/sw-role.webp" alt="Role shelf with no Done button" style="width:390px;height:844px;display:block;border-radius:18px;border:1px solid #262A35"><figcaption style="font-size:15px;line-height:1.45">Role shelf with no Done button</figcaption></figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none"><img src="art/sw-role-mid.webp" alt="Mid-swipe, the build sheet stays put behind it" style="width:390px;height:844px;display:block;border-radius:18px;border:1px solid #262A35"><figcaption style="font-size:15px;line-height:1.45">Mid-swipe, the build sheet stays put behind it</figcaption></figure>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:22px">
+<h2 style="margin:0;font:600 22px 'Chakra Petch',sans-serif">How the swipe behaves</h2>
+<div style="display:flex;flex-direction:column;gap:3px"><b style="font-size:15.5px">At the top, a swipe down closes the shelf</b><span style="font-size:15px;line-height:1.55;color:#B9BECE">It follows your finger and goes past 80px or on a quick flick, the card details’ speed. Let go sooner and it springs back.</span></div><div style="display:flex;flex-direction:column;gap:3px"><b style="font-size:15.5px">Part way down, a swipe only scrolls</b><span style="font-size:15px;line-height:1.55;color:#B9BECE">A swipe that starts part way down stops at the top. The next one closes. Up and sideways swipes never close anything.</span></div><div style="display:flex;flex-direction:column;gap:3px"><b style="font-size:15.5px">On stacked shelves, only the top one closes</b><span style="font-size:15px;line-height:1.55;color:#B9BECE">The shelf behind keeps its place in the scroll.</span></div><div style="display:flex;flex-direction:column;gap:3px"><b style="font-size:15.5px">Typed text is safe</b><span style="font-size:15px;line-height:1.55;color:#B9BECE">Once you have written in a big text box (Report a problem, say), a swipe on the shelf does nothing. The handle and the ✕ still close it.</span></div><div style="display:flex;flex-direction:column;gap:3px"><b style="font-size:15.5px">While something is saving, the shelf stays</b><span style="font-size:15px;line-height:1.55;color:#B9BECE">It springs back, as the ✕ already refuses to close it then.</span></div>
+<a href="https://claude.ai/artifact/F4nywZ2JUBnGrVHBvcJJe4" style="align-self:flex-start;display:flex;align-items:center;min-height:48px;padding:0 20px;border-radius:10px;background:#E6E8F0;color:#0A0B0F;font-weight:600;font-size:16px;text-decoration:none">Try it on your phone</a>
+</div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><h2 style="margin:0;font:600 22px 'Chakra Petch',sans-serif">Shelves that gain a working handle</h2><p style="margin:0;font-size:15px;line-height:1.55;color:#A3A8BA;max-width:900px">These had no handle, or one that did nothing. The rest of the app’s shelves already had one, and gain the swipe.</p></div>
+<div style="display:flex;gap:21px"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:260px;flex:none"><img src="art/sw-shelf.webp" alt="Folders" style="width:260px;height:563px;display:block;border-radius:18px;border:1px solid #262A35"><figcaption style="font-size:15px;line-height:1.45">Folders</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:260px;flex:none"><img src="art/sw-exportd.webp" alt="Export deck, and Export collection" style="width:260px;height:563px;display:block;border-radius:18px;border:1px solid #262A35"><figcaption style="font-size:15px;line-height:1.45">Export deck, and Export collection</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:260px;flex:none"><img src="art/sw-folder.webp" alt="New folder" style="width:260px;height:563px;display:block;border-radius:18px;border:1px solid #262A35"><figcaption style="font-size:15px;line-height:1.45">New folder</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:260px;flex:none"><img src="art/sw-link.webp" alt="Link a precon, and Start from a precon" style="width:260px;height:563px;display:block;border-radius:18px;border:1px solid #262A35"><figcaption style="font-size:15px;line-height:1.45">Link a precon, and Start from a precon</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:260px;flex:none"><img src="art/sw-tracker.webp" alt="Life tracker, turned to face each seat" style="width:260px;height:563px;display:block;border-radius:18px;border:1px solid #262A35"><figcaption style="font-size:15px;line-height:1.45">Life tracker, turned to face each seat</figcaption></figure></div>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B9BECE;max-width:1100px"><b style="color:#E6E8F0">Also:</b> the account menu, the Sets list, the set page’s filters, the activity feed, Add cards, Edit copies and their Discard questions, I got it, the two About notes, the admin settings and the copy editor.</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px">
+<div style="display:flex;flex-direction:column;gap:3px"><b style="font-size:15.5px">Done is gone from both role shelves</b><span style="font-size:15px;line-height:1.55;color:#B9BECE">The guided build’s, and the one on a deck’s Stats tab. Desktop too, where the ✕ closes them.</span></div>
+<div style="display:flex;flex-direction:column;gap:3px"><b style="font-size:15.5px">Done stays on three similar lists</b><span style="font-size:15px;line-height:1.55;color:#B9BECE">The cards added by one top-off, cards your other drafts want, and combos one card away. The first two also let you undo or remove cards. Say so if you want Done gone from any of them.</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1480,"height":1960}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
