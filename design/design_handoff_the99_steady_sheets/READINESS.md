@@ -114,3 +114,12 @@ A single error or note line appearing (for example Start a precon) does not move
 - C2 stays as approved: the board lists menus under "fit their content", so the deck menu sheet is unchanged.
 - C5: Jump to a month and Change deck hold in the form that changes (the modal); Change deck's phone sheet keeps its fit.
 - C4 and C6 to C12 are taken as written.
+
+## Round 2, the minimum height (2026-12-22)
+
+**Verdict:** 🟢 Green. Layout only: no data, copy or press changes, and every file named exists. Each shell takes the minimum
+as its default, so a sheet added later has it without asking. Settled by engineering:
+
+- The minimum is a floor under the sheet's own maximum, never over it (`min(360px, <its maximum>)`).
+- "Small question" on desktop is opt-out: the sheet names itself small, and a guard test lists those that do.
+- `ModalChrome`'s body stretches its only child, so a sheet whose child is one row must not stretch that row.
