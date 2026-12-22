@@ -57,8 +57,11 @@ export const DATA_ROW = /^(?!.*\.(?:credits|this-device)\.).*\.parts\[\d+\]\.nam
 /** Values the code is typed and compared by, which only look like words: the rules record's kinds and lists, a diagram tile's status, colors and price state, the pip order, the card facts. */
 const VALUE_ROW = /#RULES_CHANGES_LOG\[\d+\]\.(kind|moved\.cards\[\d+\]\.list)$|\.parts\[\d+\]\.(status|colors\[\d+\]|price\.state)$|#(PIP_ORDER|CARD_FACTS)\[\d+\]$/;
 
+/** An address the code links to, not a sentence. */
+const ADDRESS = /^(\/[a-z]|https?:)/;
+
 function push(ctx: Ctx, key: string, n: ts.Node, row: Pick<CopyRow, "text" | "placeholders" | "context" | "readOnly"> & { isTemplate: boolean; holes?: Record<string, string>; holeSpans?: CopyRow["holeSpans"]; inner?: true }, params: readonly string[] = []) {
-  if (VALUE_ROW.test(key)) return;
+  if (VALUE_ROW.test(key) || ADDRESS.test(row.text)) return;
   if (!row.readOnly && DATA_ROW.test(key)) row = { ...row, readOnly: "edit in code: data, not copy (a card name)" };
   const fills = row.readOnly ? [] : [...new Set([...row.placeholders, ...params])];
   ctx.rows.push({ key, file: ctx.file, holes: {}, ...row, fills, start: n.getStart(ctx.sf), end: n.getEnd(), quote: quoteOf(n, ctx.sf) });
@@ -172,8 +175,6 @@ function leaf(ctx: Ctx, key: string, n0: ts.Node) {
 const CODE_NAME = /^(id|code|kind|icon|glyph|image|source|flag|tone|part|region|screen|view|area|lead|state|dot|announcedWith)$|Key$/;
 /** Values that are options of a date format or a sort direction wherever they sit. */
 const CODE_VALUE = /^(numeric|short|long|narrow|asc|desc|en-US|WUBRG)$/;
-/** An address the code links to, not a sentence. */
-const ADDRESS = /^(\/[a-z]|https?:)/;
 /** Calls whose string arguments steer code: formatting, matching, lookups. */
 const CODE_CALL = /(^|\.)(toLocale\w*|toFixed|DateTimeFormat|NumberFormat|PluralRules|split|replace|replaceAll|includes|startsWith|endsWith|test|match|indexOf|padStart|padEnd|get|has|\w*[sS]priteBackground|RegExp|Error)$/;
 /** One lowercase word, which is a label ("optional") or a code value ("md"): only where it sits can tell. */
