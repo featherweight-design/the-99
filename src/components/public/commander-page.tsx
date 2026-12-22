@@ -4,6 +4,7 @@ import { guildLabel } from "../../lib/copy/color-labels";
 import { BRACKET_NAMES } from "../../lib/copy/deck-analysis";
 import { publicPagesCopy } from "../../lib/copy/public-pages";
 import type { PublicCommander } from "../../lib/public/commander";
+import { AiLabel } from "../ui/ai-label";
 import { BracketMark } from "../decks/bracket-mark";
 import { PublicCardArt } from "./card-art";
 import { cardPagePath, commanderPagePath } from "./links";
@@ -38,7 +39,7 @@ function identityName(identity: string[]): string {
 function Why({ prose }: { prose: string }) {
   return (
     <section aria-labelledby="public-commander-why" data-testid="public-commander-why">
-      <PublicSectionHead id="public-commander-why" title={c.why} />
+      <PublicSectionHead id="public-commander-why" title={c.why} after={<AiLabel />} />
       <p className="m-0 max-w-[720px] text-[16px] md:text-[17.5px] leading-[1.6] text-[color:var(--fg-body)] [text-wrap:pretty]">{prose}</p>
     </section>
   );

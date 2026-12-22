@@ -119,6 +119,7 @@ Rows were seeded on 2026-12-05 from what shipped, each class checked against the
 | Phone tab bar: the tab whose page is already open, scrolled | `src/components/shell/nav.tsx` (`returnToTop`) | Instant | Local only: the page starts gliding to its top on the frame after the press (`reveal`, no beat), and nothing loads. At the top, or from a page under the tab, the press stays the link's own. | n/a | `nav.test.tsx` |
 | Any search box: the keyboard's Search key, on a touch screen | `src/components/ui/text-field.tsx` (`SearchField`) | Instant | Local only: the keyboard goes away; the list already follows what is typed. A field whose Enter presses a row prevents the default and keeps its focus; the four built to add or pick a card (Add a card, Add cards, the signature card, an import line) read Go, card search reads Search. | n/a | `text-field.test.tsx` |
 | Any phone sheet: swipe down from the top, handle drag | `src/components/ui/sheet-drag.ts` and every sheet that spreads its handle | Instant | Local only: the sheet follows the finger and closes on release (`docs/agents/sheet-swipe.md`). It answers as the ✕ does, so a running write or a "Discard?" springs it back. | n/a | `sheet-drag.test.tsx`; `sheet-grabber.test.ts` (every rising sheet has it) |
+| The AI icon beside a heading (write-ups, Overviews, Where credits work) | `src/components/ui/ai-label.tsx` | Instant | Local only: the press pins a small panel open and a second press, Esc or a press elsewhere closes it. No server call. | n/a | `ai-label.test.tsx` |
 
 ## Adding a row
 

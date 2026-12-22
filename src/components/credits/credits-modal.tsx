@@ -17,6 +17,7 @@ import type { SheetRow, WelcomeFacts } from "../../lib/payments/welcome-sheet";
 import { ModalChrome } from "../decks/receipt-modal";
 import { CreditTips } from "../landing/credit-tips";
 import { PendingReporter } from "../shell/pending-reporter";
+import { AiLabel } from "../ui/ai-label";
 import { GetMoreLink } from "../ui/get-more-link";
 import { useHydrated } from "../ui/hydrated-art";
 import { Lock } from "../ui/lock";
@@ -135,13 +136,14 @@ export function CreditsModal({ uses, onClose, returnFocusRef, onCreditsPage = fa
       <div data-credits-modal={sheet?.shape ?? "plain"} className="flex flex-col gap-[14px] px-[18px] pb-[18px] pt-[16px] text-left">
         <Status uses={uses} />
         <div className="rounded-[14px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_45%,var(--border))] bg-[color:var(--surface-inset)] p-[16px]">
-          <h3 className="m-0 mb-[4px] flex items-center gap-[10px] font-sans text-[16px] font-semibold text-[color:var(--fg)]">
-            {c.paid.title}
+          <div className="mb-[4px] flex items-center gap-[10px]">
+            <h3 className="m-0 font-sans text-[16px] font-semibold text-[color:var(--fg)]">{c.paid.title}</h3>
+            <AiLabel tools />
             <span className="inline-flex h-[22px] items-center gap-[5px] whitespace-nowrap rounded-[6px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_50%,transparent)] px-[8px] font-mono text-[10.5px] font-medium tracking-[0.04em] text-[color:var(--accent-text)]">
               <i aria-hidden="true" className="block h-[6px] w-[6px] rotate-45 bg-[color:var(--accent)]" />
               {uses.upgradeUnits ? c.paid.chipGuided : uses.suggestedTwo ? c.paid.chip : c.paid.chipOne}
             </span>
-          </h3>
+          </div>
           <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">{c.paid.sub}</p>
           <CreditTips
             suggestedTwo={uses.suggestedTwo}

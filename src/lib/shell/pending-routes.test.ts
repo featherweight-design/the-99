@@ -12,6 +12,7 @@ describe("pendingRouteFor: the screen each route shows while it loads", () => {
     expect(key("/about")).toBe("about");
     expect(key("/privacy")).toBe("about");
     expect(key("/terms")).toBe("about");
+    expect(key("/ai")).toBe("about");
     expect(key("/collection")).toBe("collection");
     expect(key("/collection/replace")).toBe("collection");
     expect(key("/collection/replace/summary/abc")).toBe("collection");

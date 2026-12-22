@@ -8,10 +8,11 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 afterEach(cleanup);
 
 describe("LandingCredit", () => {
-  it("draws the data credit on / and nothing anywhere else", () => {
+  it("draws the legal links and the data credit on / and nothing anywhere else", () => {
     pathname = "/";
     const { container, rerender } = render(<LandingCredit />);
-    expect(container.textContent).toBe(landingCopy.footer.credit);
+    expect([...container.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/terms", "/privacy", "/ai"]);
+    expect(container.querySelector("p")!.textContent).toBe(landingCopy.footer.credit);
     for (const other of ["/privacy", "/terms", "/card/sol-ring", "/commander/x", "/sign-up", null]) {
       pathname = other;
       rerender(<LandingCredit />);

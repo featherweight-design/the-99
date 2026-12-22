@@ -94,6 +94,7 @@ function routeFor(href: string): PendingRoute {
     case undefined:
       return { kind: "overlay", key: "home" };
     case "about":
+    case "ai":
     case "privacy":
     case "terms":
       return { kind: "overlay", key: "about" };

@@ -2,8 +2,6 @@
 // states is built from the constant the code uses (see `facts.test.ts`), so a changed limit changes the page.
 // Voice: prose-pass D, no jokes. US English, no em dashes. Hugh's draft: boards/b1-privacy-terms-draft-2026-10-18.md.
 
-import { creditsPageCopy } from "../credits-page";
-
 /** One paragraph, or a bulleted list. A `lead` is the bold run-in label before the text. `{email}` draws the support address as a mailto link. */
 export type LegalBlock =
   | { kind: "p"; text: string; lead?: string }
@@ -20,7 +18,8 @@ export type LegalDoc = {
 };
 
 export const EMAIL_TOKEN = "{email}";
-export const LEGAL_EMAIL = creditsPageCopy.supportEmail;
+/** Where the text draws the AI icon itself, on /ai. */
+export const AI_TOKEN = "{ai}";
 
 /** The day both pages shipped. A terms change moves it and owes a What's new note in About. */
 export const LEGAL_UPDATED = "December 5, 2026";
@@ -35,4 +34,6 @@ export const legalCopy = {
   signIn: "Sign in",
   homeLabel: "The 99, home",
   links: "Legal",
+  /** The AI icon drawn in a sentence, for a screen reader. */
+  aiMark: "the AI icon",
 } as const;

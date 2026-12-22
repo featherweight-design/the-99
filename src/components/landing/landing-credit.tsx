@@ -4,9 +4,15 @@
 // draws nothing off `/`, so every other page's footer is unchanged.
 
 import { usePathname } from "next/navigation";
+import { LegalLinks } from "../legal/legal-links";
 import { landingCopy } from "../../lib/copy/landing";
 
 export function LandingCredit() {
   if (usePathname() !== "/") return null;
-  return <p className="m-0 mb-[6px]">{landingCopy.footer.credit}</p>;
+  return (
+    <>
+      <LegalLinks className="mb-[14px] justify-center" />
+      <p className="m-0 mb-[6px]">{landingCopy.footer.credit}</p>
+    </>
+  );
 }

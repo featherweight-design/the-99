@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { AiLabel } from "../ui/ai-label";
 import { creditsCopy } from "../../lib/copy/credits";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { deckNoticesCopy } from "../../lib/copy/notices";
@@ -303,6 +304,7 @@ export function SynopsisOverview({
         id="synopsis-overview-label"
         as="h3"
         title={synopsisCopy.label}
+        after={synopsis ? <AiLabel /> : null}
         aside={carriedAside || (synopsis && writing) ? (
           <span className="flex min-w-0 flex-wrap items-center justify-end gap-[10px]">
             {carriedAside ? (

@@ -15,7 +15,7 @@ import { PACKS } from "../../payments/packs";
 import { WELCOME_DAYS, WELCOME_UNITS } from "../../payments/welcome";
 import { RETAIN_MS } from "../../rate/rules";
 import { privacyDoc } from "./privacy";
-import { LEGAL_EMAIL, type LegalBlock, type LegalDoc } from "./shared";
+import { type LegalBlock, type LegalDoc } from "./shared";
 import { termsDoc } from "./terms";
 
 const flat = (doc: LegalDoc) =>
@@ -101,7 +101,7 @@ describe("the words", () => {
   });
 
   it("names one support address, the one /credits uses", () => {
-    expect(LEGAL_EMAIL).toBe("support@the-99.dev");
+    expect(creditsPageCopy.supportEmail).toBe("support@the-99.dev");
     const all = `${privacy}\n${terms}`;
     expect(all).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
   });

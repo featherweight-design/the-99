@@ -150,6 +150,7 @@ export function ModalChrome({
   pendingName,
   titleNode,
   eyebrow,
+  titleAfter,
   lead,
   foot,
   fit = false,
@@ -230,6 +231,8 @@ export function ModalChrome({
   /** A mono kicker over the title, and a sentence under it (the pass sheet's head, `Pass Sheet.dc.html`
    *  `.hd2`): the header then grows with them rather than holding the 43px line. */
   eyebrow?: React.ReactNode;
+  /** Right beside the eyebrow header's title, outside the heading (the AI icon). */
+  titleAfter?: React.ReactNode;
   lead?: React.ReactNode;
   /** Pinned under the scrolling body, outside it (the pass sheet's Undo and Done). */
   foot?: React.ReactNode;
@@ -375,6 +378,7 @@ export function ModalChrome({
           titleClassName={titleClassName}
           behind={behind}
           eyebrow={eyebrow}
+          titleAfter={titleAfter}
           lead={lead}
           foot={foot}
           back={back}
@@ -409,6 +413,7 @@ export function ModalPanel({
   titleClassName = "truncate leading-tight text-[15px] md:text-[16px]",
   behind = false,
   eyebrow,
+  titleAfter,
   lead,
   foot,
   back,
@@ -434,6 +439,8 @@ export function ModalPanel({
   /** A card stands in front of the sheet: the header and body step down. */
   behind?: boolean;
   eyebrow?: React.ReactNode;
+  /** Right beside the eyebrow header's title, outside the heading (the AI icon). */
+  titleAfter?: React.ReactNode;
   lead?: React.ReactNode;
   foot?: React.ReactNode;
   back?: SheetBack;
@@ -482,15 +489,18 @@ export function ModalPanel({
         >
           <div className="flex min-w-0 flex-1 flex-col">
             <p className="m-0 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[color:var(--accent-text)]">{eyebrow}</p>
-            <h2
-              ref={headingRef}
-              id={titleId}
-              tabIndex={-1}
-              className="m-0 mt-[4px] font-display text-[17px] font-bold leading-tight outline-none"
-              style={{ color: behind ? "var(--fg-muted)" : "var(--fg)" }}
-            >
-              {titleNode ?? title}
-            </h2>
+            <div className="mt-[4px] flex min-w-0 items-center gap-[9px]">
+              <h2
+                ref={headingRef}
+                id={titleId}
+                tabIndex={-1}
+                className="m-0 min-w-0 font-display text-[17px] font-bold leading-tight outline-none"
+                style={{ color: behind ? "var(--fg-muted)" : "var(--fg)" }}
+              >
+                {titleNode ?? title}
+              </h2>
+              {titleAfter}
+            </div>
             {lead != null ? <p className="m-0 mt-[4px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{lead}</p> : null}
           </div>
           <button
