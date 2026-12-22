@@ -19,7 +19,7 @@ withCatalogIngestLock(process.env.DATABASE_URL!, () => seedPrintings())
       `Seeded ${r.upserted} printings (${r.representatives} representative, ` +
       `${r.baseSetSizes} sets sized); ` +
       `skipped ${r.skippedLayout} non-card (tokens, emblems, fronts, planes), ${r.skippedReversible} reversible, ` +
-      `${r.skippedOrphan} orphan.`,
+      `${r.skippedOrphan} orphan, ${r.skippedLanguage} foreign copies of an English printing (${r.removedLanguage} deleted).`,
     );
     // A run that ingested printings and sized no set is a failed refresh, and it used to
     // report success — the summary said `0 sets sized` in passing and the job went green,

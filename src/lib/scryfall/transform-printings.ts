@@ -102,9 +102,9 @@ function isVariant(raw: Raw): boolean {
 /**
  * Classifies one `default_cards` bulk entry.
  *
- * Deliberately does NOT filter on `lang`: the bulk file is already language-deduped ("every
- * card in English, or the printed language if the card is only available in one language"),
- * so an `en` filter would drop cards that have no English printing at all.
+ * Deliberately does NOT filter on `lang`: an `en` filter would drop cards that have no English
+ * printing at all. The bulk is meant to be language-deduped and is not always, so the ingest drops
+ * a foreign record only when its number also came in English (`one-language.ts`).
  */
 export function classifyPrinting(raw: Raw): PrintingClassification {
   const layout = typeof raw.layout === "string" ? raw.layout : "";
