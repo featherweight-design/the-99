@@ -224,7 +224,7 @@ describe("every hover preview shows the printing card details opens", () => {
 
 // ---- Every card ROW has BOTH a hover preview and a press that opens card details (Hugh, 2026-10-12) ----
 
-const PRESS_BINDINGS = ["CardDetailTrigger", "CardDetailFlowTrigger", "useCardDetail", "useCardDetailActions", "useCardDetailIfAny", "FullCardTrigger"];
+const PRESS_BINDINGS = ["CardDetailTrigger", "CardDetailFlowTrigger", "useCardDetail", "useCardDetailActions", "useCardDetailIfAny", "useCardDetailActionsIfAny", "FullCardTrigger"];
 
 const importsBinding = (src: string, name: string) =>
   new RegExp(`import\\s*(?:type\\s*)?\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from`).test(src);
@@ -428,9 +428,6 @@ const NOT_A_ROW = new Set<string>([
   // A file with a row or a name that previews AND a tile that does not: the tile half is held by the `*Tile` guard below.
   "components/decks/precons/announced-parts.tsx",
   "components/decks/receipt-modal.tsx",
-  // The combos sheet reads `useCardDetail` only to know whether a card is shown over it; it opens nothing. Its
-  // plates are `receipt-modal.tsx`'s `ComboBody`, listed above.
-  "components/decks/combos-close-sheet.tsx",
   // Card search's results: each row already draws the card's art, and a press hands over to card details through
   // the history (`afterDialogsReleased`); there is no pointer to rest on the phone, and the desktop field's rows are PR D's.
   "components/card-search/search-layer.tsx",
