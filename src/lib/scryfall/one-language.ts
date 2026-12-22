@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
+import { moveSocialPrintingsIn } from "../social/move-printing";
 import type { PrintingRow } from "./transform-printings";
 
 /** A foreign-language record, and the English one with the same card, set and collector number. */
@@ -78,19 +79,16 @@ export async function removeLanguageDuplicates(pairs: LanguageDuplicate[]): Prom
       // Locked first, so a pick of the duplicate made meanwhile waits on its foreign key and is refused
       // rather than landing after the move and going null with the delete.
       await tx.execute(sql`${stored} for update of d`);
-      // These three carry no foreign key, so an upload naming the foreign copy, an undo or a write that
+      // These two, and a trade's card below, carry no foreign key, so an upload naming the foreign copy, an undo or a write that
       // raced this one can store the id after its row is gone. Every run heals them, not only the first.
       await tx.execute(sql`with p as (${paired})
         update collection_items t set scryfall_id = p.english from p where t.scryfall_id = p.duplicate`);
-      await tx.execute(sql`with p as (${paired})
-        update trade_cards t set scryfall_id = p.english from p where t.scryfall_id = p.duplicate`);
       await tx.execute(sql`with p as (${paired})
         update lore_pieces t set scryfall_id = p.english from p where t.scryfall_id = p.duplicate`);
       await tx.execute(sql`with p as (${stored})
         update wishlist_items t set scryfall_id = p.english, price_at_add_cents = null, price_noticed_at = null
           from p where t.scryfall_id = p.duplicate`);
-      await tx.execute(sql`with p as (${stored})
-        update social_profiles t set commander_printing_id = p.english from p where t.commander_printing_id = p.duplicate`);
+      await moveSocialPrintingsIn(tx, { paired, stored });
       // The duplicate ties its twin for representative, so it may hold the mark. Handed over here, the set is
       // never without one, even if the run dies before the representative pass.
       await tx.execute(sql`with p as (${stored})
