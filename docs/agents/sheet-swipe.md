@@ -11,7 +11,7 @@ drag handles." The card details already did this; every other sheet now does.
 - **W3** A touch that starts part way down a list scrolls it, and stops at the top. The next one closes. Up and sideways
   are never the sheet's, so a strip of chips still scrolls.
 - **W4** Of stacked sheets, only the one under the finger moves.
-- **W5** A textarea with words in it stops the swipe on the sheet, not the handle or the ✕.
+- **W5** A textarea or an editable field with words in it stops the swipe on the sheet, not the handle or the ✕.
 - **W6** A close the sheet would refuse (a write in flight, a "Discard?" to answer) springs back.
 
 A sheet with nothing to finish has no Done: the role sheets pass `done={false}` to `SheetFrame`.
@@ -23,7 +23,8 @@ A sheet with nothing to finish has no Done: the role sheets pass `done={false}` 
 `data-sheet-panel`) and listens there, so there is nothing else to wire. `Sheet`, `ModalChrome`, `SocialModal` and
 `FilterPanel` do it for their callers.
 
-- `leaves: false` while `onClose` may keep the sheet open: it is asked at once, with no slide away first.
+- `leaves: false` while `onClose` may keep the sheet open: it is asked at once, with no slide away first. A sheet with an
+  `aria-busy` control on it is treated so already, so a write drawn with `waiting()` needs nothing.
 - `turn` for a sheet turned on the screen (the life tracker's seats).
 - `data-sheet-panel` on the box where the dialog is a full-screen wrapper around it.
 - `data-sheet-nodrag` on a control that takes a downward drag of its own.

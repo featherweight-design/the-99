@@ -25,7 +25,7 @@
 // re-rendered its whole list with it.
 //
 // The entrance animation plays once, on arrival. The instant a reader drags the sheet it has arrived, so `style`
-// carries `animation: none` from then until the sheet closes: a CSS animation outranks an inline transform, and
+// carries `animation: none` from then until the sheet is drawn afresh: a CSS animation outranks an inline transform, and
 // replaying it on release restarts the keyframe on the way back to zero.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefCallback } from "react";
 import { prefersReducedMotion } from "../../lib/ui/motion";
@@ -68,7 +68,8 @@ export function swipeIsSheets(target: EventTarget | null, panel: HTMLElement): b
   if (target.closest(NO_SWIPE)) return false;
   for (let el: Element | null = target; el && el !== panel.parentElement; el = el.parentElement) if (el.scrollTop > 0) return false;
   // Words someone is writing are not lost to a swipe meant as a scroll: the handle and the ✕ still close.
-  return ![...panel.querySelectorAll("textarea")].some((t) => !t.readOnly && t.value.trim() !== "");
+  const fields = [...panel.querySelectorAll<HTMLElement>('textarea:not([readonly]), [contenteditable="true"]')];
+  return !fields.some((f) => (f instanceof HTMLTextAreaElement ? f.value : (f.textContent ?? "")).trim() !== "");
 }
 
 export type Turn = 0 | 90 | 180 | -90;
@@ -113,8 +114,9 @@ type Gesture = { id: number; panel: HTMLElement | null; startY: number; offset: 
 /**
  * @param open       Whether the sheet is showing. Closed, the gesture is forgotten.
  * @param onDismiss  Called once when a release dismisses.
- * @param leaves     False while `onDismiss` may keep the sheet open (a write in flight, a "Discard?" to answer): it is
- *                   then called at once and the sheet springs back, rather than sliding away first.
+ * @param leaves     False while `onDismiss` may keep the sheet open (a "Discard?" to answer): it is then called
+ *                   at once and the sheet springs back, rather than sliding away first. A control on the sheet that is
+ *                   `aria-busy` does the same without being asked.
  * @param turn       How far the sheet is turned on the screen (the life tracker's seats), so down is the sheet's own down.
  */
 export function useSheetDrag(open: boolean, onDismiss: () => void, { leaves = true, turn = 0 }: { leaves?: boolean; turn?: Turn } = {}): SheetDrag {
@@ -129,7 +131,6 @@ export function useSheetDrag(open: boolean, onDismiss: () => void, { leaves = tr
   useEffect(() => {
     if (!open) gesture.current = null;
   }, [open]);
-  if (!open && gestured) setGestured(false);
 
   const begin = useCallback((id: number, panel: HTMLElement | null, y: number, t: number) => {
     gesture.current = { id, panel, startY: y, offset: 0, samples: [{ t, y }] };
@@ -156,7 +157,9 @@ export function useSheetDrag(open: boolean, onDismiss: () => void, { leaves = tr
     const { panel, offset } = g;
     const animated = panel !== null && offset > 0 && typeof panel.animate === "function" && !prefersReducedMotion();
     if (released && dismisses(offset, g.samples)) {
-      if (animated && latest.current.leaves) {
+      // A press still waiting on the sheet (`waiting()` marks it) may have its close refused, whoever owns the sheet.
+      const leaving = latest.current.leaves && panel?.querySelector('[aria-busy="true"]') === null;
+      if (animated && leaving) {
         // Out from under the finger, then closed. A sheet closed some other way meanwhile is not closed twice.
         const away = panel.animate([{ transform: `translateY(${offset}px)` }, { transform: "translateY(100%)" }], { duration: SPRING_MS, easing: SPRING_EASE, fill: "forwards" });
         away.onfinish = () => {
@@ -206,6 +209,9 @@ export function useSheetDrag(open: boolean, onDismiss: () => void, { leaves = tr
   const ref = useCallback((handle: HTMLElement | null) => {
     const panel = handle?.closest<HTMLElement>(PANEL);
     if (!handle || !panel) return;
+    // A panel drawn afresh arrives with its entrance. One that stayed up while `open` was false (a question over it) does
+    // not play it again, so this is where the last drag is forgotten, not at the close.
+    setGestured(false);
     /** A touch that may become a swipe: where it began, until it picks a direction. */
     let armed: { id: number; x: number; y: number; t: number } | null = null;
     let swiping = false;

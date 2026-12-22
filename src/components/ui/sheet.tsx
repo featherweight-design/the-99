@@ -222,18 +222,9 @@ export function Sheet({
         inert={inert}
         // The minimum every sheet has (docs/agents/sheet-height.md, M1), here so a caller's own box has it too.
         className={`${panelClassName} ${FLOOR_PHONE} ${FLOOR_DESKTOP}`}
-        // The drag offset is per-pixel and only exists mid-gesture, so it cannot
-        // be a class. Not colour or border — the inline-style rule is about
-        // styles that outrank hover: utilities.
-        // Truthiness, not `> 0`: the clamp above is the one place the drag is
-        // bounded, and a second guard here would mask it — an upward drag that
-        // reached this with a negative offset would be silently ignored rather
-        // than caught.
-        // `animation: none` while dragging. The default panel arrives under
-        // `anim-sheet-in`, which animates `transform` for a beat and then `--motion-duration` — and a CSS
-        // animation outranks a normal inline transform, so a drag begun inside
-        // that window updated `dragY` while the panel sat still. Neither current
-        // adopter uses the default class, so this is a trap set for the next one.
+        // The drag's offset is not here: `useSheetDrag` writes it straight to this element. What it hands over is
+        // `animation: none` once the sheet has been dragged, because an entrance (`anim-sheet-in`) outranks an inline
+        // transform and would hold the panel still.
         style={panelStyle}
       >
         {/* Drag handle. `aria-hidden` and unfocusable on purpose: the ✕ below is

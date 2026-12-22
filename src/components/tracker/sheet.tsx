@@ -116,7 +116,8 @@ function Stepper({ count, what, onStep, max, size = "counter", tone, stacked, ho
   const noMenu = hold ? (e: ReactMouseEvent) => e.preventDefault() : undefined;
   const holdCls = hold ? " select-none [-webkit-touch-callout:none]" : "";
   return (
-    <span className={stacked ? "grid grid-cols-2 justify-items-center gap-1.5 @[600px]:flex @[600px]:items-center" : "flex items-center justify-center gap-1.5"}>
+    // A held button counts up under a finger that drifts, so a touch that starts on it is never the sheet's swipe.
+    <span data-sheet-nodrag={hold ? "" : undefined} className={stacked ? "grid grid-cols-2 justify-items-center gap-1.5 @[600px]:flex @[600px]:items-center" : "flex items-center justify-center gap-1.5"}>
       <button type="button" className={BTN + " " + z.btn + holdCls} aria-label={copy.sheet.fewer(what)} disabled={shown <= 0 && run === 0} onClick={press(-1)} onPointerDown={hold ? (e) => down(-1, e) : undefined} onKeyDown={hold ? keyed : undefined} onPointerUp={hold ? up : undefined} onPointerLeave={hold ? up : undefined} onPointerCancel={hold ? up : undefined} onContextMenu={noMenu}>−</button>
       <span className={"text-center font-display font-bold leading-none tabular-nums " + (stacked ? "order-first col-span-2 @[600px]:order-none @[600px]:col-span-1 " : "") + z.count + (tone === "set" || run !== 0 ? " text-[color:var(--accent-text)]" : " text-[color:var(--fg)]")} aria-live={run !== 0 ? "off" : "polite"}>{shown}</span>
       <button type="button" className={BTN + " " + z.btn + holdCls} aria-label={copy.sheet.more(what)} disabled={max !== undefined && shown >= max} onClick={press(1)} onPointerDown={hold ? (e) => down(1, e) : undefined} onKeyDown={hold ? keyed : undefined} onPointerUp={hold ? up : undefined} onPointerLeave={hold ? up : undefined} onPointerCancel={hold ? up : undefined} onContextMenu={noMenu}>+</button>

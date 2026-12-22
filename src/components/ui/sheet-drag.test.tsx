@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { dismisses, DRAG_DISMISS_PX, FLICK, inSheet, useSheetDrag, type Turn } from "./sheet-drag";
 
 // The swipe on the sheet itself (docs/agents/sheet-swipe.md). The handle's own drag is pinned in `sheet.test.tsx`.
@@ -102,14 +102,6 @@ describe("a swipe on the sheet", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("springs back from a close the sheet refused", () => {
-    const refused = vi.fn();
-    render(<Panel onClose={refused} leaves={false} />);
-    swipe(row(), 0, FAR);
-    expect(refused).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("dialog").style.transform).toBe("");
-  });
-
   it("runs down the sheet's own way when it is turned", () => {
     const onClose = vi.fn();
     render(<Panel onClose={onClose} turn={180} />);
@@ -118,6 +110,77 @@ describe("a swipe on the sheet", () => {
     swipe(row(), 0, -FAR);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("the slide away", () => {
+  // jsdom has no Web Animations: each `animate` is kept, and lands when the test says so.
+  type Run = { frames: { transform: string }[]; onfinish: (() => void) | null; cancel: () => void };
+  const runs: Run[] = [];
+  const stub = () => {
+    runs.length = 0;
+    Object.assign(Element.prototype, {
+      animate: (frames: Run["frames"]) => {
+        const run: Run = { frames, onfinish: null, cancel: vi.fn() };
+        runs.push(run);
+        return run;
+      },
+    });
+  };
+  afterEach(() => {
+    delete (Element.prototype as { animate?: unknown }).animate;
+  });
+  const lastTo = () => runs[runs.length - 1].frames[1].transform;
+
+  it("leaves first, then closes", () => {
+    stub();
+    const onClose = vi.fn();
+    render(<Panel onClose={onClose} />);
+    swipe(row(), 0, FAR);
+    expect(lastTo()).toBe("translateY(100%)");
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => runs[0].onfinish?.());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks at once and springs back where the close may be refused", () => {
+    stub();
+    const refused = vi.fn();
+    render(<Panel onClose={refused} leaves={false} />);
+    swipe(row(), 0, FAR);
+    expect(refused).toHaveBeenCalledTimes(1);
+    expect(lastTo()).toBe("none");
+  });
+
+  it("does the same while a press on the sheet is waiting", () => {
+    stub();
+    const refused = vi.fn();
+    render(
+      <Panel onClose={refused}>
+        <button type="button" aria-busy="true">
+          Saving…
+        </button>
+      </Panel>,
+    );
+    swipe(row(), 0, FAR);
+    expect(refused).toHaveBeenCalledTimes(1);
+    expect(lastTo()).toBe("none");
+  });
+});
+
+it("does not play the entrance again on a panel that stayed up under a question", () => {
+  function Asks({ asking }: { asking: boolean }) {
+    const drag = useSheetDrag(!asking, () => {}, { leaves: false });
+    return (
+      <div role="dialog" style={drag.style}>
+        <span {...drag.handle} />
+        <button type="button">Sheet row</button>
+      </div>
+    );
+  }
+  const { rerender } = render(<Asks asking={false} />);
+  swipe(row(), 0, FAR);
+  rerender(<Asks asking />);
+  expect(screen.getByRole("dialog").style.animation).toBe("none");
 });
 
 describe("what a release does", () => {
