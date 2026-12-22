@@ -53,6 +53,19 @@ describe("DeckCardOverflow", () => {
     expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
   });
 
+  // The notice mark, the To buy figure and the next tiles' ⋯ are z-10 and later in the DOM, so an open menu left at
+  // z-10 had them painted over it (Hugh, 2026-12-22). Under z-20, so the Sort menu still opens over it.
+  it("rises above the tiles' z-10 marks while open, and settles back when closed", () => {
+    render(<DeckCardOverflow deckId="d1" deckName="Atraxa" built={99} placement="tile" />);
+    const wrapper = trigger().parentElement!;
+    expect(wrapper).toHaveClass("z-10");
+    fireEvent.click(trigger());
+    expect(wrapper).toHaveClass("z-[15]");
+    expect(wrapper).not.toHaveClass("z-10");
+    fireEvent.click(trigger());
+    expect(wrapper).toHaveClass("z-10");
+  });
+
   // Copilot round 1 on #2060: a capped FLEX column shrinks its 38px rows toward their text before it
   // scrolls. The menu's scroller is a block, so every row keeps 38px and the list scrolls instead.
   it("scrolls the menu's rows in a block, never a flex column that would shrink them", () => {
