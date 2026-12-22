@@ -1,19 +1,29 @@
 name: Measure decks
 
-# Times every deck of the timing account on production (or staging): when the card list draws, and when the whole page has
-# arrived (`scripts/measure-decks.mjs`, docs/agents/measure.md). Dispatch only, from main: the app hands its sign-in to this
+# Times production (or staging) as the timing account: its pages and the presses between them (`scripts/measure-pages.mjs`),
+# or every one of its decks (`scripts/measure-decks.mjs`). docs/agents/measure.md, "Timing production". Dispatch only, from main: the app hands its sign-in to this
 # file on main and to nothing else (`src/lib/measure/github-token.ts`), so there is no secret here. The log is public and
 # numbers the decks, never naming one.
 on:
   workflow_dispatch:
     inputs:
+      what:
+        description: 'What to time'
+        type: choice
+        options: ['pages', 'decks']
+        default: 'pages'
+      width:
+        description: 'Screen, for pages (decks are always desktop)'
+        type: choice
+        options: ['desktop', 'phone']
+        default: 'desktop'
       base:
         description: 'Origin to time'
         type: choice
         options: ['https://the-99.dev', 'https://staging.the-99.dev']
         default: 'https://the-99.dev'
       rounds:
-        description: 'Times each deck is opened (1 to 9)'
+        description: 'Times each page or deck is opened (1 to 9)'
         required: false
         default: '4'
 
@@ -30,7 +40,7 @@ jobs:
   measure:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -54,8 +64,10 @@ jobs:
       - name: Install the browser
         run: npx playwright install --with-deps chromium
 
-      - name: Time the decks
+      - name: Time them
         env:
           MEASURE_BASE: ${{ inputs.base }}
           MEASURE_ROUNDS: ${{ inputs.rounds }}
-        run: node scripts/measure-decks.mjs
+          MEASURE_WIDTH: ${{ inputs.width }}
+          MEASURE_WHAT: ${{ inputs.what }}
+        run: node "scripts/measure-$MEASURE_WHAT.mjs"
