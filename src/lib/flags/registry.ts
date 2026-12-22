@@ -49,6 +49,9 @@ export const FLAGS = [
   // down, so the variable at `off` or `false` stops it above every row (`envStops`). Without a deploy: the app-wide
   // `killed` row, or an Off row.
   { name: "MODEL_CALLS_ENABLED", kind: "plumbing", defaultOn: true },
+  // Open sign-up: anyone makes an account at /sign-up with no invitation. Plumbing, so app-wide only: the visitor has no
+  // account to decide it by. Clerk's own restricted mode has to be off as well (`src/lib/sign-up/flag.ts`).
+  { name: "OPEN_SIGN_UP_ENABLED", kind: "plumbing" },
   { name: "PAYMENTS_ENABLED", kind: "feature" },
   { name: "PRECON_UPGRADE_ENABLED", kind: "model" },
   { name: "PUSH_ENABLED", kind: "feature" },

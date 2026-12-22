@@ -23,6 +23,8 @@ import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
+import { OpenDoor } from "./open-door";
 import { flyerJoinCopy, inviteOnlyCopy, joinCopy, signInCopy, signUpCopy as copy } from "../../lib/copy/join";
 import { FriendCard, type CardFace } from "../social/friend-card";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -73,11 +75,13 @@ const challengeUnshown = (missing: readonly string[]) => missing.includes("prote
 type Start = "ok" | "refused" | "failed";
 type Screen = "checking" | "make" | "refused";
 
-export function SignUpFlow({ ticket, googleMissing = false }: {
+export function SignUpFlow({ ticket, googleMissing = false, open = false }: {
   /** The invitation's ticket, from its link. Null only on the way back from Google. */
   ticket: string | null;
   /** Back from Google with something missing (Q6, `/sso-callback`): the sign-up is Google's, and holds no ticket to send. */
   googleMissing?: boolean;
+  /** Anyone can make an account (`openSignUpEnabled`): a refused invitation leads to that instead of back to a friend. */
+  open?: boolean;
 }) {
   const clerk = useClerk();
   const { signUp, fetchStatus } = useSignUp();
@@ -288,6 +292,7 @@ export function SignUpFlow({ ticket, googleMissing = false }: {
   const strength = usePasswordStrength(password, [name, email], !!line);
   const errLine = line && <SignLine line={line} />;
 
+  if (screen === "refused" && open) return <OpenDoor title={openSignUpCopy.deadTitle} body={openSignUpCopy.deadBody} />;
   if (screen === "refused") {
     return (
       <>

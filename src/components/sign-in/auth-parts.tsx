@@ -12,7 +12,7 @@ import { noteAppScroll } from "../../lib/ui/reveal";
 import { field, quietPress } from "../join/join-parts";
 
 export { MAX_PASSWORD, MIN_PASSWORD, holdsEmail } from "../../lib/auth/password";
-export { SSO_CALLBACK, SSO_CALLBACK_INVITE, SSO_FROM_INVITE } from "./sso-paths";
+export { SSO_CALLBACK, SSO_CALLBACK_INVITE, SSO_CALLBACK_SIGN_UP, SSO_FROM_INVITE } from "./sso-paths";
 
 /** K1's Google press: the outline press (`.gbtn`) with Google's mark. */
 export const GOOGLE = `${quietPress("mt-[22px]")} gap-[10px]`;

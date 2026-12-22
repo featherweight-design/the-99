@@ -13,6 +13,7 @@ import { publicDeckLinksEnabled } from "../decks/public-link-flag";
 import { loreEnabled } from "../lore/flag";
 import { releaseEnabled } from "../releases/flag";
 import { guidedV2Enabled } from "../guided/v2/flag";
+import { openSignUpEnabled } from "../sign-up/flag";
 import type { SwitchName } from "./registry";
 
 /**
@@ -28,6 +29,7 @@ export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) 
   LIST_CACHE_ENABLED: listCacheEnabled,
   LORE_ENABLED: loreEnabled,
   MODEL_CALLS_ENABLED: modelCallsEnabled,
+  OPEN_SIGN_UP_ENABLED: openSignUpEnabled,
   PAYMENTS_ENABLED: paymentsEnabled,
   PRECON_UPGRADE_ENABLED: preconUpgradeEnabled,
   PUBLIC_DECK_LINKS_ENABLED: publicDeckLinksEnabled,

@@ -20,7 +20,7 @@ export const AREAS: Record<AreaId, readonly string[]> = {
   friends: ["social", "friend-links", "friend-page-tour", "friend-share", "friends-tour", "trades"],
   games: ["game-history", "game-log", "game-matchups", "game-seats", "rule-zero", "tracker", "tracker-seatings"],
   messages: ["emails", "push", "push-settings", "notices", "invites"],
-  signedOut: ["landing", "join", "public-deck", "public-pages", "tester-note", "arrivals"],
+  signedOut: ["landing", "join", "open-sign-up", "public-deck", "public-pages", "tester-note", "arrivals"],
   account: ["account", "credits", "credits-page", "declaration", "settings", "theme", "themes", "welcome-credits"],
   about: ["about", "about-pages", "rules-history", "lore", "lore-arcs", "fan-content-notice"],
   legal: ["legal/privacy", "legal/shared", "legal/terms", "legal/ai-use", "ai-use"],

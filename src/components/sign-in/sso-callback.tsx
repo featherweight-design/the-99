@@ -10,6 +10,10 @@
 // so a sign-up left on this browser by an earlier visit to the invitation, Google-verified or not, never takes a failed
 // sign-in's way back. With it, a sign-up Google verified goes Home when complete and to Q6 (`?google=missing`) with something
 // missing; anything else is G1.
+//
+// The open sign-up's Google press marks its own way back (`?from=sign-up`, `fromSignUp`). It reads its sign-up the same way,
+// and a Google account that already has an account here (Clerk's transferable sign-up) is signed in to it: the reader proved
+// the account is theirs, so nothing is told to anyone else. Anything else returns to `/sign-up` with the failed line.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
@@ -25,6 +29,8 @@ export const GOOGLE_REFUSED = "/sign-in?google=refused";
 export const GOOGLE_CODE = "/sign-in?google=code";
 /** A sign-up by invitation that Google left short of a name or a password (Q6). */
 export const GOOGLE_MISSING = "/sign-up?google=missing";
+/** The open sign-up, back from Google with nothing made: its failed line under the Google press. */
+export const GOOGLE_FAILED = "/sign-up?google=failed";
 /**
  * How long each step of the way back may take before it gives up and refuses, so a reader is never left on "Signing in…".
  * Nothing in it has a deadline of its own: `clerk.loaded` waits on Clerk's script, and Clerk's protect step waits on Clerk's
@@ -35,11 +41,13 @@ export const SSO_STEP_TIMEOUT_MS = { load: 20_000, protect: 120_000, finalize: 2
 type Step = keyof typeof SSO_STEP_TIMEOUT_MS;
 /** The Sentry tag for a way back that timed out, by the step it was stuck at. */
 export type SsoStuckAt = `sso-callback-${Step}-timeout`;
-type RefusedBranch = "signin-state" | "invite-signup-state" | "finalize-error" | "finalize-threw";
+type RefusedBranch = "signin-state" | "invite-signup-state" | "open-signup-state" | "finalize-error" | "finalize-threw";
 
-export function SsoCallback({ fromInvite = false, landing = HOME }: {
+export function SsoCallback({ fromInvite = false, fromSignUp = false, landing = HOME }: {
   /** The way back from the invitation's Google press (`SSO_CALLBACK_INVITE`), not the sign-in's. */
   fromInvite?: boolean;
+  /** The way back from the open sign-up's Google press (`SSO_CALLBACK_SIGN_UP`). */
+  fromSignUp?: boolean;
   /**
    * Where a sign-in lands, as the sign-in sent it (`redirect_url`) and `app/sso-callback` checked it again. The sign-in's
    * ways back (G1, N2) carry it too, so a sign-in finished there lands in the same place. The invitation's way back has none:
@@ -58,9 +66,9 @@ export function SsoCallback({ fromInvite = false, landing = HOME }: {
   // This render's sign-in and sign-up, for the refusal: Clerk hands a NEW object to the next render when it updates, so the
   // refusal's report and its reset read the latest. (The branch below reads the objects its step started with, as it always
   // has: the protect step settles the resource those objects wrap.)
-  const latest = useRef({ signIn, signUp, router, landing });
+  const latest = useRef({ signIn, signUp, router, landing, fromSignUp });
   useEffect(() => {
-    latest.current = { signIn, signUp, router, landing };
+    latest.current = { signIn, signUp, router, landing, fromSignUp };
   });
 
   // The one refusal: G1, after clearing the attempt Google left (a refused Google account comes back `transferable` with an
@@ -68,7 +76,7 @@ export function SsoCallback({ fromInvite = false, landing = HOME }: {
   const refuse = useCallback((branch: RefusedBranch | null) => {
     if (ended.current) return;
     ended.current = true;
-    const { signIn: si, signUp: su, router: r, landing: to } = latest.current;
+    const { signIn: si, signUp: su, router: r, landing: to, fromSignUp: opened } = latest.current;
     // Clerk's own status words only (enums: never an address, a name or an id), so production shows which branch turns a
     // reader away. The protect-step refusals report their own tags.
     if (branch) {
@@ -84,7 +92,8 @@ export function SsoCallback({ fromInvite = false, landing = HOME }: {
       });
     }
     void si.reset().catch((e) => captureClientError("sign-in.sso-reset", e));
-    r.replace(withReturn(GOOGLE_REFUSED, to));
+    if (opened) void su.reset().catch((e) => captureClientError("sign-up.sso-reset", e));
+    r.replace(withReturn(opened ? GOOGLE_FAILED : GOOGLE_REFUSED, to));
   }, []);
 
   // The watchdog: one deadline per step, from the first paint (not gated on `clerk.loaded`, so a Clerk that never loads is
@@ -125,7 +134,7 @@ export function SsoCallback({ fromInvite = false, landing = HOME }: {
       }
       setStep("protect");
       try {
-        await resolveProtect.call(clerk, fromInvite ? "signUp" : "signIn");
+        await resolveProtect.call(clerk, fromInvite || fromSignUp ? "signUp" : "signIn");
       } catch (e) {
         if (ended.current) return;
         // One event under the existing tag, now with the error class and frames.
@@ -146,6 +155,25 @@ export function SsoCallback({ fromInvite = false, landing = HOME }: {
         if (signUp.status === "missing_requirements") return go(GOOGLE_MISSING);
         if (signUp.status !== "complete") return refuse("invite-signup-state");
         finalize = () => signUp.finalize({ navigate });
+      } else if (fromSignUp) {
+        const google = signUp.verifications?.externalAccount?.status;
+        if (google === "verified" && signUp.status === "missing_requirements") return go(withReturn(GOOGLE_MISSING, landing));
+        if (google === "verified" && signUp.status === "complete") finalize = () => signUp.finalize({ navigate });
+        else if (signUp.isTransferable) {
+          // Already on The 99: the sign-up becomes a sign-in to that account.
+          try {
+            if ((await signIn.create({ transfer: true })).error) return refuse("open-signup-state");
+          } catch (e) {
+            captureClientError("sign-in.sso-transfer", e);
+            return refuse("open-signup-state");
+          }
+          if (ended.current) return;
+          // Read again: the transfer moved the sign-in on, so its earlier status is not narrowed from.
+          const status = signIn.status as string | null;
+          if (status === "needs_second_factor" || status === "needs_client_trust") return go(withReturn(GOOGLE_CODE, landing));
+          if (status !== "complete") return refuse("open-signup-state");
+          finalize = () => signIn.finalize({ navigate });
+        } else return refuse("open-signup-state");
       } else if (signIn.status === "needs_second_factor" || signIn.status === "needs_client_trust") return go(withReturn(GOOGLE_CODE, landing));
       else if (signIn.status === "complete") finalize = () => signIn.finalize({ navigate });
       else return refuse("signin-state");
@@ -159,7 +187,7 @@ export function SsoCallback({ fromInvite = false, landing = HOME }: {
         refuse("finalize-threw");
       }
     })();
-  }, [clerk.loaded, signIn, signUp, router, fromInvite, landing, refuse, clerk]);
+  }, [clerk.loaded, signIn, signUp, router, fromInvite, fromSignUp, landing, refuse, clerk]);
 
   return <SignInFlow googleReturning landing={landing} />;
 }

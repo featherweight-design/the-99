@@ -24,7 +24,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: m.replace, push
 vi.mock("../ui/hydrated-art", () => ({ FadingImg: () => null, useHydrated: () => true }));
 vi.mock("../ui/art-layer", () => ({ ArtLayer: () => null }));
 
-import { GOOGLE_CODE, GOOGLE_MISSING, GOOGLE_REFUSED, SSO_STEP_TIMEOUT_MS, SsoCallback } from "./sso-callback";
+import { GOOGLE_CODE, GOOGLE_FAILED, GOOGLE_MISSING, GOOGLE_REFUSED, SSO_STEP_TIMEOUT_MS, SsoCallback } from "./sso-callback";
 import { act } from "@testing-library/react";
 
 const finalize = vi.fn(async ({ navigate }: { navigate: (p: { decorateUrl: (u: string) => string }) => void }) => {
@@ -336,5 +336,40 @@ describe("SsoCallback", () => {
     render(<SsoCallback />);
     await new Promise((r) => setTimeout(r, 0));
     expect(m.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("SsoCallback and the open sign-up", () => {
+  const signUpAs = (over: Record<string, unknown>, google: string | null) => {
+    m.signUp = { ...m.signUp, isTransferable: false, reset: vi.fn(async () => ({ error: null })), ...over, verifications: { externalAccount: { status: google } } };
+  };
+
+  it("lands a new account where the visitor was headed", async () => {
+    signUpAs({ status: "complete" }, "verified");
+    render(<SsoCallback fromSignUp landing="/friend/abc" />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith("/friend/abc"));
+    expect(m.protect).toHaveBeenCalledWith("signUp");
+  });
+
+  it("asks for what Google did not send", async () => {
+    signUpAs({ status: "missing_requirements" }, "verified");
+    render(<SsoCallback fromSignUp />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith(GOOGLE_MISSING));
+  });
+
+  it("signs in a Google account that is already on The 99", async () => {
+    signUpAs({ status: "missing_requirements", isTransferable: true }, "transferable");
+    create.mockImplementation(async () => { m.signIn.status = "complete"; return { error: null }; });
+    render(<SsoCallback fromSignUp landing="/friend/abc" />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith("/friend/abc"));
+    expect(create).toHaveBeenCalledWith({ transfer: true });
+    expect(finalize).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes back to the sign-up, never to the sign-in, when nothing was made", async () => {
+    signUpAs({ status: "missing_requirements" }, "failed");
+    render(<SsoCallback fromSignUp />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith(GOOGLE_FAILED));
+    expect(create).not.toHaveBeenCalled();
   });
 });

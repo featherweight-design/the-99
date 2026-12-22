@@ -5,4 +5,7 @@
 export const SSO_CALLBACK = "/sso-callback";
 /** The `from` mark the invitation's Google press (`/sign-up`, R2) puts on its way back: only it is read as a sign-up. */
 export const SSO_FROM_INVITE = "invite";
+/** The open sign-up's own mark (`/sign-up` with no invitation): its way back also signs in a Google account already on The 99. */
+export const SSO_FROM_SIGN_UP = "sign-up";
+export const SSO_CALLBACK_SIGN_UP = `${SSO_CALLBACK}?from=${SSO_FROM_SIGN_UP}`;
 export const SSO_CALLBACK_INVITE = `${SSO_CALLBACK}?from=${SSO_FROM_INVITE}`;
