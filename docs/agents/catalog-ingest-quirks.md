@@ -24,12 +24,16 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
 - **A foreign record never stands beside an English one with the same card, set and number** (Hugh, 2026-12-21,
   `src/lib/scryfall/one-language.ts`). `default_cards` is described as language-deduped, but the
   refresh of 2026-11-12 brought 80 Japan Showcase numbers (`fra`, `dft`, `ecl`, `eoe`, `fdn`,
-  `tmt`) in Japanese beside their English record, and set pages drew each number twice. The ingest
-  skips a foreign record whose number also came in English, deletes one an earlier run stored, and
-  first moves what names it (holding, trade card, wishlist line, profile face, lore piece) to the
-  English one; holdings, trade cards and lore pieces are healed on every run, since a later upload
-  can name the foreign id again. A number that exists in one foreign language only (`sta/65`) is
-  kept. The run's summary line counts both. NEVER replace this with a `lang = 'en'` filter.
+  `tmt`) in Japanese beside their English record, and set pages drew each number twice. By 2026-12-21
+  the bulk had dropped the Japanese records again, and an ingest that only upserts kept them. So the
+  ingest skips a foreign record whose number also came in English, and deletes a stored one, whether the
+  bulk still holds it or not. `printings` has no language column, so for a row the bulk dropped the
+  ingest asks Scryfall (`/cards/collection`, only when such a row exists) and deletes it only if the
+  answer is not English: an English record reissued under a new id stays, since precons and
+  `price_history` name the old one. It first moves what names it (holding, trade card, wishlist line,
+  profile face, lore piece) to the English one. A number that exists in one foreign language only
+  (`sta/65`) is kept. The run's summary counts what went, and names the sets of those the bulk dropped.
+  NEVER replace this with a `lang = 'en'` filter.
 
 - `pnpm fetch:mana` downloads Scryfall's mana symbols into `public/mana/` and rewrites the
   manifest the renderer checks before reaching for one. The five WUBRG files the color filter
