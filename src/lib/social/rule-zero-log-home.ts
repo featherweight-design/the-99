@@ -19,7 +19,7 @@ import { pods, ruleZeroTables } from "../../db/schema";
 import type { ThirdPartyName } from "../person-name/brand";
 import { named } from "../person-name/mint";
 import { inTableCircle, inTableCircleAs, tableEnded, tableKept } from "./rule-zero-open";
-import { tableGamesIn, type TableGame } from "./rule-zero-games";
+import { drawTableGames, tableGamesIn, type TableGame, type TableGameDraft } from "./rule-zero-games";
 
 /** One row of the card: a game to log, with the table it came from. */
 export type HomeLogGame = TableGame & { tableId: string; /** Null at a pod-less (friends) table. */ podName: ThirdPartyName | null };
@@ -126,7 +126,7 @@ export async function loadLogGames(viewerId: string, ended: boolean): Promise<Ho
   if (found.length === 0) return [];
   const tableIds = [...new Set(found.map((c) => c.tableId))].slice(0, TABLES_CAP);
   const wanted = new Set(found.map((c) => `${c.tableId}:${c.ms}`));
-  return db.transaction(async (tx) => {
+  const drafts = await db.transaction(async (tx) => {
     const names = await tx
       .select({ tableId: ruleZeroTables.id, name: pods.name })
       .from(ruleZeroTables)
@@ -134,14 +134,18 @@ export async function loadLogGames(viewerId: string, ended: boolean): Promise<Ho
       .where(and(inArray(ruleZeroTables.id, tableIds), inTableCircle(sql`${viewerId}`)));
     // A table the grant no longer draws is left out; one it draws with no pod is a pod-less table.
     const podOf = new Map(names.map((n) => [n.tableId, n.name === null ? null : named(n.name)]));
-    const out: HomeLogGame[] = [];
+    const out: { draft: TableGameDraft; tableId: string; podName: HomeLogGame["podName"] }[] = [];
     for (const tableId of tableIds) {
       if (!podOf.has(tableId)) continue;
       const podName = podOf.get(tableId) ?? null;
-      for (const g of await tableGamesIn(tx, viewerId, tableId)) {
-        if (g.loggedAt === null && wanted.has(`${tableId}:${g.gameMs}`)) out.push({ ...g, tableId, podName });
+      for (const draft of await tableGamesIn(tx, viewerId, tableId)) {
+        if (draft.game.loggedAt === null && wanted.has(`${tableId}:${draft.game.gameMs}`)) out.push({ draft, tableId, podName });
       }
     }
-    return out.sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
+    return out;
   });
+  const games = await drawTableGames(viewerId, drafts.map((d) => d.draft));
+  return games
+    .map((g, i) => ({ ...g, tableId: drafts[i].tableId, podName: drafts[i].podName }))
+    .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
 }

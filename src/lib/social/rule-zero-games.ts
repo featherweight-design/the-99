@@ -75,12 +75,23 @@ export function gameResultOf(viewerId: string, placed: readonly { userId: string
   return winner ? { kind: "won", name: named(winner.displayName) } : { kind: "unknown" };
 }
 
-/** The viewer's games at the table in the caller's transaction, newest first: the closed page's cards. */
-export async function tableGamesIn(tx: Tx, viewerId: string, tableId: string): Promise<TableGame[]> {
+/** A game as the transaction read it, before its seats' art (`drawTableGames`). */
+export type TableGameDraft = {
+  game: Omit<TableGame, "seats">;
+  rows: Awaited<ReturnType<typeof resultSeatsQuery>>;
+  placed: { userId: string; place: number }[];
+};
+
+/**
+ * The viewer's games at the table in the caller's transaction, newest first: the closed page's cards, for
+ * `drawTableGames` once the transaction has closed. The art is read through the shared pool, so reading it in here would
+ * hold one connection while waiting for another, and enough of those at once leave the pool with none to give.
+ */
+export async function tableGamesIn(tx: Tx, viewerId: string, tableId: string): Promise<TableGameDraft[]> {
   const played = await viewerGamesQuery(viewerId, tableId, tx);
   if (played.length === 0) return [];
   const ruled = await ruledSeatOwnersOf(viewerId, tableId, tx);
-  const out: { game: Omit<TableGame, "seats">; rows: Awaited<ReturnType<typeof resultSeatsQuery>>; placed: { userId: string; place: number }[] }[] = [];
+  const out: TableGameDraft[] = [];
   for (const g of played) {
     const [read, placed] = await Promise.all([
       resultSeatsQuery(viewerId, tableId, g.startedAt, tx, ruled, true),
@@ -96,6 +107,11 @@ export async function tableGamesIn(tx: Tx, viewerId: string, tableId: string): P
       placed,
     });
   }
+  return out;
+}
+
+/** The games with their seats' art, in the order given. Never called with a transaction open (`tableGamesIn`). */
+export async function drawTableGames(viewerId: string, out: readonly TableGameDraft[]): Promise<TableGame[]> {
   const art = await ownedDeckArt(viewerId, out.flatMap((o) => o.rows.flatMap((r) => (r.deckId ? [r.deckId] : []))));
   return out.map(({ game, rows, placed }) => ({
     ...game,

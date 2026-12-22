@@ -27,7 +27,7 @@ import { HomeTrackerCard } from "../components/home/home-tracker-card";
 import { playMarker } from "../lib/tracker/play-marker";
 import { loadHomeLogGames } from "../lib/social/rule-zero-log-home";
 import { loadInviteCount } from "../lib/invites/read";
-import { loadHomeFriends, type HomeFriends } from "../lib/social/home-friends";
+import { loadHomeFriends } from "../lib/social/home-friends";
 import { readTourSeen, tourDue } from "../lib/discovery/tour";
 import { testerNoteDue, testerNotePreviewRequested } from "../lib/discovery/tester-note";
 import { TESTER_NOTE_PREVIEW } from "../lib/discovery/tester-note-preview";
@@ -287,17 +287,96 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       store: true,
     };
   }, env);
+  // THE PER-REQUEST READS, ALL STARTED HERE and awaited where each is drawn. None needs another's answer, and one after
+  // another they were half of Home's time (about 430 of 851 ms in one staging load, 2026-12-22). `perRequest` answers a failure for
+  // each, so none can reject while another is awaited. Each is called straight in this body, never from a function, so the
+  // cached load above can never reach one: `check:list-cache` holds that for the modules in `PER_REQUEST_READS`.
+  const perRequest = <T, F>(label: string, read: Promise<T>, failed: (error: unknown) => F): Promise<T | F> =>
+    perf.timed(label, async () => {
+      try {
+        return await read;
+      } catch (error) {
+        // not a fallback: the read runs after the cached load and is never stored, and `failed` says what its place draws.
+        return failed(error);
+      }
+    });
   // The welcome-credits strip (welcome credits D2, PR 2): read per request, after the cached load and never stored,
   // beside the chip's read in the shell, because neither `credit_grants` nor `model_calls` moves the reader's stamp. A
   // failed read draws no strip. Its sheet's list reads nothing more: it is judged on the deck list the payload holds.
-  let welcome: WelcomeFacts | null = null;
-  try {
-    const [state, free] = await Promise.all([readWelcomeState(userId, env, now), readFreeAllowance(userId)]);
-    welcome = stripFacts(state, now, free);
-  } catch (error) {
+  const welcomeRead = perRequest("welcome", Promise.all([readWelcomeState(userId, env, now), readFreeAllowance(userId)])
+    .then(([state, free]): WelcomeFacts | null => stripFacts(state, now, free)), (error) => {
     // not a fallback: this read runs after the cached load and is never stored, so nothing stale can be kept.
     console.error("home: the welcome credits could not be read", error instanceof Error ? error.message : "");
-  }
+    return null;
+  });
+  // Rule 0's `Tonight's table` (plan decision 1): read per request after the cached load, never stored, so a reseat,
+  // a rename and an expiry show on the next request. A failed read draws no card. Awaited
+  // before the first-run return: a reader with no cards and no decks can still sit at a table, their seat waiting.
+  const tablesRead = perRequest("tables", loadHomeTables(userId), (error) => {
+    // not a fallback: this read runs after the cached load and is never stored, so nothing stale can be kept.
+    console.error("home: tonight's table could not be read", error);
+    return [];
+  });
+  // The log reminder (2b): games the reader played at a closed table and has not logged, read per request for the same
+  // reason. A failed read draws no card.
+  const logGamesRead = perRequest("logGames", loadHomeLogGames(userId), (error) => {
+    recordSoftFailure();
+    console.error("home: the log reminder could not be read", error);
+    return [];
+  });
+  // Friends on Home (Social R3 addendum, readiness gap 1): read per request, outside the cached payload, because a
+  // friend's rename, a link made or revoked and a link's expiry move nothing its key carries. A failed read draws no
+  // section, as a failed Commitments read draws no card. Awaited before the first-run return, so the checklist's Friends
+  // row (Discovery R3·3) draws from the same read, and a failed read draws no row there either.
+  const friendsRead = perRequest("friends", loadHomeFriends(userId, now), (error) => {
+    // not a fallback: this read runs after the cached load and is never stored, so nothing stale can be kept.
+    console.error("home: the friends section could not be read", error);
+    return null;
+  });
+  // Add a friend opens /friends' chooser (addendum G4), which shows the reader's invite count. Read
+  // per request like the rest of the section; a count that cannot be read draws Add a friend as a plain link, as
+  // /friends does.
+  const invitesRead = perRequest("invites", loadInviteCount(userId, now), (error) => {
+    // not a fallback: read after the cached load and never stored.
+    console.warn("[invites] count unreadable; drawing Home's Add a friend without it", error instanceof Error ? error.message : "");
+    return null;
+  });
+  // Whether the signature card was asked for already (avatar handoff 20): `ask`, below.
+  const faceDoneRead = perRequest("facePrompt", facePromptDone(userId), (error) => {
+    // not a fallback: read after the cached load and never stored.
+    console.warn("[signature] ask flag unreadable; asking nothing", error instanceof Error ? error.message : "");
+    return null;
+  });
+  // The Home feed (menu and Home PR 6), read per request after the cached load and never stored: a new feed item moves no
+  // data stamp. A failed read draws no feed. The visit's
+  // writes (the seen cursor, the trade-match notice) run after the response, on first run too, since a first-run
+  // Home is still a Home visit and its badge clears there.
+  // The reader's store: a price drop's press goes there (the drops read are that store's).
+  const feedRead = data.firstRun ? null : perRequest("feed", loadHomeFeed(userId, env, now, undefined, store), (error) => {
+    // not a fallback: this read runs after the cached load and is never stored, so nothing stale can be kept.
+    console.error("home: the feed could not be read", error instanceof Error ? error.message : "");
+    return "failed" as const;
+  });
+  // Its own read: a failure draws the feed without the group, never no feed.
+  const dropsRead = data.firstRun ? null : perRequest("drops", loadUpcomingDrops(userId, now), (error) => {
+    console.error("home: the upcoming drops could not be read", error instanceof Error ? error.message : "");
+    recordSoftFailure();
+    return [];
+  });
+  // The card-shop tester's note: read per request, outside the cached payload, because a flyer group's membership moves
+  // no data stamp (a cached answer could not see a reader added after the entry was stored). Spending it as it opens
+  // does retire the cache, through the `user_prefs` stamp trigger. A failed read draws no note.
+  // An admin's `?preview=tester-note` shows it on demand, without reading or spending the due state and without the
+  // tour lead-in (so the button only closes).
+  const notePreview = testerNotePreviewRequested(userId, (await searchParams)?.[TESTER_NOTE_PREVIEW.param]);
+  const noteRead = notePreview ? null : perRequest("testerNote", testerNoteDue(userId), () => {
+    recordSoftFailure();
+    return null;
+  });
+
+  const [welcome, homeTables, homeLogGames, homeFriends, inviteCount, faceDone] = await Promise.all([
+    welcomeRead, tablesRead, logGamesRead, friendsRead, invitesRead, faceDoneRead,
+  ]);
   const welcomeSheet = welcome && welcome.lot !== "usedUp"
     ? welcomeSheetFor(env, data.firstRun ? { cards: 0, decks: [] } : { cards: data.stats.uniqueCards, decks: data.decks })
     : null;
@@ -310,60 +389,13 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   const about = data.aboutSeen ? withRulesLaunch(aboutLine(data.aboutSeen, visibleSections(env)), data.aboutSeen) : null;
   // The no-collection entry (S1, S12): step 1's ways group, and the dashboard's zero-card header for an account with
   // decks and no cards. Decided per request from the resolved switches, outside the cached payload.
-  // Rule 0's `Tonight's table` (plan decision 1): read per request after the cached load, never stored, so a reseat,
-  // a rename and an expiry show on the next request. A failed read draws no card. Read
-  // before the first-run return: a reader with no cards and no decks can still sit at a table, their seat waiting.
-  let homeTables: Awaited<ReturnType<typeof loadHomeTables>> = [];
-  try {
-    homeTables = await loadHomeTables(userId);
-  } catch (error) {
-    // not a fallback: this read runs after the cached load and is never stored, so nothing stale can be kept.
-    console.error("home: tonight's table could not be read", error);
-  }
-  // The log reminder (2b): games the reader played at a closed table and has not logged, read per request for the same
-  // reason, after the tables. A failed read draws no card.
-  let homeLogGames: Awaited<ReturnType<typeof loadHomeLogGames>> = [];
-  try {
-    homeLogGames = await loadHomeLogGames(userId);
-  } catch (error) {
-    recordSoftFailure();
-    console.error("home: the log reminder could not be read", error);
-  }
-  // Friends on Home (Social R3 addendum, readiness gap 1): read per request, outside the cached payload, because a
-  // friend's rename, a link made or revoked and a link's expiry move nothing its key carries. A failed read draws no
-  // section, as a failed Commitments read draws no card. Read before the first-run return, so the checklist's Friends
-  // row (Discovery R3·3) draws from the same read, and a failed read draws no row there either.
-  let homeFriends: HomeFriends | null = null;
-  try {
-    homeFriends = await loadHomeFriends(userId, now);
-  } catch (error) {
-    // not a fallback: this read runs after the cached load and is never stored, so nothing stale can be kept.
-    console.error("home: the friends section could not be read", error);
-  }
-  // Add a friend opens /friends' chooser (addendum G4), which shows the reader's invite count. Read
-  // per request like the rest of the section; a count that cannot be read draws Add a friend as a plain link, as
-  // /friends does.
-  const invites = homeFriends
-    ? await loadInviteCount(userId, now).catch((error: unknown) => {
-        // not a fallback: read after the cached load and never stored.
-        console.warn("[invites] count unreadable; drawing Home's Add a friend without it", error instanceof Error ? error.message : "");
-        return null;
-      })
-    : null;
-
+  const invites = homeFriends ? inviteCount : null;
   // Asked once for a signature card (avatar handoff 20, calls 4 and 5). Decided per request
   // beside the friends read it draws from, never inside the cached payload: the face is a friends-table read the
   // stamp does not cover. The flag is `user_prefs`, so Skip, ✕ and a pick all move the stamp too. A failed friends read
   // asks nothing, as it draws no Friends row; a flag that cannot be read asks nothing either.
-  const ask = homeFriends
-    ? await facePromptDone(userId).then(
-        (done) => ({ face: homeFriends.you?.commander ?? null, name: homeFriends.you?.displayName ?? null, done }),
-        (error: unknown) => {
-          // not a fallback: read after the cached load and never stored.
-          console.warn("[signature] ask flag unreadable; asking nothing", error instanceof Error ? error.message : "");
-          return null;
-        },
-      )
+  const ask = homeFriends && faceDone !== null
+    ? { face: homeFriends.you?.commander ?? null, name: homeFriends.you?.displayName ?? null, done: faceDone }
     : null;
   // The first-run row: to do until picked or skipped, and once picked it stays, done. The strip: no face and never
   // asked, past first run (a profile made before the checklist asked, or an import before a collection).
@@ -371,28 +403,15 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   const signatureRow = ask && places.row ? <SignatureRow face={ask.face} name={ask.name} /> : null;
   const signatureStrip = ask && places.strip ? <SignatureStrip name={ask.name} /> : null;
 
-  // The Home feed (menu and Home PR 6), read per request after the cached load and never stored: a new feed item moves no
-  // data stamp. A failed read draws no feed. The visit's
-  // writes (the seen cursor, the trade-match notice) run after the response, on first run too, since a first-run
-  // Home is still a Home visit and its badge clears there.
+  const [served, drops] = await Promise.all([feedRead, dropsRead]);
+  let feedFailed = served === "failed";
   let feed: HomeFeed | null = null;
-  let feedFailed = false;
-  if (!data.firstRun) {
-    try {
-      // The reader's store: a price drop's press goes there (the drops read are that store's).
-      const served = await loadHomeFeed(userId, env, now, undefined, store);
-      // Its own read: a failure draws the feed without the group, never no feed.
-      const drops = await loadUpcomingDrops(userId, now).catch((error: unknown) => {
-        console.error("home: the upcoming drops could not be read", error instanceof Error ? error.message : "");
-        recordSoftFailure();
-        return [];
-      });
-      feed = served && withUpcoming(served, drops);
-    } catch (error) {
-      feedFailed = true;
-      // not a fallback: this read runs after the cached load and is never stored, so nothing stale can be kept.
-      console.error("home: the feed could not be read", error instanceof Error ? error.message : "");
-    }
+  try {
+    feed = served && served !== "failed" ? withUpcoming(served, drops ?? []) : null;
+  } catch (error) {
+    feedFailed = true;
+    // not a fallback: this runs after the cached load and is never stored, so nothing stale can be kept.
+    console.error("home: the feed could not be drawn", error instanceof Error ? error.message : "");
   }
   // A trade match's Ask opens its spares sheet over Home (product call 8): the cards it can open and their prices, read
   // per request beside the feed. `askable` is spare requests on for this reader; without it nothing is read.
@@ -415,28 +434,20 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   // SAME token, and closes nothing, because no fresh visit marked anything seen (`PushLanding`).
   const pushVisit = push ? randomUUID() : null;
 
-  // The card-shop tester's note: read per request, outside the cached payload, because a flyer group's membership moves
-  // no data stamp (a cached answer could not see a reader added after the entry was stored). Spending it as it opens
-  // does retire the cache, through the `user_prefs` stamp trigger. A failed read draws no note.
-  // An admin's `?preview=tester-note` shows it on demand, without reading or spending the due state and without the
-  // tour lead-in (so the button only closes).
-  const notePreview = testerNotePreviewRequested(userId, (await searchParams)?.[TESTER_NOTE_PREVIEW.param]);
-  let testerNote = notePreview;
+  const noteDue = await noteRead;
+  const testerNote = notePreview || noteDue === true;
   let noteJustDue = false;
-  if (!notePreview) {
+  // A shop sign-up lands here straight from sign-up, often before the `user.created` webhook has joined it to its
+  // flyer's group, so the note was not due yet and showed only on a later visit. On a first run with no note due, the
+  // webhook's idempotent spend runs here too (`ensureSenderProfile`, which asks Clerk only for an account with no profile
+  // yet), and the note is read again live: whichever request spent (this one, a render racing it, or the webhook), a note
+  // due now gets one redirect to the same URL, so the next request's proxy snapshots the group's switches (the spend
+  // that joined the group already retired the old snapshot) and draws the note. It cannot loop: that request finds the
+  // note due and never comes here. Home imports nothing from the switch snapshot: it is a cached page's path.
+  if (noteDue === false && data.firstRun) {
     try {
-      testerNote = await testerNoteDue(userId);
-      // A shop sign-up lands here straight from sign-up, often before the `user.created` webhook has joined it to its
-      // flyer's group, so the note was not due yet and showed only on a later visit. On a first run with no note due, the
-      // webhook's idempotent spend runs here too (`ensureSenderProfile`, which asks Clerk only for an account with no profile
-      // yet), and the note is read again live: whichever request spent (this one, a render racing it, or the webhook), a note
-      // due now gets one redirect to the same URL, so the next request's proxy snapshots the group's switches (the spend
-      // that joined the group already retired the old snapshot) and draws the note. It cannot loop: that request finds the
-      // note due and never comes here. Home imports nothing from the switch snapshot: it is a cached page's path.
-      if (!testerNote && data.firstRun) {
-        await ensureSenderProfile(userId, { onlyNew: true });
-        noteJustDue = await testerNoteDue(userId);
-      }
+      await ensureSenderProfile(userId, { onlyNew: true });
+      noteJustDue = await testerNoteDue(userId);
     } catch {
       recordSoftFailure();
     }
