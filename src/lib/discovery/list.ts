@@ -20,6 +20,7 @@ import {
   unplayedTags, type DeckTagSet,
 } from "./novelty";
 import { perfRead } from "../perf/timing";
+import { recordSoftFailure } from "../cache/soft-failure";
 
 export type DiscoveryItem = {
   slug: string;
@@ -139,8 +140,7 @@ export type DiscoveryList = {
   /** False when the price read failed. The rows still carry a `price` slot —
       `slotFor(undefined)` is `absent` — and the surface must OMIT the figure
       rather than draw that, because `absent` means the feed has never carried
-      the printing. Cached with the payload, so the distinction survives the
-      hour the wrong claim would otherwise be served for. */
+      the printing. A payload whose price read failed is not saved. */
   priceOk: boolean;
   /** False when the availability read failed. The ranking still stands — it never
       depended on availability — but the receipt counts do, and an empty map
@@ -330,8 +330,8 @@ export function assembleDiscoveryWithIds(input: AssembleInput): { list: Discover
 /**
  * Was bumped when a deployment changed what this payload SAYS for unchanged rows.
  *
- * SINCE THE DEPLOYMENT JOINED EVERY `cacheForUser` KEY (`cache/deployment.ts`), a deploy
- * retires the old entry on its own, so a bump is no longer needed for that. The history
+ * The key names this payload's own CODE (`cache/code-key.ts`), or the deployment where that is unknown, so a
+ * change to what it says retires the old entry on its own and a bump is no longer needed for that. The history
  * below is kept as the record; no new entry is owed.
  *
  * It rides in the cache key, so a bump files the answer under a new entry and
@@ -453,6 +453,7 @@ export async function loadDiscoveryPool(
     // empty map counts every owned card as uncommitted, which is a claim rather
     // than an absence of one.
     availOk = false;
+    recordSoftFailure();
   }
 
   return { collection, availability, availOk };

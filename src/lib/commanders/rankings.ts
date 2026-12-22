@@ -22,6 +22,7 @@ import { loadHiddenIds } from "./hidden";
 import { hiddenSetKey } from "./hidden-key";
 import { gapSlotFor, type GapSlot } from "../edhrec/gap-slot";
 import { loadPlayedTags } from "../discovery/novelty";
+import { recordSoftFailure } from "../cache/soft-failure";
 
 /**
  * A list item plus the four things the shared row draws that the SCORE does not
@@ -73,8 +74,8 @@ export type CommanderRankings = {
 /**
  * Was bumped when a deployment changed what this payload SAYS for unchanged rows.
  *
- * SINCE THE DEPLOYMENT JOINED EVERY `cacheForUser` KEY (`cache/deployment.ts`), a deploy
- * retires the old entry on its own, so a bump is no longer needed for that. The history
+ * The key names this payload's own CODE (`cache/code-key.ts`), or the deployment where that is unknown, so a
+ * change to what it says retires the old entry on its own and a bump is no longer needed for that. The history
  * below is kept as the record; no new entry is owed.
  *
  * It rides in the cache key, so a bump is a new entry and the old one is simply
@@ -248,7 +249,9 @@ export async function loadCommanderRankings(
   } catch {
     // Fail soft: the list, the scores and the ranking are all unaffected. Only
     // the clause and `What's free` are lost, and the toggle says so itself.
+    // Served, not saved: a saved copy would keep the toggle off until the reader next changed something.
     availOk = false;
+    recordSoftFailure();
   }
 
   // Both rankings ship in every render, whichever mode is asked for, so the

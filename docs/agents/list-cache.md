@@ -26,7 +26,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
 
   **It ships behind `LIST_CACHE_ENABLED`** (Hugh, 2026-09-27): `'true'` on staging, unset on
   production until he has watched it. Off means OFF: `cachePageForUser` reads no stamp, stores
-  nothing and runs the page exactly as before the cache existed. The triggers run either way.
+  nothing and runs the page exactly as before the cache existed. Commanders and Discover alone go back to the reader's
+  tag, the deployment and the hour (`unstamped: "tag"`). The triggers run either way.
 
   **The runbook, and its ORDER is the point:**
 
@@ -67,7 +68,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   as `LIST_CODE_KEYS`. Over 149 releases (Dec 16 to 21, 2026) the fingerprints changed in 34 (Home), 35 (Decks) and 33 (cart).
 - **It falls back to the deployment** on a local server, when the build could not compute a fingerprint, and when the
   catalog's generation cannot be read. CI runs `pnpm check:list-code-keys`, which fails instead.
-- **Every other cached list keeps the deployment in its key** (Collection and Sets moved on 2026-12-22, next section). Those that call `cacheForUser` directly are retired by the
+- **Every other cached list keeps the deployment in its key** (Collection, Sets, Commanders and Discover moved on 2026-12-22, below). Those that call `cacheForUser` directly are retired by the
   reader's tag, and a deploy hides a missed tag call. The rest of `cachePageForUser`'s (the precon pages, Stats, the
   guided form's reach) are keyed on the stamp and simply not moved yet. Before adding one to `CODE_KEYED_PAGES`, prove every write it depends on reaches its key.
 - **To retire every saved list at once without a deploy:** stamp the catalog (`scripts/stamp-catalog.ts`). To stop serving
@@ -114,8 +115,26 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   (`collectionCallTables`), dynamic imports included, and fails on any other per-user table. That is why "You own both" is
   drawn after the cache (`markComboPartners`) and the list's pairs query reads no deck.
 - **`set-deck-fits` stays on the tag, on purpose:** it reads the reader's decks and `edhrec_cache`.
-- **A write that changes a card must still clear the tag** (`invalidateCollectionReaders`): For you, Discover, Settings and
-  the deck lists that call `cacheForUser` directly have nothing else.
+- **A write that changes a card must still clear the tag** (`invalidateCollectionReaders`): Settings and the deck lists
+  that call `cacheForUser` directly have nothing else, and Commanders and Discover have nothing else while the cache is off.
+
+## Commanders and Discover (2026-12-22)
+
+- **Both are saved on `stamp` through `cachePageForUser`**, from files of their own (`src/lib/commanders/payload.ts`,
+  `src/lib/discovery/payload.ts`), under their code. Until then a release emptied them: on production, four rebuilds each
+  took 1.3 to 3.7 s (Commanders) and 2.0 to 4.8 s (Discover), against under 0.2 s saved.
+- **The key also names** the hidden set, the label generation (a label build moves no catalog stamp) and, for Discover, the
+  sort and the store. `check:list-cache` holds the rest (`KEYED_LISTS`).
+- **They move with any write that moves `stamp`**, not only the ones that change a ranking, so a logged game or a flip of
+  Free cards only costs each one rebuild. The first Commanders visit after a card write saves the reader's scores, which moves `stamp` too, so the next
+  visit rebuilds once more.
+- **`unstamped: "tag"`**: with `LIST_CACHE_ENABLED` off or the stamp unreadable they go back to the tag, the deployment and
+  the hour, as before. Discover's fields route reads the same entry for every batch, so unsaved it would rebuild for each.
+- A list built over a read that fell back (availability, prices, the label generation) is served and not saved, so while
+  that read keeps failing Discover rebuilds for the page and for each batch. A degraded ranking is not saved either: each
+  visit recomputes it and saves the scores, which retires the reader's other lists on the stamp too. On
+  2026-12-22 no production reader had a degraded row.
+- **Both are packed** (`packed.ts`): `cachePageForUser` files text inside JSON, so every quote costs twice what it did.
 
 ## From AGENTS.md (moved 2026-10-28)
 

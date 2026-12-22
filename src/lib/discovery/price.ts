@@ -1,4 +1,5 @@
 import { eq, inArray, sql } from "drizzle-orm";
+import { recordSoftFailure } from "../cache/soft-failure";
 import { db } from "../../db";
 import { printingPrices, printings } from "../../db/schema";
 import { storeRows } from "../decks/price-query";
@@ -100,12 +101,10 @@ export async function loadPrices(oracleIds: string[], store: Store = "manapool")
 /**
  * `loadPrices`, and whether it READ — never a silent empty map.
  *
- * A PRICE FAILURE MUST NOT BECOME A CACHED CLAIM. Both lanes assemble inside
- * `cacheForUser`, so a result computed from a failed read is stored for up to
- * the hour ceiling: an empty map makes every row draw `absent`, which this
- * module defines as a printing the feed has never carried. That is a statement
- * about the market, it stays wrong after prices recover, and nothing
- * distinguishes it from the truth. An earlier version of this wrapper returned
+ * A PRICE FAILURE MUST NOT BECOME A CLAIM. An empty map makes every row draw
+ * `absent`, which this module defines as a printing the feed has never carried.
+ * That is a statement about the market, and nothing distinguishes it from the
+ * truth. The failure is recorded as well, so a list built over it is not saved. An earlier version of this wrapper returned
  * the bare map and argued the absence "makes no claim"; it does.
  *
  * So the read's status travels with it, and the surface omits the figure rather
@@ -122,8 +121,8 @@ export async function loadPrices(oracleIds: string[], store: Store = "manapool")
 export type PriceRead = {
   prices: Map<string, PriceAggRow>;
   /** False when the read failed. The surface omits every price figure rather
-      than drawing `absent`, and a fresh payload after the hour ceiling — or
-      after any write that drops the tag — reads prices again. */
+      than drawing `absent`, and the payload is not saved, so the next visit
+      reads prices again. */
   ok: boolean;
 };
 
@@ -146,6 +145,7 @@ export async function readPrices(
   try {
     return { prices: await load(oracleIds, store), ok: true };
   } catch {
+    recordSoftFailure();
     return { prices: new Map(), ok: false };
   }
 }

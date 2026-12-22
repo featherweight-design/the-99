@@ -163,6 +163,20 @@ describe("cachePageForUser", () => {
     expect(cacheForUser).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["switched off", () => { enabled.value = false; }],
+    ["with the stamp unreadable", () => { stamp.value = null; }],
+  ])("saves a list that asks for it under the reader's tag instead, %s, and never under its code", async (_name, arrange) => {
+    arrange();
+    const load = vi.fn(async () => ({ value: { n: 1 }, store: true }));
+    await cachePageForUser("u1", "commanders", [], load, undefined, { unstamped: "tag" });
+    await cachePageForUser("u1", "commanders", [], load, undefined, { unstamped: "tag" });
+    expect(load).toHaveBeenCalledTimes(1);
+    const [, key, , opts] = vi.mocked(cacheForUser).mock.calls[0];
+    expect(key[3]).toBe("tag");
+    expect(opts).toEqual({ code: null });
+  });
+
   it("lets a load's own failure through", async () => {
     await expect(cachePageForUser("u1", "decks", [], async () => { throw new Error("db down"); }))
       .rejects.toThrow("db down");

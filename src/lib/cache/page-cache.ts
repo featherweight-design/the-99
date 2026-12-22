@@ -11,7 +11,7 @@
  * Also in the key, by way of `cacheForUser`: the catalog generation, which retires every entry
  * after an ingest, and the DEPLOYMENT, so a build that changes what a payload says for
  * unchanged rows never serves the previous build's entries. Home, `/decks` and the cart carry
- * the fingerprint of their own code there instead (`code-key.ts`), so a release that leaves
+ * the fingerprint of their own code there instead (`code-key.ts`), as do Commanders and Discover, so a release that leaves
  * it alone keeps the reader's entry.
  *
  * A `load` that returns `store: false` is served and not stored. That is how a degraded
@@ -52,6 +52,10 @@ export type PageLoad<T> = { value: T; store: boolean };
  * `check:flag-reads` keeps `process.env` itself from being handed in. A page that also decides switches OUTSIDE the cached load
  * resolves once (`requestFlags`) and passes that env as `env`, so the key, the loader and the
  * rest of the render read one snapshot; without it, the reader's switches are resolved here.
+ *
+ * `opts.unstamped: "tag"` is for a list that was saved under the reader's tag before it was saved here, and that costs
+ * seconds to build (Commanders, Discover). Switched off, or with the stamp unreadable, it goes back to that: the tag,
+ * the deployment and the hour, which its writes still clear. Without it such a page is not saved at all.
  */
 export async function cachePageForUser<T>(
   userId: string,
@@ -59,21 +63,22 @@ export async function cachePageForUser<T>(
   key: string[],
   load: (env: NodeJS.ProcessEnv) => Promise<PageLoad<T>>,
   env?: NodeJS.ProcessEnv,
+  opts: { unstamped?: "tag" } = {},
 ): Promise<T> {
   const resolved = env ?? await requestFlags(userId);
   const run = () => load(resolved);
   // Switched off, the page runs exactly as it did before this cache: no stamp read, nothing stored.
-  if (!listCacheEnabled(resolved)) return (await run()).value;
-  const stamp = await perfRead("userDataStamp", () => userDataStamp(userId));
-  // Without a stamp there is nothing to say an entry is still true, so nothing is cached.
-  if (stamp === null) return (await run()).value;
+  // Without a stamp there is nothing to say an entry is still true, so nothing is cached then either. `unstamped: "tag"`
+  // is the exception to both.
+  const stamp = listCacheEnabled(resolved) ? await perfRead("userDataStamp", () => userDataStamp(userId)) : null;
+  if (stamp === null && opts.unstamped !== "tag") return (await run()).value;
   try {
-    const text = await cacheForUser(userId, ["page", page, switches(resolved), String(stamp), ...key], async () => {
+    const text = await cacheForUser(userId, ["page", page, switches(resolved), stamp === null ? "tag" : String(stamp), ...key], async () => {
       const { value: result, fellBack } = await watchSoftFailures(run);
       // Thrown rather than returned: the data cache stores whatever the function returns.
       if (!result.store || fellBack) throw new NotStored(result.value);
       return encodePlain(result.value);
-    }, { code: codeKey(page) });
+    }, { code: stamp === null ? null : codeKey(page) });
     return decodePlain<T>(text);
   } catch (error) {
     // not a fallback: a result carried out unstored, or the load's own error rethrown.

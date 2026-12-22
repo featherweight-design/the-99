@@ -246,10 +246,43 @@ export function listCacheProblems(perUser = tablesRead().perUser, triggers = tri
   for (const table of perUser) {
     if (KEYED_BY_SWITCHES.has(table.name)) continue;
     const keyed = triggers.get(table.name);
-    if (!keyed) problems.push(`MISSING ${table.name} is read by Home or /decks and carries no deferred user_data_touch trigger`);
+    if (!keyed) problems.push(`MISSING ${table.name} is read into a saved list and carries no deferred user_data_touch trigger`);
     else if (keyed !== table.owner) problems.push(`WRONG   ${table.name}'s trigger is keyed on ${keyed}, but the table's owner column is ${table.owner}`);
   }
   return problems;
+}
+
+/**
+ * The lists saved from a file of their own rather than from a page, held to the pages' rules: every per-user table their
+ * loaders read moves the stamp, no fallback is saved, and no switch is read past the key. `keyed` names the tables whose
+ * content reaches the list some other way, each with how. It is the file's own exemption and nobody else's.
+ */
+/** @type {Record<string, Record<string, string>>} */
+export const KEYED_LISTS = {
+  "src/lib/commanders/payload.ts": {
+    hidden_commanders: "read before the cached call and put in the key (`hiddenSetKey`)",
+  },
+  "src/lib/discovery/payload.ts": {
+    hidden_commanders: "read before the cached call and put in the key (`hiddenSetKey`)",
+    owned_support_counts: "derived from the reader's cards, the commander index and the catalog, and checked against all three as it is read",
+    owned_support_stamps: "the check itself: what the counts were derived from",
+  },
+};
+
+/** Every way a list of `KEYED_LISTS` could be served stale, and an exemption that exempts nothing. */
+export function keyedListProblems(lists = KEYED_LISTS, triggers = triggeredTables()) {
+  return Object.entries(lists).flatMap(([file, keyed]) => {
+    const files = loaderFiles([file]);
+    const { perUser } = tablesRead(files);
+    const named = new Set(Object.keys(keyed));
+    return [
+      ...listCacheProblems(perUser.filter((t) => !named.has(t.name)), triggers).map((p) => `${p} (${file})`),
+      ...[...named].filter((name) => !perUser.some((t) => t.name === name)).map((name) => `STALE   ${file} exempts ${name}, which its loaders do not read`),
+      ...unrecordedCatches(files),
+      ...switchReaders(files),
+      ...socialKeyProblems([file]),
+    ];
+  });
 }
 
 /** The text from `open` to its matching `close`, or to the end when unbalanced. */

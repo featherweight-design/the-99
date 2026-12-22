@@ -331,6 +331,7 @@ async function storedOwnedSupport(
                               and catalog_millis is not distinct from ${CATALOG_MILLIS})`,
     };
   } catch {
+    // not a fallback: the live aggregate answers with the same counts.
     return null;
   }
 }

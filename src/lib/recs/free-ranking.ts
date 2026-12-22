@@ -10,6 +10,7 @@
 // same function over a smaller array: zero network calls.
 
 import { cache } from "react";
+import { recordSoftFailure } from "../cache/soft-failure";
 import { loadSupportLists } from "../edhrec/support-read";
 import { loadRoleTargetsForCommanders } from "../profile/role-targets";
 import { loadSharedPoolRoleBasis } from "./pool-role-basis";
@@ -75,6 +76,7 @@ export const loadFreePool = cache(async function loadFreePool(
     });
     return freePool(collection, availability);
   } catch {
+    recordSoftFailure();
     return null;
   }
 });

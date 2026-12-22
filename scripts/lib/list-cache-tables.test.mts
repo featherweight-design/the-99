@@ -6,7 +6,7 @@ import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
-  COLLECTION_LISTS, COLLECTION_STAMP_TABLES, KEYED_BY_SWITCHES, collectionCallTables, collectionListProblems, collectionStampTables, importsOf, listCacheProblems, loaderFiles, perRequestProblems, schemaTables, socialKeyProblems, switchReaders, tablesRead, triggeredTables, unrecordedCatches,
+  COLLECTION_LISTS, COLLECTION_STAMP_TABLES, KEYED_BY_SWITCHES, KEYED_LISTS, collectionCallTables, collectionListProblems, collectionStampTables, importsOf, keyedListProblems, listCacheProblems, loaderFiles, perRequestProblems, schemaTables, socialKeyProblems, switchReaders, tablesRead, triggeredTables, unrecordedCatches,
 } from "./list-cache-tables.mjs";
 
 const create = (table: string, column: string, deferred = true) =>
@@ -140,6 +140,18 @@ describe("listCacheProblems", () => {
   it("does not ask the stamp to cover the switch overrides, which reach a page through its key", () => {
     const keyed = [...KEYED_BY_SWITCHES].map((name) => ({ name, owner: "user_id" }));
     expect(listCacheProblems([...read, ...keyed], new Map([["decks", "user_id"], ["deck_cards", "deck_id"]]))).toEqual([]);
+  });
+});
+
+describe("the lists saved from a file of their own", () => {
+  it("holds the shipped ones", () => {
+    expect(keyedListProblems()).toEqual([]);
+  });
+
+  it("reports a table no exemption names, and an exemption for a table nothing reads", () => {
+    const file = "src/lib/commanders/payload.ts";
+    expect(keyedListProblems({ [file]: {} }).join("\n")).toMatch(/MISSING hidden_commanders/);
+    expect(keyedListProblems({ [file]: { ...KEYED_LISTS[file], pods: "no loader here reads it" } }).join("\n")).toMatch(/STALE .* pods/);
   });
 });
 
