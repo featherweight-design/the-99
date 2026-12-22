@@ -8,7 +8,6 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { SignInButton } from "@clerk/nextjs";
-import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { InviteSender } from "../../lib/social/friends";
 import { flyerJoinCopy as flyerCopy, joinCopy as copy } from "../../lib/copy/join";
@@ -20,8 +19,8 @@ import { claimInviteAction, confirmCodeAction, handOverAction } from "../../app/
 import { confirmFlyerCodeAction, handOverFlyerAction, saveLaunchListAction, startFlyerClaimAction } from "../../app/join/flyer-actions";
 import { FriendCard, type CardFace } from "../social/friend-card";
 import { FORM, NewcomerColumn } from "./newcomer-column";
+import { SignUpLink } from "../sign-up/sign-up-link";
 import { CodeBoxes, ERR, LINKS, PRESS_QUIET, QUIET, QUIET_LINK, field, link, mmss, press, useTicking } from "./join-parts";
-import { PendingReporter } from "../shell/pending-reporter";
 import type { SocialToastState } from "../social/social-toast";
 import { SheetLine } from "../social/sheet-line";
 import { held, waiting as busyProps } from "../ui/pending-mark";
@@ -381,7 +380,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
         actions={
           <>
             <div className={FORM}>
-              <Link href="/sign-up" className={press()}>{flyerCopy.launchedPress}<PendingReporter href="/sign-up" /></Link>
+              <SignUpLink className={press()}>{flyerCopy.launchedPress}</SignUpLink>
             </div>
             <p className={QUIET}>{copy.haveOne} {signIn}</p>
           </>

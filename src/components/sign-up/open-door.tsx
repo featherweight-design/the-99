@@ -8,6 +8,7 @@ import { FORM, NewcomerColumn } from "../join/newcomer-column";
 import { press, quietPress } from "../join/join-parts";
 import { PendingReporter } from "../shell/pending-reporter";
 import { FriendCard } from "../social/friend-card";
+import { SignUpLink } from "./sign-up-link";
 
 export function OpenDoor({ title, body }: { title: string; body: string }) {
   return (
@@ -20,7 +21,7 @@ export function OpenDoor({ title, body }: { title: string; body: string }) {
         balance
         actions={
           <div className={FORM}>
-            <Link href="/sign-up" className={press()}>{copy.make}<PendingReporter href="/sign-up" /></Link>
+            <SignUpLink className={press()}>{copy.make}</SignUpLink>
             <Link href="/sign-in" className={quietPress()}>{copy.signIn}<PendingReporter href="/sign-in" /></Link>
           </div>
         }

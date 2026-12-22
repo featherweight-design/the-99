@@ -20,4 +20,9 @@ export const openSignUpCopy = {
   deadTitle: "This invitation link doesn’t work",
   deadBody: "It may have been used already, or it may have run out. You don’t need it: anyone can make a free account.",
   make: "Make your account",
+  /** The sign-in's foot line and its link, in place of the invite-only pair. */
+  newHere: "New to The 99?",
+  makeOne: "Make an account",
+  /** The sign-in, back from Google with an account that is not on The 99. */
+  googleRefused: "There’s no account for that Google email yet. Make one below, or type the email you signed up with.",
 } as const;

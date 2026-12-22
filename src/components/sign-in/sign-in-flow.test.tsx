@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { ClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { joinCopy, signInCopy, type Parts } from "../../lib/copy/join";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { waitPhrase } from "../../lib/copy/wait-phrase";
 
 // Clerk's signal sign-in, as a mutable double: each test sets what a call answers and the status it leaves behind.
@@ -112,6 +113,13 @@ describe("SignInFlow: P1 and P2", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(signInCopy.title);
     type(joinCopy.emailLabel, "sam@example.com");
     expect(cont().disabled).toBe(false);
+  });
+
+  it("once anyone can make an account, the foot and Google's refusal lead to it, with the destination", () => {
+    render(<SignInFlow open googleRefused landing="/friend/abc" />);
+    expect(screen.getByRole("link", { name: openSignUpCopy.makeOne }).getAttribute("href")).toBe("/sign-up?redirect_url=%2Ffriend%2Fabc");
+    expect(screen.getByText(openSignUpCopy.googleRefused)).toBeTruthy();
+    expect(screen.queryByText(signInCopy.googleRefused)).toBeNull();
   });
 
   // The pointer to /sign-up is a sibling after the column, on P1, P4 (and P5) and G1 only.

@@ -2,11 +2,11 @@
 // The way back from Google (Small items 11 A2, G1). A Google account that matches an account signs in to it (M2) and goes
 // to `landing`, the page the sign-in was opened from; one that asks for a second factor goes to N2 (`?google=code`). Anything else (a Google account with no account
 // behind it, which is Clerk's transferable sign-in, a refusal, a cancel or an error) returns to the sign-in with G1's line.
-// The sign-in is never transferred to a sign-up: sign-up is by invitation only, and only from the invitation's own page.
+// The sign-in is never transferred to a sign-up: an account is made only from `/sign-up`, by invitation or, once it is open, by anyone.
 // While it works the page is P1 with the Google press busy, as the reader left it (A1 M2).
 //
 // A sign-up Google made is the invitation's own (`/sign-up`, R2: the Google press there starts the sign-up with the ticket
-// first), and only that press marks its way back (`?from=invite`, `fromInvite`). Without the mark the sign-up is never read,
+// first), and that press marks its way back (`?from=invite`, `fromInvite`). Without the mark the sign-up is never read,
 // so a sign-up left on this browser by an earlier visit to the invitation, Google-verified or not, never takes a failed
 // sign-in's way back. With it, a sign-up Google verified goes Home when complete and to Q6 (`?google=missing`) with something
 // missing; anything else is G1.
@@ -20,6 +20,7 @@ import { useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
 import * as Sentry from "@sentry/nextjs";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { OpenSignUpFlow } from "../sign-up/open-sign-up-flow";
 import { SignInFlow } from "./sign-in-flow";
 import { toLanding } from "./auth-parts";
 import { HOME, withReturn } from "../../lib/auth/return-to";
@@ -27,7 +28,7 @@ import { HOME, withReturn } from "../../lib/auth/return-to";
 export const GOOGLE_REFUSED = "/sign-in?google=refused";
 /** A real account at a second factor (N2): the sign-in sends the emailed code on arrival. */
 export const GOOGLE_CODE = "/sign-in?google=code";
-/** A sign-up by invitation that Google left short of a name or a password (Q6). */
+/** A sign-up that Google left short of a name or a password (Q6). */
 export const GOOGLE_MISSING = "/sign-up?google=missing";
 /** The open sign-up, back from Google with nothing made: its failed line under the Google press. */
 export const GOOGLE_FAILED = "/sign-up?google=failed";
@@ -43,11 +44,13 @@ type Step = keyof typeof SSO_STEP_TIMEOUT_MS;
 export type SsoStuckAt = `sso-callback-${Step}-timeout`;
 type RefusedBranch = "signin-state" | "invite-signup-state" | "open-signup-state" | "finalize-error" | "finalize-threw";
 
-export function SsoCallback({ fromInvite = false, fromSignUp = false, landing = HOME }: {
+export function SsoCallback({ fromInvite = false, fromSignUp = false, open = false, landing = HOME }: {
   /** The way back from the invitation's Google press (`SSO_CALLBACK_INVITE`), not the sign-in's. */
   fromInvite?: boolean;
   /** The way back from the open sign-up's Google press (`SSO_CALLBACK_SIGN_UP`). */
   fromSignUp?: boolean;
+  /** Anyone can make an account (`openSignUpEnabled`), for the sign-in drawn while this works. */
+  open?: boolean;
   /**
    * Where a sign-in lands, as the sign-in sent it (`redirect_url`) and `app/sso-callback` checked it again. The sign-in's
    * ways back (G1, N2) carry it too, so a sign-in finished there lands in the same place. The invitation's way back has none:
@@ -161,13 +164,17 @@ export function SsoCallback({ fromInvite = false, fromSignUp = false, landing = 
         if (google === "verified" && signUp.status === "complete") finalize = () => signUp.finalize({ navigate });
         else if (signUp.isTransferable) {
           // Already on The 99: the sign-up becomes a sign-in to that account.
+          // Clerk may challenge the new sign-in as it does any, so it runs on that step's longer clock.
+          setStep("protect");
           try {
             if ((await signIn.create({ transfer: true })).error) return refuse("open-signup-state");
+            await resolveProtect.call(clerk, "signIn");
           } catch (e) {
             captureClientError("sign-in.sso-transfer", e);
             return refuse("open-signup-state");
           }
           if (ended.current) return;
+          setStep("finalize");
           // Read again: the transfer moved the sign-in on, so its earlier status is not narrowed from.
           const status = signIn.status as string | null;
           if (status === "needs_second_factor" || status === "needs_client_trust") return go(withReturn(GOOGLE_CODE, landing));
@@ -189,5 +196,5 @@ export function SsoCallback({ fromInvite = false, fromSignUp = false, landing = 
     })();
   }, [clerk.loaded, signIn, signUp, router, fromInvite, fromSignUp, landing, refuse, clerk]);
 
-  return <SignInFlow googleReturning landing={landing} />;
+  return fromSignUp ? <OpenSignUpFlow google="returning" landing={landing} /> : <SignInFlow googleReturning landing={landing} open={open} />;
 }

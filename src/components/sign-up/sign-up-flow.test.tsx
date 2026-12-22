@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { ClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { joinCopy, signInCopy, signUpCopy, type Parts } from "../../lib/copy/join";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 
 // Clerk's signal sign-up, as a mutable double: each test sets what a call answers and the status it leaves behind. The
 // sign-in is mocked too, only so a test can say the page never touches it (ruling C).
@@ -151,6 +152,14 @@ describe("SignUpFlow: the landing", () => {
     expect(m.push).not.toHaveBeenCalled();
     expect(m.replace).not.toHaveBeenCalled();
     expect(screen.queryByText("sam@example.com", { exact: false })).toBeNull();
+  });
+
+  it("once anyone can make an account, a refused invitation leads to making one", async () => {
+    s.ticket.mockResolvedValue({ error: refusal("ticket_expired") });
+    render(<SignUpFlow ticket="tkt_1" open />);
+    await screen.findByRole("heading", { name: openSignUpCopy.deadTitle });
+    expect(screen.getByRole("link", { name: openSignUpCopy.make }).getAttribute("href")).toBe("/sign-up");
+    expect(screen.queryByText(signUpCopy.refusedBody)).toBeNull();
   });
 
   it("draws R3 identically for an existing holder and for a dead ticket", async () => {

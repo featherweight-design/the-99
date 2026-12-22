@@ -62,14 +62,14 @@ const isTicketRefusal = (error: unknown) =>
   (isClerkAPIResponseError(error) && error.status !== 429 && error.errors.some((e) => e.meta?.paramName === "ticket"));
 
 /** A sign-up held for something this page does not draw (anything past a name and a password, `legal_accepted` among them). */
-const beyondPage = (missing: readonly string[]) => missing.some((f) => f !== "first_name" && f !== "password" && f !== "protect_check");
+export const beyondPage = (missing: readonly string[]) => missing.some((f) => f !== "first_name" && f !== "password" && f !== "protect_check");
 
 /**
  * Clerk's challenge for suspicious sign-ups could not be shown (`protect_check` still missing after a call returned with no
  * error). The reader did nothing wrong and the page can try again, so it is the failed line, never R3. A challenge that
  * expires, is blocked or cannot load (`protect_check_script_load_failed`) comes back as an error and is the same line.
  */
-const challengeUnshown = (missing: readonly string[]) => missing.includes("protect_check");
+export const challengeUnshown = (missing: readonly string[]) => missing.includes("protect_check");
 
 /** `ok`: the sign-up holds the ticket. `refused`: Clerk refused the ticket (R3). `failed`: anything else (a throw, a 429, the bot check). */
 type Start = "ok" | "refused" | "failed";

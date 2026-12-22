@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ userId: null as string | null, host: "the99.test" }));
+const m = vi.hoisted(() => ({ userId: null as string | null, host: "the99.test", open: false }));
 class Redirect extends Error {
   constructor(readonly to: string, readonly permanent = false) {
     super(`${permanent ? "308" : "307"} ${to}`);
@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: m.host }) }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: m.userId }) }));
+vi.mock("../../lib/flags/snapshot", () => ({ resolveFlags: async () => ({ OPEN_SIGN_UP_ENABLED: m.open }) }));
 vi.mock("../../components/sign-in/sign-in-flow", () => ({ SignInFlow: () => null }));
 vi.mock("../../components/sign-in/sso-callback", () => ({ SsoCallback: () => null }));
 
@@ -80,6 +81,21 @@ describe("/sign-in and /sso-callback", () => {
     expect(page.props.children.props.landing).toBe("/");
     expect((await callback({ from: "invite" })).props.children.props.fromInvite).toBe(true);
     expect((await callback({ from: "other" })).props.children.props.fromInvite).toBe(false);
+  });
+
+  it("the callback page reads ?from=sign-up as the open sign-up's, which keeps its destination, and the switch reaches both pages", async () => {
+    type Props = { fromSignUp: boolean; open: boolean; landing: string };
+    const callback = async (query: Query) =>
+      ((await SsoCallbackPage({ searchParams: Promise.resolve(query) })) as ReactElement<{ children: ReactElement<Props> }>).props.children.props;
+    expect(await callback({ from: "sign-up", redirect_url: "/friend/abc" })).toMatchObject({ fromSignUp: true, open: false, landing: "/friend/abc" });
+    expect((await callback({ from: "invite" })).fromSignUp).toBe(false);
+    m.open = true;
+    try {
+      expect((await callback({})).open).toBe(true);
+      expect((await visit()).props.children.props).toMatchObject({ open: true });
+    } finally {
+      m.open = false;
+    }
   });
 
   it("the callback page checks the sign-in's destination again, and an invitation's new account lands Home", async () => {

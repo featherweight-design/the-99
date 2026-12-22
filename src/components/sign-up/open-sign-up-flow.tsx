@@ -7,7 +7,7 @@
 // Ruling 2 (Hugh, 2026-11-11) binds the first two steps: nothing here says whether an email has an account. Clerk's
 // enumeration protection answers a known email as it does a new one and mails that person a note instead of a code, so the
 // code step describes both; an instance without it refuses the email by name (`form_identifier_exists`), which is read as
-// sent. Both presses are padded to the sign-in's floor, so a fast answer says nothing either.
+// sent, and no code is then right. Both presses are padded to the sign-in's floors, so a fast answer says nothing either.
 //
 // Google (`sso()`) comes back to `/sso-callback?from=sign-up`: a new account lands on `landing`, one short of a name or a
 // password comes back here (`?google=missing`, the third step), a Google account already on The 99 is signed in, and
@@ -28,7 +28,8 @@ import { CodeBoxes, LINKS, QUIET, QUIET_LINK, link, mmss, press, useTicking } fr
 import { FORM, NewcomerColumn } from "../join/newcomer-column";
 import { PendingReporter } from "../shell/pending-reporter";
 import { CODE_ERR, Field, GOOGLE, GoogleMark, HINT, LINE_ID, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK_SIGN_UP, SignLine, codeOf, codesOf, failedGuide, holdsEmail, isPasswordRefusal, liftOnPhone, passwordLine, pausedLine, toLanding, useCacheRestore, useLeaveDeadline } from "../sign-in/auth-parts";
-import { FLOOR_MS } from "../sign-in/sign-in-flow";
+import { FLOOR_MS, RESET_FLOOR_MS } from "../sign-in/sign-in-flow";
+import { beyondPage, challengeUnshown } from "./sign-up-flow";
 import { STRENGTH_ID, StrengthPanel } from "../sign-in/strength-panel";
 import { usePasswordStrength } from "../sign-in/use-password-strength";
 import { FriendCard, type CardFace } from "../social/friend-card";
@@ -51,14 +52,19 @@ type Screen = "email" | "code" | "name";
 
 // Read only from presses, as the sign-in's is.
 const clock = () => Date.now();
+/** How long the way back from Google waits for Clerk to load before it gives the page back, with the failed line. */
+export const RETURN_LOAD_MS = 20_000;
 /** Waits out what is left of the floor since the press. */
-const padded = (since: number) => new Promise<void>((done) => setTimeout(done, Math.max(0, FLOOR_MS - (Date.now() - since))));
+const padded = (since: number, floor = FLOOR_MS) => new Promise<void>((done) => setTimeout(done, Math.max(0, floor - (Date.now() - since))));
 
 export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
   /** Where a new member lands: a same-site path the server page already checked. */
   landing?: string;
-  /** The way back from Google: `missing` asks for what it did not send, `failed` draws the failed line under its press. */
-  google?: "missing" | "failed" | null;
+  /**
+   * The way back from Google: `missing` asks for what it did not send, `failed` draws the failed line under its press, and
+   * `returning` is this page with that press busy, as `/sso-callback` draws it while it works.
+   */
+  google?: "missing" | "failed" | "returning" | null;
 }) {
   const clerk = useClerk();
   const { signUp } = useSignUp();
@@ -72,8 +78,13 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
   const [asks, setAsks] = useState({ name: true, password: true });
   const [line, setLine] = useState<string | null>(null);
   const [googleLine, setGoogleLine] = useState<string | null>(back === "failed" ? joinCopy.failed : null);
-  // Busy from the first paint back from Google, until Clerk has loaded the sign-up it left.
-  const [busy, setBusy] = useState(back === "missing");
+  const [busy, setBusy] = useState(false);
+  // Google's press stays busy from the first paint back from it, until the sign-up it left has been read.
+  const [returning, setReturning] = useState(back === "missing" || back === "returning");
+  // Google, not a code, confirmed this email.
+  const [byGoogle, setByGoogle] = useState(false);
+  // Clerk refused the email by name: nothing was sent, and an earlier email's sign-up may still be the one Clerk holds.
+  const unsent = useRef(false);
   const [resending, setResending] = useState(false);
   const [google, setGoogle] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -81,7 +92,7 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
   const [now, setNow] = useState(() => Date.now());
   const codeRef = useRef<HTMLInputElement>(null);
   const address = email.trim();
-  const locked = busy || leaving || google;
+  const locked = busy || leaving || google || returning;
   // The press itself is waiting; the resend link's send is not it.
   const working = (busy && !resending) || leaving;
   const cooling = waitUntil > now;
@@ -143,9 +154,11 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
   async function next() {
     if (signUp.status === "complete") return finish();
     const missing: readonly string[] = signUp.missingFields;
+    // Clerk's challenge could not be shown: the press tries again.
+    if (challengeUnshown(missing) && !beyondPage(missing)) return setLine(joinCopy.failed);
     const wants = { name: missing.includes("first_name"), password: missing.includes("password") };
     // Something this page does not draw, or a sign-up Clerk no longer holds: it cannot be finished here.
-    if (signUp.status !== "missing_requirements" || (!wants.name && !wants.password)) {
+    if (signUp.status !== "missing_requirements" || beyondPage(missing) || (!wants.name && !wants.password)) {
       captureClientError("open-sign-up.unfinished", new Error("unfinished"));
       setLine(joinCopy.failed);
       return;
@@ -164,19 +177,32 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
       try {
         if (signUp.verifications?.externalAccount?.status === "verified") {
           setEmail(signUp.emailAddress ?? "");
+          setByGoogle(true);
           await next();
         }
       } finally {
-        setBusy(false);
+        setReturning(false);
       }
     })();
     // Once, when Clerk has loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [back, clerk.loaded]);
 
+  // Clerk's script has no deadline of its own, so a page it never reaches is given back rather than left busy.
+  useEffect(() => {
+    if (back !== "missing" || clerk.loaded) return;
+    const timer = setTimeout(() => {
+      landed.current = true;
+      setReturning(false);
+      setGoogleLine(joinCopy.failed);
+    }, RETURN_LOAD_MS);
+    return () => clearTimeout(timer);
+  }, [back, clerk.loaded]);
+
   /** Starts a sign-up for the email and sends its code. Null when it reads as sent, else the line to show. */
   async function send(): Promise<string | null> {
     let error: unknown = null;
+    unsent.current = false;
     try {
       error = (await signUp.create({ emailAddress: address })).error ?? (await signUp.verifications.sendEmailCode()).error;
     } catch (thrown) {
@@ -186,7 +212,10 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
     if (!error) return null;
     const codes = codesOf(error);
     // An email with an account, on an instance that says so: this page never does.
-    if (codes.includes("form_identifier_exists")) return null;
+    if (codes.includes("form_identifier_exists")) {
+      unsent.current = true;
+      return null;
+    }
     if (codes.includes("form_param_format_invalid")) return joinCopy.notAnEmail;
     const paused = pausedLine(error);
     if (paused) return paused;
@@ -195,11 +224,21 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
     return joinCopy.failed;
   }
 
-  function sendCode() {
+  /** Another code for the sign-up already started: never a new one, whose bot check only the first step can draw. */
+  async function sendAgain(): Promise<string | null> {
+    if (unsent.current) return null;
+    const { error } = await signUp.verifications.sendEmailCode();
+    if (!error) return null;
+    captureClientError("open-sign-up.resend", error);
+    return pausedLine(error) ?? joinCopy.failed;
+  }
+
+  function sendCode(ask: () => Promise<string | null>) {
     void run(async () => {
       const since = clock();
-      const refused = await send();
-      await padded(since);
+      const refused = await ask();
+      // Two calls for a new email, one for a known one: the sign-in's two-call floor.
+      await padded(since, RESET_FLOOR_MS);
       if (refused) return setLine(refused);
       setCode("");
       const at = clock();
@@ -217,7 +256,8 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
       setLine(joinCopy.notAnEmail);
       return;
     }
-    sendCode();
+    setByGoogle(false);
+    sendCode(send);
   }
 
   function confirm(e: FormEvent) {
@@ -231,6 +271,12 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
     void run(async () => {
       const since = clock();
       let error: unknown = null;
+      // Confirmed by an earlier press whose answer was lost, or whose next step failed: the code is spent, so go on.
+      if (!unsent.current && signUp.verifications.emailAddress?.status === "verified") return next();
+      if (unsent.current) {
+        await padded(since);
+        return setLine(joinCopy.codeWrong);
+      }
       try {
         error = (await signUp.verifications.verifyEmailCode({ code: parsed })).error;
       } catch (thrown) {
@@ -240,7 +286,9 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
       await padded(since);
       if (!error) return next();
       const codes = codesOf(error);
-      setLine(pausedLine(error) ?? (codes.includes("verification_expired") ? joinCopy.codeExpired : codes.length > 0 ? joinCopy.codeWrong : joinCopy.failed));
+      if (codes.includes("verification_already_verified")) return next();
+      // `verification_failed`: too many wrong tries, so this code is finished too.
+      setLine(pausedLine(error) ?? (codes.includes("verification_expired") || codes.includes("verification_failed") ? joinCopy.codeExpired : codes.length > 0 ? joinCopy.codeWrong : joinCopy.failed));
     });
   }
 
@@ -268,6 +316,7 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
       const { error } = await signUp.update(params);
       if (error) return setLine(passwordLine(error) ?? pausedLine(error) ?? joinCopy.failed);
       if (complete()) return finish();
+      captureClientError("open-sign-up.incomplete", new Error("incomplete"));
       setLine(joinCopy.failed);
     });
   }
@@ -332,7 +381,7 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
     body = copy.body;
     actions = (
       <>
-        <button type="button" {...(google ? waiting(true) : held(locked))} className={GOOGLE} onClick={() => void withGoogle()}>
+        <button type="button" {...(google || returning ? waiting(true) : held(locked))} className={GOOGLE} onClick={() => void withGoogle()}>
           <GoogleMark />
           {signInCopy.google}
         </button>
@@ -348,7 +397,7 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
           {/* Clerk draws its bot check here when it wants one; without the element it falls back to an invisible one that
               turns a doubtful visitor away with no way to answer. */}
           <div id="clerk-captcha" data-cl-theme="dark" data-cl-size="flexible" className="empty:hidden mt-[14px]" />
-          <button type="submit" {...(working ? waiting(true) : held(google))} className={press(working ? "busy" : "ready")}>
+          <button type="submit" {...(working ? waiting(true) : held(locked))} className={press(working ? "busy" : "ready")}>
             <SteadyLabel hold={[signInCopy.sendingCode, signInCopy.continue]}>{working ? signInCopy.sendingCode : signInCopy.continue}</SteadyLabel>
           </button>
         </form>
@@ -369,8 +418,10 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
           <SteadyLabel hold={[joinCopy.confirming, joinCopy.confirm]}>{working ? joinCopy.confirming : joinCopy.confirm}</SteadyLabel>
         </button>
         <div className={LINKS}>
-          <button type="button" className={link(cooling)} disabled={cooling} {...(resending ? waiting(true) : held(locked))} onClick={() => { if (locked) return; setResending(true); sendCode(); }}>
-            {cooling ? joinCopy.resendIn(mmss(waitUntil - now)) : joinCopy.resend}
+          <button type="button" className={link(cooling)} disabled={cooling} {...(resending ? waiting(true) : held(locked))} onClick={() => { if (locked) return; setResending(true); sendCode(sendAgain); }}>
+            <SteadyLabel hold={[signInCopy.sendingCode, joinCopy.resend, joinCopy.resendIn(mmss(CODE_RESEND_MS))]}>
+              {resending ? signInCopy.sendingCode : cooling ? joinCopy.resendIn(mmss(waitUntil - now)) : joinCopy.resend}
+            </SteadyLabel>
           </button>
           <button type="button" className={link(false)} {...held(locked)} onClick={() => { if (!locked) to("email"); }}>{joinCopy.otherEmail}</button>
         </div>
@@ -379,7 +430,7 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
   } else {
     const ready = (!asks.name || name.trim().length > 0) && (!asks.password || password.length > 0);
     title = copy.nameTitle;
-    body = address ? (back === "missing" ? signUpCopy.googleBody(address) : copy.nameBody(address)) : undefined;
+    body = address ? (byGoogle ? signUpCopy.googleBody(address) : copy.nameBody(address)) : undefined;
     actions = (
       <form onSubmit={make} noValidate className={FORM}>
         {asks.name && (

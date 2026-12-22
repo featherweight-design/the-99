@@ -20,7 +20,7 @@ vi.mock("../../lib/auth/strength-estimator", () => ({
   estimate: (pw: string) => ({ strength: "good", commonOk: true, guides: { length: pw.length >= 8, numberOrSymbol: false, common: true } }),
 }));
 
-import { OpenSignUpFlow } from "./open-sign-up-flow";
+import { OpenSignUpFlow, RETURN_LOAD_MS } from "./open-sign-up-flow";
 
 const EMAIL = "sam@example.com";
 const refusal = (code: string, status = 422) => new ClerkAPIResponseError(code, { data: [{ code, message: code }], status });
@@ -32,7 +32,7 @@ function fresh() {
     status: "missing_requirements" as string,
     emailAddress: null as string | null,
     missingFields: ["first_name", "password"] as string[],
-    verifications: { externalAccount: { status: null as string | null }, sendEmailCode: ok(), verifyEmailCode: ok() },
+    verifications: { externalAccount: { status: null as string | null }, emailAddress: { status: null as string | null }, sendEmailCode: ok(), verifyEmailCode: ok() },
     create: ok(),
     update: vi.fn(async (_params?: unknown) => { s.status = "complete"; return { error: null as unknown }; }),
     reset: ok(),
@@ -52,7 +52,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const alert = () => screen.queryByRole("alert")?.textContent ?? null;
 /** Past the floor every emailed press is padded to. */
-const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(1600); });
 
 async function toCode() {
   type(joinCopy.emailLabel, EMAIL);
@@ -112,7 +112,7 @@ describe("OpenSignUpFlow by email", () => {
     render(<OpenSignUpFlow />);
     type(joinCopy.emailLabel, EMAIL);
     press(signInCopy.continue);
-    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1400); });
     expect(heading()).toBe(copy.title);
     await settle();
     expect(heading()).toBe(copy.codeTitle);
@@ -132,6 +132,7 @@ describe("OpenSignUpFlow by email", () => {
   it.each([
     ["form_code_incorrect", joinCopy.codeWrong],
     ["verification_expired", joinCopy.codeExpired],
+    ["verification_failed", joinCopy.codeExpired],
   ])("a code refused as %s stays on the step with its line", async (code, words) => {
     s.verifications.verifyEmailCode.mockResolvedValue({ error: refusal(code) });
     render(<OpenSignUpFlow />);
@@ -148,6 +149,45 @@ describe("OpenSignUpFlow by email", () => {
     press(joinCopy.resend);
     await settle();
     expect(s.verifications.sendEmailCode).toHaveBeenCalledTimes(2);
+    // Never a second sign-up: its bot check has nowhere to draw on this step.
+    expect(s.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes on, without spending the code twice, when an earlier press already confirmed the email", async () => {
+    render(<OpenSignUpFlow />);
+    await toCode();
+    s.verifications.emailAddress.status = "verified";
+    type(joinCopy.codeAria, "123456");
+    press(joinCopy.confirm);
+    await settle();
+    expect(heading()).toBe(copy.nameTitle);
+    expect(s.verifications.verifyEmailCode).not.toHaveBeenCalled();
+  });
+
+  it("an email Clerk refused by name never goes on with the sign-up an earlier email confirmed", async () => {
+    render(<OpenSignUpFlow />);
+    await toCode();
+    s.verifications.emailAddress.status = "verified";
+    press(joinCopy.otherEmail);
+    s.create.mockResolvedValue({ error: refusal("form_identifier_exists") });
+    type(joinCopy.emailLabel, "other@example.com");
+    press(signInCopy.continue);
+    await settle();
+    type(joinCopy.codeAria, "123456");
+    press(joinCopy.confirm);
+    await settle();
+    expect(heading()).toBe(copy.codeTitle);
+    expect(alert()).toBe(joinCopy.codeWrong);
+    expect(s.verifications.verifyEmailCode).not.toHaveBeenCalled();
+  });
+
+  it("a sign-up that needs something the page does not draw stops with the failed line, reported", async () => {
+    s.missingFields = ["first_name", "password", "legal_accepted"];
+    render(<OpenSignUpFlow />);
+    await toName();
+    expect(heading()).toBe(copy.codeTitle);
+    expect(alert()).toBe(joinCopy.failed);
+    expect(m.capture).toHaveBeenCalledWith("open-sign-up.unfinished", expect.anything());
   });
 
   it("shows a refused password in the strength panel and keeps the reader on the step", async () => {
@@ -210,6 +250,16 @@ describe("OpenSignUpFlow with Google", () => {
     type(joinCopy.emailLabel, EMAIL);
     press(signInCopy.continue);
     expect(s.create).toHaveBeenCalled();
+  });
+
+  it("back while Clerk loads, keeps Google's press busy, then gives the page back if Clerk never comes", async () => {
+    m.loaded = false;
+    render(<OpenSignUpFlow google="missing" />);
+    expect(screen.getByRole("button", { name: signInCopy.google })).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByRole("button", { name: signInCopy.sendingCode })).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(RETURN_LOAD_MS); });
+    expect(alert()).toBe(joinCopy.failed);
+    expect(screen.getByRole("button", { name: signInCopy.google })).not.toHaveAttribute("aria-busy", "true");
   });
 
   it("back with nothing made, says so under Google's press", () => {

@@ -19,6 +19,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { joinCopy, signInCopy as copy, type Parts } from "../../lib/copy/join";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
+import { SignUpLink } from "../sign-up/sign-up-link";
 import { CODE_LENGTH, CODE_RESEND_MS, isEmailShape, parseCode } from "../../lib/invites/rules";
 import { FriendCard } from "../social/friend-card";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -56,12 +58,14 @@ const clock = () => Date.now();
 /** Waits out what is left of `floor` since the press: a fast answer is padded to it, a slow one is not delayed further. */
 const held = (since: number, floor = FLOOR_MS) => new Promise<void>((done) => setTimeout(done, Math.max(0, floor - (Date.now() - since))));
 
-export function SignInFlow({ landing = HOME, googleRefused = false, googleCode = false, googleReturning = false }: {
+export function SignInFlow({ landing = HOME, googleRefused = false, googleCode = false, googleReturning = false, open = false }: {
   /** Where a signed-in reader lands: a same-site path `returnTo` already checked on the server, from the query. */
   landing?: string;
   googleRefused?: boolean;
   /** `/sso-callback` draws P1 with the Google press busy while it finishes the sign-in (A1 M2). */
   googleReturning?: boolean;
+  /** Anyone can make an account (`openSignUpEnabled`): the foot and Google's refusal lead to that. */
+  open?: boolean;
   /** Back from Google to a real account that asks for a second factor (`/sso-callback`): N2 at once. */
   googleCode?: boolean;
 }) {
@@ -74,7 +78,7 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
   const [code, setCode] = useState("");
   const [line, setLine] = useState<string | null>(null);
   // G1: the line under the Google press, set by the way back from Google (`?google=refused`).
-  const [googleLine, setGoogleLine] = useState<string | null>(googleRefused ? copy.googleRefused : null);
+  const [googleLine, setGoogleLine] = useState<string | null>(googleRefused ? (open ? openSignUpCopy.googleRefused : copy.googleRefused) : null);
   // N1: the password was right but Clerk will not take it, so the press resets it instead.
   const [cantUse, setCantUse] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -388,7 +392,10 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
   const errLine = line && <SignLine line={line} className={codeScreen ? CODE_ERR : SIGN_ERR} />;
   const foot = (
     <p className={QUIET.replace("mt-[22px]", "mt-[18px]")}>
-      {copy.newHere} <Link href="/sign-up" className={QUIET_LINK}>{copy.howToJoin}<PendingReporter href="/sign-up" /></Link>
+      {open ? openSignUpCopy.newHere : copy.newHere}{" "}
+      {open
+        ? <SignUpLink landing={destination} className={QUIET_LINK}>{openSignUpCopy.makeOne}</SignUpLink>
+        : <Link href="/sign-up" className={QUIET_LINK}>{copy.howToJoin}<PendingReporter href="/sign-up" /></Link>}
     </p>
   );
 

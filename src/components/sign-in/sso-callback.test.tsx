@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { signInCopy } from "../../lib/copy/join";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
@@ -363,7 +364,36 @@ describe("SsoCallback and the open sign-up", () => {
     render(<SsoCallback fromSignUp landing="/friend/abc" />);
     await waitFor(() => expect(m.replace).toHaveBeenCalledWith("/friend/abc"));
     expect(create).toHaveBeenCalledWith({ transfer: true });
+    expect(m.protect).toHaveBeenLastCalledWith("signIn");
     expect(finalize).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a transferred account at a second factor on to the emailed code", async () => {
+    signUpAs({ status: "missing_requirements", isTransferable: true }, "transferable");
+    create.mockImplementation(async () => { m.signIn.status = "needs_second_factor"; return { error: null }; });
+    render(<SsoCallback fromSignUp />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith(GOOGLE_CODE));
+    expect(finalize).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["refuses", async () => ({ error: new Error("refused") })],
+    ["throws", async () => { throw new Error("network"); }],
+    ["leaves unfinished", async () => ({ error: null })],
+  ])("goes back to the sign-up when Clerk %s the transfer", async (_, answer) => {
+    signUpAs({ status: "missing_requirements", isTransferable: true }, "transferable");
+    create.mockImplementation(answer);
+    render(<SsoCallback fromSignUp />);
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith(GOOGLE_FAILED));
+    expect(finalize).not.toHaveBeenCalled();
+  });
+
+  it("draws the sign-up, not the sign-in, while it works", () => {
+    m.loaded = false;
+    signUpAs({ status: null }, null);
+    render(<SsoCallback fromSignUp />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(openSignUpCopy.title);
+    expect(screen.getByRole("button", { name: signInCopy.google })).toHaveAttribute("aria-busy", "true");
   });
 
   it("goes back to the sign-up, never to the sign-in, when nothing was made", async () => {
