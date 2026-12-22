@@ -15,7 +15,7 @@ import { markGuidedIntroSeen, readGuidedIntroSeen } from "../../lib/guided/intro
 import { revalidateClaims } from "../../lib/decks/revalidate-claims";
 import { loadShoppingRollup, readBuyRowPrices, rollupBuyRows } from "../../lib/decks/shopping-rollup";
 import { loadAvailability, loadDeckBuyRows } from "../../lib/decks/availability-query";
-import { poolOwnership } from "../../lib/guided/v2/pool-load";
+import { pulledCopies } from "../../lib/guided/v2/pool-load";
 import { readerStoreForPage } from "../../lib/stores/preference";
 import { preconUpgradeEnabled } from "../../lib/precons/upgrade/flag";
 import { isUuid } from "../../lib/uuid";
@@ -79,7 +79,8 @@ export async function readGuidedStateAction(deckId: string): Promise<GuidedState
 /**
  * The deck's whole bill at the reader's store, the roll-up Shopping and the deck tile draw, less the cards the build counted free
  * because a deck the player selected to take cards from holds them (`pullDecks`, Hugh 2026-12-22): To buy then agrees with the
- * budget the build kept. Pull these still moves them. Null when the read failed.
+ * budget the build kept. They stay on Shopping (spoken for, named by deck) and on Ready's held line, so the player still moves or
+ * buys them. Null when the read failed.
  */
 async function readDeckToBuy(userId: string, deckId: string, pullDecks: readonly string[]): Promise<GuidedState["toBuy"]> {
   try {
@@ -92,12 +93,17 @@ async function readDeckToBuy(userId: string, deckId: string, pullDecks: readonly
   }
 }
 
-/** The deck's roll-up without the buy rows a selected deck's copies cover (`poolOwnership`'s pull arm, the rule the pool priced by). */
+/**
+ * The deck's roll-up less the copies selected decks hold for it: a row loses only the copies those decks hold (`pulledCopies`), so a
+ * card wanted twice with one copy in Elves still bills one.
+ */
 async function pulledRollup(userId: string, deckId: string, pullable: ReadonlySet<string>, store: Awaited<ReturnType<typeof readerStoreForPage>>) {
   const rows = await loadDeckBuyRows(userId, [deckId]);
   if (rows.length === 0) return { byDeck: new Map<string, NonNullable<GuidedState["toBuy"]>>() };
   const seen = await loadAvailability(userId, { oracleIds: rows.map((r) => r.oracleId), excludeDeckId: deckId });
-  const kept = rows.filter((r) => !poolOwnership(seen.get(r.oracleId), true, pullable).spare);
+  const kept = rows
+    .map((r) => ({ ...r, quantity: r.quantity - Math.min(r.quantity, pulledCopies(seen.get(r.oracleId), pullable)) }))
+    .filter((r) => r.quantity > 0);
   if (kept.length === 0) return { byDeck: new Map<string, NonNullable<GuidedState["toBuy"]>>() };
   return rollupBuyRows(kept, await readBuyRowPrices(userId, kept, store));
 }

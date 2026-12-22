@@ -35,6 +35,17 @@ export function poolOwnership(a: Availability | undefined, inThisDeck: boolean, 
 }
 
 /**
+ * Copies of a card the selected decks hold that the build counted free: only when `poolOwnership`'s pull arm applies (every holder a
+ * selected deck, none as commander or locked), and then the copies those holders hold. Zero otherwise.
+ */
+export function pulledCopies(a: Availability | undefined, pullable: ReadonlySet<string>): number {
+  if (!a || pullable.size === 0 || a.owned <= 0) return 0;
+  const holders = a.claims.filter(holdsCopy);
+  if (holders.length === 0 || !holders.every((c) => pullable.has(c.id) && !c.commander && c.locked !== true)) return 0;
+  return holders.reduce((n, c) => n + c.quantity, 0);
+}
+
+/**
  * Owned cards read past the commander's index at most. Held copies (every copy in another deck) are read too and only dropped
  * by `shapePool` after the availability read, so the cap is wide enough for a collection spread across many decks; `shapePool`
  * keeps `DRAFT_POOL_MAX` of everything.

@@ -41,7 +41,7 @@ vi.mock("../../lib/decks/shopping-rollup", () => ({
   },
 }));
 vi.mock("../../lib/decks/availability-query", () => ({ loadDeckBuyRows: async () => h.buyRows, loadAvailability: async () => h.seen }));
-vi.mock("../../lib/guided/v2/pool-load", () => ({ poolOwnership: (a: { pulled?: boolean } | undefined) => ({ spare: a?.pulled === true, held: false }) }));
+vi.mock("../../lib/guided/v2/pool-load", () => ({ pulledCopies: (a: { pulled?: number } | undefined) => a?.pulled ?? 0 }));
 vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: async () => "tcgplayer" }));
 vi.mock("../../lib/guided/v2/flag", () => ({ guidedV2Enabled: () => h.v2 }));
 vi.mock("../../lib/guided/v2/ready-read", () => ({ readDraftReady: h.draftReady }));
@@ -93,10 +93,11 @@ describe("readGuidedStateAction, a draft run", () => {
   it("leaves out of To buy the cards a deck the player selected to take from covers (Hugh, 2026-12-22)", async () => {
     h.run = { id: "r", state: "done", kind: "draft", pairs: [], facts: { pullDecks: ["d1"] } };
     h.rollup = async () => { throw new Error("the plain roll-up should not run"); };
-    h.buyRows = [{ deckId: DECK, oracleId: "a", quantity: 1 }, { deckId: DECK, oracleId: "b", quantity: 1 }, { deckId: DECK, oracleId: "c", quantity: 1 }];
-    h.seen = new Map([["b", { pulled: true }]]);
-    expect((await readGuidedStateAction(DECK))?.toBuy).toEqual({ copies: 2, cents: 200, pricedCopies: 2 });
-    h.seen = new Map([["a", { pulled: true }], ["b", { pulled: true }], ["c", { pulled: true }]]);
+    h.buyRows = [{ deckId: DECK, oracleId: "a", quantity: 1 }, { deckId: DECK, oracleId: "b", quantity: 1 }, { deckId: DECK, oracleId: "c", quantity: 4 }];
+    // b is covered; c wants 4 and the selected deck holds 1, so 3 are still bought.
+    h.seen = new Map([["b", { pulled: 1 }], ["c", { pulled: 1 }]]);
+    expect((await readGuidedStateAction(DECK))?.toBuy).toEqual({ copies: 4, cents: 400, pricedCopies: 4 });
+    h.seen = new Map([["a", { pulled: 1 }], ["b", { pulled: 1 }], ["c", { pulled: 4 }]]);
     expect((await readGuidedStateAction(DECK))?.toBuy).toEqual({ copies: 0, cents: 0, pricedCopies: 0 });
   });
 
