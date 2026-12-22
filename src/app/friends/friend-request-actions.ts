@@ -12,11 +12,8 @@ export async function answerFriendRequestAction(requesterPublicId: unknown, answ
   const userId = await requireUserId();
   if (answer !== "accept" && answer !== "decline") return false;
   const done = await answerFriendRequest(userId, requesterPublicId, answer);
-  // A new friend shows on /friends and Home; a decline only leaves the list.
-  if (done) {
-    revalidatePath("/friends");
-    if (answer === "accept") revalidatePath("/");
-  }
+  // A new friend shows on Home too, which reads friends live; naming `/` would clear every reader's saved Home.
+  if (done) revalidatePath("/friends");
   return done;
 }
 

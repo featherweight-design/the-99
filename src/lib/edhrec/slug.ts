@@ -26,7 +26,7 @@ export function commanderSlug(name: string): string {
     // nine are exactly the pages that were serving a commander EDHREC had refused, so
     // an old bookmark points at the reading this change exists to correct; and the
     // scheme never promised durable URLs anyway — dedup suffixes follow rank order,
-    // which is why `actions.ts` revalidates `/commanders/[slug]` after every recompute.
+    // which moves on a recompute.
     // A second slug rule kept alive forever to redirect nine URLs costs more than it
     // returns.
     .replace(/\./g, "")

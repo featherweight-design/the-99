@@ -481,8 +481,8 @@ export async function setCardProxied(
 
   if (!ok) return { ok: false, message: proxyCopy.error.notInDeck };
   // A proxy toggle moves figures on OTHER decks' pages — the copy it releases or
-  // reclaims is theirs — and changes the proxy list, so both are revalidated
-  // alongside this deck's own surfaces.
+  // reclaims is theirs — and changes the proxy list. Both read claims live or
+  // from lists that carry the reader's tag, so clearing it reaches them.
   revalidateClaims(deckId, userId);
   return { ok: true };
 }
@@ -531,11 +531,10 @@ export async function setCardLocked(
 
   if (!ok) return { ok: false, message: lockedCardsCopy.mode.refused };
   // DEFERRED INTO `after()` (D7): the mode invites a run of toggles, and a revalidation during the
-  // action re-renders the calling page into every reply. This deck's surfaces, and every deck's
-  // review page by pattern: another deck must stop offering Pull it from this one (L2).
+  // action re-renders the calling page into every reply. This deck's page; another deck's review page,
+  // which must stop offering Pull it from this one (L2), reads the locks live.
   after(() => {
     for (const path of deckSurfaces(deckId)) revalidatePath(path);
-    revalidatePath("/decks/[id]/changes", "page");
   });
   return { ok: true };
 }
@@ -746,8 +745,7 @@ export async function renameDeck(deckId: string, name: string): Promise<void> {
   // availability marker says `none free — in <deck>` on /collection, /commanders
   // and /discover; the commander detail page names the deck under Why this
   // commander and again on each committed card. Left to `deckSurfaces` alone,
-  // all of them went on showing the old name until something else invalidated
-  // them.
+  // the reader's saved lists among them would go on showing the old name.
   revalidateClaims(deckId, userId);
 }
 

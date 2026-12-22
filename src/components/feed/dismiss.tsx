@@ -79,7 +79,7 @@ export function nextDismiss(from: HTMLElement): HTMLElement | null {
 /**
  * The keys this visit hid, and the press. Focus lands on the next enabled ✕ in the scope (`nextDismiss`, else `fallback`); `onChange` reports each hide and
  * its undo, for a count kept elsewhere (the lead's, in What's new's head), since
- * the pressed one leaves with its row. The action revalidates Home and /friends, so the page it was pressed on is
+ * the pressed one leaves with its row. The action revalidates, so the page it was pressed on is
  * redrawn with the shell's counts; on a refusal or a throw the row comes back and the toast says so.
  */
 export function useFeedDismiss(fallback?: () => HTMLElement | null, onChange?: (key: string, on: boolean) => void): {

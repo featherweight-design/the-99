@@ -1,7 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUserId } from "../../lib/auth";
+import { revalidateUserLists } from "../../lib/cache/user-lists";
 import { isUuid } from "../../lib/uuid";
 import { reorderDecksFor } from "../../lib/decks/order";
 import { MAX_REORDER } from "../../lib/decks/order-plan";
@@ -11,8 +11,8 @@ import { MAX_REORDER } from "../../lib/decks/order-plan";
 // query. The user id comes from the session; the transaction scopes every read and write to it,
 // so another player's deck id fails the set check rather than being touched.
 //
-// `/decks` and the deck page (its sibling names) are revalidated, and the write to `decks`
-// retires the Home and /decks list cache through the `user_data_touch` trigger.
+// The reader's saved lists are cleared, which also makes the browser drop the pages it holds (`/decks`, and the
+// deck page's sibling names), and the write to `decks` retires the Home and /decks list cache through the `user_data_touch` trigger.
 export async function reorderDecksAction(ids: unknown): Promise<boolean> {
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_REORDER) return false;
   if (!ids.every(isUuid)) return false;
@@ -21,7 +21,6 @@ export async function reorderDecksAction(ids: unknown): Promise<boolean> {
   const userId = await requireUserId();
 
   const ok = await reorderDecksFor(userId, list);
-  revalidatePath("/decks");
-  revalidatePath("/decks/[id]", "page");
+  revalidateUserLists(userId);
   return ok;
 }

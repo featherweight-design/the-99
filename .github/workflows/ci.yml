@@ -206,12 +206,11 @@ jobs:
         if: ${{ steps.docs.outputs.docs_only != 'true' }}
         run: pnpm check:list-code-keys
 
-      # A route that renders a figure out of collection_items and is not invalidated
-      # by the collection replace serves a stale count until its cache expires. The
-      # list it checks against was built by reading and was wrong three rounds running.
-      - name: Collection route invalidation
+      # `revalidatePath` clears a page's saved lists for every reader, so one player's edit must never name a page
+      # that several of them share.
+      - name: Shared pages are not revalidated
         if: ${{ steps.docs.outputs.docs_only != 'true' }}
-        run: pnpm check:collection-routes
+        run: pnpm check:shared-paths
 
       # Every flag function takes the reader's env since admin PR 7a, so leaving it out does not
       # compile; handing it `process.env` still does, and reads the environment past every override.

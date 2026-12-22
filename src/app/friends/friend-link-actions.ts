@@ -52,10 +52,10 @@ export async function sendCodeRequestAction(code: unknown): Promise<CodeSendOutc
   await ensureSenderProfile(userId);
   const sent = await sendFriendRequest(userId, { via: "code", code }, inviteSecret(mailEnv()));
   if (sent.ok) {
-    // A new friend shows on /friends and on Home's Friends section, either of which the sheet was opened from.
+    // A new friend shows on /friends and on Home's Friends section, either of which the sheet was opened from;
+    // naming one redraws whichever it is, and `/` would clear every reader's saved Home.
     if (sent.outcome === "nowFriends") {
       revalidatePath("/friends");
-      revalidatePath("/");
     }
     return sent;
   }

@@ -5,9 +5,9 @@
 // names a table. Both change the synced set, so both run the pass before they return (`syncWishlistNow`; the switch's
 // inside `setWishlistSync`): a pass after the response loses the race with the next visit to Wishlist (#3441).
 //
-// Revalidation: `/settings`, `/decks` with every deck page under it (the ⋯ row draws only while the switch is on,
-// and draws the deck's choice), and Wishlist, whose deck boxes a Keep off adds or removes (Back from the deck page
-// would otherwise draw the cached page). The cached `/decks` payload keys on the data stamp, which both columns'
+// Revalidation: `/settings` and Wishlist; the browser drops the deck pages with them (the ⋯ row draws only while the
+// switch is on, and draws the deck's choice), and naming `/decks` would clear every reader's saved lists. Wishlist's
+// deck boxes are what a Keep off adds or removes (Back from the deck page would otherwise draw the cached page). The cached `/decks` payload keys on the data stamp, which both columns'
 // triggers move.
 
 import { revalidatePath } from "next/cache";
@@ -21,7 +21,6 @@ export type WishlistSyncOutcome = { ok: true } | { ok: false; reason: "invalid" 
 
 function refresh() {
   revalidatePath("/settings");
-  revalidatePath("/decks", "layout");
   revalidatePath("/collection/wishlist");
 }
 

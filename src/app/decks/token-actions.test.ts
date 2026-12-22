@@ -115,17 +115,10 @@ describe("token actions", () => {
     expect(stub.unmark).toHaveBeenCalledWith("user_1", DECK, TOKEN);
   });
 
-  it("retire the deck page and the cart on a join, never Home or the deck list", async () => {
+  it("revalidate the deck's own page on a join and on a hand mark, and no page another reader shares", async () => {
     await setTokenJoined(DECK, TOKEN, true);
-    expect(stub.revalidate.mock.calls).toEqual([[`/decks/${DECK}`], ["/decks/shopping"]]);
-  });
-
-  it("retire EVERY deck page on a hand mark or unmark, because the mark is the account's", async () => {
     await setTokenHeld(DECK, TOKEN, true);
-    expect(stub.revalidate.mock.calls).toEqual([[`/decks/${DECK}`], ["/decks/shopping"], ["/decks/[id]", "page"]]);
-    stub.revalidate.mockReset();
-    await setTokenHeld(DECK, TOKEN, false);
-    expect(stub.revalidate.mock.calls).toContainEqual(["/decks/[id]", "page"]);
+    expect(stub.revalidate.mock.calls).toEqual([[`/decks/${DECK}`], [`/decks/${DECK}`]]);
   });
 
   it("retire the reader's /collection list on a hold or unhold, which moves a token row there, and on nothing else", async () => {

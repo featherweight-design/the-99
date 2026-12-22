@@ -28,11 +28,10 @@ describe("setDeckPublicLinkAction", () => {
     expect(m.setDeckPublicToken).not.toHaveBeenCalled();
   });
 
-  it("selects, and revalidates both pages that draw the mark", async () => {
+  it("selects, and revalidates the deck's own page", async () => {
     expect(await setDeckPublicLinkAction(DECK, T)).toEqual({ ok: true });
     expect(m.setDeckPublicToken).toHaveBeenCalledWith("user_me", DECK, T);
-    expect(m.revalidatePath).toHaveBeenCalledWith(`/decks/${DECK}`);
-    expect(m.revalidatePath).toHaveBeenCalledWith("/decks");
+    expect(m.revalidatePath.mock.calls).toEqual([[`/decks/${DECK}`]]);
   });
 
   it("refuses a select with the switch off, but a deselect still lands", async () => {

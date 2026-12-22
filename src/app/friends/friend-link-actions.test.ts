@@ -57,13 +57,13 @@ describe("friend link actions", () => {
     }
   });
 
-  it("refreshes /friends and Home only when the code made the two friends", async () => {
+  it("refreshes only when the code made the two friends", async () => {
     const owner = { publicId: "p", displayName: "Wren", commander: null };
     h.send = { ok: true, outcome: "sent", owner };
     await sendCodeRequestAction("K7Q4XM");
     expect(h.log.filter((l) => l.startsWith("revalidate"))).toEqual([]);
     h.send = { ok: true, outcome: "nowFriends", owner };
     await sendCodeRequestAction("K7Q4XM");
-    expect(h.log.filter((l) => l.startsWith("revalidate"))).toEqual(["revalidate:/friends", "revalidate:/"]);
+    expect(h.log.filter((l) => l.startsWith("revalidate"))).toEqual(["revalidate:/friends"]);
   });
 });

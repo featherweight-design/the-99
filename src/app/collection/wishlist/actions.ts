@@ -97,7 +97,7 @@ export async function dismissCollectedAction(shown: unknown): Promise<DismissOut
 
 /**
  * The offer's Add them (cart on your wishlist, call 2): the sync on with every deck ticked, and the offer answered.
- * Settings and `/decks` draw the switch and each deck's choice, so they are revalidated too.
+ * Settings draws the switch, so it is revalidated too; `/decks` draws each deck's choice from the data stamp the write moves.
  */
 export async function acceptWishlistOfferAction(): Promise<{ ok: true }> {
   const userId = await requireUserId();
@@ -105,7 +105,6 @@ export async function acceptWishlistOfferAction(): Promise<{ ok: true }> {
   after(() => {
     revalidatePath(WISHLIST);
     revalidatePath("/settings");
-    revalidatePath("/decks", "layout");
   });
   return { ok: true };
 }

@@ -8,13 +8,14 @@
 // never reads as done.
 //
 // Revalidation: every press is on `/friends` (the friend's Spares tab, Friends › Trades) or the sheet over a deck,
-// which redraws from the reply, so a landed press revalidates `/friends` alone, after the response. Never Home or
-// `/decks`. Nothing here names a social table: the writes live in `lib/social/trades.ts`, the reads in
+// which redraws from the reply, so a landed press revalidates `/friends` alone, after the response. Confirm and its Undo
+// also write the reader's collection, so they retire the reader's saved lists, as every collection write does. Nothing here names a social table: the writes live in `lib/social/trades.ts`, the reads in
 // `lib/social/trade-reads.ts`.
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireUserId } from "../../lib/auth";
+import { invalidateCollectionReaders } from "../../lib/collection/invalidate";
 import { enforceHit } from "../../lib/rate/observe";
 import { isUuid } from "../../lib/social/rules";
 import { TRADE_PRESS_FRIENDS } from "../../lib/social/trade-from";
@@ -96,7 +97,7 @@ export async function confirmTradeAction(tradeId: unknown): Promise<ConfirmOutco
   const userId = await requireUserId();
   if (!isUuid(tradeId)) return GONE;
   const out = await confirmTrade(userId, tradeId);
-  if (out.ok) after(() => { revalidatePath("/friends"); revalidatePath("/collection"); });
+  if (out.ok) after(() => { revalidatePath("/friends"); invalidateCollectionReaders(userId); });
   return out;
 }
 
@@ -112,7 +113,7 @@ export async function undoTradeConfirmAction(tradeId: unknown): Promise<UndoOutc
   const userId = await requireUserId();
   if (!isUuid(tradeId)) return GONE;
   const out = await undoTradeConfirm(userId, tradeId);
-  if (out.ok) after(() => { revalidatePath("/friends"); revalidatePath("/collection"); });
+  if (out.ok) after(() => { revalidatePath("/friends"); invalidateCollectionReaders(userId); });
   return out;
 }
 

@@ -20,7 +20,7 @@ export type PublicLinkOutcome = { ok: true } | { ok: false; reason: "invalid" | 
  * or was ever live on any deck (an ended link stays ended); the next press mints a new one. `off`: the
  * reader's switch is off, which refuses a select only: a deselect always lands.
  *
- * Revalidates the deck page and `/decks`, which draw the link mark. The public page reads live, so nothing else needs
+ * Revalidates the deck page, which draws the link mark (`/decks` draws it too, from the stamp this write moves). The public page reads live, so nothing else needs
  * telling: a deselected link's page 404s on its next request.
  */
 export async function setDeckPublicLinkAction(deckId: unknown, token: unknown): Promise<PublicLinkOutcome> {
@@ -32,6 +32,5 @@ export async function setDeckPublicLinkAction(deckId: unknown, token: unknown): 
   if (written === "missing") return { ok: false, reason: "invalid" };
   if (written === "taken") return { ok: false, reason: "taken" };
   revalidatePath(`/decks/${deckId}`);
-  revalidatePath("/decks");
   return { ok: true };
 }

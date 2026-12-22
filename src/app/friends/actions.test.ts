@@ -425,10 +425,10 @@ describe("the signature card", () => {
     m.skipFacePrompt.mockResolvedValue(false);
     expect(await actions.skipFacePromptAction()).toEqual({ ok: true });
     expect(m.skipFacePrompt).toHaveBeenCalledWith("user_1");
-    expect(m.revalidatePath).toHaveBeenCalledWith("/");
+    expect(m.revalidatePath.mock.calls).toEqual([["/friends"]]);
   });
 
-  it("makes a profile before a pick from Home, then saves it and redraws Home, /friends after the response", async () => {
+  it("makes a profile before a pick from Home, then saves it and redraws the page it was made on", async () => {
     m.profileAgeMs.mockResolvedValue(null);
     m.currentUser.mockResolvedValue({ firstName: "Sam", publicMetadata: {} });
     m.setCommander.mockResolvedValue({ ok: true });
@@ -436,9 +436,8 @@ describe("the signature card", () => {
     expect(m.ensureProfile).toHaveBeenCalledWith("user_1", "Sam");
     expect(m.ensureProfile.mock.invocationCallOrder[0]).toBeLessThan(m.setCommander.mock.invocationCallOrder[0]);
     expect(m.setCommander).toHaveBeenCalledWith("user_1", CARD, null);
-    expect(m.revalidatePath).toHaveBeenCalledWith("/");
-    expect(m.after).toHaveBeenCalled();
-    expect(m.revalidatePath).toHaveBeenCalledWith("/friends");
+    // Any revalidation redraws the page it was made on; naming `/` would clear every reader's saved Home.
+    expect(m.revalidatePath.mock.calls).toEqual([["/friends"]]);
   });
 
   it("refuses a null card from Home without writing, and passes a refusal through", async () => {

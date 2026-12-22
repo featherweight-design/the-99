@@ -78,13 +78,11 @@ describe("linkPrecon", () => {
     expect(state.sets).toEqual([]);
   });
 
-  it("revalidates the deck's surfaces and both precon routes", async () => {
+  it("revalidates the deck's own page, and no page another reader shares", async () => {
     state.selects = [[{ fileName: "X", twinOf: null }]];
     state.updated = [[{ id: "deck-1" }]];
     await linkPrecon("deck-1", "X");
-    expect(state.revalidated).toEqual(expect.arrayContaining([
-      ["/decks/deck-1"], ["/decks/precons"], ["/decks/precons/[fileName]", "page"],
-    ]));
+    expect(state.revalidated).toEqual([["/decks/deck-1"]]);
   });
 });
 

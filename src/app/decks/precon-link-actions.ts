@@ -44,12 +44,9 @@ async function writeLink(userId: string, deckId: string, builtFromPrecon: string
     ))
     .returning({ id: decks.id });
   if (written.length === 0) throw new Error("deck not found");
-  // Not `revalidateClaims`: no claim moved. The deck's own surfaces, and both precon routes, which
-  // name a linked deck as "built from this" (precons PR 6a-2; pattern form for the open precon,
-  // which is dynamic).
+  // Not `revalidateClaims`: no claim moved. The deck's own page; the precon routes name a
+  // linked deck as "built from this" (precons PR 6a-2) from entries keyed on the stamp this write moves.
   for (const path of deckSurfaces(deckId)) revalidatePath(path);
-  revalidatePath("/decks/precons");
-  revalidatePath("/decks/precons/[fileName]", "page");
 }
 
 /**

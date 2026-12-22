@@ -85,7 +85,7 @@ export function AddCardsHost({ totalCards, children }: { totalCards: number; chi
   const inScope = useCollectionEditScope();
   // The receipt's `4,492 → 4,493`. The shell's figure is server-rendered, and it moves after a save only because the
   // close's `settleCollectionWrite` revalidates inside the action, which re-renders the current route, root layout and
-  // shell included, into the action's reply (`invalidateCollectionReaders` calls `revalidatePath`; Next's
+  // shell included, into the action's reply (`invalidateCollectionReaders` calls `updateTag`; Next's
   // `02-guides/server-actions.md`, "re-renders the current route" in the same response). A settle that fails, or a sheet opened again before the reply lands, would read the old figure, so the
   // copies saved since the shell last drew it are carried here, and dropped once the shell's figure moves.
   const [carried, setCarried] = useState({ base: totalCards, added: 0 });

@@ -22,7 +22,7 @@ describe("friend request actions", () => {
     expect(h.log).toEqual(["/friends"]);
     h.log = [];
     await answerFriendRequestAction("p", "accept");
-    expect(h.log).toEqual(["/friends", "/"]);
+    expect(h.log).toEqual(["/friends"]);
   });
 
   it("answers nothing for an answer that is neither, and refreshes nothing when nothing was waiting", async () => {

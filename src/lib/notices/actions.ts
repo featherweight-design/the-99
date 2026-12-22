@@ -8,9 +8,6 @@
  * The marks are the ones the read returned, never the log head at write time: an entry published
  * between the read and the write was not shown, and marking it read would hide it.
  */
-import { revalidatePath } from "next/cache";
-import { after } from "next/server";
-
 import { requireUserId } from "../auth";
 import { readerStoreForAction } from "../stores/action-store";
 import { isUuid } from "../uuid";
@@ -33,12 +30,8 @@ export async function openNotices(deckId: string): Promise<DeckNotices | null> {
   const notices = await loadDeckNotices(deckId, userId, readerStoreForAction(userId));
   if (!notices) return null;
   const legalMarked = await markNoticesRead(deckId, userId, notices.readMarks);
-  // Deferred, as every revalidating action here is: in the action's own run it would re-render the
-  // deck page into this reply.
-  after(() => {
-    revalidatePath("/decks");
-    revalidatePath("/decks/[id]", "page");
-  });
+  // Nothing to revalidate: `/decks` draws the tile's mark from an entry keyed on the data stamp the marks move, and the
+  // deck page's tag is read after it mounts (`peekNotices`).
   // As the deck now stands: data read, and the legality set quiet only where it was recorded. A set
   // the deck's cards moved away from while this opened stays unread until the next read.
   return { ...notices, dataUnread: 0, violationsUnread: notices.violationsUnread && !legalMarked };

@@ -130,12 +130,12 @@ export type SkipFacePromptOutcome = { ok: true };
 
 /**
  * Skip on the first-run row, or ✕ on Home's strip (calls 4, 5): stops asking, for good. Done when already done. Made
- * from Home, so Home redraws in the reply: the flag moves the reader's stamp and retires Home's cached payload.
+ * from Home, which redraws in the reply because any revalidation redraws the page it was made on: the flag moves the reader's stamp and retires Home's cached payload.
  */
 export async function skipFacePromptAction(): Promise<SkipFacePromptOutcome> {
   const userId = await requireUserId();
   await skipFacePrompt(userId);
-  revalidatePath("/");
+  refreshFriends();
   return { ok: true };
 }
 
@@ -144,7 +144,7 @@ export type SetSignatureOutcome = SetCommanderOutcome;
 /**
  * A pick made from Home's row or strip (calls 4, 5, 6): the picker opened in place. A reader asked there may have no
  * profile yet (an imported deck before /friends), so one is made first, as Add a friend does; then the pick saves as
- * on /friends, which stamps the ask done. Home redraws in the reply; /friends is deferred, as a write made away from it.
+ * on /friends, which stamps the ask done. Home redraws in the reply, as any revalidation redraws the page it was made on.
  */
 export async function setSignatureCardAction(oracleId: unknown, printingId: unknown = null): Promise<SetSignatureOutcome> {
   const userId = await requireUserId();
@@ -152,8 +152,7 @@ export async function setSignatureCardAction(oracleId: unknown, printingId: unkn
   await ensureSenderProfile(userId);
   const result = await setCommander(userId, oracleId, printingId);
   if (!result.ok) return result;
-  revalidatePath("/");
-  refreshFriendsLater();
+  refreshFriends();
   return { ok: true };
 }
 
