@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+
+import type { DraftPoolCard } from "./pool";
+import { reachCounts, reaches, reachRoutes } from "./reach";
+
+const card = (id: string, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
+  oracleId: id, name: id, manaCost: null, typeLine: "Sorcery", oracleText: null, cmc: 2, roles: [], inclusion: null, gameChanger: false,
+  fastMana: false, theme: false, land: false, source: "buy", cents: 100, keep: false, inDeck: false, ...over,
+});
+const none = { gameChangers: 0, fastMana: 0, extraTurns: 0, combos: 0 };
+
+describe("reaches", () => {
+  it("reads High-Power from any one thing Clash does not allow, as the analysis does", () => {
+    expect(reaches(4, { ...none, gameChangers: 3 })).toBe(false);
+    expect(reaches(4, { ...none, gameChangers: 4 })).toBe(true);
+    expect(reaches(4, { ...none, fastMana: 1, gameChangers: 1 })).toBe(true);
+    expect(reaches(4, { ...none, extraTurns: 1 })).toBe(false);
+    expect(reaches(4, { ...none, extraTurns: 2 })).toBe(true);
+    expect(reaches(4, { ...none, combos: 1 })).toBe(true);
+  });
+
+  it("reads Clash from one game changer, and never chases the other brackets", () => {
+    expect(reaches(3, none)).toBe(false);
+    expect(reaches(3, { ...none, gameChangers: 1 })).toBe(true);
+    expect(reaches(2, none)).toBe(true);
+    expect(reaches(5, none)).toBe(true);
+  });
+
+  it("counts the deck's marks", () => {
+    const counts = reachCounts([card("a", { gameChanger: true, fastMana: true }), card("b", { extraTurn: true }), card("c")], 2);
+    expect(counts).toEqual({ gameChangers: 1, fastMana: 1, extraTurns: 1, combos: 2 });
+  });
+});
+
+describe("reachRoutes", () => {
+  it("takes the route with the fewest cards first, fast mana last", () => {
+    const spare = [card("gc1", { gameChanger: true }), card("x1", { extraTurn: true }), card("piece"), card("fast", { gameChanger: true, fastMana: true })];
+    const routes = reachRoutes({ target: 4, counts: { ...none, gameChangers: 3, extraTurns: 0 }, spare, poolCombos: [["held", "piece"]], held: new Set(["held"]) });
+    expect(routes.map((r) => r.kind)).toEqual(["gameChangers", "combo", "fastMana"]);
+    expect(routes[0].add).toEqual(["gc1"]);
+    expect(routes[1].add).toEqual(["piece"]);
+  });
+
+  it("offers extra turns to a deck that holds one, and no route the pool cannot finish", () => {
+    const spare = [card("x1", { extraTurn: true }), card("gc1", { gameChanger: true })];
+    const routes = reachRoutes({ target: 4, counts: { ...none, extraTurns: 1 }, spare, poolCombos: [["gone", "x1"]], held: new Set() });
+    expect(routes.map((r) => r.kind)).toEqual(["extraTurns"]);
+  });
+
+  it("reaches Clash with one game changer, never a fast mana card", () => {
+    const spare = [card("fast", { gameChanger: true, fastMana: true }), card("gc1", { gameChanger: true })];
+    expect(reachRoutes({ target: 3, counts: none, spare, poolCombos: [], held: new Set() })).toEqual([{ kind: "gameChangers", add: ["gc1"] }]);
+  });
+});

@@ -58,6 +58,10 @@ export const CASES: readonly GuidedCase[] = [
     { id: "lands at most 31", kind: "lands", max: 31 },
     { id: "12+ Ninjas", kind: "type", pattern: "\\bNinja\\b", min: 12 },
   ] },
+  // Hugh (2026-12-22): his Yuriko is High-Power through its extra turns; the bracket a build reaches is checked at 4.
+  { id: "yuriko-b4", commander: "Yuriko, the Tiger's Shadow", strategyHint: "ninja", bracket: 4, reference: "Yuriko" },
+  // Hugh's Kilo deck holds several two-card combos: the combo route into High-Power.
+  { id: "kilo", commander: "Kilo, Apogee Mind", strategyHint: "", bracket: 4, reference: "Counter Intelligence" },
   // Hugh: most raw power, built from the ground up, always a threat. Scored on the general checks; his blind read is the bar.
   { id: "gods", commander: "Kratos, Stoic Father", partner: "Atreus, Impulsive Son", strategyHint: "", bracket: 4, reference: "Gods" },
   // Hugh: equipment AND enchantments, consistent without the commander.

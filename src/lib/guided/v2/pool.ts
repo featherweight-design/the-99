@@ -42,6 +42,8 @@ export type DraftPoolCard = {
   oracleId: string; name: string; manaCost: string | null; typeLine: string; oracleText: string | null;
   cmc: number; roles: Role[]; inclusion: number | null; gameChanger: boolean; fastMana: boolean; theme: boolean;
   land: boolean; source: Source;
+  /** An extra-turn card: offered from High-Power up, where two or more of them are one way a deck reaches the bracket. */
+  extraTurn?: boolean;
   /** In the deck now: always shown to the model, whatever its rank. */
   inDeck: boolean;
   /** What the card costs the player: 0 for a spare copy, else the price. */
@@ -85,6 +87,19 @@ function offered(mode: PoolMode, source: Source, cents: number | null): boolean 
   return mode === "budget" ? true : cents <= CARD_CAP_CENTS;
 }
 
+/** Cards that reach a bracket shown in the pool whatever their rank: enough for any route, few enough to leave the plan room. */
+export const REACH_SHOWN_MAX = 16;
+
+const shown0 = (c: DraftPoolCard) => c.keep || c.inDeck;
+
+/** A card that takes a deck into the bracket: a game changer at Clash (never fast mana, which Clash forbids) and High-Power, an extra-turn card at
+ *  High-Power (two of them leave Clash). Combo pieces are shown to the draft as combos (`prompt.ts`). */
+export function reachCard(c: Pick<DraftPoolCard, "gameChanger" | "fastMana" | "extraTurn">, bracket: 1 | 2 | 3 | 4 | 5): boolean {
+  if (bracket === 3) return c.gameChanger && !c.fastMana;
+  if (bracket === 4) return c.gameChanger || c.extraTurn === true;
+  return false;
+}
+
 const byRank = (a: DraftPoolCard, b: DraftPoolCard) =>
   Number(b.keep) - Number(a.keep) || Number(b.theme) - Number(a.theme) || (b.inclusion ?? -1) - (a.inclusion ?? -1)
   // Past the commander's index, the cards played most anywhere first; only cards EDHREC has not ranked at all fall back to name.
@@ -92,7 +107,7 @@ const byRank = (a: DraftPoolCard, b: DraftPoolCard) =>
 
 /**
  * The draft's pool: every offered card, Keep cards first, then the theme's, then by how often decks of this commander play it.
- * Game changers past the bracket's ceiling are left out (D6: a ceiling, never a reach). Lands are kept apart from the cap
+ * Game changers past the bracket's ceiling are left out; the cards that reach the bracket are always shown (`reachCard`). Lands are kept apart from the cap
  * (`DRAFT_POOL_LANDS_MAX` of their own): the mana base is code's (`mana.ts`), and the model sees the utility lands it may want.
  */
 export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPoolCard[] {
@@ -126,6 +141,7 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
       roles: classifyRoles({ typeLine: r.typeLine, oracleText: r.oracleText, keywords: [...r.keywords] }),
       inclusion: r.inclusion, gameChanger: r.gameChanger, fastMana: r.fastMana, theme: r.theme, land, source, inDeck: r.inDeck,
       cents: source === "deck" || source === "spare" ? 0 : (r.cents ?? 0), keep: kept, edhrecRank: r.edhrecRank ?? null,
+      ...(r.extraTurn ? { extraTurn: true } : {}),
     });
   }
   const ranked = out.sort(byRank);
@@ -133,7 +149,10 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
   // holds as well as what it could add, and the others fill what is left of the cap.
   const spells = ranked.filter((c) => !c.land);
   const lands = ranked.filter((c) => c.land);
-  const shown = (c: DraftPoolCard) => c.keep || c.inDeck;
+  // The bracket is a target as well as a ceiling (Hugh, 2026-12-22: "if I pick Bracket 4, I expect bracket 4"): the cards that
+  // reach it are always shown, the best-ranked `REACH_SHOWN_MAX` of them, so a commander whose index plays few never hides them.
+  const reach = new Set(spells.filter((c) => !shown0(c) && reachCard(c, rules.bracket)).slice(0, REACH_SHOWN_MAX).map((c) => c.oracleId));
+  const shown = (c: DraftPoolCard) => shown0(c) || reach.has(c.oracleId);
   let room = (rules.poolMax ?? DRAFT_POOL_MAX) - spells.filter(shown).length;
   const listed = spells.filter((c) => shown(c) || room-- > 0);
   return [
