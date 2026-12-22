@@ -12,6 +12,7 @@ import { perfRead } from "../../lib/perf/timing";
 import { readChipAndTier } from "../../lib/payments/chip";
 import { hashedUserTag } from "../../lib/sentry/user-tag";
 import { GhostSession } from "./ghost-session";
+import { SourceLinkMark } from "./source-link-mark";
 import { SentryReaderTags } from "./sentry-reader-tags";
 import type { ThemeKey } from "../../lib/theme/themes";
 import { NavigationPendingProvider, ShellMain } from "./navigation-pending";
@@ -81,6 +82,7 @@ export default async function Shell({
     return (
       <>
         <SentryReaderTags user={null} tier="anon" />
+        <SourceLinkMark signedIn={false} />
         <div className="flex min-h-dvh flex-col">{children}</div>
         <FanContentNotice align="center" lead={<LandingCredit />} />
       </>
@@ -198,6 +200,7 @@ export default async function Shell({
       <HelpRoot>
       <SentryReaderTags user={sentryUser} tier={chipAndTier.tier} />
       <GhostSession />
+      <SourceLinkMark signedIn />
       {pushOn && <PushHeartbeat />}
       <MaybeCopyEditor on={copyEditorOpen(userId)}>
       <div className="flex min-h-dvh flex-1">

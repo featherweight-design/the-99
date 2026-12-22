@@ -161,6 +161,8 @@ export const RATE_RULES = {
    * of tokens opens thousands.
    */
   "friend-landing": { limit: 30, windowMs: 3_600_000 },
+  /** A source link's visit (`/api/source-link`), per VISITOR, ENFORCED: past it the visit is not counted, so a script cannot run the figure up. */
+  "source-visit": { limit: 20, windowMs: 3_600_000 },
   /**
    * Join on a friend link's signed-out landing (friend links R1, PR 2), per VISITOR and link, ENFORCED: each Join holds one
    * of the owner's invites for ten minutes and a link holds two at once, so 3 an hour lets an honest retry through while one

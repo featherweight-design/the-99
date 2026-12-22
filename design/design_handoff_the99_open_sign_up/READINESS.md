@@ -1,6 +1,6 @@
 # Readiness Review: Open sign-up, and how we use AI
 
-**Verdict:** 🟢 Green for PR 1 (the icon and `/ai`) PR 2 (the three steps) and PR 3 (every invite-only line); PR 4 adds its own clarifications here when it is built
+**Verdict:** 🟢 Green for PR 1 (the icon and `/ai`) PR 2 (the three steps), PR 3 (every invite-only line) and PR 4 (source links)
 **Audited:** 2026-12-22, main 6a6c88ba
 **Inherits:** the Terms and Privacy pages' layout, `design_handoff_the99_credits_modal/`, `design_handoff_the99_strangers_join/` (J4)
 
@@ -32,3 +32,12 @@
 1. The panel names the welcome credits only while a new account gets them.
 2. The Terms' day is `OPEN_TERMS_UPDATED`: set it to the day the switch goes on, with an About note.
 3. A friend link's Join goes to sign-up and comes back to the link, whatever invites its owner has left.
+
+## PR 4: source links in Admin
+- **Scope:** the Links section on Admin › People › Invites, `/from/<ending>`, and the privacy page's line about its cookie. No switch: with no link made, nothing is remembered and nothing changes.
+
+1. A link counts for an account only when the account is newer than the visit, so a member opening one is not a sign-up.
+2. Each sign-up is in one row: its link, else a store code, else a friend, else No link. A friend link counts when the new account asks through it within a day.
+3. Came back is Home opened 7 or more days after the first time, the same measure as the weekly store count.
+4. The other rows show once there is a link; the counts begin with the first account made after this ships.
+5. A refused copy reads "Couldn’t copy" on the press for two seconds.
