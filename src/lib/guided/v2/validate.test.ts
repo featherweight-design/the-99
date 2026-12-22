@@ -119,6 +119,14 @@ describe("checkDraft reveal and combo", () => {
     expect(out.landsToAdd).toBe(27);
     // Cast, the same cards run a mid-curve count.
     expect(checkDraft(draft, pool, opts).landsToAdd).toBe(36);
+    // A card the draft tags "reveal" leaves the curve but keeps its land: the commander may put it into play, and is cast itself.
+    const tagged = { ...draft, cards: draft.cards.map((c) => ({ ...c, role: c.n <= 7 ? "reveal" : "engine" })) };
+    expect(checkDraft(tagged, pool, opts).landsToAdd).toBe(34);
+    // A big card the budget lets go gives its land back.
+    const dear = pool.map((c, i) => (i < 7 ? { ...c, cents: 5000 } : { ...c, cents: 0 }));
+    const cut = checkDraft(draft, dear, { ...opts, uncast: true, mode: "budget", budgetCents: 10000 });
+    expect(cut.picks.filter((p) => ["o1", "o2", "o3", "o4", "o5", "o6", "o7"].includes(p.oracleId))).toHaveLength(2);
+    expect(cut.landsToAdd).toBe(32);
   });
 
   it("spends the reveal cap only on picks that can make the deck", () => {

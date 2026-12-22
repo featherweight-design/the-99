@@ -136,12 +136,11 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   // A free card past `FREE_MV` weighs it; at 3.5 it is never cheap ramp (`landCountFor` counts ramp at 3 or less).
   const facts = (list: readonly DraftPick[]) => list.filter((p) => !revealIds.has(p.oracleId)).map((p) => byId.get(p.oracleId)!)
     .map((c) => (isFree(c) ? { ...c, cmc: FREE_MV } : c));
-  // A revealed card takes a land's slot: the deck casts the rest, and a hand that holds it is not short of mana (a player's
-  // Yuriko deck: 26 lands beside 7 revealed cards, where its cast curve alone would run 35).
-  const landsFor = (list: readonly DraftPick[]) => {
-    const cast = facts(list);
-    return Math.max(LANDS_MIN, landCountFor(cast, leanOf) - (list.length - cast.length));
-  };
+  // An uncast commander's big card takes a land's slot: the deck casts the rest, and a hand that holds it is not short of mana (a
+  // player's Yuriko deck: 26 lands beside 7 revealed cards, where its cast curve alone would run 35). Only those code picked by
+  // mana value: a card the draft tags "reveal" may still be put into play, and the commander is cast all the same.
+  const slotIds = new Set(uncastPicks.map((p) => p.oracleId).filter((id) => revealIds.has(id)));
+  const landsFor = (list: readonly DraftPick[]) => Math.max(LANDS_MIN, landCountFor(facts(list), leanOf) - slotIds.size);
   let lands = landsFor(nonland.slice(0, opts.body - 36));
   lands = landsFor(nonland.slice(0, opts.body - lands));
   const utility = draftedLands.slice(0, Math.max(0, lands - 20));
@@ -170,6 +169,8 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
     for (const p of kept.filter((k) => !keepIds.has(k.oracleId))) drops.push({ name: p.name, rule: "budget" });
     kept = kept.filter((k) => keepIds.has(k.oracleId));
   }
+  // A big card the cut or the budget let go gives its land back.
+  lands += [...slotIds].filter((id) => !kept.some((k) => k.oracleId === id)).length;
   const keptIds = new Set(kept.map((k) => k.oracleId));
   for (const p of nonland) if (!keptIds.has(p.oracleId) && !drops.some((d) => d.name === p.name)) drops.push({ name: p.name, rule: "trimmed" });
 
@@ -177,7 +178,7 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   return {
     picks,
     landsToAdd: lands - utility.length,
-    short: Math.max(0, slots - kept.length),
+    short: Math.max(0, opts.body - lands - kept.length),
     drops,
     spentCents: picks.reduce((s, p) => s + p.cents, 0),
     plan: planOf(reply.plan),
