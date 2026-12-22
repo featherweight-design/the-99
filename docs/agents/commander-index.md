@@ -69,7 +69,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   misleading and 5 rested on one or two decks. Now the prompt carries the type line and rules text, a theme is named only with
   5 or more decks (`THEME_MIN_DECKS`), and a commander with no such theme gets a sentence about the card, with no claim about its
   decks (`proseBasis`). A second call (`src/lib/prose/check.ts`) reads each accepted sentence against the card; a reply with no
-  verdict never passes. A commander no attempt passes keeps what it had and is listed in the run's summary. One with no rules text
+  verdict never passes. A commander no attempt passes keeps what it had, and is listed in the run's summary when the check was what refused it last. One with no rules text
   and no supported theme has its sentence emptied, on staging by the run and on production by `db:copy:prose`.
   `check_stored` (`--check-stored "A|B"`) runs the check alone on stored sentences and writes nothing; `max_commanders` caps a run
   at a random sample, since the candidates are read in a fixed shuffle.
@@ -95,7 +95,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   never written; those rows keep their null and are picked up by the next `db:build:prose` against
   that target. A suppressed commander is skipped before any of that, exactly as the generator skips
   it: a source generated before an id joined the list still holds that sentence, so the copy is the
-  one path that could put a pulled sentence back. Nothing is deleted, and there is no build ledger:
+  one path that could put a pulled sentence back. No row is deleted; the sentence is emptied where the
+  target has nothing to write one from (`proseBasis` "none"). There is no build ledger:
   the input hash is the check that a sentence fits the row it lands on.
 
 - `pnpm db:copy:labels [--dry-run]` installs staging's card labels on production through the same

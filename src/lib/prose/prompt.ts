@@ -80,6 +80,7 @@ const LEAD_THEMES = 3;
  * longer exists — the one case where the oracle id alone says fresh and the string is not.
  *
  * The rules text is in it since version 3, because the sentence is written from it: an erratum makes the row stale.
+ * The type line is not in it: it is there to read the rules text by, and a creature-type update changes no plan.
  */
 export function proseInputHash(
   oracleId: string,
@@ -103,7 +104,7 @@ export function proseInputHash(
  * The hash every sentence was stamped with before 2026-09-28: all eight themes, in order. Kept
  * ONLY so a row current under it can be re-stamped with `proseInputHash` without a model call
  * (`generateCommanderProse`, `copyCommanderProse`, `db:restamp:prose`). Nothing decides
- * freshness by it.
+ * freshness by it. It carries the current prompt version, so no row stamped before version 3 matches it: those are all rewritten.
  */
 export function legacyProseInputHash(
   oracleId: string,

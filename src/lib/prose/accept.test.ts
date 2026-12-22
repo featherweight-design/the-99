@@ -155,6 +155,8 @@ describe("spelling and the card basis", () => {
   it("rejects a British spelling, but not one in the card's own name", () => {
     expect(checkProse(themed("colour"))).toBe("spelling");
     expect(checkProse(themed("color"))).toBeNull();
+    expect(checkProse(themed("specialised spells"))).toBe("spelling");
+    for (const word of ["specialists", "organisms", "optimistic plays"]) expect(checkProse(themed(word))).toBeNull();
     expect(checkProse(themed("color").replace("Kess", "Armoured Kess"), "themes", "Armoured Kess")).toBeNull();
   });
 

@@ -34,7 +34,7 @@ const NAME_PERIOD = /\b(?:Mr|Mrs|Ms|Dr|St|Sgt|Capt|Lt|Cmdr)\.|\bNo\.(?=\s*\d)|\b
 export type ProseRejection = "length" | "sentences" | "front-loading" | "hedge" | "spelling" | "unsupported";
 
 /** British spellings the model reaches for (36 of 3,735 stored sentences, 2026-12-22). The app writes American English. */
-const BRITISH = /\b(?:colour|favour|honour|armour|flavour|behaviour|neighbour|vigour|rumour|defence|offence|artefact|centre|maximis|optimis|utilis|organis|specialis|capitalis|stabilis|prioritis|travell)\w*/i;
+const BRITISH = /\b(?:colour|favour|honour|armour|flavour|behaviour|neighbour|vigour|rumour|defence|offence|artefact|centre|travell)\w*|\b(?:maxim|optim|util|organ|special|capital|stabil|priorit)is(?:e|ed|es|er|ers|ing|ation|ations)\b/i;
 
 /** What a sentence is written from (`proseBasis`): the themes of the decks, or only the card's own text. */
 export type SentenceBasis = "themes" | "card";
@@ -43,8 +43,8 @@ export type SentenceBasis = "themes" | "card";
  * The failing check, or null when the string satisfies the contract.
  *
  * The reason is carried out rather than collapsed to a boolean because a run that rejects
- * most of what it generates is a fixable run only if the log says which of four rules did
- * the rejecting — and three of the four are fixed by a different change to the prompt.
+ * most of what it generates is a fixable run only if the log says which rule did the
+ * rejecting, and most of them are fixed by different changes to the prompt.
  *
  * `basis` "card" asks for no hedge: a sentence about what the card itself does is not about a distribution. `subject` is
  * taken out before the spelling check, since a card's name is spelled as printed. "unsupported" is never answered here:

@@ -94,7 +94,7 @@ export type GenerateResult = {
   /**
    * Rejected attempts by the rule that rejected them, counted per attempt rather than per
    * commander — a run that rejects most of what it generates is only fixable if the summary
-   * says which rule did it, and the four rules are fixed by four different changes.
+   * says which rule did it, and each rule is fixed by a different change.
    */
   rejectedBy: Record<ProseRejection, number>;
   /** Nothing to write from (`proseBasis` "none"): no call, and any stored sentence is emptied. */
@@ -215,6 +215,7 @@ export async function generateCommanderProse(opts: GenerateOptions): Promise<Gen
 
     const basis = proseBasis(c.tags, c.oracleText);
     if (basis === "none") {
+      if (opts.nullOnly && c.prose !== null) { r.stale++; return; }
       r.noBasis++;
       if (c.prose !== null && !opts.dryRun) { await clear(c.oracleId); cleared++; }
       return;

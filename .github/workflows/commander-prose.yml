@@ -1,13 +1,13 @@
 name: Commander prose
 
-# One generated sentence per commander, for "Why this commander". ~3,300 serial
-# model calls with up to three attempts each is well past a Vercel function's
+# One generated sentence per commander, for "Why this commander". ~3,700
+# commanders, each a sentence and its fact check with up to three attempts, is well past a Vercel function's
 # 300s maxDuration, so it runs here for the same reason commander-index.yml does.
 #
 # DISPATCH ONLY since the card-data replicate plan (2026-09-28). The scheduled sentences are
 # written on staging by the `prose` job inside `Commander index`, straight after the build whose
 # tags they describe, and copied to production by that workflow's `copy` job (`db:copy:prose`), so
-# each sentence costs one model call, once. This workflow stays for generating against one
+# each sentence is paid for once. This workflow stays for generating against one
 # database by hand.
 on:
   workflow_dispatch:
@@ -49,7 +49,7 @@ jobs:
   prose:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # Serial by design, and dominated by model latency rather than compute. A run
+    # Four commanders at a time (`CONCURRENCY`), and dominated by model latency rather than compute. A run
     # that times out mid-batch needs no resume input: every sentence is written as
     # it is accepted, and a re-dispatch skips each row whose stored hash still
     # matches its inputs, so the next run picks up where this one stopped.

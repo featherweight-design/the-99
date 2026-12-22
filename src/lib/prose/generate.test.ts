@@ -450,6 +450,16 @@ describe("a commander with little to write from", () => {
     expect(stamp).toHaveBeenCalledTimes(1);
     expect(r.noBasis).toBe(2);
   });
+
+  it("leaves a stored sentence alone when only the empty ones are being filled", async () => {
+    const clear = vi.fn(async () => {});
+    const r = await generateCommanderProse({
+      complete: async () => ACCEPTED, clear, nullOnly: true,
+      loadCandidates: async () => [candidate({ tags: THIN, oracleText: "", prose: "old" })],
+    });
+    expect(clear).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ noBasis: 0, stale: 1 });
+  });
 });
 
 describe("several commanders at once", () => {
@@ -469,12 +479,19 @@ describe("several commanders at once", () => {
 
   it("stops taking commanders after one dies, and stamps once the others have finished", async () => {
     const stamp = vi.fn(async () => {});
-    let writes = 0;
+    let writes = 0, landed = 0, landedAtStamp = -1;
+    stamp.mockImplementation(async () => { landedAtStamp = landed; });
     await expect(generateCommanderProse({
       complete: async () => ACCEPTED, loadCandidates: async () => many(), stamp, concurrency: 3,
-      write: async () => { if (++writes === 2) throw new Error("connection lost"); },
+      write: async () => {
+        if (++writes === 2) throw new Error("connection lost");
+        await new Promise((d) => setTimeout(d, 5));
+        landed++;
+      },
     })).rejects.toThrow("connection lost");
     expect(writes).toBeLessThan(9);
+    expect(landed).toBe(writes - 1);
+    expect(landedAtStamp).toBe(landed);
     expect(stamp).toHaveBeenCalledTimes(1);
   });
 });

@@ -25,8 +25,8 @@ const CONCURRENCY = 4;
  * The spend stop (Hugh, 2026-09-28): every reply's `usage` is priced as it lands, and the run stops
  * cleanly, deferring the rest to the next build, once one more commander could cross
  * PROSE_MAX_USD (default $6). "Could" is its worst case for every commander in flight: three attempts, each a sentence and its
- * fact check, both prompts priced at PROMPT_TOKEN_BOUND and both replies at their max_tokens. Measured prompts average ~340 tokens, so the
- * bound leaves room for the retry prompt, which quotes the rejected sentence back.
+ * fact check, both prompts priced at PROMPT_TOKEN_BOUND and both replies at their max_tokens. The bound is
+ * for the longest rules text plus the retry prompt, which quotes the rejected sentence back.
  */
 const PROMPT_TOKEN_BOUND = 1_500;
 // `||`, not `??`: a workflow input cleared to "" is no cap given, not a cap of zero that stops the run before its first commander.
@@ -69,7 +69,7 @@ const check = (prompt: string) => call(prompt, CHECK_MAX_TOKENS);
 
 // `--dry-run` counts what a run would generate and calls nothing. `--max-commanders N` (or
 // PROSE_MAX_COMMANDERS) is the run's spend ceiling: at most N commanders are asked for a
-// sentence, the rest wait for the next run. Each commander costs up to three calls.
+// sentence, the rest wait for the next run. Each commander costs up to six calls.
 const dryRun = process.argv.includes("--dry-run");
 // `--null-only` (or PROSE_NULL_ONLY=true): fill the commanders that have no sentence and leave a stale one as it is.
 const nullOnly = process.argv.includes("--null-only") || process.env.PROSE_NULL_ONLY === "true";
@@ -239,7 +239,7 @@ if (storedIdx >= 0) {
         `${calls} calls for ${asked} commanders (${asked > 0 ? (calls / asked).toFixed(2) : "0"} per commander).`);
       await recordSpend();
       // Per attempt, not per commander, and broken out by rule. The run that prompted this
-      // rejected nearly everything it generated, and working out which of the four rules did
+      // rejected nearly everything it generated, and working out which of the rules did
       // it meant counting characters by hand off a wall of warnings.
       const byRule = Object.entries(r.rejectedBy)
         .map(([reason, n]) => `${reason} ${n}`)
