@@ -148,6 +148,12 @@ Hugh: measure many decks rather than one, on production, without asking him to o
   `busy` on it is time the server's one thread spent running code, for any request, and `nth` is how many requests that route has had
   on that server: with `busy` near the wait, the server was running code and not waiting on a query. If that only happens at
   `nth=1`, loading the route's code is the likely reason. What loads before the page function starts is not in it.
+  `nth` counts presses from inside the app and opens by address together. On 2026-12-22 four deck opens by address held every read
+  for 0.9-1.1 s of running code. Two were at `nth=1`; the other two, at `nth=6` and `nth=8`, are read as the first open by address on a
+  server that had only served presses. A deck's first press on a server ran 0.7-0.8 s of code in all, not in one block. The log
+  names no server, so this is inferred from the counts.
+- **Compare runs from the same region.** Vercel serves each run from the region nearest its runner: that day phone ran from `cle1` and
+  desktop from `pdx1` (`region=` on each record in Vercel's runtime logs).
 - **The timing account** is nobody's (`src/lib/measure/account.ts`): copies of Hugh's decks and collection as of 2026-12-22, no credits, no welcome. `POST /api/measure/session` hands a ticket for that account alone, to a token GitHub signed for that workflow file on main. There is no secret to keep. Delete the account in Clerk and the purge takes its rows; the next run makes an empty one.
 - **The runner is not a phone in Denver**: compare runs with each other, never with a person's stopwatch.
 - The repository is public, so the log numbers the decks and names nothing.
